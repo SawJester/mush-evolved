@@ -20,7 +20,7 @@ Icons are `Mush/www/img/icons/ui/*.png`, exported as `TAB_ICONS` in `web/src/art
 | Astrophysics | `planet.png` | Features thread (added) |
 | Space combat | `shield.png` | tab wanted, not built (Features thread `space_battle`) |
 | Private channels | `private.png` | in use (iTrackie) |
-| Research | `microsc.png` | tab wanted, not built (only a Features drop-down thread) |
+| Research | `microsc.png` | tab wanted, not built (only a Features thread) |
 | Botany | `pa_garden.png` | tab wanted, not built (Features thread) |
 | PILGRED | `pa_pilgred.png` | tab wanted, not built (Features thread) |
 | NERON projects | `conceptor.png` (changed from `projects_done.png`) | tab wanted, not built (Features thread) |
@@ -33,4 +33,4 @@ Icons are `Mush/www/img/icons/ui/*.png`, exported as `TAB_ICONS` in `web/src/art
 | Favorited threads | `fav.png` (no `favorite.png` exists) | tab wanted, not built |
 | Goals | `triumph.png` | tab wanted, not built |
 
-Every existing tab, button and Features thread now has an icon. The Features drop-down is a Base UI Select (`web/src/hud/FeatureSelect.tsx`) so its options can show them; the private-channel picker is still a native select.
+Every existing tab, button and Features thread now has an icon. The Features tab lists them as rows (`web/src/hud/FeatureList.tsx`); the private-channel picker is still a native select.

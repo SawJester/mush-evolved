@@ -1001,7 +1001,8 @@
       "open": "Options du message",
       "report": "Signaler"
     },
-    "featureLabel": "Fonctionnalité",
+    "featureList": "Fonctions",
+    "featuresBack": "Toutes les fonctions",
     "threads": {
       "empty": "Aucun fil pour l'instant.",
       "list": "Fils",
@@ -1054,10 +1055,7 @@
       "jumpLabel": "Aller au premier nouveau message",
       "chip_one": "{{count}} non lu",
       "chip_other": "{{count}} non lus",
-      "chip_many": "{{count}} non lus",
-      "featureLabel_one": "{{name}}, {{count}} non lu dans les autres fonctions",
-      "featureLabel_other": "{{name}}, {{count}} non lus dans les autres fonctions",
-      "featureLabel_many": "{{name}}, {{count}} non lus dans les autres fonctions"
+      "chip_many": "{{count}} non lus"
     },
     "sharedReports": {
       "mine": "Vos expéditions",

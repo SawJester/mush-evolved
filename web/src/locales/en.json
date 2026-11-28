@@ -984,7 +984,8 @@
       "open": "Message options",
       "report": "Report"
     },
-    "featureLabel": "Feature",
+    "featureList": "Features",
+    "featuresBack": "All features",
     "threads": {
       "empty": "No threads yet.",
       "list": "Threads",
@@ -1033,9 +1034,7 @@
       "jump": "Jump",
       "jumpLabel": "Jump to the first new message",
       "chip_one": "{{count}} unread",
-      "chip_other": "{{count}} unread",
-      "featureLabel_one": "{{name}}, {{count}} unread in other features",
-      "featureLabel_other": "{{name}}, {{count}} unread in other features"
+      "chip_other": "{{count}} unread"
     },
     "sharedReports": {
       "mine": "Your expeditions",
