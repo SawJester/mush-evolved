@@ -10,6 +10,7 @@ import { PlanComposer } from "./PlanComposer.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { Thread } from "./Thread.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
+import { ThreadRow } from "./ThreadRow.tsx";
 import { TAB_ICONS, bustIcon, skillIcon, standingSprite } from "../art/assets.ts";
 import { Popover } from "@base-ui/react/popover";
 import { Menu } from "@base-ui/react/menu";
@@ -28,7 +29,7 @@ export function channelLabel(t: TFunction, c: { name: string; day: number; cycle
 }
 
 /**
- * The Private tab, like the Threads tab: a list of your channels (one row per slot in use, then a "New channel" row
+ * The Private tab, like the Threads tab: a list of your channels (`ThreadRow`s: one row per slot in use, then a "New channel" row
  * per free slot, then any tapped through Radio Piracy), or one open channel with its members and thread. The open
  * channel's name, the way back, and its ⋯ menu (`ChannelMenu`) sit in the iTrackie's title row; the menu's Plan swaps
  * the messages for the channel's plan, and the way back returns from the plan to the messages first. Every channel
@@ -114,14 +115,15 @@ export function PrivateChannels({
   }, [view.privateChannels, view.you.id, onOpen]);
 
   const row = (c: ViewChannel) => (
-    <li key={c.id}>
-      <button type="button" className="list-row thread-row" onClick={() => onOpen(c.id)}>
-        <img className="tab-icon" src={c.tapped ? skillIcon("radio_piracy") : TAB_ICONS.private} alt={c.tapped ? t("actions.radioPiracy") : ""} />
-        <span className="thread-name">{channelLabel(t, c)}</span>
-        <span className="thread-count sub">{t("channels.memberCount", { count: c.members.length })}</span>
-        <UnreadChip channel={c.id} total={view.chatCounts[c.id] ?? 0} unheard={view.chatUnheard?.[c.id]} />
-      </button>
-    </li>
+    <ThreadRow
+      key={c.id}
+      icon={c.tapped ? skillIcon("radio_piracy") : TAB_ICONS.private}
+      iconAlt={c.tapped ? t("actions.radioPiracy") : ""}
+      name={channelLabel(t, c)}
+      detail={t("channels.memberCount", { count: c.members.length })}
+      unread={<UnreadChip channel={c.id} total={view.chatCounts[c.id] ?? 0} unheard={view.chatUnheard?.[c.id]} />}
+      onOpen={() => onOpen(c.id)}
+    />
   );
 
   return (
@@ -133,12 +135,13 @@ export function PrivateChannels({
             <ul className="thread-rows" aria-label={t("channels.list")}>
               {mine.map(row)}
               {Array.from({ length: free }, (_, i) => (
-                <li key={`free-${i}`}>
-                  <button type="button" className="list-row thread-row" disabled={!onCreate || !canCreate} onClick={() => setCreating(true)}>
-                    <img className="tab-icon" src={TAB_ICONS.newChannel} alt="" />
-                    <span className="thread-name">{canCreate ? t("channels.newSlot") : t("channels.newSlotNeedsITrackie")}</span>
-                  </button>
-                </li>
+                <ThreadRow
+                  key={`free-${i}`}
+                  icon={TAB_ICONS.newChannel}
+                  name={canCreate ? t("channels.newSlot") : t("channels.newSlotNeedsITrackie")}
+                  disabled={!onCreate || !canCreate}
+                  onOpen={() => setCreating(true)}
+                />
               ))}
               {tapped.map(row)}
             </ul>

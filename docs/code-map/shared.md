@@ -94,6 +94,7 @@ Other packages import from `@mush2/shared` (`shared/src/index.ts`, the barrel). 
 - `death.ts`: `damage` (the one way HP goes down) and `killPlayer`, both taking a `DeathCause` (`DEATH_CAUSES`, #177).
 - `infection.ts`: `contaminate` (the one way contamination rises), conversion, `contaminationSeenBy`.
 - `items.ts`: containers, capacity and reach helpers, `carriesHeavy`, `produceItem`, `spawnInRoom`, `removeItem`, `newItemId`.
+- `critical.ts`: critical and supercritical items (#517): `leaveBehind` (from `takeoff`, the Icarus's takeoff in `runExpedition`, and `inactivityCycle`), `noticeLeftBehind`, the launch choice (`CriticalChoice`, `isCriticalChoice`, `criticalChoiceRefusal`) and the client's `needsLaunchChoice`.
 - `itemTypes.ts`: the item table, `ITEM_TYPES` (one `ItemType` of flags per `ItemTypeId`), `isItemTypeId` (the guard for ids from input or storage), `itemTypeOf` (an item's type entry by item id), and the research yields `STEROIDS_YIELD`/`NCC_LENS_YIELD`.
 - `charges.ts`: item charges: `startCharges`, `rechargeMicrowaves`, `rechargeScooters`.
 - `armor.ts`: combat damage reduction: `afterArmor` (Plastenite Armor) and `afterProtection` (armor plus Hard-boiled).

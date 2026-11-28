@@ -984,7 +984,8 @@
       "open": "Message options",
       "report": "Report"
     },
-    "featureLabel": "Feature",
+    "featureList": "Features",
+    "featuresBack": "All features",
     "threads": {
       "empty": "No threads yet.",
       "list": "Threads",
@@ -1033,9 +1034,7 @@
       "jump": "Jump",
       "jumpLabel": "Jump to the first new message",
       "chip_one": "{{count}} unread",
-      "chip_other": "{{count}} unread",
-      "featureLabel_one": "{{name}}, {{count}} unread in other features",
-      "featureLabel_other": "{{name}}, {{count}} unread in other features"
+      "chip_other": "{{count}} unread"
     },
     "sharedReports": {
       "mine": "Your expeditions",
@@ -1665,6 +1664,8 @@
     "characterSwappedWith": "A cheat swapped you into this body: you no longer play {{target}}.",
     "patrolTakeoff": "{{name}} took off in {{room}}.",
     "patrolTakeoffShip": "{{name}} took off in a ship.",
+    "leftBehind": "{{name}} left the {{item}} behind.",
+    "youLeftBehind": "You left the {{item}} behind in {{room}}.",
     "icarusBoarded": "{{name}} boarded the Icarus.",
     "icarusLeft": "{{name}} left the Icarus.",
     "icarusKnockedOff": "{{name}} was knocked off the Icarus.",
@@ -1777,6 +1778,13 @@
     "hostilePunchArmor": "{{hostile}} tried to hit {{target}} but only found their protections.",
     "hostilePunchMissed": "{{hostile}} swung at {{target}} and missed.",
     "hostileDied": "{{hostile}} is dead."
+  },
+  "criticalItems": {
+    "message": "Critical items must stay aboard the Daedalus. You're carrying: {{items}}.",
+    "leave": "Leave them behind and launch",
+    "keep": "Keep them and launch",
+    "cancel": "Cancel",
+    "superNote": "Kept or not, these stay behind: {{items}}."
   },
   "throwOut": {
     "confirm": "Throw {{name}} out into which room?",

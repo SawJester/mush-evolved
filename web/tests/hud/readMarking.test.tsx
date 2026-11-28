@@ -39,7 +39,6 @@ import "../../src/i18n/index.ts";
 import { ChatReadProvider, createChatReadStore, type ChatReadStore } from "../../src/chatRead.ts";
 import { BottomNav } from "../../src/hud/BottomNav.tsx";
 import { MessageEntry, Thread } from "../../src/hud/Thread.tsx";
-import { HOVER_READ_MS } from "../../src/hud/useFeedReading.ts";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { ended, sampleState, sampleView, say } from "../../src/designKit/sampleView.ts";
 
@@ -131,20 +130,12 @@ describe("hover, tap and focus read one message (#513)", () => {
     expect(readSeqs(4)).toEqual([1, 2]);
   });
 
-  it("a mouse resting on a row reads it after a moment; passing over it doesn't, nor does a touch", () => {
-    vi.useFakeTimers();
+  it("a mouse over a row reads it at once, only that row; a touch passing over doesn't", () => {
     renderThread(VIEWS[4]);
-    fireEvent.pointerOver(rows()[0] as HTMLElement, { pointerType: "mouse" });
-    act(() => vi.advanceTimersByTime(HOVER_READ_MS - 1));
     fireEvent.pointerOver(rows()[2] as HTMLElement, { pointerType: "mouse" });
-    act(() => vi.advanceTimersByTime(HOVER_READ_MS - 1));
-    expect(readSeqs(4)).toEqual([]);
-    act(() => vi.advanceTimersByTime(1));
     expect(readSeqs(4)).toEqual([2]);
     fireEvent.pointerOver(rows()[0] as HTMLElement, { pointerType: "touch" });
-    act(() => vi.advanceTimersByTime(HOVER_READ_MS));
     expect(readSeqs(4)).toEqual([2]);
-    vi.useRealTimers();
   });
 
   it("shows the unread icon on unread rows from others only, and clears it when read", () => {

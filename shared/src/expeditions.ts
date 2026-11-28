@@ -36,6 +36,7 @@
 // actions/land_on_planet.ts.
 
 import { endPushToLeave } from "./actions/accommodate.ts";
+import { leaveBehind, noticeLeftBehind } from "./critical.ts";
 import { EXPLORED, ICARUS_LOST, TRAVEL_UNDERWAY } from "./actions/action.ts";
 import { dock } from "./actions/land.ts";
 import { board } from "./actions/takeoff.ts";
@@ -201,8 +202,13 @@ export function runExpedition(state: GameState, launcher: PlayerState, ship?: Pa
     retargetNow(state, ship);
   } else {
     logPublic(state, rules.room, "icarusTakeoff", { name: launcher.character, planet: planet.name });
+    // Critical items stay in the bay (critical.ts, #517), unless a Mush chose at boarding to keep them.
+    const left = crew.map((p) => leaveBehind(state, p, rules.room, p.keepsCritical === true));
     // The boarded crew waited in the bay (#469); now they are in the Icarus.
     for (const p of crew) board(state, p, rules.craft);
+    crew.forEach((p, i) => {
+      noticeLeftBehind(state, p, rules.room, left[i]!);
+    });
   }
 
   const report: ExpeditionReport = {

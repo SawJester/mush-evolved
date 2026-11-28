@@ -178,29 +178,8 @@
   display: none;
 }
 
-/* Features tab: a drop-down, then the chosen feature's tracker over its thread. */
-.feature-select {
-  margin-bottom: var(--space-2);
-  min-height: 32px;
-  font: inherit;
-}
-.feature-select-trigger {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  text-align: left;
-}
-.feature-select-trigger .tab-icon {
-  opacity: 1;
-}
-.feature-select-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* Features tab: the list (a .threads-list), or the open feature's tracker over its thread.
+   The .feature-select-* popup styles below are the replay transport's drop-downs. */
 .feature-select-positioner {
   z-index: 50;
   min-width: var(--anchor-width);

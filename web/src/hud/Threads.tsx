@@ -7,6 +7,7 @@ import { Scroller } from "./Scroller.tsx";
 import { TAB_ICONS } from "../art/assets.ts";
 import { useChatPages } from "../chatPages.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
+import { ThreadRow } from "./ThreadRow.tsx";
 
 /** A thread name suggested from a message: its first line, without markdown marks, cut to the limit. */
 export function threadNameFrom(text: string): string {
@@ -87,14 +88,14 @@ export function Threads({
           ) : (
             <ul className="thread-rows" aria-label={t("itrackie.threads.list")}>
               {threads.map((th) => (
-                <li key={th.id}>
-                  <button type="button" className="list-row thread-row" onClick={() => onOpen(th.id)}>
-                    <img className="tab-icon" src={TAB_ICONS.threads} alt="" />
-                    <span className="thread-name">{th.name}</span>
-                    <span className="thread-count">{t("itrackie.threads.messages", { count: counts.get(th.id) ?? 0 })}</span>
-                    <UnreadChip channel={th.id} total={view.chatCounts[th.id] ?? 0} unheard={view.chatUnheard?.[th.id]} />
-                  </button>
-                </li>
+                <ThreadRow
+                  key={th.id}
+                  icon={TAB_ICONS.threads}
+                  name={th.name}
+                  detail={t("itrackie.threads.messages", { count: counts.get(th.id) ?? 0 })}
+                  unread={<UnreadChip channel={th.id} total={view.chatCounts[th.id] ?? 0} unheard={view.chatUnheard?.[th.id]} />}
+                  onOpen={() => onOpen(th.id)}
+                />
               ))}
             </ul>
           )}

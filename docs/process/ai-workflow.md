@@ -6015,3 +6015,24 @@ Owner asked for public log lines on lying down and getting out of bed, reusing t
 - Follow-up the same day: an open channel's members are character busts (16px icons drawn at 2x), each named in a hover/tap popover as the status icons are. A span with `tabIndex` failed lint (noNoninteractiveTabindex), so the trigger is a reset button. Free slots became `.list-row` rows with the plus icon instead of Mush buttons; `.list-row` gained a disabled look.
 - Second follow-up: `.list-row` hover/press now tint the band as `TerminalCollapsible`'s trigger does (an overlay gradient over `--terminal-header-bg`, so the band colour survives), which also changes thread and Comms rows. Free slots moved into the same list as the channels (two lists lost their gap: `.thread-rows`' later `margin: 0` beat the gap rule). Member count is muted caption text; Invite uses `icons/ui/invite.png`.
 - Third follow-up: an open channel's title row is now just ← and a ⋯ menu (`ChannelMenu`: Plan or New plan, Invite, Mark all read, Leave). The Messages | Plan switch and the desktop's pinned plan card are gone; Plan swaps the messages for the plan on both layouts, and ← steps plan → messages → list. Pane and composer state moved up into `ITrackie`. The plan tests now drive the menu through a small harness that wires `ChannelMenu` and `PrivateChannels` as `ITrackie` does; testing-library's `getByPlaceholderText` ignores `hidden`, so the hidden-thread check looks for a `[hidden]` ancestor.
+
+### 2026-11-28: Features tab as a list, like Threads
+
+The Features tab's Base UI drop-down became a list of `.list-row` rows (`FeatureList.tsx`): icon, name, message count, unread (shared planets and reports included). Opening one shows its tracker and thread with the feature's name in the title row and a ← back, as Threads and Private do. The row markup the three tabs repeated is now one `ThreadRow` component; Threads' message count picks up the muted `.sub` colour Private's already had. The remembered feature (`featureTab.ts`) now remembers the open feature or the list. The replay transport keeps the `.feature-select-*` popup styles it borrows.
+
+### 2026-11-28: "New messages" divider follows the oldest unread; fixed unread gutter; centred chat sprite
+
+- The divider (chat `useUnreadDivider` in `Thread.tsx`, Room tab `useDivider` in `RoomLog.tsx`) used to stay where it was placed when the channel opened. Now it stays before the oldest unread message and moves on once that one is read, going when none is left (owner). Reading a later message doesn't move it. Two DOM tests that pinned "stays put" were rewritten.
+- Rows that can be unread (`li.entry[data-seq]`, `[data-pos]`) keep the 20px unread gutter all the time, so text and the "⋯" button no longer shift when the unread bar goes.
+- `.entry-marker` is `align-self: center`, so the sender sprite (and NERON's eye) sits centred on the whole message, not at its top.
+- Worked: the changes were small and the existing tests found exactly the old behaviour. Needed a judgement call: "centre horizontally... between the dividers above and below" read as vertical centring, since the sprite was already centred horizontally.
+
+### 2026-11-28: Hovering a chat or Room-tab row reads it at once
+
+- Owner asked why hovering sometimes left a message unread. Cause: a row was read only after the mouse rested on it for 400ms (`HOVER_READ_MS`), but CSS hid the unread bar and icon at once on hover, so passing over a row looked like reading it and the marker came back. `useFeedReading` now reads the row on the first mouse `pointerover` (touch still reads only on tap); the timer, `onPointerLeave` and the hover-hide CSS are gone. Tradeoff accepted: sweeping the mouse across the feed reads every unread row it crosses.
+
+## 2026-11-28: Critical and supercritical items (#517)
+
+- **Decision (owner, in the issue):** critical items are left behind on leaving the ship; a Mush chooses leave/keep (same log as a human when leaving), the hacker kit is always left, super inactive players drop both kinds. **Asked:** for the Icarus, where crew board first and wait in the bay, the owner chose "choose at boarding, drop at takeoff" (`PlayerState.keepsCritical`).
+- **What worked:** one shared module (`critical.ts`) used by the patrol takeoff, `runExpedition` and `inactivityCycle`; the optional `critical` field reuses the action field-check system, so a bot or old client that sends nothing leaves the items, which gives "Mush bots always leave" for free. The client dialog is a thin `ConfirmPanel` wrapper intercepting `act`.
+- **Needed correction:** I first marked `keepsCritical` as never sent, but the own view spreads `PlayerState`, so it reaches the Mush themself. That's harmless (their own choice), so the leak table now says `own` and the test checks the others. Verify also caught an existing test pinning the hacker kit's exact flags.

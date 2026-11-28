@@ -1,33 +1,18 @@
 // Reading one message at a time in a feed (#513): chat (Thread.tsx) and the Room tab (RoomLog.tsx). A message is read
-// by a mouse resting on it for `HOVER_READ_MS`, a tap or click on it, or keyboard focus on it; never everything up to
-// it. The feed is one tab stop: tabbing in focuses its first unread row, else the last; ArrowUp/Down, Home and End move
+// as soon as the mouse is over it (owner, 2026-11-28: instant, replacing a 400ms rest), by a tap or click on it, or by
+// keyboard focus on it; never everything up to it. The feed is one tab stop: tabbing in focuses its first unread row, else the last; ArrowUp/Down, Home and End move
 // between rows (feedKeys.ts).
 
-import { useEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useRef, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { rowAfterKey } from "./feedKeys.ts";
-
-/** How long the mouse rests on a message before it counts as read, so sweeping across the feed doesn't read it all. */
-export const HOVER_READ_MS = 400;
 
 /**
  * Handlers for a feed `<ol>` whose rows carry `data-<attr>` (a chat message's `seq`, a log line's `pos`). `read` marks
  * one row's number read; `unread` says whether it is. Both are read when called, so they may change every render.
  */
 export function useFeedReading(attr: "seq" | "pos", read: (n: number) => void, unread: (n: number) => boolean) {
-  const hover = useRef<{ n: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   const latest = useRef({ read, unread });
   latest.current = { read, unread };
-  const stopHover = () => {
-    if (hover.current) clearTimeout(hover.current.timer);
-    hover.current = null;
-  };
-  // Unmounting drops a pending hover read.
-  useEffect(
-    () => () => {
-      if (hover.current) clearTimeout(hover.current.timer);
-    },
-    [],
-  );
   /** The row an event happened in, as its number, or null outside a row. */
   const rowOf = (feed: HTMLElement, target: EventTarget | null): number | null => {
     const row = target instanceof Element ? target.closest<HTMLElement>(`[data-${attr}]`) : null;
@@ -46,12 +31,8 @@ export function useFeedReading(attr: "seq" | "pos", read: (n: number) => void, u
       // Touch and pen read by tapping (a touch also fires pointerover, which would read on every scroll).
       if (e.pointerType !== "mouse") return;
       const n = rowOf(e.currentTarget, e.target);
-      if (n === hover.current?.n) return;
-      stopHover();
-      if (n === null) return;
-      hover.current = { n, timer: setTimeout(() => latest.current.read(n), HOVER_READ_MS) };
+      if (n !== null && latest.current.unread(n)) latest.current.read(n);
     },
-    onPointerLeave: stopHover,
     // Safari doesn't focus a button on click, so a click reads too.
     onClick: (e: MouseEvent<HTMLOListElement>) => markAt(e.currentTarget, e.target),
     onFocus: (e: FocusEvent<HTMLOListElement>) => {

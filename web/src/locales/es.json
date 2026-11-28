@@ -1001,7 +1001,8 @@
       "open": "Opciones del mensaje",
       "report": "Denunciar"
     },
-    "featureLabel": "Función",
+    "featureList": "Funciones",
+    "featuresBack": "Todas las funciones",
     "threads": {
       "empty": "Todavía no hay hilos.",
       "list": "Hilos",
@@ -1054,10 +1055,7 @@
       "jumpLabel": "Ir al primer mensaje nuevo",
       "chip_one": "{{count}} sin leer",
       "chip_other": "{{count}} sin leer",
-      "chip_many": "{{count}} sin leer",
-      "featureLabel_one": "{{name}}, {{count}} sin leer en otras funciones",
-      "featureLabel_other": "{{name}}, {{count}} sin leer en otras funciones",
-      "featureLabel_many": "{{name}}, {{count}} sin leer en otras funciones"
+      "chip_many": "{{count}} sin leer"
     },
     "sharedReports": {
       "mine": "Tus expediciones",
@@ -1691,6 +1689,8 @@
     "characterSwappedWith": "Una trampa te ha puesto en este cuerpo: ya no juegas como {{target}}.",
     "patrolTakeoff": "{{name}} despegó a bordo de {{room}}.",
     "patrolTakeoffShip": "{{name}} despegó a bordo de una nave.",
+    "leftBehind": "{{name}} dejó a bordo: {{item}}.",
+    "youLeftBehind": "Dejaste en {{room}}: {{item}}.",
     "icarusBoarded": "{{name}} subió al Ícaro.",
     "icarusLeft": "{{name}} salió del Ícaro.",
     "icarusKnockedOff": "{{name}} fue expulsado del Ícaro.",
@@ -1807,6 +1807,13 @@
     "hostilePunchArmor": "{{hostile}} intentó golpear a {{target}}, pero solo encontró sus protecciones.",
     "hostilePunchMissed": "{{hostile}} intentó golpear a {{target}} pero falló.",
     "hostileDied": "{{hostile}} ha muerto."
+  },
+  "criticalItems": {
+    "message": "Los objetos críticos deben quedarse a bordo del Daedalus. Llevas: {{items}}.",
+    "leave": "Dejarlos y despegar",
+    "keep": "Quedártelos y despegar",
+    "cancel": "Cancelar",
+    "superNote": "Elijas lo que elijas, esto se queda a bordo: {{items}}."
   },
   "throwOut": {
     "confirm": "¿A qué sala echar a {{name}}?",

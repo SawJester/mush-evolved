@@ -1,5 +1,6 @@
 import { Action, type ActionVisibility, isString, TRAVEL_UNDERWAY } from "./action.ts";
 import { endPushToLeave } from "./accommodate.ts";
+import { criticalChoiceRefusal, type CriticalChoice, isCriticalChoice, leaveBehind, noticeLeftBehind } from "../critical.ts";
 import { damage } from "../death.ts";
 import { destroyPatrolShip, destroyShip } from "../hunters.ts";
 import { logPrivate, logSecret } from "../log.ts";
@@ -10,19 +11,21 @@ import { roll, rollFloat } from "../rng.ts";
 import { setRoom } from "../spot.ts";
 import type { GameState, PlayerState, RoomId } from "../types.ts";
 
-export type TakeoffActionData = { type: "takeoff"; equipment: string };
+/** `critical`: the launch dialog's choice (critical.ts); left out, the critical items are left behind. */
+export type TakeoffActionData = { type: "takeoff"; equipment: string; critical?: CriticalChoice };
 
 /**
  * Take off in a docked patrol ship or the Pasiphae from its interface in the bay (owner, 2026-10-24, docs/plans/archive/patrol.md):
  * 2 AP, always works, and moves the pilot alone into the ship's room. Gated by NERON's piloting crew lock unless the
  * actor is a Pilot or has `freeHacking` (owner, 2026-11-21). Secret: the line goes in the bay before the pilot leaves,
- * so whoever is there (or a camera) sees it. A push the pilot is part of ends.
+ * so whoever is there (or a camera) sees it. A push the pilot is part of ends. Critical items stay in the bay (critical.ts,
+ * #517): a Mush may send `critical: "keep"`, a human may not.
  */
 export class TakeoffAction extends Action<TakeoffActionData> {
   override visibility: ActionVisibility = "secret";
 
   constructor() {
-    super("takeoff", { equipment: isString });
+    super("takeoff", { equipment: isString, critical: isCriticalChoice });
   }
 
   override getCost(state: Readonly<GameState>): { ap: number; mp: number } {
@@ -40,7 +43,7 @@ export class TakeoffAction extends Action<TakeoffActionData> {
     if (state.launched !== null) return TRAVEL_UNDERWAY;
     if (isTraveling(state)) return "traveling";
     if (!dockedHere(state, player).some((ship) => interfaceId(ship) === target.equipment)) return "no_ship";
-    return null;
+    return criticalChoiceRefusal(player, target.critical);
   }
 
   override injuryChance(state: Readonly<GameState>): number {
@@ -52,7 +55,10 @@ export class TakeoffAction extends Action<TakeoffActionData> {
     endPushToLeave(state, player);
     logSecret(state, player.id, "patrolTakeoff", { name: player.character, room: ship.id });
     state.patrolShips[ship.id]!.out = true;
+    const bay = player.room;
+    const left = leaveBehind(state, player, bay, target.critical === "keep");
     board(state, player, ship.id);
+    noticeLeftBehind(state, player, bay, left);
     manoeuvre(state, player, ship);
   }
 }

@@ -66,6 +66,7 @@ export function setRoom(state: GameState, p: PlayerState, room: RoomId): void {
   removeStatus(p, "guardian"); // changing room ends guarding (guard.ts)
   delete p.hackedEquipment;
   delete p.boardedIcarus; // leaving the Icarus Bay gets you off the docked Icarus (#469)
+  delete p.keepsCritical;
 }
 
 /** You came into `to` through the door from `from`: you stand in front of it until you walk off. Mutates a cloned state. */
