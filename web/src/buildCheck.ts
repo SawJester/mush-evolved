@@ -60,7 +60,7 @@ export function watchBuild(socket: PartySocket): PartySocket {
     if (msg.type !== "build") return;
     const serverBuild = (msg as BuildMessage).version;
     const verdict = isOutdated(serverBuild, CLIENT_BUILD) ? "MISMATCH" : "ok";
-    console.info(`[build] server build ${serverBuild} from ${socket.party}/${socket.room}, client ${CLIENT_BUILD}: ${verdict}`);
+    console.info(`[build] server build ${serverBuild} from ${socket.partySocketOptions.party ?? "default"}/${socket.room}, client ${CLIENT_BUILD}: ${verdict}`);
     onBuild(serverBuild);
   });
   return socket;

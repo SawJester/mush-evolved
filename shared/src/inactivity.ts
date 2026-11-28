@@ -31,7 +31,7 @@ export function inactivityOf(p: Readonly<PlayerState>): Inactivity | null {
 }
 
 /** Makes `p` inactive (or worse) now. Mutates a state the caller already cloned; the caller refreshes titles. */
-function goInactive(p: PlayerState, level: Inactivity): void {
+export function goInactive(p: PlayerState, level: Inactivity): void {
   p.inactivity = level;
   // An Outcast's curse ends when they go inactive (eMush; owner, 2026-10-31).
   delete p.outcastBy;
@@ -79,7 +79,8 @@ export function markSeen(state: GameState, ids: readonly PlayerId[], at: number)
   let woke = false;
   for (const id of ids) {
     const p = findPlayer(state, id);
-    if (!p) continue;
+    // Nobody plays an unclaimed body (#529): only taking it over wakes it.
+    if (!p || p.unclaimed) continue;
     if (p.lastSeenAt !== at) {
       p.lastSeenAt = at;
       changed = true;

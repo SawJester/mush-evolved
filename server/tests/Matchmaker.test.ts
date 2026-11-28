@@ -8,7 +8,8 @@ import { migratedDatabase } from "./sqliteD1.ts";
 
 /** Stand-in game rooms: each takes crew until full or closed, like GameRoom.join over the rules. */
 interface FakeShip {
-  crew: { name: string; character: string; accountId?: string; dead?: boolean }[];
+  /** `left`: the player left during pre-selection, so the body is unclaimed (#529). */
+  crew: { name: string; character: string; accountId?: string; dead?: boolean; left?: boolean }[];
   closed: boolean;
   /** The game is over (or the ship retired): nobody is aboard any more. */
   ended?: boolean;
@@ -34,10 +35,13 @@ vi.mock("partyserver", () => ({
     join: async (name: string, character: string, setup: Setup, account?: SeatAccount): Promise<JoinResult> => {
       const ship = ships.get(roomId) ?? { crew: [], closed: false, setup, fellBack: fallBack };
       ships.set(roomId, ship);
-      if (ship.closed || ship.crew.length >= SEATS) return { ok: false, error: "ship_closed" };
-      if (ship.crew.some((c) => c.character === character)) return { ok: false, error: "character_taken" };
-      ship.crew.push({ name, character, accountId: account?.accountId });
-      const full = ship.crew.length >= SEATS;
+      const claimed = () => ship.crew.filter((c) => !c.left);
+      if (ship.closed || claimed().length >= SEATS) return { ok: false, error: "ship_closed" };
+      const body = ship.crew.find((c) => c.character === character);
+      if (body && !body.left) return { ok: false, error: "character_taken" };
+      if (body) Object.assign(body, { name, accountId: account?.accountId, left: false });
+      else ship.crew.push({ name, character, accountId: account?.accountId });
+      const full = claimed().length >= SEATS;
       return { ok: true, token: `${roomId}:${name}`, ...shipStatus(ship), closesAt: full ? null : CLOSES_AT };
     },
     status: async () => {
@@ -69,9 +73,11 @@ let fallBack = false;
 let statusDelay: Promise<void> = Promise.resolve();
 
 function shipStatus(ship: FakeShip): ShipStatus {
-  const open = !ship.closed && !ship.ended && ship.crew.length < SEATS;
+  const claimed = ship.crew.filter((c) => !c.left);
+  const open = !ship.closed && !ship.ended && claimed.length < SEATS;
   const setupId = ship.fellBack ? STANDARD_SETUP_ID : (ship.setup?.id ?? STANDARD_SETUP_ID);
-  return { aboard: ship.crew.length, seats: SEATS, taken: ship.crew.map((c) => c.character), closesAt: open ? CLOSES_AT : null, setupId };
+  const unclaimed = ship.crew.filter((c) => c.left).map((c) => c.character);
+  return { aboard: claimed.length, seats: SEATS, taken: claimed.map((c) => c.character), unclaimed, closesAt: open ? CLOSES_AT : null, setupId };
 }
 
 type Conn = FakeConnection<{ joined: boolean }>;
@@ -135,7 +141,7 @@ describe("Matchmaker joining", () => {
     const [a] = await board(1);
     const m = matched(a!)!;
     expect(ships.get(m.roomId)!.crew).toEqual([{ name: "P0", character: "chao", accountId: expect.any(String) }]);
-    expect(last(a!, "queued")).toEqual({ type: "queued", waiting: 1, seats: SEATS, taken: [expect.any(String)], openSetupId: STANDARD_SETUP_ID });
+    expect(last(a!, "queued")).toEqual({ type: "queued", waiting: 1, seats: SEATS, taken: [expect.any(String)], unclaimed: [], openSetupId: STANDARD_SETUP_ID });
     expect(storage.alarm).toBe(CLOSES_AT);
   });
 
@@ -143,7 +149,24 @@ describe("Matchmaker joining", () => {
     const watcher = await connect();
     const [a, b] = await board(2);
     expect(matched(b!)!.roomId).toBe(matched(a!)!.roomId);
-    expect(last(watcher, "queued")).toEqual({ type: "queued", waiting: 2, seats: SEATS, taken: [expect.any(String), expect.any(String)], openSetupId: STANDARD_SETUP_ID });
+    expect(last(watcher, "queued")).toEqual({ type: "queued", waiting: 2, seats: SEATS, taken: [expect.any(String), expect.any(String)], unclaimed: [], openSetupId: STANDARD_SETUP_ID });
+  });
+
+  it("shows a body left unclaimed once the ship says it changed, and boards a joiner picking it onto that body (#529)", async () => {
+    const watcher = await connect();
+    const [a] = await board(2);
+    const roomId = matched(a!)!.roomId;
+    ships.get(roomId)!.crew[0]!.left = true;
+    // Another ship's change is no news.
+    await mm.shipChanged("elsewhere");
+    expect(last(watcher, "queued")).toMatchObject({ waiting: 2, unclaimed: [] });
+    await mm.shipChanged(roomId);
+    expect(last(watcher, "queued")).toMatchObject({ waiting: 1, taken: [CHARS[1]], unclaimed: [CHARS[0]] });
+    const c = await connectAs("Taker");
+    await queue(c, "Taker", CHARS[0]!);
+    expect(matched(c)!.roomId).toBe(roomId);
+    expect(ships.get(roomId)!.crew).toHaveLength(2);
+    expect(last(watcher, "queued")).toMatchObject({ waiting: 2, taken: [CHARS[0], CHARS[1]], unclaimed: [] });
   });
 
   it("starts a new ship once the open one is full", async () => {
@@ -522,7 +545,7 @@ describe("Matchmaker vote round (#236)", () => {
     expect(roomOf(crew[0]!).setup).toEqual(expect.objectContaining({ id: STANDARD_SETUP_ID }));
     expect(last(voter, "votes")).toEqual({ type: "votes", counts: {}, closesAt: null, nextSetupId: x.id });
     expect(last(voter, "myVote")).toEqual({ type: "myVote", setupId: null });
-    expect(last(voter, "queued")).toEqual({ type: "queued", waiting: 0, seats: 6, taken: [], openSetupId: null });
+    expect(last(voter, "queued")).toEqual({ type: "queued", waiting: 0, seats: 6, taken: [], unclaimed: [], openSetupId: null });
     expect(await storage.get("open")).toBeUndefined();
     expect([...storage.data.keys()].some((k) => k.startsWith("vote:"))).toBe(false);
     const [late] = await board(1, SEATS);

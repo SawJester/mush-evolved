@@ -2,7 +2,7 @@
 // each connection only the PlayerView for its own seat. Records every accepted
 // input so the game can be replayed after it ends (docs/rules/rules-design.md, "Replays").
 
-import { Server, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
+import { Server, getServerByName, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
 import {
   applyInput,
   parseGameMessage,
@@ -130,9 +130,6 @@ const notesKey = (seat: PlayerId) => `${NOTES_PREFIX}${seat}`;
 /** The one refusal for a `note` the rules of notes.ts don't allow (a gap, a 17th tab). */
 const NOTE_REFUSED = "note_refused";
 
-/** Dev servers wait this long after the first join before seating bots, so a second window can join as another character. */
-export const DEV_FILL_DELAY_MS = 8000;
-
 /** A dev server (`DEV_SERVER`) allows this many times the usual message rate, so testing and scripted clients don't trip it. */
 export const DEV_RATE_SCALE = 10;
 
@@ -239,9 +236,13 @@ export interface SeatAccount {
 
 /** What `status` tells the matchmaker about a ship. */
 export interface ShipStatus {
+  /** Claimed seats only: an unclaimed body (#529) doesn't count. */
   aboard: number;
   seats: number;
+  /** The characters players hold aboard, which a joiner can't pick. */
   taken: CharacterId[];
+  /** The characters of unclaimed bodies (#529): a joiner who picks one takes the body over. */
+  unclaimed: CharacterId[];
   closesAt: number | null;
   setupId: string;
 }
@@ -304,8 +305,6 @@ export class GameRoom extends Server<Env> {
   private overrides: ConfigOverrides = {};
   /** The pre-selection launch `join` started, so a second join waits for it instead of launching again. */
   private launching: Promise<void> | null = null;
-  /** Dev servers only: the pending bot fill, re-armed by every join so one lost to a reload is set again. */
-  private fillTimer: ReturnType<typeof setTimeout> | null = null;
   /** Per seat, so a second device on the seat doesn't double it. */
   private limiter = new RateLimiter(10, 1000);
   /** Per seat, not per connection, so reconnecting doesn't reset it. */
@@ -369,7 +368,7 @@ export class GameRoom extends Server<Env> {
     return this.env.ALLOW_CHEATS === "true";
   }
 
-  /** Local development only (`DEV_SERVER`, passed by `npm run dev`): bot fill, looser rate limits, the dev model key. Never set on a deployment. */
+  /** Local development only (`DEV_SERVER`, passed by `npm run dev`): spawning bots from the Superkube, looser rate limits, the dev model key. Never set on a deployment. */
   private get devServer(): boolean {
     return this.env.DEV_SERVER === "true";
   }
@@ -479,9 +478,10 @@ export class GameRoom extends Server<Env> {
     // One launch even if two joins arrive together.
     this.launching ??= this.game ? Promise.resolve() : this.launch([], {}, shipOverrides(setup));
     await this.launching;
-    const game = this.game!;
-    const seat: Seat = { id: `p${game.players.length}`, name, isBot: false, character };
+    const seat: Seat = { id: this.seatIdFor(character), name, isBot: false, character };
     const token = crypto.randomUUID();
+    // A takeover (#529) replaces the seat's account only if the join succeeds.
+    const previous = this.accounts[seat.id];
     // Saved with the join itself, so the seat never exists without its token or account.
     this.tokens[token] = seat.id;
     if (account) {
@@ -492,44 +492,50 @@ export class GameRoom extends Server<Env> {
     const error = await this.act({ type: "join", seat });
     if (error) {
       delete this.tokens[token];
-      delete this.accounts[seat.id];
+      if (previous !== undefined) this.accounts[seat.id] = previous;
+      else delete this.accounts[seat.id];
       delete this.aboard[seat.id];
       delete this.tokenSessions[token];
       return { ok: false, error };
-    }
-    // Every join, not just the first: the timer lives in memory, so a reload (wrangler dev restarts on every server
-    // edit) loses it, and the next join must set it again. Re-arming replaces the pending one, so only one fill runs.
-    if (this.devServer && this.game!.preselection) {
-      if (this.fillTimer) clearTimeout(this.fillTimer);
-      this.fillTimer = setTimeout(() => {
-        this.fillTimer = null;
-        void this.fillWithBots();
-      }, DEV_FILL_DELAY_MS);
     }
     return { ok: true, token, ...this.status() };
   }
 
   /**
-   * Dev servers only (never a deployment: multiplayer has no bots): seats a bot in every free seat, with a character
-   * nobody took, `DEV_FILL_DELAY_MS` after the latest join. The last one fills the ship, which chooses the Mush. All
-   * are log parrots.
+   * The Superkube's Crew tab (`spawnBot`): dev servers only, never a deployment (multiplayer has no bots). Seats a bot
+   * as `character` (taking over its unclaimed body, if any), or without one, a bot in every free seat with a character
+   * nobody took. The one that fills the ship chooses the Mush. All are log parrots. From a human in the cheat room,
+   * during pre-selection. The matchmaker is told, so the lobby's free characters (or a closed ship) are current.
    */
-  private async fillWithBots(): Promise<void> {
-    if (!this.game?.preselection) return;
+  private async spawnBots(playerId: PlayerId, character?: CharacterId): Promise<string | null> {
+    if (!this.devServer) return "bots_dev_only";
+    if (this.isBotSeat(playerId) || this.bodyState(playerId)?.room !== CHEAT_ROOM) return "not_in_cheat_room";
+    if (!this.game?.preselection) return "ship_closed";
     const taken = this.takenCharacters();
-    const free = CHARACTERS.map((c) => c.id).filter((id) => !taken.includes(id));
     // Characters are cosmetic, so Math.random is fine for the shuffle.
-    free.sort(() => Math.random() - 0.5);
-    for (const [i, character] of free.entries()) {
+    const picks = character ? [character] : CHARACTERS.map((c) => c.id).filter((id) => !taken.includes(id)).sort(() => Math.random() - 0.5);
+    let error: string | null = null;
+    for (const pick of picks) {
       // Full, or the Mush are chosen.
-      if (!this.game!.preselection) break;
+      if (!this.game?.preselection) break;
+      const number = this.game.players.filter((p) => p.isBot && !p.unclaimed).length + 1;
       // Bots are always labeled as AI to players.
       // i18n-ignore: a player name; the client marks bots as AI from isBot
-      const seat: Seat = { id: `p${this.game!.players.length}`, name: `Bot ${i + 1} (AI)`, isBot: true, botKind: "logParrot", character };
-      await this.act({ type: "join", seat });
+      const seat: Seat = { id: this.seatIdFor(pick), name: `Bot ${number} (AI)`, isBot: true, botKind: "logParrot", character: pick };
+      error = await this.act({ type: "join", seat });
+      if (error) break;
     }
     this.botDriver.init();
     this.botDriver.schedule();
+    await this.tellMatchmaker();
+    return error;
+  }
+
+  /** The seat a joiner picking `character` gets: the unclaimed body's (a takeover, #529), else the next new one. */
+  private seatIdFor(character: CharacterId): PlayerId {
+    const players = this.game?.players ?? [];
+    const body = players.find((p) => p.character === character && p.unclaimed);
+    return body?.id ?? `p${players.length}`;
   }
 
   /**
@@ -596,35 +602,66 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Leave ship, a developer cheat (`ALLOW_CHEATS` only): frees the seat's account in D1 so the lobby offers other
-   * ships, and drops every token for the seat, closing its sockets (4001 sends the client to the lobby). The character
-   * stays aboard, unplayed; nothing goes through the rules. Not a player rule: a living player can't leave a ship.
+   * Leave ship (#529). During pre-selection a player's own choice: the rules leave the body unclaimed (preselection.ts
+   * `leaveShip`). Otherwise only the developer cheat (`ALLOW_CHEATS`), which goes nothing through the rules: the
+   * character stays aboard, unplayed. Either way the account is freed in D1 so the lobby offers other ships, and every
+   * token for the seat goes, closing its sockets (4001 sends the client to the lobby).
    */
-  private async leaveShip(seat: PlayerId): Promise<void> {
-    const accountId = this.aboard[seat];
-    if (accountId) {
-      try {
-        await accountStoreFor(this.env).leaveShip(accountId, this.name, Date.now());
-      } catch (e) {
-        logWarn("leave_ship_failed", { roomId: this.name, ...failure(e) });
-        return;
-      }
-      delete this.aboard[seat];
+  private async leaveShip(seat: PlayerId, by: PlayerId): Promise<string | null> {
+    if (this.game?.preselection) {
+      const error = await this.act({ type: "leave", player: by });
+      if (error) return error;
+      // The account goes too: the unclaimed body has no player, and a game that ends now lists nobody for it.
+      delete this.accounts[seat];
+      await this.freeSeat(seat);
+      // The open ship has a character free again.
+      await this.tellMatchmaker();
+      return null;
     }
+    if (!this.cheatsAllowed) return "cant_leave_ship";
+    await this.freeSeat(seat);
+    return null;
+  }
+
+  /**
+   * Lets the seat's account off this ship: its tokens and sockets, its per-seat reading state, and its
+   * `account_ships` row. Everything in memory goes before the first await: a D1 call lets other requests in, and an
+   * unclaimed body can be taken over meanwhile (#529), so the leaver's socket must already be closed by then, and
+   * nothing after it may touch the seat's new holder.
+   */
+  private async freeSeat(seat: PlayerId): Promise<void> {
+    const accountId = this.aboard[seat];
+    delete this.aboard[seat];
     const dropped = new Set(Object.keys(this.tokens).filter((t) => this.tokens[t] === seat));
     for (const token of dropped) {
       delete this.tokens[token];
       delete this.tokenSessions[token];
     }
     this.chatRead.delete(seat);
-    await this.ctx.storage.delete(chatReadKey(seat));
     this.logRead.delete(seat);
     this.connectedFrom.delete(seat);
-    await this.ctx.storage.delete(logReadKey(seat));
     this.notes.delete(seat);
-    await this.ctx.storage.delete(notesKey(seat));
-    await this.persist();
     for (const conn of this.seatConnections(seat)) conn.close(4001, "Left the ship");
+    await this.ctx.storage.delete([chatReadKey(seat), logReadKey(seat), notesKey(seat)]);
+    await this.persist();
+    if (accountId) {
+      try {
+        await accountStoreFor(this.env).leaveShip(accountId, this.name, Date.now());
+      } catch (e) {
+        // Carry on: `resume` finds the account no longer aboard, and the matchmaker then closes its row.
+        logWarn("leave_ship_failed", { roomId: this.name, ...failure(e) });
+      }
+    }
+  }
+
+  /** Asks this ship's lobby to read its status again (a body left unclaimed, #529). Best effort: the next join refreshes it anyway. */
+  private async tellMatchmaker(): Promise<void> {
+    if (!this.language || !this.env.Matchmaker) return;
+    try {
+      await (await getServerByName(this.env.Matchmaker, this.language)).shipChanged(this.name);
+    } catch (e) {
+      logWarn("matchmaker_refresh_failed", { roomId: this.name, ...failure(e) });
+    }
   }
 
   /** Logging out (or signing in as someone else) on a device: its seat tokens stop working and its sockets close. The account stays aboard. */
@@ -855,12 +892,14 @@ export class GameRoom extends Server<Env> {
   status(): ShipStatus {
     const seats = this.game?.config.preselection?.seats ?? 0;
     const setupId = this.game?.config.setupId ?? STANDARD_SETUP_ID;
-    return { aboard: this.game?.players.length ?? 0, seats, taken: this.takenCharacters(), closesAt: this.closesAt(), setupId };
+    const players = this.game?.players ?? [];
+    const unclaimed = players.filter((p) => p.unclaimed).map((p) => p.character);
+    return { aboard: players.length - unclaimed.length, seats, taken: this.takenCharacters(), unclaimed, closesAt: this.closesAt(), setupId };
   }
 
-  /** The characters chosen aboard (public: the picker grays them out). */
+  /** The characters players hold aboard (public: the picker grays them out). Unclaimed bodies' (#529) are free. */
   private takenCharacters(): CharacterId[] {
-    return this.game?.players.map((p) => p.character) ?? [];
+    return this.game?.players.filter((p) => !p.unclaimed).map((p) => p.character) ?? [];
   }
 
   /** When a ship in pre-selection reaches its deadline cycle (server ms), or null when it isn't taking crew. */
@@ -979,7 +1018,8 @@ export class GameRoom extends Server<Env> {
    * error code for the sender, or nothing.
    */
   private readonly handlers: MessageHandlers = {
-    leaveShip: (_msg, { playerId }) => this.leaveShip(playerId),
+    leaveShip: (_msg, { playerId, by }) => this.leaveShip(playerId, by),
+    spawnBot: (msg, { playerId }) => this.spawnBots(playerId, msg.character),
     chatPage: (msg, { connection, playerId, by }) => this.sendChatPage(connection, playerId, by, msg.channel, msg.page),
     // Read state (#400): stored per seat, never an input, and never answered, so a refusal, a rate limit and a count
     // that is no news look the same. Bot seats keep none.
@@ -1408,6 +1448,7 @@ export class GameRoom extends Server<Env> {
       type: "view",
       view: viewFor(this.game, by),
       cheatsAllowed: this.cheatsAllowed,
+      botSpawning: this.devServer && this.cheatsAllowed && this.game.preselection,
       now: Date.now(),
       nextCycleAt: comatose ? null : this.nextCycleAt(),
       botsPaused: comatose ? null : this.botDriver.paused(),

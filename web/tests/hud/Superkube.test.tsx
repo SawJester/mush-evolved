@@ -5,7 +5,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { viewFor } from "@mush2/shared";
+import { CHARACTERS, characterGivenName, viewFor } from "@mush2/shared";
 
 // The frame's gold outline (TabOutline) watches its size, and Base UI's dialog reads animations: jsdom has neither.
 vi.hoisted(() => {
@@ -33,6 +33,36 @@ function open() {
 const applyFor = (label: string) => screen.getByLabelText(label).closest(".kube-row")!.querySelector("button")!;
 
 describe("SuperkubeOpener", () => {
+  it("has no Crew tab without bot spawning", () => {
+    open();
+    expect(screen.queryByRole("tab", { name: "Crew" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Health", selected: true })).toBeTruthy();
+  });
+
+  it("opens on the Crew tab with bot spawning, and spawns the picked free character or fills the ship", () => {
+    // The sample ship is full: one seat left free.
+    const full = viewFor(sampleState(), SAMPLE_SEAT);
+    const [left, ...players] = full.players;
+    const view = { ...full, players };
+    const onSpawnBot = vi.fn();
+    render(<SuperkubeOpener view={view} onKube={vi.fn()} onSpawnBot={onSpawnBot} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByRole("tab", { name: "Crew", selected: true })).toBeTruthy();
+    const spawn = screen.getByRole("button", { name: "Spawn a bot" }) as HTMLButtonElement;
+    expect(spawn.disabled).toBe(true);
+    // Your own character is taken.
+    const mine = screen.getByRole("button", { name: characterGivenName(view.you.character) }) as HTMLButtonElement;
+    expect(mine.disabled).toBe(true);
+    const free = CHARACTERS.find((c) => c.id === left!.character)!;
+    const taken = CHARACTERS.find((c) => c.id === players[0]!.character)!;
+    expect((screen.getByRole("button", { name: taken.given }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: free.given }));
+    fireEvent.click(screen.getByRole("button", { name: `Spawn ${free.given} as a bot` }));
+    expect(onSpawnBot).toHaveBeenCalledWith(free.id);
+    fireEvent.click(screen.getByRole("button", { name: "Fill the ship with bots" }));
+    expect(onSpawnBot).toHaveBeenLastCalledWith();
+  });
+
   it("sends an option with no argument from its own button", () => {
     const onKube = open();
     fireEvent.click(screen.getByRole("button", { name: "Make yourself dirty" }));

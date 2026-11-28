@@ -531,6 +531,12 @@ describe("cheats and lifecycle wire parser (#107)", () => {
     }
   });
 
+  it("parses a bot spawn from the Superkube's Crew tab, with or without a character", () => {
+    expect(parse({ type: "spawnBot", extra: 1 })).toEqual({ type: "spawnBot" });
+    expect(parse({ type: "spawnBot", character: "frieda" })).toEqual({ type: "spawnBot", character: "frieda" });
+    for (const character of ["nobody", "constructor", 3, null]) expect(parse({ type: "spawnBot", character })).toBeNull();
+  });
+
   const BAD_CHEAT_INPUTS: Array<[label: string, msg: unknown]> = [
     ["cheat unknown cheat name", { type: "cheat", cheat: "godMode", on: true }],
     ["cheat prototype constructor", { type: "cheat", cheat: "constructor", on: true }],

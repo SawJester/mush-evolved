@@ -198,6 +198,12 @@
     },
     "singlePress": {
       "label": "Actuar con una sola pulsación"
+    },
+    "leaveShip": {
+      "button": "Abandonar la nave",
+      "confirm": "¿Abandonar esta nave para siempre? Tu personaje se queda a bordo, desocupado, con todo lo que has construido, y el próximo jugador que lo elija seguirá desde ahí. Después podrás unirte a otra nave.",
+      "yes": "Abandonar la nave",
+      "no": "Quedarme"
     }
   },
   "announce": {
@@ -257,7 +263,9 @@
       "intro": "Bienvenido a bordo. Elige el nombre con el que te conocerán los demás jugadores.",
       "label": "Tu nombre",
       "confirm": "Confirmar nombre"
-    }
+    },
+    "unclaimed": "Desocupado",
+    "continueAs": "{{name}} ya está a bordo: su jugador se fue. Continuarás como {{name}} justo donde lo dejó, con las mismas estadísticas, habilidades, vínculos, canales y sala."
   },
   "minimap": {
     "title": "Mapa de la nave",
@@ -339,9 +347,9 @@
       "mush_one": "{{count}} Mush",
       "mush_many": "{{count}} Mush",
       "mush_other": "{{count}} Mush",
-      "cryo_one": "{{count}} plaza libre en criosueño",
-      "cryo_many": "{{count}} plazas libres en criosueño",
-      "cryo_other": "{{count}} plazas libres en criosueño",
+      "cryo_one": "{{count}} en criosueño",
+      "cryo_many": "{{count}} en criosueño",
+      "cryo_other": "{{count}} en criosueño",
       "dead_one": "{{count}} muerto",
       "dead_many": "{{count}} muertos",
       "dead_other": "{{count}} muertos",
@@ -675,6 +683,9 @@
     "report_share_forbidden": "Necesitas tu iTrackie para compartir un informe.",
     "report_not_found": "No estabas en esa expedición.",
     "not_in_cheat_room": "Tienes que estar en la sala de trucos.",
+    "bots_dev_only": "Los bots solo se pueden añadir en un servidor de desarrollo local.",
+    "ship_closed": "La nave ya no admite tripulación.",
+    "character_taken": "Ese personaje ya está cogido.",
     "already_has": "Ya lo tienes.",
     "cannot_contaminate": "No puedes ser contaminado.",
     "plan_forbidden": "No puedes publicar un plan en este canal.",
@@ -684,7 +695,8 @@
     "plan_empty": "Añade al menos un puesto al plan.",
     "plan_too_many_slots": "Demasiados puestos en este plan.",
     "plan_reserved_invalid": "Uno de los puestos reservados no puede ser ocupado por ese miembro.",
-    "plan_task_invalid": "Una de las tareas ya no es válida."
+    "plan_task_invalid": "Una de las tareas ya no es válida.",
+    "cant_leave_ship": "Solo puedes abandonar la nave antes de que se elija a los Mush."
   },
   "terminal": {
     "close": "Cerrar",
@@ -1257,8 +1269,10 @@
       "nimble": "Todas tus acciones públicas en una sala (incluido el movimiento) se vuelven secretas. Solo tú puedes ver este estado.",
       "ninja": "Todas tus acciones son anónimas: los registros de la sala te nombran «Alguien». Solo tú puedes ver este estado.",
       "pregnant": "Espera un bebé. Si este tripulante muere, cada miembro vivo de la tripulación pierde 2 puntos de moral.",
-      "coma": "Inconsciente por un suero retrofúngico durante 2 ciclos. No puede ver, actuar, leer registros ni usar el chat."
-    }
+      "coma": "Inconsciente por un suero retrofúngico durante 2 ciclos. No puede ver, actuar, leer registros ni usar el chat.",
+      "unclaimed": "Su jugador abandonó la nave antes de que se eligiera a los Mush. Nadie juega este cuerpo, así que sigue inactivo; hasta que se elija a los Mush, el próximo jugador que elija a este personaje lo retoma donde se quedó."
+    },
+    "unclaimed": "Desocupado"
   },
   "itemAttr": {
     "contaminated": "Contagio: {{level}}",
@@ -1808,7 +1822,9 @@
     "hostilePunchCrit": "{{hostile}} le asestó un magnífico puñetazo a {{target}}.",
     "hostilePunchArmor": "{{hostile}} intentó golpear a {{target}}, pero solo encontró sus protecciones.",
     "hostilePunchMissed": "{{hostile}} intentó golpear a {{target}} pero falló.",
-    "hostileDied": "{{hostile}} ha muerto."
+    "hostileDied": "{{hostile}} ha muerto.",
+    "leftShip": "La mente de {{name}} se ha esfumado. El cuerpo se queda aquí, sin nadie a los mandos.",
+    "tookOverBody": "{{name}} parpadea y mira a su alrededor: alguien nuevo está a los mandos."
   },
   "criticalItems": {
     "message": "Los objetos críticos deben quedarse a bordo del Daedalus. Llevas: {{items}}.",
@@ -2538,7 +2554,11 @@
     "spawnItem": "Hacer aparecer: {{item}}",
     "noMatch": "Ningún objeto coincide.",
     "clickToTeleport": "Haz clic en una sala para teletransportarte ahí",
+    "spawnBot": "Añadir un bot",
+    "spawnBotAs": "Añadir a {{name}} como bot",
+    "fillShip": "Llenar la nave de bots",
     "tabs": {
+      "crew": "Tripulación",
       "health": "Salud",
       "items": "Objetos",
       "travel": "Viaje",

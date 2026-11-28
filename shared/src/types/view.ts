@@ -102,6 +102,8 @@ export interface OtherPlayerView {
   /** Absent when you can't tell where this person is (ACTOPI off, and they aren't in your room). */
   room?: RoomId;
   alive: boolean;
+  /** Nobody plays this body: its player left during pre-selection (#529). Public to everyone, wherever they are. */
+  unclaimed?: true;
   ready: boolean;
   /** Ids of the statuses everyone can see on this person (public ones only; see statuses.ts). */
   statuses: string[];

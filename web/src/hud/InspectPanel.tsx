@@ -17,7 +17,7 @@ import { PlantStates } from "./PlantStates.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
 import { Hint } from "./IconButton.tsx";
 import { DocumentReader } from "./DocumentDialog.tsx";
-import { SuperkubeOpener, type SendKube } from "./Superkube.tsx";
+import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { SkillSlots } from "./SkillSlots.tsx";
 import { StatusIcon, StatusIcons } from "./StatusIcons.tsx";
@@ -35,6 +35,7 @@ export function InspectPanel({
   onAction,
   onDeselect,
   onKube,
+  onSpawnBot,
   onRenameItem,
   onSelect,
 }: {
@@ -48,6 +49,8 @@ export function InspectPanel({
   onDeselect?: () => void;
   /** Sends a Superkube option (#170); given only while cheats are allowed, so only then does the Superkube open. */
   onKube?: SendKube | undefined;
+  /** The Superkube's Crew tab; given only on a dev server in pre-selection. */
+  onSpawnBot?: SpawnBot | undefined;
   /** Renames an owned item (friendly NPC, plant, or customized blaster). */
   onRenameItem?: ((item: ItemId, name: string) => void) | undefined;
   /** Selects a carried item from the inventory row; without it the row is display-only. */
@@ -126,7 +129,7 @@ export function InspectPanel({
         <div className="inspect-actions" role="group" aria-label={targetName}>
           {deselect}
           {doc && <DocumentReader document={doc} />}
-          {kube && <SuperkubeOpener view={view} onKube={kube} />}
+          {kube && <SuperkubeOpener view={view} onKube={kube} onSpawnBot={onSpawnBot} />}
           {canRename && (
             <button type="button" onClick={() => setRenaming(true)}>
               {t("rename.button")}

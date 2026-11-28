@@ -8,6 +8,7 @@ import { FramedDialog } from "./FramedDialog.tsx";
 import { Hint } from "./IconButton.tsx";
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SETTINGS_ICON } from "../art/assets.ts";
 import { parseVerbosity, setVerbosity, useVerbosity } from "../announce.ts";
@@ -33,6 +34,7 @@ export function SettingsDialog({
   onRoleCheat,
   onCheatRoom,
   onLeaveShip,
+  preselection,
   onLeave,
   open,
   onOpenChange,
@@ -45,8 +47,13 @@ export function SettingsDialog({
   onRoleCheat: (role: RoleCheat) => void;
   /** Go to the cheat room (#170). Absent on a ship without one, and while you're in it. */
   onCheatRoom?: (() => void) | undefined;
-  /** Leave ship (cheat): the server frees the account and closes the socket, which sends the client to the lobby. */
+  /**
+   * Leave ship: the server frees the account and closes the socket, which sends the client to the lobby. During
+   * pre-selection anyone may (#529), behind a confirmation, leaving the body unclaimed; afterwards only as a cheat.
+   */
   onLeaveShip: () => void;
+  /** The ship is still in pre-selection: the General tab offers Leave ship. */
+  preselection: boolean;
   /** Back to the lobby. The seat stays this account's: the lobby boards it back onto the same ship. */
   onLeave: () => void;
   /** Controlled mode, for opening the dialog from another control (the phone menu). */
@@ -130,6 +137,7 @@ export function SettingsDialog({
           </button>
         </div>
             <button type="button" onClick={onLeave}>{t("topBar.mainMenu")}</button>
+            {preselection && <LeaveShip onLeaveShip={onLeaveShip} />}
             <Credits as="p" className="settings-credits" />
           </Tabs.Panel>
           <Tabs.Panel className="settings-panel" value="account">
@@ -163,12 +171,35 @@ export function SettingsDialog({
               ))}
             </div>
             {onCheatRoom && <button type="button" onClick={onCheatRoom}>{t("settings.cheats.goToCheatRoom")}</button>}
-            <button type="button" onClick={onLeaveShip}>{t("settings.cheats.leaveShip")}</button>
+            {/* During pre-selection the General tab's Leave ship is the real one. */}
+            {!preselection && <button type="button" onClick={onLeaveShip}>{t("settings.cheats.leaveShip")}</button>}
           </fieldset>
             </Tabs.Panel>
           )}
         </Tabs.Root>
       </FramedDialog>
     </Dialog.Root>
+  );
+}
+
+/** Leave ship during pre-selection (#529), with an inline confirmation: the body stays aboard for the next player. */
+function LeaveShip({ onLeaveShip }: { onLeaveShip: () => void }) {
+  const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
+  if (!confirming) {
+    return (
+      <button type="button" onClick={() => setConfirming(true)}>
+        {t("settings.leaveShip.button")}
+      </button>
+    );
+  }
+  return (
+    <div className="settings-leave" role="group" aria-label={t("settings.leaveShip.button")}>
+      <p>{t("settings.leaveShip.confirm")}</p>
+      <div className="settings-leave-buttons">
+        <button type="button" onClick={onLeaveShip}>{t("settings.leaveShip.yes")}</button>
+        <button type="button" onClick={() => setConfirming(false)}>{t("settings.leaveShip.no")}</button>
+      </div>
+    </div>
   );
 }

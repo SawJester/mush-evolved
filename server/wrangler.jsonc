@@ -42,7 +42,7 @@
   // or migrations into an environment, so staging and test repeat them. Their
   // different Worker names give them their own Durable Object storage and secrets.
   // Test is staging with cheats and End cycle on (ALLOW_CHEATS), public since
-  // 2026-11-08 (docs/ops/deploy.md). Never DEV_SERVER or MODEL_API_KEY on any deployment: no bot fill,
+  // 2026-11-08 (docs/ops/deploy.md). Never DEV_SERVER or MODEL_API_KEY on any deployment: no bot spawning,
   // normal rate limits, no dev model key.
   "env": {
     "staging": {

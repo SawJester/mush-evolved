@@ -4,7 +4,7 @@
 // Every state change must go through applyInput, or it won't be in the record.
 
 import type { GameClientMessage, RoomMessageType } from "./protocol.ts";
-import { joinShip } from "./preselection.ts";
+import { joinShip, leaveShip } from "./preselection.ts";
 import { acknowledgeTransfer } from "./mind.ts";
 import { applyKube } from "./kube.ts";
 import { cheatRoomCheat, createGame, newCycle, setCheat, setRoleCheat, type ActionResult } from "./rules.ts";
@@ -71,14 +71,16 @@ export interface RecordedInput {
  * plans) will join this union without a `by`.
  */
 export type Input =
-  // Never the model key messages (BYOK): every input is recorded, and a key must never be stored. Nor Leave ship, which
-  // only the server handles (it changes who plays a seat, not the game), nor a chat page request (read-only), nor a
+  // Never the model key messages (BYOK): every input is recorded, and a key must never be stored. Nor the Leave ship
+  // message itself, which the server turns into a `leave` input, nor a chat page request (read-only), nor a
   // private note (#503), which lives in the room's storage and never in the record.
   | (Exclude<GameClientMessage, { type: "action" | RoomMessageType }> & { by: PlayerId })
   | (Extract<GameClientMessage, { type: "action" }> & { by: PlayerId; at: number })
   | { type: "tick"; at: number }
   | { type: "cycle"; at: number }
   | { type: "join"; seat: Seat }
+  // The server: this seat's player leaves the ship during pre-selection, leaving the body unclaimed (#529).
+  | { type: "leave"; player: PlayerId }
   // The server: these bodies are connected now (inactivity.ts, #145).
   | { type: "seen"; players: PlayerId[]; at: number }
   // The server: this body's player goes inactive at once (a banned account, #23). Nothing sends it until bans exist.
@@ -111,6 +113,8 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
       return newCycle(state, input.at);
     case "join":
       return joinShip(state, input.seat);
+    case "leave":
+      return leaveShip(state, input.player);
     case "seen":
       return seen(state, input.players, input.at);
     case "inactivate":

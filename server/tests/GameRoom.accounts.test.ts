@@ -9,6 +9,7 @@ import {
   type GameState,
   type GameSetup,
   type RecordedInput,
+  type CharacterId,
   type ReplayModeration,
   replayKeys,
 } from "@mush2/shared";
@@ -16,6 +17,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AccountStore } from "../src/accountStore.ts";
 import { GameStore } from "../src/gameStore.ts";
 import { ShipStore } from "../src/shipStore.ts";
+import { holderAt } from "../src/seatHolders.ts";
 import { sweepRunning } from "../src/shipSweep.ts";
 import { FakeR2Bucket, FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
 import { migratedDatabase } from "./sqliteD1.ts";
@@ -112,30 +114,190 @@ describe("GameRoom accounts (#285)", () => {
     expect(connect(room, resumed.token, "phone-again").closed).toBeNull();
   });
 
-  it("Leave ship (a cheat) frees the account, drops the seat's tokens and closes its sockets; refused without cheats", async () => {
-    const { room, store, ids, tokens, game } = await shipWithAccounts();
-    const ann = connect(room, tokens[0]!);
-    await send(room, ann, { type: "leaveShip" });
-    expect(lastMsg(ann)).toEqual({ type: "error", message: "cheats_disabled" });
-    expect(await store.currentShip(ids[0]!)).toBe("test-room");
+  /** A signed-in account boarding as the matchmaker does: its D1 row, then the join. */
+  async function board(room: GameRoom, store: AccountStore, name: string, character: CharacterId) {
+    const created = await store.createAccount(name, "dev", name, Date.now());
+    if (!created.ok) throw new Error(created.reason);
+    await store.boardShip(created.account.id, "test-room", Date.now());
+    const joined = await room.join(name, character, STANDARD_SETUP, { accountId: created.account.id, sessionKey: `session-${name}` });
+    if (!joined.ok) throw new Error(joined.error);
+    return { id: created.account.id, token: joined.token, joined };
+  }
+  type Inner = { accounts: Record<string, string>; aboard: Record<string, string>; tokens: Record<string, string>; game: GameState };
 
-    (room as unknown as { env: Record<string, string> }).env.ALLOW_CHEATS = "true";
+  it("Leave ship in pre-selection (#529): the body stays unclaimed, the account is freed, its tokens go and its sockets close", async () => {
+    const { room, store, ids, tokens, game } = await shipWithAccounts();
+    const inner = room as unknown as Inner;
     const resumed = await room.resume(ids[0]!, "session-phone");
     if (!resumed.ok) throw new Error("not resumed");
+    const ann = connect(room, tokens[0]!);
     const phone = connect(room, resumed.token);
     const bob = connect(room, tokens[1]!);
-    const players = game().players.length;
     await send(room, ann, { type: "leaveShip" });
+    expect(game().players.find((p) => p.id === "p0")).toMatchObject({ unclaimed: true, inactivity: "inactive", alive: true });
     expect(await store.currentShip(ids[0]!)).toBeNull();
     expect(await store.currentShip(ids[1]!)).toBe("test-room");
-    expect(ann.closed?.code).toBe(4001);
-    expect(phone.closed?.code).toBe(4001);
-    expect(bob.closed).toBeNull();
+    expect([ann.closed?.code, phone.closed?.code, bob.closed]).toEqual([4001, 4001, null]);
     expect(connect(room, tokens[0]!, "again").closed?.code).toBe(4001);
     expect(await room.resume(ids[0]!, "s")).toEqual({ ok: false });
     expect(room.seatAccounts()).toEqual([ids[1]]);
-    // The character stays aboard.
+    expect([inner.accounts.p0, inner.aboard.p0, Object.values(inner.tokens).includes("p0")]).toEqual([undefined, undefined, false]);
+    // Bob sees the body unclaimed; the lobby offers its character again.
+    expect(lastView(bob).players.find((p) => p.id === "p0")?.unclaimed).toBe(true);
+    expect(room.status()).toMatchObject({ aboard: 1, taken: ["chun"], unclaimed: ["chao"] });
+    // The account can board again.
+    expect(await store.boardShip(ids[0]!, "other-room", Date.now())).not.toBe("already_aboard");
+  });
+
+  it("Leave ship closes the leaver out before waiting on D1, so a takeover meanwhile is left alone (#529)", async () => {
+    const { room, store, tokens } = await shipWithAccounts();
+    const inner = room as unknown as Inner;
+    const cat = await store.createAccount("Cat", "dev", "Cat", Date.now());
+    if (!cat.ok) throw new Error(cat.reason);
+    let release = () => {};
+    const waiting = new Promise<void>((resolve) => (release = resolve));
+    const original = AccountStore.prototype.leaveShip;
+    const spy = vi.spyOn(AccountStore.prototype, "leaveShip").mockImplementation(async function (this: AccountStore, ...args) {
+      await waiting;
+      return original.apply(this, args);
+    });
+    try {
+      const ann = connect(room, tokens[0]!);
+      const leaving = send(room, ann, { type: "leaveShip" });
+      // D1 is held: the body is unclaimed and Ann is already out.
+      await vi.waitFor(() => expect(spy).toHaveBeenCalled());
+      expect(ann.closed?.code).toBe(4001);
+      const seen = ann.sent.length;
+      await store.boardShip(cat.account.id, "test-room", Date.now());
+      const joined = await room.join("Cat", "chao", STANDARD_SETUP, { accountId: cat.account.id, sessionKey: "session-Cat" });
+      if (!joined.ok) throw new Error(joined.error);
+      release();
+      await leaving;
+      expect(ann.sent.length).toBe(seen);
+      expect([inner.accounts.p0, inner.aboard.p0, inner.tokens[joined.token]]).toEqual([cat.account.id, cat.account.id, "p0"]);
+      expect(connect(room, joined.token, "cat").closed).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("Leave ship after selection is refused, or with cheats frees the account without the rules seeing it", async () => {
+    const { room, store, ids, tokens, game } = await shipWithAccounts();
+    game().preselection = false;
+    const ann = connect(room, tokens[0]!);
+    await send(room, ann, { type: "leaveShip" });
+    expect(lastMsg(ann)).toEqual({ type: "error", message: "cant_leave_ship" });
+    expect(await store.currentShip(ids[0]!)).toBe("test-room");
+
+    (room as unknown as { env: Record<string, string> }).env.ALLOW_CHEATS = "true";
+    await send(room, ann, { type: "leaveShip" });
+    expect(await store.currentShip(ids[0]!)).toBeNull();
+    expect(ann.closed?.code).toBe(4001);
+    expect(game().players.find((p) => p.id === "p0")?.unclaimed).toBeUndefined();
+  });
+
+  it("takes over an unclaimed body (#529): the same seat, a new token, the new account aboard", async () => {
+    const { room, store, tokens, game } = await shipWithAccounts();
+    const inner = room as unknown as Inner;
+    await send(room, connect(room, tokens[0]!), { type: "leaveShip" });
+    const players = game().players.length;
+    const cat = await board(room, store, "Cat", "chao");
     expect(game().players).toHaveLength(players);
+    expect(inner.tokens[cat.token]).toBe("p0");
+    expect([inner.accounts.p0, inner.aboard.p0]).toEqual([cat.id, cat.id]);
+    expect(await store.currentShip(cat.id)).toBe("test-room");
+    expect(cat.joined).toMatchObject({ aboard: 2, taken: ["chao", "chun"], unclaimed: [] });
+    const body = game().players.find((p) => p.id === "p0")!;
+    expect([body.name, body.unclaimed, body.inactivity]).toEqual(["Cat", undefined, undefined]);
+    // A claimed character still refuses.
+    expect(await room.join("Dan", "chao", STANDARD_SETUP, { accountId: "dan", sessionKey: "s-dan" })).toEqual({ ok: false, error: "character_taken" });
+    expect(inner.accounts.p0).toBe(cat.id);
+    // Cat's first view is the seat's.
+    const conn = connect(room, cat.token);
+    expect(lastView(conn).you.id).toBe("p0");
+    expect(JSON.stringify(lastView(conn))).not.toContain("Ann");
+  });
+
+  it("records who held the seat across a leave and a takeover, for moderation (#531, #529)", async () => {
+    // Only Date is faked, to step past the chat rate limit's window.
+    vi.useFakeTimers({ now: 1_000_000, toFake: ["Date"] });
+    try {
+      const { room, store, storage, ids, tokens } = await shipWithAccounts();
+      const inner = room as unknown as Inner & { env: Record<string, unknown>; persist(): Promise<void>; copyReplay(): Promise<void>; recordFinished(): Promise<void> };
+      const bucket = new FakeR2Bucket();
+      inner.env.REPLAYS = bucket;
+      const nextSeq = () => (storage.data.get("game") as { inputs: number }).inputs;
+      const say = async (conn: ReturnType<typeof connect>) => {
+        const seq = nextSeq();
+        await send(room, conn, { type: "chat", channel: CHAT_CHANNELS[0], text: "hello" });
+        // Refused by moderation: kept as blocked text.
+        await send(room, conn, { type: "chat", channel: CHAT_CHANNELS[0], text: "   " });
+        for (let i = 0; i < 7; i++) await send(room, conn, { type: "chat", channel: CHAT_CHANNELS[0], text: `flood ${i}` });
+        vi.setSystemTime(Date.now() + 5_000);
+        return seq;
+      };
+      const ann = connect(room, tokens[0]!);
+      const annChat = await say(ann);
+      await send(room, ann, { type: "leaveShip" });
+      vi.setSystemTime(Date.now() + 5_000);
+      const takeoverSeq = nextSeq();
+      const cat = await board(room, store, "Cat", "chao");
+      const catChat = await say(connect(room, cat.token));
+
+      expect(storage.data.get("account:p0")).toBe(ids[0]);
+      expect(storage.data.get(`holder:${String(takeoverSeq).padStart(9, "0")}`)).toEqual({ seat: "p0", accountId: cat.id, at: expect.any(Number) });
+
+      // The game ends with Cat in the seat.
+      inner.game.preselection = false;
+      inner.game.phase = "ended";
+      inner.game.winner = "humans";
+      inner.game.ending = "sol";
+      await inner.persist();
+      await inner.recordFinished();
+      await inner.copyReplay();
+      const mod = await bucket.json<ReplayModeration>(replayKeys.moderation("test-room"));
+      expect(mod.holders.filter((h) => h.seat === "p0").map((h) => h.accountId)).toEqual([ids[0], cat.id]);
+      expect([holderAt(mod.holders, "p0", { seq: annChat }), holderAt(mod.holders, "p0", { seq: catChat })]).toEqual([ids[0], cat.id]);
+      expect(mod.blocked.filter((b) => b.by === "p0").map((b) => holderAt(mod.holders, b.by, { at: b.at }))).toEqual([ids[0], cat.id]);
+      const limited = mod.rateLimited.filter((r) => r.seat === "p0");
+      expect(limited.map((r) => r.accountId)).toEqual([ids[0], cat.id]);
+      expect(limited.every((r) => r.count > 0)).toBe(true);
+
+      const db = inner.env.DB as ReturnType<typeof migratedDatabase>;
+      const rows = await db.prepare("SELECT seat, account_id AS accountId FROM game_players ORDER BY seat").all<{ seat: string; accountId: string | null }>();
+      expect(rows.results).toEqual([
+        { seat: "p0", accountId: cat.id },
+        { seat: "p1", accountId: ids[1] },
+      ]);
+      // Ann's games (by account) don't include it.
+      expect(rows.results.some((r) => r.accountId === ids[0])).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("lists no account for a body still unclaimed when the game ends", async () => {
+    const { room, tokens, game } = await shipWithAccounts();
+    const inner = room as unknown as Inner & { env: Record<string, unknown>; recordFinished(): Promise<void> };
+    await send(room, connect(room, tokens[0]!), { type: "leaveShip" });
+    game().preselection = false;
+    game().phase = "ended";
+    game().winner = "humans";
+    game().ending = "sol";
+    await inner.recordFinished();
+    const db = (inner.env as { DB: ReturnType<typeof migratedDatabase> }).DB;
+    const rows = await db.prepare("SELECT seat, account_id AS accountId FROM game_players ORDER BY seat").all<{ seat: string; accountId: string | null }>();
+    expect(rows.results[0]).toEqual({ seat: "p0", accountId: null });
+  });
+
+  it("writes a second holder: entry when an account takes its own body back", async () => {
+    const { room, store, storage, ids, tokens } = await shipWithAccounts();
+    await send(room, connect(room, tokens[0]!), { type: "leaveShip" });
+    await store.boardShip(ids[0]!, "test-room", Date.now());
+    expect(await room.join("Ann", "chao", STANDARD_SETUP, { accountId: ids[0]!, sessionKey: "session-Ann" })).toMatchObject({ ok: true });
+    const holders = [...storage.data].filter(([k]) => k.startsWith("holder:")).map(([, h]) => h);
+    expect(holders).toEqual([{ seat: "p0", accountId: ids[0], at: expect.any(Number) }]);
+    expect(storage.data.get("account:p0")).toBe(ids[0]);
   });
 
   it("records each seat's account for good: it outlives a rename and a dropped snapshot (#292)", async () => {

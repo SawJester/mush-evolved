@@ -33,7 +33,7 @@ const { values: args } = parseArgs({
   },
 });
 
-/** Bots fill the queue after 5 s (Matchmaker FILL_DELAY_MS); allow for startup. */
+/** Joining boards at once (no bots; the ship stays in pre-selection); allow for startup. */
 const MATCH_TIMEOUT_MS = 45_000;
 
 /** Thrown by a step that can't run in the current game state (e.g. nobody else in the room). */
@@ -109,7 +109,7 @@ async function main(): Promise<number> {
     const desktop = args.only === "mobile" ? null : await open({ viewport: { width: 1600, height: 1000 } });
     const mobile = args.only === "desktop" ? null : await open({ ...devices[args.phone!], deviceScaleFactor: scale });
 
-    // Both queue at once so they land in the same match and share the bot-fill wait.
+    // Both queue at once so they land in the same match.
     await Promise.all([
       desktop && stepOn(desktop, null)("01-game", () => join(desktop, args.name!, "00-picker", 0)),
       mobile && stepOn(mobile, () => noSideScroll(mobile))("m01-room", () => joinMobile(mobile, `${args.name!} (phone)`)),

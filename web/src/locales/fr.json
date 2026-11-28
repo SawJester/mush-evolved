@@ -198,6 +198,12 @@
     },
     "singlePress": {
       "label": "Agir d'un seul appui"
+    },
+    "leaveShip": {
+      "button": "Quitter le vaisseau",
+      "confirm": "Quitter ce vaisseau pour de bon ? Votre personnage reste à bord, inoccupé, avec tout ce que vous avez construit, et le prochain joueur à le choisir reprendra à partir de là. Vous pourrez ensuite rejoindre un autre vaisseau.",
+      "yes": "Quitter le vaisseau",
+      "no": "Rester"
     }
   },
   "announce": {
@@ -257,7 +263,9 @@
       "intro": "Bienvenue à bord. Choisissez le nom sous lequel les autres joueurs vous connaîtront.",
       "label": "Votre nom",
       "confirm": "Confirmer le nom"
-    }
+    },
+    "unclaimed": "Inoccupé",
+    "continueAs": "{{name}} est déjà à bord : son joueur est parti. Vous continuerez en tant que {{name}}, là où il s'est arrêté, avec les mêmes caractéristiques, compétences, liens, canaux et la même pièce."
   },
   "minimap": {
     "title": "Plan du vaisseau",
@@ -339,9 +347,9 @@
       "mush_one": "{{count}} Mush",
       "mush_many": "{{count}} Mush",
       "mush_other": "{{count}} Mush",
-      "cryo_one": "{{count}} place libre en cryosommeil",
-      "cryo_many": "{{count}} places libres en cryosommeil",
-      "cryo_other": "{{count}} places libres en cryosommeil",
+      "cryo_one": "{{count}} en cryosommeil",
+      "cryo_many": "{{count}} en cryosommeil",
+      "cryo_other": "{{count}} en cryosommeil",
       "dead_one": "{{count}} mort",
       "dead_many": "{{count}} morts",
       "dead_other": "{{count}} morts",
@@ -675,6 +683,9 @@
     "report_share_forbidden": "Il vous faut votre iTrackie pour partager un rapport.",
     "report_not_found": "Vous n'étiez pas de cette expédition.",
     "not_in_cheat_room": "Vous devez être dans la salle de triche.",
+    "bots_dev_only": "Les bots ne peuvent être ajoutés que sur un serveur de développement local.",
+    "ship_closed": "Le vaisseau n'accepte plus d'équipage.",
+    "character_taken": "Ce personnage est déjà pris.",
     "already_has": "Vous l'avez déjà.",
     "cannot_contaminate": "Vous ne pouvez pas être contaminé.",
     "plan_forbidden": "Vous ne pouvez pas publier de plan dans ce canal.",
@@ -684,7 +695,8 @@
     "plan_empty": "Ajoutez au moins une place au plan.",
     "plan_too_many_slots": "Trop de places dans ce plan.",
     "plan_reserved_invalid": "L'une des places réservées ne peut pas être prise par ce membre.",
-    "plan_task_invalid": "L'une des tâches n'est plus valide."
+    "plan_task_invalid": "L'une des tâches n'est plus valide.",
+    "cant_leave_ship": "Vous ne pouvez quitter le vaisseau qu'avant le choix des Mush."
   },
   "terminal": {
     "close": "Fermer",
@@ -1257,8 +1269,10 @@
       "nimble": "Toutes vos actions publiques dans une salle (déplacements compris) deviennent secrètes. Vous seul voyez cet état.",
       "ninja": "Toutes vos actions sont anonymes : les logs de la salle vous nomment « Quelqu'un ». Vous seul voyez cet état.",
       "pregnant": "Attend un enfant. Si ce coéquipier meurt, chaque membre vivant de l'équipage perd 2 points de moral.",
-      "coma": "Assommé par un sérum rétro-fongique pendant 2 cycles. Ne peut ni voir, ni agir, ni lire les logs ou le chat."
-    }
+      "coma": "Assommé par un sérum rétro-fongique pendant 2 cycles. Ne peut ni voir, ni agir, ni lire les logs ou le chat.",
+      "unclaimed": "Son joueur a quitté le vaisseau avant le choix des Mush. Personne ne joue ce corps, qui reste donc inactif ; jusqu'au choix des Mush, le prochain joueur à choisir ce personnage le reprend là où il a été laissé."
+    },
+    "unclaimed": "Inoccupé"
   },
   "itemAttr": {
     "contaminated": "Contamination : {{level}}",
@@ -1809,7 +1823,9 @@
     "hostilePunchCrit": "{{hostile}} a placé un magistral uppercut à {{target}}.",
     "hostilePunchArmor": "{{hostile}} a tenté de frapper {{target}} mais n'a trouvé que ses protections.",
     "hostilePunchMissed": "{{hostile}} a tenté de frapper {{target}} mais a raté.",
-    "hostileDied": "{{hostile}} est mort."
+    "hostileDied": "{{hostile}} est mort.",
+    "leftShip": "L'esprit de {{name}} s'est envolé. Le corps reste là, sans personne aux commandes.",
+    "tookOverBody": "{{name}} cligne des yeux et regarde autour : quelqu'un de nouveau est aux commandes."
   },
   "criticalItems": {
     "message": "Les objets critiques doivent rester à bord du Daedalus. Vous portez : {{items}}.",
@@ -2539,7 +2555,11 @@
     "spawnItem": "Faire apparaître : {{item}}",
     "noMatch": "Aucun objet ne correspond.",
     "clickToTeleport": "Cliquez sur une pièce pour vous y téléporter",
+    "spawnBot": "Ajouter un bot",
+    "spawnBotAs": "Ajouter {{name}} en bot",
+    "fillShip": "Remplir le vaisseau de bots",
     "tabs": {
+      "crew": "Équipage",
       "health": "Santé",
       "items": "Objets",
       "travel": "Voyage",

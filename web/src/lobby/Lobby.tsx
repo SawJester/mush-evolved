@@ -48,19 +48,26 @@ function useShipCounts(active: boolean): Partial<Record<LobbyLanguage, QueueCoun
   return counts;
 }
 
-/** Characters already chosen aboard the ship's open queue, live, while the picker is showing. */
-function useTakenCharacters(language: LobbyLanguage | undefined, active: boolean): readonly CharacterId[] {
-  const [taken, setTaken] = useState<readonly CharacterId[]>([]);
+interface Characters {
+  taken: readonly CharacterId[];
+  /** Bodies whose player left (#529): free to pick, taking the body over. */
+  unclaimed: readonly CharacterId[];
+}
+const NO_CHARACTERS: Characters = { taken: [], unclaimed: [] };
+
+/** Characters already chosen aboard the ship's open queue, and unclaimed ones, live, while the picker is showing. */
+function useTakenCharacters(language: LobbyLanguage | undefined, active: boolean): Characters {
+  const [characters, setCharacters] = useState<Characters>(NO_CHARACTERS);
   useEffect(() => {
     if (!active || !language) return;
     const socket = matchmakerSocket(language);
     socket.addEventListener("message", (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as MatchmakerServerMessage;
-      if (msg.type === "queued") setTaken(msg.taken);
+      if (msg.type === "queued") setCharacters({ taken: msg.taken, unclaimed: msg.unclaimed });
     });
     return () => socket.close();
   }, [language, active]);
-  return taken;
+  return characters;
 }
 
 /** How long the pod takes to fade to dark before the game takes over; matches `pod-sleep` in lobby.css. */
@@ -188,7 +195,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   const aboard = account?.aboard ?? false;
   const shipCounts = useShipCounts(webgl && name === null && !resuming && !aboard);
   // Single player: any character, nobody else aboard.
-  const taken = useTakenCharacters(ship === SINGLE_PLAYER ? undefined : ship?.language, name !== null && character === null);
+  const { taken, unclaimed } = useTakenCharacters(ship === SINGLE_PLAYER ? undefined : ship?.language, name !== null && character === null);
   const step = !webgl ? "noWebgl" : me?.status === "signup" ? "signup" : resuming ? "waiting" : name === null ? "ship" : character === null ? "character" : "waiting";
   // Multiplayer seats take the account's name (the server's, whatever is sent); single player doesn't need an account.
   const singlePlayerName = () => account?.displayName ?? nextGuestName();
@@ -240,6 +247,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
             {/* The prompt is inside the picker: above the details pane on desktop, above the tabs on phones. */}
             <CharacterPicker
               taken={taken}
+              unclaimed={unclaimed}
               onBoard={(id) => {
                 setError("");
                 setCharacter(id);

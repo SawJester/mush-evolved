@@ -951,6 +951,8 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
             character,
             ...(o.alive && located(room) ? { room } : {}),
             alive,
+            // Who is unclaimed is public to the whole ship (#529, owner 2026-11-28): the crew bar shows it.
+            ...(o.unclaimed ? { unclaimed: true as const } : {}),
             ready,
             // Public statuses are what you can see on someone standing in your room; nobody else's.
             // A Mush also sees their curses there (owner, 2026-11-22).

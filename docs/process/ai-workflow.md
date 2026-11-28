@@ -6066,8 +6066,21 @@ The update notice kept showing after a refresh. Rather than guess, added `consol
 
 Built the groundwork for leaving the ship (#529): a `join` that gives a seat already holding `account:<seat>` to an account writes `holder:<seq>` with that input; `moderation.json` gains `holders` (first holders from each seat's first `join`, then takeovers) and `rateLimited` per seat and holder; pure `holderAt` in `server/src/seatHolders.ts`. Takeovers are simulated in tests with made-up record entries, since none can happen until #529. What needed care: the first draft read `account:<seat>` from storage between applying the input and persisting it, an `await` that would let another input interleave; moved the read to the top of `act()`, before the game changes. Older snapshots' per-seat `rateLimited` record still loads (`loadRateLimited`). Leak check clean.
 
+## 2026-11-28: Leave the ship during pre-selection, takeover of the body (#529)
+
+Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover in `joinShip` (shared), `GameRoom.leaveShip`/`freeSeat` and the matchmaker's `shipChanged` refresh (server), the Unclaimed picker tag, crew bar and Leave ship setting (web), en/fr/es strings.
+- **Worked:** the leak check found a real race (a takeover while the server still awaited D1 to free the leaver's seat); closing the leaver's sockets and clearing memory before the await fixed it. The same check raised three rule questions (private items, undroppable items, inherited private log lines) that went to the owner instead of being decided silently.
+- **Needed correction:** Claude had picked the cryo figure for the Unclaimed icon and let the iTrackie drop with everything else; the owner chose the super inactive icon and keeps private and owned items (iTrackie, owned blaster) on the body. The race test failed only because the test fake kept sending to closed connections; the fake now skips them, matching a real socket.
+- **Handoff notes** between sessions (`docs/scratchpad/handoff-529.md`) carried the state well, including a correct guess at the test failure's cause.
+
 ## 2026-11-28: React profile of entering a game with a busy chat
 
 - Decoded a React DevTools profiler export (component names come from the `operations` log, not the snapshot) to find what made lobby → game slow. The 234ms mount commit (dev build) was mostly the iTrackie: every keepMounted panel mounts at once, ~165ms, with per-row popovers (RecencyStamp, EntryTip), react-markdown and Base UI triggers the biggest self costs.
 - Changed: the Research and NERON project trackers mount only while their feature is open (they hold no draft, so keepMounted bought nothing). Test updated to open the feature first.
 - What needed care: a later 32ms commit looked like every panel remounting, but its per-component times matched the first mount exactly; probably DevTools re-adding fibers, not a real remount. Worth confirming with a production profiling build before acting on it.
+
+## 2026-11-28: Dev bots spawn from the Superkube instead of auto-filling
+
+- **Decision:** the dev server no longer fills a pre-selection ship with bots 8 s after the latest join (`fillWithBots`, its timer, `DEV_FILL_DELAY_MS` and the matchmaker's matching refresh are gone). The Superkube gets a Crew tab, first and default, shown only on a dev server during pre-selection (`botSpawning` on the view message): pick a free character and spawn it as a log-parrot bot, or fill every free seat, which picks the Mush as before. A new `spawnBot` room message (also a cheat type) is handled by `GameRoom.spawnBots`, not the rules: refused without `DEV_SERVER` (`bots_dev_only`, so the test deployment with cheats still has no bots), outside the cheat room, or after selection; it tells the matchmaker so the lobby's free characters stay current.
+- **What worked:** reusing the existing gates (cheat type, cheat-room check like `kube`) and the existing join path, so taking over an unclaimed body and the seat-count limit came for free; the old timer tests were rewritten to drive the message.
+- **Needed attention:** the screenshot and a11y tools (and the `play` skill) assumed the auto-fill; they now land in a two-player pre-selection ship, so steps that need someone else in the room skip. Flagged to the owner rather than teaching the tools to drive the Superkube.

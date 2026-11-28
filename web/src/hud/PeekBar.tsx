@@ -12,7 +12,7 @@ import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } 
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
 import { DoublePressButton } from "./DoublePress.tsx";
-import { SuperkubeOpener, type SendKube } from "./Superkube.tsx";
+import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
 import { attackWeapon, graftFruit, optionsOn, resolveTarget } from "./targets.ts";
 
@@ -24,6 +24,7 @@ export function PeekBar({
   onMove,
   onMore,
   onKube,
+  onSpawnBot,
   onRenameItem,
 }: {
   view: PlayerView;
@@ -35,6 +36,8 @@ export function PeekBar({
   onMore: () => void;
   /** Sends a Superkube option (#170); given only while cheats are allowed. */
   onKube?: SendKube | undefined;
+  /** The Superkube's Crew tab; given only on a dev server in pre-selection. */
+  onSpawnBot?: SpawnBot | undefined;
   /** Renames an owned item (friendly NPC, plant, or customized blaster). */
   onRenameItem?: ((item: ItemId, name: string) => void) | undefined;
 }) {
@@ -118,7 +121,7 @@ export function PeekBar({
         isBot={isBot}
         onMore={onMore}
       >
-        {onKube && resolved.kind === "equipment" && resolved.equipment.type === SUPERKUBE && <SuperkubeOpener view={view} onKube={onKube} />}
+        {onKube && resolved.kind === "equipment" && resolved.equipment.type === SUPERKUBE && <SuperkubeOpener view={view} onKube={onKube} onSpawnBot={onSpawnBot} />}
         {canRename && (
           <button type="button" onClick={() => setRenaming(true)}>
             {t("rename.button")}

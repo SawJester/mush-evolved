@@ -406,6 +406,12 @@ body:has(.pod) {
   gap: 0.35rem;
   font-size: 0.75rem;
 }
+/* Picking a body whose player left (#529): you continue it. */
+.pod-continue {
+  margin: 0;
+  font-size: 0.75rem;
+  font-style: italic;
+}
 .pod-detail-skills {
   list-style: none;
   margin: 0;

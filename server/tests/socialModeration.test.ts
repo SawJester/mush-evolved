@@ -63,7 +63,8 @@ describe("message groups", () => {
   it("tells social messages and cheats apart", () => {
     expect(isSocialMessage({ type: "chat", channel: "global", text: "hi" })).toBe(true);
     expect(isSocialMessage({ type: "walk", x: 0, y: 0, sitting: false })).toBe(false);
-    expect(isCheatMessage({ type: "leaveShip" })).toBe(true);
+    // Leave ship is a player's choice during pre-selection (#529); the server gates it after.
+    expect(isCheatMessage({ type: "leaveShip" })).toBe(false);
     expect(isCheatMessage({ type: "action", action: { type: "warp_to_planet" } as never })).toBe(true);
     expect(isCheatMessage({ type: "clearQueue" })).toBe(false);
   });

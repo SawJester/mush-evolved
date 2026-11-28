@@ -112,6 +112,12 @@ export interface PlayerState extends Seat {
    * `inactive` and `super_inactive` statuses are.
    */
   inactivity?: Inactivity;
+  /**
+   * Its player left the ship during pre-selection (#529, preselection.ts `leaveShip`): nobody plays the body until a
+   * joiner picks its character and takes it over. One left at selection stays unclaimed for good. Public: the
+   * `unclaimed` status and `OtherPlayerView.unclaimed`.
+   */
+  unclaimed?: true;
   /** True once the Motivator has given today's Boring speech (speech.ts); cleared at day start. Never sent. */
   boringToday?: boolean;
   /** The Fertile skill's free spore extraction was used today (reset each day; moves with the mind in a Transfer). */

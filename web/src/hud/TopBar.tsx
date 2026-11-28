@@ -164,6 +164,7 @@ export function TopBar({
           onRoleCheat={onRoleCheat}
           onCheatRoom={onCheatRoom}
           onLeaveShip={onLeaveShip}
+          preselection={view.preselection && view.you.alive}
           onLeave={onLeave}
           hideTrigger={mobile}
           {...(mobile ? { open: settingsOpen, onOpenChange: setSettingsOpen } : {})}

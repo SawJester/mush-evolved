@@ -45,10 +45,17 @@ export const preselectionSetup: GameSetup = {
 /** A random input of any kind at server time `at`; some will be rejected, as real ones are. */
 export function randomInput(state: GameState, rng: RngState, at: number): [Input, RngState] {
   let pick: number;
-  // Board the ship now and then while it takes crew (always while it's empty).
-  if (state.preselection && state.players.length < 8) {
+  // Board the ship now and then while it takes crew (always while it's empty), taking over an unclaimed body first;
+  // now and then someone leaves it (#529).
+  if (state.preselection && state.players.filter((p) => !p.unclaimed).length < 8) {
     [pick, rng] = nextInt(rng, 5);
-    if (pick === 0 || state.players.length === 0) return [{ type: "join", seat: seat(state.players.length) }, rng];
+    const unclaimed = state.players.find((p) => p.unclaimed);
+    if (pick === 0 || state.players.length === 0) return [{ type: "join", seat: unclaimed ? seat(Number(unclaimed.id.slice(1))) : seat(state.players.length) }, rng];
+    if (pick === 1) {
+      [pick, rng] = nextInt(rng, 4 * state.players.length);
+      const leaver = state.players[pick];
+      if (leaver && !leaver.unclaimed) return [{ type: "leave", player: leaver.id }, rng];
+    }
   }
   // Settle bars as the server's alarm would, so timed actions actually happen.
   const due = nextDue(state);

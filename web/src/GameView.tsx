@@ -58,6 +58,8 @@ export interface GameViewProps {
   /** Plays the screen-reader wake-up line (a fresh join from the lobby). */
   waking?: boolean;
   cheatsAllowed?: boolean;
+  /** A dev server in pre-selection: the Superkube's Crew tab seats bots (`spawnBot`). */
+  botSpawning?: boolean;
   /** The server's clock for countdowns and action bars: live, an offset from ours; in a replay, frozen at the step. */
   clock?: ServerClock;
   nextCycleAt?: number | null;
@@ -80,7 +82,7 @@ const NO_DOOR_MOVES: ReadonlyMap<string, DoorMove> = new Map();
  * The game screen without a socket: renders a `PlayerView` and turns clicks into intents through `send`. GameScreen
  * feeds it a live game; a replay can feed it recorded views with no `send`.
  */
-export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId }: GameViewProps) {
+export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId }: GameViewProps) {
   const { t } = useTranslation();
   // Read-only, the view grants nothing: no actions (so no action buttons, Ready or Go) and no channel to post in
   // (so every thread shows as read-only, as it does for the dead). Taking things away is not deciding legality.
@@ -242,6 +244,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
 
   // The Superkube's options (#170): a cheat input, so only while cheats are allowed, and never in a replay.
   const kube = cheatsAllowed && !readOnly ? (op: KubeOpId, arg?: string | number) => post(arg === undefined ? { type: "kube", op } : { type: "kube", op, arg }) : undefined;
+  // Its Crew tab: seats a bot as one character, or without one, in every free seat (dev servers, pre-selection only).
+  const spawnBot = kube && botSpawning && view.preselection ? (character?: CharacterId) => post(character ? { type: "spawnBot", character } : { type: "spawnBot" }) : undefined;
 
   const terminal =
     terminalId && view.actions.some((o) => o.action.type === "access" && o.action.equipment === terminalId)
@@ -302,6 +306,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             onAction={act}
             onDeselect={selected && target === selected ? () => select(null) : undefined}
             onKube={kube}
+            onSpawnBot={spawnBot}
             onRenameItem={(item, name) => post({ type: "renameItem", item, name })}
             onSelect={select}
           />
@@ -469,6 +474,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onMove={move}
                 onMore={() => setPanel("inspect")}
                 onKube={kube}
+                onSpawnBot={spawnBot}
                 onRenameItem={(item, name) => post({ type: "renameItem", item, name })}
               />
             )}
