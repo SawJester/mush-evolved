@@ -6131,3 +6131,9 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 ### 2026-11-28 — Collapsible Research and NERON projects trackers
 - Wrapped `ResearchTracker` and `ProjectTracker` in `TerminalCollapsible` (defaulting open, matching `SharedPlantsCard` on Botany) with a completed/total count caption in the header, and adjusted `.tracker` / `.research-tracker` spacing inside the collapsible panel.
 - Follow-up: hid implicit vertical overflow (`overflow-y: hidden`) on `.research-tracker` and defaulted both tracker collapsibles to closed.
+
+### 2026-11-28 — Mobile isometric room zoom defaults back to 1x
+
+- Owner found the portrait mobile isometric auto-zoom (2x) too zoomed in and asked to drop it back to 1x (keeping landscape mobile at 1x as well).
+- In `web/src/hud/InventoryOverlay.tsx`, narrowed the 2x default room zoom query (`WIDE_ROOM_QUERY`) back to wide desktops only (`(min-width: 2000px) and (min-height: 900px)`), updated `web/tests/hud/roomZoom.test.ts` and `web/CLAUDE.md`.
+- Note: initially misread "auto zoom for mobile" as the CSS UI scale (`--ui-zoom` in `base.css`); reverted that immediately on correction and clarified portrait vs landscape before editing `defaultRoomZoom`.
