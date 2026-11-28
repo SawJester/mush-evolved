@@ -15,6 +15,7 @@ import { ARACK_AROUND, AT_CAPACITY, BROKEN, COOLDOWN, DIRTY, EXPLORED, ICARUS_LO
 import { getUp } from "./actions/lie_down.ts";
 import { ANTISOCIAL } from "./actions/bond.ts";
 import { GERMAPHOBE } from "./actions/caress.ts";
+import { FULL_BELLY } from "./actions/consume.ts";
 import { IMMUNE } from "./actions/remove_spore.ts";
 import { FEW_FRAGMENTS } from "./actions/compute_eden.ts";
 import { LIST_PRINTED, MUSH_NOT_SELECTED } from "./actions/print_list.ts";
@@ -399,6 +400,7 @@ const isUnaffordableReason = (action: Action, refused: string | null): refused i
     (action.type === "bond" && refused === ANTISOCIAL) ||
     (action.type === "listen_jukebox" && (refused === NOT_YOUR_SONG || refused === LISTENED_TODAY)) ||
     (action.type === "caress" && refused === GERMAPHOBE) ||
+    (action.type === "consume" && refused === FULL_BELLY) ||
     (action.type === "remove_spore" && refused === IMMUNE) ||
     (action.type === "compute_eden" && refused === FEW_FRAGMENTS) ||
     (ICARUS_ACTIONS.has(action.type) && (refused === EXPLORED || refused === ICARUS_LOST)) ||
@@ -439,6 +441,7 @@ function unaffordableOption(state: GameState, p: PlayerState, def: ActionDef<Act
     ...(refused === BROKEN ? (["broken"] as const) : []),
     ...(refused === ANTISOCIAL ? (["antisocial"] as const) : []),
     ...(refused === GERMAPHOBE ? (["germaphobe"] as const) : []),
+    ...(refused === FULL_BELLY ? (["fullBelly"] as const) : []),
     ...(refused === IMMUNE ? (["immune"] as const) : []),
     ...(refused === NOT_YOUR_SONG ? (["notYourSong"] as const) : []),
     ...(refused === LISTENED_TODAY ? (["listenedToday"] as const) : []),

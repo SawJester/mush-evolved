@@ -6117,3 +6117,8 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 ## 2026-11-28: Emotes in log lines (#521)
 
 `names.logPieces` returns a log line as text and emote pieces; `<LogText>` (`web/src/emotes/LogText.tsx`) draws them in the room log and chat system lines. To keep player-supplied params (a cat's or item's custom name) from ever drawing an emote, every string param goes into `t()` as a private-use marker (`n`), and the translated line is split on those markers: only the template's text is tokenized, params come back as literal text. Numbers stay numbers so plurals still work. Departure from the issue's wording: `logLine` still returns a string (the announcer needs one), now built from the pieces with each emote read by its name. First users: `gainAp`/`loseAp`/`gainMp`/`loseMp` in en/fr/es. Done in a worktree beside #520's; the overlap is one import and two lines in `Thread.tsx`.
+
+### 2026-11-28 — Disabled reason for full belly on `consume`
+
+- **Decision (owner):** When a player is full (`full_belly`), `consume` on food shows disabled with a reason saying they're full (`lacks: ["fullBelly"]`, `actions.lacksFullBelly`) instead of being hidden.
+- **What worked:** Following the existing `unaffordableActions` / `ActionOption["lacks"]` / `DisabledActionButton` pattern (`remove_spore`'s `IMMUNE`) kept the change small and consistent across `shared`, `web`, and en/fr/es locales.
