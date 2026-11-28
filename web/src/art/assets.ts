@@ -621,3 +621,24 @@ export const CREW_ICONS = {
   dead: crewIcons["p_dead"]!,
   deadMush: crewIcons["p_deadmush"]!,
 } as const;
+
+// Emote art (#519): chat and plain text turn `:token:` into one of these (web/src/emotes/).
+/** The 16 crew's mini portraits, by CharacterId (the archive's `admin` mini portrait is left out). */
+const miniPortraits = urls(
+  import.meta.glob<string>("../../../Mush/www/img/icons/portraits/mini/*.png", { eager: true, query: "?url", import: "default" }),
+);
+export const MINI_PORTRAITS: Readonly<Record<CharacterId, string>> = Object.fromEntries(
+  Object.entries(PORTRAIT_FILE).map(([id, file]) => [id, miniPortraits[file]!]),
+) as Record<CharacterId, string>;
+/** All 37 status icons in `icons/ui/status/`, by file name. */
+export const STATUS_ICON_FILES: Readonly<Record<string, string>> = urls(
+  import.meta.glob<string>("../../../Mush/www/img/icons/ui/status/*.png", { eager: true, query: "?url", import: "default" }),
+);
+/** The five triumph icons, by file name. */
+export const TRIUMPH_ICONS: Readonly<Record<string, string>> = urls(
+  import.meta.glob<string>("../../../Mush/www/img/icons/ui/{triumph,mush_triumph,daedalus_triumph,win_triumph,other_triumph}.png", { eager: true, query: "?url", import: "default" }),
+);
+/** A planet sector tag's icon by lowercase tag (`forest`, `cristal_field`), or undefined when there's no such file. */
+export const astroTagIcon = (tag: string): string | undefined => astroIcons[`tag_${tag}`];
+/** A skill's own icon, or undefined when the skill falls back to the empty slot. */
+export const ownSkillIcon = (id: string): string | undefined => skillIcons[id];

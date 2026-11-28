@@ -6037,6 +6037,14 @@ The Features tab's Base UI drop-down became a list of `.list-row` rows (`Feature
 - **What worked:** one shared module (`critical.ts`) used by the patrol takeoff, `runExpedition` and `inactivityCycle`; the optional `critical` field reuses the action field-check system, so a bot or old client that sends nothing leaves the items, which gives "Mush bots always leave" for free. The client dialog is a thin `ConfirmPanel` wrapper intercepting `act`.
 - **Needed correction:** I first marked `keepsCritical` as never sent, but the own view spreads `PlayerState`, so it reaches the Mush themself. That's harmless (their own choice), so the leak table now says `own` and the test checks the others. Verify also caught an existing test pinning the hacker kit's exact flags.
 
+## 2026-11-28: Emotes 1, emote list and shared renderer (#519)
+
+- Client-only `web/src/emotes/`: the emote list (16 mini portraits, 17 game symbols, 5 triumph, 37 statuses, skills with their own icon, 26 sector tags), a pure tokenizer, `<RichText>`, and a remark plugin for chat Markdown. Aliases include eMush's own codes, found with `npm run emush -- find` (`:pa:`, `:pm:`, `:hp:`, `:pmo:`, `:full_stomach:`, `:triumph_mush:`).
+- Collisions settled by naming: `:mush:` is the symbol and the status icon is `:mush_status:`; the oxygen and unknown sectors are `:oxygen_sector:` and `:unknown_sector:`; `crystal_field` uses the game's `tag_cristal_field` icon with `cristal_field` as an alias.
+- An unknown token's closing colon can open the next token (`12:30:ap:` draws `:ap:`), so a time just before an emote still works.
+- web/CLAUDE.md bans `title`, and a Tooltip per inline icon would cost too much per chat row, so every emote is a `Tooltip.Trigger` on one shared handle with a single Root (`EmoteLayer`, mounted in `main.tsx`). Copy puts `:token:` on the clipboard through a document `copy` handler (alt text holds the translated name). The off-screen layout box uses a CSS class rather than inline styles because of the CSP.
+- Status names that had no key already came from the original's `heros_status` sheet (French); en/es are drafts.
+
 ## 2026-11-28: verify:web runs the tools tests that scan web/src
 
 - Mined past session transcripts for verify outcomes. The most frequent failing file in a full `verify` was `tools/tests/i18n/i18n.test.ts` (hardcoded-text ratchet, fr/es catalog parity), followed by `tools/tests/a11y/noTitleAttr.test.ts` and `tools/tests/shipLayout/check.test.ts`. All three read `web/src`, but `verify:web` ran only the `web` workspace, so a web-only change passed `verify:web` and failed later.
@@ -6048,3 +6056,4 @@ The Features tab's Base UI drop-down became a list of `.list-row` rows (`Feature
 - **Decision (owner, in the issue):** the PHEROMODEM research now leaves a critical Pheromodem item in the lab; 4 AP, once a day ship-wide, privately answers whether any living player is Mush, with a public use line. Replaces eMush's tracker access to the Mush channel. The owner also chose (asked during the task) that it breaks at cycle change like myco alarms.
 - **What worked:** the issue spelled out nearly every rule, so one question covered the gap. Reusing existing patterns kept it small: a ship-wide `missionIssuedToday`-style boolean reset at day start (instead of the issue's suggested day-number marker), `AT_CAPACITY` so the used-up action shows disabled to everyone, the critical-items flag from #517, and the original's `PHEROMODEM.jpg` inventory icon through `ICON_FILE`.
 - **Needed correction:** #517's test pinned the exact list of critical items, so it had to gain the Pheromodem.
+- The owner approved the choices above (the ids for the name clashes, slot gems for AP/MP, the drafted status names) after reviewing the summary. Nothing needed correcting.
