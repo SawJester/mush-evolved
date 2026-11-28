@@ -171,7 +171,7 @@ Object.assign(
 export const ITEM_ICONS: Readonly<Record<string, string>> = itemIcons;
 
 /** Item types whose icon file has a different name. ration_0 is the plain unopened box; ration_1 is the cooked one; ration_7 is a cup of coffee. */
-const ICON_FILE: Readonly<Partial<Record<ItemTypeId, string>>> = { input_tube: "thick_tube", output_tube: "thick_tube", uncooked_ration: "ration_0", alien_steak: "ration_5", coffee: "ration_7", oscilloscope: "wavoscope", steroids: "ration_6", drill: "driller", thermosensor: "heat_seeker", support_drone: "help_drone", customized_blaster: "blaster", duct_tape: "duck_tape", block_of_post_it: "postit_bloc", scooter: "antigrav_scooter", sniper_helmet: "aiming_helmet", tabulator: "printer", master_blueprint: "blueprint" };
+const ICON_FILE: Readonly<Partial<Record<ItemTypeId, string>>> = { input_tube: "thick_tube", output_tube: "thick_tube", uncooked_ration: "ration_0", alien_steak: "ration_5", coffee: "ration_7", oscilloscope: "wavoscope", steroids: "ration_6", drill: "driller", thermosensor: "heat_seeker", support_drone: "help_drone", customized_blaster: "blaster", duct_tape: "duck_tape", block_of_post_it: "postit_bloc", scooter: "antigrav_scooter", sniper_helmet: "aiming_helmet", tabulator: "printer", master_blueprint: "blueprint", pheromodem: "PHEROMODEM" };
 
 /** Icon for an item type. Item type ids are named after their icon files unless ICON_FILE says otherwise; undefined if there's none. */
 export function itemIcon(type: ItemTypeId): string | undefined {
@@ -621,3 +621,24 @@ export const CREW_ICONS = {
   dead: crewIcons["p_dead"]!,
   deadMush: crewIcons["p_deadmush"]!,
 } as const;
+
+// Emote art (#519): chat and plain text turn `:token:` into one of these (web/src/emotes/).
+/** The 16 crew's mini portraits, by CharacterId (the archive's `admin` mini portrait is left out). */
+const miniPortraits = urls(
+  import.meta.glob<string>("../../../Mush/www/img/icons/portraits/mini/*.png", { eager: true, query: "?url", import: "default" }),
+);
+export const MINI_PORTRAITS: Readonly<Record<CharacterId, string>> = Object.fromEntries(
+  Object.entries(PORTRAIT_FILE).map(([id, file]) => [id, miniPortraits[file]!]),
+) as Record<CharacterId, string>;
+/** All 37 status icons in `icons/ui/status/`, by file name. */
+export const STATUS_ICON_FILES: Readonly<Record<string, string>> = urls(
+  import.meta.glob<string>("../../../Mush/www/img/icons/ui/status/*.png", { eager: true, query: "?url", import: "default" }),
+);
+/** The five triumph icons, by file name. */
+export const TRIUMPH_ICONS: Readonly<Record<string, string>> = urls(
+  import.meta.glob<string>("../../../Mush/www/img/icons/ui/{triumph,mush_triumph,daedalus_triumph,win_triumph,other_triumph}.png", { eager: true, query: "?url", import: "default" }),
+);
+/** A planet sector tag's icon by lowercase tag (`forest`, `cristal_field`), or undefined when there's no such file. */
+export const astroTagIcon = (tag: string): string | undefined => astroIcons[`tag_${tag}`];
+/** A skill's own icon, or undefined when the skill falls back to the empty slot. */
+export const ownSkillIcon = (id: string): string | undefined => skillIcons[id];

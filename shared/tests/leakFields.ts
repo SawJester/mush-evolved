@@ -62,6 +62,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   contamination: { reach: "never", test: "leaks.test.ts", note: "Except to a living Mush in the human's room (infection.test.ts)." },
   ship: { reach: "public", test: "ship.test.ts" },
   sporesToday: { reach: "never", test: "leaks.test.ts" },
+  pheromodemUsedToday: { reach: "never", test: "pheromodem.test.ts", note: "Whether the Pheromodem was queried today (#518). Everyone learns it anyway: the use is a public room line and the action shows disabled to all." },
   missionIssuedToday: { reach: "never", test: "issue_mission.test.ts", note: "Whether a mission was issued today (#462). Only the current Commander's actions reflect it (the button disabled once used), so a same-day new Commander learns one was issued, not by whom or to whom (accepted, rules-design.md)." },
   spikedOn: { reach: "never", test: "leaks.test.ts" },
   spikeCount: { reach: "never", test: "leaks.test.ts" },

@@ -14,6 +14,9 @@
 // Results are cached per worktree (`verifyCache.ts`): when non-test inputs are
 // unchanged since the last run, only previously failed, modified, or new test
 // files run. Pass `--full` to bypass the cache.
+//
+// `--web` runs only `web`'s tests, plus the `tools` tests that scan or import
+// `web/src` (WEB_TOOLS_TESTS), which otherwise only full `verify` would catch.
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -27,7 +30,13 @@ const ROOT = resolve(import.meta.dirname, "../../..");
 const webOnly = process.argv.includes("--web");
 const forceFull = process.argv.includes("--full");
 /** The root `npm test` runs these, in this order. Kept sequential so timings aren't skewed by contention. */
-const TEST_WORKSPACES = webOnly ? ["web"] : ["shared", "tools", "web", "server"];
+const TEST_WORKSPACES = webOnly ? ["web", "tools"] : ["shared", "tools", "web", "server"];
+/**
+ * `tools` tests that read `web/src` (hardcoded text and catalogs, `title=` attributes, the editor's
+ * misalignment list). `--web` runs these always, outside the cache: recording a partial `tools` run
+ * as passed would let a later full `verify` skip the other `tools` tests.
+ */
+const WEB_TOOLS_TESTS = ["tools/tests/i18n/i18n.test.ts", "tools/tests/a11y/noTitleAttr.test.ts", "tools/tests/shipLayout/check.test.ts"];
 
 const steps: [name: string, run: () => { ok: boolean; output: string; summary?: string; after?: string[] }][] = [
   ["typecheck", () => npm(["run", "typecheck"])],
@@ -73,6 +82,19 @@ function runTests(): { ok: boolean; output: string; summary?: string; after: str
     const failures: string[] = [];
 
     for (const ws of TEST_WORKSPACES) {
+      if (webOnly && ws === "tools") {
+        const reportPath = join(dir, `${ws}.json`);
+        const run = npm(["run", "test", "-w", ws, "--", ...WEB_TOOLS_TESTS.map((f) => f.slice(ws.length + 1)), "--reporter=default", "--reporter=json", `--outputFile=${reportPath}`]);
+        const report = readReport(reportPath);
+        if (run.ok) {
+          passedOutput += run.output;
+          if (report) reports.push(report);
+        } else {
+          ok = false;
+          failures.push((report && formatTestFailures(ws, report, ROOT)) ?? `FAIL  [${ws}] (raw output):\n${run.output.trimEnd()}`);
+        }
+        continue;
+      }
       const plan = planWorkspaceTests(ws, snapshot, cache.workspaces[ws], forceFull);
       if (plan.mode === "incremental") {
         cachedFiles += plan.cachedCount;

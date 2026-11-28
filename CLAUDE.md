@@ -82,7 +82,7 @@ Node is on `PATH` via nvm (pinned in the user settings `env`); if `node` isn't f
 - `npm run dev`: wrangler plus Vite (per-worktree ports; `npm run ports`). Needed by `screenshot` and `a11y`.
 - `npm test -w shared -- rules.test.ts -t "name"`: one file or test, while iterating.
 - `npm run verify`: typecheck, lint and all tests in one call, quiet unless something fails. Run it once, at the very end.
-- `npm run verify:web`: typecheck, lint, `web` tests and `build` in one call, for `web`-only UI changes.
+- `npm run verify:web`: typecheck, lint, `web` tests, the `tools` tests that scan `web/src` (i18n, a11y, editor checks) and `build` in one call, for `web`-only UI changes.
 - `npm run build`: production build of `web`, if `web` changed.
 - `npm run dev-state`: the local dev game's state, read-only (`--path players.0` for a part; see the `dev-state` skill). Shows hidden info: debugging only.
 - `npm run layout-query -- <regex>`: search `ship-art.json` and `ship-map.json` (reading them directly is denied).

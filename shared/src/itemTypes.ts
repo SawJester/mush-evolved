@@ -1,7 +1,7 @@
 // The item table: every kind of item by id, and the flags each one carries. Behavior lives with the actions and
 // systems that read these flags (actions/*.ts, drugs.ts, botany.ts, ...); containers and inventory are items.ts.
 
-import { ALIEN_FRUIT_ITEMS, BOOK_ITEM, CAT_ITEM, CORPSE_ITEM, CUSTOMIZED_BLASTER_ITEM, DRUG_ITEMS, FREEZER_ITEM, FUEL_CAPSULE_ITEM, HACKER_KIT_ITEM, HYBRID_FRUIT_ITEMS, ITRACKIE_ITEM, type ItemTypeId, MICROWAVE_ITEM, NCC_LENS_ITEM, OXYGEN_CAPSULE_ITEM, SPACE_CAPSULE_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM, SUPPORT_DRONE_ITEM, TABULATOR_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
+import { ALIEN_FRUIT_ITEMS, BOOK_ITEM, CAT_ITEM, CORPSE_ITEM, CUSTOMIZED_BLASTER_ITEM, DRUG_ITEMS, FREEZER_ITEM, FUEL_CAPSULE_ITEM, HACKER_KIT_ITEM, HYBRID_FRUIT_ITEMS, ITRACKIE_ITEM, PHEROMODEM_ITEM, type ItemTypeId, MICROWAVE_ITEM, NCC_LENS_ITEM, OXYGEN_CAPSULE_ITEM, SPACE_CAPSULE_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM, SUPPORT_DRONE_ITEM, TABULATOR_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
 
 export interface ItemType {
   /** Drinking or eating it removes it and does this. */
@@ -115,6 +115,9 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   [STEROIDS_ITEM]: { consume: { ap: 0, mp: STEROIDS_MP, satiety: 0 }, canBreak: true, isDestroyedWhenBroken: true },
   // Decided 2026-10-17: rings in its room when a Mush acts there (mycoalarm.ts). Dismantles for one scrap metal.
   myco_alarm: { dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBreakOnCycleChange: true, canBeSabotaged: true, repairChance: 0.25 },
+  // #518 (owner, 2026-11-28): the PHEROMODEM research's yield (actions/query_pheromodem.ts). Critical; breaks (never
+  // destroyed), also at cycle change; can't be dismantled.
+  [PHEROMODEM_ITEM]: { critical: true, canBreak: true, canBreakOnCycleChange: true, canBeSabotaged: true, repairChance: 0.12 },
   // Decided 2026-10-18: the HydroPot (TREE_POT in the original). Named after its icon. Owner, 2026-10-22: plants
   // grow in it (botany.ts), anywhere, carried too.
   [TREE_POT_ITEM]: { critical: true },

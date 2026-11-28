@@ -229,11 +229,11 @@ export function ITrackie({
             {activeTab === "private" && shownChannel && (
               <>
                 {/* From the plan, back to the channel's messages; from the messages, back to the list. */}
-                <Hint label={t(channelPlanShown ? "channels.backToMessages" : "channels.back")}>
+                <Hint label={channelPlanShown ? t("channels.backToMessages") : t("channels.back")}>
                   <button
                     type="button"
                     className="thread-back"
-                    aria-label={t(channelPlanShown ? "channels.backToMessages" : "channels.back")}
+                    aria-label={channelPlanShown ? t("channels.backToMessages") : t("channels.back")}
                     onClick={() => (channelPlanShown ? setChannelPane("messages") : setOpenChannel(null))}
                   >
                     ←

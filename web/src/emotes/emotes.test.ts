@@ -1,0 +1,60 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import en from "../locales/en.json";
+import es from "../locales/es.json";
+import fr from "../locales/fr.json";
+import namesEn from "@mush2/shared/src/locales/names.en.json";
+import namesEs from "@mush2/shared/src/locales/names.es.json";
+import namesFr from "@mush2/shared/src/locales/names.fr.json";
+import { EMOTES, emoteFor } from "./emotes.ts";
+import { tokenize } from "./tokenize.ts";
+
+const catalogs = { en: { ...en, ...namesEn, skills: { ...en.skills, ...namesEn.skills } }, fr: { ...fr, ...namesFr, skills: { ...fr.skills, ...namesFr.skills } }, es: { ...es, ...namesEs, skills: { ...es.skills, ...namesEs.skills } } };
+const lookup = (catalog: object, key: string): unknown => key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], catalog);
+
+describe("emote list", () => {
+  const tokens = EMOTES.flatMap((e) => [e.id, ...e.aliases]);
+
+  it("has every category the issue lists", () => {
+    const count = (c: string) => EMOTES.filter((e) => e.category === c).length;
+    expect(count("characters")).toBe(16);
+    expect(count("statuses")).toBe(37);
+    expect(count("triumph")).toBe(5);
+    expect(count("symbols")).toBe(17);
+    expect(count("sectors")).toBe(26);
+    expect(count("skills")).toBeGreaterThan(80);
+  });
+
+  it("has unique ids and aliases across the whole set", () => {
+    const dupes = tokens.filter((t, i) => tokens.indexOf(t) !== i);
+    expect(dupes).toEqual([]);
+  });
+
+  it("has ids and aliases the tokenizer accepts, none of one letter", () => {
+    for (const t of tokens) expect(tokenize(`:${t}:`, () => true), t).toEqual([{ token: t }]);
+  });
+
+  it("finds each emote by its id and its aliases", () => {
+    expect(emoteFor("pa")).toBe(emoteFor("ap"));
+    expect(emoteFor("pm")).toBe(emoteFor("mp"));
+    expect(emoteFor("pv")).toBe(emoteFor("hp"));
+    expect(emoteFor("pmo")).toBe(emoteFor("morale"));
+    expect(emoteFor("nope")).toBeUndefined();
+  });
+
+  it("has a bundled asset for every emote, and every asset is a file in Mush/", () => {
+    for (const e of EMOTES) {
+      expect(e.url, e.id).toMatch(/\/Mush\/www\/img\/icons\/.+\.png$/);
+      const path = fileURLToPath(new URL(`../../..${e.url.replace(/^.*\/Mush\//, "/Mush/")}`, import.meta.url));
+      expect(existsSync(path), `${e.id}: ${path}`).toBe(true);
+    }
+  });
+
+  it("names every emote in en, fr and es", () => {
+    for (const e of EMOTES) {
+      if (e.label !== undefined) continue;
+      for (const [lang, catalog] of Object.entries(catalogs)) expect(lookup(catalog, e.nameKey!), `${lang} ${e.nameKey}`).toEqual(expect.any(String));
+    }
+  });
+});

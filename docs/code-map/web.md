@@ -29,6 +29,10 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 - `styles.css`: only `@import`s of `styles/*.css`; `responsive.css` must stay last.
 - `@mush2/assets/derived/kit.css` (imported by `styles.css`, lives in `Mush/derived/` since it adapts CC BY-NC-SA art): image-free CSS versions of `Mush/www/img/design` pieces (`.kit-progress`, `.kit-tab`, `.kit-minitab`, `.kit-slot`, `.kit-tooltip`, `.kit-popup`, `.kit-box`, `.kit-panel`), any size. The game uses `.kit-slot.big` for empty inventory slots (`hud/InventoryPanel.tsx`); the rest are shown beside the PNG originals on the dev-only design kit page (`web/design-kit.html`, `src/designKit/`).
 
+## emotes/
+
+- `emotes/` (#519): `:token:` emotes, client-only (the server keeps text raw). `emotes.ts`: `EMOTES` (characters' mini portraits, game symbols, triumph, the 37 status icons, skills with their own icon, planet sectors; ids and aliases unique across the set, eMush's `:pa:` `:pm:` `:pmo:` among the aliases) and `emoteFor(token)`. `tokenize.ts`: the pure tokenizer (`:` + 2-32 of `a-z0-9_` + `:`; unknown tokens stay text). `Emote.tsx`: `<Emote>`, `<RichText>` for plain text, and `<EmoteLayer>` (mounted once in `main.tsx`: the one tooltip every emote shares through a Base UI handle, and a `copy` handler that turns emotes back into `:token:`). `remarkEmotes.ts`: the remark plugin `hud/Markdown.tsx` uses for chat; code is the only escape. Art comes from `MINI_PORTRAITS`, `STATUS_ICON_FILES`, `TRIUMPH_ICONS`, `astroTagIcon`, `ownSkillIcon` in `art/assets.ts`. Styles in `styles/emotes.css`.
+
 ## hud/
 
 - `TopBar.tsx`: cycle and countdown, Results (once the game has ended), End cycle (only when offered), Leave, settings.

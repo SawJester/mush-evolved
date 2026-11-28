@@ -6,7 +6,7 @@ import { hasMushDied } from "../death.ts";
 import { resetDrugDispenser } from "../drugs.ts";
 import { DRUG_DISPENSER_EQUIPMENT, equipmentHere, SUPER_CALC_EQUIPMENT } from "../equipment.ts";
 import { ITEM_TYPES, NCC_LENS_YIELD, STEROIDS_YIELD } from "../itemTypes.ts";
-import { ANTI_MUSH_SERUM_ITEM, NCC_LENS_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM } from "../itemIds.ts";
+import { ANTI_MUSH_SERUM_ITEM, NCC_LENS_ITEM, PHEROMODEM_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM } from "../itemIds.ts";
 import { removeItem, spawnInRoom } from "../items.ts";
 import { xylophFound } from "../comms.ts";
 import { makeToken, type ResearchPool } from "../relay.ts";
@@ -109,6 +109,11 @@ function completeResearch(state: GameState, room: RoomId, research: ResearchId):
   if (research === "MYCO_ALARM") {
     dropMycoAlarms(state, room);
     logPublic(state, room, "mycoAlarmsBuilt");
+  }
+  // #518 (owner, 2026-11-28): completing it leaves the Pheromodem on the lab floor (query_pheromodem.ts).
+  if (research === "PHEROMODEM") {
+    spawnInRoom(state, room, PHEROMODEM_ITEM);
+    logPublic(state, room, "pheromodemBuilt");
   }
   // Owner, 2026-11-01 (eMushpedia): completing it adds a MycoScan to the lab for good (check_spores.ts).
   if (research === "MYCOSCAN") {

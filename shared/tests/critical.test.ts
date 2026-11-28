@@ -34,9 +34,9 @@ function bay(role: "human" | "mush" = "human"): GameState {
 }
 
 describe("critical items", () => {
-  it("flags eMush's critical items, plants' hydropots included, and the hacker kit as supercritical", () => {
+  it("flags eMush's critical items, plants' hydropots included, the Pheromodem (#518), and the hacker kit as supercritical", () => {
     const critical = Object.entries(ITEM_TYPES).filter(([, t]) => t.critical).map(([id]) => id).sort();
-    expect(critical).toEqual(["alien_can_opener", "apron", "extinguisher", "medikit", "mush_floppy_disk", "rolling_boulder", "scooter", "soap", "tree_pot", "wrench"]);
+    expect(critical).toEqual(["alien_can_opener", "apron", "extinguisher", "medikit", "mush_floppy_disk", "pheromodem", "rolling_boulder", "scooter", "soap", "tree_pot", "wrench"]);
     expect(Object.entries(ITEM_TYPES).filter(([, t]) => t.supercritical).map(([id]) => id)).toEqual(["hacker_kit"]);
   });
 

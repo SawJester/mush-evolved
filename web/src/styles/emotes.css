@@ -1,0 +1,16 @@
+/* Emotes (#519): pixel-art icons inline at text height (web/src/emotes/Emote.tsx). */
+.emote {
+  display: inline-block;
+  height: 1.25em;
+  width: auto;
+  vertical-align: -0.25em;
+  image-rendering: pixelated;
+}
+
+/* Off-screen box the copy handler lays a selection out in, to read its text with line breaks. */
+.emote-copy {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  white-space: pre-wrap;
+}
