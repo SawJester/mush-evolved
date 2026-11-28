@@ -74,6 +74,7 @@ import {
   STATE_VERSION,
   upgrade,
   type BuildStamp,
+  type RateLimitCount,
 } from "@mush2/shared";
 import { accountStoreFor } from "./accountStore.ts";
 import { BotDriver } from "./botDriver.ts";
@@ -87,6 +88,7 @@ import { RateLimiter } from "./rateLimit.ts";
 import { moderateSocial } from "./socialModeration.ts";
 import { Backoff } from "./backoff.ts";
 import { copyReplay, verifyReplay } from "./replayStore.ts";
+import { countRateLimited, loadRateLimited } from "./seatHolders.ts";
 import { failure, logError, logWarn, snapshotFailure } from "./log.ts";
 
 declare global {
@@ -170,8 +172,11 @@ interface StoredRoom {
   tokens: Record<string, PlayerId>;
   /** How many inputs are recorded; the next one is stored at `inputKey(inputs)`. */
   inputs: number;
-  /** Per seat, messages the rate limits rejected. Moderators see the count, never the messages. */
-  rateLimited: Record<PlayerId, number>;
+  /**
+   * Per seat and the account holding it at the time (#531), messages the rate limits rejected. Moderators see the
+   * count, never the messages. Older games stored a per-seat record (`loadRateLimited`).
+   */
+  rateLimited: RateLimitCount[] | Record<PlayerId, number>;
   /** The clock cycle (cycleClock.ts) the game is in. Each boundary past it becomes a `cycle` input. */
   clockCycle: number;
   /** Model calls made so far (ModelGate.used), so a restart doesn't refill the budget. Missing on older games. */
@@ -210,6 +215,9 @@ interface StoredRoom {
 //   "blocked:<seq>" BlockedText, text moderation refused (moderators only)
 //   "account:<seat>" the account that took the seat (#292), written with its join and never rewritten, so moderators
 //                    can tell who played a seat after a rename or once the snapshot is gone. Moderators only.
+//   "holder:<seq>"  { seat, accountId, at } (#531): a later account taking over a seat that already has
+//                   "account:<seat>" (a body left behind, #529), written with that `join` input ("input:<seq>"). Leaving
+//                   writes nothing. Who held a seat at an input or a time: `holderAt` (seatHolders.ts). Moderators only.
 
 /** Close code for a ship whose snapshot this build can't read (#384): kept for a later build, distinct from 4001. */
 const UNAVAILABLE_CLOSE = 4002;
@@ -220,6 +228,8 @@ const blockedKey = (seq: number) => `blocked:${String(seq).padStart(9, "0")}`;
 
 /** The record's seat-to-account entry (#292). */
 const accountKey = (seat: PlayerId) => `account:${seat}`;
+/** The record's takeover entry (#531), keyed by its `join` input's seq like `inputKey`, so takeovers list in order. */
+const holderKey = (seq: number) => `holder:${String(seq).padStart(9, "0")}`;
 
 /** Who is taking a seat: the account, and the session (its hash) the seat token is handed to. */
 export interface SeatAccount {
@@ -285,7 +295,7 @@ export class GameRoom extends Server<Env> {
   /** When to delete room storage after archiving (#339): 48 hours out, then backing off after a failure. */
   private reclaim = new Backoff(RECLAIM_RETRY_MS, RECLAIM_RETRY_MAX_MS);
   private inputs = 0;
-  private rateLimited: Record<PlayerId, number> = {};
+  private rateLimited: RateLimitCount[] = [];
   private clockCycle = 0;
   private blocked = 0;
   /** Cycles end only by End cycle, never on the clock. */
@@ -402,7 +412,7 @@ export class GameRoom extends Server<Env> {
     this.game = loaded.game;
     this.tokens = stored.tokens;
     this.inputs = stored.inputs;
-    this.rateLimited = stored.rateLimited;
+    this.rateLimited = loadRateLimited(stored.rateLimited, stored.accounts);
     this.clockCycle = stored.clockCycle;
     this.botDriver.restoreModelCalls(stored.modelCalls ?? 0);
     this.singlePlayer = stored.singlePlayer ?? false;
@@ -1080,7 +1090,7 @@ export class GameRoom extends Server<Env> {
    */
   private allow(limiter: RateLimiter, seat: PlayerId): boolean {
     if (limiter.allow(seat, Date.now(), this.devServer ? DEV_RATE_SCALE : 1)) return true;
-    this.rateLimited[seat] = (this.rateLimited[seat] ?? 0) + 1;
+    countRateLimited(this.rateLimited, seat, this.accounts[seat] ?? null);
     return false;
   }
 
@@ -1118,6 +1128,10 @@ export class GameRoom extends Server<Env> {
    */
   private async act(input: Input, raw?: string, room?: string | null): Promise<string | null> {
     if (!this.game) return "no_game";
+    // Read before the game changes, so nothing awaits between applying the input and saving it.
+    const account = input.type === "join" ? this.accounts[input.seat.id] : undefined;
+    const takeover = input.type === "join" && account !== undefined && (await this.ctx.storage.get(accountKey(input.seat.id))) !== undefined;
+    if (!this.game) return "no_game";
     const firstChatId = this.game.nextChatId;
     const before = this.game;
     const starts = this.starts;
@@ -1136,9 +1150,13 @@ export class GameRoom extends Server<Env> {
     const history = historyStep(this.lastFull, () => fullViewFor(before, starts), full, input.type === "cycle", this.build);
     this.lastFull = full;
     const recorded: RecordedInput = { at: now, input, ...(raw !== undefined && { raw }), ...(chatId !== undefined && { chatId }), history };
-    const entries: Record<string, unknown> = { [inputKey(this.inputs++)]: recorded };
-    const account = input.type === "join" ? this.accounts[input.seat.id] : undefined;
-    if (input.type === "join" && account !== undefined) entries[accountKey(input.seat.id)] = account;
+    const seq = this.inputs++;
+    const entries: Record<string, unknown> = { [inputKey(seq)]: recorded };
+    if (input.type === "join" && account !== undefined) {
+      // The seat's first account is `account:<seat>` for good; a later one (a takeover, #529) is a `holder:` entry (#531).
+      if (takeover) entries[holderKey(seq)] = { seat: input.seat.id, accountId: account, at: now };
+      else entries[accountKey(input.seat.id)] = account;
+    }
     for (const { channel, page, messages } of outbox.sealed) entries[chatPageKey(channel, page)] = messages;
     await this.persist(entries, outbox.dropped.flatMap(({ channel, pages }) => Array.from({ length: pages }, (_, page) => chatPageKey(channel, page))));
     if (room !== null) this.broadcastViews(room);

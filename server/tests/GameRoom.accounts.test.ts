@@ -9,6 +9,8 @@ import {
   type GameState,
   type GameSetup,
   type RecordedInput,
+  type ReplayModeration,
+  replayKeys,
 } from "@mush2/shared";
 import { describe, expect, it, vi } from "vitest";
 import { AccountStore } from "../src/accountStore.ts";
@@ -151,6 +153,59 @@ describe("GameRoom accounts (#285)", () => {
     expect(joins[0]).toMatchObject({ input: { seat: { id: "p0", name: "Ann" } } });
     expect((await store.getAccount(storage.data.get("account:p0") as string))?.displayName).toBe("Annie");
     expect(await store.nameHistory(ids[0]!)).toMatchObject([{ oldName: "Ann", newName: "Annie" }]);
+  });
+
+  it("writes a holder: entry, not a new account:, when a seat that already has an account is joined (a takeover, #531)", async () => {
+    const { room, storage, ids } = await shipWithAccounts();
+    // No takeover yet (#529): the next seat (p2) is given a made-up first account, as if Ann had held it and left.
+    storage.data.set("account:p2", ids[0]);
+    const seq = (storage.data.get("game") as { inputs: number }).inputs;
+    expect(await room.join("Cat", "frieda", STANDARD_SETUP, { accountId: "cat-account", sessionKey: "session-Cat" })).toMatchObject({ ok: true });
+    expect(storage.data.get("account:p2")).toBe(ids[0]);
+    expect(storage.data.get(`holder:${String(seq).padStart(9, "0")}`)).toEqual({ seat: "p2", accountId: "cat-account", at: expect.any(Number) });
+    expect((storage.data.get(`input:${String(seq).padStart(9, "0")}`) as RecordedInput).input).toMatchObject({ type: "join", seat: { id: "p2" } });
+  });
+
+  it("copies who held each seat, and rate-limit hits per holder, to moderation.json (#531)", async () => {
+    const { room, storage, ids, tokens } = await shipWithAccounts();
+    const inner = room as unknown as { accounts: Record<string, string>; game: GameState; env: Record<string, unknown>; persist(): Promise<void>; copyReplay(): Promise<void> };
+    const bucket = new FakeR2Bucket();
+    inner.env.REPLAYS = bucket;
+    const key = (seq: number) => String(seq).padStart(9, "0");
+    const joins = [...(await storage.list({ prefix: "input:" })).entries()]
+      .filter(([, r]) => (r as RecordedInput).input.type === "join")
+      .map(([k, r]) => ({ seq: Number(k.slice("input:".length)), at: (r as RecordedInput).at }));
+    const bob = connect(room, tokens[1]!);
+    const flood = async () => {
+      for (let i = 0; i < 7; i++) await send(room, bob, { type: "chat", channel: CHAT_CHANNELS[0], text: `hi ${i}` });
+    };
+    await flood();
+    // No takeover yet (#529): Cat takes p1 over by hand, with the record entry the join would write.
+    const takeoverSeq = (storage.data.get("game") as { inputs: number }).inputs - 1;
+    storage.data.set(`holder:${key(takeoverSeq)}`, { seat: "p1", accountId: "cat", at: 12345 });
+    inner.accounts.p1 = "cat";
+    await flood();
+    inner.game.phase = "ended";
+    await inner.persist();
+    await inner.copyReplay();
+    const mod = await bucket.json<ReplayModeration>(replayKeys.moderation("test-room"));
+    expect(mod.holders).toEqual([
+      { seat: "p0", accountId: ids[0], fromSeq: joins[0]!.seq, at: joins[0]!.at },
+      { seat: "p1", accountId: ids[1], fromSeq: joins[1]!.seq, at: joins[1]!.at },
+      { seat: "p1", accountId: "cat", fromSeq: takeoverSeq, at: 12345 },
+    ]);
+    expect(mod.rateLimited).toEqual([
+      { seat: "p1", accountId: ids[1], count: 2 },
+      { seat: "p1", accountId: "cat", count: 7 },
+    ]);
+    // Moderator data only: nothing in the public chunks names an account.
+    const chunks = [...bucket.objects.keys()].filter((k) => k !== replayKeys.moderation("test-room"));
+    for (const k of chunks) expect(JSON.stringify(await bucket.json(k))).not.toContain(ids[1]);
+  });
+
+  it("writes no holder: entry in a normal game", async () => {
+    const { storage } = await shipWithAccounts();
+    expect([...storage.data.keys()].filter((k) => k.startsWith("holder:"))).toEqual([]);
   });
 
   it("records no account for a seat joined without one", async () => {

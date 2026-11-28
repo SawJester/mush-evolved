@@ -114,7 +114,7 @@ export async function storedRoom(Room: typeof GameRoom, game: GameState): Promis
       accounts: Object.fromEntries(ids.map((id) => [id, `account-${id}`])),
       aboard: Object.fromEntries(ids.filter((id) => game.players.find((p) => p.id === id)!.alive).map((id) => [id, `account-${id}`])),
       tokenSessions: Object.fromEntries(Object.keys(stored.tokens).map((token) => [token, `session-${token}`])),
-      rateLimited: { p1: 2 },
+      rateLimited: [{ seat: "p1", accountId: "account-p1", count: 2 }],
       language: "en",
     }),
   );

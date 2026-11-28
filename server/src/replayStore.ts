@@ -17,6 +17,8 @@ import {
   type RecordedInput,
   type ReplayMeta,
   type ReplayModeration,
+  type PlayerId,
+  type SeatHolder,
 } from "@mush2/shared";
 
 /** The part of R2 the copy uses. */
@@ -36,6 +38,22 @@ const PAGE = 100;
 /** Zero-padded record keys (GameRoom's `inputKey`): the sequence number after the prefix. */
 const INPUT_PREFIX = "input:";
 const BLOCKED_PREFIX = "blocked:";
+/** GameRoom's `accountKey` (a seat's first account) and `holderKey` (a takeover, #531, zero-padded like `input:`). */
+const ACCOUNT_PREFIX = "account:";
+const HOLDER_PREFIX = "holder:";
+
+/** Every entry under `prefix`, a page at a time, in key order. */
+async function listAll(storage: RecordSource, prefix: string, each: (key: string, value: unknown) => void): Promise<void> {
+  let startAfter: string | undefined;
+  for (;;) {
+    const page = await storage.list({ prefix, ...(startAfter !== undefined && { startAfter }), limit: PAGE });
+    for (const [key, value] of page) {
+      each(key, value);
+      startAfter = key;
+    }
+    if (page.size < PAGE) break;
+  }
+}
 
 /** Gzipped with the built-in stream (no dependency), stored with `contentEncoding` so it can go to a browser as is. */
 async function gzip(text: string): Promise<ArrayBuffer> {
@@ -61,6 +79,8 @@ export async function copyReplay(
   const infos: ReplayChunk["info"][] = [];
   const raw: Record<number, string> = {};
   const rawByInput: Record<number, string> = {};
+  /** Each seat's first `join` input (its seq and time), the start of its first holder (#531). */
+  const firstJoins: Record<PlayerId, { seq: number; at: number }> = {};
   const flush = async (chunk: ReplayChunk | null) => {
     if (!chunk) return;
     await putChunk(bucket, meta.roomId, infos.length, chunk);
@@ -73,6 +93,7 @@ export async function copyReplay(
       const seq = Number(key.slice(INPUT_PREFIX.length));
       const recorded = value as RecordedInput;
       await flush(builder.add(seq, recorded));
+      if (recorded.input.type === "join") firstJoins[recorded.input.seat.id] ??= { seq, at: recorded.at };
       if (recorded.raw !== undefined) {
         if (recorded.chatId !== undefined) raw[recorded.chatId] = recorded.raw;
         else rawByInput[seq] = recorded.raw;
@@ -84,22 +105,27 @@ export async function copyReplay(
   await flush(builder.finish());
 
   const blocked: BlockedText[] = [];
-  let blockedAfter: string | undefined;
-  for (;;) {
-    const page = await storage.list({ prefix: BLOCKED_PREFIX, ...(blockedAfter !== undefined && { startAfter: blockedAfter }), limit: PAGE });
-    for (const [key, value] of page) {
-      blocked.push(value as BlockedText);
-      blockedAfter = key;
-    }
-    if (page.size < PAGE) break;
-  }
+  await listAll(storage, BLOCKED_PREFIX, (_, value) => blocked.push(value as BlockedText));
+  // Who held each seat when (#531): its first account from its first join, then each takeover.
+  const holders: SeatHolder[] = [];
+  await listAll(storage, ACCOUNT_PREFIX, (key, value) => {
+    const seat = key.slice(ACCOUNT_PREFIX.length);
+    const join = firstJoins[seat];
+    if (join) holders.push({ seat, accountId: value as string, fromSeq: join.seq, at: join.at });
+  });
+  await listAll(storage, HOLDER_PREFIX, (key, value) => {
+    const { seat, accountId, at } = value as Omit<SeatHolder, "fromSeq">;
+    holders.push({ seat, accountId, fromSeq: Number(key.slice(HOLDER_PREFIX.length)), at });
+  });
+  holders.sort((a, b) => a.fromSeq - b.fromSeq);
   const moderation: ReplayModeration = {
     v: HISTORY_VERSION,
     roomId: meta.roomId,
     raw,
     rawByInput,
     blocked,
-    rateLimited: { ...meta.rateLimited },
+    holders,
+    rateLimited: [...(meta.rateLimited ?? [])],
   };
   await bucket.put(replayKeys.moderation(meta.roomId), JSON.stringify(moderation), {
     httpMetadata: { contentType: "application/json" },

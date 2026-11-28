@@ -156,7 +156,7 @@ describe("GameRoom input handling", () => {
     expect([...storage.data.keys()].some((k) => k.startsWith("input:"))).toBe(false);
   });
 
-  it("rate limits a connection and counts the rejections per seat", async () => {
+  it("rate limits a connection and counts the rejections per seat and holder", async () => {
     const { room, storage } = await newRoom();
     const c = connect(room, "tok0");
     for (let i = 0; i < 15; i++) await send(room, c, "x");
@@ -166,7 +166,7 @@ describe("GameRoom input handling", () => {
     const c2 = connect(room, "tok1");
     const move = legalIn(lastView(c2)).find((x) => x.type === "move")!;
     await send(room, c2, { type: "action", action: move });
-    expect((storage.data.get("game") as { rateLimited: Record<string, number> }).rateLimited).toEqual({ p0: 5 });
+    expect((storage.data.get("game") as { rateLimited: unknown }).rateLimited).toEqual([{ seat: "p0", accountId: null, count: 5 }]);
   });
 
   it("loosens the rate limit only on a local dev server, not where cheats alone are on", async () => {
