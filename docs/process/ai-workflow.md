@@ -6019,3 +6019,14 @@ Owner asked for public log lines on lying down and getting out of bed, reusing t
 ### 2026-11-28: Features tab as a list, like Threads
 
 The Features tab's Base UI drop-down became a list of `.list-row` rows (`FeatureList.tsx`): icon, name, message count, unread (shared planets and reports included). Opening one shows its tracker and thread with the feature's name in the title row and a ← back, as Threads and Private do. The row markup the three tabs repeated is now one `ThreadRow` component; Threads' message count picks up the muted `.sub` colour Private's already had. The remembered feature (`featureTab.ts`) now remembers the open feature or the list. The replay transport keeps the `.feature-select-*` popup styles it borrows.
+
+### 2026-11-28: "New messages" divider follows the oldest unread; fixed unread gutter; centred chat sprite
+
+- The divider (chat `useUnreadDivider` in `Thread.tsx`, Room tab `useDivider` in `RoomLog.tsx`) used to stay where it was placed when the channel opened. Now it stays before the oldest unread message and moves on once that one is read, going when none is left (owner). Reading a later message doesn't move it. Two DOM tests that pinned "stays put" were rewritten.
+- Rows that can be unread (`li.entry[data-seq]`, `[data-pos]`) keep the 20px unread gutter all the time, so text and the "⋯" button no longer shift when the unread bar goes.
+- `.entry-marker` is `align-self: center`, so the sender sprite (and NERON's eye) sits centred on the whole message, not at its top.
+- Worked: the changes were small and the existing tests found exactly the old behaviour. Needed a judgement call: "centre horizontally... between the dividers above and below" read as vertical centring, since the sprite was already centred horizontally.
+
+### 2026-11-28: Hovering a chat or Room-tab row reads it at once
+
+- Owner asked why hovering sometimes left a message unread. Cause: a row was read only after the mouse rested on it for 400ms (`HOVER_READ_MS`), but CSS hid the unread bar and icon at once on hover, so passing over a row looked like reading it and the marker came back. `useFeedReading` now reads the row on the first mouse `pointerover` (touch still reads only on tap); the timer, `onPointerLeave` and the hover-hide CSS are gone. Tradeoff accepted: sweeping the mouse across the feed reads every unread row it crosses.

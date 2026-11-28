@@ -99,17 +99,20 @@ describe("placing the divider", () => {
     expect(divider()).toBeNull();
   });
 
-  it("stays put however the reader reads: focus, clicks and arrow keys (#513)", () => {
+  it("stays before the oldest unread message, moving on once it is read and going when none is left (#513)", () => {
     renderThread(sampleView(sayMany(sampleState(), 4)));
     expect(dividerBefore()).toBe("0");
     act(() => rows()[3]?.focus());
     expect(store.local("global")).toEqual([3]);
     act(() => fireEvent.click(rows()[1] as HTMLElement));
+    expect(dividerBefore()).toBe("0");
+    act(() => rows()[0]?.focus());
+    expect(dividerBefore()).toBe("2");
+    act(() => fireEvent.keyDown(rows()[0] as HTMLElement, { key: "ArrowDown" }));
     act(() => fireEvent.keyDown(rows()[1] as HTMLElement, { key: "ArrowDown" }));
     expect(document.activeElement).toBe(rows()[2]);
-    act(() => rows()[0]?.focus());
     expect(read()).toBe(4);
-    expect(dividerBefore()).toBe("0");
+    expect(divider()).toBeNull();
   });
 
   it("goes before the first message not read one at a time when the channel opens", () => {
