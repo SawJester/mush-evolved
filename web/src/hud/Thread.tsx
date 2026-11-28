@@ -7,6 +7,7 @@ import { pageItems, useChatPages } from "../chatPages.tsx";
 import { useMobile } from "../useMobile.ts";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { Markdown } from "./Markdown.tsx";
+import { RichText } from "../emotes/Emote.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { useUnreadIn } from "./UnreadChip.tsx";
 import { MarkAllContext, dividerAt, dividerPlacement } from "./unreadDivider.ts";
@@ -569,7 +570,7 @@ const ChatRow = memo(
         {threadId !== undefined && (
           <button type="button" className="thread-link" onClick={() => actions.open(threadId)}>
             <img className="tab-icon" src={TAB_ICONS.threads} alt="" />
-            <span className="thread-name">{threadName}</span>
+            <span className="thread-name">{threadName !== undefined && <RichText text={threadName} />}</span>
             <span className="thread-count">{t("itrackie.threads.messages", { count: threadCount ?? 0 })}</span>
           </button>
         )}

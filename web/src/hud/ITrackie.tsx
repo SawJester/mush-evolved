@@ -22,6 +22,7 @@ import { unreadPositions, useLogRead, useLogReadStore } from "../logRead.ts";
 import { ChannelMenu, PrivateChannels, channelLabel, planFor, type ChannelHandlers, type ChannelPane } from "./PrivateChannels.tsx";
 import { Thread, type ThreadLinks } from "./Thread.tsx";
 import { Threads, threadNameFrom } from "./Threads.tsx";
+import { RichText } from "../emotes/Emote.tsx";
 import { SharedPlanets } from "./SharedPlanets.tsx";
 import { SharedPlantsCard } from "./SharedPlantsCard.tsx";
 import { SharedPilgredCard } from "./SharedPilgredCard.tsx";
@@ -209,7 +210,7 @@ export function ITrackie({
               the list beside it; an open channel's Invite and Leave follow. */}
           <div className="itrackie-title-row">
             <h2 className="itrackie-title">
-              {activeTab === "threads" && shownThread ? shownThread.name : activeTab === "features" && feature ? t(`itrackie.features.${feature}`) : activeTab === "private" && shownChannel ? (channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)) : t(TAB_TITLES[activeTab])}
+              {activeTab === "threads" && shownThread ? <RichText text={shownThread.name} /> : activeTab === "features" && feature ? t(`itrackie.features.${feature}`) : activeTab === "private" && shownChannel ? <RichText text={channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)} /> : t(TAB_TITLES[activeTab])}
               {activeTab === "room" && ` – ${names.room(here)}`}
             </h2>
             {activeTab === "threads" && shownThread && (
