@@ -6,6 +6,7 @@ import { chatPageOf, jsonEqual, type CharacterId, type ChannelId, type ChatLine,
 import { pageItems, useChatPages } from "../chatPages.tsx";
 import { useMobile } from "../useMobile.ts";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
+import { LogText } from "../emotes/LogText.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
@@ -447,13 +448,13 @@ export function MessageEntry({
     if (isNeronMessage(m.system.key)) {
       return (
         <FeedEntry marker={<NeronAvatar />} name={<NeronName />} at={m.at} className={className} seq={seq} unread={unread}>
-          {names.logLine(m.system)}
+          <LogText entry={m.system} />
         </FeedEntry>
       );
     }
     return (
       <FeedEntry marker={<InfoMarker />} at={m.at} className={className} seq={seq} unread={unread}>
-        {names.logLine(m.system)}
+        <LogText entry={m.system} />
       </FeedEntry>
     );
   }

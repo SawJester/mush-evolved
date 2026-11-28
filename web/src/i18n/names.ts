@@ -5,7 +5,49 @@
 
 import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, characterGivenName, characterName, hybridParents, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
+import { emoteFor } from "../emotes/emotes.ts";
+import { type Piece, tokenize } from "../emotes/tokenize.ts";
 import { logGenderContext } from "./logContext.ts";
+
+/**
+ * Splits a translated log line into pieces (#521). String params go in as `\uE000<n>\uE001` markers, so the
+ * template's text can be told apart from them: only template text is searched for `:tokens:`, and each param comes
+ * back as literal text, so a custom name like `:mush:` can never draw an emote.
+ */
+const PARAM_MARK = /\uE000(\d+)\uE001/g;
+function logPiecesOf(line: string, values: readonly string[]): Piece[] {
+  const pieces: Piece[] = [];
+  const text = (t: string) => {
+    if (!t) return;
+    const last = pieces[pieces.length - 1];
+    if (last && "text" in last) last.text += t;
+    else pieces.push({ text: t });
+  };
+  const template = (t: string) => {
+    for (const p of tokenize(t, (token) => emoteFor(token) !== undefined)) "token" in p ? pieces.push(p) : text(p.text);
+  };
+  let start = 0;
+  for (const m of line.matchAll(PARAM_MARK)) {
+    template(line.slice(start, m.index));
+    text(values[Number(m[1])] ?? "");
+    start = m.index + m[0].length;
+  }
+  template(line.slice(start));
+  return pieces;
+}
+
+/** Each string param swapped for a marker `logPiecesOf` finds again; numbers stay numbers, for plurals. */
+function markParams(params: Record<string, string | number>): { marked: Record<string, string | number>; values: string[] } {
+  const values: string[] = [];
+  const marked: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (typeof v === "string") {
+      marked[k] = `\uE000${values.length}\uE001`;
+      values.push(v);
+    } else marked[k] = v;
+  }
+  return { marked, values };
+}
 
 /** The name of each kind of action, for the action queue and log lines that mention one. Ready never waits in a queue. */
 const ACTION_NAME_KEYS = {
@@ -222,10 +264,11 @@ export function useNames() {
       }),
     );
 
-  /** The text of a log entry. `room`, `item`, `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character. */
-  const logLine = ({ key, params = {}, maskedActor }: Pick<LogEntry, "key" | "params" | "maskedActor">): string => {
+  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text. `room`, `item`, `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character. */
+  const logPieces = ({ key, params = {}, maskedActor }: Pick<LogEntry, "key" | "params" | "maskedActor">): Piece[] => {
     if (key === DELOGGED_KEY && maskedActor) {
-      return t("logEvent.deloggedRevealed", { name: characterGivenName(maskedActor) });
+      const { marked, values } = markParams({ name: characterGivenName(maskedActor) });
+      return logPiecesOf(t("logEvent.deloggedRevealed", marked), values);
     }
     const resolved: Record<string, string | number> = { ...params };
     if (typeof params.room === "string") resolved.room = room(params.room);
@@ -260,10 +303,24 @@ export function useNames() {
     // An assay's "chun:3,paola:1" lists (shared/src/actions/research.ts): "Chun ×3, Paola ×1".
     for (const list of ["tested", "spoiledBy"] as const) if (typeof params[list] === "string") resolved[list] = sampleCounts(params[list]);
     // Gendered wording (#505): `<key>_female` / `<key>_male` before the plain, gender-free key.
-    const line: string = t(`logEvent.${key}` as never, { ...resolved, context: logGenderContext(key, params), defaultValue: key });
+    const { marked, values } = markParams(resolved);
+    const line: string = t(`logEvent.${key}` as never, { ...marked, context: logGenderContext(key, params), defaultValue: key });
+    const pieces = logPiecesOf(line, values);
     // A line may start with a lowercase name: "someone", or a hostile's "the intruder".
-    return Object.values(params).includes(SOMEONE) || typeof params.hostile === "string" ? line.charAt(0).toLocaleUpperCase() + line.slice(1) : line;
+    const first = pieces[0];
+    if (first && "text" in first && (Object.values(params).includes(SOMEONE) || typeof params.hostile === "string"))
+      first.text = first.text.charAt(0).toLocaleUpperCase() + first.text.slice(1);
+    return pieces;
   };
+  /** A log line as plain text, for the screen-reader announcer: each emote is read as its name. */
+  const logLine = (entry: Pick<LogEntry, "key" | "params" | "maskedActor">): string =>
+    logPieces(entry)
+      .map((p) => {
+        if ("text" in p) return p.text;
+        const emote = emoteFor(p.token);
+        return emote?.label ?? (emote?.nameKey ? t(emote.nameKey as never) : `:${p.token}:`);
+      })
+      .join("");
 
-  return { room, equipment, item, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine };
+  return { room, equipment, item, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
 }

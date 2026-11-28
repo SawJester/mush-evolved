@@ -154,6 +154,6 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 **i18n/** (see the `i18n` skill)
 
 - `index.ts`, `locale.ts`: i18next setup and language choice. Catalogs are `web/src/locales/{en,fr,es}.json`, with shared's room, equipment, item and skill names (`NAME_CATALOGS`) merged in under the same keys.
-- `names.ts`: `useNames()`, display names for server ids.
+- `names.ts`: `useNames()`, display names for server ids. `logPieces` (#521) gives a log line as text and emote pieces, emotes only from the translation string (string params go in as private-use markers and come back as literal text); `logLine` is the same as plain text, emotes read by name, for the announcer. `emotes/LogText.tsx` draws the pieces in `RoomLog.tsx` and `Thread.tsx`.
 - `logContext.ts`: `logGenderContext`, the i18next `context` (actor's or, for `TARGET_AGREEMENT_KEYS`, target's gender) for gendered log lines (#505).
 - `LanguageSwitcher.tsx` + `languageSwitcher.css`: the lobby language picker.
