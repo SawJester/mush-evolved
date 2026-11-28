@@ -6105,3 +6105,9 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 ### 2026-11-28: Fruit and hybrid tests after fire-breakable items
 
 - **What happened:** the owner's commit `b211a095` made blueprints, books, bandages, documents and fruit breakable and destroyed when broken, so fire can burn them on the floor. Two tests still pinned the old banana and hybrid item entries (`fruits.test.ts`, `graft.test.ts`); Claude updated both to the new flags, so they now also pin that fruit burns. Nothing else needed changing.
+
+### 2026-11-28: Lazy row popovers and one shared clock for timestamps
+
+- **Decision:** Feed rows no longer mount a Base UI popover per timestamp, entry tip or "⋯" menu. `useLazyPopup` (`web/src/hud/lazyPopup.ts`) renders a plain look-alike stand-in and mounts the real popup on the first hover (mouse/pen), click, tap or Enter/Space, then replays that interaction (a synthetic `mouseenter` so Base UI's own 200ms hover delay applies, or a `click`) and moves focus over if the stand-in had it. `RecencyStamp` reads one shared 30s clock through `useSyncExternalStore` with a selector returning its caption (`web/src/hud/sharedClock.ts`), so one interval serves all stamps and only rows whose text changed re-render.
+- **What worked:** reading Base UI's source first: Popover triggers set `move: false`, so a trigger mounted under a resting pointer never opens on hover by itself, and opening with `defaultOpen` instead would have let the focus manager steal focus on hover (it only stays off for `triggerHover` opens). Replaying `mouseenter` avoids both.
+- **Needed correction:** the existing `readMarking` menu test failed: `user.click(el)` sends all events to the element it was given, which the first `pointerenter` had swapped out. Browsers target whatever is under the pointer, so the test now hovers, then clicks the mounted trigger. The hover hand-off can't be tested in jsdom (no `:hover`); it was not checked in a real browser.

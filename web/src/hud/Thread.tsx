@@ -14,6 +14,7 @@ import { CycleDivider } from "./CycleDivider.tsx";
 import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessage } from "./FeedEntry.tsx";
 import { ChatInput } from "./ChatInput.tsx";
 import { Scroller } from "./Scroller.tsx";
+import { useLazyPopup } from "./lazyPopup.ts";
 import { SHIP_RESOURCE_ICONS, TAB_ICONS } from "../art/assets.ts";
 import type { ReactNode } from "react";
 
@@ -581,14 +582,22 @@ const ChatRow = memo(
 /**
  * A message's "⋯" menu: start a thread (global chat), report. Shown on hover or
  * focus where there is a mouse, always on touch screens (styles/chat.css).
- * Renders nothing when it would be empty.
+ * Renders nothing when it would be empty. Every message has one, so the menu is
+ * mounted on first use (lazyPopup.ts).
  */
 function MessageMenu({ onStartThread, report }: { onStartThread: (() => void) | undefined; report: boolean }) {
   const { t } = useTranslation();
+  const lazy = useLazyPopup();
   if (!onStartThread && !report) return null;
+  if (!lazy.armed)
+    return (
+      <button type="button" className="message-menu-button" aria-label={t("itrackie.messageMenu.open")} aria-haspopup="menu" {...lazy.standIn}>
+        ⋯
+      </button>
+    );
   return (
     <Menu.Root>
-      <Menu.Trigger className="message-menu-button" aria-label={t("itrackie.messageMenu.open")}>
+      <Menu.Trigger ref={lazy.triggerRef} className="message-menu-button" aria-label={t("itrackie.messageMenu.open")}>
         ⋯
       </Menu.Trigger>
       <Menu.Portal>

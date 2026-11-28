@@ -49,6 +49,7 @@ import { BiosTerminal } from "./BiosTerminal.tsx";
 import { CommsCenter } from "./CommsCenter.tsx";
 import { TerminalCollapsible } from "./TerminalCollapsible.tsx";
 import { TerminalFrame } from "./TerminalFrame.tsx";
+import { useLazyPopup } from "./lazyPopup.ts";
 import { terminalLogin } from "./terminalUsername.ts";
 import { PlanetList } from "./PlanetList.tsx";
 import { SkillPopover } from "./SkillSlots.tsx";
@@ -591,12 +592,21 @@ interface ProgressListProps {
   onAction: (action: Action) => void;
 }
 
-/** Wraps an entry's name or card: hovering (or tapping) the trigger shows what the entry does. */
+/**
+ * Wraps an entry's name or card: hovering (or tapping) the trigger shows what the entry does. Each tracker row has
+ * one or two, so the popover is mounted on first use (lazyPopup.ts).
+ */
 export function EntryTip({ name, desc, trigger, children }: { name: string; desc?: string; trigger: React.ReactElement; children?: React.ReactNode }) {
+  const lazy = useLazyPopup({ native: false });
   if (!desc) return React.cloneElement(trigger, undefined, children);
+  if (!lazy.armed) {
+    const own = (trigger.props as { className?: string }).className;
+    const props = { ...lazy.standIn, className: own ? `${own} has-tip` : "has-tip" };
+    return React.cloneElement(trigger as React.ReactElement<typeof props>, props, children);
+  }
   return (
     <Popover.Root>
-      <Popover.Trigger openOnHover delay={200} nativeButton={false} render={trigger} className="has-tip">
+      <Popover.Trigger ref={lazy.triggerRef} openOnHover delay={200} nativeButton={false} render={trigger} className="has-tip">
         {children}
       </Popover.Trigger>
       <Popover.Portal>

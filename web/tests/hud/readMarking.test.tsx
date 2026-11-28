@@ -150,8 +150,10 @@ describe("hover, tap and focus read one message (#513)", () => {
   it("a click inside the portalled menu marks nothing else", async () => {
     const user = userEvent.setup();
     renderThread(VIEWS[4]);
-    const trigger = rows()[0]?.querySelector("button.message-menu-button") as HTMLElement;
-    await user.click(trigger);
+    const trigger = () => rows()[0]?.querySelector("button.message-menu-button") as HTMLElement;
+    // Hovering swaps the plain stand-in for the real menu trigger (lazyPopup.ts); click the one that is there now.
+    await user.hover(trigger());
+    await user.click(trigger());
     expect(read()).toBe(1);
     const item = await screen.findByRole("menuitem", { name: /report/i });
     expect(feed().contains(item)).toBe(false);
