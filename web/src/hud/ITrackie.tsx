@@ -319,7 +319,9 @@ export function ITrackie({
                   <SharedPlantsCard shared={view.sharedPlants} view={view} />
                 ) : f === "pilgred" && view.sharedPilgred ? (
                   <SharedPilgredCard shared={view.sharedPilgred} view={view} />
-                ) : !alive || (f !== "research" && f !== "neron") ? null : !carrying ? (
+                ) : !alive || (f !== "research" && f !== "neron") || f !== feature ? null : !carrying ? (
+                  // The trackers mount only while their feature is open: a closed one is hidden anyway, and each card's
+                  // tooltip costs a popover, which made entering the game slow (React profile, 2026-11-28).
                   // Every feature will get its own tracker; the ones without one yet show none (owner, 2026-11-22).
                   <p className="sub">{t("itrackie.needITrackieTrack")}</p>
                 ) : f === "research" ? (
