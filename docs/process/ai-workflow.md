@@ -6127,3 +6127,7 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 
 - **Decision (owner):** Only a private channel's creator may rename it, while alive, non-comatose, and still a member during play (no iTrackie or speech check, matching invite/leave). Blank input clears the name to revert to "Day N, Cycle M". Renaming posts a system message in the channel (`channelRenamed` / `channelNameCleared`); unchanged names are a silent no-op.
 - **What worked:** Following the existing `renameItem` / `createChannel` pattern kept `shared/src/chat.ts`, `protocol.ts`, `replay.ts`, `socialModeration.ts`, and `PrivateChannels.tsx` minimal and consistent; asking the four rule questions up front caught two non-default preferences (creator-only and system message).
+
+### 2026-11-28 — Collapsible Research and NERON projects trackers
+- Wrapped `ResearchTracker` and `ProjectTracker` in `TerminalCollapsible` (defaulting open, matching `SharedPlantsCard` on Botany) with a completed/total count caption in the header, and adjusted `.tracker` / `.research-tracker` spacing inside the collapsible panel.
+- Follow-up: hid implicit vertical overflow (`overflow-y: hidden`) on `.research-tracker` and defaulted both tracker collapsibles to closed.

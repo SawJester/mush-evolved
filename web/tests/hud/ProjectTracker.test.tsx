@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
-import { PROJECT_COMPLETE, PROJECT_IDS, type PlayerView } from "@mush2/shared";
+import { PROJECT_COMPLETE, PROJECT_IDS, RESEARCH_COMPLETE, RESEARCH_IDS, type PlayerView } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -40,6 +40,7 @@ describe("ProjectTracker", () => {
         <ProjectTracker view={view} />
       </I18nextProvider>,
     );
+    fireEvent.click(screen.getByRole("button", { name: `NERON projects tracker 2/${PROJECT_IDS.length}` }));
     const list = screen.getByRole("list", { name: "NERON projects tracker" });
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(PROJECT_IDS.length);
@@ -65,6 +66,7 @@ describe("ProjectTracker", () => {
         <ProjectTracker view={view} />
       </I18nextProvider>,
     );
+    fireEvent.click(screen.getByRole("button", { name: `NERON projects tracker 0/${PROJECT_IDS.length}` }));
     const list = screen.getByRole("list", { name: "NERON projects tracker" });
     const offered = within(list).getByRole("listitem", { name: "Fire detectors: 45% done" });
     expect(offered.className).toBe("research-tracker-card pending");
@@ -80,7 +82,7 @@ describe("ProjectTracker", () => {
         <ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />
       </I18nextProvider>,
     );
-    expect(screen.queryByRole("list", { name: "NERON projects tracker", hidden: true })).toBeNull();
+    expect(screen.queryByRole("button", { name: `NERON projects tracker 1/${PROJECT_IDS.length}`, hidden: true })).toBeNull();
     closed.unmount();
     saveFeatureTab("neron");
     render(
@@ -88,6 +90,9 @@ describe("ProjectTracker", () => {
         <ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />
       </I18nextProvider>,
     );
+    const toggle = screen.getByRole("button", { name: `NERON projects tracker 1/${PROJECT_IDS.length}`, hidden: true });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
     const list = screen.getByRole("list", { name: "NERON projects tracker", hidden: true });
     expect(within(list).getAllByRole("listitem", { hidden: true })).toHaveLength(PROJECT_IDS.length);
     saveFeatureTab(null);
@@ -100,9 +105,28 @@ describe("ProjectTracker", () => {
         <ProjectTracker view={view} />
       </I18nextProvider>,
     );
+    fireEvent.click(screen.getByRole("button", { name: `NERON projects tracker 0/${PROJECT_IDS.length}` }));
     const trigger = screen.getByRole("button", { name: "Plasma shield" });
     fireEvent.click(trigger);
     expect(screen.getByText(i18n.t("projects.desc.PLASMA_SHIELD"))).toBeTruthy();
+  });
+
+  it("starts collapsed and expands/collapses its card strip via the collapsible header", () => {
+    const view = makeView({ projects: { PLASMA_SHIELD: PROJECT_COMPLETE } });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ProjectTracker view={view} />
+      </I18nextProvider>,
+    );
+    const toggle = screen.getByRole("button", { name: `NERON projects tracker 1/${PROJECT_IDS.length}` });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("list", { name: "NERON projects tracker" })).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("list", { name: "NERON projects tracker" })).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("list", { name: "NERON projects tracker" })).toBeNull();
   });
 });
 
@@ -114,8 +138,27 @@ describe("ResearchTracker tooltips", () => {
         <ResearchTracker view={view} />
       </I18nextProvider>,
     );
+    fireEvent.click(screen.getByRole("button", { name: `Research tracker 0/${RESEARCH_IDS.length}` }));
     const trigger = screen.getByRole("button", { name: "Mycoscan creation" });
     fireEvent.click(trigger);
     expect(screen.getByText(i18n.t("research.desc.MYCOSCAN"))).toBeTruthy();
+  });
+
+  it("starts collapsed and expands/collapses its card strip via the collapsible header", () => {
+    const view = makeView({ research: { MYCOSCAN: RESEARCH_COMPLETE } });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ResearchTracker view={view} />
+      </I18nextProvider>,
+    );
+    const toggle = screen.getByRole("button", { name: `Research tracker 1/${RESEARCH_IDS.length}` });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("list", { name: "Research tracker" })).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("list", { name: "Research tracker" })).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("list", { name: "Research tracker" })).toBeNull();
   });
 });
