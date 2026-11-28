@@ -93,7 +93,7 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Owner, 2026-11-21 (#143, FOREST_DEAL): 3 standard rations, one per Open (actions/open_lunchbox.ts); gone when empty.
   lunchbox: {},
   // Owner, 2026-11-07 (#397): heals 2 HP, single use (actions/use_bandage.ts).
-  bandage: {},
+  bandage: {canBreak: true, isDestroyedWhenBroken: true},
   // Confirmed 2026-10-13: +2 AP. Satiety +1 is a placeholder (2026-10-14).
   coffee: { consume: { ap: 2, satiety: 1 }, perishable: true, canBreak: true, isDestroyedWhenBroken: true },
   // Owner, 2026-11-05 (eMushpedia "Ration standard"): +4 AP and +4 satiety, cooked or not; Sirius adds 1 AP (comms.ts).
@@ -122,11 +122,11 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // grow in it (botany.ts), anywhere, carried too.
   [TREE_POT_ITEM]: { critical: true },
   // Owner, 2026-10-22: the original's banana (genFruitList): +1 AP, +1 satiety, +1 morale, +1 HP. Named after its icon.
-  fruit_banana: { fruit: true, perishable: true, consume: { ap: 1, satiety: 1, morale: 1, hp: 1 } },
+  fruit_banana: { fruit: true, perishable: true, consume: { ap: 1, satiety: 1, morale: 1, hp: 1 }, canBreak: true, isDestroyedWhenBroken: true },
   // #437 (owner, 2026-11-14): 12 alien species whose rolled stats live on `state.fruits`.
-  ...familyEntries(ALIEN_FRUIT_ITEMS, () => ({ fruit: true, perishable: true, consume: { ap: 1, satiety: 1 } })),
+  ...familyEntries(ALIEN_FRUIT_ITEMS, () => ({ fruit: true, perishable: true, consume: { ap: 1, satiety: 1 }, canBreak: true, isDestroyedWhenBroken: true })),
   // #438 (owner, 2026-11-21): the 66 graft hybrids, one per pair of alien species; rolled stats on `state.hybrids`.
-  ...familyEntries(HYBRID_FRUIT_ITEMS, () => ({ fruit: true, perishable: true, consume: { ap: 1, satiety: 1 } })),
+  ...familyEntries(HYBRID_FRUIT_ITEMS, () => ({ fruit: true, perishable: true, consume: { ap: 1, satiety: 1 }, canBreak: true, isDestroyedWhenBroken: true })),
   // Owner, 2026-10-23, the wiki: one unit of fuel, taken from a tank and loaded into the combustion chamber. One slot
   // each, never dropped (actions/take_fuel.ts). Named after its icon.
   [FUEL_CAPSULE_ITEM]: { canDrop: false },
@@ -139,7 +139,7 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   input_tube: {dismantle: { metal: 1, plastic: 0, chance: 0.5 }},
   output_tube: {dismantle: { metal: 1, plastic: 0, chance: 0.5 }},
   // Decided 2026-10-16: carries a recipe in `ItemState.builds`; consumed by building.
-  blueprint: {},
+  blueprint: {canBreak: true, isDestroyedWhenBroken: true},
   // Development cheat (owner, 2026-11-26): the Superkube's master blueprint, any recipe, free and kept (actions/build.ts).
   master_blueprint: {},
   plastic_scraps: {},
@@ -165,13 +165,13 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   protection_gloves: { canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   [HACKER_KIT_ITEM]: { supercritical: true, canBreak: true, canBeSabotaged: true, repairChance: 0.06, breaksInOverload: true },
   // Owner, 2026-10-21: a skill book (the original's Apprentron) carries its skill in `ItemState.teaches`; destroyed by reading.
-  [BOOK_ITEM]: {},
+  [BOOK_ITEM]: {canBreak: true, isDestroyedWhenBroken: true},
   // Owner, 2026-10-21: Xyloph rewards (comms.ts), dropped on the bridge. No effect yet. Named after their icons.
   mush_floppy_disk: { critical: true },
   mush_sample: {},
   // Owner, 2026-11-13 (#394): a printed document carrying `ItemState.document` (Finola's lost analysis; THE List later).
   // Read on the client; Tear destroys it (actions/tear.ts). Named after its icon.
-  document: {},
+  document: {canBreak: true, isDestroyedWhenBroken: true},
   // Owner, 2026-10-25: items researches need in the lab (research.ts, RESEARCH_REQUIRES). No effect yet. Named after their icons.
   // Schrödinger, the cat: an NPC (schrodinger.ts) arriving with Raluca (owner, 2026-11-21). Never renamed (owner, 2026-11-26).
   [CAT_ITEM]: { canRename: false },
@@ -197,7 +197,7 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   trad_module: {},
   white_flag: {},
   // The white flag's ingredient, with the soap (owner, 2026-11-08). No effect.
-  old_shirt: {},
+  old_shirt: {canBreak: true, isDestroyedWhenBroken: true},
   plastenite_armor: { dismantle: { metal: 0, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.12 },
   sniper_helmet: { dismantle: { metal: 1, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25, notImplemented: true },
   scooter: { critical: true, dismantle: { metal: 2, plastic: 1, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },

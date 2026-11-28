@@ -6084,3 +6084,24 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 - **Decision:** the dev server no longer fills a pre-selection ship with bots 8 s after the latest join (`fillWithBots`, its timer, `DEV_FILL_DELAY_MS` and the matchmaker's matching refresh are gone). The Superkube gets a Crew tab, first and default, shown only on a dev server during pre-selection (`botSpawning` on the view message): pick a free character and spawn it as a log-parrot bot, or fill every free seat, which picks the Mush as before. A new `spawnBot` room message (also a cheat type) is handled by `GameRoom.spawnBots`, not the rules: refused without `DEV_SERVER` (`bots_dev_only`, so the test deployment with cheats still has no bots), outside the cheat room, or after selection; it tells the matchmaker so the lobby's free characters stay current.
 - **What worked:** reusing the existing gates (cheat type, cheat-room check like `kube`) and the existing join path, so taking over an unclaimed body and the seat-count limit came for free; the old timer tests were rewritten to drive the message.
 - **Needed attention:** the screenshot and a11y tools (and the `play` skill) assumed the auto-fill; they now land in a two-player pre-selection ship, so steps that need someone else in the room skip. Flagged to the owner rather than teaching the tools to drive the Superkube.
+### 2026-11-28: Disorder thresholds by sanity
+
+- **Decision (owner):** a disorder can only be gained while sanity is below its threshold: Depression and Agoraphobia 100, Kleptophobia and Aquaphobia 95, Pyromania and Addiction 85. Built as `config.sanity.disorderThresholds` and `availableDisorders` in `shared/src/sanity.ts`.
+- **What worked:** the owner asked not to build anything that would need a special redeploy. `GameConfig` is resolved from `DEFAULT_CONFIG` on every load and isn't stored, so a new knob needs no `STATE_VERSION` step and live games pick it up on the next normal deploy. The Kube debug tool can still give any disorder; only the sanity roll is limited.
+- **Needed correction:** Claude's first roll test called `nextCycle` without using what it returned (it returns a new state), so the test checked nothing. Fixed it to keep the returned state and to assert that at least one disorder was rolled.
+
+### 2026-11-28: Kinesiophobia disorder
+
+- **Decision (owner):** a new disorder, Kinesiophobia, with a sanity threshold of 95: each AP-to-MP conversion costs 1 morale. Claude followed the existing disorders for the rest: it does nothing to a Mush or while calmed, it logs a private morale line, and the en/fr/es text mirrors Aquaphobia's.
+- **What worked:** conversion only ever happens inside a move, and no `actionCost` hook raises a move's AP (Agoraphobia leaves moves alone), so "the move cost AP" is exactly "it converted". It's a new `onConvert` modifier hook called from `actions/move.ts`, the same check the scooter's charge uses. A new config knob and registry id need no state upgrade step.
+- **Needed correction:** Claude guessed config paths (`config.apPerConversion`, `config.maxMp`) in the first test draft; they are under `config.movement`. During verify, the replay tests timed out under machine load (the suite took 424 s) and passed when run alone in about 11 s; the 16-seat `replayView` test also times out on clean `main`.
+
+### 2026-11-28: Scopophobia disorder
+
+- **Decision (owner):** a new disorder, Scopophobia, with a sanity threshold of 100: while a camera or another crewmate is in the room, success is 10% lower. Asked with three questions; the owner took the recommended answers: relative (×0.9, like Addiction's ×0.75), a working installed camera only (the same one the log uses), and any other living player, Mush included, so the penalty never hints at a role.
+- **What worked:** the existing `actionSucessRate` hook was enough (one hook, no change to actions), and `actionSuccessRate` already keeps a 100% action certain. Leak check: everyone in the room already sees its equipment and whether it is broken, so the lower odds reveal nothing new.
+- **Needed correction:** none in the code. Verify went past the 10-minute limit under machine load and was rerun in the background.
+
+### 2026-11-28: Fruit and hybrid tests after fire-breakable items
+
+- **What happened:** the owner's commit `b211a095` made blueprints, books, bandages, documents and fruit breakable and destroyed when broken, so fire can burn them on the floor. Two tests still pinned the old banana and hybrid item entries (`fruits.test.ts`, `graft.test.ts`); Claude updated both to the new flags, so they now also pin that fruit burns. Nothing else needed changing.
