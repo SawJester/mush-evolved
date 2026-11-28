@@ -810,7 +810,8 @@
     "backToMessages": "Volver a los mensajes",
     "back": "Todos los canales",
     "memberCount_one": "{{count}} miembro",
-    "memberCount_other": "{{count}} miembros"
+    "memberCount_other": "{{count}} miembros",
+    "memberCount_many": "{{count}} miembros"
   },
   "plans": {
     "heading": "Plan",
