@@ -6037,6 +6037,12 @@ The Features tab's Base UI drop-down became a list of `.list-row` rows (`Feature
 - **What worked:** one shared module (`critical.ts`) used by the patrol takeoff, `runExpedition` and `inactivityCycle`; the optional `critical` field reuses the action field-check system, so a bot or old client that sends nothing leaves the items, which gives "Mush bots always leave" for free. The client dialog is a thin `ConfirmPanel` wrapper intercepting `act`.
 - **Needed correction:** I first marked `keepsCritical` as never sent, but the own view spreads `PlayerState`, so it reaches the Mush themself. That's harmless (their own choice), so the leak table now says `own` and the test checks the others. Verify also caught an existing test pinning the hacker kit's exact flags.
 
+## 2026-11-28: verify:web runs the tools tests that scan web/src
+
+- Mined past session transcripts for verify outcomes. The most frequent failing file in a full `verify` was `tools/tests/i18n/i18n.test.ts` (hardcoded-text ratchet, fr/es catalog parity), followed by `tools/tests/a11y/noTitleAttr.test.ts` and `tools/tests/shipLayout/check.test.ts`. All three read `web/src`, but `verify:web` ran only the `web` workspace, so a web-only change passed `verify:web` and failed later.
+- Fix: `verify:web` now also runs those three `tools` tests (about 1s), outside the verify cache, so a partial `tools` pass can't make a later full `verify` skip the rest of `tools`. Kept the i18n test in `tools` rather than moving it into `web`, because it also checks `shared`/`server` for English and imports its checker from `tools/src/i18n`.
+- The bigger speedup, caching per workspace so a web-only change skips `shared`/`server` tests, is filed as #532. Vitest `--changed`/`related` was rejected because it follows imports and misses tests that scan files.
+
 ### 2026-11-28: Pheromodem as an item with a daily query (#518)
 
 - **Decision (owner, in the issue):** the PHEROMODEM research now leaves a critical Pheromodem item in the lab; 4 AP, once a day ship-wide, privately answers whether any living player is Mush, with a public use line. Replaces eMush's tracker access to the Mush channel. The owner also chose (asked during the task) that it breaks at cycle change like myco alarms.
