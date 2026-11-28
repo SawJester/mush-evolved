@@ -155,7 +155,7 @@ export interface RateLimitCount {
 export interface BlockedText {
   at: number;
   by: PlayerId;
-  type: "chat" | "createChannel" | "createThread" | "sharePlanet" | "shareReport" | "sharePlants" | "sharePilgred" | "renameItem";
+  type: "chat" | "createChannel" | "renameChannel" | "createThread" | "sharePlanet" | "shareReport" | "sharePlants" | "sharePilgred" | "renameItem";
   raw: string;
   reason: string;
 }

@@ -11,7 +11,7 @@ import { cheatRoomCheat, createGame, newCycle, setCheat, setRoleCheat, type Acti
 import { clearQueue, dropQueues, queueAction, tick } from "./queue.ts";
 import { walk } from "./spot.ts";
 import { activeHackOn, spoofChat } from "./radioPiracy.ts";
-import { createChannel, createThread, inviteToChannel, leaveChannel, sendChat, takeChatOutbox, toggleCheckbox } from "./chat.ts";
+import { createChannel, createThread, inviteToChannel, leaveChannel, renameChannel, sendChat, takeChatOutbox, toggleCheckbox } from "./chat.ts";
 import { sharePlanet } from "./sharedPlanets.ts";
 import { sharePlants } from "./sharedPlants.ts";
 import { sharePilgred } from "./sharedPilgred.ts";
@@ -142,6 +142,8 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
       return inviteToChannel(state, input.by, input.channel, input.player);
     case "leaveChannel":
       return leaveChannel(state, input.by, input.channel);
+    case "renameChannel":
+      return renameChannel(state, input.by, input.channel, input.name);
     case "postPlan":
       return postPlan(state, input.by, input.plan);
     case "renameItem":

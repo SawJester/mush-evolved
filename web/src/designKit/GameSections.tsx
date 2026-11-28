@@ -203,7 +203,7 @@ export function ExpeditionSection() {
   );
 }
 
-export const CHANNELS = { onCreate: noop, onInvite: noop, onLeave: noop };
+export const CHANNELS = { onCreate: noop, onInvite: noop, onRename: noop, onLeave: noop };
 
 export function ITrackieSection() {
   return (

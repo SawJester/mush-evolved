@@ -248,6 +248,7 @@ export function ITrackie({
                   onCompose={() => setComposingPlan(true)}
                   canPlan={!!channels?.onPostPlan}
                   onInvite={channels?.onInvite}
+                  onRename={channels?.onRename}
                   onLeave={channels?.onLeave}
                   onMarkRead={readStore && unread.private > 0 ? markAllRead : undefined}
                 />

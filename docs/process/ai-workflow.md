@@ -6122,3 +6122,8 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 
 - **Decision (owner):** When a player is full (`full_belly`), `consume` on food shows disabled with a reason saying they're full (`lacks: ["fullBelly"]`, `actions.lacksFullBelly`) instead of being hidden.
 - **What worked:** Following the existing `unaffordableActions` / `ActionOption["lacks"]` / `DisabledActionButton` pattern (`remove_spore`'s `IMMUNE`) kept the change small and consistent across `shared`, `web`, and en/fr/es locales.
+
+### 2026-11-28 — Renaming private channels
+
+- **Decision (owner):** Only a private channel's creator may rename it, while alive, non-comatose, and still a member during play (no iTrackie or speech check, matching invite/leave). Blank input clears the name to revert to "Day N, Cycle M". Renaming posts a system message in the channel (`channelRenamed` / `channelNameCleared`); unchanged names are a silent no-op.
+- **What worked:** Following the existing `renameItem` / `createChannel` pattern kept `shared/src/chat.ts`, `protocol.ts`, `replay.ts`, `socialModeration.ts`, and `PrivateChannels.tsx` minimal and consistent; asking the four rule questions up front caught two non-default preferences (creator-only and system message).

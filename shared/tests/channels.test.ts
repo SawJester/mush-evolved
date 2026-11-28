@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CHAT_PAGE, chatPageKey, createChannel, inviteToChannel, leaveChannel, sendChat, toggleCheckbox } from "../src/chat.ts";
+import { CHAT_PAGE, MAX_CHANNEL_NAME_LENGTH, chatPageKey, createChannel, inviteToChannel, leaveChannel, renameChannel, sendChat, toggleCheckbox } from "../src/chat.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { channelLimit, MODIFIERS } from "../src/modifiers.ts";
 import { parseGameMessage } from "../src/protocol.ts";
+import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor, type ActionResult } from "../src/rules.ts";
 import type { GameState, PrivateChannelId } from "../src/types.ts";
 import { clone, makeSeats, must, player } from "./support.ts";
@@ -202,6 +203,71 @@ describe("private channels", () => {
     for (const name of ["a", "b", "c"]) state = must(createChannel(state, "p2", name));
     state = must(createChannel(state, "p0", "Crew", ["p1", "p2", "p0", "p1", "nobody"]));
     expect(state.channels.at(-1)!.members).toEqual(["p0", "p1"]);
+  });
+
+  it("lets only the creator rename a private channel and posts a system message", () => {
+    const { state, id } = withChannel();
+    const renamed = must(renameChannel(state, "p0", id, "  Bridge   Ops  "));
+    expect(renamed.channels.find((c) => c.id === id)!.name).toBe("Bridge Ops");
+    const msg = renamed.chat.at(-1)!;
+    expect(msg.channel).toBe(id);
+    expect(msg.from).toBeNull();
+    expect(msg.system).toEqual({ key: "channelRenamed", params: { name: player(state, "p0").character, channelName: "Bridge Ops" } });
+
+    // Members see the renamed channel and system message; non-members see neither.
+    expect(viewFor(renamed, "p1").privateChannels.find((c) => c.id === id)?.name).toBe("Bridge Ops");
+    expect(viewFor(renamed, "p1").chat.some((m) => m.system?.key === "channelRenamed")).toBe(true);
+    expect(JSON.stringify(viewFor(renamed, "p2"))).not.toContain("Bridge Ops");
+    expect(viewFor(renamed, "p2").chat.some((m) => m.system?.key === "channelRenamed")).toBe(false);
+
+    // Clearing the name resets it to "" and posts channelNameCleared.
+    const cleared = must(renameChannel(renamed, "p0", id, "   "));
+    expect(cleared.channels.find((c) => c.id === id)!.name).toBe("");
+    expect(cleared.chat.at(-1)!.system).toEqual({ key: "channelNameCleared", params: { name: player(state, "p0").character } });
+
+    // No-op when unchanged: succeeds without posting another system message.
+    const same = must(renameChannel(renamed, "p0", id, "Bridge Ops"));
+    expect(same.chat).toHaveLength(renamed.chat.length);
+
+    // Via applyInput (replay path).
+    const viaInput = must(applyInput(state, { type: "renameChannel", by: "p0", channel: id, name: "Plan B" }));
+    expect(viaInput.channels.find((c) => c.id === id)!.name).toBe("Plan B");
+  });
+
+  it("refuses renames from non-creators, outsiders, dead/comatose/ended games, or invalid names", () => {
+    const { state, id } = withChannel();
+    // Another member (not creator) and a non-member are refused.
+    expect(renameChannel(state, "p1", id, "Hijack")).toEqual({ ok: false, error: "channel_forbidden" });
+    expect(renameChannel(state, "p2", id, "Outsider")).toEqual({ ok: false, error: "channel_forbidden" });
+    expect(renameChannel(state, "p0", "pc-999", "Nope")).toEqual({ ok: false, error: "channel_forbidden" });
+    // Dead creator or ended game is refused.
+    expect(renameChannel(deadCopy(state, "p0"), "p0", id, "Ghost")).toEqual({ ok: false, error: "channel_forbidden" });
+    const ended = clone(state);
+    ended.phase = "ended";
+    expect(renameChannel(ended, "p0", id, "Late")).toEqual({ ok: false, error: "channel_forbidden" });
+    // Comatose creator is refused.
+    const comatose = clone(state);
+    player(comatose, "p0").comaUntil = comatose.cycle + 2;
+    expect(renameChannel(comatose, "p0", id, "Dream")).toEqual({ ok: false, error: "channel_forbidden" });
+    // Creator who left the channel is refused.
+    const left = must(leaveChannel(state, "p0", id));
+    expect(renameChannel(left, "p0", id, "Gone")).toEqual({ ok: false, error: "channel_forbidden" });
+    // Too long name is refused.
+    expect(renameChannel(state, "p0", id, "x".repeat(MAX_CHANNEL_NAME_LENGTH + 1))).toEqual({ ok: false, error: "channel_name_invalid" });
+    // Creator can still rename without an iTrackie or while mute (same as invite/leave).
+    const noITrackie = clone(state);
+    noITrackie.items = noITrackie.items.filter((i) => !(i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p0"));
+    player(noITrackie, "p0").statuses.push("torn_tongue_injury");
+    expect(must(renameChannel(noITrackie, "p0", id, "Still works")).channels.find((c) => c.id === id)!.name).toBe("Still works");
+  });
+
+  it("parses renameChannel wire messages and rejects bad inputs", () => {
+    const parse = (m: unknown) => parseGameMessage(JSON.stringify(m));
+    expect(parse({ type: "renameChannel", channel: "pc-3", name: "Ops" })).toEqual({ type: "renameChannel", channel: "pc-3", name: "Ops" });
+    expect(parse({ type: "renameChannel", channel: "pc-3", name: "" })).toEqual({ type: "renameChannel", channel: "pc-3", name: "" });
+    expect(parse({ type: "renameChannel", channel: "global", name: "Ops" })).toBeNull();
+    expect(parse({ type: "renameChannel", channel: "pc-3", name: 5 })).toBeNull();
+    expect(parse({ type: "renameChannel", channel: "pc-3", name: "x".repeat(MAX_CHANNEL_NAME_LENGTH * 4 + 1) })).toBeNull();
   });
 });
 

@@ -53,6 +53,22 @@ describe("moderateSocial", () => {
     expect(moderateSocial({ type: "renameItem", item: 7, name: "a".repeat(500) }, "p1")).toMatchObject({ ok: false, error: "item_name_invalid" });
   });
 
+  it("moderates private channel renames, allowing blank to clear", () => {
+    expect(moderateSocial({ type: "renameChannel", channel: "pc-1", name: "  " }, "p1")).toEqual({
+      ok: true,
+      input: { type: "renameChannel", by: "p1", channel: "pc-1", name: "" },
+    });
+    expect(moderateSocial({ type: "renameChannel", channel: "pc-1", name: "ops  zorblaxt" }, "p1")).toEqual({
+      ok: true,
+      input: { type: "renameChannel", by: "p1", channel: "pc-1", name: "ops ********" },
+      raw: "ops  zorblaxt",
+    });
+    expect(moderateSocial({ type: "renameChannel", channel: "pc-1", name: "a".repeat(500) }, "p1")).toMatchObject({
+      ok: false,
+      error: "channel_name_invalid",
+    });
+  });
+
   it("passes a PILGRED share without text, and messages with no free text, straight through", () => {
     expect(moderateSocial({ type: "sharePilgred", percent: 40, text: "" }, "p1")).toEqual({ ok: true, input: { type: "sharePilgred", by: "p1", percent: 40, text: "" } });
     expect(moderateSocial({ type: "leaveChannel", channel: "private:1" as never }, "p1")).toEqual({ ok: true, input: { type: "leaveChannel", channel: "private:1", by: "p1" } });

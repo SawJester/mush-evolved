@@ -5,7 +5,7 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
-import { MAX_CHAT_LENGTH, privateChannelId } from "./chat.ts";
+import { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, privateChannelId } from "./chat.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogPosition } from "./logRead.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
@@ -131,6 +131,7 @@ export type GameClientMessage =
   | { type: "sharePilgred"; percent: number; text: string }
   | { type: "invite"; channel: PrivateChannelId; player: PlayerId }
   | { type: "leaveChannel"; channel: PrivateChannelId }
+  | { type: "renameChannel"; channel: PrivateChannelId; name: string }
   // Renames an owned friendly NPC, plant, or customized blaster (rename.ts). Free, instant, silent; moderated by the server.
   | { type: "renameItem"; item: ItemId; name: string }
   // The channel's creator posts its plan (plans.ts, docs/plans/on-call.md). Chat-like, since a draft can't be
@@ -177,6 +178,7 @@ export const SOCIAL_TYPES = [
   "sharePilgred",
   "invite",
   "leaveChannel",
+  "renameChannel",
   "renameItem",
   "postPlan",
 ] as const;
@@ -334,6 +336,11 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
   if (msg?.type === "leaveChannel") {
     const channel = privateChannelId(msg.channel);
     return channel ? { type: "leaveChannel", channel } : null;
+  }
+  if (msg?.type === "renameChannel") {
+    const channel = privateChannelId(msg.channel);
+    if (!channel || typeof msg.name !== "string" || msg.name.length > MAX_CHANNEL_NAME_LENGTH * 4) return null;
+    return { type: "renameChannel", channel, name: msg.name };
   }
   if (msg?.type === "renameItem") {
     if (typeof msg.item !== "string" || !msg.item || msg.item.length > 64 || typeof msg.name !== "string" || msg.name.length > MAX_ITEM_NAME_LENGTH * 4) return null;
