@@ -92,6 +92,8 @@ export interface PlayerState extends Seat {
    * into the craft. Public to your room (`OtherPlayerView.boarded`).
    */
   boardedIcarus?: true;
+  /** A Mush aboard the docked Icarus chose to keep their critical items at takeoff (critical.ts, #517). In their own view only. */
+  keepsCritical?: true;
   /** Who is pushing your wheelchair (accommodate.ts). Public to your room (`OtherPlayerView.pushedBy`, the `accommodated` status). */
   pushedBy?: PlayerId;
   /** The Persecutor whose Anathema made this player an Outcast (anathema.ts). Never sent; the public `outcast` status is. */

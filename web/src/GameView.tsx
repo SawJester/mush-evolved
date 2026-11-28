@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { CHEAT_ROOM, CORPSE_ITEM, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, legalIn, type Action, type BotPause, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerView, type RoleCheat, type RoomId, type Spot, type Target } from "@mush2/shared";
+import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, legalIn, type Action, type BotPause, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerView, type RoleCheat, type RoomId, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { ActionQueue } from "./hud/ActionQueue.tsx";
@@ -23,6 +23,7 @@ import { PeekBar } from "./hud/PeekBar.tsx";
 import { TerminalDialog } from "./hud/TerminalDialog.tsx";
 import { EndScreen } from "./hud/EndScreen.tsx";
 import { BodyTakenDialog } from "./hud/BodyTakenDialog.tsx";
+import { LaunchDialog } from "./hud/LaunchDialog.tsx";
 import { SelfHud } from "./hud/SelfHud.tsx";
 import { TipCard } from "./hud/TipCard.tsx";
 import { useKeyboardOverRoom } from "./hud/useKeyboardOverRoom.ts";
@@ -166,8 +167,15 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // You walk up to whatever your action is on, when it starts (cosmetic; see useActingOn).
   const { actingOn, sentCount, sent } = useActingOn(view.you, view.statuses, [...view.inventory, ...view.roomItems]);
   // Acting shows its result in the iTrackie's Room log tab; the phone's bottom nav stays where it is.
+  // A launch while carrying critical items waits for the launch dialog's choice (#517).
+  const [pendingLaunch, setPendingLaunch] = useState<Action | null>(null);
   const act = (action: Action) => {
     if (readOnly) return;
+    if (needsLaunchChoice(action, view.inventory)) {
+      setPendingLaunch(action);
+      return;
+    }
+    setPendingLaunch(null);
     post({ type: "action", action });
     sent(action);
     if (action.type === "access") setTerminalId(action.equipment);
@@ -261,6 +269,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         />
       )}
       <EndScreen view={view} open={view.phase === "ended" && !endClosed} onOpenChange={(open) => setEndClosed(!open)} replayId={replayId} />
+      <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />
       {!readOnly && !comatose && <BodyTakenDialog view={view} onAcknowledge={() => post({ type: "acknowledgeTransfer" })} />}
       <TopBar
         view={view}

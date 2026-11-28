@@ -64,6 +64,7 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 - `InventoryPanel.tsx`: item zones; drag to take/drop, tap fallback.
 - `InspectPanel.tsx`: the selected person, equipment, or item, with its legal actions.
 - `ThrowOutDialog.tsx`: collapses per-room `throw_out` options into one button and opens `ConfirmPanel` to pick an adjacent room with an unbroken door.
+- `LaunchDialog.tsx`: the launch dialog (#517): opened by `GameView`'s `act` when a takeoff or Icarus boarding would leave critical items behind (`needsLaunchChoice`); Leave them behind, Keep them (Mush only), Cancel. Built on `ConfirmPanel`.
 - `CrewPickerDialog.tsx`: for actions aimed at a crewmate anywhere aboard (`issue_mission`, #462; `premonition`), `collapsePickers` keeps one button per action on your own panel and the `FramedDialog` crewmate picker sends the chosen one.
 - `SkillSlots.tsx`: skill slots and the picker dialog; a Mush's own portrait toggles between human and Mush slots. Exports `SkillPopover` (a skill's name, description and effects on hover, focus or tap), also used by the lobby's character pane.
 - `StatusIcons.tsx`, `ItemAttrIcons.tsx`: status and item attribute icons. `PlantStates.tsx`: a planted hydropot's young, thirsty, dried and (Botanist role only) sick icons, plus alien fruit maturation cycles (and Mush danger warning) when `view.fruitEffects` exposes them (#437).

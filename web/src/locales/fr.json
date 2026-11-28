@@ -1685,6 +1685,8 @@
     "characterSwappedWith": "Une triche vous a placé dans ce corps : vous ne jouez plus {{target}}.",
     "patrolTakeoff": "{{name}} a décollé à bord du {{room}}.",
     "patrolTakeoffShip": "{{name}} a décollé à bord d'un appareil.",
+    "leftBehind": "{{name}} a laissé à bord : {{item}}.",
+    "youLeftBehind": "Vous avez laissé dans {{room}} : {{item}}.",
     "icarusBoarded": "{{name}} a embarqué dans l'Icarus.",
     "icarusLeft": "{{name}} a quitté l'Icarus.",
     "icarusKnockedOff": "{{name}} a été éjecté de l'Icarus.",
@@ -1801,6 +1803,13 @@
     "hostilePunchArmor": "{{hostile}} a tenté de frapper {{target}} mais n'a trouvé que ses protections.",
     "hostilePunchMissed": "{{hostile}} a tenté de frapper {{target}} mais a raté.",
     "hostileDied": "{{hostile}} est mort."
+  },
+  "criticalItems": {
+    "message": "Les objets critiques doivent rester à bord du Daedalus. Vous portez : {{items}}.",
+    "leave": "Les laisser et décoller",
+    "keep": "Les garder et décoller",
+    "cancel": "Annuler",
+    "superNote": "Quoi que vous choisissiez, ceci reste à bord : {{items}}."
   },
   "throwOut": {
     "confirm": "Dans quelle salle jeter {{name}} ?",

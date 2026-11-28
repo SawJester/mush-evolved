@@ -49,6 +49,10 @@ export interface ItemType {
   private?: boolean;
   /** An electrical overload (incidents.ts) breaks it when it lies on the floor of the room hit (owner, 2026-11-11: drones). */
   breaksInOverload?: boolean;
+  /** Must stay aboard (critical.ts, #517): a human leaves it behind on takeoff, a Mush chooses; super inactive players drop it. */
+  critical?: boolean;
+  /** Like `critical`, but everyone leaves it behind on takeoff, Mush included, with no choice (the hacker kit). */
+  supercritical?: boolean;
   /** True while the item has no gameplay effects yet; the UI shows a "Not implemented" caption. */
   notImplemented?: boolean;
 }
@@ -68,9 +72,9 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   ...familyEntries(DRUG_ITEMS, () => ({ consume: { ap: 0, satiety: 0 }, drug: true, canBreak: true, isDestroyedWhenBroken: true })),
   // Private (owner, 2026-11-18): only its owner sees it, so it can't be hidden and nothing can break it.
   [ITRACKIE_ITEM]: { private: true, canHide: false },
-  wrench: {},
+  wrench: { critical: true },
   // Owner, 2026-10-25, eMushpedia "Extincteur": puts out a fire (actions/extinguish.ts); dismantled for metal scraps.
-  extinguisher: { dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
+  extinguisher: { critical: true, dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   // Weapons (owner, 2026-10-22, from the English wiki): their combat numbers are `config.weapons`. Named after their icons.
   knife: { dismantle: { metal: 1, plastic: 0, chance: 0.5 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   blaster: { dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
@@ -85,7 +89,7 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Can't be dismantled.
   grenade: {},
   // Healing (confirmed 2026-10-15): hold one to heal. Reusable.
-  medikit: {},
+  medikit: { critical: true },
   // Owner, 2026-11-21 (#143, FOREST_DEAL): 3 standard rations, one per Open (actions/open_lunchbox.ts); gone when empty.
   lunchbox: {},
   // Owner, 2026-11-07 (#397): heals 2 HP, single use (actions/use_bandage.ts).
@@ -101,7 +105,7 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   alien_steak: { cook: { into: "cooked_ration" }, hyperfreeze: { into: "uncooked_ration" }, consume: { ap: 4, satiety: 4, morale: -1 }, perishable: true, canBreak: true, isDestroyedWhenBroken: true },
   camera: { canDrop: false, dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   // Showering with soap in your inventory costs 1 less AP (confirmed 2026-10-14). Reusable.
-  soap: {canBreak: true, isDestroyedWhenBroken: true},
+  soap: { critical: true, canBreak: true, isDestroyedWhenBroken: true },
   [SUPER_SOAP_ITEM]: { canBreak: true, isDestroyedWhenBroken: true },
   // Owner, 2026-10-25: the completed ANTI_MUSH_SERUM research yields one; single use (actions/vaccinate.ts). Named after its icon.
   anti_mush_serum: {},
@@ -113,7 +117,7 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   myco_alarm: { dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBreakOnCycleChange: true, canBeSabotaged: true, repairChance: 0.25 },
   // Decided 2026-10-18: the HydroPot (TREE_POT in the original). Named after its icon. Owner, 2026-10-22: plants
   // grow in it (botany.ts), anywhere, carried too.
-  [TREE_POT_ITEM]: {},
+  [TREE_POT_ITEM]: { critical: true },
   // Owner, 2026-10-22: the original's banana (genFruitList): +1 AP, +1 satiety, +1 morale, +1 HP. Named after its icon.
   fruit_banana: { fruit: true, perishable: true, consume: { ap: 1, satiety: 1, morale: 1, hp: 1 } },
   // #437 (owner, 2026-11-14): 12 alien species whose rolled stats live on `state.fruits`.
@@ -154,13 +158,13 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Icon wavoscope (web/src/art/assets.ts).
   oscilloscope: { heavy: true, dismantle: { metal: 2, plastic: 0, chance: 0.06 }, canBreak: true, canBeSabotaged: true, repairChance: 0.06 },
   [NCC_LENS_ITEM]: {},
-  apron: { canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
+  apron: { critical: true, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   protection_gloves: { canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
-  [HACKER_KIT_ITEM]: { canBreak: true, canBeSabotaged: true, repairChance: 0.06, breaksInOverload: true },
+  [HACKER_KIT_ITEM]: { supercritical: true, canBreak: true, canBeSabotaged: true, repairChance: 0.06, breaksInOverload: true },
   // Owner, 2026-10-21: a skill book (the original's Apprentron) carries its skill in `ItemState.teaches`; destroyed by reading.
   [BOOK_ITEM]: {},
   // Owner, 2026-10-21: Xyloph rewards (comms.ts), dropped on the bridge. No effect yet. Named after their icons.
-  mush_floppy_disk: {},
+  mush_floppy_disk: { critical: true },
   mush_sample: {},
   // Owner, 2026-11-13 (#394): a printed document carrying `ItemState.document` (Finola's lost analysis; THE List later).
   // Read on the client; Tear destroys it (actions/tear.ts). Named after its icon.
@@ -171,12 +175,12 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Alien artifacts, found on expeditions (owner, 2026-11-08, #357). Inert for now: their effects are later stories. Named after their icons.
   water_stick: {},
   magellan_liquid_map: {},
-  rolling_boulder: {},
+  rolling_boulder: { critical: true },
   alien_oil: {},
   computer_jelly: {},
   alien_holographic_tv: {},
   insectoid_shell: {},
-  alien_can_opener: {},
+  alien_can_opener: { critical: true },
   // A starmap fragment.
   super_map: {},
   //Items added for documenting the dismantle action (owner, 2026-10-22). Named after their icons.
@@ -193,7 +197,7 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   old_shirt: {},
   plastenite_armor: { dismantle: { metal: 0, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.12 },
   sniper_helmet: { dismantle: { metal: 1, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25, notImplemented: true },
-  scooter: { dismantle: { metal: 2, plastic: 1, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
+  scooter: { critical: true, dismantle: { metal: 2, plastic: 1, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   space_suit: { dismantle: { metal: 1, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.06 },
   // Functionless eMush starting items (icon + "Not implemented" caption until their mechanics are built).
   mad_kube: { notImplemented: true },

@@ -6030,3 +6030,9 @@ The Features tab's Base UI drop-down became a list of `.list-row` rows (`Feature
 ### 2026-11-28: Hovering a chat or Room-tab row reads it at once
 
 - Owner asked why hovering sometimes left a message unread. Cause: a row was read only after the mouse rested on it for 400ms (`HOVER_READ_MS`), but CSS hid the unread bar and icon at once on hover, so passing over a row looked like reading it and the marker came back. `useFeedReading` now reads the row on the first mouse `pointerover` (touch still reads only on tap); the timer, `onPointerLeave` and the hover-hide CSS are gone. Tradeoff accepted: sweeping the mouse across the feed reads every unread row it crosses.
+
+## 2026-11-28: Critical and supercritical items (#517)
+
+- **Decision (owner, in the issue):** critical items are left behind on leaving the ship; a Mush chooses leave/keep (same log as a human when leaving), the hacker kit is always left, super inactive players drop both kinds. **Asked:** for the Icarus, where crew board first and wait in the bay, the owner chose "choose at boarding, drop at takeoff" (`PlayerState.keepsCritical`).
+- **What worked:** one shared module (`critical.ts`) used by the patrol takeoff, `runExpedition` and `inactivityCycle`; the optional `critical` field reuses the action field-check system, so a bot or old client that sends nothing leaves the items, which gives "Mush bots always leave" for free. The client dialog is a thin `ConfirmPanel` wrapper intercepting `act`.
+- **Needed correction:** I first marked `keepsCritical` as never sent, but the own view spreads `PlayerState`, so it reaches the Mush themself. That's harmless (their own choice), so the leak table now says `own` and the test checks the others. Verify also caught an existing test pinning the hacker kit's exact flags.

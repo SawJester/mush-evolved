@@ -8,6 +8,8 @@ The record of answered rule decisions and the design for the rules that are not 
 
 ## Decisions received
 
+- **Critical and supercritical items** (2026-11-28, owner, #517; built): critical items (extinguisher, scooter, rolling boulder, wrench, alien can opener, apron, genome disk, medikit, soap, hydropots and so every plant) are left behind on leaving the ship (patrol ship or Pasiphae takeoff, the Icarus); a human always leaves them, a Mush chooses all or nothing (leaving them logs exactly as a human's). The supercritical hacker kit is left by everyone. Left items land in the room left, with a public "left behind" line each, and a private notice once in the craft. A super inactive player leaves both kinds in their room. Cancel spends nothing. For the Icarus, the choice is made at boarding and applied at takeoff (owner, 2026-11-28). Scripted Mush bots always leave them.
+
 - **One Sol attempt a day** (2026-11-27, owner; built the same day): a player can try to contact Sol (`contact_sol`) only once per day, whether it succeeds or fails, with a Computer point or AP. The attempt stays with the body: after a Transfer, the new occupant inherits the body's used attempt. My readings, not asked: like the MycoScan, the action disappears once used and comes back at day start.
 
 - **Terminal actions are instant** (2026-11-27, owner; built): every action done in a terminal's window happens at once, with no duration bar and no wait in the queue, even while another action is under way. Like other instant actions, it doesn't get you out of bed. Accessing the terminal was already instant.

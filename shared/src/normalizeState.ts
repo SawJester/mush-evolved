@@ -671,6 +671,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     lyingIn: raw.lyingIn,
     lyingSince: raw.lyingSince,
     boardedIcarus: raw.boardedIcarus,
+    keepsCritical: raw.keepsCritical,
     pushedBy: raw.pushedBy,
     outcastBy: raw.outcastBy,
     protectedBy: raw.protectedBy,

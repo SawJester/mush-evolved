@@ -3,8 +3,9 @@
 // regardless of AP; once `inactivity.superAfterHours` have passed since they last connected, an inactive player is super
 // inactive. Connecting clears both at once. The rules read no clock: the server says who is connected and when (`seen`), and
 // when each clock cycle begins (the `cycle` input's `at`). Single player has no clock cycles, so nobody there goes inactive.
-// Going inactive costs titles (titles.ts) and ends an Outcast's curse. Both statuses are public and never announced.
+// Going inactive costs titles (titles.ts) and ends an Outcast's curse. Going super inactive leaves critical items behind (critical.ts). Both statuses are public and never announced.
 
+import { leaveBehind } from "./critical.ts";
 import { endIfAllInactive } from "./death.ts";
 import { fail, findPlayer, cloneState, type ActionResult } from "./helpers.ts";
 import { refreshTitles } from "./titles.ts";
@@ -57,7 +58,11 @@ export function inactivityCycle(state: GameState, at: number): void {
       changed = true;
     }
     // Checked straight after, so a long gap between cycles goes straight to super inactive.
-    if (p.inactivity === "inactive" && away >= superAfterHours * HOUR_MS) p.inactivity = "super_inactive";
+    if (p.inactivity === "inactive" && away >= superAfterHours * HOUR_MS) {
+      p.inactivity = "super_inactive";
+      // They leave every critical and supercritical item in their room, Mush or not (critical.ts, #517).
+      leaveBehind(state, p, p.room, false);
+    }
   }
   if (changed) {
     refreshTitles(state);
