@@ -136,6 +136,8 @@ export interface GameCore {
   sporesToday: number;
   /** Whether the Commander has issued a mission today (issue_mission.ts, #462); reset at each day boundary. Never sent. */
   missionIssuedToday: boolean;
+  /** Whether the Pheromodem has been queried today, ship-wide (query_pheromodem.ts, #518); reset at each day boundary. Not sent (the use itself is a public log line). */
+  pheromodemUsedToday: boolean;
   /** The cycle each Mush's spike cooldown started (their first spike since the last one ended). Hidden from everyone. */
   spikedOn: Record<PlayerId, number>;
   /** How many spikes each Mush made since `spikedOn`, for the Infector skill's charges (spike.ts); ignored once the cooldown ends. Hidden from everyone. */

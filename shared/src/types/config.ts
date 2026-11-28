@@ -459,6 +459,7 @@ export interface GameConfig {
   hack: { cost: { ap: number }; successChance: number; computerFactor: number }; // Hacking with a hacker kit.
   /** The Drug Dispenser (owner, 2026-11-11): the cycles of the day it resets on (new list, unused), and what taking a drug costs. */
   drugDispenser: { cost: { ap: number }; resetCycles: number[] };
+  queryPheromodem: { cost: { ap: number } }; // The Pheromodem's daily query (#518).
   checkSpores: { cost: { ap: number } }; // The MycoScan's spore check (owner, 2026-11-01).
   // Compute Eden at the Super Calculator (#478; owner, 2026-11-22, eMush's numbers): `cost.ap` (or 1 Computer point), `successChance` per
   // try with the usual failure streak, with at least `fragments` star map fragments (`fragmentItem`) on the room's floor, unhidden.

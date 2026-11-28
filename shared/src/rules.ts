@@ -198,6 +198,7 @@ export function createGame(
     ship: startShip(config),
     sporesToday: 0,
     missionIssuedToday: false,
+    pheromodemUsedToday: false,
     spikedOn: {},
     spikeCount: {},
     research: {},
@@ -712,6 +713,7 @@ function advanceCycle(state: GameState, at?: number): void {
     state.sporesToday = 0;
     for (const ring of state.fairyRings) delete ring.tapped;
     state.missionIssuedToday = false;
+    state.pheromodemUsedToday = false;
     for (const p of state.players) {
       delete p.boringToday;
       delete p.fertileToday;

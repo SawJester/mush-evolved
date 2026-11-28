@@ -8,6 +8,7 @@ import { HideAction } from "./actions/hide.ts";
 import { SearchAction } from "./actions/search.ts";
 import { SnoopAction } from "./actions/snoop.ts";
 import { CheckSporesAction } from "./actions/check_spores.ts";
+import { QueryPheromodemAction } from "./actions/query_pheromodem.ts";
 import { DispenseDrugAction } from "./actions/dispense_drug.ts";
 import { CookAction } from "./actions/cook.ts";
 import { ExpressCookAction } from "./actions/express_cook.ts";
@@ -253,6 +254,7 @@ const REGISTRY = {
   search: new SearchAction(),
   snoop: new SnoopAction(),
   check_spores: new CheckSporesAction(),
+  query_pheromodem: new QueryPheromodemAction(),
   dispense_drug: new DispenseDrugAction(),
   cook: new CookAction(),
   express_cook: new ExpressCookAction(),
