@@ -6057,3 +6057,11 @@ The Features tab's Base UI drop-down became a list of `.list-row` rows (`Feature
 - **What worked:** the issue spelled out nearly every rule, so one question covered the gap. Reusing existing patterns kept it small: a ship-wide `missionIssuedToday`-style boolean reset at day start (instead of the issue's suggested day-number marker), `AT_CAPACITY` so the used-up action shows disabled to everyone, the critical-items flag from #517, and the original's `PHEROMODEM.jpg` inventory icon through `ICON_FILE`.
 - **Needed correction:** #517's test pinned the exact list of critical items, so it had to gain the Pheromodem.
 - The owner approved the choices above (the ids for the name clashes, slot gems for AP/MP, the drafted status names) after reviewing the summary. Nothing needed correcting.
+
+## 2026-11-28: Console logging for the "new version available" notice
+
+The update notice kept showing after a refresh. Rather than guess, added `console.info` lines in `web/src/buildCheck.ts`: the client build on load, every server `build` message with the socket's party/room and an ok/MISMATCH verdict, and when the notice actually fires. Diagnosis comes next, from the real logs.
+
+## 2026-11-28: Seat holders for moderation (#531)
+
+Built the groundwork for leaving the ship (#529): a `join` that gives a seat already holding `account:<seat>` to an account writes `holder:<seq>` with that input; `moderation.json` gains `holders` (first holders from each seat's first `join`, then takeovers) and `rateLimited` per seat and holder; pure `holderAt` in `server/src/seatHolders.ts`. Takeovers are simulated in tests with made-up record entries, since none can happen until #529. What needed care: the first draft read `account:<seat>` from storage between applying the input and persisting it, an `await` that would let another input interleave; moved the read to the top of `act()`, before the game changes. Older snapshots' per-seat `rateLimited` record still loads (`loadRateLimited`). Leak check clean.
