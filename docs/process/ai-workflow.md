@@ -6057,3 +6057,25 @@ The Features tab's Base UI drop-down became a list of `.list-row` rows (`Feature
 - **What worked:** the issue spelled out nearly every rule, so one question covered the gap. Reusing existing patterns kept it small: a ship-wide `missionIssuedToday`-style boolean reset at day start (instead of the issue's suggested day-number marker), `AT_CAPACITY` so the used-up action shows disabled to everyone, the critical-items flag from #517, and the original's `PHEROMODEM.jpg` inventory icon through `ICON_FILE`.
 - **Needed correction:** #517's test pinned the exact list of critical items, so it had to gain the Pheromodem.
 - The owner approved the choices above (the ids for the name clashes, slot gems for AP/MP, the drafted status names) after reviewing the summary. Nothing needed correcting.
+
+### 2026-11-28: Disorder thresholds by sanity
+
+- **Decision (owner):** a disorder can only be gained while sanity is below its threshold: Depression and Agoraphobia 100, Kleptophobia and Aquaphobia 95, Pyromania and Addiction 85. Built as `config.sanity.disorderThresholds` and `availableDisorders` in `shared/src/sanity.ts`.
+- **What worked:** the owner asked not to build anything that would need a special redeploy. `GameConfig` is resolved from `DEFAULT_CONFIG` on every load and isn't stored, so a new knob needs no `STATE_VERSION` step and live games pick it up on the next normal deploy. The Kube debug tool can still give any disorder; only the sanity roll is limited.
+- **Needed correction:** Claude's first roll test called `nextCycle` without using what it returned (it returns a new state), so the test checked nothing. Fixed it to keep the returned state and to assert that at least one disorder was rolled.
+
+### 2026-11-28: Kinesiophobia disorder
+
+- **Decision (owner):** a new disorder, Kinesiophobia, with a sanity threshold of 95: each AP-to-MP conversion costs 1 morale. Claude followed the existing disorders for the rest: it does nothing to a Mush or while calmed, it logs a private morale line, and the en/fr/es text mirrors Aquaphobia's.
+- **What worked:** conversion only ever happens inside a move, and no `actionCost` hook raises a move's AP (Agoraphobia leaves moves alone), so "the move cost AP" is exactly "it converted". It's a new `onConvert` modifier hook called from `actions/move.ts`, the same check the scooter's charge uses. A new config knob and registry id need no state upgrade step.
+- **Needed correction:** Claude guessed config paths (`config.apPerConversion`, `config.maxMp`) in the first test draft; they are under `config.movement`. During verify, the replay tests timed out under machine load (the suite took 424 s) and passed when run alone in about 11 s; the 16-seat `replayView` test also times out on clean `main`.
+
+### 2026-11-28: Scopophobia disorder
+
+- **Decision (owner):** a new disorder, Scopophobia, with a sanity threshold of 100: while a camera or another crewmate is in the room, success is 10% lower. Asked with three questions; the owner took the recommended answers: relative (×0.9, like Addiction's ×0.75), a working installed camera only (the same one the log uses), and any other living player, Mush included, so the penalty never hints at a role.
+- **What worked:** the existing `actionSucessRate` hook was enough (one hook, no change to actions), and `actionSuccessRate` already keeps a 100% action certain. Leak check: everyone in the room already sees its equipment and whether it is broken, so the lower odds reveal nothing new.
+- **Needed correction:** none in the code. Verify went past the 10-minute limit under machine load and was rerun in the background.
+
+### 2026-11-28: Fruit and hybrid tests after fire-breakable items
+
+- **What happened:** the owner's commit `b211a095` made blueprints, books, bandages, documents and fruit breakable and destroyed when broken, so fire can burn them on the floor. Two tests still pinned the old banana and hybrid item entries (`fruits.test.ts`, `graft.test.ts`); Claude updated both to the new flags, so they now also pin that fruit burns. Nothing else needed changing.
