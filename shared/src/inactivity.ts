@@ -3,8 +3,9 @@
 // regardless of AP; once `inactivity.superAfterHours` have passed since they last connected, an inactive player is super
 // inactive. Connecting clears both at once. The rules read no clock: the server says who is connected and when (`seen`), and
 // when each clock cycle begins (the `cycle` input's `at`). Single player has no clock cycles, so nobody there goes inactive.
-// Going inactive costs titles (titles.ts) and ends an Outcast's curse. Going super inactive leaves critical items behind (critical.ts). Both statuses are public and never announced.
+// Going inactive costs titles (titles.ts), ends an Outcast's curse, and gets them out of bed (bed.ts). Going super inactive leaves critical items behind (critical.ts). Both statuses are public and never announced.
 
+import { getUp } from "./bed.ts";
 import { leaveBehind } from "./critical.ts";
 import { endIfAllInactive } from "./death.ts";
 import { fail, findPlayer, cloneState, type ActionResult } from "./helpers.ts";
@@ -35,6 +36,8 @@ export function goInactive(p: PlayerState, level: Inactivity): void {
   p.inactivity = level;
   // An Outcast's curse ends when they go inactive (eMush; owner, 2026-10-31).
   delete p.outcastBy;
+  // Free any bed they were lying in (abdication, ban, or cycle inactivity; owner, 2026-11-28).
+  getUp(p);
 }
 
 /**

@@ -73,6 +73,19 @@
   opacity: 1;
   filter: drop-shadow(0 0 0.35px #ffbf00);
 }
+.minimap-broken-equipment {
+  fill: #ff9c00;
+  opacity: 0.72;
+  pointer-events: none;
+}
+.minimap-broken-equipment.here {
+  fill: #d94e00;
+  opacity: 0.78;
+}
+.minimap-broken-equipment.burning {
+  fill: #ffd000;
+  opacity: 0.78;
+}
 .minimap-person {
   opacity: 0.55;
   image-rendering: pixelated;

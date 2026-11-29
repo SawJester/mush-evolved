@@ -43,6 +43,15 @@ const symbols = specs("symbols", [
   ["spore", "emotes.names.spore"],
   ["heavy", "itemAttr.heavy"],
   ["charges", "emotes.names.charges", ["charge"]],
+  ["eng_ap", "resources.eng.name", ["pa_eng"]],
+  ["exp_ap", "resources.exp.name", ["pa_exp"]],
+  ["comp_ap", "resources.comp.name", ["pa_comp"]],
+  ["garden_ap", "resources.garden.name", ["pa_garden"]],
+  ["core_ap", "resources.core.name", ["pa_core"]],
+  ["shoot_ap", "resources.shoot.name", ["pa_shoot"]],
+  ["cook_ap", "resources.cook.name", ["pa_cook"]],
+  ["heal_ap", "resources.heal.name", ["pa_heal"]],
+  ["pilgred_ap", "resources.pilgred.name", ["pa_pilgred"]],
 ]);
 
 const triumph = specs("triumph", [

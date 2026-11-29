@@ -197,9 +197,36 @@ describe("generated ship-plan.json", () => {
   const plan = JSON.parse(readFileSync(resolve(MUSH, "derived/ship-plan.json"), "utf8")) as ShipPlan;
   const rules = JSON.parse(readFileSync(resolve(MUSH, "derived/ship-rooms.json"), "utf8")) as ShipRoom[];
 
-  it("is up to date with Map.hx (run `npm run ship-layout`)", () => {
-    const fresh = convertShipPlan(cachedPlan(readFileSync(resolve(MUSH, "src/common/data/Map.hx"), "utf8")), ROOM_IDS);
+  it("is up to date with Map.hx and ship-map.json (run `npm run ship-layout`)", () => {
+    const map = JSON.parse(readFileSync(resolve(MUSH, "derived/ship-map.json"), "utf8")) as ShipMap;
+    const art = JSON.parse(readFileSync(resolve(MUSH, "derived/ship-art.json"), "utf8")) as ShipArt;
+    const fresh = convertShipPlan(cachedPlan(readFileSync(resolve(MUSH, "src/common/data/Map.hx"), "utf8")), ROOM_IDS, map, art);
     expect(formatShipPlan(fresh)).toBe(readFileSync(resolve(MUSH, "derived/ship-plan.json"), "utf8"));
+  });
+
+  it("has a location for every piece of starting equipment, strictly inside its room", () => {
+    const byId = new Map(plan.equipment.map((e) => [e.id, e]));
+    const roomCells = new Map(
+      plan.rooms.map((r) => [
+        r.id,
+        new Set(r.runs.flatMap(([x, y, n]) => Array.from({ length: n }, (_, i) => `${x + i},${y}`))),
+      ]),
+    );
+    for (const room of rules) {
+      for (const eq of room.equipment) {
+        expect(byId.has(eq.id), `missing plan equipment ${eq.id}`).toBe(true);
+      }
+    }
+    for (const eq of plan.equipment) {
+      const cells = roomCells.get(eq.room);
+      expect(cells, `equipment ${eq.id} references unknown room ${eq.room}`).toBeDefined();
+      expect(eq.runs.length, `equipment ${eq.id} has no cells`).toBeGreaterThan(0);
+      for (const [x, y, n] of eq.runs) {
+        for (let i = 0; i < n; i++) {
+          expect(cells!.has(`${x + i},${y}`), `equipment ${eq.id} cell ${x + i},${y} outside ${eq.room}`).toBe(true);
+        }
+      }
+    }
   });
 
   it("has exactly the rooms the rules use", () => {

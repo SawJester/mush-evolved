@@ -1,7 +1,55 @@
 // Pure helpers for drawing Mush/derived/ship-plan.json (the minimap's deck
 // plan). No DOM: shapes come out as SVG path data in plan cells.
 
-import type { CellRun } from "@mush2/shared";
+import { GRAVITY_SIMULATOR, type Alerts, type CellRun, type RoomId, type ShipPlan } from "@mush2/shared";
+
+/** One broken piece of equipment to highlight on the minimap. */
+export interface MinimapBrokenEquipment {
+  id: string;
+  room: RoomId;
+  equipment: string;
+}
+
+/**
+ * Equipment to highlight as broken on the minimap: every reported equipment breakdown (by a player or by the
+ * Anomaly detector), plus the Gravity Simulator when broken (its state is public on `alerts.gravity`).
+ */
+export function reportedBrokenEquipment(alerts: Pick<Alerts, "reports" | "gravity">): MinimapBrokenEquipment[] {
+  const list: MinimapBrokenEquipment[] = alerts.reports.flatMap((r) =>
+    r.kind === "equipment" ? [{ id: r.id, room: r.room, equipment: r.equipment }] : [],
+  );
+  if (alerts.gravity === "broken" && !list.some((e) => e.equipment === GRAVITY_SIMULATOR)) {
+    list.push({ id: `LABORATORY:${GRAVITY_SIMULATOR}`, room: "LABORATORY", equipment: GRAVITY_SIMULATOR });
+  }
+  return list;
+}
+
+/**
+ * Finds the plan runs for a piece of equipment: exact id first, then `${room}:${type}` (for built-only
+ * equipment like sofas whose runtime id has a numeric suffix), falling back to a 3x3 patch in the room's
+ * centre if the room has no tile for it (e.g. a sofa built in the Nexus or Hydroponics).
+ */
+export function equipmentRuns(plan: ShipPlan, entry: MinimapBrokenEquipment): CellRun[] {
+  const exact = plan.equipment.find((e) => e.id === entry.id);
+  if (exact) return exact.runs;
+  const byType = plan.equipment.find((e) => e.id === `${entry.room}:${entry.equipment}`);
+  if (byType) return byType.runs;
+  const room = plan.rooms.find((r) => r.id === entry.room);
+  if (!room || room.runs.length === 0) return [];
+  const cells = room.runs.flatMap(([x, y, n]) => Array.from({ length: n }, (_, i) => [x + i, y] as const));
+  const cellSet = new Set(cells.map(([x, y]) => `${x},${y}`));
+  const [cx, cy] = cells[Math.floor(cells.length / 2)]!;
+  const out: CellRun[] = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!cellSet.has(`${cx + dx},${cy + dy}`)) continue;
+      const last = out.at(-1);
+      if (last && last[1] === cy + dy && last[0] + last[2] === cx + dx) last[2]++;
+      else out.push([cx + dx, cy + dy, 1]);
+    }
+  }
+  return out;
+}
 
 /** One SVG path covering every run: a 1-cell-tall rectangle per run. */
 export function runsPath(runs: CellRun[]): string {

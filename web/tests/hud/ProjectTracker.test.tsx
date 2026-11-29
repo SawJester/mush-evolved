@@ -141,7 +141,10 @@ describe("ResearchTracker tooltips", () => {
     fireEvent.click(screen.getByRole("button", { name: `Research tracker 0/${RESEARCH_IDS.length}` }));
     const trigger = screen.getByRole("button", { name: "Mycoscan creation" });
     fireEvent.click(trigger);
-    expect(screen.getByText(i18n.t("research.desc.MYCOSCAN"))).toBeTruthy();
+    const popup = document.querySelector(".resource-card");
+    expect(popup).not.toBeNull();
+    expect(popup!.textContent).toContain("on a healthy crew member.");
+    expect(popup!.querySelector('img[data-emote="spore"]')).not.toBeNull();
   });
 
   it("starts collapsed and expands/collapses its card strip via the collapsible header", () => {

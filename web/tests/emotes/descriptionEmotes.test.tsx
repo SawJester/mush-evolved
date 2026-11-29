@@ -37,6 +37,19 @@ describe("emotes in tooltips and descriptions", () => {
     expect(emotesIn(popup!)).toEqual(["ap", "ap"]);
   });
 
+  it("renders extra-resource emotes in SkillPopover effects", async () => {
+    await i18n.changeLanguage("en");
+    const { getByRole } = render(
+      <SkillPopover skill="maintenance_agent" className="skill-slot" aria-label="Maintenance Agent">
+        <span>icon</span>
+      </SkillPopover>,
+    );
+    fireEvent.click(getByRole("button", { name: "Maintenance Agent" }));
+    const popup = document.querySelector(".skill-card");
+    expect(popup).not.toBeNull();
+    expect(emotesIn(popup!)).toEqual(["eng_ap", "garden_ap", "cook_ap"]);
+  });
+
   it("renders emotes inside StatusIcon for single-line, multi-line, and caption descriptions", async () => {
     await i18n.changeLanguage("en");
     const { getByRole, unmount } = render(

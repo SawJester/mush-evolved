@@ -341,4 +341,37 @@ describe("inactivity's effects", () => {
     s = cycleAt(s, h(1), () => 0);
     expect(player(s, human).satiety).toBeLessThan(2);
   });
+
+  it("forces players out of bed on cycle change when they go inactive or are already inactive, and on ban", () => {
+    const bedIn = (s: GameState) => s.equipment.BEDROOM_A!.find((e) => e.type === "BED")!.id;
+    // Going inactive at a clock cycle change gets them up silently and frees the bed; an active sleeper stays in bed.
+    let s = ship();
+    for (const p of s.players) p.room = "BEDROOM_A";
+    const [b0, b1] = s.equipment.BEDROOM_A!.filter((e) => e.type === "BED").map((e) => e.id);
+    s = mustApply(s, "p0", { type: "lie_down", equipment: b0! });
+    s = mustApply(s, "p3", { type: "lie_down", equipment: b1! });
+    const logBefore = s.log.length;
+    s = cycleAt(must(seen(s, h(inactiveAfterHours), "p3")), h(inactiveAfterHours));
+    expect([player(s, "p0").lyingIn, player(s, "p0").lyingSince, player(s, "p0").modifiers.includes("lying_down")]).toEqual([undefined, undefined, false]);
+    expect(player(s, "p3").lyingIn).toBe(b1);
+    expect(s.log.slice(logBefore)).toEqual([]);
+    expect(applyAction(s, "p2", { type: "lie_down", equipment: b0! }).ok).toBe(true);
+
+    // An already-inactive player in a bed (e.g. legacy state) is forced out before AP refill on cycle change.
+    let legacy = ship();
+    for (const p of legacy.players) p.room = "BEDROOM_A";
+    const bed = bedIn(legacy);
+    legacy = mustApply(legacy, "p0", { type: "lie_down", equipment: bed });
+    player(legacy, "p0").inactivity = "inactive";
+    legacy = cycleAt(must(seen(legacy, h(1), "p1", "p2", "p3")), h(1), () => 0);
+    expect([player(legacy, "p0").lyingIn, player(legacy, "p0").modifiers.includes("lying_down")]).toEqual([undefined, false]);
+    expect(player(legacy, "p0").ap).toBe(config.apPerCycle);
+
+    // A ban (`inactivate`) also gets the player out of bed immediately.
+    let banned = ship();
+    for (const p of banned.players) p.room = "BEDROOM_A";
+    banned = mustApply(banned, "p0", { type: "lie_down", equipment: bedIn(banned) });
+    banned = must(applyInput(banned, { type: "inactivate", player: "p0" }));
+    expect([player(banned, "p0").lyingIn, player(banned, "p0").modifiers.includes("lying_down")]).toEqual([undefined, false]);
+  });
 });

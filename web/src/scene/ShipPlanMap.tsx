@@ -7,7 +7,7 @@ import planJson from "@mush2/assets/derived/ship-plan.json";
 import { doorId, type DoorId, type OtherPlayerView, type RoomId, type ShipPlan } from "@mush2/shared";
 import { FIRE_ICON, MUSH_ICON, bustIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
-import { cellsPath, iconSpots, runsPath } from "./plan.ts";
+import { cellsPath, equipmentRuns, iconSpots, runsPath, type MinimapBrokenEquipment } from "./plan.ts";
 
 export const SHIP_PLAN = planJson as ShipPlan;
 const shapes = SHIP_PLAN.rooms.map((r) => ({ id: r.id, runs: r.runs, d: runsPath(r.runs) }));
@@ -43,6 +43,7 @@ export function ShipPlanSvg({
   reachable,
   burningRooms = [],
   brokenDoors = [],
+  brokenEquipment = [],
   pointed,
   interactive,
   onPoint,
@@ -57,6 +58,7 @@ export function ShipPlanSvg({
   reachable?: Set<RoomId>;
   burningRooms?: readonly RoomId[];
   brokenDoors?: readonly DoorId[];
+  brokenEquipment?: readonly MinimapBrokenEquipment[];
   pointed: RoomId | null;
   interactive: boolean;
   onPoint: (room: RoomId | null) => void;
@@ -137,6 +139,23 @@ export function ShipPlanSvg({
           />
         );
       })}
+      {brokenEquipment.map((b) => {
+        const runs = equipmentRuns(SHIP_PLAN, b);
+        if (runs.length === 0) return null;
+        return (
+          <path
+            key={b.id}
+            className={[
+              "minimap-broken-equipment",
+              b.room === here && "here",
+              burningRooms.includes(b.room) && "burning",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            d={runsPath(runs)}
+          />
+        );
+      })}
       {dots.map(({ x, y, size, key, entry }) => (
         <image
           key={key}
@@ -162,6 +181,7 @@ export function RoomCaption({
   people,
   unidentified,
   burningRooms = [],
+  brokenEquipment = [],
   emptyText,
   onClose,
   closeLabel,
@@ -172,6 +192,7 @@ export function RoomCaption({
   people: MinimapPerson[];
   unidentified: RoomId[];
   burningRooms?: readonly RoomId[];
+  brokenEquipment?: readonly MinimapBrokenEquipment[];
   emptyText: string;
   onClose?: () => void;
   closeLabel?: string;
@@ -180,6 +201,7 @@ export function RoomCaption({
   const names = useNames();
   const occupants = pointed ? people.filter((p) => p.room === pointed && p.id !== youId) : [];
   const strangers = pointed ? unidentified.filter((r) => r === pointed).length : 0;
+  const brokenHere = pointed ? brokenEquipment.filter((b) => b.room === pointed) : [];
   const who = [
     ...occupants.map((p) => names.characterGiven(p.character)),
     ...(strangers ? [t("minimap.unidentifiedCount", { count: strangers })] : []),
@@ -202,6 +224,7 @@ export function RoomCaption({
               ...(pointed === here ? [t("minimap.youAreHere")] : []),
               ...(who ? [who] : pointed === here ? [] : [t("minimap.nobodyHere")]),
               ...(burningRooms.includes(pointed) ? [t("minimap.onFire")] : []),
+              ...brokenHere.map((b) => t("roomList.brokenEquipment", { equipment: names.equipment(b.equipment) })),
             ].join(" · ")}
           </div>
         </div>

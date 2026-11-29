@@ -3,7 +3,7 @@ import { DEFAULT_CONFIG, PRESELECTION } from "../src/config.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { joinShip, leaveShip, preselectionDeadline } from "../src/preselection.ts";
 import { applyInput } from "../src/replay.ts";
-import { createGame, viewFor } from "../src/rules.ts";
+import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { statusesOf } from "../src/statuses.ts";
 import type { GameConfig, GameState, PreselectionRules, Seat } from "../src/types.ts";
 import { makeSeats, must, nextCycle, noHunters, noIncidents, player } from "./support.ts";
@@ -86,6 +86,20 @@ describe("leaving the ship", () => {
   it("never wakes the body when the server reports its seat seen", () => {
     const s = must(applyInput(must(leaveShip(ship(3), "p1")), { type: "seen", players: ["p0", "p1"], at: 5 }));
     expect([player(s, "p1").inactivity, player(s, "p1").lastSeenAt]).toEqual(["inactive", undefined]);
+  });
+
+  it("gets the player up from their bed silently, freeing the bed for others", () => {
+    let s = ship(3);
+    for (const p of s.players) p.room = "BEDROOM_A";
+    const bed = s.equipment.BEDROOM_A!.find((e) => e.type === "BED")!.id;
+    s = must(applyAction(s, "p1", { type: "lie_down", equipment: bed }));
+    expect(player(s, "p1").lyingIn).toBe(bed);
+    const logLen = s.log.length;
+    s = must(leaveShip(s, "p1"));
+    const p = player(s, "p1");
+    expect([p.lyingIn, p.lyingSince, p.modifiers.includes("lying_down")]).toEqual([undefined, undefined, false]);
+    expect(s.log.slice(logLen).map((e) => e.key)).toEqual(["leftShip"]);
+    expect(applyAction(s, "p0", { type: "lie_down", equipment: bed }).ok).toBe(true);
   });
 });
 

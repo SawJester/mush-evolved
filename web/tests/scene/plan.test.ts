@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import planJson from "@mush2/assets/derived/ship-plan.json";
 import type { CellRun, ShipPlan } from "@mush2/shared";
-import { cellsPath, iconSpots, runsPath } from "../../src/scene/plan.ts";
+import { cellsPath, equipmentRuns, iconSpots, reportedBrokenEquipment, runsPath } from "../../src/scene/plan.ts";
 
 const plan = planJson as ShipPlan;
 
@@ -51,5 +51,41 @@ describe("iconSpots", () => {
   it("handles an empty room and nobody", () => {
     expect(iconSpots([], 2, 3).spots).toEqual([]);
     expect(iconSpots([[0, 0, 3]], 0, 3).spots).toEqual([]);
+  });
+});
+
+describe("reportedBrokenEquipment", () => {
+  it("extracts reported equipment and includes a broken Gravity Simulator", () => {
+    const out = reportedBrokenEquipment({
+      reports: [
+        { kind: "fire", room: "LABORATORY", by: "FIRE_SENSOR" },
+        { kind: "equipment", room: "MOTOR_ROOM", equipment: "PILGRED", id: "MOTOR_ROOM:PILGRED", by: "chun" },
+        { kind: "door", door: "COMMAND_CENTER+CORRIDOR_A", by: "DOOR_SENSOR" },
+      ],
+      gravity: "broken",
+    });
+    expect(out).toEqual([
+      { id: "MOTOR_ROOM:PILGRED", room: "MOTOR_ROOM", equipment: "PILGRED" },
+      { id: "LABORATORY:GRAVITY_SIMULATOR", room: "LABORATORY", equipment: "GRAVITY_SIMULATOR" },
+    ]);
+  });
+
+  it("omits the Gravity Simulator when restarting or working", () => {
+    expect(reportedBrokenEquipment({ reports: [], gravity: "restarting" })).toEqual([]);
+    expect(reportedBrokenEquipment({ reports: [], gravity: null })).toEqual([]);
+  });
+});
+
+describe("equipmentRuns", () => {
+  it("finds exact ids, falls back to room:type for built equipment, and falls back to room centre when unmapped", () => {
+    expect(equipmentRuns(plan, { id: "MOTOR_ROOM:PILGRED", room: "MOTOR_ROOM", equipment: "PILGRED" }).length).toBeGreaterThan(0);
+    // Built sofas have a numeric suffix at runtime (`REFECTORY:SOFA:12`), matching the room's SOFA slot.
+    expect(equipmentRuns(plan, { id: "REFECTORY:SOFA:12", room: "REFECTORY", equipment: "SOFA" })).toEqual(
+      equipmentRuns(plan, { id: "REFECTORY:SOFA", room: "REFECTORY", equipment: "SOFA" }),
+    );
+    // Nexus has no sofa tile in the map, so a built sofa falls back to a patch inside Nexus.
+    expect(equipmentRuns(plan, { id: "NEXUS_ROOM:SOFA:99", room: "NEXUS_ROOM", equipment: "SOFA" }).length).toBeGreaterThan(0);
+    // Off-plan rooms (e.g. patrol ships) return nothing.
+    expect(equipmentRuns(plan, { id: "PATROL_SHIP_A_0:PATROL_COMMAND", room: "PATROL_SHIP_A_0", equipment: "PATROL_COMMAND" })).toEqual([]);
   });
 });

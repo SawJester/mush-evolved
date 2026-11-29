@@ -50,7 +50,7 @@ import { contaminateAtSelection, contaminationSeenBy, convert } from "./infectio
 import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, statusesOf } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
 import { coupCycle } from "./coup.ts";
-import { inactivityCycle } from "./inactivity.ts";
+import { inactivityCycle, isInactive } from "./inactivity.ts";
 import { emptyResources } from "./resources.ts";
 import { hasSkill } from "./skills.ts";
 import { soil } from "./dirt.ts";
@@ -691,6 +691,10 @@ function advanceCycle(state: GameState, at?: number): void {
   state.cycle += 1;
   endDefacing(state);
   pruneLog(state);
+  // Inactive players in a bed are forced to get up on cycle change (owner, 2026-11-28).
+  for (const p of state.players) {
+    if (p.alive && isInactive(p) && (p.lyingIn !== undefined || p.modifiers.includes("lying_down"))) getUp(p);
+  }
   for (const p of state.players) {
     changeAP(state, p, apRefill(state, p));
     changeMP(state, p, mpGain(state, p));
