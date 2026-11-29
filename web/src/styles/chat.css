@@ -518,32 +518,8 @@
   font-weight: bold;
   line-height: 14px;
 }
-/* "New messages" (#400): before the first message unread when the channel was opened; it stays put as you read.
-   Zero-height overlay on the seam between rows so moving or dismissing it never shifts messages. */
-.feed > li.unread-divider {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 0;
-  padding: 0;
-  border-bottom: 0;
-  overflow: visible;
-  pointer-events: none;
-  color: #d8332f;
-  font-size: 0.7rem;
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.feed > li.unread-divider::before {
-  content: "";
-  flex: 1;
-  border-top: 1px solid #d8332f;
-}
-/* "12 new messages · Jump", between the page bar and the feed while the divider is out of sight. At 360px the text
-   may wrap; Jump never shrinks. */
+/* "12 new messages · Jump", between the page bar and the feed while the oldest unread message is out of sight. At
+   360px the text may wrap; Jump never shrinks. */
 .unread-bar {
   flex: none;
   display: flex;

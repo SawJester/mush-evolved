@@ -1082,7 +1082,6 @@
       "latestNew_many": "Dernière page ({{count}} nouveaux)"
     },
     "unread": {
-      "divider": "Nouveaux messages",
       "bar_one": "{{count}} nouveau message",
       "bar_other": "{{count}} nouveaux messages",
       "bar_many": "{{count}} nouveaux messages",

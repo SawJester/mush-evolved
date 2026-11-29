@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // The Room tab's unread state in the DOM (#513): its badge (plain blue vs red alert on danger), the unread icon,
-// marking one line read by hover, tap or focus, Mark all read, the "New messages" divider, and the phone bottom nav's
+// marking one line read by hover, tap or focus, Mark all read, and the phone bottom nav's
 // badge. These render the real ITrackie inside a `LogReadProvider` with a real store on in-memory storage.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -84,7 +84,7 @@ const rows = () => Array.from(document.querySelectorAll<HTMLElement>("ol.feed > 
 const icons = () => document.querySelectorAll(".entry-unread").length;
 
 describe("Room tab unread (#513)", () => {
-  it("badges the tab, puts an icon on each unread line and the divider before the first", () => {
+  it("badges the tab and puts an icon on each unread line without rendering a divider", () => {
     const view = viewWith(4);
     const roomKey = `r:${view.you.room}` as const;
     renderRoom(view, { [roomKey]: 2 });
@@ -92,22 +92,18 @@ describe("Room tab unread (#513)", () => {
     expect(icons()).toBe(2);
     expect(rows().filter((r) => r.classList.contains("unread")).map((r) => r.dataset.pos)).toEqual([`${roomKey}:2`, `${roomKey}:3`]);
     expect(document.querySelector(".entry-unread")?.getAttribute("aria-hidden")).toBe("true");
-    const divider = document.querySelector("ol.feed > li.unread-divider");
-    expect(divider?.nextElementSibling?.getAttribute("data-pos")).toBe(`${roomKey}:2`);
+    expect(document.querySelector("ol.feed > li.unread-divider")).toBeNull();
   });
 
-  it("reads one line on tap or focus, never the lines before it; the divider follows the oldest unread line", () => {
+  it("reads one line on tap or focus, never the lines before it", () => {
     const view = viewWith(4);
     const roomKey = `r:${view.you.room}` as const;
     renderRoom(view, { [roomKey]: 1 });
     expect(icons()).toBe(3);
-    const dividerBefore = () => document.querySelector("ol.feed > li.unread-divider")?.nextElementSibling?.getAttribute("data-pos");
     fireEvent.click(rows().find((r) => r.dataset.pos === `${roomKey}:3`) as HTMLElement);
     expect(icons()).toBe(2);
-    expect(dividerBefore()).toBe(`${roomKey}:1`);
     act(() => rows().find((r) => r.dataset.pos === `${roomKey}:1`)?.focus());
     expect(icons()).toBe(1);
-    expect(dividerBefore()).toBe(`${roomKey}:2`);
   });
 
   it("reads a line as soon as the mouse is over it, and only that line", () => {
@@ -130,11 +126,10 @@ describe("Room tab unread (#513)", () => {
     expect(screen.getByRole("tab", { name: /1 unread/ })).not.toBeNull();
   });
 
-  it("Mark all read on the Room tab reads every line and drops the divider", () => {
+  it("Mark all read on the Room tab reads every line", () => {
     renderRoom(viewWith(3), {});
     fireEvent.click(screen.getByRole("button", { name: /Mark all read/i }));
     expect(icons()).toBe(0);
-    expect(document.querySelector("li.unread-divider")).toBeNull();
     expect(screen.queryByRole("button", { name: /Mark all read/i })).toBeNull();
   });
 

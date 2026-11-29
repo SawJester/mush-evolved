@@ -368,7 +368,7 @@ export const EXPAND_ICON = uiIcons["more"]!;
 /** The marker beside iTrackie entries that come from the ship rather than a person. */
 export const INFO_ICON = uiIcons["info"]!;
 
-/** Marks an unread message in a feed (#513); decorative, the divider and counts say what is new. */
+/** Marks an unread message in a feed (#513); decorative, the counts and unread bar say what is new. */
 export const RECENT_ICON = uiIcons["recent"]!;
 
 /** 16x16 NERON icon, for project entries (e.g. a NERON project that changes a stat cap). */

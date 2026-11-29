@@ -39,7 +39,7 @@ export function FeedEntry({
    * Room tab marks it read on hover, tap or focus (RoomLog.tsx, #513).
    */
   pos?: string | undefined;
-  /** Shows the unread icon (#513). It is hidden from screen readers: the divider and counts say what is new. */
+  /** Shows the unread icon (#513). It is hidden from screen readers: the counts and unread bar say what is new. */
   unread?: boolean;
   children: ReactNode;
 }) {

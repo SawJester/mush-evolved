@@ -1062,7 +1062,6 @@
       "loading": "Loading…"
     },
     "unread": {
-      "divider": "New messages",
       "bar_one": "{{count}} new message",
       "bar_other": "{{count}} new messages",
       "jump": "Jump",

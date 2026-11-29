@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useContext, useLayoutEffect, useRef, useState, useEffect } from "react";
+import { Fragment, memo, useLayoutEffect, useRef, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Menu } from "@base-ui/react/menu";
@@ -12,7 +12,7 @@ import { Markdown } from "./Markdown.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { useUnreadIn } from "./UnreadChip.tsx";
-import { MarkAllContext, dividerAt, dividerPlacement } from "./unreadDivider.ts";
+import { dividerAt, dividerPlacement } from "./unreadDivider.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
 import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessage } from "./FeedEntry.tsx";
 import { ChatInput } from "./ChatInput.tsx";
@@ -41,8 +41,8 @@ interface ThreadProps {
   /** Everything `head` shows, as plain data: the memo compares this, never the `head` element itself. */
   headKey?: unknown;
   /**
-   * The channel on screen: its tab, thread, feature or entry is the one picked. Opening it places the "New messages"
-   * divider (#400). Defaults to true for a thread shown on its own.
+   * The channel on screen: its tab, thread, feature or entry is the one picked. Opening it tracks the oldest unread
+   * message for the unread bar (#400). Defaults to true for a thread shown on its own.
    */
   active?: boolean;
 }
@@ -101,12 +101,12 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   const unread = useUnreadSeqs(channel, total, view.you.id);
   const marking = useReadMarking(channel, total, paging.latest, readable, live, unheard, unread);
   // After `useReadMarking`: its effect marks arrivals in view first, so this one sees them as read.
-  const divider = useUnreadDivider(channel, total, active && readable, live, view.you.id, paging, unheard);
+  const unreadBar = useUnreadBar(channel, total, active && readable, live, view.you.id, paging, unheard, marking.feed);
   const rows = readable && messages.length > 0;
   return (
     <div className="thread">
       {readable && <PageBar paging={paging} />}
-      {divider.bar && <UnreadBar count={divider.count} onJump={divider.jump} />}
+      {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
       <Scroller items={messages.length} scrollKey={paging.page} top={!paging.latest}>
         {/* One tab stop per feed; arrow keys move between messages (owner, 2026-11-08). The rows' own controls stay tabbable. */}
         <ol
@@ -128,11 +128,6 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
             return (
               <Fragment key={messageKey(m)}>
                 {messages[i - 1]?.cycle !== m.cycle && <CycleDivider cycle={m.cycle} cyclesPerDay={view.config.cyclesPerDay} />}
-                {m.seq === divider.beforeSeq && (
-                  <li ref={divider.ref} className="unread-divider">
-                    {t("itrackie.unread.divider")}
-                  </li>
-                )}
                 <ChatRow
                   message={m}
                   character={senderOf(view, m)}
@@ -259,13 +254,12 @@ function useReadMarking(
 }
 
 /**
- * The "New messages" divider and the unread bar (#400, #513; owner, 2026-11-09). Opening the channel (`active` turning
- * true) places the divider before the first unread message. It stays there while that message is unread, whatever else
- * is read; once it is read the divider moves to the oldest message still unread, or goes (owner, 2026-11-28). With none placed, unread that arrives and isn't marked (the window wasn't
- * focused) places one. Mark all read drops it. The bar shows while the divider is out of sight: on an earlier page, or
- * scrolled above the feed. With no read store nothing is placed.
+ * The unread bar (#400, #513; owner, 2026-11-09). Opening the channel (`active` turning true) finds the oldest unread
+ * message; once it is read, tracking moves to the next oldest unread, or clears when none is left. With none tracked,
+ * unread that arrives unmarked (the window wasn't focused) starts tracking it. The bar shows while that message is out
+ * of sight: on an earlier page, or scrolled above the feed. With no read store nothing is tracked.
  */
-function useUnreadDivider(
+function useUnreadBar(
   channel: ChannelId,
   total: number,
   active: boolean,
@@ -273,6 +267,7 @@ function useUnreadDivider(
   me: string,
   paging: Paging,
   unheard: readonly SeqRange[] | undefined,
+  feed: React.RefObject<HTMLOListElement | null>,
 ) {
   const store = useChatReadStore();
   const on = !!store && active;
@@ -286,28 +281,31 @@ function useUnreadDivider(
   useEffect(() => {
     if (on) setAt((prev) => prev ?? place());
   }, [on, total]);
-  // Reading the message after the divider moves it on to the oldest still unread; none left drops it.
+  // Reading the oldest unread moves tracking on to the next oldest still unread; none left (or Mark all read) clears it.
   const read = useReadCount(channel, total);
   const local = useLocalReads(channel);
   // biome-ignore lint/correctness/useExhaustiveDependencies: follows reads only; arrivals are the effect above.
   useEffect(() => {
     if (on) setAt((prev) => (prev === null ? null : place()));
   }, [read, local]);
-  const markAll = useContext(MarkAllContext);
-  const seenMarkAll = useRef(markAll);
-  useEffect(() => {
-    if (seenMarkAll.current === markAll) return;
-    seenMarkAll.current = markAll;
-    setAt(null);
-  }, [markAll]);
 
   const placement = dividerPlacement(at, total, paging.page, unheard);
-  // Whether the divider is on screen. True until an observer says otherwise (jsdom has none).
+  // Whether the oldest unread row is on screen. True until an observer says otherwise (jsdom has none).
   const [inView, setInView] = useState(true);
   const el = useRef<HTMLLIElement | null>(null);
-  const ref = useCallback((li: HTMLLIElement) => {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-query when the page or its loaded rows change.
+  useEffect(() => {
+    if (placement.targetSeq === null) {
+      el.current = null;
+      setInView(true);
+      return;
+    }
+    const li = feed.current?.querySelector<HTMLLIElement>(`li[data-seq="${placement.targetSeq}"]`) ?? null;
     el.current = li;
-    if (typeof IntersectionObserver === "undefined") return;
+    if (!li || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
     // Root null still clips to the scroll area, and a CSS-hidden feed never intersects.
     const observer = new IntersectionObserver((entries) => {
       const last = entries[entries.length - 1];
@@ -319,7 +317,7 @@ function useUnreadDivider(
       el.current = null;
       setInView(true);
     };
-  }, []);
+  }, [feed, placement.targetSeq, paging.page, paging.loading, paging.messages.length]);
 
   // A jump to an earlier page scrolls once the page is shown (and fetched). This runs after `Scroller`'s own scroll to
   // the page's top: a child's effects run first.
@@ -332,11 +330,9 @@ function useUnreadDivider(
   });
 
   return {
-    ref,
-    beforeSeq: placement.beforeSeq,
     count: placement.count,
-    bar: placement.jumpPage !== null || (placement.beforeSeq !== null && !inView),
-    /** `focus`: from the keyboard, so focus follows to the first new message (the bar is about to go). */
+    bar: placement.jumpPage !== null || (placement.targetSeq !== null && !inView),
+    /** `focus`: from the keyboard, so focus follows to the oldest unread message (the bar is about to go). */
     jump: (focus: boolean) => {
       if (placement.jumpPage !== null) {
         pending.current = { focus };
@@ -347,16 +343,16 @@ function useUnreadDivider(
 }
 
 /**
- * Scrolls the feed so the divider is at its top, without scrolling anything outside the feed. With `focus`, the
- * message after it takes focus, which marks it read like any focus.
+ * Scrolls the feed so the oldest unread row is at its top, without scrolling anything outside the feed. With `focus`,
+ * that row takes focus, which marks it read like any focus.
  */
-function reveal(divider: HTMLElement, focus: boolean) {
-  const viewport = divider.closest<HTMLElement>(".scroll-viewport");
-  if (viewport) viewport.scrollTop += divider.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
-  if (focus && divider.nextElementSibling instanceof HTMLElement) divider.nextElementSibling.focus({ preventScroll: true });
+function reveal(row: HTMLElement, focus: boolean) {
+  const viewport = row.closest<HTMLElement>(".scroll-viewport");
+  if (viewport) viewport.scrollTop += row.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+  if (focus) row.focus({ preventScroll: true });
 }
 
-/** "12 new messages · Jump", above the feed while its divider is out of sight. Jump only (owner, 2026-11-09). */
+/** "12 new messages · Jump", above the feed while the oldest unread message is out of sight. Jump only (owner, 2026-11-09). */
 function UnreadBar({ count, onJump }: { count: number; onJump: (focus: boolean) => void }) {
   const { t } = useTranslation();
   return (

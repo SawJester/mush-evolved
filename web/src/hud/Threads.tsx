@@ -36,7 +36,7 @@ export function Threads({
   onToggle,
 }: {
   view: PlayerView;
-  /** The Threads tab is on screen: the open thread places its "New messages" divider (#400). */
+  /** The Threads tab is on screen: the open thread tracks the oldest unread for the unread bar (#400). */
   active?: boolean;
   open: ThreadId | null;
   onOpen: (id: ThreadId | null) => void;

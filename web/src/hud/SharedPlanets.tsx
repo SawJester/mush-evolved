@@ -21,7 +21,7 @@ export function SharedPlanets({
   onToggle,
 }: {
   view: PlayerView;
-  /** This feature is on screen: the thread picked places its "New messages" divider (#400). */
+  /** This feature is on screen: the thread picked tracks the oldest unread for the unread bar (#400). */
   active?: boolean;
   /**
    * The shared planet on screen (never a hidden one), or null for the general thread. Kept by the iTrackie, with
