@@ -6,6 +6,7 @@ import { Tooltip } from "@base-ui/react/tooltip";
 import { memo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "./emotes.ts";
+import { emoteName } from "./spoken.ts";
 import { tokenize } from "@mush2/shared";
 
 const isEmote = (token: string) => emoteFor(token) !== undefined;
@@ -21,7 +22,7 @@ export function Emote({ token }: { token: string }) {
   const { t } = useTranslation();
   const emote = emoteFor(token);
   if (!emote) return <>{`:${token}:`}</>;
-  const name = emote.label ?? t(emote.nameKey as never);
+  const name = emoteName(emote, t);
   return (
     <Tooltip.Trigger
       handle={tip}

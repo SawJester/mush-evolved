@@ -6,6 +6,7 @@
 import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, type Piece, tokenize, characterGivenName, characterName, hybridParents, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
+import { spokenPieces } from "../emotes/spoken.ts";
 import { logGenderContext } from "./logContext.ts";
 
 /**
@@ -318,13 +319,7 @@ export function useNames() {
   };
   /** A log line as plain text, for the screen-reader announcer: each emote is read as its name. */
   const logLine = (entry: Pick<LogEntry, "key" | "params" | "maskedActor">): string =>
-    logPieces(entry)
-      .map((p) => {
-        if ("text" in p) return p.text;
-        const emote = emoteFor(p.token);
-        return emote?.label ?? (emote?.nameKey ? t(emote.nameKey as never) : `:${p.token}:`);
-      })
-      .join("");
+    spokenPieces(logPieces(entry), t);
 
   return { room, equipment, item, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
 }

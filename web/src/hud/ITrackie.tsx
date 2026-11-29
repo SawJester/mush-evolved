@@ -24,6 +24,7 @@ import { ChannelMenu, PrivateChannels, channelLabel, planFor, type ChannelHandle
 import { Thread, type ThreadLinks } from "./Thread.tsx";
 import { Threads, threadNameFrom } from "./Threads.tsx";
 import { RichText } from "../emotes/Emote.tsx";
+import { spokenText } from "../emotes/spoken.ts";
 import { SharedPlanets } from "./SharedPlanets.tsx";
 import { SharedPlantsCard } from "./SharedPlantsCard.tsx";
 import { SharedPilgredCard } from "./SharedPilgredCard.tsx";
@@ -279,7 +280,7 @@ export function ITrackie({
             )}
             {/* An open channel's Mark all read is in its ⋯ menu. */}
             {!(activeTab === "private" && shownChannel) && (activeTab === "room" ? (logStore || readStore) : readStore) && markable > 0 && (
-              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: activeTab === "threads" && shownThread ? shownThread.name : t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
+              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
                 {t("itrackie.markRead")}
               </button>
             )}

@@ -13,6 +13,7 @@ import { Hint } from "../hud/IconButton.tsx";
 import { useMobile } from "../useMobile.ts";
 import { EMOTES, EMOTES_BY_CATEGORY, type Emote, type EmoteCategory, PICKER_CATEGORIES, emoteToken } from "./emotes.ts";
 import { recordRecentEmote, useRecentEmotes } from "./recentEmotes.ts";
+import { emoteName } from "./spoken.ts";
 
 export interface EmotePickerProps {
   disabled?: boolean;
@@ -139,10 +140,7 @@ function EmotePickerBody({
   const recentHeadingId = useId();
   const language = i18n.language;
 
-  const nameOf = useCallback(
-    (emote: Emote) => emote.label ?? String(t(emote.nameKey as never)),
-    [t],
-  );
+  const nameOf = useCallback((emote: Emote) => emoteName(emote, t), [t]);
 
   const normalizedQuery = fold(query.trim().replace(/^:+|:+$/g, ""));
 
