@@ -6256,3 +6256,10 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 - Worked: a mechanical sed swap of `projectDone` -> `projectActive` in the listed effect files, with the exempt ids switched back, then the compiler pointed at the three narrow `Pick<GameState, ...>` helpers that needed `bios`.
 - Needed correction: `storedRooms.test.ts` treats `game.bios` keys as registry ids, so the new key had to join its `BIOS_OPTIONS` registry (and its values were added as project ids).
 - Known gap: bots read sensor projects from `view.projects`, so a bot thinks a switched-off Fire/Anomaly detector still works.
+
+### 2026-11-28: Emotes count as one character in names (#526)
+
+- The issue was an open question, so I asked first. The owner chose "a known emote counts as one character" over counting any `:token:` shape (it would let unknown tokens count as one while showing as text), keeping raw length, or raising the caps.
+- The emote ids, aliases and name keys moved from `web/src/emotes/emotes.ts` into `shared/src/emoteTokens.ts`, with the tokenizer, `nameLength`, `nameFits` (also a raw cap at 4x the limit, matching the existing wire prefilter) and `clipName`. Web now only maps id to icon; the existing "every emote has an asset" test guards that the two stay in step. The one skill without its own icon (Slime Trap) is listed in shared.
+- Applied in the rules (create/rename channel, create thread), setups (`parseSetupTexts`, `moderateSetupTexts`), and the raw caps in the wire parser, social moderation and the setups API schema. Inputs clip with `clipName`, which never cuts a token in half. Caught by verify: the thread wire cap had been `MAX_NAME_LENGTH * 4` (96), now the thread's own 160.
+- Known gap: while a token is half-typed (`:frie`) it counts at its raw length, so typing one right at the limit can stop early.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_THREAD_NAME_LENGTH, chatPageOf, type ChannelId, type PlayerView, type ThreadId } from "@mush2/shared";
+import { MAX_THREAD_NAME_LENGTH, chatPageOf, clipName, nameRawCap, type ChannelId, type PlayerView, type ThreadId } from "@mush2/shared";
 import { IconButton } from "./IconButton.tsx";
 import { MessageEntry, Thread, messageCounts, senderOf } from "./Thread.tsx";
 import { Scroller } from "./Scroller.tsx";
@@ -11,9 +11,9 @@ import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 
-/** A thread name suggested from a message: its first line, without markdown marks, cut to the limit. */
+/** A thread name suggested from a message: its first line, without markdown marks, cut to the limit (an emote counts as one). */
 export function threadNameFrom(text: string): string {
-  return (text.split("\n")[0] ?? "").replace(/[*_`#>~[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, MAX_THREAD_NAME_LENGTH);
+  return clipName((text.split("\n")[0] ?? "").replace(/[*_`#>~[\]]/g, "").replace(/\s+/g, " ").trim(), MAX_THREAD_NAME_LENGTH);
 }
 
 /**
@@ -130,8 +130,8 @@ export function Threads({
           >
             <input
               value={name}
-              onChange={(e) => onName(e.target.value)}
-              maxLength={MAX_THREAD_NAME_LENGTH}
+              onChange={(e) => onName(clipName(e.target.value, MAX_THREAD_NAME_LENGTH))}
+              maxLength={nameRawCap(MAX_THREAD_NAME_LENGTH)}
               placeholder={t("itrackie.threads.namePlaceholder")}
               aria-label={t("itrackie.threads.nameLabel")}
             />

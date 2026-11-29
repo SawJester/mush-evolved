@@ -24,6 +24,7 @@ import {
   MAX_SETUP_DESCRIPTION_LENGTH,
   MAX_SETUP_ID_LENGTH,
   MAX_SETUP_NAME_LENGTH,
+  nameRawCap,
   type MeResponse,
   MIN_PRESELECTION_DAYS,
   MIN_SEATS,
@@ -123,7 +124,7 @@ const SetupTextsSchema = named(
   "A setup's name and description in each language it has, at least one. The description may be empty.",
   z.partialRecord(
     LobbyLanguageSchema,
-    z.strictObject({ name: z.string().max(MAX_SETUP_NAME_LENGTH), description: z.string().max(MAX_SETUP_DESCRIPTION_LENGTH) }),
+    z.strictObject({ name: z.string().max(nameRawCap(MAX_SETUP_NAME_LENGTH)), description: z.string().max(MAX_SETUP_DESCRIPTION_LENGTH) }),
   ),
 );
 

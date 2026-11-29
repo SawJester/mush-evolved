@@ -8,7 +8,7 @@ import namesEn from "@mush2/shared/src/locales/names.en.json";
 import namesEs from "@mush2/shared/src/locales/names.es.json";
 import namesFr from "@mush2/shared/src/locales/names.fr.json";
 import { EMOTES, PICKER_CATEGORIES, emoteFor, emoteToken, insertEmoteToken } from "./emotes.ts";
-import { tokenize } from "./tokenize.ts";
+import { tokenize } from "@mush2/shared";
 
 const catalogs = { en: { ...en, ...namesEn, skills: { ...en.skills, ...namesEn.skills } }, fr: { ...fr, ...namesFr, skills: { ...fr.skills, ...namesFr.skills } }, es: { ...es, ...namesEs, skills: { ...es.skills, ...namesEs.skills } } };
 const lookup = (catalog: object, key: string): unknown => key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], catalog);

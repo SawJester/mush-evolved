@@ -3,10 +3,9 @@
 // helpers turn ids into the player's language. Call `useNames()` in a
 // component so it re-renders when the language changes.
 
-import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, characterGivenName, characterName, hybridParents, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
+import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, type Piece, tokenize, characterGivenName, characterName, hybridParents, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
-import { type Piece, tokenize } from "../emotes/tokenize.ts";
 import { logGenderContext } from "./logContext.ts";
 
 /**

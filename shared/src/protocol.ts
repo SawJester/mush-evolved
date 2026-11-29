@@ -5,7 +5,8 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
-import { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
+import { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
+import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
@@ -288,7 +289,7 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
       : null;
   }
   if (msg?.type === "createChannel") {
-    if (msg.name !== undefined && (typeof msg.name !== "string" || msg.name.length > MAX_NAME_LENGTH * 4)) return null;
+    if (msg.name !== undefined && (typeof msg.name !== "string" || msg.name.length > nameRawCap(MAX_CHANNEL_NAME_LENGTH))) return null;
     const name = msg.name === undefined ? {} : { name: msg.name };
     if (msg.members === undefined) return { type: "createChannel", ...name };
     // Ships have at most 16 seats; the rules skip anyone who can't join.
@@ -297,7 +298,7 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
     return { type: "createChannel", ...name, members };
   }
   if (msg?.type === "createThread") {
-    if (typeof msg.name !== "string" || msg.name.length > MAX_NAME_LENGTH * 4) return null;
+    if (typeof msg.name !== "string" || msg.name.length > nameRawCap(MAX_THREAD_NAME_LENGTH)) return null;
     if (msg.from === undefined) return { type: "createThread", name: msg.name };
     return Number.isSafeInteger(msg.from) && (msg.from as number) >= 0 ? { type: "createThread", name: msg.name, from: msg.from as number } : null;
   }
@@ -339,7 +340,7 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
   }
   if (msg?.type === "renameChannel") {
     const channel = privateChannelId(msg.channel);
-    if (!channel || typeof msg.name !== "string" || msg.name.length > MAX_CHANNEL_NAME_LENGTH * 4) return null;
+    if (!channel || typeof msg.name !== "string" || msg.name.length > nameRawCap(MAX_CHANNEL_NAME_LENGTH)) return null;
     return { type: "renameChannel", channel, name: msg.name };
   }
   if (msg?.type === "renameItem") {

@@ -254,6 +254,9 @@ describe("private channels", () => {
     expect(renameChannel(left, "p0", id, "Gone")).toEqual({ ok: false, error: "channel_forbidden" });
     // Too long name is refused.
     expect(renameChannel(state, "p0", id, "x".repeat(MAX_CHANNEL_NAME_LENGTH + 1))).toEqual({ ok: false, error: "channel_name_invalid" });
+    // A known emote counts as one character (#526).
+    expect(renameChannel(state, "p0", id, `${"x".repeat(MAX_CHANNEL_NAME_LENGTH - 1)}:frieda:`).ok).toBe(true);
+    expect(renameChannel(state, "p0", id, ":frieda:".repeat(MAX_CHANNEL_NAME_LENGTH + 1))).toEqual({ ok: false, error: "channel_name_invalid" });
     // Creator can still rename without an iTrackie or while mute (same as invite/leave).
     const noITrackie = clone(state);
     noITrackie.items = noITrackie.items.filter((i) => !(i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p0"));

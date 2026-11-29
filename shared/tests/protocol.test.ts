@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ActionOf, ActionType } from "../src/actions.ts";
 import { BIOS_OPTIONS } from "../src/bios.ts";
-import { MAX_CHAT_LENGTH } from "../src/chat.ts";
+import { MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH } from "../src/chat.ts";
+import { nameRawCap } from "../src/emoteTokens.ts";
 import { CHEATS, ROLE_CHEATS } from "../src/cheats.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS } from "../src/notes.ts";
 import { MAX_NAME_LENGTH, MAX_SETUP_ID_LENGTH, parseGameMessage, parseMatchmakerMessage } from "../src/protocol.ts";
@@ -400,7 +401,7 @@ describe("createThread wire parser (#107)", () => {
   });
 
   it("enforces name length bound", () => {
-    const maxName = "t".repeat(MAX_NAME_LENGTH * 4);
+    const maxName = "t".repeat(nameRawCap(MAX_THREAD_NAME_LENGTH));
     expect(parse({ type: "createThread", name: maxName })).toEqual({ type: "createThread", name: maxName });
     expect(parse({ type: "createThread", name: maxName + "x" })).toBeNull();
   });

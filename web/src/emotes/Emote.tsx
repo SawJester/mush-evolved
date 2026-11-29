@@ -6,7 +6,7 @@ import { Tooltip } from "@base-ui/react/tooltip";
 import { memo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "./emotes.ts";
-import { tokenize } from "./tokenize.ts";
+import { tokenize } from "@mush2/shared";
 
 const isEmote = (token: string) => emoteFor(token) !== undefined;
 

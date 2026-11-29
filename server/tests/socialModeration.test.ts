@@ -63,6 +63,12 @@ describe("moderateSocial", () => {
       input: { type: "renameChannel", by: "p1", channel: "pc-1", name: "ops ********" },
       raw: "ops  zorblaxt",
     });
+    // Emotes count as one character in the rules (#526), so moderation only caps the raw length.
+    const emotes = ":frieda:".repeat(5);
+    expect(moderateSocial({ type: "renameChannel", channel: "pc-1", name: emotes }, "p1")).toEqual({
+      ok: true,
+      input: { type: "renameChannel", by: "p1", channel: "pc-1", name: emotes },
+    });
     expect(moderateSocial({ type: "renameChannel", channel: "pc-1", name: "a".repeat(500) }, "p1")).toMatchObject({
       ok: false,
       error: "channel_name_invalid",
