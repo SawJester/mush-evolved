@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { FruitBuffId, ItemTypeId } from "@mush2/shared";
 import { itemIcon, PLANT_ICONS } from "../art/assets.ts";
+import { RichText } from "../emotes/Emote.tsx";
 import { useNames } from "../i18n/names.ts";
 import { StatAmount, type StatDelta } from "./StatAmount.tsx";
 
@@ -94,7 +95,9 @@ function NoteTip({ text, tip }: { text: string; tip: string }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
-          <Popover.Popup className="tooltip">{tip}</Popover.Popup>
+          <Popover.Popup className="tooltip">
+            <RichText text={tip} />
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

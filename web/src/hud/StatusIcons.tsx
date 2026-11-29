@@ -5,6 +5,7 @@ import { Popover } from "@base-ui/react/popover";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_CONFIG, STATUS_PUBLIC, TRAIT_STATUS_IDS, isCurseId, statusIdsFor } from "@mush2/shared";
 import { CONTAMINATED_ICON, statusIcon, statusIconClass } from "../art/assets.ts";
+import { RichText } from "../emotes/Emote.tsx";
 
 /**
  * `contamination` is set only when the server sent one (a Mush looking at a contaminated human). `calmed` lists your
@@ -97,15 +98,25 @@ export function StatusIcon({
           <Popover.Popup className="tooltip resource-card status-card">
             <strong>{name}</strong>
             {visibility && <p className="status-visibility">{t(`status.${visibility}`)}</p>}
-            {lines.length === 1 && <p>{lines[0]}</p>}
+            {lines.length === 1 && (
+              <p>
+                <RichText text={lines[0]!} />
+              </p>
+            )}
             {lines.length > 1 && (
               <ul>
                 {lines.map((line, i) => (
-                  <li key={i}>{line}</li>
+                  <li key={i}>
+                    <RichText text={line} />
+                  </li>
                 ))}
               </ul>
             )}
-            {caption && <p className="status-caption">{caption}</p>}
+            {caption && (
+              <p className="status-caption">
+                <RichText text={caption} />
+              </p>
+            )}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

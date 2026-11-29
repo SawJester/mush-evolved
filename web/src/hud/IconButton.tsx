@@ -5,6 +5,7 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { useState } from "react";
+import { RichText } from "../emotes/Emote.tsx";
 
 export function IconButton({
   icon,
@@ -36,7 +37,7 @@ export function IconButton({
         </Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Positioner sideOffset={6}>
-            <Tooltip.Popup className="tooltip">{label}</Tooltip.Popup>
+            <Tooltip.Popup className="tooltip">{typeof label === "string" ? <RichText text={label} /> : label}</Tooltip.Popup>
           </Tooltip.Positioner>
         </Tooltip.Portal>
       </Tooltip.Root>
@@ -59,7 +60,7 @@ export function IconTab({ value, icon, src, label, className, badge, badgeAlert 
         </Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Positioner sideOffset={6}>
-            <Tooltip.Popup className="tooltip">{label}</Tooltip.Popup>
+            <Tooltip.Popup className="tooltip">{typeof label === "string" ? <RichText text={label} /> : label}</Tooltip.Popup>
           </Tooltip.Positioner>
         </Tooltip.Portal>
       </Tooltip.Root>
@@ -77,7 +78,7 @@ export function Hint({ label, children, open: forced = false }: { label: React.R
         <Tooltip.Trigger render={children} />
         <Tooltip.Portal>
           <Tooltip.Positioner sideOffset={6}>
-            <Tooltip.Popup className="tooltip">{label}</Tooltip.Popup>
+            <Tooltip.Popup className="tooltip">{typeof label === "string" ? <RichText text={label} /> : label}</Tooltip.Popup>
           </Tooltip.Positioner>
         </Tooltip.Portal>
       </Tooltip.Root>

@@ -8,6 +8,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { Tabs } from "@base-ui/react/tabs";
 import React, { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { RichText } from "../emotes/Emote.tsx";
 import {
   DEFAULT_CONFIG,
   hasSkill,
@@ -613,7 +614,9 @@ export function EntryTip({ name, desc, trigger, children }: { name: string; desc
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip resource-card">
             <strong>{name}</strong>
-            <p>{desc}</p>
+            <p>
+              <RichText text={desc} />
+            </p>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
