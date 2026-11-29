@@ -593,6 +593,9 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   hullRepair: { cost: { ap: 1 }, chance: 0.25, dirtyChance: 0.25, injuryChance: 0.05, amount: 5 },
   oscilloscope: { repairFactor: 2 },
   nccLens: { spaceAccuracyFactor: 1.1, crewAccuracyFactor: 1.33 },
+  invertebrateShell: { turretDamageFactor: 2 },
+  circuitJelly: { room: "NEXUS_ROOM", researchBonus: 3 },
+  liquidMap: { room: "COMMAND_CENTER", sectors: [1, 2] },
   // Owner, 2026-11-22 (#241): eMush's activity overload threshold, 7 AP a seat a day.
   difficulty: { apPerSeat: 7 },
   // Owner, 2026-10-25 (#184), eMushpedia "Embûches": budget, roll and catalog (cost, weight).

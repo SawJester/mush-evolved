@@ -1785,6 +1785,8 @@
     "fireBurns": "The fire burns everyone in the room.",
     "fireBrokeItem": "The fire broke the {{item}}!",
     "fireDestroyedItem": "The fire destroyed the {{item}}!",
+    "shellExploded": "The Invertebrate Shell explodes in a spray of flames... which spread throughout the entire room. Fire!",
+    "shellExplodedCritical": "The Invertebrate Shell explodes in a spray of flames... which spread throughout the entire room. Fire! What a bloodbath!",
     "fireKilledPlant": "The fire killed the {{item}} plant... sniff!",
     "repaired": "Congratulations, {{name}}. The {{equipment}} works again.",
     "repairFailed": "{{equipment}} or not {{equipment}}... That is the question... and the repairs fail.",

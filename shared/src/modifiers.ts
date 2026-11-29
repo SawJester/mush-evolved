@@ -11,7 +11,7 @@
 import { spreadAtCycle, spreadOnEncounter } from "./diseases.ts";
 import { isBrokenIn } from "./equipment.ts";
 import { carriesHeavy, isWorking, itemsIn } from "./items.ts";
-import { ALIEN_CAN_OPENER_ITEM, NCC_LENS_ITEM, WRENCH_ITEM } from "./itemIds.ts";
+import { ALIEN_CAN_OPENER_ITEM, INVERTEBRATE_SHELL_ITEM, NCC_LENS_ITEM, WRENCH_ITEM } from "./itemIds.ts";
 import { gravityBroken, noGravity } from "./gravity.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
@@ -989,9 +989,15 @@ export const damageTaken = (state: Readonly<GameState>, player: Readonly<PlayerS
 export const maxHp = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>
   fold("maxHp", base, state, player, registry);
 
-/** Damage a turret shot does to a hunter: the rolled base folded through the shooter's modifiers (for Gunner; none yet). */
-export const turretDamage = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>
-  fold("turretDamage", base, state, player, registry);
+/**
+ * Damage a turret shot does to a hunter: the rolled base folded through the shooter's modifiers (for Gunner; none yet),
+ * then multiplied by `config.invertebrateShell.turretDamageFactor` for each Invertebrate Shell on the floor of the
+ * turret's room, which is the shooter's (owner, 2026-11-29, eMushpedia: they stack, two shells make 4 damage 16).
+ */
+export function turretDamage(state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS): number {
+  const shells = itemsIn(state, { kind: "room", id: player.room }).filter((i) => i.type === INVERTEBRATE_SHELL_ITEM).length;
+  return fold("turretDamage", base, state, player, registry) * state.config.invertebrateShell.turretDamageFactor ** shells;
+}
 
 /** Hull a successful repair restores: the base folded through the repairer's modifiers (for the Vaguoscope; none yet). */
 export const hullRepairAmount = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>

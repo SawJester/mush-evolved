@@ -1843,6 +1843,8 @@
     "fireBurns": "El fuego quema a todos los que están en la sala.",
     "fireBrokeItem": "¡El fuego ha roto: {{item}}!",
     "fireDestroyedItem": "¡El fuego ha destruido: {{item}}!",
+    "shellExploded": "¡El Proyectil invertebrado explota en una lluvia de llamas que se propagan por toda la sala! ¡Fuego!",
+    "shellExplodedCritical": "¡El Proyectil invertebrado explota en una lluvia de llamas que se propagan por toda la sala! ¡Fuego! ¡Qué carnicería!",
     "fireKilledPlant": "El fuego ha matado la planta: {{item}}... ¡snif!",
     "repaired": "Enhorabuena, {{name}}. El equipo «{{equipment}}» vuelve a funcionar.",
     "repairFailed": "{{equipment}} o no {{equipment}}... Esa es la cuestión... y las reparaciones fracasan.",

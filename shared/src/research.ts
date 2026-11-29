@@ -3,7 +3,11 @@
 // list is public (decided 2026-10-16). What a research needs before it can be worked on is in RESEARCH_REQUIRES, and its
 // base progress efficiency (1–18, mirrored from eMush; owner, 2026-11-24) is in RESEARCH_EFFICIENCY.
 
+import { cpuPriorityBonus } from "./bios.ts";
+import { CIRCUIT_JELLY_ITEM } from "./itemIds.ts";
+import { itemsIn } from "./items.ts";
 import type { RelayProgressConfig } from "./relay.ts";
+import type { GameState } from "./types.ts";
 
 /** The researches (card art in `Mush/www/img/cards/research/`, or `projects/whos_who.png` for `WHOS_WHO`). */
 export const RESEARCH_IDS = [
@@ -77,6 +81,17 @@ export const RESEARCH_EFFICIENCY: Readonly<Record<ResearchId, number>> = {
 /** A research's base progress efficiency (1–18, mirrored from eMush; owner, 2026-11-24), or `fallback` for an unknown id. */
 export function researchEfficiency(research: string, fallback = 6): number {
   return RESEARCH_EFFICIENCY[research as ResearchId] ?? fallback;
+}
+
+/**
+ * Points added to every research contribution's base: BIOS research priority, plus `config.circuitJelly.researchBonus`
+ * for each Printed Circuit Jelly on the floor of `config.circuitJelly.room` (the Nexus; owner, 2026-11-29: they stack).
+ * A hidden jelly doesn't count, so the lab's numbers never reveal it.
+ */
+export function researchBonus(state: Readonly<GameState>): number {
+  const { room, researchBonus: perJelly } = state.config.circuitJelly;
+  const jellies = itemsIn(state, { kind: "room", id: room }).filter((i) => i.type === CIRCUIT_JELLY_ITEM && i.hiddenBy === undefined).length;
+  return cpuPriorityBonus(state, "research") + jellies * perJelly;
 }
 
 /** The `RelayProgressConfig` for a specific research, applying its per-research efficiency as `rate`. */

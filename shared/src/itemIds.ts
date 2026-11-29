@@ -136,6 +136,18 @@ export const HOLO_TV_ITEM = "alien_holographic_tv";
 /** An alien artifact used up by Ultraheal (actions/ultraheal.ts) or injected as fuel (actions/inject_fuel.ts). */
 export const ALIEN_OIL_ITEM = "alien_oil";
 
+/** An alien artifact: each working one on the Bridge floor reveals sectors of a newly scanned planet (actions/scan_planet.ts). */
+export const LIQUID_MAP_ITEM = "magellan_liquid_map";
+
+/** An alien artifact: each one on the Nexus floor adds to every research contribution (`researchBonus`, research.ts). */
+export const CIRCUIT_JELLY_ITEM = "computer_jelly";
+
+/**
+ * An alien artifact (invertebrateShell.ts): each one on a turret room's floor multiplies that turret's damage, and
+ * breaking it destroys it in a fire and a grenade's blast.
+ */
+export const INVERTEBRATE_SHELL_ITEM = "insectoid_shell";
+
 /** An alien artifact that works like a wrench for Repair, and stacks with wrenches and other openers. */
 export const ALIEN_CAN_OPENER_ITEM = "alien_can_opener";
 
@@ -240,12 +252,12 @@ export const PLAIN_ITEM_IDS = [
   "protection_gloves",
   // Alien artifacts.
   "water_stick",
-  "magellan_liquid_map",
+  LIQUID_MAP_ITEM,
   "rolling_boulder",
   ALIEN_OIL_ITEM,
-  "computer_jelly",
+  CIRCUIT_JELLY_ITEM,
   HOLO_TV_ITEM,
-  "insectoid_shell",
+  INVERTEBRATE_SHELL_ITEM,
   ALIEN_CAN_OPENER_ITEM,
   "super_map",
   // Expedition gear and armor.
