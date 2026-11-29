@@ -334,7 +334,7 @@ export const MORALE_ICON = statIcons["moral"]!;
 // Tab icons (16x16-ish pixel art). Keys are the names the user chose; see docs/assets/tab-icons.md.
 const uiIcons = urls(
   import.meta.glob<string>(
-    "../../../Mush/www/img/icons/ui/{mush,mush_progressive,starter,o2,fuel,plasma,alert,p_alive,survival,awake,comm,learned,stock,microsc,neron,info,infoalert,local,planet,conceptor,talkie,shield,basicplus,goldplus,notebook,pa_cook,pa_garden,plant_youngling,plant_thirsty,plant_dry,plant_diseased,sat,pa_pilgred,pam,pa_heal,pa_eng,pa_exp,pa_comp,pa_core,pa_shoot,hunter,private,search,spore,talk,wall,fav,triumph,heavy,charge,dead,check,uncheck,rebellion,food_unstable,food_hazardous,food_decaying,less,more,vertigo,recent,invite}.{png,gif}",
+    "../../../Mush/www/img/icons/ui/{mush,mush_progressive,starter,o2,fuel,plasma,alert,p_alive,survival,awake,comm,learned,stock,microsc,neron,info,infoalert,local,planet,conceptor,talkie,shield,basicplus,goldplus,notebook,pa_cook,pa_garden,plant_youngling,plant_thirsty,plant_dry,plant_diseased,sat,pa_pilgred,pam,pa_heal,pa_eng,pa_exp,pa_comp,pa_core,pa_shoot,hunter,private,search,spore,talk,wall,fav,triumph,heavy,charge,dead,check,uncheck,rebellion,food_unstable,food_hazardous,food_decaying,less,more,vertigo,recent,invite,hidden}.{png,gif}",
     { eager: true, query: "?url", import: "default" },
   ),
 );
@@ -466,6 +466,8 @@ export const ITEM_ATTR_ICONS: Readonly<Record<"heavy", string>> = { heavy: uiIco
 export const CHARGES_ICON = uiIcons["charge"]!;
 /** An Alien Holographic TV whose show you have already seen (owner, 2026-11-29: the original's `awake` icon). */
 export const SEEN_ICON = uiIcons["awake"]!;
+/** An item you hid in the room (`actions/hide.ts`, `ItemView.hidden`). */
+export const HIDDEN_ICON = uiIcons["hidden"]!;
 /** A plant's states, the original's plant_* status icons. */
 export const PLANT_ICONS: Readonly<Record<"young" | "thirsty" | "dried" | "sick", string>> = {
   young: uiIcons["plant_youngling"]!,

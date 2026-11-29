@@ -1285,6 +1285,8 @@
     "jellyDesc": "It breaks when the cycles run out.",
     "seen": "Already seen",
     "seenDesc": "You've already seen this TV's show: it won't cheer you up again.",
+    "hidden": "Hidden",
+    "hiddenDesc": "You hid this item in the room: only you can see it until someone searches the room.",
     "spoil_unstable": "Unstable",
     "spoil_unstableDesc": "Spoiling: it has passed one day change. Still safe to eat. Only Chefs can see this.",
     "spoil_hazardous": "Hazardous",

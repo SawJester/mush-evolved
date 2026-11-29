@@ -1308,6 +1308,8 @@
     "jellyDesc": "Se avería cuando se acaban los ciclos.",
     "seen": "Ya visto",
     "seenDesc": "Ya viste el programa de esta tele: no volverá a subirte la moral.",
+    "hidden": "Escondido",
+    "hiddenDesc": "Escondiste este objeto en la sala: solo tú puedes verlo hasta que alguien registre la sala.",
     "spoil_unstable": "Inestable",
     "spoil_unstableDesc": "Perecedero: ha pasado un cambio de día. Aún se puede comer sin riesgo. Solo los cocineros lo ven.",
     "spoil_hazardous": "Averiado",

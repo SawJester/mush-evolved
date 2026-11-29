@@ -111,4 +111,20 @@ describe("ItemAttrIcons", () => {
     expect(container.querySelector(".inspect-drone")?.textContent).toBe("Sparky");
     expect(getByRole("button", { name: "Rename" })).toBeTruthy();
   });
+
+  it("shows the Hidden attribute icon on a hidden item in InventoryPanel and InspectPanel", () => {
+    const state = sampleState();
+    const room = state.players.find((p) => p.id === SAMPLE_SEAT)!.room;
+    const item = { id: "hidden-blaster", type: "blaster" as const, at: { kind: "room" as const, id: room }, hiddenBy: SAMPLE_SEAT };
+    state.items.push(item);
+    const view = viewFor(state, SAMPLE_SEAT);
+
+    const inv = render(<InventoryPanel view={view} selected={{ kind: "item", id: item.id }} onAction={() => {}} onSelect={() => {}} />);
+    const slot = inv.container.querySelector("button.item-tile.selected")?.closest(".item-slot");
+    expect(slot?.querySelector('ul.status-icons button.status-icon[aria-label="Hidden"]')).not.toBeNull();
+    inv.unmount();
+
+    const inspect = render(<InspectPanel view={view} target={{ kind: "item", id: item.id }} onAction={() => {}} onDeselect={() => {}} />);
+    expect(inspect.container.querySelector('.inspect-item ul.status-icons button.status-icon[aria-label="Hidden"]')).not.toBeNull();
+  });
 });

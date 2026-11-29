@@ -6351,3 +6351,8 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 
 - **Change:** Extended `useNames().logPieces` (`web/src/i18n/names.ts`) to return `LogPiece` (`{ text: string; bold?: true } | { token: string }`), marking player-name params (`name`, `target`, `body`, plus character names inside assay `tested`/`spoiledBy` lists) and item-name params (`item`, `plant`, `cat`, `drone`) as bold, and rendered them with `<strong>` in `LogText` (`web/src/emotes/LogText.tsx`). Screen-reader `logLine` output remains plain text via `spokenPieces`.
 - **Verification:** Added bolding assertions in `web/tests/emotes/logEmotes.test.tsx`, updated `web/tests/hud/replayLogReveal.test.tsx` to read `.entry-body` text across the new `<strong>` nodes, and ran `npm run verify:web`.
+
+### 2026-11-29 — Hidden item attribute icon (`hidden.png`)
+
+- Wired `Mush/www/img/icons/ui/hidden.png` as `HIDDEN_ICON` in `web/src/art/assets.ts` and rendered it in `web/src/hud/ItemAttrIcons.tsx` whenever `item.hidden` is true (with `visibility="private"`), so hidden items show the icon in both inventory tiles and the Inspect panel.
+- Added `itemAttr.hidden` and `itemAttr.hiddenDesc` in `en`/`fr`/`es` locales and a test in `web/tests/hud/ItemAttrIcons.test.tsx`.

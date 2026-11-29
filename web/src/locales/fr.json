@@ -1308,6 +1308,8 @@
     "jellyDesc": "Il tombe en panne quand les cycles sont écoulés.",
     "seen": "Déjà vu",
     "seenDesc": "Vous avez déjà vu l'émission de cette télé : elle ne vous remontera plus le moral.",
+    "hidden": "Caché",
+    "hiddenDesc": "Vous avez caché cet objet dans la pièce : vous seul pouvez le voir tant que personne ne fouille la pièce.",
     "spoil_unstable": "Instable",
     "spoil_unstableDesc": "Périssable : il a passé un changement de jour. Encore sans danger. Seuls les cuistots le voient.",
     "spoil_hazardous": "Avarié",
