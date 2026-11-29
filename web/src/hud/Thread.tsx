@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Menu } from "@base-ui/react/menu";
 import { chatPageOf, jsonEqual, type CharacterId, type ChannelId, type ChatLine, type PlayerId, type PlayerView, type SeqRange, type ThreadId } from "@mush2/shared";
+import { useChatDrafts } from "../chatDrafts.ts";
 import { pageItems, useChatPages } from "../chatPages.tsx";
 import { useMobile } from "../useMobile.ts";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
@@ -81,8 +82,13 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   const readable = view.readChannels.includes(channel);
   const own = view.chatChannels.includes(channel);
   // Radio Piracy: where your target can post, you may post as them; in their private channels you aren't in, only as them.
+  const drafts = useChatDrafts();
   const hackTarget = view.radioHack?.channels.includes(channel) ? view.radioHack.target : undefined;
-  const [asTarget, setAsTarget] = useState(false);
+  const [asTarget, setAsTargetState] = useState(() => hackTarget !== undefined && drafts?.get(channel)?.as === hackTarget);
+  const setAsTarget = (next: boolean) => {
+    setAsTargetState(next);
+    drafts?.set(channel, { as: next ? hackTarget : undefined });
+  };
   const postAs = hackTarget !== undefined && (asTarget || !own) ? hackTarget : undefined;
   const enabled = own || hackTarget !== undefined;
   const live = view.chat.filter((m) => m.channel === channel);
@@ -150,6 +156,8 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
         <p className="sub chat-read-only">{t("itrackie.readOnly")}</p>
       ) : (
         <ChatInput
+          draftKey={channel}
+          postAs={postAs}
           enabled={enabled}
           placeholder={placeholder}
           onSend={(text) => actions.send(text, postAs)}
@@ -204,8 +212,8 @@ function useUnreadSeqs(channel: ChannelId, total: number, me: string): (m: Pick<
  * a mouse rest, a tap or keyboard focus (`useFeedReading`). A message that arrives while the feed is on screen, on the
  * latest page, in a visible and focused window, is read (Discord's behaviour), so the open channel's badge doesn't grow
  * as people talk; only the arriving messages are, never older unread ones (owner, 2026-11-27). Your own messages are
- * read wherever you are (`useOwnMessagesRead` in ITrackie.tsx). "On screen" is read from the DOM: every hidden tab, feature, private channel
- * and phone panel is hidden with CSS, so a feed with no layout boxes isn't being watched.
+ * read wherever you are (`useOwnMessagesRead` in ITrackie.tsx). "On screen" is read from the DOM: hidden tabs, threads, private channels
+ * and phone panels are hidden with CSS (closed features unmount), so a feed with no layout boxes isn't being watched.
  */
 function useReadMarking(
   channel: ChannelId,

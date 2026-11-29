@@ -8,6 +8,7 @@ import { useLayoutEffect, useState, type ReactNode, type RefObject } from "react
 import { Trans, useTranslation } from "react-i18next";
 import { DEFAULT_CONFIG, RESOURCE_IDS, resourceAvailable, type PlayerView } from "@mush2/shared";
 import { AP_SLOT_ICON, RESOURCE_ICONS, SANITY_ICON, SATIETY_ICON, SPORE_ICON } from "../art/assets.ts";
+import { RichText } from "../emotes/Emote.tsx";
 import { SatietyHelp, useSatietyLines } from "./SatietyInfo.tsx";
 
 /** How many resources show before the "…" (what fits in a row across the desktop ID card). */
@@ -193,7 +194,11 @@ function ResourceChip({ icon, name, description, help, count, className = "resou
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className={`tooltip resource-card${help ? " skill-card" : ""}`}>
             <strong>{name}</strong>
-            {description && <p>{description}</p>}
+            {description && (
+              <p>
+                <RichText text={description} />
+              </p>
+            )}
             {help}
           </Popover.Popup>
         </Popover.Positioner>

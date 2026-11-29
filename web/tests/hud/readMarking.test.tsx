@@ -7,8 +7,8 @@
 //
 // What jsdom can't check, so these don't:
 // - Real layout. jsdom has none: `getClientRects` is stubbed here to report a box unless an ancestor has the `hidden`
-//   attribute. The real app hides tabs, features, private channels and the phone panel with CSS (`display: none`),
-//   which this stub doesn't see, so whether those feeds really have no boxes is untested.
+//   attribute. The real app hides tabs, threads, private channels and the phone panel with CSS (`display: none`)
+//   (closed features unmount), which this stub doesn't see, so whether those feeds really have no boxes is untested.
 // - Safari not focusing a button on click (why the feed marks on click too): jsdom's clicks never focus anything.
 //   Hover is checked with synthetic pointer events only.
 // - Real `:focus-visible`: jsdom matches it on any focused element, mouse or keyboard, so "a click on the feed's blank

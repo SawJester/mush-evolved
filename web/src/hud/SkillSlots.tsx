@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isMushSkill, legalIn, MUSH_SKILL_SLOTS, SKILL_SLOTS, skillStatus, type Action, type PlayerView } from "@mush2/shared";
 import { GOLD_PLUS_ICON, MUSH_ICON, skillIcon } from "../art/assets.ts";
+import { RichText } from "../emotes/Emote.tsx";
 import { useNames } from "../i18n/names.ts";
 import "./settings.css";
 import "./terminal.css";
@@ -194,11 +195,17 @@ export function SkillPopover({
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip resource-card skill-card">
             <strong>{names.skill(skill)}</strong>
-            {description && <p>{description}</p>}
+            {description && (
+              <p>
+                <RichText text={description} />
+              </p>
+            )}
             {effects.length > 0 && (
               <ul>
                 {effects.map((line) => (
-                  <li key={line}>{line}</li>
+                  <li key={line}>
+                    <RichText text={line} />
+                  </li>
                 ))}
               </ul>
             )}
@@ -239,7 +246,9 @@ function SkillCard({ skill, onSelect }: { skill: string; onSelect?: () => void }
       {effects.length > 0 && (
         <ul>
           {effects.map((line) => (
-            <li key={line}>{line}</li>
+            <li key={line}>
+              <RichText text={line} />
+            </li>
           ))}
         </ul>
       )}

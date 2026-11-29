@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_CHAT_LENGTH } from "@mush2/shared";
+import { MAX_CHAT_LENGTH, type ChannelId, type PlayerId } from "@mush2/shared";
+import { useChatDrafts } from "../chatDrafts.ts";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { insertEmoteToken } from "../emotes/emotes.ts";
 import { Hint } from "./IconButton.tsx";
@@ -17,26 +18,42 @@ export function ChatInput({
   enabled,
   placeholder,
   disabledPlaceholder,
+  draftKey,
+  postAs,
   onSend,
 }: {
   enabled: boolean;
   placeholder: string;
   /** Shown while disabled; defaults to the iTrackie notice. */
   disabledPlaceholder?: string;
+  /** Channel key in `ChatDraftsContext`: persists draft text and dragged height across remounts. */
+  draftKey?: ChannelId;
+  /** Radio Piracy target when posting as someone else: outlines the composer and is saved with non-empty drafts. */
+  postAs?: PlayerId | undefined;
   onSend: (text: string) => void;
 }) {
   const { t } = useTranslation();
-  const [text, setText] = useState("");
-  const [height, setHeight] = useState(CHAT_MIN_HEIGHT);
+  const drafts = useChatDrafts();
+  const [text, setTextState] = useState(() => (draftKey ? drafts?.get(draftKey)?.text : undefined) ?? "");
+  const [height, setHeightState] = useState(() => (draftKey ? drafts?.get(draftKey)?.height : undefined) ?? CHAT_MIN_HEIGHT);
   // Previewing: the thread area splits, rendered markdown above and the text box below (see .chat-previewing).
   const [previewing, setPreviewing] = useState(false);
   const drag = useRef<{ startY: number; startHeight: number } | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewLabel = previewing ? t("itrackie.composer.edit") : t("itrackie.composer.preview");
+  const setText = (next: string) => {
+    setTextState(next);
+    if (draftKey) drafts?.set(draftKey, { text: next, as: postAs });
+  };
+  const setHeight = (next: number) => {
+    setHeightState(next);
+    if (draftKey) drafts?.set(draftKey, { height: next });
+  };
   const submit = () => {
     if (!text.trim()) return;
     onSend(text);
-    setText("");
+    setTextState("");
+    if (draftKey) drafts?.clear(draftKey);
   };
   const pickEmote = (token: string) => {
     const el = textareaRef.current;
@@ -51,9 +68,12 @@ export function ChatInput({
       box.setSelectionRange(caret, caret);
     });
   };
+  const classes = ["chat-input", "chat-compose"];
+  if (previewing) classes.push("chat-previewing");
+  if (postAs !== undefined) classes.push("posting-as");
   return (
     <form
-      className={previewing ? "chat-input chat-compose chat-previewing" : "chat-input chat-compose"}
+      className={classes.join(" ")}
       onSubmit={(e) => {
         e.preventDefault();
         submit();

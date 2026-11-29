@@ -8,7 +8,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { blurredVision, FEATURE_CHANNELS, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId } from "@mush2/shared";
+import { blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId } from "@mush2/shared";
+import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { readAllOn, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
 import { MarkAllContext } from "./unreadDivider.ts";
@@ -103,6 +104,8 @@ export function ITrackie({
   const { t } = useTranslation();
   const names = useNames();
   const [tab, setTab] = useState<TabId>("room");
+  // Per-channel drafts live as long as the game's iTrackie stays mounted (not a module singleton, never localStorage).
+  const [drafts] = useState(createDraftStore);
   useEffect(() => {
     if (roomLogRequest > 0) setTab("room");
   }, [roomLogRequest]);
@@ -197,6 +200,7 @@ export function ITrackie({
   useAnnouncements(view, reading, quiet);
 
   return (
+    <ChatDraftsContext.Provider value={drafts}>
     <MarkAllContext.Provider value={markedAll}>
     <div className={blurredVision(view) ? "hud-card itrackie blurred-vision" : "hud-card itrackie"}>
       <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} canShare={view.canShareReports} onShare={onShareReport} />
@@ -309,52 +313,26 @@ export function ITrackie({
 
           <Tabs.Panel className="itrackie-panel" value="features" aria-label={t(TAB_TITLES.features)} keepMounted>
             <FeatureList hidden={feature !== null} counts={view.chatCounts} unread={featureUnread} onOpen={setFeature} />
-            {/* One block per feature, hidden with CSS, so each keeps its own draft. */}
-            {FEATURE_CHANNELS.map((f) => {
-              const name = t(`itrackie.features.${f}`);
-              // Astrophysics lists the shared planets, each with its own thread, as its tracker (owner, 2026-10-31).
-              if (f === "astrophysics") {
-                return (
-                  <div key={f} className="feature" hidden={f !== feature}>
-                    <SharedPlanets view={view} active={activeTab === "features" && feature === f} picked={shownSharedPlanet} onPick={setSharedPlanet} showStale={showStale} onShowStale={setShowStale} onChat={onChat} onToggle={onToggle} />
-                  </div>
-                );
-              }
-              // Expeditions lists your reports and the shared ones, each with its own thread (owner, 2026-11-07, #356).
-              if (f === "expeditions") {
-                return (
-                  <div key={f} className="feature" hidden={f !== feature}>
-                    <SharedReports view={view} active={activeTab === "features" && feature === f} picked={shownSharedReport} onPick={setSharedReport} onRead={setReport} onChat={onChat} onToggle={onToggle} />
-                  </div>
-                );
-              }
-              return (
-              <div key={f} className="feature" hidden={f !== feature}>
-                {f === "botany" && view.sharedPlants ? (
-                  <SharedPlantsCard shared={view.sharedPlants} view={view} />
-                ) : f === "pilgred" && view.sharedPilgred ? (
-                  <SharedPilgredCard shared={view.sharedPilgred} view={view} />
-                ) : !alive || (f !== "research" && f !== "neron") || f !== feature ? null : !carrying ? (
-                  // The trackers mount only while their feature is open: a closed one is hidden anyway, and each card's
-                  // tooltip costs a popover, which made entering the game slow (React profile, 2026-11-28).
-                  // Every feature will get its own tracker; the ones without one yet show none (owner, 2026-11-22).
-                  <p className="sub">{t("itrackie.needITrackieTrack")}</p>
-                ) : f === "research" ? (
-                  <ResearchTracker view={view} />
-                ) : (
-                  <ProjectTracker view={view} />
-                )}
-                <Thread
-                  view={view}
-                  channel={f}
-                  placeholder={t("itrackie.featurePlaceholder", { name })}
-                  onSend={(text, as) => onChat(f, text, as)}
-                  onToggle={onToggle}
-                  active={activeTab === "features" && feature === f}
-                />
-              </div>
-              );
-            })}
+            {/* Only the open feature is mounted; drafts, composer height and Post as live in ChatDraftsContext (#535). */}
+            {feature !== null && (
+              <FeatureView
+                key={feature}
+                feature={feature}
+                view={view}
+                active={activeTab === "features"}
+                alive={alive}
+                carrying={carrying}
+                sharedPlanet={shownSharedPlanet}
+                onPickPlanet={setSharedPlanet}
+                showStale={showStale}
+                onShowStale={setShowStale}
+                sharedReport={shownSharedReport}
+                onPickReport={setSharedReport}
+                onRead={setReport}
+                onChat={onChat}
+                onToggle={onToggle}
+              />
+            )}
           </Tabs.Panel>
 
           {mush && (
@@ -377,6 +355,83 @@ export function ITrackie({
       </Tabs.Root>
     </div>
     </MarkAllContext.Provider>
+    </ChatDraftsContext.Provider>
+  );
+}
+
+/** The open feature inside the Features tab. Mounted with `key={feature}` so switching is a clean remount (#535). */
+function FeatureView({
+  feature,
+  view,
+  active,
+  alive,
+  carrying,
+  sharedPlanet,
+  onPickPlanet,
+  showStale,
+  onShowStale,
+  sharedReport,
+  onPickReport,
+  onRead,
+  onChat,
+  onToggle,
+}: {
+  feature: FeatureChannel;
+  view: PlayerView;
+  active: boolean;
+  alive: boolean;
+  carrying: boolean;
+  sharedPlanet: SharedPlanetId | null;
+  onPickPlanet: (id: SharedPlanetId | null) => void;
+  showStale: boolean;
+  onShowStale: (show: boolean) => void;
+  sharedReport: SharedReportId | null;
+  onPickReport: (id: SharedReportId | null) => void;
+  onRead: (report: string) => void;
+  onChat: (channel: ChannelId, text: string, as?: string) => void;
+  onToggle: (channel: ChannelId, seq: number, line: number) => void;
+}) {
+  const { t } = useTranslation();
+  const name = t(`itrackie.features.${feature}`);
+  // Astrophysics lists the shared planets, each with its own thread, as its tracker (owner, 2026-10-31).
+  if (feature === "astrophysics") {
+    return (
+      <div className="feature">
+        <SharedPlanets view={view} active={active} picked={sharedPlanet} onPick={onPickPlanet} showStale={showStale} onShowStale={onShowStale} onChat={onChat} onToggle={onToggle} />
+      </div>
+    );
+  }
+  // Expeditions lists your reports and the shared ones, each with its own thread (owner, 2026-11-07, #356).
+  if (feature === "expeditions") {
+    return (
+      <div className="feature">
+        <SharedReports view={view} active={active} picked={sharedReport} onPick={onPickReport} onRead={onRead} onChat={onChat} onToggle={onToggle} />
+      </div>
+    );
+  }
+  return (
+    <div className="feature">
+      {feature === "botany" && view.sharedPlants ? (
+        <SharedPlantsCard shared={view.sharedPlants} view={view} />
+      ) : feature === "pilgred" && view.sharedPilgred ? (
+        <SharedPilgredCard shared={view.sharedPilgred} view={view} />
+      ) : !alive || (feature !== "research" && feature !== "neron") ? null : !carrying ? (
+        // Every feature will get its own tracker; the ones without one yet show none (owner, 2026-11-22).
+        <p className="sub">{t("itrackie.needITrackieTrack")}</p>
+      ) : feature === "research" ? (
+        <ResearchTracker view={view} />
+      ) : (
+        <ProjectTracker view={view} />
+      )}
+      <Thread
+        view={view}
+        channel={feature}
+        placeholder={t("itrackie.featurePlaceholder", { name })}
+        onSend={(text, as) => onChat(feature, text, as)}
+        onToggle={onToggle}
+        active={active}
+      />
+    </div>
   );
 }
 

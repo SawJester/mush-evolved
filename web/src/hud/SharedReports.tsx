@@ -35,6 +35,7 @@ export function SharedReports({
   // Newest first.
   const listed = [...view.sharedReports].reverse();
   const mine = [...view.expeditions].reverse();
+  const pickedReport = picked !== null ? view.sharedReports.find((e) => e.id === picked) : undefined;
   const author = (id: string) => names.character((id === view.you.id ? view.you : view.players.find((p) => p.id === id))?.character ?? id);
   const byLine = (e: SharedReport) => t("itrackie.sharedPlanets.by", { name: author(e.by), day: e.day, cycle: e.cycleOfDay });
   const firstLine = (e: SharedReport) => e.text.split("\n", 1)[0]!;
@@ -77,30 +78,38 @@ export function SharedReports({
           </ul>
         </div>
       )}
-      {/* One block per thread, hidden with CSS, so each keeps its own draft. */}
-      <div className="feature" hidden={picked !== null}>
-        <Thread view={view} channel="expeditions" placeholder={t("itrackie.featurePlaceholder", { name })} onSend={(text, as) => onChat("expeditions", text, as)} onToggle={onToggle} active={active && picked === null} />
-      </div>
-      {view.sharedReports.map((e) => (
-        <div key={e.id} className="feature" hidden={e.id !== picked}>
+      {/* Only the picked thread is mounted; drafts live in ChatDraftsContext (#535). */}
+      <div className="feature">
+        {pickedReport ? (
           <Thread
+            key={pickedReport.id}
             view={view}
-            channel={e.id}
+            channel={pickedReport.id}
             placeholder={t("itrackie.sharedReports.placeholder")}
-            onSend={(text, as) => onChat(e.id, text, as)}
+            onSend={(text, as) => onChat(pickedReport.id, text, as)}
             onToggle={onToggle}
-            active={active && e.id === picked}
-            headKey={[e, byLine(e)]}
+            active={active}
+            headKey={[pickedReport, byLine(pickedReport)]}
             head={
               // Plain text, never markdown: it is shown as the player wrote it.
               <li className="thread-head shared-planet-text">
-                <p className="sub">{byLine(e)}</p>
-                <p>{e.text}</p>
+                <p className="sub">{byLine(pickedReport)}</p>
+                <p>{pickedReport.text}</p>
               </li>
             }
           />
-        </div>
-      ))}
+        ) : (
+          <Thread
+            key="expeditions"
+            view={view}
+            channel="expeditions"
+            placeholder={t("itrackie.featurePlaceholder", { name })}
+            onSend={(text, as) => onChat("expeditions", text, as)}
+            onToggle={onToggle}
+            active={active}
+          />
+        )}
+      </div>
     </>
   );
 }

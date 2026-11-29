@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { HP_ICON, MUSH_ICON, STATUS_ICONS } from "../art/assets.ts";
+import { RichText } from "../emotes/Emote.tsx";
 import { SINGLE_PRESS_ACTIONS, useDoublePress } from "./DoublePress.tsx";
 import { affordable, blurredVision, type Action, type ActionOption, type ItemTypeId, type PlayerView } from "@mush2/shared";
 
@@ -122,8 +123,16 @@ function ActionDetails({ view, option, hint, above }: { view: PlayerView; option
   return (
     <>
       {above}
-      {description !== undefined && <p>{description}</p>}
-      {hint !== undefined && <p>{hint}</p>}
+      {description !== undefined && (
+        <p>
+          <RichText text={description} />
+        </p>
+      )}
+      {hint !== undefined && (
+        <p>
+          <RichText text={hint} />
+        </p>
+      )}
       {type !== undefined && <ConsumeEffects type={type} view={view} />}
       {risky && body && <hr className="action-risks-rule" />}
       {risky && (

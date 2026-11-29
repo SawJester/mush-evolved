@@ -107,6 +107,12 @@
   line-height: 18px;
   color: var(--ink);
 }
+/* Radio Piracy: posting as someone else (ChatInput.tsx). Outline in the Mush ID-card colour, kept on focus too. */
+.chat-compose.posting-as textarea {
+  border-color: var(--mush);
+  outline: 2px solid var(--mush);
+  outline-offset: -1px;
+}
 .chat-tools {
   display: flex;
   justify-content: flex-end;
