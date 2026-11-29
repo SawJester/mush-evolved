@@ -23,7 +23,6 @@ import "../../src/i18n/index.ts";
 import { LogReadProvider, createLogReadStore, type LogReadStore } from "../../src/logRead.ts";
 import { BottomNav } from "../../src/hud/BottomNav.tsx";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
-import { HOVER_READ_MS } from "../../src/hud/RoomLog.tsx";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
 /** p0's view with `n` lines in the room p0 stands in, plus one from another room at the front. */
@@ -87,33 +86,26 @@ describe("Room tab unread (#513)", () => {
     expect(divider?.nextElementSibling?.getAttribute("data-pos")).toBe("13");
   });
 
-  it("reads one line on tap or focus, never the lines before it, and the divider stays put", () => {
+  it("reads one line on tap or focus, never the lines before it; the divider follows the oldest unread line", () => {
     renderRoom(viewWith(4), 12);
     expect(icons()).toBe(3);
+    const dividerBefore = () => document.querySelector("ol.feed > li.unread-divider")?.nextElementSibling?.getAttribute("data-pos");
     fireEvent.click(rows().find((r) => r.dataset.pos === "14") as HTMLElement);
     expect(icons()).toBe(2);
+    expect(dividerBefore()).toBe("12");
     act(() => rows().find((r) => r.dataset.pos === "12")?.focus());
     expect(icons()).toBe(1);
-    expect(document.querySelector("ol.feed > li.unread-divider")?.nextElementSibling?.getAttribute("data-pos")).toBe("12");
+    expect(dividerBefore()).toBe("13");
   });
 
-  it("reads a line only after the mouse rests on it", () => {
-    vi.useFakeTimers();
+  it("reads a line as soon as the mouse is over it, and only that line", () => {
     renderRoom(viewWith(3), 11);
-    const row = rows().find((r) => r.dataset.pos === "12") as HTMLElement;
+    const row = rows().find((r) => r.dataset.pos === "13") as HTMLElement;
     fireEvent.pointerOver(row, { pointerType: "mouse" });
-    act(() => vi.advanceTimersByTime(HOVER_READ_MS - 1));
-    expect(icons()).toBe(3);
-    // Moving on before the rest is up reads nothing.
-    fireEvent.pointerOver(rows().find((r) => r.dataset.pos === "13") as HTMLElement, { pointerType: "mouse" });
-    act(() => vi.advanceTimersByTime(HOVER_READ_MS - 1));
-    expect(icons()).toBe(3);
-    act(() => vi.advanceTimersByTime(1));
     expect(icons()).toBe(2);
-    expect(rows().find((r) => r.dataset.pos === "13")?.classList.contains("unread")).toBe(false);
+    expect(row.classList.contains("unread")).toBe(false);
     // A touch passing over reads nothing (a tap does, by click).
-    fireEvent.pointerOver(row, { pointerType: "touch" });
-    act(() => vi.advanceTimersByTime(HOVER_READ_MS));
+    fireEvent.pointerOver(rows().find((r) => r.dataset.pos === "12") as HTMLElement, { pointerType: "touch" });
     expect(icons()).toBe(2);
   });
 

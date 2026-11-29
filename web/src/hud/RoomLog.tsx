@@ -1,8 +1,7 @@
 // The iTrackie's Room tab: the log of the room you stand in, with the room log's unread state (#513,
 // docs/plans/archive/chat-pages.md "Room log read state (#513)"). Only lines missed while the seat had no connection open
 // are unread. Each gets the unread icon until it is read one at a time, by a short mouse rest, a tap or keyboard focus,
-// or all at once by Mark all read. A "New messages" divider goes before the first unread line when the tab opens and
-// stays put while it is open.
+// or all at once by Mark all read. A "New messages" divider sits before the oldest unread line while the tab is open.
 
 import { Fragment, memo, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +15,6 @@ import { MarkAllContext } from "./unreadDivider.ts";
 import { useFeedReading } from "./useFeedReading.ts";
 import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
 
-export { HOVER_READ_MS } from "./useFeedReading.ts";
 
 /**
  * A log line's look: a warning (an alarm, or a secret line that leaked) in amber, a covert line that leaked in red
@@ -80,7 +78,7 @@ export function RoomLog({
   // belongs to the room we're standing in.
   const rows = view.log.flatMap((entry, i) => (shownIn(entry, here) ? [{ entry, pos: positionOf(view, i) }] : []));
   const unread = (pos: number) => state.body === view.you.id && isUnread(state, pos);
-  const divider = useDivider(active, here, unreadPositions(view, state)[0] ?? null);
+  const divider = useDivider(active, unreadPositions(view, state)[0] ?? null);
   const marking = useHoverTapFocus();
   return (
     <Scroller items={rows.length}>
@@ -107,28 +105,22 @@ export function RoomLog({
 }
 
 /**
- * Where the "New messages" divider goes: before the first unread line when the tab opens (or you walk into another
- * room), and there it stays while the tab is open, however the lines are read. The server's read point can arrive just
- * after the tab opens, so a tab opened with nothing unread takes the first unread line that turns up. Mark all read
- * drops it.
+ * Where the "New messages" divider goes while the tab is open: before the oldest unread line. It stays there while
+ * that line is unread, moves on to the next unread one once it is read (owner, 2026-11-28), and goes when none is
+ * left. It also follows the server's read point, which can arrive just after the tab opens. Mark all read drops it.
  */
-function useDivider(active: boolean, room: string, firstUnread: number | null): number | null {
+function useDivider(active: boolean, firstUnread: number | null): number | null {
   const [at, setAt] = useState<number | null>(null);
-  const opened = useRef<{ active: boolean; room: string } | null>(null);
   const markAll = useContext(MarkAllContext);
   const seenMarkAll = useRef(markAll);
   useEffect(() => {
-    const was = opened.current;
-    opened.current = { active, room };
     if (seenMarkAll.current !== markAll) {
       seenMarkAll.current = markAll;
       setAt(null);
       return;
     }
-    if (!active) return;
-    if (!was || !was.active || was.room !== room) setAt(firstUnread);
-    else setAt((prev) => prev ?? firstUnread);
-  }, [active, room, firstUnread, markAll]);
+    if (active) setAt(firstUnread);
+  }, [active, firstUnread, markAll]);
   return at;
 }
 

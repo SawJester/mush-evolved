@@ -394,8 +394,10 @@
   opacity: 0.85;
   cursor: help;
 }
+/* Centred on the whole message, name row and body, both ways. */
 .entry-marker {
   grid-area: marker;
+  align-self: center;
   display: flex;
   justify-content: center;
 }
@@ -569,12 +571,15 @@
 }
 
 /* An unread message (#513, owner 2026-11-27): a 3px amber bar down the row's right edge, inside its vertical padding,
-   with the icon centred on it. The bar sits behind the row's content (isolation keeps z-index -1 inside the row), so the
-   "⋯" button covers it while shown. Both hide at once on mouse hover; the row is read after HOVER_READ_MS. */
+   with the icon centred on it. Every row that can be unread keeps the gutter for it, so text and the "⋯" button don't
+   shift when it goes (owner, 2026-11-28). A mouse over the row reads it at once (useFeedReading.ts). */
+.feed > li.entry[data-seq],
+.feed > li.entry[data-pos] {
+  padding-right: 20px;
+}
 .feed > li.entry.unread {
   position: relative;
   isolation: isolate;
-  padding-right: 20px;
 }
 .feed > li.entry.unread::after {
   content: "";
@@ -594,10 +599,4 @@
   transform: translateY(-50%);
   image-rendering: pixelated;
   pointer-events: none;
-}
-@media (hover: hover) {
-  .feed > li.entry.unread:hover::after,
-  .feed > li.entry.unread:hover > .entry-unread {
-    visibility: hidden;
-  }
 }

@@ -236,7 +236,9 @@ export function DisabledActionButton({
             ? "actions.missionIssuedToday"
             : blocked.action.type === "set_bios"
               ? "actions.cpuPriorityChangedToday"
-              : blocked.action.type === "tell_joke"
+              : blocked.action.type === "query_pheromodem"
+                ? "actions.pheromodemUsedToday"
+                : blocked.action.type === "tell_joke"
                 ? "actions.usedToday"
                 : "actions.atCapacity",
         )

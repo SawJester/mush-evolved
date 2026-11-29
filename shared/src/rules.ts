@@ -199,6 +199,7 @@ export function createGame(
     ship: startShip(config),
     sporesToday: 0,
     missionIssuedToday: false,
+    pheromodemUsedToday: false,
     jokes: [],
     spikedOn: {},
     spikeCount: {},
@@ -714,6 +715,7 @@ function advanceCycle(state: GameState, at?: number): void {
     state.sporesToday = 0;
     for (const ring of state.fairyRings) delete ring.tapped;
     state.missionIssuedToday = false;
+    state.pheromodemUsedToday = false;
     // Every right to retell a joke ends with the day (owner, 2026-11-28), so the day's jokes go.
     state.jokes = [];
     for (const p of state.players) {

@@ -161,6 +161,9 @@ export const DOCUMENT_ITEM = "document";
 /** Rings in its room when a Mush acts there (mycoalarm.ts). */
 export const MYCO_ALARM_ITEM = "myco_alarm";
 
+/** The PHEROMODEM research's yield (#518): answers once a day whether any Mush are alive (actions/query_pheromodem.ts). */
+export const PHEROMODEM_ITEM = "pheromodem";
+
 /** The Mush genome disk and the Mush test strain (Xyloph rewards, comms.ts; no effect yet). Named after their icons. */
 export const GENOME_DISK_ITEM = "mush_floppy_disk";
 export const MUSH_SAMPLE_ITEM = "mush_sample";
@@ -200,6 +203,7 @@ export const PLAIN_ITEM_IDS = [
   MASTER_BLUEPRINT_ITEM,
   DOCUMENT_ITEM,
   MYCO_ALARM_ITEM,
+  PHEROMODEM_ITEM,
   GENOME_DISK_ITEM,
   MUSH_SAMPLE_ITEM,
   // Weapons (config.weapons).

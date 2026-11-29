@@ -13,7 +13,7 @@ import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { readAllOn, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
 import { MarkAllContext } from "./unreadDivider.ts";
 import { useAnnouncements } from "./useAnnouncements.ts";
-import { FeatureSelect } from "./FeatureSelect.tsx";
+import { FeatureList } from "./FeatureList.tsx";
 import { loadFeatureTab, saveFeatureTab } from "../featureTab.ts";
 import { Hint, IconTab } from "./IconButton.tsx";
 import { TabOutline } from "./TabOutline.tsx";
@@ -106,8 +106,9 @@ export function ITrackie({
     if (roomLogRequest > 0) setTab("room");
   }, [roomLogRequest]);
   const here = view.you.room;
-  const [feature, setFeatureState] = useState<FeatureChannel>(loadFeatureTab);
-  const setFeature = (f: FeatureChannel) => {
+  // Features tab: the open feature (null for the list), remembered per device.
+  const [feature, setFeatureState] = useState<FeatureChannel | null>(loadFeatureTab);
+  const setFeature = (f: FeatureChannel | null) => {
     setFeatureState(f);
     saveFeatureTab(f);
   };
@@ -208,7 +209,7 @@ export function ITrackie({
               the list beside it; an open channel's Invite and Leave follow. */}
           <div className="itrackie-title-row">
             <h2 className="itrackie-title">
-              {activeTab === "threads" && shownThread ? shownThread.name : activeTab === "private" && shownChannel ? (channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)) : t(TAB_TITLES[activeTab])}
+              {activeTab === "threads" && shownThread ? shownThread.name : activeTab === "features" && feature ? t(`itrackie.features.${feature}`) : activeTab === "private" && shownChannel ? (channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)) : t(TAB_TITLES[activeTab])}
               {activeTab === "room" && ` – ${names.room(here)}`}
             </h2>
             {activeTab === "threads" && shownThread && (
@@ -218,14 +219,21 @@ export function ITrackie({
                 </button>
               </Hint>
             )}
+            {activeTab === "features" && feature && (
+              <Hint label={t("itrackie.featuresBack")}>
+                <button type="button" className="thread-back" aria-label={t("itrackie.featuresBack")} onClick={() => setFeature(null)}>
+                  ←
+                </button>
+              </Hint>
+            )}
             {activeTab === "private" && shownChannel && (
               <>
                 {/* From the plan, back to the channel's messages; from the messages, back to the list. */}
-                <Hint label={t(channelPlanShown ? "channels.backToMessages" : "channels.back")}>
+                <Hint label={channelPlanShown ? t("channels.backToMessages") : t("channels.back")}>
                   <button
                     type="button"
                     className="thread-back"
-                    aria-label={t(channelPlanShown ? "channels.backToMessages" : "channels.back")}
+                    aria-label={channelPlanShown ? t("channels.backToMessages") : t("channels.back")}
                     onClick={() => (channelPlanShown ? setChannelPane("messages") : setOpenChannel(null))}
                   >
                     ←
@@ -285,7 +293,7 @@ export function ITrackie({
           </Tabs.Panel>
 
           <Tabs.Panel className="itrackie-panel" value="features" aria-label={t(TAB_TITLES.features)} keepMounted>
-            <FeatureSelect value={feature} onChange={setFeature} unread={featureUnread} />
+            <FeatureList hidden={feature !== null} counts={view.chatCounts} unread={featureUnread} onOpen={setFeature} />
             {/* One block per feature, hidden with CSS, so each keeps its own draft. */}
             {FEATURE_CHANNELS.map((f) => {
               const name = t(`itrackie.features.${f}`);

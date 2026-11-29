@@ -105,7 +105,6 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           className="feed"
           tabIndex={rows ? 0 : undefined}
           onPointerOver={marking.onPointerOver}
-          onPointerLeave={marking.onPointerLeave}
           onFocus={marking.onFocus}
           onClick={marking.onClick}
           onKeyDown={rows ? marking.onKeyDown : undefined}
@@ -245,8 +244,8 @@ function useReadMarking(
 
 /**
  * The "New messages" divider and the unread bar (#400, #513; owner, 2026-11-09). Opening the channel (`active` turning
- * true) places the divider before the first unread message then, and it stays put however the reader reads (#513:
- * clicking a message no longer moves it). With none placed, unread that arrives and isn't marked (the window wasn't
+ * true) places the divider before the first unread message. It stays there while that message is unread, whatever else
+ * is read; once it is read the divider moves to the oldest message still unread, or goes (owner, 2026-11-28). With none placed, unread that arrives and isn't marked (the window wasn't
  * focused) places one. Mark all read drops it. The bar shows while the divider is out of sight: on an earlier page, or
  * scrolled above the feed. With no read store nothing is placed.
  */
@@ -263,7 +262,7 @@ function useUnreadDivider(
   const on = !!store && active;
   const [at, setAt] = useState<number | null>(null);
   const place = () => (store ? dividerAt(store.read(channel), total, live, me, unheard, store.local(channel)) : null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: placed when the channel opens, never moved as it is read.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: placed when the channel opens.
   useEffect(() => {
     setAt(on ? place() : null);
   }, [on, channel]);
@@ -271,6 +270,13 @@ function useUnreadDivider(
   useEffect(() => {
     if (on) setAt((prev) => prev ?? place());
   }, [on, total]);
+  // Reading the message after the divider moves it on to the oldest still unread; none left drops it.
+  const read = useReadCount(channel, total);
+  const local = useLocalReads(channel);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follows reads only; arrivals are the effect above.
+  useEffect(() => {
+    if (on) setAt((prev) => (prev === null ? null : place()));
+  }, [read, local]);
   const markAll = useContext(MarkAllContext);
   const seenMarkAll = useRef(markAll);
   useEffect(() => {

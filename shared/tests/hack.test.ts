@@ -37,6 +37,7 @@ describe("Hacker kit item", () => {
 
     const def = ITEM_TYPES[HACKER_KIT_ITEM];
     expect(def).toEqual({
+      supercritical: true,
       canBreak: true,
       canBeSabotaged: true,
       repairChance: 0.06,

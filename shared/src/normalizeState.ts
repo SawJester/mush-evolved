@@ -672,6 +672,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     lyingIn: raw.lyingIn,
     lyingSince: raw.lyingSince,
     boardedIcarus: raw.boardedIcarus,
+    keepsCritical: raw.keepsCritical,
     pushedBy: raw.pushedBy,
     outcastBy: raw.outcastBy,
     protectedBy: raw.protectedBy,
@@ -1357,6 +1358,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     sporesToday: need(raw, "sporesToday", t),
     // Commander's Issue mission (#462): not yet used today in a game stored before it.
     missionIssuedToday: added(raw, "missionIssuedToday", false),
+    // Pheromodem (#518): nothing could query it in a game stored before it.
+    pheromodemUsedToday: added(raw, "pheromodemUsedToday", false),
     // The Optimist (owner, 2026-11-28): no joke told yet today in a game stored before it.
     jokes: added(raw, "jokes", []).map(normalizeJoke),
     spikedOn: dict(need(raw, "spikedOn", t)),

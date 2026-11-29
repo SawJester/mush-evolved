@@ -18,6 +18,7 @@ export * from "./modifiers.ts";
 export * from "./items.ts";
 export * from "./itemIds.ts";
 export * from "./itemTypes.ts";
+export * from "./critical.ts";
 export * from "./charges.ts";
 export * from "./armor.ts";
 export * from "./itemView.ts";

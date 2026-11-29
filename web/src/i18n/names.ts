@@ -131,6 +131,7 @@ const ACTION_NAME_KEYS = {
   surgery: "actions.surgery",
   use_bandage: "actions.useBandage",
   remove_spore: "actions.removeSpore",
+  query_pheromodem: "actions.queryPheromodem",
   vaccinate: "actions.vaccinate",
   punch: "actions.punch",
   throw_out: "actions.throwOut",

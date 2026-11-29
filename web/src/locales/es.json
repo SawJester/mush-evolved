@@ -492,6 +492,7 @@
     "surgery": "Cirugía",
     "vaccinate": "Vacunar",
     "removeSpore": "Quitar una espora",
+    "queryPheromodem": "Consultar el Feromódem",
     "useBandage": "Usar venda",
     "punch": "Golpear",
     "throwOut": "Echar",
@@ -538,6 +539,7 @@
     "paidBy": ", cuesta uno de tus {{resource}}",
     "atCapacity": "Capacidad máxima: los Mush ya han extraído todas las esporas posibles hoy. El límite se reinicia al día siguiente.",
     "missionIssuedToday": "Ya se ha dado una misión hoy. El límite se reinicia al día siguiente.",
+    "pheromodemUsedToday": "El Feromódem ya se ha consultado hoy. Se podrá consultar de nuevo al día siguiente.",
     "cpuPriorityChangedToday": "Ya has cambiado la prioridad de la CPU hoy. El límite se reinicia al día siguiente.",
     "lacksAp": "No tienes suficientes PA: cuesta {{need}} y tienes {{have}}.",
     "onCooldown_one": "Lista de nuevo en {{count}} ciclo.",
@@ -818,7 +820,8 @@
     "backToMessages": "Volver a los mensajes",
     "back": "Todos los canales",
     "memberCount_one": "{{count}} miembro",
-    "memberCount_other": "{{count}} miembros"
+    "memberCount_other": "{{count}} miembros",
+    "memberCount_many": "{{count}} miembros"
   },
   "plans": {
     "heading": "Plan",
@@ -1009,7 +1012,8 @@
       "open": "Opciones del mensaje",
       "report": "Denunciar"
     },
-    "featureLabel": "Función",
+    "featureList": "Funciones",
+    "featuresBack": "Todas las funciones",
     "threads": {
       "empty": "Todavía no hay hilos.",
       "list": "Hilos",
@@ -1062,10 +1066,7 @@
       "jumpLabel": "Ir al primer mensaje nuevo",
       "chip_one": "{{count}} sin leer",
       "chip_other": "{{count}} sin leer",
-      "chip_many": "{{count}} sin leer",
-      "featureLabel_one": "{{name}}, {{count}} sin leer en otras funciones",
-      "featureLabel_other": "{{name}}, {{count}} sin leer en otras funciones",
-      "featureLabel_many": "{{name}}, {{count}} sin leer en otras funciones"
+      "chip_many": "{{count}} sin leer"
     },
     "sharedReports": {
       "mine": "Tus expediciones",
@@ -1633,6 +1634,10 @@
     "mycoAlarmRang": "¡Suena una alarma: un Mush ha actuado en esta sala!",
     "mycoAlarmsBuilt": "Se construyeron tres micoalarmas y se dejaron aquí.",
     "mycoscanBuilt": "Se construyó el Micoescáner aquí.",
+    "pheromodemBuilt": "El Feromódem se ha construido y se ha dejado aquí.",
+    "pheromodemQueried": "{{name}} consulta el Feromódem.",
+    "pheromodemYes": "El Feromódem responde: sí, aún quedan Mush vivos a bordo.",
+    "pheromodemNo": "El Feromódem responde: no, no queda ningún Mush vivo.",
     "sporesChecked": "Te examinas con el Micoescáner... Nivel prefúngico: {{level}}.",
     "serumBuilt": "Se fabricó un suero anti-Mush y se dejó aquí.",
     "titlePassed": "{{name}} es ahora {{title}}.",
@@ -1699,6 +1704,8 @@
     "characterSwappedWith": "Una trampa te ha puesto en este cuerpo: ya no juegas como {{target}}.",
     "patrolTakeoff": "{{name}} despegó a bordo de {{room}}.",
     "patrolTakeoffShip": "{{name}} despegó a bordo de una nave.",
+    "leftBehind": "{{name}} dejó a bordo: {{item}}.",
+    "youLeftBehind": "Dejaste en {{room}}: {{item}}.",
     "icarusBoarded": "{{name}} subió al Ícaro.",
     "icarusLeft": "{{name}} salió del Ícaro.",
     "icarusKnockedOff": "{{name}} fue expulsado del Ícaro.",
@@ -1818,6 +1825,13 @@
     "toldJoke": "{{name}} le contó un chiste a {{target}}.",
     "retoldJoke": "{{name}} volvió a contar un chiste a {{target}}.",
     "heardJoke": "{{name}} te cuenta un chiste: «{{text}}»"
+  },
+  "criticalItems": {
+    "message": "Los objetos críticos deben quedarse a bordo del Daedalus. Llevas: {{items}}.",
+    "leave": "Dejarlos y despegar",
+    "keep": "Quedártelos y despegar",
+    "cancel": "Cancelar",
+    "superNote": "Elijas lo que elijas, esto se queda a bordo: {{items}}."
   },
   "throwOut": {
     "confirm": "¿A qué sala echar a {{name}}?",
@@ -2117,7 +2131,7 @@
       "MYCOSCAN": "Permite detectar esporas en un tripulante sano.",
       "PATULINE_SCRAMBLER": "Los infectados ya no pueden comunicarse por el canal Mush.",
       "FUNGUS_SCRAMBLER": "Los cazas tienen un 20 % de probabilidad al elegir un nuevo objetivo de apuntar a uno de los suyos.",
-      "PHEROMODEM": "El rastreador permite ahora comunicarse por el canal Mush.",
+      "PHEROMODEM": "Produce un Feromódem, que puede indicar una vez al día si aún quedan Mush vivos.",
       "CONSTIPASPORE_SERUM": "Aumenta en 1 el coste de crear esporas.",
       "MYCO_ALARM": "Genera 5 MicoAlarmas.",
       "SPORE_EXTRACTOR": "Genera un extractor de esporas.",
@@ -2932,6 +2946,47 @@
     },
     "sub": "Hostil",
     "hp": "{{hp}}/{{max}} PV"
+  },
+  "emotes": {
+    "names": {
+      "satiety": "Saciedad",
+      "mush": "Mush",
+      "neron": "NERON",
+      "fire": "Incendio",
+      "broken": "Roto",
+      "hunter": "Hunter",
+      "spore": "Espora",
+      "charges": "Cargas",
+      "triumph": "Triunfo",
+      "mush_triumph": "Triunfo Mush",
+      "daedalus_triumph": "Triunfo del Daedalus",
+      "win_triumph": "Triunfo de victoria",
+      "other_triumph": "Otro triunfo",
+      "berzerk": "Mutado",
+      "demoralized": "Desmoralizado",
+      "disease": "Enfermo",
+      "encumbered": "Sobrecargado",
+      "first_time": "Primera vez",
+      "gagged": "Amordazado",
+      "hurt": "Herido",
+      "knocked_out": "Inconsciente",
+      "laid": "Tumbado",
+      "lost_on_planet": "Perdido en un planeta",
+      "mastered": "Reducido",
+      "multi": "Multicuenta",
+      "mush_status": "Mush",
+      "noob": "Novato",
+      "psy_disease": "Trastorno mental",
+      "starving": "Famélico",
+      "stinky": "Apestoso",
+      "stuck_in_planet": "Atrapado en el planeta",
+      "stuck_in_ship": "Atrapado en la nave",
+      "suicidal": "Suicida",
+      "thinklinked": "Vínculo mental",
+      "tied": "Atado",
+      "storm": "Tormenta",
+      "landing": "Zona de aterrizaje"
+    }
   },
   "joke": {
     "title": "Contarle un chiste a {{name}}",

@@ -6016,6 +6016,47 @@ Owner asked for public log lines on lying down and getting out of bed, reusing t
 - Second follow-up: `.list-row` hover/press now tint the band as `TerminalCollapsible`'s trigger does (an overlay gradient over `--terminal-header-bg`, so the band colour survives), which also changes thread and Comms rows. Free slots moved into the same list as the channels (two lists lost their gap: `.thread-rows`' later `margin: 0` beat the gap rule). Member count is muted caption text; Invite uses `icons/ui/invite.png`.
 - Third follow-up: an open channel's title row is now just ← and a ⋯ menu (`ChannelMenu`: Plan or New plan, Invite, Mark all read, Leave). The Messages | Plan switch and the desktop's pinned plan card are gone; Plan swaps the messages for the plan on both layouts, and ← steps plan → messages → list. Pane and composer state moved up into `ITrackie`. The plan tests now drive the menu through a small harness that wires `ChannelMenu` and `PrivateChannels` as `ITrackie` does; testing-library's `getByPlaceholderText` ignores `hidden`, so the hidden-thread check looks for a `[hidden]` ancestor.
 
+### 2026-11-28: Features tab as a list, like Threads
+
+The Features tab's Base UI drop-down became a list of `.list-row` rows (`FeatureList.tsx`): icon, name, message count, unread (shared planets and reports included). Opening one shows its tracker and thread with the feature's name in the title row and a ← back, as Threads and Private do. The row markup the three tabs repeated is now one `ThreadRow` component; Threads' message count picks up the muted `.sub` colour Private's already had. The remembered feature (`featureTab.ts`) now remembers the open feature or the list. The replay transport keeps the `.feature-select-*` popup styles it borrows.
+
+### 2026-11-28: "New messages" divider follows the oldest unread; fixed unread gutter; centred chat sprite
+
+- The divider (chat `useUnreadDivider` in `Thread.tsx`, Room tab `useDivider` in `RoomLog.tsx`) used to stay where it was placed when the channel opened. Now it stays before the oldest unread message and moves on once that one is read, going when none is left (owner). Reading a later message doesn't move it. Two DOM tests that pinned "stays put" were rewritten.
+- Rows that can be unread (`li.entry[data-seq]`, `[data-pos]`) keep the 20px unread gutter all the time, so text and the "⋯" button no longer shift when the unread bar goes.
+- `.entry-marker` is `align-self: center`, so the sender sprite (and NERON's eye) sits centred on the whole message, not at its top.
+- Worked: the changes were small and the existing tests found exactly the old behaviour. Needed a judgement call: "centre horizontally... between the dividers above and below" read as vertical centring, since the sprite was already centred horizontally.
+
+### 2026-11-28: Hovering a chat or Room-tab row reads it at once
+
+- Owner asked why hovering sometimes left a message unread. Cause: a row was read only after the mouse rested on it for 400ms (`HOVER_READ_MS`), but CSS hid the unread bar and icon at once on hover, so passing over a row looked like reading it and the marker came back. `useFeedReading` now reads the row on the first mouse `pointerover` (touch still reads only on tap); the timer, `onPointerLeave` and the hover-hide CSS are gone. Tradeoff accepted: sweeping the mouse across the feed reads every unread row it crosses.
+
+## 2026-11-28: Critical and supercritical items (#517)
+
+- **Decision (owner, in the issue):** critical items are left behind on leaving the ship; a Mush chooses leave/keep (same log as a human when leaving), the hacker kit is always left, super inactive players drop both kinds. **Asked:** for the Icarus, where crew board first and wait in the bay, the owner chose "choose at boarding, drop at takeoff" (`PlayerState.keepsCritical`).
+- **What worked:** one shared module (`critical.ts`) used by the patrol takeoff, `runExpedition` and `inactivityCycle`; the optional `critical` field reuses the action field-check system, so a bot or old client that sends nothing leaves the items, which gives "Mush bots always leave" for free. The client dialog is a thin `ConfirmPanel` wrapper intercepting `act`.
+- **Needed correction:** I first marked `keepsCritical` as never sent, but the own view spreads `PlayerState`, so it reaches the Mush themself. That's harmless (their own choice), so the leak table now says `own` and the test checks the others. Verify also caught an existing test pinning the hacker kit's exact flags.
+
+## 2026-11-28: Emotes 1, emote list and shared renderer (#519)
+
+- Client-only `web/src/emotes/`: the emote list (16 mini portraits, 17 game symbols, 5 triumph, 37 statuses, skills with their own icon, 26 sector tags), a pure tokenizer, `<RichText>`, and a remark plugin for chat Markdown. Aliases include eMush's own codes, found with `npm run emush -- find` (`:pa:`, `:pm:`, `:hp:`, `:pmo:`, `:full_stomach:`, `:triumph_mush:`).
+- Collisions settled by naming: `:mush:` is the symbol and the status icon is `:mush_status:`; the oxygen and unknown sectors are `:oxygen_sector:` and `:unknown_sector:`; `crystal_field` uses the game's `tag_cristal_field` icon with `cristal_field` as an alias.
+- An unknown token's closing colon can open the next token (`12:30:ap:` draws `:ap:`), so a time just before an emote still works.
+- web/CLAUDE.md bans `title`, and a Tooltip per inline icon would cost too much per chat row, so every emote is a `Tooltip.Trigger` on one shared handle with a single Root (`EmoteLayer`, mounted in `main.tsx`). Copy puts `:token:` on the clipboard through a document `copy` handler (alt text holds the translated name). The off-screen layout box uses a CSS class rather than inline styles because of the CSP.
+- Status names that had no key already came from the original's `heros_status` sheet (French); en/es are drafts.
+
+## 2026-11-28: verify:web runs the tools tests that scan web/src
+
+- Mined past session transcripts for verify outcomes. The most frequent failing file in a full `verify` was `tools/tests/i18n/i18n.test.ts` (hardcoded-text ratchet, fr/es catalog parity), followed by `tools/tests/a11y/noTitleAttr.test.ts` and `tools/tests/shipLayout/check.test.ts`. All three read `web/src`, but `verify:web` ran only the `web` workspace, so a web-only change passed `verify:web` and failed later.
+- Fix: `verify:web` now also runs those three `tools` tests (about 1s), outside the verify cache, so a partial `tools` pass can't make a later full `verify` skip the rest of `tools`. Kept the i18n test in `tools` rather than moving it into `web`, because it also checks `shared`/`server` for English and imports its checker from `tools/src/i18n`.
+- The bigger speedup, caching per workspace so a web-only change skips `shared`/`server` tests, is filed as #532. Vitest `--changed`/`related` was rejected because it follows imports and misses tests that scan files.
+
+### 2026-11-28: Pheromodem as an item with a daily query (#518)
+
+- **Decision (owner, in the issue):** the PHEROMODEM research now leaves a critical Pheromodem item in the lab; 4 AP, once a day ship-wide, privately answers whether any living player is Mush, with a public use line. Replaces eMush's tracker access to the Mush channel. The owner also chose (asked during the task) that it breaks at cycle change like myco alarms.
+- **What worked:** the issue spelled out nearly every rule, so one question covered the gap. Reusing existing patterns kept it small: a ship-wide `missionIssuedToday`-style boolean reset at day start (instead of the issue's suggested day-number marker), `AT_CAPACITY` so the used-up action shows disabled to everyone, the critical-items flag from #517, and the original's `PHEROMODEM.jpg` inventory icon through `ICON_FILE`.
+- **Needed correction:** #517's test pinned the exact list of critical items, so it had to gain the Pheromodem.
+- The owner approved the choices above (the ids for the name clashes, slot gems for AP/MP, the drafted status names) after reviewing the summary. Nothing needed correcting.
 
 ### 2026-11-28: Disorder thresholds by sanity
 

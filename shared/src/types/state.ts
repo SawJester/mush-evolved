@@ -137,6 +137,8 @@ export interface GameCore {
   sporesToday: number;
   /** Whether the Commander has issued a mission today (issue_mission.ts, #462); reset at each day boundary. Never sent. */
   missionIssuedToday: boolean;
+  /** Whether the Pheromodem has been queried today, ship-wide (query_pheromodem.ts, #518); reset at each day boundary. Not sent (the use itself is a public log line). */
+  pheromodemUsedToday: boolean;
   /** The jokes told today (jokes.ts): their text, who heard them, who may still retell them. Dropped at each day boundary. Never sent; a reteller sees the text of the jokes they may retell (`PlayerView.jokes`). */
   jokes: Joke[];
   /** The cycle each Mush's spike cooldown started (their first spike since the last one ended). Hidden from everyone. */
