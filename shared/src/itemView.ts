@@ -18,7 +18,7 @@ const droneView = ({ name, serial, upgrades }: Readonly<DroneState>): NonNullabl
 
 /** An item as `viewer` sees it; a plant's sickness only for the Botanist role (`plantView`). */
 export function itemView(
-  { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush }: Readonly<ItemState>,
+  { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, watchedBy }: Readonly<ItemState>,
   viewer: Readonly<PlayerState>,
 ): ItemView {
   return {
@@ -40,6 +40,7 @@ export function itemView(
     ...(document && { document: copyDocument(document) }),
     ...(owner !== undefined && { owner }),
     ...(customName !== undefined && { customName }),
+    ...(watchedBy?.includes(viewer.id) && { seen: true as const }),
   };
 }
 

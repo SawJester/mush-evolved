@@ -452,6 +452,7 @@ function itemFields(raw: Partial<SpaceDebris>, t: string): AllKeys<SpaceDebris> 
     owner: raw.owner,
     customName: raw.customName,
     mush: raw.mush,
+    watchedBy: raw.watchedBy === undefined ? undefined : [...raw.watchedBy],
   };
 }
 
