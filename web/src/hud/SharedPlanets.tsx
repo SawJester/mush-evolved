@@ -42,6 +42,7 @@ export function SharedPlanets({
   // Newest first.
   const listed = [...view.sharedPlanets].reverse().filter((e) => showStale || !e.stale);
   const current = picked;
+  const pickedPlanet = current !== null ? view.sharedPlanets.find((e) => e.id === current) : undefined;
   const anyStale = view.sharedPlanets.some((e) => e.stale);
   const author = (id: string) => names.character((id === view.you.id ? view.you : view.players.find((p) => p.id === id))?.character ?? id);
   const byLine = (e: SharedPlanet) => t("itrackie.sharedPlanets.by", { name: author(e.by), day: e.day, cycle: e.cycleOfDay });
@@ -76,35 +77,43 @@ export function SharedPlanets({
           )}
         </div>
       )}
-      {/* One block per thread, hidden with CSS, so each keeps its own draft. */}
-      <div className="feature" hidden={current !== null}>
-        <Thread view={view} channel="astrophysics" placeholder={t("itrackie.featurePlaceholder", { name })} onSend={(text, as) => onChat("astrophysics", text, as)} onToggle={onToggle} active={active && current === null} />
-      </div>
-      {view.sharedPlanets.map((e) => (
-        <div key={e.id} className="feature" hidden={e.id !== current}>
+      {/* Only the picked thread is mounted; drafts live in ChatDraftsContext (#535). */}
+      <div className="feature">
+        {pickedPlanet ? (
           <Thread
+            key={pickedPlanet.id}
             view={view}
-            channel={e.id}
+            channel={pickedPlanet.id}
             placeholder={t("itrackie.sharedPlanets.placeholder")}
-            onSend={(text, as) => onChat(e.id, text, as)}
+            onSend={(text, as) => onChat(pickedPlanet.id, text, as)}
             onToggle={onToggle}
-            active={active && e.id === current}
-            headKey={[e, byLine(e)]}
+            active={active}
+            headKey={[pickedPlanet, byLine(pickedPlanet)]}
             head={
               // Plain text, never markdown: it is shown as the player wrote it.
               <li className="thread-head shared-planet-text">
-                <p className="shared-planet-title">{e.name}</p>
+                <p className="shared-planet-title">{pickedPlanet.name}</p>
                 <p className="sub">
-                  {byLine(e)}
-                  {e.stale && <span className="shared-planet-stale">{t("itrackie.sharedPlanets.stale")}</span>}
+                  {byLine(pickedPlanet)}
+                  {pickedPlanet.stale && <span className="shared-planet-stale">{t("itrackie.sharedPlanets.stale")}</span>}
                 </p>
-                <SharedSectors sectors={e.sectors} />
-                <p>{e.text}</p>
+                <SharedSectors sectors={pickedPlanet.sectors} />
+                <p>{pickedPlanet.text}</p>
               </li>
             }
           />
-        </div>
-      ))}
+        ) : (
+          <Thread
+            key="astrophysics"
+            view={view}
+            channel="astrophysics"
+            placeholder={t("itrackie.featurePlaceholder", { name })}
+            onSend={(text, as) => onChat("astrophysics", text, as)}
+            onToggle={onToggle}
+            active={active}
+          />
+        )}
+      </div>
     </>
   );
 }
