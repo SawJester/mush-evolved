@@ -78,6 +78,8 @@ export interface ItemView {
   owner?: PlayerId;
   /** Custom name set by the owner (`rename.ts`), public to whoever can see the item. */
   customName?: string;
+  /** For the Alien Holographic TV: you have already seen its show (actions/public_projection.ts). Only ever about the viewer. */
+  seen?: true;
   /** For Schrödinger: infected by a Mush (actions/mush_caress.ts). Sent to living Mush only. */
   mush?: true;
 }

@@ -464,6 +464,8 @@ export function statusIcon(id: string): string {
 /** Item attribute icons, keyed by attribute (the `itemAttr.*` locale keys). */
 export const ITEM_ATTR_ICONS: Readonly<Record<"heavy", string>> = { heavy: uiIcons["heavy"]! };
 export const CHARGES_ICON = uiIcons["charge"]!;
+/** An Alien Holographic TV whose show you have already seen (owner, 2026-11-29: the original's `awake` icon). */
+export const SEEN_ICON = uiIcons["awake"]!;
 /** A plant's states, the original's plant_* status icons. */
 export const PLANT_ICONS: Readonly<Record<"young" | "thirsty" | "dried" | "sick", string>> = {
   young: uiIcons["plant_youngling"]!,

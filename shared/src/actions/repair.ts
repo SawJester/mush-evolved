@@ -2,14 +2,12 @@ import { Action, type ActionCost, isString } from "./action.ts";
 import { isBreakable } from "../breakage.ts";
 import { doorOtherRoom, doorsOf, repairDoor } from "../doors.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
-import { canReachItem, isWorking, itemsIn } from "../items.ts";
+import { canReachItem, isWorking } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { removeStatus } from "../statuses.ts";
 import { repairEquipment } from "../gravity.ts";
 import type { DoorId, GameState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
-import { WRENCH_ITEM } from "../itemIds.ts";
-
 export type RepairActionData =
   | { type: "repair"; equipment: string }
   | { type: "repair"; item: string }
@@ -17,7 +15,7 @@ export type RepairActionData =
 
 /**
  * Repair broken equipment in your room (owner, 2026-10-25, eMushpedia "Pannes"): 1 AP, at the equipment type's base
- * chance (`config.repair.chance`), x1.5 carrying a wrench and x2 for a Technician (`engineer`, its modifier). A success
+ * chance (`config.repair.chance`), x1.5 for each wrench or alien bottle opener carried (modifiers.ts `toolFactor`) and x2 for a Technician (`engineer`, its modifier). A success
  * is public in the room, a failure private (owner, 2026-11-01). A repaired turret gets its old charges back,
  * and a repaired Gravity Simulator restarts (gravity.ts).
  * It also repairs a broken item you can reach, at `ItemType.repairChance` with the same factors (owner, 2026-11-07);
@@ -45,13 +43,12 @@ export class RepairAction extends Action<RepairActionData> {
 
   override getSuccessChance(state: Readonly<GameState>, player: Readonly<PlayerState>, target: RepairActionData): number {
     if (player.statuses.includes("genius")) return 1; // Owner, 2026-11-05: Genius makes the next repair certain.
-    const base = "item" in target
+    // The wrench and alien bottle opener factors are in modifiers.ts (`toolFactor`).
+    return "item" in target
       ? (brokenItems(state, player).find((i) => i.id === target.item) && ITEM_TYPES[state.items.find((i) => i.id === target.item)!.type]?.repairChance) || 0
       : "door" in target
         ? brokenDoorsHere(state, player).some((d) => d.id === target.door) ? (state.config.repair.chance.DOOR ?? 0) : 0
         : state.config.repair.chance[brokenHere(state, player).find((e) => e.id === target.equipment)?.type ?? ""] ?? 0;
-    const wrench = itemsIn(state, { kind: "player", id: player.id }).some((item) => item.type === WRENCH_ITEM && isWorking(item));
-    return Math.min(1, base * (wrench ? state.config.repair.wrenchFactor : 1));
   }
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): RepairActionData[] {

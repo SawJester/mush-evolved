@@ -308,6 +308,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // Owner, 2026-10-24: oxygen capsules move by hand like fuel, with the same numbers.
   oxygenCapsule: { cost: { ap: 0 }, injuryChance: 0.01 },
   fuel: { cost: { ap: 0 }, dirtyChance: 0.15, injuryChance: 0.01 },
+  holoTv: { cost: { ap: 2 }, morale: 3 },
+  alienOil: { ultraheal: { cost: { ap: 0 }, dirtyChance: 1 }, fuel: 5 },
   // Owner, 2026-10-16: the computer scientist skill holds up to 4 Computer points, gains 2 a day (and 2 when picked).
   computer: { capPoints: 4, pointsPerDay: 2 },
   // Owner, 2026-10-24: the designer skill holds up to 4 Designer points, gains 2 a day (and 2 when picked); they pay only for NERON projects.

@@ -130,6 +130,15 @@ export type DrugItem = (typeof DRUG_ITEMS)[number];
 /** The item that makes a repair `config.repair.wrenchFactor` times as likely, carried. */
 export const WRENCH_ITEM = "wrench";
 
+/** An alien artifact whose Public projection cheers the room up once per viewer (actions/public_projection.ts). */
+export const HOLO_TV_ITEM = "alien_holographic_tv";
+
+/** An alien artifact used up by Ultraheal (actions/ultraheal.ts) or injected as fuel (actions/inject_fuel.ts). */
+export const ALIEN_OIL_ITEM = "alien_oil";
+
+/** An alien artifact that works like a wrench for Repair, and stacks with wrenches and other openers. */
+export const ALIEN_CAN_OPENER_ITEM = "alien_can_opener";
+
 /** Heals, single use (actions/use_bandage.ts). */
 export const BANDAGE_ITEM = "bandage";
 
@@ -233,11 +242,11 @@ export const PLAIN_ITEM_IDS = [
   "water_stick",
   "magellan_liquid_map",
   "rolling_boulder",
-  "alien_oil",
+  ALIEN_OIL_ITEM,
   "computer_jelly",
-  "alien_holographic_tv",
+  HOLO_TV_ITEM,
   "insectoid_shell",
-  "alien_can_opener",
+  ALIEN_CAN_OPENER_ITEM,
   "super_map",
   // Expedition gear and armor.
   "drill",

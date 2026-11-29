@@ -181,7 +181,7 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   rolling_boulder: { critical: true },
   alien_oil: {},
   computer_jelly: {},
-  alien_holographic_tv: {},
+  alien_holographic_tv: { canBreak: true, repairChance: 0.03 }, // owner, 2026-11-29 (eMushpedia's 3%)
   insectoid_shell: {},
   alien_can_opener: { critical: true },
   // A starmap fragment.

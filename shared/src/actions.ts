@@ -90,6 +90,9 @@ import { HealAction } from "./actions/heal.ts";
 import { SurgeryAction } from "./actions/surgery.ts";
 import { VaccinateAction } from "./actions/vaccinate.ts";
 import { UseBandageAction } from "./actions/use_bandage.ts";
+import { UltrahealAction } from "./actions/ultraheal.ts";
+import { PublicProjectionAction } from "./actions/public_projection.ts";
+import { InjectFuelAction } from "./actions/inject_fuel.ts";
 import { RemoveSporeAction } from "./actions/remove_spore.ts";
 import { InstallAction } from "./actions/install.ts";
 import { UninstallAction } from "./actions/uninstall.ts";
@@ -209,6 +212,7 @@ const REGISTRY = {
   load_fuel: new LoadFuelAction(),
   unload_fuel: new UnloadFuelAction(),
   return_fuel: new ReturnFuelAction(),
+  inject_fuel: new InjectFuelAction(),
   take_oxygen: new TakeOxygenAction(),
   return_oxygen: new ReturnOxygenAction(),
   check_combustion: new CheckCombustionAction(),
@@ -313,6 +317,8 @@ const REGISTRY = {
   surgery: new SurgeryAction(),
   vaccinate: new VaccinateAction(),
   use_bandage: new UseBandageAction(),
+  ultraheal: new UltrahealAction(),
+  public_projection: new PublicProjectionAction(),
   remove_spore: new RemoveSporeAction(),
   punch: new PunchAction(),
   throw_out: new ThrowOutAction(),
