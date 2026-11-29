@@ -49,8 +49,8 @@ describe("ITrackie all-seeing ninja and defacer log reveals (#486)", () => {
       { cycle: 1, key: DELOGGED_KEY, room, visibleTo: "all" },
       { cycle: 1, key: DELOGGED_KEY, room, visibleTo: "all", maskedActor: "chao" },
     ]);
-    expect(screen.getByText("The logs are all scrambled... Who has been messing with the sensors again!?")).toBeTruthy();
-    expect(screen.getByText("The logs are all scrambled... (Chao cleared the logs.)")).toBeTruthy();
+    expect(screen.getByText("pchhhhhh.... The logs are all scrambled... Who has been messing with the sensors again!?")).toBeTruthy();
+    expect(screen.getByText("pchhhhhh.... The logs are all scrambled... (Chao wiped NERON's memory.)")).toBeTruthy();
   });
 
   it("renders a Defaced badge and muted row style on swallowed lines", () => {

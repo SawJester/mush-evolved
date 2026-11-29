@@ -56,7 +56,7 @@ export function hearJoke(state: GameState, teller: Readonly<PlayerState>, listen
     const cycles = roll(state, [disorderPauseCycles.min, disorderPauseCycles.max]);
     for (const tracker of active) {
       tracker.disabledFor = cycles;
-      logPrivate(state, listener.id, "disorderCalmed", { status: tracker.name });
+      logPrivate(state, listener.id, "disorderCalmedJoke", { status: tracker.name });
     }
     updateMaxValues(state, listener);
   }
