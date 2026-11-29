@@ -8,7 +8,18 @@ import { SOMEONE, characterGender } from "@mush2/shared";
  * Log keys whose wording agrees with the target ("poignardé") rather than the actor.
  * A line that would agree with both is rewritten to avoid agreement, so it isn't here.
  */
-export const TARGET_AGREEMENT_KEYS: ReadonlySet<string> = new Set<string>([]);
+export const TARGET_AGREEMENT_KEYS: ReadonlySet<string> = new Set<string>([
+  "BLASTER_SHOOTER_PLUS_2_DAMAGE_TARGET_30_TORN_TONGUE_TARGET_30_BURST_NOSE_TARGET_30_OPEN_AIR_BRAIN_TARGET_30_HEAD_TRAUMA",
+  "KNIFE_INSTAGIB_BLED",
+  "NATAMY_RIFLE_HEADSHOT_2",
+  "NATAMY_RIFLE_TARGET_MINUS_1AP",
+  "NATAMY_RIFLE_BREAK_WEAPON",
+  "LIZARO_JUNGLE_TARGET_MINUS_1AP",
+  "LIZARO_JUNGLE_BREAK_WEAPON",
+  "OLD_FAITHFUL_TARGET_MINUS_1AP",
+  "OLD_FAITHFUL_BREAK_WEAPON",
+  "ROCKET_LAUNCHER_CRITICAL_3_RANDOM_WOUNDS_2_ITEMS",
+]);
 
 /**
  * Log keys whose wording agrees with the pair `name` and `target` together (French "ils"/"elles").

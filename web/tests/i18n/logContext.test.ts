@@ -15,6 +15,13 @@ describe("logGenderContext (#505)", () => {
     expect(logGenderContext("fireStarted", { room: "bridge" })).toBeUndefined();
   });
 
+  it("uses the target's gender for TARGET_AGREEMENT_KEYS (#508)", () => {
+    expect(logGenderContext("KNIFE_INSTAGIB_BLED", { name: "chao", target: "paola" })).toBe("female");
+    expect(logGenderContext("NATAMY_RIFLE_HEADSHOT_2", { name: "paola", target: "chao" })).toBe("male");
+    expect(logGenderContext("ROCKET_LAUNCHER_CRITICAL_3_RANDOM_WOUNDS_2_ITEMS", { name: "chao", target: "andie" })).toBeUndefined();
+    expect(logGenderContext("NATAMY_RIFLE_BREAK_WEAPON", { name: "chao", target: SOMEONE })).toBeUndefined();
+  });
+
   it("gives a pair line the female context only when both are women (#506)", () => {
     expect(logGenderContext("dttDone", { name: "paola", target: "chun" })).toBe("female");
     expect(logGenderContext("dttDone", { name: "paola", target: "chao" })).toBeUndefined();
