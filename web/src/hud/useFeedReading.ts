@@ -8,30 +8,30 @@ import { rowAfterKey } from "./feedKeys.ts";
 
 /**
  * Handlers for a feed `<ol>` whose rows carry `data-<attr>` (a chat message's `seq`, a log line's `pos`). `read` marks
- * one row's number read; `unread` says whether it is. Both are read when called, so they may change every render.
+ * one row's key read; `unread` says whether it is. Both are read when called, so they may change every render.
  */
-export function useFeedReading(attr: "seq" | "pos", read: (n: number) => void, unread: (n: number) => boolean) {
+export function useFeedReading(attr: "seq" | "pos", read: (id: string) => void, unread: (id: string) => boolean) {
   const latest = useRef({ read, unread });
   latest.current = { read, unread };
-  /** The row an event happened in, as its number, or null outside a row. */
-  const rowOf = (feed: HTMLElement, target: EventTarget | null): number | null => {
+  /** The row an event happened in, as its dataset key, or null outside a row. */
+  const rowOf = (feed: HTMLElement, target: EventTarget | null): string | null => {
     const row = target instanceof Element ? target.closest<HTMLElement>(`[data-${attr}]`) : null;
     // Menus and popovers are portalled: their events bubble here through React but sit outside the feed in the DOM.
     if (!row || !feed.contains(row)) return null;
-    const n = Number(row.dataset[attr]);
-    return Number.isSafeInteger(n) ? n : null;
+    const id = row.dataset[attr];
+    return id !== undefined && id !== "" ? id : null;
   };
   const rowsOf = (ol: HTMLElement) => Array.from(ol.querySelectorAll<HTMLElement>(`:scope > [data-${attr}]`));
   const markAt = (feed: HTMLElement, target: EventTarget | null) => {
-    const n = rowOf(feed, target);
-    if (n !== null) latest.current.read(n);
+    const id = rowOf(feed, target);
+    if (id !== null) latest.current.read(id);
   };
   return {
     onPointerOver: (e: PointerEvent<HTMLOListElement>) => {
       // Touch and pen read by tapping (a touch also fires pointerover, which would read on every scroll).
       if (e.pointerType !== "mouse") return;
-      const n = rowOf(e.currentTarget, e.target);
-      if (n !== null && latest.current.unread(n)) latest.current.read(n);
+      const id = rowOf(e.currentTarget, e.target);
+      if (id !== null && latest.current.unread(id)) latest.current.read(id);
     },
     // Safari doesn't focus a button on click, so a click reads too.
     onClick: (e: MouseEvent<HTMLOListElement>) => markAt(e.currentTarget, e.target),
@@ -43,7 +43,10 @@ export function useFeedReading(attr: "seq" | "pos", read: (n: number) => void, u
       // Only from the keyboard: a click on the feed's blank space isn't reading anything.
       if (!e.currentTarget.matches(":focus-visible")) return;
       const rows = rowsOf(e.currentTarget);
-      const first = rows.findIndex((r) => latest.current.unread(Number(r.dataset[attr])));
+      const first = rows.findIndex((r) => {
+        const id = r.dataset[attr];
+        return id !== undefined && latest.current.unread(id);
+      });
       rows[first < 0 ? rows.length - 1 : first]?.focus();
     },
     onKeyDown: (e: KeyboardEvent<HTMLOListElement>) => {

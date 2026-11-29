@@ -529,7 +529,8 @@
   margin-bottom: var(--space-1);
 }
 
-/* Unread count on an iTrackie tab (the count is in the tab's accessible name too). */
+/* Unread count on an iTrackie tab or mobile bottom nav (the count is in the accessible name too).
+   Plain informational blue (--badge) by default; red (.alert) when an unread danger log line (or, later, a mention) is present. */
 .tab-badge {
   position: absolute;
   top: 1px;
@@ -537,12 +538,15 @@
   min-width: 0.875rem;
   padding: 0 3px;
   border-radius: 0.4375rem;
-  background: #d8332f;
+  background: var(--badge);
   color: #fff;
   font-size: 0.625rem;
   font-weight: bold;
   line-height: 0.875rem;
   text-align: center;
+}
+.tab-badge.alert {
+  background: #d8332f;
 }
 
 /* Unread in one channel, at the end of its row: a thread, a private channel, a feature or a shared entry (#400). The
@@ -553,7 +557,7 @@
   min-width: 0.875rem;
   padding: 0 3px;
   border-radius: 0.4375rem;
-  background: #d8332f;
+  background: var(--badge);
   color: #fff;
   font-size: 0.625rem;
   font-weight: bold;

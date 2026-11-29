@@ -35,10 +35,10 @@ export function FeedEntry({
    */
   seq?: number | undefined;
   /**
-   * A room log line's position (`positionOf` in logRead.ts): the row becomes focusable (not a tab stop) and the Room
-   * tab marks it read on hover, tap or focus (RoomLog.tsx, #513).
+   * A room log line's key (`logLineKey` in shared/src/logRead.ts): the row becomes focusable (not a tab stop) and the
+   * Room tab marks it read on hover, tap or focus (RoomLog.tsx, #513).
    */
-  pos?: number | undefined;
+  pos?: string | undefined;
   /** Shows the unread icon (#513). It is hidden from screen readers: the divider and counts say what is new. */
   unread?: boolean;
   children: ReactNode;

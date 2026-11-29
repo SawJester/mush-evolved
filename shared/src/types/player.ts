@@ -176,6 +176,11 @@ export interface PlayerState extends Seat {
    */
   logSeen: number;
   /**
+   * Non-public log lines (`visibleTo !== "all"`) this body has been able to see, used as the next `privateSeq` for
+   * this body. Reset by `startLogSeen` on Transfer so a new mind never learns how many pruned private lines the body saw.
+   */
+  privateLogSeq: number;
+  /**
    * Who has offered to push your wheelchair, for you to accept, and the server time (ms) each offer expires. Your
    * own view only (the offers themselves are in the room log).
    */

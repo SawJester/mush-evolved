@@ -47,6 +47,8 @@ describe("Observant", () => {
     expect([line.visibleTo, line.kind, line.leaked]).toEqual(["all", "covert", true]);
     const notice = viewFor(s, "p2").log.find((e) => e.key === "observantNoticed");
     expect(notice?.params?.name).toBe(player(s, "p0").character);
+    // Not the covert actor's own line (must not be auto-read for the caught player).
+    expect(viewFor(s, "p1").log.find((e) => e.key === "observantNoticed")?.own).toBeUndefined();
     // Room history: someone elsewhere sees neither line.
     expect(sees(s, "p4", "spiked") || sees(s, "p4", "observantNoticed")).toBe(false);
   });

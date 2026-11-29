@@ -71,7 +71,7 @@ describe("log line kind", () => {
     expect(line(s, "p1", "unseen")).toBeUndefined();
     installCameraIn(s, "REFECTORY");
     logCovert(s, "p0", "filmed");
-    for (const id of ["p0", "p1"]) expect(tag(line(s, id, "filmed"))).toEqual({ kind: "covert", leaked: true, level: "warning" });
+    for (const id of ["p0", "p1"]) expect(tag(line(s, id, "filmed"))).toEqual({ kind: "covert", leaked: true, level: "danger" });
     for (const id of ["p2", "p3"]) expect(line(s, id, "filmed")).toBeUndefined();
   });
 

@@ -63,7 +63,7 @@ import { clone, cloneState, dayOf, fail, findPlayer, type ActionResult } from ".
 
 export { dayOf };
 import { damage, healDaily, hasMushDied } from "./death.ts";
-import { activitySeen, endDefacing, inLogWindow, logPrivate, logWindowOf, moveLineFor, pruneLog, seesLine, startLogSeen, withNimbleActor, withNinjaActor } from "./log.ts";
+import { activitySeen, endDefacing, inLogWindow, logPrivate, logWindowOf, moveLineFor, pruneLog, seesLine, startLogSeen, withLogActor, withNimbleActor, withNinjaActor } from "./log.ts";
 import { recordAction } from "./history.ts";
 import { ringMycoAlarms } from "./mycoalarm.ts";
 import { isRoomTrapped, triggerRoomTrap, willTriggerRoomTrap } from "./traps.ts";
@@ -179,8 +179,9 @@ export function createGame(
     fruits: {},
     hybrids: {},
     drugDispenser: { list: [], used: false },
-    log: [{ id: 1, cycle: startCycle, key: "crewWakes", visibleTo: "all" }],
+    log: [{ id: 1, seq: 0, cycle: startCycle, key: "crewWakes", visibleTo: "all" }],
     nextLogId: 2,
+    logSeq: { ship: 1 },
     chat: [],
     nextChatId: 1,
     chatSeq: {},
@@ -305,6 +306,7 @@ export function newPlayer(s: Seat, config: DeepReadonly<GameConfig>, cycle: numb
     queue: [],
     history: [],
     logSeen: 0,
+    privateLogSeq: 0,
     cheats: [],
     cpuPriorityChangedToday: false,
   };
@@ -551,7 +553,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
       def.apply(next, actor, action, cost);
     }
   };
-  withNinjaActor(isNinja(actor) ? actor.id : null, () => withNimbleActor(isNimble(actor) ? actor.id : null, run));
+  withLogActor(actor.id, () => withNinjaActor(isNinja(actor) ? actor.id : null, () => withNimbleActor(isNimble(actor) ? actor.id : null, run)));
   if (triggersTrap && actor.alive) triggerRoomTrap(next, actor, room);
   knockOffTarget(next, def, action);
   // After apply, so an action that reveals your own history (Chitchat) doesn't show itself.
@@ -920,6 +922,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     pendingDiseases: _pendingDiseases,
     comaUntil: _comaUntil,
     missedLogs: _missedLogs,
+    privateLogSeq: _privateLogSeq,
     unheard: _unheard,
     radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
@@ -1028,14 +1031,16 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     // `seesLine` (log.ts) says which lines are yours; room lines, private ones included, only within your window (#365).
     // A private line names only you in the view: no one learns who else saw it (`leaked` marks a secret line others saw).
     // `kind` and `leaked` go with every line you see (#366). A crew move's direction only with Tracker (`moveLineFor`).
-    // `maskedActor` and `defaced` are for all-seeing replays only (#486) and are always stripped here.
+    // `maskedActor`, `defaced`, `actor`, and `privateSeq` are stripped here (`own: true` is set only when `actor === you.id`).
     log: blind
       ? []
       : state.log
           .filter((e) => seesLine(state, e, you) && inLogWindow(state, e, logWindow))
           .map((e) => {
-            const { maskedActor: _maskedActor, defaced: _defaced, ...visible } = e;
-            return moveLineFor(visible.visibleTo === "all" ? visible : { ...visible, visibleTo: [you.id] }, you);
+            const { maskedActor: _maskedActor, defaced: _defaced, actor, privateSeq, ...visible } = e;
+            const seq = visible.visibleTo === "all" ? visible.seq : (privateSeq?.[you.id] ?? 0);
+            const own = actor === you.id ? ({ own: true as const }) : {};
+            return moveLineFor(visible.visibleTo === "all" ? { ...visible, seq, ...own } : { ...visible, seq, visibleTo: [you.id], ...own }, you);
           }),
     logSeen: you.logSeen,
     chat: state.chat.filter((m) => m.seq >= (readable.get(m.channel) ?? Infinity) && heardBy(you, m)).map((m) => messageView(m, state.chatMarks)),

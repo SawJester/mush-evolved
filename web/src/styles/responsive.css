@@ -235,7 +235,7 @@
     height: 2rem;
     margin: 0;
   }
-  /* How many actions the row clipped: the --badge blue, informational (red badges are for unread). Count is in the label. */
+  /* How many actions the row clipped: the --badge blue, informational. Count is in the label. */
   .peek-more {
     position: relative;
   }

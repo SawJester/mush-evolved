@@ -18,7 +18,7 @@ import { loadFeatureTab, saveFeatureTab } from "../featureTab.ts";
 import { Hint, IconTab } from "./IconButton.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { RoomLog } from "./RoomLog.tsx";
-import { unreadPositions, useLogRead, useLogReadStore } from "../logRead.ts";
+import { hasUnreadDanger, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
 import { ChannelMenu, PrivateChannels, channelLabel, planFor, type ChannelHandlers, type ChannelPane } from "./PrivateChannels.tsx";
 import { Thread, type ThreadLinks } from "./Thread.tsx";
 import { Threads, threadNameFrom } from "./Threads.tsx";
@@ -124,7 +124,8 @@ export function ITrackie({
   useOwnMessagesRead(view);
   // The Room tab counts the room log's unread lines (#513), the other tabs their chat.
   const logRead = useLogRead();
-  const unread: Record<TabId, number> = { ...chatUnread, room: unreadPositions(view, logRead).length };
+  const unread: Record<TabId, number> = { ...chatUnread, room: unreadKeys(view, logRead).length };
+  const roomAlert = hasUnreadDanger(view, logRead);
   const readStore = useChatReadStore();
   const logStore = useLogReadStore();
   // Mark all read (#400): every channel read on the active tab, so a grouped tab (threads, features with their shared
@@ -189,7 +190,7 @@ export function ITrackie({
       <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} canShare={view.canShareReports} onShare={onShareReport} />
       <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as TabId)}>
         <Tabs.List className="itrackie-tabs">
-          {alive && <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} />}
+          {alive && <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} badgeAlert={roomAlert} />}
           <IconTab value="global" src={TAB_ICONS.global} label={tabLabel("global", t("itrackie.tabs.global"))} badge={unread.global} />
           <IconTab value="threads" src={TAB_ICONS.threads} label={tabLabel("threads", t("itrackie.tabs.threads"))} badge={unread.threads} />
           <IconTab value="features" src={TAB_ICONS.features} label={tabLabel("features", t("itrackie.tabs.features"))} badge={unread.features} />

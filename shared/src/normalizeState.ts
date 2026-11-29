@@ -699,6 +699,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     radioHackToday: raw.radioHackToday,
     history: copy(need(raw, "history", t)),
     logSeen: need(raw, "logSeen", t),
+    privateLogSeq: added(raw, "privateLogSeq", 0),
     accommodationOffers: opt(raw.accommodationOffers, (offers) => offers.map(normalizeAccommodationOffer)),
     mp: need(raw, "mp", t),
     maxMp: need(raw, "maxMp", t),
@@ -752,6 +753,9 @@ export function normalizeLogEntry(raw: Partial<LogEntry>): LogEntry {
   const visibleTo = need(raw, "visibleTo", t);
   return stripUndefined<LogEntry>({
     id: need(raw, "id", t),
+    seq: added(raw, "seq", 0),
+    privateSeq: opt(raw.privateSeq, dict),
+    actor: raw.actor,
     cycle: need(raw, "cycle", t),
     at: raw.at,
     key: need(raw, "key", t),
@@ -1327,6 +1331,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     drugDispenser: normalizeDrugDispenser(added(raw, "drugDispenser", { list: [], used: false })),
     log: need(raw, "log", t).map(normalizeLogEntry),
     nextLogId: need(raw, "nextLogId", t),
+    logSeq: dict(added(raw, "logSeq", {})),
     chat: need(raw, "chat", t).map(normalizeChatMessage),
     nextChatId: need(raw, "nextChatId", t),
     chatSeq: dict(need(raw, "chatSeq", t)),

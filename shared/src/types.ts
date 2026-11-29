@@ -35,6 +35,22 @@ export interface Seat {
 export interface LogEntry {
   /** Increasing per game, like `ChatMessage.id`; never reused. Identifies a line once the log is windowed or trimmed. */
   id: number;
+  /**
+   * Monotonic per-scope sequence number (0, 1, ...) for public entries (`visibleTo === "all"`), counted per room or
+   * ship-wide (`GameState.logSeq`). For private entries (`visibleTo !== "all"`), `0` in state; `seatViewFor` replaces it
+   * with the viewer's own `privateSeq[you.id]`.
+   */
+  seq: number;
+  /**
+   * Per-viewer monotonic sequence numbers for non-public entries (`visibleTo !== "all"`), so private lines never share
+   * a counter with public room lines (preventing gaps that would leak hidden actions). Stripped by `seatViewFor`.
+   */
+  privateSeq?: Partial<Record<PlayerId, number>>;
+  /**
+   * The acting player who wrote this entry (`withLogActor` in log.ts), cleared by `withoutActor`. Stripped by
+   * `seatViewFor`, which sets `own: true` on `LogLine` only when `actor === you.id` (so Ninja lines never leak).
+   */
+  actor?: PlayerId;
   cycle: number;
   /** Wall-clock ms when the server recorded it. The rules have no clock; GameRoom stamps it. Missing on older games. */
   at?: number;
@@ -72,8 +88,8 @@ export type LogLevel = "warning" | "danger";
 /** A log line's kind besides public; the same names as `ActionVisibility`'s. */
 export type LogKind = "private" | "secret" | "covert";
 
-/** A log line as a live view sends it: no `id` (`PlayerView.log` says why). */
-export type LogLine = Omit<LogEntry, "id">;
+/** A log line as a live view sends it: no `id`, `actor`, or `privateSeq` (`PlayerView.log` says why); `own` is true only for your own actions. */
+export type LogLine = Omit<LogEntry, "id" | "actor" | "privateSeq"> & { own?: true };
 
 /** Values a log message can interpolate. */
 export type LogParams = Record<string, string | number>;

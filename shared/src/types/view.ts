@@ -222,6 +222,7 @@ export type YouView = Omit<
   | "pendingDiseases"
   | "comaUntil"
   | "missedLogs"
+  | "privateLogSeq"
   | "radioHack"
 > & { current: ActionInProgress | null; queue: Action[]; protecting?: PlayerId };
 
@@ -617,7 +618,7 @@ export type ExpeditionReportView = Omit<ExpeditionReport, "members"> & {
  * the live one, so a live view can't be filled with ids by mistake.
  */
 export interface SeatView extends Omit<PlayerView, "log" | "chat"> {
-  log: LogEntry[];
+  log: (LogEntry & { own?: true })[];
   chat: ChatMessage[];
 }
 

@@ -40,6 +40,15 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const chatRead = useMemo(() => createChatReadStore({ key: chatReadKey(ticket.roomId, ticket.token), send }), [ticket, send]);
   // How far this seat has read the room log (#513): one store per seat ticket.
   const logRead = useMemo(() => createLogReadStore({ key: logReadKey(ticket.roomId, ticket.token), send }), [ticket, send]);
+  // Flush room log read counts before any action or cheat so the server receives them before a room change (move,
+  // patrol takeoff/landing, expedition launch, accommodate, move cheats). No-op when nothing is pending.
+  const sendFromView = useCallback(
+    (msg: GameClientMessage) => {
+      if (msg.type === "action" || msg.type === "kube" || msg.type === "cheat" || msg.type === "cheatRoom") logRead.flush();
+      send(msg);
+    },
+    [send, logRead],
+  );
   // This seat's private notes (#503): one store per seat ticket.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `ticket` is a trigger: a new seat starts a new store.
   const notes = useMemo(() => createNotesStore(send), [ticket, send]);
@@ -61,7 +70,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       } else if (msg.type === "chatRead") {
         chatRead.fromServer(msg.read);
       } else if (msg.type === "logUnread") {
-        logRead.fromServer(msg.from);
+        logRead.fromServer(msg.read);
       } else if (msg.type === "notes") {
         notes.fromServer(msg.notes);
       } else if (handleChatPages(msg)) {
@@ -95,11 +104,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       } else hiddenAt = null;
     };
     const onOnline = () => socket.reconnect();
-    // A new connection: the next view's new room log lines arrived while away, not live (#513).
-    socket.addEventListener("open", () => {
-      logRead.connected();
-      flush();
-    });
+    socket.addEventListener("open", flush);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", flush);
     window.addEventListener("online", onOnline);
@@ -123,7 +128,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     <RenderWatch id={WATCH_ID}>
     <GameView
       view={view}
-      send={send}
+      send={sendFromView}
       onLeave={onLeave}
       waking={waking}
       cheatsAllowed={cheatsAllowed}

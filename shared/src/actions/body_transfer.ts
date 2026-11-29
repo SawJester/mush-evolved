@@ -1,6 +1,6 @@
 import { Action, peopleHere, type ActionTag, type ActionVisibility, isString } from "./action.ts";
 import { isInactive } from "../inactivity.ts";
-import { logPrivate } from "../log.ts";
+import { logPrivate, withLogActor } from "../log.ts";
 import { swapMinds } from "../mind.ts";
 import { hasSkill } from "../skills.ts";
 import { removeStatus } from "../statuses.ts";
@@ -67,7 +67,7 @@ export class BodyTransferAction extends Action<BodyTransferActionData> {
     victim.satietyZeroSince = victim.satiety === 0 ? state.cycle : null; // the Mush's empty-stomach count restarts (never hunger)
     victim.transferUsed = true;
     player.bodyTakenBy = taker;
-    logPrivate(state, victim.id, "bodyTransferred", { name: taker, target: victim.character });
+    withLogActor(victim.id, () => logPrivate(state, victim.id, "bodyTransferred", { name: taker, target: victim.character }));
   }
 }
 

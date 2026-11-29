@@ -339,7 +339,7 @@ describe("GameRoom chat read state (#400)", () => {
       vi.setSystemTime(Date.now() + 200);
       await send(room, a, msg);
     };
-    for (let i = 0; i < 8; i++) await later({ type: "logRead", upTo: 0 });
+    for (let i = 0; i < 8; i++) await later({ type: "logRead", read: {} });
     await later({ type: "chatRead", read: {} });
     await later({ type: "chatRead", read: { [global]: 2 } });
     vi.useRealTimers();
@@ -421,117 +421,58 @@ describe("GameRoom chat read state (#400)", () => {
 
 describe("GameRoom room log read state (#513)", () => {
   const unreads = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "logUnread");
-  /** Closes `c` as partyserver does: gone from the connections, then `onClose`. */
-  const close = async (room: Room, c: Conn) => {
-    (room as unknown as FakeServer).connections.delete(c as never);
-    await room.onClose(c as never);
-  };
-  /** `n` more lines seen by `seat`'s body, as `pushLog` counts them. */
-  const lines = (room: Room, seat: number, n: number) => {
-    gameOf(room).players[seat]!.logSeen += n;
-  };
-  const seen = (room: Room, seat = 0) => gameOf(room).players[seat]!.logSeen;
 
-  it("sends the lines missed while no connection was open, kept across a restart", async () => {
+  it("starts a seat with empty counts and persists raised counts across a restart", async () => {
     const { room, storage } = await newRoom();
-    const start = seen(room);
+    const game = gameOf(room);
+    const p0 = game.players[0]!;
+    game.logSeq = { ...game.logSeq, ship: 4, [p0.room]: 6 };
+    p0.privateLogSeq = 2;
     const a = connect(room, "tok0");
-    expect(unreads(a)).toEqual([{ type: "logUnread", from: start }]);
-    lines(room, 0, 2); // seen live
-    await close(room, a);
-    expect(storage.data.get("logRead:p0")).toEqual({ body: "p0", readUpTo: start + 2, live: start + 2 });
-    lines(room, 0, 3); // missed
+    expect(unreads(a)).toEqual([{ type: "logUnread", read: {} }]);
+    await send(room, a, { type: "logRead", read: { [`r:${p0.room}`]: 3, ship: 2 } });
+    expect(storage.data.get("logRead:p0")).toEqual({ body: "p0", read: { [`r:${p0.room}`]: 3, ship: 2 } });
     const revived = asRoom(storage);
     await revived.onStart();
-    gameOf(revived).players[0]!.logSeen = start + 5;
-    expect(unreads(connect(revived, "tok0"))).toEqual([{ type: "logUnread", from: start + 2 }]);
+    gameOf(revived).logSeq = { ...gameOf(revived).logSeq, ship: 4, [p0.room]: 6 };
+    expect(unreads(connect(revived, "tok0"))).toEqual([{ type: "logUnread", read: { [`r:${p0.room}`]: 3, ship: 2 } }]);
   });
 
-  it("misses nothing while another connection is open", async () => {
-    const { room } = await newRoom();
-    const a = connect(room, "tok0", "a");
-    const a2 = connect(room, "tok0", "a2");
-    await close(room, a2);
-    lines(room, 0, 3);
-    expect(unreads(connect(room, "tok0", "a3"))).toEqual([{ type: "logUnread", from: seen(room) }]);
-    expect(a.closed).toBeNull();
-  });
-
-  it("keeps older unread across a second offline stretch until it is read", async () => {
-    const { room } = await newRoom();
-    const start = seen(room);
-    await close(room, connect(room, "tok0", "a"));
-    lines(room, 0, 2);
-    await close(room, connect(room, "tok0", "b"));
-    lines(room, 0, 1);
-    expect(unreads(connect(room, "tok0", "c"))).toEqual([{ type: "logUnread", from: start }]);
-  });
-
-  it("raises the point, clamped, and sends it to the seat's other connections only, never answering the sender", async () => {
+  it("raises readable scopes clamped, ignores other rooms, and sends to other connections of the same seat only", async () => {
     const { room, storage } = await newRoom();
-    const start = seen(room);
-    await close(room, connect(room, "tok0", "a"));
-    lines(room, 0, 4);
+    const game = gameOf(room);
+    const p0 = game.players[0]!;
+    p0.room = "BRIDGE";
+    game.logSeq = { ...game.logSeq, ship: 5, BRIDGE: 4, LABORATORY: 10 };
+    p0.privateLogSeq = 2;
     const [a, a2, b] = [connect(room, "tok0", "a"), connect(room, "tok0", "a2"), connect(room, "tok1", "b")];
     const [sentA, sentB] = [a.sent.length, b.sent.length];
-    await send(room, a, { type: "logRead", upTo: start + 2 });
-    expect(unreads(a2).at(-1)).toEqual({ type: "logUnread", from: start + 2 });
-    expect(storage.data.get("logRead:p0")).toMatchObject({ readUpTo: start + 2 });
-    await send(room, a, { type: "logRead", upTo: 9999 });
-    expect(unreads(a2).at(-1)).toEqual({ type: "logUnread", from: start + 4 });
+    await send(room, a, { type: "logRead", read: { "r:BRIDGE": 2, "r:LABORATORY": 999 } });
+    expect(unreads(a2).at(-1)).toEqual({ type: "logUnread", read: { "r:BRIDGE": 2 } });
+    expect(storage.data.get("logRead:p0")).toEqual({ body: "p0", read: { "r:BRIDGE": 2 } });
+    await send(room, a, { type: "logRead", read: { "r:BRIDGE": 999, ship: 999, private: 999 } });
+    expect(unreads(a2).at(-1)).toEqual({ type: "logUnread", read: { "r:BRIDGE": 4, ship: 5, private: 2 } });
     // Not lowered, and no news is not sent.
     const before = a2.sent.length;
-    await send(room, a, { type: "logRead", upTo: start });
+    await send(room, a, { type: "logRead", read: { "r:BRIDGE": 1, ship: 5 } });
     expect(a2.sent.length).toBe(before);
-    expect(storage.data.get("logRead:p0")).toMatchObject({ readUpTo: start + 4 });
     expect(a.sent.length).toBe(sentA);
     expect(b.sent.length).toBe(sentB);
   });
 
-  it("starts over with nothing unread when the seat's body changed (a Transfer)", async () => {
+  it("starts over empty when the seat's body changed (a Transfer)", async () => {
     const { room, storage } = await newRoom();
-    await storage.put("logRead:p0", { body: "p1", readUpTo: 0, live: 0 });
+    await storage.put("logRead:p0", { body: "p1", read: { "r:BRIDGE": 5 } });
     const revived = asRoom(storage);
     await revived.onStart();
-    expect(unreads(connect(revived, "tok0"))).toEqual([{ type: "logUnread", from: seen(revived) }]);
-    expect(storage.data.get("logRead:p0")).toMatchObject({ body: "p0", readUpTo: seen(revived) });
-  });
-
-  it("starts over for a Transfer while connected: nothing of the new body's past is unread, and the old point is gone", async () => {
-    const { room, storage } = await newRoom(3, new FakeStorage(), {}, { p0: "mush", p1: "human" });
-    const game = gameOf(room);
-    const [mush, victim] = [game.players[0]!, game.players[1]!];
-    mush.mushSkills.push("transfert");
-    mush.room = victim.room = "LABORATORY";
-    for (const o of game.players.slice(2)) o.room = "REFECTORY";
-    game.contamination[victim.id] = 1;
-    // The Mush seat has lines missed while offline, still unread.
-    const start = seen(room);
-    await close(room, connect(room, "tok0", "a"));
-    lines(room, 0, 3);
-    const a = connect(room, "tok0", "b");
-    expect(unreads(a)).toEqual([{ type: "logUnread", from: start }]);
-    await send(room, a, { type: "action", action: { type: "body_transfer", target: victim.id } });
-    const body = gameOf(room).players.find((p) => p.mind === "p0")!;
-    expect(body.id).toBe(victim.id);
-    await close(room, a);
-    expect(storage.data.get("logRead:p0")).toEqual({ body: body.id, readUpTo: body.logSeen, live: body.logSeen });
-    expect(unreads(connect(room, "tok0", "c"))).toEqual([{ type: "logUnread", from: body.logSeen }]);
-  });
-
-  it("starts a seat with no record with nothing unread", async () => {
-    const { room, storage } = await newRoom();
-    lines(room, 0, 3);
-    expect(unreads(connect(room, "tok0"))).toEqual([{ type: "logUnread", from: seen(room) }]);
-    expect(storage.data.get("logRead:p0")).toMatchObject({ readUpTo: seen(room) });
+    expect(unreads(connect(revived, "tok0"))).toEqual([{ type: "logUnread", read: {} }]);
   });
 
   it("keeps nothing for a bot seat", async () => {
     const { room, storage } = await newRoom();
     gameOf(room).players[1]!.isBot = true;
     const b = connect(room, "tok1");
-    await send(room, b, { type: "logRead", upTo: 1 });
-    await close(room, b);
+    await send(room, b, { type: "logRead", read: { ship: 1 } });
     expect(unreads(b)).toEqual([]);
     expect(storage.data.has("logRead:p1")).toBe(false);
   });
@@ -539,11 +480,9 @@ describe("GameRoom room log read state (#513)", () => {
   it("Leave ship deletes the seat's state", async () => {
     const { room, storage } = await newRoom(3, new FakeStorage(), CHEATS);
     const a = connect(room, "tok0");
-    await close(room, connect(room, "tok0", "x"));
-    await close(room, a);
+    await send(room, a, { type: "logRead", read: { ship: 1 } });
     expect(storage.data.has("logRead:p0")).toBe(true);
-    const c = connect(room, "tok0", "again");
-    await send(room, c, { type: "leaveShip" });
+    await send(room, a, { type: "leaveShip" });
     expect(storage.data.has("logRead:p0")).toBe(false);
   });
 });

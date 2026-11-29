@@ -1,17 +1,31 @@
-// Room log read state on the client (#513, docs/plans/archive/chat-pages.md "Room log read state (#513)").
+// Room log read state on the client (#513).
 //
-// A line's position counts in `PlayerView.logSeen`: line i of `view.log` is `logSeen − log.length + i`. Two parts:
-// - **The read point** (`upTo`): lines before it are read. The server keeps it per seat (shared/src/logRead.ts) and
-//   says where it is on connect (`logUnread`); it moves when the oldest unread line is read, and goes back to the
-//   server (`logRead`) at most every 5 s, and at once when the page is hidden, closed or the socket reconnects.
-// - **The local set**: lines past the point read one at a time (hover, tap, focus) or seen live, kept per device in
-//   localStorage. Lines that arrive while connected go straight into it.
-// Only lines missed while the seat had no connection open are ever unread. Positions shift when the view's log does
-// (walking into a room shows its history; Defacer erases lines), so while connected each view re-finds the unread
-// lines by content; everything else counts as read, which keeps room history from ever looking new.
+// Each line in `view.log` carries a per-scope monotonic `seq` (`r:<room>`, `"ship"`, or `"private"`), mirroring chat's
+// per-channel `seq` (chatRead.ts). Lines are unread until hovered, tapped, focused, or cleared by Mark all read — even
+// when they arrive while online or while the Room tab is open and focused (owner, 2026-11-28). Lines from your own
+// actions (`own: true`) are auto-read.
+//
+// Two parts:
+// - **Read counts** (`read`): one high-water count per scope (`seq < read[scope]` is read), kept in localStorage and on
+//   the server (`logRead` / `logUnread`), sent batched at most every 5 s and on hide, close, reconnect, or moving rooms.
+// - **Local reads** (`local`): individual `seq`s read one at a time past `read[scope]`, kept per device in localStorage.
+//   When the oldest unread line in a scope is read, `read[scope]` advances past the run of read (and own / missing)
+//   lines and drops the local entries it passes.
 
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
-import type { GameClientMessage, LogLine, PlayerId, PlayerView, RoomId } from "@mush2/shared";
+import {
+  isLogScope,
+  logLineKey,
+  logScope,
+  parseLogKey,
+  type GameClientMessage,
+  type LogLine,
+  type LogReadMap,
+  type LogScope,
+  type PlayerId,
+  type PlayerView,
+  type RoomId,
+} from "@mush2/shared";
 import { defaultStorage, fnv1a, pruneOld, SEND_EVERY_MS, type StorageLike } from "./chatRead.ts";
 
 const PREFIX = "mush2.logRead.";
@@ -20,102 +34,121 @@ const PREFIX = "mush2.logRead.";
 export const logReadKey = (roomId: string, token: string): string => `${PREFIX}${roomId}.${fnv1a(token)}`;
 
 /** The view parts the room log state reads. */
-export type LogViewPart = Pick<PlayerView, "log" | "logSeen"> & { you: Pick<PlayerView["you"], "id" | "room" | "alive"> };
+export type LogViewPart = Pick<PlayerView, "log"> & { you: Pick<PlayerView["you"], "id" | "room" | "alive"> };
+
+/** Individual `seq`s read one at a time past `read[scope]`, per scope, kept per device. */
+export type LogLocalReads = Partial<Record<LogScope, readonly number[]>>;
 
 export interface LogReadState {
-  /** The body the positions count for; null before the first view. */
+  /** The body the counts belong to; null before the first view. */
   body: PlayerId | null;
-  /** Lines before this position are read; null until the server says (nothing is unread meanwhile). */
-  upTo: number | null;
-  /** Positions at or past `upTo` read one at a time or seen live. */
-  local: ReadonlySet<number>;
+  /** High-water count per scope; null until the server sends `logUnread` (nothing is unread meanwhile). */
+  read: Readonly<LogReadMap> | null;
+  /** Individual `seq`s read one at a time past `read[scope]`, per scope. */
+  local: Readonly<LogLocalReads>;
 }
 
-const EMPTY: ReadonlySet<number> = new Set();
-export const INITIAL_LOG_READ: LogReadState = { body: null, upTo: null, local: EMPTY };
+const EMPTY_LOCAL: Readonly<LogLocalReads> = {};
+const NO_SEQS: readonly number[] = [];
+export const INITIAL_LOG_READ: LogReadState = { body: null, read: null, local: EMPTY_LOCAL };
 
 // ---- Pure parts ----------------------------------------------------------------
-
-/** The position of line `i` of `view.log`. */
-export const positionOf = (view: Pick<PlayerView, "log" | "logSeen">, i: number): number => view.logSeen - view.log.length + i;
 
 /** Whether the Room tab shows `line` while you stand in `room`: ship-wide lines and the room's own. */
 export const shownIn = (line: Pick<LogLine, "room">, room: RoomId): boolean => line.room === undefined || line.room === room;
 
-/** Whether the line at `pos` is unread. */
-export const isUnread = (state: LogReadState, pos: number): boolean => state.upTo !== null && pos >= state.upTo && !state.local.has(pos);
+/** Whether `line` is unread in `state`. Own actions (`own: true`) are never unread. */
+export function isLineUnread(state: LogReadState, line: Pick<LogLine, "room" | "visibleTo" | "seq" | "own">): boolean {
+  if (state.read === null || line.own) return false;
+  const scope = logScope(line);
+  const from = state.read[scope] ?? 0;
+  return line.seq >= from && !(state.local[scope] ?? NO_SEQS).includes(line.seq);
+}
 
-/** The unread lines the Room tab shows, as positions, oldest first. The dead have no Room tab, so none. */
-export function unreadPositions(view: LogViewPart, state: LogReadState): number[] {
-  if (state.upTo === null || !view.you.alive || state.body !== view.you.id) return [];
-  const out: number[] = [];
-  view.log.forEach((line, i) => {
-    const pos = positionOf(view, i);
-    if (shownIn(line, view.you.room) && isUnread(state, pos)) out.push(pos);
-  });
+/** The unread lines the Room tab shows, as `logLineKey` strings, oldest first. The dead have no Room tab, so none. */
+export function unreadKeys(view: LogViewPart, state: LogReadState): string[] {
+  if (state.read === null || !view.you.alive || state.body !== view.you.id) return [];
+  const out: string[] = [];
+  for (const line of view.log) {
+    if (shownIn(line, view.you.room) && isLineUnread(state, line)) out.push(logLineKey(line));
+  }
   return out;
 }
 
-/**
- * Moves the point past every line from it that is read or can't be hovered: one the Room tab doesn't show (another
- * room's) or one that has left the window. It stops at the first unread line shown, or at the end. Local entries it
- * passes are dropped.
- */
-export function advance(view: LogViewPart, state: LogReadState): LogReadState {
-  if (state.upTo === null) return state;
-  const first = positionOf(view, 0);
-  let upTo = state.upTo;
-  while (upTo < view.logSeen) {
-    const line = upTo >= first ? view.log[upTo - first] : undefined;
-    if (line && shownIn(line, view.you.room) && !state.local.has(upTo)) break;
-    upTo++;
-  }
-  if (upTo === state.upTo) return state;
-  const local = new Set([...state.local].filter((p) => p >= upTo));
-  return { ...state, upTo, local: local.size > 0 ? local : EMPTY };
+/** Whether any unread line the Room tab shows has `level === "danger"`. */
+export function hasUnreadDanger(view: LogViewPart, state: LogReadState): boolean {
+  if (state.read === null || !view.you.alive || state.body !== view.you.id) return false;
+  return view.log.some((line) => line.level === "danger" && shownIn(line, view.you.room) && isLineUnread(state, line));
 }
 
 /**
- * The state for `next`, a view that arrived while connected after `prev`. Its newest `logSeen − prev.logSeen` lines
- * arrived live, so they are read. When nothing was unread, everything is read. Otherwise each line unread in `prev` is
- * found again in `next` by its content (lines from a room you left aren't, so they stop counting), and every other
- * position is read.
+ * Advances each scope visible in `view` past every line that is read, `own`, or no longer in `view.log` (pruned,
+ * defaced, or missed in coma), stopping at the oldest unread line in that scope (or one past the newest line when
+ * none is unread). For `"private"`, all private lines in `view.log` (any room) are checked so we never advance past
+ * an unread private line in another room.
  */
-export function carryOver(prev: LogViewPart, next: LogViewPart, state: LogReadState): LogReadState {
-  const added = Math.max(0, next.logSeen - prev.logSeen);
-  if (state.upTo === null) {
-    // The server hasn't said yet: live lines go into the set, to count when it does.
-    if (added === 0) return state;
-    const local = new Set(state.local);
-    for (let p = next.logSeen - added; p < next.logSeen; p++) local.add(p);
-    return { ...state, local };
+export function advance(view: LogViewPart, state: LogReadState): LogReadState {
+  if (state.read === null || state.body !== view.you.id) return state;
+  const byScope = new Map<LogScope, LogLine[]>();
+  for (const line of view.log) {
+    const scope = logScope(line);
+    if (scope !== "private" && !shownIn(line, view.you.room)) continue;
+    let list = byScope.get(scope);
+    if (!list) {
+      list = [];
+      byScope.set(scope, list);
+    }
+    list.push(line);
   }
-  const unread = unreadPositions(prev, state);
-  if (unread.length === 0) return { ...state, upTo: Math.max(state.upTo, next.logSeen), local: EMPTY };
-  // Each unread line's content, counted, so two identical lines are matched one each, newest first (unread lines are
-  // the newest ones, so a repeated line keeps its icon on the later copy).
-  const wanted = new Map<string, number>();
-  const firstPrev = positionOf(prev, 0);
-  for (const pos of unread) {
-    const key = JSON.stringify(prev.log[pos - firstPrev]);
-    wanted.set(key, (wanted.get(key) ?? 0) + 1);
+  let nextRead: LogReadMap | null = null;
+  let nextLocal: LogLocalReads | null = null;
+  for (const [scope, lines] of byScope) {
+    const currentFrom = state.read[scope] ?? 0;
+    const local = state.local[scope] ?? NO_SEQS;
+    let minUnread = Number.POSITIVE_INFINITY;
+    let maxSeq = -1;
+    for (const line of lines) {
+      if (line.seq > maxSeq) maxSeq = line.seq;
+      if (!line.own && line.seq >= currentFrom && !local.includes(line.seq) && line.seq < minUnread) {
+        minUnread = line.seq;
+      }
+    }
+    const target = minUnread < Number.POSITIVE_INFINITY ? minUnread : maxSeq + 1;
+    if (target <= currentFrom) continue;
+    nextRead ??= { ...state.read };
+    nextRead[scope] = target;
+    if (local.length > 0) {
+      const kept = local.filter((s) => s >= target);
+      nextLocal ??= { ...state.local };
+      if (kept.length > 0) nextLocal[scope] = kept;
+      else delete nextLocal[scope];
+    }
   }
-  const still = new Set<number>();
-  const older = next.log.length - added;
-  for (let i = older - 1; i >= 0; i--) {
-    const line = next.log[i]!;
-    if (!shownIn(line, next.you.room)) continue;
-    const key = JSON.stringify(line);
-    const n = wanted.get(key) ?? 0;
-    if (n === 0) continue;
-    wanted.set(key, n - 1);
-    still.add(positionOf(next, i));
+  if (!nextRead) return state;
+  return { ...state, read: nextRead, local: nextLocal ?? state.local };
+}
+
+/** Merges server read counts into `state`, taking the higher count per scope and pruning passed local reads. */
+function mergeFromServer(state: LogReadState, incoming: Readonly<LogReadMap>): LogReadState {
+  const base = state.read ?? {};
+  let changed = state.read === null;
+  const read: LogReadMap = { ...base };
+  let local: LogLocalReads | null = null;
+  for (const [scope, count] of Object.entries(incoming) as [LogScope, number][]) {
+    if (!isLogScope(scope) || !Number.isSafeInteger(count) || count < 0) continue;
+    if (count > (read[scope] ?? 0)) {
+      read[scope] = count;
+      changed = true;
+      const cur = state.local[scope];
+      if (cur && cur.length > 0) {
+        const kept = cur.filter((s) => s >= count);
+        local ??= { ...state.local };
+        if (kept.length > 0) local[scope] = kept;
+        else delete local[scope];
+      }
+    }
   }
-  if (still.size === 0) return { ...state, upTo: Math.max(state.upTo, next.logSeen), local: EMPTY };
-  const upTo = Math.min(state.upTo, ...still);
-  const local = new Set<number>();
-  for (let p = upTo; p < next.logSeen; p++) if (!still.has(p)) local.add(p);
-  return { ...state, upTo, local };
+  return changed ? { ...state, read, local: local ?? state.local } : state;
 }
 
 // ---- Store ---------------------------------------------------------------------
@@ -124,8 +157,8 @@ export function carryOver(prev: LogViewPart, next: LogViewPart, state: LogReadSt
 interface Stored {
   at: number;
   body: PlayerId;
-  upTo: number;
-  local: number[];
+  read: LogReadMap;
+  local?: LogLocalReads;
 }
 
 export interface LogReadStore {
@@ -133,17 +166,15 @@ export interface LogReadStore {
   state: () => LogReadState;
   /** Calls `fn` on every change. Returns the unsubscribe. */
   subscribe: (fn: () => void) => () => void;
-  /** The socket (re)opened: the next view's new lines arrived while away, not live. Sends what is pending. */
-  connected: () => void;
   /** Every view the socket brings. */
   onView: (view: LogViewPart) => void;
-  /** The server's point (`logUnread`): the point takes the higher of the two, and a higher local one is sent back. */
-  fromServer: (from: number) => void;
-  /** The line at `pos` was hovered, tapped or focused. */
-  markRead: (pos: number) => void;
-  /** Mark all read. */
+  /** The server's counts (`logUnread`): each scope takes the higher of the two, and higher local counts go back. */
+  fromServer: (read: Readonly<LogReadMap>) => void;
+  /** The line with `logLineKey` `key` was hovered, tapped or focused. */
+  markRead: (key: string) => void;
+  /** Mark all lines currently shown in the Room tab as read. */
   markAll: () => void;
-  /** Sends the point now (page hidden or closed). */
+  /** Sends raised counts now (page hidden, closed, reconnected, or before moving rooms). */
   flush: () => void;
   /** Sends what is pending; the store stays usable. */
   dispose: () => void;
@@ -154,12 +185,22 @@ function load(storage: StorageLike | undefined, key: string): LogReadState {
     if (!storage) return INITIAL_LOG_READ;
     pruneOld(storage, Date.now(), PREFIX);
     const raw = JSON.parse(storage.getItem(key) ?? "null") as Partial<Stored> | null;
-    if (!raw || typeof raw.body !== "string" || !Number.isSafeInteger(raw.upTo) || (raw.upTo as number) < 0) return INITIAL_LOG_READ;
-    const upTo = raw.upTo as number;
-    const local = new Set((Array.isArray(raw.local) ? raw.local : []).filter((p): p is number => Number.isSafeInteger(p) && p >= upTo));
-    return { body: raw.body, upTo, local };
+    if (!raw || typeof raw.body !== "string" || !raw.read || typeof raw.read !== "object") return INITIAL_LOG_READ;
+    const read: LogReadMap = {};
+    for (const [scope, count] of Object.entries(raw.read)) {
+      if (isLogScope(scope) && Number.isSafeInteger(count) && (count as number) > 0) read[scope] = count as number;
+    }
+    const local: LogLocalReads = {};
+    if (raw.local && typeof raw.local === "object") {
+      for (const [scope, seqs] of Object.entries(raw.local)) {
+        if (!isLogScope(scope) || !Array.isArray(seqs)) continue;
+        const from = read[scope] ?? 0;
+        const kept = seqs.filter((s): s is number => Number.isSafeInteger(s) && s >= from);
+        if (kept.length > 0) local[scope] = kept;
+      }
+    }
+    return { body: raw.body, read, local };
   } catch {
-    // No storage: the server's point alone.
     return INITIAL_LOG_READ;
   }
 }
@@ -175,33 +216,47 @@ export function createLogReadStore({
   storage?: StorageLike | undefined;
 }): LogReadStore {
   let state = load(storage, key);
-  /** The last view, and whether it came on this connection (so the next one's new lines arrived live). */
   let last: LogViewPart | null = null;
-  let live = false;
-  /** The highest point the server is known to have: sent by it, or sent to it. */
-  let serverUpTo = -1;
+  let seenView = false;
+  /** Highest counts the server is known to have (sent by it, or sent to it). */
+  let serverRead: LogReadMap = {};
   const listeners = new Set<() => void>();
   let lastSent = Number.NEGATIVE_INFINITY;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const save = () => {
-    if (state.body === null || state.upTo === null) return;
+    if (state.body === null || state.read === null) return;
     try {
-      storage?.setItem(key, JSON.stringify({ at: Date.now(), body: state.body, upTo: state.upTo, local: [...state.local] } satisfies Stored));
+      storage?.setItem(key, JSON.stringify({ at: Date.now(), body: state.body, read: state.read, local: state.local } satisfies Stored));
     } catch {
-      // Full or blocked: the server's point still has it once sent.
+      // Full or blocked: the server still has it once sent.
     }
+  };
+  const pendingDiff = (): LogReadMap | null => {
+    if (!state.read || !last) return null;
+    const allowed: LogScope[] = ["ship", "private", `r:${last.you.room}`];
+    const diff: LogReadMap = {};
+    let any = false;
+    for (const scope of allowed) {
+      const count = state.read[scope] ?? 0;
+      if (count > (serverRead[scope] ?? 0)) {
+        diff[scope] = count;
+        any = true;
+      }
+    }
+    return any ? diff : null;
   };
   const flush = () => {
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
-    if (state.upTo === null || state.upTo <= serverUpTo) return;
-    serverUpTo = state.upTo;
+    const diff = pendingDiff();
+    if (!diff) return;
+    serverRead = { ...serverRead, ...diff };
     lastSent = Date.now();
-    send({ type: "logRead", upTo: state.upTo });
+    send({ type: "logRead", read: diff });
   };
   const schedule = () => {
-    if (timer !== undefined || state.upTo === null || state.upTo <= serverUpTo) return;
+    if (timer !== undefined || !pendingDiff()) return;
     timer = setTimeout(flush, Math.max(0, lastSent + SEND_EVERY_MS - Date.now()));
   };
   const set = (next: LogReadState) => {
@@ -219,38 +274,55 @@ export function createLogReadStore({
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
-    connected: () => {
-      live = false;
-      serverUpTo = -1;
-      flush();
-    },
     onView: (view) => {
-      const prev = last;
       last = view;
       if (state.body !== view.you.id) {
-        // A new body (a Transfer, or the first view): its lines start over. Seen live, nothing in it is unread; on
-        // connect, the server says.
-        serverUpTo = -1;
-        set({ body: view.you.id, upTo: live ? view.logSeen : null, local: EMPTY });
-      } else if (live && prev) set(advanced(carryOver(prev, view, state)));
-      else set(advanced(state));
-      live = true;
+        // First view for a fresh storage, or a body change (Transfer / swapCharacter):
+        // if we were already connected (`seenView`), start empty at once; on initial connect, wait for `logUnread`.
+        serverRead = {};
+        set(advanced({ body: view.you.id, read: seenView ? {} : null, local: EMPTY_LOCAL }));
+      } else {
+        set(advanced(state));
+      }
+      seenView = true;
     },
-    fromServer: (from) => {
-      serverUpTo = Math.max(serverUpTo, from);
+    fromServer: (read) => {
+      // `logUnread` always sends the server's full map, so replace `serverRead` (not only raise it) — reads flushed
+      // while offline or dropped on pagehide will be detected by `pendingDiff` and re-sent.
+      const nextServer: LogReadMap = {};
+      for (const [scope, count] of Object.entries(read) as [LogScope, number][]) {
+        if (isLogScope(scope) && Number.isSafeInteger(count) && count > 0) nextServer[scope] = count;
+      }
+      serverRead = nextServer;
       if (state.body === null) return;
-      if (state.upTo === null || from > state.upTo) {
-        const local = new Set([...state.local].filter((p) => p >= from));
-        set(advanced({ ...state, upTo: from, local }));
-      } else schedule();
+      set(advanced(mergeFromServer(state, read)));
+      schedule();
     },
-    markRead: (pos) => {
-      if (!isUnread(state, pos)) return;
-      set(advanced({ ...state, local: new Set(state.local).add(pos) }));
+    markRead: (lineKey) => {
+      if (state.read === null) return;
+      const parsed = parseLogKey(lineKey);
+      if (!parsed) return;
+      const { scope, seq } = parsed;
+      const from = state.read[scope] ?? 0;
+      const cur = state.local[scope] ?? NO_SEQS;
+      if (seq < from || cur.includes(seq)) return;
+      const nextLocal: LogLocalReads = { ...state.local, [scope]: [...cur, seq].sort((a, b) => a - b) };
+      set(advanced({ ...state, local: nextLocal }));
     },
     markAll: () => {
-      if (!last || state.upTo === null) return;
-      set({ ...state, upTo: Math.max(state.upTo, last.logSeen), local: EMPTY });
+      if (!last || state.read === null) return;
+      const local: LogLocalReads = { ...state.local };
+      let changed = false;
+      for (const line of last.log) {
+        if (!shownIn(line, last.you.room) || !isLineUnread(state, line)) continue;
+        const scope = logScope(line);
+        const cur = local[scope] ?? NO_SEQS;
+        if (!cur.includes(line.seq)) {
+          local[scope] = [...cur, line.seq].sort((a, b) => a - b);
+          changed = true;
+        }
+      }
+      if (changed) set(advance(last, { ...state, local }));
     },
     flush,
     // Only flushes: React's StrictMode runs effect cleanups and then the effects again on the same store.

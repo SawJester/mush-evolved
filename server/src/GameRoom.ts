@@ -40,9 +40,9 @@ import {
   mergeChatRead,
   pruneChatRead,
   logReadFor,
-  presentLogRead,
-  raiseLogRead,
+  mergeLogRead,
   type LogRead,
+  type LogReadMap,
   applyNoteEdit,
   cleanNotes,
   type Note,
@@ -122,8 +122,6 @@ const chatReadKey = (seat: PlayerId) => `${CHAT_READ_PREFIX}${seat}`;
 /** Where a seat's room log read state is kept (#513, logRead.ts): beside chat's, outside the snapshot and the record. */
 const LOG_READ_PREFIX = "logRead:";
 const logReadKey = (seat: PlayerId) => `${LOG_READ_PREFIX}${seat}`;
-/** How often, at most, connected seats' room log read state is saved while they stay connected (#513). */
-const LOG_LIVE_SAVE_MS = 60_000;
 /** Where a seat's private notes are kept (#503): the same storage, outside the snapshot, the record and every view. */
 const NOTES_PREFIX = "notes:";
 const notesKey = (seat: PlayerId) => `${NOTES_PREFIX}${seat}`;
@@ -327,13 +325,6 @@ export class GameRoom extends Server<Env> {
    * record or a view.
    */
   private logRead = new Map<PlayerId, LogRead>();
-  /**
-   * Per seat with a connection open (#513): its body, and that body's `logSeen` when the seat's first connection
-   * opened. Lines after it were seen live. In memory only: a restart drops every connection.
-   */
-  private connectedFrom = new Map<PlayerId, { body: PlayerId; from: number }>();
-  /** When connected seats' room log read state was last saved (`saveLiveLogReads`). */
-  private liveLogSavedAt = 0;
   /** Per seat, note writes (#503). The client saves a tab a second after typing stops, so this is room for a few tabs. */
   private noteLimiter = new RateLimiter(20, 10_000);
   /**
@@ -639,7 +630,6 @@ export class GameRoom extends Server<Env> {
     }
     this.chatRead.delete(seat);
     this.logRead.delete(seat);
-    this.connectedFrom.delete(seat);
     this.notes.delete(seat);
     for (const conn of this.seatConnections(seat)) conn.close(4001, "Left the ship");
     await this.ctx.storage.delete([chatReadKey(seat), logReadKey(seat), notesKey(seat)]);
@@ -876,7 +866,6 @@ export class GameRoom extends Server<Env> {
       this.stopRetries();
       this.chatRead.clear();
       this.logRead.clear();
-      this.connectedFrom.clear();
       this.notes.clear();
       for (const conn of this.getConnections<SeatState>()) conn.close(4001, "Invalid seat token");
     } catch (e) {
@@ -959,11 +948,10 @@ export class GameRoom extends Server<Env> {
     this.send(connection, { type: "build", version: this.env.RULES_VERSION ?? "dev" });
     this.sendView(connection, playerId);
     this.sendChatRead(connection, playerId);
-    const logRead = this.connectLogRead(connection, playerId);
+    this.sendLogRead(connection, playerId);
     if (!this.isBotSeat(playerId)) this.send(connection, { type: "notes", notes: this.notes.get(playerId) ?? [] });
-    // Connecting is what counts as activity (inactivity.ts, #145). Started before the room log read point's save is
-    // awaited, so the `seen` input is recorded as the seat connects.
-    await Promise.all([logRead, this.markSeen([playerId], true)]);
+    // Connecting is what counts as activity (inactivity.ts, #145).
+    await this.markSeen([playerId], true);
   }
 
   /**
@@ -1028,7 +1016,7 @@ export class GameRoom extends Server<Env> {
     },
     // The room log's read point (#513): the same, under the same limit.
     logRead: async (msg, { connection, playerId }) => {
-      if (this.allow(this.readLimiter, playerId) && !this.isBotSeat(playerId)) await this.raiseLogRead(playerId, msg.upTo, connection);
+      if (this.allow(this.readLimiter, playerId) && !this.isBotSeat(playerId)) await this.raiseLogRead(playerId, msg.read, connection);
     },
     note: (msg, { connection, playerId }) => this.writeNote(playerId, msg.tab, msg.text, connection),
     setModel: async (msg, { playerId }) => this.setModel(playerId, msg),
@@ -1155,8 +1143,6 @@ export class GameRoom extends Server<Env> {
     const playerId = connection.state?.playerId;
     if (!playerId) return;
     if (this.seatConnections(playerId, connection).length > 0) return;
-    // The seat's last connection: lines from here on are missed (#513).
-    await this.disconnectLogRead(playerId);
     // The key lives only while its player is connected; the client sends it again on reconnect.
     if (this.singlePlayer && playerId === SINGLE_PLAYER_HUMAN) this.botDriver.dropCredentials();
   }
@@ -1201,7 +1187,6 @@ export class GameRoom extends Server<Env> {
     await this.persist(entries, outbox.dropped.flatMap(({ channel, pages }) => Array.from({ length: pages }, (_, page) => chatPageKey(channel, page))));
     if (room !== null) this.broadcastViews(room);
     if (input.type === "toggleCheckbox") this.sendChatEdit(input.channel, input.seq);
-    await this.saveLiveLogReads();
     // Saved with the next input; until then a restart only repeats an idempotent write.
     await this.releaseAccounts();
     await this.recordFinished();
@@ -1343,80 +1328,28 @@ export class GameRoom extends Server<Env> {
     await this.ctx.storage.put(chatReadKey(seat), read);
   }
 
-  /**
-   * A seat's room log read state as it stands (#513): the stored record for its body now (`logReadFor`), brought up to
-   * date while the seat is connected (`presentLogRead`). Null for a bot seat or a seat with no body.
-   */
-  private currentLogRead(seat: PlayerId): { record: LogRead; body: PlayerState } | null {
+  /** Sends the seat's per-scope room log read counts to one connection (#513, `logReadFor`), after the view. */
+  private sendLogRead(conn: Connection<SeatState>, seat: PlayerId): void {
     const body = this.bodyState(seat);
-    if (!this.game || !body || this.isBotSeat(seat)) return null;
-    let record = logReadFor(this.logRead.get(seat), body);
-    const since = this.connectedFrom.get(seat);
-    if (since) {
-      // A new body (a Transfer while connected) starts with nothing unread, so everything it sees is live from here.
-      if (since.body !== body.id) this.connectedFrom.set(seat, { body: body.id, from: body.logSeen });
-      record = presentLogRead(record, body, since.body === body.id ? since.from : body.logSeen);
-    }
-    return { record, body };
+    if (!this.game || !body || this.isBotSeat(seat)) return;
+    const record = logReadFor(this.logRead.get(seat), this.game, body);
+    this.send(conn, { type: "logUnread", read: record.read });
   }
 
-  /** Keeps `record` as the seat's and saves it, when it differs from what is stored. */
-  private async storeLogRead(seat: PlayerId, record: LogRead): Promise<void> {
-    const stored = this.logRead.get(seat);
-    if (stored && stored.body === record.body && stored.readUpTo === record.readUpTo && stored.live === record.live) return;
+  /**
+   * Raises a seat's room log read counts for its current readable scopes (#513, `mergeLogRead`: clamped, only up).
+   * When any scope rose, it is saved and sent to the seat's other connections, never the sender's and never another seat.
+   */
+  private async raiseLogRead(seat: PlayerId, incoming: Readonly<LogReadMap>, except: Connection): Promise<void> {
+    const body = this.bodyState(seat);
+    if (!this.game || !body) return;
+    const current = logReadFor(this.logRead.get(seat), this.game, body);
+    const { record, raised } = mergeLogRead(this.game, body, current, incoming);
+    if (Object.keys(raised).length === 0) return;
     this.logRead.set(seat, record);
-    await this.ctx.storage.put(logReadKey(seat), record);
-  }
-
-  /**
-   * A seat connects (#513): with no other connection open, lines from here on are live (`connectedFrom`), and the ones
-   * since its last connection closed are the missed ones. Sends the read point to this connection, after the view.
-   * Synchronous up to the write.
-   */
-  private async connectLogRead(conn: Connection<SeatState>, seat: PlayerId): Promise<void> {
-    const body = this.bodyState(seat);
-    if (!body || this.isBotSeat(seat)) return;
-    const others = this.seatConnections(seat, conn).length > 0;
-    if (!others || !this.connectedFrom.has(seat)) this.connectedFrom.set(seat, { body: body.id, from: body.logSeen });
-    const current = this.currentLogRead(seat);
-    if (!current) return;
-    this.send(conn, { type: "logUnread", from: current.record.readUpTo });
-    await this.storeLogRead(seat, current.record);
-  }
-
-  /** The seat's last connection closed (#513): `live` is now, and later lines are missed until it connects again. */
-  private async disconnectLogRead(seat: PlayerId): Promise<void> {
-    const current = this.currentLogRead(seat);
-    this.connectedFrom.delete(seat);
-    if (current) await this.storeLogRead(seat, current.record);
-  }
-
-  /**
-   * Saves every connected seat's room log read state, at most once a minute (#513), so a room that stops without
-   * closing its connections (a deploy) loses little: lines after the last save count as missed.
-   */
-  private async saveLiveLogReads(): Promise<void> {
-    const now = Date.now();
-    if (now - this.liveLogSavedAt < LOG_LIVE_SAVE_MS) return;
-    this.liveLogSavedAt = now;
-    for (const seat of [...this.connectedFrom.keys()]) {
-      const current = this.currentLogRead(seat);
-      if (current) await this.storeLogRead(seat, current.record);
-    }
-  }
-
-  /**
-   * Raises a seat's room log read point to `upTo` (#513, `raiseLogRead`: clamped to its body's `logSeen`, only up).
-   * When it rose, it is saved and sent to the seat's other connections, never the sender's and never another seat.
-   */
-  private async raiseLogRead(seat: PlayerId, upTo: number, except: Connection): Promise<void> {
-    const current = this.currentLogRead(seat);
-    if (!current) return;
-    const raised = raiseLogRead(current.record, current.body, upTo);
-    if (!raised) return;
-    const msg: GameServerMessage = { type: "logUnread", from: raised.readUpTo };
+    const msg: GameServerMessage = { type: "logUnread", read: record.read };
     this.sendToSeat(seat, msg, except);
-    await this.storeLogRead(seat, raised);
+    await this.ctx.storage.put(logReadKey(seat), record);
   }
 
   /**

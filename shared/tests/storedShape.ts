@@ -15,6 +15,7 @@ export const DICTS: ReadonlySet<string> = new Set([
   "game.fruits",
   "game.hybrids",
   "game.chatSeq",
+  "game.logSeq",
   "game.chatMarks",
   "game.bonds",
   "game.sharedOnDay",
@@ -35,6 +36,7 @@ export const DICTS: ReadonlySet<string> = new Set([
   "game.failureStreaks.*",
   "game.expeditions[].lostAt",
   "game.log[].params",
+  "game.log[].privateSeq",
   "game.chat[].system.params",
   "game.chatOutbox.sealed[].messages[].system.params",
 ]);

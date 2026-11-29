@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 //
-// The Room tab's unread state in the DOM (#513): its badge, the unread icon, marking one line read by hover, tap or
-// focus, Mark all read, the "New messages" divider, and the phone bottom nav's badge. These render the real ITrackie
-// inside a `LogReadProvider` with a real store on in-memory storage. The store's own logic is in logRead.test.ts.
+// The Room tab's unread state in the DOM (#513): its badge (plain blue vs red alert on danger), the unread icon,
+// marking one line read by hover, tap or focus, Mark all read, the "New messages" divider, and the phone bottom nav's
+// badge. These render the real ITrackie inside a `LogReadProvider` with a real store on in-memory storage.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LogLine, PlayerView } from "@mush2/shared";
+import type { LogLine, LogReadMap, PlayerView } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -25,13 +25,25 @@ import { BottomNav } from "../../src/hud/BottomNav.tsx";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
-/** p0's view with `n` lines in the room p0 stands in, plus one from another room at the front. */
-function viewWith(n: number): PlayerView {
+/** p0's view with `n` lines in the room p0 stands in (`seq` 0..n-1), plus one from another room at the front. */
+function viewWith(n: number, opts: Partial<Record<number, { level?: LogLine["level"]; own?: true }>> = {}): PlayerView {
   const base = sampleView(sampleState());
   const here = base.you.room;
   const lines: LogLine[] = [
-    { cycle: 1, key: "crewWokeUp", visibleTo: "all", room: "BRIDGE" as LogLine["room"] },
-    ...Array.from({ length: n }, (_, i): LogLine => ({ cycle: 1, key: "crewWokeUp", params: { n: i }, visibleTo: "all", room: here })),
+    { seq: 0, cycle: 1, key: "crewWokeUp", visibleTo: "all", room: "BRIDGE" as LogLine["room"] },
+    ...Array.from(
+      { length: n },
+      (_, i): LogLine => ({
+        seq: i,
+        cycle: 1,
+        key: "crewWokeUp",
+        params: { n: i },
+        visibleTo: "all",
+        room: here,
+        ...(opts[i]?.level ? { level: opts[i]!.level } : {}),
+        ...(opts[i]?.own ? { own: true } : {}),
+      }),
+    ),
   ];
   return { ...base, log: lines, logSeen: 10 + lines.length };
 }
@@ -39,7 +51,6 @@ function viewWith(n: number): PlayerView {
 let store: LogReadStore;
 
 beforeEach(() => {
-  // Its own storage each time: `undefined` would fall back to jsdom's shared localStorage.
   const map = new Map<string, string>();
   const storage = {
     get length() {
@@ -58,17 +69,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Renders the iTrackie with the server's point at `from` (positions 11.. are p0's room's lines). */
-function renderRoom(view: PlayerView, from: number) {
-  store.connected();
+/** Renders the iTrackie with the server's read map `read`. */
+function renderRoom(view: PlayerView, read: LogReadMap = {}) {
   store.onView(view);
-  store.fromServer(from);
-  const node = (v: PlayerView) => (
+  store.fromServer(read);
+  return render(
     <LogReadProvider value={store}>
-      <ITrackie view={v} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />
-    </LogReadProvider>
+      <ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />
+    </LogReadProvider>,
   );
-  return render(node(view));
 }
 
 const rows = () => Array.from(document.querySelectorAll<HTMLElement>("ol.feed > [data-pos]"));
@@ -76,41 +85,53 @@ const icons = () => document.querySelectorAll(".entry-unread").length;
 
 describe("Room tab unread (#513)", () => {
   it("badges the tab, puts an icon on each unread line and the divider before the first", () => {
-    // 4 lines here at 11..14; the server's point at 13 leaves two unread.
-    renderRoom(viewWith(4), 13);
+    const view = viewWith(4);
+    const roomKey = `r:${view.you.room}` as const;
+    renderRoom(view, { [roomKey]: 2 });
     expect(screen.getByRole("tab", { name: /2 unread/ })).not.toBeNull();
     expect(icons()).toBe(2);
-    expect(rows().filter((r) => r.classList.contains("unread")).map((r) => r.dataset.pos)).toEqual(["13", "14"]);
+    expect(rows().filter((r) => r.classList.contains("unread")).map((r) => r.dataset.pos)).toEqual([`${roomKey}:2`, `${roomKey}:3`]);
     expect(document.querySelector(".entry-unread")?.getAttribute("aria-hidden")).toBe("true");
     const divider = document.querySelector("ol.feed > li.unread-divider");
-    expect(divider?.nextElementSibling?.getAttribute("data-pos")).toBe("13");
+    expect(divider?.nextElementSibling?.getAttribute("data-pos")).toBe(`${roomKey}:2`);
   });
 
   it("reads one line on tap or focus, never the lines before it; the divider follows the oldest unread line", () => {
-    renderRoom(viewWith(4), 12);
+    const view = viewWith(4);
+    const roomKey = `r:${view.you.room}` as const;
+    renderRoom(view, { [roomKey]: 1 });
     expect(icons()).toBe(3);
     const dividerBefore = () => document.querySelector("ol.feed > li.unread-divider")?.nextElementSibling?.getAttribute("data-pos");
-    fireEvent.click(rows().find((r) => r.dataset.pos === "14") as HTMLElement);
+    fireEvent.click(rows().find((r) => r.dataset.pos === `${roomKey}:3`) as HTMLElement);
     expect(icons()).toBe(2);
-    expect(dividerBefore()).toBe("12");
-    act(() => rows().find((r) => r.dataset.pos === "12")?.focus());
+    expect(dividerBefore()).toBe(`${roomKey}:1`);
+    act(() => rows().find((r) => r.dataset.pos === `${roomKey}:1`)?.focus());
     expect(icons()).toBe(1);
-    expect(dividerBefore()).toBe("13");
+    expect(dividerBefore()).toBe(`${roomKey}:2`);
   });
 
   it("reads a line as soon as the mouse is over it, and only that line", () => {
-    renderRoom(viewWith(3), 11);
-    const row = rows().find((r) => r.dataset.pos === "13") as HTMLElement;
+    const view = viewWith(3);
+    const roomKey = `r:${view.you.room}` as const;
+    renderRoom(view, {});
+    const row = rows().find((r) => r.dataset.pos === `${roomKey}:2`) as HTMLElement;
     fireEvent.pointerOver(row, { pointerType: "mouse" });
     expect(icons()).toBe(2);
     expect(row.classList.contains("unread")).toBe(false);
     // A touch passing over reads nothing (a tap does, by click).
-    fireEvent.pointerOver(rows().find((r) => r.dataset.pos === "12") as HTMLElement, { pointerType: "touch" });
+    fireEvent.pointerOver(rows().find((r) => r.dataset.pos === `${roomKey}:1`) as HTMLElement, { pointerType: "touch" });
     expect(icons()).toBe(2);
   });
 
+  it("auto-reads your own actions without hiding others' unread lines", () => {
+    const view = viewWith(3, { 0: { own: true }, 2: { own: true } });
+    renderRoom(view, {});
+    expect(icons()).toBe(1);
+    expect(screen.getByRole("tab", { name: /1 unread/ })).not.toBeNull();
+  });
+
   it("Mark all read on the Room tab reads every line and drops the divider", () => {
-    renderRoom(viewWith(3), 11);
+    renderRoom(viewWith(3), {});
     fireEvent.click(screen.getByRole("button", { name: /Mark all read/i }));
     expect(icons()).toBe(0);
     expect(document.querySelector("li.unread-divider")).toBeNull();
@@ -119,14 +140,42 @@ describe("Room tab unread (#513)", () => {
 
   it("the phone bottom nav adds the room log's unread to the iTrackie badge", () => {
     const view = viewWith(3);
-    store.connected();
+    const roomKey = `r:${view.you.room}` as const;
     store.onView(view);
-    store.fromServer(12);
+    store.fromServer({ [roomKey]: 1 });
     render(
       <LogReadProvider value={store}>
         <BottomNav panel="room" onChange={() => {}} view={view} />
       </LogReadProvider>,
     );
-    expect(document.querySelector(".bottom-nav-button .tab-badge")?.textContent).toBe("2");
+    const badge = document.querySelector(".bottom-nav-button .tab-badge");
+    expect(badge?.textContent).toBe("2");
+    expect(badge?.classList.contains("alert")).toBe(false);
+  });
+
+  it("alerts the Room tab badge only while a danger log line is unread", () => {
+    const view = viewWith(3, { 1: { level: "warning" }, 2: { level: "danger" } });
+    const roomKey = `r:${view.you.room}` as const;
+    renderRoom(view, {});
+    const roomBadge = () => screen.getByRole("tab", { name: /Room/ }).querySelector(".tab-badge");
+    expect(roomBadge()?.classList.contains("alert")).toBe(true);
+    // Reading the danger line clears the alert while the plain and warning unread lines keep the badge.
+    fireEvent.click(rows().find((r) => r.dataset.pos === `${roomKey}:2`) as HTMLElement);
+    expect(roomBadge()?.textContent).toBe("2");
+    expect(roomBadge()?.classList.contains("alert")).toBe(false);
+  });
+
+  it("alerts the phone bottom nav badge when a danger log line is unread", () => {
+    const view = viewWith(2, { 1: { level: "danger" } });
+    store.onView(view);
+    store.fromServer({});
+    render(
+      <LogReadProvider value={store}>
+        <BottomNav panel="room" onChange={() => {}} view={view} />
+      </LogReadProvider>,
+    );
+    const badge = document.querySelector(".bottom-nav-button .tab-badge");
+    expect(badge?.textContent).toBe("2");
+    expect(badge?.classList.contains("alert")).toBe(true);
   });
 });

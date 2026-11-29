@@ -22,18 +22,35 @@ import { hasSkill } from "./skills.ts";
 import { isComatose } from "./statuses.ts";
 import type { GameState, LogEntry, LogLevel, LogParams, PlayerId, PlayerState, RoomId } from "./types.ts";
 
-/** Appends `entry` with the next id and the current cycle. Every log line goes through here. Mutates a state the caller already cloned. */
-export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "cycle">): void {
+/** Appends `entry` with the next id, per-scope seq, and current cycle. Every log line goes through here. Mutates a state the caller already cloned. */
+export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "seq" | "cycle">): void {
   const masked = ninjaMasked(state, entry);
   const swallowed = masked.room !== undefined && isDefaced(state, masked.room);
   let stored = masked;
   if (swallowed) {
-    // Nobody sees a swallowed line in the live game: drop `leaked` (and the warning level that `spilled` paired with it).
+    // Nobody sees a swallowed line in the live game: drop `leaked` (and the level that `spilled` paired with it).
     const { leaked, ...rest } = masked;
-    const withoutSpill = leaked && rest.level === "warning" ? (({ level: _level, ...r }) => r)(rest) : rest;
+    const withoutSpill = leaked && (rest.level === "warning" || rest.level === "danger") ? (({ level: _level, ...r }) => r)(rest) : rest;
     stored = { ...withoutSpill, visibleTo: [], defaced: true };
   }
-  const line: LogEntry = { id: state.nextLogId++, cycle: state.cycle, ...stored };
+  const actor = logActorId !== null ? { actor: logActorId } : {};
+  let seq = 0;
+  let privateSeq: Partial<Record<PlayerId, number>> | undefined;
+  if (stored.visibleTo === "all") {
+    const scope = stored.room ?? "ship";
+    seq = state.logSeq[scope] ?? 0;
+    state.logSeq[scope] = seq + 1;
+  } else if (stored.visibleTo.length > 0) {
+    const map: Partial<Record<PlayerId, number>> = {};
+    for (const p of state.players) {
+      if (!isComatose(state, p) && stored.visibleTo.includes(p.id)) {
+        map[p.id] = p.privateLogSeq;
+        p.privateLogSeq += 1;
+      }
+    }
+    if (Object.keys(map).length > 0) privateSeq = map;
+  }
+  const line: LogEntry = { id: state.nextLogId++, seq, ...(privateSeq && { privateSeq }), ...actor, cycle: state.cycle, ...stored };
   state.log.push(line);
   for (const p of state.players) {
     if (isComatose(state, p)) p.missedLogs = withSeq(p.missedLogs ?? [], line.id);
@@ -136,17 +153,47 @@ export function pruneLog(state: GameState): void {
 }
 
 /**
- * Starts `p`'s `logSeen` at the lines their view shows now: at launch, on boarding in pre-selection, and for both
- * bodies in a Transfer, so a new occupant never learns how many lines the body saw before (lines that left the window
- * included). The client starts over when its body changes, so nothing is announced.
+ * Starts `p`'s `logSeen` at the lines their view shows now and resets `p`'s private log sequence numbers and prior
+ * `actor` tags across all of `state.log`: at launch, on boarding in pre-selection, and for both bodies in a Transfer.
+ * Clearing `actor` ensures a new mind never gets `own: true` on the previous mind's actions (including Ninja lines), and
+ * renumbering `privateSeq` across the whole log prevents collisions or count leaks if Tracker later widens the window.
+ * Mutates a state the caller already cloned.
  */
-export function startLogSeen(state: Readonly<GameState>, p: PlayerState): void {
+export function startLogSeen(state: GameState, p: PlayerState): void {
   const window = logWindowOf(state, p);
-  p.logSeen = state.log.filter((e) => seesLine(state, e, p) && inLogWindow(state, e, window)).length;
+  let seen = 0;
+  let priv = 0;
+  for (const e of state.log) {
+    if (e.actor === p.id) delete e.actor;
+    if (seesLine(state, e, p) && inLogWindow(state, e, window)) seen += 1;
+    // Renumber private lines independent of current coma so pre-coma lines keep monotonic seqs on waking up.
+    if (e.visibleTo !== "all" && p.alive && !inRanges(p.missedLogs, e.id) && e.visibleTo.includes(p.id)) {
+      e.privateSeq = { ...e.privateSeq, [p.id]: priv };
+      priv += 1;
+    } else if (e.privateSeq && p.id in e.privateSeq) {
+      const rest = { ...e.privateSeq };
+      delete rest[p.id];
+      e.privateSeq = rest;
+    }
+  }
+  p.logSeen = seen;
+  p.privateLogSeq = priv;
 }
 
 let nimbleActorId: PlayerId | null = null;
 let ninjaActorId: PlayerId | null = null;
+let logActorId: PlayerId | null = null;
+
+/** Runs `fn` with `actor` recorded as the author of every log line written inside (auto-read for `actor`, never exposed to others). */
+export function withLogActor<T>(actor: PlayerId | null, fn: () => T): T {
+  const prev = logActorId;
+  logActorId = actor;
+  try {
+    return fn();
+  } finally {
+    logActorId = prev;
+  }
+}
 
 /** The sentinel a ninja's name becomes in a log line's character params; the client shows it as "Someone". */
 export const SOMEONE = "someone";
@@ -169,13 +216,13 @@ export function withNinjaActor<T>(actor: PlayerId | null, fn: () => T): T {
   }
 }
 
-/** Runs `fn` as no one's action: neither Nimble nor Ninja applies to a death line or a line about someone pushed along. */
+/** Runs `fn` as no one's action: neither Nimble, Ninja, nor `actor` applies to a death line or a line about someone pushed along. */
 export function withoutActor<T>(fn: () => T): T {
-  return withNimbleActor(null, () => withNinjaActor(null, fn));
+  return withLogActor(null, () => withNimbleActor(null, () => withNinjaActor(null, fn)));
 }
 
 /** `entry` with the acting ninja's character params replaced by `SOMEONE`, when it is a room line someone else may see. */
-function ninjaMasked(state: Readonly<GameState>, entry: Omit<LogEntry, "id" | "cycle">): Omit<LogEntry, "id" | "cycle"> {
+function ninjaMasked(state: Readonly<GameState>, entry: Omit<LogEntry, "id" | "seq" | "cycle">): Omit<LogEntry, "id" | "seq" | "cycle"> {
   if (ninjaActorId === null || entry.room === undefined || !entry.params) return entry;
   const actor = ninjaActorId;
   if (entry.visibleTo !== "all" && entry.visibleTo.every((id) => id === actor)) return entry;
@@ -250,7 +297,7 @@ export function logSecretIn(
   const witnesses = state.players.filter((o) => o.id !== actor && o.alive && o.room === room && o.id !== hideFrom);
   const witnessed = hideFrom === undefined ? state.players.some((o) => o.id !== actor && o.alive && o.room === room) : witnesses.length > 0;
   const visibleTo = cameraSees(state, room, params) ? "all" : !witnessed ? [actor] : hideFrom === undefined ? "all" : [actor, ...witnesses.map((o) => o.id)];
-  pushLog(state, { key, ...(params && { params }), room, visibleTo, kind: "secret", ...spilled(visibleTo) });
+  pushLog(state, { key, ...(params && { params }), room, visibleTo, kind: "secret", ...spilled(visibleTo, "secret") });
 }
 
 /**
@@ -268,8 +315,8 @@ export function logCovert(state: GameState, actor: PlayerId, key: string, params
   }
   const noticer = cameraSees(state, p.room, params) ? undefined : observantNotices(state, p);
   const visibleTo = cameraSees(state, p.room, params) || noticer ? "all" : [actor];
-  pushLog(state, { key, ...(params && { params }), room: p.room, visibleTo, kind: "covert", ...spilled(visibleTo) });
-  if (noticer) logPublic(state, p.room, "observantNoticed", { name: noticer.character });
+  pushLog(state, { key, ...(params && { params }), room: p.room, visibleTo, kind: "covert", ...spilled(visibleTo, "covert") });
+  if (noticer) withoutActor(() => logPublic(state, p.room, "observantNoticed", { name: noticer.character }));
 }
 
 /** The first living Observant in the actor's room, other than the actor, whose reveal roll succeeds. Rolls the seeded RNG once per Observant tried. */
@@ -286,9 +333,9 @@ function cameraSees(state: Readonly<GameState>, room: RoomId, params?: LogParams
   return hasCamera(state, room) && params?.equipment !== CAMERA_EQUIPMENT;
 }
 
-/** A secret or covert entry that reached anyone besides the actor is leaked, and a warning. One only the actor sees is neither. */
-function spilled(visibleTo: LogEntry["visibleTo"]): { leaked?: true; level?: "warning" } {
-  return visibleTo === "all" || visibleTo.length > 1 ? { leaked: true, level: "warning" } : {};
+/** A secret entry that reached anyone besides the actor is leaked and a warning; a leaked covert entry is danger (malicious). One only the actor sees is neither. */
+function spilled(visibleTo: LogEntry["visibleTo"], kind: "secret" | "covert"): { leaked?: true; level?: LogLevel } {
+  return visibleTo === "all" || visibleTo.length > 1 ? { leaked: true, level: kind === "covert" ? "danger" : "warning" } : {};
 }
 
 /**

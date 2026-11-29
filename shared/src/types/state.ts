@@ -88,6 +88,8 @@ export interface GameCore {
   log: LogEntry[];
   /** The next `LogEntry.id`. */
   nextLogId: number;
+  /** Public log lines ever written per room or ship-wide (`"ship"`), so the next `LogEntry.seq`. Missing means none. */
+  logSeq: Partial<Record<RoomId | "ship", number>>;
   /**
    * Each channel's open page and the page before it (the tail), in `id` order (#355, `pushChat`). Older pages are in
    * the server's storage.

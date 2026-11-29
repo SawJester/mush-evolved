@@ -29,7 +29,7 @@ describe("accessing a terminal", () => {
     if (!r.ok) return;
     r.state.players[0]!.spot = s.players[0]!.spot;
     r.state.players.forEach((p, i) => (p.logSeen = s.players[i]!.logSeen));
-    expect({ ...r.state, log: s.log, nextLogId: s.nextLogId }).toEqual(s);
+    expect({ ...r.state, log: s.log, nextLogId: s.nextLogId, logSeq: s.logSeq }).toEqual(s);
   });
 
   it("logs every access in the room's public history, naming the terminal", () => {

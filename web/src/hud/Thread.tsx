@@ -236,8 +236,13 @@ function useReadMarking(
 
   const reading = useFeedReading(
     "seq",
-    (seq) => store?.markSeqs(channel, [seq], total, unheard),
-    (seq) => {
+    (raw) => {
+      const seq = Number(raw);
+      if (Number.isSafeInteger(seq)) store?.markSeqs(channel, [seq], total, unheard);
+    },
+    (raw) => {
+      const seq = Number(raw);
+      if (!Number.isSafeInteger(seq)) return false;
       const m = live.find((x) => x.seq === seq);
       return unread(m ?? { seq, from: "", system: undefined });
     },
