@@ -12,7 +12,24 @@ import { cloneState, fail, dayOf, findPlayer, type ActionResult } from "./helper
 import { dropChannelPlans, leavePlans } from "./plans.ts";
 import { isComatose } from "./statuses.ts";
 import { CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
-import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, PlayerId, PlayerState, PrivateChannelId, SeqRange, SharedPlanetId, SharedReportId, ThreadId } from "./types.ts";
+import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, SharedReportId, ThreadId } from "./types.ts";
+
+/** Prefix of a room's verbal chat channel id (`room-BRIDGE`, ...). */
+export const ROOM_CHANNEL_PREFIX = "room-";
+
+/** The verbal chat channel for `room`. */
+export const roomChannel = (room: RoomId): RoomChannelId => `${ROOM_CHANNEL_PREFIX}${room}`;
+
+/** Whether `channel` is a room's verbal chat channel. */
+export const isRoomChannel = (channel: ChannelId): channel is RoomChannelId => channel.startsWith(ROOM_CHANNEL_PREFIX);
+
+/** The room id a room channel belongs to. */
+export const roomFromChannel = (channel: RoomChannelId): RoomId => channel.slice(ROOM_CHANNEL_PREFIX.length);
+
+/** A room channel's id from untrusted input, or null. */
+export function roomChannelId(value: unknown): RoomChannelId | null {
+  return typeof value === "string" && /^room-[A-Za-z0-9_-]{1,64}$/.test(value) ? (value as RoomChannelId) : null;
+}
 
 /** Longest chat message the rules accept. Moderation trims before this. */
 /** A private channel's id from untrusted input, or null. */
@@ -165,10 +182,12 @@ export function chatChannels(state: Readonly<GameState>, player: Readonly<Player
   if (!player.alive) return [GRAVEYARD_CHANNEL];
   // The Mush channel is a link between the Mush, not a device: no iTrackie needed (decided 2026-10-16).
   const mush: ChannelId[] = player.role === "mush" ? [MUSH_CHANNEL] : [];
+  // Room chat is verbal communication in your current room: no iTrackie needed, living only (owner, 2026-11-28).
+  const room: ChannelId = roomChannel(player.room);
   const hasITrackie = itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM && isWorking(i));
   // Luyten-Ceti's brain probes stand in for the iTrackie once that rebel base is reached (owner, 2026-10-21).
-  if (!hasITrackie && !noITrackieNeeded(state)) return mush;
-  return [...CHAT_CHANNELS, ...threadIds(state), ...mush, ...state.channels.filter((c) => c.members.includes(player.id)).map((c) => c.id)];
+  if (!hasITrackie && !noITrackieNeeded(state)) return [room, ...mush];
+  return [room, ...CHAT_CHANNELS, ...threadIds(state), ...mush, ...state.channels.filter((c) => c.members.includes(player.id)).map((c) => c.id)];
 }
 
 export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelId, text: string): ActionResult {

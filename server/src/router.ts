@@ -12,8 +12,10 @@ import {
   characterGivenName,
   characterName,
   GRAVEYARD_CHANNEL,
+  isRoomChannel,
   MUSH_CHANNEL,
   readChannels,
+  roomFromChannel,
   TITLE_IDS,
   type ChannelId,
   type ChatMessage,
@@ -65,9 +67,11 @@ export function routerInput(game: Readonly<GameState>, channel: ChannelId, messa
   const mayRead =
     channel === MUSH_CHANNEL
       ? (p: GameState["players"][number]) => readChannels(game, p).includes(channel)
-      : channel === GRAVEYARD_CHANNEL
-        ? (p: GameState["players"][number]) => !p.alive
-        : (p: GameState["players"][number]) => p.alive;
+      : isRoomChannel(channel)
+        ? (p: GameState["players"][number]) => p.alive && p.room === roomFromChannel(channel)
+        : channel === GRAVEYARD_CHANNEL
+          ? (p: GameState["players"][number]) => !p.alive
+          : (p: GameState["players"][number]) => p.alive;
   const readers = game.players
     .filter(mayRead)
     .map((p) => ({

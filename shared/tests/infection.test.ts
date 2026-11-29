@@ -133,7 +133,7 @@ describe("Mush channel", () => {
 
   it("lets a Mush read and post without an iTrackie, and nothing else", () => {
     const s = ship();
-    expect(viewFor(s, "p0").chatChannels).toEqual(["mush"]);
+    expect(viewFor(s, "p0").chatChannels).toEqual([`room-${player(s, "p0").room}`, "mush"]);
     const r = sendChat(s, "p0", "mush", "hello");
     expect(r.ok && r.state.chat.at(-1)).toMatchObject({ channel: "mush", from: "p0", text: "hello" });
     expect(sendChat(s, "p0", "global", "hello").ok).toBe(false);

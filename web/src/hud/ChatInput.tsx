@@ -13,7 +13,18 @@ const CHAT_MIN_HEIGHT = CHAT_MIN_LINES * CHAT_LINE_PX + 12;
 const CHAT_PREVIEW: boolean = false;
 
 /** A three-line text area that grows upward (drag the grip above it to make it taller), the preview toggle above it (stubbed out, see CHAT_PREVIEW) and send beside it. */
-export function ChatInput({ enabled, placeholder, onSend }: { enabled: boolean; placeholder: string; onSend: (text: string) => void }) {
+export function ChatInput({
+  enabled,
+  placeholder,
+  disabledPlaceholder,
+  onSend,
+}: {
+  enabled: boolean;
+  placeholder: string;
+  /** Shown while disabled; defaults to the iTrackie notice. */
+  disabledPlaceholder?: string;
+  onSend: (text: string) => void;
+}) {
   const { t } = useTranslation();
   const [text, setText] = useState("");
   const [height, setHeight] = useState(CHAT_MIN_HEIGHT);
@@ -95,7 +106,7 @@ export function ChatInput({ enabled, placeholder, onSend }: { enabled: boolean; 
         }}
         style={previewing ? undefined : { height }}
         maxLength={MAX_CHAT_LENGTH}
-        placeholder={enabled ? placeholder : t("itrackie.chatNeedsITrackie")}
+        placeholder={enabled ? placeholder : (disabledPlaceholder ?? t("itrackie.chatNeedsITrackie"))}
         disabled={!enabled}
         aria-label={t("itrackie.chatMessage")}
       />

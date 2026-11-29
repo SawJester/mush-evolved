@@ -11,6 +11,7 @@
 // Log and chat are streams (plan, "Prerequisites"): entries leave the front (a trim, a sealed chat page) while new
 // ones append at the end, so everything here keys entries by id, never by position or length.
 
+import { roomChannel } from "./chat.ts";
 import type { CharacterId } from "./characters.ts";
 import { plansView } from "./plans.ts";
 import { perspective, type FullView } from "./fullView.ts";
@@ -92,6 +93,7 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
     (e) => shown.has(e.id) || (e.room !== undefined && e.room === body.room) || (e.visibleTo !== "all" && e.visibleTo.includes(body.id)) || (e.room === undefined && e.visibleTo === "all"),
   );
   const readable: ChannelId[] = [
+    roomChannel(body.room),
     ...CHAT_CHANNELS,
     ...full.threads.map((t) => t.id),
     ...full.sharedPlanets.map((s) => s.id),

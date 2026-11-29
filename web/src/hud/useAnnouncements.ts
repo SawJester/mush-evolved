@@ -4,7 +4,7 @@
 
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { FEATURE_CHANNELS, MUSH_CHANNEL, GRAVEYARD_CHANNEL, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView } from "@mush2/shared";
+import { FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, roomFromChannel, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView } from "@mush2/shared";
 import { announce, freshIn, getVerbosity, isUrgent, unreadToAnnounce, type Seen } from "../announce.ts";
 import { useChatReadStore } from "../chatRead.ts";
 import { useNames } from "../i18n/names.ts";
@@ -13,7 +13,9 @@ import { isNeronMessage } from "./FeedEntry.tsx";
 /** The channel's name for a reader: "Global chat", "Botany", the thread's or private channel's own name. */
 export function useChannelLabel(view: PlayerView): (channel: ChannelId) => string {
   const { t } = useTranslation();
+  const names = useNames();
   return (channel) => {
+    if (isRoomChannel(channel)) return names.room(roomFromChannel(channel));
     if (channel === "global") return t("itrackie.tabs.global");
     if (channel === MUSH_CHANNEL) return t("itrackie.tabs.mush");
     if (channel === GRAVEYARD_CHANNEL) return t("itrackie.tabs.graveyard");

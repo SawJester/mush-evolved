@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { I18nextProvider } from "react-i18next";
+import { roomChannel, type ChatLine } from "@mush2/shared";
+
+vi.hoisted(() => {
+  window.matchMedia = (query: string) =>
+    ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList;
+  Element.prototype.getAnimations = () => [];
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
+import "../../src/i18n/index.ts";
+import i18n from "../../src/i18n/index.ts";
+import { ITrackie } from "../../src/hud/ITrackie.tsx";
+import { tabOf } from "../../src/hud/chatTabs.ts";
+import { useSpeechBubbles } from "../../src/scene/useSpeechBubbles.ts";
+import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
+
+afterEach(cleanup);
+
+describe("room chat UI", () => {
+  it("maps room channels to the room tab", () => {
+    expect(tabOf(roomChannel("LABORATORY"))).toBe("room");
+  });
+
+  it("interleaves room chat with room log lines by cycle and timestamp and sends on submit", () => {
+    const base = sampleView(sampleState());
+    const here = base.you.room;
+    const ch = roomChannel(here);
+    const other = base.players.find((p) => p.id !== base.you.id)!;
+    const view = {
+      ...base,
+      log: [
+        { seq: 0, cycle: 1, at: 100, key: "movedIn", room: here, visibleTo: "all" as const, params: { name: other.character } },
+        { seq: 1, cycle: 1, at: 300, key: "movedOut", room: here, visibleTo: "all" as const, params: { name: other.character } },
+      ],
+      chat: [
+        { seq: 0, cycle: 1, at: 200, channel: ch, from: other.id, isBot: false, text: "anyone here?" },
+      ],
+      chatCounts: { [ch]: 1 },
+      readChannels: [ch],
+      chatChannels: [ch],
+    };
+    const sent: [string, string][] = [];
+    const channels = {
+      onCreate: () => {},
+      onInvite: () => {},
+      onLeave: () => {},
+      onRename: () => {},
+    };
+    const { container } = render(
+      <I18nextProvider i18n={i18n}>
+        <ITrackie
+          view={view}
+          roomLogRequest={0}
+          onChat={(channel, text) => sent.push([channel, text])}
+          onCreateThread={() => {}}
+          onToggle={() => {}}
+          channels={channels}
+          quiet
+        />
+      </I18nextProvider>,
+    );
+
+    const items = [...container.querySelectorAll<HTMLLIElement>('[role="log"] ol.feed > li.entry')];
+    expect(items).toHaveLength(3);
+    expect(items[1]!.textContent).toContain("anyone here?");
+
+    const box = screen.getByPlaceholderText("Say something to the room…");
+    fireEvent.change(box, { target: { value: "right behind you" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(sent).toEqual([[ch, "right behind you"]]);
+  });
+
+  it("pops speech bubbles for new room chat without popping history on room entry", () => {
+    const labCh = roomChannel("LABORATORY");
+    const refCh = roomChannel("REFECTORY");
+    const initial: ChatLine[] = [];
+    const { result, rerender } = renderHook(({ chat, room }: { chat: ChatLine[]; room: string }) => useSpeechBubbles(chat, room), {
+      initialProps: { chat: initial, room: "LABORATORY" },
+    });
+    expect(result.current.size).toBe(0);
+
+    // First message in an empty room pops a bubble.
+    const msg0: ChatLine = { seq: 0, cycle: 1, channel: labCh, from: "p1", isBot: false, text: "hello!" };
+    rerender({ chat: [msg0], room: "LABORATORY" });
+    expect(result.current.get("p1")?.map((b) => b.text)).toEqual(["hello!"]);
+
+    // Walking into Refectory with existing history does NOT pop bubbles for old messages.
+    const oldRef: ChatLine = { seq: 0, cycle: 1, channel: refCh, from: "p2", isBot: false, text: "old chat" };
+    rerender({ chat: [oldRef], room: "REFECTORY" });
+    expect(result.current.get("p2")).toBeUndefined();
+
+    // A new message in Refectory DOES pop a bubble.
+    const newRef: ChatLine = { seq: 1, cycle: 1, channel: refCh, from: "p2", isBot: false, text: "welcome!" };
+    rerender({ chat: [oldRef, newRef], room: "REFECTORY" });
+    expect(result.current.get("p2")?.map((b) => b.text)).toEqual(["welcome!"]);
+  });
+});

@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CharacterId } from "../src/characters.ts";
+import { roomChannel } from "../src/chat.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import { type GameState, MUSH_CHANNEL, type PlayerId } from "../src/types.ts";
@@ -207,6 +208,10 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   // A message's game-wide id never goes out (a gap in it would show posts you can't read, #355); its `seq` does.
   s.chat.push({ id: num("chatId-mush", []), seq: 0, cycle: s.cycle, channel: MUSH_CHANNEL, from: "p0", isBot: false, text: str("mushChat", ["p0"]) });
   s.chatSeq[MUSH_CHANNEL] = num("chatSeq-mush", ["p0"]);
+  s.chat.push({ id: num("chatId-roomHere", []), seq: 0, cycle: s.cycle, channel: roomChannel(HERE), from: "p1", isBot: false, text: str("roomChat-here", ["p0", "p1", "p2"]) });
+  s.chatSeq[roomChannel(HERE)] = num("chatSeq-roomHere", ["p0", "p1", "p2"]);
+  s.chat.push({ id: num("chatId-roomElsewhere", []), seq: 0, cycle: s.cycle, channel: roomChannel(ELSEWHERE), from: "p3", isBot: false, text: str("roomChat-elsewhere", ["p3"]) });
+  s.chatSeq[roomChannel(ELSEWHERE)] = num("chatSeq-roomElsewhere", ["p3"]);
   s.bonds.p1 = ["p2"];
   s.channels.push({ id: "pc-1", name: str("channelName", ["p1", "p3"]), members: ["p1", "p3"], createdBy: "p1", day: 1, cycleOfDay: 1 });
   s.chat.push({ id: num("chatId-private", []), seq: 0, cycle: s.cycle, channel: "pc-1", from: "p1", isBot: false, text: str("privateChat", ["p1", "p3"]) });
