@@ -1863,6 +1863,8 @@
     "fireBurns": "Le feu brûle tous ceux qui sont dans la pièce.",
     "fireBrokeItem": "Le feu a endommagé : {{item}}.",
     "fireDestroyedItem": "Le feu a détruit : {{item}}.",
+    "shellExploded": "Le Cartouche Invertébré explose dans une gerbe de flammes... qui se propagent dans toute la pièce. Au feu !",
+    "shellExplodedCritical": "Le Cartouche Invertébré explose dans une gerbe de flammes... qui se propagent dans toute la pièce. Au feu ! Quelle boucherie !",
     "fireKilledPlant": "Le feu a tué le plant : {{item}}.",
     "repaired": "Félicitations {{name}}. L'équipement « {{equipment}} » fonctionne à nouveau.",
     "repairFailed": "{{equipment}} ou pas {{equipment}}... Telle est la question... et les réparations échouent.",

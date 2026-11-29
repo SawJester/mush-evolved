@@ -1,7 +1,7 @@
 // The item table: every kind of item by id, and the flags each one carries. Behavior lives with the actions and
 // systems that read these flags (actions/*.ts, drugs.ts, botany.ts, ...); containers and inventory are items.ts.
 
-import { ALIEN_FRUIT_ITEMS, BOOK_ITEM, CAT_ITEM, CORPSE_ITEM, CUSTOMIZED_BLASTER_ITEM, DRUG_ITEMS, FREEZER_ITEM, FUEL_CAPSULE_ITEM, HACKER_KIT_ITEM, HYBRID_FRUIT_ITEMS, ITRACKIE_ITEM, PHEROMODEM_ITEM, type ItemTypeId, MICROWAVE_ITEM, NCC_LENS_ITEM, OXYGEN_CAPSULE_ITEM, SPACE_CAPSULE_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM, SUPPORT_DRONE_ITEM, TABULATOR_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
+import { ALIEN_FRUIT_ITEMS, CIRCUIT_JELLY_ITEM, LIQUID_MAP_ITEM, INVERTEBRATE_SHELL_ITEM, BOOK_ITEM, CAT_ITEM, CORPSE_ITEM, CUSTOMIZED_BLASTER_ITEM, DRUG_ITEMS, FREEZER_ITEM, FUEL_CAPSULE_ITEM, HACKER_KIT_ITEM, HYBRID_FRUIT_ITEMS, ITRACKIE_ITEM, PHEROMODEM_ITEM, type ItemTypeId, MICROWAVE_ITEM, NCC_LENS_ITEM, OXYGEN_CAPSULE_ITEM, SPACE_CAPSULE_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM, SUPPORT_DRONE_ITEM, TABULATOR_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
 
 export interface ItemType {
   /** Drinking or eating it removes it and does this. */
@@ -177,12 +177,13 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   [CAT_ITEM]: { canRename: false },
   // Alien artifacts, found on expeditions (owner, 2026-11-08, #357). Inert for now: their effects are later stories. Named after their icons.
   water_stick: {},
-  magellan_liquid_map: {},
+  [LIQUID_MAP_ITEM]: { canBreak: true, repairChance: 0.01 }, // Owner, 2026-11-29: reveals sectors from the Bridge (actions/scan_planet.ts); breaks like the holo TV, repairs at eMushpedia's 1%.
   rolling_boulder: { critical: true },
   alien_oil: {},
-  computer_jelly: {},
+  [CIRCUIT_JELLY_ITEM]: {}, // Owner, 2026-11-29: research bonus from the Nexus floor (`researchBonus`, research.ts).
   alien_holographic_tv: { canBreak: true, repairChance: 0.03 }, // owner, 2026-11-29 (eMushpedia's 3%)
-  insectoid_shell: {},
+  // Owner, 2026-11-29 (eMushpedia): heavy; breaks at cycle change like any breakdown, and any break destroys it in a fire and a grenade's blast (invertebrateShell.ts). Not sabotageable.
+  [INVERTEBRATE_SHELL_ITEM]: { heavy: true, canBreak: true, canBreakOnCycleChange: true, isDestroyedWhenBroken: true },
   alien_can_opener: { critical: true },
   // A starmap fragment.
   super_map: {},

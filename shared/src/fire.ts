@@ -75,6 +75,8 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
     // carry); public room line `fireBrokeItem`, or `fireDestroyedItem` for one that is destroyed when broken. A
     // Firefighter drone is never broken by fire, so it doesn't roll (#412, owner, 2026-11-12).
     for (const item of itemsIn(state, { kind: "room", id: room }).filter((i) => isWorking(i) && ITEM_TYPES[i.type]?.canBreak && !isFireproof(i))) {
+      // A shell's blast earlier in this loop may have broken or destroyed it already.
+      if (!isWorking(item) || !state.items.includes(item)) continue;
       if (rollFloat(state) >= config.breakChance) continue;
       breakItem(state, item);
       logPublic(state, room, ITEM_TYPES[item.type]!.isDestroyedWhenBroken ? "fireDestroyedItem" : "fireBrokeItem", { item: item.type });

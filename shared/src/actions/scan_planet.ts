@@ -1,11 +1,14 @@
 import { Action, isString } from "./action.ts";
 import { isBrokenIn } from "../equipment.ts";
 import { dayOf } from "../helpers.ts";
+import { LIQUID_MAP_ITEM } from "../itemIds.ts";
+import { isWorking, itemsIn } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { isTraveling } from "../navigation.ts";
-import { astroTerminalsHere, freePositions, generatePlanet, pickPosition, planetsOf, sizeRangeOn } from "../planets.ts";
+import { astroTerminalsHere, freePositions, generatePlanet, pickPosition, pickSeekSector, planetsOf, sizeRangeOn } from "../planets.ts";
 import { projectDone } from "../projects.ts";
-import type { GameState, PlayerState } from "../types.ts";
+import { roll } from "../rng.ts";
+import type { GameState, Planet, PlayerState } from "../types.ts";
 
 export type ScanPlanetActionData = { type: "scan_planet"; equipment: string };
 
@@ -15,6 +18,8 @@ export type ScanPlanetActionData = { type: "scan_planet"; equipment: string };
  * (`GameState.planets`), at most 2 each, at a direction and distance no other planet on the ship holds, sized by the day
  * (owner, 2026-10-22; planets.ts), and never while the ship is in orbit. Living, not-dirty players, Mush included. The room log says only that someone scanned,
  * success or not; the scanner learns the result and the planet's name privately.
+ * Magellan Liquid Maps (owner, 2026-11-29): each working one lying visible on the Bridge floor (`config.liquidMap.room`)
+ * reveals its own roll of `config.liquidMap.sectors` (1 or 2) of the found planet's sectors, picked like an analysis.
  */
 export class ScanPlanetAction extends Action<ScanPlanetActionData> {
   override terminal = true;
@@ -57,6 +62,7 @@ export class ScanPlanetAction extends Action<ScanPlanetActionData> {
     const [position, rng] = pickPosition(state.rng, freePositions(state), state.config.astro.distance);
     const [planet, next] = generatePlanet(rng, `planet-${state.nextPlanetId++}`, position!, sizeRangeOn(state.config.astro, dayOf(state).day));
     state.rng = next;
+    revealWithMaps(state, planet);
     state.planets[player.id] = [...planetsOf(state, player.id), planet];
     logPublic(state, player.room, "scannedPlanets", { name: player.character });
     logPrivate(state, player.id, "planetFound", { planet: planet.name });
@@ -65,5 +71,19 @@ export class ScanPlanetAction extends Action<ScanPlanetActionData> {
   override fail(state: GameState, player: PlayerState, target: ScanPlanetActionData): void {
     logPublic(state, player.room, "scannedPlanets", { name: player.character });
     logPrivate(state, player.id, "planetNotFound");
+  }
+}
+
+/** The Magellan Liquid Maps' sectors on a newly found planet (`ScanPlanetAction`). Mutates a state the caller already cloned. */
+function revealWithMaps(state: GameState, planet: Planet): void {
+  const { room, sectors } = state.config.liquidMap;
+  const maps = itemsIn(state, { kind: "room", id: room }).filter((i) => i.type === LIQUID_MAP_ITEM && isWorking(i) && i.hiddenBy === undefined).length;
+  for (let m = 0; m < maps; m++) {
+    for (let n = roll(state, sectors); n > 0; n--) {
+      const [index, rng] = pickSeekSector(state.rng, planet);
+      state.rng = rng;
+      if (index === null) return;
+      planet.sectors[index]!.known = true;
+    }
   }
 }

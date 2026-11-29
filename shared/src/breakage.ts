@@ -10,7 +10,9 @@ import { pushChat } from "./chat.ts";
 import { loseLink } from "./comms.ts";
 import { GRAVITY_SIMULATOR, gravityLost } from "./gravity.ts";
 import { isEquipmentEnabled } from "./equipment.ts";
+import { INVERTEBRATE_SHELL_ITEM } from "./itemIds.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
+import { shellExplodes } from "./invertebrateShell.ts";
 import { removeItem } from "./items.ts";
 import { loseOxygen, PLASMA_SHIELD } from "./ship.ts";
 import type { Equipment, GameState, ItemState, RoomId } from "./types.ts";
@@ -46,15 +48,17 @@ export function breakEquipment(state: GameState, equipment: Equipment, announce 
 
 /**
  * Breaks an item, if its type can break and it isn't broken yet: it is destroyed when its type says so
- * (`isDestroyedWhenBroken`), else flagged `broken`. `announce` posts NERON's `itemBroken` in global chat. Mutates a state the caller already cloned.
+ * (`isDestroyedWhenBroken`), else flagged `broken`. An Invertebrate Shell then goes off (invertebrateShell.ts). `announce` posts NERON's `itemBroken` in global chat. Mutates a state the caller already cloned.
  */
 export function breakItem(state: GameState, item: ItemState, announce = false): void {
   const type = ITEM_TYPES[item.type];
-  if (item.broken || !type?.canBreak) return;
+  // Gone already: a blast in the same loop (an Invertebrate Shell's, a grenade's) destroyed it.
+  if (item.broken || !type?.canBreak || !state.items.some((i) => i.id === item.id)) return;
   if (type.isDestroyedWhenBroken) removeItem(state, item.id);
   else item.broken = true;
   // NERON names the item, not where it was or why, like an equipment breakdown.
   if (announce) pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "itemBroken", params: { item: item.type } } });
+  if (item.type === INVERTEBRATE_SHELL_ITEM) shellExplodes(state, item);
 }
 
 /**
