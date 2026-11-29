@@ -6300,3 +6300,8 @@ Planned the Glory epic with the owner, no code. Claude's survey of the original'
 ## 2026-11-28: Emote names read aloud (#536)
 
 Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`: the one lookup from a `:token:` to its spoken name (a character's name, else the translated `nameKey`), with unknown tokens left as typed. The announcer's channel labels (thread, private channel, shared planet or report names), a chat message's text read out, and the iTrackie's "Mark all read in" label now use it; `names.logLine`, `Emote` and the emote picker switched to the same lookup, as the issue's comment from #521 suggested. Test: `web/tests/emotes/spokenEmotes.test.tsx` covers the helper and drives `useAnnouncements` with a thread named `:mush: Ops` (mocking `announce`). Worked first time apart from my own guessed character names in the test, replaced by values from the emote list.
+
+### 2026-11-28: Natamy Rifle research completion
+
+- Decision (owner): completing `NATAMY_GUN` (which already consumed one lab blaster) now spawns one Natamy Rifle on the lab floor, with no extra log line; research status set to "full". Placement and logging followed the Super Soap/NCC lens precedent; eMush's `replace_1_laboratory_by_natamy_rifle` (checked with the clean-room tool) swaps 1 lab blaster for 1 rifle.
+- What worked: the weapon, its config and the blaster consumption already existed, so this was a two-line rules change plus a test. Needed correction: the test first read charges from a wrong config path (`config.weapons.<type>` instead of `startCharges`).
