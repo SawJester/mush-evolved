@@ -259,9 +259,10 @@ export function createGame(
     callNextRebel(state);
     rollAtSelection(state);
     recordSelection(state);
-    startHunters(state);
     spawnSelectionItems(state);
   }
+  // The opening hunter wave arrives with the ship, pre-selection or not (owner, 2026-11-28).
+  startHunters(state);
   // Setup draws on streams of their own, so changing them doesn't move any roll on `state.rng`.
   state.drugs = drawDrugs({ rng: streamFor(seed, "drugs"), config });
   state.fruits = drawFruits({ rng: streamFor(seed, "fruits"), config });

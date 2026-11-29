@@ -1,6 +1,6 @@
 // Hunters and space combat, first pass (owner, 2026-10-24, #208; docs/plans/archive/space-combat.md). A server-only point pool
-// starts when Mush are chosen and grows each cycle change; a 20% roll spends it on a wave of hunters, never in the
-// first two cycle changes. Each hunter takes one action a cycle: pick the ship as its target, or shoot at it. The crew
+// starts with the ship (after its opening wave) and grows each cycle change; a 20% roll spends it on a wave of hunters.
+// Each hunter takes one action a cycle: pick the ship as its target, or shoot at it (never during pre-selection). The crew
 // shoots back from the six turrets (actions/turret_attack.ts) and patches the hull (actions/repair_hull.ts). At 0 hull
 // the Daedalus explodes and everyone aboard dies. Hunters also aim at patrol ships in flight (docs/plans/archive/patrol.md,
 // phase 4): at 0 armor a ship is destroyed for good and its pilot dies, as when the Daedalus jumps with ships out.
@@ -27,13 +27,22 @@ import { endGame } from "./victory.ts";
 
 export const TURRET_EQUIPMENT = "TURRET_COMMAND";
 
-/** An empty pool, before Mush are chosen. */
+/** An empty pool, before the opening wave. */
 export const newHunters = (): GameState["hunters"] => ({ points: 0, since: null, list: [], nextId: 1 });
 
-/** Starts the pool when the game proper starts: at creation without pre-selection, otherwise in `selectMush`. */
+/**
+ * Starts the hunters when the ship starts (`createGame`, with or without pre-selection; owner, 2026-11-28): a one-time
+ * opening wave of `openingWave` plain hunters, paid from `points.start` like eMush, and the wave pool. `selectMush`
+ * calls it too, for a pre-selection ship stored before the opening wave existed; a no-op once started.
+ */
 export function startHunters(state: GameState): void {
-  state.hunters.points = state.config.hunters.points.start;
+  if (state.hunters.since !== null) return;
   state.hunters.since = state.cycle;
+  const count = state.config.hunters.openingWave;
+  state.hunters.points = Math.max(0, state.config.hunters.points.start - count * state.config.hunters.types.hunter.cost);
+  if (count <= 0) return;
+  for (let i = 0; i < count; i++) state.hunters.list.push(newHunter(state, "hunter"));
+  logPublic(state, undefined, "hunterWave", { count }, "warning");
 }
 
 /** Turrets in the player's room. */
@@ -104,8 +113,9 @@ export function huntersPerCyclePoints(state: Readonly<GameState>, day: number): 
 }
 
 /**
- * At each cycle change, once Mush are chosen: the hunters act, turrets and docked patrol ships recharge, the shield regenerates, the pool
- * grows, and maybe a wave arrives. `day` is the day the new cycle belongs to. Mutates a state the caller already cloned.
+ * At each cycle change, once the hunters started: the hunters act (holding fire during pre-selection), turrets and docked
+ * patrol ships recharge, the shield regenerates, the pool grows, and maybe a wave arrives. `day` is the day the new cycle
+ * belongs to. Mutates a state the caller already cloned.
  */
 export function huntersCycle(state: GameState, day: number): void {
   const { hunters } = state;
@@ -125,7 +135,7 @@ export function huntersCycle(state: GameState, day: number): void {
   const shield = state.config.ship.plasmaShield;
   if (plasmaShieldActive(state)) state.ship.plasmaShield = Math.min(shield.max, state.ship.plasmaShield + shield.regen);
   hunters.points += huntersPerCyclePoints(state, day);
-  if (state.cycle - hunters.since > state.config.hunters.safeCycles) spawnWave(state, day);
+  spawnWave(state, day);
 }
 
 /**
@@ -152,7 +162,7 @@ function huntersAct(state: GameState): void {
 /**
  * One action: pick a target, or shoot at it. A hit on the Daedalus or a teammate hunter (Meridon scrambler) makes it
  * pick again; a hit on a patrol ship (its kind's damage in armor, a line in the ship's room for its pilot; owner,
- * 2026-10-28) keeps its aim until the ship is gone.
+ * 2026-10-28) keeps its aim until the ship is gone. During pre-selection it aims but holds its fire (owner, 2026-11-28).
  */
 function hunterAction(state: GameState, hunter: Hunter): void {
   const config = state.config.hunters;
@@ -165,6 +175,7 @@ function hunterAction(state: GameState, hunter: Hunter): void {
     hunter.target = pickTarget(state, hunter);
     return;
   }
+  if (state.preselection) return;
   if (rollFloat(state) >= hunter.hitChance) {
     hunter.hitChance = Math.min(1, hunter.hitChance + config.missBonus);
     return;
@@ -271,7 +282,7 @@ function spawnWave(state: GameState, day: number): void {
   const config = state.config.hunters;
   const kinds = drawable(state, day);
   if (!kinds.some((type) => config.types[type].cost <= hunters.points)) return;
-  if (rollFloat(state) >= config.waveChance) return;
+  if (config.waveChance <= 0 || rollFloat(state) >= config.waveChance) return;
   const wave: HunterType[] = [];
   for (;;) {
     const open = kinds.filter((type) => {

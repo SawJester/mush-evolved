@@ -1,4 +1,4 @@
-import { Action, IN_PRESELECTION, type ActionCost, type ActionVisibility, isString } from "./action.ts";
+import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { patrolDamageBonus } from "../comms.ts";
 import { damageHunter } from "../hunters.ts";
 import { logPrivate } from "../log.ts";
@@ -48,7 +48,6 @@ export class PatrolAttackAction extends Action<PatrolAttackActionData> {
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: PatrolAttackActionData): string | null {
-    if (state.preselection) return IN_PRESELECTION;
     const ship = shipAboard(player);
     if (!ship || ship.kind === "pasiphae" || commandId(ship) !== target.equipment) return "cant_shoot";
     if (onPlanet(state, ship)) return "on_planet";

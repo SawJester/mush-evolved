@@ -20,8 +20,8 @@ export function withoutDrugs(state: GameState): GameState {
   return state;
 }
 
-/** `config` with no hunter waves, for tests that run many cycles with nobody at the turrets (the ship would explode). */
-export const noHunters = <C extends GameConfig>(config: C): C => ({ ...config, hunters: { ...config.hunters, waveChance: 0 } });
+/** `config` with no hunter waves or opening wave, for tests that run many cycles with nobody at the turrets (the ship would explode). */
+export const noHunters = <C extends GameConfig>(config: C): C => ({ ...config, hunters: { ...config.hunters, waveChance: 0, openingWave: 0 } });
 
 /** `config` where incidents never happen (the pool still fills), for tests that run many cycles and count HP or morale. */
 export const noIncidents = <C extends GameConfig>(config: C): C => ({ ...config, incidents: { ...config.incidents, rollPoints: Number.MAX_SAFE_INTEGER } });

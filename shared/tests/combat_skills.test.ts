@@ -196,7 +196,6 @@ describe("Space Tactics", () => {
     let s = createGame(makeSeats(3), testConfig({ hunters: { waveChance: 1 }, spaceTactics: { chance, shrink: 0.33 } }), 3);
     if (holder) give(s, "p2", "space_tactics");
     if (!alive) player(s, "p2").alive = false;
-    s = nextCycle(nextCycle(s));
     return nextCycle(s);
   };
 

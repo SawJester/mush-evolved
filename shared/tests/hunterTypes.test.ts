@@ -27,7 +27,7 @@ function ship(types: HunterType[] = [], config: DeepPartial<GameConfig> = {}): G
   return s;
 }
 
-/** A state ready for a wave at the next `huntersCycle`: certain to roll, past the safe cycles, with `points` in the pool. */
+/** A state ready for a wave at the next `huntersCycle`: certain to roll, with `points` in the pool. */
 function waveReady(seed: number, points: number): GameState {
   const s = createGame(makeSeats(3), testConfig({ hunters: { waveChance: 1 } }), seed);
   s.hunters.since = s.cycle - 100;

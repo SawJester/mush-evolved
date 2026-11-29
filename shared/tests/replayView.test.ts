@@ -61,7 +61,7 @@ const loaded = game.chunks.map((chunk, n, all) => {
 
 describe("stepMarks", () => {
   it("marks exactly the steps that add a line or a message or start a cycle, over a recorded 16-seat game", () => {
-    expect(game.views.length, "about the measured game's size").toBeGreaterThan(1500);
+    expect(game.views.length, "about the measured game's size").toBeGreaterThan(1200);
     expect(game.views.at(-1)!.cycle - game.launch.cycle, "cycles passed").toBeGreaterThan(8);
     const marks: Mark[] = loaded.flatMap(({ chunk, frames, before }) => stepMarks(frames, chunk.info.firstInput, before));
     const byStep = new Map(marks.map((m) => [m.step, m]));

@@ -210,9 +210,10 @@ export interface GameCore {
    */
   navigation: { heading: PlanetDirection; orbit: string | null; arriving: { planet: string | null } | null; lastTurn: { n: number; side: TurnSide } | null };
   /**
-   * Hunters attacking the ship (hunters.ts). `points` is the wave pool and `since` the cycle Mush were chosen (null
-   * before): never sent. Each hunter's hp goes to the living in a turret room; its hit chance and target never; how
-   * many there are, to everyone.
+   * Hunters attacking the ship (hunters.ts). `points` is the wave pool and `since` the cycle the hunters started, with
+   * the opening wave (null before, only in a pre-selection ship stored before the opening wave existed): never sent.
+   * Each hunter's hp goes to the living in a turret room; its hit chance and target never; how many there are, to
+   * everyone.
    */
   hunters: { points: number; since: number | null; list: Hunter[]; nextId: number };
   /**
