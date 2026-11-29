@@ -106,8 +106,8 @@ describe("Addiction (sud_disorder)", () => {
 
   it("tells only the holder that it was calmed", () => {
     const s = mustApply(ship(), "p0", consume);
-    expect(viewFor(s, "p0").log.some((l) => l.key === "disorderCalmed")).toBe(true);
-    expect(viewFor(s, "p1").log.some((l) => l.key === "disorderCalmed")).toBe(false);
+    expect(viewFor(s, "p0").log.some((l) => l.key === "disorderCalmedDrug")).toBe(true);
+    expect(viewFor(s, "p1").log.some((l) => l.key === "disorderCalmedDrug")).toBe(false);
   });
 
   it("does nothing to a Mush", () => {
