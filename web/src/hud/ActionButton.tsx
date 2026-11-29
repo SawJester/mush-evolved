@@ -236,7 +236,9 @@ export function DisabledActionButton({
             ? "actions.missionIssuedToday"
             : blocked.action.type === "set_bios"
               ? "actions.cpuPriorityChangedToday"
-              : "actions.atCapacity",
+              : blocked.action.type === "tell_joke"
+                ? "actions.usedToday"
+                : "actions.atCapacity",
         )
       : lacks[0] === "cooldown"
       ? t("actions.onCooldown", { count: blocked.cooldown ?? 1 })

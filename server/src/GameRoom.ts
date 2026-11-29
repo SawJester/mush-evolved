@@ -84,7 +84,7 @@ import { shipRow, shipStoreFor } from "./shipStore.ts";
 import { clockCycle, clockCycleStart, cycleMs, cycleOfDay } from "./cycleClock.ts";
 import { devModelCredentials, playerModelCredentials } from "./model.ts";
 import { RateLimiter } from "./rateLimit.ts";
-import { moderateSocial } from "./socialModeration.ts";
+import { hasActionText, moderateActionText, moderateSocial } from "./socialModeration.ts";
 import { Backoff } from "./backoff.ts";
 import { copyReplay, verifyReplay } from "./replayStore.ts";
 import { failure, logError, logWarn, snapshotFailure } from "./log.ts";
@@ -983,7 +983,7 @@ export class GameRoom extends Server<Env> {
     note: (msg, { connection, playerId }) => this.writeNote(playerId, msg.tab, msg.text, connection),
     setModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     clearModel: async (msg, { playerId }) => this.setModel(playerId, msg),
-    action: (msg, { by }) => this.act({ ...msg, by, at: Date.now() }),
+    action: (msg, { playerId, by }) => this.queueAction(playerId, by, msg),
     walk: (msg, { playerId, by }) => this.act({ ...msg, by }, undefined, this.bodyState(playerId)?.room),
     clearQueue: (msg, { by }) => this.act({ ...msg, by }),
     acknowledgeTransfer: (msg, { by }) => this.act({ ...msg, by }),
@@ -1072,6 +1072,21 @@ export class GameRoom extends Server<Env> {
       if (!this.isBotSeat(playerId) && (this.chatRead.get(playerId)?.[input.channel] ?? 0) >= count - 1) await this.raiseChatRead(playerId, { [input.channel]: count });
     }
     return error;
+  }
+
+  /**
+   * An action from a client. One with free text (a joke, `hasActionText`) is untrusted like chat: the chat rate limit,
+   * then moderation (socialModeration.ts), then the rules; what moderation changed or refused is kept for moderators.
+   */
+  private async queueAction(playerId: PlayerId, by: PlayerId, msg: Extract<GameClientMessage, { type: "action" }>): Promise<string | null> {
+    if (!hasActionText(msg.action)) return this.act({ ...msg, by, at: Date.now() });
+    if (!this.allow(this.chatLimiter, playerId)) return "too_many_messages";
+    const moderated = moderateActionText(msg.action);
+    if (!moderated.ok) {
+      await this.recordBlocked(playerId, moderated.blocked.type, moderated.blocked.raw, moderated.blocked.reason);
+      return moderated.error;
+    }
+    return this.act({ type: "action", action: moderated.action, by, at: Date.now() }, moderated.raw);
   }
 
   /**

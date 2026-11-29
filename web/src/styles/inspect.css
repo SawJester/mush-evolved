@@ -603,3 +603,11 @@
   --tile: 100cqw;
   cursor: pointer;
 }
+/* The Optimist's joke (TellJokeDialog): colours come from the surface's --field-* tokens. */
+.joke-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  resize: vertical;
+}

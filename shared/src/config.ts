@@ -370,6 +370,11 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   premonition: { moraleCost: 1 },
   // Shrink (owner, 2026-10-26, eMushpedia Psy): Comfort costs 1 AP and gives a roommate 2 morale; lying in a bed with a Shrink in the room gives 1 morale a cycle.
   comfort: { cost: { ap: 1 }, morale: 2, disorderPauseCycles: { min: 2, max: 8 } },
+  // Owner, 2026-11-28: the Optimist (skill id `optimistic`). Tell joke: 2 AP, once a day; the listener
+  // gains 1-3 morale and has their disorders calmed for 2-4 cycles, and may retell it once (1 AP) to someone who hasn't
+  // heard it, until the day ends (jokes.ts).
+  tellJoke: { cost: { ap: 2 }, retellCost: { ap: 1 }, morale: { min: 1, max: 3 }, disorderPauseCycles: { min: 2, max: 4 } },
+
   shrink: { lyingMorale: 1 },
   delog: { cost: { ap: 2 } },
   // Owner, 2026-11-26: the same hack on someone in your room costs 2 AP and shares the daily limit.

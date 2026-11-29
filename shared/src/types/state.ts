@@ -9,6 +9,7 @@ import type { FruitEffect } from "../fruits.ts";
 import type { LostAnalysisState } from "../lostAnalysis.ts";
 import type { TheListState } from "../theList.ts";
 import type { HostileState } from "../hostiles/hostile.ts";
+import type { Joke } from "../jokes.ts";
 import type { NpcState } from "../npcs.ts";
 import type { TurnSide } from "../navigation.ts";
 import type { PlanetDirection, PlanetTag } from "../planets.ts";
@@ -136,6 +137,8 @@ export interface GameCore {
   sporesToday: number;
   /** Whether the Commander has issued a mission today (issue_mission.ts, #462); reset at each day boundary. Never sent. */
   missionIssuedToday: boolean;
+  /** The jokes told today (jokes.ts): their text, who heard them, who may still retell them. Dropped at each day boundary. Never sent; a reteller sees the text of the jokes they may retell (`PlayerView.jokes`). */
+  jokes: Joke[];
   /** The cycle each Mush's spike cooldown started (their first spike since the last one ended). Hidden from everyone. */
   spikedOn: Record<PlayerId, number>;
   /** How many spikes each Mush made since `spikedOn`, for the Infector skill's charges (spike.ts); ignored once the cooldown ends. Hidden from everyone. */

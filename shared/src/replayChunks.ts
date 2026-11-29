@@ -137,7 +137,7 @@ export interface ReplayMeta {
 export interface BlockedText {
   at: number;
   by: PlayerId;
-  type: "chat" | "createChannel" | "createThread" | "sharePlanet" | "shareReport" | "sharePlants" | "sharePilgred" | "renameItem";
+  type: "chat" | "createChannel" | "createThread" | "sharePlanet" | "shareReport" | "sharePlants" | "sharePilgred" | "renameItem" | "tell_joke";
   raw: string;
   reason: string;
 }

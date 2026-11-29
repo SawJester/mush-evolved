@@ -701,6 +701,7 @@ export interface GameConfig {
   premonition: { moraleCost: number }; // The `premonition` skill's action: the morale it costs (owner, 2026-11-13).
   chitchat: { cost: { ap: number }; morale: number }; // Confiding in a `confident` in your room: AP cost and the morale you gain; once a day (owner, 2026-10-24).
   comfort: { cost: { ap: number }; morale: number; disorderPauseCycles: { min: number; max: number } }; // The Shrink's Comfort: AP cost and the morale the roommate gains; no daily limit (owner, 2026-10-26). One of their disorders is calmed for min-max cycles (owner, 2026-11-25).
+  tellJoke: { cost: { ap: number }; retellCost: { ap: number }; morale: { min: number; max: number }; disorderPauseCycles: { min: number; max: number } }; // The Optimist's Tell joke (2 AP, once a day) and anyone's Retell (1 AP): the listener gains min-max morale and has every active disorder calmed for min-max cycles (owner, 2026-11-28).
   shrink: { lyingMorale: number }; // Morale a cycle for lying in a bed with a living Shrink (not yourself) in the room; doesn't stack (owner, 2026-10-26).
   radioPiracy: { cost: { ap: number }; inRoomCost: { ap: number } }; // The `radio_piracy` Mush skill's hack: AP at the Com center, and on someone in your room (owner, 2026-11-26); once a day either way (owner, 2026-11-18).
   factoryReset: { cost: { ap: number } }; // Factory reset of your own iTrackie, which ends any Radio Piracy hack on it (owner, 2026-11-18).

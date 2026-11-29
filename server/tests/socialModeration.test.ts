@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isCheatMessage, isSocialMessage, type SharedPlantRow } from "@mush2/shared";
-import { moderateSocial } from "../src/socialModeration.ts";
+import { hasActionText, moderateActionText, moderateSocial } from "../src/socialModeration.ts";
 
 const row = (effects: string): SharedPlantRow => ({ species: "fruit_banana", effects, thirst: 0, sickCycles: null, young: false });
 
@@ -66,5 +66,26 @@ describe("message groups", () => {
     expect(isCheatMessage({ type: "leaveShip" })).toBe(true);
     expect(isCheatMessage({ type: "action", action: { type: "warp_to_planet" } as never })).toBe(true);
     expect(isCheatMessage({ type: "clearQueue" })).toBe(false);
+  });
+});
+
+describe("moderateActionText", () => {
+  it("moderates a joke like chat, keeping the raw text only when it changed", () => {
+    const joke = { type: "tell_joke" as const, target: "p2", text: "oh  zorblaxt" };
+    expect(hasActionText(joke)).toBe(true);
+    expect(moderateActionText(joke)).toEqual({ ok: true, action: { ...joke, text: "oh ********" }, raw: "oh  zorblaxt" });
+    expect(moderateActionText({ ...joke, text: "hello" })).toEqual({ ok: true, action: { ...joke, text: "hello" }, raw: undefined });
+  });
+
+  it("refuses an empty or oversized joke, for the record", () => {
+    const joke = { type: "tell_joke" as const, target: "p2", text: "  " };
+    expect(moderateActionText(joke)).toMatchObject({ ok: false, error: "joke_empty", blocked: { type: "tell_joke", reason: "empty_message" } });
+    expect(moderateActionText({ ...joke, text: "x".repeat(301) })).toMatchObject({ ok: false, error: "joke_invalid" });
+  });
+
+  it("passes an action without text through untouched", () => {
+    const search = { type: "search" as const };
+    expect(hasActionText(search)).toBe(false);
+    expect(moderateActionText(search)).toEqual({ ok: true, action: search });
   });
 });

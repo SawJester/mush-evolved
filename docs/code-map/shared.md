@@ -135,6 +135,7 @@ Other packages import from `@mush2/shared` (`shared/src/index.ts`, the barrel). 
 - `actions/speech.ts`: the Leader's Fiery speech and the Motivator's Boring speech (room-wide morale and MP gifts; `PlayerState.boringToday`).
 - `actions/interrogate.ts`: the Torturer's Interrogate (1 damage, reveals the target's last actions, one per missing HP; `interrogatedToday`).
 - `actions/chitchat.ts`: Chitchat with a Confident (+2 morale, the Confident learns your last actions, one per point of their morale; `chitchatToday`).
+- `jokes.ts`: the Optimist's jokes (`Joke`, `hearJoke` for the listener's morale, calm and retell right, `retellableJokes`, `MAX_JOKE_LENGTH`). `actions/tell_joke.ts` (2 AP, once a day, `jokeToldToday`) and `actions/retell_joke.ts` (1 AP, once per joke heard, to someone who hasn't heard it).
 - `actions/comfort.ts`: Comfort, the Shrink's action (+2 morale to a roommate, 1 AP, no daily limit). The Shrink's lying-down morale is `onCycle` in `modifiers/lying_down.ts`.
 - `actions/coup.ts` and `coup.ts`: the Politician's Coup (`PlayerState.coupPending`) and its cycle-change resolution into the Commander title.
 - `actions/issue_mission.ts`: the Commander's Issue mission (`GameState.missionIssuedToday`, #462; 1 AP to grant any living active crewmate 3 AP once per ship per day).

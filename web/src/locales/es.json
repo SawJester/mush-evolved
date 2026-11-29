@@ -626,7 +626,11 @@
     "reinforce": "Reforzar",
     "upgradeDrone": "Mejorar",
     "upgradeDroneWith": "Mejorar ({{upgrade}})",
-    "openLunchbox": "Abrir"
+    "openLunchbox": "Abrir",
+    "tell_joke": "Contar un chiste",
+    "retell_joke": "Volver a contar el chiste",
+    "retellJokeOf": "Volver a contar «{{joke}}»",
+    "usedToday": "Ya lo hiciste hoy. El límite se reinicia al día siguiente."
   },
   "queue": {
     "label": "Tus acciones",
@@ -682,7 +686,11 @@
     "plan_empty": "Añade al menos un puesto al plan.",
     "plan_too_many_slots": "Demasiados puestos en este plan.",
     "plan_reserved_invalid": "Uno de los puestos reservados no puede ser ocupado por ese miembro.",
-    "plan_task_invalid": "Una de las tareas ya no es válida."
+    "plan_task_invalid": "Una de las tareas ya no es válida.",
+    "joke_invalid": "Un chiste tiene como máximo 300 caracteres y 12 líneas.",
+    "joke_empty": "Escribe primero tu chiste.",
+    "no_joke": "No puedes volver a contar ese chiste.",
+    "heard_joke": "Ya ha oído ese chiste."
   },
   "terminal": {
     "close": "Cerrar",
@@ -1806,7 +1814,10 @@
     "hostilePunchCrit": "{{hostile}} le asestó un magnífico puñetazo a {{target}}.",
     "hostilePunchArmor": "{{hostile}} intentó golpear a {{target}}, pero solo encontró sus protecciones.",
     "hostilePunchMissed": "{{hostile}} intentó golpear a {{target}} pero falló.",
-    "hostileDied": "{{hostile}} ha muerto."
+    "hostileDied": "{{hostile}} ha muerto.",
+    "toldJoke": "{{name}} le contó un chiste a {{target}}.",
+    "retoldJoke": "{{name}} volvió a contar un chiste a {{target}}.",
+    "heardJoke": "{{name}} te cuenta un chiste: «{{text}}»"
   },
   "throwOut": {
     "confirm": "¿A qué sala echar a {{name}}?",
@@ -1915,7 +1926,7 @@
       "polymath": "El conocimiento está en movimiento; el estado ya no lo está.",
       "politician": "¡Están contigo o contra ti!",
       "cold_blood": "En el espacio puede pasar cualquier cosa. Saber mantener la calma es una ventaja.",
-      "optimistic": "El fin de la humanidad... Podría ser peor, ¿no?",
+      "optimistic": "¿Conoces el del Mush y la esclusa?",
       "lethargy": "Solo estás despierto 4 horas al día, ¡pero en tan poco tiempo haces milagros!",
       "panic": "Es cuando todo va mal cuando revelas todo tu potencial: gritar muy fuerte y correr en todas direcciones.",
       "mycologist": "El micólogo puede curar las infecciones fúngicas en la Enfermería o con un Botiquín.",
@@ -2009,7 +2020,7 @@
       "polymath": "+1 PA de Informática por día.\n+2 canales privados accesibles.",
       "politician": "Acción: Golpe de Estado (Secreta) - Por 3 PA en un núcleo de NERON, da un golpe de Estado.\nEn el siguiente cambio de ciclo, te conviertes en Comandante.",
       "cold_blood": "Ganas 3 PA adicionales cada vez que muere un compañero.",
-      "optimistic": "Tu pérdida diaria de moral se reduce en 1 punto.",
+      "optimistic": "Acción: Contar un chiste - Por 2 PA, una vez al día, da de 1 a 3 de moral a un compañero y calma sus trastornos durante 2 a 4 ciclos.\n Tras oír un chiste, un compañero puede contárselo a otro por 1 PA.",
       "lethargy": "Si permaneces acostado al menos 4 ciclos, ganas 1 PA adicional por ciclo.\nLa bonificación se pierde si te levantas.\nLa capacidad máxima de tu indicador de PA se duplica.",
       "panic": "Ganas 1 PA y 1 PM adicionales cada ciclo mientras queden 8 humanos o menos.",
       "mycologist": "Tus curas eliminan automáticamente 1 espora.",
@@ -2921,5 +2932,12 @@
     },
     "sub": "Hostil",
     "hp": "{{hp}}/{{max}} PV"
+  },
+  "joke": {
+    "title": "Contarle un chiste a {{name}}",
+    "placeholder": "Tu chiste…",
+    "hint": "Solo {{name}} lo lee. La sala ve que contaste un chiste.",
+    "cancel": "Cancelar",
+    "tell": "Contarlo"
   }
 }

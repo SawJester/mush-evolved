@@ -198,6 +198,8 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Functionless eMush starting items (icon + "Not implemented" caption until their mechanics are built).
   mad_kube: { notImplemented: true },
   duct_tape: { notImplemented: true },
+  // Owner, 2026-11-28: it will make announcements like the Comms Officer's; none exist for players yet, and nothing makes one (Japery was dropped).
+  megaphone: { notImplemented: true },
   block_of_post_it: { notImplemented: true },
 };
 

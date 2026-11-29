@@ -31,6 +31,7 @@ import { newNpcState, type NpcState } from "./npcs.ts";
 import { HOSTILE_ID_PREFIX, type HostileState } from "./hostiles/hostile.ts";
 import { type LostAnalysisState, rollLostAnalysis } from "./lostAnalysis.ts";
 import type { TheListState } from "./theList.ts";
+import type { Joke } from "./jokes.ts";
 import type { EdenState } from "./eden.ts";
 import { streamFor } from "./rng.ts";
 import type { DrugDispenserState, DrugEffect } from "./drugs.ts";
@@ -681,6 +682,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     fertileToday: raw.fertileToday,
     doormanToday: raw.doormanToday,
     chitchatToday: raw.chitchatToday,
+    jokeToldToday: raw.jokeToldToday,
     showeredToday: raw.showeredToday,
     compelledCycles: raw.compelledCycles,
     compulsionGrace: raw.compulsionGrace,
@@ -989,6 +991,11 @@ export function normalizeNavigation(raw: Partial<Navigation>): Navigation {
 /** A door's state (doors.ts, #330). */
 export function normalizeDoor(raw: Partial<DoorState>): DoorState {
   return stripUndefined<DoorState>({ broken: raw.broken });
+}
+
+export function normalizeJoke(raw: Partial<Joke>): Joke {
+  const t = "Joke";
+  return stripUndefined<Joke>({ id: need(raw, "id", t), text: need(raw, "text", t), heard: copy(need(raw, "heard", t)), retellers: copy(need(raw, "retellers", t)) });
 }
 
 export function normalizeFairyRing(raw: Partial<FairyRing>): FairyRing {
@@ -1350,6 +1357,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     sporesToday: need(raw, "sporesToday", t),
     // Commander's Issue mission (#462): not yet used today in a game stored before it.
     missionIssuedToday: added(raw, "missionIssuedToday", false),
+    // The Optimist (owner, 2026-11-28): no joke told yet today in a game stored before it.
+    jokes: added(raw, "jokes", []).map(normalizeJoke),
     spikedOn: dict(need(raw, "spikedOn", t)),
     // Infector (owner, 2026-11-25): a game stored before it has made one spike per running cooldown, which spike.ts assumes for a missing count.
     spikeCount: dict(added(raw, "spikeCount", {})),
