@@ -46,6 +46,7 @@ import type { Bar } from "./scene/ActionBar.tsx";
 import { WakeUpAnnouncement } from "./WakeUp.tsx";
 import { useNames } from "./i18n/names.ts";
 import { Minimap } from "./scene/Minimap.tsx";
+import { reportedBrokenEquipment } from "./scene/plan.ts";
 import { useMobile } from "./useMobile.ts";
 import { SpaceBackdrop } from "./SpaceBackdrop.tsx";
 import { BackdropContext } from "./iso/backdrop.ts";
@@ -238,6 +239,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const selectedDoor = target.kind === "door" ? doorOtherRoom(target.id, you.room) ?? null : null;
   const brokenDoors = useMemo(() => new Set(view.doors.filter((d) => d.broken).map((d) => d.to)), [view.doors]);
   // Keyed by the ids themselves, so the set (and the room's scene) only changes when a report comes or goes.
+  const brokenEquipment = useMemo(() => reportedBrokenEquipment(view.alerts), [view.alerts]);
   const reportedKey = view.alerts.reports.flatMap((r) => (r.kind === "equipment" ? [r.id] : [])).join(",");
   const reportedBroken = useMemo(() => new Set(reportedKey ? reportedKey.split(",") : []), [reportedKey]);
   const burningKey = view.burningRooms.join(",");
@@ -464,6 +466,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   reachable={reachable}
                   burningRooms={view.burningRooms}
                   brokenDoors={view.brokenDoors}
+                  brokenEquipment={brokenEquipment}
                 />
               </div>
             )}

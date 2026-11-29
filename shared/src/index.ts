@@ -78,3 +78,4 @@ export * from "./tips.ts";
 export * from "./normalizeState.ts";
 export * from "./hostiles.ts";
 export * from "./jokes.ts";
+export { GRAVITY_SIMULATOR } from "./gravity.ts";

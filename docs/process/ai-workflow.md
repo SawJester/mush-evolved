@@ -6309,3 +6309,9 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 ### 2026-11-28 — Forced get-up on abdication and cycle inactivity
 - **Decision (owner):** Abdicating a seat (`leaveShip`) gets the player up from their bed; on cycle change, inactive players in a bed are forced to get up.
 - **Implementation:** `goInactive` (`shared/src/inactivity.ts`) calls `getUp(p)` (covering abdication, ban, and clock-cycle inactivity), and `advanceCycle` (`shared/src/rules.ts`) also forces any already-inactive living player in a bed to get up before AP refill. Silent, matching all other forced get-ups.
+
+### 2026-11-28 — Reported broken equipment on the minimap
+
+- Checked `Mush/clients/iso/src/ui/Minimap.hx`: the original Flash client had no hand-authored minimap coordinates for equipment; it projected each equipment's iso-grid tile positions onto the room's minimap floor cells by linear bounding-box mapping + nearest cell (`extractAndRematchPc`) and drew 3x3 orange (`0xff9c00`) squares.
+- Added the same projection to `tools/src/shipLayout/shipPlan.ts` (clipped to each room's floor cells) and stored the resulting runs in `Mush/derived/ship-plan.json` (`equipment`), covering starting equipment, built-only equipment, cameras, and the Supercomputer.
+- Wired `reportedBrokenEquipment(view.alerts)` (all reported equipment breakdowns — whether from players or the Anomaly detector — plus the publicly-known Gravity Simulator when broken) into `ShipPlanMap.tsx`, `Minimap.tsx`, `GameView.tsx`, and `Superkube.tsx`, styled as a translucent warning overlay below person icons and listed in the expanded room caption.
