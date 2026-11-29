@@ -6137,3 +6137,9 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 - Owner found the portrait mobile isometric auto-zoom (2x) too zoomed in and asked to drop it back to 1x (keeping landscape mobile at 1x as well).
 - In `web/src/hud/InventoryOverlay.tsx`, narrowed the 2x default room zoom query (`WIDE_ROOM_QUERY`) back to wide desktops only (`(min-width: 2000px) and (min-height: 900px)`), updated `web/tests/hud/roomZoom.test.ts` and `web/CLAUDE.md`.
 - Note: initially misread "auto zoom for mobile" as the CSS UI scale (`--ui-zoom` in `base.css`); reverted that immediately on correction and clarified portrait vs landscape before editing `defaultRoomZoom`.
+
+### 2026-11-28 — Apply original REPLACE log lines, part 1/4 (#507)
+
+- **Decision:** Applied all 38 `REPLACE` entries from part 1/4 of #502 (`summonArrived` … `exitedNimble`) into `web/src/locales/{en,fr,es}.json` in a dedicated worktree (`log-replace-1`).
+- **Details:** Parsed `proposed fr:` / `proposed en:` directly from issue comment `7230822246` via a script that replaces only the `"logEvent"` JSON block (avoiding `JSON.stringify` reordering numeric keys in `uiScale`). Matched our French item name in `apronBlockedDirty` (`tablier antitache`), kept `namedPlantMatured` gender-free (`a atteint la maturité`), added gender-free plain keys plus `_male` / `_female` variants in French for `becomeDirty`, `left`, `leftRoom`, and `enteredRoom`, drafted Spanish translations for all 38 keys, and updated `web/tests/hud/replayLogReveal.test.tsx` for the new `leftRoom` wording.
+- **What worked:** Replacing only the `"logEvent"` block kept diffs minimal and avoided unrelated key-order churn; running `npm test -w tools -- i18n` caught schema/placeholder parity immediately, and `npm run verify && npm run build` passed (5,236 tests).
