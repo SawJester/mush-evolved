@@ -43,6 +43,7 @@ import type { FeedEntry, MerchantData, RebelData, Signal, SignalsState } from ".
 import type { RelayPool, RelayStreak, RelayToken, ResearchPool, Sample } from "./relay.ts";
 import type { DiseaseTracker } from "./diseases.ts";
 import type {
+  Announcement,
   ChatMark,
   RadioHack,
   ChatMessage,
@@ -662,6 +663,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     ceasefireUsed: raw.ceasefireUsed,
     caressedCat: raw.caressedCat,
     bodyTakenBy: raw.bodyTakenBy,
+    announcementSeen: raw.announcementSeen,
     role: need(raw, "role", t),
     alpha: need(raw, "alpha", t),
     room: need(raw, "room", t),
@@ -791,6 +793,7 @@ export function normalizeChatMessage(raw: Partial<ChatMessage>): ChatMessage {
     isBot: need(raw, "isBot", t),
     text: need(raw, "text", t),
     system: opt(raw.system, normalizeSystemMessage),
+    announcement: raw.announcement,
   });
 }
 
@@ -854,6 +857,17 @@ export function normalizeSharedPilgredStatus(raw: Partial<SharedPilgredStatus>):
     by: need(raw, "by", t),
     day: need(raw, "day", t),
     cycleOfDay: need(raw, "cycleOfDay", t),
+  });
+}
+
+export function normalizeAnnouncement(raw: Partial<Announcement>): Announcement {
+  const t = "Announcement";
+  return stripUndefined<Announcement>({
+    id: need(raw, "id", t),
+    text: need(raw, "text", t),
+    by: need(raw, "by", t),
+    character: need(raw, "character", t),
+    cycle: need(raw, "cycle", t),
   });
 }
 
@@ -1359,6 +1373,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
       plasma_shield: need(bios, "plasma_shield", `${t}.bios`),
       cpu_priority: added(bios, "cpu_priority", "none"),
       crew_lock: added(bios, "crew_lock", "piloting"),
+      disabledProjects: copy(added(bios, "disabledProjects", [])),
     } satisfies AllKeys<GameCore["bios"]>,
     bonds: dict(need(raw, "bonds", t)),
     sharedOnDay: dict(need(raw, "sharedOnDay", t)),
@@ -1395,6 +1410,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     sharedPlants: orNull(added(raw, "sharedPlants", null), normalizeSharedPlantStatus),
     // Shared PILGRED repair progress (owner, 2026-11-21): none in a game stored before it.
     sharedPilgred: orNull(added(raw, "sharedPilgred", null), normalizeSharedPilgredStatus),
+    // General announcements (#393): none in a game stored before them.
+    announcement: orNull(added(raw, "announcement", null), normalizeAnnouncement),
     // Phase 2 (#356): none under way in a game stored before it, where every expedition was over at takeoff.
     expedition: orNull(added(raw, "expedition", null), normalizeActiveExpedition),
     // Stranding (#356): no game stored before it could lose the Icarus.

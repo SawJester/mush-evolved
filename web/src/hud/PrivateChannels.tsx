@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Dialog } from "@base-ui/react/dialog";
 import { useNames } from "../i18n/names.ts";
-import { MAX_CHANNEL_NAME_LENGTH, type Action, type ChannelId, type Plan, type PlanDraft, type PlayerId, type PlayerView, type PrivateChannel, type PrivateChannelId } from "@mush2/shared";
+import { MAX_CHANNEL_NAME_LENGTH, clipName, nameRawCap, type Action, type ChannelId, type Plan, type PlanDraft, type PlayerId, type PlayerView, type PrivateChannel, type PrivateChannelId } from "@mush2/shared";
 import { FramedDialog } from "./FramedDialog.tsx";
 import { PlanCard } from "./PlanCard.tsx";
 import { PlanComposer } from "./PlanComposer.tsx";
@@ -354,7 +354,7 @@ function RenameChannelDialog({
         >
           <label className="field channel-create-name">
             <span className="field-label">{t("channels.renameLabel")}</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_CHANNEL_NAME_LENGTH} placeholder={t("channels.namePlaceholder")} autoFocus />
+            <input value={name} onChange={(e) => setName(clipName(e.target.value, MAX_CHANNEL_NAME_LENGTH))} maxLength={nameRawCap(MAX_CHANNEL_NAME_LENGTH)} placeholder={t("channels.namePlaceholder")} autoFocus />
           </label>
           <button type="submit">{t("channels.renameSubmit")}</button>
         </form>
@@ -415,7 +415,7 @@ function ChannelDialog({
           {creating && (
             <label className="field channel-create-name">
               <span className="field-label">{t("channels.nameLabel")}</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} placeholder={t("channels.namePlaceholder")} />
+              <input value={name} onChange={(e) => setName(clipName(e.target.value, MAX_CHANNEL_NAME_LENGTH))} maxLength={nameRawCap(MAX_CHANNEL_NAME_LENGTH)} placeholder={t("channels.namePlaceholder")} />
             </label>
           )}
           <fieldset className="field channel-picker-field">

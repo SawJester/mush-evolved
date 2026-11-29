@@ -71,6 +71,11 @@ export interface PlayerState extends Seat {
    * acknowledge (`acknowledgeTransfer`). Your own view only.
    */
   bodyTakenBy?: CharacterId;
+  /**
+   * The last general announcement (`Announcement.id`) this mind saw the pop-up of, or posted (announcement.ts, #393).
+   * Follows the mind on a Transfer. Your own view only.
+   */
+  announcementSeen?: number;
   role: Role;
   /** Mush chosen at the start ("alpha"; later infections are "beta"). Player terminology only; no mechanics use it. */
   alpha: boolean;

@@ -5,7 +5,8 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
-import { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
+import { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
+import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
@@ -137,6 +138,10 @@ export type GameClientMessage =
   // The channel's creator posts its plan (plans.ts, docs/plans/on-call.md). Chat-like, since a draft can't be
   // enumerated as an action; claiming, withdrawing, Done, cancelling and Go are ordinary actions. No free text.
   | { type: "postPlan"; plan: PlanDraft }
+  // A general announcement (announcement.ts, #393): free text, moderated like chat. Replaces the current one.
+  | { type: "announce"; text: string }
+  // Closes the pop-up of the general announcement `id` (announcement.ts): it shows once per announcement.
+  | { type: "seeAnnouncement"; id: number }
   // Single player only, from the human seat: the player's own model key for the bots (BYOK, #216). Never an input:
   // inputs are recorded, so the key would be stored. Held in memory until the seat's last connection closes, so the
   // client sends it again on reconnect. `clearModel` drops it.
@@ -164,7 +169,7 @@ export type GameClientMessage =
 export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "chatPage", "chatRead", "logRead", "note", "spawnBot"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
-export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
+export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
 export type DirectInputType = (typeof DIRECT_INPUT_TYPES)[number];
 /** Chat, channels and shares (`GameRoom.social`): the chat rate limit, then moderation of any free text, then an input. */
 export const SOCIAL_TYPES = [
@@ -181,6 +186,7 @@ export const SOCIAL_TYPES = [
   "renameChannel",
   "renameItem",
   "postPlan",
+  "announce",
 ] as const;
 export type SocialType = (typeof SOCIAL_TYPES)[number];
 export type SocialMessage = Extract<GameClientMessage, { type: SocialType }>;
@@ -288,7 +294,7 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
       : null;
   }
   if (msg?.type === "createChannel") {
-    if (msg.name !== undefined && (typeof msg.name !== "string" || msg.name.length > MAX_NAME_LENGTH * 4)) return null;
+    if (msg.name !== undefined && (typeof msg.name !== "string" || msg.name.length > nameRawCap(MAX_CHANNEL_NAME_LENGTH))) return null;
     const name = msg.name === undefined ? {} : { name: msg.name };
     if (msg.members === undefined) return { type: "createChannel", ...name };
     // Ships have at most 16 seats; the rules skip anyone who can't join.
@@ -297,7 +303,7 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
     return { type: "createChannel", ...name, members };
   }
   if (msg?.type === "createThread") {
-    if (typeof msg.name !== "string" || msg.name.length > MAX_NAME_LENGTH * 4) return null;
+    if (typeof msg.name !== "string" || msg.name.length > nameRawCap(MAX_THREAD_NAME_LENGTH)) return null;
     if (msg.from === undefined) return { type: "createThread", name: msg.name };
     return Number.isSafeInteger(msg.from) && (msg.from as number) >= 0 ? { type: "createThread", name: msg.name, from: msg.from as number } : null;
   }
@@ -339,7 +345,7 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
   }
   if (msg?.type === "renameChannel") {
     const channel = privateChannelId(msg.channel);
-    if (!channel || typeof msg.name !== "string" || msg.name.length > MAX_CHANNEL_NAME_LENGTH * 4) return null;
+    if (!channel || typeof msg.name !== "string" || msg.name.length > nameRawCap(MAX_CHANNEL_NAME_LENGTH)) return null;
     return { type: "renameChannel", channel, name: msg.name };
   }
   if (msg?.type === "renameItem") {
@@ -349,6 +355,13 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
   if (msg?.type === "postPlan") {
     const plan = parsePlanDraft(msg.plan);
     return plan && { type: "postPlan", plan };
+  }
+  if (msg?.type === "announce") {
+    // Generous bound here, as for chat; moderation and the rules enforce the real limit.
+    return typeof msg.text === "string" && msg.text.length <= MAX_CHAT_LENGTH * 4 ? { type: "announce", text: msg.text } : null;
+  }
+  if (msg?.type === "seeAnnouncement") {
+    return Number.isSafeInteger(msg.id) && (msg.id as number) > 0 ? { type: "seeAnnouncement", id: msg.id as number } : null;
   }
   if (msg?.type === "cheat") {
     return isCheat(msg.cheat) && typeof msg.on === "boolean" ? { type: "cheat", cheat: msg.cheat, on: msg.on } : null;

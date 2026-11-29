@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ActionOf, ActionType } from "../src/actions.ts";
 import { BIOS_OPTIONS } from "../src/bios.ts";
-import { MAX_CHAT_LENGTH } from "../src/chat.ts";
+import { MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH } from "../src/chat.ts";
+import { nameRawCap } from "../src/emoteTokens.ts";
 import { CHEATS, ROLE_CHEATS } from "../src/cheats.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS } from "../src/notes.ts";
 import { MAX_NAME_LENGTH, MAX_SETUP_ID_LENGTH, parseGameMessage, parseMatchmakerMessage } from "../src/protocol.ts";
@@ -400,7 +401,7 @@ describe("createThread wire parser (#107)", () => {
   });
 
   it("enforces name length bound", () => {
-    const maxName = "t".repeat(MAX_NAME_LENGTH * 4);
+    const maxName = "t".repeat(nameRawCap(MAX_THREAD_NAME_LENGTH));
     expect(parse({ type: "createThread", name: maxName })).toEqual({ type: "createThread", name: maxName });
     expect(parse({ type: "createThread", name: maxName + "x" })).toBeNull();
   });
@@ -740,6 +741,7 @@ describe("actions from a client", () => {
       { type: "set_bios", equipment: "e1", option: BIOS_OPTIONS[0]!, value: true },
       { type: "set_bios", equipment: "e1", option: "cpu_priority", value: "projects" },
       { type: "set_bios", equipment: "e1", option: "crew_lock", value: "research" },
+      { type: "set_bios", equipment: "e1", option: "project", project: "FIRE_SENSOR", value: false },
     ],
     scan_planet: [{ type: "scan_planet", equipment: "e1" }],
     analyze_planet: [{ type: "analyze_planet", equipment: "e1", planet: "pl1" }],

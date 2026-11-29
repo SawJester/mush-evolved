@@ -1,5 +1,5 @@
 // Emote picker (#522): Base UI Popover on desktop, bottom sheet Dialog on phones (useMobile).
-// Lists every emote across six category tabs, a search box matching translated name, id and every alias,
+// Lists every emote across six category tabs (an icon each, #523), a search box matching translated name, id and every alias,
 // and a per-device Recent row (localStorage). Closed pickers mount only their trigger button so every
 // mounted channel's composer stays cheap.
 
@@ -8,10 +8,12 @@ import { Popover } from "@base-ui/react/popover";
 import { Tabs } from "@base-ui/react/tabs";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MUSH_ICON } from "../art/assets.ts";
+import { AP_SLOT_ICON, CREW_ICONS, MUSH_ICON, STATUS_ICON_FILES, TAB_ICONS, TRIUMPH_ICONS } from "../art/assets.ts";
+import { Hint } from "../hud/IconButton.tsx";
 import { useMobile } from "../useMobile.ts";
 import { EMOTES, EMOTES_BY_CATEGORY, type Emote, type EmoteCategory, PICKER_CATEGORIES, emoteToken } from "./emotes.ts";
 import { recordRecentEmote, useRecentEmotes } from "./recentEmotes.ts";
+import { emoteName } from "./spoken.ts";
 
 export interface EmotePickerProps {
   disabled?: boolean;
@@ -22,6 +24,16 @@ export interface EmotePickerProps {
   /** Extra class on the trigger button for placement (size/margin only). */
   triggerClassName?: string;
 }
+
+/** Each category tab's icon (#523), from the original's art; the category name is its aria-label and tooltip. */
+const CATEGORY_ICONS: Readonly<Record<EmoteCategory, string>> = {
+  characters: CREW_ICONS.alive,
+  symbols: AP_SLOT_ICON,
+  statuses: STATUS_ICON_FILES["disease"]!,
+  triumph: TRIUMPH_ICONS["triumph"]!,
+  skills: TAB_ICONS.books,
+  sectors: TAB_ICONS.astrophysics,
+};
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -72,7 +84,7 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
         {open && (
           <Dialog.Portal>
             <Dialog.Backdrop className="emote-sheet-backdrop" />
-            <Dialog.Popup className="emote-picker-popup emote-sheet-popup" finalFocus={finalFocus}>
+            <Dialog.Popup className="hud-card emote-picker-popup emote-sheet-popup" finalFocus={finalFocus}>
               <div className="emote-sheet-header">
                 <Dialog.Title className="emote-sheet-title">{t("emotes.picker.title")}</Dialog.Title>
                 <Dialog.Close className="dialog-header-close" aria-label={t("emotes.picker.close")} />
@@ -99,7 +111,7 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
         <Popover.Portal>
           <Popover.Positioner className="emote-picker-positioner" side="top" align="end" sideOffset={6} collisionPadding={8}>
             <Popover.Popup
-              className="emote-picker-popup"
+              className="hud-card emote-picker-popup"
               aria-label={t("emotes.picker.title")}
               initialFocus={searchRef}
               finalFocus={finalFocus}
@@ -128,10 +140,7 @@ function EmotePickerBody({
   const recentHeadingId = useId();
   const language = i18n.language;
 
-  const nameOf = useCallback(
-    (emote: Emote) => emote.label ?? String(t(emote.nameKey as never)),
-    [t],
-  );
+  const nameOf = useCallback((emote: Emote) => emoteName(emote, t), [t]);
 
   const normalizedQuery = fold(query.trim().replace(/^:+|:+$/g, ""));
 
@@ -196,11 +205,16 @@ function EmotePickerBody({
             onValueChange={(value) => setCategory(value as EmoteCategory)}
           >
             <Tabs.List className="emote-picker-tablist" aria-label={t("emotes.picker.categoriesLabel")}>
-              {PICKER_CATEGORIES.map((cat) => (
-                <Tabs.Tab key={cat} value={cat} className="emote-picker-tab">
-                  {t(`emotes.picker.categories.${cat}`)}
-                </Tabs.Tab>
-              ))}
+              {PICKER_CATEGORIES.map((cat) => {
+                const label = t(`emotes.picker.categories.${cat}`);
+                return (
+                  <Hint key={cat} label={label}>
+                    <Tabs.Tab value={cat} className="emote-picker-tab" aria-label={label}>
+                      <img src={CATEGORY_ICONS[cat]} alt="" draggable={false} />
+                    </Tabs.Tab>
+                  </Hint>
+                );
+              })}
             </Tabs.List>
             <div className="emote-picker-scroll">
               {PICKER_CATEGORIES.map((cat) => (

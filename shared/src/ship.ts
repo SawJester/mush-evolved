@@ -8,7 +8,7 @@ import { pushChat } from "./chat.ts";
 import { shipInvincible } from "./cheats.ts";
 import { damage } from "./death.ts";
 import { logPublic } from "./log.ts";
-import { projectDone } from "./projects.ts";
+import { projectActive, projectDone } from "./projects.ts";
 import { rollFloat, rollInt } from "./rng.ts";
 import type { DeepReadonly, GameConfig, GameState, PlayerView, ShipResources } from "./types.ts";
 
@@ -44,7 +44,7 @@ export function shipMax(config: DeepReadonly<GameConfig>): ShipResources {
  * for the cycle (normal burn and broken tank leaks) and posts a NERON announcement.
  */
 export function rollOxygenSaved(state: GameState): boolean {
-  if (!projectDone(state, "OXY_MORE")) return false;
+  if (!projectActive(state, "OXY_MORE")) return false;
   if (rollFloat(state) >= state.config.project.oxyMore.saveChance) return false;
   pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "oxygenSavedDucts" } });
   return true;
@@ -94,7 +94,7 @@ export function shieldAbsorbPercent(state: Readonly<GameState>): number {
 export function damageShip(state: GameState, amount: number): void {
   if (shipInvincible(state)) return;
   const { ship } = state;
-  const effective = projectDone(state, "ARMOUR_CORRIDOR")
+  const effective = projectActive(state, "ARMOUR_CORRIDOR")
     ? Math.max(0, amount - state.config.project.armourCorridor.damageReduction)
     : amount;
   const toShield = Math.min(ship.plasmaShield, Math.round((effective * shieldAbsorbPercent(state)) / 100));

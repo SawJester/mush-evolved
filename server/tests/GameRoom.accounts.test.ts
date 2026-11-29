@@ -215,7 +215,7 @@ describe("GameRoom accounts (#285)", () => {
     // Cat's first view is the seat's.
     const conn = connect(room, cat.token);
     expect(lastView(conn).you.id).toBe("p0");
-    expect(JSON.stringify(lastView(conn))).not.toContain("Ann");
+    expect(JSON.stringify(lastView(conn))).not.toMatch(/\bAnn\b/);
   });
 
   it("records who held the seat across a leave and a takeover, for moderation (#531, #529)", async () => {

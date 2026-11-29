@@ -6,7 +6,7 @@ import { updateMaxValues } from "./adjustStats.ts";
 import { DYNARCADE_EQUIPMENT, JUKEBOX_EQUIPMENT } from "./equipment.ts";
 import { logPublic } from "./log.ts";
 import { PATROL_SHIPS, patrolMaxCharges } from "./patrol.ts";
-import { availableProjects, PROJECT_COMPLETE, PROJECT_IDS, projectDone, type ProjectId } from "./projects.ts";
+import { availableProjects, PROJECT_COMPLETE, PROJECT_IDS, projectActive, projectDone, type ProjectId } from "./projects.ts";
 import { BLUEPRINT_ITEM, BOOK_ITEM, type ItemTypeId, SUPPORT_DRONE_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
 import { spawnInRoom } from "./items.ts";
 import { newDrone } from "./droneIdentity.ts";
@@ -100,7 +100,7 @@ function onProjectCompleted(state: GameState, project: ProjectId): void {
 /**
  * Projects whose completion has a one-time effect that can't be undone (spawned items or equipment, extra patrol ship
  * charges), so a merchant can't take them back (TECHNO_REWRITE; owner, 2026-11-21). Every other finished project's
- * effects are read from `projectDone` as they apply, so they stop once it is lost. Keep it in step with
+ * effects are read from `projectActive` as they apply, so they stop once it is lost. Keep it in step with
  * `onProjectCompleted`.
  */
 export const ONE_TIME_PROJECTS: readonly ProjectId[] = [
@@ -113,6 +113,21 @@ export const ONE_TIME_PROJECTS: readonly ProjectId[] = [
   "DISMANTLING",
   "TRASH_LOAD",
 ];
+
+/**
+ * Ongoing projects the NERON BIOS can't switch off (#539): Noise reducer, the auxiliary terminals and the Icarus's
+ * larger bay, and the plasma shield (which has its own `plasma_shield` switch).
+ */
+export const BIOS_EXEMPT_PROJECTS: readonly ProjectId[] = ["NOISE_REDUCER", "AUXILIARY_TERMINAL", "ICARUS_LARGER_BAY", "PLASMA_SHIELD"];
+
+/** Whether the NERON Admin can switch `project` off and on at the BIOS once it is finished (#539). */
+export const isToggleableProject = (project: ProjectId): boolean =>
+  !ONE_TIME_PROJECTS.includes(project) && !BIOS_EXEMPT_PROJECTS.includes(project);
+
+/** The finished projects the BIOS Projects tab lists, in project order (#539). */
+export function toggleableProjects(state: Readonly<Pick<GameState, "projects">>): ProjectId[] {
+  return PROJECT_IDS.filter((id) => projectDone(state, id) && isToggleableProject(id));
+}
 
 /** The finished projects a merchant can take: every finished one but `ONE_TIME_PROJECTS`, in project order. */
 export function tradableProjects(state: Readonly<Pick<GameState, "projects">>): ProjectId[] {
@@ -127,6 +142,7 @@ export function loseProject(state: GameState, project: ProjectId): void {
   delete state.projects[project];
   if (!state.lostProjects.includes(project)) state.lostProjects.push(project);
   state.projectDeck = state.projectDeck.filter((id) => id !== project);
+  state.bios.disabledProjects = state.bios.disabledProjects.filter((id) => id !== project);
   if (project === "NOISE_REDUCER") for (const p of state.players) if (p.alive) updateMaxValues(state, p);
 }
 
@@ -144,7 +160,7 @@ export function completeProject(state: GameState, project: ProjectId, retire: re
  * project can complete per cycle (any other that would reach 100% is capped at 99% before the batch retires).
  */
 export function neronParticipationCycle(state: GameState): void {
-  if (!projectDone(state, "NERON_PROJECT_THREAD")) return;
+  if (!projectActive(state, "NERON_PROJECT_THREAD")) return;
   const offered = offeredProjects(state);
   const step = state.config.project.neronParticipation.percent;
   let completed: ProjectId | undefined;

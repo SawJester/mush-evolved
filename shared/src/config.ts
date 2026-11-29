@@ -547,8 +547,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // Owner, 2026-10-24 (#208): eMush's hunter numbers, the wiki's turret and hull repair.
   hunters: {
     points: { start: 40, perCycle: 6, hardFromDay: 5, hardBonus: 1, veryHardFromDay: 10, veryHardBonus: 2 },
+    openingWave: 4,
     waveChance: 0.2,
-    safeCycles: 2,
     missBonus: 0.1,
     // Owner, 2026-10-24 (#240): eMush's share of hunters that follow a jump.
     followShare: 0.5,

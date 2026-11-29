@@ -72,6 +72,7 @@ import { planetsOf } from "./planets.ts";
 import { canSharePlanets } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
 import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
+import { canAnnounce } from "./announcement.ts";
 import { canShareReports } from "./sharedReports.ts";
 import { arriveShip, orbitName, orbitPicture } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
@@ -219,6 +220,7 @@ export function createGame(
     nextSharedReportId: 1,
     sharedPlants: null,
     sharedPilgred: null,
+    announcement: null,
     expeditions: [],
     nextExpeditionId: 1,
     expedition: null,
@@ -259,9 +261,10 @@ export function createGame(
     callNextRebel(state);
     rollAtSelection(state);
     recordSelection(state);
-    startHunters(state);
     spawnSelectionItems(state);
   }
+  // The opening hunter wave arrives with the ship, pre-selection or not (owner, 2026-11-28).
+  startHunters(state);
   // Setup draws on streams of their own, so changing them doesn't move any roll on `state.rng`.
   state.drugs = drawDrugs({ rng: streamFor(seed, "drugs"), config });
   state.fruits = drawFruits({ rng: streamFor(seed, "fruits"), config });
@@ -797,10 +800,10 @@ function grantCarePoints(state: GameState): void {
  * A chat message as a view carries it: field by field, so a name stored by an older build never goes out, with its
  * ticks from `marks` (`GameState.chatMarks`) drawn into the text (`markedText`).
  */
-export function messageView({ id, seq, cycle, at, channel, from, isBot, text, system }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>): ChatMessage {
+export function messageView({ id, seq, cycle, at, channel, from, isBot, text, system, announcement }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>): ChatMessage {
   const key = chatMarkKey(channel, seq);
   const shown = markedText(text, Object.hasOwn(marks, key) ? marks[key] : undefined);
-  return { id, seq, cycle, ...(at !== undefined && { at }), channel, from, isBot, text: shown, ...(system && { system }) };
+  return { id, seq, cycle, ...(at !== undefined && { at }), channel, from, isBot, text: shown, ...(system && { system }), ...(announcement !== undefined && { announcement }) };
 }
 
 /**
@@ -1066,6 +1069,8 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     sharedReports: channels.includes("expeditions") ? sharedReportsView(state) : [],
     sharedPlants: channels.includes("botany") ? sharedPlantsView(state) : null,
     sharedPilgred: channels.includes("pilgred") ? sharedPilgredView(state) : null,
+    // Public (#393): everyone gets it, the dead and those without an iTrackie included.
+    announcement: state.announcement && { ...state.announcement },
     channelLimit: channelLimit(state, you),
     movement: movementRules(state, you),
     bonds: blind
@@ -1114,7 +1119,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     edenComputed: !blind && state.eden.computed,
     humanTankFull: !blind && hasMushDied(state),
     comms: blind ? { linked: false, terminal: null } : { linked: state.comms.linked, terminal: you.alive && comTerminalsHere(state, you).length > 0 ? commsTerminalView(state, you) : null },
-    bios: !blind && you.alive && biosTerminalsHere(state, you).length > 0 ? { ...state.bios } : null,
+    bios: !blind && you.alive && biosTerminalsHere(state, you).length > 0 ? { ...state.bios, disabledProjects: [...state.bios.disabledProjects] } : null,
     cpuPriority: !blind && you.alive ? state.bios.cpu_priority : null,
     // Only the crew sees a report (owner, 2026-10-31), and only while alive, like their private log lines.
     expeditions:
@@ -1140,6 +1145,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     canShareReports: canShareReports(state, you),
     canSharePlants: canSharePlants(state, you),
     canSharePilgred: canSharePilgred(state, you),
+    canAnnounce: canAnnounce(state, you),
     planets: blind
       ? []
       : planetsOf(state, playerId).map((p) => ({

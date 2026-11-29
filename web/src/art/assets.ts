@@ -632,13 +632,6 @@ export const CREW_ICONS = {
 } as const;
 
 // Emote art (#519): chat and plain text turn `:token:` into one of these (web/src/emotes/).
-/** The 16 crew's mini portraits, by CharacterId (the archive's `admin` mini portrait is left out). */
-const miniPortraits = urls(
-  import.meta.glob<string>("../../../Mush/www/img/icons/portraits/mini/*.png", { eager: true, query: "?url", import: "default" }),
-);
-export const MINI_PORTRAITS: Readonly<Record<CharacterId, string>> = Object.fromEntries(
-  Object.entries(PORTRAIT_FILE).map(([id, file]) => [id, miniPortraits[file]!]),
-) as Record<CharacterId, string>;
 /** All 37 status icons in `icons/ui/status/`, by file name. */
 export const STATUS_ICON_FILES: Readonly<Record<string, string>> = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/ui/status/*.png", { eager: true, query: "?url", import: "default" }),

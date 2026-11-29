@@ -3,7 +3,7 @@ import { ACTIONS } from "../src/actions.ts";
 import { DEFAULT_CONFIG, PRESELECTION } from "../src/config.ts";
 import { huntersFollow, huntersPerCyclePoints } from "../src/hunters.ts";
 import { followingHuntersShare } from "../src/modifiers.ts";
-import { joinShip } from "../src/preselection.ts";
+import { joinShip, preselectionDeadline } from "../src/preselection.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { PROJECT_STATUS } from "../src/projects.ts";
 import { RESEARCH_COMPLETE, researchStatus } from "../src/research.ts";
@@ -32,29 +32,88 @@ const turrets = (overrides: Partial<GameConfig["turrets"]>) => ({ turrets: overr
 const hullRepair = (overrides: Partial<GameConfig["hullRepair"]>) => ({ hullRepair: overrides });
 
 describe("hunter numbers", () => {
-  it("the pool gains day + 6 a cycle, +1 from day 5 and +2 instead from day 10", () => {
+  it("pins the opening wave count and pool growth (day + 6, +1 from day 5, +2 from day 10)", () => {
+    expect(DEFAULT_CONFIG.hunters.openingWave).toBe(4);
     const s = ship();
     expect([1, 4, 5, 9, 10].map((day) => huntersPerCyclePoints(s, day))).toEqual([7, 10, 12, 16, 18]);
   });
 });
 
 describe("hunter waves", () => {
-  it("the pool starts at 40 when the game starts, and never runs in pre-selection", () => {
+  it("spawns 4 opening hunters at creation without pre-selection, spending the 40 starting points", () => {
     const s = createGame(makeSeats(3), DEFAULT_CONFIG, 3);
-    expect([s.hunters.points, s.hunters.since]).toEqual([40, s.cycle]);
-    let pre = createGame([], { ...DEFAULT_CONFIG, preselection: { ...PRESELECTION, seats: 4 } }, 1);
-    for (const seat of makeSeats(2)) pre = must(joinShip(pre, seat));
-    pre = nextCycle(nextCycle(nextCycle(pre)));
-    expect(pre.hunters).toEqual({ points: 0, since: null, list: [], nextId: 1 });
-    for (const seat of makeSeats(4).slice(2)) pre = must(joinShip(pre, seat));
-    expect(pre.preselection).toBe(false);
-    expect([pre.hunters.points, pre.hunters.since]).toEqual([40, pre.cycle]);
+    expect([s.hunters.points, s.hunters.since]).toEqual([0, s.cycle]);
+    expect(s.hunters.list).toHaveLength(DEFAULT_CONFIG.hunters.openingWave);
+    expect(s.hunters.list.every((h) => h.type === "hunter")).toBe(true);
+    expect(s.log.findLast((e) => e.key === "hunterWave")).toMatchObject({ params: { count: 4 }, visibleTo: "all", level: "warning" });
   });
 
-  it("no wave in the first 2 cycle changes; then the roll spends the pool, one hunter per 10, the rest kept, and NERON tells everyone", () => {
+  it("spawns the opening wave when a pre-selection ship is created; waves roll and the crew can shoot, but hunters hold fire until Mush selection", () => {
+    const preConfig: GameConfig = { ...DEFAULT_CONFIG, preselection: { ...PRESELECTION, seats: 4 }, hunters: { ...DEFAULT_CONFIG.hunters, waveChance: 1 }, startBrokenEquipment: [] };
+    let pre = createGame([], preConfig, 1);
+    const startedAt = pre.cycle;
+    expect([pre.hunters.points, pre.hunters.since]).toEqual([0, startedAt]);
+    expect(pre.hunters.list).toHaveLength(DEFAULT_CONFIG.hunters.openingWave);
+    expect(pre.hunters.list.every((h) => h.type === "hunter")).toBe(true);
+    expect(pre.log.filter((e) => e.key === "hunterWave")).toHaveLength(1);
+
+    const seats = makeSeats(4);
+    for (const seat of seats.slice(0, 3)) pre = must(joinShip(pre, seat));
+    expect(pre.hunters.list).toHaveLength(DEFAULT_CONFIG.hunters.openingWave);
+
+    // Hunters aim but never fire, even when they can't miss; turrets and the shield recharge; the pool grows and rolls.
+    for (const h of pre.hunters.list) h.hitChance = 1;
+    pre.turrets[TURRET] = 2;
+    pre.bios.plasma_shield = true;
+    pre.ship.plasmaShield = 10;
+    const gain1 = huntersPerCyclePoints(pre, 1);
+    pre = nextCycle(pre);
+    expect(pre.hunters.list.every((h) => h.target !== null)).toBe(true);
+    expect(pre.turrets[TURRET]).toBe(3);
+    expect(pre.ship.plasmaShield).toBe(15);
+    expect(pre.hunters.points).toBe(gain1);
+    pre.hunters.points = 10;
+    const beforeRoll = pre.hunters.list.length;
+    for (let i = 0; i < 4; i++) pre = nextCycle(pre);
+    expect(pre.preselection).toBe(true);
+    expect(pre.hunters.list.length).toBeGreaterThan(beforeRoll);
+    expect(pre.ship.hull).toBe(DEFAULT_CONFIG.ship.hull.start);
+
+    // A pre-selection player can shoot from a turret.
+    const shooter = player(pre, seats[0]!.id);
+    shooter.room = TURRET_ROOM;
+    const target = pre.hunters.list[0]!.id;
+    expect(refusal(pre, shooter.id, shoot(target))).toBeNull();
+
+    // Filling the ship ends pre-selection without resetting the pool or spawning another opening wave; then they fire.
+    const pointsBeforeFull = pre.hunters.points;
+    const countBeforeFull = pre.hunters.list.length;
+    pre = must(joinShip(pre, seats[3]!));
+    expect(pre.preselection).toBe(false);
+    expect([pre.hunters.points, pre.hunters.since]).toEqual([pointsBeforeFull, startedAt]);
+    expect(pre.hunters.list).toHaveLength(countBeforeFull);
+    expect(pre.log.filter((e) => e.key === "hunterWave").length).toBeGreaterThan(0);
+    pre.config = { ...pre.config, hunters: { ...pre.config.hunters, waveChance: 0 } };
+    pre.bios.plasma_shield = false;
+    pre = nextCycle(pre);
+    expect(pre.ship.hull).toBeLessThan(DEFAULT_CONFIG.ship.hull.start);
+  });
+
+  it("starts the hunters at Mush selection for a stored pre-selection ship that has none yet", () => {
+    const rules = { ...PRESELECTION, seats: 8, endsOn: { day: 1, cycle: 3 } };
+    let pre = createGame([], { ...DEFAULT_CONFIG, preselection: rules }, 1);
+    pre.hunters = { points: 0, since: null, list: [], nextId: 1 };
+    for (const seat of makeSeats(3)) pre = must(joinShip(pre, seat));
+    expect(pre.hunters.list).toEqual([]);
+    const deadline = preselectionDeadline(pre, rules);
+    while (pre.cycle < deadline) pre = nextCycle(pre);
+    expect(pre.preselection).toBe(false);
+    expect([pre.hunters.points, pre.hunters.since]).toEqual([0, pre.cycle]);
+    expect(pre.hunters.list).toHaveLength(DEFAULT_CONFIG.hunters.openingWave);
+  });
+
+  it("on the first cycle change after Mush selection, the roll spends the pool, one hunter per 10, the rest kept, and NERON tells everyone", () => {
     let s = createGame(makeSeats(3), testConfig({ hunters: { waveChance: 1 } }), 3);
-    s = nextCycle(nextCycle(s));
-    expect(s.hunters.list).toEqual([]);
     const before = s.hunters.points + huntersPerCyclePoints(s, 1);
     s = nextCycle(s);
     const count = Math.floor(before / 10);
@@ -180,7 +239,7 @@ describe("shooting from a turret", () => {
     expect(viewFor(s, "p2").log.some((e) => e.key === "hunterDestroyed")).toBe(false);
   });
 
-  it("is refused with no charges, at another room's turret, at a gone hunter, or in pre-selection; the state stays as it was", () => {
+  it("is refused with no charges, at another room's turret, or at a gone hunter (allowed in pre-selection); the state stays as it was", () => {
     const s = ship();
     s.turrets[TURRET] = 0;
     const before = clone(s);
@@ -188,10 +247,14 @@ describe("shooting from a turret", () => {
     expect(refusal(s, "p0", shoot("h1"))).toBe("no_charges");
     expect(refusal(s, "p0", shoot("h1", "LASER_TURRET_B_0:TURRET_COMMAND"))).toBe("cant_shoot");
     expect(refusal(s, "p0", shoot("nope"))).toBe("no_such_hunter");
-    s.preselection = true;
-    expect(refusal(s, "p1", shoot("h1"))).toBe("preselection");
-    s.preselection = false;
     expect(s).toEqual(before);
+
+    // Turret and patrol attacks are allowed during pre-selection so the crew can fight the opening wave.
+    s.turrets[TURRET] = 1;
+    s.preselection = true;
+    expect(refusal(s, "p1", shoot("h1"))).toBeNull();
+    player(s, "p2").room = "PATROL_SHIP_A_0";
+    expect(refusal(s, "p2", { type: "patrol_attack", equipment: "PATROL_SHIP_A_0:PATROL_COMMAND", hunter: "h1" })).toBeNull();
   });
 
   it("each hunter's hp and the turrets' charges go only to the living in a turret room; the count to everyone", () => {

@@ -1,4 +1,4 @@
-import { Action, IN_PRESELECTION, type ActionCost, type ActionTag, type ActionVisibility, isString } from "./action.ts";
+import { Action, type ActionCost, type ActionTag, type ActionVisibility, isString } from "./action.ts";
 import { damageHunter, turretCharges, turretsHere } from "../hunters.ts";
 import { roll } from "../rng.ts";
 import { logPrivate, logPublic } from "../log.ts";
@@ -46,7 +46,6 @@ export class TurretAttackAction extends Action<TurretAttackActionData> {
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: TurretAttackActionData): string | null {
-    if (state.preselection) return IN_PRESELECTION;
     if (!turretsHere(state, player).some((turret) => turret.id === target.equipment)) return "cant_shoot";
     if (!state.hunters.list.some((hunter) => hunter.id === target.hunter) && !merchantInSpace(state, target.hunter)) return "no_such_hunter";
     if (turretCharges(state, target.equipment) === 0) return "no_charges";

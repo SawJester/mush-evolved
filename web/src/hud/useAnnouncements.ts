@@ -3,10 +3,12 @@
 // so a private entry is only ever spoken to the player it belongs to.
 
 import { useEffect, useRef } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, roomFromChannel, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView } from "@mush2/shared";
 import { announce, freshIn, getVerbosity, isUrgent, unreadToAnnounce, type Seen } from "../announce.ts";
 import { useChatReadStore } from "../chatRead.ts";
+import { spokenText } from "../emotes/spoken.ts";
 import { useNames } from "../i18n/names.ts";
 import { isNeronMessage } from "./FeedEntry.tsx";
 
@@ -22,7 +24,9 @@ export function useChannelLabel(view: PlayerView): (channel: ChannelId) => strin
     if ((FEATURE_CHANNELS as readonly string[]).includes(channel)) return t(`itrackie.features.${channel as FeatureChannel}`);
     // A shared planet's thread goes by the planet's name, a report's by its text's first line, as in the features' lists.
     const shared = view.sharedPlanets.find((e) => e.id === channel)?.name ?? view.sharedReports.find((e) => e.id === channel)?.text.split("\n", 1)[0];
-    return view.threads.find((th) => th.id === channel)?.name ?? view.privateChannels.find((c) => c.id === channel)?.name ?? shared ?? channel;
+    const named = view.threads.find((th) => th.id === channel)?.name ?? view.privateChannels.find((c) => c.id === channel)?.name ?? shared;
+    // Player-chosen names may hold emotes: spoken by name, not "colon mush colon" (#536).
+    return named === undefined ? channel : spokenText(named, t);
   };
 }
 
@@ -68,7 +72,7 @@ export function useAnnouncements(view: PlayerView, reading: ChannelId | null, qu
       const own = m.channel === MUSH_CHANNEL || m.channel.startsWith("pc-");
       const mention = !m.system && myName !== "" && m.text.toLowerCase().includes(myName);
       if (verbosity === "mentions" && !own && !mention) continue;
-      if (m.channel === reading || mention) announce(spoken(m, view, names, label, m.channel !== reading));
+      if (m.channel === reading || mention) announce(spoken(m, view, names, label, m.channel !== reading, t));
       else counts.set(m.channel, (counts.get(m.channel) ?? 0) + 1);
     }
     const snap = store?.snapshot();
@@ -77,9 +81,9 @@ export function useAnnouncements(view: PlayerView, reading: ChannelId | null, qu
 }
 
 /** "Mira: hello", or "Mira in Botany: hello" when the channel is not the one on screen. */
-function spoken(m: ChatLine, view: PlayerView, names: ReturnType<typeof useNames>, label: (c: ChannelId) => string, named: boolean): string {
+function spoken(m: ChatLine, view: PlayerView, names: ReturnType<typeof useNames>, label: (c: ChannelId) => string, named: boolean, t: TFunction): string {
   if (m.system) return isNeronMessage(m.system.key) ? `NERON: ${names.logLine(m.system)}` : names.logLine(m.system);
   const character = view.players.find((p) => p.id === m.from)?.character;
   const who = names.character(character ?? "");
-  return `${who}${named ? ` (${label(m.channel)})` : ""}: ${m.text}`;
+  return `${who}${named ? ` (${label(m.channel)})` : ""}: ${spokenText(m.text, t)}`;
 }

@@ -18,7 +18,7 @@ import type { RelayPool, RelayStreak, ResearchPool } from "../relay.ts";
 import type { RngState } from "../rng.ts";
 import type { TitleId } from "../titles.ts";
 import type { ItemState, LogEntry, PlayerId, RoomId } from "../types.ts";
-import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, ChatThread, PrivateChannel, SharedPilgredStatus, SharedPlanet, SharedPlantStatus, SharedReport } from "./chat.ts";
+import type { Announcement, ChannelId, ChatMark, ChatMessage, ChatOutbox, ChatThread, PrivateChannel, SharedPilgredStatus, SharedPlanet, SharedPlantStatus, SharedReport } from "./chat.ts";
 import type { DeepReadonly, Equipment, ExpeditionEventKind, GameConfig } from "./config.ts";
 import type { Plan } from "./plan.ts";
 import type { PlayerState } from "./player.ts";
@@ -189,6 +189,8 @@ export interface GameCore {
   sharedPlants: SharedPlantStatus | null;
   /** Latest PILGRED repair progress shared from the PILGRED terminal (sharedPilgred.ts), pinned in the PILGRED feature. */
   sharedPilgred: SharedPilgredStatus | null;
+  /** The current general announcement (announcement.ts, #393), public; null until the first is posted. */
+  announcement: Announcement | null;
   /**
    * The expedition under way, if any (expeditions.ts, phase 2; owner, 2026-11-07): the crew is in the Icarus
    * (`config.expedition.craft`) until its last step. Who is out, the planet and when they are back are public; the
@@ -210,9 +212,10 @@ export interface GameCore {
    */
   navigation: { heading: PlanetDirection; orbit: string | null; arriving: { planet: string | null } | null; lastTurn: { n: number; side: TurnSide } | null };
   /**
-   * Hunters attacking the ship (hunters.ts). `points` is the wave pool and `since` the cycle Mush were chosen (null
-   * before): never sent. Each hunter's hp goes to the living in a turret room; its hit chance and target never; how
-   * many there are, to everyone.
+   * Hunters attacking the ship (hunters.ts). `points` is the wave pool and `since` the cycle the hunters started, with
+   * the opening wave (null before, only in a pre-selection ship stored before the opening wave existed): never sent.
+   * Each hunter's hp goes to the living in a turret room; its hit chance and target never; how many there are, to
+   * everyone.
    */
   hunters: { points: number; since: number | null; list: Hunter[]; nextId: number };
   /**

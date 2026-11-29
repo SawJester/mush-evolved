@@ -25,7 +25,7 @@ describe("replay", () => {
       expect(state.cycle, "the game got past a day").toBeGreaterThan(DEFAULT_CONFIG.cyclesPerDay);
       // Every input type the rules take, but cheats (cheats.test.ts), pre-selection's join (below), createThread and sharePlanet (not
       // generated) and acknowledgeTransfer (generated, but random play rarely transfers a body for it to accept).
-      for (const type of ["chat", "createChannel", "invite", "leaveChannel", "tick", "cycle", "clearQueue", "walk", "toggleCheckbox", "action", "seen", "inactivate"]) {
+      for (const type of ["chat", "createChannel", "invite", "leaveChannel", "tick", "cycle", "clearQueue", "walk", "toggleCheckbox", "action", "seen", "inactivate", "announce", "seeAnnouncement"]) {
         expect(inputs.some((i) => i.type === type), type).toBe(true);
       }
       // Through JSON, as the server stores it.

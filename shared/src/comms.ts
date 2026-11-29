@@ -13,7 +13,7 @@ import { BLUEPRINTS } from "./blueprints.ts";
 import { pushChat } from "./chat.ts";
 import { BLUEPRINT_ITEM, BOOK_ITEM, DOCUMENT_ITEM, GENOME_DISK_ITEM, MUSH_SAMPLE_ITEM } from "./itemIds.ts";
 import { spawnInRoom } from "./items.ts";
-import { availableProjects, projectDone } from "./projects.ts";
+import { availableProjects, projectActive } from "./projects.ts";
 import { completeProject } from "./projectEffects.ts";
 import { roll, rollInt } from "./rng.ts";
 import { addSignal, loseSignal, officerSays, type Signal, signalsView, say } from "./signals.ts";
@@ -194,7 +194,7 @@ export function rollRebelGain(state: GameState, player: Readonly<PlayerState>): 
   const { gainMax, rebelBonus, kivancBonus } = state.config.comms.rebel;
   const a = rollInt(state, gainMax) + 1;
   const b = rollInt(state, gainMax) + 1;
-  const base = projectDone(state, "RADAR_TRANS_VOID") ? Math.max(a, b) : Math.floor((a + b) / 2);
+  const base = projectActive(state, "RADAR_TRANS_VOID") ? Math.max(a, b) : Math.floor((a + b) / 2);
   const factor = 1 + (hasSkill(player, "rebel") ? rebelBonus : 0) + (xylophFound(state, "KIVANC_TERZI_CONTACT") ? kivancBonus : 0);
   return base * factor;
 }

@@ -15,19 +15,25 @@ import {
   type CrewLock,
 } from "../bios.ts";
 import { logPrivate } from "../log.ts";
+import { isToggleableProject, toggleableProjects } from "../projectEffects.ts";
+import { PROJECT_IDS, projectActive, projectDone, type ProjectId } from "../projects.ts";
 import { leaveTerminal } from "../spot.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type SetBiosActionData =
   | { type: "set_bios"; equipment: string; option: BiosOption; value: boolean }
   | { type: "set_bios"; equipment: string; option: "cpu_priority"; value: CpuPriority }
-  | { type: "set_bios"; equipment: string; option: "crew_lock"; value: CrewLock };
+  | { type: "set_bios"; equipment: string; option: "crew_lock"; value: CrewLock }
+  | { type: "set_bios"; equipment: string; option: "project"; project: ProjectId; value: boolean };
+
+const isProjectId = (value: unknown): value is ProjectId => PROJECT_IDS.some((id) => id === value);
 
 /**
  * Change one of NERON's BIOS settings at the BIOS terminal (owner, 2026-10-21, 2026-11-21): free, NERON Admin only
  * (bios.ts), Mush included. Private: only the actor gets a log line; the settings themselves show to anyone at the
  * terminal (`cpu_priority` is also visible ship-wide to living players). Changing `cpu_priority` is limited to once per
- * player per day (`AT_CAPACITY`); `crew_lock` and the boolean switches have no daily limit.
+ * player per day (`AT_CAPACITY`); `crew_lock` and the boolean switches have no daily limit. `option: "project"` switches a
+ * finished ongoing project's effect off (`value: false`) or back on (#539); only `isToggleableProject` ones.
  */
 export class SetBiosAction extends Action<SetBiosActionData> {
   override terminal = true;
@@ -40,7 +46,7 @@ export class SetBiosAction extends Action<SetBiosActionData> {
   constructor() {
     super("set_bios", {
       equipment: isString,
-      option: (v) => isBiosOption(v) || v === "cpu_priority" || v === "crew_lock",
+      option: (v) => isBiosOption(v) || v === "cpu_priority" || v === "crew_lock" || v === "project",
       value: (v) => isBoolean(v) || isCpuPriority(v) || isCrewLock(v),
     });
   }
@@ -56,6 +62,9 @@ export class SetBiosAction extends Action<SetBiosActionData> {
     if (raw.option === "crew_lock" && isCrewLock(raw.value)) {
       return { type: "set_bios", equipment: raw.equipment, option: "crew_lock", value: raw.value };
     }
+    if (raw.option === "project" && isProjectId(raw.project) && isBoolean(raw.value)) {
+      return { type: "set_bios", equipment: raw.equipment, option: "project", project: raw.project, value: raw.value };
+    }
     return null;
   }
 
@@ -69,12 +78,20 @@ export class SetBiosAction extends Action<SetBiosActionData> {
       ...CREW_LOCKS.filter((value) => value !== state.bios.crew_lock).map(
         (value): SetBiosActionData => ({ type: "set_bios", equipment: terminal.id, option: "crew_lock", value }),
       ),
+      ...toggleableProjects(state).map(
+        (project): SetBiosActionData => ({ type: "set_bios", equipment: terminal.id, option: "project", project, value: !projectActive(state, project) }),
+      ),
     ]);
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: SetBiosActionData): string | null {
     if (!biosTerminalsHere(state, player).some((terminal) => terminal.id === target.equipment)) return "cant_use_bios";
     if (!canChangeBios(state, player)) return "not_neron_admin";
+    if (target.option === "project") {
+      if (!isToggleableProject(target.project)) return "project_not_toggleable";
+      if (!projectDone(state, target.project)) return "project_not_done";
+      return projectActive(state, target.project) === target.value ? "bios_unchanged" : null;
+    }
     if (target.option === "actopi" && !actopiUnlocked(state)) return "actopi_locked";
     if (state.bios[target.option] === target.value) return "bios_unchanged";
     if (target.option === "cpu_priority" && player.cpuPriorityChangedToday) return AT_CAPACITY;
@@ -82,6 +99,12 @@ export class SetBiosAction extends Action<SetBiosActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: SetBiosActionData): void {
+    if (target.option === "project") {
+      const others = state.bios.disabledProjects.filter((id) => id !== target.project);
+      state.bios.disabledProjects = target.value ? others : [...others, target.project];
+      logPrivate(state, player.id, target.value ? "biosProjectOn" : "biosProjectOff", { project: target.project });
+      return;
+    }
     if (target.option === "cpu_priority") {
       state.bios.cpu_priority = target.value;
       player.cpuPriorityChangedToday = true;

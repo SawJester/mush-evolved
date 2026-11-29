@@ -4,6 +4,7 @@
 // Action: free text can't be enumerated in legalActions. Moderation (filtering,
 // rate limits) is the server's job before these run.
 
+import { nameFits } from "./emoteTokens.ts";
 import { ITRACKIE_ITEM } from "./itemIds.ts";
 import { itemsIn, isWorking } from "./items.ts";
 import { channelLimit, isDeaf, isMute, spokenText } from "./modifiers.ts";
@@ -75,9 +76,10 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
   }
   // A checklist keeps its ticks beside the chat, starting from the boxes as typed (phase 2 of the plan).
   if (message.from === null) return;
-  // Whoever is deaf now never hears it (Damaged or Destroyed Ears; owner, 2026-11-17).
+  // Whoever is deaf now never hears it (Damaged or Destroyed Ears; owner, 2026-11-17). A general announcement reaches
+  // everyone (#393): it is read, not heard.
   for (const p of state.players) {
-    if (p.id === message.from || !isDeaf(p) || isComatose(state, p)) continue;
+    if (message.announcement !== undefined || p.id === message.from || !isDeaf(p) || isComatose(state, p)) continue;
     const unheard = (p.unheard ??= {});
     unheard[channel] = withSeq(unheard[channel] ?? [], seq);
   }
@@ -277,6 +279,7 @@ export function toggleCheckbox(state: GameState, playerId: PlayerId, channel: Ch
 // post in global chat may start one, on its own or from a global message (one
 // thread per message), and its access is global chat's. No cap on how many.
 
+/** A known emote counts as one character (`nameLength`, #526). */
 export const MAX_THREAD_NAME_LENGTH = 40;
 
 /** `fromMessage` is a global message's `seq`. Global messages are never deleted, so any `seq` below the count exists. */
@@ -285,7 +288,7 @@ export function createThread(state: GameState, playerId: PlayerId, rawName: stri
   if (!p || !chatChannels(state, p).includes("global")) return fail("thread_forbidden");
   // A name is one line.
   const name = rawName.replace(/\s+/g, " ").trim();
-  if (!name || name.length > MAX_THREAD_NAME_LENGTH) return fail("thread_name_invalid");
+  if (!name || !nameFits(name, MAX_THREAD_NAME_LENGTH)) return fail("thread_name_invalid");
   if (fromMessage !== undefined) {
     if (!Number.isSafeInteger(fromMessage) || fromMessage < 0 || fromMessage >= (state.chatSeq.global ?? 0)) return fail("message_not_found");
     if (state.threads.some((t) => t.from === fromMessage)) return fail("thread_exists");
@@ -303,6 +306,7 @@ export function createThread(state: GameState, playerId: PlayerId, rawName: stri
 // Creating one and reading and posting need an iTrackie (chatChannels). Joining is
 // immediate, with no accept step. Dying takes you out of every channel (death.ts). Errors are codes, not sentences (i18n rule 4).
 
+/** A known emote counts as one character (`nameLength`, #526). */
 export const MAX_CHANNEL_NAME_LENGTH = 24;
 
 function channelCount(state: GameState, playerId: PlayerId): number {
@@ -323,7 +327,7 @@ export function createChannel(state: GameState, playerId: PlayerId, rawName = ""
   // global chat. Invites don't (the invitee reads once they hold one).
   if (!chatChannels(state, p).includes("global")) return fail("channel_needs_itrackie");
   const name = rawName.trim();
-  if (name.length > MAX_CHANNEL_NAME_LENGTH) return fail("channel_name_invalid");
+  if (!nameFits(name, MAX_CHANNEL_NAME_LENGTH)) return fail("channel_name_invalid");
   if (channelCount(state, playerId) >= channelLimit(state, p)) return fail("channel_limit_reached");
 
   const next = cloneState(state);
@@ -377,7 +381,7 @@ export function renameChannel(state: GameState, playerId: PlayerId, channelId: P
     return fail("channel_forbidden");
   }
   const name = rawName.replace(/\s+/g, " ").trim();
-  if (name.length > MAX_CHANNEL_NAME_LENGTH) return fail("channel_name_invalid");
+  if (!nameFits(name, MAX_CHANNEL_NAME_LENGTH)) return fail("channel_name_invalid");
   if (name === channel.name) return { ok: true, state };
   const next = cloneState(state);
   next.channels.find((c) => c.id === channelId)!.name = name;

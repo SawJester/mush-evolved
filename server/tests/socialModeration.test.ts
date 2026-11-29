@@ -25,6 +25,15 @@ describe("moderateSocial", () => {
     expect(share).toMatchObject({ ok: false, error: "share_text_invalid", blocked: { type: "sharePlanet", reason: "empty_message" } });
   });
 
+  it("moderates a general announcement (#393) like chat", () => {
+    expect(moderateSocial({ type: "announce", text: "oh  zorblaxt" }, "p1")).toEqual({
+      ok: true,
+      input: { type: "announce", text: "oh ********", by: "p1" },
+      raw: "oh  zorblaxt",
+    });
+    expect(moderateSocial({ type: "announce", text: "  " }, "p1")).toMatchObject({ ok: false, error: "empty_message", blocked: { type: "announce" } });
+  });
+
   it("lets a private channel go unnamed but moderates a thread's name", () => {
     expect(moderateSocial({ type: "createChannel", members: ["p2"] }, "p1")).toEqual({
       ok: true,
@@ -62,6 +71,12 @@ describe("moderateSocial", () => {
       ok: true,
       input: { type: "renameChannel", by: "p1", channel: "pc-1", name: "ops ********" },
       raw: "ops  zorblaxt",
+    });
+    // Emotes count as one character in the rules (#526), so moderation only caps the raw length.
+    const emotes = ":frieda:".repeat(5);
+    expect(moderateSocial({ type: "renameChannel", channel: "pc-1", name: emotes }, "p1")).toEqual({
+      ok: true,
+      input: { type: "renameChannel", by: "p1", channel: "pc-1", name: emotes },
     });
     expect(moderateSocial({ type: "renameChannel", channel: "pc-1", name: "a".repeat(500) }, "p1")).toMatchObject({
       ok: false,

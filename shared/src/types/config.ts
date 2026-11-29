@@ -899,14 +899,16 @@ export interface GameConfig {
     // is done; at 0, or while the BIOS has it off, the hull takes it all. Regains `regen` a cycle while on (owner, 2026-10-24).
     plasmaShield: { start: number; max: number; absorbPercent: number; projectAbsorbPercent: number; regen: number };
   };
-  // Hunters (owner, 2026-10-24, #208; eMush's numbers). A server-only pool starts at `points.start` when Mush are chosen and gains
-  // day + `points.perCycle` each cycle change, + `hardBonus` from `hardFromDay`, + `veryHardBonus` instead from `veryHardFromDay`.
-  // Each cycle change after the first `safeCycles`, a `waveChance` roll spends it on a wave: hunters drawn one at a time by
-  // `types[*].weight` among the kinds it can still afford, the rest carried over (owner, 2026-11-12, #388).
+  // Hunters (owner, 2026-10-24, #208; eMush's numbers). An opening wave of `openingWave` plain hunters spawns when the
+  // ship is created (pre-selection or not; owner, 2026-11-28), spending its cost from `points.start` and starting the
+  // server-only wave pool. During pre-selection hunters aim but never fire. Each cycle change, the pool gains day + `points.perCycle`, + `hardBonus`
+  // from `hardFromDay`, + `veryHardBonus` instead from `veryHardFromDay`, and a `waveChance` roll spends it on a wave:
+  // hunters drawn one at a time by `types[*].weight` among the kinds it can still afford, the rest carried over (owner,
+  // 2026-11-12, #388).
   hunters: {
     points: { start: number; perCycle: number; hardFromDay: number; hardBonus: number; veryHardFromDay: number; veryHardBonus: number };
+    openingWave: number;
     waveChance: number;
-    safeCycles: number;
     missBonus: number; // Added to the hunter's chance after each miss.
     followShare: number; // Share of the hunters whose kind `follows: "share"` that follow a jump (travel or leaving orbit), rounded up.
     patrolTargetChance: number; // Chance a hunter picking a target aims at a patrol ship in flight (one at random), when any is out.

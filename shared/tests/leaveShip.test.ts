@@ -6,12 +6,12 @@ import { applyInput } from "../src/replay.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import { statusesOf } from "../src/statuses.ts";
 import type { GameConfig, GameState, PreselectionRules, Seat } from "../src/types.ts";
-import { makeSeats, must, nextCycle, noIncidents, player } from "./support.ts";
+import { makeSeats, must, nextCycle, noHunters, noIncidents, player } from "./support.ts";
 
 // Leaving the ship during pre-selection, and taking the body over (#529, owner 2026-11-28).
 
 const SMALL: PreselectionRules = { ...PRESELECTION, seats: 4 };
-const config: GameConfig = noIncidents({ ...DEFAULT_CONFIG, preselection: SMALL, ship: { ...DEFAULT_CONFIG.ship, oxygen: { ...DEFAULT_CONFIG.ship.oxygen, perCycle: 0 } } });
+const config: GameConfig = noHunters(noIncidents({ ...DEFAULT_CONFIG, preselection: SMALL, ship: { ...DEFAULT_CONFIG.ship, oxygen: { ...DEFAULT_CONFIG.ship.oxygen, perCycle: 0 } } }));
 
 function ship(n: number, rules: PreselectionRules = SMALL, seed = 7): GameState {
   let s = createGame([], { ...config, preselection: rules }, seed);

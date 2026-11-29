@@ -14,7 +14,7 @@ import { pushChat } from "./chat.ts";
 import { damage } from "./death.ts";
 import { destroyShip } from "./hunters.ts";
 import { logPublic } from "./log.ts";
-import { projectDone } from "./projects.ts";
+import { projectActive } from "./projects.ts";
 import { forgetReports } from "./reports.ts";
 import { inCraft } from "./patrol.ts";
 import { roll, rollFloat, rollInt } from "./rng.ts";
@@ -52,7 +52,7 @@ export function startFire(state: GameState, room: RoomId): void {
  * `hullChance`, and everyone present loses `damage` HP. Mutates a state the caller already cloned.
  */
 export function fireCycle(state: GameState, gardenProtected = isGardenProtected(state)): void {
-  if (projectDone(state, "AUTO_WATERING")) {
+  if (projectActive(state, "AUTO_WATERING")) {
     const chance = state.config.project.autoWatering.extinguishChance;
     state.fires = state.fires.filter((room) => {
       if (rollFloat(state) >= chance) return true;

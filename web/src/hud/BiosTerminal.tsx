@@ -1,9 +1,22 @@
-// The BIOS terminal's window: NERON's switches, CPU priority, and crew lock. The settings (`view.bios`) are read-only
-// for anyone at the terminal; the buttons come from view.actions, which offer them only to the NERON Admin.
+// The BIOS terminal's window: NERON's switches, CPU priority, and crew lock on the Settings tab, and a switch per
+// finished ongoing project on the Projects tab (#539). The settings (`view.bios`) are read-only for anyone at the
+// terminal; the buttons come from view.actions, which offer them only to the NERON Admin.
 
 import { Popover } from "@base-ui/react/popover";
-import { BIOS_OPTIONS, CPU_PRIORITIES, CREW_LOCKS, type Action, type ActionOption, type EquipmentView, type PlayerView } from "@mush2/shared";
+import { Tabs } from "@base-ui/react/tabs";
+import {
+  BIOS_OPTIONS,
+  CPU_PRIORITIES,
+  CREW_LOCKS,
+  toggleableProjects,
+  type Action,
+  type ActionOption,
+  type EquipmentView,
+  type PlayerView,
+} from "@mush2/shared";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNames } from "../i18n/names.ts";
 import { ActionButton } from "./ActionButton.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
 import "./settings.css";
@@ -30,6 +43,34 @@ function SettingTitle({ name, desc }: { name: string; desc: string }) {
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+/** A switch row: the setting's name (with its description card) and an on/off switch, live only when offered. */
+function BiosSwitchRow({
+  name,
+  desc,
+  on,
+  offer,
+  view,
+  onAction,
+}: {
+  name: string;
+  desc: string;
+  on: boolean;
+  offer: ActionOption | undefined;
+  view: PlayerView;
+  onAction: (action: Action) => void;
+}) {
+  return (
+    <section className="research-item bios-toggle-row" aria-label={name}>
+      <SettingTitle name={name} desc={desc} />
+      {offer ? (
+        <ActionButton view={view} option={offer} onAction={onAction} className="bios-switch" singlePress switchProps={{ checked: on, label: name }} />
+      ) : (
+        <button type="button" role="switch" aria-checked={on} aria-label={name} className="bios-switch" disabled />
+      )}
+    </section>
   );
 }
 
@@ -81,68 +122,77 @@ function BiosRadioGroup({
   );
 }
 
+type BiosTab = "settings" | "projects";
+
 export function BiosTerminal({ terminal, view, onAction }: Props) {
   const { t } = useTranslation();
+  const names = useNames();
+  const [tab, setTab] = useState<BiosTab>("settings");
   const settings = view.bios;
   if (!settings) return null;
-  const options = BIOS_OPTIONS.map((option) => ({
-    option,
-    on: settings[option],
-    offer: view.actions.find(({ action: a }) => a.type === "set_bios" && a.equipment === terminal.id && a.option === option),
-  }));
+  const find = (match: (a: Extract<Action, { type: "set_bios" }>) => boolean) =>
+    view.actions.find(({ action: a }) => a.type === "set_bios" && a.equipment === terminal.id && match(a));
+  const options = BIOS_OPTIONS.map((option) => ({ option, on: settings[option], offer: find((a) => a.option === option) }));
   const cpuChoices = CPU_PRIORITIES.filter((value) => value !== "none").map((value) => ({
     value,
     label: t(`bios.cpu_priority.values.${value}`),
     selected: settings.cpu_priority === value,
-    offer: view.actions.find(
-      ({ action: a }) => a.type === "set_bios" && a.equipment === terminal.id && a.option === "cpu_priority" && a.value === value,
-    ),
+    offer: find((a) => a.option === "cpu_priority" && a.value === value),
   }));
   const lockChoices = CREW_LOCKS.map((value) => ({
     value,
     label: t(`bios.crew_lock.values.${value}`),
     selected: settings.crew_lock === value,
-    offer: view.actions.find(
-      ({ action: a }) => a.type === "set_bios" && a.equipment === terminal.id && a.option === "crew_lock" && a.value === value,
-    ),
+    offer: find((a) => a.option === "crew_lock" && a.value === value),
   }));
+  const projects = toggleableProjects(view).map((project) => ({
+    project,
+    on: !settings.disabledProjects.includes(project),
+    offer: find((a) => a.option === "project" && a.project === project),
+  }));
+  const adminNote = terminalLogin(terminal.type, view, terminal.id).access === "limited" && <p>{t("bios.adminOnly")}</p>;
   return (
-    <div className="research-list" role="group" aria-label={t("bios.label")}>
-      {terminalLogin(terminal.type, view, terminal.id).access === "limited" && <p>{t("bios.adminOnly")}</p>}
-      <BiosRadioGroup
-        name={t("bios.cpu_priority.name")}
-        desc={t("bios.cpu_priority.desc")}
-        choices={cpuChoices}
-        view={view}
-        onAction={onAction}
-      />
-      <BiosRadioGroup
-        name={t("bios.crew_lock.name")}
-        desc={t("bios.crew_lock.desc")}
-        choices={lockChoices}
-        view={view}
-        onAction={onAction}
-      />
-      {options.map(({ option, on, offer }) => {
-        const name = t(`bios.${option}.name`);
-        return (
-          <section key={option} className="research-item bios-toggle-row" aria-label={name}>
-            <SettingTitle name={name} desc={t(`bios.${option}.desc`)} />
-            {offer ? (
-              <ActionButton
-                view={view}
-                option={offer}
-                onAction={onAction}
-                className="bios-switch"
-                singlePress
-                switchProps={{ checked: on, label: name }}
-              />
-            ) : (
-              <button type="button" role="switch" aria-checked={on} aria-label={name} className="bios-switch" disabled />
-            )}
-          </section>
-        );
-      })}
-    </div>
+    <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as BiosTab)}>
+      <Tabs.List className="settings-tab-list progress-tab-list" aria-label={t("bios.label")}>
+        <Tabs.Tab className="settings-tab" value="settings">{t("bios.tabSettings")}</Tabs.Tab>
+        <Tabs.Tab className="settings-tab" value="projects">{t("bios.tabProjects")}</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="settings">
+        <div className="research-list" role="group" aria-label={t("bios.label")}>
+          {adminNote}
+          <BiosRadioGroup name={t("bios.cpu_priority.name")} desc={t("bios.cpu_priority.desc")} choices={cpuChoices} view={view} onAction={onAction} />
+          <BiosRadioGroup name={t("bios.crew_lock.name")} desc={t("bios.crew_lock.desc")} choices={lockChoices} view={view} onAction={onAction} />
+          {options.map(({ option, on, offer }) => (
+            <BiosSwitchRow
+              key={option}
+              name={t(`bios.${option}.name`)}
+              desc={t(`bios.${option}.desc`)}
+              on={on}
+              offer={offer}
+              view={view}
+              onAction={onAction}
+            />
+          ))}
+        </div>
+      </Tabs.Panel>
+      <Tabs.Panel value="projects">
+        <div className="research-list" role="group" aria-label={t("bios.tabProjects")}>
+          {adminNote}
+          <p className="sub">{t("bios.projectsHint")}</p>
+          {projects.length === 0 && <p>{t("bios.projectsEmpty")}</p>}
+          {projects.map(({ project, on, offer }) => (
+            <BiosSwitchRow
+              key={project}
+              name={names.project(project)}
+              desc={t(`projects.desc.${project}` as never, { defaultValue: "" })}
+              on={on}
+              offer={offer}
+              view={view}
+              onAction={onAction}
+            />
+          ))}
+        </div>
+      </Tabs.Panel>
+    </Tabs.Root>
   );
 }

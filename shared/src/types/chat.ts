@@ -1,3 +1,4 @@
+import type { CharacterId } from "../characters.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import type { PlanetTag } from "../planets.ts";
 import type { LogParams, PlayerId, RoomId } from "../types.ts";
@@ -160,6 +161,27 @@ export interface ChatMessage {
   text: string;
   /** A system message: the client translates `key` with `params`, like a log entry. */
   system?: { key: string; params?: LogParams };
+  /**
+   * A general announcement's entry in global chat (announcement.ts, #393): the `Announcement.id` it carries. Only
+   * `postAnnouncement` sets it, so no chat message or markdown can look like one.
+   */
+  announcement?: number;
+}
+
+/**
+ * The ship's one general announcement (announcement.ts, #393; owner, 2026-11-28): free text a player with Comms Officer
+ * access or a Megaphone posted. Public: every view carries it. A new one replaces it; it outlives its author and their title.
+ */
+export interface Announcement {
+  /** 1, 2, 3… one per announcement posted this game. The pop-up shows once per id (`PlayerState.announcementSeen`). */
+  id: number;
+  /** As moderated, like chat (markdown). */
+  text: string;
+  /** The author's body. */
+  by: PlayerId;
+  /** The author's character when they posted, shown on it even after they die or a Transfer moves their mind. */
+  character: CharacterId;
+  cycle: number;
 }
 
 /** A chat message as a live view carries it: no game-wide `id` (see `ChatMessage.id`). Named by `channel` and `seq`. */

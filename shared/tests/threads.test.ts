@@ -67,6 +67,15 @@ describe("threads", () => {
     expect(createThread(state, "p0", "x".repeat(MAX_THREAD_NAME_LENGTH)).ok).toBe(true);
   });
 
+  it("count a known emote in the name as one character (#526)", () => {
+    const state = createGame(seats, DEFAULT_CONFIG, 42);
+    const name = `${"x".repeat(MAX_THREAD_NAME_LENGTH - 1)}:frieda:`;
+    expect(createThread(state, "p0", name).ok).toBe(true);
+    expect(error(createThread(state, "p0", `${name}x`))).toBe("thread_name_invalid");
+    // An unknown token is plain text and counts at its length.
+    expect(error(createThread(state, "p0", `${"x".repeat(MAX_THREAD_NAME_LENGTH - 1)}:nope:`))).toBe("thread_name_invalid");
+  });
+
   it("need an iTrackie, like global chat: without one you see no threads and can't start or post in one", () => {
     let { state, id } = withThread();
     state = must(sendChat(state, "p0", id, "secret-ish"));

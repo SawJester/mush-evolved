@@ -192,7 +192,7 @@ export function calmDisorderFor(state: GameState, player: PlayerState, name: str
   if (!tracker) return;
   tracker.disabledFor = cycles;
   updateMaxValues(state, player);
-  logPrivate(state, player.id, "disorderCalmed", { status: tracker.name });
+  logPrivate(state, player.id, "disorderCalmedDrug", { status: tracker.name });
 }
 
 /** Runs every onCycle hook of each living player, in seat order. Mutates a state the caller already cloned. */

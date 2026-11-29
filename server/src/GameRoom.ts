@@ -1025,6 +1025,7 @@ export class GameRoom extends Server<Env> {
     walk: (msg, { playerId, by }) => this.act({ ...msg, by }, undefined, this.bodyState(playerId)?.room),
     clearQueue: (msg, { by }) => this.act({ ...msg, by }),
     acknowledgeTransfer: (msg, { by }) => this.act({ ...msg, by }),
+    seeAnnouncement: (msg, { by }) => this.act({ ...msg, by }),
     cheat: (msg, { by }) => this.act({ ...msg, by }),
     roleCheat: (msg, { by }) => this.act({ ...msg, by }),
     cheatRoom: (msg, { by }) => this.act({ ...msg, by }),
@@ -1099,6 +1100,11 @@ export class GameRoom extends Server<Env> {
     }
     const { input } = moderated;
     const error = await this.act(input, moderated.raw);
+    // An announcement's entry in global chat (#393) reads like your own chat message; it wakes no bot (bots never answer one).
+    if (!error && input.type === "announce" && !this.isBotSeat(playerId)) {
+      const count = this.game.chatSeq.global ?? 0;
+      if ((this.chatRead.get(playerId)?.global ?? 0) >= count - 1) await this.raiseChatRead(playerId, { global: count });
+    }
     if (!error && input.type === "chat") {
       // A bots' machine line (machineLines.ts) is for code to parse, not a message to answer: no router call, nobody woken.
       // A Radio Piracy spoof (`as`) wakes nobody: its target must never learn of it, and no bot routing may hint at it.

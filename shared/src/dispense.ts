@@ -7,12 +7,12 @@
 // Both Roaster and PILGRED: every cycle (C1..cyclesPerDay).
 
 import { isPilgredRepaired } from "./pilgred.ts";
-import { projectDone } from "./projects.ts";
+import { projectActive } from "./projects.ts";
 import type { GameState } from "./types.ts";
 
 /** Cycles of the day in which the coffee machine regenerates (owner, 2026-11-02). */
-export function coffeeRegenCycles(state: Readonly<Pick<GameState, "projects" | "pilgred" | "config">>): readonly number[] {
-  const roaster = projectDone(state, "FISSION_COFFEE_ROASTER");
+export function coffeeRegenCycles(state: Readonly<Pick<GameState, "projects" | "bios" | "pilgred" | "config">>): readonly number[] {
+  const roaster = projectActive(state, "FISSION_COFFEE_ROASTER");
   const pilgred = isPilgredRepaired(state);
   if (roaster && pilgred) {
     return Array.from({ length: state.config.cyclesPerDay }, (_, i) => i + 1);
@@ -27,7 +27,7 @@ export function coffeeRegenCycles(state: Readonly<Pick<GameState, "projects" | "
 }
 
 /** The most recent cycle (`1 <= c <= state.cycle`) on which the coffee dispenser regenerated. */
-export function lastCoffeeRegenCycle(state: Readonly<Pick<GameState, "cycle" | "projects" | "pilgred" | "config">>): number {
+export function lastCoffeeRegenCycle(state: Readonly<Pick<GameState, "cycle" | "projects" | "bios" | "pilgred" | "config">>): number {
   const cycles = coffeeRegenCycles(state);
   const { cyclesPerDay } = state.config;
   for (let c = state.cycle; c >= 1; c--) {

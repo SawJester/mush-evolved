@@ -1,3 +1,4 @@
+import { startCharges } from "../src/charges.ts";
 import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
@@ -372,6 +373,22 @@ describe("research", () => {
     stockLab(s2, "LABORATORY", "MYCO_ALARM");
     s2.rng = CLEAN;
     expect(mustApply(s2, "p0", work("MYCO_ALARM")).items.filter((i) => i.type === "mush_sample")).toHaveLength(s2.items.filter((i) => i.type === "mush_sample").length);
+  });
+
+  it("completing NATAMY_GUN turns the used-up blaster into a charged Natamy Rifle on the laboratory floor", () => {
+    expect(RESEARCH_STATUS.NATAMY_GUN).toBe("full");
+    const s = game();
+    s.items.push({ id: "sample", type: "mush_sample", at: { kind: "room", id: "LABORATORY" } });
+    s.items.push({ id: "held", type: "blaster", at: { kind: "player", id: "p0" } });
+    setProgress(s, { research: "NATAMY_GUN" }, RESEARCH_COMPLETE - 1);
+    s.rng = CLEAN;
+    const done = mustApply(s, "p0", work("NATAMY_GUN"));
+    expect(done.items.filter((i) => i.type === "blaster")).toHaveLength(0);
+    const rifles = done.items.filter((i) => i.type === "natamy_riffle");
+    expect(rifles).toHaveLength(1);
+    expect(rifles[0]!.at).toEqual({ kind: "room", id: "LABORATORY" });
+    expect(rifles[0]!.charges).toBe(startCharges(done.config, "natamy_riffle"));
+    expect(rifles[0]!.charges).toBeGreaterThan(0);
   });
 
   it("completing STEROIDS spawns 4 anabolic steroids on the laboratory floor and marks status full", () => {

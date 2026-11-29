@@ -474,6 +474,8 @@ export function MessageEntry({
       </FeedEntry>
     );
   }
+  // A general announcement's entry (#393): only the rules set `announcement`, so no message can dress up as one.
+  const announcement = m.announcement !== undefined;
   return (
     <FeedEntry
       marker={<CrewAvatar character={character} />}
@@ -485,7 +487,7 @@ export function MessageEntry({
       }
       at={m.at}
       tools={tools}
-      className={className}
+      className={announcement ? [className, "entry-announcement"].filter(Boolean).join(" ") : className}
       seq={seq}
       pos={pos}
       unread={unread}

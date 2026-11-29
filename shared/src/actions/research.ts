@@ -140,6 +140,8 @@ function completeResearch(state: GameState, room: RoomId, research: ResearchId):
     }
     spawnInRoom(state, room, SUPER_SOAP_ITEM);
   }
+  // Owner, 2026-11-28 (eMush's replace_1_laboratory_by_natamy_rifle): the blaster used up above becomes one Natamy Rifle on the lab floor (no extra log line).
+  if (research === "NATAMY_GUN") spawnInRoom(state, room, "natamy_riffle");
   // Owner, 2026-11-10: completing it adds the Drug Dispenser (DRUG_DISP) to the Medlab for good.
   if (research === "DRUG_DISPENSER") {
     const medlab = "SICK_BAY";

@@ -13,6 +13,7 @@ import {
   knobsDiff,
   moderateSetupTexts,
   parsePostSetup,
+  parseSetupTexts,
   parseSetupKnobs,
   setupOverrides,
   tallyVotes,
@@ -108,6 +109,7 @@ describe("validateSetup", () => {
   it("bounds the text fields", () => {
     expect(validateSetup(setup({ text: en("x".repeat(MAX_SETUP_NAME_LENGTH)) }))).not.toBeNull();
     expect(validateSetup(setup({ text: en("x".repeat(MAX_SETUP_NAME_LENGTH + 1)) }))).toBeNull();
+    expect(validateSetup(setup({ text: en(`${"x".repeat(MAX_SETUP_NAME_LENGTH - 1)}:ap:`) }))).not.toBeNull();
     expect(validateSetup(setup({ text: en("   ") }))).toBeNull();
     expect(validateSetup(setup({ text: en("A", "x".repeat(MAX_SETUP_DESCRIPTION_LENGTH)) }))).not.toBeNull();
     expect(validateSetup(setup({ text: en("A", "x".repeat(MAX_SETUP_DESCRIPTION_LENGTH + 1)) }))).toBeNull();
@@ -180,6 +182,13 @@ describe("moderateSetupTexts", () => {
       lang: "fr",
     });
     expect(moderateSetupTexts({ en: { name: "A", description: "   " } })).toEqual({ ok: true, text: en("A") });
+  });
+
+  it("counts a known emote in the name as one character (#526)", () => {
+    const name = `${"x".repeat(MAX_SETUP_NAME_LENGTH - 1)}:chun:`;
+    expect(parseSetupTexts(en(name))).toEqual(en(name));
+    expect(moderateSetupTexts(en(name))).toEqual({ ok: true, text: en(name) });
+    expect(moderateSetupTexts(en(`${name}x`))).toEqual({ ok: false, reason: "name_too_long", lang: "en" });
   });
 
   it("checks the caps again after removing links, which lengthens text", () => {

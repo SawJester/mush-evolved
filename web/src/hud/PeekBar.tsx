@@ -11,6 +11,7 @@ import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
+import { AnnounceButton, announcesFrom } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { DoublePressButton } from "./DoublePress.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
@@ -27,6 +28,7 @@ export function PeekBar({
   onKube,
   onSpawnBot,
   onRenameItem,
+  onAnnounce,
 }: {
   view: PlayerView;
   /** Already resolved by the caller; yourself when nothing else is selected, so the bar never goes away. */
@@ -41,6 +43,8 @@ export function PeekBar({
   onSpawnBot?: SpawnBot | undefined;
   /** Renames an owned item (friendly NPC, plant, or customized blaster). */
   onRenameItem?: ((item: ItemId, name: string) => void) | undefined;
+  /** Posts a general announcement (#393), from your iTrackie. Absent in a read-only view (a replay). */
+  onAnnounce?: ((text: string) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const names = useNames();
@@ -110,6 +114,7 @@ export function PeekBar({
     view.phase === "playing" &&
     view.you.alive &&
     !view.statuses.includes("coma");
+  const announce = onAnnounce !== undefined && resolved.kind === "item" && announcesFrom(view, resolved.item) ? onAnnounce : undefined;
   return (
     <>
       <Bar
@@ -127,6 +132,7 @@ export function PeekBar({
         onMore={onMore}
       >
         {onKube && resolved.kind === "equipment" && resolved.equipment.type === SUPERKUBE && <SuperkubeOpener view={view} onKube={onKube} onSpawnBot={onSpawnBot} />}
+        {announce && <AnnounceButton onAnnounce={announce} hasAnnouncement={view.announcement !== null} />}
         {canRename && (
           <button type="button" onClick={() => setRenaming(true)}>
             {t("rename.button")}

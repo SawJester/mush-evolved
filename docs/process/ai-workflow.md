@@ -6247,3 +6247,66 @@ Follow-up (same day): owner made the TV breakable (`canBreak`) with a 3% repair 
 - **Decision (owner):** the existing inert `insectoid_shell` artifact gets effects. It is heavy. Each shell on the floor of a turret's room doubles that turret's damage, and shells stack (eMushpedia: 4 damage becomes 16 with two). It breaks at cycle change, and any break (fire and green jelly too) destroys it, sets its room on fire and explodes with the grenade's full outcome table, nobody throwing. It can't be sabotaged.
 - **What worked:** Claude asked about placement, stacking, the blast model, the triggers and sabotage in one round before coding. The explosion is hooked into `breakItem`, so every break source gets it without per-source code. Chained blasts (a critical breaking another shell) end on their own because each shell is removed before it goes off.
 - **Needed care:** a blast inside an existing break loop (fire, a grenade's item breakage) could destroy items that loop still had in its list. `breakItem` now ignores an item that is already gone, and the fire loop skips one that is no longer working or present. Deaths use the `injury` cause (as a tremor's do) rather than adding a new one.
+### 2026-11-28 — Hunters arrive with the ship but hold fire during pre-selection
+
+- **Decision (owner):** Replaces the half-full trigger above. The 4-hunter opening wave spawns in `createGame` for every ship (pre-selection or not), and the wave pool rolls normally from then on. During pre-selection, hunters pick a target but never fire: not at the Daedalus, patrol ships or other hunters. The crew can still shoot them from turrets and patrol ships. Before this, an idle pre-selection ship could be destroyed before Mush selection, and the game would record a Mush win with no Mush aboard.
+- **What worked:** Starting the hunters at creation made `hunters.since !== null` mean "started" again. That let us drop the uncommitted `openingWaveSpawned` field and its normalizer default. `selectMush` still calls `startHunters`, which does nothing for new ships but gives older saved pre-selection ships their opening wave.
+- **What needed correction:** The review caught the pre-selection ship-destruction hole in the previous version. `npm run emush -- spec` on the hunter cycle subscriber returned only declarations, so the eMush column in changes-from-emush makes no claim about eMush hunters firing during pre-selection.
+
+### 2026-11-28: Thread rows show the author's bust; Mark all read scoped to the open thread (#516)
+
+- The Threads list row icon is now the thread creator's bust (`bustIcon`, alt text is their name since the row doesn't otherwise say who started it); the thread icon stays as a fallback if the creator isn't in the view.
+- With a thread open, Mark all read marks only that thread, appears only when that thread has unread, and its label names the thread. The list view keeps marking every thread (the issue left that undecided).
+- Follow-up: the author bust is 2rem × 2rem (32×32 at 100% UI scale, `.thread-bust` via a `bust` prop on `ThreadRow`); the owner confirmed the list view's Mark all read keeps marking every thread.
+
+## 2026-11-28: Emote picker icon tabs (#523)
+
+- Replaced the emote picker's text category tabs with one 16px icon each from the original's art (crew figure, AP slot, disease status, triumph, learned book, planet), reusing icons already wired in `art/assets.ts`. The category name moved to the tab's `aria-label` and a `Hint` tooltip, so touch and screen readers still get it. Tabs are 2rem squares so six fit at 360px.
+- Needed correction: the picker test read visible tab text; it now reads the accessible names.
+
+## 2026-11-28: Emote picker restyle (#523 follow-up)
+
+- The picker popup and phone sheet now use the game screen's panel card, like the inventory popup: `hud-card` with the panel's blue rim and inner glow, the raised scene fill, and 13px top bevels (square on phones). The popup is portaled out of `main.game`, so `card.css`'s `main.game .panel` rules can't reach it; it sets the same custom properties itself instead.
+- Each emote cell has the dark rounded backing item attributes get on an item tile, for contrast.
+- Character emotes use the 16px pixel busts (`bustIcon`, as on the minimap) instead of the chibi mini portraits; `MINI_PORTRAITS` was removed as unused. This also changes character emotes inline in chat.
+
+## 2026-11-28: BIOS Projects tab (#539)
+
+- Built from a fully specified issue (owner): the NERON Admin switches finished ongoing projects off and on in a new Projects tab of the BIOS terminal. `BiosState.disabledProjects` (normalizer default `[]`), `projectActive` for effects vs `projectDone` for completion/progression, `isToggleableProject` (not one-time, not Noise reducer / Auxiliary terminal / Icarus larger bay / Plasma shield), a `set_bios` `option: "project"` variant, `loseProject` cleanup, `BiosTerminal` split into Settings/Projects tabs, en/fr/es strings, `biosProjects.test.ts`.
+- Worked: a mechanical sed swap of `projectDone` -> `projectActive` in the listed effect files, with the exempt ids switched back, then the compiler pointed at the three narrow `Pick<GameState, ...>` helpers that needed `bios`.
+- Needed correction: `storedRooms.test.ts` treats `game.bios` keys as registry ids, so the new key had to join its `BIOS_OPTIONS` registry (and its values were added as project ids).
+- Known gap: bots read sensor projects from `view.projects`, so a bot thinks a switched-off Fire/Anomaly detector still works.
+
+### 2026-11-28: Emotes count as one character in names (#526)
+
+- The issue was an open question, so I asked first. The owner chose "a known emote counts as one character" over counting any `:token:` shape (it would let unknown tokens count as one while showing as text), keeping raw length, or raising the caps.
+- The emote ids, aliases and name keys moved from `web/src/emotes/emotes.ts` into `shared/src/emoteTokens.ts`, with the tokenizer, `nameLength`, `nameFits` (also a raw cap at 4x the limit, matching the existing wire prefilter) and `clipName`. Web now only maps id to icon; the existing "every emote has an asset" test guards that the two stay in step. The one skill without its own icon (Slime Trap) is listed in shared.
+- Applied in the rules (create/rename channel, create thread), setups (`parseSetupTexts`, `moderateSetupTexts`), and the raw caps in the wire parser, social moderation and the setups API schema. Inputs clip with `clipName`, which never cuts a token in half. Caught by verify: the thread wire cap had been `MAX_NAME_LENGTH * 4` (96), now the thread's own 160.
+- Known gap: while a token is half-typed (`:frie`) it counts at its raw length, so typing one right at the limit can stop early.
+
+## 2026-11-28: Glory design and breakdown (#354)
+
+Planned the Glory epic with the owner, no code. Claude's survey of the original's `glory_event` table against what is built now found most sources can land now, and one error in the epic (Eleesha's rebel-base row was attributed to Paola). Owner decisions: glory per mind, team gains to the living only, and a new Mush formula, because the original's flat 120 start with decay left alphas below their converts. Claude offered four options and the owner chose "same +1 per cycle for everyone, team-specific gains on top". The owner added a human ledger kept for every player, so a Mush can answer "what's your glory?" in chat; Claude's sealed-gain idea covers gains that would reveal a role (Persecutor, serum). New upkeep sources (repairs, hull, fires, healing) and Mush sabotage. The owner corrected Claude's reading of "flip" for Eden (Mush lose 16, not gain). Recorded in rules-design.md; 12 sub-issues (#541–#552).
+### 2026-11-28 — Apply original PARTIAL log lines (#511)
+
+- **Decision:** Applied all 125 `PARTIAL` log lines across parts 1–4 of #502 into `web/src/locales/{en,fr,es}.json` in a dedicated worktree (`log-partial-511`), incorporating all 6 `AUTHOR:` notes from the proposal comments.
+- **Details:** Parsed `proposed fr:` / `proposed en:` from the four comments on #502 and replaced only the `"logEvent"` JSON block to avoid unrelated key-order churn. Applied every `AUTHOR:` note: included the signal-improvement/retry-tomorrow second half on `solFailed`, the 1-cycle navigation-freeze clause on `leftOrbit`, the count-adapted `hunterWave` lines, and the loot-detected clause on `merchantDestroyed`; split `disorderCalmed` so Addiction's drug (`calmDisorderFor`) logs `disorderCalmedDrug` and `hearJoke` logs `disorderCalmedJoke` (updating `shared/tests/sud.test.ts`). Preserved existing `:morale:`, `:disease:`, and `:hp:` emote tokens on 6 lines, kept `hyperfrozen` using `hypergelé` in French to match the action name, used our Comms Officer title in `rebelCalling`, kept personal `"Vous..."` lines gender-free, added gender-free plain keys plus `_male` / `_female` variants for 9 French and 4 Spanish 3rd-person keys, added `thrownIn` and `LIZARO_JUNGLE_HEADSHOT_2` to `TARGET_AGREEMENT_KEYS` in `web/src/i18n/logContext.ts` (with unit tests), drafted Spanish translations for all 125 keys, and updated `web/tests/hud/replayLogReveal.test.tsx` for the new `delogged` / `deloggedRevealed` wording.
+- **What worked:** Auditing existing `:emote:` tokens before replacing the `logEvent` block prevented regressions against #524 and the `:disease:` emote pass; `npm run verify && npm run build` passed cleanly.
+### 2026-11-28: General announcement (#393), across two sessions
+
+- Built the owner's decided rules for the Comms Officer's general announcement (title access or a carried Megaphone, 0 AP, one at a time, a Global chat entry plus a once-per-announcement pop-up) as pure code in `shared/src/announcement.ts`, the moderated `announce` input on the server, the model-bot prompt as quoted data, and the web pop-up, composer and chat-entry style in en/fr/es.
+- Handed off mid-task through a scratchpad note; the second session picked it up from the note and the uncommitted worktree without re-deriving anything. Worked well.
+- Needed correction: the first UI draft put a row above Global chat to reopen the announcement, which the issue had ruled out ("no pinned banner"); it moved to buttons in the chat's title row. Adding `canAnnounce` to the view broke a test that checked the view JSON for the account name "Ann" by substring; the check now matches the whole word.
+- Choices Claude made without asking, listed for the owner in `rules-design.md`: no iTrackie needed, a broken Megaphone still works, "seen" lives in game state.
+
+- **2026-11-28, #393 announcement follow-up (owner corrections).** Owner reversed one of Claude's unasked choices: posting now needs an iTrackie (global chat's access, so brain probes count and a broken iTrackie doesn't). UI trimmed: no "Announcement" reopen button, no chat tag, no "Comms Officer" byline (the `asTitle` field was removed from state rather than left unused), OK centred under the pop-up. Lesson: an unasked rule choice listed for confirmation was the one the owner changed; flagging it in the handoff paid off.
+  Second correction the same day: "part of the iTrackie" meant the item, not the iTrackie chat panel. Announce moved to the iTrackie item's buttons (Inspect and peek bar, above Factory reset) and the rule tightened to a carried working iTrackie (brain probes no longer count). Lesson: in this game "iTrackie" names both the item and the chat panel; ask which when a request could mean either.
+
+## 2026-11-28: Emote names read aloud (#536)
+
+Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`: the one lookup from a `:token:` to its spoken name (a character's name, else the translated `nameKey`), with unknown tokens left as typed. The announcer's channel labels (thread, private channel, shared planet or report names), a chat message's text read out, and the iTrackie's "Mark all read in" label now use it; `names.logLine`, `Emote` and the emote picker switched to the same lookup, as the issue's comment from #521 suggested. Test: `web/tests/emotes/spokenEmotes.test.tsx` covers the helper and drives `useAnnouncements` with a thread named `:mush: Ops` (mocking `announce`). Worked first time apart from my own guessed character names in the test, replaced by values from the emote list.
+
+### 2026-11-28: Natamy Rifle research completion
+
+- Decision (owner): completing `NATAMY_GUN` (which already consumed one lab blaster) now spawns one Natamy Rifle on the lab floor, with no extra log line; research status set to "full". Placement and logging followed the Super Soap/NCC lens precedent; eMush's `replace_1_laboratory_by_natamy_rifle` (checked with the clean-room tool) swaps 1 lab blaster for 1 rifle.
+- What worked: the weapon, its config and the blaster consumption already existed, so this was a two-line rules change plus a test. Needed correction: the test first read charges from a wrong config path (`config.weapons.<type>` instead of `startCharges`).

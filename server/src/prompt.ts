@@ -141,6 +141,10 @@ export function buildPrompt(view: PlayerView, options: PromptOptions): ChatTurn[
     "",
     "Recent events:",
     ...view.log.slice(-LOG_LINES).map((e) => describeLogEntry(e, named)),
+    // The current general announcement (#393): player-written, so quoted data in <chat> like any message.
+    ...(view.announcement
+      ? ["", `General announcement by ${characterName(view.announcement.character)}: <chat>${quote(view.announcement.text)}</chat>`]
+      : []),
     "",
     "Recent chat (oldest first):",
     ...view.chat.slice(-CHAT_LINES).map((m) => {

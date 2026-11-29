@@ -13,6 +13,7 @@
 // (#230) and shared positions (#231).
 
 import { MAX_THREAD_NAME_LENGTH } from "./chat.ts";
+import { nameFits, nameRawCap } from "./emoteTokens.ts";
 import { PRESELECTION } from "./config.ts";
 import { isRecord } from "./helpers.ts";
 import { BLOCKED_WORDS, moderateChat } from "./moderation.ts";
@@ -30,6 +31,7 @@ export const CYCLE_HOURS = [1, 2, 3, 4, 6] as const;
 export const MUSH_SEAT_MARGIN = 2;
 
 // Lengths for the free-text fields; their content goes through moderation when posted (#48, #233).
+/** A known emote counts as one character (`nameLength`, #526). */
 export const MAX_SETUP_NAME_LENGTH = MAX_THREAD_NAME_LENGTH;
 export const MAX_SETUP_DESCRIPTION_LENGTH = 500;
 export const MAX_RULES_VERSION_LENGTH = 32;
@@ -116,7 +118,7 @@ export function parseSetupTexts(value: unknown): SetupTexts | null {
     if (entry === undefined) continue;
     if (!isRecord(entry) || !hasOnly(entry, ["name", "description"])) return null;
     const { name, description } = entry;
-    if (!text(name, MAX_SETUP_NAME_LENGTH) || name.trim() === "") return null;
+    if (typeof name !== "string" || !nameFits(name, MAX_SETUP_NAME_LENGTH) || name.trim() === "") return null;
     if (!text(description, MAX_SETUP_DESCRIPTION_LENGTH)) return null;
     texts[lang] = { name, description };
   }
@@ -186,9 +188,9 @@ export function moderateSetupTexts(raw: SetupTexts): SetupTextsResult {
   for (const lang of LOBBY_LANGUAGES) {
     const entry = raw[lang];
     if (!entry) continue;
-    const name = moderateChat(entry.name.replace(/\s+/g, " "), BLOCKED_WORDS, { length: MAX_SETUP_NAME_LENGTH, lines: 1 });
+    const name = moderateChat(entry.name.replace(/\s+/g, " "), BLOCKED_WORDS, { length: nameRawCap(MAX_SETUP_NAME_LENGTH), lines: 1 });
     if (!name.ok) return { ok: false, reason: name.reason === "empty_message" ? "name_empty" : "name_too_long", lang };
-    if (name.text.length > MAX_SETUP_NAME_LENGTH) return { ok: false, reason: "name_too_long", lang };
+    if (!nameFits(name.text, MAX_SETUP_NAME_LENGTH)) return { ok: false, reason: "name_too_long", lang };
     // No line cap of its own beyond the length: blank lines are already folded to one.
     const description = moderateChat(entry.description, BLOCKED_WORDS, {
       length: MAX_SETUP_DESCRIPTION_LENGTH,
