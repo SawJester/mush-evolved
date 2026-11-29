@@ -67,6 +67,7 @@ function handFilled() {
     apprenticeUsed: true,
     geniusUsed: true,
     bodyTakenBy: b.character,
+    announcementSeen: 3,
     spot: { kind: "door", door: "BRIDGE" },
     enteredFrom: "BRIDGE",
     enteredRoomAt: 1234,
@@ -104,6 +105,7 @@ function handFilled() {
   game.equipment.BRIDGE = [{ id: "BRIDGE:X", type: "X", broken: true, jelly: 2 }];
   game.log.push({ id: 77, seq: 0, cycle: 1, at: 5, key: "k", params: { n: 1, s: "t" }, room: "BRIDGE", visibleTo: [a.id], level: "warning" });
   game.chat.push({ id: 78, seq: 0, cycle: 1, at: 6, channel: "mush", from: null, isBot: false, text: "", system: { key: "s", params: { n: 2 } } });
+  game.chat.push({ id: 79, seq: 0, cycle: 1, at: 7, channel: "global", from: a.id, isBot: false, text: "to the bridge", announcement: 3 });
   game.channels.push({ id: "pc-1", name: "", members: [a.id, b.id], createdBy: a.id, planningClosed: true, day: 1, cycleOfDay: 2 });
   game.threads.push({ id: "th-1", name: "t", from: 3, createdBy: b.id, cycle: 4 });
   game.plans.push({
@@ -127,6 +129,7 @@ function handFilled() {
   game.sharedPlants = { plants: [{ species: "fruit_banana", effects: "+1 AP", thirst: 1, sickCycles: 2, young: false }], text: "water me", by: a.id, day: 1, cycleOfDay: 4 };
   game.fairyRings = [{ room: "LABORATORY", owner: a.mind, tapped: true }, { room: "BRIDGE", owner: b.mind }];
   game.sharedPilgred = { percent: 45, text: "need physicist", by: a.id, day: 1, cycleOfDay: 4 };
+  game.announcement = { id: 3, text: "to the bridge", by: a.id, character: a.character, cycle: 2 };
   game.expeditions.push({
     id: "ex-1",
     members: [a.id, b.id],

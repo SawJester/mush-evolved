@@ -76,9 +76,10 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
   }
   // A checklist keeps its ticks beside the chat, starting from the boxes as typed (phase 2 of the plan).
   if (message.from === null) return;
-  // Whoever is deaf now never hears it (Damaged or Destroyed Ears; owner, 2026-11-17).
+  // Whoever is deaf now never hears it (Damaged or Destroyed Ears; owner, 2026-11-17). A general announcement reaches
+  // everyone (#393): it is read, not heard.
   for (const p of state.players) {
-    if (p.id === message.from || !isDeaf(p) || isComatose(state, p)) continue;
+    if (message.announcement !== undefined || p.id === message.from || !isDeaf(p) || isComatose(state, p)) continue;
     const unheard = (p.unheard ??= {});
     unheard[channel] = withSeq(unheard[channel] ?? [], seq);
   }

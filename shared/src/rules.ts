@@ -72,6 +72,7 @@ import { planetsOf } from "./planets.ts";
 import { canSharePlanets } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
 import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
+import { canAnnounce } from "./announcement.ts";
 import { canShareReports } from "./sharedReports.ts";
 import { arriveShip, orbitName, orbitPicture } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
@@ -219,6 +220,7 @@ export function createGame(
     nextSharedReportId: 1,
     sharedPlants: null,
     sharedPilgred: null,
+    announcement: null,
     expeditions: [],
     nextExpeditionId: 1,
     expedition: null,
@@ -798,10 +800,10 @@ function grantCarePoints(state: GameState): void {
  * A chat message as a view carries it: field by field, so a name stored by an older build never goes out, with its
  * ticks from `marks` (`GameState.chatMarks`) drawn into the text (`markedText`).
  */
-export function messageView({ id, seq, cycle, at, channel, from, isBot, text, system }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>): ChatMessage {
+export function messageView({ id, seq, cycle, at, channel, from, isBot, text, system, announcement }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>): ChatMessage {
   const key = chatMarkKey(channel, seq);
   const shown = markedText(text, Object.hasOwn(marks, key) ? marks[key] : undefined);
-  return { id, seq, cycle, ...(at !== undefined && { at }), channel, from, isBot, text: shown, ...(system && { system }) };
+  return { id, seq, cycle, ...(at !== undefined && { at }), channel, from, isBot, text: shown, ...(system && { system }), ...(announcement !== undefined && { announcement }) };
 }
 
 /**
@@ -1067,6 +1069,8 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     sharedReports: channels.includes("expeditions") ? sharedReportsView(state) : [],
     sharedPlants: channels.includes("botany") ? sharedPlantsView(state) : null,
     sharedPilgred: channels.includes("pilgred") ? sharedPilgredView(state) : null,
+    // Public (#393): everyone gets it, the dead and those without an iTrackie included.
+    announcement: state.announcement && { ...state.announcement },
     channelLimit: channelLimit(state, you),
     movement: movementRules(state, you),
     bonds: blind
@@ -1141,6 +1145,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     canShareReports: canShareReports(state, you),
     canSharePlants: canSharePlants(state, you),
     canSharePilgred: canSharePilgred(state, you),
+    canAnnounce: canAnnounce(state, you),
     planets: blind
       ? []
       : planetsOf(state, playerId).map((p) => ({

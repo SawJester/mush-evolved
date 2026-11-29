@@ -25,6 +25,15 @@ describe("moderateSocial", () => {
     expect(share).toMatchObject({ ok: false, error: "share_text_invalid", blocked: { type: "sharePlanet", reason: "empty_message" } });
   });
 
+  it("moderates a general announcement (#393) like chat", () => {
+    expect(moderateSocial({ type: "announce", text: "oh  zorblaxt" }, "p1")).toEqual({
+      ok: true,
+      input: { type: "announce", text: "oh ********", by: "p1" },
+      raw: "oh  zorblaxt",
+    });
+    expect(moderateSocial({ type: "announce", text: "  " }, "p1")).toMatchObject({ ok: false, error: "empty_message", blocked: { type: "announce" } });
+  });
+
   it("lets a private channel go unnamed but moderates a thread's name", () => {
     expect(moderateSocial({ type: "createChannel", members: ["p2"] }, "p1")).toEqual({
       ok: true,

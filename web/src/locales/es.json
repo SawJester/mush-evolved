@@ -708,7 +708,8 @@
     "joke_empty": "Escribe primero tu chiste.",
     "no_joke": "No puedes volver a contar ese chiste.",
     "heard_joke": "Ya ha oído ese chiste.",
-    "cant_leave_ship": "Solo puedes abandonar la nave antes de que se elija a los Mush."
+    "cant_leave_ship": "Solo puedes abandonar la nave antes de que se elija a los Mush.",
+    "cant_announce": "Necesitas un iTrackie, y el acceso del Responsable de Comunicaciones o un Megáfono, para hacer un anuncio."
   },
   "terminal": {
     "close": "Cerrar",
@@ -3090,5 +3091,18 @@
     "hint": "Solo {{name}} lo lee. La sala ve que contaste un chiste.",
     "cancel": "Cancelar",
     "tell": "Contarlo"
+  },
+  "announcement": {
+    "title": "Anuncio general",
+    "close": "Cerrar el anuncio",
+    "ok": "OK",
+    "post": "Anunciar",
+    "composeTitle": "Nuevo anuncio general",
+    "cancel": "Cancelar",
+    "label": "Tu anuncio",
+    "hint": "Todos a bordo lo verán en una ventana y en el canal general.",
+    "hintReplaces": "Todos a bordo lo verán en una ventana y en el canal general. Sustituye al anuncio actual.",
+    "send": "Publicar",
+    "posted": "Tu anuncio se ha difundido por toda la nave."
   }
 }

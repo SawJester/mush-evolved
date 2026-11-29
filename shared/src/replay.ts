@@ -6,6 +6,7 @@
 import type { GameClientMessage, RoomMessageType } from "./protocol.ts";
 import { joinShip, leaveShip } from "./preselection.ts";
 import { acknowledgeTransfer } from "./mind.ts";
+import { postAnnouncement, seeAnnouncement } from "./announcement.ts";
 import { applyKube } from "./kube.ts";
 import { cheatRoomCheat, createGame, newCycle, setCheat, setRoleCheat, type ActionResult } from "./rules.ts";
 import { clearQueue, dropQueues, queueAction, tick } from "./queue.ts";
@@ -107,6 +108,10 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
       return clearQueue(state, input.by);
     case "acknowledgeTransfer":
       return acknowledgeTransfer(state, input.by);
+    case "seeAnnouncement":
+      return seeAnnouncement(state, input.by, input.id);
+    case "announce":
+      return postAnnouncement(state, input.by, input.text);
     case "tick":
       return tick(state, input.at);
     case "cycle":

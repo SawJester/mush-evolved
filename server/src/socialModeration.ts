@@ -73,10 +73,11 @@ export function moderateSocial(msg: SocialMessage, by: PlayerId): ModeratedSocia
     if (!mod.ok) return { ok: false, error: "share_text_invalid", blocked: { type: msg.type, raw: msg.text, reason: mod.reason } };
     return { ok: true, input: { type: "sharePilgred", by, percent: msg.percent, text: mod.text }, raw: mod.text === msg.text ? undefined : msg.text };
   }
-  if (msg.type !== "chat" && msg.type !== "createChannel" && msg.type !== "createThread" && msg.type !== "sharePlanet" && msg.type !== "shareReport") {
+  if (msg.type !== "chat" && msg.type !== "announce" && msg.type !== "createChannel" && msg.type !== "createThread" && msg.type !== "sharePlanet" && msg.type !== "shareReport") {
     return { ok: true, input: { ...msg, by } };
   }
-  const raw = msg.type === "chat" || msg.type === "sharePlanet" || msg.type === "shareReport" ? msg.text : (msg.name ?? "");
+  // A general announcement (#393) takes chat's limits and moderation.
+  const raw = msg.type === "chat" || msg.type === "announce" || msg.type === "sharePlanet" || msg.type === "shareReport" ? msg.text : (msg.name ?? "");
   // A private channel may be created without a name (it shows its day and cycle instead).
   if (msg.type === "createChannel" && !raw.trim()) return { ok: true, input: { ...msg, by, name: "" } };
   // A shared planet's text is longer than a chat message (owner, 2026-10-31); a shared report's takes the same limits.

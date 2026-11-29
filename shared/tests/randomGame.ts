@@ -80,7 +80,14 @@ export function randomInput(state: GameState, rng: RngState, at: number): [Input
   }
   const mine = state.chat.findLast((m) => m.from === by);
   if (pick === 8 && mine) return [{ by, type: "toggleCheckbox", channel: mine.channel, seq: mine.seq, line: 1 }, rng];
-  if (pick === 9) return [{ by, type: "acknowledgeTransfer" }, rng];
+  if (pick === 9) {
+    // A general announcement (#393) from the Comms Officer, then each crewmate closing its pop-up. No extra draw, so
+    // the seeds keep their games.
+    if (state.titles.comms_officer === by) return [{ by, type: "announce", text: `orders ${state.nextChatId}` }, rng];
+    const seen = state.players.find((p) => p.id === by)!.announcementSeen;
+    if (state.announcement && seen !== state.announcement.id) return [{ by, type: "seeAnnouncement", id: state.announcement.id }, rng];
+    return [{ by, type: "acknowledgeTransfer" }, rng];
+  }
   // A Radio Piracy spoof, when this player has a hack (radioPiracy.ts).
   const hack = state.players.find((p) => p.id === by)!.radioHack;
   if (pick === 12 && hack) return [{ by, type: "chat", channel: CHAT_CHANNELS[0]!, text: "it's me", as: hack.target }, rng];

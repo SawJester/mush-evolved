@@ -25,6 +25,7 @@ import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
+import { AnnounceButton, announcesFrom } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
 import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, type Resolved } from "./targets.ts";
@@ -38,6 +39,7 @@ export function InspectPanel({
   onKube,
   onSpawnBot,
   onRenameItem,
+  onAnnounce,
   onSelect,
 }: {
   view: PlayerView;
@@ -54,6 +56,8 @@ export function InspectPanel({
   onSpawnBot?: SpawnBot | undefined;
   /** Renames an owned item (friendly NPC, plant, or customized blaster). */
   onRenameItem?: ((item: ItemId, name: string) => void) | undefined;
+  /** Posts a general announcement (#393), from your iTrackie. Absent in a read-only view (a replay). */
+  onAnnounce?: ((text: string) => void) | undefined;
   /** Selects a carried item from the inventory row; without it the row is display-only. */
   onSelect?: ((target: Target) => void) | undefined;
 }) {
@@ -104,6 +108,8 @@ export function InspectPanel({
     view.phase === "playing" &&
     view.you.alive &&
     !view.statuses.includes("coma");
+  // Announce sits on your iTrackie, before its actions (so above Factory reset), like Rename (owner, 2026-11-28).
+  const announce = onAnnounce !== undefined && announcesFrom(view, resolved?.kind === "item" ? resolved.item : undefined) ? onAnnounce : undefined;
   const root = useRef<HTMLElement>(null);
   useKeepFocus(root);
   const targetName =
@@ -130,11 +136,12 @@ export function InspectPanel({
           <Details view={view} layout={layout} resolved={resolved} onAction={onAction} />
         </div>
       )}
-      {(options.length > 0 || doc || kube || canRename || deselect) && (
+      {(options.length > 0 || doc || kube || canRename || announce || deselect) && (
         <div className="inspect-actions" role="group" aria-label={targetName}>
           {deselect}
           {doc && <DocumentReader document={doc} />}
           {kube && <SuperkubeOpener view={view} onKube={kube} onSpawnBot={onSpawnBot} />}
+          {announce && <AnnounceButton onAnnounce={announce} hasAnnouncement={view.announcement !== null} />}
           {canRename && (
             <button type="button" onClick={() => setRenaming(true)}>
               {t("rename.button")}

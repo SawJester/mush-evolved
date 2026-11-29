@@ -693,7 +693,8 @@
     "joke_empty": "Write your joke first.",
     "no_joke": "You can't retell that joke.",
     "heard_joke": "They have already heard that joke.",
-    "cant_leave_ship": "You can only leave the ship before the Mush are chosen."
+    "cant_leave_ship": "You can only leave the ship before the Mush are chosen.",
+    "cant_announce": "You need an iTrackie, and the Comms Officer's access or a Megaphone, to make an announcement."
   },
   "terminal": {
     "close": "Close",
@@ -3106,5 +3107,18 @@
     "hint": "Only {{name}} reads it. The room sees that you told a joke.",
     "cancel": "Cancel",
     "tell": "Tell it"
+  },
+  "announcement": {
+    "title": "General announcement",
+    "close": "Close the announcement",
+    "ok": "OK",
+    "post": "Announce",
+    "composeTitle": "New general announcement",
+    "cancel": "Cancel",
+    "label": "Your announcement",
+    "hint": "Everyone aboard will see it in a pop-up and in Global chat.",
+    "hintReplaces": "Everyone aboard will see it in a pop-up and in Global chat. It replaces the current announcement.",
+    "send": "Post",
+    "posted": "Your announcement went out to the whole ship."
   }
 }

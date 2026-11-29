@@ -1174,3 +1174,34 @@ button.blurred-vision {
   margin: 0;
   margin-right: auto;
 }
+
+/* General announcements (#393, GeneralAnnouncement.tsx). Its entry in Global chat: a band in the terminal header's
+   colour with an accent edge, so it stands apart from players' messages and from NERON's. */
+.feed > li.entry.entry-announcement {
+  background: var(--terminal-header-bg);
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: var(--space-2);
+}
+.announcement-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+}
+.announcement-dialog .terminal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.announcement-dialog p {
+  margin: 0;
+}
+.announcement-byline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.announcement-text {
+  overflow-wrap: anywhere;
+}
+.announcement-ok {
+  align-self: center;
+  margin: 0;
+}

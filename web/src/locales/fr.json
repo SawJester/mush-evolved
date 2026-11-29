@@ -708,7 +708,8 @@
     "joke_empty": "Écrivez d'abord votre blague.",
     "no_joke": "Vous ne pouvez pas répéter cette blague.",
     "heard_joke": "Cette personne a déjà entendu cette blague.",
-    "cant_leave_ship": "Vous ne pouvez quitter le vaisseau qu'avant le choix des Mush."
+    "cant_leave_ship": "Vous ne pouvez quitter le vaisseau qu'avant le choix des Mush.",
+    "cant_announce": "Il faut un iTrackie, et l'accès du Responsable de Communications ou un Mégaphone, pour faire une annonce."
   },
   "terminal": {
     "close": "Fermer",
@@ -3133,5 +3134,18 @@
     "hint": "Personne d'autre que {{name}} ne la lit. La pièce voit que vous avez raconté une blague.",
     "cancel": "Annuler",
     "tell": "La raconter"
+  },
+  "announcement": {
+    "title": "Annonce générale",
+    "close": "Fermer l'annonce",
+    "ok": "OK",
+    "post": "Annoncer",
+    "composeTitle": "Nouvelle annonce générale",
+    "cancel": "Annuler",
+    "label": "Votre annonce",
+    "hint": "Tout le monde à bord la verra dans une fenêtre et dans le canal général.",
+    "hintReplaces": "Tout le monde à bord la verra dans une fenêtre et dans le canal général. Elle remplace l'annonce actuelle.",
+    "send": "Publier",
+    "posted": "Votre annonce a été diffusée dans tout le vaisseau."
   }
 }
