@@ -116,7 +116,7 @@ async function run(phone: boolean, character: number) {
       await page.locator(".iso-room[data-leaving]").waitFor({ state: "detached", timeout: 60_000 });
       await waitForArt(page);
     }
-    await openTerminal(page, phone, "NERON core");
+    await openTerminal(page, phone, "NERON's Core");
     await shoot(page, `${prefix}-projects`);
   } finally {
     await browser.close();
