@@ -14,7 +14,6 @@ import {
   FIRE_ICON,
   HP_ICON,
   ITEM_ATTR_ICONS,
-  MINI_PORTRAITS,
   MORALE_ICON,
   MP_SLOT_ICON,
   MUSH_ICON,
@@ -25,6 +24,7 @@ import {
   STATUS_ICON_FILES,
   TRIUMPH_ICONS,
   astroTagIcon,
+  bustIcon,
   ownSkillIcon,
 } from "../art/assets.ts";
 
@@ -51,7 +51,8 @@ const characters: Emote[] = CHARACTERS.map((c) => ({
   aliases: [],
   category: "characters",
   label: characterName(c.id),
-  url: MINI_PORTRAITS[c.id],
+  // The 16px pixel bust (as on the minimap and item owners), not the chibi mini portrait.
+  url: bustIcon(c.id),
 }));
 
 const symbols = entries("symbols", [

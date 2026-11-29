@@ -6239,6 +6239,17 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 - With a thread open, Mark all read marks only that thread, appears only when that thread has unread, and its label names the thread. The list view keeps marking every thread (the issue left that undecided).
 - Follow-up: the author bust is 2rem × 2rem (32×32 at 100% UI scale, `.thread-bust` via a `bust` prop on `ThreadRow`); the owner confirmed the list view's Mark all read keeps marking every thread.
 
+## 2026-11-28: Emote picker icon tabs (#523)
+
+- Replaced the emote picker's text category tabs with one 16px icon each from the original's art (crew figure, AP slot, disease status, triumph, learned book, planet), reusing icons already wired in `art/assets.ts`. The category name moved to the tab's `aria-label` and a `Hint` tooltip, so touch and screen readers still get it. Tabs are 2rem squares so six fit at 360px.
+- Needed correction: the picker test read visible tab text; it now reads the accessible names.
+
+## 2026-11-28: Emote picker restyle (#523 follow-up)
+
+- The picker popup and phone sheet now use the game screen's panel card, like the inventory popup: `hud-card` with the panel's blue rim and inner glow, the raised scene fill, and 13px top bevels (square on phones). The popup is portaled out of `main.game`, so `card.css`'s `main.game .panel` rules can't reach it; it sets the same custom properties itself instead.
+- Each emote cell has the dark rounded backing item attributes get on an item tile, for contrast.
+- Character emotes use the 16px pixel busts (`bustIcon`, as on the minimap) instead of the chibi mini portraits; `MINI_PORTRAITS` was removed as unused. This also changes character emotes inline in chat.
+
 ## 2026-11-28: BIOS Projects tab (#539)
 
 - Built from a fully specified issue (owner): the NERON Admin switches finished ongoing projects off and on in a new Projects tab of the BIOS terminal. `BiosState.disabledProjects` (normalizer default `[]`), `projectActive` for effects vs `projectDone` for completion/progression, `isToggleableProject` (not one-time, not Noise reducer / Auxiliary terminal / Icarus larger bay / Plasma shield), a `set_bios` `option: "project"` variant, `loseProject` cleanup, `BiosTerminal` split into Settings/Projects tabs, en/fr/es strings, `biosProjects.test.ts`.
