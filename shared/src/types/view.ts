@@ -103,6 +103,8 @@ export interface OtherPlayerView {
   /** Absent when you can't tell where this person is (ACTOPI off, and they aren't in your room). */
   room?: RoomId;
   alive: boolean;
+  /** Nobody plays this body: its player left during pre-selection (#529). Public to everyone, wherever they are. */
+  unclaimed?: true;
   ready: boolean;
   /** Ids of the statuses everyone can see on this person (public ones only; see statuses.ts). */
   statuses: string[];
@@ -557,7 +559,7 @@ export interface ActionOption {
    * Empty when you can do it now; otherwise the points, the inventory space, or the cleanliness ("clean": you are dirty)
    * you lack, or for Collect scrap, "debris" (none out there) or "pasiphae" (a patrol ship can't while the Pasiphae exists), or for Travel and turns, "reactor" (the reactor it needs is broken), or for Travel and Leave orbit, "arack" (an Arack is around), or for Hack, "preselection" (titles aren't assigned yet), or for Board the Icarus and Take off, "explored" (every sector of the planet is explored) or "icarusLost", or for Listen at the jukebox, "notYourSong" or "listenedToday", or for spore actions, "sporesFull" (your own holding limit), or for drawing from a Fairy Ring, "ringTapped" (already drawn today). See `affordable`.
    */
-  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "grounded" | "antisocial" | "germaphobe" | "immune" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "sporesFull" | "ringTapped")[];
+  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "grounded" | "antisocial" | "germaphobe" | "immune" | "fullBelly" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "sporesFull" | "ringTapped")[];
   /** Cycles until it is ready, when `lacks` has "cooldown". */
   cooldown?: number;
 }

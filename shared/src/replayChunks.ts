@@ -11,8 +11,8 @@
 // view alone, so nothing beyond what that view shows is copied. That view does keep each chat message's own `id`, so a
 // report can cite one from the replay; ids stay out of live views only (`ChatMessage.id`).
 //
-// `copyReplay` also writes `moderation.json` (moderator-only `raw`, `rawByInput`, `blocked`, and `rateLimited`, #339,
-// #157) before the index, under a key the public replay routes never serve, so room storage can be reclaimed 48 hours
+// `copyReplay` also writes `moderation.json` (moderator-only `raw`, `rawByInput`, `blocked`, `holders` and
+// `rateLimited`, #339, #157, #531) before the index, under a key the public replay routes never serve, so room storage can be reclaimed 48 hours
 // after archiving.
 
 import type { PlayerId } from "./types.ts";
@@ -129,15 +129,33 @@ export interface ReplayMeta {
   /** `ReplayIndex.realTime`. */
   realTime?: boolean;
   starts: Record<PlayerId, SeatStart>;
-  /** Per seat, messages rejected by the rate limiters (#339, #157). */
-  rateLimited?: Record<PlayerId, number>;
+  /** Per seat and holder, messages rejected by the rate limiters (#339, #157, #531). */
+  rateLimited?: RateLimitCount[];
+}
+
+/**
+ * An account holding a seat from input `fromSeq` on (#531): the seat's first holder (from `account:<seat>`, with its
+ * first `join`'s seq and time) or a takeover (`holder:<seq>`). Moderators only; `holderAt` reads them.
+ */
+export interface SeatHolder {
+  seat: PlayerId;
+  accountId: string;
+  fromSeq: number;
+  at: number;
+}
+
+/** Messages the rate limiters rejected from a seat while `accountId` held it (null: no account, as for a bot). */
+export interface RateLimitCount {
+  seat: PlayerId;
+  accountId: string | null;
+  count: number;
 }
 
 /** Text moderation refused (`blocked:<seq>` in room storage, copied to `moderation.json` for #157). Moderators only. */
 export interface BlockedText {
   at: number;
   by: PlayerId;
-  type: "chat" | "createChannel" | "createThread" | "sharePlanet" | "shareReport" | "sharePlants" | "sharePilgred" | "renameItem" | "tell_joke";
+  type: "chat" | "createChannel" | "renameChannel" | "createThread" | "sharePlanet" | "shareReport" | "sharePlants" | "sharePilgred" | "renameItem" | "tell_joke";
   raw: string;
   reason: string;
 }
@@ -146,7 +164,9 @@ export interface BlockedText {
  * Moderator-only data for a finished game (`replays/<roomId>/moderation.json`, #339, #157), written before the index
  * and never served by the public replay routes. `raw` maps each filtered chat message's `ChatMessage.id` (`chatId`)
  * to the text before moderation changed it; `rawByInput` maps the record position (`input:<seq>`) to `raw` for
- * filtered inputs without a `chatId` (channel/thread names, planet/report shares).
+ * filtered inputs without a `chatId` (channel/thread names, planet/report shares). `holders` says which account held
+ * each seat when (#531), in input order, so `raw`, `blocked` and the inputs can be tied to an account after room
+ * storage is reclaimed.
  */
 export interface ReplayModeration {
   v: number;
@@ -154,7 +174,8 @@ export interface ReplayModeration {
   raw: Record<number, string>;
   rawByInput: Record<number, string>;
   blocked: BlockedText[];
-  rateLimited: Record<PlayerId, number>;
+  holders: SeatHolder[];
+  rateLimited: RateLimitCount[];
 }
 
 /** The index for a game's chunks. Seats are listed in seat order. */

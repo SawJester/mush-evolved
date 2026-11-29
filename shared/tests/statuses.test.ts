@@ -6,7 +6,7 @@ import { contaminate } from "../src/infection.ts";
 import { joinShip, selectMush } from "../src/preselection.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { GameState, PlayerId } from "../src/types.ts";
-import { makeSeats, player, mustApply, nextCycle, offered, noCharacterModifiers, testConfig } from "./support.ts";
+import { makeSeats, player, mustApply, nextCycle, offered, option, noCharacterModifiers, testConfig } from "./support.ts";
 
 const seats = makeSeats(4);
 // No character traits by default: seat p1 is Chun, whose public Immunity would show in every view.
@@ -114,6 +114,7 @@ describe("satiety", () => {
     expect(viewFor(s, "p0").statuses).toContain("full_belly");
     const id = give(s, "p0", "coffee");
     expect(applyAction(s, "p0", { type: "consume", item: id }).ok).toBe(false);
+    expect(option(s, "p0", { type: "consume", item: id })?.lacks).toEqual(["fullBelly"]);
   });
 });
 
@@ -124,11 +125,13 @@ describe("full belly", () => {
     const id = give(s, "p1", "coffee");
     expect(applyAction(s, "p1", { type: "consume", item: id }).ok).toBe(false);
     expect(offered(s, "p1")).not.toContainEqual({ type: "consume", item: id });
+    expect(option(s, "p1", { type: "consume", item: id })?.lacks).toEqual(["fullBelly"]);
     expect(viewFor(s, "p2").players.find((p) => p.id === "p1")!.statuses).toEqual([]);
     s = nextCycle(s); // 3 satiety: still full
     expect(viewFor(s, "p1").statuses).toContain("full_belly");
     s = nextCycle(s); // 2: eating allowed again
     expect(viewFor(s, "p1").statuses).not.toContain("full_belly");
+    expect(option(s, "p1", { type: "consume", item: id })?.lacks).toEqual([]);
     expect(applyAction(s, "p1", { type: "consume", item: id }).ok).toBe(true);
   });
 

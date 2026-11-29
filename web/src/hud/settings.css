@@ -1198,6 +1198,12 @@ li.signal-next {
   border-radius: 4px;
 }
 
+/* The Crew tab (dev servers in pre-selection): character portraits are 40x40, drawn at 1x. */
+.kube-item.kube-crew > img {
+  width: 40px;
+  height: 40px;
+}
+
 /* The Travel tab's minimap: fills the dialog width and highlights rooms on hover. */
 .kube-minimap {
   width: 100%;
@@ -1235,4 +1241,14 @@ li.signal-next {
   --btn-left: url("../../../Mush/www/img/design/butleft_on.gif");
   --btn-mid: url("../../../Mush/www/img/design/butbg_on.gif");
   --btn-right: url("../../../Mush/www/img/design/butright_on.gif");
+}
+
+/* Leave ship's inline confirmation (#529). */
+.settings-leave p {
+  margin: 0 0 0.5rem;
+}
+.settings-leave-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }

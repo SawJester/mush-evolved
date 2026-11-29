@@ -17,6 +17,7 @@ export type LogEvent =
   | "UNAVAILABLE"
   | "setup_invalid"
   | "leave_ship_failed"
+  | "matchmaker_refresh_failed"
   | "free_accounts_failed"
   | "list_finished_failed"
   | "record_ship_failed"

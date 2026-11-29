@@ -440,12 +440,14 @@ export const STATUS_ICONS: Readonly<Record<string, string>> = {
   ninja: traitSkillIcons["ninja"]!,
   pregnant: statusIconFiles["pregnant"]!,
   coma: statusIconFiles["knocked_out"]!,
+  // A body whose player left during pre-selection (#529): the super inactive icon (owner, 2026-11-28).
+  unclaimed: statusIconFiles["sleepy"]!,
 };
 /**
  * A class for a status icon that is another status's art recoloured at render time (owner, 2026-10-31, #145): no new
  * image file. `status-red` is a CSS hue rotation (base.css). Overhead badges are DOM in both renderers, so this covers PixiJS too.
  */
-const STATUS_ICON_CLASSES: Readonly<Record<string, string>> = { super_inactive: "status-red" };
+const STATUS_ICON_CLASSES: Readonly<Record<string, string>> = { super_inactive: "status-red", unclaimed: "status-red" };
 export function statusIconClass(id: string): string | undefined {
   return STATUS_ICON_CLASSES[id];
 }

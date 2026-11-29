@@ -3,6 +3,7 @@
 
 import {
   moderateChat,
+  MAX_CHANNEL_NAME_LENGTH,
   MAX_ITEM_NAME_LENGTH,
   MAX_SHARED_PLANET_LENGTH,
   MAX_SHARED_PLANET_LINES,
@@ -52,6 +53,12 @@ export function moderateSocial(msg: SocialMessage, by: PlayerId): ModeratedSocia
     }
     const raw = changed ? [msg.text, ...msg.plants.map((r) => r.effects)].filter(Boolean).join("\n---\n") : undefined;
     return { ok: true, input: { type: "sharePlants", by, plants, text }, raw };
+  }
+  if (msg.type === "renameChannel") {
+    if (!msg.name.trim()) return { ok: true, input: { type: "renameChannel", by, channel: msg.channel, name: "" } };
+    const mod = moderateChat(msg.name.replace(/\s+/g, " "), undefined, { length: MAX_CHANNEL_NAME_LENGTH, lines: 1 });
+    if (!mod.ok) return { ok: false, error: "channel_name_invalid", blocked: { type: msg.type, raw: msg.name, reason: mod.reason } };
+    return { ok: true, input: { type: "renameChannel", by, channel: msg.channel, name: mod.text }, raw: mod.text === msg.name ? undefined : msg.name };
   }
   if (msg.type === "renameItem") {
     if (!msg.name.trim()) return { ok: true, input: { type: "renameItem", by, item: msg.item, name: "" } };

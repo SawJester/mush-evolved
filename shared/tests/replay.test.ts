@@ -36,7 +36,10 @@ describe("replay", () => {
 
   it("rebuilds a ship launched empty in pre-selection, through every join and the Mush pick", () => {
     const { state, record } = play(1500, 4, preselectionSetup);
-    expect(record.filter((r) => r.input.type === "join")).toHaveLength(8);
+    const count = (type: string) => record.filter((r) => r.input.type === type).length;
+    // Leaving (#529) frees a seat that a later join takes over.
+    expect(count("leave"), "someone left the ship").toBeGreaterThan(0);
+    expect(count("join") - count("leave")).toBe(8);
     expect(state.preselection, "the ship filled and picked its Mush").toBeFalsy();
     expect(replayGame(preselectionSetup, JSON.parse(JSON.stringify(record.map((r) => r.input))) as Input[])).toEqual(state);
   });

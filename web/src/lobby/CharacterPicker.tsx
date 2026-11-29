@@ -37,12 +37,28 @@ function Stars({ difficulty }: { difficulty: Difficulty }) {
  * The character step. Desktop: three rows of standing sprites on podiums, one per difficulty (labelled
  * sideways on the left), with the prompt and a pane on the right for the selected crew member and the button
  * that boards; selection starts on the first one still free. Phone: the prompt, a tab per difficulty (three sprites
- * a row), and tapping a crew member opens their details in a modal with the button that boards.
+ * a row), and tapping a crew member opens their details in a modal with the button that boards. A character in
+ * `unclaimed` (a body whose player left, #529) is free, and picking it says you continue that body.
  */
-export function CharacterPicker({ taken, onBoard }: { taken: readonly CharacterId[]; onBoard: (character: CharacterId) => void }) {
+export function CharacterPicker({
+  taken,
+  unclaimed = [],
+  onBoard,
+}: {
+  taken: readonly CharacterId[];
+  unclaimed?: readonly CharacterId[];
+  onBoard: (character: CharacterId) => void;
+}) {
   const mobile = useMobile();
   const free = (id: CharacterId) => !taken.includes(id);
-  return mobile ? <PhonePicker free={free} onBoard={onBoard} /> : <DesktopPicker free={free} onBoard={onBoard} />;
+  const left = (id: CharacterId) => unclaimed.includes(id);
+  return mobile ? <PhonePicker free={free} left={left} onBoard={onBoard} /> : <DesktopPicker free={free} left={left} onBoard={onBoard} />;
+}
+
+/** Said before boarding as a body already aboard (#529): you carry on where its player left off. */
+function ContinueNotice({ character }: { character: Character }) {
+  const { t } = useTranslation();
+  return <p className="pod-continue">{t("lobby.continueAs", { name: character.given })}</p>;
 }
 
 function Prompt() {
@@ -50,9 +66,9 @@ function Prompt() {
   return <p className="pod-subtitle pod-prompt">{t("lobby.pickCharacter")}</p>;
 }
 
-type PickerProps = { free: (id: CharacterId) => boolean; onBoard: (character: CharacterId) => void };
+type PickerProps = { free: (id: CharacterId) => boolean; left: (id: CharacterId) => boolean; onBoard: (character: CharacterId) => void };
 
-function DesktopPicker({ free, onBoard }: PickerProps) {
+function DesktopPicker({ free, left, onBoard }: PickerProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<CharacterId | null>(null);
   // Someone may take the selected one while you look: fall back to the first free one.
@@ -68,7 +84,7 @@ function DesktopPicker({ free, onBoard }: PickerProps) {
               <Stars difficulty={difficulty} />
               <span className="pod-tier-label">{t(`lobby.difficulty.${LEVEL[difficulty]}`)}</span>
             </h2>
-            <Crew crew={crew} free={free} current={current} onPick={setSelected} />
+            <Crew crew={crew} free={free} left={left} current={current} onPick={setSelected} />
           </section>
         ))}
       </div>
@@ -91,6 +107,7 @@ function DesktopPicker({ free, onBoard }: PickerProps) {
               </div>
             ))}
           </div>
+          {selectedCharacter && left(selectedCharacter.id) && <ContinueNotice character={selectedCharacter} />}
           <button type="button" className="big pod-board" disabled={current === null} onClick={() => current && onBoard(current)}>
             {t("lobby.board")}
           </button>
@@ -100,7 +117,7 @@ function DesktopPicker({ free, onBoard }: PickerProps) {
   );
 }
 
-function PhonePicker({ free, onBoard }: PickerProps) {
+function PhonePicker({ free, left, onBoard }: PickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<CharacterId | null>(null);
   // Someone may take the one you're looking at: the modal closes.
@@ -120,7 +137,7 @@ function PhonePicker({ free, onBoard }: PickerProps) {
         </Tabs.List>
         {TIERS.map(({ difficulty, crew }) => (
           <Tabs.Panel key={difficulty} className="pod-tab-panel" value={difficulty} keepMounted>
-            <Crew crew={crew} free={free} onPick={setOpen} />
+            <Crew crew={crew} free={free} left={left} onPick={setOpen} />
           </Tabs.Panel>
         ))}
       </Tabs.Root>
@@ -137,6 +154,7 @@ function PhonePicker({ free, onBoard }: PickerProps) {
                     <CharacterText character={shown} />
                   </div>
                 </div>
+                {left(shown.id) && <ContinueNotice character={shown} />}
                 <button type="button" className="big pod-board" onClick={() => onBoard(shown.id)}>
                   {t("lobby.board")}
                 </button>
@@ -156,11 +174,13 @@ function PhonePicker({ free, onBoard }: PickerProps) {
 function Crew({
   crew,
   free,
+  left,
   current,
   onPick,
 }: {
   crew: readonly Character[];
   free: (id: CharacterId) => boolean;
+  left: (id: CharacterId) => boolean;
   current?: CharacterId | null;
   onPick: (id: CharacterId) => void;
 }) {
@@ -179,6 +199,7 @@ function Crew({
             <Podium character={c.id} />
             <span className="pod-character-name">{c.given}</span>
             {!free(c.id) && <span className="pod-character-taken">{t("lobby.taken")}</span>}
+            {free(c.id) && left(c.id) && <span className="pod-character-taken">{t("lobby.unclaimed")}</span>}
           </button>
         </li>
       ))}

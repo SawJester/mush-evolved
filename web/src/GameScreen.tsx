@@ -26,6 +26,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const { t } = useTranslation();
   const [view, setView] = useState<PlayerView | null>(null);
   const [cheatsAllowed, setCheatsAllowed] = useState(false);
+  const [botSpawning, setBotSpawning] = useState(false);
   /** Server clock minus ours, from each view message, so action bars (server ms) drain at the right moment. */
   const [clock, setClock] = useState<ServerClock>({ offset: 0 });
   const [nextCycleAt, setNextCycleAt] = useState<number | null>(null);
@@ -53,6 +54,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         setView((prev) => shareUnchanged(prev, msg.view));
         logRead.onView(msg.view);
         setCheatsAllowed(msg.cheatsAllowed);
+        setBotSpawning(msg.botSpawning);
         setClock({ offset: msg.now - Date.now() });
         setNextCycleAt(msg.nextCycleAt);
         setBotsPaused(msg.botsPaused);
@@ -125,6 +127,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       onLeave={onLeave}
       waking={waking}
       cheatsAllowed={cheatsAllowed}
+      botSpawning={botSpawning}
       clock={clock}
       nextCycleAt={nextCycleAt}
       botsPaused={botsPaused}

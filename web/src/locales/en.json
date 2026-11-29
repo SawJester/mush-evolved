@@ -193,6 +193,12 @@
     },
     "singlePress": {
       "label": "Act on a single press"
+    },
+    "leaveShip": {
+      "button": "Leave ship",
+      "confirm": "Leave this ship for good? Your character stays aboard, unclaimed, keeping what you've built so far, and the next player to pick them carries on from there. You can then join another ship.",
+      "yes": "Leave the ship",
+      "no": "Stay"
     }
   },
   "announce": {
@@ -250,7 +256,9 @@
       "intro": "Welcome aboard. Choose the name other players will know you by.",
       "label": "Your name",
       "confirm": "Confirm name"
-    }
+    },
+    "unclaimed": "Unclaimed",
+    "continueAs": "{{name}} is already aboard: their player left. You'll continue as {{name}}, right where they left off, with the same stats, skills, bonds, channels and room."
   },
   "minimap": {
     "title": "Ship map",
@@ -328,8 +336,8 @@
       "alive_other": "{{count}} alive",
       "mush_one": "{{count}} Mush",
       "mush_other": "{{count}} Mush",
-      "cryo_one": "{{count}} empty seat in cryosleep",
-      "cryo_other": "{{count}} empty seats in cryosleep",
+      "cryo_one": "{{count}} in cryosleep",
+      "cryo_other": "{{count}} in cryosleep",
       "dead_one": "{{count}} dead",
       "dead_other": "{{count}} dead",
       "deadMush_one": "{{count}} dead Mush",
@@ -548,6 +556,7 @@
     "lacksBroken": "Broken: it must be repaired first.",
     "lacksGermaphobe": "Germaphobe: you can't caress Schrödinger.",
     "lacksImmune": "Immunity: the Spore Sucker is useless to you.",
+    "lacksFullBelly": "You're too full to eat right now.",
     "lacksNotYourSong": "This song isn't your vibe.",
     "lacksListenedToday": "You've already enjoyed your song today: once a day.",
     "lacksSporesFull": "You're carrying as many spores as you can hold. Spend one to make room.",
@@ -664,6 +673,9 @@
     "report_share_forbidden": "You need your iTrackie to share a report.",
     "report_not_found": "You weren't on that expedition.",
     "not_in_cheat_room": "You need to be in the cheat room.",
+    "bots_dev_only": "Bots can only be spawned on a local development server.",
+    "ship_closed": "The ship isn't taking crew anymore.",
+    "character_taken": "That character is already taken.",
     "already_has": "You already have that.",
     "cannot_contaminate": "You can't be contaminated.",
     "plan_forbidden": "You can't post a plan in this channel.",
@@ -677,7 +689,8 @@
     "joke_invalid": "A joke must be at most 300 characters and 12 lines.",
     "joke_empty": "Write your joke first.",
     "no_joke": "You can't retell that joke.",
-    "heard_joke": "They have already heard that joke."
+    "heard_joke": "They have already heard that joke.",
+    "cant_leave_ship": "You can only leave the ship before the Mush are chosen."
   },
   "terminal": {
     "close": "Close",
@@ -800,6 +813,10 @@
     "close": "Close",
     "membersList": "Members",
     "menu": "Channel options",
+    "rename": "Rename channel",
+    "renameTitle": "Rename private channel",
+    "renameLabel": "Channel name",
+    "renameSubmit": "Rename",
     "leave": "Leave channel",
     "backToMessages": "Back to messages",
     "back": "All channels",
@@ -1247,8 +1264,10 @@
       "nimble": "All of your room-level public actions (including movement) become secret. Only you can see this status.",
       "ninja": "All of your actions are anonymous: room logs name you \"Someone\". Only you can see this status.",
       "pregnant": "Expecting a child. If this crewmate dies, every living crewmate loses 2 morale.",
-      "coma": "Knocked out by a Retro-Fungal Serum for 2 cycles. Can't see, act, read logs, or use chat."
-    }
+      "coma": "Knocked out by a Retro-Fungal Serum for 2 cycles. Can't see, act, read logs, or use chat.",
+      "unclaimed": "Their player left the ship before the Mush were chosen. Nobody plays this body, so it stays inactive; until the Mush are chosen, the next player to pick this character takes it over where it was left."
+    },
+    "unclaimed": "Unclaimed"
   },
   "itemAttr": {
     "contaminated": "Contamination: {{level}}",
@@ -1340,10 +1359,10 @@
     "gainMorale": "You gain {{amount}} morale.",
     "loseHp": "You have lost {{amount}} HP.",
     "gainHp": "You gain {{amount}} HP.",
-    "loseAp": "You have lost {{amount}} AP.",
-    "gainAp": "You gain {{amount}} AP.",
-    "loseMp": "You have lost {{amount}} MP.",
-    "gainMp": "You gain {{amount}} MP.",
+    "loseAp": "You have lost {{amount}} :ap:.",
+    "gainAp": "You gain {{amount}} :ap:.",
+    "loseMp": "You have lost {{amount}} :mp:.",
+    "gainMp": "You gain {{amount}} :mp:.",
     "actionCostChanged": "Your queued action ({{action}}) was cancelled because its cost changed: it now costs {{ap}} AP and {{mp}} MP.",
     "actionDropped": "Your queued action ({{action}}) was no longer possible and was dropped.",
     "becomeDirty": "You're filthy! You have become dirty.",
@@ -1719,6 +1738,8 @@
     "contaminated": "{{name}} tampered with the {{research}} samples.",
     "planetShared": "{{name}} shared a planet.",
     "planetShareUpdated": "{{name}} updated a shared planet.",
+    "channelRenamed": "{{name}} renamed the channel to {{channelName}}.",
+    "channelNameCleared": "{{name}} cleared the channel name.",
     "plantShared": "{{name}} shared the greenhouse status.",
     "plantShareUpdated": "{{name}} updated the greenhouse status.",
     "pilgredShared": "{{name}} shared the PILGRED progress.",
@@ -1794,7 +1815,9 @@
     "hostileDied": "{{hostile}} is dead.",
     "toldJoke": "{{name}} told {{target}} a joke.",
     "retoldJoke": "{{name}} retold a joke to {{target}}.",
-    "heardJoke": "{{name}} tells you a joke: “{{text}}”"
+    "heardJoke": "{{name}} tells you a joke: “{{text}}”",
+    "leftShip": "{{name}}'s mind has drifted off. The body stays behind, unclaimed.",
+    "tookOverBody": "{{name}} blinks and looks around: someone new is at the controls."
   },
   "criticalItems": {
     "message": "Critical items must stay aboard the Daedalus. You're carrying: {{items}}.",
@@ -2614,7 +2637,11 @@
     "spawnItem": "Spawn {{item}}",
     "noMatch": "No item matches.",
     "clickToTeleport": "Click a room to teleport there",
+    "spawnBot": "Spawn a bot",
+    "spawnBotAs": "Spawn {{name}} as a bot",
+    "fillShip": "Fill the ship with bots",
     "tabs": {
+      "crew": "Crew",
       "health": "Health",
       "items": "Items",
       "travel": "Travel",

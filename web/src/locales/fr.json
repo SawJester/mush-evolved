@@ -198,6 +198,12 @@
     },
     "singlePress": {
       "label": "Agir d'un seul appui"
+    },
+    "leaveShip": {
+      "button": "Quitter le vaisseau",
+      "confirm": "Quitter ce vaisseau pour de bon ? Votre personnage reste à bord, inoccupé, avec tout ce que vous avez construit, et le prochain joueur à le choisir reprendra à partir de là. Vous pourrez ensuite rejoindre un autre vaisseau.",
+      "yes": "Quitter le vaisseau",
+      "no": "Rester"
     }
   },
   "announce": {
@@ -257,7 +263,9 @@
       "intro": "Bienvenue à bord. Choisissez le nom sous lequel les autres joueurs vous connaîtront.",
       "label": "Votre nom",
       "confirm": "Confirmer le nom"
-    }
+    },
+    "unclaimed": "Inoccupé",
+    "continueAs": "{{name}} est déjà à bord : son joueur est parti. Vous continuerez en tant que {{name}}, là où il s'est arrêté, avec les mêmes caractéristiques, compétences, liens, canaux et la même pièce."
   },
   "minimap": {
     "title": "Plan du vaisseau",
@@ -339,9 +347,9 @@
       "mush_one": "{{count}} Mush",
       "mush_many": "{{count}} Mush",
       "mush_other": "{{count}} Mush",
-      "cryo_one": "{{count}} place libre en cryosommeil",
-      "cryo_many": "{{count}} places libres en cryosommeil",
-      "cryo_other": "{{count}} places libres en cryosommeil",
+      "cryo_one": "{{count}} en cryosommeil",
+      "cryo_many": "{{count}} en cryosommeil",
+      "cryo_other": "{{count}} en cryosommeil",
       "dead_one": "{{count}} mort",
       "dead_many": "{{count}} morts",
       "dead_other": "{{count}} morts",
@@ -563,6 +571,7 @@
     "lacksBroken": "En panne : une réparation est nécessaire.",
     "lacksGermaphobe": "Germaphobe : vous ne pouvez pas caresser Schrödinger.",
     "lacksImmune": "Immunité : le suceur de spore ne vous sert à rien.",
+    "lacksFullBelly": "Vous avez le ventre plein : vous ne pouvez pas manger pour le moment.",
     "lacksNotYourSong": "Cette chanson ne vous fait pas vibrer.",
     "lacksListenedToday": "Vous avez déjà profité de votre chanson aujourd'hui : une fois par jour.",
     "lacksSporesFull": "Vous portez déjà autant de spores que vous pouvez en contenir. Utilisez-en un pour faire de la place.",
@@ -679,6 +688,9 @@
     "report_share_forbidden": "Il vous faut votre iTrackie pour partager un rapport.",
     "report_not_found": "Vous n'étiez pas de cette expédition.",
     "not_in_cheat_room": "Vous devez être dans la salle de triche.",
+    "bots_dev_only": "Les bots ne peuvent être ajoutés que sur un serveur de développement local.",
+    "ship_closed": "Le vaisseau n'accepte plus d'équipage.",
+    "character_taken": "Ce personnage est déjà pris.",
     "already_has": "Vous l'avez déjà.",
     "cannot_contaminate": "Vous ne pouvez pas être contaminé.",
     "plan_forbidden": "Vous ne pouvez pas publier de plan dans ce canal.",
@@ -692,7 +704,8 @@
     "joke_invalid": "Une blague fait au plus 300 caractères et 12 lignes.",
     "joke_empty": "Écrivez d'abord votre blague.",
     "no_joke": "Vous ne pouvez pas répéter cette blague.",
-    "heard_joke": "Cette personne a déjà entendu cette blague."
+    "heard_joke": "Cette personne a déjà entendu cette blague.",
+    "cant_leave_ship": "Vous ne pouvez quitter le vaisseau qu'avant le choix des Mush."
   },
   "terminal": {
     "close": "Fermer",
@@ -816,6 +829,10 @@
     "close": "Fermer",
     "membersList": "Membres",
     "menu": "Options du canal",
+    "rename": "Renommer le canal",
+    "renameTitle": "Renommer le canal privé",
+    "renameLabel": "Nom du canal",
+    "renameSubmit": "Renommer",
     "leave": "Quitter le canal",
     "backToMessages": "Retour aux messages",
     "back": "Tous les canaux",
@@ -1269,8 +1286,10 @@
       "nimble": "Toutes vos actions publiques dans une salle (déplacements compris) deviennent secrètes. Vous seul voyez cet état.",
       "ninja": "Toutes vos actions sont anonymes : les logs de la salle vous nomment « Quelqu'un ». Vous seul voyez cet état.",
       "pregnant": "Attend un enfant. Si ce coéquipier meurt, chaque membre vivant de l'équipage perd 2 points de moral.",
-      "coma": "Assommé par un sérum rétro-fongique pendant 2 cycles. Ne peut ni voir, ni agir, ni lire les logs ou le chat."
-    }
+      "coma": "Assommé par un sérum rétro-fongique pendant 2 cycles. Ne peut ni voir, ni agir, ni lire les logs ou le chat.",
+      "unclaimed": "Son joueur a quitté le vaisseau avant le choix des Mush. Personne ne joue ce corps, qui reste donc inactif ; jusqu'au choix des Mush, le prochain joueur à choisir ce personnage le reprend là où il a été laissé."
+    },
+    "unclaimed": "Inoccupé"
   },
   "itemAttr": {
     "contaminated": "Contamination : {{level}}",
@@ -1365,10 +1384,10 @@
     "gainMorale": "Vous avez gagné {{amount}} point de moral.",
     "loseHp": "Vous avez perdu {{amount}} PV.",
     "gainHp": "Vous avez gagné {{amount}} PV.",
-    "loseAp": "Vous avez perdu {{amount}} PA.",
-    "gainAp": "Vous avez gagné {{amount}} PA.",
-    "loseMp": "Vous avez perdu {{amount}} PM.",
-    "gainMp": "Vous avez gagné {{amount}} PM.",
+    "loseAp": "Vous avez perdu {{amount}} :ap:.",
+    "gainAp": "Vous avez gagné {{amount}} :ap:.",
+    "loseMp": "Vous avez perdu {{amount}} :mp:.",
+    "gainMp": "Vous avez gagné {{amount}} :mp:.",
     "actionCostChanged": "Votre action en attente ({{action}}) a été annulée car son coût a changé : elle coûte maintenant {{ap}} PA et {{mp}} PM.",
     "actionDropped": "Votre action en attente ({{action}}) n'était plus possible et a été annulée.",
     "becomeDirty": "Vous êtes sale ! Vous venez de vous salir.",
@@ -1750,6 +1769,8 @@
     "contaminated": "{{name}} a trafiqué les échantillons de {{research}}.",
     "planetShared": "{{name}} a partagé une planète.",
     "planetShareUpdated": "{{name}} a mis à jour une planète partagée.",
+    "channelRenamed": "{{name}} a renommé le canal en {{channelName}}.",
+    "channelNameCleared": "{{name}} a effacé le nom du canal.",
     "plantShared": "{{name}} a partagé l'état de la serre.",
     "plantShareUpdated": "{{name}} a mis à jour l'état de la serre.",
     "pilgredShared": "{{name}} a partagé la progression de PILGRED.",
@@ -1825,7 +1846,9 @@
     "hostileDied": "{{hostile}} est mort.",
     "toldJoke": "{{name}} a raconté une blague à {{target}}.",
     "retoldJoke": "{{name}} a répété une blague à {{target}}.",
-    "heardJoke": "{{name}} vous raconte une blague : « {{text}} »"
+    "heardJoke": "{{name}} vous raconte une blague : « {{text}} »",
+    "leftShip": "L'esprit de {{name}} s'est envolé. Le corps reste là, sans personne aux commandes.",
+    "tookOverBody": "{{name}} cligne des yeux et regarde autour : quelqu'un de nouveau est aux commandes."
   },
   "criticalItems": {
     "message": "Les objets critiques doivent rester à bord du Daedalus. Vous portez : {{items}}.",
@@ -2555,7 +2578,11 @@
     "spawnItem": "Faire apparaître : {{item}}",
     "noMatch": "Aucun objet ne correspond.",
     "clickToTeleport": "Cliquez sur une pièce pour vous y téléporter",
+    "spawnBot": "Ajouter un bot",
+    "spawnBotAs": "Ajouter {{name}} en bot",
+    "fillShip": "Remplir le vaisseau de bots",
     "tabs": {
+      "crew": "Équipage",
       "health": "Santé",
       "items": "Objets",
       "travel": "Voyage",

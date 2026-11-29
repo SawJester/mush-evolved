@@ -14,6 +14,7 @@ import { showUpdateAvailable } from "./Toasts.tsx";
 
 /** This client's build (`RULES_VERSION`, web/vite.config.ts). */
 const CLIENT_BUILD = __RULES_VERSION__;
+console.info(`[build] client build: ${CLIENT_BUILD}`);
 
 /** How long a mismatch must go unanswered by a matching build before the notice shows. */
 export const GRACE_MS = 5000;
@@ -47,15 +48,20 @@ export function buildWatcher(clientBuild: string, notify: () => void): (serverBu
   };
 }
 
-const onBuild = buildWatcher(CLIENT_BUILD, () =>
-  showUpdateAvailable(i18n.t("update.available"), i18n.t("update.reload"), () => location.reload()),
-);
+const onBuild = buildWatcher(CLIENT_BUILD, () => {
+  console.info(`[build] showing the update notice: client ${CLIENT_BUILD}, no matching server build in ${GRACE_MS}ms`);
+  showUpdateAvailable(i18n.t("update.available"), i18n.t("update.reload"), () => location.reload());
+});
 
 /** Listens on `socket` for the server's build and offers a reload once per page if it stays different. Returns `socket`. */
 export function watchBuild(socket: PartySocket): PartySocket {
   socket.addEventListener("message", (e: MessageEvent<string>) => {
     const msg = JSON.parse(e.data) as { type: string };
-    if (msg.type === "build") onBuild((msg as BuildMessage).version);
+    if (msg.type !== "build") return;
+    const serverBuild = (msg as BuildMessage).version;
+    const verdict = isOutdated(serverBuild, CLIENT_BUILD) ? "MISMATCH" : "ok";
+    console.info(`[build] server build ${serverBuild} from ${socket.partySocketOptions.party ?? "default"}/${socket.room}, client ${CLIENT_BUILD}: ${verdict}`);
+    onBuild(serverBuild);
   });
   return socket;
 }

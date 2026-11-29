@@ -1,13 +1,15 @@
 // The Superkube's window (#170, development only): the cheat room's testing machine. One tab per group of KUBE_OPS,
 // one row per option, each sending a `kube` input. Display only: what each option does, and whether you may use it,
 // is decided by applyKube on the server. The argument lists come from kubeChoices, the same lists the server checks.
+// On a dev server in pre-selection a Crew tab comes first: it seats bots (`spawnBot`, handled by GameRoom, not the
+// rules), one character at a time or every free seat at once, which fills the ship and chooses the Mush.
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
-import { DEFAULT_CONFIG, KUBE_OPS, doorRooms, isItemTypeId, kubeChoices, type KubeChoiceSource, type KubeGroup, type KubeOpId, type PlayerView, type RoomId } from "@mush2/shared";
+import { CHARACTERS, DEFAULT_CONFIG, KUBE_OPS, characterGivenName, type CharacterId, doorRooms, isItemTypeId, kubeChoices, type KubeChoiceSource, type KubeGroup, type KubeOpId, type PlayerView, type RoomId } from "@mush2/shared";
 import { useId, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { EMPTY_SLOT_ICON, itemIcon } from "../art/assets.ts";
+import { EMPTY_SLOT_ICON, itemIcon, portrait } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { RoomCaption, SHIP_PLAN, ShipPlanSvg } from "../scene/ShipPlanMap.tsx";
 import { FramedDialog } from "./FramedDialog.tsx";
@@ -16,12 +18,17 @@ const GROUPS: readonly KubeGroup[] = ["health", "items", "travel", "destinations
 const OPS = Object.keys(KUBE_OPS) as KubeOpId[];
 
 export type SendKube = (op: KubeOpId, arg?: string | number) => void;
+/** Seats a bot as `character`, or without one, in every free seat. */
+export type SpawnBot = (character?: CharacterId) => void;
+
+/** The crew alphabetical by given name, as the tiles show them. */
+const CREW = [...CHARACTERS].sort((a, b) => a.given.localeCompare(b.given));
 
 /**
  * The Open button (in the Inspect panel's actions and the phone's peek bar) and the window it opens. Opening is
  * single-click, like a document's Read: it spends nothing.
  */
-export function SuperkubeOpener({ view, onKube }: { view: PlayerView; onKube: SendKube }) {
+export function SuperkubeOpener({ view, onKube, onSpawnBot }: { view: PlayerView; onKube: SendKube; onSpawnBot?: SpawnBot | undefined }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   // The view has no disease lists; the names of diseases aren't hidden, and the server checks the ship's own.
@@ -30,14 +37,24 @@ export function SuperkubeOpener({ view, onKube }: { view: PlayerView; onKube: Se
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger>{t("kube.open")}</Dialog.Trigger>
       <FramedDialog heading={t("kube.title")} closeLabel={t("kube.close")}>
-        <Tabs.Root className="settings-tabs" defaultValue="health">
+        <Tabs.Root className="settings-tabs" defaultValue={onSpawnBot ? "crew" : "health"}>
           <Tabs.List className="settings-tab-list">
+            {onSpawnBot && (
+              <Tabs.Tab className="settings-tab" value="crew">
+                {t("kube.tabs.crew")}
+              </Tabs.Tab>
+            )}
             {GROUPS.map((group) => (
               <Tabs.Tab key={group} className="settings-tab" value={group}>
                 {t(`kube.tabs.${group}`)}
               </Tabs.Tab>
             ))}
           </Tabs.List>
+          {onSpawnBot && (
+            <Tabs.Panel className="settings-panel" value="crew">
+              <KubeBotPicker view={view} onSpawnBot={onSpawnBot} />
+            </Tabs.Panel>
+          )}
           {GROUPS.map((group) => (
             <Tabs.Panel key={group} className="settings-panel" value={group}>
               {OPS.filter((op) => KUBE_OPS[op].group === group).map((op) =>
@@ -150,6 +167,38 @@ function KubeItemPicker({ op, source, onKube }: { op: KubeOpId; source: KubeChoi
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+/**
+ * The Crew tab: a tile per character (taken ones disabled; a body whose player left is free), one button that seats a
+ * bot as the picked one, and one that seats a bot in every free seat. Picking is single-click; only the buttons send.
+ */
+function KubeBotPicker({ view, onSpawnBot }: { view: PlayerView; onSpawnBot: SpawnBot }) {
+  const { t } = useTranslation();
+  const [picked, setPicked] = useState<CharacterId | null>(null);
+  const taken = new Set([view.you.character, ...view.players.filter((p) => !p.unclaimed).map((p) => p.character)]);
+  // Someone may take the picked one meanwhile.
+  const current = picked && !taken.has(picked) ? picked : null;
+  return (
+    <section className="kube-items" aria-label={t("kube.tabs.crew")}>
+      <div className="settings-row kube-row">
+        <button type="button" disabled={current === null} onClick={() => current && onSpawnBot(current)}>
+          {current ? t("kube.spawnBotAs", { name: characterGivenName(current) }) : t("kube.spawnBot")}
+        </button>
+        <button type="button" onClick={() => onSpawnBot()}>
+          {t("kube.fillShip")}
+        </button>
+      </div>
+      <div className="kube-item-grid">
+        {CREW.map((c) => (
+          <button key={c.id} type="button" className="pick-tile kube-item kube-crew" disabled={taken.has(c.id)} aria-pressed={current === c.id} onClick={() => setPicked(c.id)}>
+            <img src={portrait(c.id)} alt="" aria-hidden="true" draggable={false} />
+            <span>{characterGivenName(c.id)}</span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }

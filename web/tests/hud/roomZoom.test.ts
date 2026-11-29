@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BIG_ROOM_QUERY, defaultRoomZoom, stepZoom, ZOOM_STEPS } from "../../src/hud/InventoryOverlay.tsx";
+import { defaultRoomZoom, stepZoom, WIDE_ROOM_QUERY, ZOOM_STEPS } from "../../src/hud/InventoryOverlay.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -10,12 +10,12 @@ describe("defaultRoomZoom", () => {
     expect(defaultRoomZoom()).toBe(1);
   });
 
-  it("defaults to 2 on viewports matching the big-room media query (wide desktops, upright phones)", () => {
-    const matchMedia = vi.fn((query: string) => ({ matches: query === BIG_ROOM_QUERY }));
+  it("defaults to 2 on viewports matching the wide-room media query", () => {
+    const matchMedia = vi.fn((query: string) => ({ matches: query === WIDE_ROOM_QUERY }));
     vi.stubGlobal("window", { matchMedia });
 
     expect(defaultRoomZoom()).toBe(2);
-    expect(matchMedia).toHaveBeenCalledWith(BIG_ROOM_QUERY);
+    expect(matchMedia).toHaveBeenCalledWith(WIDE_ROOM_QUERY);
   });
 
   it("defaults to 1 on narrower or shorter viewports", () => {
@@ -23,12 +23,11 @@ describe("defaultRoomZoom", () => {
     vi.stubGlobal("window", { matchMedia });
 
     expect(defaultRoomZoom()).toBe(1);
-    expect(matchMedia).toHaveBeenCalledWith(BIG_ROOM_QUERY);
+    expect(matchMedia).toHaveBeenCalledWith(WIDE_ROOM_QUERY);
   });
 
-  it("covers wide desktops and the upright phone layout", () => {
-    expect(BIG_ROOM_QUERY).toContain("(min-width: 2000px) and (min-height: 900px)");
-    expect(BIG_ROOM_QUERY).toContain("(max-width: 1023px) and (orientation: portrait)");
+  it("only matches wide desktops (mobile starts at 1x)", () => {
+    expect(WIDE_ROOM_QUERY).toBe("(min-width: 2000px) and (min-height: 900px)");
   });
 
   it("defaults to 1 when matchMedia is absent", () => {

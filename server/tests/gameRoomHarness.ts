@@ -44,7 +44,7 @@ export function connect(room: Room, token: string | null, id = `c-${token}`): Co
 
 /** End cycle (`ready`) is offered only where cheats are allowed. */
 export const CHEATS = { ALLOW_CHEATS: "true" };
-/** A local dev server: bot fill, looser rate limits and the dev model key. */
+/** A local dev server: bot spawning from the Superkube, looser rate limits and the dev model key. */
 export const DEV = { ...CHEATS, DEV_SERVER: "true" };
 export const HOUR = 60 * 60 * 1000;
 

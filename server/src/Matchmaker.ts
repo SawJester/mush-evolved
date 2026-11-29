@@ -31,7 +31,7 @@ import {
 } from "@mush2/shared";
 import { accountStoreFor, sha256Hex } from "./accountStore.ts";
 import { sessionCookie } from "./auth.ts";
-import { DEV_FILL_DELAY_MS, DEV_RATE_SCALE, type JoinResult, type SeatAccount } from "./GameRoom.ts";
+import { DEV_RATE_SCALE, type JoinResult, type SeatAccount } from "./GameRoom.ts";
 import { RateLimiter } from "./rateLimit.ts";
 import { setupStoreFor } from "./setupStore.ts";
 import { failure, logWarn } from "./log.ts";
@@ -51,6 +51,8 @@ interface OpenShip {
   seats: number;
   /** The characters already chosen aboard, for the picker to gray out. */
   taken: CharacterId[];
+  /** The characters of unclaimed bodies (#529), which a joiner takes over. Missing on a ship stored before it: none. */
+  unclaimed?: CharacterId[];
   /** Server ms when it stops taking crew (its deadline cycle begins). */
   closesAt: number;
   /** The setup it launched with, as the ship reports it (#236). */
@@ -117,9 +119,14 @@ export class Matchmaker extends Server<Env> {
     if (this.open?.roomId !== ship.roomId) return;
     if (status.closesAt === null) await this.shipClosed();
     else {
-      await this.setOpen({ ...ship, aboard: status.aboard, seats: status.seats, taken: status.taken, closesAt: status.closesAt, setupId: status.setupId });
+      await this.setOpen({ ...ship, aboard: status.aboard, seats: status.seats, taken: status.taken, unclaimed: status.unclaimed, closesAt: status.closesAt, setupId: status.setupId });
       this.broadcastQueue();
     }
+  }
+
+  /** A ship's status changed outside a join (a player left it, #529): read it again if it is the open one. */
+  async shipChanged(roomId: string): Promise<void> {
+    if (this.open?.roomId === roomId) await this.refresh();
   }
 
   /** The open ship's room, so `npm run retire-ships` (adminRoutes.ts) retires it even if its running-ships row is missing. */
@@ -315,17 +322,15 @@ export class Matchmaker extends Server<Env> {
         if (this.open?.roomId === roomId) await this.shipClosed();
         continue;
       }
-      const { aboard, seats, taken, closesAt, setupId } = result;
+      const { aboard, seats, taken, unclaimed, closesAt, setupId } = result;
       // This join filled it: the open ship (or one just launched, never open) leaves pre-selection.
       if (closesAt === null) {
         if (!ship || this.open?.roomId === roomId) await this.shipClosed();
-      } else await this.setOpen({ roomId, aboard, seats, taken, closesAt, setupId });
+      } else await this.setOpen({ roomId, aboard, seats, taken, unclaimed, closesAt, setupId });
       this.send(connection, { type: "matched", roomId, token: result.token });
       this.broadcastQueue();
       // Its deadline is now the round's.
       if (!ship) this.broadcastVotes();
-      // A dev server seats bots shortly after the first join and closes the ship.
-      if (this.env.DEV_SERVER === "true") setTimeout(() => void this.refresh(), DEV_FILL_DELAY_MS + 1000);
       return;
     }
     connection.setState({ joined: false });
@@ -485,6 +490,7 @@ export class Matchmaker extends Server<Env> {
       waiting: ship?.aboard ?? 0,
       seats: ship?.seats ?? this.nextSetup.knobs.seats,
       taken: ship?.taken ?? [],
+      unclaimed: ship?.unclaimed ?? [],
       openSetupId: ship?.setupId ?? null,
     };
   }

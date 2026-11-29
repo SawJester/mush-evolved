@@ -164,7 +164,8 @@ describe("GameRoom replay copy to R2 (#336)", () => {
       raw: {},
       rawByInput: {},
       blocked: [],
-      rateLimited: {},
+      holders: [],
+      rateLimited: [],
     });
   });
 
@@ -240,7 +241,7 @@ describe("GameRoom replay copy to R2 (#336)", () => {
       roomId: "test-room",
       raw: { [replayChatId]: "what the zorblaxt" },
       rawByInput: { [threadSeq]: "see http://example.com" },
-      rateLimited: { p1: 2 },
+      rateLimited: [{ seat: "p1", accountId: null, count: 2 }],
     });
     expect(mod.blocked).toEqual([
       expect.objectContaining({ by: "p0", type: "chat", raw: "   ", reason: "empty_message" }),

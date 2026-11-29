@@ -31,7 +31,7 @@ const { values: args } = parseArgs({
   },
 });
 
-/** Bots fill the queue after 5 s (Matchmaker FILL_DELAY_MS); allow for startup. */
+/** Joining boards at once (no bots; the ship stays in pre-selection); allow for startup. */
 const MATCH_TIMEOUT_MS = 45_000;
 /** More Tab stops than this means the walk is stuck in a trap or never wraps. */
 const MAX_TAB_STOPS = 400;

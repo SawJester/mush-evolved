@@ -154,6 +154,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   diseaseTrackers: { reach: "own", test: "leaks.test.ts" },
   lastSeenAt: { reach: "never", test: "leaks.test.ts", note: "Only the public `inactive` and `super_inactive` statuses it leads to go out." },
   inactivity: { reach: "never", test: "inactivity.test.ts", note: "The field itself; the public `inactive` and `super_inactive` statuses go out instead." },
+  unclaimed: { reach: "public", test: "leaveShip.test.ts", note: "Its player left during pre-selection (#529); public to the whole ship (`OtherPlayerView.unclaimed` and the `unclaimed` status)." },
   outcastBy: { reach: "never", test: "anathema.test.ts", note: "Who cursed them is never sent; only the public `outcast` status is." },
   protectedBy: { reach: "room", test: "bodyguard.test.ts", note: "Public to roommates (`OtherPlayerView.protectedBy` and the `protected` status); hidden from other rooms." },
   coupPending: { reach: "own", test: "coup.test.ts", note: "Only your own pending coup; roommates never see the flag (the secret log line is what they may see)." },

@@ -6,7 +6,7 @@
 import { Fragment, memo, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { jsonEqual, type LogLine, type PlayerView } from "@mush2/shared";
-import { useNames } from "../i18n/names.ts";
+import { LogText } from "../emotes/LogText.tsx";
 import { isUnread, positionOf, shownIn, unreadPositions, useLogRead, useLogReadStore } from "../logRead.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
 import { FeedEntry, InfoMarker, NeronAvatar, NeronName, WarningMarker, isNeronMessage } from "./FeedEntry.tsx";
@@ -34,7 +34,6 @@ function logRowClass(e: LogLine): string | undefined {
 const LogRow = memo(
   function LogRow({ entry: e, pos, unread, canRead, onRead }: { entry: LogLine; pos: number; unread: boolean; canRead: boolean; onRead: (report: string) => void }) {
     const { t } = useTranslation();
-    const names = useNames();
     const neron = !e.kind && e.level !== "warning" && e.level !== "danger" && isNeronMessage(e.key);
     const marker = neron ? (
       <NeronAvatar />
@@ -48,7 +47,7 @@ const LogRow = memo(
     return (
       <FeedEntry marker={marker} name={neron ? <NeronName /> : undefined} at={e.at} className={logRowClass(e)} pos={pos} unread={unread}>
         {e.defaced && <DefacedBadge />}
-        {names.logLine(e)}
+        <LogText entry={e} />
         {canRead && (
           <button type="button" className="expedition-read" onClick={() => onRead(String(e.params?.report))}>
             {t("expedition.read")}

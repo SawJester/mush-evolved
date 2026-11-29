@@ -1,5 +1,5 @@
 // Status effects. `dirty` is stored in `PlayerState.statuses`; `full_belly`, `hungry`,
-// `immune`, `immunity`, `pacifist`, `hyperactive`, `antisocial`, `germaphobe`, `chronic_vertigo`, `mankind_only_hope`, `wheelchair`, `accommodated`, `inactive`, `super_inactive`, `focused` and `hopeless` are derived each time they are asked for (from satiety, skills
+// `immune`, `immunity`, `pacifist`, `hyperactive`, `antisocial`, `germaphobe`, `chronic_vertigo`, `mankind_only_hope`, `wheelchair`, `accommodated`, `inactive`, `super_inactive`, `unclaimed`, `focused` and `hopeless` are derived each time they are asked for (from satiety, skills
 // and traits), so they can't drift out of step with it. Public statuses show on the Inspect panel for
 // everyone in the room; private ones appear only in your own view.
 // Names and icons live in the client (i18n keys `status.<id>`).
@@ -53,9 +53,11 @@ const FIXED_STATUS_PUBLIC = {
   pregnant: true,
   // Owner, 2026-11-23 (#489): public to roommates and floated overhead; 2 cycles after RFS vaccination.
   coma: true,
+  // Owner, 2026-11-28 (#529): a body whose player left during pre-selection; public to everyone and floated overhead.
+  unclaimed: true,
 } as const;
 
-export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "pregnant", "coma"] as const;
+export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "pregnant", "coma", "unclaimed"] as const;
 export type StatusId = string;
 /**
  * The fixed statuses plus the ship's configured diseases, disorders and injuries (`config.diseases.allDiseases`,
@@ -147,6 +149,7 @@ export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | 
     ...(p.outcastBy !== undefined ? ["outcast"] : []),
     ...(protecting ? ["protecting"] : []),
     ...(p.alive && p.protectedBy !== undefined ? ["protected"] : []),
+    ...(p.unclaimed ? ["unclaimed"] : []),
     ...(inactivity !== null ? [inactivity] : []),
     // At a terminal with its window open (spot.ts, #192).
     ...(p.spot?.kind === "occupancy" ? ["focused"] : []),

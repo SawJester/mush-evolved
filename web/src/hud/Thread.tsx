@@ -6,7 +6,9 @@ import { chatPageOf, jsonEqual, type CharacterId, type ChannelId, type ChatLine,
 import { pageItems, useChatPages } from "../chatPages.tsx";
 import { useMobile } from "../useMobile.ts";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
+import { LogText } from "../emotes/LogText.tsx";
 import { Markdown } from "./Markdown.tsx";
+import { RichText } from "../emotes/Emote.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { useUnreadIn } from "./UnreadChip.tsx";
 import { MarkAllContext, dividerAt, dividerPlacement } from "./unreadDivider.ts";
@@ -14,6 +16,7 @@ import { CycleDivider } from "./CycleDivider.tsx";
 import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessage } from "./FeedEntry.tsx";
 import { ChatInput } from "./ChatInput.tsx";
 import { Scroller } from "./Scroller.tsx";
+import { useLazyPopup } from "./lazyPopup.ts";
 import { SHIP_RESOURCE_ICONS, TAB_ICONS } from "../art/assets.ts";
 import type { ReactNode } from "react";
 
@@ -445,13 +448,13 @@ export function MessageEntry({
     if (isNeronMessage(m.system.key)) {
       return (
         <FeedEntry marker={<NeronAvatar />} name={<NeronName />} at={m.at} className={className} seq={seq} unread={unread}>
-          {names.logLine(m.system)}
+          <LogText entry={m.system} />
         </FeedEntry>
       );
     }
     return (
       <FeedEntry marker={<InfoMarker />} at={m.at} className={className} seq={seq} unread={unread}>
-        {names.logLine(m.system)}
+        <LogText entry={m.system} />
       </FeedEntry>
     );
   }
@@ -568,7 +571,7 @@ const ChatRow = memo(
         {threadId !== undefined && (
           <button type="button" className="thread-link" onClick={() => actions.open(threadId)}>
             <img className="tab-icon" src={TAB_ICONS.threads} alt="" />
-            <span className="thread-name">{threadName}</span>
+            <span className="thread-name">{threadName !== undefined && <RichText text={threadName} />}</span>
             <span className="thread-count">{t("itrackie.threads.messages", { count: threadCount ?? 0 })}</span>
           </button>
         )}
@@ -581,14 +584,22 @@ const ChatRow = memo(
 /**
  * A message's "⋯" menu: start a thread (global chat), report. Shown on hover or
  * focus where there is a mouse, always on touch screens (styles/chat.css).
- * Renders nothing when it would be empty.
+ * Renders nothing when it would be empty. Every message has one, so the menu is
+ * mounted on first use (lazyPopup.ts).
  */
 function MessageMenu({ onStartThread, report }: { onStartThread: (() => void) | undefined; report: boolean }) {
   const { t } = useTranslation();
+  const lazy = useLazyPopup();
   if (!onStartThread && !report) return null;
+  if (!lazy.armed)
+    return (
+      <button type="button" className="message-menu-button" aria-label={t("itrackie.messageMenu.open")} aria-haspopup="menu" {...lazy.standIn}>
+        ⋯
+      </button>
+    );
   return (
     <Menu.Root>
-      <Menu.Trigger className="message-menu-button" aria-label={t("itrackie.messageMenu.open")}>
+      <Menu.Trigger ref={lazy.triggerRef} className="message-menu-button" aria-label={t("itrackie.messageMenu.open")}>
         ⋯
       </Menu.Trigger>
       <Menu.Portal>

@@ -5,7 +5,7 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
-import { MAX_CHAT_LENGTH, privateChannelId } from "./chat.ts";
+import { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, privateChannelId } from "./chat.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogPosition } from "./logRead.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
@@ -46,7 +46,8 @@ export type LobbyLanguage = (typeof LOBBY_LANGUAGES)[number];
 // Matchmaker ("matchmaker" party). One room per language: "en", "fr", "es" (LOBBY_LANGUAGES).
 // Any connection, joining or just watching, is sent `queued` on connect and whenever the count changes: `waiting` is
 // how many are aboard the language's open ship (in pre-selection), out of `seats`, and which characters they hold (`taken`). `queue` boards that ship at once
-// (`matched`); `character` is the crew member picked in the lobby, refused if someone aboard already has it.
+// (`matched`); `character` is the crew member picked in the lobby, refused if someone aboard already has it. A
+// character in `unclaimed` is a body whose player left (#529): picking it takes that body over.
 // `singlePlayer` launches a new single-player game (singlePlayer.ts) instead, for this player alone (`matched`).
 // `resume` takes the signed-in account back to the multiplayer ship it is aboard, in any language (#320): `matched`, or
 // the error `not_aboard` when it isn't on one any more (the game ended, the ship was retired, or it died), or
@@ -69,7 +70,7 @@ export type MatchmakerClientMessage =
   | { type: "vote"; setupId: string };
 export type VoteRefusal = "sign_in_required" | "unknown_setup" | "vote_failed";
 export type MatchmakerServerMessage =
-  | { type: "queued"; waiting: number; seats: number; taken: CharacterId[]; openSetupId: string | null }
+  | { type: "queued"; waiting: number; seats: number; taken: CharacterId[]; unclaimed: CharacterId[]; openSetupId: string | null }
   | { type: "votes"; counts: Record<string, number>; closesAt: number | null; nextSetupId: string | null }
   | { type: "myVote"; setupId: string | null }
   | { type: "voteRefused"; reason: VoteRefusal }
@@ -130,6 +131,7 @@ export type GameClientMessage =
   | { type: "sharePilgred"; percent: number; text: string }
   | { type: "invite"; channel: PrivateChannelId; player: PlayerId }
   | { type: "leaveChannel"; channel: PrivateChannelId }
+  | { type: "renameChannel"; channel: PrivateChannelId; name: string }
   // Renames an owned friendly NPC, plant, or customized blaster (rename.ts). Free, instant, silent; moderated by the server.
   | { type: "renameItem"; item: ItemId; name: string }
   // The channel's creator posts its plan (plans.ts, docs/plans/on-call.md). Chat-like, since a draft can't be
@@ -147,15 +149,19 @@ export type GameClientMessage =
   | { type: "cheatRoom" }
   // Development only: one Superkube option (kube.ts, #170), from a human in the cheat room. Not an action.
   | { type: "kube"; op: KubeOpId; arg?: string | number }
-  // Development only, like the cheats: frees the sender's account from this ship at once, so the lobby offers other
-  // ships. Not an input: the rules never see it, and the character stays aboard unplayed.
+  // Development only (dev servers, never a deployment: multiplayer has no bots): the Superkube's Crew tab seats a bot
+  // as `character`, or in every free seat without one, during pre-selection. Handled by the room, never an input.
+  | { type: "spawnBot"; character?: CharacterId }
+  // Leave the ship (#529): during pre-selection the server turns it into a `leave` input (the body stays, unclaimed)
+  // and frees the sender's account, so the lobby offers other ships; refused afterwards with `cant_leave_ship`, except
+  // as a developer cheat (`ALLOW_CHEATS`), which frees the account without the rules seeing it.
   | { type: "leaveShip" };
 
 // Every GameClientMessage type is in exactly one of these three groups (checked below), and GameRoom.onMessage
 // dispatches by group. Add a new message type to one of them.
 
-/** Handled by the room itself and never an input (so never recorded): reads, private notes, the model key, Leave ship. */
-export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "chatPage", "chatRead", "logRead", "note"] as const;
+/** Handled by the room itself and never an input (so never recorded): reads, private notes, the model key, Leave ship, bot spawning. */
+export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "chatPage", "chatRead", "logRead", "note", "spawnBot"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
 export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
@@ -172,13 +178,14 @@ export const SOCIAL_TYPES = [
   "sharePilgred",
   "invite",
   "leaveChannel",
+  "renameChannel",
   "renameItem",
   "postPlan",
 ] as const;
 export type SocialType = (typeof SOCIAL_TYPES)[number];
 export type SocialMessage = Extract<GameClientMessage, { type: SocialType }>;
 /** Development only: refused unless cheats are enabled (also the Warp action, see `isCheatMessage`). */
-export const CHEAT_TYPES = ["cheat", "roleCheat", "cheatRoom", "kube", "leaveShip"] as const;
+export const CHEAT_TYPES = ["cheat", "roleCheat", "cheatRoom", "kube", "spawnBot"] as const;
 
 // A type missing from the groups, or in two of them, fails here.
 type Unlisted = Exclude<GameClientMessage["type"], RoomMessageType | DirectInputType | SocialType>;
@@ -204,11 +211,12 @@ export function isCheatMessage(msg: GameClientMessage): boolean {
 export type BuildMessage = { type: "build"; version: string };
 export type GameServerMessage =
   // `cheatsAllowed` is the server's dev flag, so the client knows whether to offer cheats. It is not game state.
+  // `botSpawning` is true on a dev server while the ship is in pre-selection: the Superkube offers its Crew tab.
   // `now` is the server's clock when sent, so the client can draw action bars (server ms) against its own clock.
   // `nextCycleAt` is when the next cycle begins on the server's clock (the same for everyone, so not hidden); null in
   // single player, where cycles end only by End cycle. `botsPaused` says why model bots are waiting instead of
   // playing, or null (see BotPause).
-  | { type: "view"; view: PlayerView; cheatsAllowed: boolean; now: number; nextCycleAt: number | null; botsPaused: BotPause | null }
+  | { type: "view"; view: PlayerView; cheatsAllowed: boolean; botSpawning: boolean; now: number; nextCycleAt: number | null; botsPaused: BotPause | null }
   // A checklist's ticks changed on a message two or more pages back, which no view carries (#355): the reader redraws a
   // copy it fetched (`markedText`). Only to connections whose body reads the channel; never an `id`.
   | { type: "chatEdit"; channel: ChannelId; seq: number; mark: Pick<ChatMark, "tasks" | "checked"> }
@@ -329,6 +337,11 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
     const channel = privateChannelId(msg.channel);
     return channel ? { type: "leaveChannel", channel } : null;
   }
+  if (msg?.type === "renameChannel") {
+    const channel = privateChannelId(msg.channel);
+    if (!channel || typeof msg.name !== "string" || msg.name.length > MAX_CHANNEL_NAME_LENGTH * 4) return null;
+    return { type: "renameChannel", channel, name: msg.name };
+  }
   if (msg?.type === "renameItem") {
     if (typeof msg.item !== "string" || !msg.item || msg.item.length > 64 || typeof msg.name !== "string" || msg.name.length > MAX_ITEM_NAME_LENGTH * 4) return null;
     return { type: "renameItem", item: msg.item, name: msg.name };
@@ -361,6 +374,10 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
   }
   if (msg?.type === "roleCheat") return isRoleCheat(msg.role) ? { type: "roleCheat", role: msg.role } : null;
   if (msg?.type === "cheatRoom") return { type: "cheatRoom" };
+  if (msg?.type === "spawnBot") {
+    if (msg.character === undefined) return { type: "spawnBot" };
+    return isCharacterId(msg.character) ? { type: "spawnBot", character: msg.character } : null;
+  }
   if (msg?.type === "kube") {
     const { op, arg } = msg;
     if (!isKubeOp(op)) return null;

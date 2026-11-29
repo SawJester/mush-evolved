@@ -222,17 +222,20 @@
 .tracker {
   flex: none;
   margin-bottom: var(--space-2);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--edge);
+}
+.tracker-count {
+  margin-left: 0.35rem;
+  font-weight: normal;
 }
 /* Research and NERON projects features: every card in one row that scrolls sideways; the ones not yet complete are greyed. */
 .research-tracker {
   display: flex;
   gap: var(--space-2);
   list-style: none;
-  margin-top: 0;
-  padding-left: 0;
+  margin: 0;
+  padding: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
 }

@@ -17,6 +17,9 @@ import { changeAP, changeMP, gainMorale } from "../adjustStats.ts";
 
 export type ConsumeActionData = { type: "consume"; item: string };
 
+/** Refusal for eating food while full: shown disabled with the reason (owner, 2026-11-28). */
+export const FULL_BELLY = "full_belly";
+
 export class ConsumeAction extends Action<ConsumeActionData> {
   constructor() {
     super("consume", { item: isString });
@@ -32,7 +35,7 @@ export class ConsumeAction extends Action<ConsumeActionData> {
     if (!ITEM_TYPES[item.type]?.consume || !canReachItem(state, player, item)) return "cant_consume";
     // Food Poisoning (owner, 2026-11-15): a human with it can consume nothing, food or drug.
     if (player.role === "human" && player.modifiers.includes("food_poisoning_disease")) return "cant_eat";
-    return isFullBelly(state, player) && !ITEM_TYPES[item.type]!.drug ? "full_belly" : null;
+    return isFullBelly(state, player) && !ITEM_TYPES[item.type]!.drug ? FULL_BELLY : null;
   }
 
   override dirtChance(state: Readonly<GameState>): number {

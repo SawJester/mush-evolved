@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Dialog } from "@base-ui/react/dialog";
 import { useNames } from "../i18n/names.ts";
-import type { Action, ChannelId, Plan, PlanDraft, PlayerId, PlayerView, PrivateChannel, PrivateChannelId } from "@mush2/shared";
+import { MAX_CHANNEL_NAME_LENGTH, type Action, type ChannelId, type Plan, type PlanDraft, type PlayerId, type PlayerView, type PrivateChannel, type PrivateChannelId } from "@mush2/shared";
 import { FramedDialog } from "./FramedDialog.tsx";
 import { PlanCard } from "./PlanCard.tsx";
 import { PlanComposer } from "./PlanComposer.tsx";
@@ -11,6 +11,7 @@ import { Scroller } from "./Scroller.tsx";
 import { Thread } from "./Thread.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
+import { RichText } from "../emotes/Emote.tsx";
 import { TAB_ICONS, bustIcon, skillIcon, standingSprite } from "../art/assets.ts";
 import { Popover } from "@base-ui/react/popover";
 import { Menu } from "@base-ui/react/menu";
@@ -18,6 +19,7 @@ import { Menu } from "@base-ui/react/menu";
 export interface ChannelHandlers {
   onCreate: (name: string, members: PlayerId[]) => void;
   onInvite: (channel: PrivateChannelId, player: string) => void;
+  onRename: (channel: PrivateChannelId, name: string) => void;
   onLeave: (channel: PrivateChannelId) => void;
   onPostPlan?: (plan: PlanDraft) => void;
   onPlanAction?: (action: Action) => void;
@@ -119,7 +121,7 @@ export function PrivateChannels({
       key={c.id}
       icon={c.tapped ? skillIcon("radio_piracy") : TAB_ICONS.private}
       iconAlt={c.tapped ? t("actions.radioPiracy") : ""}
-      name={channelLabel(t, c)}
+      name={<RichText text={channelLabel(t, c)} />}
       detail={t("channels.memberCount", { count: c.members.length })}
       unread={<UnreadChip channel={c.id} total={view.chatCounts[c.id] ?? 0} unheard={view.chatUnheard?.[c.id]} />}
       onOpen={() => onOpen(c.id)}
@@ -245,6 +247,7 @@ export function ChannelMenu({
   onPane,
   onCompose,
   onInvite,
+  onRename,
   onLeave,
   canPlan,
   onMarkRead,
@@ -258,16 +261,18 @@ export function ChannelMenu({
   canPlan: boolean;
   /** Absent while there is nothing unread on the tab. */
   onMarkRead?: (() => void) | undefined;
-} & Partial<Pick<ChannelHandlers, "onInvite" | "onLeave">>) {
+} & Partial<Pick<ChannelHandlers, "onInvite" | "onRename" | "onLeave">>) {
   const { t } = useTranslation();
   const [inviting, setInviting] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const plan = planFor(view, channel.id);
   const showPlan = !!plan && pane !== "plan";
   const newPlan = !plan && canPlan && !channel.tapped && canPostPlan(view, channel, plan);
   const invitable = channel.tapped ? [] : view.players.filter((p) => p.alive && !channel.members.includes(p.id));
   const invite = !!onInvite && invitable.length > 0;
+  const rename = !!onRename && !channel.tapped && view.phase === "playing" && view.you.alive && view.you.id === channel.createdBy;
   const leave = !!onLeave && !channel.tapped;
-  if (!showPlan && !newPlan && !invite && !onMarkRead && !leave) return null;
+  if (!showPlan && !newPlan && !invite && !rename && !onMarkRead && !leave) return null;
   const item = (label: string, onClick: () => void, icon?: string) => (
     <Menu.Item nativeButton render={<button type="button" />} onClick={onClick}>
       {icon && <img className="menu-item-icon" src={icon} alt="" />}
@@ -286,6 +291,7 @@ export function ChannelMenu({
               {showPlan && item(t("plans.planTab"), () => onPane("plan"))}
               {newPlan && item(t("plans.newPlan"), onCompose)}
               {invite && item(t("channels.invite"), () => setInviting(true), TAB_ICONS.invite)}
+              {rename && item(t("channels.rename"), () => setRenaming(true))}
               {onMarkRead && item(t("itrackie.markRead"), onMarkRead)}
               {leave && item(t("channels.leave"), () => onLeave?.(channel.id))}
             </Menu.Popup>
@@ -303,7 +309,57 @@ export function ChannelMenu({
           setInviting(false);
         }}
       />
+      {rename && (
+        <RenameChannelDialog
+          open={renaming}
+          currentName={channel.name}
+          onOpenChange={setRenaming}
+          onSubmit={(name) => {
+            onRename?.(channel.id, name);
+            setRenaming(false);
+          }}
+        />
+      )}
     </>
+  );
+}
+
+function RenameChannelDialog({
+  open,
+  currentName,
+  onOpenChange,
+  onSubmit,
+}: {
+  open: boolean;
+  currentName: string;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (name: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(currentName);
+
+  useEffect(() => {
+    if (open) setName(currentName);
+  }, [open, currentName]);
+
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <FramedDialog heading={t("channels.renameTitle")} closeLabel={t("channels.close")}>
+        <form
+          className="channel-create-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit(name);
+          }}
+        >
+          <label className="field channel-create-name">
+            <span className="field-label">{t("channels.renameLabel")}</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_CHANNEL_NAME_LENGTH} placeholder={t("channels.namePlaceholder")} autoFocus />
+          </label>
+          <button type="submit">{t("channels.renameSubmit")}</button>
+        </form>
+      </FramedDialog>
+    </Dialog.Root>
   );
 }
 

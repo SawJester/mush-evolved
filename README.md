@@ -50,7 +50,7 @@ npx playwright install --with-deps chromium
 | `npm run preview` | Build the client and serve the production build beside the local server (stop `npm run dev` first) |
 | `npm run deploy:production` | Build the client and deploy it with the server as one Cloudflare Worker: production (needs `npx -w server wrangler login`). A bare `npm run deploy` deploys nothing; it lists the targets and exits with an error |
 | `npm run deploy:staging` | The same, to the `mush2-server-staging` Worker, with its own Durable Objects and secrets (set them with `wrangler secret put <NAME> --env staging`) |
-| `npm run deploy:test` | The same, to the `mush2-server-test` Worker, with cheats and End cycle on (`ALLOW_CHEATS`) but no bot fill, normal rate limits and no dev model key. Public, not behind Cloudflare Access (owner's choice, 2026-11-08), so anyone with the URL can use its cheats |
+| `npm run deploy:test` | The same, to the `mush2-server-test` Worker, with cheats and End cycle on (`ALLOW_CHEATS`) but no bot spawning, normal rate limits and no dev model key. Public, not behind Cloudflare Access (owner's choice, 2026-11-08), so anyone with the URL can use its cheats |
 
 Sign-in needs Google and Discord OAuth apps and their secrets: see `docs/ops/sign-in.md`.
 

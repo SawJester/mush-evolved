@@ -346,3 +346,30 @@ export function leaveChannel(state: GameState, playerId: PlayerId, channelId: Pr
   return { ok: true, state: next };
 }
 
+/**
+ * Renames a private channel. Only its creator may, while alive, non-comatose, and still a member during play.
+ * Blank input clears the name so it reverts to its default "Day N, Cycle M" label. Posts a system message in the
+ * channel when the name changes.
+ */
+export function renameChannel(state: GameState, playerId: PlayerId, channelId: PrivateChannelId, rawName: string): ActionResult {
+  const p = findPlayer(state, playerId);
+  const channel = state.channels.find((c) => c.id === channelId);
+  if (!p || !p.alive || isComatose(state, p) || state.phase !== "playing" || !channel?.members.includes(playerId) || channel.createdBy !== playerId) {
+    return fail("channel_forbidden");
+  }
+  const name = rawName.replace(/\s+/g, " ").trim();
+  if (name.length > MAX_CHANNEL_NAME_LENGTH) return fail("channel_name_invalid");
+  if (name === channel.name) return { ok: true, state };
+  const next = cloneState(state);
+  next.channels.find((c) => c.id === channelId)!.name = name;
+  pushChat(next, channelId, {
+    from: null,
+    isBot: false,
+    text: "",
+    system: name
+      ? { key: "channelRenamed", params: { name: p.character, channelName: name } }
+      : { key: "channelNameCleared", params: { name: p.character } },
+  });
+  return { ok: true, state: next };
+}
+

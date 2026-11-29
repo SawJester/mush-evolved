@@ -6058,6 +6058,32 @@ The Features tab's Base UI drop-down became a list of `.list-row` rows (`Feature
 - **Needed correction:** #517's test pinned the exact list of critical items, so it had to gain the Pheromodem.
 - The owner approved the choices above (the ids for the name clashes, slot gems for AP/MP, the drafted status names) after reviewing the summary. Nothing needed correcting.
 
+## 2026-11-28: Console logging for the "new version available" notice
+
+The update notice kept showing after a refresh. Rather than guess, added `console.info` lines in `web/src/buildCheck.ts`: the client build on load, every server `build` message with the socket's party/room and an ok/MISMATCH verdict, and when the notice actually fires. Diagnosis comes next, from the real logs.
+
+## 2026-11-28: Seat holders for moderation (#531)
+
+Built the groundwork for leaving the ship (#529): a `join` that gives a seat already holding `account:<seat>` to an account writes `holder:<seq>` with that input; `moderation.json` gains `holders` (first holders from each seat's first `join`, then takeovers) and `rateLimited` per seat and holder; pure `holderAt` in `server/src/seatHolders.ts`. Takeovers are simulated in tests with made-up record entries, since none can happen until #529. What needed care: the first draft read `account:<seat>` from storage between applying the input and persisting it, an `await` that would let another input interleave; moved the read to the top of `act()`, before the game changes. Older snapshots' per-seat `rateLimited` record still loads (`loadRateLimited`). Leak check clean.
+
+## 2026-11-28: Leave the ship during pre-selection, takeover of the body (#529)
+
+Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover in `joinShip` (shared), `GameRoom.leaveShip`/`freeSeat` and the matchmaker's `shipChanged` refresh (server), the Unclaimed picker tag, crew bar and Leave ship setting (web), en/fr/es strings.
+- **Worked:** the leak check found a real race (a takeover while the server still awaited D1 to free the leaver's seat); closing the leaver's sockets and clearing memory before the await fixed it. The same check raised three rule questions (private items, undroppable items, inherited private log lines) that went to the owner instead of being decided silently.
+- **Needed correction:** Claude had picked the cryo figure for the Unclaimed icon and let the iTrackie drop with everything else; the owner chose the super inactive icon and keeps private and owned items (iTrackie, owned blaster) on the body. The race test failed only because the test fake kept sending to closed connections; the fake now skips them, matching a real socket.
+- **Handoff notes** between sessions (`docs/scratchpad/handoff-529.md`) carried the state well, including a correct guess at the test failure's cause.
+
+## 2026-11-28: React profile of entering a game with a busy chat
+
+- Decoded a React DevTools profiler export (component names come from the `operations` log, not the snapshot) to find what made lobby → game slow. The 234ms mount commit (dev build) was mostly the iTrackie: every keepMounted panel mounts at once, ~165ms, with per-row popovers (RecencyStamp, EntryTip), react-markdown and Base UI triggers the biggest self costs.
+- Changed: the Research and NERON project trackers mount only while their feature is open (they hold no draft, so keepMounted bought nothing). Test updated to open the feature first.
+- What needed care: a later 32ms commit looked like every panel remounting, but its per-component times matched the first mount exactly; probably DevTools re-adding fibers, not a real remount. Worth confirming with a production profiling build before acting on it.
+
+## 2026-11-28: Dev bots spawn from the Superkube instead of auto-filling
+
+- **Decision:** the dev server no longer fills a pre-selection ship with bots 8 s after the latest join (`fillWithBots`, its timer, `DEV_FILL_DELAY_MS` and the matchmaker's matching refresh are gone). The Superkube gets a Crew tab, first and default, shown only on a dev server during pre-selection (`botSpawning` on the view message): pick a free character and spawn it as a log-parrot bot, or fill every free seat, which picks the Mush as before. A new `spawnBot` room message (also a cheat type) is handled by `GameRoom.spawnBots`, not the rules: refused without `DEV_SERVER` (`bots_dev_only`, so the test deployment with cheats still has no bots), outside the cheat room, or after selection; it tells the matchmaker so the lobby's free characters stay current.
+- **What worked:** reusing the existing gates (cheat type, cheat-room check like `kube`) and the existing join path, so taking over an unclaimed body and the seat-count limit came for free; the old timer tests were rewritten to drive the message.
+- **Needed attention:** the screenshot and a11y tools (and the `play` skill) assumed the auto-fill; they now land in a two-player pre-selection ship, so steps that need someone else in the room skip. Flagged to the owner rather than teaching the tools to drive the Superkube.
 ### 2026-11-28: Disorder thresholds by sanity
 
 - **Decision (owner):** a disorder can only be gained while sanity is below its threshold: Depression and Agoraphobia 100, Kleptophobia and Aquaphobia 95, Pyromania and Addiction 85. Built as `config.sanity.disorderThresholds` and `availableDisorders` in `shared/src/sanity.ts`.
@@ -6090,3 +6116,34 @@ The Features tab's Base UI drop-down became a list of `.list-row` rows (`Feature
 - **Follow-up (owner, 2026-11-28):** Japery removed (action, config, `japeryToday`, locales, tests). Never committed or deployed, so no state upgrade step. The megaphone item stays, inert, with its icon; nothing creates it now.
 - 2026-11-28 follow-up: the owner asked to name the skill The Optimist again. Restored the original display names (Optimist / Optimiste / Optimista, no article, matching the other skills) and reworded comments and docs; Tell joke and Retell are unchanged.
 - 2026-11-28 follow-up: translated the owner's shortened English Optimist description into fr/es, keeping its line break.
+### 2026-11-28: Lazy row popovers and one shared clock for timestamps
+
+- **Decision:** Feed rows no longer mount a Base UI popover per timestamp, entry tip or "⋯" menu. `useLazyPopup` (`web/src/hud/lazyPopup.ts`) renders a plain look-alike stand-in and mounts the real popup on the first hover (mouse/pen), click, tap or Enter/Space, then replays that interaction (a synthetic `mouseenter` so Base UI's own 200ms hover delay applies, or a `click`) and moves focus over if the stand-in had it. `RecencyStamp` reads one shared 30s clock through `useSyncExternalStore` with a selector returning its caption (`web/src/hud/sharedClock.ts`), so one interval serves all stamps and only rows whose text changed re-render.
+- **What worked:** reading Base UI's source first: Popover triggers set `move: false`, so a trigger mounted under a resting pointer never opens on hover by itself, and opening with `defaultOpen` instead would have let the focus manager steal focus on hover (it only stays off for `triggerHover` opens). Replaying `mouseenter` avoids both.
+- **Needed correction:** the existing `readMarking` menu test failed: `user.click(el)` sends all events to the element it was given, which the first `pointerenter` had swapped out. Browsers target whatever is under the pointer, so the test now hovers, then clicks the mounted trigger. The hover hand-off can't be tested in jsdom (no `:hover`); it was not checked in a real browser.
+## 2026-11-28: Emotes in channel and thread names (#520)
+
+- Chat bodies and notes already drew emotes through `Markdown` (#519), so #520 came down to wrapping channel and thread names in `<RichText>`: list rows, the iTrackie title, and a message's thread link. Placeholders, aria text and screen-reader announcements stay raw (they can't hold images). Setups have no UI yet (#234, #235, #237), so they pick this up when built. Item custom names stay plain, with a test.
+## 2026-11-28: Emotes in log lines (#521)
+
+`names.logPieces` returns a log line as text and emote pieces; `<LogText>` (`web/src/emotes/LogText.tsx`) draws them in the room log and chat system lines. To keep player-supplied params (a cat's or item's custom name) from ever drawing an emote, every string param goes into `t()` as a private-use marker (`n`), and the translated line is split on those markers: only the template's text is tokenized, params come back as literal text. Numbers stay numbers so plurals still work. Departure from the issue's wording: `logLine` still returns a string (the announcer needs one), now built from the pieces with each emote read by its name. First users: `gainAp`/`loseAp`/`gainMp`/`loseMp` in en/fr/es. Done in a worktree beside #520's; the overlap is one import and two lines in `Thread.tsx`.
+
+### 2026-11-28 — Disabled reason for full belly on `consume`
+
+- **Decision (owner):** When a player is full (`full_belly`), `consume` on food shows disabled with a reason saying they're full (`lacks: ["fullBelly"]`, `actions.lacksFullBelly`) instead of being hidden.
+- **What worked:** Following the existing `unaffordableActions` / `ActionOption["lacks"]` / `DisabledActionButton` pattern (`remove_spore`'s `IMMUNE`) kept the change small and consistent across `shared`, `web`, and en/fr/es locales.
+
+### 2026-11-28 — Renaming private channels
+
+- **Decision (owner):** Only a private channel's creator may rename it, while alive, non-comatose, and still a member during play (no iTrackie or speech check, matching invite/leave). Blank input clears the name to revert to "Day N, Cycle M". Renaming posts a system message in the channel (`channelRenamed` / `channelNameCleared`); unchanged names are a silent no-op.
+- **What worked:** Following the existing `renameItem` / `createChannel` pattern kept `shared/src/chat.ts`, `protocol.ts`, `replay.ts`, `socialModeration.ts`, and `PrivateChannels.tsx` minimal and consistent; asking the four rule questions up front caught two non-default preferences (creator-only and system message).
+
+### 2026-11-28 — Collapsible Research and NERON projects trackers
+- Wrapped `ResearchTracker` and `ProjectTracker` in `TerminalCollapsible` (defaulting open, matching `SharedPlantsCard` on Botany) with a completed/total count caption in the header, and adjusted `.tracker` / `.research-tracker` spacing inside the collapsible panel.
+- Follow-up: hid implicit vertical overflow (`overflow-y: hidden`) on `.research-tracker` and defaulted both tracker collapsibles to closed.
+
+### 2026-11-28 — Mobile isometric room zoom defaults back to 1x
+
+- Owner found the portrait mobile isometric auto-zoom (2x) too zoomed in and asked to drop it back to 1x (keeping landscape mobile at 1x as well).
+- In `web/src/hud/InventoryOverlay.tsx`, narrowed the 2x default room zoom query (`WIDE_ROOM_QUERY`) back to wide desktops only (`(min-width: 2000px) and (min-height: 900px)`), updated `web/tests/hud/roomZoom.test.ts` and `web/CLAUDE.md`.
+- Note: initially misread "auto zoom for mobile" as the CSS UI scale (`--ui-zoom` in `base.css`); reverted that immediately on correction and clarified portrait vs landscape before editing `defaultRoomZoom`.

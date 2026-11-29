@@ -679,6 +679,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     coupPending: raw.coupPending,
     lastSeenAt: raw.lastSeenAt,
     inactivity: raw.inactivity,
+    unclaimed: raw.unclaimed,
     boringToday: raw.boringToday,
     fertileToday: raw.fertileToday,
     doormanToday: raw.doormanToday,

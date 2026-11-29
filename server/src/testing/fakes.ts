@@ -118,8 +118,9 @@ export class FakeServer {
   ) {
     this.ctx = ctx;
   }
+  /** Open connections only: a closed socket gets nothing more, as with a real one. */
   getConnections(): Iterable<FakeConnection<never>> {
-    return this.connections;
+    return [...this.connections].filter((c) => c.closed === null);
   }
 }
 

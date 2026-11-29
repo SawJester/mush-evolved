@@ -1,6 +1,6 @@
 // The crew bar (owner, 2026-11-21): one of the original's small figures per seat, tightly packed, in the desktop top
 // bar's ship zone (phones get the `compact` button in the top strip instead). Grouped: the living, then (for Mush only) the living Mush, the empty
-// seats as cryo sleepers, the dead, then (for Mush only) the dead Mush. Who is Mush comes only from the view's `mush`
+// seats as cryo sleepers (with, during pre-selection, the bodies whose player left, #529), the dead, then (for Mush only) the dead Mush. Who is Mush comes only from the view's `mush`
 // flag, which viewFor sends to Mush alone, so a human sees every living crewmate as alive and every corpse as dead.
 // Hover, focus or tap opens a popover with each group's count and who is in it: each member's standing sprite with
 // their given name underneath. Phones get `compact` in the top strip: one living figure and how many are alive (human or
@@ -22,16 +22,23 @@ export interface CrewProps {
   youRole: Role;
   youAlive: boolean;
   seats: number;
+  /** Before the Mush are chosen, unclaimed bodies (#529) show as cryo; after, as the living they are. */
+  preselection: boolean;
 }
 
 /** Each group's characters (crew order, you first) and how many seats are empty. Pure: the view says who is Mush. */
-export function crewGroups({ players, youCharacter, youRole, youAlive, seats }: CrewProps): { characters: Record<CrewGroup, CharacterId[]>; cryo: number } {
+export function crewGroups({ players, youCharacter, youRole, youAlive, seats, preselection }: CrewProps): { characters: Record<CrewGroup, CharacterId[]>; cryo: number } {
   const characters: Record<CrewGroup, CharacterId[]> = { alive: [], mush: [], cryo: [], dead: [], deadMush: [] };
   const place = (character: CharacterId, alive: boolean, mush: boolean) =>
     characters[alive ? (mush ? "mush" : "alive") : mush ? "deadMush" : "dead"].push(character);
   place(youCharacter, youAlive, youRole === "mush");
-  for (const p of players) place(p.character, p.alive, p.mush === true);
-  return { characters, cryo: Math.max(0, seats - players.length - 1) };
+  for (const p of players) {
+    if (preselection && p.unclaimed) characters.cryo.push(p.character);
+    else place(p.character, p.alive, p.mush === true);
+  }
+  // Unclaimed bodies take no seat (#529): the empty seats plus them.
+  const empty = Math.max(0, seats - (players.length - characters.cryo.length) - 1);
+  return { characters, cryo: Math.max(empty, characters.cryo.length) };
 }
 
 export const CrewBar = memo(function CrewBar({ compact = false, ...props }: CrewProps & { compact?: boolean }) {
@@ -71,7 +78,7 @@ export const CrewBar = memo(function CrewBar({ compact = false, ...props }: Crew
                   <img src={CREW_ICONS[g]} alt="" />
                   <span>{t(`crew.count.${g}`, { count: count(g) })}</span>
                 </h3>
-                {g !== "cryo" && (
+                {characters[g].length > 0 && (
                   <ul className="crew-figures">
                     {characters[g].map((c) => (
                       <li key={c}>
@@ -97,4 +104,5 @@ export const crewProps = (view: PlayerView): CrewProps => ({
   youRole: view.you.role,
   youAlive: view.you.alive,
   seats: view.config.seats,
+  preselection: view.preselection,
 });

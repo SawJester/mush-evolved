@@ -25,6 +25,7 @@ import {
   nextCycleAt,
   send,
   lastViewMsg,
+  lastMsg,
   lastView,
   gameOf,
 } from "./gameRoomHarness.ts";
@@ -282,73 +283,85 @@ describe("GameRoom joining (pre-selection)", () => {
     expect(await room.join("Late", "frieda")).toEqual({ ok: false, error: "ship_closed" });
   });
 
-  it("fills a dev server's ship with a parrot bot per free character after a delay, and picks the Mush", async () => {
-    vi.useFakeTimers();
-    try {
-      const room = asRoom(new FakeStorage(), DEV);
-      const first = await joinOk(room, "Ann", "chao");
-      expect(first.closesAt).not.toBeNull();
-      // A second window joins during the delay.
-      const second = await joinOk(room, "Bea", "chun");
-      await vi.advanceTimersByTimeAsync(10_000);
-      const view = lastView(connect(room, first.token));
-      expect(view.preselection).toBe(false);
-      expect(view.players).toHaveLength(CHARACTERS.length - 1);
-      expect(view.players.filter((p) => p.isBot)).toHaveLength(CHARACTERS.length - 2);
-      expect(view.players.every((p) => !p.isBot || p.botKind === "logParrot")).toBe(true);
-      expect(new Set([...view.players.map((p) => p.character), "chao"]).size).toBe(CHARACTERS.length);
-      expect(lastView(connect(room, second.token)).preselection).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
+  /** Joins Ann as chao and takes her to the cheat room, where the Superkube's Crew tab is (`spawnBot`). */
+  const inCheatRoom = async (room: Room, setup?: Setup) => {
+    const first = await room.join("Ann", "chao", setup);
+    if (!first.ok) throw new Error(first.error);
+    const conn = connect(room, first.token);
+    await send(room, conn, { type: "cheatRoom" });
+    return { first, conn };
+  };
+
+  it("seats no bots on its own: a dev server's ship waits in pre-selection", async () => {
+    const room = asRoom(new FakeStorage(), DEV);
+    const first = await joinOk(room, "Ann", "chao");
+    await vi.advanceTimersByTimeAsync(60_000);
+    const view = lastView(connect(room, first.token));
+    expect([view.preselection, view.players]).toEqual([true, []]);
   });
 
-  it("re-arms a dev server's bot fill on a later join, so a fill lost to a reload still happens", async () => {
-    vi.useFakeTimers();
-    try {
-      const room = asRoom(new FakeStorage(), DEV);
-      const first = await joinOk(room, "Ann", "chao");
-      // A reload drops the pending fill.
-      vi.clearAllTimers();
-      await vi.advanceTimersByTimeAsync(10_000);
-      expect(lastView(connect(room, first.token)).preselection).toBe(true);
-      await joinOk(room, "Bea", "chun");
-      await vi.advanceTimersByTimeAsync(10_000);
-      const view = lastView(connect(room, first.token));
-      expect(view.preselection).toBe(false);
-      expect(view.players.filter((p) => p.isBot)).toHaveLength(CHARACTERS.length - 2);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("seats one parrot bot as the picked character from the Superkube, and offers the Crew tab only in pre-selection", async () => {
+    const room = asRoom(new FakeStorage(), DEV);
+    const { conn } = await inCheatRoom(room);
+    expect(lastViewMsg(conn)).toMatchObject({ type: "view", botSpawning: true });
+    await send(room, conn, { type: "spawnBot", character: "frieda" });
+    const view = lastView(conn);
+    expect(view.preselection).toBe(true);
+    expect(view.players).toMatchObject([{ character: "frieda", isBot: true, botKind: "logParrot" }]);
+    expect(room.status()).toMatchObject({ aboard: 2, taken: expect.arrayContaining(["chao", "frieda"]) });
+    // A taken character is refused.
+    await send(room, conn, { type: "spawnBot", character: "frieda" });
+    expect(lastMsg(conn)).toEqual({ type: "error", message: "character_taken" });
+  });
+
+  it("fills every free seat from the Superkube, which picks the Mush", async () => {
+    const room = asRoom(new FakeStorage(), DEV);
+    const { first, conn } = await inCheatRoom(room);
+    const second = await joinOk(room, "Bea", "chun");
+    await send(room, conn, { type: "spawnBot", character: "frieda" });
+    await send(room, conn, { type: "spawnBot" });
+    const view = lastView(connect(room, first.token));
+    expect(view.preselection).toBe(false);
+    expect(view.players).toHaveLength(CHARACTERS.length - 1);
+    expect(view.players.filter((p) => p.isBot)).toHaveLength(CHARACTERS.length - 2);
+    expect(view.players.every((p) => !p.isBot || p.botKind === "logParrot")).toBe(true);
+    expect(new Set([...view.players.map((p) => p.character), "chao"]).size).toBe(CHARACTERS.length);
+    // Names count up from the bots already aboard.
+    expect(new Set(gameOf(room).players.filter((p) => p.isBot).map((p) => p.name)).size).toBe(CHARACTERS.length - 2);
+    expect(lastView(connect(room, second.token)).preselection).toBe(false);
+    expect(lastViewMsg(conn)).toMatchObject({ type: "view", botSpawning: false });
+    // Once the Mush are chosen there is no pre-selection to spawn into.
+    await send(room, conn, { type: "spawnBot" });
+    expect(lastMsg(conn)).toEqual({ type: "error", message: "ship_closed" });
   });
 
   it("fills a dev server's smaller ship only up to its own seat count", async () => {
-    vi.useFakeTimers();
-    try {
-      const room = asRoom(new FakeStorage(), DEV);
-      const first = await room.join("Ann", "chao", custom);
-      if (!first.ok) throw new Error(first.error);
-      expect(first.seats).toBe(6);
-      await vi.advanceTimersByTimeAsync(10_000);
-      const view = lastView(connect(room, first.token));
-      expect([view.preselection, view.players.length + 1]).toEqual([false, 6]);
-      expect(room.status()).toMatchObject({ aboard: 6, seats: 6, closesAt: null });
-    } finally {
-      vi.useRealTimers();
-    }
+    const room = asRoom(new FakeStorage(), DEV);
+    const { first, conn } = await inCheatRoom(room, custom);
+    expect(first.seats).toBe(6);
+    await send(room, conn, { type: "spawnBot" });
+    const view = lastView(conn);
+    expect([view.preselection, view.players.length + 1]).toEqual([false, 6]);
+    expect(room.status()).toMatchObject({ aboard: 6, seats: 6, closesAt: null });
+  });
+
+  it("spawns bots only from inside the cheat room", async () => {
+    const room = asRoom(new FakeStorage(), DEV);
+    const first = await joinOk(room, "Ann", "chao");
+    const conn = connect(room, first.token);
+    await send(room, conn, { type: "spawnBot" });
+    expect(lastMsg(conn)).toEqual({ type: "error", message: "not_in_cheat_room" });
+    expect(lastView(conn).players).toEqual([]);
   });
 
   it("never seats bots on a deployment, even the test one with cheats on", async () => {
-    vi.useFakeTimers();
-    try {
-      for (const env of [{}, CHEATS]) {
-        const room = asRoom(new FakeStorage(), env);
-        const first = await joinOk(room, "Ann", "chao");
-        await vi.advanceTimersByTimeAsync(10_000);
-        expect(lastView(connect(room, first.token)).players).toEqual([]);
-      }
-    } finally {
-      vi.useRealTimers();
+    for (const [env, error] of [[{}, "cheats_disabled"], [CHEATS, "bots_dev_only"]] as const) {
+      const room = asRoom(new FakeStorage(), env);
+      const { conn } = await inCheatRoom(room);
+      expect(lastViewMsg(conn)).toMatchObject({ type: "view", botSpawning: false });
+      await send(room, conn, { type: "spawnBot" });
+      expect(lastMsg(conn)).toEqual({ type: "error", message: error });
+      expect(lastView(conn).players).toEqual([]);
     }
   });
 });

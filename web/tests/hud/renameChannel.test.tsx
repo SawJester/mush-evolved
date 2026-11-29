@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { I18nextProvider } from "react-i18next";
+import { createChannel, ITRACKIE_ITEM, viewFor, type GameState, type PrivateChannelId } from "@mush2/shared";
+
+vi.hoisted(() => {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
+  Element.prototype.getAnimations = () => [];
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
+import "../../src/i18n/index.ts";
+import i18n from "../../src/i18n/index.ts";
+import { ChannelMenu } from "../../src/hud/PrivateChannels.tsx";
+import { sampleState } from "../../src/designKit/sampleView.ts";
+
+afterEach(() => {
+  cleanup();
+});
+
+function makeChannelShip(): { state: GameState; channel: PrivateChannelId } {
+  const s = sampleState();
+  s.preselection = false;
+  for (const p of s.players) {
+    if (!s.items.some((i) => i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === p.id)) {
+      s.items.push({ id: `it-itrackie-${p.id}`, type: ITRACKIE_ITEM, at: { kind: "player", id: p.id } });
+    }
+  }
+  const made = createChannel(s, "p0", "Ops", ["p1"]);
+  if (!made.ok) throw new Error(made.error);
+  return { state: made.state, channel: made.state.channels[0]!.id };
+}
+
+describe("ChannelMenu rename", () => {
+  it("offers Rename to the creator and submits the new name", async () => {
+    const user = userEvent.setup();
+    const { state, channel } = makeChannelShip();
+    const view = viewFor(state, "p0");
+    const c = view.privateChannels.find((ch) => ch.id === channel)!;
+    const onRename = vi.fn();
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ChannelMenu view={view} channel={c} pane="messages" onPane={() => {}} onCompose={() => {}} canPlan={false} onRename={onRename} onLeave={() => {}} />
+      </I18nextProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Channel options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Rename channel" }));
+
+    const input = await screen.findByLabelText("Channel name");
+    expect((input as HTMLInputElement).value).toBe("Ops");
+    await user.clear(input);
+    await user.type(input, "Bridge Crew");
+    await user.click(screen.getByRole("button", { name: "Rename" }));
+
+    await waitFor(() => expect(onRename).toHaveBeenCalledWith(channel, "Bridge Crew"));
+  });
+
+  it("hides Rename from non-creator members", async () => {
+    const user = userEvent.setup();
+    const { state, channel } = makeChannelShip();
+    const view = viewFor(state, "p1");
+    const c = view.privateChannels.find((ch) => ch.id === channel)!;
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ChannelMenu view={view} channel={c} pane="messages" onPane={() => {}} onCompose={() => {}} canPlan={false} onRename={() => {}} onLeave={() => {}} />
+      </I18nextProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Channel options" }));
+    expect(await screen.findByRole("menuitem", { name: "Leave channel" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Rename channel" })).toBeNull();
+  });
+});
