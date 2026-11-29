@@ -119,6 +119,8 @@ const ACTION_NAME_KEYS = {
   hide: "actions.hide",
   search: "actions.search",
   snoop: "actions.snoop",
+  tell_joke: "actions.tell_joke",
+  retell_joke: "actions.retell_joke",
   check_spores: "actions.check_spores",
   dispense_drug: "actions.dispense_drug",
   cook: "actions.cook",

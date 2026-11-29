@@ -831,6 +831,8 @@ describe("actions from a client", () => {
     throw_out: [{ type: "throw_out", target: "p1", to: "CORRIDOR_1" }],
     interrogate: [{ type: "interrogate", target: "p1" }],
     chitchat: [{ type: "chitchat", target: "p1" }],
+    tell_joke: [{ type: "tell_joke", target: "p1", text: "A joke" }],
+    retell_joke: [{ type: "retell_joke", target: "p1", joke: "d1.0" }],
     premonition: [{ type: "premonition", subject: "p1" }],
     comfort: [{ type: "comfort", target: "p1" }],
     anathema: [{ type: "anathema", target: "p1" }],

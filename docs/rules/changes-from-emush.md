@@ -135,6 +135,7 @@ Shared baseline: both games use the same four visibility tiers (Public, Secret, 
 | 🟠 | **Persecutor (Anathema)** | The Outcast loses a fifth of their success chances and their stealth; titles are untouched. | Also drops the Outcast to the **bottom of every title line** while cursed: any title they hold passes on at once (unless nobody else can take it), and the reordered lines are visible to the whole crew. Lifting the curse restores their place but not their titles. |
 | 🟠 | **Genius** | Instant Research or Project completion once per game. | Free action granting private Genius status: completes the next **Research** (skipping assay) or **NERON Project** at once, **or** guarantees the next **equipment repair or hull repair** succeeds (excluding PILGRED). |
 | 🟡 | **Commander — Issue Mission** | Order dialog with custom text and accept/refuse step. | Simplified: **1 AP** from any room (once per ship per day, Commander title only) to privately grant **+3 AP** to any active living crewmate anywhere. |
+| 🟠 | **Optimist** | eMushpedia lists Optimist for Kuan Ti and Roland: daily morale loss reduced by 1. | New actions instead. **Tell joke** (2 AP, once a day): write a joke for a roommate, who reads it privately, gains 1-3 morale and has their disorders calmed for 2-4 cycles; they can **retell** it once (1 AP) to someone who hasn't heard it, so it spreads until the day ends. |
 
 ### Innate Character Traits, Morale & Titles
 

@@ -255,6 +255,8 @@ export const PLAIN_ITEM_IDS = [
   // Not implemented yet.
   "mad_kube",
   "duct_tape",
+  // Owner, 2026-11-28: its announcements wait for player announcements.
+  "megaphone",
   "block_of_post_it",
 ] as const;
 

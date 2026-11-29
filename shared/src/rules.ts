@@ -116,6 +116,7 @@ import type {
 import { drawDrugs, drugEffectsSeenBy, hasDrugDispenser, resetDrugDispenser, stockMedlab } from "./drugs.ts";
 import { drawFruits, drawHybrids, fruitEffectsSeenBy } from "./fruits.ts";
 import { changeAP, changeMP, gainMorale, updateMaxValues } from "./adjustStats.ts";
+import { retellableJokes } from "./jokes.ts";
 import { diseaseTrackerCycleChange } from "./diseases.ts";
 
 export type { ActionResult };
@@ -201,6 +202,7 @@ export function createGame(
     sporesToday: 0,
     missionIssuedToday: false,
     pheromodemUsedToday: false,
+    jokes: [],
     spikedOn: {},
     spikeCount: {},
     research: {},
@@ -719,11 +721,14 @@ function advanceCycle(state: GameState, at?: number): void {
     for (const ring of state.fairyRings) delete ring.tapped;
     state.missionIssuedToday = false;
     state.pheromodemUsedToday = false;
+    // Every right to retell a joke ends with the day (owner, 2026-11-28), so the day's jokes go.
+    state.jokes = [];
     for (const p of state.players) {
       delete p.boringToday;
       delete p.fertileToday;
       delete p.doormanToday;
       delete p.chitchatToday;
+      delete p.jokeToldToday;
       delete p.showeredToday;
       delete p.interrogatedToday;
       delete p.delogToday;
@@ -943,6 +948,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     statuses: withoutCurses(statusesOf(state, you)),
     drugEffects: blind ? null : drugEffectsSeenBy(state, you),
     fruitEffects: blind ? null : fruitEffectsSeenBy(state, you),
+    jokes: blind ? [] : retellableJokes(state, you).map(({ id, text }) => ({ id, text })),
     players: blind
       ? []
       : others.map((o) => {

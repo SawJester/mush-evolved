@@ -126,6 +126,8 @@ export interface PlayerState extends Seat {
   doormanToday?: boolean;
   /** True once this player has chitchatted with a Confident today (chitchat.ts); cleared at day start. Never sent. */
   chitchatToday?: boolean;
+  /** True once this Optimist has told today's joke (actions/tell_joke.ts); cleared at day start. Sent to the owner only. */
+  jokeToldToday?: boolean;
   /** True once this player has showered today (shower.ts); only Aquaphobia reads it. Cleared at day start. Never sent to others. */
   showeredToday?: boolean;
   /** Pyromania: cycle changes left in the compulsion to start a fire (modifiers/pyromania_disorder.ts). Own view only. */

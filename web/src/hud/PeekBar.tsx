@@ -11,10 +11,11 @@ import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
+import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { DoublePressButton } from "./DoublePress.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
-import { attackWeapon, graftFruit, optionsOn, resolveTarget } from "./targets.ts";
+import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke } from "./targets.ts";
 
 export function PeekBar({
   view,
@@ -46,7 +47,10 @@ export function PeekBar({
   const labelFor = ({ action, cost, chance }: ActionOption): ReactNode => {
     const weapon = attackWeapon(view, action);
     const fruit = graftFruit(view, action);
-    const text = weapon
+    const joke = retoldJoke(view, action);
+    const text = joke !== undefined
+      ? t("actions.retellJokeOf", { joke })
+      : weapon
       ? t("actions.attackWith", { weapon: names.itemOf(weapon) })
       : fruit
         ? t("actions.graftWith", { fruit: names.itemOf(fruit) })
@@ -62,6 +66,7 @@ export function PeekBar({
   const [throwingOut, setThrowingOut] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [picking, setPicking] = useState<PickerAction | null>(null);
+  const [joking, setJoking] = useState<TellJoke | null>(null);
   const resolved = resolveTarget(view, target);
   if (!resolved) return null;
   if (resolved.kind === "door") {
@@ -135,6 +140,8 @@ export function PeekBar({
             onAction={
               o.action.type === "throw_out"
                 ? () => setThrowingOut(true)
+              : o.action.type === "tell_joke"
+                ? () => setJoking(o.action as TellJoke)
                 : isPickerAction(o.action.type)
                   ? () => setPicking(o.action.type as PickerAction)
                   : onAction
@@ -167,6 +174,7 @@ export function PeekBar({
         onClose={() => setPicking(null)}
         onAction={onAction}
       />
+      <TellJokeDialog offer={joking} listenerName={name} onClose={() => setJoking(null)} onAction={onAction} />
     </>
   );
 }
