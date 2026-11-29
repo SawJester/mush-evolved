@@ -13,6 +13,9 @@ import {
   MAX_SHARED_PLANT_TEXT_LINES,
   MAX_SHARED_PILGRED_TEXT_LENGTH,
   MAX_SHARED_PILGRED_TEXT_LINES,
+  MAX_JOKE_LENGTH,
+  MAX_JOKE_LINES,
+  type Action,
   type BlockedText,
   type Input,
   type PlayerId,
@@ -82,4 +85,23 @@ export function moderateSocial(msg: SocialMessage, by: PlayerId): ModeratedSocia
   if (!mod.ok) return { ok: false, error: sharing ? "share_text_invalid" : mod.reason, blocked: { type: msg.type, raw, reason: mod.reason } };
   const input: Input = msg.type === "createChannel" || msg.type === "createThread" ? { ...msg, by, name: mod.text } : { ...msg, by, text: mod.text };
   return { ok: true, input, raw: mod.text === raw ? undefined : raw };
+}
+
+export type ModeratedAction =
+  /** The action for the rules (its text after moderation), and the text as sent when moderation changed it. */
+  | { ok: true; action: Action; raw?: string }
+  | { ok: false; error: string; blocked: Pick<BlockedText, "type" | "raw" | "reason"> };
+
+/** Whether this action carries free text, so it must pass `moderateActionText` and the chat rate limit. */
+export const hasActionText = (action: Action): boolean => action.type === "tell_joke";
+
+/**
+ * An action's free text, moderated like chat (the Optimist's joke, owner, 2026-11-28). An action without any passes
+ * through. An empty joke is refused here, since the rules offer Tell joke with an empty text for the client to fill.
+ */
+export function moderateActionText(action: Action): ModeratedAction {
+  if (action.type !== "tell_joke") return { ok: true, action };
+  const mod = moderateChat(action.text, undefined, { length: MAX_JOKE_LENGTH, lines: MAX_JOKE_LINES });
+  if (!mod.ok) return { ok: false, error: mod.reason === "empty_message" ? "joke_empty" : "joke_invalid", blocked: { type: "tell_joke", raw: action.text, reason: mod.reason } };
+  return { ok: true, action: { ...action, text: mod.text }, raw: mod.text === action.text ? undefined : action.text };
 }

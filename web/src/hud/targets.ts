@@ -67,3 +67,10 @@ export const graftFruit = (view: PlayerView, action: Action): ItemView | undefin
 /** The carried weapon an attack uses, for its button text ("Attack (knife)"); a carried weapon is in the inventory. */
 export const attackWeapon = (view: PlayerView, action: Action): ItemView | undefined =>
   action.type === "attack" ? view.inventory.find((i) => i.id === action.weapon) : undefined;
+
+/** The start of the joke a retell passes on, for its button text ("Retell “Why did the…”"); the text is your own view's. */
+export const retoldJoke = (view: PlayerView, action: Action): string | undefined => {
+  if (action.type !== "retell_joke") return undefined;
+  const text = view.jokes.find((j) => j.id === action.joke)?.text.replace(/\s+/g, " ");
+  return text === undefined ? undefined : text.length > 24 ? `${text.slice(0, 23)}…` : text;
+};

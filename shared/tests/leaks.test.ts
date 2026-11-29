@@ -218,6 +218,9 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   // A plan goes to its channel's members only (plans.ts).
   s.plans.push({ id: "plan-1", channel: "pc-1", author: "p1", room: str("planRoom", ["p1", "p3"]), purpose: "meal", slots: [{ kind: "onCall", holder: "p3" }], status: "open", postedDay: 1 });
   s.nextPlanId = num("nextPlanId", []);
+  // A joke's text reaches only those who may still retell it (p2 here); who heard it, and its id's day, nobody (jokes.ts).
+  s.jokes.push({ id: str("jokeId", ["p2"]), text: str("jokeText", ["p2"]), heard: ["p0", str("jokeHeard", []) as PlayerId], retellers: ["p2"] });
+  s.players.find((p) => p.id === "p0")!.jokeToldToday = true;
   return { state: s, sentinels };
 }
 

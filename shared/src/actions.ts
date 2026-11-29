@@ -110,6 +110,8 @@ import { PunchAction } from "./actions/punch.ts";
 import { ThrowOutAction } from "./actions/throw_out.ts";
 import { InterrogateAction } from "./actions/interrogate.ts";
 import { ChitchatAction } from "./actions/chitchat.ts";
+import { TellJokeAction } from "./actions/tell_joke.ts";
+import { RetellJokeAction } from "./actions/retell_joke.ts";
 import { PremonitionAction } from "./actions/premonition.ts";
 import { ComfortAction } from "./actions/comfort.ts";
 import { AttackAction } from "./actions/attack.ts";
@@ -316,6 +318,8 @@ const REGISTRY = {
   throw_out: new ThrowOutAction(),
   interrogate: new InterrogateAction(),
   chitchat: new ChitchatAction(),
+  tell_joke: new TellJokeAction(),
+  retell_joke: new RetellJokeAction(),
   premonition: new PremonitionAction(),
   comfort: new ComfortAction(),
   anathema: new AnathemaAction(),

@@ -11,6 +11,7 @@ import type { PlanetDirection, PlanetTag } from "../planets.ts";
 import type { TitleId } from "../titles.ts";
 import type { Alerts } from "../reports.ts";
 import type { CapBreakdown, CapStat } from "../modifiers.ts";
+import type { JokeView } from "../jokes.ts";
 import type { Action, BotKind, DocumentState, ItemId, LogEntry, LogLine, LogParams, PlayerId, Role, RoomId, SpoilStage } from "../types.ts";
 import type { ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedPlanetId, SharedPlantStatus, SharedReport, SharedReportId } from "./chat.ts";
 import type { ItemTypeId } from "../itemIds.ts";
@@ -282,6 +283,8 @@ export interface PlayerView {
   drugEffects: Record<string, DrugEffect> | null;
   /** What each alien fruit species does in this ship (fruits.ts); null unless you are a living Botanist, Skilful, Chef or Mush. */
   fruitEffects: Record<string, FruitEffect> | null;
+  /** The jokes you heard today and may still retell (jokes.ts), with their text, which you were told. Nobody else's. */
+  jokes: JokeView[];
   /** Your inventory size, after modifiers. */
   inventorySlots: number;
   /** Hostile NPCs in the room you are in (hostiles.ts): kind and HP only. Other rooms' are never sent; empty for the dead. */

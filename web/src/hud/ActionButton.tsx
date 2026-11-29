@@ -240,6 +240,8 @@ export function DisabledActionButton({
               ? "actions.cpuPriorityChangedToday"
               : blocked.action.type === "query_pheromodem"
                 ? "actions.pheromodemUsedToday"
+                : blocked.action.type === "tell_joke"
+                ? "actions.usedToday"
                 : "actions.atCapacity",
         )
       : lacks[0] === "cooldown"

@@ -637,7 +637,11 @@
     "reinforce": "Renforcer",
     "upgradeDrone": "Améliorer",
     "upgradeDroneWith": "Améliorer ({{upgrade}})",
-    "openLunchbox": "Ouvrir"
+    "openLunchbox": "Ouvrir",
+    "tell_joke": "Raconter une blague",
+    "retell_joke": "Répéter la blague",
+    "retellJokeOf": "Répéter « {{joke}} »",
+    "usedToday": "Déjà fait aujourd'hui. La limite se réinitialise au jour suivant."
   },
   "queue": {
     "label": "Vos actions",
@@ -697,6 +701,10 @@
     "plan_too_many_slots": "Trop de places dans ce plan.",
     "plan_reserved_invalid": "L'une des places réservées ne peut pas être prise par ce membre.",
     "plan_task_invalid": "L'une des tâches n'est plus valide.",
+    "joke_invalid": "Une blague fait au plus 300 caractères et 12 lignes.",
+    "joke_empty": "Écrivez d'abord votre blague.",
+    "no_joke": "Vous ne pouvez pas répéter cette blague.",
+    "heard_joke": "Cette personne a déjà entendu cette blague.",
     "cant_leave_ship": "Vous ne pouvez quitter le vaisseau qu'avant le choix des Mush."
   },
   "terminal": {
@@ -1836,6 +1844,9 @@
     "hostilePunchArmor": "{{hostile}} a tenté de frapper {{target}} mais n'a trouvé que ses protections.",
     "hostilePunchMissed": "{{hostile}} a tenté de frapper {{target}} mais a raté.",
     "hostileDied": "{{hostile}} est mort.",
+    "toldJoke": "{{name}} a raconté une blague à {{target}}.",
+    "retoldJoke": "{{name}} a répété une blague à {{target}}.",
+    "heardJoke": "{{name}} vous raconte une blague : « {{text}} »",
     "leftShip": "L'esprit de {{name}} s'est envolé. Le corps reste là, sans personne aux commandes.",
     "tookOverBody": "{{name}} cligne des yeux et regarde autour : quelqu'un de nouveau est aux commandes."
   },
@@ -1953,7 +1964,7 @@
       "polymath": "La connaissance est en mouvement, l'état n'est déjà plus.",
       "politician": "Ils sont avec vous ou contre vous !",
       "cold_blood": "Dans l'espace, tout peut arriver. Savoir garder son calme est un atout.",
-      "optimistic": "La fin de l'Humanité... Il y a pire non ?",
+      "optimistic": "Vous connaissez celle du Mush et du sas ?",
       "lethargy": "Vous n'êtes réveillé que 4 heures par jour, mais en si peu de temps, vous accomplissez des miracles !",
       "panic": "C'est lorsque tout va mal que vous révélez votre plein potentiel : crier très fort et courir dans tous les sens.",
       "mycologist": "Le mycologiste peut soigner les infections fongiques à l'Infirmerie ou à l'aide d'un Médikit.",
@@ -2047,7 +2058,7 @@
       "polymath": "+1 PA d'Informatique par jour.\n+2 canaux privés accessibles.",
       "politician": "Action : Putsch (Secrète) - Pour 3 PA à un cœur de NERON, fomentez un putsch.\nAu prochain changement de cycle, vous devenez Commandant.",
       "cold_blood": "Vous gagnez 3 PA supplémentaires chaque fois qu'un équipier meurt.",
-      "optimistic": "Votre perte de moral journalière est réduite de 1 point.",
+      "optimistic": "Action : Raconter une blague - Pour 2 PA, une fois par jour, donnez 1 à 3 de moral à un équipier et apaisez ses troubles pendant 2 à 4 cycles.\n Après avoir entendu une blague, un équipier peut la raconter à un autre équipier pour 1 PA.",
       "lethargy": "Si vous restez allongé pendant 4 cycles au moins, vous gagnez 1 PA supplémentaire par cycle.\nCe bonus est perdu si vous vous levez.\nLa capacité maximum de votre jauge de PA est doublée.",
       "panic": "Vous gagnez 1 PA et 1 PM supplémentaires à chaque cycle tant qu'il reste 8 humains ou moins.",
       "mycologist": "Vos soins retirent automatiquement 1 spore.",
@@ -3004,5 +3015,12 @@
       "storm": "Tempête",
       "landing": "Zone d'atterrissage"
     }
+  },
+  "joke": {
+    "title": "Raconter une blague à {{name}}",
+    "placeholder": "Votre blague…",
+    "hint": "Personne d'autre que {{name}} ne la lit. La pièce voit que vous avez raconté une blague.",
+    "cancel": "Annuler",
+    "tell": "La raconter"
   }
 }
