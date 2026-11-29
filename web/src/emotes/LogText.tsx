@@ -11,7 +11,7 @@ export function LogText({ entry }: { entry: Pick<LogEntry, "key" | "params" | "m
   return (
     <>
       {names.logPieces(entry).map((p, i) => (
-        <Fragment key={i}>{"token" in p ? <Emote token={p.token} /> : p.text}</Fragment>
+        <Fragment key={i}>{"token" in p ? <Emote token={p.token} /> : p.bold ? <strong>{p.text}</strong> : p.text}</Fragment>
       ))}
     </>
   );
