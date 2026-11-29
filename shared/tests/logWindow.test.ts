@@ -112,13 +112,14 @@ describe("logSeen", () => {
     logPrivate(s, "p2", "theirs");
     logPrivate(s, "p1", "mine");
     expect(viewFor(s, "p1").logSeen).toBe(start + 2);
-    // Twenty cycles on, both room lines are gone; the count still has them, plus every cycle's ship-wide line.
+    // Twenty cycles on, both room lines are gone; the count still has them, plus any ship-wide or private lines added since.
     const before = viewFor(s, "p1").logSeen;
     const lastId = s.nextLogId - 1;
     for (let i = 0; i < 20; i++) s = nextCycle(s);
     const view = viewFor(s, "p1");
     expect(view.log.map((e) => e.key)).not.toContain("here");
-    expect(view.logSeen).toBe(before + s.log.filter((e) => e.id > lastId && e.room === undefined).length);
+    const added = s.log.filter((e) => e.id > lastId && (e.room === undefined || (Array.isArray(e.visibleTo) && e.visibleTo.includes("p1")))).length;
+    expect(view.logSeen).toBe(before + added);
   });
 
   it("counts only ship-wide lines for the dead", () => {

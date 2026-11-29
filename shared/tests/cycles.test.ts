@@ -138,4 +138,15 @@ describe("daily healing", () => {
     expect(player(day, "p1").hp).toBe(player(day, "p1").maxHp);
     expect(player(day, "p2").hp).toBe(5);
   });
+
+  it("privately logs daily morale loss for living players only", () => {
+    const s = ship();
+    player(s, "p2").alive = false;
+    const day = nextDay(s);
+    const expected = dailyMoraleLoss(day, player(day, "p0"));
+    const p0Losses = viewFor(day, "p0").log.filter((l) => l.key === "loseMorale" && l.cycle === day.cycle);
+    expect(p0Losses).toHaveLength(1);
+    expect(p0Losses[0]!.params).toEqual({ amount: expected });
+    expect(viewFor(day, "p2").log.filter((l) => l.key === "loseMorale" && l.cycle === day.cycle)).toHaveLength(0);
+  });
 });

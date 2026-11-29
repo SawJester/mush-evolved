@@ -9,7 +9,7 @@
 import { gravityCycle } from "./gravity.ts";
 import { expirePlans, plansView, strikeSlots } from "./plans.ts";
 import { bindPerformAction } from "./actions/summon.ts";
-import { applyCheats, makeHuman, shipInvincible, type Cheat, type RoleCheat } from "./cheats.ts";
+import { applyCheats, makeHuman, type Cheat, type RoleCheat } from "./cheats.ts";
 import { ACTIONS, type ActionCost, actionItemType, actionVisibility, type ActionDef } from "./actions.ts";
 import { ARACK_AROUND, AT_CAPACITY, BROKEN, COOLDOWN, DIRTY, EXPLORED, ICARUS_LOST, IN_PRESELECTION, NO_DEBRIS, NO_SPACE, PASIPHAE_INTACT, REACTOR_BROKEN, RING_TAPPED, SPORES_FULL, TRAVEL_UNDERWAY } from "./actions/action.ts";
 import { getUp } from "./actions/lie_down.ts";
@@ -115,7 +115,7 @@ import type {
 } from "./types.ts";
 import { drawDrugs, drugEffectsSeenBy, hasDrugDispenser, resetDrugDispenser, stockMedlab } from "./drugs.ts";
 import { drawFruits, drawHybrids, fruitEffectsSeenBy } from "./fruits.ts";
-import { changeAP, changeMP, updateMaxValues } from "./adjustStats.ts";
+import { changeAP, changeMP, gainMorale, updateMaxValues } from "./adjustStats.ts";
 import { diseaseTrackerCycleChange } from "./diseases.ts";
 
 export type { ActionResult };
@@ -733,10 +733,9 @@ function advanceCycle(state: GameState, at?: number): void {
       delete p.solTriedToday;
       p.cpuPriorityChangedToday = false;
     }
-    const invincible = shipInvincible(state);
-    const losses = state.players.map((p) => (invincible ? 0 : dailyMoraleLoss(state, p)));
+    const losses = state.players.map((p) => dailyMoraleLoss(state, p));
     state.players.forEach((p, i) => {
-      if (p.alive) p.morale = Math.max(0, p.morale - losses[i]!);
+      if (losses[i]! > 0) gainMorale(state, p, -losses[i]!);
     });
     for (const p of state.players) healDaily(state, p);
     grantCarePoints(state);

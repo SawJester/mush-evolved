@@ -5,7 +5,7 @@ import { DRUG_ITEMS } from "../src/itemIds.ts";
 import { actionDirtRate, actionInjuryRate, actionSuccessRate, type CostContext } from "../src/modifiers.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState, PlayerState } from "../src/types.ts";
-import { makeSeats, mustApply, nextCycle, noCharacterModifiers, player, testConfig } from "./support.ts";
+import { makeSeats, mustApply, nextCycle, nextDay, noCharacterModifiers, player, testConfig } from "./support.ts";
 
 // Addiction, `sud_disorder` (owner, 2026-11-27): a disorder. -2 max morale, success x0.75, injury and dirt x1.5
 // (relative, capped at 1), every morale loss 1 bigger. Consuming a drug calms it for 3 cycles, like a Shrink's
@@ -62,6 +62,19 @@ describe("Addiction (sud_disorder)", () => {
     expect(player(s, "p1").morale).toBe(3);
     gainMorale(s, player(s, "p0"), 1);
     expect(player(s, "p0").morale).toBe(5 - 2 - config.sud.extraMoraleLoss + 1);
+  });
+
+  it("increases daily morale loss on day change and logs the increased loss privately", () => {
+    const s = ship();
+    const day = nextDay(s);
+    const p0Loss = config.moralePerDay + config.sud.extraMoraleLoss;
+    const p1Loss = config.moralePerDay;
+    expect(player(day, "p0").morale).toBe(5 - p0Loss);
+    expect(player(day, "p1").morale).toBe(5 - p1Loss);
+    const p0Entry = viewFor(day, "p0").log.find((l) => l.key === "loseMorale" && l.cycle === day.cycle);
+    const p1Entry = viewFor(day, "p1").log.find((l) => l.key === "loseMorale" && l.cycle === day.cycle);
+    expect(p0Entry?.params).toEqual({ amount: p0Loss });
+    expect(p1Entry?.params).toEqual({ amount: p1Loss });
   });
 
   it("a drug calms it for drugPauseCycles cycles, restoring the cap, then it acts again", () => {

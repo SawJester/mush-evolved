@@ -6158,3 +6158,13 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 
 - **Decision (owner):** `contact_sol` success posts a ship-wide public log naming the actor (`solLinkEstablished`, `"{{name}} established the link with Sol."`) every time the link is established (re-links after a drop included); failures stay private. The first time the link is established (`CommsState.everLinked`), every living player gains `+3` morale (`config.comms.sol.firstLinkMorale`, capped at `maxMorale`, Mush included via `gainMorale`).
 - **What worked:** Clarifying the two ambiguities (named vs anonymous log, every link vs first-time-only log) up front before editing; keeping the legacy `solLinked` locale key intact for stored-state compatibility while adding `solLinkEstablished` in en/fr/es; defaulting `everLinked` to `linked` in `normalizeComms` via `added(...)` with no `STATE_VERSION` bump.
+
+### 2026-11-28 — Private log entry icon (`personnal.png`)
+
+- Added `LOG_VISIBILITY_ICONS` in `web/src/art/assets.ts` using `Mush/www/img/icons/ui/personnal.png` for `private` log badges in `VisibilityBadge` (`web/src/hud/VisibilityBadge.tsx`), while keeping `lock.png` in `VISIBILITY_ICONS.private` for action buttons (`ActionLabel`).
+- Verified with `npm run verify:web` (typecheck, lint, 712 tests, build).
+
+### 2026-11-28 — Daily morale loss routed through `gainMorale`
+- **Change:** Updated day-change morale loss in `shared/src/rules.ts` to call `gainMorale(state, p, -losses[i]!)` instead of mutating `p.morale` directly.
+- **Effect:** Daily morale loss is now privately logged (`loseMorale`) for living players (and respects `shipInvincible` inside `gainMorale`), and passes through `moraleLoss` hooks such as Addiction (`sud_disorder`).
+- **Verification:** Added tests in `shared/tests/cycles.test.ts` and `shared/tests/sud.test.ts`, updated `shared/tests/logWindow.test.ts`'s 20-cycle `logSeen` assertion to include private lines added on day change, and verified with `npm run verify`.
