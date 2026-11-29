@@ -1690,6 +1690,8 @@
     "biosLockPiloting": "You locked piloting to pilots.",
     "biosLockProjects": "You locked NERON projects to designers.",
     "biosLockResearch": "You locked laboratory research to biologists and medics.",
+    "biosProjectOn": "You switched the project \"{{project}}\" back on.",
+    "biosProjectOff": "You switched the project \"{{project}}\" off: its effect is suspended.",
     "fungalCooked": "You slip a spore into the {{item}}. It now carries {{level}}.",
     "roomTrapped": "{{name}} booby-trapped the room with a spore.",
     "fairyRingGrown": "{{name}} grew a Fairy Ring in the room.",
@@ -2432,6 +2434,10 @@
   "bios": {
     "label": "NERON's BIOS settings",
     "adminOnly": "Only the NERON Admin can change these settings.",
+    "tabSettings": "Settings",
+    "tabProjects": "Projects",
+    "projectsHint": "Switch a finished NERON project off to stop its effect. It stays finished and can be switched back on.",
+    "projectsEmpty": "No finished project can be switched off yet.",
     "cpu_priority": {
       "name": "CPU priority",
       "desc": "Allocates NERON's extra computing power to astronavigation, projects, or research. Can be changed once per day.",

@@ -6238,3 +6238,10 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 - The Threads list row icon is now the thread creator's bust (`bustIcon`, alt text is their name since the row doesn't otherwise say who started it); the thread icon stays as a fallback if the creator isn't in the view.
 - With a thread open, Mark all read marks only that thread, appears only when that thread has unread, and its label names the thread. The list view keeps marking every thread (the issue left that undecided).
 - Follow-up: the author bust is 2rem × 2rem (32×32 at 100% UI scale, `.thread-bust` via a `bust` prop on `ThreadRow`); the owner confirmed the list view's Mark all read keeps marking every thread.
+
+## 2026-11-28: BIOS Projects tab (#539)
+
+- Built from a fully specified issue (owner): the NERON Admin switches finished ongoing projects off and on in a new Projects tab of the BIOS terminal. `BiosState.disabledProjects` (normalizer default `[]`), `projectActive` for effects vs `projectDone` for completion/progression, `isToggleableProject` (not one-time, not Noise reducer / Auxiliary terminal / Icarus larger bay / Plasma shield), a `set_bios` `option: "project"` variant, `loseProject` cleanup, `BiosTerminal` split into Settings/Projects tabs, en/fr/es strings, `biosProjects.test.ts`.
+- Worked: a mechanical sed swap of `projectDone` -> `projectActive` in the listed effect files, with the exempt ids switched back, then the compiler pointed at the three narrow `Pick<GameState, ...>` helpers that needed `bios`.
+- Needed correction: `storedRooms.test.ts` treats `game.bios` keys as registry ids, so the new key had to join its `BIOS_OPTIONS` registry (and its values were added as project ids).
+- Known gap: bots read sensor projects from `view.projects`, so a bot thinks a switched-off Fire/Anomaly detector still works.

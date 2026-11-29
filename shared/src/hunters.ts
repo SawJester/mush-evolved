@@ -18,7 +18,7 @@ import { isItemTypeId } from "./itemTypes.ts";
 import { logPublic } from "./log.ts";
 import { followingHuntersShare, hunterPointsPerCycle, waveShrinkChance } from "./modifiers.ts";
 import { type PatrolShip, patrolShip, rechargePatrolShips, shipsInFlight } from "./patrol.ts";
-import { projectDone } from "./projects.ts";
+import { projectActive } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
 import { roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
 import { damageShip, plasmaShieldActive } from "./ship.ts";
@@ -60,9 +60,9 @@ export const turretCharges = (state: Readonly<GameState>, turret: string): numbe
   allTurrets(state).some((t) => t.id === turret && t.broken) ? 0 : state.turrets[turret] ?? state.config.turrets.charges;
 
 /** Charges each working turret regains per cycle: doubled once Inverted pulsator (`TURRET_EXTRA_FIRERATE`) is complete. */
-export function turretRechargePerCycle(state: Readonly<Pick<GameState, "config" | "projects">>): number {
+export function turretRechargePerCycle(state: Readonly<Pick<GameState, "config" | "projects" | "bios">>): number {
   const base = state.config.turrets.rechargePerCycle;
-  return projectDone(state, "TURRET_EXTRA_FIRERATE") ? base * state.config.project.turretExtraFirerate.rechargeMultiplier : base;
+  return projectActive(state, "TURRET_EXTRA_FIRERATE") ? base * state.config.project.turretExtraFirerate.rechargeMultiplier : base;
 }
 
 /** A new hunter of a kind, at full hp and with no target yet. Mutates a state the caller already cloned. */

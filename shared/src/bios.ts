@@ -3,6 +3,7 @@
 // them. Options from the original's `neronAdmin` table: ACTOPI, NERON's death announcements, and the plasma shield
 // (owner, 2026-10-24).
 
+import type { ProjectId } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
 import { hasSkill } from "./skills.ts";
 import { hasTitleAccess } from "./titles.ts";
@@ -31,10 +32,14 @@ export const isCrewLock = (value: unknown): value is CrewLock => CREW_LOCKS.some
  * - `cpu_priority`: boosts astronavigation, NERON projects, or lab research (owner, 2026-11-21). Visible ship-wide to
  *   living players (`PlayerView.cpuPriority`).
  * - `crew_lock`: restricts piloting, NERON projects, or lab research to qualified crew (owner, 2026-11-21).
+ * - `disabledProjects`: finished ongoing projects the NERON Admin switched off (#539). A finished project is on until
+ *   switched off; switching it off stops its effect (`projectActive`) but it stays finished. Only toggleable projects
+ *   (`isToggleableProject`) are ever listed.
  */
 export type BiosState = Record<BiosOption, boolean> & {
   cpu_priority: CpuPriority;
   crew_lock: CrewLock;
+  disabledProjects: ProjectId[];
 };
 
 /** Death announcements start on; ACTOPI (until WHOS_WHO research completes; owner, 2026-11-24) and plasma shield (owner, 2026-11-23) start off; CPU priority none, crew lock piloting. */
@@ -44,6 +49,7 @@ export const newBios = (): BiosState => ({
   plasma_shield: false,
   cpu_priority: "none",
   crew_lock: "piloting",
+  disabledProjects: [],
 });
 
 /** Whether the ACTOPI BIOS switch is unlocked (the `WHOS_WHO` research has completed; owner, 2026-11-24). */

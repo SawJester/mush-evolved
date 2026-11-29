@@ -7,7 +7,7 @@ import { itemsIn, isWorking } from "../items.ts";
 import { SUPER_SOAP_ITEM } from "../itemIds.ts";
 import { logPrivate } from "../log.ts";
 import { oneShowerADay, showered } from "../modifiers.ts";
-import { projectDone } from "../projects.ts";
+import { projectActive } from "../projects.ts";
 import { rollFloat } from "../rng.ts";
 import { hasSkill } from "../skills.ts";
 import { removeStatus } from "../statuses.ts";
@@ -55,7 +55,7 @@ export class ShowerAction extends Action<ShowerActionData> {
     if (hasSoap(state, player, SUPER_SOAP_ITEM)) {
       removeContamination(state, player);
     }
-    if (player.alive && player.role !== "mush" && projectDone(state, "THALASSO")) {
+    if (player.alive && player.role !== "mush" && projectActive(state, "THALASSO")) {
       const { chance, hp, morale, mp } = state.config.project.thalasso;
       if (rollFloat(state) < chance) {
         heal(state, player, hp);

@@ -214,7 +214,7 @@ Disorders last forever, do nothing to a Mush, and are paused for 2–8 cycles by
 | 🟡 | **Thalasso** | Unbreakable showers; grants **at most one** of the three 25% bonuses per shower. | Showering as a human rolls **three independent 25% checks** for **+1 HP**, **+1 morale**, and **+2 MP**. |
 | 🟡 | **Scrap Heap** | Spawns 5 random items from a 14-item weighted pool across storages. | Spawns **7 specific items** distributed across the 5 storages: *thick tube, plastic scraps, 1 random skill book, 1 random gun blueprint (Rocket Launcher, Lizaro Jungle, or Old Faithful), rope, bandage, and 1 random misc item (knife, soap, hydropot, or gloves)*. |
 | 🟡 | **Dismantling** | Spawns **5** metal scraps in the Engine Room. | Spawns **8** metal scraps on the Engine Room floor. |
-| 🟡 | **Magnetic Net** | BIOS toggle; recovers patrol ships on jump. | **Always active once built** (no BIOS toggle). |
+| 🟡 | **Switching projects off at the BIOS** | Only a few projects (such as the Magnetic Net) have a BIOS switch. | The NERON Admin can switch off **almost every finished ongoing project** in the BIOS terminal's Projects tab (all on by default; switching one off suspends its effect, it stays finished). Not switchable: one-time projects (those that hand out items or equipment), Noise Reducer, Auxiliary Terminal, Icarus Larger Bay, and the Plasma Shield (which keeps its own switch). |
 | 🟡 | **Meridon Scrambler** | 20% chance for plain **Hunters** to target any other hunter (including asteroids/transports). | Applies to **all shooting hunter types** and only targets a **random other shooting hunter** (never asteroids or merchants). |
 
 ---

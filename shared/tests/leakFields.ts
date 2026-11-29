@@ -57,7 +57,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   nextPlanId: { reach: "never", test: "leaks.test.ts", note: "Not secret (plan ids show it), just not sent." },
   threads: { reach: "filtered", test: "threads.test.ts", note: "All of them, to whoever can read global chat." },
   nextThreadId: { reach: "never", test: "leaks.test.ts", note: "Not secret (thread ids show it), just not sent." },
-  bios: { reach: "room", test: "bios.test.ts", note: "All values to the living at a BIOS terminal (`PlayerView.bios`); `cpu_priority` also reaches all living players ship-wide (`PlayerView.cpuPriority`, null for dead). Their effects (whose room you are told, death announcements, locks) reach everyone." },
+  bios: { reach: "room", test: "bios.test.ts", note: "All values to the living at a BIOS terminal (`PlayerView.bios`); `cpu_priority` also reaches all living players ship-wide (`PlayerView.cpuPriority`, null for dead). `disabledProjects` (#539) likewise; the projects still show as finished on the ship-wide tracker. Their effects (whose room you are told, death announcements, locks, switched-off projects) reach everyone." },
   bonds: { reach: "own", test: "leaks.test.ts", note: "Each bond to its two partners only." },
   sharedOnDay: { reach: "never", test: "leaks.test.ts" },
   contamination: { reach: "never", test: "leaks.test.ts", note: "Except to a living Mush in the human's room (infection.test.ts)." },

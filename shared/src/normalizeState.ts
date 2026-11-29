@@ -1358,6 +1358,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
       plasma_shield: need(bios, "plasma_shield", `${t}.bios`),
       cpu_priority: added(bios, "cpu_priority", "none"),
       crew_lock: added(bios, "crew_lock", "piloting"),
+      disabledProjects: copy(added(bios, "disabledProjects", [])),
     } satisfies AllKeys<GameCore["bios"]>,
     bonds: dict(need(raw, "bonds", t)),
     sharedOnDay: dict(need(raw, "sharedOnDay", t)),

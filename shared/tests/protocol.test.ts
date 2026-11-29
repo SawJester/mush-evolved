@@ -739,6 +739,7 @@ describe("actions from a client", () => {
       { type: "set_bios", equipment: "e1", option: BIOS_OPTIONS[0]!, value: true },
       { type: "set_bios", equipment: "e1", option: "cpu_priority", value: "projects" },
       { type: "set_bios", equipment: "e1", option: "crew_lock", value: "research" },
+      { type: "set_bios", equipment: "e1", option: "project", project: "FIRE_SENSOR", value: false },
     ],
     scan_planet: [{ type: "scan_planet", equipment: "e1" }],
     analyze_planet: [{ type: "analyze_planet", equipment: "e1", planet: "pl1" }],

@@ -1734,6 +1734,8 @@
     "biosLockPiloting": "Has bloqueado el pilotaje para los pilotos.",
     "biosLockProjects": "Has bloqueado los proyectos de NERON para los diseñadores.",
     "biosLockResearch": "Has bloqueado la investigación del laboratorio para biólogos y médicos.",
+    "biosProjectOn": "Has vuelto a activar el proyecto «{{project}}».",
+    "biosProjectOff": "Has desactivado el proyecto «{{project}}»: su efecto queda suspendido.",
     "fungalCooked": "Escondes una espora en: {{item}}. Nivel de contagio: {{level}}.",
     "roomTrapped": "{{name}} colocó una trampa de espora en la sala.",
     "fairyRingGrown": "{{name}} hizo crecer un corro de brujas en la sala.",
@@ -2388,6 +2390,10 @@
   "bios": {
     "label": "Ajustes de la BIOS de NERON",
     "adminOnly": "Solo el Administrador de NERON puede cambiar estos ajustes.",
+    "tabSettings": "Ajustes",
+    "tabProjects": "Proyectos",
+    "projectsHint": "Desactiva un proyecto de NERON terminado para suspender su efecto. Sigue terminado y puede volver a activarse.",
+    "projectsEmpty": "Todavía no hay ningún proyecto terminado que se pueda desactivar.",
     "cpu_priority": {
       "name": "Prioridad de CPU",
       "desc": "Asigna la potencia de cálculo de NERON a astronavegación, proyectos o investigación. Se puede cambiar una vez al día.",

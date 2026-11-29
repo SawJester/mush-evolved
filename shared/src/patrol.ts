@@ -6,7 +6,7 @@
 
 // Data and lookups only, so config.ts can import it; the manoeuvre itself is in actions/takeoff.ts.
 
-import { projectDone } from "./projects.ts";
+import { projectActive, projectDone } from "./projects.ts";
 import { hasSkill } from "./skills.ts";
 import type { Equipment, GameConfig, GameState, PlayerId, PlayerState, RoomId } from "./types.ts";
 
@@ -77,8 +77,8 @@ export function patrolMaxCharges(state: Readonly<Pick<GameState, "config" | "pro
 }
 
 /** Extra damage on every patrol ship hit once Blaster gun (PATROLSHIP_BLASTER_GUN) is complete (owner, 2026-11-14). */
-export function patrolBlasterBonus(state: Readonly<Pick<GameState, "config" | "projects">>): number {
-  return projectDone(state, "PATROLSHIP_BLASTER_GUN") ? state.config.project.patrolShipBlasterGun.extraDamage : 0;
+export function patrolBlasterBonus(state: Readonly<Pick<GameState, "config" | "projects" | "bios">>): number {
+  return projectActive(state, "PATROLSHIP_BLASTER_GUN") ? state.config.project.patrolShipBlasterGun.extraDamage : 0;
 }
 
 /** Every ship docked, at full armor and charges. */

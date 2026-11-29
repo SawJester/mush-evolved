@@ -1767,6 +1767,8 @@
     "biosLockPiloting": "Vous avez verrouillé le pilotage pour les pilotes.",
     "biosLockProjects": "Vous avez verrouillé les projets NERON pour les concepteurs.",
     "biosLockResearch": "Vous avez verrouillé la recherche du laboratoire pour les biologistes et médecins.",
+    "biosProjectOn": "Vous avez réactivé le projet « {{project}} ».",
+    "biosProjectOff": "Vous avez désactivé le projet « {{project}} » : son effet est suspendu.",
     "fungalCooked": "Vous glissez un spore dans : {{item}}. Niveau de contamination : {{level}}.",
     "roomTrapped": "{{name}} a piégé la pièce avec un spore.",
     "fairyRingGrown": "{{name}} a fait pousser un rond de sorcière dans la pièce.",
@@ -2421,6 +2423,10 @@
   "bios": {
     "label": "Réglages du BIOS de NERON",
     "adminOnly": "Seul l'Administrateur NERON peut modifier ces réglages.",
+    "tabSettings": "Réglages",
+    "tabProjects": "Projets",
+    "projectsHint": "Désactivez un projet NERON terminé pour suspendre son effet. Il reste terminé et peut être réactivé.",
+    "projectsEmpty": "Aucun projet terminé ne peut encore être désactivé.",
     "cpu_priority": {
       "name": "Priorité CPU",
       "desc": "Alloue la puissance de calcul de NERON à l'astronavigation, aux projets ou à la recherche. Modifiable une fois par jour.",

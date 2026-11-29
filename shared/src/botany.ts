@@ -6,7 +6,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import { TREE_POT_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { produceItem, spawnInRoom } from "./items.ts";
 import { logPublic } from "./log.ts";
-import { projectDone } from "./projects.ts";
+import { projectActive } from "./projects.ts";
 import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
 import type { GameState, ItemState, ItemView, PlantState, PlayerState, RoomId } from "./types.ts";
@@ -64,8 +64,8 @@ export const plantControllerWorking = (state: Readonly<GameState>): boolean =>
 export function botanyCycle(state: GameState): void {
   const { botany, project } = state.config;
   const controllerWorking = plantControllerWorking(state);
-  const incubatorActive = projectDone(state, "HYDROPONIC_INCUBATOR") && controllerWorking;
-  const parasiteElimActive = projectDone(state, "PARASITE_ELIM") && controllerWorking;
+  const incubatorActive = projectActive(state, "HYDROPONIC_INCUBATOR") && controllerWorking;
+  const parasiteElimActive = projectActive(state, "PARASITE_ELIM") && controllerWorking;
   for (const pot of state.items) {
     if (!isPlanted(pot)) continue;
     const { plant } = pot;
@@ -97,7 +97,7 @@ export function growCyclesFor(state: Readonly<GameState>, species: ItemTypeId): 
  */
 export function botanyDay(state: GameState): void {
   const { botany, ship, project } = state.config;
-  const heatLamp = projectDone(state, "HEAT_LAMP") && plantControllerWorking(state);
+  const heatLamp = projectActive(state, "HEAT_LAMP") && plantControllerWorking(state);
   for (const pot of state.items.filter(isPlanted)) {
     const { plant } = pot;
     const room = potRoom(state, pot);
