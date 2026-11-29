@@ -6356,3 +6356,8 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 
 - Wired `Mush/www/img/icons/ui/hidden.png` as `HIDDEN_ICON` in `web/src/art/assets.ts` and rendered it in `web/src/hud/ItemAttrIcons.tsx` whenever `item.hidden` is true (with `visibility="private"`), so hidden items show the icon in both inventory tiles and the Inspect panel.
 - Added `itemAttr.hidden` and `itemAttr.hiddenDesc` in `en`/`fr`/`es` locales and a test in `web/tests/hud/ItemAttrIcons.test.tsx`.
+
+### 2026-11-29 — Updated NERON project descriptions (en/fr/es)
+
+- Applied the 27 updated `projects.desc.*` descriptions from `docs/scratchpad/project-descriptions.md` (5 misleading/wrong fixes and 22 clarity/mechanic updates) across `web/src/locales/en.json`, `web/src/locales/fr.json`, and `web/src/locales/es.json`.
+- Verified with `npm run verify:web` (typecheck, lint, 732 tests, build).
