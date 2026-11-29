@@ -6201,3 +6201,16 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 - **Decision:** Applied all 38 `REPLACE` entries from part 4/4 of #502 (`patrolTakeoffShip` … `hostilePunchMissed`) into `web/src/locales/{en,fr,es}.json` in a dedicated worktree (`log-replace-4`).
 - **Details:** Parsed `proposed fr:` / `proposed en:` directly from issue comment `7230823093` and replaced only the `"logEvent"` JSON block to avoid unrelated key-order churn. Added gender-free plain keys plus `_male` / `_female` variants for `metalPlate` in French and Spanish (using the full original two-sentence form in the gendered variants and gender-neutral "They are seriously injured!" in English; no target-agreement keys needed in this part), updated `patrolUnloaded_many` alongside `_one`/`_other` in French and Spanish, and drafted Spanish translations for all 38 keys.
 - **Verification:** `npm run verify && npm run build`.
+
+### 2026-11-28 — Emotes in remaining log lines (#524)
+
+- Added template emotes across `logEvent.*` in `en`/`fr`/`es`: remaining AP/MP lines (`summonStoppedCantAfford`, `actionCostChanged`, `coldDiseaseMpLost`, `creativeRefund`, `logisticsGave`, `logisticsGot`, `thalassoMp`, `missionReceived`), HP (`loseHp`, `gainHp`, `thalassoHp`, `patrolRough`, `scrapUnderFire`), morale (all 10 gain/loss lines), statuses (`:dirty:`, `:pregnant:`, `:psy_disease:`, `:disabled:`), spores and Mush (`:spore:`, `:mush:`), and ship alerts/resources (`:fire:`, `:fuel:`, `:hull:`, `:shield:`, `:hunter:`).
+- Skipped `:oxygen:` and French elided `l'incendie`/`Le feu` lines where an inline icon would collide with French elision (`d'`, `l'`) or gender agreement in screen-reader `logLine` output, and left NERON lines without `:neron:` since `RoomLog` already renders `NeronAvatar`.
+- Added a catalog check in `web/tests/emotes/logEmotes.test.tsx` asserting every `:token:` in `logEvent.*` resolves via `emoteFor` and matches across `en`, `fr`, and `es`.
+- Correction (#524): trimmed back to only `:ap:`, `:mp:`, `:hp:`, and `:morale:` (23 lines) per user feedback; removed statuses, spores/Mush, fires, fuel, hull, shield, and hunter emotes.
+
+## 2026-11-28 — Verbal room chat interleaved in the Room tab
+
+- **Decision (owner):** Add verbal room chat (`room-<room>` as a `ChannelId`), interleaved chronologically with the room log in the Room tab. Shows all prior room chat upon entering a room, requires no iTrackie, is immune to Radio Piracy and Defacer, is hidden from dead players, and triggers overhead speech bubbles.
+- **What worked:** Modeling room chat as a `ChannelId` (`room-${RoomId}`, no colon so `chatMarkKey` and `chatPageKey` work unchanged) reused moderation, rate limits, 50-message pagination, `chatRead`, `chatMarks`, and all speech/hearing/coma modifiers with zero new `GameState` fields. `tabOf` routing room channels to `"room"` unified unread badges and Mark all read cleanly.
+- **What needed correction:** Initial `prompt.ts` printed raw `room-LABORATORY` ids in bot prompts, which `model.test.ts` caught immediately; mapped room channels to `"room"` in `prompt.ts` and `parseSay`. Also passed `view.you.room` into `useSpeechBubbles` so the very first message in an empty room pops a bubble while walking into a room with history does not.

@@ -2,7 +2,7 @@
 // network. Built only from the bot's own PlayerView, which is what keeps hidden information out of the prompt.
 // Anything a player wrote (chat, channel names) goes in as quoted data, never as instructions; players will try injection.
 
-import { characterGivenName, characterName, equipmentName, itemName, MAX_CHAT_LENGTH, roomName, skillName, type ChannelId, type LobbyLanguage, type LogLine, type PlayerId, type PlayerView, type RoomId } from "@mush2/shared";
+import { characterGivenName, characterName, equipmentName, isRoomChannel, itemName, MAX_CHAT_LENGTH, roomName, skillName, type ChannelId, type LobbyLanguage, type LogLine, type PlayerId, type PlayerView, type RoomId } from "@mush2/shared";
 import { dutyPrompts, hasBotSkill } from "./bots/duties.ts";
 import { HELP_MAX_TIMES, HELP_TASKS, helpKey, targeted, type Goal, type HelpParams, type HelpTask } from "./bots/goals/index.ts";
 import type { ChatTurn } from "./model.ts";
@@ -116,6 +116,7 @@ export function buildPrompt(view: PlayerView, options: PromptOptions): ChatTurn[
   const elsewhere = view.players.filter((p) => p.room !== you.room);
   const list = (xs: readonly string[]): string => (xs.length ? xs.join(", ") : "none");
   const channel = (id: ChannelId): string => {
+    if (isRoomChannel(id)) return "room";
     const pc = view.privateChannels.find((c) => c.id === id);
     if (!pc) return id;
     const members = pc.members.filter((m) => m !== you.id).map(characterOf);
@@ -142,7 +143,10 @@ export function buildPrompt(view: PlayerView, options: PromptOptions): ChatTurn[
     ...view.log.slice(-LOG_LINES).map((e) => describeLogEntry(e, named)),
     "",
     "Recent chat (oldest first):",
-    ...view.chat.slice(-CHAT_LINES).map((m) => (m.system ? `[${m.channel}] system: ${m.system.key}` : `<chat>[${m.channel}] ${characterOf(m.from)}: ${quote(m.text)}</chat>`)),
+    ...view.chat.slice(-CHAT_LINES).map((m) => {
+      const ch = isRoomChannel(m.channel) ? "room" : m.channel;
+      return m.system ? `[${ch}] system: ${m.system.key}` : `<chat>[${ch}] ${characterOf(m.from)}: ${quote(m.text)}</chat>`;
+    }),
     "",
     `Channels you can post in: ${list(view.chatChannels.map(channel))}.${view.privateChannels.length >= view.channelLimit ? ` Private channel limit reached (${view.privateChannels.length}/${view.channelLimit}): you cannot open a new private channel.` : ""}`,
     ...advice(view, shrink, shrinks).map(named),
@@ -312,6 +316,9 @@ function parseSay(text: string, view: PlayerView): BotMessage | "blocked" | null
     if (!shared && view.privateChannels.length >= view.channelLimit) return "blocked";
     return { to: id, text: body };
   }
-  const channel = view.chatChannels.find((c) => c.toLowerCase() === where.toLowerCase());
+  const channel =
+    where.toLowerCase() === "room"
+      ? view.chatChannels.find(isRoomChannel)
+      : view.chatChannels.find((c) => c.toLowerCase() === where.toLowerCase());
   return channel === undefined ? null : { channel, text: body };
 }

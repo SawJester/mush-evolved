@@ -600,3 +600,9 @@
   image-rendering: pixelated;
   pointer-events: none;
 }
+
+.room-load-older {
+  display: block;
+  margin: var(--space-2) auto;
+  padding: 0 var(--space-3);
+}

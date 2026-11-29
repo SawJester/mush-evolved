@@ -4,6 +4,7 @@
 // (who is idle, alive, which channels a body reads) and for the chat router's public input, never to pass to a bot.
 
 import {
+  isRoomChannel,
   legalActions,
   readChannels,
   MUSH_CHANNEL,
@@ -220,8 +221,8 @@ export class BotDriver {
     }
     // The router is offered every listening bot, not only the readers, and is asked even when none of them reads the
     // channel: who reads global chat (who carries an iTrackie) is hidden, and the router prompt goes to the player's own
-    // provider. Only the Mush channel's readers are its Mush.
-    const candidates = channel === MUSH_CHANNEL ? new Map([...listening].filter(([, seat]) => readers.has(seat))) : listening;
+    // provider. Only the Mush channel's readers are its Mush, and only people in the room hear room chat.
+    const candidates = channel === MUSH_CHANNEL || isRoomChannel(channel) ? new Map([...listening].filter(([, seat]) => readers.has(seat))) : listening;
     if (candidates.size === 0) return;
     this.routing++;
     void this.route(channel, message, candidates, readers, depth);

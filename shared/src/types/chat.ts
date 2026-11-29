@@ -1,6 +1,6 @@
 import type { ItemTypeId } from "../itemIds.ts";
 import type { PlanetTag } from "../planets.ts";
-import type { LogParams, PlayerId } from "../types.ts";
+import type { LogParams, PlayerId, RoomId } from "../types.ts";
 
 /**
  * Crew-wide threads, one per ship feature, with the same permissions as global
@@ -28,8 +28,10 @@ export type ThreadId = `th-${number}`;
 export type SharedPlanetId = `sp-${number}`;
 /** Id of a shared expedition report's entry in the Expeditions feature, which is also its discussion thread (`sr-1`, ...). */
 export type SharedReportId = `sr-${number}`;
+/** Id of a room's verbal chat channel (`room-BRIDGE`, ...). Never contains a colon (see `chatMarkKey`). */
+export type RoomChannelId = `room-${RoomId}`;
 /** Anything a chat message can be posted to. */
-export type ChannelId = ChatChannel | typeof MUSH_CHANNEL | typeof GRAVEYARD_CHANNEL | PrivateChannelId | ThreadId | SharedPlanetId | SharedReportId;
+export type ChannelId = ChatChannel | typeof MUSH_CHANNEL | typeof GRAVEYARD_CHANNEL | PrivateChannelId | ThreadId | SharedPlanetId | SharedReportId | RoomChannelId;
 
 /**
  * A planet a player shared from the Astro terminal (owner, 2026-10-31): their own free text about it, never parsed,

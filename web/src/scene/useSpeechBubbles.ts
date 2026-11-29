@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import type { ChatLine } from "@mush2/shared";
+import { isRoomChannel, roomChannel, type ChannelId, type ChatLine, type RoomId } from "@mush2/shared";
 
 export interface Bubble {
-  /** The global message's `seq`. */
-  id: number;
+  /** Unique key per message (`channel:seq`). */
+  id: string;
   text: string;
 }
 
@@ -12,37 +12,60 @@ export const BUBBLE_MS = 5000;
 /** Most bubbles stacked over one head; older ones drop off first. */
 const MAX_BUBBLES = 3;
 
+const isBubbleChannel = (channel: ChannelId): boolean => channel === "global" || isRoomChannel(channel);
+
 /**
- * Global chat messages that arrived since mount, grouped by sender, oldest first. Each expires after
- * BUBBLE_MS. History already in the first view never pops up; pass undefined until the first view
- * has arrived, so the history that loads after mount (a page refresh) isn't mistaken for new messages.
+ * Global and room chat messages that arrived since mount, grouped by sender, oldest first. Each expires after
+ * BUBBLE_MS. History already in the first view (or in a room you just walked into) never pops up; pass undefined
+ * until the first view has arrived, so history that loads after mount isn't mistaken for new messages.
  */
-export function useSpeechBubbles(chat: readonly ChatLine[] | undefined): ReadonlyMap<string, Bubble[]> {
+export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, room?: RoomId): ReadonlyMap<string, Bubble[]> {
   const [bubbles, setBubbles] = useState<ReadonlyMap<string, Bubble[]>>(new Map());
-  const seen = useRef<number | null>(null);
+  /** Highest `seq` seen per bubble channel. A channel missing from the map is seeded on first sight (no history pop). */
+  const seen = useRef<Map<ChannelId, number> | null>(null);
   const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   useEffect(() => {
     if (!chat) return;
-    // Only global chat makes bubbles, so its `seq` orders them.
-    const last = chat.reduce((m, c) => (c.channel === "global" ? Math.max(m, c.seq) : m), -1);
+    const maxByChannel = new Map<ChannelId, number>();
+    maxByChannel.set("global", -1);
+    if (room !== undefined) maxByChannel.set(roomChannel(room), -1);
+    for (const c of chat) {
+      if (!isBubbleChannel(c.channel)) continue;
+      maxByChannel.set(c.channel, Math.max(maxByChannel.get(c.channel) ?? -1, c.seq));
+    }
     if (seen.current === null) {
-      seen.current = last;
+      seen.current = maxByChannel;
       return;
     }
-    const fresh = chat.filter((c) => c.channel === "global" && c.from !== null && c.seq > (seen.current ?? -1));
-    seen.current = Math.max(seen.current, last);
+    const prevSeen = seen.current;
+    const fresh: ChatLine[] = [];
+    for (const c of chat) {
+      if (!isBubbleChannel(c.channel) || c.from === null) continue;
+      const last = prevSeen.get(c.channel);
+      // First time seeing this room channel (just walked in): seed its history without popping bubbles.
+      if (last === undefined) continue;
+      if (c.seq > last) fresh.push(c);
+    }
+    const nextSeen = new Map<ChannelId, number>();
+    for (const [ch, max] of maxByChannel) nextSeen.set(ch, Math.max(prevSeen.get(ch) ?? -1, max));
+    seen.current = nextSeen;
+
     if (fresh.length === 0) return;
     setBubbles((prev) => {
       const next = new Map(prev);
-      for (const m of fresh) next.set(m.from!, [...(next.get(m.from!) ?? []), { id: m.seq, text: m.text }].slice(-MAX_BUBBLES));
+      for (const m of fresh) {
+        const id = `${m.channel}:${m.seq}`;
+        next.set(m.from!, [...(next.get(m.from!) ?? []), { id, text: m.text }].slice(-MAX_BUBBLES));
+      }
       return next;
     });
     for (const m of fresh) {
+      const id = `${m.channel}:${m.seq}`;
       const t = setTimeout(() => {
         timers.current.delete(t);
         setBubbles((prev) => {
-          const list = prev.get(m.from!)?.filter((b) => b.id !== m.seq);
+          const list = prev.get(m.from!)?.filter((b) => b.id !== id);
           if (!list || list.length === prev.get(m.from!)?.length) return prev;
           const next = new Map(prev);
           if (list.length) next.set(m.from!, list);
@@ -52,7 +75,7 @@ export function useSpeechBubbles(chat: readonly ChatLine[] | undefined): Readonl
       }, BUBBLE_MS);
       timers.current.add(t);
     }
-  }, [chat]);
+  }, [chat, room]);
 
   useEffect(() => {
     const set = timers.current;

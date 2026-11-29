@@ -85,7 +85,7 @@ describe("radio piracy", () => {
     const s = hack(before);
     expect(s.log.at(-1)).toMatchObject({ key: "radioHacked", visibleTo: ["p0"] });
     for (const id of ["p1", "p2", "p3"]) expect(JSON.stringify(viewFor(s, id))).not.toContain("radio");
-    expect(viewFor(s, "p0").radioHack).toEqual({ target: "p1", channels: viewFor(s, "p1").chatChannels });
+    expect(viewFor(s, "p0").radioHack).toEqual({ target: "p1", channels: viewFor(s, "p1").chatChannels.filter((c) => !c.startsWith("room-")) });
     expect(JSON.stringify(viewFor(s, "p0"))).not.toContain("chatSeq");
   });
 

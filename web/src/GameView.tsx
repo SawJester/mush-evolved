@@ -184,7 +184,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     setRoomLogRequest((n) => n + 1);
   };
 
-  const bubbles = useSpeechBubbles(view.chat);
+  const bubbles = useSpeechBubbles(view.chat, view.you.room);
 
   const { you } = view;
   const comatose = you.alive && view.statuses.includes("coma") && view.phase !== "ended";

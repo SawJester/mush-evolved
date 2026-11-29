@@ -359,7 +359,7 @@ describe("iTrackie and feature threads", () => {
     for (const s of seats) {
       const view = viewFor(state, s.id);
       expect(view.inventory.map((i) => i.type)).toEqual([ITRACKIE_ITEM]);
-      expect(view.chatChannels.filter((c) => c !== "mush")).toEqual([...CHAT_CHANNELS]);
+      expect(view.chatChannels.filter((c) => c !== "mush" && !c.startsWith("room-"))).toEqual([...CHAT_CHANNELS]);
     }
   });
 
@@ -378,7 +378,7 @@ describe("iTrackie and feature threads", () => {
     state = mustApply(state, "p0", { type: "drop", item: myITrackie(state, "p0") });
 
     const view = viewFor(state, "p0");
-    expect(view.chatChannels).toEqual([]);
+    expect(view.chatChannels).toEqual([`room-${view.you.room}`]);
     expect(view.chat).toEqual([]);
     for (const channel of CHAT_CHANNELS) expect(sendChat(state, "p0", channel, "hi").ok).toBe(false);
     expect(JSON.stringify(view)).not.toContain("plants");

@@ -123,7 +123,7 @@ describe("private channels", () => {
     state = must(applyAction(state, "p1", { type: "drop", item: mine }));
     const view = viewFor(state, "p1");
     expect(view.chat).toEqual([]);
-    expect(view.chatChannels).toEqual([]);
+    expect(view.chatChannels).toEqual([`room-${view.you.room}`]);
     expect(view.privateChannels).toHaveLength(1);
     expect(sendChat(state, "p1", id, "hi").ok).toBe(false);
     state = must(applyAction(state, "p1", { type: "take", item: mine }));

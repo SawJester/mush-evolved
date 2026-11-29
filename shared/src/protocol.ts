@@ -5,7 +5,7 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
-import { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, privateChannelId } from "./chat.ts";
+import { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
@@ -250,7 +250,7 @@ export function parseMatchmakerMessage(raw: string): MatchmakerClientMessage | n
 
 /** A chat channel's id from untrusted input, or null. */
 function channelId(value: unknown): ChannelId | null {
-  return (value === MUSH_CHANNEL ? MUSH_CHANNEL : value === GRAVEYARD_CHANNEL ? GRAVEYARD_CHANNEL : undefined) ?? CHAT_CHANNELS.find((c) => c === value) ?? privateChannelId(value) ?? threadId(value) ?? sharedPlanetId(value) ?? sharedReportId(value);
+  return (value === MUSH_CHANNEL ? MUSH_CHANNEL : value === GRAVEYARD_CHANNEL ? GRAVEYARD_CHANNEL : undefined) ?? CHAT_CHANNELS.find((c) => c === value) ?? privateChannelId(value) ?? threadId(value) ?? sharedPlanetId(value) ?? sharedReportId(value) ?? roomChannelId(value);
 }
 
 export function parseGameMessage(raw: string): GameClientMessage | null {

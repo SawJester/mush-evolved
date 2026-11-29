@@ -12,7 +12,7 @@
 // Torn Tongue refuses it, their Missing Teeth drops letters); the gaps a spoof leaves in the target's message numbers
 // are accepted for now (only visible in network data, as for a deaf player).
 
-import { chatChannels, inRanges, MAX_CHAT_LENGTH, pushChat, readChannels, withSeq } from "./chat.ts";
+import { chatChannels, inRanges, isRoomChannel, MAX_CHAT_LENGTH, pushChat, readChannels, withSeq } from "./chat.ts";
 import { cloneState, fail, type ActionResult } from "./helpers.ts";
 import { logPrivate } from "./log.ts";
 import { isMute, spokenText } from "./modifiers.ts";
@@ -39,7 +39,7 @@ export function activeHack(state: Readonly<GameState>, hacker: Readonly<PlayerSt
   if (!chatChannels(state, hacker).includes("global")) return null;
   const target = state.players.find((p) => p.id === hack.target);
   if (!target || !target.alive) return null;
-  return { target, channels: chatChannels(state, target).filter((c) => c !== MUSH_CHANNEL) };
+  return { target, channels: chatChannels(state, target).filter((c) => c !== MUSH_CHANNEL && !isRoomChannel(c)) };
 }
 
 /** Whether `hackerId` has a usable hack on `targetId` (a chat input's `as` must name the hack's target). */

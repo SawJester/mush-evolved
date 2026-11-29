@@ -430,6 +430,7 @@ export function MessageEntry({
   tools,
   className,
   seq,
+  pos,
   unread = false,
   children,
 }: {
@@ -443,6 +444,8 @@ export function MessageEntry({
   className?: string;
   /** Set on a feed's rows: hovering, tapping or focusing the row marks it read (`useReadMarking`). */
   seq?: number | undefined;
+  /** Alternative row key (`data-pos`) for interleaved feeds like RoomLog. */
+  pos?: string | undefined;
   /** Shows the unread icon (#513). */
   unread?: boolean;
   children?: ReactNode;
@@ -452,13 +455,13 @@ export function MessageEntry({
   if (m.system) {
     if (isNeronMessage(m.system.key)) {
       return (
-        <FeedEntry marker={<NeronAvatar />} name={<NeronName />} at={m.at} className={className} seq={seq} unread={unread}>
+        <FeedEntry marker={<NeronAvatar />} name={<NeronName />} at={m.at} className={className} seq={seq} pos={pos} unread={unread}>
           <LogText entry={m.system} />
         </FeedEntry>
       );
     }
     return (
-      <FeedEntry marker={<InfoMarker />} at={m.at} className={className} seq={seq} unread={unread}>
+      <FeedEntry marker={<InfoMarker />} at={m.at} className={className} seq={seq} pos={pos} unread={unread}>
         <LogText entry={m.system} />
       </FeedEntry>
     );
@@ -476,6 +479,7 @@ export function MessageEntry({
       tools={tools}
       className={className}
       seq={seq}
+      pos={pos}
       unread={unread}
     >
       <Markdown text={m.text} onToggle={onToggle} />

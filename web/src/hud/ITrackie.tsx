@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { blurredVision, FEATURE_CHANNELS, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, type ChannelId, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId } from "@mush2/shared";
+import { blurredVision, FEATURE_CHANNELS, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId } from "@mush2/shared";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { readAllOn, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
 import { MarkAllContext } from "./unreadDivider.ts";
@@ -122,19 +122,23 @@ export function ITrackie({
   const activeTab: TabId = !alive && (tab === "room" || tab === "private") ? "global" : (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard) ? "room" : tab;
   const { tabs: chatUnread, features: featureUnread } = useUnread(view);
   useOwnMessagesRead(view);
-  // The Room tab counts the room log's unread lines (#513), the other tabs their chat.
+  // The Room tab counts the room log's unread lines (#513) plus unread verbal room chat; the other tabs count their chat.
   const logRead = useLogRead();
-  const unread: Record<TabId, number> = { ...chatUnread, room: unreadKeys(view, logRead).length };
+  const unread: Record<TabId, number> = { ...chatUnread, room: unreadKeys(view, logRead).length + chatUnread.room };
   const roomAlert = hasUnreadDanger(view, logRead);
   const readStore = useChatReadStore();
   const logStore = useLogReadStore();
   // Mark all read (#400): every channel read on the active tab, so a grouped tab (threads, features with their shared
-  // planets and reports, private channels) marks them all; on the Room tab, every room log line (#513). Each bump drops
-  // every feed's "New messages" divider (`MarkAllContext`).
+  // planets and reports, private channels) marks them all; on the Room tab, every room log line (#513) and room chat.
+  // Each bump drops every feed's "New messages" divider (`MarkAllContext`).
   const [markedAll, setMarkedAll] = useState(0);
   const markAllRead = () => {
-    if (activeTab === "room") logStore?.markAll();
-    else readStore?.markAll(readAllOn(view, activeTab));
+    if (activeTab === "room") {
+      logStore?.markAll();
+      readStore?.markAll(readAllOn(view, "room"));
+    } else {
+      readStore?.markAll(readAllOn(view, activeTab));
+    }
     setMarkedAll((n) => n + 1);
   };
   const tabLabel = (tab: TabId, name: string) => (unread[tab] ? t("itrackie.unreadTab", { name, count: unread[tab] }) : name);
@@ -181,7 +185,15 @@ export function ITrackie({
 
   // The channel on screen, whose messages are announced in full.
   const reading: ChannelId | null =
-    activeTab === "global" || activeTab === "mush" || activeTab === "graveyard" ? activeTab : activeTab === "features" ? (feature === "astrophysics" && shownSharedPlanet) || (feature === "expeditions" && shownSharedReport) || feature : activeTab === "threads" ? shownThread?.id ?? null : null;
+    activeTab === "room"
+      ? roomChannel(here)
+      : activeTab === "global" || activeTab === "mush" || activeTab === "graveyard"
+        ? activeTab
+        : activeTab === "features"
+          ? (feature === "astrophysics" && shownSharedPlanet) || (feature === "expeditions" && shownSharedReport) || feature
+          : activeTab === "threads"
+            ? shownThread?.id ?? null
+            : null;
   useAnnouncements(view, reading, quiet);
 
   return (
@@ -256,7 +268,7 @@ export function ITrackie({
               </>
             )}
             {/* An open channel's Mark all read is in its ⋯ menu. */}
-            {!(activeTab === "private" && shownChannel) && (activeTab === "room" ? logStore : readStore) && unread[activeTab] > 0 && (
+            {!(activeTab === "private" && shownChannel) && (activeTab === "room" ? (logStore || readStore) : readStore) && unread[activeTab] > 0 && (
               <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
                 {t("itrackie.markRead")}
               </button>
@@ -265,7 +277,7 @@ export function ITrackie({
 
           {/* keepMounted: hidden with CSS, so chat drafts survive switching tabs. */}
           <Tabs.Panel className="itrackie-panel" value="room" aria-label={t(TAB_TITLES.room)} keepMounted>
-            <RoomLog view={view} active={activeTab === "room"} onRead={setReport} />
+            <RoomLog view={view} active={activeTab === "room"} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
           </Tabs.Panel>
 
           <Tabs.Panel className="itrackie-panel" value="global" aria-label={t(TAB_TITLES.global)} keepMounted>

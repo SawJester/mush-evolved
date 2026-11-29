@@ -1,12 +1,13 @@
 // Which iTrackie tab each chat channel is read in, and the unread on each tab (#400).
 
-import { FEATURE_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatRead, type FeatureChannel, type PlayerView } from "@mush2/shared";
+import { FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatRead, type FeatureChannel, type PlayerView } from "@mush2/shared";
 import type { ReadSnapshot } from "../chatRead.ts";
 
 export type TabId = "room" | "global" | "threads" | "features" | "private" | "mush" | "graveyard";
 
 /** Which tab a channel's messages are read in. */
 export function tabOf(channel: ChannelId): TabId {
+  if (isRoomChannel(channel)) return "room";
   if (channel === "global") return "global";
   if (channel === MUSH_CHANNEL) return "mush";
   if (channel === GRAVEYARD_CHANNEL) return "graveyard";
