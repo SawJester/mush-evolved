@@ -388,6 +388,23 @@ describe("broken equipment", () => {
     expect(failed.log.find((e) => e.key === "repairFailed")).toMatchObject({ visibleTo: ["p0"] });
   });
 
+  it("repair: every carried wrench and alien bottle opener multiplies the chance, stacking with each other and the Technician", () => {
+    const s = broke(ship(testConfig({ repair: { chance: { COFFEE_DISPENSER: 0.1 } } })), COFFEE);
+    const f = s.config.repair.wrenchFactor;
+    const give = (id: string, type: string, broken?: boolean) => s.items.push({ id, type, at: { kind: "player", id: "p0" }, ...(broken ? { broken } : {}) });
+    give("o1", "alien_can_opener");
+    expect(option(s, "p0", { type: "repair" })!.chance).toBeCloseTo(0.1 * f);
+    give("w1", "wrench");
+    give("w2", "wrench");
+    expect(option(s, "p0", { type: "repair" })!.chance).toBeCloseTo(0.1 * f ** 3);
+    give("o2", "alien_can_opener", true);
+    expect(option(s, "p0", { type: "repair" })!.chance).toBeCloseTo(0.1 * f ** 3);
+    const tech = pickSkill(s, "p0", "engineer");
+    expect(option(tech, "p0", { type: "repair" })!.chance).toBeCloseTo(0.1 * f ** 3 * s.config.repair.engineerFactor);
+    for (const id of ["o3", "o4", "o5"]) give(id, "alien_can_opener");
+    expect(option(s, "p0", { type: "repair" })!.chance).toBe(0.99);
+  });
+
   it("isn't offered for working equipment, and refusing it leaves state unchanged", () => {
     const s = ship();
     expect(offered(s, "p0").filter((a) => a.type === "repair")).toEqual([]);

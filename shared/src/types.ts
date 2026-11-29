@@ -144,6 +144,8 @@ export interface ItemState {
   customName?: string;
   /** For Schrödinger (`CAT_ITEM`, actions/mush_caress.ts): infected by a Mush. Mush-only in views. */
   mush?: true;
+  /** For the Alien Holographic TV (actions/public_projection.ts): who has gained morale from its show. Never sent; each viewer gets only their own `ItemView.seen`. */
+  watchedBy?: PlayerId[];
 }
 
 /** One line of a printed document: a character (a body) and whether it is marked "negative" (not Mush). */

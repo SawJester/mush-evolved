@@ -11,7 +11,7 @@
 import { spreadAtCycle, spreadOnEncounter } from "./diseases.ts";
 import { isBrokenIn } from "./equipment.ts";
 import { carriesHeavy, isWorking, itemsIn } from "./items.ts";
-import { NCC_LENS_ITEM } from "./itemIds.ts";
+import { ALIEN_CAN_OPENER_ITEM, NCC_LENS_ITEM, WRENCH_ITEM } from "./itemIds.ts";
 import { gravityBroken, noGravity } from "./gravity.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
@@ -555,6 +555,20 @@ export function actionCost(base: ActionCost, ctx: CostContext, registry: Modifie
   return { ap: Math.max(Math.min(0, base.ap), cost.ap), mp: Math.max(Math.min(0, base.mp), cost.mp), ...(base.paidBy && { paidBy: base.paidBy }) };
 }
 
+/** The actions an Engineer point can pay for (owner, 2026-11-09). Install and uninstall never roll, so only these have odds. */
+const TOOL_ACTIONS: readonly string[] = ["repair", "dismantle", "reinforce", "repair_hull", "renovate"];
+
+/**
+ * Carried tools on the actions Engineer points pay for (owner, 2026-11-28): every working wrench or alien bottle opener
+ * the actor carries multiplies the odds by `config.repair.wrenchFactor`, stacking with each other and with the
+ * Technician factor.
+ */
+function toolFactor(ctx: CostContext): number {
+  if (!TOOL_ACTIONS.includes(ctx.action.type)) return 1;
+  const tools = itemsIn(ctx.state, { kind: "player", id: ctx.actor.id }).filter((i) => (i.type === WRENCH_ITEM || i.type === ALIEN_CAN_OPENER_ITEM) && isWorking(i)).length;
+  return ctx.state.config.repair.wrenchFactor ** tools;
+}
+
 /**
  * What an action's success rate is once modifiers have had their say: `base` (the action's own `getSuccessChance`) through the actor's
  * `actionSuccessRate` hooks in list order.
@@ -571,6 +585,7 @@ export function actionSuccessRate(base: number, ctx: CostContext, registry: Modi
   }
   // Whoever the action is aimed at gets a say too (Escape).
   chance = targetedSuccessRate(chance, { ...ctx, room: ctx.actor.room }, registry);
+  chance *= toolFactor(ctx);
   // Carrying the oscilloscope multiplies the odds of the repairing actions (owner, 2026-10-28). Once however many are carried.
   if ((ctx.action.type === "repair_hull" || ctx.action.type === "renovate") && ctx.state.items.some((i) => i.type === "oscilloscope" && isWorking(i) && i.at.kind === "player" && i.at.id === ctx.actor.id)) {
     chance *= ctx.state.config.oscilloscope.repairFactor;

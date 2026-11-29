@@ -226,4 +226,5 @@ export const ITEM_STATE_FIELDS: Record<string, FieldRule> = {
   owner: { reach: "filtered", test: "ownership.test.ts", note: "The player who owns this friendly NPC, plant, or customized blaster; goes with the item to whoever can see it." },
   customName: { reach: "filtered", test: "ownership.test.ts", note: "Custom name set by the item's owner; goes with the item to whoever can see it." },
   mush: { reach: "filtered", test: "schrodinger.test.ts", note: "Mush only (living): whether Schrödinger has been infected." },
+  watchedBy: { reach: "never", test: "public_projection.test.ts", note: "Who has seen the TV's show; each viewer gets only their own `seen` flag." },
 };

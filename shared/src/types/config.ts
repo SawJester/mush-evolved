@@ -589,6 +589,8 @@ export interface GameConfig {
   spoilage: { sickChance: { unstable: number; hazardous: number; decomposing: number }; disease: string };
   oxygenCapsule: { cost: { ap: number }; injuryChance: number }; // Taking an oxygen capsule from a tank and putting it back (owner, 2026-10-24: as fuel); `injuryChance` is putting it back's only (owner, 2026-11-25: eMush's).
   fuel: { cost: { ap: number }; dirtyChance: number, injuryChance: number }; // Taking a capsule from a tank, loading it into the chamber, unloading it back.
+  holoTv: { cost: { ap: number }; morale: number }; // Alien Holographic TV's Public projection (owner, 2026-11-29): its price and the morale each new viewer gains.
+  alienOil: { ultraheal: { cost: { ap: number }; dirtyChance: number }; fuel: number }; // Jar of Alien Oil (owner, 2026-11-28): Ultraheal's price and dirt chance (1: always), and the fuel one jar injects (inject_fuel, the rest of its price is `fuel`'s).
   dispense: {
     dirtyChance: number; // Chance of getting the dirty status after dispensing an item.
     coffeeCycles: number[]; // Base coffee regeneration cycles of each day (owner, 2026-11-02; the original's C1).
