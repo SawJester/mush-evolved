@@ -6195,3 +6195,9 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 - **Decision:** Applied all 30 `REPLACE` entries from part 3/4 of #502 (`cured` … `characterSwappedWith`) into `web/src/locales/{en,fr,es}.json`.
 - **Details:** Parsed `proposed fr:` / `proposed en:` directly from issue comment `7230822843` and replaced only the `"logEvent"` JSON block to avoid unrelated key-order churn. Added gender-free plain keys plus `_male` / `_female` variants in French for `cured`, `showeredMush`, and `died` and in Spanish for `cured` and `showeredMush` (no target-agreement keys in this part), dropped `{{merchant}}` from `merchantMiss` per the comment's proposal, and drafted Spanish translations aligned with existing catalog terms (`combustible`, `reforzar`, `hunter`, `espora`, `gelatina`).
 - **Verification:** `npm test -w tools -- i18n` (29 tests) and `npm run verify && npm run build`.
+
+### 2026-11-28 — Apply original REPLACE log lines, part 4/4 (#510)
+
+- **Decision:** Applied all 38 `REPLACE` entries from part 4/4 of #502 (`patrolTakeoffShip` … `hostilePunchMissed`) into `web/src/locales/{en,fr,es}.json` in a dedicated worktree (`log-replace-4`).
+- **Details:** Parsed `proposed fr:` / `proposed en:` directly from issue comment `7230823093` and replaced only the `"logEvent"` JSON block to avoid unrelated key-order churn. Added gender-free plain keys plus `_male` / `_female` variants for `metalPlate` in French and Spanish (using the full original two-sentence form in the gendered variants and gender-neutral "They are seriously injured!" in English; no target-agreement keys needed in this part), updated `patrolUnloaded_many` alongside `_one`/`_other` in French and Spanish, and drafted Spanish translations for all 38 keys.
+- **Verification:** `npm run verify && npm run build`.
