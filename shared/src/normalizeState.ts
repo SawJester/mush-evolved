@@ -967,9 +967,11 @@ type Comms = GameCore["comms"];
 
 export function normalizeComms(raw: Partial<Comms>): Comms {
   const t = "CommsState";
+  const linked = need(raw, "linked", t);
   const neron = need(raw, "neron", t);
   return stripUndefined<Comms>({
-    linked: need(raw, "linked", t),
+    linked,
+    everLinked: added(raw, "everLinked", linked),
     solChance: need(raw, "solChance", t),
     xyloph: copy(need(raw, "xyloph", t)),
     neron: stripUndefined<Comms["neron"]>({ version: need(neron, "version", "CommsState.neron"), progress: need(neron, "progress", "CommsState.neron") }),

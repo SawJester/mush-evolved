@@ -55,6 +55,8 @@ export const XYLOPH_DROP_ROOM: RoomId = "COMMAND_CENTER";
 export interface CommsState {
   /** Whether the link with Sol is up. Public: every view has it. */
   linked: boolean;
+  /** Whether the link with Sol has ever been established this game (first-time global morale bonus). */
+  everLinked: boolean;
   /** The ship-wide chance (percent) of the next attempt to establish the link, the signal quality. */
   solChance: number;
   /** Xyloph entries drawn so far, in order; never drawn twice. */
@@ -65,7 +67,7 @@ export interface CommsState {
 
 /** The state at the start: no link, no calls yet (the first comes with Mush selection, `callNextRebel`). */
 export function newComms(config: DeepReadonly<GameConfig>): CommsState {
-  return { linked: false, solChance: config.comms.sol.startChance, xyloph: [], neron: { version: 1, progress: 0 } };
+  return { linked: false, everLinked: false, solChance: config.comms.sol.startChance, xyloph: [], neron: { version: 1, progress: 0 } };
 }
 
 /** Com center terminals in the player's room. */

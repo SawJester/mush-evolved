@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { actionVisibility } from "../src/actions.ts";
-import { applyXyloph, advanceNeron, drawXyloph, REBEL_BASES, rebelCalls, rollRebelGain, solChance, XYLOPH_ENTRIES, XYLOPH_IDS } from "../src/comms.ts";
+import { applyXyloph, advanceNeron, drawXyloph, loseLink, REBEL_BASES, rebelCalls, rollRebelGain, solChance, XYLOPH_ENTRIES, XYLOPH_IDS } from "../src/comms.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS } from "../src/projects.ts";
@@ -75,8 +75,9 @@ describe("communication center", () => {
       expect(applyAction(s, "p1", contactSol).ok).toBe(false);
     });
 
-    it("each failure adds to the ship-wide chance, and a success links with a private line", () => {
+    it("each failure adds to the ship-wide chance privately, and a success posts a ship-wide log naming the actor", () => {
       let s = ship();
+      player(s, "p2").room = "REFECTORY";
       let fails = 0;
       while (!s.comms.linked) {
         player(s, "p1").ap = s.config.maxAp;
@@ -86,10 +87,43 @@ describe("communication center", () => {
         expect(s.comms.solChance).toBe(cfg.sol.startChance + fails * cfg.sol.chancePerFail);
       }
       expect(s.log.filter((e) => e.key === "solFailed")).toHaveLength(fails);
-      expect(s.log.find((e) => e.key === "solLinked")).toMatchObject({ visibleTo: ["p1"] });
-      // The link is public; the log lines are not.
+      expect(s.log.find((e) => e.key === "solLinkEstablished")).toMatchObject({
+        visibleTo: "all",
+        params: { name: player(s, "p1").character },
+      });
+      expect(s.log.find((e) => e.key === "solLinkEstablished")?.room).toBeUndefined();
+      // The link and success line are ship-wide public; failure lines stay private and `everLinked` is not sent.
       expect(viewFor(s, "p2").comms.linked).toBe(true);
-      expect(viewFor(s, "p2").log.some((e) => e.key === "solLinked" || e.key === "solFailed")).toBe(false);
+      expect(viewFor(s, "p2").log.some((e) => e.key === "solLinkEstablished")).toBe(true);
+      expect(viewFor(s, "p2").log.some((e) => e.key === "solFailed")).toBe(false);
+      expect(JSON.stringify(viewFor(s, "p2"))).not.toContain("everLinked");
+    });
+
+    it("grants global morale on first link only, while re-linking still announces ship-wide", () => {
+      expect(DEFAULT_CONFIG.comms.sol.firstLinkMorale).toBe(3);
+      let s = ship();
+      s.comms.solChance = 100;
+      player(s, "p0").morale = 4;
+      player(s, "p1").morale = s.config.maxMorale - 1;
+      player(s, "p2").room = "REFECTORY";
+      player(s, "p2").alive = false;
+      player(s, "p2").morale = 2;
+
+      s = must(applyAction(s, "p1", contactSol));
+      expect(s.comms.everLinked).toBe(true);
+      expect(player(s, "p0").morale).toBe(4 + cfg.sol.firstLinkMorale);
+      expect(player(s, "p1").morale).toBe(s.config.maxMorale); // capped at maxMorale
+      expect(player(s, "p2").morale).toBe(2); // dead players don't gain morale
+
+      // Lose the link and re-establish it: ship-wide log fires again, morale does not.
+      loseLink(s);
+      s.comms.solChance = 100;
+      player(s, "p0").morale = 4;
+      player(s, "p1").morale = 4;
+      s = must(applyAction(s, "p0", contactSol));
+      expect(s.log.filter((e) => e.key === "solLinkEstablished")).toHaveLength(2);
+      expect(player(s, "p0").morale).toBe(4);
+      expect(player(s, "p1").morale).toBe(4);
     });
 
     it("is one attempt a day per character, success or failure, and the limit stays with the body in a Transfer", () => {

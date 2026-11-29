@@ -810,6 +810,7 @@ export interface GameConfig {
       chancePerFail: number; // Percent added to the ship's chance by each failed attempt (owner, 2026-10-19).
       radioExpertFactor: number; // A Radio Expert's own attempts multiply the chance by this (the skill's description, 2).
       radioExpertRoomFactor: number; // Anyone else's attempts in a room with a Radio Expert (the skill's description, 1.5).
+      firstLinkMorale: number; // Global morale granted to every living player the first time the link with Sol is established (owner, 2026-11-28: +3).
     };
     rebel: {
       cost: { ap: number }; // AP spent to decode a rebel signal; a Computer point pays instead (owner, 2026-10-21).

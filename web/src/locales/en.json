@@ -1631,6 +1631,7 @@
     "returnedToSol": "{{name}} took the Daedalus to Sol.",
     "returnedToEden": "{{name}} took the Daedalus to Eden.",
     "solLinked": "You established the link with Sol.",
+    "solLinkEstablished": "{{name}} established the link with Sol.",
     "solFailed": "You failed to establish the link with Sol.",
     "rebelDecoded": "You decoded part of the signal from {{base}}: {{percent}}% decoded.",
     "rebelContacted": "You decoded the whole signal: contact made with {{base}}.",

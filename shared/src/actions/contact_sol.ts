@@ -1,6 +1,7 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
+import { gainMorale } from "../adjustStats.ts";
 import { comTerminalsHere, solChance, solFailed } from "../comms.ts";
-import { logPrivate } from "../log.ts";
+import { logPrivate, logPublic } from "../log.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ContactSolActionData = { type: "contact_sol"; equipment: string };
@@ -9,7 +10,8 @@ export type ContactSolActionData = { type: "contact_sol"; equipment: string };
  * Try to establish the link with Sol at the Com center terminal (owner, 2026-10-19 and 2026-10-21): 2 AP, open to anyone
  * alive and not dirty, Mush included, while the link is down. The ship-wide chance starts at 4% and each failure adds 4%
  * (comms.ts; Radio Expert raises it). Once a day per character (`PlayerState.solTriedToday`, owner 2026-11-27; it stays
- * with the body in a Transfer), success or failure. Private: only the actor gets a log line; the link status itself is in every view.
+ * with the body in a Transfer), success or failure. Failures are private; each success posts a ship-wide public log
+ * naming the actor, and the first time the link is established grants every living player +3 morale (owner, 2026-11-28).
  */
 export class ContactSolAction extends Action<ContactSolActionData> {
   override terminal = true;
@@ -43,8 +45,14 @@ export class ContactSolAction extends Action<ContactSolActionData> {
 
   override apply(state: GameState, player: PlayerState, _target: ContactSolActionData): void {
     player.solTriedToday = true;
+    const firstTime = !state.comms.everLinked;
     state.comms.linked = true;
-    logPrivate(state, player.id, "solLinked");
+    state.comms.everLinked = true;
+    logPublic(state, undefined, "solLinkEstablished", { name: player.character });
+    if (firstTime) {
+      const morale = state.config.comms.sol.firstLinkMorale;
+      if (morale > 0) for (const p of state.players) if (p.alive) gainMorale(state, p, morale);
+    }
   }
 
   override fail(state: GameState, player: PlayerState, _target: ContactSolActionData): void {

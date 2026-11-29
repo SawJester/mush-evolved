@@ -1656,6 +1656,7 @@
     "returnedToSol": "{{name}} llevó el Daedalus a Sol.",
     "returnedToEden": "{{name}} llevó el Daedalus a Edén.",
     "solLinked": "Has establecido contacto con Sol.",
+    "solLinkEstablished": "{{name}} ha establecido contacto con Sol.",
     "solFailed": "No has logrado establecer contacto con Sol.",
     "rebelDecoded": "Has decodificado parte de la señal de {{base}}: {{percent}} % decodificado.",
     "rebelContacted": "Has decodificado toda la señal: contacto establecido con {{base}}.",
