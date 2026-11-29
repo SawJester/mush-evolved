@@ -1,14 +1,14 @@
 // Incremental test-cache logic for `npm run verify` (Gradle-style UP-TO-DATE inputs).
 //
 // Each workspace's test suite depends on:
-//   1. `sourceHash` — content hash of all non-test source/config/helper files across the repo.
-//   2. `docHash`    — content hash of tracked docs (only invalidates `tools/tests/docs/docPaths.test.ts`).
+//   1. `sourceHashes[ws]` — content hash of the non-test source/config/helper files that can affect `ws`.
+//   2. `docHash`          — content hash of tracked docs (only invalidates `tools/tests/docs/docPaths.test.ts`).
 //   3. Per-file hashes of each `*.test.ts(x)` file in that workspace.
 //
-// When `sourceHash` matches the previous run, any test file that passed last time and whose
-// own hash is unchanged is skipped; only previously failed, modified, or newly added test
-// files run. Any change to `source` files (including shared test helpers like `support.ts`)
-// invalidates every workspace and triggers a full run.
+// When a workspace's `sourceHash` matches the previous run, any test file that passed last time and
+// whose own hash is unchanged is skipped; only previously failed, modified, or newly added test
+// files run. A change to a workspace's inputs invalidates only the workspaces that depend on it
+// (e.g., a `web`-only change skips `shared` and `server`).
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -17,17 +17,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { VitestReport } from "./slowTests.ts";
 
-export const CACHE_VERSION = 1;
+export const CACHE_VERSION = 2;
 export const DOC_PATHS_TEST = "tools/tests/docs/docPaths.test.ts";
 
+export const WORKSPACES = ["shared", "tools", "web", "server"] as const;
+export type Workspace = (typeof WORKSPACES)[number];
+
 export type FileKind =
-  | { kind: "test"; workspace: string }
+  | { kind: "test"; workspace: Workspace }
   | { kind: "doc" }
   | { kind: "source" }
   | { kind: "ignored" };
 
 export interface RepoSnapshot {
-  sourceHash: string;
+  /** Workspace -> sha256 hex of all non-test source inputs that can affect that workspace's tests. */
+  sourceHashes: Record<Workspace, string>;
   docHash: string;
   /** Workspace -> (repo-relative test path -> sha256 hex). */
   tests: Record<string, Record<string, string>>;
@@ -77,21 +81,64 @@ export function classifyFile(relPath: string): FileKind {
   }
 
   const testMatch = TEST_RE.exec(relPath);
-  if (testMatch) return { kind: "test", workspace: testMatch[1]! };
+  if (testMatch) return { kind: "test", workspace: testMatch[1] as Workspace };
 
   for (const re of DOC_RE) if (re.test(relPath)) return { kind: "doc" };
 
   return { kind: "source" };
 }
 
+/**
+ * Files in `server/` that define or configure the `@mush2/server/api` types consumed by `web`
+ * (`server/tsconfig.api.json`, its transitive API route/schema sources, and `server/package.json`).
+ */
+const SERVER_API_FILES = new Set([
+  "server/package.json",
+  "server/tsconfig.json",
+  "server/tsconfig.api.json",
+  "server/worker-configuration.d.ts",
+  "server/src/apiTypes.ts",
+  "server/src/auth.ts",
+  "server/src/apiSchemas.ts",
+  "server/src/http.ts",
+  "server/src/openapi.ts",
+  "server/src/gameRoutes.ts",
+  "server/src/replayRoutes.ts",
+  "server/src/setupRoutes.ts",
+]);
+
+/**
+ * Which workspaces' tests can be affected by a change to a `source`-classified file.
+ *
+ * - `shared/`, `Mush/derived/`, `Mush/package.json`, and root config files affect all workspaces.
+ * - `server/` affects `server` and `tools` (plus `web` for server API type files).
+ * - `web/` affects `web` and `tools` (plus `server` for `web/src/locales/en.json`, read by `storedRooms.test.ts`).
+ * - `tools/` affects `tools` (plus `web` for `tools/src/editor/` and `tools/src/shipLayout/`, imported by `web/vite.config.ts`).
+ */
+export function workspacesForSource(relPath: string): readonly Workspace[] {
+  if (relPath.startsWith("server/")) {
+    return SERVER_API_FILES.has(relPath) ? ["server", "web", "tools"] : ["server", "tools"];
+  }
+  if (relPath.startsWith("web/")) {
+    return relPath === "web/src/locales/en.json" ? ["web", "server", "tools"] : ["web", "tools"];
+  }
+  if (relPath.startsWith("tools/")) {
+    if (relPath.startsWith("tools/src/editor/") || relPath.startsWith("tools/src/shipLayout/")) {
+      return ["tools", "web"];
+    }
+    return ["tools"];
+  }
+  return WORKSPACES;
+}
+
 /** Decide whether a workspace needs a full run or only a subset of test files. */
 export function planWorkspaceTests(
-  workspace: string,
+  workspace: Workspace,
   snapshot: RepoSnapshot,
   cached: WorkspaceCache | undefined,
   forceFull: boolean,
 ): WorkspacePlan {
-  if (forceFull || !cached || cached.sourceHash !== snapshot.sourceHash) {
+  if (forceFull || !cached || cached.sourceHash !== snapshot.sourceHashes[workspace]) {
     return { mode: "full" };
   }
 
@@ -119,7 +166,7 @@ export function planWorkspaceTests(
  * run next time instead of trusting partial results).
  */
 export function mergeWorkspaceResult(
-  workspace: string,
+  workspace: Workspace,
   snapshot: RepoSnapshot,
   previous: WorkspaceCache | undefined,
   plan: WorkspacePlan,
@@ -128,11 +175,12 @@ export function mergeWorkspaceResult(
 ): WorkspaceCache | undefined {
   if (!report) return undefined;
 
+  const sourceHash = snapshot.sourceHashes[workspace];
   const currentTests = snapshot.tests[workspace] ?? {};
   const passed: Record<string, string> = {};
   const failed = new Set<string>();
 
-  if (plan.mode === "incremental" && previous && previous.sourceHash === snapshot.sourceHash) {
+  if (plan.mode === "incremental" && previous && previous.sourceHash === sourceHash) {
     for (const [path, hash] of Object.entries(previous.passed)) {
       if (currentTests[path] === hash) passed[path] = hash;
     }
@@ -156,7 +204,7 @@ export function mergeWorkspaceResult(
   }
 
   return {
-    sourceHash: snapshot.sourceHash,
+    sourceHash,
     docHash: snapshot.docHash,
     passed,
     failed: [...failed].sort(),
@@ -172,7 +220,10 @@ export function snapshotRepo(root: string): RepoSnapshot {
   });
   const paths = out.split(/\r?\n/).filter(Boolean).sort();
 
-  const sourceHasher = createHash("sha256");
+  const sourceHashers = Object.fromEntries(WORKSPACES.map((ws) => [ws, createHash("sha256")])) as Record<
+    Workspace,
+    ReturnType<typeof createHash>
+  >;
   const docHasher = createHash("sha256");
   const tests: Record<string, Record<string, string>> = {};
 
@@ -190,7 +241,9 @@ export function snapshotRepo(root: string): RepoSnapshot {
     }
 
     if (kind.kind === "source") {
-      sourceHasher.update(relPath).update("\0").update(content).update("\0");
+      for (const ws of workspacesForSource(relPath)) {
+        sourceHashers[ws].update(relPath).update("\0").update(content).update("\0");
+      }
     } else if (kind.kind === "doc") {
       docHasher.update(relPath).update("\0").update(content).update("\0");
     } else {
@@ -199,8 +252,12 @@ export function snapshotRepo(root: string): RepoSnapshot {
     }
   }
 
+  const sourceHashes = Object.fromEntries(
+    WORKSPACES.map((ws) => [ws, sourceHashers[ws].digest("hex")]),
+  ) as Record<Workspace, string>;
+
   return {
-    sourceHash: sourceHasher.digest("hex"),
+    sourceHashes,
     docHash: docHasher.digest("hex"),
     tests,
   };

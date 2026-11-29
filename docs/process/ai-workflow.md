@@ -6148,3 +6148,8 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 - Added `EmotePicker` (`web/src/emotes/EmotePicker.tsx`), `recentEmotes` (`web/src/emotes/recentEmotes.ts`), and `emoteToken` / `insertEmoteToken` (`web/src/emotes/emotes.ts`): a Base UI Popover on desktop and a bottom-sheet Dialog on phones, with six text-labeled category tabs (Characters, Game, Statuses, Triumph, Skills, Sectors), diacritic-insensitive search across translated names, ids, and aliases, and a per-device `localStorage` Recent row.
 - Wired the picker into `ChatInput` (stacked above `.chat-send`) and `NotesOverlay` (beside the Raw/Preview switch, disabled in Preview, with `useOverlayDismiss` ignoring Escape while the picker is open).
 - Verified with `npm run verify:web` (typecheck, lint, 716 tests, build) and `npm run a11y` on the worktree dev server.
+
+### 2026-11-28 — Per-workspace verify cache hashing (#532)
+- Replaced the single repo-wide `sourceHash` in `tools/src/dev/verifyCache.ts` with per-workspace `sourceHashes` (`shared`, `tools`, `web`, `server`) and bumped `CACHE_VERSION` to 2.
+- Added `workspacesForSource()` so `web`-only edits skip `shared` and `server` tests (except `web/src/locales/en.json`, which `server/tests/storedRooms.test.ts` reads), `server`-only edits skip `shared` (and `web` unless touching `server/` API type files), and `tools`-only edits skip `shared`/`server` (and `web` except `tools/src/editor/` and `tools/src/shipLayout/`, imported by `web/vite.config.ts`).
+- Added a guard test in `tools/tests/dev/verifyCache.test.ts` that scans `.ts`/`.tsx` files in `shared/`, `server/`, and `web/` for cross-workspace relative paths so any new `fs` read or import outside a workspace fails until `workspacesForSource()` covers it.

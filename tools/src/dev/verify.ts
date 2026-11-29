@@ -24,13 +24,22 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { slowLines, type VitestReport } from "./slowTests.ts";
 import { formatTestFailures, stripAnsi } from "./testFailures.ts";
-import { cachePathForRoot, loadVerifyCache, mergeWorkspaceResult, planWorkspaceTests, saveVerifyCache, snapshotRepo } from "./verifyCache.ts";
+import {
+  cachePathForRoot,
+  loadVerifyCache,
+  mergeWorkspaceResult,
+  planWorkspaceTests,
+  saveVerifyCache,
+  snapshotRepo,
+  WORKSPACES,
+  type Workspace,
+} from "./verifyCache.ts";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const webOnly = process.argv.includes("--web");
 const forceFull = process.argv.includes("--full");
 /** The root `npm test` runs these, in this order. Kept sequential so timings aren't skewed by contention. */
-const TEST_WORKSPACES = webOnly ? ["web", "tools"] : ["shared", "tools", "web", "server"];
+const TEST_WORKSPACES: readonly Workspace[] = webOnly ? ["web", "tools"] : WORKSPACES;
 /**
  * `tools` tests that read `web/src` (hardcoded text and catalogs, `title=` attributes, the editor's
  * misalignment list). `--web` runs these always, outside the cache: recording a partial `tools` run
@@ -100,7 +109,7 @@ function runTests(): { ok: boolean; output: string; summary?: string; after: str
         cachedFiles += plan.cachedCount;
         if (plan.files.length === 0) {
           cache.workspaces[ws] = {
-            sourceHash: snapshot.sourceHash,
+            sourceHash: snapshot.sourceHashes[ws],
             docHash: snapshot.docHash,
             passed: { ...(snapshot.tests[ws] ?? {}) },
             failed: [],

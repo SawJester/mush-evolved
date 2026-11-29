@@ -1,24 +1,48 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { dirname, posix, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { VitestReport } from "../../src/dev/slowTests.ts";
 import {
+  CACHE_VERSION,
   classifyFile,
   DOC_PATHS_TEST,
   mergeWorkspaceResult,
   planWorkspaceTests,
   type RepoSnapshot,
+  WORKSPACES,
+  type Workspace,
   type WorkspaceCache,
+  workspacesForSource,
 } from "../../src/dev/verifyCache.ts";
 
 const ROOT = "/repo";
+const REPO_ROOT = resolve(import.meta.dirname, "../../..");
+
+function hashes(overrides: Partial<Record<Workspace, string>> = {}): Record<Workspace, string> {
+  return {
+    shared: "shared-1",
+    tools: "tools-1",
+    web: "web-1",
+    server: "server-1",
+    ...overrides,
+  };
+}
 
 function snap(overrides: Partial<RepoSnapshot> = {}): RepoSnapshot {
   return {
-    sourceHash: "src-1",
+    sourceHashes: hashes(),
     docHash: "doc-1",
     tests: {
       shared: {
         "shared/tests/a.test.ts": "ha-1",
         "shared/tests/b.test.ts": "hb-1",
+      },
+      server: {
+        "server/tests/s.test.ts": "hs-1",
+      },
+      web: {
+        "web/tests/w.test.ts": "hw-1",
       },
       tools: {
         [DOC_PATHS_TEST]: "hd-1",
@@ -68,9 +92,80 @@ describe("verifyCache: classifyFile", () => {
   });
 });
 
+describe("verifyCache: workspacesForSource", () => {
+  it("pins which workspaces each source path invalidates", () => {
+    const all = [...WORKSPACES].sort();
+    const sorted = (p: string) => [...workspacesForSource(p)].sort();
+
+    // Shared, derived assets, and root config invalidate every workspace.
+    expect(sorted("shared/src/rules.ts")).toEqual(all);
+    expect(sorted("shared/tests/support.ts")).toEqual(all);
+    expect(sorted("Mush/derived/ship-map.json")).toEqual(all);
+    expect(sorted("Mush/package.json")).toEqual(all);
+    expect(sorted("package.json")).toEqual(all);
+    expect(sorted("package-lock.json")).toEqual(all);
+    expect(sorted("tsconfig.base.json")).toEqual(all);
+    expect(sorted("biome.json")).toEqual(all);
+
+    // Server changes skip shared (and skip web unless they touch API types).
+    expect(sorted("server/src/GameRoom.ts")).toEqual(["server", "tools"]);
+    expect(sorted("server/tests/storedRooms.ts")).toEqual(["server", "tools"]);
+    expect(sorted("server/tsconfig.api.json")).toEqual(["server", "tools", "web"]);
+    expect(sorted("server/src/apiTypes.ts")).toEqual(["server", "tools", "web"]);
+    expect(sorted("server/src/auth.ts")).toEqual(["server", "tools", "web"]);
+    expect(sorted("server/package.json")).toEqual(["server", "tools", "web"]);
+
+    // Web changes skip shared and server (except en.json, read by server/tests/storedRooms.test.ts).
+    expect(sorted("web/src/App.tsx")).toEqual(["tools", "web"]);
+    expect(sorted("web/src/styles/app.css")).toEqual(["tools", "web"]);
+    expect(sorted("web/src/locales/fr.json")).toEqual(["tools", "web"]);
+    expect(sorted("web/src/locales/en.json")).toEqual(["server", "tools", "web"]);
+
+    // Tools changes skip shared and server (and skip web except editor/shipLayout imported by web/vite.config.ts).
+    expect(sorted("tools/src/dev/verify.ts")).toEqual(["tools"]);
+    expect(sorted("tools/src/editor/vitePlugin.ts")).toEqual(["tools", "web"]);
+    expect(sorted("tools/src/shipLayout/validate.ts")).toEqual(["tools", "web"]);
+  });
+
+  it("covers every cross-workspace relative path in shared, server, and web", () => {
+    const out = execFileSync("git", ["ls-files", "shared", "server", "web"], {
+      cwd: REPO_ROOT,
+      encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    const files = out
+      .split(/\r?\n/)
+      .filter((f) => /\.(tsx?|mts|cts)$/.test(f));
+
+    // Match string literals starting with `../` (imports, dynamic imports, new URL, readFileSync, globs).
+    const relPathRe = /["'`]((?:\.\.\/)+[^"'`?]+)(?:\?[^"'`]*)?["'`]/g;
+    const uncovered: string[] = [];
+
+    for (const file of files) {
+      const owner = file.split("/")[0] as Workspace;
+      const content = readFileSync(resolve(REPO_ROOT, file), "utf8");
+      for (const m of content.matchAll(relPathRe)) {
+        const rawTarget = m[1]!;
+        const target = posix.normalize(posix.join(dirname(file), rawTarget));
+        if (target.startsWith(`${owner}/`) || target.startsWith("..")) continue;
+
+        const kind = classifyFile(target);
+        // Raw Mush art globs (Mush/www/*, Mush/clients/*) are intentionally ignored by the test cache.
+        if (target.startsWith("Mush/") && kind.kind === "ignored") continue;
+
+        if (kind.kind !== "source" || !workspacesForSource(target).includes(owner)) {
+          uncovered.push(`${file} -> ${target} (kind=${kind.kind})`);
+        }
+      }
+    }
+
+    expect(uncovered).toEqual([]);
+  });
+});
+
 describe("verifyCache: planWorkspaceTests", () => {
   const baseCache: WorkspaceCache = {
-    sourceHash: "src-1",
+    sourceHash: "shared-1",
     docHash: "doc-1",
     passed: {
       "shared/tests/a.test.ts": "ha-1",
@@ -79,10 +174,39 @@ describe("verifyCache: planWorkspaceTests", () => {
     failed: [],
   };
 
-  it("forces a full run when cache is missing, source changed, or forceFull is true", () => {
+  it("forces a full run when cache is missing, workspace source changed, or forceFull is true", () => {
+    expect(CACHE_VERSION).toBeGreaterThanOrEqual(2);
     expect(planWorkspaceTests("shared", snap(), undefined, false)).toEqual({ mode: "full" });
-    expect(planWorkspaceTests("shared", snap({ sourceHash: "src-2" }), baseCache, false)).toEqual({ mode: "full" });
+    expect(planWorkspaceTests("shared", snap({ sourceHashes: hashes({ shared: "shared-2" }) }), baseCache, false)).toEqual({ mode: "full" });
     expect(planWorkspaceTests("shared", snap(), baseCache, true)).toEqual({ mode: "full" });
+  });
+
+  it("skips shared and server when only web and tools inputs change", () => {
+    const webChanged = snap({ sourceHashes: hashes({ web: "web-2", tools: "tools-2" }) });
+    const serverCache: WorkspaceCache = {
+      sourceHash: "server-1",
+      docHash: "doc-1",
+      passed: { "server/tests/s.test.ts": "hs-1" },
+      failed: [],
+    };
+    const webCache: WorkspaceCache = {
+      sourceHash: "web-1",
+      docHash: "doc-1",
+      passed: { "web/tests/w.test.ts": "hw-1" },
+      failed: [],
+    };
+
+    expect(planWorkspaceTests("shared", webChanged, baseCache, false)).toEqual({
+      mode: "incremental",
+      files: [],
+      cachedCount: 2,
+    });
+    expect(planWorkspaceTests("server", webChanged, serverCache, false)).toEqual({
+      mode: "incremental",
+      files: [],
+      cachedCount: 1,
+    });
+    expect(planWorkspaceTests("web", webChanged, webCache, false)).toEqual({ mode: "full" });
   });
 
   it("skips all tests when nothing changed", () => {
@@ -117,7 +241,7 @@ describe("verifyCache: planWorkspaceTests", () => {
 
   it("re-runs only docPaths.test.ts when docs change", () => {
     const toolsCache: WorkspaceCache = {
-      sourceHash: "src-1",
+      sourceHash: "tools-1",
       docHash: "doc-1",
       passed: {
         [DOC_PATHS_TEST]: "hd-1",
@@ -148,7 +272,7 @@ describe("verifyCache: mergeWorkspaceResult", () => {
       ROOT,
     );
     expect(afterFull).toEqual({
-      sourceHash: "src-1",
+      sourceHash: "shared-1",
       docHash: "doc-1",
       passed: { "shared/tests/a.test.ts": "ha-1" },
       failed: ["shared/tests/b.test.ts"],
@@ -174,7 +298,7 @@ describe("verifyCache: mergeWorkspaceResult", () => {
       ROOT,
     );
     expect(afterFix).toEqual({
-      sourceHash: "src-1",
+      sourceHash: "shared-1",
       docHash: "doc-1",
       passed: {
         "shared/tests/a.test.ts": "ha-1",
