@@ -6341,3 +6341,8 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 
 - Removed the `li.unread-divider` from chat (`Thread.tsx`) and the Room tab (`RoomLog.tsx`), along with its CSS, `itrackie.unread.divider` locale key (en/fr/es), and `MarkAllContext` (owner, relying on the per-row unread indicator).
 - Kept `UnreadBar` (`"N new messages · Jump"`) in `Thread.tsx` (`useUnreadBar`), observing and scrolling/focusing the oldest unread `li[data-seq]` row directly.
+
+### 2026-11-29 — Alpha Mush count and dead Alpha Mush reveal in the crew bar
+
+- **Decision (owner, 2026-11-29):** Humans see how many living alpha Mush are aboard in the crew bar (`PlayerView.livingAlphaMush`), replacing that many green `p_alive` figures with purple `p_mush` figures in the bar and showing an anonymous `N Mush` section without character sprites in the popover (while the `Alive` popover heading still truthfully counts and lists all living crewmates). When an alpha Mush dies, their identity as a dead Mush is revealed to everyone (`OtherPlayerView.mush` is set on dead alpha Mush for all viewers), so they appear as `p_deadmush` in the bar and their sprite moves under `N dead Mush` in the popover. Beta Mush stay hidden from humans, curing an alpha Mush clears `alpha`, and Body Transfer moves `alpha` with the mind.
+- **What worked:** Because `CrewBar` already groups by `OtherPlayerView.mush`, setting `mush: true` on dead alpha Mush for all viewers automatically placed their bar icon and popover character sprite into `deadMush` without special-casing dead counts in the component; only the living anonymous count (`livingAlphaMush`) needed separate `barCount` vs. `popoverCount` handling in `CrewBar.tsx`.

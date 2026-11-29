@@ -1,11 +1,19 @@
+// @vitest-environment jsdom
 import type { OtherPlayerView } from "@mush2/shared";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CREW_ICONS } from "../../src/art/assets.ts";
 import { CrewBar, crewGroups } from "../../src/hud/CrewBar.tsx";
 
+vi.hoisted(() => {
+  Element.prototype.getAnimations = () => [];
+});
+
+afterEach(cleanup);
+
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string, o?: { count?: number }) => `${key}:${o?.count ?? ""}`, i18n: { language: "en" } }),
+  useTranslation: () => ({ t: (key: string, o?: { count?: number; summary?: string }) => `${key}:${o?.count ?? o?.summary ?? ""}`, i18n: { language: "en" } }),
 }));
 vi.mock("../../src/i18n/names.ts", () => ({ useNames: () => ({ characterGiven: (id: string) => id }) }));
 
@@ -22,10 +30,10 @@ describe("crewGroups", () => {
     });
   });
 
-  it("shows a human only alive and dead: without the flag nobody is Mush", () => {
-    const players = [other("chun", true), other("ian", false)];
-    const groups = crewGroups({ players, youCharacter: "jinsu", youRole: "human", youAlive: false, seats: 3, preselection: false });
-    expect(groups.characters).toEqual({ alive: ["chun"], mush: [], cryo: [], dead: ["jinsu", "ian"], deadMush: [] });
+  it("shows a human alive, dead, and any dead alpha Mush flagged by the view", () => {
+    const players = [other("chun", true), other("ian", false), other("kuanti", false, true)];
+    const groups = crewGroups({ players, youCharacter: "jinsu", youRole: "human", youAlive: false, seats: 4, preselection: false });
+    expect(groups.characters).toEqual({ alive: ["chun"], mush: [], cryo: [], dead: ["jinsu", "ian"], deadMush: ["kuanti"] });
     expect(groups.cryo).toBe(0);
   });
 });
@@ -48,10 +56,67 @@ describe("crewGroups with unclaimed bodies (#529)", () => {
 describe("CrewBar", () => {
   it("draws one figure per seat, grouped alive, Mush, cryo, dead, dead Mush", () => {
     const out = renderToStaticMarkup(
-      <CrewBar players={[other("ian", false), other("chun", true)]} youCharacter="jinsu" youRole="human" youAlive seats={4} preselection={false} />,
+      <CrewBar
+        players={[other("ian", false), other("chun", true), other("kuanti", false, true)]}
+        youCharacter="jinsu"
+        youRole="human"
+        youAlive
+        seats={5}
+        preselection={false}
+        livingAlphaMush={1}
+      />,
     );
     const icons = [...out.matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
-    expect(icons).toEqual([CREW_ICONS.alive, CREW_ICONS.alive, CREW_ICONS.cryo, CREW_ICONS.dead]);
-    expect(out).toContain('aria-label="crew.label:"');
+    expect(icons).toEqual([CREW_ICONS.alive, CREW_ICONS.mush, CREW_ICONS.cryo, CREW_ICONS.dead, CREW_ICONS.deadMush]);
+    expect(out).toContain('aria-label="crew.label:crew.count.alive:1, crew.count.mush:1, crew.count.cryo:1, crew.count.dead:1, and crew.count.deadMush:1"');
+  });
+
+  it("for humans, lists all living crew under the alive heading, an anonymous Mush count without sprites, and dead alpha Mush under dead Mush", () => {
+    render(
+      <CrewBar
+        players={[other("chun", true), other("hua", true), other("ian", false), other("kuanti", false, true)]}
+        youCharacter="jinsu"
+        youRole="human"
+        youAlive
+        seats={5}
+        preselection={false}
+        livingAlphaMush={1}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    const sections = [...document.querySelectorAll(".crew-group")].map((s) => ({
+      heading: s.querySelector("h3 span")?.textContent,
+      names: [...s.querySelectorAll(".crew-figure-name")].map((n) => n.textContent),
+    }));
+    expect(sections).toEqual([
+      { heading: "crew.count.alive:3", names: ["jinsu", "chun", "hua"] },
+      { heading: "crew.count.mush:1", names: [] },
+      { heading: "crew.count.dead:1", names: ["ian"] },
+      { heading: "crew.count.deadMush:1", names: ["kuanti"] },
+    ]);
+  });
+
+  it("for Mush, lists all living and dead Mush with their character sprites regardless of livingAlphaMush", () => {
+    render(
+      <CrewBar
+        players={[other("chun", true), other("hua", true, true), other("kuanti", false, true)]}
+        youCharacter="jinsu"
+        youRole="mush"
+        youAlive
+        seats={4}
+        preselection={false}
+        livingAlphaMush={1}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    const sections = [...document.querySelectorAll(".crew-group")].map((s) => ({
+      heading: s.querySelector("h3 span")?.textContent,
+      names: [...s.querySelectorAll(".crew-figure-name")].map((n) => n.textContent),
+    }));
+    expect(sections).toEqual([
+      { heading: "crew.count.alive:1", names: ["chun"] },
+      { heading: "crew.count.mush:2", names: ["jinsu", "hua"] },
+      { heading: "crew.count.deadMush:1", names: ["kuanti"] },
+    ]);
   });
 });

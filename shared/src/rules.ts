@@ -994,8 +994,8 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
             ...(here && protectingOf(o.id) !== undefined ? { protecting: protectingOf(o.id) } : {}),
             // Mush see a contaminated human's level, like a status, on people in their room.
             ...(contamination !== undefined ? { contamination } : {}),
-            // Mush know who the other Mush are, living or dead (owner, 2026-11-21); humans never learn it from the view.
-            ...(you.role === "mush" && o.role === "mush" ? { mush: true as const } : {}),
+            // Mush know who the other Mush are, living or dead (owner, 2026-11-21); everyone sees which dead were alpha Mush (owner, 2026-11-29).
+            ...(o.role === "mush" && (you.role === "mush" || (!o.alive && o.alpha)) ? { mush: true as const } : {}),
             // A busy bar, never the action: only when its log entry could reach you, and never on a ninja, whose lines
             // say "Someone" (owner, 2026-11-22): the bar ending as the line appears would name them.
             ...(here && o.current && !isNinja(o) && activitySeen(state, room, actionVisibility(o.current.action.type, o, actionItemType(state.items, o.current.action)), o)
@@ -1014,6 +1014,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     ...(blind ? { day: 0, cycleOfDay: 0 } : dayOf(state)),
     phase: state.phase,
     preselection: blind ? false : state.preselection,
+    livingAlphaMush: blind || state.preselection ? 0 : state.players.filter((p) => p.alive && p.role === "mush" && p.alpha).length,
     winner: state.winner,
     ending: state.ending,
     // Names and roles are hidden while the game runs; the end screen shows everyone's (#191).

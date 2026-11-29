@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { CHAT_PAGE, MAX_CHAT_LENGTH, sendChat } from "../src/chat.ts";
 import { DEFAULT_CONFIG, SHIP_ROOMS } from "../src/config.ts";
 import { deepFreeze } from "../src/helpers.ts";
+import { convert, cure } from "../src/infection.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { logCovert, logPrivate, logSecret } from "../src/log.ts";
+import { swapMinds } from "../src/mind.ts";
 import { apGain, mpGain, moveCost, movementRules, MODIFIERS } from "../src/modifiers.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { tick } from "../src/queue.ts";
@@ -415,18 +417,54 @@ describe("viewFor (hidden information)", () => {
     }
   });
 
-  it("tells Mush, and only Mush, which other players are Mush, living or dead", () => {
+  it("tells Mush which other players are Mush (living or dead), and tells humans only dead alpha Mush and the living alpha Mush count", () => {
     const state = newGame();
-    const mush = state.players.filter((p) => p.role === "mush");
-    expect(mush.length).toBeGreaterThan(1);
-    // A dead Mush still counts, and a dead Mush viewer still knows.
-    mush[0]!.alive = false;
-    const mushIds = mush.map((p) => p.id).sort();
+    const alphas = state.players.filter((p) => p.role === "mush");
+    expect(alphas).toHaveLength(2);
+    const humans = state.players.filter((p) => p.role === "human");
+    // Convert one human into a living beta Mush, and another into a dead beta Mush.
+    convert(state, humans[0]!);
+    convert(state, humans[1]!);
+    humans[1]!.alive = false;
+    // One alpha Mush dies; one stays alive.
+    alphas[0]!.alive = false;
+    const allMushIds = [alphas[0]!.id, alphas[1]!.id, humans[0]!.id, humans[1]!.id].sort();
     for (const p of state.players) {
-      const flagged = viewFor(state, p.id).players.filter((o) => o.mush).map((o) => o.id);
-      if (p.role === "mush") expect(flagged.sort()).toEqual(mushIds.filter((id) => id !== p.id));
-      else expect(flagged).toEqual([]);
+      const view = viewFor(state, p.id);
+      expect(view.livingAlphaMush).toBe(1);
+      const flagged = view.players.filter((o) => o.mush).map((o) => o.id).sort();
+      if (p.role === "mush") expect(flagged).toEqual(allMushIds.filter((id) => id !== p.id));
+      else expect(flagged).toEqual([alphas[0]!.id]);
     }
+    // Curing the remaining living alpha Mush drops livingAlphaMush to 0, and if they die later they are not flagged as dead Mush.
+    cure(state, alphas[1]!);
+    expect(viewFor(state, humans[2]!.id).livingAlphaMush).toBe(0);
+    alphas[1]!.alive = false;
+    expect(viewFor(state, humans[2]!.id).players.filter((o) => o.mush).map((o) => o.id)).toEqual([alphas[0]!.id]);
+  });
+
+  it("preserves livingAlphaMush on Body Transfer and hides it during pre-selection or coma", () => {
+    const state = newGame();
+    const alpha = state.players.find((p) => p.role === "mush" && p.alpha)!;
+    const human = state.players.find((p) => p.role === "human")!;
+    const observer = state.players.find((p) => p.role === "human" && p.id !== human.id)!;
+    expect(viewFor(state, observer.id).livingAlphaMush).toBe(2);
+    swapMinds(state, alpha, human);
+    expect(viewFor(state, observer.id).livingAlphaMush).toBe(2);
+    // If the old body (now human) dies, it is not flagged as dead Mush; if the new body (now alpha Mush) dies, it is.
+    alpha.alive = false;
+    expect(viewFor(state, observer.id).players.filter((o) => o.mush)).toEqual([]);
+    expect(viewFor(state, observer.id).livingAlphaMush).toBe(2);
+    human.alive = false;
+    expect(viewFor(state, observer.id).players.filter((o) => o.mush).map((o) => o.id)).toEqual([human.id]);
+    expect(viewFor(state, observer.id).livingAlphaMush).toBe(1);
+    // Comatose viewer sees 0 and no players.
+    observer.comaUntil = state.cycle + 2;
+    expect(viewFor(state, observer.id).livingAlphaMush).toBe(0);
+    // Pre-selection sees 0.
+    state.preselection = true;
+    delete observer.comaUntil;
+    expect(viewFor(state, observer.id).livingAlphaMush).toBe(0);
   });
 
   it("never exposes anyone's account name, own included: people are known by character", () => {
