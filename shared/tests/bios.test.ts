@@ -37,6 +37,7 @@ describe("NERON's BIOS", () => {
       plasma_shield: false,
       cpu_priority: "none",
       crew_lock: "piloting",
+      disabledProjects: [],
     });
     expect(costOf(s, "p0", set("death_announcements", false))).toEqual({ ap: 0, mp: 0 });
     expect(costOf(s, "p0", setCpu("projects"))).toEqual({ ap: 0, mp: 0 });
@@ -242,6 +243,7 @@ describe("NERON's BIOS", () => {
       plasma_shield: false,
       cpu_priority: "projects",
       crew_lock: "piloting",
+      disabledProjects: [],
     });
     expect(viewFor(s, "p1").cpuPriority).toBe("projects");
 

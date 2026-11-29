@@ -332,7 +332,7 @@ describe("shooting from a patrol ship", () => {
     s.patrolShips[LONGANE.id]!.charges = 1;
     expect(refusal(s, "p0", shoot("nope"))).toBe("no_such_hunter");
     s.preselection = true;
-    expect(refusal(s, "p0", shoot("h1"))).toBe("preselection");
+    expect(refusal(s, "p0", shoot("h1"))).toBeNull();
     s.preselection = false;
     s.patrolShips[LONGANE.id]!.charges = 0;
     expect(s).toEqual(before);
@@ -608,7 +608,7 @@ describe("debris", () => {
     for (const [count, type] of [[1, "metal_scraps"], [2, "space_capsule"]] as const) {
       const hunters = DEFAULT_CONFIG.hunters;
       const debris = { count: count === 1 ? [0, 1] : [0, 0, 1], types: { [type]: 1 } };
-      const s = ship({ hunters: { ...hunters, waveChance: 0, types: { ...hunters.types, hunter: { ...hunters.types.hunter, debris } } } });
+      const s = ship({ hunters: { ...hunters, waveChance: 0, openingWave: 0, types: { ...hunters.types, hunter: { ...hunters.types.hunter, debris } } } });
       s.hunters.list.push({ id: "h1", hp: 1, hitChance: 0.8, target: null, type: "hunter", countdown: null });
       player(s, "p1").room = "LASER_TURRET_A_0";
       const next = mustApply({ ...s, config: { ...s.config, turrets: { ...s.config.turrets, chance: 1 } } }, "p1", { type: "turret_attack", equipment: "LASER_TURRET_A_0:TURRET_COMMAND", hunter: "h1" });

@@ -13,7 +13,7 @@ import { isBrokenIn } from "./equipment.ts";
 import { carriesHeavy, isWorking, itemsIn } from "./items.ts";
 import { ALIEN_CAN_OPENER_ITEM, NCC_LENS_ITEM, WRENCH_ITEM } from "./itemIds.ts";
 import { gravityBroken, noGravity } from "./gravity.ts";
-import { projectDone } from "./projects.ts";
+import { projectActive, projectDone } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
 import { hasSkill, skillsOf } from "./skills.ts";
 import { antic_perfume } from "./modifiers/antic_perfume.ts";
@@ -535,15 +535,15 @@ export function actionCost(base: ActionCost, ctx: CostContext, registry: Modifie
     if (hook) cost = hook(cost, ctx);
   }
   cost = roomActionCost(cost, { ...ctx, room: ctx.actor.room }, registry);
-  if (ctx.action.type === "scan_planet" && projectDone(ctx.state, "CHIPSET_ACCELERATION")) {
+  if (ctx.action.type === "scan_planet" && projectActive(ctx.state, "CHIPSET_ACCELERATION")) {
     cost.ap -= ctx.state.config.project.chipsetAcceleration.scanApDiscount;
   }
   // Spatial wave radar (owner, 2026-11-16): connection to Sol attempts and diplomacy trades cost 1 AP less.
-  if ((ctx.action.type === "contact_sol" || ctx.action.type === "close_deal") && projectDone(ctx.state, "RADAR_TRANS_VOID")) {
+  if ((ctx.action.type === "contact_sol" || ctx.action.type === "close_deal") && projectActive(ctx.state, "RADAR_TRANS_VOID")) {
     cost.ap -= ctx.state.config.project.radarTransVoid.apDiscount;
   }
   // Takeoff thruster (owner, 2026-11-14): patrol ship, Pasiphae, and Icarus takeoff cost 1 AP less.
-  if ((ctx.action.type === "takeoff" || ctx.action.type === "icarus_takeoff") && projectDone(ctx.state, "PATROL_SHIP_LAUNCHER")) {
+  if ((ctx.action.type === "takeoff" || ctx.action.type === "icarus_takeoff") && projectActive(ctx.state, "PATROL_SHIP_LAUNCHER")) {
     cost.ap -= ctx.state.config.project.patrolShipLauncher.takeoffApDiscount;
   }
   // A broken Stellar antenna makes the four Comms terminal actions cost more (owner, 2026-11-08); other actions at the terminal don't.
@@ -591,7 +591,7 @@ export function actionSuccessRate(base: number, ctx: CostContext, registry: Modi
     chance *= ctx.state.config.oscilloscope.repairFactor;
   }
   // Heuristic targeting (owner, 2026-11-14): x1.25 aim on turret and patrol ship shots for everyone on the crew.
-  if ((ctx.action.type === "turret_attack" || ctx.action.type === "patrol_attack") && projectDone(ctx.state, "NERON_TARGETING_ASSIST")) {
+  if ((ctx.action.type === "turret_attack" || ctx.action.type === "patrol_attack") && projectActive(ctx.state, "NERON_TARGETING_ASSIST")) {
     chance *= ctx.state.config.project.neronTargetingAssist.accuracyFactor;
   }
   // Carrying NCC lenses (owner, 2026-11-24): x1.1 on turret/patrol shots, x1.33 on gun attacks; once however many are carried.
@@ -621,7 +621,7 @@ export function actionInjuryRate(base: number, ctx: CostContext, registry: Modif
     if (hook) chance = hook(chance, ctx);
   }
   // Floor heating (owner, 2026-11-15): halves the random injury chance on every action (50% reduction).
-  if (projectDone(ctx.state, "FLOOR_HEATING")) {
+  if (projectActive(ctx.state, "FLOOR_HEATING")) {
     chance *= ctx.state.config.project.floorHeating.injuryFactor;
   }
   // Hooks can't make a price negative. A move's MP is a net change and can already be negative (a conversion
@@ -703,7 +703,7 @@ export function followingHuntersShare(base: number, state: Readonly<GameState>, 
       if (hook) share = hook(share, holder, state);
     }
   }
-  if (projectDone(state, "TRAIL_REDUCER")) share *= state.config.project.trailReducer.followMultiplier;
+  if (projectActive(state, "TRAIL_REDUCER")) share *= state.config.project.trailReducer.followMultiplier;
   return Math.min(1, Math.max(0, share));
 }
 
@@ -878,7 +878,7 @@ export const failureStreakMultiplier = (state: Readonly<GameState>, player: Read
 /** Sectors one remote planet analysis reveals: one, plus what the astrophysician skill brings, Quantum Sensors (while the Planet Scanner is unbroken), and BIOS Astronavigation CPU priority. */
 export const analysisSectors = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
   fold("analysisSectors", 1, state, player, registry) +
-  (projectDone(state, "QUANTUM_SENSORS") && !isBrokenIn(state, "MOTOR_ROOM", "MOTOR_ROOM:PLANET_SCANNER")
+  (projectActive(state, "QUANTUM_SENSORS") && !isBrokenIn(state, "MOTOR_ROOM", "MOTOR_ROOM:PLANET_SCANNER")
     ? state.config.project.quantumSensors.extraSectors
     : 0) +
   (state.bios.cpu_priority === "astronavigation" ? state.config.bios.astroExtraSectors : 0);
@@ -1126,4 +1126,4 @@ export function enterRoom(state: GameState, player: PlayerState, registry: Modif
 
 /** Chance a patrol ship's takeoff or landing is clean (patrol.ts): 1 once XXL bay doors is complete, else the configured chance folded through the pilot's modifiers. */
 export const cleanManoeuvreChance = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) =>
-  projectDone(state, "BAY_DOOR_XXL") ? 1 : fold("cleanManoeuvreChance", state.config.patrol.cleanChance, state, player, registry);
+  projectActive(state, "BAY_DOOR_XXL") ? 1 : fold("cleanManoeuvreChance", state.config.patrol.cleanChance, state, player, registry);

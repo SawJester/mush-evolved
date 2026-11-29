@@ -95,6 +95,14 @@ export function projectDone(state: Readonly<Pick<GameState, "projects">>, projec
   return (state.projects[project] ?? 0) >= PROJECT_COMPLETE;
 }
 
+/**
+ * Whether a finished project's effect is running: finished and not switched off at the NERON BIOS (#539). Effects read
+ * this; completion and progression (offers, merchants, plans) read `projectDone`.
+ */
+export function projectActive(state: Readonly<Pick<GameState, "projects" | "bios">>, project: ProjectId): boolean {
+  return projectDone(state, project) && !state.bios.disabledProjects.includes(project);
+}
+
 /** Whether a merchant took `project` (TECHNO_REWRITE; owner, 2026-11-21): it can never be proposed or finished again. */
 export function projectLost(state: Readonly<Pick<GameState, "lostProjects">>, project: ProjectId): boolean {
   return state.lostProjects.includes(project);

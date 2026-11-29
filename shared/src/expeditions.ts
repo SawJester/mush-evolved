@@ -54,7 +54,7 @@ import { isTraveling } from "./navigation.ts";
 import { retargetNow } from "./hunters.ts";
 import { canFly, canTakeoff, isLostPlace, lostPlace, PATROL_SHIPS, patrolShip, type PatrolShip } from "./patrol.ts";
 import { PLANET_TAGS, type PlanetTag } from "./planets.ts";
-import { projectDone } from "./projects.ts";
+import { projectActive, projectDone } from "./projects.ts";
 import { itemLost } from "./modifiers.ts";
 import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import { shipMax } from "./ship.ts";
@@ -252,7 +252,7 @@ export function runExpedition(state: GameState, launcher: PlayerState, ship?: Pa
 function land(state: GameState, report: ExpeditionReport, crew: PlayerState[]): void {
   const away = state.expedition!;
   const ctx: Ctx = { state, crew, carried: away.carried, report, planet: planetById(state, away.planet), redraw: false };
-  const safe = crew.some((p) => withCrew(state, p) && canFly(p) && hasSkill(p, "pilot")) || (away.ship === null && projectDone(state, "ICARUS_ANTIGRAV_PROPELLER"));
+  const safe = crew.some((p) => withCrew(state, p) && canFly(p) && hasSkill(p, "pilot")) || (away.ship === null && projectActive(state, "ICARUS_ANTIGRAV_PROPELLER"));
   report.events.push(resolve(ctx, LANDING, safe ? [] : state.config.expedition.events[LANDING]!));
 }
 
@@ -337,7 +337,7 @@ function returnExpedition(state: GameState): void {
     if (!ship && p.alive && p.room === craft) {
       board(state, p, rules.room);
       // A ship with ICARUS_LAVATORY keeps its crew clean; otherwise the dirt gets past an apron or Stickler.
-      if (!projectDone(state, "ICARUS_LAVATORY") && rollFloat(state) < rules.dirtyChance) soil(state, p, { superDirty: true });
+      if (!projectActive(state, "ICARUS_LAVATORY") && rollFloat(state) < rules.dirtyChance) soil(state, p, { superDirty: true });
     }
     // A lost member isn't back: they stay on the planet (owner, 2026-11-08).
     if (!(p.alive && isLostPlace(p.room))) logPrivate(state, p.id, "expeditionReturned", { planet: report.planet, report: report.id });
@@ -426,7 +426,7 @@ function strandCrew(state: GameState): void {
   if (!away) return;
   const report = state.expeditions.find((r) => r.id === away.report)!;
   // A patrol ship on the planet is recalled or lost like the Icarus (owner, 2026-11-09, #359).
-  if (projectDone(state, "AUTO_RETURN_ICARUS")) {
+  if (projectActive(state, "AUTO_RETURN_ICARUS")) {
     if (away.ship) logPublic(state, undefined, "patrolRecalled", { room: away.ship, planet: report.planet }, "warning");
     else logPublic(state, undefined, "icarusRecalled", { planet: report.planet }, "warning");
     returnExpedition(state);

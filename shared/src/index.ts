@@ -39,6 +39,7 @@ export * from "./resources.ts";
 export * from "./skills.ts";
 export * from "./research.ts";
 export * from "./projects.ts";
+export { BIOS_EXEMPT_PROJECTS, isToggleableProject, toggleableProjects } from "./projectEffects.ts";
 export * from "./reports.ts";
 export * from "./pilgred.ts";
 export * from "./eden.ts";

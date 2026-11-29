@@ -4,7 +4,7 @@ import { retargetHunters } from "../hunters.ts";
 import { sameContainer } from "../items.ts";
 import { logSecret } from "../log.ts";
 import { commandId, onPlanet, type PatrolShip, shipAboard, shipsInFlight } from "../patrol.ts";
-import { projectDone } from "../projects.ts";
+import { projectActive } from "../projects.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type LandActionData = { type: "land"; equipment: string };
@@ -75,7 +75,7 @@ export function dock(state: GameState, player: PlayerState | null, ship: PatrolS
  * cloned state.
  */
 export function pullShipsAboard(state: GameState): void {
-  if (!projectDone(state, "MAGNETIC_NET")) return;
+  if (!projectActive(state, "MAGNETIC_NET")) return;
   for (const ship of shipsInFlight(state)) {
     const [pilot, ...others] = state.players.filter((p) => p.alive && p.room === ship.id);
     dock(state, pilot ?? null, ship);

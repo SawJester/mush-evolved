@@ -4,7 +4,8 @@ import { MAX_THREAD_NAME_LENGTH, chatPageOf, type ChannelId, type PlayerView, ty
 import { IconButton } from "./IconButton.tsx";
 import { MessageEntry, Thread, messageCounts, senderOf } from "./Thread.tsx";
 import { Scroller } from "./Scroller.tsx";
-import { TAB_ICONS } from "../art/assets.ts";
+import { TAB_ICONS, bustIcon } from "../art/assets.ts";
+import { useNames } from "../i18n/names.ts";
 import { useChatPages } from "../chatPages.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
@@ -49,6 +50,9 @@ export function Threads({
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
 }) {
   const { t } = useTranslation();
+  const names = useNames();
+  // A thread's row shows its author's bust (#516); the thread icon only if the author isn't in the view.
+  const authorOf = (id: string) => (id === view.you.id ? view.you.character : view.players.find((p) => p.id === id)?.character);
   const readable = view.readChannels.includes("global");
   const canStart = view.chatChannels.includes("global");
   const counts = messageCounts(view);
@@ -88,16 +92,21 @@ export function Threads({
             <p className="sub">{t("itrackie.threads.empty")}</p>
           ) : (
             <ul className="thread-rows" aria-label={t("itrackie.threads.list")}>
-              {threads.map((th) => (
+              {threads.map((th) => {
+                const author = authorOf(th.createdBy);
+                return (
                 <ThreadRow
                   key={th.id}
-                  icon={TAB_ICONS.threads}
+                  icon={author ? bustIcon(author) : TAB_ICONS.threads}
+                  iconAlt={author ? names.character(author) : ""}
+                  bust={!!author}
                   name={<RichText text={th.name} />}
                   detail={t("itrackie.threads.messages", { count: counts.get(th.id) ?? 0 })}
                   unread={<UnreadChip channel={th.id} total={view.chatCounts[th.id] ?? 0} unheard={view.chatUnheard?.[th.id]} />}
                   onOpen={() => onOpen(th.id)}
                 />
-              ))}
+                );
+              })}
             </ul>
           )}
         </Scroller>

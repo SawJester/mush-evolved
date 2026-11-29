@@ -486,6 +486,13 @@
 .thread-row .tab-icon {
   opacity: 1;
 }
+/* A thread's author bust (#516): 32×32 at 100% UI scale. */
+.thread-row .thread-bust {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
 .thread-name {
   flex: 1;
   min-width: 0;

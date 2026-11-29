@@ -18,7 +18,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import { isWorking, itemsIn } from "./items.ts";
 import { logPrivate, logPublic } from "./log.ts";
 import { takesWorstDamage } from "./modifiers.ts";
-import { projectDone } from "./projects.ts";
+import { projectActive } from "./projects.ts";
 import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import type { DeepReadonly, Equipment, GameConfig, GameState, ItemState, PlayerId, PlayerState, RoomId } from "./types.ts";
 
@@ -200,7 +200,7 @@ export function incidentsCycle(state: GameState, day: number): void {
   state.incidentPoints += scaleByActivity(incidentPointsForDay(state.config, day), state);
   if (state.incidentPoints <= 0 || rollFloat(state) >= state.incidentPoints / state.config.incidents.rollPoints) return;
   // Bric-a-brac (owner, 2026-11-08): one roll per cycle change, made only once incidents are due; if it succeeds they are bought as usual but none happens.
-  const prevented = projectDone(state, "BRIC_BROC") && rollFloat(state) < state.config.project.bricBroc.preventChance;
+  const prevented = projectActive(state, "BRIC_BROC") && rollFloat(state) < state.config.project.bricBroc.preventChance;
   const spending: Spending = { panicked: new Set(), plated: new Set(), sickened: new Set() };
   const { catalog } = state.config.incidents;
   let announced = false;

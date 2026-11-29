@@ -9,7 +9,7 @@
 import type { CharacterId } from "./characters.ts";
 import { GRAVITY_SIMULATOR, gravityAlert } from "./gravity.ts";
 import { findPlayer } from "./helpers.ts";
-import { projectDone } from "./projects.ts";
+import { projectActive } from "./projects.ts";
 import type { DoorId, Equipment, GameState, Report, RoomId } from "./types.ts";
 
 /** Who reported a problem: a crew member, or the detector that covers its kind. */
@@ -34,13 +34,13 @@ export interface Alerts {
 export const selfReported = (equipment: Readonly<Equipment>): boolean => equipment.type === GRAVITY_SIMULATOR;
 
 /** Whether Fire detectors report every fire. */
-export const firesDetected = (state: Readonly<GameState>): boolean => projectDone(state, "FIRE_SENSOR");
+export const firesDetected = (state: Readonly<GameState>): boolean => projectActive(state, "FIRE_SENSOR");
 
 /** Whether the Anomaly detector reports every broken piece of equipment. */
-export const breakdownsDetected = (state: Readonly<GameState>): boolean => projectDone(state, "EQUIPMENT_SENSOR");
+export const breakdownsDetected = (state: Readonly<GameState>): boolean => projectActive(state, "EQUIPMENT_SENSOR");
 
 /** Whether Defective piston sensors report every broken door. */
-export const doorsDetected = (state: Readonly<GameState>): boolean => projectDone(state, "DOOR_SENSOR");
+export const doorsDetected = (state: Readonly<GameState>): boolean => projectActive(state, "DOOR_SENSOR");
 
 /** Every broken piece of equipment aboard, with its room. Items never count. */
 export function brokenEquipment(state: Readonly<GameState>): { room: RoomId; equipment: Readonly<Equipment> }[] {

@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId } from "@mush2/shared";
+import { blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { readAllOn, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
@@ -131,14 +131,26 @@ export function ITrackie({
   const roomAlert = hasUnreadDanger(view, logRead);
   const readStore = useChatReadStore();
   const logStore = useLogReadStore();
+  // Threads tab: the open thread (null for the list), and the new-thread form's
+  // name and starter message. Kept here so a message in global chat can fill them.
+  const [openThread, setOpenThread] = useState<ThreadId | null>(null);
+  const [threadName, setThreadName] = useState("");
+  const [starter, setStarter] = useState<number | null>(null);
+  const shownThread = view.threads.find((th) => th.id === openThread);
+  const readSnap = useReadSnapshot();
+  // The unread Mark all read clears: the open thread's own (#516), or the active tab's.
+  const markable = activeTab === "threads" && shownThread ? (readSnap ? unreadCount(view.chatCounts, readSnap.read, shownThread.id, view.chatUnheard, readSnap.local) : 0) : unread[activeTab];
   // Mark all read (#400): every channel read on the active tab, so a grouped tab (threads, features with their shared
   // planets and reports, private channels) marks them all; on the Room tab, every room log line (#513) and room chat.
+  // With a thread open, only that thread (#516).
   // Each bump drops every feed's "New messages" divider (`MarkAllContext`).
   const [markedAll, setMarkedAll] = useState(0);
   const markAllRead = () => {
     if (activeTab === "room") {
       logStore?.markAll();
       readStore?.markAll(readAllOn(view, "room"));
+    } else if (activeTab === "threads" && shownThread) {
+      readStore?.markAll({ [shownThread.id]: view.chatCounts[shownThread.id] ?? 0 });
     } else {
       readStore?.markAll(readAllOn(view, activeTab));
     }
@@ -146,12 +158,6 @@ export function ITrackie({
   };
   const tabLabel = (tab: TabId, name: string) => (unread[tab] ? t("itrackie.unreadTab", { name, count: unread[tab] }) : name);
   const carrying = view.inventory.some((i) => i.type === ITRACKIE_ITEM);
-  // Threads tab: the open thread (null for the list), and the new-thread form's
-  // name and starter message. Kept here so a message in global chat can fill them.
-  const [openThread, setOpenThread] = useState<ThreadId | null>(null);
-  const [threadName, setThreadName] = useState("");
-  const [starter, setStarter] = useState<number | null>(null);
-  const shownThread = view.threads.find((th) => th.id === openThread);
   // Private tab: the open channel (null for the list). One left or deleted while open falls back to the list.
   // An open channel shows its messages or its plan; the composer for a new plan can be open over either.
   const [openChannel, setOpenChannelState] = useState<PrivateChannelId | null>(null);
@@ -272,8 +278,8 @@ export function ITrackie({
               </>
             )}
             {/* An open channel's Mark all read is in its ⋯ menu. */}
-            {!(activeTab === "private" && shownChannel) && (activeTab === "room" ? (logStore || readStore) : readStore) && unread[activeTab] > 0 && (
-              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
+            {!(activeTab === "private" && shownChannel) && (activeTab === "room" ? (logStore || readStore) : readStore) && markable > 0 && (
+              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: activeTab === "threads" && shownThread ? shownThread.name : t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
                 {t("itrackie.markRead")}
               </button>
             )}

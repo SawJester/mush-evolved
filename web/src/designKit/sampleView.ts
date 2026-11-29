@@ -69,8 +69,9 @@ export interface SampleOptions {
 
 /** A freshly launched ship (day 1, cycle 1, not in pre-selection unless asked), 16 seats with 2 Mush. */
 export function sampleState({ role = "human", character = "jinsu", preselection = false }: SampleOptions = {}): GameState {
-  if (preselection) return createGame(sampleSeats(character), { ...DEFAULT_CONFIG, preselection: PRESELECTION }, SEED);
-  return createGame(sampleSeats(character), DEFAULT_CONFIG, SEED, { [SAMPLE_SEAT]: role });
+  const quietHunters = { ...DEFAULT_CONFIG, hunters: { ...DEFAULT_CONFIG.hunters, openingWave: 0 } };
+  if (preselection) return createGame(sampleSeats(character), { ...quietHunters, preselection: PRESELECTION }, SEED);
+  return createGame(sampleSeats(character), quietHunters, SEED, { [SAMPLE_SEAT]: role });
 }
 
 function seat(state: GameState, id: PlayerId): PlayerState {

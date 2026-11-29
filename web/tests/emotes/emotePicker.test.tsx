@@ -67,7 +67,8 @@ describe("EmotePicker", () => {
     const trigger = screen.getByRole("button", { name: "Insert emote" });
     await act(async () => fireEvent.click(trigger));
 
-    const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
+    // Icon tabs (#523): the category name is the accessible name, not visible text.
+    const tabs = screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-label"));
     expect(tabs).toEqual(["Characters", "Game", "Statuses", "Triumph", "Skills", "Sectors"]);
 
     await act(async () => fireEvent.click(screen.getByRole("tab", { name: "Game" })));

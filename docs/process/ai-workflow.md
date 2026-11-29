@@ -6241,3 +6241,33 @@ Follow-up (same day): owner made the TV breakable (`canBreak`) with a 3% repair 
 
 - **Decision:** Wired `<RichText>` into the shared tooltip and description components (`SkillPopover` and `SkillCard` in `SkillSlots.tsx`, `StatusIcon` in `StatusIcons.tsx`, `ResourceChip` in `ResourceChips.tsx`, `EntryTip` in `TerminalDialog.tsx`, `ActionDetails` in `ActionButton.tsx`, `NoteTip` in `PlantStatusRow.tsx`, and `IconButton`/`IconTab`/`Hint` in `IconButton.tsx`) and converted stat references (`:ap:`, `:mp:`, `:hp:`, `:morale:`, `:satiety:`) across `skills.desc`, `skills.effects`, `status.desc`, `inspect.fruitBuffTips`, `research.desc`, `projects.desc`, and `itemAttr.heavyDesc` in `en.json`, `fr.json`, and `es.json`. Specialized skill AP ("Repair action point", "PA de Réparation", etc.) stayed plain text since those are distinct resource pools, not generic `:ap:`.
 - **What worked:** Running a cross-locale emote-token parity check while converting the catalogs immediately caught subtle phrasing discrepancies (like `skills.effects.creative` in French saying "action payante", `status.desc.wheelchair` differing on `:ap:-to-:mp:`, and accented word boundaries in Spanish) before writing tests. Adding the same parity check to `web/tests/emotes/descriptionEmotes.test.tsx` keeps all three locales in lockstep.
+
+### 2026-11-28 — Hunters arrive with the ship but hold fire during pre-selection
+
+- **Decision (owner):** Replaces the half-full trigger above. The 4-hunter opening wave spawns in `createGame` for every ship (pre-selection or not), and the wave pool rolls normally from then on. During pre-selection, hunters pick a target but never fire: not at the Daedalus, patrol ships or other hunters. The crew can still shoot them from turrets and patrol ships. Before this, an idle pre-selection ship could be destroyed before Mush selection, and the game would record a Mush win with no Mush aboard.
+- **What worked:** Starting the hunters at creation made `hunters.since !== null` mean "started" again. That let us drop the uncommitted `openingWaveSpawned` field and its normalizer default. `selectMush` still calls `startHunters`, which does nothing for new ships but gives older saved pre-selection ships their opening wave.
+- **What needed correction:** The review caught the pre-selection ship-destruction hole in the previous version. `npm run emush -- spec` on the hunter cycle subscriber returned only declarations, so the eMush column in changes-from-emush makes no claim about eMush hunters firing during pre-selection.
+
+### 2026-11-28: Thread rows show the author's bust; Mark all read scoped to the open thread (#516)
+
+- The Threads list row icon is now the thread creator's bust (`bustIcon`, alt text is their name since the row doesn't otherwise say who started it); the thread icon stays as a fallback if the creator isn't in the view.
+- With a thread open, Mark all read marks only that thread, appears only when that thread has unread, and its label names the thread. The list view keeps marking every thread (the issue left that undecided).
+- Follow-up: the author bust is 2rem × 2rem (32×32 at 100% UI scale, `.thread-bust` via a `bust` prop on `ThreadRow`); the owner confirmed the list view's Mark all read keeps marking every thread.
+
+## 2026-11-28: Emote picker icon tabs (#523)
+
+- Replaced the emote picker's text category tabs with one 16px icon each from the original's art (crew figure, AP slot, disease status, triumph, learned book, planet), reusing icons already wired in `art/assets.ts`. The category name moved to the tab's `aria-label` and a `Hint` tooltip, so touch and screen readers still get it. Tabs are 2rem squares so six fit at 360px.
+- Needed correction: the picker test read visible tab text; it now reads the accessible names.
+
+## 2026-11-28: Emote picker restyle (#523 follow-up)
+
+- The picker popup and phone sheet now use the game screen's panel card, like the inventory popup: `hud-card` with the panel's blue rim and inner glow, the raised scene fill, and 13px top bevels (square on phones). The popup is portaled out of `main.game`, so `card.css`'s `main.game .panel` rules can't reach it; it sets the same custom properties itself instead.
+- Each emote cell has the dark rounded backing item attributes get on an item tile, for contrast.
+- Character emotes use the 16px pixel busts (`bustIcon`, as on the minimap) instead of the chibi mini portraits; `MINI_PORTRAITS` was removed as unused. This also changes character emotes inline in chat.
+
+## 2026-11-28: BIOS Projects tab (#539)
+
+- Built from a fully specified issue (owner): the NERON Admin switches finished ongoing projects off and on in a new Projects tab of the BIOS terminal. `BiosState.disabledProjects` (normalizer default `[]`), `projectActive` for effects vs `projectDone` for completion/progression, `isToggleableProject` (not one-time, not Noise reducer / Auxiliary terminal / Icarus larger bay / Plasma shield), a `set_bios` `option: "project"` variant, `loseProject` cleanup, `BiosTerminal` split into Settings/Projects tabs, en/fr/es strings, `biosProjects.test.ts`.
+- Worked: a mechanical sed swap of `projectDone` -> `projectActive` in the listed effect files, with the exempt ids switched back, then the compiler pointed at the three narrow `Pick<GameState, ...>` helpers that needed `bios`.
+- Needed correction: `storedRooms.test.ts` treats `game.bios` keys as registry ids, so the new key had to join its `BIOS_OPTIONS` registry (and its values were added as project ids).
+- Known gap: bots read sensor projects from `view.projects`, so a bot thinks a switched-off Fire/Anomaly detector still works.

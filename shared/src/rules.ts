@@ -259,9 +259,10 @@ export function createGame(
     callNextRebel(state);
     rollAtSelection(state);
     recordSelection(state);
-    startHunters(state);
     spawnSelectionItems(state);
   }
+  // The opening hunter wave arrives with the ship, pre-selection or not (owner, 2026-11-28).
+  startHunters(state);
   // Setup draws on streams of their own, so changing them doesn't move any roll on `state.rng`.
   state.drugs = drawDrugs({ rng: streamFor(seed, "drugs"), config });
   state.fruits = drawFruits({ rng: streamFor(seed, "fruits"), config });
@@ -1114,7 +1115,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     edenComputed: !blind && state.eden.computed,
     humanTankFull: !blind && hasMushDied(state),
     comms: blind ? { linked: false, terminal: null } : { linked: state.comms.linked, terminal: you.alive && comTerminalsHere(state, you).length > 0 ? commsTerminalView(state, you) : null },
-    bios: !blind && you.alive && biosTerminalsHere(state, you).length > 0 ? { ...state.bios } : null,
+    bios: !blind && you.alive && biosTerminalsHere(state, you).length > 0 ? { ...state.bios, disabledProjects: [...state.bios.disabledProjects] } : null,
     cpuPriority: !blind && you.alive ? state.bios.cpu_priority : null,
     // Only the crew sees a report (owner, 2026-10-31), and only while alive, like their private log lines.
     expeditions:
