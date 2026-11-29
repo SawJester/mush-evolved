@@ -3046,6 +3046,25 @@
       "tied": "Tied up",
       "storm": "Storm",
       "landing": "Landing site"
+    },
+    "picker": {
+      "open": "Insert emote",
+      "close": "Close emotes",
+      "title": "Emotes",
+      "search": "Search emotes",
+      "recent": "Recent",
+      "noResults": "No matching emotes.",
+      "hint": "Pick an emote to insert its code.",
+      "pick": "{{name}} ({{token}})",
+      "categoriesLabel": "Emote categories",
+      "categories": {
+        "characters": "Characters",
+        "symbols": "Game",
+        "statuses": "Statuses",
+        "triumph": "Triumph",
+        "skills": "Skills",
+        "sectors": "Sectors"
+      }
     }
   }
 }

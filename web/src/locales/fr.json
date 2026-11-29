@@ -3003,6 +3003,25 @@
       "tied": "Attaché",
       "storm": "Tempête",
       "landing": "Zone d'atterrissage"
+    },
+    "picker": {
+      "open": "Insérer une émote",
+      "close": "Fermer les émotes",
+      "title": "Émotes",
+      "search": "Rechercher une émote",
+      "recent": "Récents",
+      "noResults": "Aucune émote trouvée.",
+      "hint": "Choisissez une émote pour insérer son code.",
+      "pick": "{{name}} ({{token}})",
+      "categoriesLabel": "Catégories d'émotes",
+      "categories": {
+        "characters": "Personnages",
+        "symbols": "Jeu",
+        "statuses": "Statuts",
+        "triumph": "Triomphe",
+        "skills": "Compétences",
+        "sectors": "Secteurs"
+      }
     }
   }
 }

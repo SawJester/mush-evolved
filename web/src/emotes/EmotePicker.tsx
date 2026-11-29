@@ -1,0 +1,272 @@
+// Emote picker (#522): Base UI Popover on desktop, bottom sheet Dialog on phones (useMobile).
+// Lists every emote across six category tabs, a search box matching translated name, id and every alias,
+// and a per-device Recent row (localStorage). Closed pickers mount only their trigger button so every
+// mounted channel's composer stays cheap.
+
+import { Dialog } from "@base-ui/react/dialog";
+import { Popover } from "@base-ui/react/popover";
+import { Tabs } from "@base-ui/react/tabs";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { MUSH_ICON } from "../art/assets.ts";
+import { useMobile } from "../useMobile.ts";
+import { EMOTES, EMOTES_BY_CATEGORY, type Emote, type EmoteCategory, PICKER_CATEGORIES, emoteToken } from "./emotes.ts";
+import { recordRecentEmote, useRecentEmotes } from "./recentEmotes.ts";
+
+export interface EmotePickerProps {
+  disabled?: boolean;
+  /** Called with the token (without colons) in the reader's language when the user picks an emote. */
+  onPick: (token: string) => void;
+  /** Notified whenever the picker opens or closes (e.g. so NotesOverlay ignores Escape while open). */
+  onOpenChange?: (open: boolean) => void;
+  /** Extra class on the trigger button for placement (size/margin only). */
+  triggerClassName?: string;
+}
+
+const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName }: EmotePickerProps) {
+  const { t } = useTranslation();
+  const mobile = useMobile();
+  const [open, setOpen] = useState(false);
+  const pickedRef = useRef(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      if (next) pickedRef.current = false;
+      setOpen(next);
+      onOpenChange?.(next);
+    },
+    [onOpenChange],
+  );
+
+  const handlePick = useCallback(
+    (emote: Emote, token: string) => {
+      pickedRef.current = true;
+      recordRecentEmote(emote.id);
+      setOpen(false);
+      onOpenChange?.(false);
+      onPick(token);
+    },
+    [onOpenChange, onPick],
+  );
+
+  const finalFocus = useCallback(() => !pickedRef.current, []);
+
+  const triggerClass = triggerClassName ? `emote-trigger ${triggerClassName}` : "emote-trigger";
+  const triggerLabel = t("emotes.picker.open");
+  const triggerIcon = <img className="emote-trigger-icon" src={MUSH_ICON} alt="" draggable={false} />;
+
+  if (mobile) {
+    return (
+      <Dialog.Root open={open} onOpenChange={handleOpenChange}>
+        <Dialog.Trigger
+          className={triggerClass}
+          disabled={disabled}
+          aria-label={triggerLabel}
+          render={<button type="button" />}
+        >
+          {triggerIcon}
+        </Dialog.Trigger>
+        {open && (
+          <Dialog.Portal>
+            <Dialog.Backdrop className="emote-sheet-backdrop" />
+            <Dialog.Popup className="emote-picker-popup emote-sheet-popup" finalFocus={finalFocus}>
+              <div className="emote-sheet-header">
+                <Dialog.Title className="emote-sheet-title">{t("emotes.picker.title")}</Dialog.Title>
+                <Dialog.Close className="dialog-header-close" aria-label={t("emotes.picker.close")} />
+              </div>
+              <EmotePickerBody searchRef={searchRef} onPick={handlePick} />
+            </Dialog.Popup>
+          </Dialog.Portal>
+        )}
+      </Dialog.Root>
+    );
+  }
+
+  return (
+    <Popover.Root open={open} onOpenChange={handleOpenChange}>
+      <Popover.Trigger
+        className={triggerClass}
+        disabled={disabled}
+        aria-label={triggerLabel}
+        render={<button type="button" />}
+      >
+        {triggerIcon}
+      </Popover.Trigger>
+      {open && (
+        <Popover.Portal>
+          <Popover.Positioner className="emote-picker-positioner" side="top" align="end" sideOffset={6} collisionPadding={8}>
+            <Popover.Popup
+              className="emote-picker-popup"
+              aria-label={t("emotes.picker.title")}
+              initialFocus={searchRef}
+              finalFocus={finalFocus}
+            >
+              <EmotePickerBody searchRef={searchRef} onPick={handlePick} />
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      )}
+    </Popover.Root>
+  );
+}
+
+function EmotePickerBody({
+  searchRef,
+  onPick,
+}: {
+  searchRef: React.RefObject<HTMLInputElement | null>;
+  onPick: (emote: Emote, token: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const recent = useRecentEmotes();
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<EmoteCategory>("characters");
+  const [active, setActive] = useState<Emote | null>(null);
+  const recentHeadingId = useId();
+  const language = i18n.language;
+
+  const nameOf = useCallback(
+    (emote: Emote) => emote.label ?? String(t(emote.nameKey as never)),
+    [t],
+  );
+
+  const normalizedQuery = fold(query.trim().replace(/^:+|:+$/g, ""));
+
+  const matches = useMemo(() => {
+    if (!normalizedQuery) return null;
+    return EMOTES.filter((emote) => {
+      if (fold(nameOf(emote)).includes(normalizedQuery)) return true;
+      if (fold(emote.id).includes(normalizedQuery)) return true;
+      return emote.aliases.some((alias) => fold(alias).includes(normalizedQuery));
+    });
+  }, [normalizedQuery, nameOf]);
+
+  const activeToken = active ? emoteToken(active, language) : null;
+
+  return (
+    <div className="emote-picker-body">
+      <div className="emote-picker-search-wrap">
+        <input
+          ref={searchRef}
+          type="search"
+          className="emote-picker-search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("emotes.picker.search")}
+          aria-label={t("emotes.picker.search")}
+        />
+      </div>
+
+      {matches !== null ? (
+        <div className="emote-picker-scroll">
+          {matches.length === 0 ? (
+            <p className="sub emote-picker-empty">{t("emotes.picker.noResults")}</p>
+          ) : (
+            <EmoteGrid
+              emotes={matches}
+              language={language}
+              nameOf={nameOf}
+              onPick={onPick}
+              onActivate={setActive}
+            />
+          )}
+        </div>
+      ) : (
+        <>
+          {recent.length > 0 && (
+            <section className="emote-picker-recent" aria-labelledby={recentHeadingId}>
+              <h3 id={recentHeadingId} className="emote-picker-heading">
+                {t("emotes.picker.recent")}
+              </h3>
+              <EmoteGrid
+                emotes={recent}
+                language={language}
+                nameOf={nameOf}
+                onPick={onPick}
+                onActivate={setActive}
+              />
+            </section>
+          )}
+          <Tabs.Root
+            className="emote-picker-tabs"
+            value={category}
+            onValueChange={(value) => setCategory(value as EmoteCategory)}
+          >
+            <Tabs.List className="emote-picker-tablist" aria-label={t("emotes.picker.categoriesLabel")}>
+              {PICKER_CATEGORIES.map((cat) => (
+                <Tabs.Tab key={cat} value={cat} className="emote-picker-tab">
+                  {t(`emotes.picker.categories.${cat}`)}
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+            <div className="emote-picker-scroll">
+              {PICKER_CATEGORIES.map((cat) => (
+                <Tabs.Panel key={cat} value={cat} className="emote-picker-panel">
+                  <EmoteGrid
+                    emotes={EMOTES_BY_CATEGORY[cat]}
+                    language={language}
+                    nameOf={nameOf}
+                    onPick={onPick}
+                    onActivate={setActive}
+                  />
+                </Tabs.Panel>
+              ))}
+            </div>
+          </Tabs.Root>
+        </>
+      )}
+
+      <div className="emote-picker-preview" aria-hidden="true">
+        {active && activeToken ? (
+          <>
+            <img className="emote" src={active.url} alt="" draggable={false} />
+            <span className="emote-picker-preview-name">{nameOf(active)}</span>
+            <code className="emote-picker-preview-token">{`:${activeToken}:`}</code>
+          </>
+        ) : (
+          <span className="sub">{t("emotes.picker.hint")}</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function EmoteGrid({
+  emotes,
+  language,
+  nameOf,
+  onPick,
+  onActivate,
+}: {
+  emotes: readonly Emote[];
+  language: string;
+  nameOf: (emote: Emote) => string;
+  onPick: (emote: Emote, token: string) => void;
+  onActivate: (emote: Emote) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="emote-picker-grid">
+      {emotes.map((emote) => {
+        const name = nameOf(emote);
+        const token = emoteToken(emote, language);
+        return (
+          <button
+            key={emote.id}
+            type="button"
+            className="emote-cell"
+            aria-label={t("emotes.picker.pick", { name, token: `:${token}:` })}
+            onClick={() => onPick(emote, token)}
+            onMouseEnter={() => onActivate(emote)}
+            onFocus={() => onActivate(emote)}
+          >
+            <img src={emote.url} alt="" draggable={false} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}

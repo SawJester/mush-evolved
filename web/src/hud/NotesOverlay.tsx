@@ -8,6 +8,8 @@ import { useCallback, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, toggleNoteTask } from "@mush2/shared";
 import { TAB_ICONS } from "../art/assets.ts";
+import { EmotePicker } from "../emotes/EmotePicker.tsx";
+import { insertEmoteToken } from "../emotes/emotes.ts";
 import { useNotes, useNotesStore } from "../notes.ts";
 import { Hint } from "./IconButton.tsx";
 import { useBand } from "./InventoryOverlay.tsx";
@@ -21,6 +23,8 @@ export function NotesOverlay({ open, onOpenChange }: { open: boolean; onOpenChan
   const [picked, setPicked] = useState(0);
   const [preview, setPreview] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const pickerOpenRef = useRef(false);
   const panelId = useId();
   const tab = Math.min(picked, notes.length - 1);
   const text = notes[tab]?.text ?? "";
@@ -29,8 +33,19 @@ export function NotesOverlay({ open, onOpenChange }: { open: boolean; onOpenChan
     store?.flush();
     onOpenChange(false);
   }, [store, onOpenChange]);
-  useOverlayDismiss(open, close, rootRef);
+  useOverlayDismiss(open, close, rootRef, undefined, pickerOpenRef);
   const band = useBand(open, rootRef);
+
+  const handlePickerOpenChange = useCallback((isOpen: boolean) => {
+    if (isOpen) {
+      pickerOpenRef.current = true;
+    } else {
+      // Clear after the current event finishes so Escape closing the picker doesn't also dismiss the notes overlay.
+      queueMicrotask(() => {
+        pickerOpenRef.current = false;
+      });
+    }
+  }, []);
 
   // No socket (a replay, the design kit): no notes.
   if (!store) return null;
@@ -40,6 +55,19 @@ export function NotesOverlay({ open, onOpenChange }: { open: boolean; onOpenChan
     setPicked(i);
   };
   const edit = (next: string) => store.edit(tab, next);
+  const pickEmote = (token: string) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? start;
+    const { next, caret } = insertEmoteToken(text, start, end, token, MAX_NOTE_LENGTH);
+    edit(next);
+    requestAnimationFrame(() => {
+      const box = textareaRef.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(caret, caret);
+    });
+  };
 
   return (
     <div className="notes-overlay" ref={rootRef}>
@@ -72,19 +100,23 @@ export function NotesOverlay({ open, onOpenChange }: { open: boolean; onOpenChan
                 </li>
               )}
             </ul>
-            <div className="notes-mode" role="group" aria-label={t("notes.mode")}>
-              <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
-                {t("notes.raw")}
-              </button>
-              <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
-                {t("notes.preview")}
-              </button>
+            <div className="notes-tools">
+              <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} />
+              <div className="notes-mode" role="group" aria-label={t("notes.mode")}>
+                <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
+                  {t("notes.raw")}
+                </button>
+                <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
+                  {t("notes.preview")}
+                </button>
+              </div>
             </div>
           </div>
           {preview ? (
             <div className="notes-preview">{text.trim() ? <Markdown text={text} onToggle={(line) => edit(toggleNoteTask(text, line))} /> : <p className="sub">{t("notes.empty")}</p>}</div>
           ) : (
             <textarea
+              ref={textareaRef}
               className="notes-text"
               value={text}
               maxLength={MAX_NOTE_LENGTH}

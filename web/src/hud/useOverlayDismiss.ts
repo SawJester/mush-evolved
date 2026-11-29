@@ -7,12 +7,18 @@ import { type RefObject, useEffect } from "react";
  * stay usable beside it, which is why the background is not made inert. A press on something matching `keepOpen` (a
  * selector) leaves it open too.
  */
-export function useOverlayDismiss(open: boolean, close: () => void, rootRef: RefObject<HTMLElement | null>, keepOpen?: string) {
+export function useOverlayDismiss(
+  open: boolean,
+  close: () => void,
+  rootRef: RefObject<HTMLElement | null>,
+  keepOpen?: string,
+  suppressEscape?: RefObject<boolean>,
+) {
   useEffect(() => {
     if (!open) return;
     rootRef.current?.querySelector<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented || suppressEscape?.current) return;
       close();
       rootRef.current?.querySelector<HTMLElement>("[aria-expanded]")?.focus({ preventScroll: true });
     };
@@ -27,5 +33,5 @@ export function useOverlayDismiss(open: boolean, close: () => void, rootRef: Ref
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPress);
     };
-  }, [open, close, rootRef, keepOpen]);
+  }, [open, close, rootRef, keepOpen, suppressEscape]);
 }

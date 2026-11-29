@@ -7,7 +7,7 @@ import fr from "../locales/fr.json";
 import namesEn from "@mush2/shared/src/locales/names.en.json";
 import namesEs from "@mush2/shared/src/locales/names.es.json";
 import namesFr from "@mush2/shared/src/locales/names.fr.json";
-import { EMOTES, emoteFor } from "./emotes.ts";
+import { EMOTES, PICKER_CATEGORIES, emoteFor, emoteToken, insertEmoteToken } from "./emotes.ts";
 import { tokenize } from "./tokenize.ts";
 
 const catalogs = { en: { ...en, ...namesEn, skills: { ...en.skills, ...namesEn.skills } }, fr: { ...fr, ...namesFr, skills: { ...fr.skills, ...namesFr.skills } }, es: { ...es, ...namesEs, skills: { ...es.skills, ...namesEs.skills } } };
@@ -56,5 +56,36 @@ describe("emote list", () => {
       if (e.label !== undefined) continue;
       for (const [lang, catalog] of Object.entries(catalogs)) expect(lookup(catalog, e.nameKey!), `${lang} ${e.nameKey}`).toEqual(expect.any(String));
     }
+  });
+
+  it("picks the reader's language alias and always resolves back to the same emote", () => {
+    const ap = emoteFor("ap")!;
+    const mp = emoteFor("mp")!;
+    const hp = emoteFor("hp")!;
+    const morale = emoteFor("morale")!;
+    expect(emoteToken(ap, "en")).toBe("ap");
+    expect(emoteToken(ap, "fr")).toBe("pa");
+    expect(emoteToken(ap, "fr-CA")).toBe("pa");
+    expect(emoteToken(ap, "es")).toBe("pa");
+    expect(emoteToken(mp, "fr")).toBe("pm");
+    expect(emoteToken(hp, "fr")).toBe("pv");
+    expect(emoteToken(morale, "fr")).toBe("moral");
+    expect(emoteToken(morale, "es")).toBe("moral");
+    for (const e of EMOTES) {
+      for (const lang of ["en", "fr", "es"]) {
+        expect(emoteFor(emoteToken(e, lang))).toBe(e);
+      }
+    }
+  });
+
+  it("lists every category in picker order", () => {
+    expect(PICKER_CATEGORIES).toEqual(["characters", "symbols", "statuses", "triumph", "skills", "sectors"]);
+  });
+
+  it("inserts a token at the cursor, replaces a selection, and never truncates mid-token", () => {
+    expect(insertEmoteToken("hello world", 5, 5, "ap")).toEqual({ next: "hello:ap: world", caret: 9 });
+    expect(insertEmoteToken("hello world", 6, 11, "pa")).toEqual({ next: "hello :pa:", caret: 10 });
+    expect(insertEmoteToken("12345", 5, 5, "ap", 8)).toEqual({ next: "12345", caret: 5 });
+    expect(insertEmoteToken("1234", 4, 4, "ap", 8)).toEqual({ next: "1234:ap:", caret: 8 });
   });
 });

@@ -3002,6 +3002,25 @@
       "tied": "Atado",
       "storm": "Tormenta",
       "landing": "Zona de aterrizaje"
+    },
+    "picker": {
+      "open": "Insertar emoticono",
+      "close": "Cerrar emoticonos",
+      "title": "Emoticonos",
+      "search": "Buscar emoticonos",
+      "recent": "Recientes",
+      "noResults": "No se encontraron emoticonos.",
+      "hint": "Elige un emoticono para insertar su código.",
+      "pick": "{{name}} ({{token}})",
+      "categoriesLabel": "Categorías de emoticonos",
+      "categories": {
+        "characters": "Personajes",
+        "symbols": "Juego",
+        "statuses": "Estados",
+        "triumph": "Triunfo",
+        "skills": "Habilidades",
+        "sectors": "Sectores"
+      }
     }
   }
 }

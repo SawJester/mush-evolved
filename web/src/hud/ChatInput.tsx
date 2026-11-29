@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_CHAT_LENGTH } from "@mush2/shared";
+import { EmotePicker } from "../emotes/EmotePicker.tsx";
+import { insertEmoteToken } from "../emotes/emotes.ts";
 import { Hint } from "./IconButton.tsx";
 import { Markdown } from "./Markdown.tsx";
 
@@ -18,11 +20,25 @@ export function ChatInput({ enabled, placeholder, onSend }: { enabled: boolean; 
   // Previewing: the thread area splits, rendered markdown above and the text box below (see .chat-previewing).
   const [previewing, setPreviewing] = useState(false);
   const drag = useRef<{ startY: number; startHeight: number } | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewLabel = previewing ? t("itrackie.composer.edit") : t("itrackie.composer.preview");
   const submit = () => {
     if (!text.trim()) return;
     onSend(text);
     setText("");
+  };
+  const pickEmote = (token: string) => {
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? text.length;
+    const end = el?.selectionEnd ?? start;
+    const { next, caret } = insertEmoteToken(text, start, end, token, MAX_CHAT_LENGTH);
+    setText(next);
+    requestAnimationFrame(() => {
+      const box = textareaRef.current;
+      if (!box) return;
+      box.focus();
+      box.setSelectionRange(caret, caret);
+    });
   };
   return (
     <form
@@ -67,6 +83,7 @@ export function ChatInput({ enabled, placeholder, onSend }: { enabled: boolean; 
         </div>
       )}
       <textarea
+        ref={textareaRef}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -82,7 +99,10 @@ export function ChatInput({ enabled, placeholder, onSend }: { enabled: boolean; 
         disabled={!enabled}
         aria-label={t("itrackie.chatMessage")}
       />
-      <button className="chat-send" type="submit" disabled={!enabled || !text.trim()} aria-label={t("itrackie.send")} />
+      <div className="chat-side">
+        <EmotePicker disabled={!enabled} onPick={pickEmote} triggerClassName="chat-emote-trigger" />
+        <button className="chat-send" type="submit" disabled={!enabled || !text.trim()} aria-label={t("itrackie.send")} />
+      </div>
     </form>
   );
 }

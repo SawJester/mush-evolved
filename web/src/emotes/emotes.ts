@@ -6,6 +6,7 @@
 // across the whole set (emotes.test.ts).
 
 import { CHARACTERS, MUSH_SKILLS, SKILLS, characterName } from "@mush2/shared";
+import { type Locale, matchLocale } from "../i18n/locale.ts";
 import {
   AP_SLOT_ICON,
   BROKEN_ICON,
@@ -154,6 +155,53 @@ const sectors = entries("sectors", [
 
 /** Every emote, in picker order: by category, then as listed. */
 export const EMOTES: readonly Emote[] = [...characters, ...symbols, ...triumph, ...statuses, ...skills, ...sectors];
+
+/** Picker tab order (#522): Characters, Game, Statuses, Triumph, Skills, Sectors. */
+export const PICKER_CATEGORIES: readonly EmoteCategory[] = ["characters", "symbols", "statuses", "triumph", "skills", "sectors"];
+
+/** Emotes grouped by category, computed once at module load. */
+export const EMOTES_BY_CATEGORY: Readonly<Record<EmoteCategory, readonly Emote[]>> = {
+  characters,
+  symbols,
+  statuses,
+  triumph,
+  skills,
+  sectors,
+};
+
+/** Reader-language aliases for tokens that have localized eMush codes (`:pa:` for French/Spanish). */
+const LOCALE_TOKENS: Readonly<Record<string, Partial<Record<Locale, string>>>> = {
+  ap: { fr: "pa", es: "pa" },
+  mp: { fr: "pm", es: "pm" },
+  hp: { fr: "pv", es: "pv" },
+  morale: { fr: "moral", es: "moral" },
+};
+
+/** The token (without colons) to insert for `emote` in the reader's language. */
+export function emoteToken(emote: Emote, language: string): string {
+  const locale = matchLocale(language);
+  return (locale && LOCALE_TOKENS[emote.id]?.[locale]) || emote.id;
+}
+
+/** Insert `:token:` at `[start, end]` in `value`, skipping if it would exceed `maxLength` so a half-token is never inserted. */
+export function insertEmoteToken(
+  value: string,
+  start: number,
+  end: number,
+  token: string,
+  maxLength?: number,
+): { next: string; caret: number } {
+  const from = Math.max(0, Math.min(start, value.length));
+  const to = Math.max(from, Math.min(end, value.length));
+  const insertion = `:${token}:`;
+  if (maxLength !== undefined && value.length - (to - from) + insertion.length > maxLength) {
+    return { next: value, caret: to };
+  }
+  return {
+    next: value.slice(0, from) + insertion + value.slice(to),
+    caret: from + insertion.length,
+  };
+}
 
 const BY_TOKEN: ReadonlyMap<string, Emote> = new Map(EMOTES.flatMap((e) => [e.id, ...e.aliases].map((t) => [t, e] as const)));
 

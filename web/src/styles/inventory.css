@@ -278,6 +278,11 @@ button.notes-tab {
   --btn-right: url("../../../Mush/www/img/design/butrightover.png");
   font-weight: bold;
 }
+.notes-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
 .notes-mode {
   display: flex;
   gap: var(--space-1);
