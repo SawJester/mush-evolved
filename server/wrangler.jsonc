@@ -15,7 +15,9 @@
     "bindings": [
       { "name": "GameRoom", "class_name": "GameRoom" },
       { "name": "Matchmaker", "class_name": "Matchmaker" }
-    ]
+    ],
+    // Reset active DOs onto the new build immediately on deploy instead of waiting up to 5 minutes for hibernation.
+    "code_update_strategy": { "mode": "immediate" }
   },
   "ratelimits": [
     // Per client IP or account, all of /auth/* and /api/*; sign-ups (new accounts, per IP) and setup posts (per account, #233) also count against tighter ones (rateLimit.ts).
@@ -56,7 +58,8 @@
         "bindings": [
           { "name": "GameRoom", "class_name": "GameRoom" },
           { "name": "Matchmaker", "class_name": "Matchmaker" }
-        ]
+        ],
+        "code_update_strategy": { "mode": "immediate" }
       },
       "ratelimits": [
         // Per client IP or account, all of /auth/* and /api/*; sign-ups (new accounts, per IP) and setup posts (per account, #233) also count against tighter ones (rateLimit.ts).
@@ -85,7 +88,8 @@
         "bindings": [
           { "name": "GameRoom", "class_name": "GameRoom" },
           { "name": "Matchmaker", "class_name": "Matchmaker" }
-        ]
+        ],
+        "code_update_strategy": { "mode": "immediate" }
       },
       "ratelimits": [
         // Per client IP or account, all of /auth/* and /api/*; sign-ups (new accounts, per IP) and setup posts (per account, #233) also count against tighter ones (rateLimit.ts).

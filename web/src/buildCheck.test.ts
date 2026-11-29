@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildWatcher, GRACE_MS, isOutdated } from "./buildCheck.ts";
+import { buildWatcher, createBuildGate, GRACE_MS, isOutdated, MAX_MISMATCH_RETRIES, MISMATCH_RETRY_MS } from "./buildCheck.ts";
 
 describe("isOutdated", () => {
   it("is true when the server runs another build", () => {
@@ -54,5 +54,77 @@ describe("buildWatcher", () => {
     onBuild("aaa");
     vi.advanceTimersByTime(GRACE_MS * 2);
     expect(notify).not.toHaveBeenCalled();
+  });
+});
+
+describe("createBuildGate", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("rejects views from a mismatched build and retries on initial connect until the DO rolls over", () => {
+    const retry = vi.fn();
+    const gate = createBuildGate("new", retry);
+    gate.onOpen();
+    gate.onBuild("old");
+    expect(gate.acceptView()).toBe(false);
+
+    vi.advanceTimersByTime(MISMATCH_RETRY_MS - 1);
+    expect(retry).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(retry).toHaveBeenCalledOnce();
+
+    // After reconnect, the DO has rolled over to the matching build.
+    gate.onOpen();
+    gate.onBuild("new");
+    expect(gate.acceptView()).toBe(true);
+    vi.advanceTimersByTime(MISMATCH_RETRY_MS * 2);
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("keeps accepting views once one is on screen, so a tab open across a deploy doesn't freeze", () => {
+    const retry = vi.fn();
+    const gate = createBuildGate("old", retry);
+    gate.onOpen();
+    gate.onBuild("old");
+    expect(gate.acceptView()).toBe(true);
+
+    // Server deploys a newer build; reconnect reports a mismatch. The update notice handles it, not the gate.
+    gate.onOpen();
+    gate.onBuild("new");
+    expect(gate.acceptView()).toBe(true);
+    vi.advanceTimersByTime(MISMATCH_RETRY_MS * 3);
+    expect(retry).not.toHaveBeenCalled();
+  });
+
+  it("stops reconnecting after MAX_MISMATCH_RETRIES for a client that never matches", () => {
+    const retry = vi.fn();
+    const gate = createBuildGate("stale", retry);
+    for (let i = 0; i < MAX_MISMATCH_RETRIES + 3; i++) {
+      gate.onOpen();
+      gate.onBuild("new");
+      expect(gate.acceptView()).toBe(false);
+      vi.advanceTimersByTime(MISMATCH_RETRY_MS);
+    }
+    expect(retry).toHaveBeenCalledTimes(MAX_MISMATCH_RETRIES);
+  });
+
+  it("accepts views when either side is dev", () => {
+    const retry = vi.fn();
+    const gate = createBuildGate("dev", retry);
+    gate.onOpen();
+    gate.onBuild("abc");
+    expect(gate.acceptView()).toBe(true);
+    vi.advanceTimersByTime(MISMATCH_RETRY_MS * 2);
+    expect(retry).not.toHaveBeenCalled();
+  });
+
+  it("cancels a pending retry on dispose", () => {
+    const retry = vi.fn();
+    const gate = createBuildGate("new", retry);
+    gate.onOpen();
+    gate.onBuild("old");
+    gate.dispose();
+    vi.advanceTimersByTime(MISMATCH_RETRY_MS * 2);
+    expect(retry).not.toHaveBeenCalled();
   });
 });

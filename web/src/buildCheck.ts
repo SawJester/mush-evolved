@@ -3,9 +3,10 @@
 // first message is its build (`BuildMessage`, shared/src/protocol.ts). The page is never reloaded for the player,
 // since that could throw away a half-typed message or a planned action.
 //
-// For a few minutes after a deploy, a reconnect can still reach the previous version of a Durable Object, so one
-// mismatching build message isn't proof the tab is stale. The notice waits `GRACE_MS`, and any matching build message
-// in that time (on any socket) calls it off.
+// Durable Objects switch to new code as soon as a deploy lands (`code_update_strategy: immediate`, server/wrangler.jsonc),
+// but a reconnect racing the rollout can still reach the previous version, so one mismatching build message isn't proof
+// the tab is stale. The notice waits `GRACE_MS`, and any matching build message in that time (on any socket) calls it
+// off.
 
 import type { BuildMessage } from "@mush2/shared";
 import i18n from "i18next";
@@ -13,11 +14,15 @@ import type PartySocket from "partysocket";
 import { showUpdateAvailable } from "./Toasts.tsx";
 
 /** This client's build (`RULES_VERSION`, web/vite.config.ts). */
-const CLIENT_BUILD = __RULES_VERSION__;
+export const CLIENT_BUILD = __RULES_VERSION__;
 console.info(`[build] client build: ${CLIENT_BUILD}`);
 
 /** How long a mismatch must go unanswered by a matching build before the notice shows. */
 export const GRACE_MS = 5000;
+/** How long `GameScreen` waits before reconnecting after a mismatched build on initial connect (a DO finishing rollout). */
+export const MISMATCH_RETRY_MS = 2000;
+/** How many of those reconnects before giving up (a truly stale client, e.g. a cached page; the update notice covers it). */
+export const MAX_MISMATCH_RETRIES = 10;
 
 /**
  * Whether the server runs a different build from this client. "dev" on either side (the dev server, or a local
@@ -45,6 +50,60 @@ export function buildWatcher(clientBuild: string, notify: () => void): (serverBu
       shown = true;
       notify();
     }, GRACE_MS);
+  };
+}
+
+/** The view gate `GameScreen` keeps per game socket (`createBuildGate`). */
+export interface BuildGate {
+  /** The socket (re)connected: forget the last build until the server sends its new one. */
+  onOpen(): void;
+  /** The server sent its build. */
+  onBuild(serverBuild: string): void;
+  /** Whether to show a view that just arrived. */
+  acceptView(): boolean;
+  /** Cancels a pending reconnect. */
+  dispose(): void;
+}
+
+/**
+ * Keeps a new client from rendering an older server's view before it has shown any (the server rolling over during a
+ * deploy, when the old view lacks fields the new client reads). A room always sends `build` before `view`, so until the
+ * first view is accepted, a mismatched socket's views are dropped and `retry` reconnects after `MISMATCH_RETRY_MS`, at
+ * most `MAX_MISMATCH_RETRIES` times. Once a view is on screen every view is accepted: a tab left open across a deploy
+ * keeps playing, and the update notice (`watchBuild`) offers the reload, rather than freezing on its last view.
+ */
+export function createBuildGate(clientBuild: string, retry: () => void): BuildGate {
+  let mismatched = false;
+  let hasView = false;
+  let retries = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const clear = () => {
+    clearTimeout(timer);
+    timer = undefined;
+  };
+  return {
+    onOpen() {
+      mismatched = false;
+      clear();
+    },
+    onBuild(serverBuild) {
+      mismatched = !hasView && isOutdated(serverBuild, clientBuild);
+      if (!mismatched) {
+        clear();
+      } else if (timer === undefined && retries < MAX_MISMATCH_RETRIES) {
+        timer = setTimeout(() => {
+          timer = undefined;
+          retries++;
+          retry();
+        }, MISMATCH_RETRY_MS);
+      }
+    },
+    acceptView() {
+      if (mismatched) return false;
+      hasView = true;
+      return true;
+    },
+    dispose: clear,
   };
 }
 
