@@ -1,12 +1,12 @@
-// The badge on a room log line that wasn't public (#366): the action buttons' icon for its kind (a padlock, a hand
-// hushing, a camera). Hovering, focusing or tapping it says what the kind means and, for a secret or covert line,
+// The badge on a room log line that wasn't public (#366): a personal log page for private, a hand hushing for secret,
+// a camera for covert. Hovering, focusing or tapping it says what the kind means and, for a secret or covert line,
 // whether it leaked (reached anyone besides the actor). A popover rather than a tooltip, so touch can open it too.
 // The replay viewer (#371) shows the same badge.
 
 import { Popover } from "@base-ui/react/popover";
 import { useTranslation } from "react-i18next";
 import type { LogKind } from "@mush2/shared";
-import { VISIBILITY_ICONS } from "../art/assets.ts";
+import { LOG_VISIBILITY_ICONS } from "../art/assets.ts";
 
 /** The popover's text: what the kind means and, for secret and covert, whether the line leaked. */
 const MEANING = {
@@ -22,7 +22,7 @@ export function VisibilityBadge({ kind, leaked, text }: { kind: LogKind; leaked:
   return (
     <Popover.Root>
       <Popover.Trigger openOnHover delay={200} className="visibility-badge" aria-label={label}>
-        <img src={VISIBILITY_ICONS[kind]} alt="" />
+        <img src={LOG_VISIBILITY_ICONS[kind]} alt="" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
