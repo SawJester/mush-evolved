@@ -6201,3 +6201,8 @@ Built over three sessions with Claude Code (Opus 5.5): `leaveShip` and takeover 
 - **Decision:** Applied all 38 `REPLACE` entries from part 4/4 of #502 (`patrolTakeoffShip` … `hostilePunchMissed`) into `web/src/locales/{en,fr,es}.json` in a dedicated worktree (`log-replace-4`).
 - **Details:** Parsed `proposed fr:` / `proposed en:` directly from issue comment `7230823093` and replaced only the `"logEvent"` JSON block to avoid unrelated key-order churn. Added gender-free plain keys plus `_male` / `_female` variants for `metalPlate` in French and Spanish (using the full original two-sentence form in the gendered variants and gender-neutral "They are seriously injured!" in English; no target-agreement keys needed in this part), updated `patrolUnloaded_many` alongside `_one`/`_other` in French and Spanish, and drafted Spanish translations for all 38 keys.
 - **Verification:** `npm run verify && npm run build`.
+
+### 2026-11-28: Disease emote on disease symptom logs
+
+- Prefixed the eight disease special log templates (`sneezes`, `scratches`, `foams`, `bites`, `rumble`, `weakness`, `vomitSelf`, `vomitOther`) with `:disease:` in en/fr/es, matching the original's `custom_css: pic_disease` on its SYMPTOM_* events (`Mush/derived/data/DataEvents/events.json`). Every disease and injury symptom goes through the helpers in `shared/src/diseases.ts`, so no rules code changed; `LogText` already draws template tokens.
+- Not done: original symptoms with no log here yet (DROOL, AGGRO, crabism, food intolerance, cat allergy crisis). Adding them would be new rules, so left for the owner.
