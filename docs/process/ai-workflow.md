@@ -6320,3 +6320,7 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 
 - **Cause:** Commits `b42fe655` (#507) and `ef2779b9` (#510) replaced English movement log lines with literal translations of Motion Twin's French-only `Mush/data/DataEvents.ods` (`est sorti` / `est entré` → `"went out"` / `"came in"`).
 - **Change:** Updated `logEvent.{left,leftRoom,enteredRoom,droneLeft,droneEntered,hostileLeft,hostileArrived}` in `web/src/locales/en.json` back to natural English (`left the room` / `entered the room` / `left for` / `entered from` / `arrived from`), and updated `web/tests/hud/replayLogReveal.test.tsx`. Left `fr.json` and `es.json` unchanged since `est sorti`/`est entré` and `salió`/`entró` are natural in French and Spanish.
+
+### 2026-11-29 — Extra-resource emotes in tooltips
+- **Decision:** Added emote tokens for the 9 extra per-character point resources (`eng_ap`, `exp_ap`, `comp_ap`, `garden_ap`, `core_ap`, `shoot_ap`, `cook_ap`, `heal_ap`, `pilgred_ap` with `pa_*` aliases and fr/es picker tokens) and wired them plus `:spore:` into tooltips across `en`, `fr`, and `es` only where referencing the extra resource (skill effects, spore-related disease/research/fruit-buff tooltips, and the Spore resource card's spend line), leaving flavor text and item/action names plain.
+- **Verification:** Updated `ProjectTracker.test.tsx` for the rendered `:spore:` emote in the Mycoscan tooltip, added a `SkillPopover` extra-resource emote test, and passed `npm run verify` and `npm run build`.
