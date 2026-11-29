@@ -992,6 +992,12 @@ export interface GameConfig {
   oscilloscope: { repairFactor: number };
   // Owner, 2026-11-24: carrying NCC lenses (ncc_lens) multiplies shooting accuracy once: x1.1 on turrets/patrols, x1.33 on gun attacks.
   nccLens: { spaceAccuracyFactor: number; crewAccuracyFactor: number };
+  // Owner, 2026-11-29: each Invertebrate Shell on a turret room's floor multiplies the turret's damage (stacking: two shells x4).
+  invertebrateShell: { turretDamageFactor: number };
+  // Owner, 2026-11-29: each Printed Circuit Jelly on `room`'s floor adds `researchBonus` points to every research contribution's base (stacking).
+  circuitJelly: { room: string; researchBonus: number };
+  // Owner, 2026-11-29: each working, visible Magellan Liquid Map on `room`'s floor reveals a `sectors` roll of a newly scanned planet's sectors (stacking).
+  liquidMap: { room: string; sectors: [number, number] };
   hunger: {
     satietyPerCycle: number; // Satiety a human loses each cycle, before modifiers (confirmed 2026-10-14).
     fullBellyAt: number; // Satiety at which a human has the full belly status and can't eat (confirmed 2026-10-14).

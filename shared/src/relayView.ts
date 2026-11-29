@@ -10,7 +10,7 @@ import { offeredProjects } from "./projectEffects.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor } from "./projects.ts";
 import { researchProgress } from "./assay.ts";
 import { contributionGain, poolProgress, relayGainRange, type RelayPool, type RelayProgressConfig, type RelayStreak, type ResearchPool } from "./relay.ts";
-import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_SKILLS, researchProgressConfig } from "./research.ts";
+import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_SKILLS, researchBonus, researchProgressConfig } from "./research.ts";
 import type { SkillId } from "./skills.ts";
 import type { GameState, PlayerState, RelayTargetView } from "./types.ts";
 
@@ -51,7 +51,7 @@ export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>
   const atPilgred = you.alive && pilgredTerminalsHere(state, you).length > 0;
   const research = state.config.research.progress;
   const project = state.config.project.progress;
-  const researchBonus = cpuPriorityBonus(state, "research");
+  const researchTokenBonus = researchBonus(state);
   const projectBonus = cpuPriorityBonus(state, "projects");
   const offered = atCore ? offeredProjects(state, you) : [];
   const offeredSet = new Set<string>(offered);
@@ -65,7 +65,7 @@ export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>
     discardedProjects: atCore ? PROJECT_IDS.filter((id) => !projectDone(state, id) && !offeredSet.has(id) && !state.projectDeck.includes(id)) : [],
     pilgred: atPilgred ? state.pilgred.progress : null,
     relay: {
-      research: inLab ? Object.fromEntries(RESEARCH_IDS.map((id) => [id, researchView(state.relay.research[id], researchProgressConfig(research, id), you, researchBonus)])) : {},
+      research: inLab ? Object.fromEntries(RESEARCH_IDS.map((id) => [id, researchView(state.relay.research[id], researchProgressConfig(research, id), you, researchTokenBonus)])) : {},
       projects: atCore ? Object.fromEntries(offered.map((id) => [id, streakEntry(state.relay.projects[id], projectProgressConfig(project, id), you, projectSkillsFor(id, you), projectBonus)])) : {},
       pilgred: atPilgred ? targetView(state.pilgred.pool, state.config.pilgred.progress, you, PILGRED_SKILLS, PILGRED_COMPLETE, 0) : null,
     },
