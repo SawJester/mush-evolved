@@ -1,5 +1,6 @@
 import { Action, IN_PRESELECTION, peopleHere, type ActionTag, isString } from "./action.ts";
 import { changeAP } from "../adjustStats.ts";
+import { dragFromBed } from "../bed.ts";
 import { breakItem } from "../breakage.ts";
 import { damage } from "../death.ts";
 import { damageHostile, hostileAttacked, hostileHere, hostilesHere } from "../hostiles.ts";
@@ -254,4 +255,10 @@ export function attackWithHeldWeapon(state: GameState, attacker: PlayerState): v
   const action = new AttackAction();
   if (rollFloat(state) < action.getSuccessChance(state, attacker, data)) action.apply(state, attacker, data);
   else action.fail(state, attacker, data);
+  if ("target" in data) {
+    const victim = state.players.find((p) => p.id === data.target);
+    if (victim) dragFromBed(state, victim);
+  } else {
+    for (const victim of others) dragFromBed(state, victim);
+  }
 }

@@ -10,6 +10,7 @@
 import type { HostileAction, HostileOption } from "./actions/action.ts";
 import { HOSTILE_MOVE } from "./actions/move.ts";
 import { HOSTILE_PUNCH } from "./actions/punch.ts";
+import { dragFromBed } from "../bed.ts";
 import { roomActionCost, targetedSuccessRate } from "../modifiers.ts";
 import { rollFloat, rollInt } from "../rng.ts";
 import type { Action, DeepReadonly, GameState, HostileStats, PlayerState, RoomId } from "../types.ts";
@@ -135,6 +136,11 @@ export abstract class HostileNpc {
     const chance = this.chance(state, self, option);
     if (chance >= 1 || rollFloat(state) < chance) option.action.apply(state, self, option.data);
     else option.action.fail(state, self, option.data);
+    if (option.action.tags.includes("aggressive")) {
+      const target = (option.data as { target?: unknown }).target;
+      const victim = typeof target === "string" ? state.players.find((p) => p.id === target) : undefined;
+      if (victim) dragFromBed(state, victim);
+    }
   }
 
   /**

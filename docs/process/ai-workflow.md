@@ -6361,3 +6361,8 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 
 - Applied the 27 updated `projects.desc.*` descriptions from `docs/scratchpad/project-descriptions.md` (5 misleading/wrong fixes and 22 clarity/mechanic updates) across `web/src/locales/en.json`, `web/src/locales/fr.json`, and `web/src/locales/es.json`.
 - Verified with `npm run verify:web` (typecheck, lint, 732 tests, build).
+
+### 2026-11-29 — Assaults drag lying players out of bed
+
+- **Decision (owner):** Public aggressive assaults — punch, targeted weapon attacks, torture (`interrogate`), grenades (every other lying person in the room), Space Rabies attacks, and hostile NPC punches — drag lying targets out of bed, hit or miss, with a public room log line (`draggedFromBed`, using eMush's `force_get_up` en/fr/es wording with gendered variants). Covert/private aggressive actions do not; fatal assaults clear the bed state silently; `throw_out` already stands the victim up on leaving the room.
+- **What worked:** `npm run emush -- find` quickly located eMush's `force_get_up` translations across en/fr/es, and extending `knockOffTarget` in `shared/src/rules.ts` (alongside `HostileNpc.perform` and `attackWithHeldWeapon`) kept all assault paths consistent with `knockOffIcarus`.
