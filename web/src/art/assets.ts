@@ -409,6 +409,10 @@ export const ENDING_ART: Readonly<Record<Ending, string>> = {
 const statusIconFiles = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/ui/status/{dirty,belly_full,hungry,immune,pacifist,hyperactive,unsociable,germaphobic,guardian,disabled,paria,disease,hurt,sleepy,genius_idea,moduling,demoralized,pregnant,knocked_out,psy_disease}.png", { eager: true, query: "?url", import: "default" }),
 );
+/** A disease that has been treated (`treated_<disease>` in your statuses): a hand-made variant of the disease icon. */
+export const TREATED_DISEASE_ICON = urls(
+  import.meta.glob<string>("../../../Mush/derived/ui/status/disease_treated.png", { eager: true, query: "?url", import: "default" }),
+)["disease_treated"]!;
 const diseaseStatusIcons = Object.fromEntries(DEFAULT_CONFIG.diseases.allDiseases.map((id) => [id, statusIconFiles["disease"]!]));
 /** Sanity (shared/src/sanity.ts), in the resource chips: the disorder status icon. */
 export const SANITY_ICON = statusIconFiles["psy_disease"]!;
@@ -474,6 +478,14 @@ export function statusIcon(id: string): string {
   const icon = STATUS_ICONS[id];
   if (icon === undefined) throw new Error(`Missing icon for status "${id}"`);
   return icon;
+}
+/** Whether `statuses` marks disease `id` as treated (the server's `treated_<disease>`, shared/src/diseases.ts). */
+export function isTreated(id: string, statuses: readonly string[]): boolean {
+  return statuses.includes(`treated_${id}`);
+}
+/** `statusIcon`, but a treated disease gets the treated icon. */
+export function statusIconIn(id: string, statuses: readonly string[]): string {
+  return isTreated(id, statuses) ? TREATED_DISEASE_ICON : statusIcon(id);
 }
 /** Item attribute icons, keyed by attribute (the `itemAttr.*` locale keys). */
 export const ITEM_ATTR_ICONS: Readonly<Record<"heavy", string>> = { heavy: uiIcons["heavy"]! };
