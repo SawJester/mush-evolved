@@ -838,7 +838,7 @@ export function IsoRoom({
     if (s.door) return { kind: "door" as const, to: s.door.target, title: names.room(s.door.target) };
     const eq = equipmentByKey.get(s.key);
     if (!eq && s.kind === "entity" && layout.slices[s.slice]?.flags.includes("chair")) {
-      return { kind: "chair" as const, cell: s.cell, dir: layout.slices[s.slice]?.dir, title: t("common.chair") };
+      return { kind: "chair" as const, cell: s.cell, dir: layout.slices[s.slice]?.dir, title: t(s.slice === "wc" ? "common.toilet" : "common.chair") };
     }
     if (!eq && s.kind === "entity" && isLockerSlice(layout, s.slice)) {
       return { kind: "locker" as const, title: t("inventory.title") };

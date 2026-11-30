@@ -78,7 +78,7 @@ export function PrivateChannels({
   onPlanAction,
 }: {
   view: PlayerView;
-  /** The Private tab is on screen: the open channel places its "New messages" divider (#400). */
+  /** The Private tab is on screen: the open channel tracks the oldest unread for the unread bar (#400). */
   active?: boolean;
   /** The open channel, or null for the list. */
   open: PrivateChannelId | null;

@@ -11,6 +11,7 @@
 // armor takes 1 off each hit it receives, every Trax follows a jump, and the asteroid doesn't shoot but hits the
 // Daedalus for its hp once its countdown runs out.
 
+import { neronAnnounce } from "./chat.ts";
 import { killPlayer } from "./death.ts";
 import { scaleByActivity } from "./difficulty.ts";
 import { newItemId, sameContainer } from "./items.ts";
@@ -42,7 +43,7 @@ export function startHunters(state: GameState): void {
   state.hunters.points = Math.max(0, state.config.hunters.points.start - count * state.config.hunters.types.hunter.cost);
   if (count <= 0) return;
   for (let i = 0; i < count; i++) state.hunters.list.push(newHunter(state, "hunter"));
-  logPublic(state, undefined, "hunterWave", { count }, "warning");
+  neronAnnounce(state, "hunterWave", { count });
 }
 
 /** Turrets in the player's room. */
@@ -302,7 +303,7 @@ function spawnWave(state: GameState, day: number): void {
     if (rollFloat(state) < shrinkChance) size -= Math.floor(wave.length * state.config.spaceTactics.shrink);
   }
   for (const type of wave.slice(0, size)) hunters.list.push(newHunter(state, type));
-  logPublic(state, undefined, "hunterWave", { count: size }, "warning");
+  neronAnnounce(state, "hunterWave", { count: size });
 }
 
 /**

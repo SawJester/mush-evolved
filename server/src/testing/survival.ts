@@ -339,6 +339,7 @@ export async function runSurvival(seed: number, opts: SurvivalOptions): Promise<
   const lastGoal = new Map<PlayerId, string | null>();
   let now = 0;
   let logSeen = game.nextLogId;
+  let chatSeen = game.nextChatId;
 
   const newRow = (cycle: number): CycleReport => ({ cycle, hull: 0, oxygen: 0, alive: 0, hunters: 0, fires: 0, killed: 0, shed: 0, shots: 0, repairTries: 0, repairs: 0, apLeft: 0, atCap: 0, scraps: 0, scrapsCarried: 0, apShooters: {}, apOthers: {}, hullLost: 0, arrived: 0, firesStarted: 0, firesOut: 0, extinguishTries: 0, brokenTanks: 0, tankRepairTries: 0, tankRepairs: 0, moraleUp: {}, moraleDown: {}, oxygenIn: {}, expeditions: 0, shares: 0, jumps: 0, coffeePulled: 0, coffeeJunkie: 0, coffeeOthers: 0, junkieMeals: 0, restWalkAp: 0, lying: 0, fuelAsked: 0, fuelReports: 0, commanderLoads: 0, loadFuelWalkAp: 0, tierAlive: [0, 0, 0], tierLying: [0, 0, 0], tier1Low: 0, bedAsks: 0, bedYields: 0, patrolTakeoffs: 0, icarusLaunches: 0, shrinks: 0, shrinkLying: 0, freeBeds: 0, besideShrink: 0, shrinkLines: 0, hpLost: {}, hpGained: {}, lowHp: 0 });
   let row = newRow(game.cycle);
@@ -385,6 +386,7 @@ export async function runSurvival(seed: number, opts: SurvivalOptions): Promise<
     if (!r.ok) return false;
     game = r.state;
     const fresh = game.log.filter((e) => e.id >= before.nextLogId);
+    const freshChat = game.chat.filter((m) => m.id >= before.nextChatId);
     const lit = game.fires.filter((r) => !before.fires.includes(r)).length;
     const out = before.fires.filter((r) => !game.fires.includes(r)).length;
     // A change that ends the game (hull 0, the last death) ends it before the cycle counter moves.
@@ -424,7 +426,7 @@ export async function runSurvival(seed: number, opts: SurvivalOptions): Promise<
       row.hullLost = Math.max(0, before.ship.hull - game.ship.hull);
       row.firesStarted! += lit;
       row.firesOut! += out;
-      row.arrived = fresh.reduce((a, e) => a + (e.key === "hunterWave" ? Number(e.params?.count ?? 0) : 0), 0);
+      row.arrived = freshChat.reduce((a, m) => a + (m.channel === "global" && m.system?.key === "hunterWave" ? Number(m.system.params?.count ?? 0) : 0), 0);
       if (!ended) row = newRow(game.cycle);
       return true;
     }
@@ -438,7 +440,8 @@ export async function runSurvival(seed: number, opts: SurvivalOptions): Promise<
     row.expeditions! += landed;
     const expedition = landed > 0 || before.expedition !== null || game.expedition !== null || fresh.some((e) => e.key === "expeditionReturned");
     oxygenIn(action === "return_oxygen" ? "capsule" : expedition ? "expedition" : `other:${action}`, game.ship.oxygen - before.ship.oxygen);
-    if (fresh.some((e) => e.key === "shipTraveled")) {
+    const traveled = freshChat.some((m) => m.channel === "global" && m.system?.key === "shipMoving");
+    if (traveled) {
       const dest = game.navigation.arriving?.planet ?? null;
       const planet = dest === null ? undefined : Object.values(game.planets).flat().find((pl) => pl.id === dest);
       const astros = before.players.filter((p) => p.alive && p.skills.includes("astrophysician"));
@@ -458,7 +461,7 @@ export async function runSurvival(seed: number, opts: SurvivalOptions): Promise<
     if (landed > 0 && orbits.at(-1)?.to === null) orbits.at(-1)!.expeditions += landed;
     if (expedition && orbits.at(-1)?.to === null) orbits.at(-1)!.oxygen += Math.max(0, game.ship.oxygen - before.ship.oxygen);
     const gone = before.hunters.list.length - game.hunters.list.length;
-    if (gone > 0) row[fresh.some((e) => e.key === "shipTraveled") ? "shed" : "killed"] += gone;
+    if (gone > 0) row[traveled ? "shed" : "killed"] += gone;
     row.repairs += fresh.filter((e) => e.key === "hullRepaired").length;
     row.tankRepairs! += fresh.filter((e) => e.key === "repaired" && e.params?.equipment === "OXYGEN_TANK").length;
     row.firesStarted! += lit;
@@ -494,13 +497,17 @@ export async function runSurvival(seed: number, opts: SurvivalOptions): Promise<
   };
   /** Deaths since the last look, with the cause from the room's `died` line (#177), and the ship's jumps. */
   const noteDeaths = (): void => {
-    for (const e of game.log) {
-      if (e.id < logSeen) continue;
-      if (e.key === "shipTraveled") {
+    for (const m of game.chat) {
+      if (m.id < chatSeen) continue;
+      if (m.channel === "global" && m.system?.key === "shipMoving") {
         result.jumps!++;
         row.jumps!++;
         trace("  the ship traveled");
       }
+    }
+    chatSeen = game.nextChatId;
+    for (const e of game.log) {
+      if (e.id < logSeen) continue;
       if (e.key !== "died") continue;
       const p = game.players.find((q) => q.character === e.params?.name);
       const cause = (e.params?.cause as DeathCause | undefined) ?? "unknown";

@@ -40,7 +40,7 @@ export function breakEquipment(state: GameState, equipment: Equipment, announce 
       else p.hackedEquipment = rest;
     }
   }
-  if (equipment.type === "COM_CENTER") loseLink(state);
+  if (equipment.type === "COM_CENTER") loseLink(state, 0, announce);
   if (equipment.type === GRAVITY_SIMULATOR) gravityLost(state);
   if (equipment.type === PLASMA_SHIELD) state.ship.plasmaShield = 0;
   if (announce) pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "equipmentBroken", params: { equipment: equipment.type } } });

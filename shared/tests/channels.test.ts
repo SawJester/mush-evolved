@@ -21,9 +21,12 @@ const error = (r: ActionResult): string => {
   return r.error;
 };
 
+/** Default config without the opening hunter wave, so global chat starts empty. */
+const CONFIG = { ...DEFAULT_CONFIG, hunters: { ...DEFAULT_CONFIG.hunters, openingWave: 0 } };
+
 /** p0 has made "Secret plans"; p1 has been invited. Nobody else is in. */
 function withChannel(): { state: GameState; id: PrivateChannelId } {
-  let state = createGame(seats, DEFAULT_CONFIG, 42);
+  let state = createGame(seats, CONFIG, 42);
   state = must(createChannel(state, "p0", "Secret plans"));
   const id = state.channels[0]!.id;
   state = must(inviteToChannel(state, "p0", id, "p1"));
@@ -276,7 +279,7 @@ describe("private channels", () => {
 
 
 describe("checkbox messages", () => {
-  const base = createGame(seats, DEFAULT_CONFIG, 1);
+  const base = createGame(seats, CONFIG, 1);
   const text = "todo\n- [ ] a\n- [x] b\n```\n- [ ] code\n```\n> 1. [ ] quoted";
   const posted = must(sendChat(base, "p1", "global", text));
   const seq = posted.chat[0]!.seq;

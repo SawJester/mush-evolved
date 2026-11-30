@@ -504,6 +504,27 @@
   flex: none;
   font-size: 0.75rem;
 }
+/* A stacked row (global chat threads): the name across the top; under it, the message count on the left and the day and
+   cycle of the newest message on the right, before the unread chip. The bust stays on the left, beside both lines. */
+.thread-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.thread-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.thread-when {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
 .thread-starter {
   flex: none;
   margin-top: var(--space-2);
@@ -1180,6 +1201,13 @@ button.blurred-vision {
 .feed > li.entry.entry-announcement {
   background: var(--terminal-header-bg);
   box-shadow: inset 3px 0 0 var(--accent);
+  padding-left: var(--space-2);
+}
+/* NERON announcements (Thread.tsx, RoomLog.tsx): a light grey band with a NERON-red left bar, mirroring the comms
+   officer's blue announcement band above. */
+.feed > li.entry.entry-neron-announcement {
+  background: #dce3ea;
+  box-shadow: inset 3px 0 0 #d9384a;
   padding-left: var(--space-2);
 }
 .announcement-dialog {

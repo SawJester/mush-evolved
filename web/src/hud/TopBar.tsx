@@ -130,7 +130,7 @@ export function TopBar({
           {comatose ? <span /> : clock}
           <span className="summary-strip-end">
             {!comatose && view.ship && <CrewBar compact {...crewProps(view)} />}
-            {!comatose && <AlertButton hunters={view.hunters.count} alerts={view.alerts} />}
+            {!comatose && <AlertButton hunters={view.hunters.count} alerts={view.alerts} solLinked={view.comms.linked} />}
             {menu}
           </span>
         </div>
@@ -144,7 +144,7 @@ export function TopBar({
       <div className="top-bar-actions">
         {!mobile && (
           <>
-            {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters.count} alerts={view.alerts} />}
+            {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters.count} alerts={view.alerts} solLinked={view.comms.linked} />}
             {ended && (
               <button type="button" onClick={onResults}>
                 {t("gameOver.results")}

@@ -883,7 +883,7 @@ export const analysisSectors = (state: Readonly<GameState>, player: Readonly<Pla
     : 0) +
   (state.bios.cpu_priority === "astronavigation" ? state.config.bios.astroExtraSectors : 0);
 
-/** NERON update progress one update action adds: `base` (`config.comms.neron.progressPercent`) folded (Migraine halves it). */
+/** NERON update progress one update action adds: `base` (`rollNeronGain`) folded (Migraine halves it). */
 export const neronProgress = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>
   fold("neronProgress", base, state, player, registry);
 

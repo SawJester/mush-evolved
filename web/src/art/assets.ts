@@ -212,9 +212,14 @@ const design = urls(
 );
 
 /** NERON project cards, keyed by the lowercase project id (the file name). */
-export const PROJECT_CARDS = urls(
-  import.meta.glob<string>("../../../Mush/www/img/cards/projects/*.png", { eager: true, query: "?url", import: "default" }),
-);
+export const PROJECT_CARDS: Record<string, string> = {
+  ...urls(
+    import.meta.glob<string>("../../../Mush/www/img/cards/projects/*.png", { eager: true, query: "?url", import: "default" }),
+  ),
+  ...urls(
+    import.meta.glob<string>("../../../Mush/derived/cards/projects/*.png", { eager: true, query: "?url", import: "default" }),
+  ),
+};
 
 /** Research cards, keyed by the lowercase research id (the file name; WHOS_WHO reuses its former project card). */
 export const RESEARCH_CARDS: Record<string, string> = {
@@ -266,6 +271,15 @@ export const FIRE_ICON = urls(
 export const GRAVITY_ICON = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/ui/simulator.png", { eager: true, query: "?url", import: "default" }),
 )["simulator"]!;
+
+const solLinkIcons = urls(
+  import.meta.glob<string>("../../../Mush/www/img/icons/ui/{comm,revolution}.png", { eager: true, query: "?url", import: "default" }),
+);
+/** The Sol link status icons (the original's): dish alone when the link is down, dish with a green tick when up (ShipResources). */
+export const SOL_LINK_ICONS = {
+  down: solLinkIcons["comm"]!,
+  up: solLinkIcons["revolution"]!,
+} as const;
 
 /** A gold star (the original's): one per difficulty level in the lobby's character picker, grayed out when empty. */
 export const STAR_ICON = urls(
@@ -334,7 +348,7 @@ export const MORALE_ICON = statIcons["moral"]!;
 // Tab icons (16x16-ish pixel art). Keys are the names the user chose; see docs/assets/tab-icons.md.
 const uiIcons = urls(
   import.meta.glob<string>(
-    "../../../Mush/www/img/icons/ui/{mush,mush_progressive,starter,o2,fuel,plasma,alert,p_alive,survival,awake,comm,learned,stock,microsc,neron,info,infoalert,local,planet,conceptor,talkie,shield,basicplus,goldplus,notebook,pa_cook,pa_garden,plant_youngling,plant_thirsty,plant_dry,plant_diseased,sat,pa_pilgred,pam,pa_heal,pa_eng,pa_exp,pa_comp,pa_core,pa_shoot,hunter,private,search,spore,talk,wall,fav,triumph,heavy,charge,dead,check,uncheck,rebellion,food_unstable,food_hazardous,food_decaying,less,more,vertigo,recent,invite}.{png,gif}",
+    "../../../Mush/www/img/icons/ui/{mush,mush_progressive,starter,o2,fuel,plasma,alert,p_alive,survival,awake,comm,learned,stock,microsc,neron,info,infoalert,local,planet,conceptor,talkie,shield,basicplus,goldplus,notebook,pa_cook,pa_garden,plant_youngling,plant_thirsty,plant_dry,plant_diseased,sat,pa_pilgred,pam,pa_heal,pa_eng,pa_exp,pa_comp,pa_core,pa_shoot,hunter,private,search,spore,talk,wall,fav,triumph,heavy,charge,dead,check,uncheck,rebellion,food_unstable,food_hazardous,food_decaying,less,more,vertigo,recent,invite,hidden}.{png,gif}",
     { eager: true, query: "?url", import: "default" },
   ),
 );
@@ -368,7 +382,7 @@ export const EXPAND_ICON = uiIcons["more"]!;
 /** The marker beside iTrackie entries that come from the ship rather than a person. */
 export const INFO_ICON = uiIcons["info"]!;
 
-/** Marks an unread message in a feed (#513); decorative, the divider and counts say what is new. */
+/** Marks an unread message in a feed (#513); decorative, the counts and unread bar say what is new. */
 export const RECENT_ICON = uiIcons["recent"]!;
 
 /** 16x16 NERON icon, for project entries (e.g. a NERON project that changes a stat cap). */
@@ -466,6 +480,8 @@ export const ITEM_ATTR_ICONS: Readonly<Record<"heavy", string>> = { heavy: uiIco
 export const CHARGES_ICON = uiIcons["charge"]!;
 /** An Alien Holographic TV whose show you have already seen (owner, 2026-11-29: the original's `awake` icon). */
 export const SEEN_ICON = uiIcons["awake"]!;
+/** An item you hid in the room (`actions/hide.ts`, `ItemView.hidden`). */
+export const HIDDEN_ICON = uiIcons["hidden"]!;
 /** A plant's states, the original's plant_* status icons. */
 export const PLANT_ICONS: Readonly<Record<"young" | "thirsty" | "dried" | "sick", string>> = {
   young: uiIcons["plant_youngling"]!,

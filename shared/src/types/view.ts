@@ -130,7 +130,7 @@ export interface OtherPlayerView {
   mushSkills?: string[];
   /** Their contamination, shown as a status. Only when you are Mush, they are a contaminated human, and they are in your room. */
   contamination?: number;
-  /** This player is Mush (alive or dead). Only when you are Mush yourself (owner, 2026-11-21: Mush know each other, and which dead were Mush). */
+  /** This player is Mush (alive or dead, when you are Mush), or a dead alpha Mush (visible to everyone; owner, 2026-11-29). */
   mush?: true;
   /**
    * The bar of the timed action they are busy with (server ms), never which action. Only for people in your room, and
@@ -273,6 +273,8 @@ export interface PlayerView {
   phase: GameState["phase"];
   /** Mush haven't been chosen yet; the ship is still taking crew. */
   preselection: boolean;
+  /** How many living alpha Mush are aboard (owner, 2026-11-29): shown to humans as anonymous Mush icons in the crew bar; 0 in pre-selection or while blind. */
+  livingAlphaMush: number;
   /** Who won, once the game has ended; null while playing. */
   winner: GameState["winner"];
   /** How it ended (Sol, Eden, or the last human dead); null while playing. */

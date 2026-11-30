@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { GameView } from "./GameView.tsx";
 import type { ServerClock } from "./hud/serverClock.ts";
 import { RenderWatch } from "./RenderWatch.tsx";
+import { CLIENT_BUILD, createBuildGate } from "./buildCheck.ts";
 import { shareUnchanged } from "./shareView.ts";
 import { gameSocket, type SeatTicket } from "./net.ts";
 import { showError } from "./Toasts.tsx";
@@ -56,9 +57,13 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   useEffect(() => {
     const socket = gameSocket(ticket.roomId, ticket.token);
     socketRef.current = socket;
+    const buildGate = createBuildGate(CLIENT_BUILD, () => socket.reconnect());
     socket.addEventListener("message", (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as GameServerMessage;
-      if (msg.type === "view") {
+      if (msg.type === "build") {
+        buildGate.onBuild(msg.version);
+      } else if (msg.type === "view") {
+        if (!buildGate.acceptView()) return;
         // Unchanged parts keep their identity, so memoized components skip them (shareView.ts).
         setView((prev) => shareUnchanged(prev, msg.view));
         logRead.onView(msg.view);
@@ -103,8 +108,12 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         socket.reconnect();
       } else hiddenAt = null;
     };
+    const onOpen = () => {
+      buildGate.onOpen();
+      flush();
+    };
     const onOnline = () => socket.reconnect();
-    socket.addEventListener("open", flush);
+    socket.addEventListener("open", onOpen);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", flush);
     window.addEventListener("online", onOnline);
@@ -112,6 +121,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", flush);
       window.removeEventListener("online", onOnline);
+      buildGate.dispose();
       chatRead.dispose();
       logRead.dispose();
       notes.dispose();

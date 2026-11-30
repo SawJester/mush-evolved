@@ -19,7 +19,7 @@ const error = (r: ActionResult): string => {
 function withThread(): { state: GameState; id: ThreadId; message: number } {
   let state = createGame(seats, DEFAULT_CONFIG, 42);
   state = must(sendChat(state, "p0", "global", "who has the wrench?"));
-  const message = state.chat[0]!.seq;
+  const message = state.chat.at(-1)!.seq;
   state = must(createThread(state, "p1", "Plans", message));
   return { state, id: state.threads[0]!.id, message };
 }
@@ -46,9 +46,9 @@ describe("threads", () => {
   it("allow one thread per message, named by its global seq, which must exist", () => {
     const { state, message } = withThread();
     expect(error(createThread(state, "p2", "Again", message))).toBe("thread_exists");
-    // Only one global message so far: seq 1 is not posted yet, whatever other channels hold.
+    // `message` is the latest global message: `message + 1` is not posted yet, whatever other channels hold.
     const botany = must(sendChat(state, "p0", "botany", "plant"));
-    for (const seq of [1, 999, -1, 0.5]) expect(error(createThread(botany, "p2", "Nowhere", seq))).toBe("message_not_found");
+    for (const seq of [message + 1, 999, -1, 0.5]) expect(error(createThread(botany, "p2", "Nowhere", seq))).toBe("message_not_found");
   });
 
   it("can start from a global message whose page has left the state", () => {

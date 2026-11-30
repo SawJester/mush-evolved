@@ -12,7 +12,7 @@ import { bindPerformAction } from "./actions/summon.ts";
 import { applyCheats, makeHuman, type Cheat, type RoleCheat } from "./cheats.ts";
 import { ACTIONS, type ActionCost, actionItemType, actionVisibility, type ActionDef } from "./actions.ts";
 import { ARACK_AROUND, AT_CAPACITY, BROKEN, COOLDOWN, DIRTY, EXPLORED, ICARUS_LOST, IN_PRESELECTION, NO_DEBRIS, NO_SPACE, PASIPHAE_INTACT, REACTOR_BROKEN, RING_TAPPED, SPORES_FULL, TRAVEL_UNDERWAY } from "./actions/action.ts";
-import { getUp } from "./actions/lie_down.ts";
+import { dragFromBed, getUp } from "./bed.ts";
 import { ANTISOCIAL } from "./actions/bond.ts";
 import { GERMAPHOBE } from "./actions/caress.ts";
 import { FULL_BELLY } from "./actions/consume.ts";
@@ -203,6 +203,7 @@ export function createGame(
     sporesToday: 0,
     missionIssuedToday: false,
     pheromodemUsedToday: false,
+    neroxPrintDay: null,
     jokes: [],
     spikedOn: {},
     spikeCount: {},
@@ -560,7 +561,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   };
   withLogActor(actor.id, () => withNinjaActor(isNinja(actor) ? actor.id : null, () => withNimbleActor(isNimble(actor) ? actor.id : null, run)));
   if (triggersTrap && actor.alive) triggerRoomTrap(next, actor, room);
-  knockOffTarget(next, def, action);
+  knockOffTarget(next, def, action, actor, room);
   // After apply, so an action that reveals your own history (Chitchat) doesn't show itself.
   if (def.recorded) recordAction(next, actor, action.type);
   if (dirtyChance > 0) {
@@ -599,15 +600,26 @@ export function cycleEndsByReady(state: Readonly<GameState>): boolean {
 }
 
 /**
- * An aggressive action the room sees (public), aimed at someone aboard the docked Icarus, puts them off it whether it
- * succeeded or not, as being punched gets you out of bed (owner, 2026-11-21, #469). Covert and private ones don't: the
- * victim leaving the Icarus would give them away.
+ * An aggressive action the room sees (public) puts a targeted victim off the docked Icarus (owner, 2026-11-21, #469)
+ * and drags them out of bed (owner, 2026-11-29), whether it succeeded or not. An area attack (grenade) also drags every
+ * other lying person in the room out of bed. Covert and private aggressive actions don't: the victim leaving the Icarus
+ * or bed would give them away.
  */
-function knockOffTarget(next: GameState, def: ActionDef<Action>, action: Action): void {
+function knockOffTarget(next: GameState, def: ActionDef<Action>, action: Action, actor: Readonly<PlayerState>, room: string): void {
   if (def.visibility !== "public" || !def.tagsFor(next, action).includes("aggressive")) return;
   const target = (action as { target?: unknown }).target;
-  const victim = typeof target === "string" ? next.players.find((p) => p.id === target) : undefined;
-  if (victim?.boardedIcarus) knockOffIcarus(next, victim);
+  if (typeof target === "string") {
+    const victim = next.players.find((p) => p.id === target);
+    if (!victim) return;
+    if (victim.boardedIcarus) knockOffIcarus(next, victim);
+    dragFromBed(next, victim);
+    return;
+  }
+  if (action.type === "attack") {
+    for (const victim of next.players) {
+      if (victim.id !== actor.id && victim.room === room) dragFromBed(next, victim);
+    }
+  }
 }
 
 // The summons walk performs live moves through performAction (actions/summon.ts can't import it: an import cycle).
@@ -994,8 +1006,8 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
             ...(here && protectingOf(o.id) !== undefined ? { protecting: protectingOf(o.id) } : {}),
             // Mush see a contaminated human's level, like a status, on people in their room.
             ...(contamination !== undefined ? { contamination } : {}),
-            // Mush know who the other Mush are, living or dead (owner, 2026-11-21); humans never learn it from the view.
-            ...(you.role === "mush" && o.role === "mush" ? { mush: true as const } : {}),
+            // Mush know who the other Mush are, living or dead (owner, 2026-11-21); everyone sees which dead were alpha Mush (owner, 2026-11-29).
+            ...(o.role === "mush" && (you.role === "mush" || (!o.alive && o.alpha)) ? { mush: true as const } : {}),
             // A busy bar, never the action: only when its log entry could reach you, and never on a ninja, whose lines
             // say "Someone" (owner, 2026-11-22): the bar ending as the line appears would name them.
             ...(here && o.current && !isNinja(o) && activitySeen(state, room, actionVisibility(o.current.action.type, o, actionItemType(state.items, o.current.action)), o)
@@ -1014,6 +1026,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     ...(blind ? { day: 0, cycleOfDay: 0 } : dayOf(state)),
     phase: state.phase,
     preselection: blind ? false : state.preselection,
+    livingAlphaMush: blind || state.preselection ? 0 : state.players.filter((p) => p.alive && p.role === "mush" && p.alpha).length,
     winner: state.winner,
     ending: state.ending,
     // Names and roles are hidden while the game runs; the end screen shows everyone's (#191).

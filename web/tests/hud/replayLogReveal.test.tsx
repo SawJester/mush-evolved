@@ -32,25 +32,27 @@ function renderLog(log: LogLine[]) {
   );
 }
 
+const entryBodies = (container: HTMLElement) => [...container.querySelectorAll(".entry-body")].map((el) => el.textContent);
+
 describe("ITrackie all-seeing ninja and defacer log reveals (#486)", () => {
   it("shows Someone in live/seat view and Someone (Chao) when maskedActor is present", () => {
     const room = sampleView(sampleState()).you.room;
-    renderLog([
+    const { container } = renderLog([
       { cycle: 1, key: "leftRoom", params: { name: SOMEONE }, room, visibleTo: "all" },
       { cycle: 1, key: "leftRoom", params: { name: SOMEONE }, room, visibleTo: "all", maskedActor: "chao" },
     ]);
-    expect(screen.getByText("Someone left the room.")).toBeTruthy();
-    expect(screen.getByText("Someone (Chao) left the room.")).toBeTruthy();
+    expect(entryBodies(container)).toContain("Someone left the room.");
+    expect(entryBodies(container)).toContain("Someone (Chao) left the room.");
   });
 
   it("reveals who cleared the logs on delogged when maskedActor is present", () => {
     const room = sampleView(sampleState()).you.room;
-    renderLog([
+    const { container } = renderLog([
       { cycle: 1, key: DELOGGED_KEY, room, visibleTo: "all" },
       { cycle: 1, key: DELOGGED_KEY, room, visibleTo: "all", maskedActor: "chao" },
     ]);
-    expect(screen.getByText("pchhhhhh.... The logs are all scrambled... Who has been messing with the sensors again!?")).toBeTruthy();
-    expect(screen.getByText("pchhhhhh.... The logs are all scrambled... (Chao wiped NERON's memory.)")).toBeTruthy();
+    expect(entryBodies(container)).toContain("pchhhhhh.... The logs are all scrambled... Who has been messing with the sensors again!?");
+    expect(entryBodies(container)).toContain("pchhhhhh.... The logs are all scrambled... (Chao wiped NERON's memory.)");
   });
 
   it("renders a Defaced badge and muted row style on swallowed lines", () => {
@@ -61,6 +63,6 @@ describe("ITrackie all-seeing ninja and defacer log reveals (#486)", () => {
     const badge = screen.getByRole("button", { name: "Defaced" });
     expect(badge.className).toBe("defaced-badge");
     expect(container.querySelector(".entry.private")).toBeTruthy();
-    expect(screen.getByText(/Paola left the room\./)).toBeTruthy();
+    expect(entryBodies(container).some((text) => /Paola left the room\./.test(text ?? ""))).toBe(true);
   });
 });

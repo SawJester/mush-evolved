@@ -1,10 +1,13 @@
-// The crew bar (owner, 2026-11-21): one of the original's small figures per seat, tightly packed, in the desktop top
-// bar's ship zone (phones get the `compact` button in the top strip instead). Grouped: the living, then (for Mush only) the living Mush, the empty
-// seats as cryo sleepers (with, during pre-selection, the bodies whose player left, #529), the dead, then (for Mush only) the dead Mush. Who is Mush comes only from the view's `mush`
-// flag, which viewFor sends to Mush alone, so a human sees every living crewmate as alive and every corpse as dead.
+// The crew bar (owner, 2026-11-21, 2026-11-29): one of the original's small figures per seat, tightly packed, in the desktop top
+// bar's ship zone (phones get the `compact` button in the top strip instead). Grouped: the living, then the living Mush
+// (all of them with names for Mush; the anonymous living alpha Mush count for humans), the empty seats as cryo sleepers
+// (with, during pre-selection, the bodies whose player left, #529), the dead, then the dead Mush (all of them for Mush;
+// dead alpha Mush for humans). Who is Mush comes from the view's `mush` flag (sent to Mush for all Mush, and to everyone
+// for dead alpha Mush) plus `livingAlphaMush` for a human's anonymous living Mush count.
 // Hover, focus or tap opens a popover with each group's count and who is in it: each member's standing sprite with
-// their given name underneath. Phones get `compact` in the top strip: one living figure and how many are alive (human or
-// Mush, not the cryo sleepers), opening the same popover.
+// their given name underneath (for a human, the living section lists all living crewmates and the Mush section has no sprites).
+// Phones get `compact` in the top strip: one living figure and how many are alive (human or Mush, not the cryo sleepers),
+// opening the same popover.
 
 import { Popover } from "@base-ui/react/popover";
 import type { CharacterId, PlayerView, Role } from "@mush2/shared";
@@ -24,6 +27,8 @@ export interface CrewProps {
   seats: number;
   /** Before the Mush are chosen, unclaimed bodies (#529) show as cryo; after, as the living they are. */
   preselection: boolean;
+  /** Living alpha Mush aboard: shown to humans as anonymous Mush icons in the bar and a sprite-less popover section. */
+  livingAlphaMush?: number;
 }
 
 /** Each group's characters (crew order, you first) and how many seats are empty. Pure: the view says who is Mush. */
@@ -41,14 +46,24 @@ export function crewGroups({ players, youCharacter, youRole, youAlive, seats, pr
   return { characters, cryo: Math.max(empty, characters.cryo.length) };
 }
 
-export const CrewBar = memo(function CrewBar({ compact = false, ...props }: CrewProps & { compact?: boolean }) {
+export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush = 0, ...props }: CrewProps & { compact?: boolean }) {
   const { t, i18n } = useTranslation();
   const names = useNames();
   const { characters, cryo } = crewGroups(props);
-  const count = (group: CrewGroup) => (group === "cryo" ? cryo : characters[group].length);
-  const shown = GROUPS.filter((g) => count(g) > 0);
+  const humanMush = props.youRole === "human" ? livingAlphaMush : 0;
+  const barCount = (group: CrewGroup) =>
+    group === "cryo"
+      ? cryo
+      : group === "alive"
+        ? Math.max(0, characters.alive.length - humanMush)
+        : group === "mush" && props.youRole === "human"
+          ? humanMush
+          : characters[group].length;
+  const popoverCount = (group: CrewGroup) => (group === "cryo" ? cryo : group === "mush" && props.youRole === "human" ? humanMush : characters[group].length);
+  const barShown = GROUPS.filter((g) => barCount(g) > 0);
+  const popoverShown = GROUPS.filter((g) => popoverCount(g) > 0);
   const living = characters.alive.length + characters.mush.length;
-  const summary = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(shown.map((g) => t(`crew.count.${g}`, { count: count(g) })));
+  const summary = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(barShown.map((g) => t(`crew.count.${g}`, { count: barCount(g) })));
   return (
     <Popover.Root>
       <Popover.Trigger
@@ -65,18 +80,18 @@ export const CrewBar = memo(function CrewBar({ compact = false, ...props }: Crew
             <span className="crew-button-count">{living}</span>
           </>
         ) : (
-          shown.map((g) => Array.from({ length: count(g) }, (_, i) => <img key={`${g}${i}`} src={CREW_ICONS[g]} alt="" width={7} height={15} />))
+          barShown.map((g) => Array.from({ length: barCount(g) }, (_, i) => <img key={`${g}${i}`} src={CREW_ICONS[g]} alt="" width={7} height={15} />))
         )}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6} {...(compact ? { align: "end" as const } : {})}>
           <Popover.Popup className="tooltip resource-card crew-card">
             <strong>{t("crew.title")}</strong>
-            {shown.map((g) => (
+            {popoverShown.map((g) => (
               <section key={g} className="crew-group">
                 <h3 className="title-section-heading">
                   <img src={CREW_ICONS[g]} alt="" />
-                  <span>{t(`crew.count.${g}`, { count: count(g) })}</span>
+                  <span>{t(`crew.count.${g}`, { count: popoverCount(g) })}</span>
                 </h3>
                 {characters[g].length > 0 && (
                   <ul className="crew-figures">
@@ -105,4 +120,5 @@ export const crewProps = (view: PlayerView): CrewProps => ({
   youAlive: view.you.alive,
   seats: view.config.seats,
   preselection: view.preselection,
+  livingAlphaMush: view.livingAlphaMush,
 });

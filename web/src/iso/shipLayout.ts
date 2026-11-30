@@ -20,6 +20,7 @@ const atlases = import.meta.glob<string>(
     "../../../Mush/derived/webp/{BigFill-0,BigFill2-0,gfx_01,MidFill,MidFill2,fx}.webp",
     "../../../Mush/derived/items/super_kube.jpg",
     "../../../Mush/derived/gfx/turrets.png",
+    "../../../Mush/derived/gfx/chair_main_axis.png",
   ],
   { eager: true, query: "?url", import: "default" },
 );

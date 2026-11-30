@@ -2,12 +2,14 @@
 // In the Astro terminal's window each planet is its own tab, and while you hold fewer than the most you can, a last
 // "New planet" tab holds only the scan button. Every button comes from view.actions.
 
+import { Popover } from "@base-ui/react/popover";
 import { Tabs } from "@base-ui/react/tabs";
 import { planetPicture, type Action, type EquipmentView, type PlanetTag, type PlanetView, type PlayerView } from "@mush2/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BIN_ICON, PLANET_IMAGES, planetTagIcon, SHIP_RESOURCE_ICONS } from "../art/assets.ts";
 import { ActionButton } from "./ActionButton.tsx";
+import { UnavailableButton } from "./CommandTerminal.tsx";
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { StatusIcon } from "./StatusIcons.tsx";
@@ -49,6 +51,14 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
     // Development cheat (easyTravel): only offered while it is on.
     const warp = terminal && view.actions.find(({ action: a }) => a.type === "warp_to_planet" && a.equipment === terminal.id && a.planet === planet.id);
     const known = planet.sectors.filter((tag) => tag !== null).length;
+    const deleteReason = terminal?.broken
+      ? t("actions.lacksBroken")
+      : planet.orbited
+        ? t("astro.deleteUnavailableOrbiting")
+        : view.navigation.traveling
+          ? t("astro.deleteUnavailableTraveling")
+          : t("navigation.unavailable");
+    const analyzeReason = terminal?.broken ? t("actions.lacksBroken") : t("navigation.unavailable");
     return (
       <div className="planet-item">
         <span className="planet-position">
@@ -80,10 +90,17 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
           </ul>
         </div>
         <div className="planet-actions">
-          {analyze && (
+          {analyze ? (
             <ActionButton view={view} option={analyze} onAction={onAction}>
               <ActionLabel text={t("astro.analyze")} cost={analyze.cost} chance={analyze.chance} />
             </ActionButton>
+          ) : (
+            terminal &&
+            known < planet.sectors.length && (
+              <UnavailableButton big={false} reason={analyzeReason} ap={planet.orbited ? view.config.orbitAnalyzeAp : view.config.analyzeAp}>
+                {t("astro.analyze")}
+              </UnavailableButton>
+            )
           )}
           {warp && (
             <ActionButton view={view} option={warp} onAction={onAction}>
@@ -104,7 +121,7 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
               {t("astro.share")}
             </button>
           )}
-          {remove && (
+          {remove ? (
             <>
               <button type="button" className="planet-delete" onClick={() => setConfirmDelete(planet.id)}>
                 <img src={BIN_ICON} alt="" />
@@ -122,6 +139,20 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
                 }}
               />
             </>
+          ) : (
+            terminal && (
+              <Popover.Root>
+                <Popover.Trigger openOnHover delay={200} className="planet-delete action-disabled" aria-disabled="true" render={<button type="button" />}>
+                  <img src={BIN_ICON} alt="" />
+                  {t("astro.delete")}
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Positioner sideOffset={6}>
+                    <Popover.Popup className="tooltip resource-card status-card">{deleteReason}</Popover.Popup>
+                  </Popover.Positioner>
+                </Popover.Portal>
+              </Popover.Root>
+            )
           )}
         </div>
       </div>
@@ -143,6 +174,13 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
   }
 
   const scan = view.actions.find(({ action: a }) => a.type === "scan_planet" && a.equipment === terminal.id);
+  const scanReason = terminal.broken
+    ? t("actions.lacksBroken")
+    : view.navigation.traveling
+      ? t("astro.scanUnavailableTraveling")
+      : view.navigation.orbiting
+        ? t("astro.scanUnavailableOrbiting")
+        : t("navigation.unavailable");
   const hasNewTab = view.planets.length < view.maxPlanets;
   // A deleted planet's tab is gone: fall back to the first tab that exists.
   const current = tab !== null && (view.planets.some((p) => p.id === tab) || (tab === NEW_TAB && hasNewTab)) ? tab : (view.planets[0]?.id ?? NEW_TAB);
@@ -185,13 +223,17 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
       ))}
       {hasNewTab && (
         <Tabs.Panel value={NEW_TAB}>
-          {scan && (
-            <div className="command-destinations">
+          <div className="command-destinations">
+            {scan ? (
               <ActionButton view={view} option={scan} onAction={onAction} className="big">
                 <ActionLabel text={t("astro.scan")} cost={scan.cost} chance={scan.chance} />
               </ActionButton>
-            </div>
-          )}
+            ) : (
+              <UnavailableButton reason={scanReason} ap={view.config.scanAp}>
+                {t("astro.scan")}
+              </UnavailableButton>
+            )}
+          </div>
         </Tabs.Panel>
       )}
     </Tabs.Root>

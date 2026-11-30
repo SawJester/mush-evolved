@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_THREAD_NAME_LENGTH, chatPageOf, clipName, nameRawCap, type ChannelId, type PlayerView, type ThreadId } from "@mush2/shared";
+import { MAX_THREAD_NAME_LENGTH, chatPageOf, dayOf, clipName, nameRawCap, type ChannelId, type PlayerView, type ThreadId } from "@mush2/shared";
 import { IconButton } from "./IconButton.tsx";
 import { MessageEntry, Thread, messageCounts, senderOf } from "./Thread.tsx";
 import { Scroller } from "./Scroller.tsx";
@@ -36,7 +36,7 @@ export function Threads({
   onToggle,
 }: {
   view: PlayerView;
-  /** The Threads tab is on screen: the open thread places its "New messages" divider (#400). */
+  /** The Threads tab is on screen: the open thread tracks the oldest unread for the unread bar (#400). */
   active?: boolean;
   open: ThreadId | null;
   onOpen: (id: ThreadId | null) => void;
@@ -71,6 +71,15 @@ export function Threads({
     for (const page of missingPages.split(",")) pages?.request("global", Number(page));
   }, [missingPages, readable, pages]);
   const threads = [...view.threads].reverse();
+  // The cycle each thread was last posted in: its newest message in the view (the view holds each channel's latest page).
+  const lastCycle = new Map<ChannelId, number>();
+  for (const m of view.chat) if (m.channel !== "global") lastCycle.set(m.channel, Math.max(m.cycle, lastCycle.get(m.channel) ?? 0));
+  const when = (id: ChannelId) => {
+    const cycle = lastCycle.get(id);
+    if (cycle === undefined) return undefined;
+    const { day, cycleOfDay } = dayOf({ cycle, config: view.config });
+    return t("itrackie.cycleDivider", { day, cycle: cycleOfDay });
+  };
 
   // Open the thread we just asked for once the server's view has it: the first
   // of ours that wasn't there when we sent the request.
@@ -100,6 +109,8 @@ export function Threads({
                   icon={author ? bustIcon(author) : TAB_ICONS.threads}
                   iconAlt={author ? names.character(author) : ""}
                   bust={!!author}
+                  stacked
+                  when={when(th.id)}
                   name={<RichText text={th.name} />}
                   detail={t("itrackie.threads.messages", { count: counts.get(th.id) ?? 0 })}
                   unread={<UnreadChip channel={th.id} total={view.chatCounts[th.id] ?? 0} unheard={view.chatUnheard?.[th.id]} />}

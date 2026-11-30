@@ -1,7 +1,8 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { gainMorale } from "../adjustStats.ts";
+import { neronAnnounce } from "../chat.ts";
 import { comTerminalsHere, solChance, solFailed } from "../comms.ts";
-import { logPrivate, logPublic } from "../log.ts";
+import { logPrivate } from "../log.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ContactSolActionData = { type: "contact_sol"; equipment: string };
@@ -10,8 +11,9 @@ export type ContactSolActionData = { type: "contact_sol"; equipment: string };
  * Try to establish the link with Sol at the Com center terminal (owner, 2026-10-19 and 2026-10-21): 2 AP, open to anyone
  * alive and not dirty, Mush included, while the link is down. The ship-wide chance starts at 4% and each failure adds 4%
  * (comms.ts; Radio Expert raises it). Once a day per character (`PlayerState.solTriedToday`, owner 2026-11-27; it stays
- * with the body in a Transfer), success or failure. Failures are private; each success posts a ship-wide public log
- * naming the actor, and the first time the link is established grants every living player +3 morale (owner, 2026-11-28).
+ * with the body in a Transfer; bypassed by the `freeHacking` cheat), success or failure. Failures are private; each
+ * success posts a ship-wide public log naming the actor, and the first time the link is established grants every living
+ * player +3 morale (owner, 2026-11-28).
  */
 export class ContactSolAction extends Action<ContactSolActionData> {
   override terminal = true;
@@ -32,7 +34,7 @@ export class ContactSolAction extends Action<ContactSolActionData> {
   }
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): ContactSolActionData[] {
-    if (state.comms.linked || player.solTriedToday) return [];
+    if (state.comms.linked || (player.solTriedToday && !player.cheats.includes("freeHacking"))) return [];
     return comTerminalsHere(state, player).map((terminal): ContactSolActionData => ({ type: "contact_sol", equipment: terminal.id }));
   }
 
@@ -40,7 +42,7 @@ export class ContactSolAction extends Action<ContactSolActionData> {
     if (!comTerminalsHere(state, player).some((terminal) => terminal.id === target.equipment)) return "cant_contact_sol";
     if (state.comms.linked) return "already_linked";
     if (player.statuses.includes("dirty")) return "dirty";
-    return player.solTriedToday ? "daily_cap" : null;
+    return player.solTriedToday && !player.cheats.includes("freeHacking") ? "daily_cap" : null;
   }
 
   override apply(state: GameState, player: PlayerState, _target: ContactSolActionData): void {
@@ -48,7 +50,7 @@ export class ContactSolAction extends Action<ContactSolActionData> {
     const firstTime = !state.comms.everLinked;
     state.comms.linked = true;
     state.comms.everLinked = true;
-    logPublic(state, undefined, "solLinkEstablished", { name: player.character });
+    neronAnnounce(state, "solLinkEstablished", { name: player.character });
     if (firstTime) {
       const morale = state.config.comms.sol.firstLinkMorale;
       if (morale > 0) for (const p of state.players) if (p.alive) gainMorale(state, p, morale);

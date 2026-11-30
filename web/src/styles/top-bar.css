@@ -292,6 +292,7 @@
 .nameplate-faction {
   font-weight: bold;
   color: color-mix(in srgb, var(--id-faction) 45%, #171b5c);
+  cursor: help;
 }
 .nameplate-tags {
   display: flex;
@@ -796,14 +797,21 @@
   color: var(--muted);
 }
 
-/* The alerts popover's Gravity Simulator row (ShipResources `GravityAlert`): icon and title, then eMush's description. */
-.alert-gravity {
+/* The alerts popover's Gravity Simulator and Sol link rows (ShipResources `GravityAlert`, `SolLinkAlert`). */
+.alert-gravity,
+.alert-sol {
   margin-top: 4px;
   max-width: min(320px, calc(100vw - 32px));
 }
-.alert-gravity img {
+.alert-sol-popup .alert-sol,
+.alert-popup section > .alert-sol {
+  margin-top: 0;
+}
+.alert-gravity img,
+.alert-sol img {
   image-rendering: pixelated;
 }
-.alert-gravity p {
+.alert-gravity p,
+.alert-sol p {
   margin: 2px 0 0;
 }

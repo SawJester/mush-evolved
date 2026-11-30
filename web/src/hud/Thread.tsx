@@ -1,18 +1,16 @@
-import { Fragment, memo, useCallback, useContext, useLayoutEffect, useRef, useState, useEffect } from "react";
+import { Fragment, memo, useLayoutEffect, useRef, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Menu } from "@base-ui/react/menu";
 import { chatPageOf, jsonEqual, type CharacterId, type ChannelId, type ChatLine, type PlayerId, type PlayerView, type SeqRange, type ThreadId } from "@mush2/shared";
 import { useChatDrafts } from "../chatDrafts.ts";
 import { pageItems, useChatPages } from "../chatPages.tsx";
-import { useMobile } from "../useMobile.ts";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
-import { useUnreadIn } from "./UnreadChip.tsx";
-import { MarkAllContext, dividerAt, dividerPlacement } from "./unreadDivider.ts";
+import { dividerAt, dividerPlacement } from "./unreadDivider.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
 import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessage } from "./FeedEntry.tsx";
 import { ChatInput } from "./ChatInput.tsx";
@@ -41,8 +39,8 @@ interface ThreadProps {
   /** Everything `head` shows, as plain data: the memo compares this, never the `head` element itself. */
   headKey?: unknown;
   /**
-   * The channel on screen: its tab, thread, feature or entry is the one picked. Opening it places the "New messages"
-   * divider (#400). Defaults to true for a thread shown on its own.
+   * The channel on screen: its tab, thread, feature or entry is the one picked. Opening it tracks the oldest unread
+   * message for the unread bar (#400). Defaults to true for a thread shown on its own.
    */
   active?: boolean;
 }
@@ -101,12 +99,12 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   const unread = useUnreadSeqs(channel, total, view.you.id);
   const marking = useReadMarking(channel, total, paging.latest, readable, live, unheard, unread);
   // After `useReadMarking`: its effect marks arrivals in view first, so this one sees them as read.
-  const divider = useUnreadDivider(channel, total, active && readable, live, view.you.id, paging, unheard);
+  const unreadBar = useUnreadBar(channel, total, active && readable, live, view.you.id, paging, unheard, marking.feed);
   const rows = readable && messages.length > 0;
   return (
     <div className="thread">
       {readable && <PageBar paging={paging} />}
-      {divider.bar && <UnreadBar count={divider.count} onJump={divider.jump} />}
+      {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
       <Scroller items={messages.length} scrollKey={paging.page} top={!paging.latest}>
         {/* One tab stop per feed; arrow keys move between messages (owner, 2026-11-08). The rows' own controls stay tabbable. */}
         <ol
@@ -128,11 +126,6 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
             return (
               <Fragment key={messageKey(m)}>
                 {messages[i - 1]?.cycle !== m.cycle && <CycleDivider cycle={m.cycle} cyclesPerDay={view.config.cyclesPerDay} />}
-                {m.seq === divider.beforeSeq && (
-                  <li ref={divider.ref} className="unread-divider">
-                    {t("itrackie.unread.divider")}
-                  </li>
-                )}
                 <ChatRow
                   message={m}
                   character={senderOf(view, m)}
@@ -170,8 +163,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
 /**
  * Which page of a channel the reader is on (#355). Page n holds `seq` n·50 to n·50+49. Null, the default, is the
  * latest: the newest page alone (nearly empty right after a seal, owner 2026-11-06), and it follows new messages. Any
- * other page is fixed: sealed pages never change, so new messages never move the reader. `newCount` is the channel's
- * unread (#400), shown on » while the reader is off the latest page.
+ * other page is fixed: sealed pages never change, so new messages never move the reader.
  */
 function usePaging(view: PlayerView, channel: ChannelId) {
   const pages = useChatPages();
@@ -179,7 +171,6 @@ function usePaging(view: PlayerView, channel: ChannelId) {
   const last = total > 0 ? chatPageOf(total - 1) : 0;
   // The view carries the open page and the tail; without a page cache (no socket) nothing older can be shown.
   const first = pages ? 0 : Math.max(0, last - 1);
-  const unread = useUnreadIn(channel, total, view.chatUnheard?.[channel]);
   const [picked, setPicked] = useState<number | null>(null);
   const page = picked !== null && picked < last ? picked : null;
   // The view carries the open page and the tail; anything older comes from the cache.
@@ -191,7 +182,7 @@ function usePaging(view: PlayerView, channel: ChannelId) {
   const shown = page ?? last;
   const messages = older ? (fetched ?? []) : view.chat.filter((m) => m.channel === channel && chatPageOf(m.seq) === shown);
   const go = (to: number | null) => setPicked(to === null || to >= last ? null : Math.max(first, to));
-  return { page: shown, latest: page === null, first, last, newCount: page === null ? 0 : unread, messages, loading: older && !fetched, go };
+  return { page: shown, latest: page === null, first, last, messages, loading: older && !fetched, go };
 }
 
 type Paging = ReturnType<typeof usePaging>;
@@ -259,13 +250,12 @@ function useReadMarking(
 }
 
 /**
- * The "New messages" divider and the unread bar (#400, #513; owner, 2026-11-09). Opening the channel (`active` turning
- * true) places the divider before the first unread message. It stays there while that message is unread, whatever else
- * is read; once it is read the divider moves to the oldest message still unread, or goes (owner, 2026-11-28). With none placed, unread that arrives and isn't marked (the window wasn't
- * focused) places one. Mark all read drops it. The bar shows while the divider is out of sight: on an earlier page, or
- * scrolled above the feed. With no read store nothing is placed.
+ * The unread bar (#400, #513; owner, 2026-11-09). Opening the channel (`active` turning true) finds the oldest unread
+ * message; once it is read, tracking moves to the next oldest unread, or clears when none is left. With none tracked,
+ * unread that arrives unmarked (the window wasn't focused) starts tracking it. The bar shows while that message is out
+ * of sight: on an earlier page, or scrolled above the feed. With no read store nothing is tracked.
  */
-function useUnreadDivider(
+function useUnreadBar(
   channel: ChannelId,
   total: number,
   active: boolean,
@@ -273,6 +263,7 @@ function useUnreadDivider(
   me: string,
   paging: Paging,
   unheard: readonly SeqRange[] | undefined,
+  feed: React.RefObject<HTMLOListElement | null>,
 ) {
   const store = useChatReadStore();
   const on = !!store && active;
@@ -286,28 +277,31 @@ function useUnreadDivider(
   useEffect(() => {
     if (on) setAt((prev) => prev ?? place());
   }, [on, total]);
-  // Reading the message after the divider moves it on to the oldest still unread; none left drops it.
+  // Reading the oldest unread moves tracking on to the next oldest still unread; none left (or Mark all read) clears it.
   const read = useReadCount(channel, total);
   const local = useLocalReads(channel);
   // biome-ignore lint/correctness/useExhaustiveDependencies: follows reads only; arrivals are the effect above.
   useEffect(() => {
     if (on) setAt((prev) => (prev === null ? null : place()));
   }, [read, local]);
-  const markAll = useContext(MarkAllContext);
-  const seenMarkAll = useRef(markAll);
-  useEffect(() => {
-    if (seenMarkAll.current === markAll) return;
-    seenMarkAll.current = markAll;
-    setAt(null);
-  }, [markAll]);
 
   const placement = dividerPlacement(at, total, paging.page, unheard);
-  // Whether the divider is on screen. True until an observer says otherwise (jsdom has none).
+  // Whether the oldest unread row is on screen. True until an observer says otherwise (jsdom has none).
   const [inView, setInView] = useState(true);
   const el = useRef<HTMLLIElement | null>(null);
-  const ref = useCallback((li: HTMLLIElement) => {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-query when the page or its loaded rows change.
+  useEffect(() => {
+    if (placement.targetSeq === null) {
+      el.current = null;
+      setInView(true);
+      return;
+    }
+    const li = feed.current?.querySelector<HTMLLIElement>(`li[data-seq="${placement.targetSeq}"]`) ?? null;
     el.current = li;
-    if (typeof IntersectionObserver === "undefined") return;
+    if (!li || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
     // Root null still clips to the scroll area, and a CSS-hidden feed never intersects.
     const observer = new IntersectionObserver((entries) => {
       const last = entries[entries.length - 1];
@@ -319,7 +313,7 @@ function useUnreadDivider(
       el.current = null;
       setInView(true);
     };
-  }, []);
+  }, [feed, placement.targetSeq, paging.page, paging.loading, paging.messages.length]);
 
   // A jump to an earlier page scrolls once the page is shown (and fetched). This runs after `Scroller`'s own scroll to
   // the page's top: a child's effects run first.
@@ -332,11 +326,9 @@ function useUnreadDivider(
   });
 
   return {
-    ref,
-    beforeSeq: placement.beforeSeq,
     count: placement.count,
-    bar: placement.jumpPage !== null || (placement.beforeSeq !== null && !inView),
-    /** `focus`: from the keyboard, so focus follows to the first new message (the bar is about to go). */
+    bar: placement.jumpPage !== null || (placement.targetSeq !== null && !inView),
+    /** `focus`: from the keyboard, so focus follows to the oldest unread message (the bar is about to go). */
     jump: (focus: boolean) => {
       if (placement.jumpPage !== null) {
         pending.current = { focus };
@@ -347,16 +339,16 @@ function useUnreadDivider(
 }
 
 /**
- * Scrolls the feed so the divider is at its top, without scrolling anything outside the feed. With `focus`, the
- * message after it takes focus, which marks it read like any focus.
+ * Scrolls the feed so the oldest unread row is at its top, without scrolling anything outside the feed. With `focus`,
+ * that row takes focus, which marks it read like any focus.
  */
-function reveal(divider: HTMLElement, focus: boolean) {
-  const viewport = divider.closest<HTMLElement>(".scroll-viewport");
-  if (viewport) viewport.scrollTop += divider.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
-  if (focus && divider.nextElementSibling instanceof HTMLElement) divider.nextElementSibling.focus({ preventScroll: true });
+function reveal(row: HTMLElement, focus: boolean) {
+  const viewport = row.closest<HTMLElement>(".scroll-viewport");
+  if (viewport) viewport.scrollTop += row.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+  if (focus) row.focus({ preventScroll: true });
 }
 
-/** "12 new messages · Jump", above the feed while its divider is out of sight. Jump only (owner, 2026-11-09). */
+/** "12 new messages · Jump", above the feed while the oldest unread message is out of sight. Jump only (owner, 2026-11-09). */
 function UnreadBar({ count, onJump }: { count: number; onJump: (focus: boolean) => void }) {
   const { t } = useTranslation();
   return (
@@ -370,13 +362,15 @@ function UnreadBar({ count, onJump }: { count: number; onJump: (focus: boolean) 
 }
 
 /**
- * `« ‹ 1 2 … 6 7 › »` on desktop, `« ‹ 6 / 7 › »` on the phone layout: « the earliest page, » the latest. Shown once a
- * channel has more than one page. Page numbers start at 1 on screen.
+ * `« ‹ 1 … 6 7 8 … 12 › »` when the bar has room, `« ‹ 7 / 12 › »` when it doesn't: « the earliest page, » the latest.
+ * Both forms render and a container query on the bar's own width (chat.css) shows one, so a narrow desktop iTrackie
+ * gets the short form as a phone does. The arrows are Mush buttons pinned to the ends; the numbers between them are
+ * text links, the current one plain bold text (owner, 2026-11-29). Shown once a channel has more than one page. Page
+ * numbers start at 1 on screen.
  */
 function PageBar({ paging }: { paging: Paging }) {
   const { t } = useTranslation();
-  const mobile = useMobile();
-  const { page, latest, first, last, newCount, go } = paging;
+  const { page, latest, first, last, go } = paging;
   if (last <= first) return null;
   return (
     <nav className="chat-pages" aria-label={t("itrackie.pages.label")}>
@@ -386,44 +380,35 @@ function PageBar({ paging }: { paging: Paging }) {
       <button type="button" className="chat-page-step" disabled={page <= first} onClick={() => go(page - 1)} aria-label={t("itrackie.pages.previous")}>
         ‹
       </button>
-      {mobile ? (
-        <span className="chat-page-of">{t("itrackie.pages.of", { page: page + 1, pages: last + 1 })}</span>
-      ) : (
-        pageItems(first, last, page).map((p, i) =>
+      <span className="chat-page-numbers">
+        {pageItems(first, last, page).map((p, i) =>
           p === "gap" ? (
             <span key={`gap${i}`} className="chat-page-gap" aria-hidden="true">
               …
+            </span>
+          ) : p === page ? (
+            <span key={p} className="chat-page chat-page-current" aria-current="page">
+              {p + 1}
             </span>
           ) : (
             <button
               type="button"
               key={p}
               className="chat-page"
-              aria-current={p === page ? "page" : undefined}
               aria-label={t("itrackie.pages.page", { page: p + 1 })}
               onClick={() => go(p === last ? null : p)}
             >
               {p + 1}
             </button>
           ),
-        )
-      )}
+        )}
+      </span>
+      <span className="chat-page-of">{t("itrackie.pages.of", { page: page + 1, pages: last + 1 })}</span>
       <button type="button" className="chat-page-step" disabled={latest} onClick={() => go(page + 1)} aria-label={t("itrackie.pages.next")}>
         ›
       </button>
-      <button
-        type="button"
-        className="chat-page-step"
-        disabled={latest}
-        onClick={() => go(null)}
-        aria-label={newCount > 0 ? t("itrackie.pages.latestNew", { count: newCount }) : t("itrackie.pages.latest")}
-      >
+      <button type="button" className="chat-page-step" disabled={latest} onClick={() => go(null)} aria-label={t("itrackie.pages.latest")}>
         »
-        {newCount > 0 && (
-          <span className="chat-page-new" aria-hidden="true">
-            {newCount > 99 ? "99+" : newCount}
-          </span>
-        )}
       </button>
     </nav>
   );
@@ -463,7 +448,15 @@ export function MessageEntry({
   if (m.system) {
     if (isNeronMessage(m.system.key)) {
       return (
-        <FeedEntry marker={<NeronAvatar />} name={<NeronName />} at={m.at} className={className} seq={seq} pos={pos} unread={unread}>
+        <FeedEntry
+          marker={<NeronAvatar />}
+          name={<NeronName />}
+          at={m.at}
+          className={[className, "entry-neron-announcement"].filter(Boolean).join(" ")}
+          seq={seq}
+          pos={pos}
+          unread={unread}
+        >
           <LogText entry={m.system} />
         </FeedEntry>
       );

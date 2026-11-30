@@ -31,6 +31,23 @@ const bad = (rule: ExpeditionEventRule): ExpeditionEventRule => ({ ...rule, nega
  */
 export const SHIP_ROOMS: readonly ShipRoom[] = shipRooms;
 
+/** Start-of-ship weighted blueprint table (`randomBlueprints`), also used by the Nerox machine (owner, 2026-11-29). */
+const START_BLUEPRINT_WEIGHTS: Record<string, number> = {
+  ECHO_SOUNDER: 8,
+  OSCILLOSCOPE: 4,
+  SNIPER_RIFFLE: 4,
+  WHITE_FLAG: 4,
+  TRAD_MODULE: 4,
+  EXTINGUISHER: 4,
+  SOFA: 4,
+  SNIPER_HELMET: 2,
+  MISSILE_LAUNCHER: 2,
+  MACHINE_GUN: 2,
+  HEAT_SEEKER: 2,
+  GRENADE: 2,
+  SUPPORT_DRONE: 1,
+};
+
 export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   mushCount: 2,
   preselection: null,
@@ -428,6 +445,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     armourCorridor: { damageReduction: 1 },
     fissionCoffeeRoaster: { cycles: [1, 5] },
     jukebox: { room: "REFECTORY" },
+    nerox: { room: "STORAGE_A_1", cost: { ap: 0 }, buildsWeights: { ...START_BLUEPRINT_WEIGHTS } },
     dynarcade: { room: "SPACESHIP_BAY_AA", cost: { ap: 1 }, successChance: 0.33, failureMultiplier: 1.5, morale: 2, injuryChance: 0.33 },
     extraHydropots: { room: "HYDROPONIC_CENTER", count: 3 },
     heatLamp: { extraFruitChance: 0.5 },
@@ -521,7 +539,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     sol: { cost: { ap: 2 }, startChance: 4, chancePerFail: 4, radioExpertFactor: 2, radioExpertRoomFactor: 1.5, firstLinkMorale: 3 },
     rebel: { cost: { ap: 2 }, gainMax: 40, windowMin: 8, windowMax: 16, rebelBonus: 1, kivancBonus: 1, kaladaanMorale: 6, cygniMorale: 3, cygniPatrolDamage: 1, siriusRationAp: 1 },
     xyloph: { cost: { ap: 2 }, qualityLoss: 20, neronBoostPercent: 25, lostAnalysisPerMush: 2.5, schoolBooks: 2, workshopBlueprints: 3 },
-    neron: { cost: { ap: 2 }, progressPercent: 25 },
+    neron: { cost: { ap: 2 }, rollMax: 100 },
   },
   // Confirmed 2026-10-17: lying down in a bed is free (the +1 AP per cycle is the lying_down modifier).
   accommodate: { cost: { ap: 0 }, offerMs: 5 * 60_000 },
@@ -864,21 +882,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     ...Array.from({ length: 4 }, () => ({
       type: "blueprint" as const,
       pool: "daedalus" as const,
-      buildsWeights: {
-        ECHO_SOUNDER: 8,
-        OSCILLOSCOPE: 4,
-        SNIPER_RIFFLE: 4,
-        WHITE_FLAG: 4,
-        TRAD_MODULE: 4,
-        EXTINGUISHER: 4,
-        SOFA: 4,
-        SNIPER_HELMET: 2,
-        MISSILE_LAUNCHER: 2,
-        MACHINE_GUN: 2,
-        HEAT_SEEKER: 2,
-        GRENADE: 2,
-        SUPPORT_DRONE: 1,
-      },
+      buildsWeights: { ...START_BLUEPRINT_WEIGHTS },
     })),
     // 1 Mush sample in any of the 27 rooms, spawned upon Mush selection (owner, 2026-11-21):
     { type: "mush_sample", pool: "daedalus", atSelection: true },

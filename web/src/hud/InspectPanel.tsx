@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
-import { actionItemType, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterGivenName, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
+import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterGivenName, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
 import { BROKEN_ICON, characterImage, hostileSprite, portrait } from "../art/assets.ts";
 import { useMobile } from "../useMobile.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
@@ -14,6 +14,7 @@ import { frameRect } from "../iso/placement.ts";
 import { ItemFace } from "./ItemFace.tsx";
 import { ItemAttrIcons, thingMarkIcons } from "./ItemAttrIcons.tsx";
 import { PlantStates } from "./PlantStates.tsx";
+import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
 import { Hint } from "./IconButton.tsx";
 import { DocumentReader } from "./DocumentDialog.tsx";
@@ -294,8 +295,12 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
               <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
             </div>
           )}
+          <div className="inspect-consume">
+            <ConsumeEffects type={resolved.item.type} view={view} />
+          </div>
           {resolved.item.plant && <PlantStates plant={resolved.item.plant} view={view} icons={false} />}
           {resolved.item.drone && <DroneUpgrades upgrades={resolved.item.drone.upgrades} />}
+          {resolved.item.builds !== undefined && <BlueprintNeeds builds={resolved.item.builds} />}
         </>
       );
     }
@@ -383,6 +388,19 @@ function DroneUpgrades({ upgrades }: { upgrades: readonly string[] }) {
   if (upgrades.length === 0) return <div className="sub inspect-drone-upgrades">{t("itemAttr.droneNoUpgrades")}</div>;
   const list = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(upgrades.map((id) => names.droneUpgrade(id)));
   return <div className="sub inspect-drone-upgrades">{t("itemAttr.droneUpgrades", { upgrades: list })}</div>;
+}
+
+/** What a blueprint's recipe consumes (shared/src/blueprints.ts), repeats counted: "Ingredients: Metal Scraps ×4 and Plastic Scraps". */
+function BlueprintNeeds({ builds }: { builds: string }) {
+  const { t, i18n } = useTranslation();
+  const names = useNames();
+  const needs = BLUEPRINTS[builds]?.needs;
+  if (!needs || needs.length === 0) return null;
+  const counts = new Map<string, number>();
+  for (const type of needs) counts.set(type, (counts.get(type) ?? 0) + 1);
+  const parts = [...counts].map(([type, count]) => (count > 1 ? t("inventory.stackCount", { item: names.item(type), count }) : names.item(type)));
+  const list = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(parts);
+  return <div className="sub inspect-blueprint-needs">{t("itemAttr.blueprintNeeds", { ingredients: list })}</div>;
 }
 
 /** The sprite the room draws for this equipment, scaled to the column width (like the item face, sized off `--tile`). */

@@ -172,6 +172,7 @@
     {"id":"STORAGE_A_0:SOFA","room":"STORAGE_A_0","runs":[[42,10,3],[42,11,3],[42,12,3],[42,13,3],[42,14,3]]},
     {"id":"STORAGE_A_1:CAMERA","room":"STORAGE_A_1","runs":[[63,12,2],[63,13,2],[63,14,2]]},
     {"id":"STORAGE_A_1:FUEL_TANK","room":"STORAGE_A_1","runs":[[65,10,3],[65,11,3],[65,12,3]]},
+    {"id":"STORAGE_A_1:NEROX_MACHINE","room":"STORAGE_A_1","runs":[[69,10,4],[69,11,4],[69,12,4]]},
     {"id":"STORAGE_A_1:SOFA","room":"STORAGE_A_1","runs":[[63,12,3],[63,13,3],[63,14,3]]},
     {"id":"STORAGE_B_0:CAMERA","room":"STORAGE_B_0","runs":[[46,28,3],[46,29,3]]},
     {"id":"STORAGE_B_0:OXYGEN_TANK","room":"STORAGE_B_0","runs":[[46,30,3],[46,31,3],[46,32,3]]},

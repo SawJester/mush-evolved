@@ -30,7 +30,7 @@ interface Props {
   selected: Target;
   onSelect: (target: Target) => void;
   onAction: (action: Action) => void;
-  /** The planet the ship orbits, as an image URL, or null: drawn at the bottom right as the iso view does. */
+  /** The planet the ship orbits, as an image URL, or null: drawn at the top right as the iso view does. */
   planet: string | null;
   /** Leave the Icarus, while docked, as `view.actions` offers it. */
   leave?: PlayerView["actions"][number] | undefined;
@@ -72,7 +72,7 @@ export function IcarusPanel({ view, expedition, selected, onSelect, onAction, pl
       aria-label={names.room(view.you.room)}
       style={sky ? ({ "--sky": `url(${sky.sky})`, "--stars": `url(${sky.stars})` } as CSSProperties) : undefined}
     >
-      {/* The iso view's backdrop (owner, 2026-11-20): the star field, and the orbited planet at the bottom right. */}
+      {/* The iso view's backdrop (owner, 2026-11-20): the star field, and the orbited planet at the top right. */}
       <div className="icarus-sky" aria-hidden="true" />
       {planet && <img className="icarus-planet" src={planet} alt="" data-away={expedition ? true : undefined} />}
       {/* Away, the expedition screen sits above the seats (docs/plans/archive/expedition-ui.md; owner, 2026-11-19). */}

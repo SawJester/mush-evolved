@@ -347,6 +347,7 @@
 }
 .entry-inline > .entry-marker {
   grid-area: marker;
+  align-self: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -400,10 +401,10 @@
   opacity: 0.85;
   cursor: help;
 }
-/* Centred on the whole message, name row and body, both ways. */
+/* Top-aligned on named entries (character icons, NERON eye); inline log entries re-centre it above. */
 .entry-marker {
   grid-area: marker;
-  align-self: center;
+  align-self: start;
   display: flex;
   justify-content: center;
 }
@@ -485,65 +486,90 @@
   margin-top: var(--space-1);
 }
 
-/* A channel's page bar (#355): « ‹ 1 2 … 6 7 › » on desktop, « ‹ 6 / 7 › » on the phone layout. */
+/* A channel's page bar (#355): « ‹ 1 … 6 7 8 … 12 › » with room, « ‹ 7 / 12 › » without. The arrows are Mush buttons
+   pinned to the ends; the numbers are text links (owner, 2026-11-29), a deliberate exception to the button art. The
+   bar is its own size container, so its content can never widen the iTrackie, and the query below picks the form by
+   the bar's width, not the device. */
 .chat-pages {
+  container: chat-pages / inline-size;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
   margin: 0 0 var(--space-2);
   font-size: 0.8rem;
 }
-.chat-pages button {
-  min-width: 28px;
+.chat-pages .chat-page-step {
+  flex: none;
+  min-width: 26px;
+  margin: 0;
   padding: 0 var(--space-2);
 }
-.chat-pages .chat-page[aria-current="page"] {
-  font-weight: bold;
+.chat-page-numbers,
+.chat-page-of {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.chat-page-numbers {
+  gap: var(--space-1);
+}
+/* The short form only when the numbers would be cramped: 16rem fits « ‹ 1 … 12 13 14 … 20 › » with room to spare;
+   three-digit pages may clip at the edges rather than widen anything. */
+.chat-page-of {
+  display: none;
+}
+@container chat-pages (width < 16rem) {
+  .chat-page-numbers {
+    display: none;
+  }
+  .chat-page-of {
+    display: flex;
+  }
+}
+/* A page number: a text link in the card's accent, not the button sprite. */
+.chat-pages button.chat-page {
+  height: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 3px;
+  background: none;
+  color: var(--accent);
+  text-shadow: none;
+  font: inherit;
+}
+@media (hover: hover) {
+  .chat-pages button.chat-page:hover {
+    text-decoration: underline;
+  }
+}
+.chat-pages button.chat-page:focus-visible {
   text-decoration: underline;
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+}
+/* A thumb-sized target on touch screens. */
+@media (pointer: coarse) {
+  .chat-pages button.chat-page,
+  .chat-page-current {
+    padding: 4px 6px;
+  }
+}
+.chat-page-current {
+  padding: 2px 3px;
+  font-weight: bold;
+  color: var(--text);
 }
 .chat-page-gap,
 .chat-page-of {
   color: var(--muted);
-  padding: 0 var(--space-1);
 }
 
-/* Unread in the channel, on » while off the latest page (#400); the count is in the button's accessible name too. */
-.chat-page-new {
-  margin-left: var(--space-1);
-  padding: 0 3px;
-  border-radius: 7px;
-  background: var(--badge);
-  color: #fff;
-  font-size: 10px;
-  font-weight: bold;
-  line-height: 14px;
-}
-/* "New messages" (#400): before the first message unread when the channel was opened; it stays put as you read.
-   Zero-height overlay on the seam between rows so moving or dismissing it never shifts messages. */
-.feed > li.unread-divider {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 0;
-  padding: 0;
-  border-bottom: 0;
-  overflow: visible;
-  pointer-events: none;
-  color: #d8332f;
-  font-size: 0.7rem;
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-.feed > li.unread-divider::before {
-  content: "";
-  flex: 1;
-  border-top: 1px solid #d8332f;
-}
-/* "12 new messages · Jump", between the page bar and the feed while the divider is out of sight. At 360px the text
-   may wrap; Jump never shrinks. */
+/* "12 new messages · Jump", between the page bar and the feed while the oldest unread message is out of sight. At
+   360px the text may wrap; Jump never shrinks. */
 .unread-bar {
   flex: none;
   display: flex;
@@ -576,13 +602,9 @@
   outline-offset: -2px;
 }
 
-/* An unread message (#513, owner 2026-11-27): a 3px amber bar down the row's right edge, inside its vertical padding,
-   with the icon centred on it. Every row that can be unread keeps the gutter for it, so text and the "⋯" button don't
-   shift when it goes (owner, 2026-11-28). A mouse over the row reads it at once (useFeedReading.ts). */
-.feed > li.entry[data-seq],
-.feed > li.entry[data-pos] {
-  padding-right: 20px;
-}
+/* An unread message (#513): a 3px amber bar and icon absolutely positioned at the far right of the feed (into
+   .feed's right padding), so it doesn't reserve a gutter or squish text. A mouse over the row reads it at once
+   (useFeedReading.ts). */
 .feed > li.entry.unread {
   position: relative;
   isolation: isolate;
@@ -592,7 +614,7 @@
   position: absolute;
   top: var(--space-1);
   bottom: var(--space-1);
-  right: 6.5px;
+  right: calc(-1 * var(--space-2) + 6.5px);
   width: 3px;
   background: var(--gold-mid);
   z-index: -1;
@@ -601,7 +623,7 @@
 .feed > li.entry > .entry-unread {
   position: absolute;
   top: 50%;
-  right: 0;
+  right: calc(-1 * var(--space-2));
   transform: translateY(-50%);
   image-rendering: pixelated;
   pointer-events: none;

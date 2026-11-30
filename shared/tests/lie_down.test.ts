@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { HOSTILE_KINDS, INTRUDER, spawnHostile } from "../src/hostiles.ts";
+import { produceItem } from "../src/items.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { queueAction } from "../src/queue.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, must, testConfig } from "./support.ts";
+import { makeSeats, must, mustApply, player, testConfig } from "./support.ts";
 
 const seats = makeSeats(4);
 const config = testConfig({ maxAp: 99, startAp: 10, manualCycles: true });
@@ -114,5 +116,132 @@ describe("lie down", () => {
     expect(parseGameMessage(JSON.stringify({ type: "action", action: { type: "lie_down", equipment: "x" } }))).not.toBeNull();
     expect(parseGameMessage(JSON.stringify({ type: "action", action: { type: "get_up" } }))).not.toBeNull();
     expect(parseGameMessage(JSON.stringify({ type: "action", action: { type: "lie_down" } }))).toBeNull();
+  });
+});
+
+describe("dragged from bed on assault", () => {
+  const beds = (s: GameState) => s.equipment.BEDROOM_A!.filter((e) => e.type === "BED").map((e) => e.id);
+
+  it("punching a lying player drags them out of bed on hit or miss and logs publicly in the room", () => {
+    for (const successChance of [1, 0]) {
+      const s = createGame(seats, testConfig({ maxAp: 99, startAp: 10, manualCycles: true, punch: { successChance } }), 3);
+      s.players.forEach((p) => (p.room = "BEDROOM_A"));
+      s.players[3]!.room = "LABORATORY";
+      const lying = mustApply(s, "p1", { type: "lie_down", equipment: bed(s) });
+      const punched = mustApply(lying, "p0", { type: "punch", target: "p1" });
+      expect(player(punched, "p1").lyingIn).toBeUndefined();
+      expect(player(punched, "p1").modifiers).not.toContain("lying_down");
+      expect(punched.log.slice(lying.log.length)).toContainEqual(
+        expect.objectContaining({ key: "draggedFromBed", room: "BEDROOM_A", visibleTo: "all", params: { name: player(s, "p1").character } }),
+      );
+      expect(viewFor(punched, "p2").log.some((e) => e.key === "draggedFromBed")).toBe(true);
+      expect(viewFor(punched, "p3").log.some((e) => e.key === "draggedFromBed")).toBe(false);
+    }
+  });
+
+  it("torture (interrogate) drags a lying player out of bed", () => {
+    const s = ship();
+    player(s, "p0").skills.push("torturer");
+    const lying = mustApply(s, "p1", { type: "lie_down", equipment: bed(s) });
+    const tortured = mustApply(lying, "p0", { type: "interrogate", target: "p1" });
+    expect(player(tortured, "p1").lyingIn).toBeUndefined();
+    expect(player(tortured, "p1").modifiers).not.toContain("lying_down");
+    expect(tortured.log.slice(lying.log.length)).toContainEqual(
+      expect.objectContaining({ key: "draggedFromBed", room: "BEDROOM_A", visibleTo: "all", params: { name: player(s, "p1").character } }),
+    );
+  });
+
+  it("weapon attacks drag a lying target out of bed on hit or miss", () => {
+    for (const accuracy of [1, 0]) {
+      const s = createGame(seats, testConfig({ maxAp: 99, startAp: 10, manualCycles: true, weapons: { types: { knife: { accuracy } } } }), 3);
+      s.players.forEach((p) => (p.room = "BEDROOM_A"));
+      const knife = produceItem(s, player(s, "p0"), "knife").item;
+      const lying = mustApply(s, "p1", { type: "lie_down", equipment: bed(s) });
+      const attacked = mustApply(lying, "p0", { type: "attack", weapon: knife.id, target: "p1" });
+      expect(player(attacked, "p1").lyingIn).toBeUndefined();
+      expect(player(attacked, "p1").modifiers).not.toContain("lying_down");
+      expect(attacked.log.slice(lying.log.length)).toContainEqual(
+        expect.objectContaining({ key: "draggedFromBed", room: "BEDROOM_A", visibleTo: "all", params: { name: player(s, "p1").character } }),
+      );
+    }
+  });
+
+  it("a grenade drags every other lying player in the room out of bed", () => {
+    const s = ship();
+    const [b1, b2] = beds(s);
+    const grenade = produceItem(s, player(s, "p0"), "grenade").item;
+    let lying = mustApply(s, "p1", { type: "lie_down", equipment: b1! });
+    lying = mustApply(lying, "p2", { type: "lie_down", equipment: b2! });
+    const blasted = mustApply(lying, "p0", { type: "attack", weapon: grenade.id });
+    for (const id of ["p1", "p2"]) {
+      expect(player(blasted, id).lyingIn).toBeUndefined();
+      expect(player(blasted, id).modifiers).not.toContain("lying_down");
+      expect(blasted.log.slice(lying.log.length)).toContainEqual(
+        expect.objectContaining({ key: "draggedFromBed", room: "BEDROOM_A", visibleTo: "all", params: { name: player(s, id).character } }),
+      );
+    }
+  });
+
+  it("a hostile NPC punch drags a lying player out of bed", () => {
+    const s = ship();
+    const lying = mustApply(s, "p1", { type: "lie_down", equipment: bed(s) });
+    const h = spawnHostile(lying, INTRUDER, "BEDROOM_A");
+    const intruder = HOSTILE_KINDS[INTRUDER]!;
+    const punch = intruder.options(lying, h).find((o) => o.data.type === "punch" && o.data.target === "p1")!;
+    const before = lying.log.length;
+    intruder.perform(lying, h, punch);
+    expect(player(lying, "p1").lyingIn).toBeUndefined();
+    expect(player(lying, "p1").modifiers).not.toContain("lying_down");
+    expect(lying.log.slice(before)).toContainEqual(
+      expect.objectContaining({ key: "draggedFromBed", room: "BEDROOM_A", visibleTo: "all", params: { name: player(lying, "p1").character } }),
+    );
+  });
+
+  it("covert aggressive actions do not drag a lying victim out of bed", () => {
+    const s = ship();
+    const mush = s.players.find((p) => p.role === "mush")!;
+    const human = s.players.find((p) => p.role === "human")!;
+    mush.spores = 1;
+    const lying = mustApply(s, human.id, { type: "lie_down", equipment: bed(s) });
+    const spiked = mustApply(lying, mush.id, { type: "spike", target: human.id });
+    expect(player(spiked, human.id).lyingIn).toBe(bed(s));
+    expect(player(spiked, human.id).modifiers).toContain("lying_down");
+    expect(spiked.log.slice(lying.log.length).some((e) => e.key === "draggedFromBed")).toBe(false);
+  });
+
+  it("a fatal assault clears the bed state without logging draggedFromBed", () => {
+    const s = createGame(seats, testConfig({ maxAp: 99, startAp: 10, manualCycles: true, punch: { successChance: 1 } }), 3);
+    s.players.forEach((p) => (p.room = "BEDROOM_A"));
+    player(s, "p1").hp = 1;
+    const lying = mustApply(s, "p1", { type: "lie_down", equipment: bed(s) });
+    const killed = mustApply(lying, "p0", { type: "punch", target: "p1" });
+    expect(player(killed, "p1").alive).toBe(false);
+    expect(player(killed, "p1").lyingIn).toBeUndefined();
+    expect(player(killed, "p1").modifiers).not.toContain("lying_down");
+    expect(killed.log.slice(lying.log.length).some((e) => e.key === "draggedFromBed")).toBe(false);
+  });
+
+  it("throwing a lying player out of the room does not double-log draggedFromBed", () => {
+    const s = ship();
+    player(s, "p0").skills.push("wrestler");
+    const to = s.config.rooms.BEDROOM_A![0]!;
+    const lying = mustApply(s, "p1", { type: "lie_down", equipment: bed(s) });
+    const thrown = mustApply(lying, "p0", { type: "throw_out", target: "p1", to });
+    expect(player(thrown, "p1").lyingIn).toBeUndefined();
+    expect(thrown.log.slice(lying.log.length).some((e) => e.key === "draggedFromBed")).toBe(false);
+  });
+
+  it("a ninja punching a lying player still logs draggedFromBed with the victim's name", () => {
+    const s = createGame(seats, testConfig({ maxAp: 99, startAp: 10, manualCycles: true, punch: { successChance: 1 } }), 3);
+    s.players.forEach((p) => (p.room = "BEDROOM_A"));
+    const mush = s.players.find((p) => p.role === "mush")!;
+    const human = s.players.find((p) => p.role === "human")!;
+    mush.skills.push("ninja");
+    let st = mustApply(s, mush.id, { type: "become_ninja" });
+    st = mustApply(st, human.id, { type: "lie_down", equipment: bed(s) });
+    const punched = mustApply(st, mush.id, { type: "punch", target: human.id });
+    expect(punched.log.slice(st.log.length)).toContainEqual(
+      expect.objectContaining({ key: "draggedFromBed", room: "BEDROOM_A", visibleTo: "all", params: { name: human.character } }),
+    );
   });
 });

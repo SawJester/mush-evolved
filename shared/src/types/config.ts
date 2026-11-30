@@ -751,6 +751,9 @@ export interface GameConfig {
     fissionCoffeeRoaster: { cycles: number[] };
     // Jukebox (BEAT_BOX; owner, 2026-11-22): spawns the jukebox in `room` (the refectory; Alpha Bay 2 in eMush).
     jukebox: { room: RoomId };
+    // Nerox machine (NEROX; owner, 2026-11-29; inspired by Mush: Respored): spawns the Nerox machine in `room`
+    // (Rear Alpha Storage), where anyone can print a random blueprint from `buildsWeights` for `cost.ap` AP once per even day.
+    nerox: { room: RoomId; cost: { ap: number }; buildsWeights: Record<string, number> };
     // Dynarcade (CALL_OF_DIRTY; owner, 2026-11-14): spawns the Dynarcade in `room`, where anyone can play for `cost.ap` AP (`successChance` x`failureMultiplier` per miss for +`morale`, `injuryChance` of 2 HP injury).
     dynarcade: { room: RoomId; cost: { ap: number }; successChance: number; failureMultiplier: number; morale: number; injuryChance: number };
     // Extra hydropots (EXTRA_HYDROPONPOTS; owner, 2026-11-14): completing it puts `count` empty hydropots on the floor of `room`.
@@ -837,7 +840,7 @@ export interface GameConfig {
     };
     neron: {
       cost: { ap: number }; // AP spent to work on NERON's update (owner, 2026-10-21).
-      progressPercent: number; // Percent an update advances per action (owner, 2026-10-21).
+      rollMax: number; // Each update draws in [1, rollMax] and adds ceil(roll / version) percent (eMush: 100; owner, 2026-11-29).
     };
   };
   astro: {

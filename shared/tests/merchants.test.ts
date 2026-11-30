@@ -130,10 +130,10 @@ describe("merchant ships", () => {
       expect(storageCount(next, "fuel_capsule")).toBe(storageCount(s, "fuel_capsule") + 9);
       expect(merchantsInOrbit(next)).toEqual([]);
       expect(player(next, "p0").ap).toBe(player(s, "p0").ap - cfg.deal.cost.ap);
-      // Nothing public: only the officer's private line. The trade never names the role.
+      // Only the officer's private line in the log and generic merchantTraded in global chat (no death announcement or role).
       const added = next.log.slice(logBefore);
       expect(added.map((e) => [e.key, e.visibleTo])).toEqual([["merchantDealClosed", ["p0"]]]);
-      expect(next.chat.length).toBe(chatBefore);
+      expect(next.chat.slice(chatBefore).map((msg) => msg.system)).toEqual([{ key: "merchantTraded" }]);
     });
 
     it("an active player is never traded; with too few inactive crew the deal is shown blocked", () => {
@@ -274,18 +274,18 @@ describe("merchant ships", () => {
       expect(next.items.find((i) => i.type === "lunchbox")).toMatchObject({ at: { kind: "room", id: cfg.deliveryRoom }, charges: 3 });
     });
 
-    it("GOOD_PROJECTIONS finishes a random unfinished project, with NERON's public line", () => {
+    it("GOOD_PROJECTIONS finishes a random unfinished project, with NERON's global announcement", () => {
       const s = ship();
       inactive(s, "p3");
       const m = withMerchant(s, [{ give: [{ kind: "crew", count: 1 }], receive: [{ kind: "project", count: 1 }] }]);
       const before = availableProjects(s);
-      const logBefore = s.log.length;
+      const chatBefore = s.chat.length;
       const next = must(applyAction(s, "p0", close(m.id, 0)));
       const done = before.filter((id) => !availableProjects(next).includes(id));
       expect(done).toHaveLength(1);
       expect(next.projects[done[0]!]).toBe(100);
-      const added = next.log.slice(logBefore).map((e) => [e.key, e.params?.project, e.visibleTo]);
-      expect(added).toContainEqual(["neronProjectCompleted", done[0], "all"]);
+      const added = next.chat.slice(chatBefore).filter((msg) => msg.channel === "global").map((msg) => [msg.system?.key, msg.system?.params?.project]);
+      expect(added).toContainEqual(["neronProjectCompleted", done[0]]);
     });
 
     describe("TECHNO_REWRITE", () => {
@@ -457,6 +457,52 @@ describe("merchant ships", () => {
       jump(next, player(next, "p0"), 1);
       expect(merchantsInSpace(next)).toEqual([]);
       expect(findSignal(next, m.id)!.status).toBe("shot");
+    });
+
+    it("announces merchantLeft (no params) on expiry, leave, and refuse; merchantTraded (no params) on deal; neither on shot or destroyed", () => {
+      // Expiry
+      let s1 = ship();
+      const m1 = arriveMerchant(s1, "transport");
+      const chat1 = s1.chat.length;
+      while (s1.cycle < m1.endsAt) s1 = nextCycle(s1);
+      const leftExpiry = s1.chat.slice(chat1).filter((msg) => msg.channel === "global" && msg.system?.key === "merchantLeft");
+      expect(leftExpiry).toHaveLength(1);
+      expect(leftExpiry[0]!.system).toEqual({ key: "merchantLeft" });
+
+      // Leave (Daedalus jumps)
+      const s2 = ship();
+      arriveMerchant(s2, "transport");
+      const chat2 = s2.chat.length;
+      jump(s2, player(s2, "p0"), 1);
+      const leftJump = s2.chat.slice(chat2).filter((msg) => msg.channel === "global" && msg.system?.key === "merchantLeft");
+      expect(leftJump).toHaveLength(1);
+      expect(leftJump[0]!.system).toEqual({ key: "merchantLeft" });
+
+      // Refuse
+      const { s: s3, m: m3 } = range(1);
+      const chat3 = s3.chat.length;
+      const refused = must(applyAction(s3, "p0", { type: "refuse_signal", equipment: TERMINAL, signal: m3.id }));
+      const leftRefuse = refused.chat.slice(chat3).filter((msg) => msg.channel === "global" && msg.system?.key === "merchantLeft");
+      expect(leftRefuse).toHaveLength(1);
+      expect(leftRefuse[0]!.system).toEqual({ key: "merchantLeft" });
+
+      // Deal closed -> merchantTraded (no params), not merchantLeft
+      const s4 = ship();
+      const m4 = withMerchant(s4, [{ give: [{ kind: "oxygen", count: 1 }], receive: [{ kind: "item", item: "lunchbox", count: 1 }] }]);
+      const chat4 = s4.chat.length;
+      const traded = must(applyAction(s4, "p0", close(m4.id, 0)));
+      const tradedMsgs = traded.chat.slice(chat4).filter((msg) => msg.channel === "global" && msg.system?.key === "merchantTraded");
+      expect(tradedMsgs).toHaveLength(1);
+      expect(tradedMsgs[0]!.system).toEqual({ key: "merchantTraded" });
+      expect(traded.chat.slice(chat4).some((msg) => msg.system?.key === "merchantLeft")).toBe(false);
+
+      // Shot and destroyed -> neither merchantLeft nor merchantTraded
+      const { s: s5, m: m5 } = range(1, [8, 8]);
+      const chat5 = s5.chat.length;
+      const shot = must(applyAction(s5, "p1", shoot(m5.id)));
+      const destroyed = must(applyAction(shot, "p1", shoot(m5.id)));
+      const afterShotAndDestroy = destroyed.chat.slice(chat5);
+      expect(afterShotAndDestroy.some((msg) => msg.system?.key === "merchantLeft" || msg.system?.key === "merchantTraded")).toBe(false);
     });
   });
 });

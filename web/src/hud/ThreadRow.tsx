@@ -1,5 +1,7 @@
 // One row in a list that opens a thread-like view: a global chat thread, a private channel, a feature. A `.list-row`
 // (primitives.css) with an icon, the name, an optional detail (a message or member count) and the unread chip.
+// A `stacked` row (a global chat thread) puts the name across the top and, under it, the detail on the left and when
+// it was last posted in on the right, before the unread chip.
 
 import type { ReactNode } from "react";
 
@@ -11,6 +13,8 @@ export function ThreadRow({
   detail,
   unread,
   disabled,
+  stacked,
+  when,
   onOpen,
 }: {
   icon: string;
@@ -23,15 +27,32 @@ export function ThreadRow({
   /** An `UnreadChip` or `UnreadCount`, last in the row. */
   unread?: ReactNode;
   disabled?: boolean;
+  /** The name gets its own line, with the detail, `when` and unread chip on a line under it. */
+  stacked?: boolean;
+  /** When the row's channel was last posted in, like "Day 2 · Cycle 5" (stacked rows only). */
+  when?: ReactNode;
   onOpen: () => void;
 }) {
   return (
     <li>
       <button type="button" className="list-row thread-row" disabled={disabled} onClick={onOpen}>
         <img className={bust ? "tab-icon thread-bust" : "tab-icon"} src={icon} alt={iconAlt} />
-        <span className="thread-name">{name}</span>
-        {detail != null && <span className="thread-count sub">{detail}</span>}
-        {unread}
+        {stacked ? (
+          <span className="thread-text">
+            <span className="thread-name">{name}</span>
+            <span className="thread-meta">
+              {detail != null && <span className="thread-count sub">{detail}</span>}
+              {when != null && <span className="thread-when sub">{when}</span>}
+              {unread}
+            </span>
+          </span>
+        ) : (
+          <>
+            <span className="thread-name">{name}</span>
+            {detail != null && <span className="thread-count sub">{detail}</span>}
+            {unread}
+          </>
+        )}
       </button>
     </li>
   );

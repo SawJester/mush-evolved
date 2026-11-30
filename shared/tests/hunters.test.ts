@@ -45,7 +45,7 @@ describe("hunter waves", () => {
     expect([s.hunters.points, s.hunters.since]).toEqual([0, s.cycle]);
     expect(s.hunters.list).toHaveLength(DEFAULT_CONFIG.hunters.openingWave);
     expect(s.hunters.list.every((h) => h.type === "hunter")).toBe(true);
-    expect(s.log.findLast((e) => e.key === "hunterWave")).toMatchObject({ params: { count: 4 }, visibleTo: "all", level: "warning" });
+    expect(s.chat.findLast((m) => m.channel === "global" && m.system?.key === "hunterWave")).toMatchObject({ from: null, system: { key: "hunterWave", params: { count: 4 } } });
   });
 
   it("spawns the opening wave when a pre-selection ship is created; waves roll and the crew can shoot, but hunters hold fire until Mush selection", () => {
@@ -55,7 +55,7 @@ describe("hunter waves", () => {
     expect([pre.hunters.points, pre.hunters.since]).toEqual([0, startedAt]);
     expect(pre.hunters.list).toHaveLength(DEFAULT_CONFIG.hunters.openingWave);
     expect(pre.hunters.list.every((h) => h.type === "hunter")).toBe(true);
-    expect(pre.log.filter((e) => e.key === "hunterWave")).toHaveLength(1);
+    expect(pre.chat.filter((m) => m.channel === "global" && m.system?.key === "hunterWave")).toHaveLength(1);
 
     const seats = makeSeats(4);
     for (const seat of seats.slice(0, 3)) pre = must(joinShip(pre, seat));
@@ -92,7 +92,7 @@ describe("hunter waves", () => {
     expect(pre.preselection).toBe(false);
     expect([pre.hunters.points, pre.hunters.since]).toEqual([pointsBeforeFull, startedAt]);
     expect(pre.hunters.list).toHaveLength(countBeforeFull);
-    expect(pre.log.filter((e) => e.key === "hunterWave").length).toBeGreaterThan(0);
+    expect(pre.chat.filter((m) => m.channel === "global" && m.system?.key === "hunterWave").length).toBeGreaterThan(0);
     pre.config = { ...pre.config, hunters: { ...pre.config.hunters, waveChance: 0 } };
     pre.bios.plasma_shield = false;
     pre = nextCycle(pre);
@@ -121,9 +121,8 @@ describe("hunter waves", () => {
     expect(s.hunters.points).toBe(before % 10);
     expect(s.hunters.list[0]).toEqual({ id: "hunter-1", hp: 6, hitChance: 0.8, target: null, type: "hunter", countdown: null });
     // Found by key: other lines (a wandering drone's, #411) may come after it.
-    const wave = s.log.findLast((e) => e.key === "hunterWave");
-    expect(wave).toMatchObject({ params: { count }, visibleTo: "all", level: "warning" });
-    expect(wave!.room).toBeUndefined();
+    const wave = s.chat.findLast((m) => m.channel === "global" && m.system?.key === "hunterWave");
+    expect(wave).toMatchObject({ channel: "global", from: null, system: { key: "hunterWave", params: { count } } });
     for (const id of ["p0", "p1", "p2"]) expect(viewFor(s, id).hunters.count).toBe(count);
   });
 
@@ -556,5 +555,41 @@ describe("Meridon scrambler (FUNGUS_SCRAMBLER)", () => {
     const next = nextCycle(s);
     expect(next.hunters.list[0]!.target).toEqual({ kind: "ship" });
     expect(next.ship.hull).toBe(hullBefore);
+  });
+});
+
+describe("shieldBreach announcement", () => {
+  it("announces shieldBreach in global chat when hunters deplete an active plasma shield, not when already 0 or off in BIOS", () => {
+    // Active shield depleted to 0 -> announces shieldBreach (no params).
+    const s = ship();
+    s.bios.plasma_shield = true;
+    s.ship.plasmaShield = 1;
+    s.hunters.list[0]!.target = { kind: "ship" };
+    s.hunters.list[0]!.hitChance = 1;
+    const chatBefore = s.chat.length;
+    const next = nextCycle(s);
+    const breaches = next.chat.slice(chatBefore).filter((m) => m.channel === "global" && m.system?.key === "shieldBreach");
+    expect(breaches).toHaveLength(1);
+    expect(breaches[0]!.system).toEqual({ key: "shieldBreach" });
+
+    // Shield already at 0 -> no shieldBreach.
+    const sZero = ship();
+    sZero.bios.plasma_shield = true;
+    sZero.ship.plasmaShield = 0;
+    sZero.hunters.list[0]!.target = { kind: "ship" };
+    sZero.hunters.list[0]!.hitChance = 1;
+    const chatZero = sZero.chat.length;
+    const nextZero = nextCycle(sZero);
+    expect(nextZero.chat.slice(chatZero).some((m) => m.system?.key === "shieldBreach")).toBe(false);
+
+    // Shield off in BIOS -> no shieldBreach.
+    const sOff = ship();
+    sOff.bios.plasma_shield = false;
+    sOff.ship.plasmaShield = 1;
+    sOff.hunters.list[0]!.target = { kind: "ship" };
+    sOff.hunters.list[0]!.hitChance = 1;
+    const chatOff = sOff.chat.length;
+    const nextOff = nextCycle(sOff);
+    expect(nextOff.chat.slice(chatOff).some((m) => m.system?.key === "shieldBreach")).toBe(false);
   });
 });

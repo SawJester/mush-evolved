@@ -56,6 +56,8 @@ export const PROJECTS = [
   { id: "OXY_MORE", skills: ["engineer", "biologist"], efficiency: 6 },
   { id: "BRIC_BROC", skills: ["designer", "creative"], efficiency: 3 },
   { id: "APERO_KITCHEN", skills: ["cook", "creative"], efficiency: 18 },
+  // Nerox machine (inspired by Mush: Respored, https://mushrespored.miraheze.org/wiki/NERON_Projects; owner, 2026-11-29).
+  { id: "NEROX", skills: ["engineer", "designer"], efficiency: 6 },
 ] as const satisfies readonly { id: string; skills: readonly SkillId[]; efficiency: number }[];
 
 export type ProjectId = (typeof PROJECTS)[number]["id"];
@@ -202,6 +204,8 @@ export const PROJECT_STATUS: Readonly<Partial<Record<ProjectId, ProjectStatus>>>
   TRASH_LOAD: "full",
   // Connection to Sol attempts and diplomacy trades cost 1 AP less; decoding a rebel base discards the lower of the two rolls (owner, 2026-11-16; modifiers.ts `actionCost`, comms.ts `rollRebelGain`).
   RADAR_TRANS_VOID: "full",
+  // Completing it spawns the Nerox machine in Rear Alpha Storage; on even days, anyone can print 1 random start-of-ship blueprint per day for 0 AP (owner, 2026-11-29; inspired by Mush: Respored).
+  NEROX: "full",
 };
 
 export function projectStatus(project: string): ProjectStatus {

@@ -10,7 +10,7 @@
 
 import { gainMorale } from "./adjustStats.ts";
 import { BLUEPRINTS } from "./blueprints.ts";
-import { pushChat } from "./chat.ts";
+import { neronAnnounce } from "./chat.ts";
 import { BLUEPRINT_ITEM, BOOK_ITEM, DOCUMENT_ITEM, GENOME_DISK_ITEM, MUSH_SAMPLE_ITEM } from "./itemIds.ts";
 import { spawnInRoom } from "./items.ts";
 import { availableProjects, projectActive } from "./projects.ts";
@@ -117,10 +117,12 @@ export function solFailed(state: GameState): void {
   state.comms.solChance += state.config.comms.sol.chancePerFail;
 }
 
-/** The link drops; `qualityLoss` also lowers the chance, never below the start (owner, 2026-10-21). */
-export function loseLink(state: GameState, qualityLoss = 0): void {
+/** The link drops; `qualityLoss` also lowers the chance, never below the start (owner, 2026-10-21). Announces in global chat if it was up and `announce` is true. */
+export function loseLink(state: GameState, qualityLoss = 0, announce = true): void {
+  const wasLinked = state.comms.linked;
   state.comms.linked = false;
   state.comms.solChance = Math.max(state.config.comms.sol.startChance, state.comms.solChance - qualityLoss);
+  if (wasLinked && announce) neronAnnounce(state, "solLinkLost");
 }
 
 /** The next base to call, if any are left. */
@@ -134,7 +136,7 @@ export const nextRebelBase = (state: Readonly<GameState>): RebelBaseId | undefin
 export function callRebel(state: GameState, base: RebelBaseId): Signal {
   const { windowMin, windowMax } = state.config.comms.rebel;
   const signal = addSignal(state, "rebel", state.cycle + roll(state, [windowMin, windowMax]), { rebel: { base, progress: 0 } });
-  if (state.comms.linked) pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "rebelCalling", params: { base } } });
+  if (state.comms.linked) neronAnnounce(state, "rebelCalling", { base });
   return signal;
 }
 
@@ -285,6 +287,16 @@ export function applyXyloph(state: GameState, entry: XylophEntryId): void {
     default:
       return;
   }
+}
+
+/**
+ * One NERON update's progress (eMush's `NeronMinorVersionIncrementService`; owner, 2026-11-29): draws a uniform
+ * integer in [1, rollMax] (1..100) and divides by the current major version, rounded up, so each version gets
+ * progressively harder to reach ([1, 100] at v1, [1, 50] at v2, [1, 34] at v3, ...).
+ */
+export function rollNeronGain(state: GameState): number {
+  const draw = rollInt(state, state.config.comms.neron.rollMax) + 1;
+  return Math.ceil(draw / Math.max(1, state.comms.neron.version));
 }
 
 /**

@@ -4,6 +4,11 @@
       "image": "derived/gfx/turrets.png",
       "width": 445,
       "height": 328
+    },
+    "ChairMainAxis": {
+      "image": "derived/gfx/chair_main_axis.png",
+      "width": 24,
+      "height": 20
     }
   },
   "slices": {
@@ -113,6 +118,67 @@
         0,
         0
       ]
+    },
+    "chair_main_axis": {
+      "sheet": "ChairMainAxis",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 20,
+      "framesX": 1,
+      "framesY": 1,
+      "flipX": false,
+      "flipY": false,
+      "rot": 0,
+      "offset": [
+        4,
+        -11
+      ],
+      "flags": [
+        "chair"
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "frames": [
+        {
+          "color": "66ff00"
+        }
+      ],
+      "anims": [],
+      "dir": "left"
+    },
+    "chair_turret_beta_back": {
+      "sheet": "BmpSmallFill",
+      "x": 44,
+      "y": 609,
+      "width": 44,
+      "height": 44,
+      "framesX": 1,
+      "framesY": 1,
+      "flipX": true,
+      "flipY": false,
+      "rot": 0,
+      "offset": [
+        1,
+        -15
+      ],
+      "flags": [
+        "chair"
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "frames": [
+        {
+          "color": "ff4d9e"
+        }
+      ],
+      "anims": [],
+      "dir": "right",
+      "prioOffset": -5
     }
   }
 }

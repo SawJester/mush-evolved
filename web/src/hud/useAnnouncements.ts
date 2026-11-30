@@ -69,6 +69,11 @@ export function useAnnouncements(view: PlayerView, reading: ChannelId | null, qu
         continue;
       }
       if (verbosity === "off") continue;
+      const urgent = m.system !== undefined && isUrgent(m.system);
+      if (urgent) {
+        announce(spoken(m, view, names, label, m.channel !== reading, t), "assertive");
+        continue;
+      }
       const own = m.channel === MUSH_CHANNEL || m.channel.startsWith("pc-");
       const mention = !m.system && myName !== "" && m.text.toLowerCase().includes(myName);
       if (verbosity === "mentions" && !own && !mention) continue;

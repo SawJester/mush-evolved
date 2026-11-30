@@ -12,7 +12,6 @@ import { blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChan
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { readAllOn, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
-import { MarkAllContext } from "./unreadDivider.ts";
 import { useAnnouncements } from "./useAnnouncements.ts";
 import { FeatureList } from "./FeatureList.tsx";
 import { loadFeatureTab, saveFeatureTab } from "../featureTab.ts";
@@ -144,8 +143,6 @@ export function ITrackie({
   // Mark all read (#400): every channel read on the active tab, so a grouped tab (threads, features with their shared
   // planets and reports, private channels) marks them all; on the Room tab, every room log line (#513) and room chat.
   // With a thread open, only that thread (#516).
-  // Each bump drops every feed's "New messages" divider (`MarkAllContext`).
-  const [markedAll, setMarkedAll] = useState(0);
   const markAllRead = () => {
     if (activeTab === "room") {
       logStore?.markAll();
@@ -155,7 +152,6 @@ export function ITrackie({
     } else {
       readStore?.markAll(readAllOn(view, activeTab));
     }
-    setMarkedAll((n) => n + 1);
   };
   const tabLabel = (tab: TabId, name: string) => (unread[tab] ? t("itrackie.unreadTab", { name, count: unread[tab] }) : name);
   const carrying = view.inventory.some((i) => i.type === ITRACKIE_ITEM);
@@ -208,7 +204,6 @@ export function ITrackie({
 
   return (
     <ChatDraftsContext.Provider value={drafts}>
-    <MarkAllContext.Provider value={markedAll}>
     <div className={blurredVision(view) ? "hud-card itrackie blurred-vision" : "hud-card itrackie"}>
       <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} canShare={view.canShareReports} onShare={onShareReport} />
       <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as TabId)}>
@@ -288,7 +283,7 @@ export function ITrackie({
 
           {/* keepMounted: hidden with CSS, so chat drafts survive switching tabs. */}
           <Tabs.Panel className="itrackie-panel" value="room" aria-label={t(TAB_TITLES.room)} keepMounted>
-            <RoomLog view={view} active={activeTab === "room"} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
+            <RoomLog view={view} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
           </Tabs.Panel>
 
           <Tabs.Panel className="itrackie-panel" value="global" aria-label={t(TAB_TITLES.global)} keepMounted>
@@ -361,7 +356,6 @@ export function ITrackie({
         <TabOutline />
       </Tabs.Root>
     </div>
-    </MarkAllContext.Provider>
     </ChatDraftsContext.Provider>
   );
 }

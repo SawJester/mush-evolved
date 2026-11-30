@@ -103,6 +103,14 @@ export function convert(tilesXml: string, sheetSize: (file: string) => { width: 
  */
 const OFFSET_FIXES: Readonly<Record<string, [number, number]>> = { sofaReverse: [-14, -16] };
 
+/**
+ * Slices that tiles.xml marks as plain blockers, turned into sittable chairs here (owner, 2026-11-29).
+ * `wc` sits on the same 44x44 row as `chair_1` with its bowl facing down-left (`dir: "down"`, like `chair_3`).
+ */
+const SEAT_FIXES: Readonly<Record<string, { flags: string[]; dir: string }>> = {
+  wc: { flags: ["chair"], dir: "down" },
+};
+
 function parseSlice(sheet: string, s: XmlElement): SliceInfo {
   const p = s.attrs.params!.split(",").map((v) => Number.parseInt(v.trim(), 10));
   // Data.addToStore defaults: missing or unparsable frame counts become 1.
@@ -111,6 +119,8 @@ function parseSlice(sheet: string, s: XmlElement): SliceInfo {
   const dep = child(s, "dep");
   const pad = child(s, "modulePad");
   const states = childrenNamed(s, "state");
+  const seat = SEAT_FIXES[s.attrs.id!];
+  const dir = seat?.dir ?? s.attrs.dir;
 
   return {
     sheet,
@@ -124,7 +134,7 @@ function parseSlice(sheet: string, s: XmlElement): SliceInfo {
     flipY: s.attrs.flipY === "true",
     rot: s.attrs.rot ? int(s.attrs.rot) : 0,
     offset: OFFSET_FIXES[s.attrs.id!] ?? [ofs[0] || 0, ofs[1] || 0],
-    flags: (s.attrs.data ?? "")
+    flags: seat?.flags ?? (s.attrs.data ?? "")
       .split(",")
       .map((f) => f.trim().toLowerCase().replace(/^_/, ""))
       .filter(Boolean),
@@ -140,7 +150,7 @@ function parseSlice(sheet: string, s: XmlElement): SliceInfo {
       auto: a.attrs.auto === "true",
     })),
     ...(s.attrs.engine && { engine: s.attrs.engine }),
-    ...(s.attrs.dir && { dir: s.attrs.dir }),
+    ...(dir && { dir }),
     ...(pad && { modulePad: pair(pad.text) }),
     ...(s.attrs.prioOfs && { prioOffset: int(s.attrs.prioOfs) }),
     ...(states.length > 0 && { states: Object.fromEntries(states.map((st) => [st.attrs.id!, st.text])) }),

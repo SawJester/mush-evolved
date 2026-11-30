@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
 import { viewFor } from "@mush2/shared";
@@ -18,6 +18,7 @@ vi.hoisted(() => {
 import "../../src/i18n/index.ts";
 import i18n from "../../src/i18n/index.ts";
 import { CommsCenter } from "../../src/hud/CommsCenter.tsx";
+import { PlanetList } from "../../src/hud/PlanetList.tsx";
 import { ShipNavigation } from "../../src/hud/ShipNavigation.tsx";
 import { sampleState } from "../../src/designKit/sampleView.ts";
 
@@ -99,5 +100,67 @@ describe("Command terminal and Comms center disabled buttons", () => {
     );
     const button = screen.getByRole("button", { name: /Establish link with Sol/ });
     expect(button.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("disables Scan and Delete with reasons in the Astro terminal while traveling to a planet or orbiting", () => {
+    const s = sampleState();
+    const [astroRoom, astroEq] = Object.entries(s.equipment).find(([, list]) => list.some((e) => e.type === "ASTRO_MODULE"))!;
+    const astroTerminal = astroEq.find((e) => e.type === "ASTRO_MODULE")!;
+    s.players[0]!.room = astroRoom;
+    s.planets.p0 = [
+      {
+        id: "planet-1",
+        name: "Fugu Alpha",
+        direction: "north",
+        distance: 2,
+        sectors: [
+          { tag: "FOREST", known: true },
+          { tag: "OCEAN", known: false },
+        ],
+      },
+    ];
+    s.navigation.arriving = { planet: "planet-1" };
+
+    const travelingView = viewFor(s, "p0");
+    const terminalView = { id: astroTerminal.id, type: astroTerminal.type, broken: false, room: astroRoom };
+    const { rerender } = render(
+      <I18nextProvider i18n={i18n}>
+        <PlanetList terminal={terminalView} view={travelingView} onAction={() => {}} />
+      </I18nextProvider>,
+    );
+
+    // On the planet tab: Analyse stays enabled, Delete is disabled with the traveling reason.
+    expect(screen.getByRole("button", { name: /Analyse/ }).getAttribute("aria-disabled")).toBeNull();
+    const deleteBtn = screen.getByRole("button", { name: /Delete/ });
+    expect(deleteBtn.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(deleteBtn);
+    expect(screen.getByText("Can't delete the planet the ship is traveling to.")).toBeTruthy();
+
+    // Switch to the New planet tab: Scan is disabled with the traveling reason.
+    fireEvent.click(screen.getByRole("tab", { name: "New planet" }));
+    const scanBtn = screen.getByRole("button", { name: /Scan/ });
+    expect(scanBtn.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(scanBtn);
+    expect(screen.getByText("Can't scan while the ship is traveling.")).toBeTruthy();
+
+    // Once arrived in orbit: Scan and Delete show the orbiting reasons.
+    s.navigation.arriving = null;
+    s.navigation.orbit = "planet-1";
+    const orbitView = viewFor(s, "p0");
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <PlanetList terminal={terminalView} view={orbitView} onAction={() => {}} />
+      </I18nextProvider>,
+    );
+    const orbitScanBtn = screen.getByRole("button", { name: /Scan/ });
+    expect(orbitScanBtn.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(orbitScanBtn);
+    expect(screen.getByText("Can't scan while in orbit. Leave orbit first.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Fugu Alpha" }));
+    const orbitDeleteBtn = screen.getByRole("button", { name: /Delete/ });
+    expect(orbitDeleteBtn.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(orbitDeleteBtn);
+    expect(screen.getByText("Can't delete the planet the ship is orbiting.")).toBeTruthy();
   });
 });

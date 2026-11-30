@@ -1,7 +1,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { Trans, useTranslation } from "react-i18next";
 import { DEFAULT_CONFIG, doorRooms, type PlayerView } from "@mush2/shared";
-import { GRAVITY_ICON, SHIP_RESOURCE_ICONS } from "../art/assets.ts";
+import { GRAVITY_ICON, SHIP_RESOURCE_ICONS, SOL_LINK_ICONS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { CrewBar, type CrewProps } from "./CrewBar.tsx";
 import { TitleChip, TitlesChip } from "./TitleChip.tsx";
@@ -73,31 +73,44 @@ export function ShipResources({
 }
 
 /**
- * Desktop top bar: hunters, fires and alerts in the original game's alarm bar, left of the actions. It flashes red (the
- * original's animated "on" art) while there are hunters or fires; broken equipment alone leaves it calm.
+ * Desktop top bar: hunters, fires, alerts, and the Sol link icon (when down) in the original game's alarm bar, left of
+ * the actions. It flashes red (the original's animated "on" art) while there are hunters, fires, or no link to Sol;
+ * broken equipment alone leaves it calm. When the link to Sol is up, its icon is tucked away in the alerts popover.
  */
-export function AlertBar({ ship, hunters, alerts }: { ship: NonNullable<PlayerView["ship"]>; hunters: number; alerts: PlayerView["alerts"] }) {
+export function AlertBar({
+  ship,
+  hunters,
+  alerts,
+  solLinked,
+}: {
+  ship: NonNullable<PlayerView["ship"]>;
+  hunters: number;
+  alerts: PlayerView["alerts"];
+  solLinked: boolean;
+}) {
   const { t } = useTranslation();
-  const on = hunters > 0 || alerts.fires > 0;
+  const on = hunters > 0 || alerts.fires > 0 || !solLinked;
   return (
     <ul className={on ? "alert-bar on" : "alert-bar"} aria-label={t("shipResources.alertBar")}>
       {ALERT_COUNTERS.map((id) => (
-        <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} />
+        <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} solUp={id === "alerts" && solLinked} />
       ))}
+      {!solLinked && <SolLinkAlertItem />}
     </ul>
   );
 }
 
 /**
- * Phones: the AlertBar folded to one alert icon in the same alarm frame (flashing red while there are hunters or fires).
- * Its popover holds hunters, fires and broken equipment, each in its own section.
+ * Phones: the AlertBar folded to one alert icon in the same alarm frame (flashing red while there are hunters, fires,
+ * or no link to Sol). Its popover holds hunters, fires, broken equipment and the Sol link status, each in its own section.
  */
-export function AlertButton({ hunters, alerts }: { hunters: number; alerts: PlayerView["alerts"] }) {
+export function AlertButton({ hunters, alerts, solLinked }: { hunters: number; alerts: PlayerView["alerts"]; solLinked: boolean }) {
   const { t } = useTranslation();
-  const on = hunters > 0 || alerts.fires > 0;
+  const on = hunters > 0 || alerts.fires > 0 || !solLinked;
   const counts = { hunters, fires: alerts.fires, alerts: alertCount(alerts) };
   const empty = !on && counts.alerts === 0;
   const lines = ALERT_COUNTERS.map((id) => `${t(`shipResources.${id}`)}: ${counts[id]}`);
+  const solLine = t(solLinked ? "shipResources.solUp" : "shipResources.solDown");
   return (
     <Popover.Root>
       <Popover.Trigger
@@ -106,7 +119,7 @@ export function AlertButton({ hunters, alerts }: { hunters: number; alerts: Play
         nativeButton={false}
         render={<span role="button" tabIndex={0} />}
         className={["alert-bar", "alert-button", on && "on", empty && "empty"].filter(Boolean).join(" ")}
-        aria-label={`${t("shipResources.alertBar")}: ${lines.join(", ")}`}
+        aria-label={`${t("shipResources.alertBar")}: ${[...lines, solLine].join(", ")}`}
       >
         <img src={SHIP_RESOURCE_ICONS.alerts} alt="" />
       </Popover.Trigger>
@@ -123,6 +136,9 @@ export function AlertButton({ hunters, alerts }: { hunters: number; alerts: Play
                 {id === "alerts" && <BreakdownAlerts alerts={alerts} />}
               </section>
             ))}
+            <section>
+              <SolLinkAlert linked={solLinked} />
+            </section>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -130,8 +146,48 @@ export function AlertButton({ hunters, alerts }: { hunters: number; alerts: Play
   );
 }
 
+/** Desktop top bar icon for a downed Sol link, with its own popover. */
+function SolLinkAlertItem() {
+  const { t } = useTranslation();
+  return (
+    <li>
+      <Popover.Root>
+        <Popover.Trigger
+          openOnHover
+          delay={300}
+          nativeButton={false}
+          render={<span role="button" tabIndex={0} />}
+          className="ship-resource"
+          aria-label={t("shipResources.solDown")}
+        >
+          <img src={SOL_LINK_ICONS.down} alt="" />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner sideOffset={6}>
+            <Popover.Popup className="tooltip alert-sol-popup">
+              <SolLinkAlert linked={false} />
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    </li>
+  );
+}
+
 /** One counter with its popover. */
-function Counter({ id, ship, hunters, alerts }: { id: CounterId; ship: NonNullable<PlayerView["ship"]>; hunters: number; alerts: PlayerView["alerts"] }) {
+function Counter({
+  id,
+  ship,
+  hunters,
+  alerts,
+  solUp = false,
+}: {
+  id: CounterId;
+  ship: NonNullable<PlayerView["ship"]>;
+  hunters: number;
+  alerts: PlayerView["alerts"];
+  solUp?: boolean;
+}) {
   const { t } = useTranslation();
   const name = t(`shipResources.${id}`);
   const value =
@@ -175,7 +231,7 @@ function Counter({ id, ship, hunters, alerts }: { id: CounterId; ship: NonNullab
             <Popover.Popup className="tooltip">
               {`${name}: ${value}`}
               {id === "fires" && <AlertList kind="fire" total={alerts.fires} reports={alerts.reports} />}
-              {id === "alerts" && <BreakdownAlerts alerts={alerts} />}
+              {id === "alerts" && <BreakdownAlerts alerts={alerts} solUp={solUp} />}
               {(id === "oxygen" || id === "fuel" || id === "hull" || id === "plasmaShield") && <ResourceInfo id={id} />}
             </Popover.Popup>
           </Popover.Positioner>
@@ -192,15 +248,32 @@ function Counter({ id, ship, hunters, alerts }: { id: CounterId; ship: NonNullab
 export const alertCount = (alerts: PlayerView["alerts"]): number => alerts.broken + (alerts.gravity === "restarting" ? 1 : 0);
 
 /**
- * The alerts popover's body: the gravity row, then the reported breakdowns. A broken Gravity Simulator is never reported
- * (reports.ts), so it is left out of the breakdowns the list counts as unreported.
+ * The alerts popover's body: the gravity row, the reported breakdowns, and (on desktop when the Sol link is up) the
+ * tucked-away Sol link status. A broken Gravity Simulator is never reported (reports.ts), so it is left out of the
+ * breakdowns the list counts as unreported.
  */
-export function BreakdownAlerts({ alerts }: { alerts: PlayerView["alerts"] }) {
+export function BreakdownAlerts({ alerts, solUp = false }: { alerts: PlayerView["alerts"]; solUp?: boolean }) {
   return (
     <>
       {alerts.gravity !== null && <GravityAlert state={alerts.gravity} />}
       <AlertList kind="equipment" total={alerts.broken - (alerts.gravity === "broken" ? 1 : 0)} reports={alerts.reports} />
+      {solUp && <SolLinkAlert linked />}
     </>
+  );
+}
+
+/** The Sol link status row: down (`comm.png`) or up (`revolution.png`). */
+export function SolLinkAlert({ linked }: { linked: boolean }) {
+  const { t } = useTranslation();
+  const key = linked ? "solUp" : "solDown";
+  return (
+    <div className="alert-sol" data-sol={linked ? "up" : "down"}>
+      <strong className="alert-popup-head">
+        <img src={linked ? SOL_LINK_ICONS.up : SOL_LINK_ICONS.down} alt="" />
+        {t(`shipResources.${key}`)}
+      </strong>
+      {!linked && <p>{t("shipResources.solDownText")}</p>}
+    </div>
   );
 }
 

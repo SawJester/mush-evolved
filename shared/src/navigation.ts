@@ -2,8 +2,9 @@
 // one of the planets' four directions, the Commander turns it and sends it some distance that way, and arriving where a
 // known planet lies puts it in orbit. `GameState.navigation`; the actions are actions/turn_ship.ts, travel.ts and
 // leave_orbit.ts.
+import { neronAnnounce } from "./chat.ts";
 import { isBrokenIn } from "./equipment.ts";
-import { logPrivate, logPublic } from "./log.ts";
+import { logPrivate } from "./log.ts";
 import { PLANET_DIRECTIONS, planetPicture, type PlanetDirection } from "./planets.ts";
 import { hasTitleAccess } from "./titles.ts";
 import type { GameState, Planet, PlayerId, PlayerState } from "./types.ts";
@@ -77,6 +78,6 @@ export function arriveShip(state: GameState): void {
   const planet = owner === undefined ? undefined : state.planets[owner]!.find((p) => p.id === arriving.planet);
   if (owner === undefined || !planet) return;
   state.navigation.orbit = planet.id;
-  logPublic(state, undefined, "shipInOrbit");
+  neronAnnounce(state, "shipInOrbit");
   logPrivate(state, owner, "orbitingPlanet", { planet: planet.name });
 }

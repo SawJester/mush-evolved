@@ -6332,3 +6332,119 @@ Owner: diseases that prevent eating should not prevent taking drugs. Food Poison
 ### 2026-11-29 — Extra-resource emotes in tooltips
 - **Decision:** Added emote tokens for the 9 extra per-character point resources (`eng_ap`, `exp_ap`, `comp_ap`, `garden_ap`, `core_ap`, `shoot_ap`, `cook_ap`, `heal_ap`, `pilgred_ap` with `pa_*` aliases and fr/es picker tokens) and wired them plus `:spore:` into tooltips across `en`, `fr`, and `es` only where referencing the extra resource (skill effects, spore-related disease/research/fruit-buff tooltips, and the Spore resource card's spend line), leaving flavor text and item/action names plain.
 - **Verification:** Updated `ProjectTracker.test.tsx` for the rendered `:spore:` emote in the Mycoscan tooltip, added a `SkillPopover` extra-resource emote test, and passed `npm run verify` and `npm run build`.
+
+### 2026-11-29 — Immediate Durable Object code updates and client build gate
+
+- **What happened:** After deploying `613763ba` to staging, an active `GameRoom` Durable Object stayed on the previous build (`aa033fb7`, before `#393`) for ~5 minutes because Cloudflare's default DO `code_update_strategy` is `deferred` (`max_delay: 300s`). The new client rendered the old server's `PlayerView` (missing `view.announcement`) and threw in `AnnouncementPopup`.
+- **Correction:** Initial advice claimed Cloudflare had no setting to force immediate DO cutover; checking Cloudflare docs and Wrangler's schema confirmed `durable_objects.code_update_strategy: { mode: "immediate" }` is supported. Reverted the local `AnnouncementPopup` patch and fixed the root cause instead.
+- **Changes:** Set `code_update_strategy: { mode: "immediate" }` in all three environments of `server/wrangler.jsonc`, and added `createBuildGate` in `web/src/buildCheck.ts` / `web/src/GameScreen.tsx` so mismatched builds' views are ignored (retrying every 2s on initial connect while a DO finishes rolling over) with unit tests in `web/src/buildCheck.test.ts`.
+- **Review correction:** The first gate also dropped views for an old tab reconnecting to a new server once it had a view on screen, which would freeze every open game after every deploy (now common with `immediate`) while actions still went through. The gate now only holds views back before the first one is accepted; after that the update notice handles a stale tab. Reconnect retries are capped at `MAX_MISMATCH_RETRIES` (10), so a cached stale page doesn't reconnect every 2s forever. `createBuildGate` returns a named `BuildGate` type, and the `buildCheck.ts` header now mentions `immediate` mode.
+
+### 2026-11-29: Removed "New messages" divider, kept unread bar anchored to oldest unread row
+
+- Removed the `li.unread-divider` from chat (`Thread.tsx`) and the Room tab (`RoomLog.tsx`), along with its CSS, `itrackie.unread.divider` locale key (en/fr/es), and `MarkAllContext` (owner, relying on the per-row unread indicator).
+- Kept `UnreadBar` (`"N new messages · Jump"`) in `Thread.tsx` (`useUnreadBar`), observing and scrolling/focusing the oldest unread `li[data-seq]` row directly.
+
+### 2026-11-29 — Alpha Mush count and dead Alpha Mush reveal in the crew bar
+
+- **Decision (owner, 2026-11-29):** Humans see how many living alpha Mush are aboard in the crew bar (`PlayerView.livingAlphaMush`), replacing that many green `p_alive` figures with purple `p_mush` figures in the bar and showing an anonymous `N Mush` section without character sprites in the popover (while the `Alive` popover heading still truthfully counts and lists all living crewmates). When an alpha Mush dies, their identity as a dead Mush is revealed to everyone (`OtherPlayerView.mush` is set on dead alpha Mush for all viewers), so they appear as `p_deadmush` in the bar and their sprite moves under `N dead Mush` in the popover. Beta Mush stay hidden from humans, curing an alpha Mush clears `alpha`, and Body Transfer moves `alpha` with the mind.
+- **What worked:** Because `CrewBar` already groups by `OtherPlayerView.mush`, setting `mush: true` on dead alpha Mush for all viewers automatically placed their bar icon and popover character sprite into `deadMush` without special-casing dead counts in the component; only the living anonymous count (`livingAlphaMush`) needed separate `barCount` vs. `popoverCount` handling in `CrewBar.tsx`.
+
+### 2026-11-29 — Bold item and player names in log event lines
+
+- **Change:** Extended `useNames().logPieces` (`web/src/i18n/names.ts`) to return `LogPiece` (`{ text: string; bold?: true } | { token: string }`), marking player-name params (`name`, `target`, `body`, plus character names inside assay `tested`/`spoiledBy` lists) and item-name params (`item`, `plant`, `cat`, `drone`) as bold, and rendered them with `<strong>` in `LogText` (`web/src/emotes/LogText.tsx`). Screen-reader `logLine` output remains plain text via `spokenPieces`.
+- **Verification:** Added bolding assertions in `web/tests/emotes/logEmotes.test.tsx`, updated `web/tests/hud/replayLogReveal.test.tsx` to read `.entry-body` text across the new `<strong>` nodes, and ran `npm run verify:web`.
+
+### 2026-11-29 — Hidden item attribute icon (`hidden.png`)
+
+- Wired `Mush/www/img/icons/ui/hidden.png` as `HIDDEN_ICON` in `web/src/art/assets.ts` and rendered it in `web/src/hud/ItemAttrIcons.tsx` whenever `item.hidden` is true (with `visibility="private"`), so hidden items show the icon in both inventory tiles and the Inspect panel.
+- Added `itemAttr.hidden` and `itemAttr.hiddenDesc` in `en`/`fr`/`es` locales and a test in `web/tests/hud/ItemAttrIcons.test.tsx`.
+
+### 2026-11-29 — Updated NERON project descriptions (en/fr/es)
+
+- Applied the 27 updated `projects.desc.*` descriptions from `docs/scratchpad/project-descriptions.md` (5 misleading/wrong fixes and 22 clarity/mechanic updates) across `web/src/locales/en.json`, `web/src/locales/fr.json`, and `web/src/locales/es.json`.
+- Verified with `npm run verify:web` (typecheck, lint, 732 tests, build).
+
+### 2026-11-29 — Assaults drag lying players out of bed
+
+- **Decision (owner):** Public aggressive assaults — punch, targeted weapon attacks, torture (`interrogate`), grenades (every other lying person in the room), Space Rabies attacks, and hostile NPC punches — drag lying targets out of bed, hit or miss, with a public room log line (`draggedFromBed`, using eMush's `force_get_up` en/fr/es wording with gendered variants). Covert/private aggressive actions do not; fatal assaults clear the bed state silently; `throw_out` already stands the victim up on leaving the room.
+- **What worked:** `npm run emush -- find` quickly located eMush's `force_get_up` translations across en/fr/es, and extending `knockOffTarget` in `shared/src/rules.ts` (alongside `HostileNpc.perform` and `attackWithHeldWeapon`) kept all assault paths consistent with `knockOffIcarus`.
+
+### 2026-11-29 — Unrestricted terminals bypasses daily Contact Sol cap
+
+- **Decision (owner):** The Unrestricted terminals cheat (`freeHacking`) bypasses the once-a-day cap (`PlayerState.solTriedToday`) on `contact_sol` so testers can retry establishing the Sol link as many times as needed.
+- **Built:** `ContactSolAction.getCandidates` and `validate` (`shared/src/actions/contact_sol.ts`) ignore `player.solTriedToday` when `player.cheats.includes("freeHacking")` (while still recording `solTriedToday` so turning the cheat off restores the daily cap). Added a test in `shared/tests/cheats.test.ts`.
+
+### 2026-11-29 — Sitting on toilets like chairs
+- **Decision (owner):** Players can click toilets (`wc` in `BEDROOM_A` and `BEDROOM_B`) to walk over and sit on them just like chairs.
+- **Implementation:** Added `SEAT_FIXES` in `tools/src/shipLayout/convert.ts` (alongside `OFFSET_FIXES`) to override `wc`'s `tiles.xml` `_blocker` flag to `["chair"]` with `dir: "down"` (verified visually by compositing the sitting sprite onto `wc`), regenerated `Mush/derived/ship-art.json` via `npm run ship-layout`, gave `wc` its own localized tooltip (`common.toilet` in en/fr/es) in `web/src/iso/IsoRoom.tsx`, and added a placement/sorting test in `web/tests/iso/placement.test.ts`.
+- **What worked:** Compositing the sitting character onto `wc` caught that `wc` faces down-left (`dir: "down"`, matching `chair_3`) even though it sits on the same sprite-sheet row as `chair_1` (`dir: "left"`). Overriding the slice in `convert.ts` let walkability, paint order, hit-testing, and shared sitting spots all work automatically with zero special-casing in `placement.ts` or `shared`.
+
+### 2026-11-29 — Pedestal-less turret chair (`Mush/derived/gfx/chair_main_axis.png`)
+
+- Wired the owner's `Mush/derived/gfx/chair_main_axis.png` (24x20 indexed PNG, `chair_1` frame 4 with pedestal removed) through `Mush/derived/ship-art-extra.json` (`ChairMainAxis`) and `web/src/iso/shipLayout.ts`.
+- Added two slices sharing `ChairMainAxis`: `chair_main_axis` (`offset: [4, -11]`) for Front Bravo (`LASER_TURRET_B_0` at `(12, 17)`, replacing `chair_1` frame 4) and `chair_main_axis_rear` (`offset: [4, -18]`) for Rear Alpha (`LASER_TURRET_A_2` at `(18, 12)`, newly bound to `TURRET_COMMAND`) and Rear Bravo (`LASER_TURRET_B_2` at `(17, 18)`, replacing `chair_turret_beta_back`), matching each turret's inner front rim height.
+- Extended `decodePng` (`tools/src/shipLayout/png.ts`) to support 8-bit indexed-color PNGs (color type 3) so `ship-render` and layout tests can read `chair_main_axis.png` without converting the source asset.
+- Correction (same day): the two rear turrets (`LASER_TURRET_A_2`, `LASER_TURRET_B_2`) use a horizontally flipped `chair_turret_beta_back` (`flipX: true`, `dir: "right"`, no `engine: "wall"` so it draws in `PASS.body` over `turret_alcove_a_2` on the same cell) rather than `chair_main_axis`; `chair_main_axis` stays on Front Bravo (`LASER_TURRET_B_0`).
+
+### 2026-11-29 — Merchant deal side captions
+
+- Added a single centered caption (`<p className="sub signal-deal-caption" aria-hidden="true">`) beneath each side of a merchant deal in `web/src/hud/SignalConversation.tsx`, reusing the existing `useDealTerms()` formatter so all assets on a side read as one localized list without adding new i18n keys.
+- Wrapped each side's tile list (`.signal-deal-assets`) and caption in a vertical flex column (`.signal-deal-side`) with `min-width: 0` and `overflow-wrap: break-word` in `web/src/hud/settings.css` so captions wrap cleanly on 360px screens.
+- Verified with `npm run verify:web` (733 tests + typecheck + lint + build).
+
+### 2026-11-29 — NERON upgrade difficulty curve (Comms Center)
+
+- **Decision (owner):** Match eMush's NERON upgrade progression curve in the communications terminal instead of a flat 25% per `update_neron` action.
+- **What was built:** Verified eMush's `NeronMinorVersionIncrementService` and `NeronVersion` via `npm run emush -- spec`. Replaced `config.comms.neron.progressPercent` (25) with `config.comms.neron.rollMax` (100), added `rollNeronGain` in `shared/src/comms.ts` returning `Math.ceil((rollInt(state, rollMax) + 1) / Math.max(1, state.comms.neron.version))`, wired `UpdateNeronAction` to fold it through `neronProgress` (preserving Migraine's halving) into `advanceNeron` (which already resets progress to 0 without carryover on version bump), and updated `shared/tests/comms.test.ts` and the rules docs. Xyloph's `NERON_BOOST` remains a fixed +25% (`config.comms.xyloph.neronBoostPercent`), matching eMush's `DecodeXylophDatabaseService`.
+- **What worked:** Clean-room extraction via `npm run emush -- spec` surfaced the exact formula (`ceil(R / major)`, `R` uniform in `1..100`) and non-carrying overflow behavior quickly without reading upstream source directly.
+
+## 2026-11-29 — Nerox machine project (inspired by Mush: Respored)
+- **Decision (owner):** Added the `NEROX` NERON project (efficiency 6, bonus skills `engineer` + `designer`, card `Mush/derived/cards/projects/nerox.png`), inspired by Mush: Respored (`https://mushrespored.miraheze.org/wiki/NERON_Projects`). Completing it spawns `NEROX_MACHINE` (`builtOnly`, `canBeSabotaged`, bound to `table_workshop`) in Rear Alpha Storage (`STORAGE_A_1`). Anyone living (including Mush) can **Print blueprint** (`print_blueprint`, 0 AP, always succeeds) once per even day ship-wide (`GameState.neroxPrintDay`, disabled with remaining cycles on odd days and after use on an even day) to receive a random blueprint from the start-of-ship weighted table (inventory, else room floor) with a public room log naming the blueprint. Attributed Mush: Respored in in-game Credits (`web/src/hud/Credits.tsx`) and docs (`changes-from-emush.md`, `rules-design.md`).
+- **What worked:** Reusing the `builtOnly` + `ship-map.json` binding pipeline (`withoutBuiltOnly`/`roomAsBuilt`) hid `table_workshop` until completion and revealed it automatically without renderer special-casing; reusing `COOLDOWN` + `cooldownLeft` showed exact cycles until the next even day with no new `lacks` reason needed.
+
+### 2026-11-29 — Sol link status alert in the alerts bar
+
+- Placed `Mush/www/img/icons/ui/comm.png` (link down) and `Mush/www/img/icons/ui/revolution.png` (link up) via `SOL_LINK_ICONS` in `web/src/art/assets.ts`.
+- Wired `view.comms.linked` into `AlertBar` (desktop) and `AlertButton` (mobile) in `web/src/hud/ShipResources.tsx` and `web/src/hud/TopBar.tsx`: when the Sol link is down, the alert bar flashes red (`on`), desktop shows `comm.png` directly in the bar with its own popover, and mobile shows it in the alert popover; when up, `revolution.png` is tucked away in the alerts popover (desktop) / alert popover section (mobile).
+- Added en/fr/es strings (`shipResources.solDown*`, `shipResources.solUp*`) and unit tests (`web/tests/hud/ShipResourcesSolLink.test.tsx`). Verified with `npm run verify:web`.
+
+### 2026-11-29 — Astro terminal disabled button reasons while traveling/orbiting
+
+- **Change:** In `web/src/hud/PlanetList.tsx`, replaced hidden Scan, Delete, and Analyse buttons in the Astro terminal window with disabled buttons carrying hover/focus/tap popover reasons (`UnavailableButton` for Scan and Analyse; matching `Popover` trigger for Delete) when traveling, orbiting, or when the terminal is broken. Added en/fr/es locale strings and coverage in `web/tests/hud/terminalDisabledButtons.test.tsx`.
+- **What worked:** Reusing the existing `UnavailableButton` pattern from `ShipNavigation`/`CommandTerminal` and public `view.navigation` / `view.config.scanAp` fields kept it a clean `web`-only change with no rule or protocol changes.
+
+### 2026-11-29 — NERON announcements in global chat (#176)
+
+- **Decision (owner, 2026-11-29):** Kept the existing NERON row style (38×38 `neron_chat.png` + `NERON` name row, no black background) and #177 death wording; unified all 29 implemented OG Mush NERON announcements in global chat via `neronAnnounce` and a shared `NERON_MESSAGE_KEYS` catalog in `shared/src/chat.ts` (classifying 5 existing global keys, moving 6 ship-wide room-log keys including emitting `neronProjectCompleted` inside `completeProject` for all completion paths, and adding 6 new announcements: `merchantLeft`, `merchantTraded`, `solLinkLost`, `shieldBreach`, `plantDiseased`, `neronStartGame`).
+- **What worked:** Centralizing `NERON_MESSAGE_KEYS` in `shared/src/chat.ts` let `web` rendering, `useAnnouncements` (with assertive urgency for `hunterWave`/`diedHuman`/`diedMush` in global chat), and unit/spoof tests share one source of truth; updating `combustionReading` and `survival.ts` kept scripted bots and the survival harness aligned with the moved keys.
+- **What needed correction:** Two existing `shared` tests (`comms.test.ts`, `nimble.test.ts`) used `testConfig()` without an iTrackie in inventory, so reading the migrated announcements from `viewFor(...).chat` required giving the viewing player an iTrackie; `merchants.test.ts` needed its "no chat" assertion updated to expect only the new generic `merchantTraded` announcement.
+
+### 2026-11-29 — Orbited planet to upper-right & mirrored orbit starfield
+- **Decision (owner, 2026-11-29):** Moved the orbited planet from bottom-right to top-right across Pixi (`PixiRenderer.placePlanet`), DOM (`DomScene` / `.iso-planet`), and Icarus (`IcarusPanel` / `.icarus-planet`), flipping the sprite vertically (`scaleY(-1)`) so its cropped straight edges meet the top and right edges of the panel. Reflected the 2D bipolar orbit streamline axes in `web/src/iso/skyTurn.ts` (`EU = (+2, -1)/√5`, `EV = (-1, -2)/√5`) so the equator passes through the upper-right planet and the two poles sit off-screen at upper-left and lower-right, with stars sweeping down-left away from the planet.
+- **What worked:** Checking the `planet_0..4.png` sprites first caught that they are corner-cropped for bottom-right and need a vertical flip for top-right; `npm run verify:web` passed (745 tests + build).
+
+### 2026-11-29 — Travel & leave-orbit room logs vs. NERON announcements
+- **Decision (owner):** `shipTraveled` (matching OG `SHIP_LOCAL_ADVANCE`) is a room log (`logPublic`) emitted on both `travel` and `leave_orbit` (`travelNoFuel` was already a room log). Added `shipMoving` as a ship-wide NERON announcement strictly matching OG `SHIP_MOVED` (no character name), and dropped `{{name}}` from `leftOrbit` to match OG `SHIP_CHANGED_ORBIT`.
+- **What worked:** Checking `Mush/derived/data/DataEvents/events.json` immediately surfaced `SHIP_MOVED`, `SHIP_CHANGED_ORBIT`, `SHIP_LOCAL_ADVANCE`, and `SHIP_NO_FUEL` so the owner could confirm the exact split before editing.
+- **What needed correction:** Initial `navigation.test.ts` room-scoping check forgot that `game()` puts all 3 seats in `COMMAND_CENTER`; moving `p2` to `CORRIDOR_A` verified that `shipTraveled` stays room-scoped while `shipMoving` reaches global chat.
+
+### 2026-11-29 — NERON announcement band, top-aligned icons, and far-right unread indicator
+
+- Styled NERON announcement rows (`entry-neron-announcement` in `Thread.tsx` and `RoomLog.tsx`) with a light grey band (`#dce3ea`) and a 3px NERON-red left accent bar (`#d9384a`), mirroring `.entry-announcement` (iterated from dark carbon-weave → flat charcoal + steel border → light grey + red bar on the owner's feedback).
+- Top-aligned `.entry-marker` on named feed entries while keeping `.entry-inline > .entry-marker` centred, and removed the 20px unread gutter on `.feed > li.entry` so the absolutely positioned unread bar/icon sits at the far right of `.feed` without squishing text.
+- Verified with `npm run verify:web` (typecheck, lint, 745 tests, build).
+
+## 2026-11-29: Compact chat page bar
+
+The iTrackie's page bar (`PageBar`, #355) drew every page number as a Mush sprite button, so a mid-channel page (`« ‹ 1 … 6 7 8 … 12 › »`) was wider than the panel and pushed the game into a sideways scroll. The owner proposed text numbers with sprite arrows; Claude suggested arrows pinned to the ends, making the bar its own size container (`container-type: inline-size`) so its content can never widen the panel, and picking the short `7 / 12` form by a container query on the bar's width rather than `useMobile()`, so the narrow desktop iTrackie gets it too. The page numbers are recorded in `web/CLAUDE.md` as a deliberate exception to the button art. Trimming the number window to the current page alone was deferred until the owner has seen the result.
+Follow-up the same day: the owner dropped the unread-count badge on the page bar's » button as unnecessary, since the unread bar's Jump already covers it. Its style, the `latestNew` strings (en/fr/es) and `usePaging`'s `newCount` went with it.
+
+## 2026-11-29: Thread list rows stacked (title on top, recency and count under it)
+
+Thread rows in the iTrackie Threads tab now put the thread name on its own line, with a second line of when the thread was last posted in (`RecencyStamp`, from the newest message of that thread in `view.chat`), the message count and the unread chip at the right; the author bust stays on the left. `ThreadRow` gained `stacked` and `at` (Private and Features rows unchanged). `RecencyStamp` gained `plain` to render text with no popover, since a popover trigger is a button and can't nest inside the row's button. Worked first time; no rules or view changes.
+Follow-up (same day): the owner swapped the recency stamp for the newest message's day and cycle, right-aligned, with the message count left-aligned. The row now takes a `when` node; Threads derives it from the newest thread message's `cycle` via `dayOf`, reusing the `itrackie.cycleDivider` string, and `RecencyStamp`'s `plain` prop was dropped again.
+
+- **2026-11-29 — Blueprint ingredients in the inspect panel.** A blueprint's inspect panel now lists its recipe under the name, like a drone's upgrades ("Ingredients: Metal Scraps ×4 and Plastic Scraps"), reading `BLUEPRINTS` from shared, counting repeats with the existing `inventory.stackCount` format and joining with `Intl.ListFormat`. New `itemAttr.blueprintNeeds` key in en/fr/es. No correction needed.
+
+- **2026-11-29: Consumable effects in the inspect panel.** A selected food, drug or fruit now shows the same `ConsumeEffects` block its inventory tooltip shows (stat deltas, treated diseases, fruit buffs, disease odds, grow cycles, Mush warning, or "unknown" for drugs/fruit you don't know), centred under its name. Reused the component rather than duplicating it; no new strings.

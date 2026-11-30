@@ -223,7 +223,7 @@ export class PixiRenderer {
   /** In orbit the near stars are drawn one by one along their elliptical streamlines, keeping their pixel shape; a pool of sprites. */
   private readonly orbitStars = new Container();
   private orbitSprites: Sprite[] = [];
-  /** The orbited planet, in the sky behind the ship at the panel's bottom-right; `planetUrl` is the one it should show. */
+  /** The orbited planet, in the sky behind the ship at the panel's top-right; `planetUrl` is the one it should show. */
   private readonly planet = new Sprite(Texture.EMPTY);
   private planetUrl: string | null = null;
   /** Stream speed as a multiple of cruising (0 in orbit), easing toward `cruise`. */
@@ -588,10 +588,11 @@ export class PixiRenderer {
       });
   }
 
-  /** Pinned to the panel's bottom-right corner, in whole pixels; it doesn't move with the camera. */
+  /** Pinned to the panel's top-right corner (flipped vertically so its cropped edges meet top and right), in whole pixels; it doesn't move with the camera. */
   private placePlanet() {
-    const { x, y, width, height } = this.panel;
-    this.planet.position.set(Math.round(x + width - this.planet.texture.width), Math.round(y + height - this.planet.texture.height));
+    const { x, y, width } = this.panel;
+    this.planet.scale.set(1, -1);
+    this.planet.position.set(Math.round(x + width - this.planet.texture.width), Math.round(y + this.planet.texture.height));
   }
 
   /**

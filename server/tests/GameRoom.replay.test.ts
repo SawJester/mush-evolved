@@ -290,7 +290,8 @@ describe("GameRoom replay copy to R2 (#336)", () => {
 });
 
 describe("GameRoom chat read state (#400)", () => {
-  const global = CHAT_CHANNELS[0]!;
+  // Feature channel with the same crew-wide access as global, starting empty (global starts with the opening hunterWave).
+  const global = CHAT_CHANNELS[1]!;
   const reads = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "chatRead");
   const say = (room: Room, c: Conn, channel: ChannelId, text = "hi") => send(room, c, { type: "chat", channel, text });
 
@@ -317,7 +318,7 @@ describe("GameRoom chat read state (#400)", () => {
     expect(a.sent.length).toBe(sentA);
     // No other seat ever hears of it.
     expect(reads(b)).toHaveLength(sentB);
-    expect(JSON.stringify(b.sent)).not.toContain('"chatRead","read":{"global":2}');
+    expect(JSON.stringify(b.sent)).not.toContain(`"chatRead","read":{"${global}":2}`);
   });
 
   it("answers an unreadable channel, an over-count and a rate-limited update alike: nothing sent, nothing stored", async () => {

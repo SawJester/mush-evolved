@@ -1,4 +1,5 @@
 import { Action, ARACK_AROUND, isString, REACTOR_BROKEN, TRAVEL_UNDERWAY } from "./action.ts";
+import { neronAnnounce } from "../chat.ts";
 import { endRebelCalls } from "../comms.ts";
 import { merchantsLeave } from "../merchants.ts";
 import { arackAround, huntersFollow, loseShipsInFlight } from "../hunters.ts";
@@ -77,7 +78,8 @@ export function jump(state: GameState, player: Readonly<PlayerState>, distance: 
   }
   // The lost planets' entries no longer apply; the destination's stays, as the planet stays in play (owner, 2026-10-31).
   markSharedPlanetsStale(state, found ? found[1].id : null);
-  logPublic(state, undefined, "shipTraveled", { name: player.character });
+  logPublic(state, player.room, "shipTraveled", { name: player.character });
+  neronAnnounce(state, "shipMoving");
   pullShipsAboard(state);
   loseShipsInFlight(state);
   strandExpedition(state);

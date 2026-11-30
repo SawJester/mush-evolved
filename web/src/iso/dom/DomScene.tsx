@@ -26,7 +26,7 @@ export function DomScene({ scene, ref }: SceneRendererProps) {
           <div className="space-backdrop-layer space-backdrop-stars" aria-hidden="true" style={ftlStyle} />
         </>
       )}
-      {/* The orbited planet, fixed to the panel's bottom-right behind the ship. */}
+      {/* The orbited planet, fixed to the panel's top-right behind the ship. */}
       {scene.planet && <img className="iso-planet" src={scene.planet} alt="" />}
       <div ref={world} className="iso-world" style={{ width: scene.width, height: scene.height }}>
         <div className="iso-layer">

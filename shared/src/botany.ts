@@ -2,6 +2,7 @@
 // too. Thirst is public; sickness is hidden from everyone outside the Botanist role. No plant dies yet: a plant left
 // unwatered stops at dried, and a sick one stays sick until treated.
 
+import { neronAnnounce } from "./chat.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { TREE_POT_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { produceItem, spawnInRoom } from "./items.ts";
@@ -66,6 +67,7 @@ export function botanyCycle(state: GameState): void {
   const controllerWorking = plantControllerWorking(state);
   const incubatorActive = projectActive(state, "HYDROPONIC_INCUBATOR") && controllerWorking;
   const parasiteElimActive = projectActive(state, "PARASITE_ELIM") && controllerWorking;
+  let anySick = false;
   for (const pot of state.items) {
     if (!isPlanted(pot)) continue;
     const { plant } = pot;
@@ -82,8 +84,10 @@ export function botanyCycle(state: GameState): void {
     if (rollFloat(state) < botany.sickChancePerCycle) {
       plant.sick = true;
       plant.sickCycles = 1;
+      anySick = true;
     }
   }
+  if (anySick) neronAnnounce(state, "plantDiseased");
 }
 
 export function growCyclesFor(state: Readonly<GameState>, species: ItemTypeId): number {

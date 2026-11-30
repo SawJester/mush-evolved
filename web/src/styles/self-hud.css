@@ -150,6 +150,7 @@
   text-transform: uppercase;
   white-space: nowrap;
   text-overflow: ellipsis;
+  cursor: help;
 }
 /*
  * The band's lower edge: a divider like the others, from rim to rim, its gold meeting the card's amber ring. It is

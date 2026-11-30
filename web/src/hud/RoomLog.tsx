@@ -1,8 +1,8 @@
 // The iTrackie's Room tab: the log of the room you stand in interleaved with verbal room chat, with per-room unread
 // state (#513). Lines from others stay unread until hovered, tapped, focused, or cleared by Mark all read; your own
-// actions and messages are auto-read. A "New messages" divider sits before the oldest unread item while the tab is open.
+// actions and messages are auto-read.
 
-import { Fragment, memo, useContext, useEffect, useRef, useState } from "react";
+import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { chatPageOf, jsonEqual, logLineKey, roomChannel, type ChannelId, type CharacterId, type ChatLine, type LogLine, type PlayerView, type SeqRange } from "@mush2/shared";
 import { useChatPages } from "../chatPages.tsx";
@@ -14,7 +14,6 @@ import { CycleDivider } from "./CycleDivider.tsx";
 import { FeedEntry, InfoMarker, NeronAvatar, NeronName, WarningMarker, isNeronMessage } from "./FeedEntry.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { MessageEntry, senderOf } from "./Thread.tsx";
-import { MarkAllContext } from "./unreadDivider.ts";
 import { useFeedReading } from "./useFeedReading.ts";
 import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
 
@@ -53,8 +52,9 @@ const LogRow = memo(
     ) : (
       <InfoMarker />
     );
+    const rowClass = [logRowClass(e), neron && "entry-neron-announcement"].filter(Boolean).join(" ") || undefined;
     return (
-      <FeedEntry marker={marker} name={neron ? <NeronName /> : undefined} at={e.at} className={logRowClass(e)} pos={pos} unread={unread}>
+      <FeedEntry marker={marker} name={neron ? <NeronName /> : undefined} at={e.at} className={rowClass} pos={pos} unread={unread}>
         {e.defaced && <DefacedBadge />}
         <LogText entry={e} />
         {canRead && (
@@ -110,14 +110,11 @@ const RoomChatRow = memo(
 
 export function RoomLog({
   view,
-  active,
   onRead,
   onSend,
   onToggle,
 }: {
   view: Pick<PlayerView, "log" | "chat" | "chatCounts" | "chatUnheard" | "chatChannels" | "readChannels" | "players" | "you" | "expeditions" | "config">;
-  /** The Room tab is the one on screen: opening it places the divider. */
-  active: boolean;
   /** Opens an expedition report. Must be stable (a state setter). */
   onRead: (report: string) => void;
   /** Sends verbal room chat in the current room. Absent in read-only views (a replay). */
@@ -170,10 +167,7 @@ export function RoomLog({
 
   const isLogRowUnread = (entry: LogLine) => logState.body === view.you.id && isLineUnread(logState, entry);
   const isChatRowUnread = (m: ChatLine) => !!chatStore && m.seq >= chatRead && !chatLocal.includes(m.seq) && (m.system !== undefined || m.from !== view.you.id);
-  const isRowUnread = (row: RoomFeedRow) => (row.kind === "log" ? isLogRowUnread(row.entry) : isChatRowUnread(row.message));
 
-  const firstUnread = rows.find(isRowUnread)?.pos ?? null;
-  const divider = useDivider(active, firstUnread);
   const feedRef = useRef<HTMLOListElement>(null);
   useLiveChatRead(feedRef, channel, total, readable, unheard);
   const marking = useHoverTapFocus(rows, channel, total, unheard, isChatRowUnread);
@@ -205,7 +199,6 @@ export function RoomLog({
               {rows.map((row, i) => (
                 <Fragment key={row.pos}>
                   {rows[i - 1]?.cycle !== row.cycle && <CycleDivider cycle={row.cycle} cyclesPerDay={view.config.cyclesPerDay} />}
-                  {row.pos === divider && <li className="unread-divider">{t("itrackie.unread.divider")}</li>}
                   {row.kind === "log" ? (
                     <LogRow
                       entry={row.entry}
@@ -259,26 +252,6 @@ function useLiveChatRead(
     for (let seq = before; seq < total; seq++) arrived.push(seq);
     store.markSeqs(channel, arrived, total, latestUnheard.current);
   }, [store, feed, channel, total, readable]);
-}
-
-/**
- * Where the "New messages" divider goes while the tab is open: before the oldest unread line. It stays there while
- * that line is unread, moves on to the next unread one once it is read (owner, 2026-11-28), and goes when none is
- * left. It also follows the server's read point, which can arrive just after the tab opens. Mark all read drops it.
- */
-function useDivider(active: boolean, firstUnread: string | null): string | null {
-  const [at, setAt] = useState<string | null>(null);
-  const markAll = useContext(MarkAllContext);
-  const seenMarkAll = useRef(markAll);
-  useEffect(() => {
-    if (seenMarkAll.current !== markAll) {
-      seenMarkAll.current = markAll;
-      setAt(null);
-      return;
-    }
-    if (active) setAt(firstUnread);
-  }, [active, firstUnread, markAll]);
-  return at;
 }
 
 /** Marking one line (log or room chat) read (#513): see `useFeedReading`. */

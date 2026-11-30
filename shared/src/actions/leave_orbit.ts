@@ -1,4 +1,5 @@
 import { Action, ARACK_AROUND, isString, TRAVEL_UNDERWAY } from "./action.ts";
+import { neronAnnounce } from "../chat.ts";
 import { endRebelCalls } from "../comms.ts";
 import { merchantsLeave } from "../merchants.ts";
 import { arackAround, huntersFollow, loseShipsInFlight } from "../hunters.ts";
@@ -61,7 +62,8 @@ export class LeaveOrbitAction extends Action<LeaveOrbitActionData> {
     markSharedPlanetsStale(state);
     state.navigation.orbit = null;
     state.navigation.arriving = { planet: null };
-    logPublic(state, undefined, "leftOrbit", { name: player.character });
+    logPublic(state, player.room, "shipTraveled", { name: player.character });
+    neronAnnounce(state, "leftOrbit");
     pullShipsAboard(state);
     loseShipsInFlight(state);
   strandExpedition(state);

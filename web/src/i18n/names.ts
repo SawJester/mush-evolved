@@ -3,25 +3,38 @@
 // helpers turn ids into the player's language. Call `useNames()` in a
 // component so it re-renders when the language changes.
 
-import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, type Piece, tokenize, characterGivenName, characterName, hybridParents, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
+import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, tokenize, characterGivenName, characterName, hybridParents, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
 import { spokenPieces } from "../emotes/spoken.ts";
 import { logGenderContext } from "./logContext.ts";
 
+/** One piece of a rendered log line: plain or bold text, or an emote token. */
+export type LogPiece = { text: string; bold?: true } | { token: string };
+
+/** Log params that hold a player or item name and render bold in log lines. */
+const BOLD_LOG_PARAMS = new Set(["name", "target", "body", "item", "plant", "cat", "drone"]);
+
+type ParamValue = { text: string; bold?: true } | readonly LogPiece[];
+
 /**
  * Splits a translated log line into pieces (#521). String params go in as `\uE000<n>\uE001` markers, so the
  * template's text can be told apart from them: only template text is searched for `:tokens:`, and each param comes
- * back as literal text, so a custom name like `:mush:` can never draw an emote.
+ * back as literal text (bold for player and item names), so a custom name like `:mush:` can never draw an emote.
  */
 const PARAM_MARK = /\uE000(\d+)\uE001/g;
-function logPiecesOf(line: string, values: readonly string[]): Piece[] {
-  const pieces: Piece[] = [];
-  const text = (t: string) => {
+function logPiecesOf(line: string, values: readonly ParamValue[]): LogPiece[] {
+  const pieces: LogPiece[] = [];
+  const text = (t: string, bold?: true) => {
     if (!t) return;
     const last = pieces[pieces.length - 1];
-    if (last && "text" in last) last.text += t;
-    else pieces.push({ text: t });
+    if (last && "text" in last && Boolean(last.bold) === Boolean(bold)) last.text += t;
+    else pieces.push(bold ? { text: t, bold: true } : { text: t });
+  };
+  const pushValue = (value: ParamValue | undefined) => {
+    if (!value) return;
+    if ("text" in value) text(value.text, value.bold);
+    else for (const p of value) "token" in p ? pieces.push(p) : text(p.text, p.bold);
   };
   const template = (t: string) => {
     for (const p of tokenize(t, (token) => emoteFor(token) !== undefined)) "token" in p ? pieces.push(p) : text(p.text);
@@ -29,22 +42,24 @@ function logPiecesOf(line: string, values: readonly string[]): Piece[] {
   let start = 0;
   for (const m of line.matchAll(PARAM_MARK)) {
     template(line.slice(start, m.index));
-    text(values[Number(m[1])] ?? "");
+    pushValue(values[Number(m[1])]);
     start = m.index + m[0].length;
   }
   template(line.slice(start));
   return pieces;
 }
 
-/** Each string param swapped for a marker `logPiecesOf` finds again; numbers stay numbers, for plurals. */
-function markParams(params: Record<string, string | number>): { marked: Record<string, string | number>; values: string[] } {
-  const values: string[] = [];
+/** Each string or piece-list param swapped for a marker `logPiecesOf` finds again; numbers stay numbers, for plurals. */
+function markParams(params: Record<string, string | number | readonly LogPiece[]>): { marked: Record<string, string | number>; values: ParamValue[] } {
+  const values: ParamValue[] = [];
   const marked: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(params)) {
-    if (typeof v === "string") {
+    if (typeof v === "number") {
+      marked[k] = v;
+    } else {
       marked[k] = `\uE000${values.length}\uE001`;
-      values.push(v);
-    } else marked[k] = v;
+      values.push(typeof v === "string" ? (BOLD_LOG_PARAMS.has(k) ? { text: v, bold: true } : { text: v }) : v);
+    }
   }
   return { marked, values };
 }
@@ -116,6 +131,7 @@ const ACTION_NAME_KEYS = {
   play_arcade: "actions.playArcade",
   listen_jukebox: "actions.listen_jukebox",
   check_jukebox: "actions.check_jukebox",
+  print_blueprint: "actions.printBlueprint",
   consume: "actions.consume",
   hide: "actions.hide",
   search: "actions.search",
@@ -261,23 +277,25 @@ export function useNames() {
     return key ? t(key as never, { defaultValue: type }) : type;
   };
 
-  const sampleCounts = (list: string) =>
-    new Intl.ListFormat(i18n.language, { type: "unit" }).format(
-      list.split(",").map((entry) => {
-        const [character = "", count = "0"] = entry.split(":");
-        return t("logEvent.sampleCount" as never, { name: characterGivenName(character), count: Number(count) });
-      }),
-    );
+  const sampleCounts = (list: string): LogPiece[] => {
+    const entries = list.split(",").map((entry) => {
+      const [character = "", count = "0"] = entry.split(":");
+      const { marked, values } = markParams({ name: characterGivenName(character), count: Number(count) });
+      return logPiecesOf(t("logEvent.sampleCount" as never, marked), values);
+    });
+    const markers = entries.map((_, i) => `\uE000${i}\uE001`);
+    return logPiecesOf(new Intl.ListFormat(i18n.language, { type: "unit" }).format(markers), entries);
+  };
 
-  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text. `room`, `item`, `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character. */
-  const logPieces = ({ key, params = {}, maskedActor }: Pick<LogEntry, "key" | "params" | "maskedActor">): Piece[] => {
+  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `item`, `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character. */
+  const logPieces = ({ key, params = {}, maskedActor }: Pick<LogEntry, "key" | "params" | "maskedActor">): LogPiece[] => {
     if (key === DELOGGED_KEY && maskedActor) {
       const { marked, values } = markParams({ name: characterGivenName(maskedActor) });
       return logPiecesOf(t("logEvent.deloggedRevealed", marked), values);
     }
-    const resolved: Record<string, string | number> = { ...params };
+    const resolved: Record<string, string | number | readonly LogPiece[]> = { ...params };
     if (typeof params.room === "string") resolved.room = room(params.room);
-    if (typeof params.item === "string") resolved.item = item(params.item);
+    if (typeof params.item === "string") resolved.item = item(params.item, typeof params.builds === "string" ? params.builds : undefined);
     if (typeof params.research === "string") resolved.research = research(params.research);
     if (typeof params.project === "string") resolved.project = project(params.project);
     if (typeof params.equipment === "string") resolved.equipment = equipment(params.equipment);

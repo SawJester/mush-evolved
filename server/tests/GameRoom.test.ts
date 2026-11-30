@@ -412,7 +412,7 @@ describe("GameRoom persistence", () => {
       // Bot memory (#440) isn't counted: a single-player ship's first save after launch also writes a key per bot.
       const keys = () => [...storage.data.keys()].filter((k) => !k.startsWith("bot:")).length;
       const inputs = keys();
-      await send(revived, connect(revived, token), { type: "chat", channel: CHAT_CHANNELS[0], text: "hello" });
+      await send(revived, connect(revived, token), { type: "chat", channel: CHAT_CHANNELS[1], text: "hello" });
       // The input and the poster's read count (#400).
       expect(keys()).toBe(inputs + 2);
       expect(stored().overrides).toEqual(overrides);

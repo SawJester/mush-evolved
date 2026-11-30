@@ -23,7 +23,46 @@ describe("log line emotes", () => {
     i18n.addResource("en", "translation", "logEvent.emoteTest", "{{cat}} hands you 2 :ap:.");
     const out = html({ key: "emoteTest", params: { cat: "Mr :mush: :ap:" } });
     expect(emotes(out)).toEqual(["ap"]);
-    expect(out).toContain("Mr :mush: :ap: hands you 2 <img");
+    expect(out).toContain("<strong>Mr :mush: :ap:</strong> hands you 2 <img");
+  });
+
+  it("bolds player and item names without bolding rooms, equipment or plain text", async () => {
+    await i18n.changeLanguage("en");
+    expect(html({ key: "pickedUp", params: { name: "chun", item: "wrench" } })).toBe(
+      "<strong>Chun</strong> picked up the <strong>Adjustable Wrench</strong>.",
+    );
+    expect(html({ key: "left", params: { name: "chun", room: "COMMAND_CENTER" } })).toBe(
+      "<strong>Chun</strong> left for Bridge.",
+    );
+    expect(html({ key: "tookFrom", params: { name: "chun", item: "wrench", equipment: "SUPERKUBE" } })).toBe(
+      "<strong>Chun</strong> took a <strong>Adjustable Wrench</strong> from the Superkube.",
+    );
+    expect(html({ key: "accommodationOffered", params: { name: "chun", target: "paola" } })).toBe(
+      "<strong>Chun</strong> offered to push <strong>Paola</strong>&#x27;s wheelchair.",
+    );
+    expect(html({ key: "jettisoned", params: { name: "chun", body: "chao" } })).toBe(
+      "<strong>Chun</strong> jettisoned the body of <strong>Chao</strong>.",
+    );
+    expect(html({ key: "wateredNamedPlant", params: { name: "chun", plant: "Fernie" } })).toBe(
+      "<strong>Chun</strong> lovingly waters <strong>Fernie</strong>.",
+    );
+    expect(html({ key: "catLeft", params: { room: "COMMAND_CENTER" } })).toBe(
+      "<strong>Schrödinger</strong> left for: Bridge.",
+    );
+    expect(html({ key: "droneRepairedItem", params: { drone: "Robbie", serial: 42, item: "wrench" } })).toBe(
+      "<strong>Robbie #42</strong>&#x27;s latest attempt to repair the <strong>Adjustable Wrench</strong> paid off.",
+    );
+    expect(html({ key: "pickedUp", params: { name: "someone", item: "wrench" } })).toBe(
+      "<strong>Someone</strong> picked up the <strong>Adjustable Wrench</strong>.",
+    );
+    expect(html({ key: "delogged", maskedActor: "chao" })).toContain("(<strong>Chao</strong> wiped NERON&#x27;s memory.)");
+    expect(html({ key: "assaySpoiled", params: { research: "mycology", count: 2, tested: "chun:1,paola:1", spoiled: 1, spoiledBy: "chao:1" } })).toContain(
+      "(<strong>Chun</strong> ×1, <strong>Paola</strong> ×1), 1 spoiled (<strong>Chao</strong> ×1).",
+    );
+    const { result } = renderHook(() => useNames());
+    expect(result.current.logLine({ key: "pickedUp", params: { name: "chun", item: "wrench" } })).toBe(
+      "Chun picked up the Adjustable Wrench.",
+    );
   });
 
   it("names an emote in the plain-text line the announcer reads", async () => {

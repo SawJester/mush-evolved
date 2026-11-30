@@ -104,9 +104,18 @@ export function jumpDueByChat(view: PlayerView, memory: BotMemory): boolean {
 
 /**
  * The chamber's level from this bot's own latest reading in its log (or remembered in `memory.combustion` across
- * room changes / log pruning), reset to `null` by `shipTraveled` or `leftOrbit` (both change the level).
+ * room changes / log pruning), reset to `null` by `shipMoving` or `leftOrbit` (both change the level; announced in
+ * global chat, with a fallback check on `view.log` for older stored rooms).
  */
 export function combustionReading(view: PlayerView, memory?: BotMemory): number | null {
+  let lastJump: { cycle: number; at: number | undefined } | null = null;
+  for (let i = view.chat.length - 1; i >= 0; i--) {
+    const m = view.chat[i]!;
+    if (m.channel === "global" && (m.system?.key === "shipMoving" || m.system?.key === "shipTraveled" || m.system?.key === "leftOrbit")) {
+      lastJump = { cycle: m.cycle, at: m.at };
+      break;
+    }
+  }
   for (let i = view.log.length - 1; i >= 0; i--) {
     const line = view.log[i]!;
     if (line.key === "shipTraveled" || line.key === "leftOrbit") {
@@ -115,9 +124,21 @@ export function combustionReading(view: PlayerView, memory?: BotMemory): number 
     }
     const mine = line.key === "checkedCombustion" || ((line.key === "loadedFuel" || line.key === "unloadedFuel") && line.params?.name === view.you.character);
     if (mine && typeof line.params?.level === "number") {
+      const jumpedAfter =
+        lastJump !== null &&
+        (lastJump.cycle > line.cycle ||
+          (lastJump.cycle === line.cycle && (lastJump.at === undefined || line.at === undefined || lastJump.at >= line.at)));
+      if (jumpedAfter) {
+        if (memory) memory.combustion = null;
+        return null;
+      }
       if (memory) memory.combustion = line.params.level;
       return line.params.level;
     }
+  }
+  if (lastJump !== null && view.navigation.traveling) {
+    if (memory) memory.combustion = null;
+    return null;
   }
   return memory?.combustion ?? null;
 }

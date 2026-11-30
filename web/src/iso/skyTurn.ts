@@ -1,17 +1,17 @@
 // The star field's turn and orbit (PixiRenderer). When the ship turns, its tiled layers turn the other way about the
 // panel's centre while they keep streaming down-right on screen. In orbit, the near stars glide counterclockwise along
-// 2D bipolar elliptical streamlines with two visible poles (upper-right and lower-left of the 2:1 equator — pure 2D, no
-// 3D), while the nebula backdrop stays undistorted. Pure math, no Pixi, so it is tested on its own.
+// 2D bipolar elliptical streamlines with two poles (upper-left and lower-right of the up-right 2:-1 equator toward the
+// orbited planet — pure 2D, no 3D), while the nebula backdrop stays undistorted. Pure math, no Pixi, so it is tested on its own.
 
 export type Point = { x: number; y: number };
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
-/** Unit vector down-right along the 2:1 cruising slope, and up-right perpendicular to it. */
+/** Unit vector up-right toward the orbited planet (2:-1 slope), and up-left perpendicular to it. */
 const INV_SQRT5 = 1 / Math.sqrt(5);
 const EU_X = 2 * INV_SQRT5;
-const EU_Y = INV_SQRT5;
-const EV_X = INV_SQRT5;
+const EU_Y = -INV_SQRT5;
+const EV_X = -INV_SQRT5;
 const EV_Y = -2 * INV_SQRT5;
 
 /** The offset `at` after the layer moves `by` on screen, turned back into the tile's frame and wrapped at the tile's `size`. */
@@ -31,16 +31,16 @@ export function tilePosition(at: Point, angle: number, center: Point): Point {
 }
 
 /**
- * 2D bipolar elliptical streamlines with two visible poles at `center ± poleDist * e_v` (upper-right and lower-left of
- * the 2:1 equator). For any off-equator point `(u, v)`, its streamline is the unique 2D ellipse
+ * 2D bipolar elliptical streamlines with two poles at `center ± poleDist * e_v` (upper-left and lower-right of the
+ * up-right 2:-1 equator). For any off-equator point `(u, v)`, its streamline is the unique 2D ellipse
  * `(u / (aspect * r))² + ((v - c) / r)² = 1` in the bipolar family (`c = ((u/aspect)² + v² + d²) / (2v)`,
- * `r = √(c² - d²)`), shrinking to the two pole points as `|c| → d` and flattening into the straight 2:1 equator at `v = 0`.
+ * `r = √(c² - d²)`), shrinking to the two pole points as `|c| → d` and flattening into the straight 2:-1 equator at `v = 0`.
  */
 export interface OrbitField {
   center: Point;
-  /** Distance from `center` along `e_v` to each of the two visible poles (`±poleDist`). */
+  /** Distance from `center` along `e_v` to each of the two poles (`±poleDist`). */
   poleDist: number;
-  /** Horizontal-to-vertical aspect ratio of the ellipses along the 2:1 cruising axis `u`. */
+  /** Horizontal-to-vertical aspect ratio of the ellipses along the equator axis `u`. */
   aspect: number;
   /** Off-screen wrap boundary along `u` for wide equator ellipses. */
   uLimit: number;
@@ -48,7 +48,7 @@ export interface OrbitField {
   vLimit: number;
 }
 
-/** Builds the two-pole elliptical streamline field with both poles just off-screen (upper-right and lower-left). */
+/** Builds the two-pole elliptical streamline field with both poles just off-screen (upper-left and lower-right). */
 export function orbitField(screen: { width: number; height: number }): OrbitField {
   const w = Math.max(1, screen.width);
   const h = Math.max(1, screen.height);
@@ -64,7 +64,7 @@ export function orbitField(screen: { width: number; height: number }): OrbitFiel
   };
 }
 
-/** The screen coordinates of the two visible poles (upper-right, lower-left). */
+/** The screen coordinates of the two poles (upper-left, lower-right). */
 export function orbitPoles(field: OrbitField): [Point, Point] {
   const dx = field.poleDist * EV_X;
   const dy = field.poleDist * EV_Y;
@@ -75,9 +75,10 @@ export function orbitPoles(field: OrbitField): [Point, Point] {
 }
 
 /**
- * Advances a star `p` by signed distance `dist` (negative = counterclockwise / up-left along the equator) along its
- * exact 2D bipolar ellipse in `field`. Stars around either pole orbit forever with zero drift; wide equator ellipses
- * that leave past `±uLimit` (off-screen) re-enter on the opposite side of the exact same ellipse.
+ * Advances a star `p` by signed distance `dist` (negative = counterclockwise around the lower-right pole / down-left
+ * along the equator, away from the upper-right planet) along its exact 2D bipolar ellipse in `field`. Stars around
+ * either pole orbit forever with zero drift; wide equator ellipses that leave past `±uLimit` (off-screen) re-enter on
+ * the opposite side of the exact same ellipse.
  */
 export function stepOrbitStar(p: Point, field: OrbitField, dist: number): Point {
   const dx = p.x - field.center.x;

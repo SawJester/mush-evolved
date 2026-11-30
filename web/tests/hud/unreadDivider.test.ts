@@ -4,18 +4,18 @@ import { dividerAt, dividerPlacement } from "../../src/hud/unreadDivider.ts";
 import { featureOf, unreadByFeature } from "../../src/hud/chatTabs.ts";
 
 describe("dividerPlacement", () => {
-  it("puts the divider in the feed when its page is shown", () => {
-    expect(dividerPlacement(57, 60, 1)).toEqual({ beforeSeq: 57, jumpPage: null, count: 3 });
+  it("targets the oldest unread row when its page is shown", () => {
+    expect(dividerPlacement(57, 60, 1)).toEqual({ targetSeq: 57, jumpPage: null, count: 3 });
   });
-  it("offers a jump when the divider is on an earlier page", () => {
-    expect(dividerPlacement(12, 120, 2)).toEqual({ beforeSeq: null, jumpPage: 0, count: 108 });
+  it("offers a jump when the oldest unread is on an earlier page", () => {
+    expect(dividerPlacement(12, 120, 2)).toEqual({ targetSeq: null, jumpPage: 0, count: 108 });
   });
-  it("has no jump when the reader went back past the divider (» shows the count)", () => {
-    expect(dividerPlacement(110, 120, 0)).toEqual({ beforeSeq: null, jumpPage: null, count: 10 });
+  it("has no jump when the reader went back past the oldest unread (» shows the count)", () => {
+    expect(dividerPlacement(110, 120, 0)).toEqual({ targetSeq: null, jumpPage: null, count: 10 });
   });
   it("is absent with nothing unread", () => {
     expect(dividerPlacement(null, 10, 0).count).toBe(0);
-    expect(dividerPlacement(10, 10, 0)).toEqual({ beforeSeq: null, jumpPage: null, count: 0 });
+    expect(dividerPlacement(10, 10, 0)).toEqual({ targetSeq: null, jumpPage: null, count: 0 });
   });
 });
 
