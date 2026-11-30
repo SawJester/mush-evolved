@@ -2464,7 +2464,7 @@
       "label": "Laser turret Alpha back",
       "at": {"x":31,"y":-6},
       "equipment": [
-        {"id":"TURRET_COMMAND","tile":"turret_alcove_a_2","dir":"up","module":true},
+        {"id":"TURRET_COMMAND","tile":"turret_alcove_a_2","dir":"up","module":true,"chairs":[{"x":18,"y":12}]},
         {"id":"SOFA","tile":"sofaReverse"}
       ],
       "tiles": [
@@ -2512,7 +2512,8 @@
         {"x":17,"y":16,"kind":"ground","layer":0,"slice":"GROUND","frame":0},
         {"x":16,"y":13,"kind":"ground","layer":0,"slice":"GROUND","frame":0},
         {"x":15,"y":12,"kind":"ground","layer":0,"slice":"GROUND","frame":0},
-        {"x":15,"y":11,"kind":"wall","layer":0,"slice":"BIG_WALL_R","frame":1}
+        {"x":15,"y":11,"kind":"wall","layer":0,"slice":"BIG_WALL_R","frame":1},
+        {"x":18,"y":12,"kind":"entity","layer":3,"slice":"chair_turret_beta_back","frame":0}
       ]
     },
     {
@@ -2565,7 +2566,7 @@
         {"x":16,"y":15,"kind":"ground","layer":0,"slice":"GROUND","frame":0},
         {"x":17,"y":11,"kind":"wall","layer":0,"slice":"BIG_WALL_R","frame":1},
         {"x":15,"y":16,"kind":"ground","layer":0,"slice":"GROUND","frame":0},
-        {"x":12,"y":17,"kind":"entity","layer":3,"slice":"chair_1","frame":4},
+        {"x":12,"y":17,"kind":"entity","layer":3,"slice":"chair_main_axis","frame":0},
         {"x":16,"y":17,"kind":"ground","layer":0,"slice":"GROUND","frame":0},
         {"x":15,"y":17,"kind":"ground","layer":0,"slice":"GROUND","frame":0},
         {"x":14,"y":17,"kind":"ground","layer":0,"slice":"GROUND","frame":0},

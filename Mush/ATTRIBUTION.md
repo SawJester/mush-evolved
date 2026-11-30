@@ -53,6 +53,11 @@ project from the turrets in `clients/iso/gfx/BigFill.png`, each with an alcove
 on the side facing into the ship (Front Bravo, Center Bravo and Rear Alpha, with
 their upgrade variants), placed by `derived/ship-art-extra.json`. It is an adaptation and is also licensed CC BY-NC-SA 4.0.
 
+`derived/gfx/chair_main_axis.png` is the green turret chair (`chair_1` frame 4 in
+`clients/iso/gfx/SmallFill.png`) edited by hand with its pedestal removed so it
+sits inside the Front Bravo turret alcove, placed by
+`derived/ship-art-extra.json`. It is an adaptation and is also licensed CC BY-NC-SA 4.0.
+
 `derived/webp/*.webp` are lossless WebP re-encodings of the 7 largest PNG sprite
 sheets (`derived/pages/BigFill-0.png`, `derived/pages/BigFill2-0.png`,
 `www/img/art/char.png`, and `clients/iso/gfx/{gfx_01,MidFill,MidFill2,fx}.png`),

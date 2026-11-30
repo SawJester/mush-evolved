@@ -666,8 +666,7 @@ describe("terminalSpot (#192)", () => {
         });
       }
     }
-    // Rear Alpha's turret has no chair since the owner's alcove layout (2026-11-26).
-    expect(chairs).toHaveLength(9);
+    expect(chairs).toHaveLength(10);
     expect(notSeated).toEqual([]);
   });
 

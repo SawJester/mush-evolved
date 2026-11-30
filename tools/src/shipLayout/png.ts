@@ -1,5 +1,5 @@
-// Minimal PNG decoder: 8-bit RGB or RGBA, non-interlaced. That covers every
-// image this converter reads; anything else throws rather than guessing.
+// Minimal PNG decoder: 8-bit RGB, RGBA or indexed (palette), non-interlaced.
+// That covers every image this converter reads; anything else throws rather than guessing.
 // Also a minimal RGBA encoder, for the sheet pages (pages.ts).
 
 import { crc32, deflateSync, inflateSync } from "node:zlib";
@@ -25,7 +25,10 @@ export function decodePng(bytes: Uint8Array): Image {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let width = 0;
   let height = 0;
+  let colorType = 0;
   let channels = 0;
+  let plte: Uint8Array = new Uint8Array(0);
+  let trns: Uint8Array = new Uint8Array(0);
   const idat: Uint8Array[] = [];
 
   for (let pos = 8; pos < bytes.length; ) {
@@ -35,11 +38,16 @@ export function decodePng(bytes: Uint8Array): Image {
     if (type === "IHDR") {
       width = view.getUint32(pos + 8);
       height = view.getUint32(pos + 12);
-      const [bitDepth, colorType, , , interlace] = data.subarray(8);
-      if (bitDepth !== 8 || interlace !== 0 || (colorType !== 2 && colorType !== 6)) {
-        throw new Error(`Unsupported PNG: bit depth ${bitDepth}, color type ${colorType}, interlace ${interlace}`);
+      const [bitDepth, ct, , , interlace] = data.subarray(8);
+      if (bitDepth !== 8 || interlace !== 0 || (ct !== 2 && ct !== 3 && ct !== 6)) {
+        throw new Error(`Unsupported PNG: bit depth ${bitDepth}, color type ${ct}, interlace ${interlace}`);
       }
-      channels = colorType === 6 ? 4 : 3;
+      colorType = ct;
+      channels = ct === 6 ? 4 : ct === 2 ? 3 : 1;
+    } else if (type === "PLTE") {
+      plte = data;
+    } else if (type === "tRNS") {
+      trns = data;
     } else if (type === "IDAT") {
       idat.push(data);
     } else if (type === "IEND") {
@@ -59,10 +67,18 @@ export function decodePng(bytes: Uint8Array): Image {
     unfilter(filter, line, prev, channels);
     for (let x = 0; x < width; x++) {
       const out = (y * width + x) * 4;
-      rgba[out] = line[x * channels]!;
-      rgba[out + 1] = line[x * channels + 1]!;
-      rgba[out + 2] = line[x * channels + 2]!;
-      rgba[out + 3] = channels === 4 ? line[x * channels + 3]! : 255;
+      if (colorType === 3) {
+        const idx = line[x]!;
+        rgba[out] = plte[idx * 3]!;
+        rgba[out + 1] = plte[idx * 3 + 1]!;
+        rgba[out + 2] = plte[idx * 3 + 2]!;
+        rgba[out + 3] = idx < trns.length ? trns[idx]! : 255;
+      } else {
+        rgba[out] = line[x * channels]!;
+        rgba[out + 1] = line[x * channels + 1]!;
+        rgba[out + 2] = line[x * channels + 2]!;
+        rgba[out + 3] = channels === 4 ? line[x * channels + 3]! : 255;
+      }
     }
     prev = line;
   }
