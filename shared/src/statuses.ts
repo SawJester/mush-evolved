@@ -55,9 +55,13 @@ const FIXED_STATUS_PUBLIC = {
   coma: true,
   // Owner, 2026-11-28 (#529): a body whose player left during pre-selection; public to everyone and floated overhead.
   unclaimed: true,
+  // Owner, 2026-11-30: an alien fruit's buffs other than Resistance (shown as `immune`) are private statuses too.
+  treat_disease: false,
+  energize: false,
+  perception: false,
 } as const;
 
-export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "pregnant", "coma", "unclaimed"] as const;
+export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception"] as const;
 export type StatusId = string;
 /**
  * The fixed statuses plus the ship's configured diseases, disorders and injuries (`config.diseases.allDiseases`,
@@ -154,6 +158,10 @@ export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | 
     // At a terminal with its window open (spot.ts, #192).
     ...(p.spot?.kind === "occupancy" ? ["focused"] : []),
     ...(isHopeless(p) ? ["hopeless"] : []),
+    // An alien fruit's buffs while they last (fruits.ts `eatFruit`; Resistance is `immune` above).
+    ...(p.treatDiseaseUntil !== undefined && state.cycle < p.treatDiseaseUntil ? ["treat_disease"] : []),
+    ...(p.energizeUntil !== undefined && state.cycle < p.energizeUntil ? ["energize"] : []),
+    ...(p.perceptionUntil !== undefined && state.cycle < p.perceptionUntil ? ["perception"] : []),
     ...(isComatose(state, p) ? ["coma"] : []),
   ];
 }
