@@ -288,6 +288,16 @@ export function applyXyloph(state: GameState, entry: XylophEntryId): void {
 }
 
 /**
+ * One NERON update's progress (eMush's `NeronMinorVersionIncrementService`; owner, 2026-11-29): draws a uniform
+ * integer in [1, rollMax] (1..100) and divides by the current major version, rounded up, so each version gets
+ * progressively harder to reach ([1, 100] at v1, [1, 50] at v2, [1, 34] at v3, ...).
+ */
+export function rollNeronGain(state: GameState): number {
+  const draw = rollInt(state, state.config.comms.neron.rollMax) + 1;
+  return Math.ceil(draw / Math.max(1, state.comms.neron.version));
+}
+
+/**
  * Moves NERON's update forward. At 100% NERON's version goes up by one, progress starts again, and a random
  * unfinished NERON project is completed at once (owner, 2026-10-21). Returns the project completed, if any.
  */

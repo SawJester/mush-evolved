@@ -1,5 +1,5 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
-import { advanceNeron, canUseComms, comTerminalsHere } from "../comms.ts";
+import { advanceNeron, canUseComms, comTerminalsHere, rollNeronGain } from "../comms.ts";
 import { logPrivate } from "../log.ts";
 import { neronProgress } from "../modifiers.ts";
 import type { GameState, PlayerState } from "../types.ts";
@@ -7,8 +7,9 @@ import type { GameState, PlayerState } from "../types.ts";
 export type UpdateNeronActionData = { type: "update_neron"; equipment: string };
 
 /**
- * Work on NERON's next update at the Com center terminal (owner, 2026-10-21): 2 AP, 25% per action, for the Comms
- * Officer while the link with Sol is up, not dirty, Mush included. It repeats: each update raises NERON's version and
+ * Work on NERON's next update at the Com center terminal (owner, 2026-10-21; curve matched to eMush, 2026-11-29):
+ * 2 AP (free with a Computer point), adding `ceil(roll(1..100) / version)` percent per action, for the Comms Officer
+ * while the link with Sol is up, not dirty, Mush included. It repeats: each update raises NERON's version and
  * completes a random unfinished NERON project (comms.ts). Private: only the actor gets a log line.
  */
 export class UpdateNeronAction extends Action<UpdateNeronActionData> {
@@ -40,7 +41,7 @@ export class UpdateNeronAction extends Action<UpdateNeronActionData> {
 
   override apply(state: GameState, player: PlayerState, _target: UpdateNeronActionData): void {
     const version = state.comms.neron.version;
-    const project = advanceNeron(state, neronProgress(state, player, state.config.comms.neron.progressPercent));
+    const project = advanceNeron(state, neronProgress(state, player, rollNeronGain(state)));
     if (state.comms.neron.version === version) {
       logPrivate(state, player.id, "neronUpdating", { percent: state.comms.neron.progress });
       return;
