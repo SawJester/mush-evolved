@@ -6310,3 +6310,7 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 
 - Decision (owner): completing `NATAMY_GUN` (which already consumed one lab blaster) now spawns one Natamy Rifle on the lab floor, with no extra log line; research status set to "full". Placement and logging followed the Super Soap/NCC lens precedent; eMush's `replace_1_laboratory_by_natamy_rifle` (checked with the clean-room tool) swaps 1 lab blaster for 1 rifle.
 - What worked: the weapon, its config and the blaster consumption already existed, so this was a two-line rules change plus a test. Needed correction: the test first read charges from a wrong config path (`config.weapons.<type>` instead of `startCharges`).
+
+## 2026-11-30: Food Poisoning no longer blocks drugs
+
+Owner: diseases that prevent eating should not prevent taking drugs. Food Poisoning is the only such disease; `ConsumeAction.validate` now returns early for drugs (so neither `cant_eat` nor `full_belly` applies to them), the en/fr/es descriptions drop "or take drugs", and a test in `statuses.test.ts` covers both. Worked: the owner's first message said "Do prevent" and was corrected mid-turn to "do not prevent"; nothing had been edited yet, so no rework.

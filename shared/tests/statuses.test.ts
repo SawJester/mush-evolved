@@ -118,6 +118,16 @@ describe("satiety", () => {
   });
 });
 
+describe("food poisoning", () => {
+  it("stops a human eating food but not taking drugs", () => {
+    const s = ship();
+    player(s, "p1").modifiers.push("food_poisoning_disease");
+    const food = give(s, "p1", "coffee");
+    expect(applyAction(s, "p1", { type: "consume", item: food }).ok).toBe(false);
+    expect(applyAction(s, "p1", { type: "consume", item: give(s, "p1", "drug_0") }).ok).toBe(true);
+  });
+});
+
 describe("full belly", () => {
   it("starts at 3 satiety, blocks eating, and is private", () => {
     let s = eat(ship(), "p1", "cooked_ration");
