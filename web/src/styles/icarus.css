@@ -15,8 +15,8 @@
   font-size: 0.95rem;
 }
 /* The iso view's backdrop, still (static, unlike the streaming patrol sky): the sky tiles with the stars over them
-   (spaceSky.ts), and the orbited planet at 1x in the bottom-right corner, as PixiRenderer places it. Everything else
-   sits above them. */
+   (spaceSky.ts), and the orbited planet at 1x in the top-right corner (flipped vertically so its cropped edges meet
+   top and right), as PixiRenderer places it. Everything else sits above them. */
 .icarus-sky {
   position: absolute;
   inset: 0;
@@ -26,7 +26,8 @@
 .icarus-planet {
   position: absolute;
   right: 0;
-  bottom: 0;
+  top: 0;
+  transform: scaleY(-1);
   image-rendering: pixelated;
 }
 /* Away (owner, 2026-11-20): at 2x, a whole-number scale of its natural size. */

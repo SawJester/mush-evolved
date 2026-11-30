@@ -100,11 +100,13 @@
   left: 0;
   top: 0;
 }
-/* The orbited planet (DomScene), behind the ship at the panel's bottom-right; the Pixi renderer pins it the same way. */
+/* The orbited planet (DomScene), behind the ship at the panel's top-right (flipped vertically so its cropped edges meet
+   top and right); the Pixi renderer pins it the same way. */
 .iso-planet {
   position: absolute;
   right: 0;
-  bottom: 0;
+  top: 0;
+  transform: scaleY(-1);
   pointer-events: none;
 }
 /* Effects, by what scene.ts says they mean (DomScene sets one fx-* class per sprite). The rooms behind

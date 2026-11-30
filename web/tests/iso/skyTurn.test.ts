@@ -13,11 +13,11 @@ const INV_SQRT5 = 1 / Math.sqrt(5);
 const toUV = (p: { x: number; y: number }, center: { x: number; y: number }) => {
   const dx = p.x - center.x;
   const dy = p.y - center.y;
-  return { u: (2 * dx + dy) * INV_SQRT5, v: (dx - 2 * dy) * INV_SQRT5 };
+  return { u: (2 * dx - dy) * INV_SQRT5, v: (-dx - 2 * dy) * INV_SQRT5 };
 };
 const fromUV = (u: number, v: number, center: { x: number; y: number }) => ({
-  x: center.x + (2 * u + v) * INV_SQRT5,
-  y: center.y + (u - 2 * v) * INV_SQRT5,
+  x: center.x + (2 * u - v) * INV_SQRT5,
+  y: center.y + (-u - 2 * v) * INV_SQRT5,
 });
 
 describe("the star field's turn", () => {
@@ -57,9 +57,11 @@ describe("the star field's two-pole orbit streamlines", () => {
   const screen = { width: 1600, height: 900 };
   const field = orbitField(screen);
 
-  it("places both poles just off-screen as stationary fixed points of the flow", () => {
+  it("places both poles just off-screen (upper-left and lower-right) as stationary fixed points of the flow", () => {
     const [topPole, botPole] = orbitPoles(field);
+    expect(topPole.x).toBeLessThan(screen.width / 2);
     expect(topPole.y).toBeLessThan(0);
+    expect(botPole.x).toBeGreaterThan(screen.width / 2);
     expect(botPole.y).toBeGreaterThan(screen.height);
     for (const pole of [topPole, botPole]) {
       const next = stepOrbitStar(pole, field, -50);
@@ -88,9 +90,9 @@ describe("the star field's two-pole orbit streamlines", () => {
     }
   });
 
-  it("moves counterclockwise around the lower-left pole (and up-left along the equator) for negative dist", () => {
+  it("moves counterclockwise around the lower-right pole (and down-left along the equator) for negative dist", () => {
     const [, botPole] = orbitPoles(field);
-    // Just right of the lower-left pole, moving counterclockwise on screen (y down) goes upward (smaller y).
+    // Just right of the lower-right pole, moving counterclockwise on screen (y down) goes upward (smaller y).
     const rightOfPole = { x: botPole.x + 60, y: botPole.y };
     const next = stepOrbitStar(rightOfPole, field, -5);
     expect(next.y).toBeLessThan(rightOfPole.y);
