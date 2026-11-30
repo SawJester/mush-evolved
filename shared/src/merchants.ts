@@ -14,7 +14,7 @@
 // at once and it flees at the next cycle change; at 0 hp it is destroyed and drops wreckage like a hunter. Neither is
 // announced. Not built yet (docs/plans/merchants.md): the other kinds.
 
-import { pushChat } from "./chat.ts";
+import { neronAnnounce } from "./chat.ts";
 import { killPlayer } from "./death.ts";
 import { dropDebris } from "./hunters.ts";
 import { isInactive } from "./inactivity.ts";
@@ -25,7 +25,6 @@ import type { ItemTypeId } from "./itemIds.ts";
 import { isPilgredRepaired, PILGRED_COMPLETE } from "./pilgred.ts";
 import { completeProject, loseProject, tradableProjects } from "./projectEffects.ts";
 import { availableProjects, type ProjectId } from "./projects.ts";
-import { logPublic } from "./log.ts";
 import { hasSkill, SKILFUL_ROLES, type SkillId } from "./skills.ts";
 import { addSignal, closeSignal, findSignal, loseSignal, officerSays, type Signal, say } from "./signals.ts";
 import type { DeepReadonly, GameState, ItemState, PlayerState, RoomId } from "./types.ts";
@@ -136,7 +135,7 @@ export function arriveMerchant(state: GameState, kind: MerchantKind): Signal {
   const hp = state.config.merchants.kinds[kind].hp;
   const signal = addSignal(state, "merchant", state.cycle + state.config.merchants.stayCycles, { merchant: { kind, event, deals, hp } });
   // NERON tells the whole crew in crew chat (owner, 2026-11-16): the ship's kind, nothing of its hail or deals.
-  pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "merchantHailing", params: { merchant: kind } } });
+  neronAnnounce(state, "merchantHailing", { merchant: kind });
   return signal;
 }
 
@@ -146,7 +145,12 @@ export function arriveMerchant(state: GameState, kind: MerchantKind): Signal {
  */
 export function merchantsCycle(state: GameState): void {
   for (const m of merchantsInSpace(state)) delete m.merchant!.fleeing;
-  for (const m of merchantsInOrbit(state)) if (state.cycle >= m.endsAt) loseSignal(state, m);
+  for (const m of merchantsInOrbit(state)) {
+    if (state.cycle >= m.endsAt) {
+      loseSignal(state, m);
+      neronAnnounce(state, "merchantLeft");
+    }
+  }
   if (state.preselection || state.hunters.since === null) return;
   const { arrivalChance, kinds } = state.config.merchants;
   const kind = withDice(state, (dice) =>
@@ -158,7 +162,10 @@ export function merchantsCycle(state: GameState): void {
 /** The Daedalus travels or leaves orbit: every merchant is left behind and lost, contacted or not (owner, 2026-11-15 and 2026-11-16). */
 export function merchantsLeave(state: GameState): void {
   for (const m of merchantsInSpace(state)) delete m.merchant!.fleeing;
-  for (const m of merchantsInOrbit(state)) loseSignal(state, m);
+  for (const m of merchantsInOrbit(state)) {
+    loseSignal(state, m);
+    neronAnnounce(state, "merchantLeft");
+  }
 }
 
 /**
@@ -215,6 +222,7 @@ export function contactMerchant(state: GameState, signal: Signal, next: string):
 export function refuseMerchant(state: GameState, signal: Signal, officer: Readonly<PlayerState>): void {
   officerSays(state, signal, officer, "signals.officer.refuse");
   closeSignal(state, signal, "refused", { from: "signal", key: merchantLine(signal.merchant!.kind, "farewell") });
+  neronAnnounce(state, "merchantLeft");
 }
 
 /** Living inactive players: the crew a merchant can take (owner, 2026-10-14 and 2026-11-15: inactive only, from anywhere). */
@@ -333,10 +341,9 @@ export function closeDeal(state: GameState, officer: Readonly<PlayerState>, sign
         spawnInRoom(state, room, asset.item, asset.count);
         break;
       case "project":
-        // Any unfinished project (owner, 2026-11-21), each with the public line NERON's own completions get.
+        // Any unfinished project (owner, 2026-11-21); `completeProject` announces each in global chat.
         for (const project of withDice(state, (dice) => rollShuffle(dice, availableProjects(state))).slice(0, asset.count)) {
           completeProject(state, project);
-          logPublic(state, undefined, "neronProjectCompleted", { project });
         }
         break;
       case "pilgred":
@@ -346,5 +353,6 @@ export function closeDeal(state: GameState, officer: Readonly<PlayerState>, sign
   }
   officerSays(state, signal, officer, "signals.officer.deal", { deal: index });
   closeSignal(state, signal, "deal", { from: "signal", key: merchantLine(signal.merchant!.kind, "accept") });
+  neronAnnounce(state, "merchantTraded");
   return traded;
 }

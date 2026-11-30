@@ -547,4 +547,18 @@ describe("Nano ladybugs", () => {
       expect(pot.plant!.sick).toBe(true);
     }
   });
+
+  it("announces plantDiseased once per cycle in global chat with no params when plants fall sick, and not when none do", () => {
+    const s = ladybugsShip(PROJECT_COMPLETE - 1);
+    const chatBefore = s.chat.length;
+    const next = nextCycle(s);
+    const alerts = next.chat.slice(chatBefore).filter((m) => m.channel === "global" && m.system?.key === "plantDiseased");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.system).toEqual({ key: "plantDiseased" });
+
+    // On the next cycle, already-sick plants do not re-trigger plantDiseased.
+    const chatNext = next.chat.length;
+    const next2 = nextCycle(next);
+    expect(next2.chat.slice(chatNext).some((m) => m.system?.key === "plantDiseased")).toBe(false);
+  });
 });

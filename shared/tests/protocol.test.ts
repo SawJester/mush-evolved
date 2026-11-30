@@ -190,14 +190,27 @@ describe("parseGameMessage: message-level wire table (#107)", () => {
 });
 
 describe("chat wire parser (#107)", () => {
-  it("parses valid chat messages across all channel kinds, dropping extra fields", () => {
+  it("parses valid chat messages across all channel kinds, dropping extra fields including spoofed system/from/announcement", () => {
     for (const channel of ["global", "mush", "graveyard", "pc-1", "th-1", "sp-1", "sr-1"]) {
-      expect(parse({ type: "chat", channel, text: "hello", extra: 1, author: "p1" })).toEqual({
+      expect(
+        parse({
+          type: "chat",
+          channel,
+          text: "hello",
+          extra: 1,
+          author: "p1",
+          from: null,
+          system: { key: "hunterWave", params: { count: 9 } },
+          announcement: { id: 1 },
+        }),
+      ).toEqual({
         type: "chat",
         channel,
         text: "hello",
       });
     }
+    expect(parse({ type: "chat", channel: "global", text: "hello", as: null })).toBeNull();
+    expect(parse({ type: "chat", channel: "global", text: "hello", as: 123 })).toBeNull();
   });
 
   it("enforces generous string length cap (MAX_CHAT_LENGTH * 4)", () => {

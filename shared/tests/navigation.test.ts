@@ -106,13 +106,13 @@ describe("ship navigation", () => {
     const fuel = s.ship.fuel;
     const flying = must(applyAction(s, "p0", travel));
     expect(flying.navigation).toMatchObject({ orbit: null, arriving: { planet: "planet-a" } });
-    expect(flying.log.at(-1)).toMatchObject({ key: "shipTraveled" });
+    expect(flying.chat.at(-1)).toMatchObject({ channel: "global", from: null, system: { key: "shipTraveled" } });
     const next = nextCycle(flying);
     expect(next.ship.combustion).toBe(0);
     expect(next.ship.fuel).toBe(fuel);
     expect(next.navigation).toMatchObject({ orbit: "planet-a", arriving: null });
     expect(next.planets).toEqual({ p1: [s.planets.p1![0]], p2: [] });
-    expect(next.log.map((e) => e.key)).toEqual(expect.arrayContaining(["shipInOrbit", "orbitingPlanet"]));
+    expect(next.chat.some((m) => m.channel === "global" && m.system?.key === "shipInOrbit")).toBe(true);
     expect(next.log.find((e) => e.key === "orbitingPlanet")).toMatchObject({ visibleTo: ["p1"], params: { planet: "Name-planet-a" } });
   });
 
@@ -183,8 +183,7 @@ describe("ship navigation", () => {
     expect(left.navigation).toMatchObject({ orbit: null, arriving: { planet: null } });
     expect(left.ship.combustion).toBe(4 - navigation.leaveOrbit.fuel);
     expect(left.planets.p1).toEqual([]);
-    expect(left.log.at(-1)).toMatchObject({ key: "leftOrbit", visibleTo: "all" });
-    expect(left.log.at(-1)!.room).toBeUndefined();
+    expect(left.chat.at(-1)).toMatchObject({ channel: "global", from: null, system: { key: "leftOrbit" } });
     expect(applyAction(left, "p0", leave)).toMatchObject({ ok: false });
   });
 

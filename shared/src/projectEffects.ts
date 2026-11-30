@@ -3,8 +3,8 @@
 // modifiers.ts for the Noise Reducer); this only refreshes what is stored.
 
 import { updateMaxValues } from "./adjustStats.ts";
+import { neronAnnounce } from "./chat.ts";
 import { DYNARCADE_EQUIPMENT, JUKEBOX_EQUIPMENT, NEROX_EQUIPMENT } from "./equipment.ts";
-import { logPublic } from "./log.ts";
 import { PATROL_SHIPS, patrolMaxCharges } from "./patrol.ts";
 import { availableProjects, PROJECT_COMPLETE, PROJECT_IDS, projectActive, projectDone, type ProjectId } from "./projects.ts";
 import { BLUEPRINT_ITEM, BOOK_ITEM, type ItemTypeId, SUPPORT_DRONE_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
@@ -154,12 +154,13 @@ export function loseProject(state: GameState, project: ProjectId): void {
   if (project === "NOISE_REDUCER") for (const p of state.players) if (p.alive) updateMaxValues(state, p);
 }
 
-/** Marks `project` complete, retires `retire` from the proposal deck, and runs its one-time completion effects. */
+/** Marks `project` complete, retires `retire` from the proposal deck, runs its one-time completion effects, and announces it in global chat. */
 export function completeProject(state: GameState, project: ProjectId, retire: readonly ProjectId[] = [project]): void {
   state.projects[project] = PROJECT_COMPLETE;
   const retired = new Set(retire);
   state.projectDeck = state.projectDeck.filter((id) => !retired.has(id));
   onProjectCompleted(state, project);
+  neronAnnounce(state, "neronProjectCompleted", { project });
 }
 
 /**
@@ -188,6 +189,5 @@ export function neronParticipationCycle(state: GameState): void {
   }
   if (completed !== undefined) {
     completeProject(state, completed, offered);
-    logPublic(state, undefined, "neronProjectCompleted", { project: completed });
   }
 }

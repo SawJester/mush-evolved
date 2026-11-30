@@ -11,7 +11,7 @@ import { addStatus } from "../src/statuses.ts";
 import type { Action, GameState } from "../src/types.ts";
 import { clone, costOf, makeSeats, must, nextCycle, nextDay, offered, option, player, rebelCallAt, testConfig } from "./support.ts";
 import { swapMinds } from "../src/mind.ts";
-import { GENOME_DISK_ITEM, MUSH_SAMPLE_ITEM } from "../src/itemIds.ts";
+import { GENOME_DISK_ITEM, ITRACKIE_ITEM, MUSH_SAMPLE_ITEM } from "../src/itemIds.ts";
 
 const TERMINAL = "COMMAND_CENTER:COM_CENTER";
 const cfg = DEFAULT_CONFIG.comms;
@@ -78,6 +78,7 @@ describe("communication center", () => {
     it("each failure adds to the ship-wide chance privately, and a success posts a ship-wide log naming the actor", () => {
       let s = ship();
       player(s, "p2").room = "REFECTORY";
+      s.items.push({ id: "itrackie-p2", type: ITRACKIE_ITEM, at: { kind: "player", id: "p2" }, privateTo: "p2" });
       let fails = 0;
       while (!s.comms.linked) {
         player(s, "p1").ap = s.config.maxAp;
@@ -87,14 +88,14 @@ describe("communication center", () => {
         expect(s.comms.solChance).toBe(cfg.sol.startChance + fails * cfg.sol.chancePerFail);
       }
       expect(s.log.filter((e) => e.key === "solFailed")).toHaveLength(fails);
-      expect(s.log.find((e) => e.key === "solLinkEstablished")).toMatchObject({
-        visibleTo: "all",
-        params: { name: player(s, "p1").character },
+      expect(s.chat.find((m) => m.channel === "global" && m.system?.key === "solLinkEstablished")).toMatchObject({
+        channel: "global",
+        from: null,
+        system: { key: "solLinkEstablished", params: { name: player(s, "p1").character } },
       });
-      expect(s.log.find((e) => e.key === "solLinkEstablished")?.room).toBeUndefined();
       // The link and success line are ship-wide public; failure lines stay private and `everLinked` is not sent.
       expect(viewFor(s, "p2").comms.linked).toBe(true);
-      expect(viewFor(s, "p2").log.some((e) => e.key === "solLinkEstablished")).toBe(true);
+      expect(viewFor(s, "p2").chat.some((m) => m.channel === "global" && m.system?.key === "solLinkEstablished")).toBe(true);
       expect(viewFor(s, "p2").log.some((e) => e.key === "solFailed")).toBe(false);
       expect(JSON.stringify(viewFor(s, "p2"))).not.toContain("everLinked");
     });
@@ -106,6 +107,7 @@ describe("communication center", () => {
       player(s, "p0").morale = 4;
       player(s, "p1").morale = s.config.maxMorale - 1;
       player(s, "p2").room = "REFECTORY";
+      s.items.push({ id: "itrackie-p2", type: ITRACKIE_ITEM, at: { kind: "player", id: "p2" }, privateTo: "p2" });
       player(s, "p2").alive = false;
       player(s, "p2").morale = 2;
 
@@ -115,13 +117,13 @@ describe("communication center", () => {
       expect(player(s, "p1").morale).toBe(s.config.maxMorale); // capped at maxMorale
       expect(player(s, "p2").morale).toBe(2); // dead players don't gain morale
 
-      // Lose the link and re-establish it: ship-wide log fires again, morale does not.
+      // Lose the link and re-establish it: global NERON announcement fires again, morale does not.
       loseLink(s);
       s.comms.solChance = 100;
       player(s, "p0").morale = 4;
       player(s, "p1").morale = 4;
       s = must(applyAction(s, "p0", contactSol));
-      expect(s.log.filter((e) => e.key === "solLinkEstablished")).toHaveLength(2);
+      expect(s.chat.filter((m) => m.channel === "global" && m.system?.key === "solLinkEstablished")).toHaveLength(2);
       expect(player(s, "p0").morale).toBe(4);
       expect(player(s, "p1").morale).toBe(4);
     });
@@ -456,6 +458,10 @@ describe("communication center", () => {
       expect(next.comms.neron).toEqual({ version: 2, progress: 0 });
       expect(next.projects[PROJECT_IDS[0]]).toBe(PROJECT_COMPLETE);
       expect(next.log.find((e) => e.key === "neronUpdatedProject")).toMatchObject({ visibleTo: ["p0"], params: { version: 2, project: PROJECT_IDS[0] } });
+      expect(next.chat.findLast((m) => m.channel === "global" && m.system?.key === "neronProjectCompleted")).toMatchObject({
+        from: null,
+        system: { key: "neronProjectCompleted", params: { project: PROJECT_IDS[0] } },
+      });
       // With every project done, the version still goes up.
       const done = clone(next);
       done.comms.neron.progress = 100;
@@ -478,5 +484,26 @@ describe("communication center", () => {
     const before = JSON.stringify(s);
     for (const a of [xyloph, updateNeron, decode("WOLF")]) expect(applyAction(s, "p0", a).ok).toBe(false);
     expect(JSON.stringify(s)).toBe(before);
+  });
+
+  it("announces solLinkLost in global chat when an active link drops, not when already down or on silent sabotage", () => {
+    const s = ship(true);
+    const chatBefore = s.chat.length;
+    loseLink(s);
+    const lostMsgs = s.chat.slice(chatBefore).filter((m) => m.channel === "global" && m.system?.key === "solLinkLost");
+    expect(lostMsgs).toHaveLength(1);
+    expect(lostMsgs[0]!.system).toEqual({ key: "solLinkLost" });
+
+    // Dropping an already-down link does not re-announce.
+    const chatAfter = s.chat.length;
+    loseLink(s);
+    expect(s.chat.slice(chatAfter).some((m) => m.system?.key === "solLinkLost")).toBe(false);
+
+    // Silent sabotage (`announce = false`) does not announce solLinkLost.
+    const s2 = ship(true);
+    const chat2 = s2.chat.length;
+    loseLink(s2, 0, false);
+    expect(s2.comms.linked).toBe(false);
+    expect(s2.chat.slice(chat2).some((m) => m.system?.key === "solLinkLost")).toBe(false);
   });
 });

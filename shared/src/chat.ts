@@ -13,7 +13,7 @@ import { cloneState, fail, dayOf, findPlayer, type ActionResult } from "./helper
 import { dropChannelPlans, leavePlans } from "./plans.ts";
 import { isComatose } from "./statuses.ts";
 import { CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
-import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, SharedReportId, ThreadId } from "./types.ts";
+import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, SharedReportId, ThreadId } from "./types.ts";
 
 /** Prefix of a room's verbal chat channel id (`room-BRIDGE`, ...). */
 export const ROOM_CHANNEL_PREFIX = "room-";
@@ -87,6 +87,54 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
   if (tasks.length > 0) {
     state.chatMarks[chatMarkKey(channel, seq)] = { from: message.from, tasks: tasks.map((t) => t.line), checked: tasks.filter((t) => t.ticked).map((t) => t.line) };
   }
+}
+
+/**
+ * Explicit NERON announcements in global chat (owner, 2026-11-22 and 2026-11-29, #176):
+ * shown with NERON's 38x38 eye icon and a "NERON" name row.
+ */
+export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
+  "rebelCalling",
+  "merchantHailing",
+  "merchantLeft",
+  "merchantTraded",
+  "bricBrocPrevented",
+  "neronProjectCompleted",
+  "equipmentBroken",
+  "gravityRestarted",
+  "itemBroken",
+  "fireStarted",
+  "fireExtinguishedSprinklers",
+  "oxygenSavedDucts",
+  "fireReported",
+  "equipmentReported",
+  "doorReported",
+  "diedHuman",
+  "diedMush",
+  "titlePassed",
+  "titleVacant",
+  "pilgredDoneCrew",
+  "leftOrbit",
+  "shipInOrbit",
+  "shipTraveled",
+  "solLinkEstablished",
+  "solLinkLost",
+  "hunterWave",
+  "shieldBreach",
+  "plantDiseased",
+  "neronStartGame",
+]);
+
+export function isNeronMessage(key: string): boolean {
+  return NERON_MESSAGE_KEYS.has(key);
+}
+
+/**
+ * Posts a NERON system announcement to global chat (#176). Mutates a state that the caller already cloned.
+ * Only fixed keys and non-hidden params are passed here; the client translates the key.
+ */
+export function neronAnnounce(state: GameState, key: string, params?: LogParams): void {
+  pushChat(state, "global", { from: null, isBot: false, text: "", system: params ? { key, params } : { key } });
 }
 
 /** Where `GameState.chatMarks` keeps a message's ticks. Channel ids never contain a colon. */

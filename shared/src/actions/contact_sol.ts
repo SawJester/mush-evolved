@@ -1,7 +1,8 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { gainMorale } from "../adjustStats.ts";
+import { neronAnnounce } from "../chat.ts";
 import { comTerminalsHere, solChance, solFailed } from "../comms.ts";
-import { logPrivate, logPublic } from "../log.ts";
+import { logPrivate } from "../log.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ContactSolActionData = { type: "contact_sol"; equipment: string };
@@ -49,7 +50,7 @@ export class ContactSolAction extends Action<ContactSolActionData> {
     const firstTime = !state.comms.everLinked;
     state.comms.linked = true;
     state.comms.everLinked = true;
-    logPublic(state, undefined, "solLinkEstablished", { name: player.character });
+    neronAnnounce(state, "solLinkEstablished", { name: player.character });
     if (firstTime) {
       const morale = state.config.comms.sol.firstLinkMorale;
       if (morale > 0) for (const p of state.players) if (p.alive) gainMorale(state, p, morale);

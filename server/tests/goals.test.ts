@@ -31,7 +31,7 @@ import { COFFEE_DRINKER, COFFEE_DROP_ROOM, coffeeReflex, coffeeRun, deliverCoffe
 import { tendPlants } from "../src/bots/goals/tendPlants.ts";
 import { sowHere } from "../src/bots/goals/sow.ts";
 import { POT_STORAGES, setOutPots, storageCheckedKey } from "../src/bots/goals/setOutPots.ts";
-import { FUEL_WAIT_CYCLES, HOLD_HUNTER_TRIGGER, HOLD_MAX_DAYS, JUMP_WAIT_CYCLES, jumpDueByChat, sharedDestination, targetJump, travel, turnsTo } from "../src/bots/goals/travel.ts";
+import { FUEL_WAIT_CYCLES, HOLD_HUNTER_TRIGGER, HOLD_MAX_DAYS, JUMP_WAIT_CYCLES, combustionReading, jumpDueByChat, sharedDestination, targetJump, travel, turnsTo } from "../src/bots/goals/travel.ts";
 import { helpGoal, helpTasks } from "../src/bots/goals/help.ts";
 import type { BotMemory, GoalDef } from "../src/bots/goals/types.ts";
 import { BOT_MEMORY_VERSION } from "../src/bots/memoryStore.ts";
@@ -1929,6 +1929,7 @@ describe("travel: the Commander (#417)", () => {
     expect(after.ship.fuel).toBe(fuel - 3);
     expect(after.ship.combustion).toBe(0);
     expect(after.navigation.orbit ?? after.navigation.arriving?.planet).toBe("pl-1");
+    expect(combustionReading(viewFor(after, id), memory())).toBeNull();
   });
 
   it("unloads what the chamber holds beyond the distance", async () => {
@@ -1988,7 +1989,7 @@ describe("travel: the Commander (#417)", () => {
     }));
     const { game: after, taken } = await play(game, id, new GoalBot(1, 2, [travel]), 40);
     expect(taken.map((a) => a.type).filter((t) => t !== "move" && !t.startsWith("report_"))).toEqual(["check_combustion", "turn_ship", "travel"]);
-    expect(after.log.find((l) => l.key === "shipTraveled")?.cycle).toBe(game.cycle);
+    expect(after.chat.find((m) => m.channel === "global" && m.system?.key === "shipTraveled")?.cycle).toBe(game.cycle);
     expect(after.navigation.orbit ?? after.navigation.arriving?.planet).toBe("pl-1");
   });
 });
@@ -2067,7 +2068,7 @@ describe("travel: the Commander leaves orbit (#417)", () => {
     }
     expect(work).toEqual(["check_combustion", "take_fuel", "load_fuel", "leave_orbit"]);
     expect(state.navigation.orbit).toBeNull();
-    expect(state.log.some((l) => l.key === "leftOrbit")).toBe(true);
+    expect(state.chat.some((m) => m.channel === "global" && m.system?.key === "leftOrbit")).toBe(true);
     expect(state.ship.fuel).toBe(fuel - 1);
     expect(state.ship.combustion).toBe(0);
   });

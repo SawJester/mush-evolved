@@ -7,7 +7,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { CharacterId } from "@mush2/shared";
+import { isNeronMessage, NERON_MESSAGE_KEYS, type CharacterId } from "@mush2/shared";
 import { INFO_ICON, NERON_CHAT_ICON, RECENT_ICON, WARNING_ICON, spriteStrip } from "../art/assets.ts";
 import { useKeyedSprite } from "../art/keyedSprite.ts";
 import { RecencyStamp } from "./RecencyStamp.tsx";
@@ -85,29 +85,7 @@ export function CrewAvatar({ character }: { character: CharacterId | undefined }
   return <div className="entry-avatar" style={{ backgroundImage: url ? `url(${url})` : undefined }} aria-hidden="true" />;
 }
 
-/**
- * Explicit NERON announcements in chat and non-warning room-log lines (owner, 2026-11-22):
- * shown with NERON's 38x38 eye icon and a "NERON" name row, like a crew message.
- */
-const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
-  "rebelCalling",
-  "merchantHailing",
-  "bricBrocPrevented",
-  "neronProjectCompleted",
-  "equipmentBroken",
-  "gravityRestarted",
-  "itemBroken",
-  "fireStarted",
-  "fireExtinguishedSprinklers",
-  "oxygenSavedDucts",
-  "fireReported",
-  "equipmentReported",
-  "doorReported",
-]);
-
-export function isNeronMessage(key: string): boolean {
-  return NERON_MESSAGE_KEYS.has(key);
-}
+export { isNeronMessage, NERON_MESSAGE_KEYS };
 
 /** Full-size (38x38) NERON eye icon beside NERON announcements. */
 export function NeronAvatar() {

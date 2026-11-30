@@ -16,6 +16,8 @@ import { clone, makeSeats, must, player } from "./support.ts";
 const error = (r: { ok: boolean; error?: string }): string | undefined => (r.ok ? undefined : r.error);
 
 const seats = makeSeats(4, "others");
+/** Default config without the opening hunter wave, so global chat starts empty at seq 0. */
+const CONFIG = { ...DEFAULT_CONFIG, hunters: { ...DEFAULT_CONFIG.hunters, openingWave: 0 } };
 const post = (state: GameState, n: number, channel: "global" | "botany" = "global"): GameState => {
   for (let i = 0; i < n; i++) state = must(sendChat(state, "p0", channel, `${channel} ${i}`));
   return state;
@@ -23,7 +25,7 @@ const post = (state: GameState, n: number, channel: "global" | "botany" = "globa
 
 describe("chat pages", () => {
   it("number each channel's messages from 0, apart from the other channels", () => {
-    let state = post(createGame(seats, DEFAULT_CONFIG, 1), 3);
+    let state = post(createGame(seats, CONFIG, 1), 3);
     state = post(state, 2, "botany");
     state = post(state, 1);
     expect(state.chat.map((m) => `${m.channel}:${m.seq}`)).toEqual(["global:0", "global:1", "global:2", "botany:0", "botany:1", "global:3"]);
@@ -33,7 +35,7 @@ describe("chat pages", () => {
   });
 
   it("seal a full page when the next one starts, not when it fills", () => {
-    let state = post(createGame(seats, DEFAULT_CONFIG, 1), CHAT_PAGE);
+    let state = post(createGame(seats, CONFIG, 1), CHAT_PAGE);
     expect(state.chatOutbox.sealed).toEqual([]);
     state = post(state, 1);
     const [sealed] = takeChatOutbox(state).sealed;
@@ -46,7 +48,7 @@ describe("chat pages", () => {
   });
 
   it("drop the old tail from the state once the next page seals, keeping the rest for the views", () => {
-    let state = post(createGame(seats, DEFAULT_CONFIG, 1), 2 * CHAT_PAGE + 1);
+    let state = post(createGame(seats, CONFIG, 1), 2 * CHAT_PAGE + 1);
     expect(state.chatOutbox.sealed.map((p) => p.page)).toEqual([0, 1]);
     const view = viewFor(state, "p1");
     expect(view.chat.map((m) => m.seq)).toEqual(Array.from({ length: CHAT_PAGE + 1 }, (_, i) => CHAT_PAGE + i));
@@ -54,14 +56,14 @@ describe("chat pages", () => {
   });
 
   it("stamp the copies in a page that the same input sealed", () => {
-    let state = post(createGame(seats, DEFAULT_CONFIG, 1), CHAT_PAGE + 1);
+    let state = post(createGame(seats, CONFIG, 1), CHAT_PAGE + 1);
     state = stampEntries(state, 77);
     expect(state.chatOutbox.sealed[0]!.messages.every((m) => m.at === 77)).toBe(true);
     expect(state.chat.every((m) => m.at === 77)).toBe(true);
   });
 
   it("keep the outbox out of the full view, and record a seal as a small change", () => {
-    const before = post(createGame(seats, DEFAULT_CONFIG, 1), 2 * CHAT_PAGE);
+    const before = post(createGame(seats, CONFIG, 1), 2 * CHAT_PAGE);
     takeChatOutbox(before);
     const after = post(before, 1);
     expect("chatOutbox" in fullViewFor(after, null)).toBe(false);
@@ -73,7 +75,7 @@ describe("chat pages", () => {
   });
 
   it("never show a human a gap where the Mush were told of a contamination", () => {
-    let state = createGame(seats, DEFAULT_CONFIG, 1);
+    let state = createGame(seats, CONFIG, 1);
     const mush = state.players.find((p) => p.role === "mush")!;
     const human = state.players.find((p) => p.role !== "mush" && !p.modifiers.includes("immunity"))!;
     state = post(state, 1);
@@ -93,7 +95,7 @@ describe("chat pages", () => {
 describe("checklist ticks (phase 2)", () => {
   const LIST = "plan\n- [ ] hull\n- [x] oxygen";
   /** p0's checklist at `seq` 0 of global chat, then `after` more messages. */
-  const listThen = (after: number): GameState => post(must(sendChat(createGame(seats, DEFAULT_CONFIG, 1), "p0", "global", LIST)), after);
+  const listThen = (after: number): GameState => post(must(sendChat(createGame(seats, CONFIG, 1), "p0", "global", LIST)), after);
   const shown = (state: GameState, by = "p1", seq = 0) => viewFor(state, by).chat.find((m) => m.channel === "global" && m.seq === seq)?.text;
 
   it("start from the boxes as typed, and are kept beside the message, not in it", () => {
@@ -108,7 +110,7 @@ describe("checklist ticks (phase 2)", () => {
   });
 
   it("are only made for a player's message with a task line", () => {
-    let state = post(createGame(seats, DEFAULT_CONFIG, 1), 1);
+    let state = post(createGame(seats, CONFIG, 1), 1);
     state = must(sendChat(state, "p0", "global", "```\n- [ ] in code\n```"));
     expect(state.chatMarks).toEqual({});
     expect(error(toggleCheckbox(state, "p0", "global", 0, 0))).toBe("message_not_found");
@@ -141,7 +143,7 @@ describe("checklist ticks (phase 2)", () => {
   });
 
   it("never reach a view as entries, nor anyone who can't read the channel", () => {
-    let state = must(createChannel(createGame(seats, DEFAULT_CONFIG, 1), "p0", "", ["p1"]));
+    let state = must(createChannel(createGame(seats, CONFIG, 1), "p0", "", ["p1"]));
     const channel = state.channels[0]!.id;
     state = must(sendChat(state, "p0", channel, "- [ ] secret task"));
     state = must(toggleCheckbox(state, "p0", channel, 0, 0));
@@ -151,7 +153,7 @@ describe("checklist ticks (phase 2)", () => {
   });
 
   it("go with a private channel when its last member leaves", () => {
-    let state = must(createChannel(createGame(seats, DEFAULT_CONFIG, 1), "p0"));
+    let state = must(createChannel(createGame(seats, CONFIG, 1), "p0"));
     const channel = state.channels[0]!.id;
     state = must(sendChat(state, "p0", channel, "- [ ] a"));
     state = must(sendChat(state, "p0", "global", "- [ ] b"));
@@ -177,7 +179,7 @@ describe("checklist ticks (phase 2)", () => {
 describe("asking for a page (phase 3)", () => {
   /** `n` global messages from p0, with each sealed page kept as the server would store it. */
   const withStore = (n: number) => {
-    let state = createGame(seats, DEFAULT_CONFIG, 1);
+    let state = createGame(seats, CONFIG, 1);
     const store = new Map<string, ChatMessage[]>();
     for (let i = 0; i < n; i++) {
       state = must(sendChat(state, "p0", "global", i === 0 ? "- [ ] first" : `global ${i}`));
@@ -244,7 +246,7 @@ describe("asking for a page (phase 3)", () => {
 // keeps each channel's open page and its tail, and the server drains the outbox after every input, as done here.
 describe("chat volume", () => {
   it("leaves the view and the state the same size at 1,100 messages as at 600, with every page still reachable", () => {
-    let state = createGame(seats, DEFAULT_CONFIG, 1);
+    let state = createGame(seats, CONFIG, 1);
     const stored = new Map<string, ChatMessage[]>();
     const sizes = new Map<number, { view: number; state: number }>();
     for (let i = 1; i <= 22 * CHAT_PAGE + 1; i++) {

@@ -15,7 +15,7 @@
 // stays aboard for good as an inactive human.
 
 import { updateMaxValues } from "./adjustStats.ts";
-import { pushChat } from "./chat.ts";
+import { neronAnnounce, pushChat } from "./chat.ts";
 import { newItemId } from "./items.ts";
 import { endIfAllInactive, killPlayer } from "./death.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
@@ -162,6 +162,7 @@ export function selectMush(state: GameState): void {
   // Its own stream, derived from the current one without moving it, so later rolls stay where they were.
   contaminateAtSelection(state, { rng: streamFor(state.rng, "starting-contamination") });
   pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "mushChosen" } });
+  neronAnnounce(state, "neronStartGame");
   state.titles = assignTitles(state.players);
   callNextRebel(state);
   rollAtSelection(state);

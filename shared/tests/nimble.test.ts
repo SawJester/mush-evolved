@@ -135,17 +135,17 @@ describe("nimble fingers", () => {
     expect(actionVisibility("move", view)).toBe("secret");
     expect(actionVisibility("travel", view)).toBe("public");
 
-    // Travel ship-wide log stays public.
+    // Travel ship-wide NERON announcement stays public in global chat.
     const bridge = Object.keys(s.equipment).find((r) => s.equipment[r]!.some((e) => e.type === "PILOT_MODULE"))!;
     player(s, "p0").room = bridge;
+    s.items.push({ id: "itrackie-p1", type: ITRACKIE_ITEM, at: { kind: "player", id: "p1" }, privateTo: "p1" });
     s.titles.commander = "p0";
     s.navigation.orbit = null;
     s.ship.combustion = 1;
     const cmd = s.equipment[bridge]!.find((e) => e.type === "PILOT_MODULE")!;
     const traveled = mustApply(s, "p0", { type: "travel", equipment: cmd.id });
-    const shipLog = viewFor(traveled, "p1").log.find((l) => l.key === "shipTraveled");
-    expect(shipLog).toBeDefined();
-    expect(shipLog?.kind).toBeUndefined();
+    const shipChat = viewFor(traveled, "p1").chat.find((m) => m.channel === "global" && m.system?.key === "shipTraveled");
+    expect(shipChat).toBeDefined();
   });
 
   it("keeps the actor seated and does not end wheelchair accommodation when queueing a room-level public action in Nimble mode", () => {

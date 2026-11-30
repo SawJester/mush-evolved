@@ -4,7 +4,7 @@
 // Hunters damage the hull (100) and the plasma shield (50 of 100), which absorbs 33% of each hit out of its own points, 67% with
 // the Plasma Shield project (owner, 2026-10-24, hunters.ts); at 0 the hull takes all of it. All of it is public.
 
-import { pushChat } from "./chat.ts";
+import { neronAnnounce } from "./chat.ts";
 import { shipInvincible } from "./cheats.ts";
 import { damage } from "./death.ts";
 import { logPublic } from "./log.ts";
@@ -46,7 +46,7 @@ export function shipMax(config: DeepReadonly<GameConfig>): ShipResources {
 export function rollOxygenSaved(state: GameState): boolean {
   if (!projectActive(state, "OXY_MORE")) return false;
   if (rollFloat(state) >= state.config.project.oxyMore.saveChance) return false;
-  pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "oxygenSavedDucts" } });
+  neronAnnounce(state, "oxygenSavedDucts");
   return true;
 }
 
@@ -100,4 +100,5 @@ export function damageShip(state: GameState, amount: number): void {
   const toShield = Math.min(ship.plasmaShield, Math.round((effective * shieldAbsorbPercent(state)) / 100));
   ship.plasmaShield -= toShield;
   ship.hull = Math.max(0, ship.hull - (effective - toShield));
+  if (toShield > 0 && ship.plasmaShield === 0) neronAnnounce(state, "shieldBreach");
 }

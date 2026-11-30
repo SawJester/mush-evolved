@@ -11,6 +11,8 @@ import { GRAVEYARD_CHANNEL, MUSH_CHANNEL, type ChannelId, type GameState, type P
 import { clone, makeSeats, must, player } from "./support.ts";
 
 const seats = makeSeats(4, "others");
+/** Default config without the opening hunter wave, so global chat starts empty. */
+const CONFIG = { ...DEFAULT_CONFIG, hunters: { ...DEFAULT_CONFIG.hunters, openingWave: 0 } };
 
 const post = (state: GameState, from: PlayerId, channel: ChannelId, n: number): GameState => {
   for (let i = 0; i < n; i++) state = must(sendChat(state, from, channel, `${channel} ${i}`));
@@ -19,7 +21,7 @@ const post = (state: GameState, from: PlayerId, channel: ChannelId, n: number): 
 
 /** A game where the Mush and a human are found, global has 5 messages and the Mush channel 3. */
 function game() {
-  let state = createGame(seats, DEFAULT_CONFIG, 1);
+  let state = createGame(seats, CONFIG, 1);
   const mush = state.players.find((p) => p.role === "mush")!.id;
   const human = state.players.find((p) => p.role !== "mush")!.id;
   state = post(state, human, "global", 5);
