@@ -6405,3 +6405,8 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 - Placed `Mush/www/img/icons/ui/comm.png` (link down) and `Mush/www/img/icons/ui/revolution.png` (link up) via `SOL_LINK_ICONS` in `web/src/art/assets.ts`.
 - Wired `view.comms.linked` into `AlertBar` (desktop) and `AlertButton` (mobile) in `web/src/hud/ShipResources.tsx` and `web/src/hud/TopBar.tsx`: when the Sol link is down, the alert bar flashes red (`on`), desktop shows `comm.png` directly in the bar with its own popover, and mobile shows it in the alert popover; when up, `revolution.png` is tucked away in the alerts popover (desktop) / alert popover section (mobile).
 - Added en/fr/es strings (`shipResources.solDown*`, `shipResources.solUp*`) and unit tests (`web/tests/hud/ShipResourcesSolLink.test.tsx`). Verified with `npm run verify:web`.
+
+### 2026-11-29 — Astro terminal disabled button reasons while traveling/orbiting
+
+- **Change:** In `web/src/hud/PlanetList.tsx`, replaced hidden Scan, Delete, and Analyse buttons in the Astro terminal window with disabled buttons carrying hover/focus/tap popover reasons (`UnavailableButton` for Scan and Analyse; matching `Popover` trigger for Delete) when traveling, orbiting, or when the terminal is broken. Added en/fr/es locale strings and coverage in `web/tests/hud/terminalDisabledButtons.test.tsx`.
+- **What worked:** Reusing the existing `UnavailableButton` pattern from `ShipNavigation`/`CommandTerminal` and public `view.navigation` / `view.config.scanAp` fields kept it a clean `web`-only change with no rule or protocol changes.
