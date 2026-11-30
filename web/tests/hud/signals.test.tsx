@@ -141,6 +141,14 @@ describe("Signals tab", () => {
     expect(screen.getAllByRole("button", { name: /Deal!/ })).toHaveLength(2);
     expect(screen.getByAltText(/Nobody in the Comms Officer's room has the/).hasAttribute("data-met")).toBe(false);
     expect(screen.getByRole("button", { name: /No deal!/ })).toBeTruthy();
+    // Each side of a deal has one caption underneath its tiles.
+    const captions = Array.from(document.querySelectorAll(".signal-deal-side > .signal-deal-caption")).map((el) => el.textContent);
+    expect(captions).toEqual([
+      "1 fuel from the tanks",
+      "2 × ration",
+      "1 fuel from the tanks",
+      "3 × ration",
+    ]);
 
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("button", { name: "Open the conversation with Transport" })).toBeTruthy();

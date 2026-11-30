@@ -216,7 +216,7 @@ function useAssetText(): (a: Asset, side: Side) => string {
   };
 }
 
-/** A deal's two sides as lists in the viewer's language, for the officer's deal line. */
+/** A deal's two sides as lists in the viewer's language, for the officer's deal line and each side's caption. */
 function useDealTerms(): (deal: Pick<Deal, "give" | "receive">) => { give: string; receive: string } {
   const { i18n } = useTranslation();
   const asset = useAssetText();
@@ -264,6 +264,7 @@ function MerchantOptions({ signal, terminalId, view, onAction }: Omit<Props, "on
   const { t } = useTranslation();
   const names = useNames();
   const asset = useAssetText();
+  const terms = useDealTerms();
   const find = (type: "contact_signal" | "refuse_signal"): ActionOption | undefined =>
     view.actions.find(({ action: a }) => a.type === type && a.equipment === terminalId && a.signal === signal.id);
   const dealOption = (deal: number): ActionOption | undefined =>
@@ -319,13 +320,14 @@ function MerchantOptions({ signal, terminalId, view, onAction }: Omit<Props, "on
               const close = offer && picked && offer.action.type === "close_deal" ? { ...offer, action: { ...offer.action, projects: picked } } : offer;
               // The skill's icon is dimmed when nobody in the officer's room has it: the rules' `blocked` says so.
               const met = deal.blocked !== "skill";
+              const sideText = terms(deal);
               return (
                 <li key={i} className="signal-deal">
-                  <DealSide label={t("comms.merchants.give")} side="give" assets={deal.give} text={asset} />
+                  <DealSide label={t("comms.merchants.give")} side="give" assets={deal.give} text={asset} caption={sideText.give} />
                   <span className="signal-deal-arrow" aria-hidden="true">
                     ⇄
                   </span>
-                  <DealSide label={t("comms.merchants.receive")} side="receive" assets={deal.receive} text={asset} />
+                  <DealSide label={t("comms.merchants.receive")} side="receive" assets={deal.receive} text={asset} caption={sideText.receive} />
                   {deal.skill ? (
                     <Hint label={<span className="skill-name">{names.skill(deal.skill)}</span>}>
                       <img
@@ -398,29 +400,35 @@ function ProjectPicks({ picked, choices, onChange }: { picked: string[]; choices
 
 /**
  * One side of a deal: each asset as an item tile with its count in the corner and its words ("9 × Oxygen capsule") in
- * a tooltip and for a screen reader. Oxygen, fuel and crew show their small UI icons in the tile.
+ * a tooltip and for a screen reader, with one centered caption for the whole side underneath. Oxygen, fuel and crew
+ * show their small UI icons in the tile.
  */
-function DealSide({ label, side, assets, text }: { label: string; side: Side; assets: Asset[]; text: (a: Asset, side: Side) => string }) {
+function DealSide({ label, side, assets, text, caption }: { label: string; side: Side; assets: Asset[]; text: (a: Asset, side: Side) => string; caption: string }) {
   return (
-    <ul className="signal-deal-side" aria-label={label}>
-      {assets.map((a, i) => (
-        <li key={i}>
-          <Hint label={text(a, side)}>
-            <span className="signal-deal-asset" role="img" aria-label={text(a, side)}>
-              <ItemFace count={a.count}>
-                {a.kind === "item" ? (
-                  <img className="item-icon" src={itemIcon(a.item)} alt="" draggable={false} />
-                ) : (
-                  <span className="item-face-ui">
-                    <img src={assetIcon(a)} alt="" draggable={false} />
-                  </span>
-                )}
-              </ItemFace>
-            </span>
-          </Hint>
-        </li>
-      ))}
-    </ul>
+    <div className="signal-deal-side">
+      <ul className="signal-deal-assets" aria-label={label}>
+        {assets.map((a, i) => (
+          <li key={i}>
+            <Hint label={text(a, side)}>
+              <span className="signal-deal-asset" role="img" aria-label={text(a, side)}>
+                <ItemFace count={a.count}>
+                  {a.kind === "item" ? (
+                    <img className="item-icon" src={itemIcon(a.item)} alt="" draggable={false} />
+                  ) : (
+                    <span className="item-face-ui">
+                      <img src={assetIcon(a)} alt="" draggable={false} />
+                    </span>
+                  )}
+                </ItemFace>
+              </span>
+            </Hint>
+          </li>
+        ))}
+      </ul>
+      <p className="sub signal-deal-caption" aria-hidden="true">
+        {caption}
+      </p>
+    </div>
   );
 }
 
