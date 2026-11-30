@@ -54,6 +54,7 @@ describe("NERON announcements rendering & spoof-proofing (#176)", () => {
       const avatar = container.querySelector<HTMLImageElement>("img.entry-neron");
       expect(avatar, key).not.toBeNull();
       expect(avatar!.getAttribute("src"), key).toBe(NERON_CHAT_ICON);
+      expect(container.querySelector("li.entry.entry-neron-announcement"), key).not.toBeNull();
       expect(container.querySelector(".entry-name")?.textContent, key).toContain("NERON");
       expect(container.querySelector("img.entry-info"), key).toBeNull();
       unmount();
@@ -73,6 +74,7 @@ describe("NERON announcements rendering & spoof-proofing (#176)", () => {
       });
       expect(container.querySelector("img.entry-info"), key).not.toBeNull();
       expect(container.querySelector("img.entry-neron"), key).toBeNull();
+      expect(container.querySelector("li.entry-neron-announcement"), key).toBeNull();
       expect(container.querySelector(".entry-name"), key).toBeNull();
       unmount();
     }
@@ -89,6 +91,7 @@ describe("NERON announcements rendering & spoof-proofing (#176)", () => {
         "chun",
       );
       expect(container.querySelector("img.entry-neron")).toBeNull();
+      expect(container.querySelector("li.entry-neron-announcement")).toBeNull();
       expect(container.querySelector(".entry-name")?.textContent).not.toContain("NERON");
       unmount();
     }

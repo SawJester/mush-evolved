@@ -1182,6 +1182,13 @@ button.blurred-vision {
   box-shadow: inset 3px 0 0 var(--accent);
   padding-left: var(--space-2);
 }
+/* NERON announcements (Thread.tsx, RoomLog.tsx): a light grey band with a NERON-red left bar, mirroring the comms
+   officer's blue announcement band above. */
+.feed > li.entry.entry-neron-announcement {
+  background: #dce3ea;
+  box-shadow: inset 3px 0 0 #d9384a;
+  padding-left: var(--space-2);
+}
 .announcement-dialog {
   width: min(32rem, calc(100vw - 2rem));
 }

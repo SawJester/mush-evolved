@@ -459,7 +459,15 @@ export function MessageEntry({
   if (m.system) {
     if (isNeronMessage(m.system.key)) {
       return (
-        <FeedEntry marker={<NeronAvatar />} name={<NeronName />} at={m.at} className={className} seq={seq} pos={pos} unread={unread}>
+        <FeedEntry
+          marker={<NeronAvatar />}
+          name={<NeronName />}
+          at={m.at}
+          className={[className, "entry-neron-announcement"].filter(Boolean).join(" ")}
+          seq={seq}
+          pos={pos}
+          unread={unread}
+        >
           <LogText entry={m.system} />
         </FeedEntry>
       );

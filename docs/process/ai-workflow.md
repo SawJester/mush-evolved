@@ -6425,3 +6425,9 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 - **Decision (owner):** `shipTraveled` (matching OG `SHIP_LOCAL_ADVANCE`) is a room log (`logPublic`) emitted on both `travel` and `leave_orbit` (`travelNoFuel` was already a room log). Added `shipMoving` as a ship-wide NERON announcement strictly matching OG `SHIP_MOVED` (no character name), and dropped `{{name}}` from `leftOrbit` to match OG `SHIP_CHANGED_ORBIT`.
 - **What worked:** Checking `Mush/derived/data/DataEvents/events.json` immediately surfaced `SHIP_MOVED`, `SHIP_CHANGED_ORBIT`, `SHIP_LOCAL_ADVANCE`, and `SHIP_NO_FUEL` so the owner could confirm the exact split before editing.
 - **What needed correction:** Initial `navigation.test.ts` room-scoping check forgot that `game()` puts all 3 seats in `COMMAND_CENTER`; moving `p2` to `CORRIDOR_A` verified that `shipTraveled` stays room-scoped while `shipMoving` reaches global chat.
+
+### 2026-11-29 — NERON announcement band, top-aligned icons, and far-right unread indicator
+
+- Styled NERON announcement rows (`entry-neron-announcement` in `Thread.tsx` and `RoomLog.tsx`) with a light grey band (`#dce3ea`) and a 3px NERON-red left accent bar (`#d9384a`), mirroring `.entry-announcement` (iterated from dark carbon-weave → flat charcoal + steel border → light grey + red bar on the owner's feedback).
+- Top-aligned `.entry-marker` on named feed entries while keeping `.entry-inline > .entry-marker` centred, and removed the 20px unread gutter on `.feed > li.entry` so the absolutely positioned unread bar/icon sits at the far right of `.feed` without squishing text.
+- Verified with `npm run verify:web` (typecheck, lint, 745 tests, build).

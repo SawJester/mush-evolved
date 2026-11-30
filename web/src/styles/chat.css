@@ -347,6 +347,7 @@
 }
 .entry-inline > .entry-marker {
   grid-area: marker;
+  align-self: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -400,10 +401,10 @@
   opacity: 0.85;
   cursor: help;
 }
-/* Centred on the whole message, name row and body, both ways. */
+/* Top-aligned on named entries (character icons, NERON eye); inline log entries re-centre it above. */
 .entry-marker {
   grid-area: marker;
-  align-self: center;
+  align-self: start;
   display: flex;
   justify-content: center;
 }
@@ -552,13 +553,9 @@
   outline-offset: -2px;
 }
 
-/* An unread message (#513, owner 2026-11-27): a 3px amber bar down the row's right edge, inside its vertical padding,
-   with the icon centred on it. Every row that can be unread keeps the gutter for it, so text and the "⋯" button don't
-   shift when it goes (owner, 2026-11-28). A mouse over the row reads it at once (useFeedReading.ts). */
-.feed > li.entry[data-seq],
-.feed > li.entry[data-pos] {
-  padding-right: 20px;
-}
+/* An unread message (#513): a 3px amber bar and icon absolutely positioned at the far right of the feed (into
+   .feed's right padding), so it doesn't reserve a gutter or squish text. A mouse over the row reads it at once
+   (useFeedReading.ts). */
 .feed > li.entry.unread {
   position: relative;
   isolation: isolate;
@@ -568,7 +565,7 @@
   position: absolute;
   top: var(--space-1);
   bottom: var(--space-1);
-  right: 6.5px;
+  right: calc(-1 * var(--space-2) + 6.5px);
   width: 3px;
   background: var(--gold-mid);
   z-index: -1;
@@ -577,7 +574,7 @@
 .feed > li.entry > .entry-unread {
   position: absolute;
   top: 50%;
-  right: 0;
+  right: calc(-1 * var(--space-2));
   transform: translateY(-50%);
   image-rendering: pixelated;
   pointer-events: none;

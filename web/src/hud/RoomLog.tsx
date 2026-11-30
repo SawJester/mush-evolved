@@ -52,8 +52,9 @@ const LogRow = memo(
     ) : (
       <InfoMarker />
     );
+    const rowClass = [logRowClass(e), neron && "entry-neron-announcement"].filter(Boolean).join(" ") || undefined;
     return (
-      <FeedEntry marker={marker} name={neron ? <NeronName /> : undefined} at={e.at} className={logRowClass(e)} pos={pos} unread={unread}>
+      <FeedEntry marker={marker} name={neron ? <NeronName /> : undefined} at={e.at} className={rowClass} pos={pos} unread={unread}>
         {e.defaced && <DefacedBadge />}
         <LogText entry={e} />
         {canRead && (
