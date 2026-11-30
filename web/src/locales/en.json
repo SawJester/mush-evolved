@@ -56,6 +56,10 @@
     "gravityBrokenText": "The gravity simulator hasn't been started up. Every Movement Point gain is reduced by {{mp}} MP! Fix it so that NERON can re-establish gravity for the next cycle.",
     "gravityRestarting": "No gravity simulator",
     "gravityRestartingText": "The gravity simulator is restarting. Each gain of movement points is reduced by {{mp}} MP!",
+    "solDown": "No link with Sol",
+    "solDownText": "The Daedalus has no communication link with Sol. Re-establish it at the Communications center to decode rebel signals, contact Xyloph, and update NERON.",
+    "solUp": "Link with Sol established",
+    "solUpText": "Communication with Sol is active. The Comms Officer can decode rebel signals, contact Xyloph, and update NERON.",
     "alertsNone": "No fires or breakdowns reported",
     "info": {
       "oxygen": {

@@ -37,7 +37,7 @@ describe("alerts counter with the Gravity Simulator", () => {
     expect(alertCount(alerts(1, null))).toBe(1);
   });
   it("is not muted while the simulator restarts and nothing else is broken", () => {
-    const out = renderToStaticMarkup(<AlertBar ship={ship} hunters={0} alerts={alerts(0, "restarting")} />);
+    const out = renderToStaticMarkup(<AlertBar ship={ship} hunters={0} alerts={alerts(0, "restarting")} solLinked />);
     expect(out).toContain('aria-label="shipResources.alerts: 1"');
     expect(out.match(/class="empty"/g)).toHaveLength(2); // hunters and fires only
   });

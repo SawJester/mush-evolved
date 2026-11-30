@@ -272,6 +272,15 @@ export const GRAVITY_ICON = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/ui/simulator.png", { eager: true, query: "?url", import: "default" }),
 )["simulator"]!;
 
+const solLinkIcons = urls(
+  import.meta.glob<string>("../../../Mush/www/img/icons/ui/{comm,revolution}.png", { eager: true, query: "?url", import: "default" }),
+);
+/** The Sol link status icons (the original's): dish alone when the link is down, dish with a green tick when up (ShipResources). */
+export const SOL_LINK_ICONS = {
+  down: solLinkIcons["comm"]!,
+  up: solLinkIcons["revolution"]!,
+} as const;
+
 /** A gold star (the original's): one per difficulty level in the lobby's character picker, grayed out when empty. */
 export const STAR_ICON = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/ui/star.png", { eager: true, query: "?url", import: "default" }),

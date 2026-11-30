@@ -57,6 +57,10 @@
     "gravityBrokenText": "Le Simulateur de gravité n'est pas démarré. Chaque gain de Points de mouvement est réduit de {{mp}} PM ! Réparez-le pour que NERON puisse rétablir la gravité au cycle d'après.",
     "gravityRestarting": "Pas de simulateur de gravité",
     "gravityRestartingText": "Le simulateur de gravité est en train de redémarrer. Chaque gain de points de mouvement est réduit de {{mp}} PM !",
+    "solDown": "Aucun contact avec Sol",
+    "solDownText": "Le Daedalus n'a aucun contact avec Sol. Rétablissez-le au Centre de Communication pour décoder les signaux rebelles, contacter Xyloph et mettre à jour NERON.",
+    "solUp": "Contact avec Sol établi",
+    "solUpText": "La communication avec Sol est active. Le Responsable Communications peut décoder les signaux rebelles, contacter Xyloph et mettre à jour NERON.",
     "alertsNone": "Aucun incendie ni panne signalé",
     "info": {
       "oxygen": {
