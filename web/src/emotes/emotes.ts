@@ -16,6 +16,7 @@ import {
   MP_SLOT_ICON,
   MUSH_ICON,
   NERON_ICON,
+  RESOURCE_ICONS,
   SATIETY_ICON,
   SHIP_RESOURCE_ICONS,
   SPORE_ICON,
@@ -53,6 +54,15 @@ const SYMBOL_ICONS: Readonly<Record<string, string | undefined>> = {
   spore: SPORE_ICON,
   heavy: ITEM_ATTR_ICONS.heavy,
   charges: CHARGES_ICON,
+  eng_ap: RESOURCE_ICONS.eng,
+  exp_ap: RESOURCE_ICONS.exp,
+  comp_ap: RESOURCE_ICONS.comp,
+  garden_ap: RESOURCE_ICONS.garden,
+  core_ap: RESOURCE_ICONS.core,
+  shoot_ap: RESOURCE_ICONS.shoot,
+  cook_ap: RESOURCE_ICONS.cook,
+  heal_ap: RESOURCE_ICONS.heal,
+  pilgred_ap: RESOURCE_ICONS.pilgred,
 };
 
 /** Sector emotes whose icon file isn't `tag_<id>`. The archive spells crystal `cristal`, as the game's tag does. */
@@ -103,6 +113,15 @@ const LOCALE_TOKENS: Readonly<Record<string, Partial<Record<Locale, string>>>> =
   mp: { fr: "pm", es: "pm" },
   hp: { fr: "pv", es: "pv" },
   morale: { fr: "moral", es: "moral" },
+  eng_ap: { fr: "pa_eng", es: "pa_eng" },
+  exp_ap: { fr: "pa_exp", es: "pa_exp" },
+  comp_ap: { fr: "pa_comp", es: "pa_comp" },
+  garden_ap: { fr: "pa_garden", es: "pa_garden" },
+  core_ap: { fr: "pa_core", es: "pa_core" },
+  shoot_ap: { fr: "pa_shoot", es: "pa_shoot" },
+  cook_ap: { fr: "pa_cook", es: "pa_cook" },
+  heal_ap: { fr: "pa_heal", es: "pa_heal" },
+  pilgred_ap: { fr: "pa_pilgred", es: "pa_pilgred" },
 };
 
 /** The token (without colons) to insert for `emote` in the reader's language. */

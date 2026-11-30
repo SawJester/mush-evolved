@@ -6314,3 +6314,21 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 ## 2026-11-30: Food Poisoning no longer blocks drugs
 
 Owner: diseases that prevent eating should not prevent taking drugs. Food Poisoning is the only such disease; `ConsumeAction.validate` now returns early for drugs (so neither `cant_eat` nor `full_belly` applies to them), the en/fr/es descriptions drop "or take drugs", and a test in `statuses.test.ts` covers both. Worked: the owner's first message said "Do prevent" and was corrected mid-turn to "do not prevent"; nothing had been edited yet, so no rework.
+### 2026-11-28 — Forced get-up on abdication and cycle inactivity
+- **Decision (owner):** Abdicating a seat (`leaveShip`) gets the player up from their bed; on cycle change, inactive players in a bed are forced to get up.
+- **Implementation:** `goInactive` (`shared/src/inactivity.ts`) calls `getUp(p)` (covering abdication, ban, and clock-cycle inactivity), and `advanceCycle` (`shared/src/rules.ts`) also forces any already-inactive living player in a bed to get up before AP refill. Silent, matching all other forced get-ups.
+
+### 2026-11-28 — Reported broken equipment on the minimap
+
+- Checked `Mush/clients/iso/src/ui/Minimap.hx`: the original Flash client had no hand-authored minimap coordinates for equipment; it projected each equipment's iso-grid tile positions onto the room's minimap floor cells by linear bounding-box mapping + nearest cell (`extractAndRematchPc`) and drew 3x3 orange (`0xff9c00`) squares.
+- Added the same projection to `tools/src/shipLayout/shipPlan.ts` (clipped to each room's floor cells) and stored the resulting runs in `Mush/derived/ship-plan.json` (`equipment`), covering starting equipment, built-only equipment, cameras, and the Supercomputer.
+- Wired `reportedBrokenEquipment(view.alerts)` (all reported equipment breakdowns — whether from players or the Anomaly detector — plus the publicly-known Gravity Simulator when broken) into `ShipPlanMap.tsx`, `Minimap.tsx`, `GameView.tsx`, and `Superkube.tsx`, styled as a translucent warning overlay below person icons and listed in the expanded room caption.
+
+### 2026-11-29 — Restore natural English room leave/enter log lines
+
+- **Cause:** Commits `b42fe655` (#507) and `ef2779b9` (#510) replaced English movement log lines with literal translations of Motion Twin's French-only `Mush/data/DataEvents.ods` (`est sorti` / `est entré` → `"went out"` / `"came in"`).
+- **Change:** Updated `logEvent.{left,leftRoom,enteredRoom,droneLeft,droneEntered,hostileLeft,hostileArrived}` in `web/src/locales/en.json` back to natural English (`left the room` / `entered the room` / `left for` / `entered from` / `arrived from`), and updated `web/tests/hud/replayLogReveal.test.tsx`. Left `fr.json` and `es.json` unchanged since `est sorti`/`est entré` and `salió`/`entró` are natural in French and Spanish.
+
+### 2026-11-29 — Extra-resource emotes in tooltips
+- **Decision:** Added emote tokens for the 9 extra per-character point resources (`eng_ap`, `exp_ap`, `comp_ap`, `garden_ap`, `core_ap`, `shoot_ap`, `cook_ap`, `heal_ap`, `pilgred_ap` with `pa_*` aliases and fr/es picker tokens) and wired them plus `:spore:` into tooltips across `en`, `fr`, and `es` only where referencing the extra resource (skill effects, spore-related disease/research/fruit-buff tooltips, and the Spore resource card's spend line), leaving flavor text and item/action names plain.
+- **Verification:** Updated `ProjectTracker.test.tsx` for the rendered `:spore:` emote in the Mycoscan tooltip, added a `SkillPopover` extra-resource emote test, and passed `npm run verify` and `npm run build`.

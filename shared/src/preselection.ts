@@ -87,8 +87,9 @@ function takeOver(state: GameState, body: PlayerState, seat: Seat): void {
 
 /**
  * The `leave` input (#529): the server takes `id`'s player off the ship. Only a living, claimed player on a ship in
- * pre-selection (single player has none). The body stays, unclaimed and inactive at once; what it carries drops into
- * its room, except its private and owned items, and the room sees a line naming only the character. Its action under way and queue are dropped.
+ * pre-selection (single player has none). The body stays, unclaimed and inactive at once (and gets up from any bed);
+ * what it carries drops into its room, except its private and owned items, and the room sees a line naming only the
+ * character. Its action under way and queue are dropped.
  */
 export function leaveShip(state: GameState, id: PlayerId): ActionResult {
   if (!state.config.preselection || !state.preselection || state.phase !== "playing") return fail("ship_closed");

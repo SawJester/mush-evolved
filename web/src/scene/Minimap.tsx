@@ -13,6 +13,7 @@ import { useEffect, useState, type CSSProperties, type PointerEvent } from "reac
 import { useTranslation } from "react-i18next";
 import type { DoorId, RoomId } from "@mush2/shared";
 import { RoomCaption, SHIP_PLAN, ShipPlanSvg, type MinimapPerson } from "./ShipPlanMap.tsx";
+import type { MinimapBrokenEquipment } from "./plan.ts";
 
 export function Minimap({
   here,
@@ -22,6 +23,7 @@ export function Minimap({
   reachable,
   burningRooms = [],
   brokenDoors = [],
+  brokenEquipment = [],
 }: {
   /** The room you are in. */
   here: RoomId;
@@ -31,10 +33,12 @@ export function Minimap({
   /** Rooms of people you can't identify (ACTOPI off), one entry each. */
   unidentified: RoomId[];
   reachable: Set<RoomId>;
-  /** Rooms on fire revealed ship-wide by Fire Detectors. */
+  /** Rooms on fire revealed ship-wide by Fire Detectors or player reports. */
   burningRooms?: readonly RoomId[];
   /** Broken doors revealed ship-wide by Defective piston sensors. */
   brokenDoors?: readonly DoorId[];
+  /** Reported broken equipment (by players, the Anomaly detector, or the public Gravity Simulator). */
+  brokenEquipment?: readonly MinimapBrokenEquipment[];
 }) {
   const { t } = useTranslation();
   const [hovering, setHovering] = useState(false);
@@ -78,6 +82,7 @@ export function Minimap({
         reachable={reachable}
         burningRooms={burningRooms}
         brokenDoors={brokenDoors}
+        brokenEquipment={brokenEquipment}
         pointed={pointed}
         interactive={expanded}
         onPoint={setPointed}
@@ -92,6 +97,7 @@ export function Minimap({
           people={people}
           unidentified={unidentified}
           burningRooms={burningRooms}
+          brokenEquipment={brokenEquipment}
           emptyText={t("minimap.selectRoom")}
           onClose={opened ? close : undefined}
           closeLabel={t("minimap.close")}

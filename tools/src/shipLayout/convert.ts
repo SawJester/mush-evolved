@@ -216,7 +216,7 @@ if (import.meta.main) {
   if (pages.length) console.log(`Wrote ${pages.length} sheet pages: ${pages.map((p) => `${p.image} (${p.width}x${p.height})`).join(", ")}.`);
   const map = JSON.parse(readFileSync(MAP, "utf8")) as ShipMap;
   writeFileSync(ROOMS_OUTPUT, formatRooms(roomGraph(map)));
-  const plan = convertShipPlan(cachedPlan(readFileSync(resolve(MUSH, "src/common/data/Map.hx"), "utf8")), ROOM_IDS);
+  const plan = convertShipPlan(cachedPlan(readFileSync(resolve(MUSH, "src/common/data/Map.hx"), "utf8")), ROOM_IDS, map, art);
   writeFileSync(PLAN_OUTPUT, formatShipPlan(plan));
   console.log(`Wrote ${OUTPUT}: ${Object.keys(art.slices).length} slices; ${ROOMS_OUTPUT}: ${map.rooms.length} rooms from ship-map.json.`);
 }

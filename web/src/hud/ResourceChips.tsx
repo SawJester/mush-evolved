@@ -22,8 +22,12 @@ function SporeHelp() {
   const { t } = useTranslation();
   const { spores, spike } = DEFAULT_CONFIG;
   const values = { extractAp: spores.cost.ap, perDay: spores.perDay, max: spores.max, spikeAp: spike.cost.ap };
-  // Each line is one whole sentence with its label ("Gained:", "Spent:") in a <b> tag and the AP gem as <ap/>, so translators keep the word order.
-  const components = { b: <strong />, ap: <img className="inline-stat-icon" src={AP_SLOT_ICON} alt={t("stat.ap")} /> };
+  // Each line is one whole sentence with its label ("Gained:", "Spent:") in a <b> tag and the AP/spore icons as <ap/>/<spore/>, so translators keep the word order.
+  const components = {
+    b: <strong />,
+    ap: <img className="inline-stat-icon" src={AP_SLOT_ICON} alt={t("stat.ap")} />,
+    spore: <img className="inline-stat-icon" src={SPORE_ICON} alt={t("emotes.names.spore")} />,
+  };
   return (
     <ul className="stat-info-help">
       <li>

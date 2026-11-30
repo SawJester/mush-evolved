@@ -21,7 +21,7 @@ describe("emote list", () => {
     expect(count("characters")).toBe(16);
     expect(count("statuses")).toBe(37);
     expect(count("triumph")).toBe(5);
-    expect(count("symbols")).toBe(17);
+    expect(count("symbols")).toBe(26);
     expect(count("sectors")).toBe(26);
     expect(count("skills")).toBeGreaterThan(80);
   });

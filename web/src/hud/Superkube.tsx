@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { EMPTY_SLOT_ICON, itemIcon, portrait } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { RoomCaption, SHIP_PLAN, ShipPlanSvg } from "../scene/ShipPlanMap.tsx";
+import { reportedBrokenEquipment } from "../scene/plan.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
 
 const GROUPS: readonly KubeGroup[] = ["health", "items", "travel", "destinations"];
@@ -212,6 +213,8 @@ function KubeTravelMap({ op, view, onKube }: { op: KubeOpId; view: PlayerView; o
   const people = [view.you, ...view.players];
   const reachable = new Set(SHIP_PLAN.rooms.map((r) => r.id));
 
+  const brokenEquipment = reportedBrokenEquipment(view.alerts);
+
   return (
     <section
       className="minimap expanded kube-minimap"
@@ -227,6 +230,7 @@ function KubeTravelMap({ op, view, onKube }: { op: KubeOpId; view: PlayerView; o
         reachable={reachable}
         burningRooms={view.burningRooms}
         brokenDoors={view.brokenDoors}
+        brokenEquipment={brokenEquipment}
         pointed={pointed}
         interactive
         onPoint={setPointed}
@@ -239,6 +243,7 @@ function KubeTravelMap({ op, view, onKube }: { op: KubeOpId; view: PlayerView; o
         people={people}
         unidentified={view.unidentified}
         burningRooms={view.burningRooms}
+        brokenEquipment={brokenEquipment}
         emptyText={t("kube.clickToTeleport")}
       />
     </section>

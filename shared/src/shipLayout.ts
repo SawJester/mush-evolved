@@ -203,4 +203,6 @@ export interface ShipPlan {
   /** Each door joins exactly two rooms and sits in the wall between them. */
   doors: { rooms: [string, string]; cells: [x: number, y: number][] }[];
   walls: CellRun[];
+  /** Each piece of equipment's footprint projected onto its room's floor cells (from ship-map.json, like Minimap.hx). */
+  equipment: { id: string; room: string; runs: CellRun[] }[];
 }

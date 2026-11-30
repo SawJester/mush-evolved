@@ -39,8 +39,8 @@ describe("ITrackie all-seeing ninja and defacer log reveals (#486)", () => {
       { cycle: 1, key: "leftRoom", params: { name: SOMEONE }, room, visibleTo: "all" },
       { cycle: 1, key: "leftRoom", params: { name: SOMEONE }, room, visibleTo: "all", maskedActor: "chao" },
     ]);
-    expect(screen.getByText("Someone went out.")).toBeTruthy();
-    expect(screen.getByText("Someone (Chao) went out.")).toBeTruthy();
+    expect(screen.getByText("Someone left the room.")).toBeTruthy();
+    expect(screen.getByText("Someone (Chao) left the room.")).toBeTruthy();
   });
 
   it("reveals who cleared the logs on delogged when maskedActor is present", () => {
@@ -61,6 +61,6 @@ describe("ITrackie all-seeing ninja and defacer log reveals (#486)", () => {
     const badge = screen.getByRole("button", { name: "Defaced" });
     expect(badge.className).toBe("defaced-badge");
     expect(container.querySelector(".entry.private")).toBeTruthy();
-    expect(screen.getByText(/Paola went out\./)).toBeTruthy();
+    expect(screen.getByText(/Paola left the room\./)).toBeTruthy();
   });
 });
