@@ -116,7 +116,7 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   "pilgredDoneCrew",
   "leftOrbit",
   "shipInOrbit",
-  "shipTraveled",
+  "shipMoving",
   "solLinkEstablished",
   "solLinkLost",
   "hunterWave",

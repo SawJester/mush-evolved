@@ -78,7 +78,8 @@ export function jump(state: GameState, player: Readonly<PlayerState>, distance: 
   }
   // The lost planets' entries no longer apply; the destination's stays, as the planet stays in play (owner, 2026-10-31).
   markSharedPlanetsStale(state, found ? found[1].id : null);
-  neronAnnounce(state, "shipTraveled", { name: player.character });
+  logPublic(state, player.room, "shipTraveled", { name: player.character });
+  neronAnnounce(state, "shipMoving");
   pullShipsAboard(state);
   loseShipsInFlight(state);
   strandExpedition(state);

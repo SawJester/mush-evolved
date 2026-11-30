@@ -440,7 +440,7 @@ export async function runSurvival(seed: number, opts: SurvivalOptions): Promise<
     row.expeditions! += landed;
     const expedition = landed > 0 || before.expedition !== null || game.expedition !== null || fresh.some((e) => e.key === "expeditionReturned");
     oxygenIn(action === "return_oxygen" ? "capsule" : expedition ? "expedition" : `other:${action}`, game.ship.oxygen - before.ship.oxygen);
-    const traveled = freshChat.some((m) => m.channel === "global" && m.system?.key === "shipTraveled");
+    const traveled = freshChat.some((m) => m.channel === "global" && m.system?.key === "shipMoving");
     if (traveled) {
       const dest = game.navigation.arriving?.planet ?? null;
       const planet = dest === null ? undefined : Object.values(game.planets).flat().find((pl) => pl.id === dest);
@@ -499,7 +499,7 @@ export async function runSurvival(seed: number, opts: SurvivalOptions): Promise<
   const noteDeaths = (): void => {
     for (const m of game.chat) {
       if (m.id < chatSeen) continue;
-      if (m.channel === "global" && m.system?.key === "shipTraveled") {
+      if (m.channel === "global" && m.system?.key === "shipMoving") {
         result.jumps!++;
         row.jumps!++;
         trace("  the ship traveled");

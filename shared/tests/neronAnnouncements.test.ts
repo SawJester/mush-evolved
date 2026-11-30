@@ -14,7 +14,7 @@ describe("NERON announcements (#176)", () => {
       "neronProjectCompleted",
       "leftOrbit",
       "shipInOrbit",
-      "shipTraveled",
+      "shipMoving",
       "solLinkEstablished",
       "hunterWave",
       "merchantLeft",

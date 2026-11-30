@@ -104,14 +104,14 @@ export function jumpDueByChat(view: PlayerView, memory: BotMemory): boolean {
 
 /**
  * The chamber's level from this bot's own latest reading in its log (or remembered in `memory.combustion` across
- * room changes / log pruning), reset to `null` by `shipTraveled` or `leftOrbit` (both change the level; announced in
+ * room changes / log pruning), reset to `null` by `shipMoving` or `leftOrbit` (both change the level; announced in
  * global chat, with a fallback check on `view.log` for older stored rooms).
  */
 export function combustionReading(view: PlayerView, memory?: BotMemory): number | null {
   let lastJump: { cycle: number; at: number | undefined } | null = null;
   for (let i = view.chat.length - 1; i >= 0; i--) {
     const m = view.chat[i]!;
-    if (m.channel === "global" && (m.system?.key === "shipTraveled" || m.system?.key === "leftOrbit")) {
+    if (m.channel === "global" && (m.system?.key === "shipMoving" || m.system?.key === "shipTraveled" || m.system?.key === "leftOrbit")) {
       lastJump = { cycle: m.cycle, at: m.at };
       break;
     }

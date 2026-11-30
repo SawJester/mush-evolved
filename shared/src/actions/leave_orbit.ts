@@ -62,7 +62,8 @@ export class LeaveOrbitAction extends Action<LeaveOrbitActionData> {
     markSharedPlanetsStale(state);
     state.navigation.orbit = null;
     state.navigation.arriving = { planet: null };
-    neronAnnounce(state, "leftOrbit", { name: player.character });
+    logPublic(state, player.room, "shipTraveled", { name: player.character });
+    neronAnnounce(state, "leftOrbit");
     pullShipsAboard(state);
     loseShipsInFlight(state);
   strandExpedition(state);
