@@ -14,6 +14,7 @@ import { frameRect } from "../iso/placement.ts";
 import { ItemFace } from "./ItemFace.tsx";
 import { ItemAttrIcons, thingMarkIcons } from "./ItemAttrIcons.tsx";
 import { PlantStates } from "./PlantStates.tsx";
+import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
 import { Hint } from "./IconButton.tsx";
 import { DocumentReader } from "./DocumentDialog.tsx";
@@ -294,6 +295,9 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
               <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
             </div>
           )}
+          <div className="inspect-consume">
+            <ConsumeEffects type={resolved.item.type} view={view} />
+          </div>
           {resolved.item.plant && <PlantStates plant={resolved.item.plant} view={view} icons={false} />}
           {resolved.item.drone && <DroneUpgrades upgrades={resolved.item.drone.upgrades} />}
           {resolved.item.builds !== undefined && <BlueprintNeeds builds={resolved.item.builds} />}
