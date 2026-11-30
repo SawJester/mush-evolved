@@ -504,6 +504,27 @@
   flex: none;
   font-size: 0.75rem;
 }
+/* A stacked row (global chat threads): the name across the top; under it, the message count on the left and the day and
+   cycle of the newest message on the right, before the unread chip. The bust stays on the left, beside both lines. */
+.thread-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.thread-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.thread-when {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
 .thread-starter {
   flex: none;
   margin-top: var(--space-2);
