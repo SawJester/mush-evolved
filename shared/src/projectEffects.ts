@@ -3,7 +3,7 @@
 // modifiers.ts for the Noise Reducer); this only refreshes what is stored.
 
 import { updateMaxValues } from "./adjustStats.ts";
-import { DYNARCADE_EQUIPMENT, JUKEBOX_EQUIPMENT } from "./equipment.ts";
+import { DYNARCADE_EQUIPMENT, JUKEBOX_EQUIPMENT, NEROX_EQUIPMENT } from "./equipment.ts";
 import { logPublic } from "./log.ts";
 import { PATROL_SHIPS, patrolMaxCharges } from "./patrol.ts";
 import { availableProjects, PROJECT_COMPLETE, PROJECT_IDS, projectActive, projectDone, type ProjectId } from "./projects.ts";
@@ -50,6 +50,13 @@ function onProjectCompleted(state: GameState, project: ProjectId): void {
     const id = `${room}:${JUKEBOX_EQUIPMENT}`;
     const list = (state.equipment[room] ??= []);
     if (!list.some((e) => e.id === id)) list.push({ id, type: JUKEBOX_EQUIPMENT });
+  }
+  // Nerox machine (NEROX; owner, 2026-11-29; inspired by Mush: Respored): spawns the Nerox machine in Rear Alpha Storage once complete.
+  if (project === "NEROX") {
+    const { room } = state.config.project.nerox;
+    const id = `${room}:${NEROX_EQUIPMENT}`;
+    const list = (state.equipment[room] ??= []);
+    if (!list.some((e) => e.id === id)) list.push({ id, type: NEROX_EQUIPMENT });
   }
   // Teslatron reservoir (PATROLSHIP_EXTRA_AMMO; owner, 2026-11-14): non-destroyed patrol ships gain +6 charges (capped at new max; Pasiphae unaffected).
   if (project === "PATROLSHIP_EXTRA_AMMO") {
@@ -107,6 +114,7 @@ export const ONE_TIME_PROJECTS: readonly ProjectId[] = [
   "FOOD_RETAILER",
   "CALL_OF_DIRTY",
   "BEAT_BOX",
+  "NEROX",
   "PATROLSHIP_EXTRA_AMMO",
   "EXTRA_HYDROPONPOTS",
   "EXTRA_DRONE",

@@ -131,6 +131,7 @@ const ACTION_NAME_KEYS = {
   play_arcade: "actions.playArcade",
   listen_jukebox: "actions.listen_jukebox",
   check_jukebox: "actions.check_jukebox",
+  print_blueprint: "actions.printBlueprint",
   consume: "actions.consume",
   hide: "actions.hide",
   search: "actions.search",
@@ -294,7 +295,7 @@ export function useNames() {
     }
     const resolved: Record<string, string | number | readonly LogPiece[]> = { ...params };
     if (typeof params.room === "string") resolved.room = room(params.room);
-    if (typeof params.item === "string") resolved.item = item(params.item);
+    if (typeof params.item === "string") resolved.item = item(params.item, typeof params.builds === "string" ? params.builds : undefined);
     if (typeof params.research === "string") resolved.research = research(params.research);
     if (typeof params.project === "string") resolved.project = project(params.project);
     if (typeof params.equipment === "string") resolved.equipment = equipment(params.equipment);

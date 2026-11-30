@@ -33,7 +33,7 @@ describe("NERON projects", () => {
     expect(actions).toHaveLength(DEFAULT_CONFIG.project.offerCount);
     expect(actions.map((a) => a.project)).toEqual(s.projectDeck.slice(0, 3));
     expect(actions.every((a) => a.equipment === "NEXUS_ROOM:NERON_CORE")).toBe(true);
-    expect(PROJECT_IDS).toHaveLength(40);
+    expect(PROJECT_IDS).toHaveLength(41);
     expect([...s.projectDeck].sort()).toEqual([...PROJECT_IDS].sort());
     expect(game("NEXUS_ROOM", 99).projectDeck).not.toEqual(s.projectDeck);
     const drawn = actions.map((a) => a.project);
@@ -84,6 +84,7 @@ describe("NERON projects", () => {
       OXY_MORE: 6,
       BRIC_BROC: 3,
       APERO_KITCHEN: 18,
+      NEROX: 6,
     };
     expect(Object.fromEntries(PROJECTS.map((p) => [p.id, p.efficiency]))).toEqual(expected);
     expect(projectEfficiency("UNKNOWN_PROJECT")).toBe(6);

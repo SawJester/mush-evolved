@@ -141,6 +141,8 @@ export interface GameCore {
   missionIssuedToday: boolean;
   /** Whether the Pheromodem has been queried today, ship-wide (query_pheromodem.ts, #518); reset at each day boundary. Not sent (the use itself is a public log line). */
   pheromodemUsedToday: boolean;
+  /** The 1-based day the Nerox machine last printed a blueprint, or null if never used (print_blueprint.ts; owner, 2026-11-29). Not sent (the print is a public room line and the action shows disabled on cooldown). */
+  neroxPrintDay: number | null;
   /** The jokes told today (jokes.ts): their text, who heard them, who may still retell them. Dropped at each day boundary. Never sent; a reteller sees the text of the jokes they may retell (`PlayerView.jokes`). */
   jokes: Joke[];
   /** The cycle each Mush's spike cooldown started (their first spike since the last one ended). Hidden from everyone. */

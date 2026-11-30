@@ -23,6 +23,7 @@
   "credits": {
     "text": "Arte de <mush>Mush</mush> de Motion Twin (<archive>WebGamesArchives</archive>), con licencia <license>CC BY-NC-SA 4.0</license>. Adaptado. Sin afiliación con Motion Twin.",
     "nonCommercial": "Gratis y sin fines comerciales: sin anuncios ni pagos.",
+    "respored": "El proyecto Máquina Nerox se inspira en <respored>Mush: Respored</respored>.",
     "source": "El código es software libre bajo la <agpl>AGPL</agpl>: <source>código fuente</source>."
   },
   "menu": {
@@ -463,6 +464,7 @@
     "check_spores": "Comprobar esporas",
     "listen_jukebox": "Escuchar",
     "check_jukebox": "Ver la lista de canciones",
+    "printBlueprint": "Imprimir plano",
     "dispense_drug": "Dispensar una droga",
     "cook": "Cocinar",
     "water": "Regar",
@@ -1527,6 +1529,7 @@
     "edenComputeFailed": "Te exprimes el cerebro pero nada, no encuentras manera de triangular los datos...",
     "listenedJukebox": "{{name}} escucha {{song}} en la gramola. Oooohhh, es su cancioooón.",
     "jukeboxPlaylist": "Durante este ciclo puedes escuchar {{song1}}. Después vendrán {{song2}} y luego {{song3}}.",
+    "printedBlueprint": "{{name}} imprimió un {{item}} en la máquina Nerox.",
     "historyRevealed": "Visualizas a {{name}} haciendo algo... «{{action}}».",
     "historyNothing": "Nada que sacar de {{name}}... Probablemente no ha hecho nada desde que despertó.",
     "punchCrit": "{{name}} le asestó un magnífico puñetazo a {{target}}.",
@@ -2354,7 +2357,8 @@
       "PARASITE_ELIM": "Nanomariquitas",
       "OXY_MORE": "Conductos oxigenados",
       "BRIC_BROC": "Remiendo general",
-      "APERO_KITCHEN": "Cocina SNC"
+      "APERO_KITCHEN": "Cocina SNC",
+      "NEROX": "Máquina Nerox"
     },
     "desc": {
       "PATROL_SHIP_LAUNCHER": "Despegar en una nave de patrulla, el Pasiphae o el Ícaro cuesta 1 :ap: menos.",
@@ -2396,7 +2400,8 @@
       "PARASITE_ELIM": "Las plantas del Centro hidropónico nunca enferman mientras la Central hidropónica no esté rota.",
       "OXY_MORE": "En cada ciclo, 20 % de probabilidad de evitar toda pérdida pasiva de oxígeno (consumo normal y fugas de tanques rotos).",
       "BRIC_BROC": "En cada ciclo, 15 % de probabilidad de evitar todos los incidentes de cambio de ciclo (averías e incendios).",
-      "APERO_KITCHEN": "Todavía no implementado."
+      "APERO_KITCHEN": "Todavía no implementado.",
+      "NEROX": "Instala la máquina Nerox en el Taller. En los días pares, cualquiera puede imprimir 1 plano aleatorio al día por 0 :ap:."
     }
   },
   "characters": {

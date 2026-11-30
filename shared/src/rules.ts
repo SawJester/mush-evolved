@@ -203,6 +203,7 @@ export function createGame(
     sporesToday: 0,
     missionIssuedToday: false,
     pheromodemUsedToday: false,
+    neroxPrintDay: null,
     jokes: [],
     spikedOn: {},
     spikeCount: {},

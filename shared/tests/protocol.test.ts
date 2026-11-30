@@ -770,6 +770,7 @@ describe("actions from a client", () => {
     play_arcade: [{ type: "play_arcade", equipment: "SPACESHIP_BAY_AA:DYNARCADE" }],
     listen_jukebox: [{ type: "listen_jukebox", equipment: "REFECTORY:BEAT_BOX" }],
     check_jukebox: [{ type: "check_jukebox", equipment: "REFECTORY:BEAT_BOX" }],
+    print_blueprint: [{ type: "print_blueprint", equipment: "STORAGE_A_1:NEROX_MACHINE" }],
     consume: [{ type: "consume", item: "i1" }],
     hide: [{ type: "hide", item: "i1" }],
     search: [{ type: "search" }],

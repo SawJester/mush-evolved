@@ -1384,6 +1384,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     missionIssuedToday: added(raw, "missionIssuedToday", false),
     // Pheromodem (#518): nothing could query it in a game stored before it.
     pheromodemUsedToday: added(raw, "pheromodemUsedToday", false),
+    // Nerox machine (owner, 2026-11-29): never printed in a game stored before it.
+    neroxPrintDay: added(raw, "neroxPrintDay", null),
     // The Optimist (owner, 2026-11-28): no joke told yet today in a game stored before it.
     jokes: added(raw, "jokes", []).map(normalizeJoke),
     spikedOn: dict(need(raw, "spikedOn", t)),

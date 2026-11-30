@@ -15,7 +15,13 @@ export function Credits({ className, as: Tag = "footer" }: { className?: string;
           license: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" />,
         }}
       />{" "}
-      {t("credits.nonCommercial")}
+      {t("credits.nonCommercial")}{" "}
+      <Trans
+        i18nKey="credits.respored"
+        components={{
+          respored: <a href="https://mushrespored.miraheze.org/wiki/NERON_Projects" />,
+        }}
+      />
       {/* The AGPL source link (credits.source), off while the repo is private: it would 404. Restore it, with the {" "}
           before it, when the repo goes public.
       <Trans i18nKey="credits.source" components={{ source: <a href="https://github.com/nearbear/mush2" />, agpl: <a href="https://www.gnu.org/licenses/agpl-3.0.html" /> }} />

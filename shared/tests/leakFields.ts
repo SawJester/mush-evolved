@@ -64,6 +64,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   ship: { reach: "public", test: "ship.test.ts" },
   sporesToday: { reach: "never", test: "leaks.test.ts" },
   pheromodemUsedToday: { reach: "never", test: "pheromodem.test.ts", note: "Whether the Pheromodem was queried today (#518). Everyone learns it anyway: the use is a public room line and the action shows disabled to all." },
+  neroxPrintDay: { reach: "never", test: "nerox.test.ts", note: "Last day the Nerox machine printed a blueprint (owner, 2026-11-29). The print is a public room line and the action shows disabled with cooldown cycles to anyone in the room." },
   missionIssuedToday: { reach: "never", test: "issue_mission.test.ts", note: "Whether a mission was issued today (#462). Only the current Commander's actions reflect it (the button disabled once used), so a same-day new Commander learns one was issued, not by whom or to whom (accepted, rules-design.md)." },
   jokes: { reach: "filtered", test: "leaks.test.ts", note: "The day's jokes (owner, 2026-11-28). A joke's text reaches its listeners as a private log line, and a player who may still retell it as `PlayerView.jokes`; who heard it never goes out, though a reteller's offers show which roommates haven't (accepted)." },
   spikedOn: { reach: "never", test: "leaks.test.ts" },

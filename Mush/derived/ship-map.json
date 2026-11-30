@@ -1058,7 +1058,8 @@
         {"x":10,"y":21,"kind":"ground","layer":0,"slice":"GROUND_DECK","frame":2},
         {"x":11,"y":21,"kind":"ground","layer":0,"slice":"GROUND_DECK","frame":2},
         {"x":23,"y":21,"kind":"ground","layer":0,"slice":"GROUND_DECK","frame":1},
-        {"x":24,"y":21,"kind":"ground","layer":0,"slice":"GROUND_DECK","frame":1}
+        {"x":24,"y":21,"kind":"ground","layer":0,"slice":"GROUND_DECK","frame":1},
+        {"x":5,"y":21,"kind":"wall","layer":0,"slice":"WALL_L_DECK","frame":0}
       ]
     },
     {
@@ -4109,7 +4110,8 @@
       "at": {"x":16,"y":-1},
       "equipment": [
         {"id":"FUEL_TANK","tile":"tank_fuel_right_front","dir":"up","module":true},
-        {"id":"SOFA","tile":"sofa"}
+        {"id":"SOFA","tile":"sofa"},
+        {"id":"NEROX_MACHINE","tile":"table_workshop"}
       ],
       "tiles": [
         {"x":11,"y":12,"kind":"wall","layer":0,"slice":"BIG_WALL_R","frame":1},

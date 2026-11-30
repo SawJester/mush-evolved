@@ -23,6 +23,7 @@ import { DispenseAction } from "./actions/dispense.ts";
 import { PlayArcadeAction } from "./actions/play_arcade.ts";
 import { ListenJukeboxAction } from "./actions/listen_jukebox.ts";
 import { CheckJukeboxAction } from "./actions/check_jukebox.ts";
+import { PrintBlueprintAction } from "./actions/print_blueprint.ts";
 import { ExamineAction } from "./actions/examine.ts";
 import { ConsumeSporeAction } from "./actions/consume_spore.ts";
 import { TubeTransferAction } from "./actions/tube_transfer.ts";
@@ -255,6 +256,7 @@ const REGISTRY = {
   play_arcade: new PlayArcadeAction(),
   listen_jukebox: new ListenJukeboxAction(),
   check_jukebox: new CheckJukeboxAction(),
+  print_blueprint: new PrintBlueprintAction(),
   consume: new ConsumeAction(),
   hide: new HideAction(),
   search: new SearchAction(),

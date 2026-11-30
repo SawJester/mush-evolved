@@ -23,6 +23,7 @@
   "credits": {
     "text": "Art from <mush>Mush</mush> by Motion Twin (<archive>WebGamesArchives</archive>), licensed <license>CC BY-NC-SA 4.0</license>. Adapted. Not affiliated with Motion Twin.",
     "nonCommercial": "Free and non-commercial: no ads, no payments.",
+    "respored": "The Nerox machine project was inspired by <respored>Mush: Respored</respored>.",
     "source": "The code is free software under the <agpl>AGPL</agpl>: <source>source code</source>."
   },
   "menu": {
@@ -449,6 +450,7 @@
     "check_spores": "Check spores",
     "listen_jukebox": "Listen",
     "check_jukebox": "Check playlist",
+    "printBlueprint": "Print blueprint",
     "dispense_drug": "Dispense a drug",
     "cook": "Cook",
     "water": "Water",
@@ -1500,6 +1502,7 @@
     "edenComputeFailed": "You work hard at it, but it's to no avail. There seems no way to triangulate the data...",
     "listenedJukebox": "{{name}} listens to {{song}} on the jukebox. Roooooohh it's their sooooong.",
     "jukeboxPlaylist": "This cycle you can listen to {{song1}}. Then come {{song2}}, then {{song3}}.",
+    "printedBlueprint": "{{name}} printed a {{item}} on the Nerox machine.",
     "historyRevealed": "You picture {{name}} doing something... \"{{action}}\".",
     "historyNothing": "Nothing to get out of {{name}}... They probably haven't done a thing since waking up.",
     "punchCrit": "{{name}} landed a magnificent punch on {{target}}.",
@@ -2390,7 +2393,8 @@
       "PARASITE_ELIM": "Nano ladybugs",
       "OXY_MORE": "Oxygenated ducts",
       "BRIC_BROC": "General patching up",
-      "APERO_KITCHEN": "SNC kitchen"
+      "APERO_KITCHEN": "SNC kitchen",
+      "NEROX": "Nerox machine"
     },
     "desc": {
       "PATROL_SHIP_LAUNCHER": "Taking off in a patrol ship, the Pasiphae, or the Icarus costs 1 :ap: less.",
@@ -2432,7 +2436,8 @@
       "PARASITE_ELIM": "Plants in the Hydroponic Garden never fall sick while the Hydroponics center is unbroken.",
       "OXY_MORE": "Each cycle, 20% chance to prevent all passive oxygen loss (normal burn and broken tank leaks).",
       "BRIC_BROC": "Each cycle, 15% chance to prevent all cycle-change incidents (breakdowns and fires).",
-      "APERO_KITCHEN": "Not implemented yet."
+      "APERO_KITCHEN": "Not implemented yet.",
+      "NEROX": "Installs the Nerox machine in Rear Alpha Storage. On even days, anyone can print 1 random blueprint per day for 0 :ap:."
     }
   },
   "characters": {

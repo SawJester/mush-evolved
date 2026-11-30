@@ -212,9 +212,14 @@ const design = urls(
 );
 
 /** NERON project cards, keyed by the lowercase project id (the file name). */
-export const PROJECT_CARDS = urls(
-  import.meta.glob<string>("../../../Mush/www/img/cards/projects/*.png", { eager: true, query: "?url", import: "default" }),
-);
+export const PROJECT_CARDS: Record<string, string> = {
+  ...urls(
+    import.meta.glob<string>("../../../Mush/www/img/cards/projects/*.png", { eager: true, query: "?url", import: "default" }),
+  ),
+  ...urls(
+    import.meta.glob<string>("../../../Mush/derived/cards/projects/*.png", { eager: true, query: "?url", import: "default" }),
+  ),
+};
 
 /** Research cards, keyed by the lowercase research id (the file name; WHOS_WHO reuses its former project card). */
 export const RESEARCH_CARDS: Record<string, string> = {

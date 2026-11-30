@@ -23,6 +23,7 @@
   "credits": {
     "text": "Illustrations de <mush>Mush</mush> par Motion Twin (<archive>WebGamesArchives</archive>), sous licence <license>CC BY-NC-SA 4.0</license>. Adaptées. Sans lien avec Motion Twin.",
     "nonCommercial": "Gratuit et non commercial : ni publicité ni paiement.",
+    "respored": "Le projet Machine Nerox s'inspire de <respored>Mush: Respored</respored>.",
     "source": "Le code est un logiciel libre sous licence <agpl>AGPL</agpl> : <source>code source</source>."
   },
   "menu": {
@@ -463,6 +464,7 @@
     "check_spores": "Vérifier (mycoscan)",
     "listen_jukebox": "Écouter",
     "check_jukebox": "Consulter la playlist",
+    "printBlueprint": "Imprimer un plan",
     "dispense_drug": "Distribuer une drogue",
     "cook": "Cuisiner",
     "water": "Arroser",
@@ -1537,6 +1539,7 @@
     "edenComputeFailed": "Vous vous prenez la tête mais rien n'y fait, aucun moyen de trianguler les données...",
     "listenedJukebox": "{{name}} écoute {{song}} sur le jukebox. Roooooohh c'est sa chansonnnnnnn.",
     "jukeboxPlaylist": "Durant ce cycle, vous pouvez écouter {{song1}}. Ensuite viendront {{song2}}, puis {{song3}}.",
+    "printedBlueprint": "{{name}} a imprimé un {{item}} sur la machine Nerox.",
     "historyRevealed": "Vous revoyez {{name}} faire quelque chose... « {{action}} ».",
     "historyNothing": "Rien à tirer sur {{name}}... Cette personne n'a sans doute rien fait depuis son réveil.",
     "punchCrit": "{{name}} a placé un magistral uppercut à {{target}}.",
@@ -2397,7 +2400,8 @@
       "PARASITE_ELIM": "Nano coccinelles",
       "OXY_MORE": "Conduites oxygénées",
       "BRIC_BROC": "Rafistolage général",
-      "APERO_KITCHEN": "Cuisine SNC"
+      "APERO_KITCHEN": "Cuisine SNC",
+      "NEROX": "Machine Nerox"
     },
     "desc": {
       "PATROL_SHIP_LAUNCHER": "Décoller en patrouilleur, dans le Pasiphae ou dans l'Icarus coûte 1 :ap: de moins.",
@@ -2439,7 +2443,8 @@
       "PARASITE_ELIM": "Les plantes du Jardin Hydroponique ne tombent jamais malades tant que le Centre hydroponique n'est pas cassé.",
       "OXY_MORE": "À chaque cycle, 20 % de chance d'éviter toute perte passive d'oxygène (consommation normale et fuites des réservoirs cassés).",
       "BRIC_BROC": "À chaque cycle, 15 % de chance d'empêcher tous les incidents de changement de cycle (pannes et incendies).",
-      "APERO_KITCHEN": "Pas encore implémenté."
+      "APERO_KITCHEN": "Pas encore implémenté.",
+      "NEROX": "Installe la machine Nerox dans le Stockage Alpha arrière. Les jours pairs, n'importe qui peut imprimer 1 plan aléatoire par jour pour 0 :ap:."
     }
   },
   "characters": {

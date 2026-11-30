@@ -52,6 +52,8 @@ export const EQUIPMENT_TYPES: Record<string, EquipmentType> = {
   MYCOSCAN: { builtOnly: true, canBeSabotaged: true },
   NERON_BIOS_TERM: { terminal: true, title: "neron_admin", canBeSabotaged: true },
   NERON_CORE: { terminal: true, canBeSabotaged: true },
+  // Spawned in Rear Alpha Storage by the NEROX project (owner, 2026-11-29; projectEffects.ts); hidden until complete.
+  NEROX_MACHINE: { builtOnly: true, canBeSabotaged: true },
   OXYGEN_TANK: { canBeSabotaged: true },
   PATROL_INTERFACE: {},
   // A patrol ship's and the Pasiphae's command, the only equipment in their rooms (patrol.ts).
@@ -90,6 +92,8 @@ export const DYNARCADE_EQUIPMENT = "DYNARCADE";
 
 /** Equipment type the BEAT_BOX project adds to the refectory (`config.project.jukebox.room`). */
 export const JUKEBOX_EQUIPMENT = "BEAT_BOX";
+/** Equipment type the NEROX project adds to Rear Alpha Storage (`config.project.nerox.room`). */
+export const NEROX_EQUIPMENT = "NEROX_MACHINE";
 
 /** Id of the camera installed in a room (at most one per room). */
 export const cameraEquipmentId = (room: string): string => `${room}:${CAMERA_EQUIPMENT}`;
