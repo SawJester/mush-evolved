@@ -6448,3 +6448,9 @@ Follow-up (same day): the owner swapped the recency stamp for the newest message
 - **2026-11-29 — Blueprint ingredients in the inspect panel.** A blueprint's inspect panel now lists its recipe under the name, like a drone's upgrades ("Ingredients: Metal Scraps ×4 and Plastic Scraps"), reading `BLUEPRINTS` from shared, counting repeats with the existing `inventory.stackCount` format and joining with `Intl.ListFormat`. New `itemAttr.blueprintNeeds` key in en/fr/es. No correction needed.
 
 - **2026-11-29: Consumable effects in the inspect panel.** A selected food, drug or fruit now shows the same `ConsumeEffects` block its inventory tooltip shows (stat deltas, treated diseases, fruit buffs, disease odds, grow cycles, Mush warning, or "unknown" for drugs/fruit you don't know), centred under its name. Reused the component rather than duplicating it; no new strings.
+
+## 2026-11-30: Treated disease icon and description
+
+A disease marked treated (the server's `treated_<disease>` status, `shared/src/diseases.ts`) now shows the hand-made `Mush/derived/ui/status/disease_treated.png` in `StatusIcons` instead of the plain disease icon, and its card starts with "Treated: this disease is healing faster." (`status.treated`, en/fr/es). Client-only: the server already sent the status, so the client just reads it. The icon's attribution entry went into `Mush/ATTRIBUTION.md`. Worked: the existing "calmed" disorder line was the pattern to copy. First `verify:web` run had unrelated 30s test timeouts under load; the rerun passed clean.
+
+Follow-up (same day): the overhead badges (`scene/StatusBadges.tsx`, your own head only, since diseases are private) now use the treated icon too, through one `statusIconIn(id, statuses)` helper in `art/assets.ts` shared with `StatusIcons`.
