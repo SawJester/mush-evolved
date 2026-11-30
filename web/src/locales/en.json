@@ -1231,7 +1231,7 @@
       "sinus_storm_disease": "On cycle change, you have a 30% chance to lose 1 :mp: and a 50% chance to lose 1 :hp:.\nEntering a room has a 16% chance to make you sneeze.\nShots from a patrol ship have a 30% lower chance of success.",
       "migraine_disease": "Analyzing a planet reveals 1 sector less.\nUpdating NERON and decoding rebel bases are half as effective.\nYour work on projects, research and PILGRED is worth 2% less.\nWhen lying down, you have a 30% chance to regain no extra :ap:.",
       "slight_nausea_disease": "-1 :satiety: per cycle.\nEntering a room has a 16% chance to make you vomit.\nYou can't pilot.",
-      "food_poisoning_disease": "-3 Max :hp:.\n-3 Max :morale:.\nAll damage you take is increased by 1.\nYou need 1 less :spore: to be converted.\nEntering a room has a 16% chance to make you vomit.\nYou can't eat or take drugs.",
+      "food_poisoning_disease": "-3 Max :hp:.\n-3 Max :morale:.\nAll damage you take is increased by 1.\nYou need 1 less :spore: to be converted.\nEntering a room has a 16% chance to make you vomit.\nYou can't eat.",
       "vitamin_deficiency_disease": "All your actions have a 15% lower chance of success.\nA failed action has a 25% chance to leave you weak.",
       "flu_disease": "-3 Max :hp:.\n-3 Max :morale:.\nOn cycle change, you have a 33% chance to lose 1 :mp:, a 33% chance to lose 1 :hp: and a 40% chance to become dirty.\nEating food makes you vomit.\nEntering a room has an 8% chance to make you vomit.\nContagious.",
       "rubella_disease": "-3 Max :hp:.\n-3 Max :morale:.\nOn cycle change, you have a 50% chance to lose 1 :mp:.\nEntering a room has a 16% chance to make you scratch.\nWhen lying down, you have a 30% chance to regain no extra :ap:.\nContagious.\nYou can't cook or repair.",
