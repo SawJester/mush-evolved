@@ -6366,3 +6366,8 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 
 - **Decision (owner):** Public aggressive assaults — punch, targeted weapon attacks, torture (`interrogate`), grenades (every other lying person in the room), Space Rabies attacks, and hostile NPC punches — drag lying targets out of bed, hit or miss, with a public room log line (`draggedFromBed`, using eMush's `force_get_up` en/fr/es wording with gendered variants). Covert/private aggressive actions do not; fatal assaults clear the bed state silently; `throw_out` already stands the victim up on leaving the room.
 - **What worked:** `npm run emush -- find` quickly located eMush's `force_get_up` translations across en/fr/es, and extending `knockOffTarget` in `shared/src/rules.ts` (alongside `HostileNpc.perform` and `attackWithHeldWeapon`) kept all assault paths consistent with `knockOffIcarus`.
+
+### 2026-11-29 — Unrestricted terminals bypasses daily Contact Sol cap
+
+- **Decision (owner):** The Unrestricted terminals cheat (`freeHacking`) bypasses the once-a-day cap (`PlayerState.solTriedToday`) on `contact_sol` so testers can retry establishing the Sol link as many times as needed.
+- **Built:** `ContactSolAction.getCandidates` and `validate` (`shared/src/actions/contact_sol.ts`) ignore `player.solTriedToday` when `player.cheats.includes("freeHacking")` (while still recording `solTriedToday` so turning the cheat off restores the daily cap). Added a test in `shared/tests/cheats.test.ts`.

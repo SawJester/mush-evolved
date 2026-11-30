@@ -197,6 +197,35 @@ describe("relay and title cheats", () => {
     expect(afterUnoffered.state.projectDeck).not.toContain(unoffered);
     expect(offeredProjects(afterUnoffered.state)).toEqual(batch);
   });
+
+  it("unrestricted terminals (freeHacking) bypasses the daily cap on contact_sol", () => {
+    const contactSol = { type: "contact_sol" as const, equipment: "COMMAND_CENTER:COM_CENTER" };
+    let s = fresh();
+    s.comms.linked = false;
+    s.comms.solChance = 0; // force failures so the link stays down
+    for (const p of s.players) p.room = "COMMAND_CENTER";
+
+    const first = applyAction(s, "p0", contactSol);
+    if (!first.ok) throw new Error(first.error);
+    s = first.state;
+    expect(offered(s, "p0").some((a) => a.type === "contact_sol")).toBe(false);
+    expect(applyAction(s, "p0", contactSol).ok).toBe(false);
+
+    s = cheat(s, "p0", "freeHacking");
+    s = cheat(s, "p0", "infiniteAp");
+    expect(offered(s, "p0").some((a) => a.type === "contact_sol")).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      s.comms.solChance = 0; // keep failures deterministic across repeats
+      const next = applyAction(s, "p0", contactSol);
+      if (!next.ok) throw new Error(next.error);
+      s = next.state;
+    }
+
+    // Turning the cheat back off restores the daily cap for that day.
+    s = cheat(s, "p0", "freeHacking", false);
+    expect(offered(s, "p0").some((a) => a.type === "contact_sol")).toBe(false);
+    expect(applyAction(s, "p0", contactSol).ok).toBe(false);
+  });
 });
 
 describe("infinite charges cheat", () => {
