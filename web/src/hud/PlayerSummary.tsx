@@ -3,6 +3,7 @@
 // your stats two rows deep: AP over MP, HP over morale (values only; each one's tooltip has its capacity and a pip bar),
 // then your other resources, in a column the card's full height, in as many columns as fit.
 
+import { Popover } from "@base-ui/react/popover";
 import { characterGivenName, type PlayerView } from "@mush2/shared";
 import { useNames } from "../i18n/names.ts";
 import { useRef, type ReactNode } from "react";
@@ -17,6 +18,26 @@ import { StatInfo, type Stat } from "./StatInfo.tsx";
 export function factionOf(view: PlayerView) {
   const { role, alpha } = view.you;
   return role === "human" ? "human" : alpha ? "alphaMush" : "betaMush";
+}
+
+/** Your faction name and high-level win goals in a popover (hover, focus, or tap). */
+export function FactionInfo({ view, className, children }: { view: PlayerView; className: string; children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <Popover.Root>
+      <Popover.Trigger openOnHover delay={200} nativeButton={false} render={<span role="button" tabIndex={0} />} className={className}>
+        {children}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner sideOffset={6}>
+          <Popover.Popup className="tooltip resource-card">
+            <strong>{t(`faction.${factionOf(view)}.name`)}</strong>
+            <p>{t(`faction.goal.${view.you.role}`)}</p>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
 }
 
 /** Your portrait, as on the desktop ID card: tapping it inspects you (the Inspect panel). */
@@ -83,7 +104,9 @@ export function PlayerSummary({ view, tags, onInspect }: { view: PlayerView; tag
       <div className="who">
         <strong className="id-value id-name">{characterGivenName(you.character)}</strong>
         {titles && <span className="nameplate-titles">{titles}</span>}
-        <span className="nameplate-faction">{t(`faction.${factionOf(view)}.name`)}</span>
+        <FactionInfo view={view} className="nameplate-faction">
+          {t(`faction.${factionOf(view)}.name`)}
+        </FactionInfo>
         {tags && <span className="nameplate-tags">{tags}</span>}
       </div>
       {/* Two rows, filled a column at a time: AP over MP, HP over morale, then the resources. */}

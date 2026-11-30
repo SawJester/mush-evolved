@@ -292,6 +292,7 @@
 .nameplate-faction {
   font-weight: bold;
   color: color-mix(in srgb, var(--id-faction) 45%, #171b5c);
+  cursor: help;
 }
 .nameplate-tags {
   display: flex;

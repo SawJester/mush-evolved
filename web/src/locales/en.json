@@ -358,7 +358,7 @@
   },
   "idCard": {
     "band": {
-      "human": "Daedalus · Crew",
+      "human": "Daedalus · Human",
       "mush": "Daedalus · Mush"
     },
     "name": "Name"
@@ -419,6 +419,10 @@
     },
     "betaMush": {
       "name": "Beta Mush"
+    },
+    "goal": {
+      "human": "Keep the Daedalus flying and unmask the Mush. You win by returning to Sol with no Mush alive, or by finding and reaching Eden.",
+      "mush": "Spread the infection and sabotage the crew in secret. You win if no humans survive, if the Daedalus is destroyed, or if it reaches Sol with a Mush alive."
     }
   },
   "actionDescriptions": {},

@@ -372,7 +372,7 @@
   },
   "idCard": {
     "band": {
-      "human": "Daedalus · Tripulación",
+      "human": "Daedalus · Humano",
       "mush": "Daedalus · Mush"
     },
     "name": "Nombre"
@@ -433,6 +433,10 @@
     },
     "betaMush": {
       "name": "Mush beta"
+    },
+    "goal": {
+      "human": "Mantén el Daedalus a flote y desenmascara a los Mush. Ganas volviendo a Sol sin ningún Mush vivo, o encontrando y llegando a Edén.",
+      "mush": "Propaga la infección y sabotea a la tripulación en secreto. Ganas si no sobrevive ningún humano, si el Daedalus es destruido o si llega a Sol con un Mush vivo."
     }
   },
   "actionDescriptions": {},

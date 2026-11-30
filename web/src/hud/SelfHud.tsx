@@ -10,7 +10,7 @@ import { AP_PIP, HP_ICON, HP_PIP, MORALE_ICON, MORALE_PIP, MP_PIP, bustIcon } fr
 import { useNames } from "../i18n/names.ts";
 import { Hint } from "./IconButton.tsx";
 import { PipBar } from "./PipBar.tsx";
-import { factionOf } from "./PlayerSummary.tsx";
+import { FactionInfo, factionOf } from "./PlayerSummary.tsx";
 import { CompactResourceChips } from "./ResourceChips.tsx";
 import { StatInfo } from "./StatInfo.tsx";
 
@@ -27,7 +27,9 @@ export function SelfHud({ view, onInspect }: { view: PlayerView; onInspect: () =
       {/* The card isn't one button: each stat opens its own card, and a button can't hold other controls. */}
       <div className={`id-card hud-card ${you.role}`}>
         {/* Your own faction, on your own screen, as the stripe showed before: the band's colour and its text. */}
-        <span className="id-band">{t(`idCard.band.${you.role}`)}</span>
+        <FactionInfo view={view} className="id-band">
+          {t(`idCard.band.${you.role}`)}
+        </FactionInfo>
         <Hint label={t(`faction.${factionOf(view)}.name`)}>
           <button type="button" className="id-open" aria-label={t("inspect.self", { character: name })} onClick={onInspect}>
             <span className="id-portrait">

@@ -372,7 +372,7 @@
   },
   "idCard": {
     "band": {
-      "human": "Daedalus · Équipage",
+      "human": "Daedalus · Humain",
       "mush": "Daedalus · Mush"
     },
     "name": "Nom"
@@ -433,6 +433,10 @@
     },
     "betaMush": {
       "name": "Mush bêta"
+    },
+    "goal": {
+      "human": "Maintenez le Daedalus en vol et démasquez les Mush. Vous gagnez en revenant vers Sol sans aucun Mush vivant, ou en trouvant et atteignant Eden.",
+      "mush": "Propagez l'infection et sabotez l'équipage en secret. Vous gagnez s'il ne reste plus d'humains en vie, si le Daedalus est détruit, ou s'il atteint Sol avec un Mush vivant."
     }
   },
   "actionDescriptions": {},
