@@ -1067,8 +1067,6 @@
       "page": "Page {{page}}",
       "of": "{{page}} / {{pages}}",
       "latest": "Latest page",
-      "latestNew_one": "Latest page ({{count}} new)",
-      "latestNew_other": "Latest page ({{count}} new)",
       "loading": "Loading…"
     },
     "unread": {

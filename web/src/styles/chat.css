@@ -486,39 +486,88 @@
   margin-top: var(--space-1);
 }
 
-/* A channel's page bar (#355): « ‹ 1 2 … 6 7 › » on desktop, « ‹ 6 / 7 › » on the phone layout. */
+/* A channel's page bar (#355): « ‹ 1 … 6 7 8 … 12 › » with room, « ‹ 7 / 12 › » without. The arrows are Mush buttons
+   pinned to the ends; the numbers are text links (owner, 2026-11-29), a deliberate exception to the button art. The
+   bar is its own size container, so its content can never widen the iTrackie, and the query below picks the form by
+   the bar's width, not the device. */
 .chat-pages {
+  container: chat-pages / inline-size;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
   margin: 0 0 var(--space-2);
   font-size: 0.8rem;
 }
-.chat-pages button {
-  min-width: 28px;
+.chat-pages .chat-page-step {
+  flex: none;
+  min-width: 26px;
+  margin: 0;
   padding: 0 var(--space-2);
 }
-.chat-pages .chat-page[aria-current="page"] {
-  font-weight: bold;
+.chat-page-numbers,
+.chat-page-of {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.chat-page-numbers {
+  gap: var(--space-1);
+}
+/* The short form only when the numbers would be cramped: 16rem fits « ‹ 1 … 12 13 14 … 20 › » with room to spare;
+   three-digit pages may clip at the edges rather than widen anything. */
+.chat-page-of {
+  display: none;
+}
+@container chat-pages (width < 16rem) {
+  .chat-page-numbers {
+    display: none;
+  }
+  .chat-page-of {
+    display: flex;
+  }
+}
+/* A page number: a text link in the card's accent, not the button sprite. */
+.chat-pages button.chat-page {
+  height: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 3px;
+  background: none;
+  color: var(--accent);
+  text-shadow: none;
+  font: inherit;
+}
+@media (hover: hover) {
+  .chat-pages button.chat-page:hover {
+    text-decoration: underline;
+  }
+}
+.chat-pages button.chat-page:focus-visible {
   text-decoration: underline;
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+}
+/* A thumb-sized target on touch screens. */
+@media (pointer: coarse) {
+  .chat-pages button.chat-page,
+  .chat-page-current {
+    padding: 4px 6px;
+  }
+}
+.chat-page-current {
+  padding: 2px 3px;
+  font-weight: bold;
+  color: var(--text);
 }
 .chat-page-gap,
 .chat-page-of {
   color: var(--muted);
-  padding: 0 var(--space-1);
 }
 
-/* Unread in the channel, on » while off the latest page (#400); the count is in the button's accessible name too. */
-.chat-page-new {
-  margin-left: var(--space-1);
-  padding: 0 3px;
-  border-radius: 7px;
-  background: var(--badge);
-  color: #fff;
-  font-size: 10px;
-  font-weight: bold;
-  line-height: 14px;
-}
 /* "12 new messages · Jump", between the page bar and the feed while the oldest unread message is out of sight. At
    360px the text may wrap; Jump never shrinks. */
 .unread-bar {

@@ -1086,10 +1086,7 @@
       "page": "Page {{page}}",
       "of": "{{page}} / {{pages}}",
       "latest": "Dernière page",
-      "latestNew_one": "Dernière page ({{count}} nouveau)",
-      "latestNew_other": "Dernière page ({{count}} nouveaux)",
-      "loading": "Chargement…",
-      "latestNew_many": "Dernière page ({{count}} nouveaux)"
+      "loading": "Chargement…"
     },
     "unread": {
       "bar_one": "{{count}} nouveau message",

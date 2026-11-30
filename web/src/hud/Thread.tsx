@@ -5,13 +5,11 @@ import { Menu } from "@base-ui/react/menu";
 import { chatPageOf, jsonEqual, type CharacterId, type ChannelId, type ChatLine, type PlayerId, type PlayerView, type SeqRange, type ThreadId } from "@mush2/shared";
 import { useChatDrafts } from "../chatDrafts.ts";
 import { pageItems, useChatPages } from "../chatPages.tsx";
-import { useMobile } from "../useMobile.ts";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
-import { useUnreadIn } from "./UnreadChip.tsx";
 import { dividerAt, dividerPlacement } from "./unreadDivider.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
 import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessage } from "./FeedEntry.tsx";
@@ -165,8 +163,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
 /**
  * Which page of a channel the reader is on (#355). Page n holds `seq` n·50 to n·50+49. Null, the default, is the
  * latest: the newest page alone (nearly empty right after a seal, owner 2026-11-06), and it follows new messages. Any
- * other page is fixed: sealed pages never change, so new messages never move the reader. `newCount` is the channel's
- * unread (#400), shown on » while the reader is off the latest page.
+ * other page is fixed: sealed pages never change, so new messages never move the reader.
  */
 function usePaging(view: PlayerView, channel: ChannelId) {
   const pages = useChatPages();
@@ -174,7 +171,6 @@ function usePaging(view: PlayerView, channel: ChannelId) {
   const last = total > 0 ? chatPageOf(total - 1) : 0;
   // The view carries the open page and the tail; without a page cache (no socket) nothing older can be shown.
   const first = pages ? 0 : Math.max(0, last - 1);
-  const unread = useUnreadIn(channel, total, view.chatUnheard?.[channel]);
   const [picked, setPicked] = useState<number | null>(null);
   const page = picked !== null && picked < last ? picked : null;
   // The view carries the open page and the tail; anything older comes from the cache.
@@ -186,7 +182,7 @@ function usePaging(view: PlayerView, channel: ChannelId) {
   const shown = page ?? last;
   const messages = older ? (fetched ?? []) : view.chat.filter((m) => m.channel === channel && chatPageOf(m.seq) === shown);
   const go = (to: number | null) => setPicked(to === null || to >= last ? null : Math.max(first, to));
-  return { page: shown, latest: page === null, first, last, newCount: page === null ? 0 : unread, messages, loading: older && !fetched, go };
+  return { page: shown, latest: page === null, first, last, messages, loading: older && !fetched, go };
 }
 
 type Paging = ReturnType<typeof usePaging>;
@@ -366,13 +362,15 @@ function UnreadBar({ count, onJump }: { count: number; onJump: (focus: boolean) 
 }
 
 /**
- * `« ‹ 1 2 … 6 7 › »` on desktop, `« ‹ 6 / 7 › »` on the phone layout: « the earliest page, » the latest. Shown once a
- * channel has more than one page. Page numbers start at 1 on screen.
+ * `« ‹ 1 … 6 7 8 … 12 › »` when the bar has room, `« ‹ 7 / 12 › »` when it doesn't: « the earliest page, » the latest.
+ * Both forms render and a container query on the bar's own width (chat.css) shows one, so a narrow desktop iTrackie
+ * gets the short form as a phone does. The arrows are Mush buttons pinned to the ends; the numbers between them are
+ * text links, the current one plain bold text (owner, 2026-11-29). Shown once a channel has more than one page. Page
+ * numbers start at 1 on screen.
  */
 function PageBar({ paging }: { paging: Paging }) {
   const { t } = useTranslation();
-  const mobile = useMobile();
-  const { page, latest, first, last, newCount, go } = paging;
+  const { page, latest, first, last, go } = paging;
   if (last <= first) return null;
   return (
     <nav className="chat-pages" aria-label={t("itrackie.pages.label")}>
@@ -382,44 +380,35 @@ function PageBar({ paging }: { paging: Paging }) {
       <button type="button" className="chat-page-step" disabled={page <= first} onClick={() => go(page - 1)} aria-label={t("itrackie.pages.previous")}>
         ‹
       </button>
-      {mobile ? (
-        <span className="chat-page-of">{t("itrackie.pages.of", { page: page + 1, pages: last + 1 })}</span>
-      ) : (
-        pageItems(first, last, page).map((p, i) =>
+      <span className="chat-page-numbers">
+        {pageItems(first, last, page).map((p, i) =>
           p === "gap" ? (
             <span key={`gap${i}`} className="chat-page-gap" aria-hidden="true">
               …
+            </span>
+          ) : p === page ? (
+            <span key={p} className="chat-page chat-page-current" aria-current="page">
+              {p + 1}
             </span>
           ) : (
             <button
               type="button"
               key={p}
               className="chat-page"
-              aria-current={p === page ? "page" : undefined}
               aria-label={t("itrackie.pages.page", { page: p + 1 })}
               onClick={() => go(p === last ? null : p)}
             >
               {p + 1}
             </button>
           ),
-        )
-      )}
+        )}
+      </span>
+      <span className="chat-page-of">{t("itrackie.pages.of", { page: page + 1, pages: last + 1 })}</span>
       <button type="button" className="chat-page-step" disabled={latest} onClick={() => go(page + 1)} aria-label={t("itrackie.pages.next")}>
         ›
       </button>
-      <button
-        type="button"
-        className="chat-page-step"
-        disabled={latest}
-        onClick={() => go(null)}
-        aria-label={newCount > 0 ? t("itrackie.pages.latestNew", { count: newCount }) : t("itrackie.pages.latest")}
-      >
+      <button type="button" className="chat-page-step" disabled={latest} onClick={() => go(null)} aria-label={t("itrackie.pages.latest")}>
         »
-        {newCount > 0 && (
-          <span className="chat-page-new" aria-hidden="true">
-            {newCount > 99 ? "99+" : newCount}
-          </span>
-        )}
       </button>
     </nav>
   );
