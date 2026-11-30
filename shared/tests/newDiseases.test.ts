@@ -77,14 +77,14 @@ describe("Food Poisoning", () => {
   const refusal = (s: GameState, id: string, item: string) =>
     ACTIONS.consume.check(s, player(s, id), { type: "consume", item } as Action);
 
-  it("stops a human consuming food or a drug", () => {
+  it("stops a human eating food but not taking a drug", () => {
     const s = game();
     const p = human(s);
     const food = give(s, p.id, "fruit_banana");
     const drug = give(s, p.id, Object.keys(s.drugs)[0]!);
     expect([refusal(s, p.id, food), refusal(s, p.id, drug)]).toEqual([null, null]);
     addDisease(s, p, "food_poisoning_disease");
-    expect([refusal(s, p.id, food), refusal(s, p.id, drug)]).toEqual(["cant_eat", "cant_eat"]);
+    expect([refusal(s, p.id, food), refusal(s, p.id, drug)]).toEqual(["cant_eat", null]);
   });
 
   it("lets a Mush eat", () => {
