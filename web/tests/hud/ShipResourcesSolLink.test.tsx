@@ -39,7 +39,7 @@ describe("Sol link alert on desktop AlertBar", () => {
     const up = renderToStaticMarkup(<BreakdownAlerts alerts={quietAlerts} solUp />);
     expect(up).toContain(SOL_LINK_ICONS.up);
     expect(up).toContain("shipResources.solUp<");
-    expect(up).toContain("shipResources.solUpText<");
+    expect(up).not.toContain("solUpText");
     expect(up).not.toContain(SOL_LINK_ICONS.down);
 
     const down = renderToStaticMarkup(<BreakdownAlerts alerts={quietAlerts} solUp={false} />);
@@ -79,6 +79,6 @@ describe("SolLinkAlert row", () => {
     expect(out).toContain('data-sol="up"');
     expect(out).toContain(SOL_LINK_ICONS.up);
     expect(out).toContain("shipResources.solUp<");
-    expect(out).toContain("shipResources.solUpText<");
+    expect(out).not.toContain("<p>");
   });
 });

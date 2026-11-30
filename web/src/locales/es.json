@@ -60,7 +60,6 @@
     "solDown": "Sin contacto con Sol",
     "solDownText": "El Daedalus no tiene contacto con Sol. Restablécelo en el Centro de comunicaciones para decodificar señales rebeldes, contactar con Xyloph y actualizar NERON.",
     "solUp": "Contacto con Sol establecido",
-    "solUpText": "La comunicación con Sol está activa. El Oficial de Comunicaciones puede decodificar señales rebeldes, contactar con Xyloph y actualizar NERON.",
     "alertsNone": "No se ha informado de incendios ni averías",
     "info": {
       "oxygen": {

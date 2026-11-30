@@ -272,7 +272,7 @@ export function SolLinkAlert({ linked }: { linked: boolean }) {
         <img src={linked ? SOL_LINK_ICONS.up : SOL_LINK_ICONS.down} alt="" />
         {t(`shipResources.${key}`)}
       </strong>
-      <p>{t(`shipResources.${key}Text`)}</p>
+      {!linked && <p>{t("shipResources.solDownText")}</p>}
     </div>
   );
 }
