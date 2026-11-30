@@ -225,7 +225,8 @@
     "ai": "AI",
     "loadingShip": "Loading ship…",
     "connecting": "Connecting…",
-    "chair": "Chair"
+    "chair": "Chair",
+    "toilet": "Toilet"
   },
   "lobby": {
     "tagline": "Cryo sleep. Pick a ship to wake aboard.",

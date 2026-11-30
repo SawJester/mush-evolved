@@ -232,7 +232,8 @@
     "ai": "IA",
     "loadingShip": "Cargando la nave…",
     "connecting": "Conectando…",
-    "chair": "Silla"
+    "chair": "Silla",
+    "toilet": "Inodoro"
   },
   "lobby": {
     "tagline": "Sueño criogénico. Elige una nave en la que despertar.",

@@ -6371,3 +6371,8 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 
 - **Decision (owner):** The Unrestricted terminals cheat (`freeHacking`) bypasses the once-a-day cap (`PlayerState.solTriedToday`) on `contact_sol` so testers can retry establishing the Sol link as many times as needed.
 - **Built:** `ContactSolAction.getCandidates` and `validate` (`shared/src/actions/contact_sol.ts`) ignore `player.solTriedToday` when `player.cheats.includes("freeHacking")` (while still recording `solTriedToday` so turning the cheat off restores the daily cap). Added a test in `shared/tests/cheats.test.ts`.
+
+### 2026-11-29 — Sitting on toilets like chairs
+- **Decision (owner):** Players can click toilets (`wc` in `BEDROOM_A` and `BEDROOM_B`) to walk over and sit on them just like chairs.
+- **Implementation:** Added `SEAT_FIXES` in `tools/src/shipLayout/convert.ts` (alongside `OFFSET_FIXES`) to override `wc`'s `tiles.xml` `_blocker` flag to `["chair"]` with `dir: "down"` (verified visually by compositing the sitting sprite onto `wc`), regenerated `Mush/derived/ship-art.json` via `npm run ship-layout`, gave `wc` its own localized tooltip (`common.toilet` in en/fr/es) in `web/src/iso/IsoRoom.tsx`, and added a placement/sorting test in `web/tests/iso/placement.test.ts`.
+- **What worked:** Compositing the sitting character onto `wc` caught that `wc` faces down-left (`dir: "down"`, matching `chair_3`) even though it sits on the same sprite-sheet row as `chair_1` (`dir: "left"`). Overriding the slice in `convert.ts` let walkability, paint order, hit-testing, and shared sitting spots all work automatically with zero special-casing in `placement.ts` or `shared`.

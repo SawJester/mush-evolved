@@ -714,3 +714,24 @@ describe("bay_window paint order", () => {
     expect(bayWindow.order).toBeLessThan(dynarcade.order);
   });
 });
+
+describe("toilets as seats", () => {
+  const ship = { ...shipArt(), ...JSON.parse(shipMapJson) } as ShipLayout;
+
+  it("marks wc as a down-facing chair and makes both bedroom toilets walkable and behind a seated actor", () => {
+    expect(ship.slices.wc?.flags).toContain("chair");
+    expect(ship.slices.wc?.dir).toBe("down");
+    for (const roomId of ["BEDROOM_A", "BEDROOM_B"] as const) {
+      const room = ship.rooms.find((r) => r.id === roomId)!;
+      const wc = room.tiles.find((t) => t.kind === "entity" && t.slice === "wc")!;
+      const cells = walkableCells(ship, room);
+      expect(cells.some((c) => c.x === wc.x && c.y === wc.y)).toBe(true);
+      const start = spreadActors(cells, 1)[0]!;
+      expect(walkPath(cells, start, { x: wc.x, y: wc.y })).toBeDefined();
+      const sprites = placeScene(ship, [{ room, dx: 0, dy: 0, actors: [{ id: "p0", cell: { x: wc.x, y: wc.y }, width: 32, height: 48 }] }]);
+      const wcSprite = sprites.find((s) => s.slice === "wc")!;
+      const actorSprite = sprites.find((s) => s.key === "a:p0")!;
+      expect(actorSprite.order).toBeGreaterThan(wcSprite.order);
+    }
+  });
+});

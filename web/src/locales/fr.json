@@ -232,7 +232,8 @@
     "ai": "IA",
     "loadingShip": "Chargement du vaisseau…",
     "connecting": "Connexion…",
-    "chair": "Chaise"
+    "chair": "Chaise",
+    "toilet": "Toilettes"
   },
   "lobby": {
     "tagline": "Sommeil cryogénique. Choisissez un vaisseau où vous réveiller.",

@@ -1953,14 +1953,15 @@
       "flipY": false,
       "rot": 0,
       "offset": [4,-5],
-      "flags": ["blocker"],
+      "flags": ["chair"],
       "footprint": [1,1],
       "frames": [
         {"color":"bcaeb1"}
       ],
       "anims": [
 
-      ]
+      ],
+      "dir": "down"
     },
     "sensor": {
       "sheet": "BmpSmallFill",
