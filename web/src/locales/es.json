@@ -1332,6 +1332,7 @@
     "droneName": "{{name}} n.º {{serial}}",
     "droneUpgrades": "Mejoras: {{upgrades}}",
     "droneNoUpgrades": "Sin mejoras",
+    "blueprintNeeds": "Ingredientes: {{ingredients}}",
     "owner": "Propietario: {{name}}",
     "ownerDesc": "Propiedad de {{name}}.",
     "notImplemented": "No implementado",
