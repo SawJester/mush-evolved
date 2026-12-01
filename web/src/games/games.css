@@ -4,8 +4,7 @@
 .games-page {
   max-width: 64rem;
   box-sizing: border-box;
-  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom))
-    max(1rem, env(safe-area-inset-left));
+  padding: 1rem;
   margin: 0 auto;
 }
 

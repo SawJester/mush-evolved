@@ -1,8 +1,8 @@
 /* Kept out of styles.css on purpose. Pinned to the top-right corner of the lobby. */
 .language-switcher {
   position: fixed;
-  top: max(0.5rem, env(safe-area-inset-top));
-  right: max(0.5rem, env(safe-area-inset-right));
+  top: 0.5rem;
+  right: 0.5rem;
   z-index: 10;
   min-height: 2.25rem; /* comfortable touch target */
   max-width: 40vw;

@@ -255,9 +255,8 @@
   min-width: 0;
   box-sizing: content-box;
   height: 2.5rem; /* 40px at 100% UI scale */
-  /* On top of the screen: clear of the notch (the page is viewport-fit=cover), and of a side one in landscape. */
-  padding: max(var(--space-1), env(safe-area-inset-top)) max(var(--space-2), env(safe-area-inset-right)) var(--space-1)
-    max(var(--space-2), env(safe-area-inset-left));
+  /* The browser keeps the page clear of the notch (no viewport-fit=cover, index.html), so no safe-area padding. */
+  padding: var(--space-1) var(--space-2);
   background: var(--chrome-1);
 }
 .summary-strip-end {

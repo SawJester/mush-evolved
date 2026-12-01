@@ -16,7 +16,7 @@
 .account-popup {
   position: fixed;
   z-index: 21;
-  top: max(1rem, env(safe-area-inset-top));
+  top: 1rem;
   left: 50%;
   transform: translateX(-50%);
   box-sizing: border-box;

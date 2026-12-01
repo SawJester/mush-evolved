@@ -260,7 +260,7 @@
     flex: none;
     display: flex;
     gap: var(--space-1);
-    padding: calc(var(--space-1) - 1px) var(--space-1) max(var(--space-1), env(safe-area-inset-bottom));
+    padding: calc(var(--space-1) - 1px) var(--space-1) var(--space-1);
     background: var(--panel-fill);
     border-top: 1px solid var(--panel-rim);
   }

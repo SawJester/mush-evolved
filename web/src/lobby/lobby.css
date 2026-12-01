@@ -569,8 +569,8 @@ button.pod-skill:focus-visible {
 /* Testing role picker and language switcher, side by side in the top-right corner. */
 .pod-toolbar {
   position: fixed;
-  top: max(0.5rem, env(safe-area-inset-top));
-  right: max(0.5rem, env(safe-area-inset-right));
+  top: 0.5rem;
+  right: 0.5rem;
   z-index: 10;
   display: flex;
   gap: 0.5rem;
@@ -586,8 +586,8 @@ button.pod-skill:focus-visible {
 /* Dev servers only: links to the ship map editor and the design kit. */
 .pod-devlinks {
   position: fixed;
-  top: max(0.5rem, env(safe-area-inset-top));
-  left: max(0.5rem, env(safe-area-inset-left));
+  top: 0.5rem;
+  left: 0.5rem;
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
@@ -602,7 +602,7 @@ button.pod-skill:focus-visible {
 .pod-footer {
   position: absolute;
   /* Clear of the screen's edge: the wall's bend stretches the sticker's far end downward. */
-  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  bottom: 1.25rem;
   left: 1rem;
   right: 1rem;
   z-index: 2;
@@ -685,7 +685,7 @@ button.pod-skill:focus-visible {
     height: min(36rem, calc(100dvh - 7rem));
   }
   .pod-footer {
-    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    bottom: 0.5rem;
     display: block;
   }
 }

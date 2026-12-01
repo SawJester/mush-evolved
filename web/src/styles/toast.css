@@ -1,7 +1,7 @@
 /* Fixed, so a toast never moves the layout. Top-centre sits clear of the phone bottom nav and chat box. */
 .toast-viewport {
   position: fixed;
-  top: max(0.5rem, env(safe-area-inset-top));
+  top: 0.5rem;
   left: 50%;
   transform: translateX(-50%);
   width: min(24rem, calc(100vw - 1rem));
