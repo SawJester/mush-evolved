@@ -40,7 +40,7 @@ describe("private channels", () => {
     for (const member of ["p0", "p1"]) {
       const view = viewFor(state, member);
       expect(view.privateChannels).toEqual([{ id, name: "Secret plans", members: ["p0", "p1"], createdBy: "p0", day: 1, cycleOfDay: 1 }]);
-      expect(view.chat.map((m) => m.text)).toEqual(["meet at the bridge"]);
+      expect(view.chat.filter((m) => m.from !== null).map((m) => m.text)).toEqual(["meet at the bridge"]);
       expect(view.chatChannels).toContain(id);
     }
     for (const outsider of seats.slice(2)) {
@@ -60,7 +60,7 @@ describe("private channels", () => {
     state = must(applyAction(state, "p1", { type: "move", to: Object.keys(state.config.rooms).find((r) => state.config.rooms.LABORATORY!.includes(r))! }));
     expect(state.players.find((p) => p.id === "p1")!.room).not.toBe(state.players.find((p) => p.id === "p2")!.room);
     state = must(inviteToChannel(state, "p1", id, "p2"));
-    expect(viewFor(state, "p2").chat.map((m) => m.text)).toEqual(["before you"]);
+    expect(viewFor(state, "p2").chat.filter((m) => m.from !== null).map((m) => m.text)).toEqual(["before you"]);
     expect(viewFor(state, "p2").privateChannels[0]!.members).toEqual(["p0", "p1", "p2"]);
   });
 
@@ -130,7 +130,7 @@ describe("private channels", () => {
     expect(view.privateChannels).toHaveLength(1);
     expect(sendChat(state, "p1", id, "hi").ok).toBe(false);
     state = must(applyAction(state, "p1", { type: "take", item: mine }));
-    expect(viewFor(state, "p1").chat.map((m) => m.text)).toEqual(["hello"]);
+    expect(viewFor(state, "p1").chat.filter((m) => m.from !== null).map((m) => m.text)).toEqual(["hello"]);
   });
 
   it("needs a working iTrackie to open a channel, but not to be invited to one", () => {
@@ -157,7 +157,8 @@ describe("private channels", () => {
   it("pages each channel's history without touching others", () => {
     let { state, id } = withChannel();
     state = must(sendChat(state, "p0", "global", "keep me"));
-    for (let i = 0; i < 3 * CHAT_PAGE; i++) state = must(sendChat(state, "p0", id, `m${i}`));
+    // p1's join line is the channel's first message.
+    for (let i = 0; i < 3 * CHAT_PAGE - 1; i++) state = must(sendChat(state, "p0", id, `m${i}`));
     expect(state.chat.filter((m) => m.channel === id)).toHaveLength(2 * CHAT_PAGE);
     expect(state.chat.some((m) => m.text === "keep me")).toBe(true);
   });
@@ -206,6 +207,26 @@ describe("private channels", () => {
     for (const name of ["a", "b", "c"]) state = must(createChannel(state, "p2", name));
     state = must(createChannel(state, "p0", "Crew", ["p1", "p2", "p0", "p1", "nobody"]));
     expect(state.channels.at(-1)!.members).toEqual(["p0", "p1"]);
+  });
+
+  it("posts a line in the channel when someone joins or leaves, but not when the last one out deletes it", () => {
+    const system = (s: GameState, id: PrivateChannelId) => s.chat.filter((m) => m.channel === id).map((m) => m.system);
+    let state = createGame(seats, CONFIG, 42);
+    state = must(createChannel(state, "p0", "Crew", ["p1"]));
+    const id = state.channels.at(-1)!.id;
+    state = must(inviteToChannel(state, "p1", id, "p2"));
+    const name = (pid: string) => player(state, pid).character;
+    expect(system(state, id)).toEqual([
+      { key: "channelJoined", params: { name: name("p1") } },
+      { key: "channelJoined", params: { name: name("p2") } },
+    ]);
+    state = must(leaveChannel(state, "p2", id));
+    expect(system(state, id).at(-1)).toEqual({ key: "channelLeft", params: { name: name("p2") } });
+    // Members see it; outsiders, including the one who left, don't.
+    expect(viewFor(state, "p0").chat.some((m) => m.system?.key === "channelLeft")).toBe(true);
+    expect(viewFor(state, "p2").chat.some((m) => m.channel === id)).toBe(false);
+    state = must(leaveChannel(must(leaveChannel(state, "p1", id)), "p0", id));
+    expect(state.chat.some((m) => m.channel === id)).toBe(false);
   });
 
   it("lets only the creator rename a private channel and posts a system message", () => {

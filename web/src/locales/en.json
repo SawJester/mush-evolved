@@ -1778,6 +1778,8 @@
     "planetShareUpdated": "{{name}} updated a shared planet.",
     "channelRenamed": "{{name}} renamed the channel to {{channelName}}.",
     "channelNameCleared": "{{name}} cleared the channel name.",
+    "channelJoined": "{{name}} joined the discussion.",
+    "channelLeft": "{{name}} left the discussion and closed the tab.",
     "plantShared": "{{name}} shared the greenhouse status.",
     "plantShareUpdated": "{{name}} updated the greenhouse status.",
     "pilgredShared": "{{name}} shared the PILGRED progress.",

@@ -382,7 +382,7 @@ export function createChannel(state: GameState, playerId: PlayerId, rawName = ""
   const id: PrivateChannelId = `pc-${next.nextChannelId++}`;
   const channel = { id, name, members: [playerId], createdBy: playerId, ...dayOf(next) };
   next.channels.push(channel);
-  for (const m of members) if (canJoin(next, channel.members, m)) channel.members.push(m);
+  for (const m of members) if (canJoin(next, channel.members, m)) join(next, channel, m);
   return { ok: true, state: next };
 }
 
@@ -397,8 +397,15 @@ export function inviteToChannel(state: GameState, playerId: PlayerId, channelId:
   if (!p || !p.alive || isComatose(state, p) || state.phase !== "playing" || !channel?.members.includes(playerId)) return fail("channel_forbidden");
   if (!canJoin(state, channel.members, inviteeId)) return fail("channel_invite_refused");
   const next = cloneState(state);
-  next.channels.find((c) => c.id === channelId)!.members.push(inviteeId);
+  join(next, next.channels.find((c) => c.id === channelId)!, inviteeId);
   return { ok: true, state: next };
+}
+
+/** Adds a member and posts "X joined the discussion" in the channel (the line eMush posts). Mutates a cloned state. */
+function join(state: GameState, channel: GameState["channels"][number], playerId: PlayerId): void {
+  channel.members.push(playerId);
+  const character = findPlayer(state, playerId)!.character;
+  pushChat(state, channel.id, { from: null, isBot: false, text: "", system: { key: "channelJoined", params: { name: character } } });
 }
 
 /** Whether a living player outside the channel has a free channel slot. */
@@ -407,13 +414,15 @@ function canJoin(state: GameState, members: readonly PlayerId[], inviteeId: Play
   return !!invitee && invitee.alive && !members.includes(inviteeId) && channelCount(state, inviteeId) < channelLimit(state, invitee);
 }
 
-/** The last member to leave deletes the channel and its messages. */
+/** The last member to leave deletes the channel and its messages; otherwise the rest see "X left the discussion". */
 export function leaveChannel(state: GameState, playerId: PlayerId, channelId: PrivateChannelId): ActionResult {
   const p = findPlayer(state, playerId);
   const channel = state.channels.find((c) => c.id === channelId);
   if (!p || isComatose(state, p) || !channel?.members.includes(playerId)) return fail("channel_forbidden");
   const next = cloneState(state);
-  removeFromChannel(next, channelId, playerId);
+  if (removeFromChannel(next, channelId, playerId)) {
+    pushChat(next, channelId, { from: null, isBot: false, text: "", system: { key: "channelLeft", params: { name: p.character } } });
+  }
   return { ok: true, state: next };
 }
 

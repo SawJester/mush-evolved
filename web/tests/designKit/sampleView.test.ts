@@ -51,6 +51,6 @@ describe("design kit sample view", () => {
     expect(S.turretHuntersSample.view.hunters.turrets).not.toBeNull();
     expect(S.mushChatView.chat.filter((m) => m.channel === "mush").length).toBe(3);
     expect(S.mushChatView.privateChannels).toHaveLength(1);
-    expect(S.mushChatView.chat.filter((m) => m.channel.startsWith("pc-")).length).toBe(3);
+    expect(S.mushChatView.chat.filter((m) => m.channel.startsWith("pc-") && m.from !== null).length).toBe(3);
   });
 });

@@ -146,8 +146,8 @@ describe("checklist ticks (phase 2)", () => {
     let state = must(createChannel(createGame(seats, CONFIG, 1), "p0", "", ["p1"]));
     const channel = state.channels[0]!.id;
     state = must(sendChat(state, "p0", channel, "- [ ] secret task"));
-    state = must(toggleCheckbox(state, "p0", channel, 0, 0));
-    expect(viewFor(state, "p1").chat.find((m) => m.channel === channel)!.text).toBe("- [x] secret task");
+    state = must(toggleCheckbox(state, "p0", channel, 1, 0));
+    expect(viewFor(state, "p1").chat.find((m) => m.channel === channel && m.from !== null)!.text).toBe("- [x] secret task");
     for (const p of ["p0", "p1", "p2", "p3"]) expect(JSON.stringify(viewFor(state, p))).not.toContain("chatMarks");
     expect(JSON.stringify(viewFor(state, "p2"))).not.toContain("secret task");
   });
@@ -225,7 +225,7 @@ describe("asking for a page (phase 3)", () => {
     let chan = must(createChannel(state, "p0", "", ["p1"]));
     const channel = chan.channels[0]!.id;
     chan = must(sendChat(chan, "p0", channel, "secret"));
-    expect(chatPageView(chan, "p1", channel, 0)).toHaveLength(1);
+    expect(chatPageView(chan, "p1", channel, 0)).toHaveLength(2); // p1's join line and the message
     chan = must(leaveChannel(chan, "p1", channel));
     expect(chatPageView(chan, "p1", channel, 0)).toBeNull();
     expect(chatPageView(chan, "p2", channel, 0)).toBeNull();

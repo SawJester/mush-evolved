@@ -1833,6 +1833,8 @@
     "planetShareUpdated": "{{name}} ha actualizado un planeta compartido.",
     "channelRenamed": "{{name}} ha renombrado el canal a {{channelName}}.",
     "channelNameCleared": "{{name}} ha borrado el nombre del canal.",
+    "channelJoined": "{{name}} se ha unido al chat.",
+    "channelLeft": "{{name}} ha salido del chat y ha cerrado la pestaña.",
     "plantShared": "{{name}} ha compartido el estado del invernadero.",
     "plantShareUpdated": "{{name}} ha actualizado el estado del invernadero.",
     "pilgredShared": "{{name}} ha compartido el progreso de PILGRED.",

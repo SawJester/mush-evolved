@@ -95,7 +95,7 @@ describe("death", () => {
     s = must(createChannel(s, "p1", "Alone"));
     s = punchToDeath(s);
     expect(s.channels.map((c) => [c.id, c.members])).toEqual([["pc-1", ["p2"]]]);
-    expect(s.chat.filter((m) => m.channel === "pc-1").map((m) => m.system)).toEqual([{ key: "leftThisWorld", params: { name: "chun" } }]);
+    expect(s.chat.filter((m) => m.channel === "pc-1").map((m) => m.system).at(-1)).toEqual({ key: "leftThisWorld", params: { name: "chun" } });
     expect(s.chat.some((m) => m.channel === "pc-2")).toBe(false);
   });
 

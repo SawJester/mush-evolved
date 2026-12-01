@@ -562,24 +562,25 @@ describe("GameRoom persistence", () => {
       };
       const say = (text: string) => social({ type: "chat", channel, text });
       const edits = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "chatEdit");
+      // Seq 0 is c1's join line; the checklist is seq 1.
       await say("- [ ] hull\n- [ ] oxygen");
       // On the open page, the views carry the tick.
-      await social({ type: "toggleCheckbox", channel, seq: 0, line: 0 });
-      expect(lastView(c1!).chat.find((m) => m.channel === channel && m.seq === 0)!.text).toBe("- [x] hull\n- [ ] oxygen");
+      await social({ type: "toggleCheckbox", channel, seq: 1, line: 0 });
+      expect(lastView(c1!).chat.find((m) => m.channel === channel && m.seq === 1)!.text).toBe("- [x] hull\n- [ ] oxygen");
       expect(edits(c1!)).toEqual([]);
       for (let i = 1; i <= 2 * CHAT_PAGE; i++) await say(`line ${i}`);
-      expect(lastView(c1!).chatCounts[channel]).toBe(2 * CHAT_PAGE + 1);
-      expect(lastView(c1!).chat.some((m) => m.channel === channel && m.seq === 0)).toBe(false);
-      await social({ type: "toggleCheckbox", channel, seq: 0, line: 1 });
-      const edit = { type: "chatEdit", channel, seq: 0, mark: { tasks: [0, 1], checked: [0, 1] } };
+      expect(lastView(c1!).chatCounts[channel]).toBe(2 * CHAT_PAGE + 2);
+      expect(lastView(c1!).chat.some((m) => m.channel === channel && m.seq === 1)).toBe(false);
+      await social({ type: "toggleCheckbox", channel, seq: 1, line: 1 });
+      const edit = { type: "chatEdit", channel, seq: 1, mark: { tasks: [0, 1], checked: [0, 1] } };
       expect(edits(c0!)).toEqual([edit]);
       expect(edits(c1!)).toEqual([edit]);
       expect(edits(c2!)).toEqual([]);
       // The stored page keeps the text as typed, and the recorded id names the message on it.
       const page = storage.data.get(chatPageKey(channel, 0)) as ChatMessage[];
-      expect(page[0]!.text).toBe("- [ ] hull\n- [ ] oxygen");
+      expect(page[1]!.text).toBe("- [ ] hull\n- [ ] oxygen");
       const record = [...(await storage.list({ prefix: "input:" })).values()] as RecordedInput[];
-      expect(record.find((r) => r.input.type === "chat")!.chatId).toBe(page[0]!.id);
+      expect(record.find((r) => r.input.type === "chat")!.chatId).toBe(page[1]!.id);
     } finally {
       vi.useRealTimers();
     }
@@ -596,11 +597,12 @@ describe("GameRoom persistence", () => {
         vi.setSystemTime(Date.now() + 2_001);
         await send(room, c0!, { type: "chat", channel, text });
       };
+      // Seq 0 is c1's join line; the first checklist is seq 1.
       await say("- [ ] hull");
-      for (let i = 1; i <= 2 * CHAT_PAGE; i++) await say(`line ${i}`);
+      for (let i = 1; i < 2 * CHAT_PAGE; i++) await say(`line ${i}`);
       await say("- [ ] hull");
       vi.setSystemTime(Date.now() + 2_001);
-      await send(room, c0!, { type: "toggleCheckbox", channel, seq: 0, line: 0 });
+      await send(room, c0!, { type: "toggleCheckbox", channel, seq: 1, line: 0 });
       const ask = async (c: Conn, page: number, on: string = channel) => {
         vi.setSystemTime(Date.now() + 2_001);
         await send(room, c, { type: "chatPage", channel: on, page });
@@ -610,7 +612,7 @@ describe("GameRoom persistence", () => {
       expect(page0.type).toBe("chatPage");
       const lines = (page0 as Extract<GameServerMessage, { type: "chatPage" }>).messages;
       expect(lines.map((m) => m.seq)).toEqual(Array.from({ length: CHAT_PAGE }, (_, i) => i));
-      expect(lines[0]!.text).toBe("- [x] hull");
+      expect(lines[1]!.text).toBe("- [x] hull");
       for (const m of lines) expect(m).not.toHaveProperty("id");
       const page2 = (await ask(c1!, 2)) as Extract<GameServerMessage, { type: "chatPage" }>;
       expect(page2.messages.map((m) => m.seq)).toEqual([2 * CHAT_PAGE, 2 * CHAT_PAGE + 1]);

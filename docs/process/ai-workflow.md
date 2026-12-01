@@ -6445,3 +6445,9 @@ Follow-up (same day): the owner swapped the recency stamp for the newest message
 - **2026-11-29 — Blueprint ingredients in the inspect panel.** A blueprint's inspect panel now lists its recipe under the name, like a drone's upgrades ("Ingredients: Metal Scraps ×4 and Plastic Scraps"), reading `BLUEPRINTS` from shared, counting repeats with the existing `inventory.stackCount` format and joining with `Intl.ListFormat`. New `itemAttr.blueprintNeeds` key in en/fr/es. No correction needed.
 
 - **2026-11-29: Consumable effects in the inspect panel.** A selected food, drug or fruit now shows the same `ConsumeEffects` block its inventory tooltip shows (stat deltas, treated diseases, fruit buffs, disease odds, grow cycles, Mush warning, or "unknown" for drugs/fruit you don't know), centred under its name. Reused the component rather than duplicating it; no new strings.
+
+## 2026-11-30: join/leave lines in private channels
+
+- Inviting someone (including members added at creation) posts `channelJoined` in the channel; leaving posts `channelLeft` to the remaining members (none when the last one out deletes it). The creator gets no line. Death already posted `leftThisWorld`.
+- The original's data sheets (`Mush/data`) have no such line; eMush has them (fr "a rejoint la discussion." / "a quitté la discussion, il a fermé l'onglet."), found via `npm run emush -- find`. The fr leave line was rephrased gender-free; es has no eMush version, so it was written here.
+- Needed correction: the join line takes seq 0 in new channels, so eight tests across shared, server and web that counted channel messages or ticked seq 0 had to shift. A system line that shifts seqs touches more tests than the rule change suggests.

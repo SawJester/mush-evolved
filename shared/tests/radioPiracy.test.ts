@@ -34,7 +34,7 @@ const chat = (s: GameState, by: PlayerId, channel: string, text: string): GameSt
 const spoof = (s: GameState, channel: string, text: string, as: PlayerId = "p1") => applyInput(s, { type: "chat", by: "p0", channel: channel as never, text, as });
 const texts = (s: GameState, id: PlayerId, channel: string): string[] =>
   viewFor(s, id)
-    .chat.filter((m) => m.channel === channel)
+    .chat.filter((m) => m.channel === channel && m.from !== null)
     .map((m) => m.text);
 /** p1 opens a private channel with p2 and posts in it; returns the state and the channel id. */
 function privateChannel(s: GameState): { s: GameState; channel: string } {
@@ -97,8 +97,8 @@ describe("radio piracy", () => {
     expect(v.readChannels).toContain(channel);
     expect(texts(s, "p0", channel)).toEqual(["after"]);
     expect(v.privateChannels.find((c) => c.id === channel)).toMatchObject({ name: "secret", tapped: true });
-    // Earlier messages are unheard (never unread) and their page is refused if it is older.
-    expect(v.chatUnheard?.[channel as never]).toEqual([[0, 1]]);
+    // Earlier messages (p2's join line, then one) are unheard (never unread) and their page is refused if it is older.
+    expect(v.chatUnheard?.[channel as never]).toEqual([[0, 2]]);
     expect(chatPageView(s, "p0", channel as never, 0)!.map((m) => m.text)).toEqual(["after"]);
     // Plans stay the members'; the members see no `tapped` mark.
     expect(viewFor(s, "p1").privateChannels.find((c) => c.id === channel)!.tapped).toBeUndefined();

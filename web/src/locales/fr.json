@@ -1876,6 +1876,8 @@
     "planetShareUpdated": "{{name}} a mis à jour une planète partagée.",
     "channelRenamed": "{{name}} a renommé le canal en {{channelName}}.",
     "channelNameCleared": "{{name}} a effacé le nom du canal.",
+    "channelJoined": "{{name}} a rejoint la discussion.",
+    "channelLeft": "{{name}} a quitté la discussion et fermé l'onglet.",
     "plantShared": "{{name}} a partagé l'état de la serre.",
     "plantShareUpdated": "{{name}} a mis à jour l'état de la serre.",
     "pilgredShared": "{{name}} a partagé la progression de PILGRED.",
