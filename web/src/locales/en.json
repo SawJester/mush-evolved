@@ -835,7 +835,9 @@
     "backToMessages": "Back to messages",
     "back": "All channels",
     "memberCount_one": "{{count}} member",
-    "memberCount_other": "{{count}} members"
+    "memberCount_other": "{{count}} members",
+    "full": "Their private channels are full.",
+    "fullPick": "{{name}} (private channels full)"
   },
   "plans": {
     "heading": "Plan",

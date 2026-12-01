@@ -45,13 +45,18 @@
   flex: none;
 }
 @media (hover: hover) {
-  .pick-tile:hover:not(:disabled, [aria-pressed="true"]) {
+  .pick-tile:hover:not(:disabled, [aria-disabled="true"], [aria-pressed="true"]) {
     background: var(--pick-hover-bg);
   }
 }
 .pick-tile:focus-visible {
   outline: 2px solid var(--pick-on-edge);
   outline-offset: 1px;
+}
+/* Can't be picked (a reason card explains why), but stays focusable so the card opens. */
+.pick-tile[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
 }
 .pick-tile[aria-pressed="true"] {
   background: var(--pick-on-bg);

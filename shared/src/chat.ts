@@ -362,6 +362,14 @@ function channelCount(state: GameState, playerId: PlayerId): number {
 }
 
 /**
+ * A living player with no free channel slot (their own limit, after modifiers), so no invite can add them. Public to
+ * everyone as `channelsFull` (#515, owner 2026-11-27): it tells others someone is full, never how many channels or which.
+ */
+export function channelsFull(state: GameState, player: PlayerState): boolean {
+  return player.alive && channelCount(state, player.id) >= channelLimit(state, player);
+}
+
+/**
  * Opens a channel with you in it, then adds each of `members` as if you had
  * invited them one by one: anyone an invite would refuse is skipped, so the
  * member list shows who got in and nothing more than a refused invite would.
@@ -388,8 +396,8 @@ export function createChannel(state: GameState, playerId: PlayerId, rawName = ""
 
 /**
  * Any member can invite any living player. Every failure on the invitee's side
- * gets the same error, so a refusal can't tell the inviter how many channels
- * someone is in.
+ * gets the same error; whether someone is full is public anyway (`channelsFull`
+ * in the view, #515), how many channels they are in is not.
  */
 export function inviteToChannel(state: GameState, playerId: PlayerId, channelId: PrivateChannelId, inviteeId: PlayerId): ActionResult {
   const p = findPlayer(state, playerId);

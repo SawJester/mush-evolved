@@ -852,7 +852,9 @@
     "back": "Tous les canaux",
     "memberCount_one": "{{count}} membre",
     "memberCount_other": "{{count}} membres",
-    "memberCount_many": "{{count}} membres"
+    "memberCount_many": "{{count}} membres",
+    "full": "Ses canaux privés sont pleins.",
+    "fullPick": "{{name}} (canaux privés pleins)"
   },
   "plans": {
     "heading": "Plan",

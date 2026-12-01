@@ -364,8 +364,9 @@ function RenameChannelDialog({
 }
 
 /**
- * One dialog for both flows: "create" asks for a name and picks who starts in the channel (anyone without a free
- * slot is skipped by the server, as a refused invite would be); "invite" only picks who to add to the open one.
+ * One dialog for both flows: "create" asks for a name and picks who starts in the channel; "invite" only picks who to
+ * add to the open one. Players whose channels are full (`channelsFull`) show greyed out with the reason; anyone who
+ * fills up between the view and the server is skipped by the server, as a refused invite would be.
  */
 function ChannelDialog({
   mode,
@@ -407,8 +408,8 @@ function ChannelDialog({
           onSubmit={(e) => {
             e.preventDefault();
             if (!creating && members.length === 0) return;
-            // Drop anyone who died (or joined) while the dialog was open.
-            onSubmit(name, members.filter((m) => choices.some((p) => p.id === m)));
+            // Drop anyone who died, joined or filled up while the dialog was open.
+            onSubmit(name, members.filter((m) => choices.some((p) => p.id === m && !p.channelsFull)));
             reset();
           }}
         >
@@ -424,6 +425,8 @@ function ChannelDialog({
             <div className="channel-picker">
               {choices.map((p) => {
                 const on = members.includes(p.id);
+                // Full players stay listed but can't be picked; the reason opens on hover or tap (#515).
+                if (p.channelsFull) return <FullPick key={p.id} character={p.character} />;
                 return (
                   <button
                     key={p.id}
@@ -445,5 +448,32 @@ function ChannelDialog({
         </form>
       </FramedDialog>
     </Dialog.Root>
+  );
+}
+
+/** A greyed-out tile for a player whose channels are full, with the reason on hover, focus or tap. */
+function FullPick({ character }: { character: PlayerView["players"][number]["character"] }) {
+  const { t } = useTranslation();
+  const names = useNames();
+  const name = names.characterGiven(character);
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        openOnHover
+        delay={200}
+        className="pick-tile channel-pick"
+        aria-disabled="true"
+        aria-label={t("channels.fullPick", { name })}
+        render={<button type="button" />}
+      >
+        <span style={standingSprite(character, 1)} aria-hidden="true" />
+        <span className="channel-pick-name">{name}</span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner sideOffset={6}>
+          <Popover.Popup className="tooltip resource-card status-card">{t("channels.full")}</Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

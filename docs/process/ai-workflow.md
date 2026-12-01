@@ -6479,3 +6479,9 @@ An alien fruit's Treat Disease, Energize and Perception buffs now show as privat
 
 - Asked: spawning a graft hybrid from the Superkube should give it its stats immediately. Grafting copied the hybrid's launch-drawn effects from `state.hybrids` into `state.fruits`; the Superkube's `spawn` didn't, so a spawned hybrid had no effects until someone grafted that pair.
 - Done: moved that copy into `revealHybrid` (`shared/src/fruits.ts`), called by both `graft.ts` and the Superkube's `spawn` (`kube.ts`); test in `cheatRoom.test.ts`. Worked first time; no correction needed.
+
+## 2026-11-30: `channelsFull` view field and greyed-out full players in channel dialogs (#515, part)
+
+- Built only the `channelsFull` part of #515: `channelsFull(state, player)` in `shared/src/chat.ts`, set on `OtherPlayerView` by `viewFor` for living players at their (modifier-adjusted) limit, public to everyone. Batched invites and the untranslated error codes from the same issue are not done.
+- The owner changed the issue's "hide full players" to "show them disabled with the reason": the create and invite dialogs render a full player as an `aria-disabled` pick tile whose Popover says their channels are full, and submit drops anyone who filled up while the dialog was open. This matches the web rule "unavailable shows disabled, not hidden". Added `.pick-tile[aria-disabled]` to primitives.css.
+- Tests: a shared view test (exactly at the limit, Polymath raising it, never for the dead, seen by every seat) and a web test that the full tile is disabled, shows the reason and is never invited.

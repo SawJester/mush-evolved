@@ -56,7 +56,7 @@ import { hasSkill } from "./skills.ts";
 import { soil } from "./dirt.ts";
 import { type HasRng, rollFloat, rollInt, rollWeighted, shuffle, streamFor } from "./rng.ts";
 import { SHIP_ROOMS } from "./config.ts";
-import { chatChannels, chatMarkKey, chatPageOf, heardBy, markedText, readChannels } from "./chat.ts";
+import { channelsFull, chatChannels, chatMarkKey, chatPageOf, heardBy, markedText, readChannels } from "./chat.ts";
 import { activeHack, readableFrom } from "./radioPiracy.ts";
 import { moderateName } from "./moderation.ts";
 import { clone, cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
@@ -983,6 +983,8 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
             alive,
             // Who is unclaimed is public to the whole ship (#529, owner 2026-11-28): the crew bar shows it.
             ...(o.unclaimed ? { unclaimed: true as const } : {}),
+            // Who has no free channel slot is public to everyone, never how many channels (#515, owner 2026-11-27).
+            ...(channelsFull(state, o) ? { channelsFull: true as const } : {}),
             ready,
             // Public statuses are what you can see on someone standing in your room; nobody else's.
             // A Mush also sees their curses there (owner, 2026-11-22).

@@ -107,6 +107,11 @@ export interface OtherPlayerView {
   alive: boolean;
   /** Nobody plays this body: its player left during pre-selection (#529). Public to everyone, wherever they are. */
   unclaimed?: true;
+  /**
+   * Living, with no free private-channel slot (their own limit, after modifiers), so they can't be invited (#515).
+   * Public to everyone, wherever they are; never how many channels they are in or which.
+   */
+  channelsFull?: true;
   ready: boolean;
   /** Ids of the statuses everyone can see on this person (public ones only; see statuses.ts). */
   statuses: string[];

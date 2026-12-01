@@ -104,6 +104,24 @@ describe("private channels", () => {
     expect(channelLimit(state, p, registry)).toBe(5);
   });
 
+  it("marks a living player at their channel limit as channelsFull for everyone, and nothing more", () => {
+    let { state } = withChannel();
+    state = must(createChannel(state, "p2", "a"));
+    state = must(createChannel(state, "p2", "b"));
+    const below = viewFor(state, "p5").players.find((p) => p.id === "p2")!;
+    expect(below.channelsFull).toBeUndefined();
+    state = must(createChannel(state, "p2", "c"));
+    // Every other seat sees it, wherever they are.
+    for (const viewer of ["p0", "p5", "p7"]) expect(viewFor(state, viewer).players.find((p) => p.id === "p2")!.channelsFull).toBe(true);
+    // Nobody else is full, and the dead never are.
+    expect(viewFor(state, "p5").players.filter((p) => p.channelsFull).map((p) => p.id)).toEqual(["p2"]);
+    expect(viewFor(deadCopy(state, "p2"), "p5").players.find((p) => p.id === "p2")!.channelsFull).toBeUndefined();
+    // A modifier raising the limit (Polymath) leaves them room.
+    const polymath = clone(state);
+    player(polymath, "p2").modifiers.push("polymath");
+    expect(viewFor(polymath, "p5").players.find((p) => p.id === "p2")!.channelsFull).toBeUndefined();
+  });
+
   it("removes a member's access when they leave, and deletes the channel and its messages with the last one", () => {
     let { state, id } = withChannel();
     state = must(sendChat(state, "p0", id, "hello"));

@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
-import { createChannel, ITRACKIE_ITEM, viewFor, type GameState, type PrivateChannelId } from "@mush2/shared";
+import { characterGivenName, createChannel, ITRACKIE_ITEM, viewFor, type GameState, type PrivateChannelId } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -88,5 +88,43 @@ describe("ChannelMenu rename", () => {
     await user.click(screen.getByRole("button", { name: "Channel options" }));
     expect(await screen.findByRole("menuitem", { name: "Leave channel" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Rename channel" })).toBeNull();
+  });
+});
+
+describe("ChannelMenu invite (#515)", () => {
+  it("shows a player whose channels are full greyed out with the reason, and never invites them", async () => {
+    const user = userEvent.setup();
+    let { state, channel } = makeChannelShip();
+    for (const name of ["a", "b", "c"]) {
+      const made = createChannel(state, "p2", name);
+      if (!made.ok) throw new Error(made.error);
+      state = made.state;
+    }
+    const view = viewFor(state, "p0");
+    const c = view.privateChannels.find((ch) => ch.id === channel)!;
+    const full = view.players.find((p) => p.id === "p2")!;
+    const open = view.players.find((p) => p.id === "p3")!;
+    expect(full.channelsFull).toBe(true);
+    const onInvite = vi.fn();
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ChannelMenu view={view} channel={c} pane="messages" onPane={() => {}} onCompose={() => {}} canPlan={false} onInvite={onInvite} onLeave={() => {}} />
+      </I18nextProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Channel options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Invite" }));
+
+    const fullTile = await screen.findByRole("button", { name: `${characterGivenName(full.character)} (private channels full)` });
+    expect(fullTile.getAttribute("aria-disabled")).toBe("true");
+    expect(fullTile.hasAttribute("aria-pressed")).toBe(false);
+    await user.click(fullTile);
+    expect(await screen.findByText("Their private channels are full.")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: characterGivenName(open.character) }));
+    await user.click(screen.getByRole("button", { name: "Invite" }));
+    await waitFor(() => expect(onInvite).toHaveBeenCalledTimes(1));
+    expect(onInvite).toHaveBeenCalledWith(channel, "p3");
   });
 });
