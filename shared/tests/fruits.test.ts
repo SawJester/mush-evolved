@@ -334,6 +334,23 @@ describe("alien fruit buffs", () => {
     expect(spiked3.contamination.p0).toBe(1);
   });
 
+  it("the other buffs show as private statuses to the eater only, and go when the buff ends", () => {
+    let s = ship();
+    setFruit(s, { buffs: ["treat_disease", "energize", "perception"] });
+    s = mustApply(s, "p0", { type: "consume", item: giveFruit(s, "p0") });
+    expect(viewFor(s, "p0").statuses).toEqual(expect.arrayContaining(["treat_disease", "energize", "perception"]));
+    const seen = viewFor(s, "p1").players.find((p) => p.id === "p0")!.statuses;
+    for (const id of ["treat_disease", "energize", "perception"]) expect(seen).not.toContain(id);
+
+    // Energize and Perception last 2 cycles; Treat Disease lasts 4.
+    s = nextCycle(nextCycle(s));
+    expect(viewFor(s, "p0").statuses).toContain("treat_disease");
+    expect(viewFor(s, "p0").statuses).not.toContain("energize");
+    expect(viewFor(s, "p0").statuses).not.toContain("perception");
+    s = nextCycle(nextCycle(s));
+    expect(viewFor(s, "p0").statuses).not.toContain("treat_disease");
+  });
+
   it("Perception multiplies non-guaranteed action success chance by 1.1 for 2 cycles without exceeding 0.99", () => {
     let s = ship();
     setFruit(s, { buffs: ["perception"] });
