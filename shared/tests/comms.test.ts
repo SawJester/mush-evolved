@@ -12,6 +12,7 @@ import type { Action, GameState } from "../src/types.ts";
 import { clone, costOf, makeSeats, must, nextCycle, nextDay, offered, option, player, rebelCallAt, testConfig } from "./support.ts";
 import { swapMinds } from "../src/mind.ts";
 import { GENOME_DISK_ITEM, ITRACKIE_ITEM, MUSH_SAMPLE_ITEM } from "../src/itemIds.ts";
+import { SKILL_BOOK_WEIGHTS } from "../src/skills.ts";
 
 const TERMINAL = "COMMAND_CENTER:COM_CENTER";
 const cfg = DEFAULT_CONFIG.comms;
@@ -152,6 +153,18 @@ describe("communication center", () => {
       expect(solChance(s, player(s, "p1"))).toBeCloseTo(0.2 * cfg.sol.radioExpertRoomFactor);
       player(s, "p0").room = "REFECTORY";
       expect(solChance(s, player(s, "p1"))).toBeCloseTo(0.2);
+    });
+
+    it("several Radio Experts in the room multiply: x2 for your own skill, x1.5 for each expert roommate", () => {
+      const s = ship();
+      s.comms.solChance = 10;
+      player(s, "p0").skills.push("radio_expert");
+      player(s, "p1").skills.push("radio_expert");
+      player(s, "p2").room = player(s, "p0").room;
+      expect(solChance(s, player(s, "p0"))).toBeCloseTo(0.1 * 2 * 1.5);
+      expect(solChance(s, player(s, "p2"))).toBeCloseTo(0.1 * 1.5 * 1.5);
+      player(s, "p1").alive = false;
+      expect(solChance(s, player(s, "p2"))).toBeCloseTo(0.1 * 1.5);
     });
   });
 
@@ -394,7 +407,10 @@ describe("communication center", () => {
       expect(dropped("COOK_BIBLE")).toEqual([expect.objectContaining({ type: "book", teaches: "cook", at })]);
       const books = dropped("SCHOOL_MANUALS");
       expect(books).toHaveLength(cfg.xyloph.schoolBooks);
-      for (const b of books) expect(b).toMatchObject({ type: "book", at, teaches: expect.any(String) });
+      for (const b of books) {
+        expect(b).toMatchObject({ type: "book", at });
+        expect(Object.keys(SKILL_BOOK_WEIGHTS)).toContain(b.teaches);
+      }
       const blueprints = dropped("WORKSHOP_MANUALS");
       expect(blueprints).toHaveLength(cfg.xyloph.workshopBlueprints);
       for (const b of blueprints) expect(b).toMatchObject({ type: "blueprint", at, builds: expect.any(String) });

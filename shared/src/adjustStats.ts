@@ -3,6 +3,7 @@ import { maxAp, maxMp, maxMorale, maxHp, moraleLoss } from "./modifiers.ts";
 import type { GameState, PlayerState } from "./types.ts";
 import { killPlayer } from "./death.ts";
 import { shipInvincible } from "./cheats.ts";
+import { hasSkill } from "./skills.ts";
 
 
 /** `lossKey` names the private log line for a loss, when a more specific one than `loseMorale` says why. */
@@ -51,7 +52,8 @@ export function updateMaxValues(state: GameState, player: PlayerState){
     if(player.morale > player.maxMorale){
         player.morale = player.maxMorale;
     }
-    if(player.maxMorale <= 0){
+    // Self-sacrifice (owner, 2026-12-01) protects here too: at 0 max morale she is Hopeless and loses HP each cycle instead (morale.ts).
+    if(player.maxMorale <= 0 && !hasSkill(player, "abnegation")){
       killPlayer(state, player, "depression");
     }
     player.maxHp = maxHp(state, player, state.config.maxHp);

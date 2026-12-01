@@ -6516,3 +6516,16 @@ Correction: the grid-span fix above didn't work for the owner. They asked for a 
 
 The NERON core terminal's body is a tabbed `ProgressList`. The share button was a sibling after the tabs, so it sat below the scrolling panels and not at the end of the content as Botany's does. `ProgressList` now takes a `footer` drawn at the end of every tab's panel, and the button (renamed Share status / Partager l'état / Compartir estado, matching the other status shares) goes there.
 Share buttons on the Botany and NERON core terminals are now centred (owner).
+
+## 2026-12-01: One weighted skill pool for every random skill book
+
+Owner listed the skills a randomly spawning apprentron may teach, with weights (Engineer 14 … Logistics Expert 2). The starting apprentron already used exactly those weights inline in `config.startItems`, but Xyloph's school manuals and the Scrap heap project still picked uniformly from all of `SKILLS`. Moved the table to `SKILL_BOOK_WEIGHTS` plus `rollBookSkill` in `shared/src/skills.ts` and pointed all three spawns at it; the cook bible keeps its fixed skill. Worked: checking every book spawn site rather than only the one the request most obviously described.
+
+## 2026-12-01: Radio Experts stack on Link with Sol
+
+Owner asked whether several Radio Experts stack; they didn't (own x2, or a flat x1.5 for any expert roommate). The owner decided they should; eMushpedia only gives the single-expert numbers and the upstream checkout wasn't available for `npm run emush`, so I asked how they combine (additive, multiplicative, or own + one room bonus) and the owner picked multiplicative: x2 for your own skill times x1.5 per living expert roommate (`solChance` in `comms.ts`). Worked: asking with a factor table per option instead of guessing a stacking rule.
+
+## 2026-12-01: Self-sacrifice (abnegation) skill
+
+Owner asked for the Self-sacrifice skill. It already existed as `abnegation` (Janice's list, icon, en/fr/es name and description) but had no effect. eMushpedia: at 0 morale you don't die but lose 1 HP per cycle. Asked four questions in one go; owner chose death cause `depression`, a private log line, protection from the instant 0-max-morale death too (against my recommendation), and no effect on Mush. Implemented in `hopelessCycle` (`morale.ts`) and `updateMaxValues` (`adjustStats.ts`), with `config.abnegation.hpPerCycle`. Worked: checking the skill list first found it was already registered, so no new skill id or stored-shape change was needed.
+Follow-up: marked `abnegation` "full" in `SKILL_STATUS` (the skill picker's implemented marker) at the owner's request; I had missed that registry when adding the rule.
