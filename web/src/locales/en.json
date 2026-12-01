@@ -23,7 +23,7 @@
   "credits": {
     "text": "Art from <mush>Mush</mush> by Motion Twin (<archive>WebGamesArchives</archive>), licensed <license>CC BY-NC-SA 4.0</license>. Adapted. Not affiliated with Motion Twin.",
     "nonCommercial": "Free and non-commercial: no ads, no payments.",
-    "respored": "The Nerox machine project was inspired by <respored>Mush: Respored</respored>.",
+    "mechanics": "Many mechanics are adapted from <emush>eMush</emush>, the open-source remake of Mush, and several others from <respored>Mush: Respored</respored>. Not affiliated with either project.",
     "source": "The code is free software under the <agpl>AGPL</agpl>: <source>source code</source>."
   },
   "menu": {

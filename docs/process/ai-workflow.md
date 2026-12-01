@@ -6474,3 +6474,8 @@ An alien fruit's Treat Disease, Energize and Perception buffs now show as privat
 ## 2026-11-30 — Credits: mechanics adapted from eMush and Mush: Respored
 - **Decision (owner):** Replaced the Nerox-only Respored credit (`credits.respored`) with one line crediting both games: `credits.mechanics` ("Many mechanics are adapted from eMush, the open-source remake of Mush, and several others from Mush: Respored. Not affiliated with either project.") in en/fr/es, rendered in `web/src/hud/Credits.tsx`. The Respored link now points at the wiki's main page instead of its NERON projects page.
 - **What worked:** Wording chose "adapted from" over "based on" so it doesn't suggest eMush's AGPL code is reused (the rules are taken clean-room), and "several" for Respored so the line holds as more of its mechanics land (the Fruit Mover in `docs/plans/project-buffs.md`). Per-feature attributions in the rules docs stay as they were.
+
+### 2026-11-30: Superkube-spawned graft hybrids get their stats at once
+
+- Asked: spawning a graft hybrid from the Superkube should give it its stats immediately. Grafting copied the hybrid's launch-drawn effects from `state.hybrids` into `state.fruits`; the Superkube's `spawn` didn't, so a spawned hybrid had no effects until someone grafted that pair.
+- Done: moved that copy into `revealHybrid` (`shared/src/fruits.ts`), called by both `graft.ts` and the Superkube's `spawn` (`kube.ts`); test in `cheatRoom.test.ts`. Worked first time; no correction needed.
