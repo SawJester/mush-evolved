@@ -24,7 +24,7 @@
 // and rebuilds its textures and programs when it comes back. This only stops drawing while it is lost
 // and draws once it is back, since nothing else would ask for a frame.
 
-import { Application, Container, type Filter, Graphics, Rectangle, RendererType, Sprite, Texture, TextureStyle, TilingSprite, UniformGroup } from "pixi.js";
+import { Application, Container, type Filter, Graphics, Rectangle, RendererType, RenderTexture, Sprite, Texture, TextureStyle, TilingSprite, UniformGroup } from "pixi.js";
 // Pixi's shader code without `new Function`, which the CSP forbids (web/public/_headers).
 import "pixi.js/unsafe-eval";
 import { FX_SHEET } from "../../art/assets.ts";
@@ -244,6 +244,13 @@ export class PixiRenderer {
   /** With a backdrop: the panel's rectangle, which the world is clipped to. */
   private clip: Graphics | null = null;
   private readonly world = new Container();
+  /**
+   * The world as last drawn, screen-sized, and the sprite that shows it on the stage (#560). The world is drawn into it
+   * only when the room changes (`worldDirty`); a frame where only the sky moved draws the sky and this one quad, with no
+   * filter passes or vertex re-uploads. It is the canvas's size and placement, so its pixels are the world's exactly.
+   */
+  private worldTexture: RenderTexture | null = null;
+  private readonly worldView = new Sprite(Texture.EMPTY);
   private readonly ground = new Container();
   private readonly sprites = new Container();
   private readonly outlines = new Container();
@@ -261,7 +268,9 @@ export class PixiRenderer {
   private lastFrame: FrameUpdate | null = null;
   private ready = false;
   private destroyed = false;
+  /** The canvas needs drawing (the sky moved); `worldDirty` also redraws the world into `worldTexture`. */
   private dirty = false;
+  private worldDirty = true;
   private lost = false;
   /** Images still loading; the host says `data-art="ready"` once none are and a frame is drawn (tools/src/play waits on it). */
   private loading = 0;
@@ -331,11 +340,19 @@ export class PixiRenderer {
     this.sky = [layer(sky(), SKY_SIZE, SKY_PARALLAX, SKY_DRIFT), layer(stars(), STARS_SIZE, STARS_PARALLAX, STARS_DRIFT)];
     this.planet.visible = false;
     this.orbitStars.visible = false;
-    this.app.stage.addChild(...this.sky.map((l) => l.sprite), this.orbitStars, this.planet, this.world);
+    this.worldTexture = RenderTexture.create({
+      width: this.app.screen.width,
+      height: this.app.screen.height,
+      resolution: this.app.renderer.resolution,
+      scaleMode: "nearest",
+      antialias: false,
+    });
+    this.worldView.texture = this.worldTexture;
+    this.app.stage.addChild(...this.sky.map((l) => l.sprite), this.orbitStars, this.planet, this.worldView);
     if (this.backdrop) {
       this.clip = new Graphics();
       this.app.stage.addChild(this.clip);
-      this.world.mask = this.clip;
+      this.worldView.mask = this.clip;
     }
     // The shaders are GLSL; on anything but WebGL the sprites are drawn without effects.
     if (this.app.renderer.type === RendererType.WEBGL) {
@@ -362,7 +379,10 @@ export class PixiRenderer {
   private fit() {
     const { clientWidth: w, clientHeight: h } = this.surface;
     if (!this.ready || !w || !h || !this.host.clientWidth || !this.host.clientHeight) return;
-    if (this.app.renderer.width !== w || this.app.renderer.height !== h) this.app.renderer.resize(w, h);
+    if (this.app.renderer.width !== w || this.app.renderer.height !== h) {
+      this.app.renderer.resize(w, h);
+      this.worldTexture?.resize(w, h, this.app.renderer.resolution);
+    }
     for (const l of this.sky) l.sprite.setSize(w, h);
     if (this.backdrop) {
       const at = this.host.getBoundingClientRect();
@@ -743,6 +763,9 @@ export class PixiRenderer {
     }
     // Textures stay cached for the next renderer; only this one's sprites and filters go.
     if (this.ready) this.app.destroy({ removeView: true }, { children: true });
+    // Off the stage, so the app's destroy doesn't reach them.
+    this.world.destroy({ children: true });
+    this.worldTexture?.destroy(true);
     for (const f of this.looks.values()) f.destroy();
     for (const f of this.cutaways.values()) f.destroy();
     this.esp?.pulsing.destroy();
@@ -881,13 +904,20 @@ export class PixiRenderer {
 
   private requestRender() {
     this.dirty = true;
+    this.worldDirty = true;
     if (!this.raf) this.raf = requestAnimationFrame(this.tick);
   }
 
-  private renderNow() {
+  /** Draws the canvas, redrawing the world first unless only the sky changed (`world` false). */
+  private renderNow(world = true) {
     this.dirty = false;
+    if (world) this.worldDirty = true;
     if (!this.ready || this.lost || !this.host.clientWidth || !this.host.clientHeight) return;
-    this.copyFocus();
+    if (this.worldDirty && this.worldTexture) {
+      this.copyFocus();
+      this.app.renderer.render({ container: this.world, target: this.worldTexture, clear: true, clearColor: [0, 0, 0, 0] });
+      this.worldDirty = false;
+    }
     this.app.renderer.render(this.app.stage);
     const art = this.loading ? "loading" : "ready";
     if (this.host.dataset.art !== art) this.host.dataset.art = art;
@@ -914,7 +944,7 @@ export class PixiRenderer {
       if (f === d.frame) continue;
       d.frame = f;
       this.setTexture(d, d.pic.image, f);
-      this.dirty = true;
+      this.worldDirty = true;
     }
     // Floating sprites drift up and down, still for reduced motion.
     const bobs = this.bobbing.length > 0 && !this.reducedMotion.matches;
@@ -923,7 +953,7 @@ export class PixiRenderer {
       if (y === d.bobY) continue;
       d.bobY = y;
       this.place(d, { x: 0, y });
-      this.dirty = true;
+      this.worldDirty = true;
     }
     // Fades step every frame until done; a fade out then holds at nothing until the scene drops the sprite.
     let fades = false;
@@ -934,7 +964,7 @@ export class PixiRenderer {
       else if (d.fade.dir === "in") delete d.fade;
       if (alpha === d.sprite.alpha) continue;
       this.setAlpha(d, alpha);
-      this.dirty = true;
+      this.worldDirty = true;
     }
     if (!fades) this.fading = this.fading.filter((d) => d.fade);
     const dt = this.lastTick ? Math.min(0.1, (now - this.lastTick) / 1000) : 0;
@@ -974,26 +1004,27 @@ export class PixiRenderer {
     const particles = this.fire.active || this.smoke.active;
     if (dt > 0 && this.fire.active) {
       this.fire.update(dt, this.reducedMotion.matches);
-      this.dirty = true;
+      this.worldDirty = true;
     }
     if (dt > 0 && this.smoke.active) {
       this.smoke.update(dt, this.reducedMotion.matches);
-      this.dirty = true;
+      this.worldDirty = true;
     }
     if (!streams && !particles) this.lastTick = 0;
     const pulse = this.pulsing && !this.reducedMotion.matches;
     if (this.esp) {
       this.esp.pulsing.alpha = espPulse(now, this.reducedMotion.matches);
-      if (pulse) this.dirty = true;
+      if (pulse) this.worldDirty = true;
     }
     // The selection's pulse, in 1/20 steps: frames keep coming, but the scene redraws about 17 times a second, not 60.
     const selecting = this.selecting && !this.reducedMotion.matches;
     const glow = selecting ? Math.round(selectionPulse(now, false) * 20) / 20 : 1;
     if (this.selectionUniforms.uniforms.uGlowAlpha !== glow) {
       this.selectionUniforms.uniforms.uGlowAlpha = glow;
-      this.dirty = true;
+      this.worldDirty = true;
     }
-    if (this.dirty) this.renderNow();
+    // Only the sky moved: the world is drawn from its texture.
+    if (this.worldDirty || this.dirty) this.renderNow(this.worldDirty);
     if (playing || pulse || selecting || streams || bobs || particles || fades) this.raf = requestAnimationFrame(this.tick);
   };
 }
