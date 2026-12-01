@@ -7,6 +7,7 @@ import type { PlayerView } from "@mush2/shared";
 import { SHIP_RESOURCE_ICONS } from "../art/assets.ts";
 import { Hint } from "./IconButton.tsx";
 import { ShipResources } from "./ShipResources.tsx";
+import { deadCharacters } from "./TitleChip.tsx";
 import { useOverlayDismiss } from "./useOverlayDismiss.ts";
 
 export function ShipOverlay({ view }: { view: PlayerView }) {
@@ -23,7 +24,7 @@ export function ShipOverlay({ view }: { view: PlayerView }) {
     <div className="ship-overlay" ref={rootRef}>
       {open && (
         <section id={panelId} role="dialog" tabIndex={-1} className="ship-popup" aria-label={label}>
-          <ShipResources ship={view.ship} hunters={view.hunters.count} titles={view.titles} preselection={view.preselection} alertsApart lost={view.lost} alerts={view.alerts} />
+          <ShipResources ship={view.ship} hunters={view.hunters.count} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} alertsApart lost={view.lost} alerts={view.alerts} />
         </section>
       )}
       <Hint label={label}>

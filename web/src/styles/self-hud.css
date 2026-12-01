@@ -23,7 +23,7 @@
 .resource img {
   image-rendering: pixelated;
 }
-/* A title's line of succession: holder in bold, anyone who lost it struck through, anyone without it muted. */
+/* A title's line of succession: holder in bold, anyone who lost it or is dead struck through, anyone without it muted. */
 .title-card ol {
   margin: var(--space-1) 0 0;
   padding-left: 1.5rem;

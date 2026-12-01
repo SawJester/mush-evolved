@@ -1,11 +1,29 @@
 import { Popover } from "@base-ui/react/popover";
 import { useTranslation } from "react-i18next";
-import type { TitleView } from "@mush2/shared";
+import type { CharacterId, PlayerView, TitleView } from "@mush2/shared";
 import { TITLE_ICONS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 
-/** A title's line of succession: the holder in bold, anyone who lost it struck through, anyone without it muted. */
-export function TitleSuccession({ entry: title, preselection = false }: { entry: TitleView; preselection?: boolean }) {
+const NO_DEAD: ReadonlySet<CharacterId> = new Set();
+
+/** The dead aboard, you included (who is dead is public), for striking them out of the lines of succession. */
+export function deadCharacters(view: Pick<PlayerView, "you" | "players">): ReadonlySet<CharacterId> {
+  const dead = new Set(view.players.filter((p) => !p.alive).map((p) => p.character));
+  if (!view.you.alive) dead.add(view.you.character);
+  return dead;
+}
+
+/** A title's line of succession: the holder in bold, anyone who lost it or is dead struck through, anyone without it muted. */
+export function TitleSuccession({
+  entry: title,
+  preselection = false,
+  dead = NO_DEAD,
+}: {
+  entry: TitleView;
+  preselection?: boolean;
+  /** Characters who are dead (public), struck through wherever they are in the line. */
+  dead?: ReadonlySet<CharacterId>;
+}) {
   const names = useNames();
   const holderIndex = title.holder !== null ? title.line.indexOf(title.holder) : -1;
   return (
@@ -13,7 +31,8 @@ export function TitleSuccession({ entry: title, preselection = false }: { entry:
       {title.line.map((character, index) => {
         const isHolder = character === title.holder;
         const isLost = !isHolder && (holderIndex !== -1 ? index < holderIndex : title.holder === null && !preselection);
-        const className = isHolder ? "holder" : isLost ? "lost" : undefined;
+        const isDead = dead.has(character);
+        const className = [isHolder && "holder", (isLost || isDead) && "lost"].filter(Boolean).join(" ") || undefined;
         return (
           <li key={character} className={className}>
             {names.characterGiven(character)}
@@ -25,7 +44,15 @@ export function TitleSuccession({ entry: title, preselection = false }: { entry:
 }
 
 /** Desktop top bar: one commander-icon button opening a single popover with every title and its line of succession. */
-export function TitlesChip({ titles, preselection = false }: { titles: TitleView[]; preselection?: boolean }) {
+export function TitlesChip({
+  titles,
+  preselection = false,
+  dead = NO_DEAD,
+}: {
+  titles: TitleView[];
+  preselection?: boolean;
+  dead?: ReadonlySet<CharacterId>;
+}) {
   const { t } = useTranslation();
   const names = useNames();
   const allVacant = titles.every((title) => title.holder === null);
@@ -50,7 +77,7 @@ export function TitlesChip({ titles, preselection = false }: { titles: TitleView
                     <img src={TITLE_ICONS[title.id]} alt="" />
                     <span>{names.title(title.id)}</span>
                   </h3>
-                  <TitleSuccession entry={title} preselection={preselection} />
+                  <TitleSuccession entry={title} preselection={preselection} dead={dead} />
                 </section>
               ))}
             </div>
@@ -62,7 +89,15 @@ export function TitlesChip({ titles, preselection = false }: { titles: TitleView
 }
 
 /** A title's icon and who holds it (the icon alone, muted, while vacant); its line of succession (public) opens in a popover on hover, focus, or tap. */
-export function TitleChip({ entry: title, preselection = false }: { entry: TitleView; preselection?: boolean }) {
+export function TitleChip({
+  entry: title,
+  preselection = false,
+  dead = NO_DEAD,
+}: {
+  entry: TitleView;
+  preselection?: boolean;
+  dead?: ReadonlySet<CharacterId>;
+}) {
   const { t } = useTranslation();
   const names = useNames();
   const name = names.title(title.id);
@@ -86,7 +121,7 @@ export function TitleChip({ entry: title, preselection = false }: { entry: Title
           <Popover.Popup className="tooltip resource-card title-card">
             <strong>{name}</strong>
             <p>{t("titles.line")}</p>
-            <TitleSuccession entry={title} preselection={preselection} />
+            <TitleSuccession entry={title} preselection={preselection} dead={dead} />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
