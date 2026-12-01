@@ -43,8 +43,8 @@ export const DEATH_CAUSES = [
   "exploration_combat",
   "exploration_lost",
   "daedalus_destroyed",
-  // Traded away to a merchant ship (merchants.ts, #143): no corpse, and no room line or NERON announcement for now
-  // (whether it is announced like a death is still open, docs/plans/merchants.md). A traded Mush still counts as a dead
+  // Traded away to a merchant ship (merchants.ts, #143): no corpse and no room line, but NERON announces it with its
+  // own line and the role, like any death (owner, 2026-12-01; was unannounced since 2026-11-16). A traded Mush still counts as a dead
   // Mush and fills the Sick Bay's human tank (`hasMushDied`), so the trade can reveal the role (owner, 2026-11-15).
   "traded",
   // A failed surgery's sepsis (owner, 2026-11-17).
@@ -138,8 +138,11 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   loseShipOnPlanet(state, player);
   if (!traded) withoutActor(() => logPublic(state, player.room, "died", { name: player.character, cause }));
   // NERON doesn't announce a death in a room a Defacer cleared this cycle (eMush; owner, 2026-11-22).
-  if (!traded && state.bios.death_announcements && !isDefaced(state, player.room)) {
-    systemMessage(state, "global", player.role === "mush" ? "diedMush" : "diedHuman", { name: player.character, cause });
+  // A trade has its own line, with the role like any death (owner, 2026-12-01).
+  if (state.bios.death_announcements && !isDefaced(state, player.room)) {
+    const mush = player.role === "mush";
+    if (traded) systemMessage(state, "global", mush ? "tradedMush" : "tradedHuman", { name: player.character });
+    else systemMessage(state, "global", mush ? "diedMush" : "diedHuman", { name: player.character, cause });
   }
   // Owner, 2026-11-24: every non-traded death (human or Mush) costs every living crewmember morale
   // (`death.moraleLoss`, or `death.chunMoraleLoss` when Chun dies). Replaces the old Hopeless-only loss and

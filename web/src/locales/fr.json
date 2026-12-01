@@ -1744,6 +1744,8 @@
     "died_female": "{{name}} est morte. Cause : {{cause}}.",
     "diedHuman": "Décès enregistré : {{name}}, cause « {{cause}} ». C'était un être humain.",
     "diedMush": "Décès enregistré : {{name}}, cause « {{cause}} ». C'était un Mush.",
+    "tradedHuman": "Dossier d'équipage clos : {{name}} a été cédé à un vaisseau marchand. C'était un être humain.",
+    "tradedMush": "Dossier d'équipage clos : {{name}} a été cédé à un vaisseau marchand. C'était un Mush.",
     "leftThisWorld": "{{name}} a quitté ce monde, et cette discussion.",
     "researched": "{{name}} a travaillé sur {{research}} ({{percent}} %).",
     "researchCompleted": "La Recherche a progressé. L'article « {{research}} » a été publié et ses applications immédiates sont prêtes.",

@@ -1653,6 +1653,8 @@
     "died": "{{name}} is dead. Cause: {{cause}}.",
     "diedHuman": "Death recorded: {{name}}, cause \"{{cause}}\". They were human.",
     "diedMush": "Death recorded: {{name}}, cause \"{{cause}}\". They were Mush.",
+    "tradedHuman": "Crew record closed: {{name}} was traded away to a merchant ship. They were human.",
+    "tradedMush": "Crew record closed: {{name}} was traded away to a merchant ship. They were Mush.",
     "leftThisWorld": "{{name}} has left this world, and this chat.",
     "researched": "{{name}} worked on {{research}} ({{percent}}%).",
     "researchCompleted": "Research has moved forward. The paper \"{{research}}\" has been published and its immediate applications are ready.",

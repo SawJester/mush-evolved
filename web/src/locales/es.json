@@ -1701,6 +1701,8 @@
     "died": "{{name}} ha muerto. Causa: {{cause}}.",
     "diedHuman": "Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un ser humano.",
     "diedMush": "Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un Mush.",
+    "tradedHuman": "Expediente de tripulación cerrado: {{name}} fue entregado a una nave mercante. Era un ser humano.",
+    "tradedMush": "Expediente de tripulación cerrado: {{name}} fue entregado a una nave mercante. Era un Mush.",
     "leftThisWorld": "{{name}} ha dejado este mundo, y este chat.",
     "researched": "{{name}} trabajó en {{research}} ({{percent}} %).",
     "researchCompleted": "La Investigación ha avanzado. El artículo «{{research}}» se ha publicado y sus aplicaciones inmediatas están listas.",
