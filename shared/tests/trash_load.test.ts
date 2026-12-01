@@ -5,7 +5,7 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import { BLUEPRINT_ITEM, BOOK_ITEM, TREE_POT_ITEM } from "../src/itemIds.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectStatus } from "../src/projects.ts";
 import { createGame } from "../src/rules.ts";
-import { SKILLS } from "../src/skills.ts";
+import { SKILL_BOOK_WEIGHTS } from "../src/skills.ts";
 import type { GameState, ItemState } from "../src/types.ts";
 import { clone, makeSeats, mustApply, setProgress } from "./support.ts";
 
@@ -57,7 +57,7 @@ describe("Scrap heap project (TRASH_LOAD)", () => {
     expect(added[0]!.type).toBe("thick_tube");
     expect(added[1]!.type).toBe("plastic_scraps");
     expect(added[2]!.type).toBe(BOOK_ITEM);
-    expect(SKILLS).toContain(added[2]!.teaches);
+    expect(Object.keys(SKILL_BOOK_WEIGHTS)).toContain(added[2]!.teaches);
     expect(added[3]!.type).toBe(BLUEPRINT_ITEM);
     expect(weaponBlueprints).toContain(added[3]!.builds);
     expect(added[4]!.type).toBe("rope");

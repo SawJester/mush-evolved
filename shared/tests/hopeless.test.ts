@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { gainMorale } from "../src/adjustStats.ts";
+import { gainMorale, updateMaxValues } from "../src/adjustStats.ts";
 import { newItemId } from "../src/items.ts";
 import { createGame, viewFor } from "../src/rules.ts";
+import { skillStatus } from "../src/skills.ts";
 import { isHopeless } from "../src/statuses.ts";
 import type { GameState } from "../src/types.ts";
 import { makeSeats, mustApply, nextCycle, player, testConfig } from "./support.ts";
@@ -132,5 +133,68 @@ describe("Mush and consumables' morale", () => {
     const s = mustApply(mustApply(s0, "p2", { type: "consume", item: forMush }), "p0", { type: "consume", item: forHuman });
     expect(player(s, "p2")).toMatchObject({ morale: 7, ap });
     expect(player(s, "p0").morale).toBe(7);
+  });
+});
+
+// Self-sacrifice (`abnegation`; owner, 2026-12-01): a Hopeless human with it loses `abnegation.hpPerCycle` HP each
+// cycle end instead of dying (cause depression), with a private line; it also stops a 0 max morale from killing.
+describe("Self-sacrifice", () => {
+  it("costs 1 HP a cycle, and is marked fully implemented", () => {
+    expect(config.abnegation.hpPerCycle).toBe(1);
+    expect(skillStatus("abnegation")).toBe("full");
+  });
+
+  it("turns the Hopeless death into an HP loss each cycle, with a line only the holder sees", () => {
+    const s0 = ship();
+    const p0 = player(s0, "p0");
+    p0.skills.push("abnegation");
+    p0.morale = 0;
+    const hp = p0.hp;
+    const s = nextCycle(s0);
+    expect(player(s, "p0").alive).toBe(true);
+    expect(player(s, "p0").hp).toBe(hp - config.abnegation.hpPerCycle);
+    expect(viewFor(s, "p0").log.some((e) => e.key === "selfSacrificeHpLoss")).toBe(true);
+    for (const other of ["p1", "p2"]) expect(viewFor(s, other).log.some((e) => e.key === "selfSacrificeHpLoss")).toBe(false);
+  });
+
+  it("dies of depression once the HP run out", () => {
+    const s0 = ship();
+    const p0 = player(s0, "p0");
+    p0.skills.push("abnegation");
+    p0.morale = 0;
+    p0.hp = config.abnegation.hpPerCycle;
+    const s = nextCycle(s0);
+    expect(player(s, "p0").alive).toBe(false);
+    const name = player(s, "p0").character;
+    expect(s.chat.find((m) => m.system?.key === "diedHuman" && m.system.params?.name === name)?.system?.params?.cause).toBe("depression");
+  });
+
+  it("costs nothing once morale is above 0", () => {
+    const s0 = ship();
+    const p0 = player(s0, "p0");
+    p0.skills.push("abnegation");
+    p0.morale = 1;
+    const hp = p0.hp;
+    expect(player(nextCycle(s0), "p0").hp).toBe(hp);
+  });
+
+  it("does nothing for a Mush", () => {
+    const s0 = ship();
+    const p2 = player(s0, "p2");
+    p2.skills.push("abnegation");
+    p2.morale = 0;
+    const hp = p2.hp;
+    expect(player(nextCycle(s0), "p2").hp).toBe(hp);
+  });
+
+  it("keeps a human alive at 0 max morale", () => {
+    const s = ship();
+    s.config = { ...s.config, maxMorale: 0 };
+    player(s, "p0").skills.push("abnegation");
+    updateMaxValues(s, player(s, "p0"));
+    updateMaxValues(s, player(s, "p1"));
+    expect(player(s, "p0").alive).toBe(true);
+    expect(isHopeless(player(s, "p0"))).toBe(true);
+    expect(player(s, "p1").alive).toBe(false);
   });
 });

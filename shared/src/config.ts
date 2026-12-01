@@ -16,6 +16,7 @@ import {
   OLD_FAITHFUL_OUTCOMES,
 } from "./configHitOutcomes.ts";
 import { deepFreeze } from "./helpers.ts";
+import { SKILL_BOOK_WEIGHTS } from "./skills.ts";
 import type { ConfigOverrides, ExpeditionEventKind, ExpeditionEventRule, GameConfig, PreselectionRules, RoomId } from "./types.ts";
 
 /** One line of an expedition sector's table: its kind, weight and amount (oxygen, fuel, fruits or rations). */
@@ -553,6 +554,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   guard: { cost: { ap: 1 } },
   // Lethargy (owner, 2026-11-01): +1 AP a cycle from the 4th cycle change spent lying down, AP cap doubled.
   lethargy: { cyclesLying: 4, bonusAp: 1, maxApMultiplier: 2 },
+  // Self-sacrifice (owner, 2026-12-01; eMushpedia): a Hopeless human with it loses this much HP each cycle end instead of dying.
+  abnegation: { hpPerCycle: 1 },
   // Confirmed 2026-10-14: showering costs 2 AP, 1 less with soap in your inventory; a Mush takes 4 damage.
   shower: { cost: { ap: 2, soapDiscountAp: 1, waterResistantAp: 1 }, effect: { mushDamage: 4 }, injuryChance: 0.02 },
   transfer: { injuryChance: 0.01 },
@@ -849,28 +852,13 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     { type: "grenade", pool: "storage" },
     { type: "drill", pool: "storage" },
     { type: "quad_compass", pool: "storage" },
-    // 1 apprentron (skill book) in a random storage room (owner, 2026-11-21), spawned upon Mush selection like eMush (2026-11-22):
+    // 1 apprentron (skill book) in a random storage room (owner, 2026-11-21), spawned upon Mush selection like eMush (2026-11-22),
+    // teaching a skill rolled by SKILL_BOOK_WEIGHTS (2026-12-01):
     {
       type: BOOK_ITEM,
       pool: "storage",
       atSelection: true,
-      teachesWeights: {
-        engineer: 14,
-        pilot: 12,
-        astrophysician: 10,
-        biologist: 10,
-        botanic: 10,
-        gunman: 10,
-        radio_expert: 9,
-        medic: 8,
-        sprint: 8,
-        shrink: 6,
-        robotics: 4,
-        fireman: 2,
-        computer: 2,
-        diplomacy: 2,
-        logistics: 2,
-      },
+      teachesWeights: SKILL_BOOK_WEIGHTS,
     },
     // `daedalus_default` (5 items across all 27 rooms):
     { type: "medikit", pool: "daedalus" },
