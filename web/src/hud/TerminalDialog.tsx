@@ -41,6 +41,7 @@ import { CHECK_ICON, itemIcon, PILGRED_CARD, PROJECT_CARDS, RESEARCH_CARDS, skil
 import { useNames } from "../i18n/names.ts";
 import { useMobile } from "../useMobile.ts";
 import { ActionLabel } from "./ActionLabel.tsx";
+import { DoublePressButton } from "./DoublePress.tsx";
 import { ActionButton } from "./ActionButton.tsx";
 import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { InventoryPanel } from "./InventoryPanel.tsx";
@@ -74,9 +75,11 @@ interface Props {
   onSharePlants?: (plants: SharedPlantRow[], text: string) => void;
   /** Shares PILGRED's repair progress in the PILGRED feature, from the PILGRED terminal. */
   onSharePilgred?: (percent: number, text: string) => void;
+  /** Posts the offered NERON projects' progress to the NERON feature, from NERON's core. */
+  onShareProjects?: () => void;
 }
 
-export function TerminalDialog({ terminal, view, onAction, onClose, selected, onSelect, onSharePlanet, onSharePlants, onSharePilgred }: Props) {
+export function TerminalDialog({ terminal, view, onAction, onClose, selected, onSelect, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects }: Props) {
   const { t } = useTranslation();
   const names = useNames();
   const mobile = useMobile();
@@ -161,7 +164,7 @@ export function TerminalDialog({ terminal, view, onAction, onClose, selected, on
               actions={mobile ? sack : undefined}
               overlay={inventory && !inventorySpot ? inventory : undefined}
             >
-              <TerminalBody terminal={terminal} view={view} onAction={onAction} onSharePlanet={onSharePlanet} onSharePlants={onSharePlants} onSharePilgred={onSharePilgred} />
+              <TerminalBody terminal={terminal} view={view} onAction={onAction} onSharePlanet={onSharePlanet} onSharePlants={onSharePlants} onSharePilgred={onSharePilgred} onShareProjects={onShareProjects} />
             </TerminalFrame>
           )}
           {inventorySpot && inventory}
@@ -225,11 +228,11 @@ function useRoomInventorySpot(active: boolean): CSSProperties | undefined {
 type ListProps = Omit<Props, "onClose"> & { terminal: EquipmentView };
 
 /** What a terminal shows inside its frame, by type (blank for the rest). Exported for the design kit. */
-export function TerminalBody({ terminal, view, onAction, onSharePlanet, onSharePlants, onSharePilgred }: ListProps) {
+export function TerminalBody({ terminal, view, onAction, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects }: ListProps) {
   return (
     <>
       {terminal.type === "RESEARCH_LAB" && <ResearchList terminal={terminal} view={view} onAction={onAction} />}
-      {terminal.type === "NERON_CORE" && <ProjectList terminal={terminal} view={view} onAction={onAction} />}
+      {terminal.type === "NERON_CORE" && <ProjectList terminal={terminal} view={view} onAction={onAction} onShareProjects={onShareProjects} />}
       {terminal.type === "ASTRO_MODULE" && <PlanetList terminal={terminal} view={view} onAction={onAction} onShare={onSharePlanet} />}
       {terminal.type === "PLANT_CONTROLLER" && <PlantTerminal terminal={terminal} view={view} onShare={onSharePlants} />}
       {terminal.type === "DRUG_DISP" && <DrugDispenser terminal={terminal} view={view} onAction={onAction} />}
@@ -336,12 +339,13 @@ function ResearchList({ terminal, view, onAction }: ListProps) {
   );
 }
 
-function ProjectList({ terminal, view, onAction }: ListProps) {
+function ProjectList({ terminal, view, onAction, onShareProjects }: ListProps) {
   const { t } = useTranslation();
   const names = useNames();
   const discarded = new Set(view.discardedProjects);
   const ids = PROJECT_IDS.filter((id) => (view.projects[id] ?? 0) >= PROJECT_COMPLETE || id in view.relay.projects || discarded.has(id));
   return (
+    <>
     <ProgressList
       label={t("projects.title")}
       ids={ids}
@@ -365,6 +369,27 @@ function ProjectList({ terminal, view, onAction }: ListProps) {
       view={view}
       onAction={onAction}
     />
+    {/* Shown whenever a project is on offer; disabled with the reason when you can't share (no iTrackie). */}
+    {onShareProjects && Object.keys(view.relay.projects).length > 0 && (
+      <div className="project-share-actions">
+        {view.canShareProjects ? (
+          // Posts straight to NERON chat (no form), so a double press keeps a stray click from posting.
+          <DoublePressButton onPress={onShareProjects}>{t("projects.share")}</DoublePressButton>
+        ) : (
+          <Popover.Root>
+            <Popover.Trigger openOnHover delay={200} className="action-disabled" aria-disabled="true" render={<button type="button" />}>
+              {t("projects.share")}
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Positioner sideOffset={6}>
+                <Popover.Popup className="tooltip">{t("errors.projects_share_forbidden")}</Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
+        )}
+      </div>
+    )}
+    </>
   );
 }
 

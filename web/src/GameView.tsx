@@ -273,6 +273,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onSharePlanet={(planet, sectors, text) => post({ type: "sharePlanet", planet, sectors, text })}
           onSharePlants={(plants, text) => post({ type: "sharePlants", plants, text })}
           onSharePilgred={(percent, text) => post({ type: "sharePilgred", percent, text })}
+          onShareProjects={() => post({ type: "shareProjects" })}
         />
       )}
       <EndScreen view={view} open={view.phase === "ended" && !endClosed} onOpenChange={(open) => setEndClosed(!open)} replayId={replayId} />

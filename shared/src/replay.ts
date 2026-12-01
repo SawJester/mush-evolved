@@ -16,6 +16,7 @@ import { createChannel, createThread, inviteToChannel, leaveChannel, renameChann
 import { sharePlanet } from "./sharedPlanets.ts";
 import { sharePlants } from "./sharedPlants.ts";
 import { sharePilgred } from "./sharedPilgred.ts";
+import { shareProjects } from "./sharedProjects.ts";
 import { shareReport } from "./sharedReports.ts";
 import { postPlan } from "./plans.ts";
 import { renameItem } from "./rename.ts";
@@ -143,6 +144,8 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
       return sharePlants(state, input.by, input.plants, input.text);
     case "sharePilgred":
       return sharePilgred(state, input.by, input.percent, input.text);
+    case "shareProjects":
+      return shareProjects(state, input.by);
     case "invite":
       return inviteToChannel(state, input.by, input.channel, input.player);
     case "leaveChannel":

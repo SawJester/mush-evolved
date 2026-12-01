@@ -794,6 +794,7 @@ export function normalizeChatMessage(raw: Partial<ChatMessage>): ChatMessage {
     text: need(raw, "text", t),
     system: opt(raw.system, normalizeSystemMessage),
     announcement: raw.announcement,
+    projects: opt(raw.projects, (cards) => cards.map((c) => ({ project: need(c, "project", "SharedProjectCard"), percent: need(c, "percent", "SharedProjectCard") }))),
   });
 }
 

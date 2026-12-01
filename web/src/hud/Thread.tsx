@@ -8,6 +8,7 @@ import { pageItems, useChatPages } from "../chatPages.tsx";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
 import { Markdown } from "./Markdown.tsx";
+import { ProjectShareCards } from "./ProjectShareCards.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { dividerAt, dividerPlacement } from "./unreadDivider.ts";
@@ -458,6 +459,17 @@ export function MessageEntry({
           unread={unread}
         >
           <LogText entry={m.system} />
+        </FeedEntry>
+      );
+    }
+    // A NERON project share: the cards, then only a "Shared by" caption, without the info marker of a log event.
+    if (m.projects) {
+      return (
+        <FeedEntry marker={null} at={m.at} className={[className, "entry-project-share"].filter(Boolean).join(" ")} seq={seq} pos={pos} unread={unread}>
+          <ProjectShareCards cards={m.projects} />
+          <p className="sub project-share-caption">
+            <LogText entry={m.system} />
+          </p>
         </FeedEntry>
       );
     }

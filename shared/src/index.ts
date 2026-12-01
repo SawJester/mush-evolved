@@ -50,6 +50,7 @@ export { ICARUS_CRAFT, inCraft, isLostPlace, lostPlace, patrolShip } from "./pat
 export * from "./sharedPlanets.ts";
 export * from "./sharedPlants.ts";
 export * from "./sharedPilgred.ts";
+export * from "./sharedProjects.ts";
 export * from "./announcement.ts";
 export * from "./sharedReports.ts";
 export * from "./navigation.ts";

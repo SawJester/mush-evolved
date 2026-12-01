@@ -6496,3 +6496,13 @@ Rule decisions only, nothing built. The owner set the Mush glory numbers: team g
 - The Pixi room redrew the whole world (every sprite and filter) on each display refresh while the stars drifted. Now `PixiRenderer` draws `world` into a canvas-sized `RenderTexture` only when the room changes (`worldDirty`), and sky-only frames draw the sky plus that one textured quad.
 - The issue proposed `cacheAsTexture()`; Claude chose a screen-sized render texture instead: the cache is sized to the world's local bounds (whole-ship fog at 3x DPR and 2x zoom can pass mobile GPU texture limits), renders at scale 1 so zoomed glows would change, and runs the cutaway filter in cache space, breaking its screen-space `uCamera`. The render texture keeps the world's transform, so filters and pixels are unchanged, and its size is bounded by the canvas.
 - Not yet checked on a phone profile or with screenshots.
+
+### 2026-11-30: Share NERON project progress to chat
+
+- Added a Share progress button at the NERON core (`ProjectList`, double press) that posts the offered projects' true progress to NERON feature chat as a `projectsShared` system message carrying `ChatMessage.projects`, rendered by `ProjectShareCards.tsx` as centred cards with percents. All three go out while all are at 0%; otherwise the 0% ones are filtered (`projectShareCards`).
+- Asked the owner three questions before building: real vs editable values (real, one press), a note (none), and where (NERON feature). Mirrored PILGRED's share plumbing (protocol `SOCIAL_TYPES`, replay, `canShare*` view flag) but not its pinned state, so no new `GameState` field.
+- Caught that `messageView` whitelists chat fields, so a new `ChatMessage` field had to be added there and in `normalizeChatMessage`, or it silently never reaches clients or survives a reload.
+- Follow-up: the owner couldn't find the button (their character had dropped their iTrackie), so per their "disabled, not hidden" preference it now shows disabled at the core whenever a project is offered, with the reason in a popover (hover, focus or tap).
+
+- 2026-11-30, NERON project share follow-up: owner retracted the 0% filter, so `projectShareCards` now posts every offered project's true percent; the chat cards sit in one non-wrapping row (cards shrink instead). Tests and rule docs updated to match.
+- 2026-11-30, NERON project share look: cards get the NERON core's EntryTip tooltip, percent above the card, and the share renders as cards plus a short "Shared by {name}" caption instead of an info-marker log line (en/fr/es strings shortened).

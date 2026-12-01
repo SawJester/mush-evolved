@@ -683,6 +683,7 @@
     "share_sectors_invalid": "The sectors you share must match the planet's sectors, one for each.",
     "share_plants_invalid": "The plant status you tried to share is invalid.",
     "share_pilgred_invalid": "The PILGRED progress you tried to share must be between 0% and 100%.",
+    "projects_share_forbidden": "You need your iTrackie at a working NERON core to share the projects.",
     "report_share_forbidden": "You need your iTrackie to share a report.",
     "report_not_found": "You weren't on that expedition.",
     "not_in_cheat_room": "You need to be in the cheat room.",
@@ -1793,6 +1794,7 @@
     "plantShareUpdated": "{{name}} updated the greenhouse status.",
     "pilgredShared": "{{name}} shared the PILGRED progress.",
     "pilgredShareUpdated": "{{name}} updated the PILGRED progress.",
+    "projectsShared": "Shared by {{name}}",
     "bricBrocPrevented": "Announcement: false ceilings successfully reinforced; your physical integrity has been preserved.",
     "neronProjectCompleted": "Installing module \"{{project}}\"... Protocols validated. Installation: success.",
     "equipmentBroken": "Equipment malfunctioning: {{equipment}}. Repair required.",
@@ -2375,6 +2377,7 @@
   },
   "projects": {
     "discarded": "Discarded",
+    "share": "Share progress",
     "unimplemented": "Unimplemented",
     "title": "NERON projects",
     "names": {

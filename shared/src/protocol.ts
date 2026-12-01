@@ -130,6 +130,8 @@ export type GameClientMessage =
   | { type: "sharePlants"; plants: SharedPlantRow[]; text: string }
   // Shares PILGRED's repair progress in the PILGRED feature: editable percent and optional free text (sharedPilgred.ts).
   | { type: "sharePilgred"; percent: number; text: string }
+  // Posts the offered NERON projects' true progress to the NERON feature as cards (sharedProjects.ts). No free text.
+  | { type: "shareProjects" }
   | { type: "invite"; channel: PrivateChannelId; player: PlayerId }
   | { type: "leaveChannel"; channel: PrivateChannelId }
   | { type: "renameChannel"; channel: PrivateChannelId; name: string }
@@ -181,6 +183,7 @@ export const SOCIAL_TYPES = [
   "shareReport",
   "sharePlants",
   "sharePilgred",
+  "shareProjects",
   "invite",
   "leaveChannel",
   "renameChannel",
@@ -335,6 +338,7 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
     if (percent === null || typeof msg.text !== "string" || msg.text.length > MAX_SHARED_PILGRED_TEXT_LENGTH * 4) return null;
     return { type: "sharePilgred", percent, text: msg.text };
   }
+  if (msg?.type === "shareProjects") return { type: "shareProjects" };
   if (msg?.type === "invite") {
     const channel = privateChannelId(msg.channel);
     return channel && typeof msg.player === "string" ? { type: "invite", channel, player: msg.player } : null;

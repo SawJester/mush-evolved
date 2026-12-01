@@ -698,6 +698,7 @@
     "share_sectors_invalid": "Les secteurs partagés doivent correspondre à ceux de la planète, un pour chacun.",
     "share_plants_invalid": "L'état des plantes partagé n'est pas valide.",
     "share_pilgred_invalid": "La progression de PILGRED partagée doit être comprise entre 0 % et 100 %.",
+    "projects_share_forbidden": "Il vous faut votre iTrackie devant un cœur de NERON en état de marche pour partager les projets.",
     "report_share_forbidden": "Il vous faut votre iTrackie pour partager un rapport.",
     "report_not_found": "Vous n'étiez pas de cette expédition.",
     "not_in_cheat_room": "Vous devez être dans la salle de triche.",
@@ -1891,6 +1892,7 @@
     "plantShareUpdated": "{{name}} a mis à jour l'état de la serre.",
     "pilgredShared": "{{name}} a partagé la progression de PILGRED.",
     "pilgredShareUpdated": "{{name}} a mis à jour la progression de PILGRED.",
+    "projectsShared": "Partagé par {{name}}",
     "bricBrocPrevented": "Annonce : consolidation des faux plafonds réussie, votre intégrité physique a été préservée.",
     "neronProjectCompleted": "Installation du module « {{project}} »... Protocoles validés. Installation : succès.",
     "equipmentBroken": "Équipement dysfonctionnel : {{equipment}}. Réparation requise.",
@@ -2381,6 +2383,7 @@
   },
   "projects": {
     "discarded": "Abandonnés",
+    "share": "Partager la progression",
     "unimplemented": "Non implémentés",
     "title": "Projets NERON",
     "names": {

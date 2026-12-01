@@ -1,0 +1,32 @@
+import { memo } from "react";
+import { useTranslation } from "react-i18next";
+import type { SharedProjectCard } from "@mush2/shared";
+import { PROJECT_CARDS } from "../art/assets.ts";
+import { useNames } from "../i18n/names.ts";
+import { EntryTip } from "./TerminalDialog.tsx";
+
+/**
+ * A NERON project share's cards in chat (sharedProjects.ts): each offered project's card in one centred row, its percent
+ * above it and its name below, with the card's usual name-and-description tooltip (EntryTip, as at the NERON core). The values are the true progress when shared; the message never changes after.
+ */
+export const ProjectShareCards = memo(function ProjectShareCards({ cards }: { cards: readonly SharedProjectCard[] }) {
+  const { t } = useTranslation();
+  const names = useNames();
+  return (
+    <ul className="project-share-cards" aria-label={t("projects.title")}>
+      {cards.map(({ project, percent }) => {
+        const label = names.project(project);
+        const status = t("research.percent", { percent });
+        const card = PROJECT_CARDS[project.toLowerCase()];
+        const desc = t(`projects.desc.${project}`, { defaultValue: "" }) || undefined;
+        return (
+          <li key={project} className="project-share-card" aria-label={`${label}: ${status}`}>
+            <strong aria-hidden="true">{status}</strong>
+            {card && <EntryTip name={label} desc={desc} trigger={<img src={card} alt="" />} />}
+            <span aria-hidden="true">{label}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+});

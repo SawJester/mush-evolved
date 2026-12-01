@@ -310,6 +310,11 @@
 .pilgred-relay:empty {
   display: none;
 }
+.project-share-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
 .pilgred-share-actions {
   grid-column: 1 / -1;
   display: flex;

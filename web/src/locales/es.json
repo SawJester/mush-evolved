@@ -698,6 +698,7 @@
     "share_sectors_invalid": "Los sectores que compartes deben coincidir con los del planeta, uno por cada uno.",
     "share_plants_invalid": "El estado de las plantas que intentaste compartir no es válido.",
     "share_pilgred_invalid": "El progreso de PILGRED que intentaste compartir debe estar entre 0 % y 100 %.",
+    "projects_share_forbidden": "Necesitas tu iTrackie en un núcleo de NERON operativo para compartir los proyectos.",
     "report_share_forbidden": "Necesitas tu iTrackie para compartir un informe.",
     "report_not_found": "No estabas en esa expedición.",
     "not_in_cheat_room": "Tienes que estar en la sala de trucos.",
@@ -1848,6 +1849,7 @@
     "plantShareUpdated": "{{name}} ha actualizado el estado del invernadero.",
     "pilgredShared": "{{name}} ha compartido el progreso de PILGRED.",
     "pilgredShareUpdated": "{{name}} ha actualizado el progreso de PILGRED.",
+    "projectsShared": "Compartido por {{name}}",
     "bricBrocPrevented": "Anuncio: consolidación de los falsos techos completada, vuestra integridad física ha sido preservada.",
     "neronProjectCompleted": "Instalación del módulo «{{project}}»... Protocolos validados. Instalación: éxito.",
     "equipmentBroken": "Equipo averiado: {{equipment}}. Se requiere reparación.",
@@ -2338,6 +2340,7 @@
   },
   "projects": {
     "discarded": "Descartados",
+    "share": "Compartir progreso",
     "unimplemented": "No implementados",
     "title": "Proyectos de NERON",
     "names": {

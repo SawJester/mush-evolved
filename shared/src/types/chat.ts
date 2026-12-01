@@ -1,6 +1,7 @@
 import type { CharacterId } from "../characters.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import type { PlanetTag } from "../planets.ts";
+import type { ProjectId } from "../projects.ts";
 import type { LogParams, PlayerId, RoomId } from "../types.ts";
 
 /**
@@ -166,6 +167,18 @@ export interface ChatMessage {
    * `postAnnouncement` sets it, so no chat message or markdown can look like one.
    */
   announcement?: number;
+  /**
+   * A NERON project share's cards (sharedProjects.ts), left to right, with the system message naming the sharer. Only
+   * `shareProjects` sets it.
+   */
+  projects?: SharedProjectCard[];
+}
+
+/** One project card in a NERON project share (sharedProjects.ts): its true progress when shared. */
+export interface SharedProjectCard {
+  project: ProjectId;
+  /** Percent done, 0..PROJECT_COMPLETE. */
+  percent: number;
 }
 
 /**

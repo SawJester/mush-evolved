@@ -509,6 +509,8 @@ export interface PlayerView {
   canSharePlants: boolean;
   /** Whether you may share the PILGRED repair progress in the PILGRED feature now (sharedPilgred.ts): alive at a PILGRED terminal with an iTrackie. */
   canSharePilgred: boolean;
+  /** Whether you may share the offered NERON projects' progress in the NERON feature now (sharedProjects.ts): alive at a working NERON core with an iTrackie. */
+  canShareProjects: boolean;
   /** How many planets one player can hold (a config constant, public). */
   maxPlanets: number;
   /**
