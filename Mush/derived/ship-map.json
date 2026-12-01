@@ -1568,7 +1568,7 @@
         {"x":10,"y":20,"kind":"entity","layer":1,"slice":"auto_watering_2","frame":0},
         {"x":20,"y":11,"kind":"entity","layer":2,"slice":"kitchen_p0","frame":0},
         {"x":20,"y":12,"kind":"entity","layer":2,"slice":"kitchen_p1","frame":0},
-        {"x":20,"y":13,"kind":"entity","layer":2,"slice":"cupboard3","frame":0},
+        {"x":11,"y":17,"kind":"entity","layer":2,"slice":"cupboard3","frame":0},
         {"x":14,"y":17,"kind":"entity","layer":2,"slice":"chair_4","frame":0},
         {"x":17,"y":17,"kind":"entity","layer":2,"slice":"chair_1","frame":2},
         {"x":11,"y":18,"kind":"entity","layer":2,"slice":"coffee","frame":0},
