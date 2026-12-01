@@ -29,8 +29,18 @@ export const MAX_SHARED_PLANT_TEXT_LENGTH = MAX_SHARED_PLANET_LENGTH;
 /** Most lines in a greenhouse status note; moderation enforces it. */
 export const MAX_SHARED_PLANT_TEXT_LINES = MAX_SHARED_PLANET_LINES;
 
-/** Highest cycles-left-before-death a sharer may claim for a diseased plant. */
-export const MAX_SHARED_PLANT_CYCLES_LEFT = 99;
+/** Highest diseased cycle count a sharer may claim. */
+export const MAX_SHARED_PLANT_SICK_CYCLES = 999;
+
+/**
+ * Cycles left before a shared row's plant dies of disease, for showing a claim: a row stores cycles sick (`sickCycles`,
+ * the stored shape since before the disease timer), screens show the countdown (owner, 2026-12-01). At least 1, as
+ * `diseaseCyclesLeft` in botany.ts.
+ */
+export const sharedCyclesLeft = (sickCycles: number, deathCycles: number): number => Math.max(1, deathCycles - sickCycles + 1);
+
+/** The cycles sick a share stores for a claim of `cyclesLeft` (the inverse of `sharedCyclesLeft`), at least 1. */
+export const sharedSickCycles = (cyclesLeft: number, deathCycles: number): number => Math.max(1, deathCycles - cyclesLeft + 1);
 
 /** Whether `id` is a valid fruit/plant species id (`fruit_banana`, alien species, or graft hybrid). */
 export const isValidPlantSpecies = (id: unknown): id is ItemTypeId =>
@@ -39,13 +49,13 @@ export const isValidPlantSpecies = (id: unknown): id is ItemTypeId =>
 /** Whether `value` is a valid shared plant row (for wire parsing and rules validation). */
 export function parseSharedPlantRow(value: unknown, maxEffectsLength = MAX_SHARED_PLANT_EFFECTS_LENGTH): SharedPlantRow | null {
   if (!isRecord(value)) return null;
-  const { species, effects, thirst, cyclesLeft, young } = value;
+  const { species, effects, thirst, sickCycles, young } = value;
   if (!isValidPlantSpecies(species)) return null;
   if (typeof effects !== "string" || effects.length > maxEffectsLength) return null;
   if (thirst !== 0 && thirst !== 1 && thirst !== 2) return null;
-  if (cyclesLeft !== null && (!Number.isSafeInteger(cyclesLeft) || (cyclesLeft as number) < 1 || (cyclesLeft as number) > MAX_SHARED_PLANT_CYCLES_LEFT)) return null;
+  if (sickCycles !== null && (!Number.isSafeInteger(sickCycles) || (sickCycles as number) < 1 || (sickCycles as number) > MAX_SHARED_PLANT_SICK_CYCLES)) return null;
   if (typeof young !== "boolean") return null;
-  return { species, effects, thirst, cyclesLeft: cyclesLeft as number | null, young };
+  return { species, effects, thirst, sickCycles: sickCycles as number | null, young };
 }
 
 /**

@@ -6,7 +6,7 @@
 // notes (cures, ailment odds).
 
 import { useTranslation } from "react-i18next";
-import type { PlayerView, SharedPlantStatus } from "@mush2/shared";
+import { DEFAULT_CONFIG, sharedCyclesLeft, type PlayerView, type SharedPlantStatus } from "@mush2/shared";
 import type { TFunction } from "i18next";
 import { useNames } from "../i18n/names.ts";
 import { FRUIT_BUFF_IDS, fruitBuffNote, PlantStatusRow, type PlantNote, type ResourceLine } from "./PlantStatusRow.tsx";
@@ -68,7 +68,7 @@ export function SharedPlantsCard({ shared, view }: { shared: SharedPlantStatus; 
                   key={`${row.species}-${i}`}
                   species={row.species}
                   thirst={row.thirst}
-                  cyclesLeft={row.cyclesLeft}
+                  cyclesLeft={row.sickCycles === null ? null : sharedCyclesLeft(row.sickCycles, DEFAULT_CONFIG.botany.diseaseDeathCycles)}
                   young={row.young}
                   resources={resources}
                   notes={notes}

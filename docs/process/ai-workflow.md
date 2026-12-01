@@ -6555,3 +6555,7 @@ The owner noticed a crewmate traded to a merchant ship got no NERON death announ
 ### 2026-12-01: Dead crew struck out of the title succession lists
 
 - Asked: cross out dead players' names in the title succession list. `deadCharacters(view)` (`web/src/hud/TitleChip.tsx`) builds the set from `view.players[].alive` and `view.you.alive` (deaths are already public), passed down through `ShipResources` to `TitleSuccession`, which gives dead characters the existing `lost` (struck-through) class. No shared or server change. What needed correction: the first pass made the `dead` prop required, which broke the existing component tests; it is optional with an empty-set default now.
+
+### 2026-12-01: Plant disease without a state version bump (back to 123)
+
+The plant disease change had bumped `STATE_VERSION` to 124 only because shared plant rows renamed `sickCycles` (counting up) to `cyclesLeft` (counting down). The owner asked whether the bump was avoidable and chose to keep `sickCycles` in stored and wire rows: screens convert to cycles left with `sharedCyclesLeft` / `sharedSickCycles` (`sharedPlants.ts`), the share form still edits the countdown (1-4), and `upgradeTo124` is gone. What worked: checking which parts of a change touch the stored shape before bumping; a new field (`plantDiseaseCycle`) takes `added()`, and only the rename forced the step.

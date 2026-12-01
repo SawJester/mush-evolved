@@ -25,7 +25,7 @@ describe("SharedPlantsCard", () => {
           species: "fruit_banana",
           effects: "+1 AP\n−2 Morale\n+1 Spores\nEnergize (+2 MP per AP conversion for 2 cycles)\nSpace Rabies (65%)",
           thirst: 0,
-          cyclesLeft: null,
+          sickCycles: null,
           young: false,
         },
       ],

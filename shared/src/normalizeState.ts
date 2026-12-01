@@ -98,7 +98,7 @@ import type {
  * override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 124;
+export const STATE_VERSION = 123;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -327,27 +327,8 @@ const upgradeTo123: UpgradeStep = {
   },
 };
 
-/**
- * Before 124, a shared plant row claimed how many cycles the plant had been diseased (`sickCycles`, counting up). Now
- * it claims how many it has left before it dies (`cyclesLeft`, counting down; owner, 2026-12-01). A claim of n cycles
- * sick becomes 4 - n + 1 left (eMush's 4-cycle timer), at least 1.
- */
-const upgradeTo124: UpgradeStep = {
-  to: 124,
-  paths: ["game.sharedPlants.plants[].sickCycles", "game.sharedPlants.plants[].cyclesLeft"],
-  run: (game) => {
-    const shared = game.sharedPlants as { plants?: Array<Record<string, unknown>> } | null | undefined;
-    if (!shared || !Array.isArray(shared.plants)) return;
-    for (const row of shared.plants) {
-      const sick = row.sickCycles;
-      delete row.sickCycles;
-      row.cyclesLeft = typeof sick === "number" ? Math.max(1, 4 - sick + 1) : null;
-    }
-  },
-};
-
 /** Every step, in order of `to`: `upgradeTo115`, `upgradeTo116`, ... */
-export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124];
+export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123];
 
 /**
  * Brings a stored snapshot from version `from` to `STATE_VERSION`, before it is normalized: runs every step with
@@ -853,7 +834,7 @@ export function normalizeSharedPlantRow(raw: Partial<SharedPlantRow>): SharedPla
     species: knownItemType(raw.species, t, "species"),
     effects: need(raw, "effects", t),
     thirst: need(raw, "thirst", t),
-    cyclesLeft: need(raw, "cyclesLeft", t),
+    sickCycles: need(raw, "sickCycles", t),
     young: need(raw, "young", t),
   });
 }
