@@ -4,7 +4,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_CONFIG, STATUS_PUBLIC, TRAIT_STATUS_IDS, isCurseId, statusIdsFor } from "@mush2/shared";
-import { CONTAMINATED_ICON, statusIcon, statusIconClass } from "../art/assets.ts";
+import { CONTAMINATED_ICON, isTreated, statusIconClass, statusIconIn } from "../art/assets.ts";
 import { RichText } from "../emotes/Emote.tsx";
 
 /**
@@ -32,6 +32,7 @@ export function StatusIcons({
     if (id === "protected" && protectedBy) return t("status.desc.protectedBy", { name: protectedBy });
     const desc = t(`status.desc.${id}`, { defaultValue: "" });
     if (calmed.includes(id)) return [t("status.calmed"), desc].filter(Boolean).join("\n");
+    if (isTreated(id, statuses)) return [t("status.treated"), desc].filter(Boolean).join("\n");
     return desc || undefined;
   };
   return (
@@ -39,7 +40,7 @@ export function StatusIcons({
       {known.map((id) => (
         <li key={id} className={calmed.includes(id) ? "status-calmed" : undefined}>
           <StatusIcon
-            icon={statusIcon(id)}
+            icon={statusIconIn(id, statuses)}
             iconClass={statusIconClass(id)}
             name={t(`status.${id}`, { defaultValue: id })}
             description={descriptionFor(id)}

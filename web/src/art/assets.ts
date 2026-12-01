@@ -348,7 +348,7 @@ export const MORALE_ICON = statIcons["moral"]!;
 // Tab icons (16x16-ish pixel art). Keys are the names the user chose; see docs/assets/tab-icons.md.
 const uiIcons = urls(
   import.meta.glob<string>(
-    "../../../Mush/www/img/icons/ui/{mush,mush_progressive,starter,o2,fuel,plasma,alert,p_alive,survival,awake,comm,learned,stock,microsc,neron,info,infoalert,local,planet,conceptor,talkie,shield,basicplus,goldplus,notebook,pa_cook,pa_garden,plant_youngling,plant_thirsty,plant_dry,plant_diseased,sat,pa_pilgred,pam,pa_heal,pa_eng,pa_exp,pa_comp,pa_core,pa_shoot,hunter,private,search,spore,talk,wall,fav,triumph,heavy,charge,dead,check,uncheck,rebellion,food_unstable,food_hazardous,food_decaying,less,more,vertigo,recent,invite,hidden}.{png,gif}",
+    "../../../Mush/www/img/icons/ui/{mush,mush_progressive,starter,o2,fuel,plasma,alert,p_alive,survival,awake,comm,learned,stock,microsc,neron,info,infoalert,local,planet,conceptor,talkie,shield,basicplus,goldplus,notebook,pa_cook,pa_garden,plant_youngling,plant_thirsty,plant_dry,plant_diseased,sat,pa_pilgred,pam,pa_heal,pa_eng,pa_exp,pa_comp,pa_core,pa_shoot,hunter,private,search,spore,talk,wall,fav,triumph,heavy,charge,dead,check,uncheck,rebellion,food_unstable,food_hazardous,food_decaying,less,more,vertigo,recent,invite,hidden,blitz,venerian}.{png,gif}",
     { eager: true, query: "?url", import: "default" },
   ),
 );
@@ -409,6 +409,10 @@ export const ENDING_ART: Readonly<Record<Ending, string>> = {
 const statusIconFiles = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/ui/status/{dirty,belly_full,hungry,immune,pacifist,hyperactive,unsociable,germaphobic,guardian,disabled,paria,disease,hurt,sleepy,genius_idea,moduling,demoralized,pregnant,knocked_out,psy_disease}.png", { eager: true, query: "?url", import: "default" }),
 );
+/** A disease that has been treated (`treated_<disease>` in your statuses): a hand-made variant of the disease icon. */
+export const TREATED_DISEASE_ICON = urls(
+  import.meta.glob<string>("../../../Mush/derived/ui/status/disease_treated.png", { eager: true, query: "?url", import: "default" }),
+)["disease_treated"]!;
 const diseaseStatusIcons = Object.fromEntries(DEFAULT_CONFIG.diseases.allDiseases.map((id) => [id, statusIconFiles["disease"]!]));
 /** Sanity (shared/src/sanity.ts), in the resource chips: the disorder status icon. */
 export const SANITY_ICON = statusIconFiles["psy_disease"]!;
@@ -428,6 +432,10 @@ export const STATUS_ICONS: Readonly<Record<string, string>> = {
   hungry: statusIconFiles["hungry"]!,
   immune: statusIconFiles["immune"]!,
   immunity: statusIconFiles["immune"]!,
+  // An alien fruit's buffs (owner, 2026-11-30).
+  treat_disease: uiIcons["venerian"]!,
+  energize: uiIcons["blitz"]!,
+  perception: uiIcons["awake"]!,
   pacifist: statusIconFiles["pacifist"]!,
   hyperactive: statusIconFiles["hyperactive"]!,
   antisocial: statusIconFiles["unsociable"]!,
@@ -474,6 +482,14 @@ export function statusIcon(id: string): string {
   const icon = STATUS_ICONS[id];
   if (icon === undefined) throw new Error(`Missing icon for status "${id}"`);
   return icon;
+}
+/** Whether `statuses` marks disease `id` as treated (the server's `treated_<disease>`, shared/src/diseases.ts). */
+export function isTreated(id: string, statuses: readonly string[]): boolean {
+  return statuses.includes(`treated_${id}`);
+}
+/** `statusIcon`, but a treated disease gets the treated icon. */
+export function statusIconIn(id: string, statuses: readonly string[]): string {
+  return isTreated(id, statuses) ? TREATED_DISEASE_ICON : statusIcon(id);
 }
 /** Item attribute icons, keyed by attribute (the `itemAttr.*` locale keys). */
 export const ITEM_ATTR_ICONS: Readonly<Record<"heavy", string>> = { heavy: uiIcons["heavy"]! };

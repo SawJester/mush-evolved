@@ -67,3 +67,7 @@ pixels unchanged. They are adaptations and are also licensed CC BY-NC-SA 4.0.
 `derived/cards/projects/nerox.png` is a NERON project card made by hand for this
 project from the original project card frame and art. It is an adaptation and is
 also licensed CC BY-NC-SA 4.0.
+
+`derived/ui/status/disease_treated.png` is the disease status icon
+(`www/img/icons/ui/status/disease.png`) edited by hand for this project to mark a
+treated disease. It is an adaptation and is also licensed CC BY-NC-SA 4.0.

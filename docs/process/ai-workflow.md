@@ -6311,6 +6311,9 @@ Added `spokenText` / `spokenPieces` / `emoteName` in `web/src/emotes/spoken.ts`:
 - Decision (owner): completing `NATAMY_GUN` (which already consumed one lab blaster) now spawns one Natamy Rifle on the lab floor, with no extra log line; research status set to "full". Placement and logging followed the Super Soap/NCC lens precedent; eMush's `replace_1_laboratory_by_natamy_rifle` (checked with the clean-room tool) swaps 1 lab blaster for 1 rifle.
 - What worked: the weapon, its config and the blaster consumption already existed, so this was a two-line rules change plus a test. Needed correction: the test first read charges from a wrong config path (`config.weapons.<type>` instead of `startCharges`).
 
+## 2026-11-30: Food Poisoning no longer blocks drugs
+
+Owner: diseases that prevent eating should not prevent taking drugs. Food Poisoning is the only such disease; `ConsumeAction.validate` now returns early for drugs (so neither `cant_eat` nor `full_belly` applies to them), the en/fr/es descriptions drop "or take drugs", and a test in `statuses.test.ts` covers both. Worked: the owner's first message said "Do prevent" and was corrected mid-turn to "do not prevent"; nothing had been edited yet, so no rework.
 ### 2026-11-28 — Forced get-up on abdication and cycle inactivity
 - **Decision (owner):** Abdicating a seat (`leaveShip`) gets the player up from their bed; on cycle change, inactive players in a bed are forced to get up.
 - **Implementation:** `goInactive` (`shared/src/inactivity.ts`) calls `getUp(p)` (covering abdication, ban, and clock-cycle inactivity), and `advanceCycle` (`shared/src/rules.ts`) also forces any already-inactive living player in a bed to get up before AP refill. Silent, matching all other forced get-ups.
@@ -6451,3 +6454,12 @@ Follow-up (same day): the owner swapped the recency stamp for the newest message
 - Inviting someone (including members added at creation) posts `channelJoined` in the channel; leaving posts `channelLeft` to the remaining members (none when the last one out deletes it). The creator gets no line. Death already posted `leftThisWorld`.
 - The original's data sheets (`Mush/data`) have no such line; eMush has them (fr "a rejoint la discussion." / "a quitté la discussion, il a fermé l'onglet."), found via `npm run emush -- find`. The fr leave line was rephrased gender-free; es has no eMush version, so it was written here.
 - Needed correction: the join line takes seq 0 in new channels, so eight tests across shared, server and web that counted channel messages or ticked seq 0 had to shift. A system line that shifts seqs touches more tests than the rule change suggests.
+## 2026-11-30: Treated disease icon and description
+
+A disease marked treated (the server's `treated_<disease>` status, `shared/src/diseases.ts`) now shows the hand-made `Mush/derived/ui/status/disease_treated.png` in `StatusIcons` instead of the plain disease icon, and its card starts with "Treated: this disease is healing faster." (`status.treated`, en/fr/es). Client-only: the server already sent the status, so the client just reads it. The icon's attribution entry went into `Mush/ATTRIBUTION.md`. Worked: the existing "calmed" disorder line was the pattern to copy. First `verify:web` run had unrelated 30s test timeouts under load; the rerun passed clean.
+
+Follow-up (same day): the overhead badges (`scene/StatusBadges.tsx`, your own head only, since diseases are private) now use the treated icon too, through one `statusIconIn(id, statuses)` helper in `art/assets.ts` shared with `StatusIcons`.
+
+## 2026-11-30: Fruit buffs as private statuses
+
+An alien fruit's Treat Disease, Energize and Perception buffs now show as private statuses of the same ids while they last (`statusesOf` in `shared/src/statuses.ts`, from the existing `*Until` fields), as Resistance already did with `immune`. Icons picked by the owner: venerian (Treat Disease), blitz (Energize), awake (Perception); names reuse `inspect.fruitBuffNames`, descriptions say "for now" like Immune's. Test in `fruits.test.ts` covers eater-only visibility and expiry. A full `verify` under heavy load timed out in unrelated tests (replay, graft, expeditions, tips); those files passed when rerun alone.
