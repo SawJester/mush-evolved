@@ -18,6 +18,7 @@ const droneView = ({ name, serial, upgrades }: Readonly<DroneState>): NonNullabl
 
 /** An item as `viewer` sees it; a plant's sickness only for the Botanist role (`plantView`). */
 export function itemView(
+  state: Readonly<GameState>,
   { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, watchedBy }: Readonly<ItemState>,
   viewer: Readonly<PlayerState>,
 ): ItemView {
@@ -35,7 +36,7 @@ export function itemView(
     ...(builds !== undefined && { builds }),
     ...(charges !== undefined && { charges }),
     ...(teaches !== undefined && { teaches }),
-    ...(plant && { plant: plantView(plant, viewer) }),
+    ...(plant && { plant: plantView(state, plant, viewer) }),
     ...(drone && { drone: droneView(drone) }),
     ...(document && { document: copyDocument(document) }),
     ...(owner !== undefined && { owner }),
@@ -92,12 +93,12 @@ export function stackItemViews(items: readonly ItemView[]): ItemStack[] {
  */
 export function preferSpikedInRoom(state: Readonly<GameState>, player: Readonly<PlayerState>, item: ItemState): ItemState {
   if (item.at.kind !== "room") return item;
-  const key = itemViewKey(itemView(item, player));
+  const key = itemViewKey(itemView(state, item, player));
   let best = item;
   let bestSpores = item.spores ?? 0;
   for (const candidate of visibleItemsIn(state, item.at, player)) {
     const spores = candidate.spores ?? 0;
-    if (spores > bestSpores && itemViewKey(itemView(candidate, player)) === key) {
+    if (spores > bestSpores && itemViewKey(itemView(state, candidate, player)) === key) {
       best = candidate;
       bestSpores = spores;
     }

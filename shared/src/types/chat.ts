@@ -79,8 +79,8 @@ export interface SharedPlantRow {
   effects: string;
   /** Thirst claimed by the sharer: 0 none, 1 thirsty, 2 dried out. */
   thirst: 0 | 1 | 2;
-  /** Cycles diseased claimed by the sharer, or null if not claimed diseased. */
-  sickCycles: number | null;
+  /** Cycles left before it dies of disease, claimed by the sharer, or null if not claimed diseased. */
+  cyclesLeft: number | null;
   /** Whether the sharer claims the plant is young. */
   young: boolean;
 }

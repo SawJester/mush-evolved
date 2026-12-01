@@ -2,10 +2,11 @@
 // greenhouse floor as a list of `PlantStatusRow`s, and lets a living player with an iTrackie share an editable status snapshot to the Botany feature tab.
 
 import {
+  DEFAULT_CONFIG,
   isAlienFruitType,
   ITEM_TYPES,
   MAX_SHARED_PLANT_EFFECTS_LENGTH,
-  MAX_SHARED_PLANT_SICK_CYCLES,
+  MAX_SHARED_PLANT_CYCLES_LEFT,
   MAX_SHARED_PLANT_TEXT_LENGTH,
   TREE_POT_ITEM,
   type EquipmentView,
@@ -92,7 +93,7 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
       species: plant.species,
       effects: prefillEffects(plant.species, view, t),
       thirst: plant.thirst,
-      sickCycles: plant.sick ? (plant.sickCycles ?? 1) : null,
+      cyclesLeft: plant.sick ? (plant.cyclesLeft ?? null) : null,
       young: plant.age !== null,
     }));
     return (
@@ -129,7 +130,7 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
                 key={id}
                 species={plant.species}
                 thirst={plant.thirst}
-                sickCycles={plant.sick ? (plant.sickCycles ?? 1) : null}
+                cyclesLeft={plant.sick ? (plant.cyclesLeft ?? null) : null}
                 young={plant.age !== null}
                 resources={resources}
                 notes={notes}
@@ -239,25 +240,25 @@ function SharePlantsForm({
                   <label className="share-plants-check">
                     <input
                       type="checkbox"
-                      checked={row.sickCycles !== null}
-                      onChange={(e) => updateRow(i, { sickCycles: e.target.checked ? 1 : null })}
+                      checked={row.cyclesLeft !== null}
+                      onChange={(e) => updateRow(i, { cyclesLeft: e.target.checked ? DEFAULT_CONFIG.botany.diseaseDeathCycles : null })}
                     />
                     <span>{t("itemAttr.sick")}</span>
                   </label>
-                  {row.sickCycles !== null && (
+                  {row.cyclesLeft !== null && (
                     <label className="share-plants-cycles">
                       <span>{t("botanyTerminal.cyclesLabel")}</span>
                       <input
                         type="number"
                         min={1}
-                        max={MAX_SHARED_PLANT_SICK_CYCLES}
-                        value={row.sickCycles}
+                        max={MAX_SHARED_PLANT_CYCLES_LEFT}
+                        value={row.cyclesLeft}
                         onChange={(e) => {
                           const parsed = Number.parseInt(e.target.value, 10);
                           const clamped = Number.isFinite(parsed)
-                            ? Math.max(1, Math.min(MAX_SHARED_PLANT_SICK_CYCLES, parsed))
+                            ? Math.max(1, Math.min(MAX_SHARED_PLANT_CYCLES_LEFT, parsed))
                             : 1;
-                          updateRow(i, { sickCycles: clamped });
+                          updateRow(i, { cyclesLeft: clamped });
                         }}
                       />
                     </label>

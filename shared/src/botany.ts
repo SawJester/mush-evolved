@@ -1,6 +1,6 @@
 // Botany, Pass 1 (owner, 2026-10-22; docs/scratchpad/archive/botany-plan.md): plants grow in hydropots, anywhere, carried
-// too. Thirst is public; sickness is hidden from everyone outside the Botanist role. No plant dies yet: a plant left
-// unwatered stops at dried, and a sick one stays sick until treated.
+// too. Thirst is public; sickness is hidden from everyone outside the Botanist role. A plant left unwatered stops at
+// dried; a sick one dies untreated after `botany.diseaseDeathCycles` cycle changes (owner, 2026-12-01, eMush's).
 
 import { neronAnnounce } from "./chat.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
@@ -42,10 +42,18 @@ export function paidWithGardenPoint(state: Readonly<GameState>, player: Readonly
   return player.resources.garden > 0 && pot !== undefined && potRoom(state, pot) === state.config.botany.gardenRoom;
 }
 
-/** A pot's plant as `viewer` may see it: sickness and diseased duration only for the Botanist role. */
-export function plantView(plant: Readonly<PlantState>, viewer: Readonly<PlayerState>): NonNullable<ItemView["plant"]> {
-  const { species, age, thirst, sick, sickCycles } = plant;
-  return { species, age, thirst, ...(isBotanistRole(viewer) && { sick, ...(sick && { sickCycles: sickCycles ?? 1 }) }) };
+/**
+ * Cycle changes a sick plant has left before it dies untreated: `diseaseDeathCycles` on the cycle it fell sick, down to
+ * 1 on its last; it dies at the next cycle change.
+ */
+export function diseaseCyclesLeft(state: Readonly<GameState>, plant: Readonly<PlantState>): number {
+  return Math.max(1, state.config.botany.diseaseDeathCycles - (plant.sickCycles ?? 1) + 1);
+}
+
+/** A pot's plant as `viewer` may see it: sickness and the cycles it has left only for the Botanist role. */
+export function plantView(state: Readonly<GameState>, plant: Readonly<PlantState>, viewer: Readonly<PlayerState>): NonNullable<ItemView["plant"]> {
+  const { species, age, thirst, sick } = plant;
+  return { species, age, thirst, ...(isBotanistRole(viewer) && { sick, ...(sick && { cyclesLeft: diseaseCyclesLeft(state, plant) }) }) };
 }
 
 /** Working Hydroponics center terminals (`PLANT_CONTROLLER`) in `room`. */
@@ -58,36 +66,50 @@ export const plantControllerWorking = (state: Readonly<GameState>): boolean =>
 
 /**
  * At every cycle change: young plants age by one (2× in the garden while `HYDROPONIC_INCUBATOR` is complete and
- * `PLANT_CONTROLLER` is working), and each healthy plant, young or adult, may fall sick (`sickChancePerCycle`, seeded)
- * unless `PARASITE_ELIM` is complete, `PLANT_CONTROLLER` is working, and the pot is in the garden. Already-sick plants
- * increment `sickCycles`. Mutates a state the caller already cloned.
+ * `PLANT_CONTROLLER` is working), and already-sick plants increment `sickCycles`. Past `diseaseDeathCycles` the plant
+ * dies (owner, 2026-12-01, eMush's): the pot is left empty, with a public `plantDied` line in its room (the carrier's
+ * for a carried pot), as fire does. Plants fall sick only through the plant disease incident (`sickenPlants`). Mutates
+ * a state the caller already cloned.
  */
 export function botanyCycle(state: GameState): void {
   const { botany, project } = state.config;
-  const controllerWorking = plantControllerWorking(state);
-  const incubatorActive = projectActive(state, "HYDROPONIC_INCUBATOR") && controllerWorking;
-  const parasiteElimActive = projectActive(state, "PARASITE_ELIM") && controllerWorking;
-  let anySick = false;
+  const incubatorActive = projectActive(state, "HYDROPONIC_INCUBATOR") && plantControllerWorking(state);
   for (const pot of state.items) {
     if (!isPlanted(pot)) continue;
     const { plant } = pot;
-    const inGarden = potRoom(state, pot) === botany.gardenRoom;
     if (plant.age !== null) {
-      const rate = incubatorActive && inGarden ? project.hydroponicIncubator.growthMultiplier : 1;
+      const rate = incubatorActive && potRoom(state, pot) === botany.gardenRoom ? project.hydroponicIncubator.growthMultiplier : 1;
       plant.age += rate;
     }
-    if (plant.sick) {
-      plant.sickCycles = (plant.sickCycles ?? 0) + 1;
-      continue;
-    }
-    if (parasiteElimActive && inGarden) continue;
-    if (rollFloat(state) < botany.sickChancePerCycle) {
-      plant.sick = true;
-      plant.sickCycles = 1;
-      anySick = true;
+    if (!plant.sick) continue;
+    plant.sickCycles = (plant.sickCycles ?? 0) + 1;
+    if (plant.sickCycles > botany.diseaseDeathCycles) {
+      const { species } = plant;
+      const room = potRoom(state, pot);
+      delete (pot as ItemState).plant;
+      logPublic(state, room, "plantDied", { item: species });
     }
   }
-  if (anySick) neronAnnounce(state, "plantDiseased");
+}
+
+/**
+ * The healthy plants the plant disease incident would sicken: every one, young or adult, wherever it is, except those
+ * in the garden while `PARASITE_ELIM` is complete and `PLANT_CONTROLLER` is working (Nano ladybugs).
+ */
+export function sickenablePlants(state: Readonly<GameState>): PlantedPot[] {
+  const protectedGarden = projectActive(state, "PARASITE_ELIM") && plantControllerWorking(state);
+  return state.items.filter(isPlanted).filter((pot) => !pot.plant.sick && !(protectedGarden && potRoom(state, pot) === state.config.botany.gardenRoom));
+}
+
+/** The plant disease incident (owner, 2026-12-01, eMush's): every sickenable plant falls sick at once, and NERON announces it once. */
+export function sickenPlants(state: GameState): void {
+  const pots = sickenablePlants(state);
+  if (pots.length === 0) return;
+  for (const { plant } of pots) {
+    plant.sick = true;
+    plant.sickCycles = 1;
+  }
+  neronAnnounce(state, "plantDiseased");
 }
 
 export function growCyclesFor(state: Readonly<GameState>, species: ItemTypeId): number {

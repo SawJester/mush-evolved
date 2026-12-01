@@ -178,7 +178,7 @@ describe("renaming owned items", () => {
     expect(upgradeLog.params?.serial).toBeUndefined();
 
     // Plant logs: wateredNamedPlant, treatedNamedPlant, namedPlantMatured, namedPlantProduced.
-    let ps = ship({ startRoom: "HYDROPONIC_CENTER", botany: { sickChancePerCycle: 0 } });
+    let ps = ship({ startRoom: "HYDROPONIC_CENTER" });
     const pot = ps.items.find((i) => i.type === TREE_POT_ITEM && !i.plant && i.at.kind === "room" && i.at.id === "HYDROPONIC_CENTER")!;
     ps.items.push({ id: "ban-1", type: "fruit_banana", at: { kind: "player", id: "p0" } });
     ps = mustApply(ps, "p0", { type: "sow", item: "ban-1" });

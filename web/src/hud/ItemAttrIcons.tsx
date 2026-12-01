@@ -3,8 +3,8 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { characterName, CUSTOMIZED_BLASTER_ITEM, ITEM_TYPES, type CharacterId, type ItemView } from "@mush2/shared";
-import { bustIcon, CHARGES_ICON, CONTAMINATED_ICON, HIDDEN_ICON, ITEM_ATTR_ICONS, JELLY_ICON, PLANT_ICONS, SEEN_ICON, SHIELD_ICON, SPOIL_ICONS, skillIcon } from "../art/assets.ts";
-import { plantStateIds } from "./PlantStates.tsx";
+import { bustIcon, CHARGES_ICON, CONTAMINATED_ICON, HIDDEN_ICON, ITEM_ATTR_ICONS, JELLY_ICON, SEEN_ICON, SHIELD_ICON, SPOIL_ICONS, skillIcon } from "../art/assets.ts";
+import { PlantStateIcon, plantStateIds } from "./PlantStates.tsx";
 import { StatusIcon } from "./StatusIcons.tsx";
 
 export interface ThingMarkIcon {
@@ -93,11 +93,7 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
           </StatusIcon>
         </li>
       )}
-      {plantStates.map((state) => (
-        <li key={state}>
-          <StatusIcon icon={PLANT_ICONS[state]} name={t(`itemAttr.${state}`)} description={t(`itemAttr.${state}Desc`)} />
-        </li>
-      ))}
+      {item.plant && plantStates.map((state) => <PlantStateIcon key={state} state={state} plant={item.plant!} />)}
       {spoil !== undefined && (
         <li key="spoil">
           <StatusIcon icon={SPOIL_ICONS[spoil]} name={t(`itemAttr.spoil_${spoil}`)} description={t(`itemAttr.spoil_${spoil}Desc`)} visibility="private" />

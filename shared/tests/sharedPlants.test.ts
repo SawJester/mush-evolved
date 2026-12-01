@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { sickenPlants } from "../src/botany.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { dayOf } from "../src/helpers.ts";
 import { ITRACKIE_ITEM, TREE_POT_ITEM } from "../src/itemIds.ts";
-import { normalizePlant } from "../src/normalizeState.ts";
+import { normalizePlant, upgrade } from "../src/normalizeState.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor, type ActionResult } from "../src/rules.ts";
 import {
   MAX_SHARED_PLANT_EFFECTS_LENGTH,
-  MAX_SHARED_PLANT_SICK_CYCLES,
+  MAX_SHARED_PLANT_CYCLES_LEFT,
   MAX_SHARED_PLANT_TEXT_LENGTH,
   MAX_SHARED_PLANTS,
   sharePlants,
@@ -42,25 +43,25 @@ const ROW: SharedPlantRow = {
   species: "fruit_banana",
   effects: "+1 AP\n+1 Satiety",
   thirst: 1,
-  sickCycles: 3,
+  cyclesLeft: 3,
   young: false,
 };
 
-describe("Hydroponics center terminal and plant sickCycles", () => {
+describe("Hydroponics center terminal, plant sickCycles and the disease countdown", () => {
   it("exposes PLANT_CONTROLLER as an accessible terminal in the greenhouse", () => {
     const s = game();
     expect(offered(s, "p1").some((a) => a.type === "access" && a.equipment === CONTROLLER)).toBe(true);
     expect(applyAction(s, "p1", { type: "access", equipment: CONTROLLER }).ok).toBe(true);
   });
 
-  it("tracks sickCycles while sick, clears on treat, and hides sickCycles from non-botanists", () => {
+  it("tracks sickCycles while sick, clears on treat, and shows the countdown only to the Botanist role", () => {
     let s = game();
-    s.config.botany.sickChancePerCycle = 1;
     const pot = s.items.find((i) => i.type === TREE_POT_ITEM && i.plant && i.at.kind === "room" && i.at.id === GARDEN)!;
     pot.plant!.sick = false;
     delete pot.plant!.sickCycles;
 
     s = nextCycle(s);
+    sickenPlants(s);
     const after1 = s.items.find((i) => i.id === pot.id)!.plant!;
     expect(after1.sick).toBe(true);
     expect(after1.sickCycles).toBe(1);
@@ -70,25 +71,38 @@ describe("Hydroponics center terminal and plant sickCycles", () => {
     expect(after2.sick).toBe(true);
     expect(after2.sickCycles).toBe(2);
 
-    // Botanist and Skilful see sick + sickCycles; ordinary human and non-Botanist Mush do not.
+    // Botanist and Skilful see sick and the cycles left before it dies; ordinary human and non-Botanist Mush see neither.
+    const left = s.config.botany.diseaseDeathCycles - 1;
     const botView = viewFor(s, "p0").roomItems.find((i) => i.id === pot.id)!.plant!;
     const skilfulView = viewFor(s, "p3").roomItems.find((i) => i.id === pot.id)!.plant!;
     const humanView = viewFor(s, "p1").roomItems.find((i) => i.id === pot.id)!.plant!;
     const mushView = viewFor(s, "p2").roomItems.find((i) => i.id === pot.id)!.plant!;
     expect(botView.sick).toBe(true);
-    expect(botView.sickCycles).toBe(2);
+    expect(botView.cyclesLeft).toBe(left);
     expect(skilfulView.sick).toBe(true);
-    expect(skilfulView.sickCycles).toBe(2);
+    expect(skilfulView.cyclesLeft).toBe(left);
     expect(humanView.sick).toBeUndefined();
-    expect(humanView.sickCycles).toBeUndefined();
+    expect(humanView.cyclesLeft).toBeUndefined();
     expect(mushView.sick).toBeUndefined();
-    expect(mushView.sickCycles).toBeUndefined();
+    expect(mushView.cyclesLeft).toBeUndefined();
 
     // Treating clears both sick and sickCycles.
     s = must(applyAction(s, "p0", { type: "treat", item: pot.id }));
     const treated = s.items.find((i) => i.id === pot.id)!.plant!;
     expect(treated.sick).toBe(false);
     expect(treated.sickCycles).toBeUndefined();
+  });
+
+  it("upgrades a stored share's claimed cycles sick to cycles left before death (4 - n + 1, at least 1)", () => {
+    const row = (sickCycles: number | null) => ({ species: "fruit_banana", effects: "", thirst: 0, sickCycles, young: false });
+    const raw = { game: { sharedPlants: { plants: [row(1), row(3), row(9), row(null)], text: "", by: "p0", day: 1, cycleOfDay: 1 } } as Record<string, unknown>, overrides: {} };
+    upgrade(raw, 123);
+    const plants = (raw.game.sharedPlants as { plants: Array<Record<string, unknown>> }).plants;
+    expect(plants.map((r) => r.cyclesLeft)).toEqual([4, 2, 1, null]);
+    expect(plants.every((r) => !("sickCycles" in r))).toBe(true);
+    const none = { game: { sharedPlants: null } as Record<string, unknown>, overrides: {} };
+    upgrade(none, 123);
+    expect(none.game.sharedPlants).toBeNull();
   });
 
   it("normalizes older stored plants with sickCycles defaulted to 1 when sick and absent when healthy", () => {
@@ -138,7 +152,7 @@ describe("sharing greenhouse plant status", () => {
     expect(viewFor(dead, "p2").canSharePlants).toBe(false);
 
     // Sharing again replaces the snapshot (lies and empty note allowed) and logs plantShareUpdated.
-    const lie: SharedPlantRow = { species: "fruit01", effects: "+5 AP", thirst: 0, sickCycles: null, young: true };
+    const lie: SharedPlantRow = { species: "fruit01", effects: "+5 AP", thirst: 0, cyclesLeft: null, young: true };
     const s2 = must(sharePlants(s1, "p2", [lie], ""));
     expect(s2.sharedPlants).toEqual({ plants: [lie], text: "", by: "p2", ...dayOf(s2) });
     expect(s2.chat.filter((m) => m.channel === "botany").map((m) => m.system)).toEqual([
@@ -169,8 +183,8 @@ describe("sharing greenhouse plant status", () => {
 
     expect(error(sharePlants(s, "p1", [{ ...ROW, species: "medikit" }], ""))).toBe("share_plants_invalid");
     expect(error(sharePlants(s, "p1", [{ ...ROW, thirst: 3 as never }], ""))).toBe("share_plants_invalid");
-    expect(error(sharePlants(s, "p1", [{ ...ROW, sickCycles: 0 }], ""))).toBe("share_plants_invalid");
-    expect(error(sharePlants(s, "p1", [{ ...ROW, sickCycles: MAX_SHARED_PLANT_SICK_CYCLES + 1 }], ""))).toBe("share_plants_invalid");
+    expect(error(sharePlants(s, "p1", [{ ...ROW, cyclesLeft: 0 }], ""))).toBe("share_plants_invalid");
+    expect(error(sharePlants(s, "p1", [{ ...ROW, cyclesLeft: MAX_SHARED_PLANT_CYCLES_LEFT + 1 }], ""))).toBe("share_plants_invalid");
     expect(error(sharePlants(s, "p1", [{ ...ROW, effects: "x".repeat(MAX_SHARED_PLANT_EFFECTS_LENGTH + 1) }], ""))).toBe("share_plants_invalid");
     expect(error(sharePlants(s, "p1", Array(MAX_SHARED_PLANTS + 1).fill(ROW), ""))).toBe("share_plants_invalid");
     expect(error(sharePlants(s, "p1", [ROW], "x".repeat(MAX_SHARED_PLANT_TEXT_LENGTH + 1)))).toBe("share_text_invalid");

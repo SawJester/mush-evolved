@@ -34,7 +34,7 @@ export function fruitBuffNote(buff: FruitBuffId, t: TFunction): PlantNote {
 export function PlantStatusRow({
   species,
   thirst,
-  sickCycles,
+  cyclesLeft,
   young,
   resources,
   notes,
@@ -42,7 +42,7 @@ export function PlantStatusRow({
 }: {
   species: ItemTypeId;
   thirst: 0 | 1 | 2;
-  sickCycles: number | null;
+  cyclesLeft: number | null;
   young: boolean;
   resources: readonly ResourceLine[];
   notes: readonly PlantNote[];
@@ -58,7 +58,7 @@ export function PlantStatusRow({
         <strong className="plant-row-name">{names.item(species)}</strong>
       </div>
       <div className="plant-row-side">
-        <PlantStatusLines thirst={thirst} sickCycles={sickCycles} young={young} />
+        <PlantStatusLines thirst={thirst} cyclesLeft={cyclesLeft} young={young} />
         {unknown ? (
           <p className="plant-status-unknown">{unknown}</p>
         ) : (
@@ -105,15 +105,15 @@ function NoteTip({ text, tip }: { text: string; tip: string }) {
 }
 
 /** A plant's statuses, side by side. */
-export function PlantStatusLines({ thirst, sickCycles, young }: { thirst: 0 | 1 | 2; sickCycles: number | null; young: boolean }) {
+export function PlantStatusLines({ thirst, cyclesLeft, young }: { thirst: 0 | 1 | 2; cyclesLeft: number | null; young: boolean }) {
   const { t } = useTranslation();
-  const needsAttention = thirst > 0 || sickCycles !== null;
+  const needsAttention = thirst > 0 || cyclesLeft !== null;
   return (
     <ul className="plant-status-states">
-      {sickCycles !== null && (
+      {cyclesLeft !== null && (
         <li className="plant-status-state plant-status-sick">
           <img src={PLANT_ICONS.sick} alt="" />
-          <span>{t("botanyTerminal.diseasedFor", { count: sickCycles })}</span>
+          <span>{t("botanyTerminal.diseaseCyclesLeft", { count: cyclesLeft })}</span>
         </li>
       )}
       {thirst === 1 && (

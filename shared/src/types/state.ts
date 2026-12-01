@@ -246,6 +246,8 @@ export interface GameCore {
   failureStreaks: Record<PlayerId, Record<string, number>>;
   /** The incident pool (incidents.ts): points earned each cycle change and spent on incidents. Never sent to anyone (#189). */
   incidentPoints: number;
+  /** The cycle the last plant disease incident struck (incidents.ts); null if none has. Never sent. */
+  plantDiseaseCycle: number | null;
   /** AP the crew has paid for actions since the day began (difficulty.ts, #241); reset after a new day's first cycle change. Never sent. */
   apSpentToday: number;
   /**

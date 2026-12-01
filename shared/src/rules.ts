@@ -231,6 +231,7 @@ export function createGame(
     signals: newSignals(),
     turrets: {},
     incidentPoints: 0,
+    plantDiseaseCycle: null,
     apSpentToday: 0,
     doors: {},
     fires: [],
@@ -1038,10 +1039,10 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
         ? state.players.map(({ id, name, isBot, botKind, character, role, alive }) => ({ id, name: moderateName(name), isBot, ...(botKind && { botKind }), character, role, alive }))
         : null,
     rooms: state.config.rooms,
-    inventory: blind ? [] : itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(item, you)),
+    inventory: blind ? [] : itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(state, item, you)),
     inventorySlots: inventorySlots(state, you),
     hostiles: blind ? [] : hostilesHere(state, you).map(({ id, kind, hp, maxHp }) => ({ id, kind, hp, maxHp })),
-    roomItems: !blind && you.alive ? visibleItemsIn(state, { kind: "room", id: you.room }, you).map((item) => itemView(item, you)) : [],
+    roomItems: !blind && you.alive ? visibleItemsIn(state, { kind: "room", id: you.room }, you).map((item) => itemView(state, item, you)) : [],
     roomEquipment: !blind && you.alive ? (state.equipment[you.room] ?? []).map((e) => equipmentView(state, e, you)) : [],
     // Your room's doors (#330): a door's state reaches only the living on either side of it.
     doors: !blind && you.alive ? doorsOf(state, you.room) : [],

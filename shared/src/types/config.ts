@@ -537,8 +537,8 @@ export interface GameConfig {
     growCycles: Partial<Record<ItemTypeId, number>>; // Cycles a young plant of each species needs before it becomes adult.
     fruits: FruitsConfig; // Seeded alien fruit rules (fruits.ts, #437).
     graft: GraftConfig; // Graft and its hybrids (actions/graft.ts, fruits.ts, #438).
-    sickChancePerCycle: number; // PLACEHOLDER: each healthy plant's chance of falling sick at each cycle change.
     oxygenPerPlant: number; // Oxygen each producing plant gives at day start.
+    diseaseDeathCycles: number; // Cycle changes a sick plant survives untreated; at the next one it dies.
     gardenRoom: RoomId; // Garden points pay for an action only on a plant here.
     pointsPerDay: number; // Garden points the Botanist gains at each day start.
     capPoints: number; // Garden points held at most.
@@ -961,6 +961,7 @@ export interface GameConfig {
     panicAttack: { morale: number };
     metalPlate: { damage: [number, number] };
     electricalOverload: { damage: number };
+    plantDisease: { cooldownCycles: number }; // Cycles from one plant disease incident to the earliest next one.
   };
   // Fire (owner, 2026-10-25, the original's FIRE_* numbers): fire.ts. Each burning room spreads (`spreadChance`, at most
   // `maxSpreads` a cycle) or does damage: each breakable piece of equipment breaks with `breakChance`, the hull takes

@@ -68,7 +68,7 @@ export function SharedPlantsCard({ shared, view }: { shared: SharedPlantStatus; 
                   key={`${row.species}-${i}`}
                   species={row.species}
                   thirst={row.thirst}
-                  sickCycles={row.sickCycles}
+                  cyclesLeft={row.cyclesLeft}
                   young={row.young}
                   resources={resources}
                   notes={notes}

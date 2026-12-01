@@ -237,7 +237,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // Owner, 2026-11-06: the Escape skill takes a quarter off (relative) the success chance of punches and melee weapon attacks aimed at its holder.
   escape: { meleeSuccessFactor: 0.75 },
   // Owner, 2026-10-22 (docs/scratchpad/archive/botany-plan.md, Pass 1): water 1 AP, treat 2, sow 2, the original's 15% dirt.
-  // Bananas take 36 cycles (the original's genTreeList). Sickness odds are a placeholder. +1 oxygen per producing
+  // Bananas take 36 cycles (the original's genTreeList). Plants fall sick only from the plant disease incident. +1 oxygen per producing
   // plant per day (eMush). The Botanist gains 2 garden points a day, holds 4, spent only on a plant in the garden.
   botany: {
     water: { cost: { ap: 1 } },
@@ -294,8 +294,9 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     // and HP slot from a parent at random, keeps each parent buff and disease at 50% (up to 3 each), and is re-rolled
     // until worth 4–9; 4 cycles per point of grow time, capped at 32.
     graft: { cost: { ap: 2 }, dirtyChance: 0.3, valueRange: [4, 9], maxGrowCycles: 32, keepChance: 0.5, maxBuffs: 3, maxDiseases: 3, maxAttempts: 1000 },
-    sickChancePerCycle: 0.05,
     oxygenPerPlant: 1,
+    // Owner, 2026-12-01 (eMush's 4-charge plant_diseased): sickened at cycle change N, an untreated plant dies at N + 4.
+    diseaseDeathCycles: 4,
     gardenRoom: "HYDROPONIC_CENTER",
     pointsPerDay: 2,
     capPoints: 4,
@@ -634,11 +635,14 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
       fuel_leak: { cost: 3, weight: 3 },
       equipment_breakdown: { cost: 3, weight: 3 },
       disease: { cost: 3, weight: 3 },
+      plant_disease: { cost: 4, weight: 3 },
     },
     tremor: { damage: [1, 3] },
     panicAttack: { morale: 3 },
     metalPlate: { damage: [4, 6] },
     electricalOverload: { damage: 3 },
+    // Owner, 2026-12-01: after it strikes at cycle N, it can next strike at cycle N + 8.
+    plantDisease: { cooldownCycles: 8 },
   },
   // Owner, 2026-10-25: the original's FIRE_* numbers (Gameplay.hx, eMush's DifficultyConfigData.php).
   fire: { spreadChance: 0.3, maxSpreads: 2, breakChance: 0.3, hullChance: 0.2, hullDamage: [2, 4], damage: 2 },

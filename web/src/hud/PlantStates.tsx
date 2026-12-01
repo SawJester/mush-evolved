@@ -17,6 +17,29 @@ export function plantStateIds(plant: NonNullable<ItemView["plant"]>): PlantState
   ];
 }
 
+/**
+ * One plant state's icon. Sick carries a count badge with the cycles left before the plant dies untreated
+ * (`plant.cyclesLeft`, sent only to the Botanist role with `sick`), like green jelly's countdown.
+ */
+export function PlantStateIcon({ state, plant }: { state: PlantState; plant: NonNullable<ItemView["plant"]> }) {
+  const { t } = useTranslation();
+  const left = state === "sick" ? plant.cyclesLeft : undefined;
+  if (left === undefined) {
+    return (
+      <li>
+        <StatusIcon icon={PLANT_ICONS[state]} name={t(`itemAttr.${state}`)} description={t(`itemAttr.${state}Desc`)} />
+      </li>
+    );
+  }
+  return (
+    <li className="status-count">
+      <StatusIcon icon={PLANT_ICONS[state]} name={t("itemAttr.sickCyclesLeft", { count: left })} description={t(`itemAttr.${state}Desc`)}>
+        <span aria-hidden="true">{left}</span>
+      </StatusIcon>
+    </li>
+  );
+}
+
 export function PlantStates({
   plant,
   view,
@@ -36,9 +59,7 @@ export function PlantStates({
       {states.length > 0 && (
         <ul className="status-icons" aria-label={t("itemAttr.label")}>
           {states.map((state) => (
-            <li key={state}>
-              <StatusIcon icon={PLANT_ICONS[state]} name={t(`itemAttr.${state}`)} description={t(`itemAttr.${state}Desc`)} />
-            </li>
+            <PlantStateIcon key={state} state={state} plant={plant} />
           ))}
         </ul>
       )}

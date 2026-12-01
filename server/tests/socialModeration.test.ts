@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isCheatMessage, isSocialMessage, type SharedPlantRow } from "@mush2/shared";
 import { hasActionText, moderateActionText, moderateSocial } from "../src/socialModeration.ts";
 
-const row = (effects: string): SharedPlantRow => ({ species: "fruit_banana", effects, thirst: 0, sickCycles: null, young: false });
+const row = (effects: string): SharedPlantRow => ({ species: "fruit_banana", effects, thirst: 0, cyclesLeft: null, young: false });
 
 describe("moderateSocial", () => {
   it("passes chat through, keeping the raw text only when moderation changed it", () => {

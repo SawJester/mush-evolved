@@ -68,8 +68,11 @@ export interface ItemView {
   spores?: number;
   /** For perishable food that has spoiled (spoilage.ts). Sent to living Chefs only. */
   spoil?: SpoilStage;
-  /** For a planted hydropot. `sick` and `sickCycles` are there only for the Botanist role; everyone else never gets them. */
-  plant?: { species: ItemTypeId; age: number | null; thirst: 0 | 1 | 2; sick?: boolean; sickCycles?: number };
+  /**
+   * For a planted hydropot. `sick` and `cyclesLeft` (cycle changes before a sick plant dies untreated: it dies at the
+   * one after `cyclesLeft` reaches 1) are there only for the Botanist role; everyone else never gets them.
+   */
+  plant?: { species: ItemTypeId; age: number | null; thirst: 0 | 1 | 2; sick?: boolean; cyclesLeft?: number };
   /** For a support drone (#411): its name, serial and upgrades, public to whoever can see it. Never its failure counts. */
   drone?: { name: string; serial: number; upgrades: string[] };
   /** For a document (#394): its kind and rows (characters and marks), public to whoever can see it. */
