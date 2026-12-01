@@ -6,6 +6,7 @@ import { changeAP, gainMorale } from "./adjustStats.ts";
 import { heal } from "./death.ts";
 import { ALIEN_FRUIT_ITEMS, hybridOf } from "./itemIds.ts";
 import { type HasRng, roll, rollFloat, rollInt, rollShuffle } from "./rng.ts";
+import { clone } from "./helpers.ts";
 import { skillsOf } from "./skills.ts";
 import type { DeepReadonly, FruitsConfig, GameConfig, GameState, GraftConfig, PlayerState } from "./types.ts";
 
@@ -200,6 +201,15 @@ export function drawHybrids(
     }
   });
   return out;
+}
+
+/**
+ * A hybrid joins `state.fruits`, taking the effects drawn for it at launch, the first time one exists on the ship: grafted
+ * (`graft.ts`) or spawned by the Superkube (`kube.ts`). Anything else, or a pair with no hybrid, is left alone.
+ */
+export function revealHybrid(state: GameState, type: string): void {
+  const hybrid = state.hybrids[type];
+  if (hybrid) state.fruits[type] ??= clone(hybrid);
 }
 
 /** Alien fruit effects seen by a living Botanist, Skilful, Chef (`cook`) or Mush; null for everyone else. */

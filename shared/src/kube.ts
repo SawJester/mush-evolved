@@ -12,6 +12,7 @@ import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { addDisease, removeDisease } from "./diseases.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { allDoors, breakDoor } from "./doors.ts";
+import { revealHybrid } from "./fruits.ts";
 import { INTRUDER, spawnHostile } from "./hostiles.ts";
 import { contaminate } from "./infection.ts";
 import { ITEM_TYPES, isItemTypeId } from "./itemTypes.ts";
@@ -135,6 +136,8 @@ export const KUBE_OPS = {
       const type = arg;
       const charges = startCharges(state.config, type);
       state.items.push({ ...cheatItem(type, me.room), id: newItemId(state), ...(charges !== undefined && { charges }) });
+      // A graft hybrid gets its stats now, as grafting would give them (#438).
+      revealHybrid(state, type);
       return null;
     },
   },

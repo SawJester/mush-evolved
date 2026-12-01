@@ -3,7 +3,7 @@ import { growCyclesFor, isPlanted, paidWithGardenPoint } from "../botany.ts";
 import { ALIEN_FRUIT_ITEMS, hybridOf } from "../itemIds.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { logPublic } from "../log.ts";
-import { clone } from "../helpers.ts";
+import { revealHybrid } from "../fruits.ts";
 import { hasSkill } from "../skills.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
@@ -83,7 +83,7 @@ export class GraftAction extends Action<GraftActionData> {
       logPublic(state, player.room, "graftFailed", { name: player.character, item: plant.species });
       return;
     }
-    state.fruits[hybrid] ??= clone(state.hybrids[hybrid]!);
+    revealHybrid(state, hybrid);
     const age = hasSkill(player, "green_thumb") ? Math.floor(growCyclesFor(state, hybrid) * state.config.greenThumb.graftHeadStart) : 0;
     pot.plant = { species: hybrid, age, thirst: 0, sick: false };
     pot.owner = player.id;

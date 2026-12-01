@@ -234,6 +234,16 @@ describe("cheat room", () => {
       expect(floor(ok(kube(s, p, "spawn", "blueprint")))[0]?.builds).toBeDefined();
     });
 
+    it("gives a spawned graft hybrid its launch-drawn stats at once, as grafting would", () => {
+      const { s, p } = inRoom();
+      const hybrid = Object.keys(s.hybrids)[0]!;
+      expect(s.fruits[hybrid]).toBeUndefined();
+      const next = ok(kube(s, p, "spawn", hybrid));
+      expect(next.fruits[hybrid]).toEqual(s.hybrids[hybrid]);
+      // Spawning it again keeps the same stats.
+      expect(ok(kube(next, p, "spawn", hybrid)).fruits[hybrid]).toEqual(next.fruits[hybrid]);
+    });
+
     it("teleports you out to any Daedalus room, Laboratory first, with no log line", () => {
       const { s, p } = inRoom();
       expect(kubeChoices(s.config, "room")[0]).toBe("LABORATORY");
