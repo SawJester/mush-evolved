@@ -316,10 +316,12 @@ button.notes-tab {
   .notes-controls {
     right: calc(0.5rem + 2 * (2.5rem + 0.5rem));
   }
-  /* Where the ship button stands on the sack instead (the patrol cockpit, the Icarus), next to the sack. */
+  /* Where the ship button stands on the sack instead (the patrol cockpit, the Icarus), the notes button stands on the
+     ship button, so the corner stays one button wide and the panel keeps the width. */
   .room-view:has(> .patrol-cockpit) .notes-controls,
   .room-view:has(> .icarus-cabin) .notes-controls {
-    right: calc(0.5rem + 2.5rem + 0.5rem);
+    right: 0.5rem;
+    bottom: calc(0.5rem + 2 * (36px + 0.5rem) + var(--peek-clear, 0px));
   }
   /* Dead, the sack's corner is free (the rule above the media query), so the ship button keeps its place. */
   .room-view:not(:has(> .inventory-overlay)) .notes-controls {

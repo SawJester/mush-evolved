@@ -6516,3 +6516,7 @@ Correction: the grid-span fix above didn't work for the owner. They asked for a 
 
 The NERON core terminal's body is a tabbed `ProgressList`. The share button was a sibling after the tabs, so it sat below the scrolling panels and not at the end of the content as Botany's does. `ProgressList` now takes a `footer` drawn at the end of every tab's panel, and the button (renamed Share status / Partager l'état / Compartir estado, matching the other status shares) goes there.
 Share buttons on the Botany and NERON core terminals are now centred (owner).
+
+## 2026-12-01: Phone patrol cockpit: no peek bar, notes button stacked
+
+- Owner report: on phones the peek bar covered the cockpit's land button, and the notes button beside the sack cut into the cockpit panel. Fix: `GameView` hides the peek bar while flying (one `inCockpit` flag replaces three copies of the condition), and in the cockpit and the Icarus the notes button now stands on the ship button, which stands on the sack (`inventory.css`), so the corner stays one button wide. Not checked on a real phone.

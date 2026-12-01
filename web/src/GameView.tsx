@@ -199,7 +199,9 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const inExpeditionScreen = inIcarus || isLost;
   /** The room view shows your room's scene (not death, the patrol cockpit, a lost place or Icarus), so it gets the name plate. */
   const leaveIcarus = inIcarus ? view.actions.find((o) => o.action.type === "leave_icarus") : undefined;
-  const inRoom = you.alive && !(view.patrolShip && view.expedition?.report === undefined) && !inExpeditionScreen;
+  /** Flying a patrol ship: the cockpit takes the room view. */
+  const inCockpit = view.patrolShip !== null && view.patrolShip !== undefined && view.expedition?.report === undefined;
+  const inRoom = you.alive && !inCockpit && !inExpeditionScreen;
   const occupant = (p: { id: string; isBot: boolean; character: CharacterId; statuses: string[]; busy?: Bar; lying?: string; spot?: Spot; pushedBy?: string }): Occupant => {
     const busy = p.id === you.id && you.current ? { bar: you.current, label: names.action(you.current.action.type) } : p.busy && { bar: p.busy };
     return {
@@ -323,7 +325,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           <div className="room-view">
             {!you.alive ? (
               <DeathNotice view={view} />
-            ) : view.patrolShip && view.expedition?.report === undefined ? (
+            ) : view.patrolShip && inCockpit ? (
               <PatrolCockpit view={view} ship={view.patrolShip} layout={layout} onAction={act} />
             ) : isLostPlace(you.room) ? (
               <LostPanel view={view} onShareReport={readOnly ? undefined : (report, text) => post({ type: "shareReport", report, text })} />
@@ -472,8 +474,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
               </div>
             )}
             {/* Phones: over the bottom of the room view; the corners' overlays sit above it (--peek-clear, responsive.css).
-                Hidden in the Icarus and while lost. */}
-            {mobile && panel === "room" && you.alive && !inExpeditionScreen && (
+                Hidden in the Icarus, while lost, and in a patrol ship's cockpit (it would cover the land button). */}
+            {mobile && panel === "room" && you.alive && !inExpeditionScreen && !inCockpit && (
               <PeekBar
                 view={view}
                 target={target}
