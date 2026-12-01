@@ -786,7 +786,7 @@ button.blurred-vision {
 }
 .plant-terminal-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
 }
 .plant-status-list {
   display: flex;

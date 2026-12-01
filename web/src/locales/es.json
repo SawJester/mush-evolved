@@ -2340,7 +2340,7 @@
   },
   "projects": {
     "discarded": "Descartados",
-    "share": "Compartir progreso",
+    "share": "Compartir estado",
     "unimplemented": "No implementados",
     "title": "Proyectos de NERON",
     "names": {

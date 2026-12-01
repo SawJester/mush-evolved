@@ -6506,3 +6506,13 @@ Rule decisions only, nothing built. The owner set the Mush glory numbers: team g
 
 - 2026-11-30, NERON project share follow-up: owner retracted the 0% filter, so `projectShareCards` now posts every offered project's true percent; the chat cards sit in one non-wrapping row (cards shrink instead). Tests and rule docs updated to match.
 - 2026-11-30, NERON project share look: cards get the NERON core's EntryTip tooltip, percent above the card, and the share renders as cards plus a short "Shared by {name}" caption instead of an info-marker log line (en/fr/es strings shortened).
+
+### 2026-11-30: Terminal login spans the title bar
+
+The cosmetic login under a terminal's name sat in the title bar grid's left column only, so on a phone it wrapped short of the column holding the sack and ×. It now spans both columns (`grid-area: 2 / 1 / auto / -1`), except on the five terminals with a corner icon in that column, listed by type in `hud/terminal.css`. Worked: a one-rule CSS fix found from the owner's devtools screenshot. Needed care: the icon list is kept by hand beside the icon rules.
+Correction: the grid-span fix above didn't work for the owner. They asked for a flex row instead, which is simpler: the terminal title bar (`TerminalFrame`) is now a flex row of name, actions and close, then the login as a full-width block, with the corner icon floated right so the login wraps around it. That dropped the grid, `display: contents` and the hand-kept icon list. Lesson: when a layout fix fails, simplify the structure instead of adding more grid rules.
+
+### 2026-11-30: NERON projects' share button inside the tabs, renamed Share status
+
+The NERON core terminal's body is a tabbed `ProgressList`. The share button was a sibling after the tabs, so it sat below the scrolling panels and not at the end of the content as Botany's does. `ProgressList` now takes a `footer` drawn at the end of every tab's panel, and the button (renamed Share status / Partager l'état / Compartir estado, matching the other status shares) goes there.
+Share buttons on the Botany and NERON core terminals are now centred (owner).

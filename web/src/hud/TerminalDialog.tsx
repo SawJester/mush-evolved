@@ -344,9 +344,30 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ListProps) {
   const names = useNames();
   const discarded = new Set(view.discardedProjects);
   const ids = PROJECT_IDS.filter((id) => (view.projects[id] ?? 0) >= PROJECT_COMPLETE || id in view.relay.projects || discarded.has(id));
+  // Shown whenever a project is on offer, at the end of each tab (as Botany's share); disabled with the reason when you
+  // can't share (no iTrackie).
+  const share = onShareProjects && Object.keys(view.relay.projects).length > 0 && (
+    <div className="project-share-actions">
+      {view.canShareProjects ? (
+        // Posts straight to NERON chat (no form), so a double press keeps a stray click from posting.
+        <DoublePressButton onPress={onShareProjects}>{t("projects.share")}</DoublePressButton>
+      ) : (
+        <Popover.Root>
+          <Popover.Trigger openOnHover delay={200} className="action-disabled" aria-disabled="true" render={<button type="button" />}>
+            {t("projects.share")}
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Positioner sideOffset={6}>
+              <Popover.Popup className="tooltip">{t("errors.projects_share_forbidden")}</Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+      )}
+    </div>
+  );
   return (
-    <>
     <ProgressList
+      footer={share}
       label={t("projects.title")}
       ids={ids}
       progress={view.projects}
@@ -369,27 +390,6 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ListProps) {
       view={view}
       onAction={onAction}
     />
-    {/* Shown whenever a project is on offer; disabled with the reason when you can't share (no iTrackie). */}
-    {onShareProjects && Object.keys(view.relay.projects).length > 0 && (
-      <div className="project-share-actions">
-        {view.canShareProjects ? (
-          // Posts straight to NERON chat (no form), so a double press keeps a stray click from posting.
-          <DoublePressButton onPress={onShareProjects}>{t("projects.share")}</DoublePressButton>
-        ) : (
-          <Popover.Root>
-            <Popover.Trigger openOnHover delay={200} className="action-disabled" aria-disabled="true" render={<button type="button" />}>
-              {t("projects.share")}
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Positioner sideOffset={6}>
-                <Popover.Popup className="tooltip">{t("errors.projects_share_forbidden")}</Popover.Popup>
-              </Popover.Positioner>
-            </Popover.Portal>
-          </Popover.Root>
-        )}
-      </div>
-    )}
-    </>
   );
 }
 
@@ -583,6 +583,8 @@ interface ProgressListProps {
   label: string;
   /** Shown at the top of every tab's panel, scrolling with the list (research: basics and the spoil toggle). */
   intro?: React.ReactNode;
+  /** Shown at the end of every tab's panel, scrolling with the list (NERON projects: Share status). */
+  footer?: React.ReactNode;
   ids: readonly string[];
   progress: Record<string, number>;
   /** Each target's relay pool, from the view (only in its room). */
@@ -730,7 +732,7 @@ const PROGRESS_TABS: readonly ProgressTab[] = ["active", "blocked", "done", "dis
  * Unimplemented tab holding the entries the rules don't implement, which then appear in no other tab; on the phone
  * layout they are hidden. Within a tab the order is the list's own. Empty tabs other than Active are left out.
  */
-function ProgressList({ label, intro, ids, progress, relay, complete, marks, cards, name, desc, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, more, view, onAction }: ProgressListProps) {
+function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, more, view, onAction }: ProgressListProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [tab, setTab] = useState<ProgressTab>("active");
@@ -847,6 +849,7 @@ function ProgressList({ label, intro, ids, progress, relay, complete, marks, car
               })}
             </ul>
           )}
+          {footer}
         </Tabs.Panel>
       ))}
     </Tabs.Root>

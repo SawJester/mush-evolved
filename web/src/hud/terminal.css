@@ -210,44 +210,30 @@
   padding: calc(3px + 1rem) calc(1rem + 3px) 0.5rem;
   background: var(--terminal-header-bg);
 }
-/* A terminal's: the name on the first row with its actions (the phone's sack) and close on the right, so close always
-   sits level with the name; the login under the name, and the icon in the bottom-right corner, hanging down to the tab
-   line (the tabs may run over it, close may not). The right column is as wide as the icon, so the text never runs under
-   it. The heading's box is dropped (display: contents) so the name and login are grid items of their own. */
 /* A plain title takes the room left beside close and wraps its own text, so close never drops to a second line. */
 .terminal-header > .settings-title {
   flex: 1 1 0;
   min-width: 0;
 }
-.terminal-header:has(> .terminal-heading) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto 1fr;
-  gap: 0.25rem 0.75rem;
-  align-items: start;
+/* A terminal's (TerminalFrame): a flex row of the name, its actions (the phone's sack) and close, then the login below
+   across the whole bar. The icon floats right beside the login (the login wraps around it) and hangs down to the tab
+   line (the tabs may run over it). flow-root makes the bar tall enough for the float. */
+.terminal-header.terminal-frame-header {
+  display: flow-root;
 }
-.terminal-header > .terminal-heading {
-  display: contents;
-}
-.terminal-heading > .terminal-title {
-  grid-area: 1 / 1;
-  align-self: center;
-}
-.terminal-heading > .terminal-login {
-  grid-area: 2 / 1;
-}
-.terminal-header-actions {
-  grid-area: 1 / 2;
-  justify-self: end;
-  align-self: center;
+.terminal-title-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  margin-bottom: 0.25rem;
 }
-.terminal-header > .terminal-icon {
-  grid-area: 2 / 2;
-  align-self: end;
-  justify-self: end;
+.terminal-title-row > .terminal-title {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.terminal-frame-header > .terminal-icon {
+  float: right;
+  margin-left: 0.75rem;
   /* Down past the header's and .terminal-top's bottom padding to the tab line, and right past the side padding to the
      gold outline (3px). */
   margin-right: -1.3rem;
@@ -257,20 +243,20 @@
   /* And past the tab row, stopping above its 3px gold rule. */
   margin-bottom: calc(-1.5rem - var(--tab-row) + 3px);
 }
-.terminal-heading > * {
+.terminal-title,
+.terminal-login {
   font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
   font-size: 0.8rem;
 }
 .terminal-title {
   margin: 0;
-  font-size: inherit;
   font-weight: bold;
+  overflow-wrap: anywhere;
 }
 
 /* The cosmetic login, under the terminal's name. Wraps on a phone rather than scrolling sideways. */
 .terminal-login {
   margin: 0;
-  font: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--accent);
@@ -312,7 +298,7 @@
 }
 .project-share-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   margin-top: var(--space-2);
 }
 .pilgred-share-actions {

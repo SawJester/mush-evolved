@@ -39,18 +39,16 @@ export function TerminalFrame({ name, type, login, onClose, titleId, actions, ov
     <>
       <div ref={cardRef} className={`cut-card cut-top terminal-card terminal-outlined terminal-${type.toLowerCase()}`}>
         <div ref={topRef} className="terminal-top">
-          <header className="dialog-header terminal-header">
-            <div className="terminal-heading">
+          <header className="dialog-header terminal-header terminal-frame-header">
+            <div className="terminal-title-row">
               <h2 id={titleId ?? ownId} className="terminal-title">
                 {name}
               </h2>
-              <LoginBanner login={login} />
-            </div>
-            <div className="terminal-header-actions">
               {actions}
               <button type="button" className="dialog-header-close" aria-label={t("terminal.close")} onClick={onClose} />
             </div>
             <span className="terminal-icon" aria-hidden="true" />
+            <LoginBanner login={login} />
           </header>
         </div>
         <div className="terminal-body">{children}</div>
