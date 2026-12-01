@@ -11,7 +11,7 @@ import { BLUEPRINT_ITEM, BOOK_ITEM, type ItemTypeId, SUPPORT_DRONE_ITEM, TREE_PO
 import { spawnInRoom } from "./items.ts";
 import { newDrone } from "./droneIdentity.ts";
 import { rollInt, rollShuffle } from "./rng.ts";
-import { SKILLS } from "./skills.ts";
+import { rollBookSkill } from "./skills.ts";
 import type { DeepReadonly, GameConfig, GameCore, GameState, ItemState, PlayerState } from "./types.ts";
 
 /**
@@ -92,7 +92,7 @@ function onProjectCompleted(state: GameState, project: ProjectId): void {
     const items: Array<{ type: ItemTypeId; extra?: Partial<Omit<ItemState, "id" | "type" | "at">> }> = [
       { type: "thick_tube" },
       { type: "plastic_scraps" },
-      { type: BOOK_ITEM, extra: { teaches: pick(SKILLS) } },
+      { type: BOOK_ITEM, extra: { teaches: rollBookSkill(state) } },
       { type: BLUEPRINT_ITEM, extra: { builds: pick(weaponBlueprints) } },
       { type: "rope" },
       { type: "bandage" },

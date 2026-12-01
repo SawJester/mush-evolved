@@ -2,6 +2,7 @@
 // modifiers.ts (only some have any yet); this list is what can be picked.
 
 import type { CharacterId } from "./characters.ts";
+import { type HasRng, rollWeighted } from "./rng.ts";
 import type { PlayerState } from "./types.ts";
 
 /**
@@ -81,6 +82,35 @@ export const SKILLS = [
 ] as const;
 
 export type SkillId = (typeof SKILLS)[number];
+
+/**
+ * The skills a randomly rolled skill book (apprentron) can teach, with their weights (owner, 2026-12-01): the
+ * starting apprentron, Xyloph's school manuals and the Scrap heap project all roll from this. Books with a fixed
+ * skill (the cook bible) don't.
+ */
+export const SKILL_BOOK_WEIGHTS = Object.freeze({
+  engineer: 14,
+  pilot: 12,
+  astrophysician: 10,
+  biologist: 10,
+  botanic: 10,
+  gunman: 10,
+  radio_expert: 9,
+  medic: 8,
+  sprint: 8,
+  shrink: 6,
+  robotics: 4,
+  fireman: 2,
+  computer: 2,
+  diplomacy: 2,
+  logistics: 2,
+} satisfies Partial<Record<SkillId, number>>);
+
+/** A skill for a randomly rolled skill book, drawn by SKILL_BOOK_WEIGHTS; advances `holder.rng`. */
+export function rollBookSkill(holder: HasRng): SkillId {
+  const choices = Object.entries(SKILL_BOOK_WEIGHTS) as [SkillId, number][];
+  return choices[rollWeighted(holder, choices.map(([, w]) => w))]![0];
+}
 
 export function isSkill(value: unknown): value is SkillId {
   return typeof value === "string" && (SKILLS as readonly string[]).includes(value);
@@ -205,6 +235,8 @@ export type SkillStatus = "full" | "partial" | "none";
  * NERON projects are left out of this count (owner, 2026-10-16).
  */
 export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillStatus>>> = {
+  // At 0 morale a human loses 1 HP per cycle instead of dying, and survives 0 max morale (owner, 2026-12-01, morale.ts, adjustStats.ts).
+  abnegation: "full",
   // Heal bonus, research bonus, reads drug properties, and surgery (anywhere with a medikit, 1.5x odds; owner, 2026-11-17, actions/surgery.ts, modifiers/medic.ts).
   medic: "full",
   // Each heal or bandage by a human Mycologist removes 1 contamination from a human patient, silently (owner, 2026-11-14, modifiers/mycologist.ts).

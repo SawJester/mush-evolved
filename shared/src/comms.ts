@@ -17,7 +17,7 @@ import { availableProjects, projectActive } from "./projects.ts";
 import { completeProject } from "./projectEffects.ts";
 import { roll, rollInt } from "./rng.ts";
 import { addSignal, loseSignal, officerSays, type Signal, signalsView, say } from "./signals.ts";
-import { hasSkill, SKILLS } from "./skills.ts";
+import { hasSkill, rollBookSkill } from "./skills.ts";
 import { hasTitleAccess } from "./titles.ts";
 import type { CommsTerminalView, DeepReadonly, GameConfig, GameState, ItemState, PlayerState, RoomId } from "./types.ts";
 
@@ -102,13 +102,14 @@ export function rebelContacted(state: Readonly<GameState>, base: RebelBaseId): b
 export const xylophFound = (state: Readonly<GameState>, entry: XylophEntryId) => state.comms.xyloph.includes(entry);
 
 /**
- * The chance (0 to 1) this player establishes the link: the ship's chance, doubled for a Radio Expert, or x1.5 when a
- * Radio Expert is in the room with them (the skill's description; owner said to build it, 2026-10-21). Never above 1.
+ * The chance (0 to 1) this player establishes the link: the ship's chance, x2 if they are a Radio Expert (the skill's
+ * description; owner, 2026-10-21), then x1.5 for each other living Radio Expert in the room with them, multiplied
+ * (owner, 2026-12-01: an expert with one expert roommate gets x3, a non-expert with two x2.25). Never above 1.
  */
 export function solChance(state: Readonly<GameState>, player: Readonly<PlayerState>): number {
   const { radioExpertFactor, radioExpertRoomFactor } = state.config.comms.sol;
-  const helped = state.players.some((o) => o.id !== player.id && o.alive && o.room === player.room && hasSkill(o, "radio_expert"));
-  const factor = hasSkill(player, "radio_expert") ? radioExpertFactor : helped ? radioExpertRoomFactor : 1;
+  const helpers = state.players.filter((o) => o.id !== player.id && o.alive && o.room === player.room && hasSkill(o, "radio_expert")).length;
+  const factor = (hasSkill(player, "radio_expert") ? radioExpertFactor : 1) * radioExpertRoomFactor ** helpers;
   return Math.min(1, (state.comms.solChance * factor) / 100);
 }
 
@@ -279,7 +280,7 @@ export function applyXyloph(state: GameState, entry: XylophEntryId): void {
       dropItem(state, { type: BOOK_ITEM, teaches: "cook" });
       return;
     case "SCHOOL_MANUALS":
-      for (let i = 0; i < xyloph.schoolBooks; i++) dropItem(state, { type: BOOK_ITEM, teaches: randomOf(state, SKILLS) });
+      for (let i = 0; i < xyloph.schoolBooks; i++) dropItem(state, { type: BOOK_ITEM, teaches: rollBookSkill(state) });
       return;
     case "WORKSHOP_MANUALS":
       for (let i = 0; i < xyloph.workshopBlueprints; i++) dropItem(state, { type: BLUEPRINT_ITEM, builds: randomOf(state, Object.keys(BLUEPRINTS)) });
