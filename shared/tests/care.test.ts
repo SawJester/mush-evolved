@@ -48,7 +48,7 @@ describe("care points", () => {
     expect(player(s, "p1").hp).toBe(5 + config.heal.effect.hp);
     expect(player(s, "p0").ap).toBe(config.startAp);
     expect(player(s, "p0").resources.heal).toBe(1);
-    s = mustApply(s, "p0", heal("p0"));
+    s = mustApply(s, "p0", { type: "self_heal", item: "kit" });
     expect(player(s, "p0").ap).toBe(config.startAp);
     expect(player(s, "p0").resources.heal).toBe(0);
     s = mustApply(s, "p0", heal("p1"));
@@ -85,7 +85,7 @@ describe("healing in the sick bay", () => {
     const s = mustApply(bay(), "p1", heal("p2"));
     expect(player(s, "p2").hp).toBe(5 + config.heal.effect.hp);
     expect(player(s, "p1").ap).toBe(config.startAp - config.heal.cost.apOther);
-    const self = mustApply(bay(), "p1", heal("p1"));
+    const self = mustApply(bay(), "p1", { type: "self_heal" });
     expect(player(self, "p1").ap).toBe(config.startAp - config.heal.cost.apSelf);
   });
 

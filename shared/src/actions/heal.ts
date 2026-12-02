@@ -9,11 +9,11 @@ export type HealActionData = { type: "heal"; target: string };
 
 /**
  * Healing (confirmed 2026-10-15): hold a medikit (reusable), or stand in a heal
- * room (the sick bay; no medikit needed), and heal yourself or a living person
- * in your room. Costs `healApOther` on someone else, `healApSelf` on yourself,
- * or nothing while you have a care point (`resources.heal`, spent automatically);
- * restores `healAmount` HP (modifiable), capped at max HP. Offered even at full
- * HP. Public room history.
+ * room (the sick bay; no medikit needed), and heal a living person in your room.
+ * Costs `healApOther`, or nothing while you have a care point (`resources.heal`,
+ * spent automatically); restores `healAmount` HP (modifiable), capped at max HP.
+ * Offered even at full HP. Public room history. Healing yourself is Self-heal
+ * (self_heal.ts, owner 2026-12-01).
  */
 export class HealAction extends Action<HealActionData> {
   constructor() {
@@ -21,18 +21,18 @@ export class HealAction extends Action<HealActionData> {
   }
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): HealActionData[] {
-    return canHeal(state, player) ? [player, ...peopleHere(state, player)].map((o) => ({ type: "heal", target: o.id })) : [];
+    return canHeal(state, player) ? peopleHere(state, player).map((o) => ({ type: "heal", target: o.id })) : [];
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: HealActionData): string | null {
     if (!canHeal(state, player)) return "no_medikit";
-    if (target.target !== player.id && !peopleHere(state, player).some((o) => o.id === target.target)) return "cant_see";
+    if (!peopleHere(state, player).some((o) => o.id === target.target)) return "cant_see";
     return null;
   }
 
-  override getCost(state: Readonly<GameState>, player: Readonly<PlayerState>, target: HealActionData): ActionCost {
+  override getCost(state: Readonly<GameState>, player: Readonly<PlayerState>): ActionCost {
     if (player.resources.heal > 0) return { ap: 0, mp: 0, paidBy: "heal" };
-    return { ap: target.target === player.id ? state.config.heal.cost.apSelf : state.config.heal.cost.apOther, mp: 0 };
+    return { ap: state.config.heal.cost.apOther, mp: 0 };
   }
 
   override dirtChance(state: Readonly<GameState>): number {
@@ -43,7 +43,7 @@ export class HealAction extends Action<HealActionData> {
     const patient = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     healHp(state, patient, healAmount(state, player));
     healed(state, player, patient);
-    logPublic(state, player.room, patient.id === player.id ? "healedSelf" : "healed", { name: player.character, target: patient.character });
+    logPublic(state, player.room, "healed", { name: player.character, target: patient.character });
   }
 }
 

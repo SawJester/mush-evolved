@@ -161,7 +161,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
       if (other.alive) gainMorale(state, other, -state.config.share.pregnancy.deathMoraleLoss, "pregnantDeathMoraleLoss");
     }
   }
-  // Owner, 2026-11-25: a human's death costs the living sanity (sanity.ts); someone killing themself isn't their own killer.
+  // Owner, 2026-11-25: a human's death costs the living sanity (sanity.ts); someone killing themselves isn't their own killer.
   if (!traded && cause !== "daedalus_destroyed" && player.role === "human") humanDied(state, player, killer?.id === player.id ? undefined : killer);
   refreshTitles(state);
   if (mushWinOnDeath(state)) endGame(state, "mush", "humans_dead");

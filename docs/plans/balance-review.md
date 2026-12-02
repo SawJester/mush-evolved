@@ -267,7 +267,7 @@ The last indicator measures the loop directly. If crews work on the endings with
 Checked on eMushpedia on 2026-11-10. These describe eMush, not this game.
 
 - **Triumph** ("Triomphe"): the score is personal. Humans gain 1 per cycle survived, plus character goals. Mush start at 120, lose 2 per cycle, and gain 8 for completing a conversion, 3 for killing a human, 7 if Chun dies and 16 if every living player is converted.
-- **Morale** ("Points de Moral"): start 7, cap 14. At 0 the character kills themself at the next cycle change. A crew member's death costs everyone 1, except after a suicide, a trade or a quarantine. The daily loss is 2, less 1 while Chun lives. A Mush's morale is always at maximum.
+- **Morale** ("Points de Moral"): start 7, cap 14. At 0 the character kills themselves at the next cycle change. A crew member's death costs everyone 1, except after a suicide, a trade or a quarantine. The daily loss is 2, less 1 while Chun lives. A Mush's morale is always at maximum.
 - **Eden** ("Atteindre Eden"): three star map fragments, the Super Calculator research, then a 33% calculation for 2 AP per fragment, then the jump with PILGRED repaired. It counts as a human victory only with no Mush aboard, the cat included. The page calls it the hardest ending to get.
 - **A destroyed ship** ("Daedalus détruit"): "can be considered a Mush victory if there was active sabotage. Some players consider it a draw."
 - **NERON** ("Les morts"): kills everyone when only Mush remain at a cycle change. The majority rule decided here triggers earlier.

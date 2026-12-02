@@ -6559,3 +6559,9 @@ The owner noticed a crewmate traded to a merchant ship got no NERON death announ
 ### 2026-12-01: Plant disease without a state version bump (back to 123)
 
 The plant disease change had bumped `STATE_VERSION` to 124 only because shared plant rows renamed `sickCycles` (counting up) to `cyclesLeft` (counting down). The owner asked whether the bump was avoidable and chose to keep `sickCycles` in stored and wire rows: screens convert to cycles left with `sharedCyclesLeft` / `sharedSickCycles` (`sharedPlants.ts`), the share form still edits the countdown (1-4), and `upgradeTo124` is gone. What worked: checking which parts of a change touch the stored shape before bumping; a new field (`plantDiseaseCycle`) takes `added()`, and only the rename forced the step.
+
+### 2026-12-01: Self-heal split from Heal; "themself" → "themselves"
+
+- **Decision (owner):** healing yourself is a separate, private action, Self-heal (`self_heal`), whose button is on the medikit. The medikit must be in your inventory. One on the floor doesn't count, for balance: no one who never picked one up could have healed themselves. In the Medlab while carrying no medikit, Self-heal stays offered on yourself, and Heal (on others) is unchanged. Both of those were the owner's picks when asked.
+- **What needed correction:** Claude first read "can be used even if the medkit is not in the player's inventory" as allowing a floor medikit. The owner clarified that only where the button appears changes, not the requirement. The interrupted run had also already applied the first doc edits, which left a duplicate decision line to clean up.
+- **Also:** English log lines and docs said "themself"; they now say "themselves" (cooked, surgery, bandage), and the self-heal line is now second person ("You healed yourself."), because it is private.

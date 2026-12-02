@@ -26,7 +26,7 @@ function lie(s: GameState, id: PlayerId): void {
 }
 
 describe("Comfort (Shrink)", () => {
-  it("is offered to the Shrink on each living roommate, never on themself, other rooms, or without the skill", () => {
+  it("is offered to the Shrink on each living roommate, never on themselves, other rooms, or without the skill", () => {
     const s = ship();
     expect(offered(s, "p0")).toEqual(expect.arrayContaining([comfort("p1"), comfort("p3")]));
     expect(offered(s, "p0")).not.toContainEqual(comfort("p0"));

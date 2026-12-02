@@ -166,6 +166,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // and the faction shares 4 per day (skills and research will raise it).
   spores: { cost: { ap: 1 }, effect: { spores: 1 }, perDay: 4, max: 2, constipasporeExtraAp: 1, antisporeReduction: 2 },
   // Confirmed 2026-10-15: healing needs a medikit in your inventory; 2 AP on someone else, 3 on yourself, restores 3 HP.
+  // Owner, 2026-12-01: healing yourself is Self-heal (apSelf), private, on the carried medikit.
   // Anyone can heal in the sick bay without a medikit; the medic skill adds 2 HP, the nurse 2 care points a day.
   heal: {
     cost: { apOther: 2, apSelf: 3 },

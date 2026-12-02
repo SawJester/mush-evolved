@@ -112,7 +112,7 @@
     "info": {
       "ap": "Ganas 1 PA al comienzo de cada ciclo, hasta {{maxAp}}. Los PA no gastados se conservan.\nEstar acostado en una cama o en un sofá da 1 PA más por ciclo (2 en total). Cualquier otra acción te levanta.\nLa comida y la bebida devuelven PA.\nLa mayoría de las acciones cuestan PA. Sin PM, un desplazamiento convierte {{apPerConversion}} PA en {{mpPerConversion}} PM.",
       "mp": "Cada desplazamiento a otra sala cuesta {{mpPerMove}} PM. Caminar por la sala es gratis.\nLos PM se conservan de un ciclo a otro, hasta {{mpCap}}.\nSin PM, un desplazamiento convierte {{apPerConversion}} PA en {{mpPerConversion}} PM.",
-      "hp": "Cada quien recupera 1 PV al inicio de cada día. Con 0 PV mueres.\nCurar devuelve 3 PV: lleva un Botiquín, o usa la Enfermería sin él (2 PA sobre otra persona, 3 PA sobre ti).\nLas acciones de combate quitan PV a su objetivo.\nLas heridas al construir, desmontar o reparar quitan PV.\nUn humano hambriento (24 ciclos después de que se le pase la última comida) pierde 1 PV por ciclo hasta que coma.\nUn Mush pierde 4 PV cada vez que se ducha.",
+      "hp": "Cada quien recupera 1 PV al inicio de cada día. Con 0 PV mueres.\nCurar devuelve 3 PV a otra persona por 2 PA: lleva un Botiquín, o usa la Enfermería sin él.\nCurarse te devuelve 3 PV por 3 PA, en privado: lleva un Botiquín, o usa la Enfermería sin él.\nLas acciones de combate quitan PV a su objetivo.\nLas heridas al construir, desmontar o reparar quitan PV.\nUn humano hambriento (24 ciclos después de que se le pase la última comida) pierde 1 PV por ciclo hasta que coma.\nUn Mush pierde 4 PV cada vez que se ducha.",
       "morale": "Todos pierden 2 puntos de moral al comienzo de cada día (1 mientras Chun siga con vida).\nConsolar, la acción del Psicólogo, da 2 puntos de moral. Estar acostado en una sala con un Psicólogo da 1 punto de moral por ciclo.\nEl Discurso enardecido de un Líder da 2 puntos de moral a todos los demás en la sala.\nComer una Ración cruda cuesta 1 punto de moral."
     },
     "sanity": "Cordura",
@@ -507,6 +507,7 @@
     "stopAccommodation": "Terminar la ayuda",
     "shower": "Ducharse",
     "heal": "Curar",
+    "selfHeal": "Curarse",
     "surgery": "Cirugía",
     "vaccinate": "Vacunar",
     "removeSpore": "Quitar una espora",
@@ -1505,7 +1506,7 @@
     "hyperfrozen": "{{name}} ha hipercongelado: {{item}}.",
     "jettisoned": "{{name}} expulsó el cuerpo de {{body}}.",
     "healed": "{{name}} curó a {{target}}.",
-    "healedSelf": "{{name}} se curó a sí mismo/a.",
+    "healedSelf": "Te has curado.",
     "operated": "La operación de {{target}} parece durar una eternidad; {{name}} da por fin su veredicto, con semblante sonriente...",
     "operatedSelf": "{{name}} se opera por su cuenta. La operación parece durar una eternidad... y tiene éxito.",
     "operationFailed": "La operación de {{target}} parece durar una eternidad; {{name}} da por fin su veredicto, con semblante abatido...",

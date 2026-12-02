@@ -45,7 +45,7 @@ describe("mycologist", () => {
   it("removes contamination on self-heal and when using a bandage", () => {
     const s = ship();
     s.contamination.p0 = 1;
-    const afterSelfHeal = mustApply(s, "p0", heal("p0"));
+    const afterSelfHeal = mustApply(s, "p0", { type: "self_heal" });
     expect(afterSelfHeal.contamination.p0).toBeUndefined();
 
     s.contamination.p1 = 2;

@@ -112,7 +112,7 @@
     "info": {
       "ap": "Vous gagnez 1 PA au début de chaque cycle, jusqu'à {{maxAp}}. Les PA non dépensés sont conservés.\nÊtre allongé dans un lit ou sur un sofa donne 1 PA de plus par cycle (2 en tout). Toute autre action vous relève.\nLa nourriture et les boissons rendent des PA.\nLa plupart des actions coûtent des PA. Sans PM, un déplacement convertit {{apPerConversion}} PA en {{mpPerConversion}} PM.",
       "mp": "Chaque déplacement vers une autre pièce coûte {{mpPerMove}} PM. Marcher dans la pièce est gratuit.\nLes PM sont conservés d'un cycle à l'autre, jusqu'à {{mpCap}}.\nSans PM, un déplacement convertit {{apPerConversion}} PA en {{mpPerConversion}} PM.",
-      "hp": "Chacun récupère 1 PV au début de chaque jour. À 0 PV, vous mourez.\nSoigner rend 3 PV : avec un Médikit sur vous, ou à l'Infirmerie sans Médikit (2 PA sur quelqu'un d'autre, 3 PA sur vous-même).\nLes actions de combat font perdre des PV à leur cible.\nLes blessures en construisant, en démontant ou en réparant font perdre des PV.\nUn humain affamé (24 cycles après la fin de son dernier repas) perd 1 PV par cycle jusqu'à ce qu'il mange.\nUn Mush perd 4 PV à chaque douche.",
+      "hp": "Chacun récupère 1 PV au début de chaque jour. À 0 PV, vous mourez.\nSoigner rend 3 PV à quelqu'un d'autre pour 2 PA : avec un Médikit sur vous, ou à l'Infirmerie sans Médikit.\nSe soigner vous rend 3 PV pour 3 PA, en privé : avec un Médikit sur vous, ou à l'Infirmerie sans Médikit.\nLes actions de combat font perdre des PV à leur cible.\nLes blessures en construisant, en démontant ou en réparant font perdre des PV.\nUn humain affamé (24 cycles après la fin de son dernier repas) perd 1 PV par cycle jusqu'à ce qu'il mange.\nUn Mush perd 4 PV à chaque douche.",
       "morale": "Tout le monde perd 2 points de moral au début de chaque jour (1 tant que Chun est en vie).\nRéconforter, l'action du Psy, donne 2 points de moral. Être allongé dans une pièce où se trouve un Psy donne 1 point de moral par cycle.\nLe Discours enflammé d'un Leader donne 2 points de moral à tous les autres occupants de la pièce.\nManger une Ration crue coûte 1 point de moral."
     },
     "sanity": "Santé mentale",
@@ -507,6 +507,7 @@
     "stopAccommodation": "Mettre fin à l'aide",
     "shower": "Se doucher",
     "heal": "Soigner",
+    "selfHeal": "Se soigner",
     "surgery": "Chirurgie",
     "vaccinate": "Vacciner",
     "removeSpore": "Retirer un spore",
@@ -1513,7 +1514,7 @@
     "hyperfrozen": "{{name}} a hypergelé : {{item}}.",
     "jettisoned": "{{name}} a largué le corps de {{body}}.",
     "healed": "{{name}} a soigné {{target}}.",
-    "healedSelf": "{{name}} s'est soigné(e).",
+    "healedSelf": "Vous vous êtes soigné(e).",
     "operated": "L'opération de {{target}} semble durer une éternité, {{name}} rend enfin son verdict, la mine souriante...",
     "operatedSelf": "{{name}} s'opère. L'opération semble durer une éternité... et réussit.",
     "operationFailed": "L'opération de {{target}} semble durer une éternité, {{name}} rend enfin son verdict, la mine défaite...",
