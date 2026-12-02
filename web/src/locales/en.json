@@ -661,6 +661,7 @@
     "note_refused": "That note couldn't be saved.",
     "too_many_messages": "You're sending messages too quickly.",
     "malformed_message": "That request wasn't understood.",
+    "server_error": "Something went wrong on the server, so that may not have gone through. Check before sending it again.",
     "no_game": "There is no game running.",
     "queue_full": "Your action queue is full.",
     "nothing_queued": "You have no actions to clear.",

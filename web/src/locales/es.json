@@ -676,6 +676,7 @@
     "note_refused": "No se pudo guardar esa nota.",
     "too_many_messages": "Estás enviando mensajes demasiado rápido.",
     "malformed_message": "No se entendió esa petición.",
+    "server_error": "Hubo un problema en el servidor: puede que no se haya enviado. Compruébalo antes de volver a intentarlo.",
     "no_game": "No hay ninguna partida en curso.",
     "queue_full": "Tu cola de acciones está llena.",
     "nothing_queued": "No tienes acciones que vaciar.",

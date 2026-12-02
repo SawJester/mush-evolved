@@ -285,6 +285,105 @@ describe("GameRoom chat", () => {
     expect([...storage.data.keys()].some((k) => k.startsWith("input:"))).toBe(false);
   });
 
+  it("tells the sender, and logs it, when handling a message throws", async () => {
+    const { room } = await newRoom();
+    const a = connect(room, "tok0");
+    const proto = Object.getPrototypeOf(room) as { social: () => Promise<string | null> };
+    const social = vi.spyOn(proto, "social").mockRejectedValueOnce(new Error("D1 down"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await send(room, a, { type: "chat", channel, text: "hello there" });
+      expect(lastMsg(a)).toEqual({ type: "error", message: "server_error" });
+      const line = JSON.parse(errors.mock.calls[0]![0] as string);
+      expect(line).toMatchObject({ level: "error", event: "message_failed", seat: "p0", kind: "chat", message: "D1 down" });
+      expect(JSON.stringify(line)).not.toContain("hello there");
+    } finally {
+      social.mockRestore();
+      errors.mockRestore();
+    }
+  });
+
+  it("doesn't tell the sender a saved message failed when a step after the save throws", async () => {
+    const { room, storage } = await newRoom();
+    const a = connect(room, "tok0");
+    const b = connect(room, "tok1");
+    const proto = Object.getPrototypeOf(room) as { scheduleTick: () => Promise<void> };
+    const tick = vi.spyOn(proto, "scheduleTick").mockRejectedValueOnce(new Error("alarm down"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await send(room, a, { type: "chat", channel, text: "hello there" });
+      expect(a.sent.map((s) => JSON.parse(s as string)).some((m: { type: string }) => m.type === "error")).toBe(false);
+      expect(JSON.stringify(lastView(b))).toContain("hello there");
+      expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "chat", text: "hello there" } });
+      expect(JSON.parse(errors.mock.calls[0]![0] as string)).toMatchObject({ event: "after_save_failed", kind: "chat", message: "alarm down" });
+    } finally {
+      tick.mockRestore();
+      errors.mockRestore();
+    }
+  });
+
+  it("runs the bots and the alarm after the save even when an earlier step after it throws", async () => {
+    const { room } = await newRoom();
+    const a = connect(room, "tok0");
+    const proto = Object.getPrototypeOf(room) as { releaseAccounts: () => Promise<void>; scheduleTick: () => Promise<void> };
+    const release = vi.spyOn(proto, "releaseAccounts").mockRejectedValueOnce(new Error("D1 down"));
+    const tick = vi.spyOn(proto, "scheduleTick");
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await send(room, a, { type: "chat", channel, text: "hello there" });
+      expect(tick).toHaveBeenCalled();
+      expect(a.sent.map((s) => JSON.parse(s as string)).some((m: { type: string }) => m.type === "error")).toBe(false);
+      expect(JSON.parse(errors.mock.calls[0]![0] as string)).toMatchObject({ event: "after_save_failed", kind: "chat", message: "D1 down" });
+    } finally {
+      release.mockRestore();
+      tick.mockRestore();
+      errors.mockRestore();
+    }
+  });
+
+  it("doesn't tell the sender a saved message failed when marking it read throws", async () => {
+    const { room, storage } = await newRoom();
+    const a = connect(room, "tok0");
+    // Everything before the message is read, so posting it raises the poster's read count.
+    (room as unknown as { chatRead: Map<string, object> }).chatRead.set("p0", { [channel]: gameOf(room).chatSeq[channel] ?? 0 });
+    const proto = Object.getPrototypeOf(room) as { raiseChatRead: () => Promise<void> };
+    const raise = vi.spyOn(proto, "raiseChatRead").mockRejectedValueOnce(new Error("read down"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await send(room, a, { type: "chat", channel, text: "hello there" });
+      expect(raise).toHaveBeenCalled();
+      expect(a.sent.map((s) => JSON.parse(s as string)).some((m: { type: string }) => m.type === "error")).toBe(false);
+      expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "chat", text: "hello there" } });
+      expect(JSON.parse(errors.mock.calls[0]![0] as string)).toMatchObject({ event: "after_save_failed", kind: "chat", message: "read down" });
+    } finally {
+      raise.mockRestore();
+      errors.mockRestore();
+    }
+  });
+
+  it("still sends everyone else their view when one seat's view fails to build", async () => {
+    const { room } = await newRoom();
+    const a = connect(room, "tok0");
+    const b = connect(room, "tok1");
+    const c = connect(room, "tok2");
+    const proto = Object.getPrototypeOf(room) as { sendView: (conn: unknown, seat: string) => void };
+    const real = proto.sendView;
+    const sendView = vi.spyOn(proto, "sendView").mockImplementation(function (this: unknown, conn, seat) {
+      if (seat === "p1") throw new TypeError("boom");
+      return real.call(this, conn, seat);
+    });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await send(room, a, { type: "chat", channel, text: "hello there" });
+      for (const conn of [a, c]) expect(JSON.stringify(lastView(conn))).toContain("hello there");
+      expect(JSON.stringify(lastView(b))).not.toContain("hello there");
+      expect(JSON.parse(errors.mock.calls[0]![0] as string)).toMatchObject({ event: "view_failed", seat: "p1" });
+    } finally {
+      sendView.mockRestore();
+      errors.mockRestore();
+    }
+  });
+
   it("strips links before anyone sees them, keeping the raw text for moderators only", async () => {
     const { room, storage } = await newRoom();
     const a = connect(room, "tok0");
