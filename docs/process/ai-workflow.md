@@ -6637,3 +6637,9 @@ Follow-up the same day: `emush spec` now prints a stderr warning with agy's own 
 - **Decision (owner):** oxygen and fuel found on an expedition (Icarus or patrol-ship landing) are held on the active expedition (`ActiveExpedition.found`) and go into the tanks only at the return, and only if someone is still with the crew (lost if all are dead or lost, matching eMush, checked via `npm run emush spec` on `ExplorationEventSubscriber`). The living Icarus crew comes back still boarded while another takeoff is possible, so an AFK member goes on the next run; they leave explicitly.
 - **What worked:** reusing the existing `boardedIcarus` state (#469) instead of keeping the crew in the craft room, so Leave, takeoff and leaving orbit all work unchanged. Asking the three edge cases (all dead, nothing left to explore, patrol ships) up front.
 - **Needed correction:** a bot test assumed one instant expedition per launch; with the crew back aboard, a Pilot bot in single player relaunches at once, so the test now checks the first run and that the idle crew bot goes on every run.
+
+## 2026-12-02: Expedition timeline backing, equal heights and faded neighbours
+
+- Each timeline column (sector icon, name, outcome) now sits on the dark `rgb(0 0 0 / 0.65)` backing that item attributes use. A first pass backed only the icon; the owner wanted the text included, so the backing moved to the column.
+- The current column fills its cell (no extra padding, flex-grown), so all three boxes line up in height. The neighbours fade to transparent toward the outer edge with `mask-image` instead of being hard-clipped, and the arrows now share their grid cells, sitting on top of the fully faded strip. The phone layout is unchanged apart from the fade.
+- Checked with design-kit screenshots (`/design-kit-mush2/expedition`) through the visual-check subagent, which caught the arrows covering neighbour text. Moving the gradient's start 2rem in fixed that.

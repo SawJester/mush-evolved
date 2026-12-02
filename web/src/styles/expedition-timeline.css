@@ -1,7 +1,7 @@
 /* The expedition screen (hud/ExpeditionTimeline.tsx, docs/plans/archive/expedition-ui.md): in the Icarus while away it sits
    above the seats, with the top of the room view to itself (no ID card or minimap there; owner, 2026-11-20); the current column scrolls up and down; in the lost panel it sits
-   under the heading. The current column is full size in the middle, its neighbours clipped at each side, the arrows
-   outside them. Tag icons are 40x40 pixel art (the unknown one 36x36) at whole-number scales: 2x beside, 3x in the
+   under the heading. The current column is full size in the middle, its neighbours fading out at each side, the arrows
+   on top of the fade. Tag icons are 40x40 pixel art (the unknown one 36x36) at whole-number scales: 2x beside, 3x in the
    middle. */
 .expedition-timeline {
   flex: 1;
@@ -26,7 +26,8 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 22rem) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
   gap: var(--space-2);
 }
@@ -36,6 +37,8 @@
 button.timeline-arrow {
   --arrow-length: 5.5rem;
   position: relative;
+  z-index: 1;
+  grid-row: 1;
   align-self: center;
   width: 32px;
   height: var(--arrow-length);
@@ -63,9 +66,11 @@ button.timeline-arrow > span {
 }
 .timeline-prev {
   grid-column: 1;
+  justify-self: start;
 }
 .timeline-next {
-  grid-column: 5;
+  grid-column: 3;
+  justify-self: end;
 }
 /* The "new" marker: steps resolved while you look back. */
 .timeline-new {
@@ -81,20 +86,24 @@ button.timeline-arrow > span {
   font-weight: bold;
 }
 
-/* The neighbours: a column's width, clipped by their cell, dimmed. The previous shows its right side. */
+/* The neighbours: a column's width, dimmed and fading out toward the outer edge, under the arrows. The previous shows
+   its right side. */
 .timeline-side {
+  grid-row: 1;
   min-width: 0;
   overflow: hidden;
   display: flex;
   opacity: 0.5;
 }
 .timeline-side-prev {
-  grid-column: 2;
+  grid-column: 1;
   justify-content: flex-end;
+  mask-image: linear-gradient(to right, transparent 2rem, #000);
 }
 .timeline-side-next {
-  grid-column: 4;
+  grid-column: 3;
   justify-content: flex-start;
+  mask-image: linear-gradient(to left, transparent 2rem, #000);
 }
 .timeline-side > .timeline-column {
   flex: none;
@@ -102,21 +111,32 @@ button.timeline-arrow > span {
 }
 
 .timeline-current {
-  grid-column: 3;
+  grid-column: 2;
+  grid-row: 1;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  /* No card: the sector floats on the sky (owner, 2026-11-20). */
-  padding: var(--space-2);
+  /* No frame: the step's backed column floats on the sky (owner, 2026-11-20; backing 2026-12-02), filling the cell
+     like its neighbours so all three boxes line up. */
+  display: flex;
+  flex-direction: column;
+}
+.timeline-current > .timeline-column {
+  flex: 1 0 auto;
 }
 
+/* A step's sector, name and outcome sit on the dark backing item attributes have on an item tile (items.css), so the
+   art and text both read on the sky. */
 .timeline-column {
   --zoom: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.65);
   text-align: center;
   font-size: 0.85rem;
 }
@@ -210,18 +230,10 @@ button.timeline-arrow > span {
     grid-template-columns: 24px minmax(0, 1fr) 24px;
     gap: var(--space-1);
   }
-  .timeline-side-prev {
-    grid-column: 1;
-  }
-  .timeline-current {
-    grid-column: 2;
-  }
-  .timeline-side-next {
-    grid-column: 3;
-  }
   button.timeline-arrow {
     --arrow-length: 4.5rem;
     position: absolute;
+    grid-area: auto;
     top: 50%;
     translate: 0 -50%;
     z-index: 1;
