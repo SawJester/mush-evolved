@@ -1,6 +1,6 @@
 // Emote picker (#522): Base UI Popover on desktop, bottom sheet Dialog on phones (useMobile).
 // Lists every emote across six category tabs (an icon each, #523), a search box matching translated name, id and every alias,
-// and a per-device Recent row (localStorage). Closed pickers mount only their trigger button so every
+// and a per-device Recent row (localStorage). It stays open after a pick, so several emotes can go in at once. Closed pickers mount only their trigger button so every
 // mounted channel's composer stays cheap.
 
 import { Dialog } from "@base-ui/react/dialog";
@@ -23,6 +23,8 @@ export interface EmotePickerProps {
   onOpenChange?: (open: boolean) => void;
   /** Extra class on the trigger button for placement (size/margin only). */
   triggerClassName?: string;
+  /** Where focus goes when the picker closes after a pick (the text box the emotes went into); the trigger otherwise. */
+  returnFocus?: React.RefObject<HTMLElement | null>;
 }
 
 /** Each category tab's icon (#523), from the original's art; the category name is its aria-label and tooltip. */
@@ -37,7 +39,7 @@ const CATEGORY_ICONS: Readonly<Record<EmoteCategory, string>> = {
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName }: EmotePickerProps) {
+export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName, returnFocus }: EmotePickerProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [open, setOpen] = useState(false);
@@ -55,16 +57,17 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
 
   const handlePick = useCallback(
     (emote: Emote, token: string) => {
+      // The picker stays open, so several emotes can go in one after another; Escape, the close button or a click
+      // outside closes it.
       pickedRef.current = true;
       recordRecentEmote(emote.id);
-      setOpen(false);
-      onOpenChange?.(false);
       onPick(token);
     },
-    [onOpenChange, onPick],
+    [onPick],
   );
 
-  const finalFocus = useCallback(() => !pickedRef.current, []);
+  // After a pick, back to the box the emotes went into, so typing carries on there.
+  const finalFocus = useCallback(() => (pickedRef.current && returnFocus?.current) || true, [returnFocus]);
 
   const triggerClass = triggerClassName ? `emote-trigger ${triggerClassName}` : "emote-trigger";
   const triggerLabel = t("emotes.picker.open");

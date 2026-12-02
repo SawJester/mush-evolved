@@ -13,7 +13,10 @@ export const CHAT_MIN_HEIGHT = CHAT_MIN_LINES * CHAT_LINE_PX + 12;
 /** The markdown preview toggle. TODO(preview): off for now. */
 const CHAT_PREVIEW: boolean = false;
 
-/** Puts an emote picked for `box` at its caret (over any selection), then focuses it with the caret after the emote. */
+/**
+ * Puts an emote picked for `box` at its caret (over any selection) and moves the caret after it, without focusing the
+ * box: the picker stays open for the next emote, and returns focus to the box when it closes.
+ */
 export function insertEmote(box: RefObject<HTMLTextAreaElement | null>, text: string, token: string, setText: (next: string) => void) {
   const el = box.current;
   const start = el?.selectionStart ?? text.length;
@@ -22,9 +25,7 @@ export function insertEmote(box: RefObject<HTMLTextAreaElement | null>, text: st
   setText(next);
   requestAnimationFrame(() => {
     const now = box.current;
-    if (!now) return;
-    now.focus();
-    now.setSelectionRange(caret, caret);
+    now?.setSelectionRange(caret, caret);
   });
 }
 
@@ -147,7 +148,7 @@ export function ChatInput({
         aria-label={t("itrackie.chatMessage")}
       />
       <div className="chat-side">
-        <EmotePicker disabled={!enabled} onPick={pickEmote} triggerClassName="chat-emote-trigger" />
+        <EmotePicker disabled={!enabled} onPick={pickEmote} returnFocus={textareaRef} triggerClassName="chat-emote-trigger" />
         <button className="chat-send" type="submit" disabled={!enabled || !text.trim()} aria-label={t("itrackie.send")} />
       </div>
     </form>

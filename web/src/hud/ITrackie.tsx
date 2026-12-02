@@ -20,7 +20,7 @@ import { RoomLog } from "./RoomLog.tsx";
 import { hasUnreadDanger, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
 import { ChannelMenu, PrivateChannels, channelLabel, planFor, type ChannelHandlers, type ChannelPane } from "./PrivateChannels.tsx";
 import { Thread, type ThreadLinks } from "./Thread.tsx";
-import { Threads, threadNameFrom } from "./Threads.tsx";
+import { NewThreadButton, Threads, threadNameFrom } from "./Threads.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { spokenText } from "../emotes/spoken.ts";
 import { SharedPlanets } from "./SharedPlanets.tsx";
@@ -246,8 +246,10 @@ export function ITrackie({
         </Tabs.List>
         <div className="cut-card itrackie-card">
           {/* An open thread or private channel is titled by its own name (the tab already says which), with the way back to
-              the list beside it; an open channel's Invite and Leave follow. */}
+              the list beside it; an open channel's Invite and Leave follow. The Threads list has its + before the title. */}
           <div className="itrackie-title-row">
+            {/* The Threads list's +, left of its title, starts a thread. */}
+            {activeTab === "threads" && !shownThread && !feature && <NewThreadButton view={view} composing={composing} onComposing={setComposing} onCancel={closeComposer} />}
             <h2 className="itrackie-title">
               {activeTab === "threads" && shownThread ? <RichText text={shownThread.name} /> : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : activeTab === "private" && shownChannel ? <RichText text={channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)} /> : t(TAB_TITLES[activeTab])}
               {activeTab === "room" && ` – ${names.room(here)}`}
@@ -313,7 +315,6 @@ export function ITrackie({
               onOpenFeature={setFeature}
               featureUnread={featureUnread}
               composing={composing}
-              onComposing={setComposing}
               name={threadName}
               onName={setThreadName}
               message={threadMessage}

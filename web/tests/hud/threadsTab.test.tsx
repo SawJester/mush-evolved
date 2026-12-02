@@ -55,7 +55,7 @@ describe("Threads tab", () => {
     render(itrackie(view));
     await user.click(screen.getByRole("tab", { name: /^Threads/ }));
     expect(within(panel()).queryByRole("list", { name: "Threads" })).toBeNull();
-    expect(within(panel()).queryByRole("button", { name: "Start a thread" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start a thread" })).toBeNull();
     // The remembered feature stays shut too.
     expect(panel().querySelector(".feature")).toBeNull();
     expect(within(panel()).getByText(/need an iTrackie/)).toBeTruthy();
@@ -87,7 +87,7 @@ describe("Threads tab", () => {
     const { rerender } = render(itrackie(view, onChat, onCreateThread));
     await user.click(screen.getByRole("tab", { name: /^Threads/ }));
     expect(within(panel()).queryByLabelText("Thread name")).toBeNull();
-    await user.click(within(panel()).getByRole("button", { name: "Start a thread" }));
+    await user.click(screen.getByRole("button", { name: "Start a thread" }));
     await user.type(within(panel()).getByLabelText("Thread name"), "Repairs");
     await user.type(within(panel()).getByLabelText("First message"), "Who has a wrench?");
     await user.click(within(panel()).getByRole("button", { name: "Create thread" }));
@@ -109,7 +109,7 @@ describe("Threads tab", () => {
     const view: PlayerView = { ...BASE_VIEW, threads: [] };
     const { rerender } = render(itrackie(view, onChat));
     await user.click(screen.getByRole("tab", { name: /^Threads/ }));
-    await user.click(within(panel()).getByRole("button", { name: "Start a thread" }));
+    await user.click(screen.getByRole("button", { name: "Start a thread" }));
     await user.type(within(panel()).getByLabelText("Thread name"), "Quiet{Enter}");
     rerender(itrackie({ ...view, threads: [{ id: "th-1", name: "Quiet", createdBy: view.you.id, cycle: 1 }] }, onChat));
     expect(onChat).not.toHaveBeenCalled();

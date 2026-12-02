@@ -21,8 +21,8 @@ export function threadNameFrom(text: string): string {
 }
 
 /**
- * The Threads tab, like Discord threads under a channel: under a + and the Threads heading (the + opens the form to
- * start one), one list of global chat's threads and the features (Botany, Research, ...), which are threads like any
+ * The Threads tab, like Discord threads under a channel: the new-thread form when it is open (the + left of the
+ * iTrackie's Threads title opens it, `NewThreadButton`), then one list of global chat's threads and the features (Botany, Research, ...), which are threads like any
  * other, interleaved most recently active first; or one open thread with its starter message on top. Every thread stays mounted, hidden
  * with CSS, so each keeps its own draft; the open feature is mounted beside this by the iTrackie (`FeatureView`).
  * Without an iTrackie none of it is readable, features included, and the tab says so.
@@ -36,7 +36,6 @@ export function Threads({
   onOpenFeature,
   featureUnread,
   composing,
-  onComposing,
   name,
   onName,
   message,
@@ -59,7 +58,6 @@ export function Threads({
   featureUnread: Partial<Record<FeatureChannel, number>>;
   /** The new-thread form is open. */
   composing: boolean;
-  onComposing: (open: boolean) => void;
   name: string;
   onName: (name: string) => void;
   /** The new thread's first message, posted in it once the server has made it. Optional. */
@@ -121,10 +119,6 @@ export function Threads({
   return (
     <>
       <div className="threads-list" hidden={open !== null || featureOpen}>
-        <div className="threads-heading-row">
-          {canStart && <IconButton src={TAB_ICONS.newChannel} label={composing ? t("itrackie.threads.cancel") : t("itrackie.threads.start")} onClick={() => (composing ? onCancel() : onComposing(true))} />}
-          <h3 className="threads-heading">{t("itrackie.threads.list")}</h3>
-        </div>
         {canStart && composing && (
           <NewThreadForm
             view={view}
@@ -195,8 +189,15 @@ export function Threads({
   );
 }
 
+/** The + left of the Threads title, list only: opens the new-thread form, or closes it when open. */
+export function NewThreadButton({ view, composing, onComposing, onCancel }: { view: PlayerView; composing: boolean; onComposing: (open: boolean) => void; onCancel: () => void }) {
+  const { t } = useTranslation();
+  if (!view.readChannels.includes("global") || !view.chatChannels.includes("global")) return null;
+  return <IconButton src={TAB_ICONS.newChannel} label={composing ? t("itrackie.threads.cancel") : t("itrackie.threads.start")} onClick={() => (composing ? onCancel() : onComposing(true))} />;
+}
+
 /**
- * The form the + beside the Threads heading opens: the global message the thread starts from (if any), its name, and
+ * The form the + left of the Threads title opens: the global message the thread starts from (if any), its name, and
  * an optional first message in a box like a chat composer's, whose grip is below it and drags down, since the form sits
  * at the top of the list. Enter creates the thread, as it sends a chat message; Shift+Enter adds a line.
  */
@@ -271,7 +272,7 @@ function NewThreadForm({
         <ComposerGrip height={height} onHeight={setHeight} grow="down" />
       </div>
       <div className="thread-create-actions">
-        <EmotePicker onPick={(token) => insertEmote(messageRef, message, token, onMessage)} triggerClassName="chat-emote-trigger" />
+        <EmotePicker onPick={(token) => insertEmote(messageRef, message, token, onMessage)} returnFocus={messageRef} triggerClassName="chat-emote-trigger" />
         <button type="button" onClick={onCancel}>
           {t("itrackie.threads.cancel")}
         </button>

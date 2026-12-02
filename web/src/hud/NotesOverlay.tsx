@@ -62,10 +62,8 @@ export function NotesOverlay({ open, onOpenChange }: { open: boolean; onOpenChan
     const { next, caret } = insertEmoteToken(text, start, end, token, MAX_NOTE_LENGTH);
     edit(next);
     requestAnimationFrame(() => {
-      const box = textareaRef.current;
-      if (!box) return;
-      box.focus();
-      box.setSelectionRange(caret, caret);
+      // Not focused: the picker stays open for the next emote and returns focus here when it closes.
+      textareaRef.current?.setSelectionRange(caret, caret);
     });
   };
 
@@ -101,7 +99,7 @@ export function NotesOverlay({ open, onOpenChange }: { open: boolean; onOpenChan
               )}
             </ul>
             <div className="notes-tools">
-              <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} />
+              <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} returnFocus={textareaRef} />
               <div className="notes-mode" role="group" aria-label={t("notes.mode")}>
                 <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
                   {t("notes.raw")}
