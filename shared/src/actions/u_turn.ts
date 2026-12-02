@@ -11,6 +11,9 @@ export type UTurnActionData = { type: "u_turn" };
  * anyone lost stays lost. A report line names who turned back (`turnBack`); the public timer just ends.
  */
 export class UTurnAction extends Action<UTurnActionData> {
+  // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
+  override allowedOnPlanet = true;
+
   constructor() {
     super("u_turn");
   }

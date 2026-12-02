@@ -12,6 +12,9 @@ const isTarget = (value: unknown): value is Target => {
 };
 
 export class ExamineAction extends Action<ExamineActionData> {
+  // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
+  override allowedOnPlanet = true;
+
   override visibility: ActionVisibility = "private";
 
   // Left out of the action history, as in eMush (owner, 2026-10-24).

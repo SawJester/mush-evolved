@@ -1795,7 +1795,7 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     expect(refusal(pilot1, "p1", takeoff)).toBe("expedition_away");
     // The ship's own actions wait until it docks.
     for (const type of ["land", "patrol_attack", "collect_scrap", "land_on_planet"]) expect(offered(next, "p0").some((a) => a.type === type)).toBe(false);
-    expect(refusal(next, "p0", { type: "land", equipment: commandId(LONGANE) })).toBe("on_planet");
+    expect(refusal(next, "p0", { type: "land", equipment: commandId(LONGANE) })).toBe("on_expedition");
   });
 
   it("a pilot with U-turn or Traitor sees the next sector of their solo landing", () => {
@@ -1968,6 +1968,35 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     // Back aboard, dropping works again.
     const back = runOut(away);
     expect(offered(back, "p1")).toContainEqual(drop);
+  });
+
+  it("on a planet only bandages, your own food and drugs, Examine, Pick skill, Issue mission, U-turn and Sabotage are offered (owner, 2026-12-01)", () => {
+    const s = timedGame({ events: only({ kind: "nothing", weight: 1 }) });
+    for (const type of ["bandage", "coffee", "knife", "blaster"]) give(s, "p0", type);
+    give(s, "p1", "coffee");
+    const away = go(s);
+    // A coffee on the craft's floor: neither taken nor eaten there.
+    away.items.push({ id: "item-floor", type: "coffee", at: { kind: "room", id: CRAFT } });
+    const coffee = away.items.find((i) => i.type === "coffee" && i.at.kind === "player" && i.at.id === "p0")!.id;
+    const allowed = new Set(["use_bandage", "consume", "examine", "pick_skill", "issue_mission", "u_turn", "sabotage_expedition", "ready"]);
+    for (const role of ["mush", "human"] as const) {
+      for (const id of ["p0", "p1"]) player(away, id).role = role;
+      for (const id of ["p0", "p1"]) expect(offered(away, id).filter((a) => !allowed.has(a.type))).toEqual([]);
+    }
+    expect(offered(away, "p0")).toEqual(expect.arrayContaining([{ type: "use_bandage", target: "p1" }, { type: "consume", item: coffee }]));
+    // No dealing with each other, no picking up, no eating off the floor.
+    expect(refusal(away, "p0", { type: "punch", target: "p1" })).toBe("on_expedition");
+    expect(refusal(away, "p0", { type: "bond", target: "p1" })).toBe("on_expedition");
+    expect(refusal(away, "p1", { type: "take", item: "item-floor" })).toBe("on_expedition");
+    expect(refusal(away, "p1", { type: "consume", item: "item-floor" })).toBe("on_expedition");
+    expect(applyAction(away, "p1", { type: "take", item: "item-floor" }).ok).toBe(false);
+    // Lost on the planet, the same.
+    const lost = clone(s);
+    player(lost, "p0").room = lostPlace("p0");
+    expect(offered(lost, "p0").filter((a) => !allowed.has(a.type))).toEqual([]);
+    expect(offered(lost, "p0")).toContainEqual({ type: "use_bandage", target: "p0" });
+    // Back aboard, everything again.
+    expect(offered(runOut(away), "p0").some((a) => a.type === "hide")).toBe(true);
   });
 
   it("a patrol-ship pilot's return dirt gets past an apron", () => {

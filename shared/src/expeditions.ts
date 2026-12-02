@@ -52,14 +52,16 @@ import { isWorking, itemsIn, removeItem, sameContainer, spawnInRoom } from "./it
 import { logPrivate, logPublic } from "./log.ts";
 import { isTraveling } from "./navigation.ts";
 import { retargetNow } from "./hunters.ts";
-import { canFly, canTakeoff, isLostPlace, lostPlace, PATROL_SHIPS, patrolShip, type PatrolShip } from "./patrol.ts";
+import { canFly, canTakeoff, expeditionCraft, isLostPlace, lostPlace, onExpedition, PATROL_SHIPS, patrolShip, type PatrolShip, withCrew } from "./patrol.ts";
+// In patrol.ts so actions/action.ts can read them without an import cycle.
+export { awayOnPlanet, expeditionCraft, onExpedition, withCrew } from "./patrol.ts";
 import { PLANET_TAGS, type PlanetTag } from "./planets.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { itemLost } from "./modifiers.ts";
 import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import { shipMax } from "./ship.ts";
 import { hasSkill } from "./skills.ts";
-import type { CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerState, RoomId } from "./types.ts";
+import type { CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerState } from "./types.ts";
 
 /** The landing's event table key: drawn before any sector. */
 export const LANDING = "LANDING";
@@ -149,8 +151,6 @@ function disembarkAll(state: GameState): void {
   }
 }
 
-/** Where the crew of the expedition under way is: the patrol ship that landed, or the Icarus. */
-export const expeditionCraft = (state: Readonly<GameState>): RoomId => state.expedition?.ship ?? state.config.expedition.craft;
 
 /**
  * The sectors explored this time, by index, in order: up to `count` unexplored ones drawn by their tag's `explo`
@@ -358,8 +358,6 @@ export function turnBack(state: GameState, player: Readonly<PlayerState>): void 
 /** The U-turn's report line's sector key: not a planet tag. */
 export const U_TURN = "U_TURN";
 
-/** Whether this player is aboard the expedition under way: alive and with its crew in the Icarus (not lost). */
-export const onExpedition = (state: Readonly<GameState>, p: Readonly<PlayerState>): boolean => state.expedition !== null && withCrew(state, p);
 
 /**
  * The Traitor's Sabotage (owner, 2026-11-08, #358; 2026-11-17): free, secret, once per expedition. The next sector draws
@@ -458,8 +456,6 @@ function abandonLost(state: GameState): void {
 /** Everyone alive and lost on a planet, in seat order. They are all on the planet the ship orbits: leaving it kills them. */
 export const lostPlayers = (state: Readonly<GameState>): PlayerState[] => state.players.filter((p) => p.alive && isLostPlace(p.room));
 
-/** Whether a member is still with the crew: alive and in the Icarus, not lost on the planet. */
-export const withCrew = (state: Readonly<GameState>, p: Readonly<PlayerState>): boolean => p.alive && p.room === expeditionCraft(state);
 
 
 /** Whether the player carries a working copy of this item type. */

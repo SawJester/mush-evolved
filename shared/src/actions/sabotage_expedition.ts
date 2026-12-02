@@ -12,6 +12,9 @@ export type SabotageExpeditionActionData = { type: "sabotage_expedition" };
  * that Interrogate and Chitchat reveal ("nothing records it anywhere").
  */
 export class SabotageExpeditionAction extends Action<SabotageExpeditionActionData> {
+  // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
+  override allowedOnPlanet = true;
+
   override visibility: ActionVisibility = "private";
   override recorded = false;
 

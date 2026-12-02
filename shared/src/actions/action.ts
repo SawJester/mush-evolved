@@ -1,5 +1,6 @@
 import { actionCost, actionSuccessRate, actionDirtRate, actionInjuryRate, failureStreakMultiplier, isMute, type CostContext } from "../modifiers.ts";
 import { isBrokenIn } from "../equipment.ts";
+import { awayOnPlanet } from "../patrol.ts";
 import type { Action as AnyAction, GameState, PlayerState, ResourceId } from "../types.ts";
 
 /** Others you could bond with, share with or hit: living, in your room, not yourself. */
@@ -47,6 +48,9 @@ export const EXPLORED = "explored";
 
 /** The `validate` code for Board the Icarus or Take off once the Icarus is lost (expeditions.ts): shown disabled with the reason (owner, 2026-11-19). */
 export const ICARUS_LOST = "icarus_lost";
+
+/** The `validate` code for an action not allowed on a planet (`Action.allowedOnPlanet`). */
+export const ON_EXPEDITION = "on_expedition";
 
 /** The `validate` code for actions locked once intergalactic travel is underway (#480, owner 2026-11-22): shown disabled with the reason. */
 export const TRAVEL_UNDERWAY = "travel_underway";
@@ -115,6 +119,11 @@ export class Action<T extends { type: string }> {
   terminal: boolean = false;
   /** Allowed on broken equipment (Repair). Every other action naming broken equipment in its `equipment` field is refused. */
   onBroken: boolean = false;
+  /**
+   * Allowed on a planet: aboard an expedition under way or lost on the planet (owner, 2026-12-01). Every other action is
+   * refused there with `ON_EXPEDITION`; see `refusedOnPlanet`.
+   */
+  allowedOnPlanet: boolean = false;
   /** Allowed on a broken item (carrying it about, dismantling it); every other action naming one in `item`, `fruit` or `weapon` is refused. Repair is `onBroken`. */
   onBrokenItem: boolean = false;
 
@@ -241,7 +250,16 @@ export class Action<T extends { type: string }> {
    * no action can skip the cost check (a modifier can put a price on a free action).
    */
   check(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): string | null {
-    return this.refusedBroken(state, player, target) ?? this.refusedCeasefire(state, player, target) ?? this.refusedMute(state, player, target) ?? this.validate(state, player, target) ?? this.canAfford(state, player, target);
+    return this.refusedOnPlanet(state, player) ?? this.refusedBroken(state, player, target) ?? this.refusedCeasefire(state, player, target) ?? this.refusedMute(state, player, target) ?? this.validate(state, player, target) ?? this.canAfford(state, player, target);
+  }
+
+  /**
+   * On a planet (owner, 2026-12-01): an expedition member, or a player lost on the planet, may only do the actions marked
+   * `allowedOnPlanet` (Use bandage, eating or a drug from their own hands, Examine, Pick skill, Issue mission, U-turn, the
+   * Traitor's Sabotage, Ready). No taking, dropping, hiding, fighting or any other dealing with each other.
+   */
+  private refusedOnPlanet(state: Readonly<GameState>, player: Readonly<PlayerState>): string | null {
+    return !this.allowedOnPlanet && awayOnPlanet(state, player) ? ON_EXPEDITION : null;
   }
 
   /** Active Ceasefire in the room blocks all `aggressive`-tagged actions (owner, 2026-11-17). */

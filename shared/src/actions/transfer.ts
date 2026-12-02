@@ -1,11 +1,10 @@
 import { Action, isString } from "./action.ts";
-import { onExpedition } from "../expeditions.ts";
 import { contaminate } from "../infection.ts";
 import { CAT_ITEM } from "../itemIds.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import { canTransfer } from "../items.ts";
 import { preferSpikedInRoom } from "../itemView.ts";
-import { isLostPlace, patrolShip } from "../patrol.ts";
+import { patrolShip } from "../patrol.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { cantCarryHeavy, dropAp } from "../modifiers.ts";
 import { heldCat } from "../modifiers/cat_allergy_disease.ts";
@@ -40,9 +39,8 @@ export class TransferAction<T extends "take" | "drop" = "take" | "drop"> extends
     if (this.type === "take" && ITEM_TYPES[item.type]?.canTake === false) return "cant_transfer";
   // Broken Shoulder: no heavy item (owner, 2026-11-18).
     if (this.type === "take" && ITEM_TYPES[item.type]?.heavy && cantCarryHeavy(player)) return "too_heavy";
-    // Nothing can be dropped on an expedition (owner, 2026-11-08 and 2026-11-09, #359): aboard its craft or lost on the
-    // planet. Aboard the docked Icarus you are in the bay and may drop there (owner, 2026-11-21, #469).
-    if (this.type === "drop" && (onExpedition(state, player) || isLostPlace(player.room))) return "on_expedition";
+    // Nothing can be taken or dropped on a planet (owner, 2026-11-08, #359; 2026-12-01): `Action.check` refuses every
+    // action not `allowedOnPlanet` there. Aboard the docked Icarus you are in the bay and may drop there (#469).
     // Nothing can be dropped in a patrol ship either (owner, 2026-11-25), so a wreck never scatters anyone's iTrackie.
     if (this.type === "drop" && patrolShip(player.room) !== undefined) return IN_PATROL_SHIP;
     const destination: Container = this.type === "take" ? { kind: "player", id: player.id } : { kind: "room", id: player.room };
