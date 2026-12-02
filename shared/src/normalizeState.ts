@@ -25,6 +25,7 @@
 
 import { resolveConfig } from "./config.ts";
 import { clone } from "./helpers.ts";
+import { emptyGlory } from "./glory.ts";
 import { ITRACKIE_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { isItemTypeId } from "./itemTypes.ts";
 import { newNpcState, type NpcState } from "./npcs.ts";
@@ -45,6 +46,8 @@ import type { DiseaseTracker } from "./diseases.ts";
 import type {
   Announcement,
   ChatMark,
+  GloryTally,
+  PlayerGlory,
   RadioHack,
   ChatMessage,
   ChatOutbox,
@@ -628,6 +631,24 @@ export function normalizeRadioHack(raw: Partial<RadioHack>): RadioHack {
   return stripUndefined<RadioHack>({ target: need(raw, "target", t), chatSeq: dict(need(raw, "chatSeq", t)) });
 }
 
+export function normalizeGlory(raw: Partial<PlayerGlory>): PlayerGlory {
+  const t = "PlayerGlory";
+  return stripUndefined<PlayerGlory>({
+    score: need(raw, "score", t),
+    asHuman: need(raw, "asHuman", t),
+    byCause: mapValues(need(raw, "byCause", t), normalizeGloryTally),
+    sealed: mapValues(need(raw, "sealed", t), (gain) => {
+      const g = "PlayerGlory.sealed";
+      return stripUndefined<{ n: number; points: number }>({ n: need(gain, "n", g), points: need(gain, "points", g) });
+    }),
+  });
+}
+
+export function normalizeGloryTally(raw: Partial<GloryTally>): GloryTally {
+  const t = "GloryTally";
+  return stripUndefined<GloryTally>({ n: need(raw, "n", t), points: need(raw, "points", t), sealed: raw.sealed });
+}
+
 export function normalizeAccommodationOffer(raw: Partial<AccommodationOffer>): AccommodationOffer {
   const t = "AccommodationOffer";
   return stripUndefined<AccommodationOffer>({ by: need(raw, "by", t), until: need(raw, "until", t) });
@@ -727,6 +748,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     perceptionUntil: raw.perceptionUntil,
     pendingDiseases: opt(raw.pendingDiseases, (list) => list.map(normalizePendingDisease)),
     spores: need(raw, "spores", t),
+    glory: normalizeGlory(added(raw, "glory", emptyGlory())),
     // Fixed keys: a new resource doesn't compile until it has a default here.
     resources: {
       eng: need(resources, "eng", r),

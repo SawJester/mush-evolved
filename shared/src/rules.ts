@@ -93,6 +93,7 @@ import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
 import { TITLE_IDS, assignTitles, successionLine, noLaunchKeys, noTitles } from "./titles.ts";
 import { endGame, winnerOnArrival } from "./victory.ts";
+import { emptyGlory } from "./glory.ts";
 import type {
   Action,
   Equipment,
@@ -304,6 +305,7 @@ export function newPlayer(s: Seat, config: DeepReadonly<GameConfig>, cycle: numb
     statuses: [],
     diseaseTrackers: [],
     spores: 0,
+    glory: emptyGlory(),
     resources: emptyResources(),
     modifiers: [...(config.characterModifiers[s.character] ?? [])],
     skills: [...config.startSkills],
@@ -951,6 +953,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     unheard: _unheard,
     radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
+    glory: _glory, // only its totals go out (below); the breakdown and sealed gains wait for the end
     ...yours
   } = you;
   const orbitShared = !blind && channels.includes("astrophysics") && state.navigation.orbit !== null ? state.sharedPlanets.find((e) => e.planet === state.navigation.orbit)?.id : undefined;
@@ -965,6 +968,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
       mushSkills: [...you.mushSkills],
       current: you.current && { action: you.current.action, since: you.current.since, until: you.current.until },
       queue: you.queue.map((q) => q.action),
+      glory: blind ? null : { score: you.glory.score, asHuman: you.glory.asHuman },
     },
     statuses: withoutCurses(statusesOf(state, you)),
     drugEffects: blind ? null : drugEffectsSeenBy(state, you),
@@ -1036,7 +1040,17 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     // Names and roles are hidden while the game runs; the end screen shows everyone's (#191).
     crew:
       state.phase === "ended"
-        ? state.players.map(({ id, name, isBot, botKind, character, role, alive }) => ({ id, name: moderateName(name), isBot, ...(botKind && { botKind }), character, role, alive }))
+        ? state.players.map(({ id, name, isBot, botKind, character, role, alive, glory }) => ({
+            id,
+            name: moderateName(name),
+            isBot,
+            ...(botKind && { botKind }),
+            character,
+            role,
+            alive,
+            // The real score only; the human ledger is never revealed (owner, 2026-11-30).
+            glory: { score: glory.score, byCause: clone(glory.byCause) },
+          }))
         : null,
     rooms: state.config.rooms,
     inventory: blind ? [] : itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(state, item, you)),

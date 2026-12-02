@@ -52,6 +52,7 @@ export function startFire(state: GameState, room: RoomId): void {
  * `hullChance`, and everyone present loses `damage` HP. Mutates a state the caller already cloned.
  */
 export function fireCycle(state: GameState, gardenProtected = isGardenProtected(state)): void {
+  if (state.phase !== "playing") return;
   if (projectActive(state, "AUTO_WATERING")) {
     const chance = state.config.project.autoWatering.extinguishChance;
     state.fires = state.fires.filter((room) => {
@@ -75,12 +76,14 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
     // carry); public room line `fireBrokeItem`, or `fireDestroyedItem` for one that is destroyed when broken. A
     // Firefighter drone is never broken by fire, so it doesn't roll (#412, owner, 2026-11-12).
     for (const item of itemsIn(state, { kind: "room", id: room }).filter((i) => isWorking(i) && ITEM_TYPES[i.type]?.canBreak && !isFireproof(i))) {
-      // A shell's blast earlier in this loop may have broken or destroyed it already.
+      // A shell's blast earlier in this loop may have broken or destroyed it already, or ended the game.
+      if (state.phase !== "playing") return;
       if (!isWorking(item) || !state.items.includes(item)) continue;
       if (rollFloat(state) >= config.breakChance) continue;
       breakItem(state, item);
       logPublic(state, room, ITEM_TYPES[item.type]!.isDestroyedWhenBroken ? "fireDestroyedItem" : "fireBrokeItem", { item: item.type });
     }
+    if (state.phase !== "playing") return;
     // Hydropots (`tree_pot`) are immune to fire and breakage, but fire kills the plant inside (leaving an empty pot)
     // unless the pot is in the garden room and the Hydroponics center was working before incidents and fire ran.
     if (!(room === state.config.botany.gardenRoom && gardenProtected)) {

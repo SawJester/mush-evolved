@@ -269,6 +269,7 @@ describe("RFS coma (#489)", () => {
     logPublic(coma, "SICK_BAY", "missedOne");
 
     const view = viewFor(coma, "p2");
+    expect(view.you.glory).toBeNull();
     expect(view.ship).toBeNull();
     expect(view.players).toEqual([]);
     expect(view.unidentified).toEqual([]);

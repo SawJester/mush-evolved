@@ -17,7 +17,7 @@ import type { Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, Privat
 import type { ItemTypeId } from "../itemIds.ts";
 import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
-import type { ActionInProgress, PlayerState, Spot } from "./player.ts";
+import type { ActionInProgress, PlayerGlory, PlayerState, Spot } from "./player.ts";
 import type { DoorId, ExpeditionReport, GameState, HunterType, LaunchState, ShipResources } from "./state.ts";
 
 /** Room equipment as a client sees it. */
@@ -97,6 +97,8 @@ export interface CrewReveal {
   character: CharacterId;
   role: Role;
   alive: boolean;
+  /** Their real glory score and its breakdown by cause, sealed gains included (glory.ts). Never their human ledger. */
+  glory: Pick<PlayerGlory, "score" | "byCause">;
 }
 
 export interface OtherPlayerView {
@@ -235,7 +237,14 @@ export type YouView = Omit<
   | "missedLogs"
   | "privateLogSeq"
   | "radioHack"
-> & { current: ActionInProgress | null; queue: Action[]; protecting?: PlayerId };
+  | "glory"
+> & {
+  current: ActionInProgress | null;
+  queue: Action[];
+  protecting?: PlayerId;
+  /** Your glory and your human ledger, sealed gains left out; null while blind, and never the breakdown by cause while playing (glory.ts). */
+  glory: Pick<PlayerGlory, "score" | "asHuman"> | null;
+};
 
 /** A hunter as a turret or a patrol ship's cockpit shows it: its kind, hp, and an asteroid's cycle changes to impact (null otherwise). */
 export interface HunterView {

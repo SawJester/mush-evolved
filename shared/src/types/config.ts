@@ -1,7 +1,8 @@
 import type { IncidentId } from "../incidents.ts";
 import type { DealTemplate, MerchantKind } from "../merchants.ts";
 import type { PlanetDirection, PlanetTag } from "../planets.ts";
-import type { PlantState, RoomId } from "../types.ts";
+import type { GloryCause, PlantState, RoomId } from "../types.ts";
+import type { CharacterId } from "../characters.ts";
 import type { StatusId } from "../statuses.ts";
 import type { HunterType } from "./state.ts";
 import type { ItemTypeId } from "../itemIds.ts";
@@ -277,6 +278,19 @@ export interface HostileStats {
   maxMp: number;
   mpPerCycle: number;
   move: { cost: { ap: number } }; // Walking through an unbroken door to an adjacent room.
+}
+
+/**
+ * One glory cause (glory.ts): its points, the team whose role earns it into the real score (`both`: any role), who
+ * a team-wide grant reaches (`perso`: the player it is granted to; `all`: a team), an optional character it is
+ * limited to, and whether its gains are sealed until the end.
+ */
+export interface GloryCauseConfig {
+  points: number;
+  team: "human" | "mush" | "both";
+  scope: "perso" | "all";
+  character?: CharacterId;
+  sealed?: boolean;
 }
 
 export interface GameConfig {
@@ -1115,6 +1129,7 @@ export interface GameConfig {
   rooms: Record<RoomId, RoomId[]>; // Adjacency list. Movement is only allowed along these edges.
   equipment: Record<RoomId, Equipment[]>; // Equipment in each room at launch, copied into `GameState.equipment`. Types come from EQUIPMENT_TYPES in equipment.ts.
   diseases: DiseaseCatagories;
+  glory: Record<GloryCause, GloryCauseConfig>; // Glory per cause (glory.ts, #354).
 }
 
 export interface Equipment {

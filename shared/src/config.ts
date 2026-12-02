@@ -1034,6 +1034,11 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     allDisorderStats: [{type: "disorder", resistance: 8}],
     allInjuryStats: [{type: "injury"}],
     },
+  // Glory per cause (#354; rules-design.md "Glory"). Ids are the original's `glory_event` ids where one exists. Each
+  // glory story adds the causes it wires up; nothing grants CYCLE_HUMAN yet (#543).
+  glory: {
+    CYCLE_HUMAN: { points: 1, team: "both", scope: "all" },
+  },
 });
 
 /** A multiplayer ship's pre-selection (docs/rules/rules-design.md, "Joining and Mush selection", decided 2026-10-13). */

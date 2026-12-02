@@ -197,6 +197,11 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   perceptionUntil: { reach: "never", test: "leaks.test.ts", note: "Server-only timer for fruit Perception buff." },
   pendingDiseases: { reach: "never", test: "leaks.test.ts", note: "Delayed diseases queued from eating alien fruits; hidden from everyone until they manifest." },
   spores: { reach: "own", test: "leaks.test.ts" },
+  glory: {
+    reach: "own",
+    test: "leaks.test.ts",
+    note: "During play `score` and `asHuman` reach their owner only (`you.glory`, null while blind), `byCause` and `sealed` nobody. Once ended, everyone's `{ score, byCause }` (sealed gains folded in) reaches every view in `crew`; `asHuman` never reaches anyone else (owner, 2026-11-30).",
+  },
   resources: { reach: "own", test: "leaks.test.ts" },
   modifiers: { reach: "own", test: "leaks.test.ts" },
   skills: { reach: "room", test: "leaks.test.ts" },

@@ -91,7 +91,27 @@ export function healDaily(state: GameState, player: PlayerState): void {
   heal(state, player, state.config.dailyHeal);
 }
 
-/** Kills a player at once, of `cause` (#177), by `killer`'s blow if anyone's (sanity.ts). Mutates a state the caller already cloned. */
+/** True inside `withEndDeferred`: deaths don't end the game. */
+let endDeferred = false;
+
+/**
+ * Runs `fn` with deaths not ending the game, so the caller decides the ending once after several deaths (launch.ts:
+ * NERON destroys the ship rather than `humans_dead`, and `endGame` runs once).
+ */
+export function withEndDeferred<T>(fn: () => T): T {
+  const prev = endDeferred;
+  endDeferred = true;
+  try {
+    return fn();
+  } finally {
+    endDeferred = prev;
+  }
+}
+
+/**
+ * Kills a player at once, of `cause` (#177), by `killer`'s blow if anyone's (sanity.ts). Ends the game if that leaves
+ * no living human or only inactive players, except inside `withEndDeferred`. Mutates a state the caller already cloned.
+ */
 export function killPlayer(state: GameState, player: PlayerState, cause: DeathCause, killer?: Readonly<PlayerState>): void {
   if (!player.alive) return;
   player.alive = false;
@@ -164,6 +184,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   // Owner, 2026-11-25: a human's death costs the living sanity (sanity.ts); someone killing themselves isn't their own killer.
   if (!traded && cause !== "daedalus_destroyed" && player.role === "human") humanDied(state, player, killer?.id === player.id ? undefined : killer);
   refreshTitles(state);
+  if (endDeferred) return;
   if (mushWinOnDeath(state)) endGame(state, "mush", "humans_dead");
   else endIfAllInactive(state);
 }
