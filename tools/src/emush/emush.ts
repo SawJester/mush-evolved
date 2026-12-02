@@ -242,6 +242,7 @@ export function runCleanRoomSpec(emushDir: string, target: string): string {
   }
 
   // Check if agy is available to synthesize a clean spec
+  const AGY_MODEL = "gemini-4-neon-medium";
   const agyPath = process.env.AGY_PATH || "/home/near/.local/bin/agy";
   if (existsSync(agyPath)) {
     const prompt = `Read-only mode. Do not call any tools, do not read any files, never run commands. Synthesize ONLY from the PHP Code excerpt provided below.
@@ -265,15 +266,22 @@ Format your response as:
 - **Edge Cases & Failure Modes**:`;
 
     try {
-      const res = execFileSync(agyPath, ["-p", prompt, "--mode", "plan", "--model", "gemini-3.8-flash-medium", "--print-timeout", "180s"], {
+      const res = execFileSync(agyPath, ["-p", prompt, "--mode", "plan", "--model", AGY_MODEL, "--print-timeout", "180s"], {
         encoding: "utf-8",
         maxBuffer: 10 * 1024 * 1024,
-        stdio: ["pipe", "pipe", "ignore"],
+        stdio: ["pipe", "pipe", "pipe"],
       });
       if (res.trim()) return res.trim();
-    } catch {
-      // Fall through to clean structural extraction
+      console.error(`emush spec: agy returned nothing (model ${AGY_MODEL}); showing declarations only.`);
+    } catch (err) {
+      // Say why, so a renamed model or an agy outage isn't mistaken for a thin spec.
+      const stderr = String((err as { stderr?: unknown }).stderr ?? "").trim();
+      const reason = stderr.split("\n")[0] || "no output (timeout or crash)";
+      console.error(`emush spec: agy failed (model ${AGY_MODEL}): ${reason}`);
+      console.error("emush spec: showing declarations only. Check `agy` model names if this persists.");
     }
+  } else {
+    console.error(`emush spec: agy not found at ${agyPath}; showing declarations only.`);
   }
 
   // Pure clean-room structural distillation fallback

@@ -18,7 +18,7 @@ description: Call Google Antigravity CLI (agy, a Gemini agent) in read-only file
 
 `~/.local/bin/agy -p "<prompt>" --mode plan --model <model> --print-timeout 300s`
 
-Models: `gemini-3.8-flash-medium` by default (fr/es string checks, summaries, narrow bug reviews). `gemini-4-argon-high` only for architecture plan critiques and second leak reviews; its quota runs out. Not its Claude models. Don't use it to read files you're denied or secrets.
+Models: `gemini-4-neon-medium` by default (fr/es string checks, summaries, narrow bug reviews). `gemini-4-carbon-medium` only for architecture plan critiques and second leak reviews; its quota runs out. Not its Claude models. Don't use it to read files you're denied or secrets.
 
 ## Keeping quota use down
 
