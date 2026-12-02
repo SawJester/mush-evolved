@@ -1,6 +1,6 @@
 // Right panel: the iTrackie. Tabs for the current room's log, global chat, the
-// threads under it (Discord-style), and the feature threads (one at a time,
-// picked from a drop-down), plus a collapsible for private channels. Chat input stays in the DOM regardless of
+// Threads tab (the feature threads, then the threads under global chat, Discord-style;
+// one open at a time, picked from its list), plus a collapsible for private channels. Chat input stays in the DOM regardless of
 // renderer (CLAUDE.md).
 
 
@@ -13,8 +13,7 @@ import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { readAllInFeature, readAllOn, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
 import { useAnnouncements } from "./useAnnouncements.ts";
-import { FeatureList } from "./FeatureList.tsx";
-import { loadFeatureTab, saveFeatureTab } from "../featureTab.ts";
+import { loadThreadsTab, openThreadItem, resolveThread, saveThreadsTab, type OpenItem } from "../threadsTab.ts";
 import { Hint, IconTab } from "./IconButton.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { RoomLog } from "./RoomLog.tsx";
@@ -36,13 +35,12 @@ import { TAB_ICONS } from "../art/assets.ts";
 export type { ChannelHandlers };
 
 
-const NO_UNREAD: Record<TabId, number> = { room: 0, global: 0, threads: 0, features: 0, private: 0, mush: 0, graveyard: 0 };
+const NO_UNREAD: Record<TabId, number> = { room: 0, global: 0, threads: 0, private: 0, mush: 0, graveyard: 0 };
 
 const TAB_TITLES = {
   room: "itrackie.tabs.room",
   global: "itrackie.tabs.global",
   threads: "itrackie.tabs.threads",
-  features: "itrackie.tabs.features",
   private: "channels.tab",
   mush: "itrackie.tabs.mush",
   graveyard: "itrackie.tabs.graveyard",
@@ -110,12 +108,25 @@ export function ITrackie({
     if (roomLogRequest > 0) setTab("room");
   }, [roomLogRequest]);
   const here = view.you.room;
-  // Features tab: the open feature (null for the list), remembered per device.
-  const [feature, setFeatureState] = useState<FeatureChannel | null>(loadFeatureTab);
-  const setFeature = (f: FeatureChannel | null) => {
-    setFeatureState(f);
-    saveFeatureTab(f);
-  };
+  // Threads tab: the open feature or thread (null for the list), remembered per device. Without an iTrackie the tab
+  // has nothing to read (features included), so nothing is open.
+  const [open, setOpenState] = useState<OpenItem | null>(loadThreadsTab);
+  const setOpen = useCallback((next: OpenItem | null) => {
+    setOpenState(next);
+    saveThreadsTab(next);
+  }, []);
+  const threadsReadable = view.readChannels.includes("global");
+  const feature = threadsReadable && open?.kind === "feature" ? open.feature : null;
+  const setFeature = (f: FeatureChannel | null) => setOpen(f && { kind: "feature", feature: f });
+  const shownThread = resolveThread(open, view.threads);
+  const threadList = view.threads;
+  const setOpenThread = useCallback(
+    (id: ThreadId | null) => {
+      const th = id === null ? undefined : threadList.find((x) => x.id === id);
+      setOpen(th ? openThreadItem(th) : null);
+    },
+    [threadList, setOpen],
+  );
   // The Mush tab exists only for Mush (the server sends the channel to no one else) and pulses while it has unread.
   const mush = view.readChannels.includes(MUSH_CHANNEL);
   // The Graveyard tab is for the dead alone; the server sends the channel to no one else.
@@ -131,12 +142,18 @@ export function ITrackie({
   const roomAlert = hasUnreadDanger(view, logRead);
   const readStore = useChatReadStore();
   const logStore = useLogReadStore();
-  // Threads tab: the open thread (null for the list), and the new-thread form's
-  // name and starter message. Kept here so a message in global chat can fill them.
-  const [openThread, setOpenThread] = useState<ThreadId | null>(null);
+  // The new-thread form: whether it is open, the name, the first message and the global message it starts from. Kept
+  // here so a message in global chat can fill them.
+  const [composing, setComposing] = useState(false);
   const [threadName, setThreadName] = useState("");
+  const [threadMessage, setThreadMessage] = useState("");
   const [starter, setStarter] = useState<number | null>(null);
-  const shownThread = view.threads.find((th) => th.id === openThread);
+  const closeComposer = () => {
+    setComposing(false);
+    setStarter(null);
+    setThreadName("");
+    setThreadMessage("");
+  };
   const readSnap = useReadSnapshot();
   const tabLabel = (tab: TabId, name: string) => (unread[tab] ? t("itrackie.unreadTab", { name, count: unread[tab] }) : name);
   const carrying = view.inventory.some((i) => i.type === ITRACKIE_ITEM);
@@ -169,7 +186,7 @@ export function ITrackie({
       ? { [shownThread.id]: view.chatCounts[shownThread.id] ?? 0 }
       : activeTab === "private" && shownChannel
         ? { [shownChannel.id]: view.chatCounts[shownChannel.id] ?? 0 }
-        : activeTab === "features" && feature
+        : activeTab === "threads" && feature
           ? readAllInFeature(view, feature, (feature === "astrophysics" && shownSharedPlanet) || (feature === "expeditions" && shownSharedReport) || null)
           : null;
   const markable = openRead
@@ -189,7 +206,8 @@ export function ITrackie({
     start: (m) => {
       setStarter(m.seq);
       setThreadName(threadNameFrom(m.text));
-      setOpenThread(null);
+      setComposing(true);
+      setOpen(null);
       setTab("threads");
     },
   };
@@ -200,11 +218,9 @@ export function ITrackie({
       ? roomChannel(here)
       : activeTab === "global" || activeTab === "mush" || activeTab === "graveyard"
         ? activeTab
-        : activeTab === "features"
-          ? (feature === "astrophysics" && shownSharedPlanet) || (feature === "expeditions" && shownSharedReport) || feature
-          : activeTab === "threads"
-            ? shownThread?.id ?? null
-            : null;
+        : activeTab === "threads"
+          ? (shownThread?.id ?? ((feature === "astrophysics" && shownSharedPlanet) || (feature === "expeditions" && shownSharedReport) || feature))
+          : null;
   useAnnouncements(view, reading, quiet);
 
   return (
@@ -216,7 +232,6 @@ export function ITrackie({
           {alive && <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} badgeAlert={roomAlert} />}
           <IconTab value="global" src={TAB_ICONS.global} label={tabLabel("global", t("itrackie.tabs.global"))} badge={unread.global} />
           <IconTab value="threads" src={TAB_ICONS.threads} label={tabLabel("threads", t("itrackie.tabs.threads"))} badge={unread.threads} />
-          <IconTab value="features" src={TAB_ICONS.features} label={tabLabel("features", t("itrackie.tabs.features"))} badge={unread.features} />
           {alive && <IconTab value="private" src={TAB_ICONS.private} label={tabLabel("private", t("channels.tab"))} badge={unread.private} />}
           {mush && (
             <IconTab
@@ -234,19 +249,12 @@ export function ITrackie({
               the list beside it; an open channel's Invite and Leave follow. */}
           <div className="itrackie-title-row">
             <h2 className="itrackie-title">
-              {activeTab === "threads" && shownThread ? <RichText text={shownThread.name} /> : activeTab === "features" && feature ? t(`itrackie.features.${feature}`) : activeTab === "private" && shownChannel ? <RichText text={channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)} /> : t(TAB_TITLES[activeTab])}
+              {activeTab === "threads" && shownThread ? <RichText text={shownThread.name} /> : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : activeTab === "private" && shownChannel ? <RichText text={channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)} /> : t(TAB_TITLES[activeTab])}
               {activeTab === "room" && ` – ${names.room(here)}`}
             </h2>
-            {activeTab === "threads" && shownThread && (
+            {activeTab === "threads" && (shownThread || feature) && (
               <Hint label={t("itrackie.threads.back")}>
-                <button type="button" className="thread-back" aria-label={t("itrackie.threads.back")} onClick={() => setOpenThread(null)}>
-                  ←
-                </button>
-              </Hint>
-            )}
-            {activeTab === "features" && feature && (
-              <Hint label={t("itrackie.featuresBack")}>
-                <button type="button" className="thread-back" aria-label={t("itrackie.featuresBack")} onClick={() => setFeature(null)}>
+                <button type="button" className="thread-back" aria-label={t("itrackie.threads.back")} onClick={() => setOpen(null)}>
                   ←
                 </button>
               </Hint>
@@ -280,7 +288,7 @@ export function ITrackie({
             )}
             {/* An open channel's Mark all read is in its ⋯ menu. */}
             {!(activeTab === "private" && shownChannel) && (activeTab === "room" ? (logStore || readStore) : readStore) && markable > 0 && (
-              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : activeTab === "features" && feature ? t(`itrackie.features.${feature}`) : t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
+              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
                 {t("itrackie.markRead")}
               </button>
             )}
@@ -300,33 +308,32 @@ export function ITrackie({
               view={view}
               active={activeTab === "threads"}
               open={shownThread?.id ?? null}
+              featureOpen={feature !== null}
               onOpen={setOpenThread}
+              onOpenFeature={setFeature}
+              featureUnread={featureUnread}
+              composing={composing}
+              onComposing={setComposing}
               name={threadName}
               onName={setThreadName}
+              message={threadMessage}
+              onMessage={setThreadMessage}
               starter={starter}
-              onCancelStarter={() => {
-                setStarter(null);
-                setThreadName("");
-              }}
+              onCancel={closeComposer}
               onCreate={(name, from) => {
                 onCreateThread(name, from);
-                setStarter(null);
-                setThreadName("");
+                closeComposer();
               }}
               onChat={onChat}
               onToggle={onToggle}
             />
-          </Tabs.Panel>
-
-          <Tabs.Panel className="itrackie-panel" value="features" aria-label={t(TAB_TITLES.features)} keepMounted>
-            <FeatureList hidden={feature !== null} chat={view.chat} counts={view.chatCounts} unread={featureUnread} onOpen={setFeature} />
             {/* Only the open feature is mounted; drafts, composer height and Post as live in ChatDraftsContext (#535). */}
             {feature !== null && (
               <FeatureView
                 key={feature}
                 feature={feature}
                 view={view}
-                active={activeTab === "features"}
+                active={activeTab === "threads"}
                 alive={alive}
                 carrying={carrying}
                 sharedPlanet={shownSharedPlanet}
@@ -365,7 +372,7 @@ export function ITrackie({
   );
 }
 
-/** The open feature inside the Features tab. Mounted with `key={feature}` so switching is a clean remount (#535). */
+/** The open feature inside the Threads tab. Mounted with `key={feature}` so switching is a clean remount (#535). */
 function FeatureView({
   feature,
   view,

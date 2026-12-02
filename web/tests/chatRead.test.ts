@@ -248,8 +248,7 @@ describe("unreadByTab", () => {
     expect(unreadByTab(view as never, { read: { global: 7, "th-1": 3, "th-2": 1, mush: 9 }, local: {} })).toEqual({
       room: 0,
       global: 3,
-      threads: 3,
-      features: 2,
+      threads: 5,
       private: 1,
       mush: 0,
       graveyard: 0,
@@ -264,8 +263,7 @@ describe("readAllOn", () => {
     chatCounts: { global: 10, "th-1": 3, botany: 2, astrophysics: 4, "pc-1": 1, "pc-2": 6 },
   };
   it("raises every channel read on a grouped tab to its count", () => {
-    expect(readAllOn(view as never, "threads")).toEqual({ "th-1": 3, "th-2": 0 });
-    expect(readAllOn(view as never, "features")).toEqual({ botany: 2, astrophysics: 4 });
+    expect(readAllOn(view as never, "threads")).toEqual({ "th-1": 3, "th-2": 0, botany: 2, astrophysics: 4 });
   });
   it("leaves channels the reader can't read, and has nothing for the Room tab", () => {
     expect(readAllOn(view as never, "private")).toEqual({ "pc-1": 1 });

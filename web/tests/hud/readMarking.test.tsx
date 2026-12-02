@@ -313,7 +313,7 @@ describe("Mark all read", () => {
     renderITrackie(view);
     // The Room tab has no chat.
     expect(markRead()).toBeNull();
-    await user.click(screen.getByRole("tab", { name: /features/i }));
+    await user.click(screen.getByRole("tab", { name: /threads/i }));
     const button = markRead();
     expect(button).not.toBeNull();
     await user.click(button as HTMLButtonElement);

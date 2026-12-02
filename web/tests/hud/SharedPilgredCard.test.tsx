@@ -17,7 +17,7 @@ vi.hoisted(() => {
 
 import "../../src/i18n/index.ts";
 import i18n from "../../src/i18n/index.ts";
-import { saveFeatureTab } from "../../src/featureTab.ts";
+import { saveThreadsTab } from "../../src/threadsTab.ts";
 import { SharedPilgredCard } from "../../src/hud/SharedPilgredCard.tsx";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { TerminalBody } from "../../src/hud/TerminalDialog.tsx";
@@ -25,7 +25,7 @@ import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
 afterEach(() => {
   cleanup();
-  saveFeatureTab(null);
+  saveThreadsTab(null);
 });
 
 function makeView(overrides: Partial<PlayerView> = {}): PlayerView {
@@ -51,7 +51,7 @@ describe("SharedPilgredCard", () => {
   });
 
   it("renders inside ITrackie for the PILGRED feature when shared", () => {
-    saveFeatureTab(null);
+    saveThreadsTab(null);
     const view = makeView({
       sharedPilgred: { percent: 30, text: "", by: "p0", day: 1, cycleOfDay: 3 },
     });
@@ -60,8 +60,8 @@ describe("SharedPilgredCard", () => {
         <ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />
       </I18nextProvider>,
     );
-    fireEvent.click(screen.getByRole("tab", { name: /^Features/ }));
-    const features = screen.getByRole("tabpanel", { name: "Features" });
+    fireEvent.click(screen.getByRole("tab", { name: /^Threads/ }));
+    const features = screen.getByRole("tabpanel", { name: "Threads" });
     fireEvent.click(within(features).getByRole("button", { name: /^PILGRED/ }));
     const card = screen.getByRole("region", { name: "Shared PILGRED progress" });
     expect(within(card).getByText("30%")).toBeTruthy();

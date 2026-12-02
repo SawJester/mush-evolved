@@ -186,6 +186,14 @@
   border-radius: 2px;
   background: var(--muted);
 }
+/* Under its box, dragged down (the new-thread form). */
+.chat-grip.grow-down {
+  top: auto;
+  bottom: -8px;
+}
+.chat-grip.grow-down::after {
+  margin-top: 3px;
+}
 
 /* Markdown message bodies. Single newlines are kept in paragraphs, headers stay near body size. */
 .md {

@@ -1017,13 +1017,13 @@
       "preview": "Vista previa del markdown",
       "edit": "Ocultar vista previa",
       "previewEmpty": "Nada que previsualizar.",
-      "grip": "Arrastra hacia arriba para ampliar el cuadro de mensaje"
+      "grip": "Arrastra hacia arriba para ampliar el cuadro de mensaje",
+      "gripDown": "Arrastra hacia abajo para ampliar el cuadro de mensaje"
     },
     "tabs": {
       "room": "Registro de la sala",
       "global": "Chat global",
       "threads": "Hilos",
-      "features": "Funciones",
       "mush": "Canal Mush",
       "graveyard": "Cementerio"
     },
@@ -1050,10 +1050,7 @@
       "open": "Opciones del mensaje",
       "report": "Denunciar"
     },
-    "featureList": "Funciones",
-    "featuresBack": "Todas las funciones",
     "threads": {
-      "empty": "Todavía no hay hilos.",
       "list": "Hilos",
       "start": "Crear un hilo",
       "create": "Crear hilo",
@@ -1066,7 +1063,9 @@
       "messagePlaceholder": "Mensaje en {{name}}…",
       "startingFrom": "Nuevo hilo a partir de este mensaje:",
       "cancel": "Cancelar",
-      "needITrackie": "Necesitas un iTrackie en tu inventario para leer los hilos."
+      "needITrackie": "Necesitas un iTrackie en tu inventario para leer los hilos.",
+      "firstLabel": "Primer mensaje",
+      "firstPlaceholder": "Primer mensaje (opcional)…"
     },
     "sharedPlanets": {
       "list": "Hilos de astrofísica",

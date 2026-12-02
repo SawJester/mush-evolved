@@ -999,13 +999,13 @@
       "preview": "Preview markdown",
       "edit": "Hide preview",
       "previewEmpty": "Nothing to preview yet.",
-      "grip": "Drag up to enlarge the message box"
+      "grip": "Drag up to enlarge the message box",
+      "gripDown": "Drag down to enlarge the message box"
     },
     "tabs": {
       "room": "Room log",
       "global": "Global chat",
       "threads": "Threads",
-      "features": "Features",
       "mush": "Mush channel",
       "graveyard": "Graveyard"
     },
@@ -1032,10 +1032,7 @@
       "open": "Message options",
       "report": "Report"
     },
-    "featureList": "Features",
-    "featuresBack": "All features",
     "threads": {
-      "empty": "No threads yet.",
       "list": "Threads",
       "start": "Start a thread",
       "create": "Create thread",
@@ -1047,7 +1044,9 @@
       "messagePlaceholder": "Message {{name}}…",
       "startingFrom": "Starting a thread from this message:",
       "cancel": "Cancel",
-      "needITrackie": "You need an iTrackie in your inventory to read threads."
+      "needITrackie": "You need an iTrackie in your inventory to read threads.",
+      "firstLabel": "First message",
+      "firstPlaceholder": "First message (optional)…"
     },
     "sharedPlanets": {
       "list": "Astrophysics threads",

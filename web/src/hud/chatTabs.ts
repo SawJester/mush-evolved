@@ -3,7 +3,7 @@
 import { FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatLine, type ChatRead, type ChatThread, type FeatureChannel, type PlayerView } from "@mush2/shared";
 import type { ReadSnapshot } from "../chatRead.ts";
 
-export type TabId = "room" | "global" | "threads" | "features" | "private" | "mush" | "graveyard";
+export type TabId = "room" | "global" | "threads" | "private" | "mush" | "graveyard";
 
 /** Which tab a channel's messages are read in. */
 export function tabOf(channel: ChannelId): TabId {
@@ -12,8 +12,8 @@ export function tabOf(channel: ChannelId): TabId {
   if (channel === MUSH_CHANNEL) return "mush";
   if (channel === GRAVEYARD_CHANNEL) return "graveyard";
   if (channel.startsWith("pc-")) return "private";
-  if (channel.startsWith("th-")) return "threads";
-  return "features";
+  // Global chat's threads and the features (with their shared planets and reports) share the Threads tab.
+  return "threads";
 }
 
 /**
@@ -21,7 +21,7 @@ export function tabOf(channel: ChannelId): TabId {
  * couldn't hear, summed by `tabOf`.
  */
 export function unreadByTab(view: Pick<PlayerView, "readChannels" | "chatCounts" | "chatUnheard">, snap: ReadSnapshot): Record<TabId, number> {
-  const counts: Record<TabId, number> = { room: 0, global: 0, threads: 0, features: 0, private: 0, mush: 0, graveyard: 0 };
+  const counts: Record<TabId, number> = { room: 0, global: 0, threads: 0, private: 0, mush: 0, graveyard: 0 };
   for (const channel of view.readChannels) counts[tabOf(channel)] += unreadCount(view.chatCounts, snap.read, channel, view.chatUnheard, snap.local);
   return counts;
 }
@@ -38,14 +38,14 @@ export function readAllOn(view: Pick<PlayerView, "readChannels" | "chatCounts">,
   return Object.fromEntries(view.readChannels.filter((c) => tabOf(c) === tab).map((c) => [c, view.chatCounts[c] ?? 0]));
 }
 
-/** Which feature a Features-tab channel belongs to: shared planets to Astrophysics, shared reports to Expeditions. */
+/** Which feature a Threads-tab channel belongs to: shared planets to Astrophysics, shared reports to Expeditions. */
 export function featureOf(channel: ChannelId): FeatureChannel | null {
   if (channel.startsWith("sp-")) return "astrophysics";
   if (channel.startsWith("sr-")) return "expeditions";
   return (FEATURE_CHANNELS as readonly string[]).includes(channel) ? (channel as FeatureChannel) : null;
 }
 
-/** Unread per feature, for the feature drop-down: each feature's own channel plus its shared entries (#400). */
+/** Unread per feature, for its row in the Threads tab: each feature's own channel plus its shared entries (#400). */
 export function unreadByFeature(view: Pick<PlayerView, "readChannels" | "chatCounts" | "chatUnheard">, snap: ReadSnapshot): Partial<Record<FeatureChannel, number>> {
   const counts: Partial<Record<FeatureChannel, number>> = {};
   for (const channel of view.readChannels) {
@@ -84,29 +84,29 @@ export function lastActivity(chat: readonly Pick<ChatLine, "channel" | "cycle" |
   return last;
 }
 
-/**
- * Threads, most recently active first: by their newest message, or the cycle they were started in when they have none;
- * ties go to the newer thread.
- */
-export function threadsByActivity<T extends Pick<ChatThread, "id" | "cycle">>(threads: readonly T[], last: ReadonlyMap<ChannelId, Activity>): T[] {
-  const key = (th: T): Activity => last.get(th.id) ?? { cycle: th.cycle, at: 0 };
-  return threads
-    .map((th, i) => ({ th, i }))
-    .sort((x, y) => compareActivity(key(y.th), key(x.th)) || y.i - x.i)
-    .map(({ th }) => th);
-}
-
-/**
- * Features, most recently active first, each by the newest message in its own channel or its shared entries; the ones
- * never posted in keep `FEATURE_CHANNELS` order after them.
- */
-export function featuresByActivity(last: ReadonlyMap<ChannelId, Activity>): FeatureChannel[] {
+/** Each feature's last activity: the newest message in its own channel or its shared entries. Unposted features have none. */
+export function featureActivity(last: ReadonlyMap<ChannelId, Activity>): Map<FeatureChannel, Activity> {
   const byFeature = new Map<FeatureChannel, Activity>();
   for (const [channel, activity] of last) {
     const feature = featureOf(channel);
     if (feature && compareActivity(activity, byFeature.get(feature)) > 0) byFeature.set(feature, activity);
   }
-  return FEATURE_CHANNELS.map((f, i) => ({ f, i }))
-    .sort((x, y) => compareActivity(byFeature.get(y.f), byFeature.get(x.f)) || x.i - y.i)
-    .map(({ f }) => f);
+  return byFeature;
+}
+
+/** A row in the Threads tab's list: a global chat thread or a feature, which reads as one more thread. */
+export type ThreadsTabRow<T> = { kind: "thread"; thread: T } | { kind: "feature"; feature: FeatureChannel };
+
+/**
+ * The Threads tab's list: global chat's threads and the features interleaved, most recently active first. A thread with
+ * no messages counts from the cycle it was started in; a feature never posted in has no activity and goes after
+ * everything that has, in `FEATURE_CHANNELS` order. Ties go to threads before features, newer threads first.
+ */
+export function threadsTabRows<T extends Pick<ChatThread, "id" | "cycle">>(threads: readonly T[], last: ReadonlyMap<ChannelId, Activity>): ThreadsTabRow<T>[] {
+  const byFeature = featureActivity(last);
+  const rows = [
+    ...threads.map((thread, i) => ({ row: { kind: "thread", thread } as const, at: last.get(thread.id) ?? { cycle: thread.cycle, at: 0 }, order: -i })),
+    ...FEATURE_CHANNELS.map((feature, i) => ({ row: { kind: "feature", feature } as const, at: byFeature.get(feature), order: threads.length + i })),
+  ];
+  return rows.sort((x, y) => compareActivity(y.at, x.at) || x.order - y.order).map(({ row }) => row);
 }

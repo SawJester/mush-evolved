@@ -1017,13 +1017,13 @@
       "preview": "Aperçu du markdown",
       "edit": "Masquer l'aperçu",
       "previewEmpty": "Rien à prévisualiser.",
-      "grip": "Faites glisser vers le haut pour agrandir la zone de message"
+      "grip": "Faites glisser vers le haut pour agrandir la zone de message",
+      "gripDown": "Faites glisser vers le bas pour agrandir la zone de message"
     },
     "tabs": {
       "room": "Journal de la salle",
       "global": "Chat général",
       "threads": "Fils",
-      "features": "Fonctions",
       "mush": "Canal Mush",
       "graveyard": "Cimetière"
     },
@@ -1050,10 +1050,7 @@
       "open": "Options du message",
       "report": "Signaler"
     },
-    "featureList": "Fonctions",
-    "featuresBack": "Toutes les fonctions",
     "threads": {
-      "empty": "Aucun fil pour l'instant.",
       "list": "Fils",
       "start": "Créer un fil",
       "create": "Créer le fil",
@@ -1066,7 +1063,9 @@
       "messagePlaceholder": "Écrire dans {{name}}…",
       "startingFrom": "Nouveau fil à partir de ce message :",
       "cancel": "Annuler",
-      "needITrackie": "Il vous faut un iTrackie dans votre inventaire pour lire les fils."
+      "needITrackie": "Il vous faut un iTrackie dans votre inventaire pour lire les fils.",
+      "firstLabel": "Premier message",
+      "firstPlaceholder": "Premier message (facultatif)…"
     },
     "sharedPlanets": {
       "list": "Fils d'astrophysique",
