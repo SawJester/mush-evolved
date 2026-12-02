@@ -6572,6 +6572,10 @@ The plant disease change had bumped `STATE_VERSION` to 124 only because shared p
 - **What worked:** one filter change in `actions/hide.ts` (`hideable`), using `seesItem`; the client needed nothing because a floor item's panel already lists every action naming it.
 - **Needed correction:** two pinned tests (`actions.test.ts` legal-set, `private_items.test.ts`) assumed floor items were never hideable and were updated.
 
+## 2026-12-01: No pull-to-refresh from inventory drags on mobile
+
+A finger dragging an inventory tile vertically handed the gesture to the browser (tiles are `touch-action: pan-y`), which chained the scroll to the page and could trigger pull-to-refresh. Fixed in CSS only: `overscroll-behavior-y: none` on `html, body` (no pull-to-refresh or bounce app-wide; the reload button still works) and `overscroll-behavior: contain` on the two inventory scrollers. A JS `touchmove` `preventDefault` was considered and skipped as fiddly (not cancelable once scrolling starts). Vertical tile drags still scroll the zone and cancel the drag; that's a separate design choice (e.g. long-press to drag).
+
 ### 2026-12-01: Expedition members can only do a short list of actions
 
 - **Decision (owner):** on an expedition under way, or lost on the planet, a player may only use bandages, eat or take a drug they carry, Examine, Pick skill, Issue mission, U-turn and the Traitor's Sabotage. No taking, dropping or dealing with each other otherwise. Lost players get the same rule. This replaces phase 2's "what a patrol ship in flight allows".

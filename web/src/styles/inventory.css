@@ -41,6 +41,7 @@
 .inventory-popup > .self-cards {
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain; /* a swipe past the end stays here, not the page behind */
 }
 .inventory-popup h2 {
   margin: 0 0 var(--space-2);
@@ -173,6 +174,7 @@ button.zoom-button {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   align-content: start;
   grid-auto-rows: var(--tile, 4.75rem);
 }
