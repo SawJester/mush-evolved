@@ -6642,4 +6642,9 @@ Follow-up the same day: `emush spec` now prints a stderr warning with agy's own 
 
 - Each timeline column (sector icon, name, outcome) now sits on the dark `rgb(0 0 0 / 0.65)` backing that item attributes use. A first pass backed only the icon; the owner wanted the text included, so the backing moved to the column.
 - The current column fills its cell (no extra padding, flex-grown), so all three boxes line up in height. The neighbours fade to transparent toward the outer edge with `mask-image` instead of being hard-clipped, and the arrows now share their grid cells, sitting on top of the fully faded strip. The phone layout is unchanged apart from the fade.
+## 2026-12-02: Item charges on the Inspect panel's carried row
+
+- Asked to show an item's charges on the item before it is inspected. The inventory and room tiles already drew `ItemAttrIcons` (charges among them); the gap was the carried-items strip at the bottom of the Inspect panel (`CarriedRow`), which drew bare faces. It now draws the same attribute row, reusing the compact tile styles (`items.css`). One test that counted every attribute row in the panel was scoped to allow the carried tile's.
+- Follow-up: the tile-icon overlay rules had grown a second selector per rule (`.item-slot`, `.inspect-carried-slot`). Both slots now carry one shared class, `item-attr-host`, and `items.css` styles the overlay once through it. A shared `ItemTile` component was considered and declined: the two tiles share only the already-shared `ItemFace`/`ItemIcon`/`ItemAttrIcons`, and the inventory tile's drag and shift-click behaviour would have become optional props.
+
 - Checked with design-kit screenshots (`/design-kit-mush2/expedition`) through the visual-check subagent, which caught the arrows covering neighbour text. Moving the gradient's start 2rem in fixed that.

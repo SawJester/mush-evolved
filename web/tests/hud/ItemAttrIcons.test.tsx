@@ -70,8 +70,9 @@ describe("ItemAttrIcons", () => {
     expect(inspectItem).not.toBeNull();
     expect(inspectItem!.querySelectorAll("ul.status-icons")).toHaveLength(1);
     expect(inspectItem!.querySelectorAll("button.status-icon")).toHaveLength(3);
-    // Only the .inspect-item overlay has status-icons; broken stays as text below.
-    expect(container.querySelectorAll("ul.status-icons")).toHaveLength(1);
+    // Only the .inspect-item overlay and the carried row's tile have status-icons; broken stays as text below.
+    expect(container.querySelectorAll("ul.status-icons")).toHaveLength(2);
+    expect(container.querySelectorAll(".inspect-carried-slot ul.status-icons")).toHaveLength(1);
     expect(container.querySelector(".inspect-broken")).not.toBeNull();
   });
 

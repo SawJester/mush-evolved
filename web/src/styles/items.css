@@ -131,8 +131,13 @@
 .item-face-ui > img {
   image-rendering: pixelated;
 }
+/* A tile's slot that carries its attribute icons (charges and the rest) over the tile: the inventory panel's grids and
+   the Inspect panel's carried row. */
+.item-attr-host {
+  position: relative;
+}
 /* Item attributes along the tile's top edge, at 1x pixel size so they fit compact tiles too. */
-.item-slot .status-icons {
+.item-attr-host .status-icons {
   position: absolute;
   top: 2px;
   left: 2px;
@@ -141,18 +146,18 @@
   gap: 2px;
   margin: 0;
 }
-.item-slot .status-icon {
+.item-attr-host .status-icon {
   padding: 1px;
   border-radius: 3px;
   background: rgb(0 0 0 / 0.65);
 }
-.item-slot .status-icons img {
+.item-attr-host .status-icons img {
   position: relative;
   z-index: 1;
   width: 16px;
   height: 16px;
 }
-.item-slot .status-icons .status-count span {
+.item-attr-host .status-icons .status-count span {
   z-index: 2;
   min-width: 11px;
   padding: 0 2px;
