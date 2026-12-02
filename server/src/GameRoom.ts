@@ -1036,21 +1036,19 @@ export class GameRoom extends Server<Env> {
 
   /**
    * An action bar ran out or a cycle boundary passed: tell the rules (queue.ts, `cycle`). Everything due happens in
-   * time order, so after the room was down every missed cycle and bar happens as it would have. The alarm is set for
-   * the earliest of them, so that one happens even if the alarm fires a moment early by this isolate's clock.
+   * time order, so after the room was down every missed cycle and bar happens as it would have. Only what is due by
+   * now happens: an alarm that fires early, or for something else (a retry, or Cloudflare re-running a failed
+   * handler), just sets the alarm again. Once a stray alarm ended a cycle hours early (staging, 2026-12-02).
    */
   override async onAlarm(): Promise<void> {
-    for (let first = true; this.game?.phase === "playing"; first = false) {
+    while (this.game?.phase === "playing") {
       const now = Date.now();
       const due = nextDue(this.game);
       const boundary = this.nextCycleAt() ?? Number.POSITIVE_INFINITY;
       const bar = due !== null && due <= boundary;
-      // Single player has no clock boundary: only action bars.
-      if (!bar && boundary === Number.POSITIVE_INFINITY) break;
-      if (!first && (bar ? due : boundary) > now) break;
+      if ((bar ? due : boundary) > now) break;
       if (bar) {
-        // Never stamp the tick before the bar's end.
-        const error = await this.act({ type: "tick", at: Math.max(now, due) });
+        const error = await this.act({ type: "tick", at: due });
         if (error) {
           logWarn("tick_failed", { roomId: this.name, code: error });
           break;
@@ -1070,7 +1068,9 @@ export class GameRoom extends Server<Env> {
     if (this.listRetry.due()) await this.recordFinished();
     if (this.replayRetry.due()) await this.copyReplay();
     if (this.reclaim.due()) await this.reclaimStorage();
-    await this.scheduleTick();
+    // Always set, never compared: inside the handler getAlarm may still return the alarm now firing, which the runtime
+    // deletes once the handler returns, so an early fire that did nothing would otherwise leave no alarm at all.
+    await this.scheduleTick(true);
   }
 
   /** When the next cycle begins (server ms), or null in single player, where the clock doesn't change cycles. */
@@ -1243,7 +1243,7 @@ export class GameRoom extends Server<Env> {
   }
 
   /** One alarm, for the earliest action bar to run out, the next cycle, or post-game retries/cleanup. An alarm survives the room being evicted from memory. */
-  private async scheduleTick(): Promise<void> {
+  private async scheduleTick(force = false): Promise<void> {
     const bar = this.game ? nextDue(this.game) : null;
     const cycle = this.game?.phase === "playing" ? this.nextCycleAt() : null;
     const due = [bar, cycle, ...this.retries().map((r) => r.dueAt)].reduce<number | null>(
@@ -1251,7 +1251,7 @@ export class GameRoom extends Server<Env> {
       null,
     );
     if (due === null) await this.ctx.storage.deleteAlarm();
-    else if ((await this.ctx.storage.getAlarm()) !== due) await this.ctx.storage.setAlarm(due);
+    else if (force || (await this.ctx.storage.getAlarm()) !== due) await this.ctx.storage.setAlarm(due);
   }
 
   /** The body a seat plays now (rules: mind.ts); a Transfer moves it. */
