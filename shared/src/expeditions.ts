@@ -5,6 +5,8 @@
 // no doors). The landing happens at takeoff (owner, 2026-11-17), then one sector per `stepMs`; the server's `tick`
 // runs them (`nextDue`, queue.ts). Members see each event in their report as it happens. The crew is back in the bay
 // as the last sector resolves, or at once when every member is dead, with whatever is in the Icarus (loot, bodies).
+// Oxygen and fuel found wait for the return (owner, 2026-12-01: `deliver`), and the living stay aboard the docked
+// Icarus while it could take off again, so they go on the next run unless they leave it.
 // Single player resolves it all at takeoff (`instantExpeditions`). If the ship jumps while the crew is out, they are
 // stranded (`strandExpedition`): Magnetic return brings them back, or they die and the Icarus is lost for good.
 // Phases 3 and 4, slice A (owner, 2026-11-08, #357): every tag's table, Again (the sector stays unexplored), Back,
@@ -61,7 +63,7 @@ import { itemLost } from "./modifiers.ts";
 import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import { shipMax } from "./ship.ts";
 import { hasSkill } from "./skills.ts";
-import type { CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerState } from "./types.ts";
+import type { ActiveExpedition, CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerState } from "./types.ts";
 
 /** The landing's event table key: drawn before any sector. */
 export const LANDING = "LANDING";
@@ -232,6 +234,7 @@ export function runExpedition(state: GameState, launcher: PlayerState, ship?: Pa
     sabotageNext: false,
     hp: {},
     ship: ship?.id ?? null,
+    found: { oxygen: 0, fuel: 0 },
   };
   // Drawn at takeoff, as the crew's gear changes the odds. Each Sprinter adds a sector (owner, 2026-11-08, #358).
   const sprinters = crew.filter((p) => hasSkill(p, "sprint")).length;
@@ -308,8 +311,9 @@ function snapshotHp(state: GameState, report: Readonly<ExpeditionReport>): void 
 }
 
 /**
- * The crew is back: the living into the bay, and everything in the Icarus (loot, bodies) onto the bay's floor. Each
- * living member may come back dirty (`dirtyChance`). Each member gets a private line pointing at the report; nothing
+ * The crew is back: the living into the bay, still aboard the docked Icarus if it could take off again (owner,
+ * 2026-12-01), everything in the Icarus (loot, bodies) onto the bay's floor, and the oxygen and fuel found into the
+ * tanks (`deliver`). Each living member may come back dirty (`dirtyChance`). Each member gets a private line pointing at the report; nothing
  * public (owner, 2026-10-31). Mutates a cloned state.
  *
  * A patrol ship (owner, 2026-11-09, #359) docks in its bay with its pilot and cargo, as a landing does (`dock`). A pilot
@@ -322,7 +326,11 @@ function returnExpedition(state: GameState): void {
   const report = state.expeditions.find((r) => r.id === away.report)!;
   const craft = expeditionCraft(state);
   const ship = away.ship === null ? undefined : patrolShip(away.ship);
+  deliver(state, away, report);
   state.expedition = null;
+  // Back aboard the docked Icarus (owner, 2026-12-01): the crew stays boarded, so a member who went quiet still goes
+  // on the next run, unless there can't be one (nothing left to explore, or the ship isn't orbiting).
+  const stayAboard = !ship && canBoardAgain(state);
   if (ship) {
     const pilot = state.players.find((p) => p.id === report.members[0])!;
     if (pilot.alive && pilot.room === craft) {
@@ -336,6 +344,7 @@ function returnExpedition(state: GameState): void {
     const p = state.players.find((q) => q.id === id)!;
     if (!ship && p.alive && p.room === craft) {
       board(state, p, rules.room);
+      if (stayAboard) p.boardedIcarus = true;
       // A ship with ICARUS_LAVATORY keeps its crew clean; otherwise the dirt gets past an apron or Stickler.
       if (!projectActive(state, "ICARUS_LAVATORY") && rollFloat(state) < rules.dirtyChance) soil(state, p, { superDirty: true });
     }
@@ -343,6 +352,24 @@ function returnExpedition(state: GameState): void {
     if (!(p.alive && isLostPlace(p.room))) logPrivate(state, p.id, "expeditionReturned", { planet: report.planet, report: report.id });
   }
 }
+
+/**
+ * The oxygen and fuel the expedition found go into the ship's tanks, up to their caps, if anyone is still with the crew
+ * as it returns; with everyone dead or lost they are lost, as in eMush (owner, 2026-12-01). Mutates a cloned state.
+ */
+function deliver(state: GameState, away: Readonly<ActiveExpedition>, report: Readonly<ExpeditionReport>): void {
+  const back = report.members.some((id) => withCrew(state, state.players.find((p) => p.id === id)!));
+  if (!back) return;
+  const max = shipMax(state.config);
+  state.ship.oxygen = Math.min(max.oxygen, state.ship.oxygen + away.found.oxygen);
+  state.ship.fuel = Math.min(max.fuel, state.ship.fuel + away.found.fuel);
+}
+
+/** Whether the Icarus could take off again: the ship orbits a planet with an unexplored sector and isn't jumping. */
+const canBoardAgain = (state: Readonly<GameState>): boolean => {
+  const planet = orbitedPlanet(state);
+  return planet !== undefined && hasUnexplored(planet) && state.launched === null;
+};
 
 /**
  * U-turn (owner, 2026-11-08, #358): a holder still with the crew ends the expedition at once; the crew comes back with
@@ -532,18 +559,16 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
     case "catastrophe":
       hurt(ctx, event, new Map(living().map((p) => [p, roll(state, rules.catastrophe)])), "exploration");
       break;
-    case "oxygen": {
-      const before = state.ship.oxygen;
-      state.ship.oxygen = Math.min(shipMax(state.config).oxygen, before + amount);
-      event.amount = state.ship.oxygen - before;
+    // Held until the return (owner, 2026-12-01: `deliver`); the report shows what was found.
+    case "oxygen":
+      state.expedition!.found.oxygen += amount;
+      event.amount = amount;
       break;
-    }
     case "fuel": {
-      const before = state.ship.fuel;
       const { drill } = rules.gear;
       const found = crewCarries(state, drill.item) ? amount * drill.fuelFactor : amount;
-      state.ship.fuel = Math.min(shipMax(state.config).fuel, before + found);
-      event.amount = state.ship.fuel - before;
+      state.expedition!.found.fuel += found;
+      event.amount = found;
       break;
     }
     case "harvest": {

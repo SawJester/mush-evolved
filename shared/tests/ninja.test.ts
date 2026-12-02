@@ -60,7 +60,7 @@ describe("ninja", () => {
 
   it("can't be entered on an expedition", () => {
     const s = ship();
-    s.expedition = { report: "r1", planet: "planet-b", sectors: [0], nextAt: 0, carried: {}, sabotaged: false, sabotageNext: false, hp: {}, ship: null };
+    s.expedition = { report: "r1", planet: "planet-b", sectors: [0], nextAt: 0, carried: {}, sabotaged: false, sabotageNext: false, hp: {}, ship: null, found: { oxygen: 0, fuel: 0 } };
     s.expeditions.push({ id: "r1", members: ["p0"], crew: [player(s, "p0").character], planet: "Name-planet-b", events: [] });
     player(s, "p0").room = s.config.expedition.craft;
     expect(option(s, "p0", { type: "become_ninja" })).toBeUndefined();

@@ -73,9 +73,10 @@ const timedGame = (opts: Parameters<typeof game>[0] = {}): GameState => {
  * needed), in seat order. The rest stay in the bay.
  */
 function aboard(s: GameState, by: PlayerId = "p0"): GameState {
-  let t = must(applyAction(s, by, boardIcarus));
+  // A crew back from a run is still aboard (owner, 2026-12-01).
+  let t = player(s, by).boardedIcarus ? s : must(applyAction(s, by, boardIcarus));
   for (const p of s.players) {
-    if (p.id === by || p.room !== ICARUS) continue;
+    if (p.id === by || p.room !== ICARUS || p.boardedIcarus) continue;
     const r = applyAction(t, p.id, boardIcarus);
     if (r.ok) t = r.state;
   }
@@ -353,7 +354,7 @@ describe("expeditions, phase 1 (instant, as in single player)", () => {
     expect([...picks].sort()).toEqual([0, 2]);
   });
 
-  it("adds oxygen and fuel to the ship, capped", () => {
+  it("adds oxygen and fuel to the ship on the return, capped; the report shows what was found", () => {
     const s = game({ tags: ["OXYGEN", "HYDROCARBON"], events: { OXYGEN: [{ kind: "oxygen", weight: 1, amount: 24 }], HYDROCARBON: [{ kind: "fuel", weight: 1, amount: 6 }], LANDING: [{ kind: "nothing", weight: 1 }] } });
     s.ship.oxygen = s.config.ship.oxygen.max - 5;
     s.ship.fuel = 1;
@@ -361,7 +362,7 @@ describe("expeditions, phase 1 (instant, as in single player)", () => {
     expect(next.ship.oxygen).toBe(s.config.ship.oxygen.max);
     expect(next.ship.fuel).toBe(7);
     const events = next.expeditions[0]!.events;
-    expect(events.find((e) => e.kind === "oxygen")!.amount).toBe(5);
+    expect(events.find((e) => e.kind === "oxygen")!.amount).toBe(24);
     expect(events.find((e) => e.kind === "fuel")!.amount).toBe(6);
   });
 
@@ -979,6 +980,51 @@ describe("expeditions, phase 2: time away", () => {
     const back = runOut(go(s));
     for (const id of [aproned!, stickler!]) expect(player(back, id).statuses).toContain("dirty");
     expect(back.log.some((e) => e.key === "apronBlockedDirty" || e.key === "sticklerBlockedDirty")).toBe(false);
+  });
+
+  describe("the return (owner, 2026-12-01)", () => {
+    const oxygenOnly = { tags: ["OXYGEN", "OXYGEN", "OXYGEN"] as Planet["sectors"][number]["tag"][], events: only({ kind: "oxygen", weight: 1, amount: 3 }) };
+
+    it("holds the oxygen and fuel found until the crew is back", () => {
+      const s = timed(oxygenOnly);
+      const start = s.ship.oxygen;
+      const one = tickAt(go(s), T0 + step);
+      expect(one.expeditions[0]!.events.at(-1)).toMatchObject({ kind: "oxygen", amount: 3 });
+      expect(one.ship.oxygen).toBe(start);
+      const back = runOut(one);
+      expect(back.ship.oxygen).toBe(start + 3 * 3);
+    });
+
+    it("loses them when nobody is left with the crew", () => {
+      const s = timed(oxygenOnly);
+      const start = s.ship.oxygen;
+      const one = tickAt(go(s), T0 + step);
+      for (const id of crewIds) killPlayer(one, player(one, id), "exploration");
+      const back = runOut(one);
+      expect(back.expedition).toBeNull();
+      expect(back.ship.oxygen).toBe(start);
+    });
+
+    it("keeps the living aboard while the Icarus could take off again: they leave it themselves, or go on the next run", () => {
+      const tags = Array.from({ length: 12 }, () => "DESERT" as const);
+      const back = runOut(go(timed({ tags, events: only({ kind: "nothing", weight: 1 }) })));
+      expect(aboardIds(back)).toEqual(crewIds);
+      for (const id of crewIds) expect(player(back, id).room).toBe(ICARUS);
+      expect(offered(back, "p1")).toContainEqual(getOff);
+      const left = must(applyAction(back, "p1", getOff));
+      expect(aboardIds(left)).toEqual(["p0", "p2", "p3"]);
+      // p3 does nothing, and still goes.
+      player(left, "p0").ap = 12;
+      const again = must(applyAction(left, "p0", takeoff));
+      expect(again.expeditions[1]!.members).toEqual(["p0", "p2", "p3"]);
+      expect(player(again, "p1").room).toBe(ICARUS);
+    });
+
+    it("puts them off when there is nothing left to explore", () => {
+      const back = runOut(go(timed({ tags: ["DESERT", "DESERT"], events: only({ kind: "nothing", weight: 1 }) })));
+      expect(aboardIds(back)).toEqual([]);
+      for (const id of crewIds) expect(player(back, id).room).toBe(ICARUS);
+    });
   });
 
   describe("stranded when the ship jumps", () => {

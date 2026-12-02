@@ -1312,6 +1312,8 @@ export function normalizeActiveExpedition(raw: Partial<ActiveExpedition>): Activ
     hp: added(raw, "hp", {}),
     // Phase 5 (#359): only the Icarus went before it.
     ship: added(raw, "ship", null),
+    // 2026-12-01: before it, oxygen and fuel went into the tanks as found, so nothing is held.
+    found: { ...added(raw, "found", { oxygen: 0, fuel: 0 }) },
   });
 }
 
