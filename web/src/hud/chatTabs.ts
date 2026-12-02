@@ -1,6 +1,6 @@
 // Which iTrackie tab each chat channel is read in, and the unread on each tab (#400).
 
-import { FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatRead, type FeatureChannel, type PlayerView } from "@mush2/shared";
+import { FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatLine, type ChatRead, type ChatThread, type FeatureChannel, type PlayerView } from "@mush2/shared";
 import type { ReadSnapshot } from "../chatRead.ts";
 
 export type TabId = "room" | "global" | "threads" | "features" | "private" | "mush" | "graveyard";
@@ -54,4 +54,59 @@ export function unreadByFeature(view: Pick<PlayerView, "readChannels" | "chatCou
     if (feature && n > 0) counts[feature] = (counts[feature] ?? 0) + n;
   }
   return counts;
+}
+
+/** The channels Mark all read clears with `feature` open: `picked` (a shared planet or report) alone, else every channel of the feature. */
+export function readAllInFeature(view: Pick<PlayerView, "readChannels" | "chatCounts">, feature: FeatureChannel, picked: ChannelId | null): ChatRead {
+  const channels = picked ? [picked] : view.readChannels.filter((c) => featureOf(c) === feature);
+  return Object.fromEntries(channels.map((c) => [c, view.chatCounts[c] ?? 0]));
+}
+
+/** When a channel was last posted in: its newest message's cycle, then its wall-clock time (missing on older games). */
+export interface Activity {
+  cycle: number;
+  at: number;
+}
+
+/** Positive when `a` is more recent than `b`. A missing activity (a channel with no messages) is the oldest. */
+export function compareActivity(a: Activity | undefined, b: Activity | undefined): number {
+  if (!a || !b) return (a ? 1 : 0) - (b ? 1 : 0);
+  return a.cycle - b.cycle || a.at - b.at;
+}
+
+/** Each channel's last activity, from its newest message in the view (the view holds each channel's latest page). */
+export function lastActivity(chat: readonly Pick<ChatLine, "channel" | "cycle" | "at">[]): Map<ChannelId, Activity> {
+  const last = new Map<ChannelId, Activity>();
+  for (const m of chat) {
+    const next = { cycle: m.cycle, at: m.at ?? 0 };
+    if (compareActivity(next, last.get(m.channel)) > 0) last.set(m.channel, next);
+  }
+  return last;
+}
+
+/**
+ * Threads, most recently active first: by their newest message, or the cycle they were started in when they have none;
+ * ties go to the newer thread.
+ */
+export function threadsByActivity<T extends Pick<ChatThread, "id" | "cycle">>(threads: readonly T[], last: ReadonlyMap<ChannelId, Activity>): T[] {
+  const key = (th: T): Activity => last.get(th.id) ?? { cycle: th.cycle, at: 0 };
+  return threads
+    .map((th, i) => ({ th, i }))
+    .sort((x, y) => compareActivity(key(y.th), key(x.th)) || y.i - x.i)
+    .map(({ th }) => th);
+}
+
+/**
+ * Features, most recently active first, each by the newest message in its own channel or its shared entries; the ones
+ * never posted in keep `FEATURE_CHANNELS` order after them.
+ */
+export function featuresByActivity(last: ReadonlyMap<ChannelId, Activity>): FeatureChannel[] {
+  const byFeature = new Map<FeatureChannel, Activity>();
+  for (const [channel, activity] of last) {
+    const feature = featureOf(channel);
+    if (feature && compareActivity(activity, byFeature.get(feature)) > 0) byFeature.set(feature, activity);
+  }
+  return FEATURE_CHANNELS.map((f, i) => ({ f, i }))
+    .sort((x, y) => compareActivity(byFeature.get(y.f), byFeature.get(x.f)) || x.i - y.i)
+    .map(({ f }) => f);
 }

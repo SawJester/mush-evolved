@@ -544,8 +544,8 @@
   flex: none;
   font-size: 0.75rem;
 }
-/* A stacked row (global chat threads): the name across the top; under it, the message count on the left and the day and
-   cycle of the newest message on the right, before the unread chip. The bust stays on the left, beside both lines. */
+/* A stacked row (global chat threads): the name across the top; under it, the message count and the unread chip on the
+   left and the day and cycle of the newest message on the right. The bust stays on the left, beside both lines. */
 .thread-text {
   flex: 1;
   min-width: 0;

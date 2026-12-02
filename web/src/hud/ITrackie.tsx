@@ -8,10 +8,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
+import { blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
-import { readAllOn, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
+import { readAllInFeature, readAllOn, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
 import { useAnnouncements } from "./useAnnouncements.ts";
 import { FeatureList } from "./FeatureList.tsx";
 import { loadFeatureTab, saveFeatureTab } from "../featureTab.ts";
@@ -138,21 +138,6 @@ export function ITrackie({
   const [starter, setStarter] = useState<number | null>(null);
   const shownThread = view.threads.find((th) => th.id === openThread);
   const readSnap = useReadSnapshot();
-  // The unread Mark all read clears: the open thread's own (#516), or the active tab's.
-  const markable = activeTab === "threads" && shownThread ? (readSnap ? unreadCount(view.chatCounts, readSnap.read, shownThread.id, view.chatUnheard, readSnap.local) : 0) : unread[activeTab];
-  // Mark all read (#400): every channel read on the active tab, so a grouped tab (threads, features with their shared
-  // planets and reports, private channels) marks them all; on the Room tab, every room log line (#513) and room chat.
-  // With a thread open, only that thread (#516).
-  const markAllRead = () => {
-    if (activeTab === "room") {
-      logStore?.markAll();
-      readStore?.markAll(readAllOn(view, "room"));
-    } else if (activeTab === "threads" && shownThread) {
-      readStore?.markAll({ [shownThread.id]: view.chatCounts[shownThread.id] ?? 0 });
-    } else {
-      readStore?.markAll(readAllOn(view, activeTab));
-    }
-  };
   const tabLabel = (tab: TabId, name: string) => (unread[tab] ? t("itrackie.unreadTab", { name, count: unread[tab] }) : name);
   const carrying = view.inventory.some((i) => i.type === ITRACKIE_ITEM);
   // Private tab: the open channel (null for the list). One left or deleted while open falls back to the list.
@@ -176,6 +161,26 @@ export function ITrackie({
   // The expedition report open from the room log or the Expeditions feature, by id (`view.expeditions`).
   const [report, setReport] = useState<string | null>(null);
   const shownSharedPlanet = view.sharedPlanets.find((e) => e.id === sharedPlanet && (showStale || !e.stale))?.id ?? null;
+  // What Mark all read clears (#400): on the Room tab, every room log line (#513) and room chat. Inside an open thread
+  // (#516), private channel or feature, only what is open: the thread or channel, the picked shared planet or report,
+  // else the feature with its shared entries. On a list, every channel on the tab.
+  const openRead: ChatRead | null =
+    activeTab === "threads" && shownThread
+      ? { [shownThread.id]: view.chatCounts[shownThread.id] ?? 0 }
+      : activeTab === "private" && shownChannel
+        ? { [shownChannel.id]: view.chatCounts[shownChannel.id] ?? 0 }
+        : activeTab === "features" && feature
+          ? readAllInFeature(view, feature, (feature === "astrophysics" && shownSharedPlanet) || (feature === "expeditions" && shownSharedReport) || null)
+          : null;
+  const markable = openRead
+    ? readSnap
+      ? Object.keys(openRead).reduce((n, c) => n + unreadCount(view.chatCounts, readSnap.read, c as ChannelId, view.chatUnheard, readSnap.local), 0)
+      : 0
+    : unread[activeTab];
+  const markAllRead = () => {
+    if (activeTab === "room") logStore?.markAll();
+    readStore?.markAll(openRead ?? readAllOn(view, activeTab));
+  };
   const threadLinks: ThreadLinks = {
     open: (id) => {
       setOpenThread(id);
@@ -269,13 +274,13 @@ export function ITrackie({
                   onInvite={channels?.onInvite}
                   onRename={channels?.onRename}
                   onLeave={channels?.onLeave}
-                  onMarkRead={readStore && unread.private > 0 ? markAllRead : undefined}
+                  onMarkRead={readStore && markable > 0 ? markAllRead : undefined}
                 />
               </>
             )}
             {/* An open channel's Mark all read is in its ⋯ menu. */}
             {!(activeTab === "private" && shownChannel) && (activeTab === "room" ? (logStore || readStore) : readStore) && markable > 0 && (
-              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
+              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : activeTab === "features" && feature ? t(`itrackie.features.${feature}`) : t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
                 {t("itrackie.markRead")}
               </button>
             )}
@@ -314,7 +319,7 @@ export function ITrackie({
           </Tabs.Panel>
 
           <Tabs.Panel className="itrackie-panel" value="features" aria-label={t(TAB_TITLES.features)} keepMounted>
-            <FeatureList hidden={feature !== null} counts={view.chatCounts} unread={featureUnread} onOpen={setFeature} />
+            <FeatureList hidden={feature !== null} chat={view.chat} counts={view.chatCounts} unread={featureUnread} onOpen={setFeature} />
             {/* Only the open feature is mounted; drafts, composer height and Post as live in ChatDraftsContext (#535). */}
             {feature !== null && (
               <FeatureView

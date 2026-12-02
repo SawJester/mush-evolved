@@ -9,6 +9,7 @@ import { useNames } from "../i18n/names.ts";
 import { useChatPages } from "../chatPages.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
+import { lastActivity, threadsByActivity } from "./chatTabs.ts";
 import { RichText } from "../emotes/Emote.tsx";
 
 /** A thread name suggested from a message: its first line, without markdown marks, cut to the limit (an emote counts as one). */
@@ -18,7 +19,7 @@ export function threadNameFrom(text: string): string {
 
 /**
  * The Threads tab, like Discord threads under a channel: a list of global
- * chat's threads (newest first) with a form to start one, or one open thread
+ * chat's threads (most recently active first) with a form to start one, or one open thread
  * with its starter message on top. Every thread stays mounted, hidden with
  * CSS, so each keeps its own draft.
  */
@@ -70,12 +71,12 @@ export function Threads({
     if (!readable || !missingPages) return;
     for (const page of missingPages.split(",")) pages?.request("global", Number(page));
   }, [missingPages, readable, pages]);
-  const threads = [...view.threads].reverse();
-  // The cycle each thread was last posted in: its newest message in the view (the view holds each channel's latest page).
-  const lastCycle = new Map<ChannelId, number>();
-  for (const m of view.chat) if (m.channel !== "global") lastCycle.set(m.channel, Math.max(m.cycle, lastCycle.get(m.channel) ?? 0));
+  // When each thread was last posted in: its newest message in the view (the view holds each channel's latest page).
+  const last = lastActivity(view.chat);
+  // Most recently active first.
+  const threads = threadsByActivity(view.threads, last);
   const when = (id: ChannelId) => {
-    const cycle = lastCycle.get(id);
+    const cycle = last.get(id)?.cycle;
     if (cycle === undefined) return undefined;
     const { day, cycleOfDay } = dayOf({ cycle, config: view.config });
     return t("itrackie.cycleDivider", { day, cycle: cycleOfDay });

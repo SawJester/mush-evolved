@@ -1,7 +1,7 @@
 // One row in a list that opens a thread-like view: a global chat thread, a private channel, a feature. A `.list-row`
 // (primitives.css) with an icon, the name, an optional detail (a message or member count) and the unread chip.
-// A `stacked` row (a global chat thread) puts the name across the top and, under it, the detail on the left and when
-// it was last posted in on the right, before the unread chip.
+// A `stacked` row (a global chat thread) puts the name across the top and, under it, the detail on the left with the
+// unread chip beside it, and when it was last posted in on the right.
 
 import type { ReactNode } from "react";
 
@@ -27,7 +27,7 @@ export function ThreadRow({
   /** An `UnreadChip` or `UnreadCount`, last in the row. */
   unread?: ReactNode;
   disabled?: boolean;
-  /** The name gets its own line, with the detail, `when` and unread chip on a line under it. */
+  /** The name gets its own line, with the detail, unread chip and `when` on a line under it. */
   stacked?: boolean;
   /** When the row's channel was last posted in, like "Day 2 · Cycle 5" (stacked rows only). */
   when?: ReactNode;
@@ -42,8 +42,8 @@ export function ThreadRow({
             <span className="thread-name">{name}</span>
             <span className="thread-meta">
               {detail != null && <span className="thread-count sub">{detail}</span>}
-              {when != null && <span className="thread-when sub">{when}</span>}
               {unread}
+              {when != null && <span className="thread-when sub">{when}</span>}
             </span>
           </span>
         ) : (
