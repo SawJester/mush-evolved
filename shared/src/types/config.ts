@@ -305,6 +305,7 @@ export interface GameConfig {
   // The setup a ship launched with (#232), public; its name and author are looked up by id (#237). Null: no setup
   // (single player, tests). The rules never read it: the setup's knobs are already in the fields above.
   setupId: string | null;
+  pickPointsDays: number; // Picking a skill that grants points daily grants this many days' worth at once (owner, 2026-12-01: 2).
   moralePerDay: number; // Morale lost by each living player at the end of a day, before modifiers (Mankind's Only Hope cuts it).
   maxAp: number; // AP never exceeds this.
   movement: MovementRules;
@@ -454,7 +455,7 @@ export interface GameConfig {
       hp: number; // HP a heal restores before modifiers (confirmed 2026-10-15).
       medicBonusHp: number; // Extra HP a heal restores for a player with the medic skill (owner, 2026-10-15).
       ointmentBonusHp: number; // Extra HP heal and bandage restore once HEALING_OINTMANT completes (owner, 2026-11-14).
-      nursePointsPerDay: number; // Care points the nurse skill (`first_aid`) grants at the start of each day and when picked (owner, 2026-10-15).
+      nursePointsPerDay: number; // Care points the nurse skill (`first_aid`) grants at the start of each day (owner, 2026-10-15).
       mycologistSpores: number; // Contamination removed per heal/bandage by a human Mycologist (owner, 2026-11-14).
     };
     rooms: string[]; // Rooms where anyone can heal without a medikit (confirmed 2026-10-15: the sick bay).
@@ -550,7 +551,6 @@ export interface GameConfig {
     injuryChance: number; // Chance of the random injury after cooking (owner, 2026-11-25: eMush's 2%).
     capPoints: number; // Most Cook points (`resources.cook`) a player can hold (owner, 2026-11-14: 8).
     pointsPerDay: number; // Cook points the `cook` (Chef) skill grants at the start of each day (owner, 2026-11-14: 4).
-    pointsOnPick: number; // Cook points it grants when picked (owner, 2026-11-14: 4).
   };
   expressCook: {
     cost: { ap: number }; // AP spent to express cook a ration with a reachable microwave (owner, 2026-10-19: 0).
@@ -597,11 +597,11 @@ export interface GameConfig {
   };
   computer: {
     capPoints: number; // Most Computer points (`resources.comp`) a player can hold (owner, 2026-10-16; the original skill's IncrMaxPA(COMP, 4)).
-    pointsPerDay: number; // Computer points the `computer` skill grants at the start of each day and when picked (owner, 2026-10-16; the original +2).
+    pointsPerDay: number; // Computer points the `computer` skill grants at the start of each day (owner, 2026-10-16; the original +2).
   };
   gunman: {
     capPoints: number; // Most Shoot points (`resources.shoot`) a player can hold (owner, 2026-10-25; the original skill's IncrMaxPA(SHOOT, 4)).
-    pointsPerDay: number; // Shoot points the `gunman` skill grants at the start of each day and when picked (owner, 2026-10-25; the original +2). One makes a turret shot free.
+    pointsPerDay: number; // Shoot points the `gunman` skill grants at the start of each day (owner, 2026-10-25; the original +2). One makes a turret shot free.
   };
   astrophysicist: {
     scanApDiscount: number; // AP the `astrophysician` skill takes off the Scan for planets action (owner, 2026-10-27; the original 1).
@@ -643,7 +643,6 @@ export interface GameConfig {
   infantryman: {
     accuracyFactor: number; // The `infantryman` skill multiplies the chance to hit from a turret by this (owner, 2026-11-15).
     pointsPerDay: number; // Shoot points the `infantryman` skill grants at the start of each day (owner, 2026-11-15).
-    pointsOnPick: number; // Shoot points the `infantryman` skill grants when picked (owner, 2026-11-15).
   };
   persistent: {
     failureMultiplier: number; // The `persistent` skill's per-miss multiplier on a failure streak (turret, astro scan), replacing the usual one when higher (owner, 2026-10-25).
@@ -654,21 +653,19 @@ export interface GameConfig {
   };
   polymath: {
     channels: number; // Extra private channels the `polymath` skill allows (owner, 2026-10-25; the original +2).
-    computerPointsPerDay: number; // Computer points it grants each day and when picked (owner, 2026-10-25; the original +1).
+    computerPointsPerDay: number; // Computer points it grants each day (owner, 2026-10-25; the original +1).
     computerCapBonus: number; // Extra room for Computer points (owner, 2026-10-25; the original IncrMaxPA(COMP, 2)).
   };
   designer: {
     capPoints: number; // Most Designer points (`resources.core`) a player can hold (owner, 2026-10-24; the original skill's IncrMaxPA(CORE, 4)).
-    pointsPerDay: number; // Designer points the `designer` skill grants at the start of each day and when picked (owner, 2026-10-24; the original +2).
+    pointsPerDay: number; // Designer points the `designer` skill grants at the start of each day (owner, 2026-10-24; the original +2).
   };
   engineer: {
     capPoints: number; // Most Engineer points (`resources.eng`) a player can hold (owner, 2026-11-09).
     pointsPerDay: number; // Engineer points the `engineer` skill grants at the start of each day.
-    pointsOnPick: number; // Engineer points it grants when picked.
   };
   maintenanceAgent: {
     pointsPerDay: { eng: number; garden: number; cook: number }; // Points the `maintenance_agent` skill grants at the start of each day (owner, 2026-11-14).
-    pointsOnPick: { eng: number; garden: number; cook: number }; // Points it grants when picked (owner, 2026-11-14).
   };
   sprinter: {
     extraMpPerConversion: number; // Extra MP the `sprint` skill gets from each AP-to-MP conversion (owner, 2026-10-24; eMushpedia).

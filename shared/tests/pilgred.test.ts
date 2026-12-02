@@ -194,10 +194,11 @@ describe("PILGRED visibility", () => {
 });
 
 describe("physicist skill", () => {
-  it("grants 1 PILGRED point a day, capped at 2, and nothing to others or when picked", () => {
+  it("grants 2 PILGRED points when picked and 1 a day, capped at 2, and nothing to others", () => {
     let s = game();
     s = pickSkill(s, "p0", "physicist");
-    expect(s.players[0]!.resources.pilgred).toBe(0);
+    expect(s.players[0]!.resources.pilgred).toBe(cfg.pointsPerDay * DEFAULT_CONFIG.pickPointsDays);
+    s.players[0]!.resources.pilgred = 0;
     s = nextDay(s);
     expect(s.players[0]!.resources.pilgred).toBe(cfg.pointsPerDay);
     expect(s.players[1]!.resources.pilgred).toBe(0);

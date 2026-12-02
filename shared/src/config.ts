@@ -75,6 +75,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   sharedSpots: true,
   setupId: null,
   moralePerDay: 2,
+  // Owner, 2026-12-01: picking a skill that grants points each day grants double its daily amount at once (`skillPicked`).
+  pickPointsDays: 2,
   maxAp: 12,
   // Confirmed 2026-10-11: a move costs 1 MP; with no MP, 1 AP becomes 3 MP. Cap 12.
   movement: {
@@ -304,7 +306,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   },
   // Confirmed 2026-10-16: cooking an uncooked ration costs 1 AP, only in the refectory.
   // Owner, 2026-11-14: Cook points cap at 8.
-  cook: { cost: { ap: 1 }, rooms: ["REFECTORY"], dirtyChance: 0.25, injuryChance: 0.02, capPoints: 8, pointsPerDay: 4, pointsOnPick: 4 },
+  cook: { cost: { ap: 1 }, rooms: ["REFECTORY"], dirtyChance: 0.25, injuryChance: 0.02, capPoints: 8, pointsPerDay: 4 },
   // Owner, 2026-10-19: express cook is free, anywhere you can reach a microwave, and spends one of its 4 charges;
   // it regains one each day. Consequences for using it come later.
   expressCook: { cost: { ap: 0 }, charges: { start: 4, max: 4, perDay: 1 }, dirtyChance: 0.05 },
@@ -330,14 +332,14 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   fuel: { cost: { ap: 0 }, dirtyChance: 0.15, injuryChance: 0.01 },
   holoTv: { cost: { ap: 2 }, morale: 3 },
   alienOil: { ultraheal: { cost: { ap: 0 }, dirtyChance: 1 }, fuel: 5 },
-  // Owner, 2026-10-16: the computer scientist skill holds up to 4 Computer points, gains 2 a day (and 2 when picked).
+  // Owner, 2026-10-16: the computer scientist skill holds up to 4 Computer points, gains 2 a day.
   computer: { capPoints: 4, pointsPerDay: 2 },
-  // Owner, 2026-10-24: the designer skill holds up to 4 Designer points, gains 2 a day (and 2 when picked); they pay only for NERON projects.
+  // Owner, 2026-10-24: the designer skill holds up to 4 Designer points, gains 2 a day; they pay only for NERON projects.
   designer: { capPoints: 4, pointsPerDay: 2 },
-  // Owner, 2026-11-09: the engineer skill holds up to 2 Engineer points, gains 1 a day and 2 when picked; they pay for repair, dismantle, reinforce, hull repair, install, uninstall and renovate.
-  engineer: { capPoints: 2, pointsPerDay: 1, pointsOnPick: 2 },
-  // Owner, 2026-11-14: Maintenance Agent grants +1 Engineer, +1 Garden, and +1 Cook point a day and 1 of each when picked, sharing the existing caps.
-  maintenanceAgent: { pointsPerDay: { eng: 1, garden: 1, cook: 1 }, pointsOnPick: { eng: 1, garden: 1, cook: 1 } },
+  // Owner, 2026-11-09: the engineer skill holds up to 2 Engineer points, gains 1 a day; they pay for repair, dismantle, reinforce, hull repair, install, uninstall and renovate.
+  engineer: { capPoints: 2, pointsPerDay: 1 },
+  // Owner, 2026-11-14: Maintenance Agent grants +1 Engineer, +1 Garden, and +1 Cook point a day, sharing the existing caps.
+  maintenanceAgent: { pointsPerDay: { eng: 1, garden: 1, cook: 1 } },
   // Owner, 2026-10-25 (the original skills.json): Gunman +2 Shoot points a day (max 4); Gunner doubles turret odds and damage;
   // Persistent's streak grows by x1.5 a miss instead of x1.25; Space Tactics shrinks 50% of waves by 33%; Polymath +2 channels, +1 Computer point a day, +2 cap.
   gunman: { capPoints: 4, pointsPerDay: 2 },
@@ -363,7 +365,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   astrophysicist: { scanApDiscount: 1, extraSectors: 1 },
   gunner: { accuracyFactor: 2, damageFactor: 2 },
   // Owner, 2026-11-15: Infantryman doubles turret hit chance, grants +1 Shoot point/day and on pick (shared cap), and gives a customized blaster.
-  infantryman: { accuracyFactor: 2, pointsPerDay: 1, pointsOnPick: 1 },
+  infantryman: { accuracyFactor: 2, pointsPerDay: 1 },
   persistent: { failureMultiplier: 1.5 },
   spaceTactics: { chance: 0.5, shrink: 0.33 },
   polymath: { channels: 2, computerPointsPerDay: 1, computerCapBonus: 2 },

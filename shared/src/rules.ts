@@ -45,7 +45,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { itemsIn, newItemId, visibleItemsIn } from "./items.ts";
 import { rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
-import { actionDone, actionFailed, apRefill, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsCap, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss } from "./modifiers.ts";
+import { actionDone, actionFailed, addPoints, apRefill, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, statusesOf } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
@@ -800,17 +800,17 @@ function advanceCycle(state: GameState, at?: number): void {
   if (newDay) state.apSpentToday = 0;
 }
 
-/** Day-start care, Computer and PILGRED points: every living player gains what their skills grant (Computer and PILGRED points stop at their caps). Mutates a state the caller already cloned. */
+/** Day-start skill points: every living player gains what their skills grant, up to each kind's cap (`addPoints`). Mutates a state the caller already cloned. */
 function grantCarePoints(state: GameState): void {
   for (const p of state.players) if (p.alive) {
-    p.resources.heal += carePointsGain(state, p);
-    p.resources.comp = Math.min(computerPointsCap(state, p), p.resources.comp + computerPointsGain(state, p));
-    p.resources.shoot = Math.min(state.config.gunman.capPoints, p.resources.shoot + shootPointsGain(state, p));
-    p.resources.core = Math.min(state.config.designer.capPoints, p.resources.core + designerPointsGain(state, p));
-    p.resources.eng = Math.min(state.config.engineer.capPoints, p.resources.eng + engineerPointsGain(state, p));
-    p.resources.pilgred = Math.min(state.config.pilgred.capPoints, p.resources.pilgred + pilgredPointsGain(state, p));
-    p.resources.garden = Math.min(state.config.botany.capPoints, p.resources.garden + gardenPointsGain(state, p));
-    p.resources.cook = Math.min(state.config.cook.capPoints, p.resources.cook + cookPointsGain(state, p));
+    addPoints(state, p, "heal", carePointsGain(state, p));
+    addPoints(state, p, "comp", computerPointsGain(state, p));
+    addPoints(state, p, "shoot", shootPointsGain(state, p));
+    addPoints(state, p, "core", designerPointsGain(state, p));
+    addPoints(state, p, "eng", engineerPointsGain(state, p));
+    addPoints(state, p, "pilgred", pilgredPointsGain(state, p));
+    addPoints(state, p, "garden", gardenPointsGain(state, p));
+    addPoints(state, p, "cook", cookPointsGain(state, p));
   }
 }
 

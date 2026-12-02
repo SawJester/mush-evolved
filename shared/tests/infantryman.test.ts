@@ -25,7 +25,7 @@ function ship(config: DeepPartial<GameConfig> = {}): GameState {
 describe("Infantryman", () => {
   it("pins the config numbers and skill status", () => {
     const { infantryman, weapons } = DEFAULT_CONFIG;
-    expect([infantryman.accuracyFactor, infantryman.pointsPerDay, infantryman.pointsOnPick]).toEqual([2, 1, 1]);
+    expect([infantryman.accuracyFactor, infantryman.pointsPerDay]).toEqual([2, 1]);
     expect(weapons.types.customized_blaster).toEqual({
       ...weapons.types.blaster,
       expoStrength: weapons.types.blaster!.expoStrength + 1,
@@ -35,10 +35,10 @@ describe("Infantryman", () => {
     expect(resourceAvailable("shoot", 0, ["infantryman"])).toBe(true);
   });
 
-  it("grants 1 Shoot point on pick and 1 per day, sharing the Gunman cap", () => {
+  it("grants 2 Shoot points on pick and 1 per day, sharing the Gunman cap", () => {
     let s = ship();
     s = pickSkill(s, "p0", "infantryman");
-    expect(player(s, "p0").resources.shoot).toBe(s.config.infantryman.pointsOnPick);
+    expect(player(s, "p0").resources.shoot).toBe(s.config.infantryman.pointsPerDay * s.config.pickPointsDays);
     for (let i = 0; i < 4; i++) {
       s.ship.oxygen = 100;
       s.ship.hull = 100;

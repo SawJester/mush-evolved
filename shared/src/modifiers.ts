@@ -1049,9 +1049,52 @@ export function healed(next: GameState, healer: PlayerState, patient: PlayerStat
   for (const id of modifierIds(healer)) registry[id]?.onHeal?.(next, healer, patient);
 }
 
-/** Runs the picked skill's onPick hook. Mutates a state the caller already cloned. */
+/** Each daily skill-point hook and the resource it fills. */
+const POINT_HOOKS = [
+  ["carePointsPerDay", "heal"],
+  ["computerPointsPerDay", "comp"],
+  ["shootPointsPerDay", "shoot"],
+  ["designerPointsPerDay", "core"],
+  ["engineerPointsPerDay", "eng"],
+  ["pilgredPointsPerDay", "pilgred"],
+  ["gardenPointsPerDay", "garden"],
+  ["cookPointsPerDay", "cook"],
+] as const;
+
+type PointResource = (typeof POINT_HOOKS)[number][1];
+
+/** Most of a skill-point resource a player can hold (care points have no cap). */
+function pointsCap(state: Readonly<GameState>, player: Readonly<PlayerState>, resource: PointResource, registry: ModifierRegistry): number {
+  const { config } = state;
+  switch (resource) {
+    case "heal": return Infinity;
+    case "comp": return computerPointsCap(state, player, registry);
+    case "shoot": return config.gunman.capPoints;
+    case "core": return config.designer.capPoints;
+    case "eng": return config.engineer.capPoints;
+    case "pilgred": return config.pilgred.capPoints;
+    case "garden": return config.botany.capPoints;
+    case "cook": return config.cook.capPoints;
+  }
+}
+
+/** Adds `amount` of a skill-point resource, up to its cap. Mutates a player the caller already cloned. */
+export function addPoints(state: Readonly<GameState>, player: PlayerState, resource: PointResource, amount: number, registry: ModifierRegistry = MODIFIERS): void {
+  player.resources[resource] = Math.min(pointsCap(state, player, resource, registry), player.resources[resource] + amount);
+}
+
+/**
+ * Runs the picked skill's onPick hook, then grants `config.pickPointsDays` days' worth of each kind of point the skill
+ * grants daily (owner, 2026-12-01: double the daily amount), up to the caps. Mutates a state the caller already cloned.
+ */
 export function skillPicked(next: GameState, player: PlayerState, skill: string, registry: ModifierRegistry = MODIFIERS): void {
-  registry[skill]?.onPick?.(next, player);
+  const modifier = registry[skill];
+  if (!modifier) return;
+  modifier.onPick?.(next, player);
+  for (const [hook, resource] of POINT_HOOKS) {
+    const daily = modifier[hook]?.(0, player, next) ?? 0;
+    if (daily > 0) addPoints(next, player, resource, daily * next.config.pickPointsDays, registry);
+  }
 }
 
 /** Whether the player can't speak right now (a `mute` modifier: Torn Tongue, Punctured Lung): no `talking` action, no chat post. */

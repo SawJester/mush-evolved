@@ -45,10 +45,11 @@ describe("Gunner", () => {
 });
 
 describe("Gunman", () => {
-  it("gets 2 Shoot points when picked and each day, up to 4", () => {
+  it("gets 4 Shoot points when picked and 2 each day, up to 4", () => {
     let s = ship();
     s = pickSkill(s, "p0", "gunman");
-    expect(player(s, "p0").resources.shoot).toBe(2);
+    expect(player(s, "p0").resources.shoot).toBe(4);
+    player(s, "p0").resources.shoot = 2;
     s = nextDay(s);
     expect(player(s, "p0").resources.shoot).toBe(4);
     s = nextDay(s);
@@ -227,10 +228,10 @@ describe("Polymath", () => {
     expect(channelLimit(s, player(s, "p1"))).toBe(3);
   });
 
-  it("gives 1 Computer point when picked and a day, holding up to 6, and a Computer Scientist keeps the cap of 4", () => {
+  it("gives 2 Computer points when picked and 1 a day, holding up to 6, and a Computer Scientist keeps the cap of 4", () => {
     let s = ship();
     s = pickSkill(s, "p0", "polymath");
-    expect(player(s, "p0").resources.comp).toBe(1);
+    expect(player(s, "p0").resources.comp).toBe(2);
     expect(computerPointsCap(s, player(s, "p0"))).toBe(6);
     player(s, "p0").resources.comp = 5;
     s = nextDay(s);

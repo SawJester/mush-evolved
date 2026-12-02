@@ -535,9 +535,9 @@ describe("computer scientist skill (computer)", () => {
   const cfg = DEFAULT_CONFIG.computer;
   const pick = (s: ReturnType<typeof game>) => pickSkill(s, "p0", "computer");
 
-  it("grants 2 Computer points when picked, capped at 4, and nothing to others", () => {
+  it("grants 4 Computer points when picked, capped at 4, and nothing to others", () => {
     const s = pick(game());
-    expect(s.players[0]!.resources.comp).toBe(cfg.pointsPerDay);
+    expect(s.players[0]!.resources.comp).toBe(cfg.pointsPerDay * DEFAULT_CONFIG.pickPointsDays);
     expect(s.players[1]!.resources.comp).toBe(0);
     const start = createGame(seats, testConfig({ startSkills: ["computer"] }), 7);
     expect(start.players[0]!.resources.comp).toBe(cfg.pointsPerDay);
@@ -545,6 +545,7 @@ describe("computer scientist skill (computer)", () => {
 
   it("makes a research free: one Computer point, no AP", () => {
     const s = pick(game());
+    s.players[0]!.resources.comp = cfg.pointsPerDay;
     const ap = s.players[0]!.ap;
     s.rng = CLEAN;
     const r = applyAction(s, "p0", work("STEROIDS"));
@@ -589,8 +590,8 @@ describe("computer scientist skill (computer)", () => {
 
   it("keeps the pool out of other players' views", () => {
     const s = pick(game());
-    expect(viewFor(s, "p0").you.resources.comp).toBe(cfg.pointsPerDay);
-    expect(JSON.stringify(viewFor(s, "p1"))).not.toContain('"comp":2');
+    expect(viewFor(s, "p0").you.resources.comp).toBe(cfg.pointsPerDay * DEFAULT_CONFIG.pickPointsDays);
+    expect(JSON.stringify(viewFor(s, "p1"))).not.toContain('"comp":4');
   });
 });
 
