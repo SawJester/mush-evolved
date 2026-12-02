@@ -68,8 +68,9 @@ describe("private items: the iTrackie", () => {
 
   it("can't be hidden, so a search never finds it", () => {
     const s = lab();
-    expect(offered(s, "p0").some((a) => a.type === "hide")).toBe(false);
+    expect(offered(s, "p0").some((a) => a.type === "hide" && a.item === iTrackieOf(s, "p0").id)).toBe(false);
     const { s: down, id } = dropped();
+    expect(offered(down, "p0").some((a) => a.type === "hide" && a.item === id)).toBe(false);
     const searched = mustApply(down, "p1", { type: "search" });
     expect(searched.items.find((i) => i.id === id)?.at).toEqual({ kind: "room", id: "LABORATORY" });
   });

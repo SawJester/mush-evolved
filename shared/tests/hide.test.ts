@@ -48,13 +48,36 @@ describe("hide and search", () => {
     expect(s.items.find((i) => i.id === "item-1")?.hiddenBy).toBeUndefined();
   });
 
-  it("only offers hiding for carried items that can be dropped (not the camera)", () => {
+  it("only offers hiding for items that can be dropped (not the camera)", () => {
     let s = newGame();
     s = mustApply(s, "p0", { type: "take", item: "item-2" });
     expect(offered(s, "p0")).toContainEqual({ type: "hide", item: "item-2" });
     expect(offered(s, "p0").some((a) => a.type === "hide" && a.item === "item-6")).toBe(false);
-    expect(offered(newGame(), "p0").some((a) => a.type === "hide")).toBe(false);
     expect(applyAction(s, "p0", { type: "hide", item: "item-6" }).ok).toBe(false);
+  });
+
+  it("hides an item on the floor of your room without picking it up", () => {
+    const start = newGame();
+    for (const p of start.players) p.room = "LABORATORY";
+    expect(offered(start, "p0")).toContainEqual({ type: "hide", item: "item-2" });
+    const s = mustApply(start, "p0", { type: "hide", item: "item-2" });
+    expect(player(s, "p0").ap).toBe(config.startAp - config.hide.cost.ap);
+    expect(s.items.find((i) => i.id === "item-2")).toMatchObject({ at: { kind: "room", id: "LABORATORY" }, hiddenBy: "p0" });
+    expect(viewFor(s, "p0").inventory).toEqual([]);
+    expect(roomIds(s, "p0")).toContain("item-2");
+    expect(roomIds(s, "p1")).not.toContain("item-2");
+  });
+
+  it("won't hide a floor item in another room, one already hidden, or one someone else hid", () => {
+    const away = newGame();
+    player(away, "p0").room = "NEXUS_ROOM";
+    expect(offered(away, "p0").some((a) => a.type === "hide")).toBe(false);
+    expect(applyAction(away, "p0", { type: "hide", item: "item-2" }).ok).toBe(false);
+    const s = hidden();
+    expect(offered(s, "p0").some((a) => a.type === "hide" && a.item === "item-1")).toBe(false);
+    expect(applyAction(s, "p0", { type: "hide", item: "item-1" }).ok).toBe(false);
+    expect(offered(s, "p1").some((a) => a.type === "hide" && a.item === "item-1")).toBe(false);
+    expect(applyAction(s, "p1", { type: "hide", item: "item-1" }).ok).toBe(false);
   });
 
   it("search finds every hidden item into free slots, the rest stay in the room, for 1 AP", () => {

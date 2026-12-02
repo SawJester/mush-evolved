@@ -6565,3 +6565,9 @@ The plant disease change had bumped `STATE_VERSION` to 124 only because shared p
 - **Decision (owner):** healing yourself is a separate, private action, Self-heal (`self_heal`), whose button is on the medikit. The medikit must be in your inventory. One on the floor doesn't count, for balance: no one who never picked one up could have healed themselves. In the Medlab while carrying no medikit, Self-heal stays offered on yourself, and Heal (on others) is unchanged. Both of those were the owner's picks when asked.
 - **What needed correction:** Claude first read "can be used even if the medkit is not in the player's inventory" as allowing a floor medikit. The owner clarified that only where the button appears changes, not the requirement. The interrupted run had also already applied the first doc edits, which left a duplicate decision line to clean up.
 - **Also:** English log lines and docs said "themself"; they now say "themselves" (cooked, surgery, bandage), and the self-heal line is now second person ("You healed yourself."), because it is private.
+
+## 2026-12-01: Hide items from the floor
+
+- **Decision (owner):** Hide works on an item lying in your room, not just a carried one, without picking it up. Claude kept the existing limits (droppable, hideable type, not in pre-selection or a patrol ship) and excluded items already hidden or hidden by someone else, rather than asking, since the request was explicit and those follow from the current rule.
+- **What worked:** one filter change in `actions/hide.ts` (`hideable`), using `seesItem`; the client needed nothing because a floor item's panel already lists every action naming it.
+- **Needed correction:** two pinned tests (`actions.test.ts` legal-set, `private_items.test.ts`) assumed floor items were never hideable and were updated.
