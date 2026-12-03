@@ -1,5 +1,5 @@
 import { damage } from "../death.ts";
-import { bite, diseaseAffects, foaming } from "../diseases.ts";
+import { bite, canHaveSpecialLogs, diseaseAffects, foaming } from "../diseases.ts";
 import type { Modifier } from "../modifiers.ts";
 import { rollFloat } from "../rng.ts";
 
@@ -21,8 +21,8 @@ export const space_rabies_disease: Modifier = {
   },
   onEnterRoom(next, player, tools) {
     if (rollFloat(next) < ENTER_FOAM_CHANCE) foaming(next, player);
-    // Only someone it affects turns violent; a Mush with bacterial_contact just fakes the log.
-    if (diseaseAffects(player) && rollFloat(next) < ENTER_ATTACK_CHANCE) tools.attackWithHeldWeapon(next, player);
+    // A symptom: a Bacteriophilia Mush showing symptoms attacks too (owner, 2026-12-03).
+    if (canHaveSpecialLogs(player) && rollFloat(next) < ENTER_ATTACK_CHANCE) tools.attackWithHeldWeapon(next, player);
   },
   damageTaken: (amount) => amount + 1,
 };

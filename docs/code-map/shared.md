@@ -149,6 +149,7 @@ Other packages import from `@mush2/shared` (`shared/src/index.ts`, the barrel). 
 - `actions/anathema.ts`: the Persecutor's Anathema (the Outcast status, `PlayerState.outcastBy`).
 - `actions/protect.ts`: the Bodyguard's Protect (`PlayerState.protectedBy`, `protecting`/`protected` statuses).
 - `actions/nimble.ts`: Nimble Fingers (`enter_nimble` / `exit_nimble` toggling the private `nimble` status; `withNimbleActor` in `log.ts` converts room-level `logPublic` calls into `logSecretIn`).
+- `actions/symptoms.ts`: Bacteriophilia's symptom switch (`hide_symptoms` / `show_symptoms` toggling the private `hidden_symptoms` status, read by `canHaveSpecialLogs` in `diseases.ts`); unrecorded in the action history.
 - `actions/ninja.ts`: Ninja (`become_ninja` / `become_normal` toggling the private `ninja` status; `isNinja`). The masking itself is `withNinjaActor` / `ninjaMasked` in `log.ts`.
 - `actions/delog.ts`: Defacer's Clear the logs (`delog`). The erasing and the cycle-long silence are `deface` / `isDefaced` / `endDefacing` in `log.ts` (`GameState.deloggedRooms`).
 - `radioPiracy.ts`: Radio Piracy (owner, 2026-11-18 rework): `activeHack` (whether a hacker can use their hack now, and the target's channels), `readableFrom` (each readable channel and its first readable `seq`, hacked ones included; used by `viewFor`, chat pages and chat read state), `tappedChannels`, `placeHack`, `resetHacksOn`, `endHacksOnDeath`, `spoofChat` (posting as the target, the `chat` input's `as`).

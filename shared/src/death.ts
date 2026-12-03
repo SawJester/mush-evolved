@@ -119,6 +119,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   removeStatus(player, "guardian");
   removeStatus(player, "nimble");
   removeStatus(player, "ninja");
+  removeStatus(player, "hidden_symptoms");
   player.hp = 0;
   player.ready = false;
   player.current = null;

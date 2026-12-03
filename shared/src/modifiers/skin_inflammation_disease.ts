@@ -1,6 +1,6 @@
 import { damage } from "../death.ts";
 import { soil } from "../dirt.ts";
-import { diseaseAffects, itchy } from "../diseases.ts";
+import { canHaveSpecialLogs, diseaseAffects, itchy } from "../diseases.ts";
 import type { Modifier } from "../modifiers.ts";
 import { rollFloat } from "../rng.ts";
 
@@ -19,7 +19,7 @@ export const skin_inflammation_disease: Modifier = {
     if (rollFloat(next) < ENTER_ITCH_CHANCE) itchy(next, player);
   },
   onCycle(next, player) {
-    if (!diseaseAffects(player)) return;
+    if (!canHaveSpecialLogs(player)) return; // dirt is a symptom: a Bacteriophilia Mush gets it too
     if (rollFloat(next) < CYCLE_DIRT_CHANCE) soil(next, player, { superDirty: true });
   },
   onShower(next, player) {

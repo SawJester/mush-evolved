@@ -56,7 +56,9 @@ export class BodyTransferAction extends Action<BodyTransferActionData> {
     removeStatus(player, "nimble");
     removeStatus(victim, "nimble");
     removeStatus(player, "ninja");
+    removeStatus(player, "hidden_symptoms");
     removeStatus(victim, "ninja");
+    removeStatus(victim, "hidden_symptoms");
     delete player.radioHack; // the hacker's Transfer ends their Radio Piracy hack (owner, 2026-11-18)
     swapMinds(state, player, victim);
     // `player` is the old body, now the victim's (human); `victim` is the Mush's new body.

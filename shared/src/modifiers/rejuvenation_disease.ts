@@ -1,6 +1,6 @@
 import { changeMP } from "../adjustStats.ts";
 import { soil } from "../dirt.ts";
-import { catchIncidentDisease, diseaseAffects } from "../diseases.ts";
+import { canHaveSpecialLogs, catchIncidentDisease, diseaseAffects } from "../diseases.ts";
 import type { Modifier } from "../modifiers.ts";
 import { rollFloat } from "../rng.ts";
 
@@ -20,7 +20,11 @@ const CYCLE_DISEASE_CHANCE = 0.03;
 export const rejuvenation_disease: Modifier = {
   spoilsRest: (next, player) => diseaseAffects(player) && rollFloat(next) < NO_REST_CHANCE,
   onCycle(next, player) {
-    if (!diseaseAffects(player)) return;
+    if (!diseaseAffects(player)) {
+      // Dirt is a symptom: a Bacteriophilia Mush gets it too (diseases.ts, canHaveSpecialLogs).
+      if (canHaveSpecialLogs(player) && rollFloat(next) < CYCLE_DIRTY_CHANCE) soil(next, player, { superDirty: true });
+      return;
+    }
     if (rollFloat(next) < CYCLE_MP_CHANCE && player.mp > 0) changeMP(next, player, -1);
     if (rollFloat(next) < CYCLE_DIRTY_CHANCE) soil(next, player, { superDirty: true });
     if (rollFloat(next) < CYCLE_DISEASE_CHANCE) catchIncidentDisease(next, player);

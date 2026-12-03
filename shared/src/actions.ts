@@ -124,6 +124,7 @@ import { AttackAction } from "./actions/attack.ts";
 import { ShareAction } from "./actions/share.ts";
 import { GuardAction, StopGuardingAction } from "./actions/guard.ts";
 import { EnterNimbleAction, ExitNimbleAction, NIMBLE } from "./actions/nimble.ts";
+import { HideSymptomsAction, ShowSymptomsAction } from "./actions/symptoms.ts";
 import { BecomeNinjaAction, BecomeNormalAction } from "./actions/ninja.ts";
 import { DelogAction } from "./actions/delog.ts";
 import { RadioPiracyAction } from "./actions/radio_piracy.ts";
@@ -306,6 +307,8 @@ const REGISTRY = {
   stop_guarding: new StopGuardingAction(),
   enter_nimble: new EnterNimbleAction(),
   exit_nimble: new ExitNimbleAction(),
+  hide_symptoms: new HideSymptomsAction(),
+  show_symptoms: new ShowSymptomsAction(),
   become_ninja: new BecomeNinjaAction(),
   become_normal: new BecomeNormalAction(),
   delog: new DelogAction(),

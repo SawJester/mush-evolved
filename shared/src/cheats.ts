@@ -83,4 +83,5 @@ export function makeHuman(p: PlayerState, cycle: number): void {
   p.mushSkills = []; // Mush skills belong to the Mush (rules-design.md, Transfer)
   removeStatus(p, "nimble");
   removeStatus(p, "ninja");
+  removeStatus(p, "hidden_symptoms");
 }

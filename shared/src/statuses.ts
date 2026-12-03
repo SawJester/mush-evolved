@@ -49,6 +49,8 @@ const FIXED_STATUS_PUBLIC = {
   nimble: false,
   // Owner, 2026-11-22: acting as a ninja (Ninja); private to its holder.
   ninja: false,
+  // Owner, 2026-12-03: Bacteriophilia's symptoms switched off; private to its holder.
+  hidden_symptoms: false,
   // Owner, 2026-11-21: public to roommates and floated overhead; permanent on the body.
   pregnant: true,
   // Owner, 2026-11-23 (#489): public to roommates and floated overhead; 2 cycles after RFS vaccination.
@@ -61,7 +63,7 @@ const FIXED_STATUS_PUBLIC = {
   perception: false,
 } as const;
 
-export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception"] as const;
+export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "hidden_symptoms", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception"] as const;
 export type StatusId = string;
 /**
  * The fixed statuses plus the ship's configured diseases, disorders and injuries (`config.diseases.allDiseases`,

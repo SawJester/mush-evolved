@@ -259,9 +259,13 @@ export function diseaseAffects(player: PlayerState): boolean {
   return player.role !== "mush";
 }
 
-/** Special disease logs are for humans, and for anyone with the bacterial_contact skill. */
-export function canHaveSpecialLogs(player: PlayerState): boolean {
-  return player.role !== "mush" || hasSkill(player, "bacterial_contact");
+/**
+ * Whether a disease's symptoms (its special logs, and the dirt and weapon attacks the tooltips label "Symptom") show on
+ * the player: always for a human; for a Mush only with the bacterial_contact skill, while they haven't switched them off
+ * with `hide_symptoms` (owner, 2026-12-03). A Mush's symptoms are real: the dirt sticks and the attack lands.
+ */
+export function canHaveSpecialLogs(player: Readonly<PlayerState>): boolean {
+  return player.role !== "mush" || (hasSkill(player, "bacterial_contact") && !player.statuses.includes("hidden_symptoms"));
 }
 
 /** Logs "(Player) sneezes" in the player's room, when the player can have special logs. */

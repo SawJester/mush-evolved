@@ -1,12 +1,12 @@
 import { updateMaxValues } from "../adjustStats.ts";
-import { diseaseAffects } from "../diseases.ts";
+import { canHaveSpecialLogs } from "../diseases.ts";
+import { soil } from "../dirt.ts";
 import type { Modifier } from "../modifiers.ts";
-import { addStatus } from "../statuses.ts";
 
 export const fungal_infection_disease: Modifier = {
   onCycle(next, player) {
-    if (!diseaseAffects(player)) return;
-    addStatus(player, "Dirty");
+    if (!canHaveSpecialLogs(player)) return; // dirt is a symptom: a Bacteriophilia Mush gets it too
+    soil(next, player, { superDirty: true });
   },
   maxMorale: (damage, _player, state) => (damage -2 < 0) ? 1 : damage - 2,
   maxHp: (damage, _player, state) => (damage -2 < 0) ? 1 : damage - 2,

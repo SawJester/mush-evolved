@@ -38,6 +38,7 @@ export class ResetSkillsAction extends Action<ResetSkillsActionData> {
     pruneFairyRings(state); // losing Mycelium Spirit removes your Fairy Ring (owner, 2026-11-25)
     removeStatus(player, "nimble");
     removeStatus(player, "ninja");
+    removeStatus(player, "hidden_symptoms");
     player.epigeneticsUsed = true;
   }
 }
