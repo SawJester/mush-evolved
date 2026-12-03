@@ -44,6 +44,8 @@ export interface MovementRules {
 
 export interface DiseaseCatagories {
   allDiseases: string [],
+  /** Cycles a player can't catch a disease again after it wore off naturally (owner, 2026-12-02); silent. */
+  cureImmunityCycles: number,
   /** The diseases the disease incident (incidents.ts) picks from. */
   incidentDiseases: string[],
   /** The diseases an expedition's Disease event (expeditions.ts) picks from. */

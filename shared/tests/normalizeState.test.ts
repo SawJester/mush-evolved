@@ -96,6 +96,7 @@ function handFilled() {
     energizeUntil: 10,
     perceptionUntil: 11,
     pendingDiseases: [{ id: "cold_disease", atCycle: 14 }],
+    diseaseImmunity: { flu_disease: 15 },
     bookSkill: "cook",
   } satisfies Partial<PlayerState>);
   game.items[0]!.hiddenBy = a.id;

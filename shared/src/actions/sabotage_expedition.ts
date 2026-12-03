@@ -30,7 +30,7 @@ export class SabotageExpeditionAction extends Action<SabotageExpeditionActionDat
     return null;
   }
 
-  override apply(state: GameState): void {
-    sabotage(state);
+  override apply(state: GameState, player: PlayerState): void {
+    sabotage(state, player.id);
   }
 }

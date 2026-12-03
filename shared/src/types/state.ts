@@ -422,6 +422,8 @@ export interface ActiveExpedition {
   sabotaged: boolean;
   /** The next sector is sabotaged (owner, 2026-11-17): it draws only negative events. Never sent. */
   sabotageNext: boolean;
+  /** Who sabotaged it: spared as the target of the sabotaged sector's event unless nobody else can be (owner, 2026-12-02). Never sent. */
+  saboteur?: PlayerId;
   /**
    * Each member's HP as of the latest step (the landing, then each sector), by seat: what the crew sees of each other
    * (`PlayerView.expedition.hp`). Taken only as a step resolves (owner, 2026-11-19), so a loss between steps (hunger or a

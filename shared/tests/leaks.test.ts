@@ -78,6 +78,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     p.treatDiseaseUntil = num(`treatDiseaseUntil-${p.id}`, []);
     p.energizeUntil = num(`energizeUntil-${p.id}`, []);
     p.perceptionUntil = num(`perceptionUntil-${p.id}`, []);
+    p.diseaseImmunity = { [str(`diseaseImmunity-${p.id}`, [])]: num(`diseaseImmunityAt-${p.id}`, []) };
     p.pendingDiseases = [{ id: str(`pendingDisease-${p.id}`, []), atCycle: num(`pendingDiseaseAt-${p.id}`, []) }];
     p.spores = num(`spores-${p.id}`, own);
     for (const r of Object.keys(p.resources) as (keyof typeof p.resources)[]) p.resources[r] = num(`resources.${r}-${p.id}`, own);
