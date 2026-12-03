@@ -3,8 +3,8 @@
 // skill. Drag a tile between the two zones to take or drop it; the zones light up only when the server listed that action as legal.
 // A mouse drags with native drag and drop; touch (where that is unreliable) drags with pointer events: a sideways
 // swipe from a tile drags it (a vertical one still scrolls the zone). Tapping a tile selects it (outlined), and its
-// Take/Drop is then on the Inspect panel and the peek bar; on touch, which has no hover, the selected tile also shows
-// the tooltip a mouse gets on hover. Shift-click on a tile takes or drops it directly.
+// Take/Drop is then on the Inspect panel and the peek bar; tapping it again, or the panel's background, deselects it.
+// On touch, which has no hover, the selected tile also shows the tooltip a mouse gets on hover. Shift-click on a tile takes or drops it directly.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -70,7 +70,8 @@ export function InventoryPanel({
   view: PlayerView;
   selected: Target;
   onAction: (action: Action) => void;
-  onSelect: (target: Target) => void;
+  /** Null deselects (tapping the selected tile again, or the panel's background). */
+  onSelect: (target: Target | null) => void;
 }) {
   const names = useNames();
   const { t, i18n } = useTranslation();
@@ -217,7 +218,7 @@ export function InventoryPanel({
               press.current = null;
               // Shift-click is a desktop shortcut for Take/Drop; the server's legal list still decides.
               if (e.shiftKey && legal(type, item)) onAction({ type, item: item.id });
-              else onSelect(target);
+              else onSelect(isSelected ? null : target);
             }}
             onDragStart={(e) => {
               // A finger drags with pointer events (startTouch); the browser's own touch drag would be a second one.
@@ -242,7 +243,17 @@ export function InventoryPanel({
   };
 
   return (
-    <div className="self-cards" ref={root} tabIndex={-1}>
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: a pointer convenience; Escape deselects from the keyboard.
+    <div
+      className="self-cards"
+      ref={root}
+      tabIndex={-1}
+      onClick={(e) => {
+        // Tapping the background, not a tile or button, deselects (without walking or closing the panel, as a floor tap would).
+        if (press.current?.moved) return; // the release of a touch drag
+        if (e.target instanceof Element && !e.target.closest("button, a, input, textarea")) onSelect(null);
+      }}
+    >
       <section {...zoneProps("room")} data-zone="room">
         <h2>{t("inventory.inRoom")}</h2>
         {sortedRoomStacks.length === 0 ? (

@@ -3,7 +3,7 @@
 // Tests for InventoryPanel room-item stacking (identical-looking items stack in the room,
 // while carried inventory items stay unstacked in their physical slots).
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { viewFor } from "@mush2/shared";
 
@@ -72,5 +72,32 @@ describe("InventoryPanel stacking", () => {
     const invSlots = container.querySelectorAll('[data-zone="inventory"] li.item-slot');
     expect(invSlots).toHaveLength(3);
     expect(container.querySelectorAll('[data-zone="inventory"] .item-count')).toHaveLength(0);
+  });
+});
+
+describe("InventoryPanel deselecting (#582)", () => {
+  const carrying = () => {
+    const state = sampleState({ role: "human" });
+    state.items = [{ id: "c-1", type: "uncooked_ration", at: { kind: "player", id: SAMPLE_SEAT } }];
+    return viewFor(state, SAMPLE_SEAT);
+  };
+
+  it("selects a tile, and tapping the selected tile again deselects it", () => {
+    const view = carrying();
+    const onSelect = vi.fn();
+    const { container, rerender } = render(<InventoryPanel view={view} selected={{ kind: "player", id: SAMPLE_SEAT }} onAction={() => {}} onSelect={onSelect} />);
+    const tile = () => container.querySelector<HTMLButtonElement>('[data-zone="inventory"] .item-tile')!;
+    fireEvent.click(tile());
+    expect(onSelect).toHaveBeenLastCalledWith({ kind: "item", id: "c-1" });
+    rerender(<InventoryPanel view={view} selected={{ kind: "item", id: "c-1" }} onAction={() => {}} onSelect={onSelect} />);
+    fireEvent.click(tile());
+    expect(onSelect).toHaveBeenLastCalledWith(null);
+  });
+
+  it("deselects on a tap on the panel's background, not on a tile", () => {
+    const onSelect = vi.fn();
+    const { container } = render(<InventoryPanel view={carrying()} selected={{ kind: "item", id: "c-1" }} onAction={() => {}} onSelect={onSelect} />);
+    fireEvent.click(container.querySelector('[data-zone="room"]')!);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(null);
   });
 });

@@ -106,7 +106,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
     <div className="thread">
       {readable && <PageBar paging={paging} />}
       {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
-      <Scroller items={messages.length} scrollKey={paging.page} top={!paging.latest}>
+      <Scroller items={messages.length} scrollKey={paging.page} top={paging.fromTop}>
         {/* One tab stop per feed; arrow keys move between messages (owner, 2026-11-08). The rows' own controls stay tabbable. */}
         <ol
           ref={marking.feed}
@@ -154,7 +154,11 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           postAs={postAs}
           enabled={enabled}
           placeholder={placeholder}
-          onSend={(text) => actions.send(text, postAs)}
+          onSend={(text) => {
+            // Sending always takes you to the latest page, where your message lands.
+            paging.go(null);
+            actions.send(text, postAs);
+          }}
         />
       )}
     </div>
@@ -164,7 +168,8 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
 /**
  * Which page of a channel the reader is on (#355). Page n holds `seq` n·50 to n·50+49. Null, the default, is the
  * latest: the newest page alone (nearly empty right after a seal, owner 2026-11-06), and it follows new messages. Any
- * other page is fixed: sealed pages never change, so new messages never move the reader.
+ * other page is fixed: sealed pages never change, so new messages never move the reader. A page reached by going back
+ * (a lower page) opens at its bottom, so you read on from where you were; one reached by going forward opens at its top.
  */
 function usePaging(view: PlayerView, channel: ChannelId) {
   const pages = useChatPages();
@@ -173,6 +178,7 @@ function usePaging(view: PlayerView, channel: ChannelId) {
   // The view carries the open page and the tail; without a page cache (no socket) nothing older can be shown.
   const first = pages ? 0 : Math.max(0, last - 1);
   const [picked, setPicked] = useState<number | null>(null);
+  const [back, setBack] = useState(false);
   const page = picked !== null && picked < last ? picked : null;
   // The view carries the open page and the tail; anything older comes from the cache.
   const older = page !== null && page < last - 1;
@@ -182,8 +188,13 @@ function usePaging(view: PlayerView, channel: ChannelId) {
   }, [older, page, channel, pages]);
   const shown = page ?? last;
   const messages = older ? (fetched ?? []) : view.chat.filter((m) => m.channel === channel && chatPageOf(m.seq) === shown);
-  const go = (to: number | null) => setPicked(to === null || to >= last ? null : Math.max(first, to));
-  return { page: shown, latest: page === null, first, last, messages, loading: older && !fetched, go };
+  const go = (to: number | null) => {
+    const next = to === null || to >= last ? null : Math.max(first, to);
+    setBack((next ?? last) < shown);
+    setPicked(next);
+  };
+  const latest = page === null;
+  return { page: shown, latest, fromTop: !latest && !back, first, last, messages, loading: older && !fetched, go };
 }
 
 type Paging = ReturnType<typeof usePaging>;

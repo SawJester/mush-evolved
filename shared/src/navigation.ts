@@ -4,6 +4,7 @@
 // leave_orbit.ts.
 import { neronAnnounce } from "./chat.ts";
 import { isBrokenIn } from "./equipment.ts";
+import { grantGlory } from "./glory.ts";
 import { logPrivate } from "./log.ts";
 import { PLANET_DIRECTIONS, planetPicture, type PlanetDirection } from "./planets.ts";
 import { hasTitleAccess } from "./titles.ts";
@@ -80,4 +81,5 @@ export function arriveShip(state: GameState): void {
   state.navigation.orbit = planet.id;
   neronAnnounce(state, "shipInOrbit");
   logPrivate(state, owner, "orbitingPlanet", { planet: planet.name });
+  grantGlory(state, "NEW_PLANET", "humans"); // #544
 }

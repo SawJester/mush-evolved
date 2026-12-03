@@ -1,6 +1,7 @@
 import { Action, type ActionCost, type ActionVisibility, DIRTY, isString } from "./action.ts";
 import { canWorkResearch } from "../bios.ts";
-import { ANY_CONSUMABLE, RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, type ResearchId, researchBonus, researchNeedOrder, researchProgressConfig } from "../research.ts";
+import { ANY_CONSUMABLE, RESEARCH_COMPLETE, RESEARCH_GLORY, RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, type ResearchId, researchBonus, researchNeedOrder, researchProgressConfig } from "../research.ts";
+import { grantGlory } from "../glory.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { hasMushDied } from "../death.ts";
 import { resetDrugDispenser } from "../drugs.ts";
@@ -100,6 +101,9 @@ function finishAtOnce(state: GameState, player: PlayerState, research: ResearchI
 /** Completion's effects (owner, 2026-10-25/31), at the assay that leaves the research at 100. Its lines name nobody. */
 function completeResearch(state: GameState, room: RoomId, research: ResearchId): void {
   logPublic(state, room, "researchCompleted", { research });
+  // Its glory category's points to every living human (#544).
+  const glory = RESEARCH_GLORY[research];
+  if (glory) grantGlory(state, glory, "humans");
   // `kill_sample`: completing it uses up one of these from the lab, the floor first.
   for (const type of RESEARCH_REQUIRES[research]?.consumes ?? []) {
     const items = labItems(state, room).filter((i) => i.type === type);

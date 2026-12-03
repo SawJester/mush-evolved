@@ -1,0 +1,76 @@
+// The room view's focus (#582): at most one of its overlays (the inventory, your notes, the expanded minimap) is open,
+// and Escape backs out one layer at a time. UI-only state, owned by GameView.
+//
+// - Opening one overlay closes the others. Switching phone tabs closes it (GameView's showPanel); changing rooms
+//   doesn't.
+// - The selection is separate: closing an overlay or switching tabs never clears it.
+// - Escape backs out through `layers`, first match wins: close the open overlay, otherwise deselect, otherwise nothing.
+//   A later layer (the iTrackie's) can join the list.
+
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+export type RoomFocus = "none" | "inventory" | "notes" | "map";
+
+/** The toggle each overlay returns keyboard focus to when Escape closes it (the minimap has none). */
+const TOGGLES: Partial<Record<RoomFocus, string>> = {
+  inventory: ".inventory-overlay .inventory-toggle",
+  notes: ".notes-overlay .inventory-toggle",
+};
+
+/** One step of backing out: `active` when there is something for it to close. */
+export interface BackOutLayer {
+  active: boolean;
+  back: () => void;
+}
+
+export interface RoomFocusState {
+  focus: RoomFocus;
+  setFocus: (focus: RoomFocus) => void;
+  /** Stable `onOpenChange` callbacks for each overlay. */
+  openChange: Record<Exclude<RoomFocus, "none">, (open: boolean) => void>;
+  /** Set while something inside an overlay owns Escape (the notes' emote picker), so Escape doesn't back out too. */
+  holdEscape: RefObject<boolean>;
+}
+
+/**
+ * Owns which overlay is open and the Escape handler. `selection` is the layer under the overlays: whether something is
+ * selected, and how to deselect it.
+ */
+export function useRoomFocus(selection: BackOutLayer): RoomFocusState {
+  const [focus, setFocus] = useState<RoomFocus>("none");
+  const holdEscape = useRef(false);
+  const openChange = useMemo(() => {
+    const change = (which: Exclude<RoomFocus, "none">) => (open: boolean) => setFocus((f) => (open ? which : f === which ? "none" : f));
+    return { inventory: change("inventory"), notes: change("notes"), map: change("map") };
+  }, []);
+
+  const closeFocused = useCallback(() => {
+    const toggle = TOGGLES[focus];
+    setFocus("none");
+    if (toggle) document.querySelector<HTMLElement>(toggle)?.focus({ preventScroll: true });
+  }, [focus]);
+  const layers: BackOutLayer[] = [{ active: focus !== "none", back: closeFocused }, selection];
+  // Read through a ref, so the listener is added once.
+  const layersRef = useRef(layers);
+  useLayoutEffect(() => {
+    layersRef.current = layers;
+  });
+
+  useEffect(() => {
+    // On the window, so it runs after the document's listeners: one that handled Escape (a phone's ship card,
+    // useOverlayDismiss) marks it with preventDefault.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || holdEscape.current) return;
+      // A dialog outside the room view (a terminal, a settings window) handles its own Escape.
+      if (e.target instanceof Element && e.target.closest('[role="dialog"], [role="alertdialog"]') && !e.target.closest(".room-view")) return;
+      const layer = layersRef.current.find((l) => l.active);
+      if (!layer) return;
+      e.preventDefault();
+      layer.back();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return { focus, setFocus, openChange, holdEscape };
+}

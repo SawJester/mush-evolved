@@ -169,3 +169,25 @@ export const RESEARCH_STATUS: Readonly<Partial<Record<ResearchId, ResearchStatus
 export function researchStatus(research: string): ResearchStatus {
   return RESEARCH_STATUS[research as ResearchId] ?? "none";
 }
+
+/**
+ * Each research's glory category (#544): the original's `glory` column (`Mush/derived/data/Data/research.json`),
+ * which eMush keeps. Completing one gives every living human that category's glory (`config.glory`); a research
+ * missing here gives none.
+ */
+export const RESEARCH_GLORY: Readonly<Partial<Record<ResearchId, "RESEARCH_SMALL" | "RESEARCH_STANDARD" | "RESEARCH_BRILLIANT">>> = {
+  MYCOSCAN: "RESEARCH_SMALL",
+  PATULINE_SCRAMBLER: "RESEARCH_SMALL",
+  FUNGUS_SCRAMBLER: "RESEARCH_SMALL",
+  PHEROMODEM: "RESEARCH_SMALL",
+  CONSTIPASPORE_SERUM: "RESEARCH_SMALL",
+  MYCO_ALARM: "RESEARCH_SMALL",
+  MUSHICIDE_SOAP: "RESEARCH_SMALL",
+  MUSHOPHAGE_BACTERIA: "RESEARCH_SMALL",
+  ANTISPORE_GAZ: "RESEARCH_SMALL",
+  MYCO_DIALECT: "RESEARCH_STANDARD",
+  MUSH_BREEDING_SYSTEM: "RESEARCH_STANDARD",
+  MUSH_BREEDS: "RESEARCH_STANDARD",
+  MUSH_PREDATOR: "RESEARCH_STANDARD",
+  ANTI_MUSH_SERUM: "RESEARCH_BRILLIANT",
+};

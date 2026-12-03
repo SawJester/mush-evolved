@@ -154,9 +154,10 @@ export function InspectSection() {
 function SampleInventory({ view }: { view: PlayerView }) {
   const [zoom, setZoom] = useState(1);
   const [selected, setSelected] = useState<Target>(self(view));
+  const [open, setOpen] = useState(false);
   return (
     <div className="room-view m2k-room m2k-room-tall">
-      <InventoryOverlay view={view} selected={selected} onAction={noop} onSelect={setSelected} zoom={zoom} onZoom={setZoom} />
+      <InventoryOverlay view={view} selected={selected} onAction={noop} onSelect={(t) => setSelected(t ?? self(view))} zoom={zoom} onZoom={setZoom} open={open} onOpenChange={setOpen} />
     </div>
   );
 }

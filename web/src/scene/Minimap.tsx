@@ -7,9 +7,10 @@
 // Collapsed by default. A mouse expands it on hover, and hovering a room
 // names it and the people in it; leaving the map collapses it. Touch has no
 // hover, so a tap expands it (with a close button) and tapping a room names it
-// the same way. Keyboard focus on a room names it too. Presentational only.
+// the same way. Keyboard focus on a room names it too. Presentational only: whether it is open is the room view's
+// focus (useRoomFocus), so it never expands over the inventory or notes, and arriving in a room keeps it open.
 
-import { useEffect, useState, type CSSProperties, type PointerEvent } from "react";
+import { useState, type CSSProperties, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { DoorId, RoomId } from "@mush2/shared";
 import { RoomCaption, SHIP_PLAN, ShipPlanSvg, type MinimapPerson } from "./ShipPlanMap.tsx";
@@ -24,6 +25,9 @@ export function Minimap({
   burningRooms = [],
   brokenDoors = [],
   brokenEquipment = [],
+  open,
+  onOpenChange,
+  hoverable,
 }: {
   /** The room you are in. */
   here: RoomId;
@@ -39,22 +43,28 @@ export function Minimap({
   brokenDoors?: readonly DoorId[];
   /** Reported broken equipment (by players, the Anomaly detector, or the public Gravity Simulator). */
   brokenEquipment?: readonly MinimapBrokenEquipment[];
+  /** Expanded by a tap (touch), with a close button. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** A mouse hovering expands it; off while another overlay is open. */
+  hoverable: boolean;
 }) {
   const { t } = useTranslation();
   const [hovering, setHovering] = useState(false);
-  const [opened, setOpened] = useState(false);
   const [pointed, setPointed] = useState<RoomId | null>(null);
-  const expanded = hovering || opened;
+  const expanded = open || (hovering && hoverable);
 
-  // Arriving somewhere new closes the map.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `here` is a trigger: arriving somewhere new closes the map.
-  useEffect(() => {
-    setOpened(false);
+  // Arriving somewhere new keeps the map open but forgets the room you pointed at (the derived-state pattern).
+  const [lastHere, setLastHere] = useState(here);
+  if (lastHere !== here) {
+    setLastHere(here);
     setPointed(null);
-  }, [here]);
+  }
+  // Closed from outside (Escape, another overlay opening, a tab switch): reopening starts from your own room.
+  if (!expanded && pointed !== null) setPointed(null);
 
   const close = () => {
-    setOpened(false);
+    onOpenChange(false);
     setPointed(null);
   };
 
@@ -72,7 +82,6 @@ export function Minimap({
         setHovering(false);
         setPointed(null);
       }}
-      onKeyDown={(e) => e.key === "Escape" && close()}
     >
       <ShipPlanSvg
         here={here}
@@ -86,7 +95,7 @@ export function Minimap({
         pointed={pointed}
         interactive={expanded}
         onPoint={setPointed}
-        onPointerUpSvg={(e) => touch(e) && !expanded && setOpened(true)}
+        onPointerUpSvg={(e) => touch(e) && !expanded && onOpenChange(true)}
         onPointerUpRoom={(room, e) => touch(e) && expanded && setPointed(room)}
       />
       {expanded && (
@@ -99,7 +108,7 @@ export function Minimap({
           burningRooms={burningRooms}
           brokenEquipment={brokenEquipment}
           emptyText={t("minimap.selectRoom")}
-          onClose={opened ? close : undefined}
+          onClose={open ? close : undefined}
           closeLabel={t("minimap.close")}
         />
       )}
