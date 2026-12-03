@@ -6744,3 +6744,9 @@ Wired the original's crew-achievement glory: research by category (`RESEARCH_GLO
 
 - Owner asked that sending a message always take you to the latest page of the channel, and that going back a page (or to any lower page) open it at its bottom instead of its top. Both live in `Thread` (`hud/Thread.tsx`), which every chat channel and thread uses: `ChatInput`'s send calls `paging.go(null)` first, and `usePaging` remembers whether the last move went to a lower page, giving `Scroller` `top` only for forward moves to a non-latest page. Tests in `web/tests/hud/chatPaging.test.tsx` stub `scrollHeight`/`scrollTop` since jsdom has no layout.
 - The room log has no pages (one feed that sticks to the bottom), so it needed nothing; in Personal mode your own room message doesn't show, which was flagged to the owner rather than changed.
+
+### 2026-12-02: Item and equipment descriptions (#573)
+
+- Added `itemDescriptions` (81 entries, with shared `drug`, `alien_fruit` and `hybrid` keys for per-ship rolled families) and `equipmentDescriptions` (37 entries) in `web/src/locales/{en,fr,es}.json`, checked against our rules code and using the original game's French `gp_desc` text where available (no eMush text). French and Spanish are drafts needing native review.
+- Added `itemDescriptionKey` in `shared/src/names.ts` and `itemDescription` / `equipmentDescription` in `web/src/i18n/names.ts`. Rendered descriptions as `RichText` paragraphs in `InspectPanel` (under item and equipment names) and in item `Hint` tooltips (`InventoryPanel` and `InspectPanel`'s `CarriedRow`).
+- Added an i18n coverage test in `tools/tests/i18n/i18n.test.ts` (matching #572) verifying every `ITEM_TYPES` and `EQUIPMENT_TYPES` entry has a description and none are left over. Handed off cleanly mid-task across two sessions via the worktree.

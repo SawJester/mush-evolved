@@ -394,6 +394,9 @@
   font-size: 0.8rem;
   pointer-events: none;
 }
+.tooltip p {
+  margin: var(--space-1) 0 0;
+}
 .tooltip::before,
 .tooltip::after {
   content: "";
