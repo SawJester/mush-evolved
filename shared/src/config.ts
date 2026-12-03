@@ -893,6 +893,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // Terminals' chairs stay out: they are map data the rules read from the map (`terminalChairs`, spot.ts), not game state.
   equipment: { ...Object.fromEntries(SHIP_ROOMS.map((r) => [r.id, r.equipment.filter(({ type }) => !EQUIPMENT_TYPES[type]?.builtOnly).map(({ id, type }) => ({ id, type }))])), ...patrolEquipment() },
   diseases:  {
+    // Owner, 2026-12-02: a disease that wears off can't be caught again for 2 cycles (not after a cure, not injuries or disorders).
+    cureImmunityCycles: 2,
     allDiseases: [
       "cold_disease",
       "extreme_tinnitus_disease",

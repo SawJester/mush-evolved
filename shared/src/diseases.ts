@@ -87,6 +87,7 @@ export function addDisease(state: GameState, player: PlayerState, name: StatusId
     if(player.modifiers.includes(name)){
         return;
     }
+    if (immuneToDisease(state, player, name)) return;
     if (
       player.role === "human" &&
       state.config.diseases.allDiseases.includes(name) &&
@@ -138,6 +139,15 @@ export function addCurse(state: GameState, player: PlayerState, name: CurseId): 
   }
   const stats = diseaseStats(state, name);
   tracker.duration = roll(state, [stats?.durationMin || 1, stats?.durationMax || 2]);
+}
+
+/**
+ * Whether `name` wore off this player too recently to come back (owner, 2026-12-02): blocks every source silently,
+ * including a delayed fruit disease landing in the window. Diseases only, never injuries or disorders.
+ */
+export function immuneToDisease(state: Readonly<GameState>, player: Readonly<PlayerState>, name: string): boolean {
+  const until = player.diseaseImmunity?.[name];
+  return until !== undefined && state.cycle < until;
 }
 
 export function removeDisease(state: GameState, player: PlayerState, name: StatusId){
@@ -199,6 +209,10 @@ export function calmDisorderFor(state: GameState, player: PlayerState, name: str
 export function diseaseTrackerCycleChange(next: GameState): void {
   for (const player of next.players) {
     if (!player.alive) continue;
+    if (player.diseaseImmunity) {
+      for (const [name, until] of Object.entries(player.diseaseImmunity)) if (next.cycle >= until) delete player.diseaseImmunity[name];
+      if (Object.keys(player.diseaseImmunity).length === 0) delete player.diseaseImmunity;
+    }
     for (const tracker of [...player.diseaseTrackers]) {
       if (tracker.disabledFor !== undefined) {
         tracker.disabledFor -= 1;
@@ -219,7 +233,10 @@ export function diseaseTrackerCycleChange(next: GameState): void {
       if (tracker.duration <= 0 && !tracker.forever){
         tracker.complete = true;
         removeDisease(next, player, tracker.name);
-      } 
+        if (next.config.diseases.allDiseases.includes(tracker.name)) {
+          (player.diseaseImmunity ??= {})[tracker.name] = next.cycle + next.config.diseases.cureImmunityCycles;
+        }
+      }
     }
     if (player.pendingDiseases?.length) {
       const remaining = [];

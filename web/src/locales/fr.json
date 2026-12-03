@@ -2383,7 +2383,7 @@
       "sapper": "Vos chances de succès pour le Sabotage d'équipement ou d'objets sont triplées.",
       "nimble_fingers": "Action : Passer en mode agile (Privée) - Vous permet d'entrer et de sortir du mode agile gratuitement.\nEn mode agile, toutes vos actions publiques dans une pièce (déplacements compris) deviennent secrètes.",
       "water_resistant": "Se doucher ne vous fait perdre aucun :hp: et coûte 1 :ap: au plus, avec ou sans savon.",
-      "traitor": "Expédition : Vous voyez quel sera le prochain secteur.\nExpédition : Saboter l'expédition (Privée) - Une fois par expédition, gratuitement, provoque un évènement négatif au prochain cycle.",
+      "traitor": "Expédition : Vous voyez quel sera le prochain secteur.\nExpédition : Saboter l'expédition (Privée) - Une fois par expédition, gratuitement, provoque un évènement négatif au prochain cycle.\nExpédition : Vous serez toujours la dernière cible des évènements que vous sabotez.",
       "doorman": "Action : Saboter la porte (Discrète) - Pour 2 :ap:, cassez une Porte. (La première utilisation de chaque jour est gratuite)",
       "neron_access": "Vous pouvez accéder au BIOS de NERON même si vous n'êtes pas Administrateur.",
       "fungus_cook": "Action : Cuisine fongique (Privée) - Vous pouvez créer une Ration Piégée en mélangeant un :spore: et une Ration pour 1 :ap:.",

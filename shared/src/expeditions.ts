@@ -64,7 +64,7 @@ import { itemLost } from "./modifiers.ts";
 import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import { shipMax } from "./ship.ts";
 import { hasSkill } from "./skills.ts";
-import type { ActiveExpedition, CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerState } from "./types.ts";
+import type { ActiveExpedition, CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerId, PlayerState } from "./types.ts";
 
 /** The landing's event table key: drawn before any sector. */
 export const LANDING = "LANDING";
@@ -393,9 +393,22 @@ export const U_TURN = "U_TURN";
  * anywhere but the flags, which no view carries. The action (actions/sabotage_expedition.ts) checked it may. Mutates a
  * cloned state.
  */
-export function sabotage(state: GameState): void {
+export function sabotage(state: GameState, by: PlayerId): void {
   state.expedition!.sabotaged = true;
   state.expedition!.sabotageNext = true;
+  state.expedition!.saboteur = by;
+}
+
+/**
+ * On the sabotaged sector, the Traitor who sabotaged it is never the target of an event aimed at one member (Kill,
+ * Disease, Accident, Lost, Lost item), unless they are the only one it can pick (owner, 2026-12-02). `pool` is already
+ * narrowed by the event's own rules (Survival last, compass bearers, catchable diseases), so those come first.
+ */
+function spareSaboteur<T>(state: Readonly<GameState>, pool: T[], owner: (x: T) => PlayerId): T[] {
+  const away = state.expedition;
+  if (!away?.sabotageNext || away.saboteur === undefined) return pool;
+  const others = pool.filter((x) => owner(x) !== away.saboteur);
+  return others.length > 0 ? others : pool;
 }
 
 /**
@@ -548,7 +561,7 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
       hurt(ctx, event, new Map(living().map((p) => [p, rules.fatigue])), "exploration");
       break;
     case "accident": {
-      const all = living();
+      const all = spareSaboteur(state, living(), (p) => p.id);
       const victim = all[rollInt(state, all.length)]!;
       const hp = roll(state, rules.accident);
       // A rope spares its bearer in some sectors: the Accident happens, with no effect (owner, 2026-11-08).
@@ -614,9 +627,13 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
     }
     case "lostItem": {
       // One item carried by a member still with the crew, never a spacesuit, is destroyed.
-      const carried = living()
-        .flatMap((p) => itemsIn(state, { kind: "player", id: p.id }))
-        .filter((i) => i.type !== rules.gear.spacesuit);
+      const carried = spareSaboteur(
+        state,
+        living()
+          .flatMap((p) => itemsIn(state, { kind: "player", id: p.id }))
+          .filter((i) => i.type !== rules.gear.spacesuit),
+        (i) => i.at.id,
+      );
       if (carried.length === 0) {
         event.kind = "nothing";
         break;
@@ -632,7 +649,7 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
       // One member dies; Survival holders are picked last.
       const all = living();
       const exposed = all.filter((p) => !hasSkill(p, "survival"));
-      const pool = exposed.length > 0 ? exposed : all;
+      const pool = spareSaboteur(state, exposed.length > 0 ? exposed : all, (p) => p.id);
       kill(ctx, event, [pool[rollInt(state, pool.length)]!]);
       break;
     }
@@ -667,7 +684,7 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
 function sicken(ctx: Ctx, event: ExpeditionEvent, pool: PlayerState[]): void {
   const { state } = ctx;
   const catchable = (p: PlayerState) => state.config.diseases.expeditionDiseases.filter((d) => !p.modifiers.includes(d));
-  const exposed = pool.filter((p) => catchable(p).length > 0);
+  const exposed = spareSaboteur(state, pool.filter((p) => catchable(p).length > 0), (p) => p.id);
   if (exposed.length === 0) {
     event.kind = "nothing";
     return;
@@ -723,8 +740,9 @@ function eventWeight(ctx: Ctx, sector: string, rule: ExpeditionEventRule): numbe
  * their own (`lostPlace`), and the planet gains a revealed Lost sector. Their report stops at this line. NERON names
  * them and the planet to everyone (an accepted leak, phase 2). With nobody to lose, Nothing.
  */
-function getLost(ctx: Ctx, event: ExpeditionEvent, pool: PlayerState[]): void {
+function getLost(ctx: Ctx, event: ExpeditionEvent, all: PlayerState[]): void {
   const { state, report, planet } = ctx;
+  const pool = spareSaboteur(state, all, (p) => p.id);
   if (pool.length === 0 || !planet) {
     event.kind = "nothing";
     return;

@@ -950,6 +950,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     energizeUntil: _energizeUntil,
     perceptionUntil: _perceptionUntil,
     pendingDiseases: _pendingDiseases,
+    diseaseImmunity: _diseaseImmunity,
     comaUntil: _comaUntil,
     missedLogs: _missedLogs,
     privateLogSeq: _privateLogSeq,

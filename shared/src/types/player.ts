@@ -253,6 +253,8 @@ export interface PlayerState extends Seat {
   energizeUntil?: number;
   /** First cycle a fruit's Perception buff is over (`state.cycle < perceptionUntil`). Never sent. */
   perceptionUntil?: number;
+  /** Disease id -> first cycle the player can catch it again, after it wore off naturally (`diseaseTrackerCycleChange`; owner, 2026-12-02). Never sent. */
+  diseaseImmunity?: Record<string, number>;
   /** Delayed diseases rolled on eating an alien fruit, triggering at `atCycle` (`diseaseTrackerCycleChange`). Never sent to anyone. */
   pendingDiseases?: PendingDisease[];
   /** Spores this player carries. Only Mush ever gain any; visible in your own view only (teammates' counts will be shown to Mush later). */
