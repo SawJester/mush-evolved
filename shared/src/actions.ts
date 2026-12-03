@@ -117,6 +117,7 @@ import { InterrogateAction } from "./actions/interrogate.ts";
 import { ChitchatAction } from "./actions/chitchat.ts";
 import { TellJokeAction } from "./actions/tell_joke.ts";
 import { RetellJokeAction } from "./actions/retell_joke.ts";
+import { WritePostItAction } from "./actions/write_post_it.ts";
 import { PremonitionAction } from "./actions/premonition.ts";
 import { ComfortAction } from "./actions/comfort.ts";
 import { AttackAction } from "./actions/attack.ts";
@@ -345,6 +346,7 @@ const REGISTRY = {
   ceasefire: new CeasefireAction(),
   read_book: new ReadBookAction(),
   tear: new TearAction(),
+  write_post_it: new WritePostItAction(),
   print_list: new PrintListAction(),
   warp_to_planet: new WarpToPlanetAction(),
   claim_slot: new ClaimSlotAction(),

@@ -9,7 +9,11 @@ import type { DocumentRow, DocumentState, GameState } from "./types.ts";
 
 /** A deep copy of what a document says, for a view. */
 export const copyDocument = (document: Readonly<DocumentState>): DocumentState =>
-  document.kind === "lost_analysis" ? { kind: "lost_analysis", rows: document.rows.map((r) => ({ ...r })) } : { kind: "the_list", characters: [...document.characters] };
+  document.kind === "lost_analysis"
+    ? { kind: "lost_analysis", rows: document.rows.map((r) => ({ ...r })) }
+    : document.kind === "the_list"
+      ? { kind: "the_list", characters: [...document.characters] }
+      : { kind: "post_it", text: document.text };
 
 export interface LostAnalysisState {
   /** Its own stream, from `streamFor(seed, "lost-analysis")`; kept until selection, since only creation knows the seed. */

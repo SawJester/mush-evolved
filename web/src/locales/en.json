@@ -466,6 +466,7 @@
     "hyperfreeze": "Hyperfreeze",
     "readBook": "Read",
     "tear": "Tear up",
+    "writePostIt": "Write a post-it",
     "printList": "Print THE List",
     "build": "Build",
     "jettison": "Jettison",
@@ -706,6 +707,7 @@
     "plan_task_invalid": "One of the tasks is no longer valid.",
     "joke_invalid": "A joke must be at most 300 characters and 12 lines.",
     "joke_empty": "Write your joke first.",
+    "post_it_invalid": "A post-it must be at most 300 characters and 12 lines.",
     "no_joke": "You can't retell that joke.",
     "heard_joke": "They have already heard that joke.",
     "cant_leave_ship": "You can only leave the ship before the Mush are chosen.",
@@ -1481,6 +1483,7 @@
     "namedPlantExtraFruit": "The heat lamps helped {{plant}} produce an extra fruit.",
     "bookRead": "{{name}} dives into a skill book with an intrigued look... and learns {{skill}}.",
     "documentTorn": "{{name}} tears up a little scrap of paper with a determined look.",
+    "wrotePostIt": "{{name}} scribbles something on a post-it.",
     "theListPrinted": "{{name}} printed THE List.",
     "expressCooked": "{{name}} express cooked the {{item}}.",
     "hyperfrozen": "{{name}} hyperfroze the {{item}}.",
@@ -2698,6 +2701,8 @@
     "read": "Read",
     "close": "Close",
     "lostAnalysisTitle": "Finola's lost analysis",
+    "postItTitle": "Post-it",
+    "postItBlank": "Nothing is written on it.",
     "lostAnalysisHeadline": "Crew infection screening at departure. Those listed as negative were not Mush.",
     "theListTitle": "THE List",
     "theListHeadline": "Investigation result: at least one of these people is infected by the Mush.",
@@ -3155,6 +3160,13 @@
         "sectors": "Sectors"
       }
     }
+  },
+  "postIt": {
+    "title": "Write a post-it",
+    "placeholder": "Your note…",
+    "hint": "Anyone who finds the post-it can read it. The room sees that you wrote one.",
+    "cancel": "Cancel",
+    "write": "Write it"
   },
   "joke": {
     "title": "Tell {{name}} a joke",

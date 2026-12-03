@@ -209,7 +209,10 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Carried, it lets anyone post a general announcement (announcement.ts, #393; owner, 2026-11-28). Reusable. Nothing
   // puts one on a ship yet (Japery was dropped); only the cheat stock spawns one.
   megaphone: {},
-  block_of_post_it: { notImplemented: true },
+  // Owner, 2026-12-02: free, unlimited post-its from a block held or on the floor (actions/write_post_it.ts).
+  block_of_post_it: {},
+  // A written post-it (`ItemState.document`, kind `post_it`): read on the client like a document, torn like one (actions/tear.ts).
+  postit: { canBreak: true, isDestroyedWhenBroken: true },
 };
 
 const ITEM_TYPE_IDS: ReadonlySet<string> = new Set(Object.keys(ITEM_TYPES));

@@ -480,6 +480,7 @@
     "hyperfreeze": "Hypergeler",
     "readBook": "Apprentissage",
     "tear": "Déchirer",
+    "writePostIt": "Écrire un pense-bête",
     "printList": "Imprimer LA liste",
     "build": "Assembler",
     "jettison": "Larguer",
@@ -721,6 +722,7 @@
     "plan_task_invalid": "L'une des tâches n'est plus valide.",
     "joke_invalid": "Une blague fait au plus 300 caractères et 12 lignes.",
     "joke_empty": "Écrivez d'abord votre blague.",
+    "post_it_invalid": "Un pense-bête fait au plus 300 caractères et 12 lignes.",
     "no_joke": "Vous ne pouvez pas répéter cette blague.",
     "heard_joke": "Cette personne a déjà entendu cette blague.",
     "cant_leave_ship": "Vous ne pouvez quitter le vaisseau qu'avant le choix des Mush.",
@@ -1514,6 +1516,7 @@
     "namedPlantExtraFruit": "Les lampes à chaleur ont permis à {{plant}} de produire un fruit supplémentaire.",
     "bookRead": "{{name}} se plonge dans un Apprentron avec un air intrigué... et apprend la compétence {{skill}}.",
     "documentTorn": "{{name}} déchire un petit bout de papier avec un air résolu.",
+    "wrotePostIt": "{{name}} griffonne quelque chose sur un pense-bête.",
     "theListPrinted": "{{name}} a imprimé LA liste.",
     "expressCooked": "{{name}} a fait une cuisine express : {{item}}.",
     "hyperfrozen": "{{name}} a hypergelé : {{item}}.",
@@ -2709,6 +2712,8 @@
     "read": "Lire",
     "close": "Fermer",
     "lostAnalysisTitle": "L'analyse perdue de Finola",
+    "postItTitle": "Pense-bête",
+    "postItBlank": "Rien n'y est écrit.",
     "lostAnalysisHeadline": "Dépistage de l'infection de l'équipage au départ. Les personnes notées négatives n'étaient pas Mush.",
     "theListTitle": "LA liste",
     "theListHeadline": "Résultat d'enquête : au moins une de ces personnes est infectée par le Mush.",
@@ -3182,6 +3187,13 @@
         "sectors": "Secteurs"
       }
     }
+  },
+  "postIt": {
+    "title": "Écrire un pense-bête",
+    "placeholder": "Votre note…",
+    "hint": "Quiconque trouve le pense-bête peut le lire. La pièce voit que vous en avez écrit un.",
+    "cancel": "Annuler",
+    "write": "L'écrire"
   },
   "joke": {
     "title": "Raconter une blague à {{name}}",

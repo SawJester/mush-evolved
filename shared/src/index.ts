@@ -79,4 +79,5 @@ export * from "./tips.ts";
 export * from "./normalizeState.ts";
 export * from "./hostiles.ts";
 export * from "./jokes.ts";
+export { MAX_POST_IT_LENGTH, MAX_POST_IT_LINES } from "./actions/write_post_it.ts";
 export { GRAVITY_SIMULATOR } from "./gravity.ts";
