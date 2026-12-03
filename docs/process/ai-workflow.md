@@ -6744,3 +6744,10 @@ Wired the original's crew-achievement glory: research by category (`RESEARCH_GLO
 
 - Owner asked that sending a message always take you to the latest page of the channel, and that going back a page (or to any lower page) open it at its bottom instead of its top. Both live in `Thread` (`hud/Thread.tsx`), which every chat channel and thread uses: `ChatInput`'s send calls `paging.go(null)` first, and `usePaging` remembers whether the last move went to a lower page, giving `Scroller` `top` only for forward moves to a non-latest page. Tests in `web/tests/hud/chatPaging.test.tsx` stub `scrollHeight`/`scrollTop` since jsdom has no layout.
 - The room log has no pages (one feed that sticks to the bottom), so it needed nothing; in Personal mode your own room message doesn't show, which was flagged to the owner rather than changed.
+
+### 2026-12-02 — Refine `docs/rules/changes-from-emush.md` for readability and disease mechanics
+
+- Added a **How Diseases Work** section under Section 5 (covering durations, catching sources, resistance/immunity, drugs and cures, and Mush carrying) with jump links from the header and Quick Warning.
+- Promoted dense table cells (Retro-Fungal Serum Coma, THE List, Critical Items on Takeoff, Pheromodem, Research Samples & Assays, Radio Pirate, Mycelium Spirit, Terrence's Wheelchair, Value-Budgeted Alien Fruits, Graft Hybrids, Leaving a Ship in Pre-Selection, Expeditions, Merchant Ships, Nerox Machine, and Switching Projects Off at the BIOS) into bulleted subsections.
+- Verified and added exact AP costs and mechanical specifics from `shared/src` (including Research/Own Spoil/Contaminate targeting, Nimble Fingers' ship-wide bridge exclusions, Graft cost/dirty risk, Reinforce/Anathema/Genius/Optimist/Vaccinate/Hyperfreeze/Expedition/Merchant/BIOS costs).
+- Verified `docs/rules/changes-from-emush.md` passes `markdownlint-cli2` with zero issues.
