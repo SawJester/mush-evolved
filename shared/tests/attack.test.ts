@@ -158,6 +158,26 @@ describe("attack with a single-target weapon", () => {
     expect(player(must(applyAction(s, "p0", shoot("p1"))), "p1").alive).toBe(false);
   });
 
+  it("a Shoot point pays for a gun attack, hit or miss, in place of the AP", () => {
+    for (const accuracy of [1, 0]) {
+      const s = ship("blaster", tuned("blaster", { accuracy }));
+      player(s, "p0").resources.shoot = 2;
+      const r = must(applyAction(s, "p0", shoot("p1")));
+      expect(player(r, "p0").ap).toBe(base.startAp);
+      expect(player(r, "p0").resources.shoot).toBe(1);
+    }
+  });
+
+  it("a Shoot point never pays for the knife or the grenade", () => {
+    for (const [weapon, action] of [["knife", shoot("p1")], ["grenade", blast]] as const) {
+      const s = ship(weapon);
+      player(s, "p0").resources.shoot = 2;
+      const r = must(applyAction(s, "p0", action));
+      expect(player(r, "p0").resources.shoot).toBe(2);
+      expect(player(r, "p0").ap).toBeLessThanOrEqual(base.startAp - base.weapons.cost.ap);
+    }
+  });
+
   it("the knife has no charges and can be used again", () => {
     let s = ship("knife");
     s = must(applyAction(s, "p0", shoot("p1")));
