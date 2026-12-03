@@ -1155,6 +1155,12 @@ li.signal-next {
   margin: 0;
 }
 
+/* A post-it keeps its writer's line breaks, and a long word wraps instead of widening the window. */
+.post-it-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .document-rows {
   list-style: none;
   margin: 0;

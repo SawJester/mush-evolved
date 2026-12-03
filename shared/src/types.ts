@@ -138,7 +138,7 @@ export interface ItemState {
   shield?: number;
   /** For a support drone (drones.ts): its name, serial number, upgrades and failure counts. */
   drone?: DroneState;
-  /** For a document (`DOCUMENT_ITEM`, lostAnalysis.ts): what is printed on it. Public to whoever can see the item. */
+  /** For a document (`DOCUMENT_ITEM`, lostAnalysis.ts) or a post-it (`POST_IT_ITEM`): what is printed or written on it. Public to whoever can see the item. */
   document?: DocumentState;
   /** For a friendly NPC (drone, Schrödinger), planted pot, or customized blaster: the body that owns it. Public to whoever can see the item. */
   owner?: PlayerId;
@@ -162,7 +162,11 @@ export interface DocumentRow {
  * What a document says, by kind. Finola's lost analysis (#394), and THE List (#266, theList.ts): the characters it
  * names, at least one of them Mush when printed; empty means it says no Mush are left aboard.
  */
-export type DocumentState = { kind: "lost_analysis"; rows: DocumentRow[] } | { kind: "the_list"; characters: CharacterId[] };
+export type DocumentState =
+  | { kind: "lost_analysis"; rows: DocumentRow[] }
+  | { kind: "the_list"; characters: CharacterId[] }
+  /** A post-it (`POST_IT_ITEM`, actions/write_post_it.ts): the text its writer gave, after the server's moderation. */
+  | { kind: "post_it"; text: string };
 
 /** A support drone's own state (#411; drones.ts). Its name, serial and upgrades are public with the item; the failure counts never leave the server. */
 export interface DroneState {

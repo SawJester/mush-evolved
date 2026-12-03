@@ -28,6 +28,7 @@ import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
 import { AnnounceButton, announcesFrom } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
+import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
 import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, type Resolved } from "./targets.ts";
 
@@ -94,6 +95,7 @@ export function InspectPanel({
   const [renaming, setRenaming] = useState(false);
   const [picking, setPicking] = useState<PickerAction | null>(null);
   const [joking, setJoking] = useState<TellJoke | null>(null);
+  const [writing, setWriting] = useState<WritePostIt | null>(null);
   const resolved = resolveTarget(view, target);
   const { options: afterThrowOut, throwOut } = collapseThrowOut(optionsOn(view, target));
   const { options, picks } = collapsePickers(afterThrowOut);
@@ -158,6 +160,8 @@ export function InspectPanel({
                   ? () => setThrowingOut(true)
                 : o.action.type === "tell_joke"
                   ? () => setJoking(o.action as TellJoke)
+                : o.action.type === "write_post_it"
+                  ? () => setWriting(o.action as WritePostIt)
                   : isPickerAction(o.action.type)
                     ? () => setPicking(o.action.type as PickerAction)
                     : onAction
@@ -194,6 +198,7 @@ export function InspectPanel({
         onAction={onAction}
       />
       <TellJokeDialog offer={joking} listenerName={targetName ?? ""} onClose={() => setJoking(null)} onAction={onAction} />
+      <WritePostItDialog offer={writing} onClose={() => setWriting(null)} onAction={onAction} />
       </div>
       <CarriedRow view={view} target={target} onSelect={onSelect} />
     </aside>

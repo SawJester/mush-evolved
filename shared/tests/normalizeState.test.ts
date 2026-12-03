@@ -438,6 +438,7 @@ describe("union normalizers", () => {
         { kind: "lost_analysis", rows: [{ character: "chun", negative: true }, { character: "chao", negative: false }] },
         { kind: "the_list", characters: ["chun", "chao"] },
         { kind: "the_list", characters: [] },
+        { kind: "post_it", text: "Back in five" },
       ],
     ],
   ];

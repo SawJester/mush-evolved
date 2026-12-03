@@ -13,6 +13,7 @@ import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
 import { AnnounceButton, announcesFrom } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
+import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { DoublePressButton } from "./DoublePress.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
@@ -71,6 +72,7 @@ export function PeekBar({
   const [renaming, setRenaming] = useState(false);
   const [picking, setPicking] = useState<PickerAction | null>(null);
   const [joking, setJoking] = useState<TellJoke | null>(null);
+  const [writing, setWriting] = useState<WritePostIt | null>(null);
   const resolved = resolveTarget(view, target);
   if (!resolved) return null;
   if (resolved.kind === "door") {
@@ -148,6 +150,8 @@ export function PeekBar({
                 ? () => setThrowingOut(true)
               : o.action.type === "tell_joke"
                 ? () => setJoking(o.action as TellJoke)
+              : o.action.type === "write_post_it"
+                ? () => setWriting(o.action as WritePostIt)
                 : isPickerAction(o.action.type)
                   ? () => setPicking(o.action.type as PickerAction)
                   : onAction
@@ -181,6 +185,7 @@ export function PeekBar({
         onAction={onAction}
       />
       <TellJokeDialog offer={joking} listenerName={name} onClose={() => setJoking(null)} onAction={onAction} />
+      <WritePostItDialog offer={writing} onClose={() => setWriting(null)} onAction={onAction} />
     </>
   );
 }

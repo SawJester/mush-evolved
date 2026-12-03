@@ -179,6 +179,12 @@ export const MASTER_BLUEPRINT_ITEM = "master_blueprint";
 /** The generic document item (`ItemState.document`): Finola's lost analysis (lostAnalysis.ts), and THE List (#266, actions/print_list.ts). Named after its icon. */
 export const DOCUMENT_ITEM = "document";
 
+/** A post-it written on a block of post-it notes (actions/write_post_it.ts): a document of kind `post_it`. Named after its icon. */
+export const POST_IT_ITEM = "postit";
+
+/** The block of post-it notes: anyone who can reach it writes post-its for free, without limit (actions/write_post_it.ts). */
+export const POST_IT_BLOCK_ITEM = "block_of_post_it";
+
 /** Rings in its room when a Mush acts there (mycoalarm.ts). */
 export const MYCO_ALARM_ITEM = "myco_alarm";
 
@@ -223,6 +229,7 @@ export const PLAIN_ITEM_IDS = [
   BLUEPRINT_ITEM,
   MASTER_BLUEPRINT_ITEM,
   DOCUMENT_ITEM,
+  POST_IT_ITEM,
   MYCO_ALARM_ITEM,
   PHEROMODEM_ITEM,
   GENOME_DISK_ITEM,
@@ -278,7 +285,7 @@ export const PLAIN_ITEM_IDS = [
   "duct_tape",
   // Owner, 2026-11-28: its announcements wait for player announcements.
   "megaphone",
-  "block_of_post_it",
+  POST_IT_BLOCK_ITEM,
 ] as const;
 
 /** Every item type's id: `ITEM_TYPES`'s keys. A string from outside (a protocol intent, a stored state) is narrowed with `isItemTypeId`. */

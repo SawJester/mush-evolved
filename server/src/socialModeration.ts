@@ -15,6 +15,8 @@ import {
   MAX_SHARED_PILGRED_TEXT_LENGTH,
   MAX_SHARED_PILGRED_TEXT_LINES,
   MAX_JOKE_LENGTH,
+  MAX_POST_IT_LENGTH,
+  MAX_POST_IT_LINES,
   MAX_JOKE_LINES,
   type Action,
   type BlockedText,
@@ -95,13 +97,20 @@ export type ModeratedAction =
   | { ok: false; error: string; blocked: Pick<BlockedText, "type" | "raw" | "reason"> };
 
 /** Whether this action carries free text, so it must pass `moderateActionText` and the chat rate limit. */
-export const hasActionText = (action: Action): boolean => action.type === "tell_joke";
+export const hasActionText = (action: Action): boolean => action.type === "tell_joke" || action.type === "write_post_it";
 
 /**
- * An action's free text, moderated like chat (the Optimist's joke, owner, 2026-11-28). An action without any passes
+ * An action's free text, moderated like chat (the Optimist's joke, owner, 2026-11-28; a post-it, 2026-12-02). An action without any passes
  * through. An empty joke is refused here, since the rules offer Tell joke with an empty text for the client to fill.
  */
 export function moderateActionText(action: Action): ModeratedAction {
+  if (action.type === "write_post_it") {
+    // A blank post-it is allowed (owner, 2026-12-03): whitespace only becomes no text at all.
+    if (action.text.trim() === "") return { ok: true, action: { ...action, text: "" }, raw: action.text === "" ? undefined : action.text };
+    const mod = moderateChat(action.text, undefined, { length: MAX_POST_IT_LENGTH, lines: MAX_POST_IT_LINES });
+    if (!mod.ok) return { ok: false, error: "post_it_invalid", blocked: { type: "write_post_it", raw: action.text, reason: mod.reason } };
+    return { ok: true, action: { ...action, text: mod.text }, raw: mod.text === action.text ? undefined : action.text };
+  }
   if (action.type !== "tell_joke") return { ok: true, action };
   const mod = moderateChat(action.text, undefined, { length: MAX_JOKE_LENGTH, lines: MAX_JOKE_LINES });
   if (!mod.ok) return { ok: false, error: mod.reason === "empty_message" ? "joke_empty" : "joke_invalid", blocked: { type: "tell_joke", raw: action.text, reason: mod.reason } };
