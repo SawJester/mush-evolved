@@ -1,6 +1,6 @@
 // The Politician's coup (owner, 2026-11-12), resolved at a cycle change.
 
-import { pushChat } from "./chat.ts";
+import { neronAnnounce } from "./chat.ts";
 import { eligibleForTitle, setTitleHolder, successionLine } from "./titles.ts";
 import type { GameState } from "./types.ts";
 
@@ -17,5 +17,5 @@ export function coupCycle(state: GameState): void {
   const winner = [...plotters].sort((a, b) => line.indexOf(a.character) - line.indexOf(b.character))[0]!;
   if (state.titles.commander === winner.id) return;
   setTitleHolder(state, "commander", winner.id);
-  pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "titlePassed", params: { name: winner.character, title: "commander" } } });
+  neronAnnounce(state, "titlePassed", { name: winner.character, title: "commander" });
 }

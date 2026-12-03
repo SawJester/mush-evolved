@@ -135,7 +135,7 @@ describe("PILGRED repair", () => {
     expect(s.pilgred.progress).toBe(PILGRED_COMPLETE);
     expect(s.log.at(-1)).toMatchObject({ key: "pilgredDone", room: "MOTOR_ROOM", visibleTo: "all" });
     expect(s.log.some((e) => e.key === "pilgredRepaired" && e.cycle === s.cycle)).toBe(false);
-    expect(s.chat.at(-1)).toMatchObject({ channel: "global", from: null, system: { key: "pilgredDoneCrew", params: { name: s.players[0]!.character } } });
+    expect(s.chat.at(-1)).toMatchObject({ channel: "announcements", from: null, system: { key: "pilgredDoneCrew", params: { name: s.players[0]!.character } } });
     s.players[1]!.ap = s.config.maxAp;
     expect(offered(s, "p1").some((a) => a.type === "repair_pilgred")).toBe(false);
     expect(applyAction(s, "p1", repair).ok).toBe(false);
@@ -247,7 +247,7 @@ describe("return to Sol", () => {
     s.players[2]!.alive = false;
     const r = must(applyAction(s, "p0", home));
     expect([r.phase, r.winner, r.launched]).toEqual(["playing", null, { destination: "sol", by: "p0" }]);
-    expect(r.chat.at(-1)).toMatchObject({ channel: "global", system: { key: "returnedToSol", params: { name: s.players[0]!.character } } });
+    expect(r.chat.at(-1)).toMatchObject({ channel: "announcements", system: { key: "returnedToSol", params: { name: s.players[0]!.character } } });
     const ended = nextCycle(r);
     expect([ended.phase, ended.winner, ended.ending]).toEqual(["ended", "humans", "sol"]);
     for (const id of ["p0", "p1", "p2"]) {

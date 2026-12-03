@@ -13,7 +13,7 @@ function crew(...characters: CharacterId[]): Seat[] {
   return characters.map((character) => ({ id: `p-${character}`, name: character, isBot: false, character }));
 }
 const everyone = (): GameState => createGame(crew(...CHARACTERS.map((c) => c.id)), config, 1);
-const systemKeys = (s: GameState) => s.chat.filter((m) => m.channel === "global" && m.system).map((m) => m.system);
+const systemKeys = (s: GameState) => s.chat.filter((m) => m.channel === "announcements" && m.system).map((m) => m.system);
 
 describe("titles", () => {
   it("has the three titles, each line holding the whole crew once, plus Andie and Derek", () => {

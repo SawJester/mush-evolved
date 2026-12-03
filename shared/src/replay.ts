@@ -112,7 +112,7 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
     case "seeAnnouncement":
       return seeAnnouncement(state, input.by, input.id);
     case "announce":
-      return postAnnouncement(state, input.by, input.text);
+      return postAnnouncement(state, input.by, input.text, input.source);
     case "tick":
       return tick(state, input.at);
     case "cycle":

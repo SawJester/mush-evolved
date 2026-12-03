@@ -11,7 +11,7 @@ import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
-import { AnnounceButton, announcesFrom } from "./GeneralAnnouncement.tsx";
+import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { DoublePressButton } from "./DoublePress.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
@@ -43,8 +43,8 @@ export function PeekBar({
   onSpawnBot?: SpawnBot | undefined;
   /** Renames an owned item (friendly NPC, plant, or customized blaster). */
   onRenameItem?: ((item: ItemId, name: string) => void) | undefined;
-  /** Posts a general announcement (#393), from your iTrackie. Absent in a read-only view (a replay). */
-  onAnnounce?: ((text: string) => void) | undefined;
+  /** Posts a general announcement (#393, #581), from your iTrackie or Megaphone. Absent in a read-only view (a replay). */
+  onAnnounce?: ((text: string, source: "itrackie" | "megaphone") => void) | undefined;
 }) {
   const { t } = useTranslation();
   const names = useNames();
@@ -114,7 +114,8 @@ export function PeekBar({
     view.phase === "playing" &&
     view.you.alive &&
     !view.statuses.includes("coma");
-  const announce = onAnnounce !== undefined && resolved.kind === "item" && announcesFrom(view, resolved.item) ? onAnnounce : undefined;
+  const announceSource = onAnnounce !== undefined && resolved.kind === "item" ? announceSourceOf(view, resolved.item) : null;
+  const announce = announceSource && onAnnounce ? (text: string) => onAnnounce(text, announceSource) : undefined;
   return (
     <>
       <Bar

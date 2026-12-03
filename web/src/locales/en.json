@@ -1169,6 +1169,7 @@
     },
     "tabs": {
       "room": "Room log",
+      "announcements": "Announcements",
       "global": "Global chat",
       "threads": "Threads",
       "mush": "Mush channel",

@@ -55,7 +55,7 @@ describe("Politician's Coup", () => {
     const next = nextCycle(r.state);
     expect(commander(next)).toBe("p0");
     expect(player(next, "p0").coupPending).toBeUndefined();
-    expect(next.chat.some((m) => m.channel === "global" && m.system?.key === "titlePassed" && m.system.params?.title === "commander")).toBe(true);
+    expect(next.chat.some((m) => m.channel === "announcements" && m.system?.key === "titlePassed" && m.system.params?.title === "commander")).toBe(true);
   });
 
   it("does nothing if the Politician died before the cycle change", () => {

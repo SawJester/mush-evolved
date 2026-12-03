@@ -26,12 +26,12 @@ describe("moderateSocial", () => {
   });
 
   it("moderates a general announcement (#393) like chat", () => {
-    expect(moderateSocial({ type: "announce", text: "oh  zorblaxt" }, "p1")).toEqual({
+    expect(moderateSocial({ type: "announce", text: "oh  zorblaxt", source: "itrackie" }, "p1")).toEqual({
       ok: true,
-      input: { type: "announce", text: "oh ********", by: "p1" },
+      input: { type: "announce", text: "oh ********", source: "itrackie", by: "p1" },
       raw: "oh  zorblaxt",
     });
-    expect(moderateSocial({ type: "announce", text: "  " }, "p1")).toMatchObject({ ok: false, error: "empty_message", blocked: { type: "announce" } });
+    expect(moderateSocial({ type: "announce", text: "  ", source: "megaphone" }, "p1")).toMatchObject({ ok: false, error: "empty_message", blocked: { type: "announce" } });
   });
 
   it("lets a private channel go unnamed but moderates a thread's name", () => {

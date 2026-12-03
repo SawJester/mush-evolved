@@ -1,7 +1,7 @@
 // The kit's sample views, built once at load through the fixture (sampleView.ts). Each is a real `viewFor` result.
 // Dev-only: this page never ships.
 
-import { type EquipmentView, type GameState, loseSignal, type PlayerView } from "@mush2/shared";
+import { type EquipmentView, type GameState, loseSignal, type PlayerView, postAnnouncement } from "@mush2/shared";
 import { arriveMerchant } from "@mush2/shared/src/merchants.ts";
 import {
   act,
@@ -100,6 +100,8 @@ export const chatView = (() => {
   s = say(s, "global", "Plan for today:\n- [ ] fix the hull\n- [x] water the plants\n- [ ] scan for planets", "p2");
   s = thread(s, "Who has the blaster", 0);
   s = say(s, "botany", "The banana tree is thirsty again.", "p3");
+  const announced = postAnnouncement(giveTitle(s, "comms_officer"), "p0", "All hands: oxygen is low, keep the greenhouse watered.", "itrackie");
+  if (announced.ok) s = announced.state;
   s = structuredClone(moveTo(s, "ICARUS"));
   s.navigation.orbit = FUGUNYS.id;
   s = act(s, { type: "board_icarus", equipment: "ICARUS:ICARUS_COMMAND" });

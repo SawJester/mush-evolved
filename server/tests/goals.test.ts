@@ -1989,7 +1989,7 @@ describe("travel: the Commander (#417)", () => {
     }));
     const { game: after, taken } = await play(game, id, new GoalBot(1, 2, [travel]), 40);
     expect(taken.map((a) => a.type).filter((t) => t !== "move" && !t.startsWith("report_"))).toEqual(["check_combustion", "turn_ship", "travel"]);
-    expect(after.chat.find((m) => m.channel === "global" && m.system?.key === "shipMoving")?.cycle).toBe(game.cycle);
+    expect(after.chat.find((m) => m.channel === "announcements" && m.system?.key === "shipMoving")?.cycle).toBe(game.cycle);
     expect(after.navigation.orbit ?? after.navigation.arriving?.planet).toBe("pl-1");
   });
 });
@@ -2068,7 +2068,7 @@ describe("travel: the Commander leaves orbit (#417)", () => {
     }
     expect(work).toEqual(["check_combustion", "take_fuel", "load_fuel", "leave_orbit"]);
     expect(state.navigation.orbit).toBeNull();
-    expect(state.chat.some((m) => m.channel === "global" && m.system?.key === "leftOrbit")).toBe(true);
+    expect(state.chat.some((m) => m.channel === "announcements" && m.system?.key === "leftOrbit")).toBe(true);
     expect(state.ship.fuel).toBe(fuel - 1);
     expect(state.ship.combustion).toBe(0);
   });
@@ -2722,7 +2722,7 @@ describe("fires (fireShare.ts, extinguish goal, #429)", () => {
   function ignite(game: GameState, room: string): GameState {
     const next = structuredClone(game);
     next.fires.push(room);
-    pushChat(next, "global", { from: null, isBot: false, text: "", system: { key: "fireStarted" } });
+    pushChat(next, "announcements", { from: null, isBot: false, text: "", system: { key: "fireStarted" } });
     return next;
   }
   /** A bot with 10 AP and 0 MP standing in `room`. */
@@ -2831,7 +2831,7 @@ describe("fires (fireShare.ts, extinguish goal, #429)", () => {
     expect(taken[4]).toEqual({ type: "move", to: "CORRIDOR_A" });
     // Later cycles bring new random fires, so only the first round is pinned down. Hunters may still destroy the
     // ship in 40 turns (the seed decides), which isn't the bot's doing.
-    if (!end.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyed")) expect(end.players.find((p) => p.id === id)!.alive).toBe(true);
+    if (!end.chat.some((m) => m.channel === "announcements" && m.system?.key === "shipDestroyed")) expect(end.players.find((p) => p.id === id)!.alive).toBe(true);
   });
 
   it("searches only above the AP reserve", () => {
@@ -2867,7 +2867,7 @@ describe("oxygen tanks (tankShare.ts, repairOxygen goal, #443)", () => {
   function breakTank(game: GameState, room: string): GameState {
     const next = structuredClone(game);
     next.equipment[room]!.find((e) => e.type === "OXYGEN_TANK")!.broken = true;
-    pushChat(next, "global", { from: null, isBot: false, text: "", system: { key: "equipmentBroken", params: { equipment: "OXYGEN_TANK" } } });
+    pushChat(next, "announcements", { from: null, isBot: false, text: "", system: { key: "equipmentBroken", params: { equipment: "OXYGEN_TANK" } } });
     return next;
   }
   /** A bot with `ap` AP and 0 MP standing in `room`. */

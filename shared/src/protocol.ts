@@ -19,10 +19,12 @@ import { MAX_SHARED_PLANT_EFFECTS_LENGTH, MAX_SHARED_PLANT_TEXT_LENGTH, MAX_SHAR
 import { MAX_SHARED_PILGRED_TEXT_LENGTH, parseSharedPilgredPercent } from "./sharedPilgred.ts";
 import { isSpotCell } from "./spot.ts";
 import {
+  ANNOUNCEMENTS_CHANNEL,
   CHAT_CHANNELS,
   GRAVEYARD_CHANNEL,
   MUSH_CHANNEL,
   type Action,
+  type AnnounceSource,
   type ChannelId,
   type ChatLine,
   type ChatMark,
@@ -140,8 +142,8 @@ export type GameClientMessage =
   // The channel's creator posts its plan (plans.ts, docs/plans/on-call.md). Chat-like, since a draft can't be
   // enumerated as an action; claiming, withdrawing, Done, cancelling and Go are ordinary actions. No free text.
   | { type: "postPlan"; plan: PlanDraft }
-  // A general announcement (announcement.ts, #393): free text, moderated like chat. Replaces the current one.
-  | { type: "announce"; text: string }
+  // A general announcement (announcement.ts, #393, #581): free text, moderated like chat. Replaces the current one.
+  | { type: "announce"; text: string; source: AnnounceSource }
   // Closes the pop-up of the general announcement `id` (announcement.ts): it shows once per announcement.
   | { type: "seeAnnouncement"; id: number }
   // Single player only, from the human seat: the player's own model key for the bots (BYOK, #216). Never an input:
@@ -259,7 +261,7 @@ export function parseMatchmakerMessage(raw: string): MatchmakerClientMessage | n
 
 /** A chat channel's id from untrusted input, or null. */
 function channelId(value: unknown): ChannelId | null {
-  return (value === MUSH_CHANNEL ? MUSH_CHANNEL : value === GRAVEYARD_CHANNEL ? GRAVEYARD_CHANNEL : undefined) ?? CHAT_CHANNELS.find((c) => c === value) ?? privateChannelId(value) ?? threadId(value) ?? sharedPlanetId(value) ?? sharedReportId(value) ?? roomChannelId(value);
+  return (value === MUSH_CHANNEL ? MUSH_CHANNEL : value === GRAVEYARD_CHANNEL ? GRAVEYARD_CHANNEL : value === ANNOUNCEMENTS_CHANNEL ? ANNOUNCEMENTS_CHANNEL : undefined) ?? CHAT_CHANNELS.find((c) => c === value) ?? privateChannelId(value) ?? threadId(value) ?? sharedPlanetId(value) ?? sharedReportId(value) ?? roomChannelId(value);
 }
 
 export function parseGameMessage(raw: string): GameClientMessage | null {
@@ -362,7 +364,8 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
   }
   if (msg?.type === "announce") {
     // Generous bound here, as for chat; moderation and the rules enforce the real limit.
-    return typeof msg.text === "string" && msg.text.length <= MAX_CHAT_LENGTH * 4 ? { type: "announce", text: msg.text } : null;
+    if (msg.source !== "itrackie" && msg.source !== "megaphone") return null;
+    return typeof msg.text === "string" && msg.text.length <= MAX_CHAT_LENGTH * 4 ? { type: "announce", text: msg.text, source: msg.source } : null;
   }
   if (msg?.type === "seeAnnouncement") {
     return Number.isSafeInteger(msg.id) && (msg.id as number) > 0 ? { type: "seeAnnouncement", id: msg.id as number } : null;

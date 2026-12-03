@@ -1,5 +1,5 @@
 // How bots find and share out broken oxygen tanks (#443). A broken tank leaks oxygen every cycle (breakage.ts). NERON
-// names the broken equipment in global chat but not its room (`equipmentBroken`); the alert bar (`view.alerts`, #444)
+// names the broken equipment in the announcements channel but not its room (`equipmentBroken`); the alert bar (`view.alerts`, #444)
 // counts every breakdown and locates the reported ones. Bots know which rooms hold a tank from the public ship map
 // (`roomsWith`; owner, 2026-11-14: the layout is the same for every player), so once NERON announces a tank, each
 // tank room is a suspect until someone stands in it. A bot that finds the tank broken reports it (the report reflex,
@@ -8,7 +8,7 @@
 //   `Tank: fine in <ROOM>`  a suspected tank room's tank works
 // Only bots parse them, and only this format; a player can post a false one and mislead them (accepted, as with fires).
 
-import { SHIP_ROOMS, type PlayerId, type PlayerView, type RoomId } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, SHIP_ROOMS, type PlayerId, type PlayerView, type RoomId } from "@mush2/shared";
 import type { BotMemory, BotSocial } from "./goals/types.ts";
 
 export const OXYGEN_TANK = "OXYGEN_TANK";
@@ -38,9 +38,11 @@ export interface TankMemory {
   claims: Map<RoomId, { by: PlayerId; cycle: number }>;
   /** The global-chat position read up to (`ChatLine.seq`). */
   seq: number;
+  /** The announcements-channel position read up to (`ChatLine.seq`). */
+  announceSeq: number;
 }
 
-export const newTankMemory = (): TankMemory => ({ broken: new Set(), suspect: new Set(), claims: new Map(), seq: -1 });
+export const newTankMemory = (): TankMemory => ({ broken: new Set(), suspect: new Set(), claims: new Map(), seq: -1, announceSeq: -1 });
 
 /** Whether the Anomaly detector reports every breakdown, so nothing needs searching. */
 const anomalyDetector = (view: PlayerView): boolean => (view.projects.EQUIPMENT_SENSOR ?? 0) >= 100;
@@ -69,9 +71,14 @@ export function observeTanks(view: PlayerView, memory: BotMemory): { news: boole
   const tanks = memory.tanks;
   const before = new Set([...tanks.broken, ...tanks.suspect]);
   for (const line of view.chat) {
+    if (line.channel === ANNOUNCEMENTS_CHANNEL) {
+      if (line.seq <= tanks.announceSeq) continue;
+      tanks.announceSeq = line.seq;
+      if (line.system?.key === "equipmentBroken" && line.system.params?.equipment === OXYGEN_TANK) for (const r of TANK_ROOMS) tanks.suspect.add(r);
+      continue;
+    }
     if (line.channel !== "global" || line.seq <= tanks.seq) continue;
     tanks.seq = line.seq;
-    if (line.system?.key === "equipmentBroken" && line.system.params?.equipment === OXYGEN_TANK) for (const r of TANK_ROOMS) tanks.suspect.add(r);
     if (line.system || line.from === null) continue;
     const parsed = parseTankLine(line.text);
     if (parsed?.kind === "claim") tanks.claims.set(parsed.room, { by: line.from, cycle: line.cycle });

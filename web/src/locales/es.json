@@ -1187,6 +1187,7 @@
     },
     "tabs": {
       "room": "Registro de la sala",
+      "announcements": "Anuncios",
       "global": "Chat global",
       "threads": "Hilos",
       "mush": "Canal Mush",

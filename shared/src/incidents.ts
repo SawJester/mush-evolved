@@ -13,7 +13,7 @@ import { damage } from "./death.ts";
 import { scaleByActivity } from "./difficulty.ts";
 import { addDisease } from "./diseases.ts";
 import { allDoors, breakDoor } from "./doors.ts";
-import { pushChat } from "./chat.ts";
+import { neronAnnounce } from "./chat.ts";
 import { daedalusRooms, isOnFire, startFire } from "./fire.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { isWorking, itemsIn } from "./items.ts";
@@ -226,7 +226,7 @@ export function incidentsCycle(state: GameState, day: number): void {
     if (!prevented) INCIDENTS[id].apply(state, spending);
     else if (!announced) {
       announced = true;
-      pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "bricBrocPrevented" } });
+      neronAnnounce(state, "bricBrocPrevented");
     }
   }
 }

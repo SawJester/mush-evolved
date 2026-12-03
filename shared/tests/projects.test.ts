@@ -408,7 +408,7 @@ describe("NERON participation (NERON_PROJECT_THREAD)", () => {
     expect(s.projects[b]).toBe(0);
     expect(s.projects[c]).toBeUndefined();
     expect(s.projects[unoffered]).toBe(30);
-    expect(s.chat.slice(chatBefore).some((m) => m.channel === "global" && m.system?.key === "neronProjectCompleted")).toBe(false);
+    expect(s.chat.slice(chatBefore).some((m) => m.channel === "announcements" && m.system?.key === "neronProjectCompleted")).toBe(false);
   });
 
   it("completes a project that reaches 100%, applies its effect, retires the batch, and announces in global chat", () => {
@@ -432,10 +432,10 @@ describe("NERON participation (NERON_PROJECT_THREAD)", () => {
     expect(nextBatch).not.toContain("BRIC_BROC");
     expect(nextBatch).not.toContain("FLOOR_HEATING");
     // Global NERON announcement visible in other rooms and to the dead.
-    const chatLine = s.chat.find((m) => m.channel === "global" && m.system?.key === "neronProjectCompleted");
-    expect(chatLine).toMatchObject({ channel: "global", from: null, system: { key: "neronProjectCompleted", params: { project: "NOISE_REDUCER" } } });
-    expect(viewFor(s, "p1").chat.some((m) => m.channel === "global" && m.system?.key === "neronProjectCompleted")).toBe(true);
-    expect(viewFor(s, "p2").chat.some((m) => m.channel === "global" && m.system?.key === "neronProjectCompleted")).toBe(true);
+    const chatLine = s.chat.find((m) => m.channel === "announcements" && m.system?.key === "neronProjectCompleted");
+    expect(chatLine).toMatchObject({ channel: "announcements", from: null, system: { key: "neronProjectCompleted", params: { project: "NOISE_REDUCER" } } });
+    expect(viewFor(s, "p1").chat.some((m) => m.channel === "announcements" && m.system?.key === "neronProjectCompleted")).toBe(true);
+    expect(viewFor(s, "p2").chat.some((m) => m.channel === "announcements" && m.system?.key === "neronProjectCompleted")).toBe(true);
   });
 
   it("completes at most one project per cycle when multiple reach 100%", () => {
@@ -449,7 +449,7 @@ describe("NERON participation (NERON_PROJECT_THREAD)", () => {
     expect(s.projects.NOISE_REDUCER).toBe(PROJECT_COMPLETE);
     expect(s.projects.EXTRA_HYDROPONPOTS).toBe(PROJECT_COMPLETE - 1);
     expect(s.items.filter((i) => i.type === "tree_pot")).toHaveLength(potsBefore);
-    expect(s.chat.filter((m) => m.channel === "global" && m.system?.key === "neronProjectCompleted")).toHaveLength(1);
+    expect(s.chat.filter((m) => m.channel === "announcements" && m.system?.key === "neronProjectCompleted")).toHaveLength(1);
     expect(offeredProjects(s)).not.toContain("EXTRA_HYDROPONPOTS");
   });
 
@@ -460,7 +460,7 @@ describe("NERON participation (NERON_PROJECT_THREAD)", () => {
     const chatBefore = s.chat.length;
     s = must(applyAction(s, "p0", work(target)));
     expect(s.projects[target]).toBe(PROJECT_COMPLETE);
-    const added = s.chat.slice(chatBefore).filter((m) => m.channel === "global" && m.system?.key === "neronProjectCompleted");
+    const added = s.chat.slice(chatBefore).filter((m) => m.channel === "announcements" && m.system?.key === "neronProjectCompleted");
     expect(added).toHaveLength(1);
     expect(added[0]).toMatchObject({ from: null, system: { key: "neronProjectCompleted", params: { project: target } } });
   });

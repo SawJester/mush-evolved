@@ -1,13 +1,14 @@
 // Which iTrackie tab each chat channel is read in, and the unread on each tab (#400).
 
-import { FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatLine, type ChatRead, type ChatThread, type FeatureChannel, type PlayerView } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatLine, type ChatRead, type ChatThread, type FeatureChannel, type PlayerView } from "@mush2/shared";
 import type { ReadSnapshot } from "../chatRead.ts";
 
-export type TabId = "room" | "global" | "threads" | "private" | "mush" | "graveyard";
+export type TabId = "room" | "announcements" | "global" | "threads" | "private" | "mush" | "graveyard";
 
 /** Which tab a channel's messages are read in. */
 export function tabOf(channel: ChannelId): TabId {
   if (isRoomChannel(channel)) return "room";
+  if (channel === ANNOUNCEMENTS_CHANNEL) return "announcements";
   if (channel === "global") return "global";
   if (channel === MUSH_CHANNEL) return "mush";
   if (channel === GRAVEYARD_CHANNEL) return "graveyard";
@@ -21,7 +22,7 @@ export function tabOf(channel: ChannelId): TabId {
  * couldn't hear, summed by `tabOf`.
  */
 export function unreadByTab(view: Pick<PlayerView, "readChannels" | "chatCounts" | "chatUnheard">, snap: ReadSnapshot): Record<TabId, number> {
-  const counts: Record<TabId, number> = { room: 0, global: 0, threads: 0, private: 0, mush: 0, graveyard: 0 };
+  const counts: Record<TabId, number> = { room: 0, announcements: 0, global: 0, threads: 0, private: 0, mush: 0, graveyard: 0 };
   for (const channel of view.readChannels) counts[tabOf(channel)] += unreadCount(view.chatCounts, snap.read, channel, view.chatUnheard, snap.local);
   return counts;
 }

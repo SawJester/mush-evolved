@@ -1,5 +1,5 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
-import { pushChat } from "../chat.ts";
+import { neronAnnounce } from "../chat.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { contribute } from "../relay.ts";
 import { isPilgredRepaired, PILGRED_COMPLETE, PILGRED_SKILLS, pilgredTerminalsHere } from "../pilgred.ts";
@@ -56,6 +56,6 @@ export class RepairPilgredAction extends Action<RepairPilgredActionData> {
       return;
     }
     logPublic(state, player.room, "pilgredDone", { name: player.character });
-    pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "pilgredDoneCrew", params: { name: player.character } } });
+    neronAnnounce(state, "pilgredDoneCrew", { name: player.character });
   }
 }

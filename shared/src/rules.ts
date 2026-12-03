@@ -73,7 +73,7 @@ import { canSharePlanets } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
 import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
 import { canShareProjects } from "./sharedProjects.ts";
-import { canAnnounce } from "./announcement.ts";
+import { announceFrom } from "./announcement.ts";
 import { canShareReports } from "./sharedReports.ts";
 import { arriveShip, orbitName, orbitPicture } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
@@ -1187,7 +1187,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     canSharePlants: canSharePlants(state, you),
     canSharePilgred: canSharePilgred(state, you),
     canShareProjects: canShareProjects(state, you),
-    canAnnounce: canAnnounce(state, you),
+    announceFrom: announceFrom(state, you),
     planets: blind
       ? []
       : planetsOf(state, playerId).map((p) => ({

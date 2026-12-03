@@ -45,7 +45,7 @@ describe("hunter waves", () => {
     expect([s.hunters.points, s.hunters.since]).toEqual([0, s.cycle]);
     expect(s.hunters.list).toHaveLength(DEFAULT_CONFIG.hunters.openingWave);
     expect(s.hunters.list.every((h) => h.type === "hunter")).toBe(true);
-    expect(s.chat.findLast((m) => m.channel === "global" && m.system?.key === "hunterWave")).toMatchObject({ from: null, system: { key: "hunterWave", params: { count: 4 } } });
+    expect(s.chat.findLast((m) => m.channel === "announcements" && m.system?.key === "hunterWave")).toMatchObject({ from: null, system: { key: "hunterWave", params: { count: 4 } } });
   });
 
   it("spawns the opening wave when a pre-selection ship is created; waves roll and the crew can shoot, but hunters hold fire until Mush selection", () => {
@@ -55,7 +55,7 @@ describe("hunter waves", () => {
     expect([pre.hunters.points, pre.hunters.since]).toEqual([0, startedAt]);
     expect(pre.hunters.list).toHaveLength(DEFAULT_CONFIG.hunters.openingWave);
     expect(pre.hunters.list.every((h) => h.type === "hunter")).toBe(true);
-    expect(pre.chat.filter((m) => m.channel === "global" && m.system?.key === "hunterWave")).toHaveLength(1);
+    expect(pre.chat.filter((m) => m.channel === "announcements" && m.system?.key === "hunterWave")).toHaveLength(1);
 
     const seats = makeSeats(4);
     for (const seat of seats.slice(0, 3)) pre = must(joinShip(pre, seat));
@@ -92,7 +92,7 @@ describe("hunter waves", () => {
     expect(pre.preselection).toBe(false);
     expect([pre.hunters.points, pre.hunters.since]).toEqual([pointsBeforeFull, startedAt]);
     expect(pre.hunters.list).toHaveLength(countBeforeFull);
-    expect(pre.chat.filter((m) => m.channel === "global" && m.system?.key === "hunterWave").length).toBeGreaterThan(0);
+    expect(pre.chat.filter((m) => m.channel === "announcements" && m.system?.key === "hunterWave").length).toBeGreaterThan(0);
     pre.config = { ...pre.config, hunters: { ...pre.config.hunters, waveChance: 0 } };
     pre.bios.plasma_shield = false;
     pre = nextCycle(pre);
@@ -121,8 +121,8 @@ describe("hunter waves", () => {
     expect(s.hunters.points).toBe(before % 10);
     expect(s.hunters.list[0]).toEqual({ id: "hunter-1", hp: 6, hitChance: 0.8, target: null, type: "hunter", countdown: null });
     // Found by key: other lines (a wandering drone's, #411) may come after it.
-    const wave = s.chat.findLast((m) => m.channel === "global" && m.system?.key === "hunterWave");
-    expect(wave).toMatchObject({ channel: "global", from: null, system: { key: "hunterWave", params: { count } } });
+    const wave = s.chat.findLast((m) => m.channel === "announcements" && m.system?.key === "hunterWave");
+    expect(wave).toMatchObject({ channel: "announcements", from: null, system: { key: "hunterWave", params: { count } } });
     for (const id of ["p0", "p1", "p2"]) expect(viewFor(s, id).hunters.count).toBe(count);
   });
 
@@ -169,7 +169,7 @@ describe("a hunter's turn", () => {
     expect(s.ship.hull).toBe(0);
     expect(s.players.every((p) => !p.alive)).toBe(true);
     expect([s.phase, s.winner, s.ending]).toEqual(["ended", "mush", "ship_destroyed"]);
-    expect(s.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyed")).toBe(true);
+    expect(s.chat.some((m) => m.channel === "announcements" && m.system?.key === "shipDestroyed")).toBe(true);
   });
 });
 
@@ -568,7 +568,7 @@ describe("shieldBreach announcement", () => {
     s.hunters.list[0]!.hitChance = 1;
     const chatBefore = s.chat.length;
     const next = nextCycle(s);
-    const breaches = next.chat.slice(chatBefore).filter((m) => m.channel === "global" && m.system?.key === "shieldBreach");
+    const breaches = next.chat.slice(chatBefore).filter((m) => m.channel === "announcements" && m.system?.key === "shieldBreach");
     expect(breaches).toHaveLength(1);
     expect(breaches[0]!.system).toEqual({ key: "shieldBreach" });
 

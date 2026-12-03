@@ -12,7 +12,7 @@ import { noITrackieNeeded } from "./comms.ts";
 import { cloneState, fail, dayOf, findPlayer, type ActionResult } from "./helpers.ts";
 import { dropChannelPlans, leavePlans } from "./plans.ts";
 import { isComatose } from "./statuses.ts";
-import { CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
+import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, SharedReportId, ThreadId } from "./types.ts";
 
 /** Prefix of a room's verbal chat channel id (`room-BRIDGE`, ...). */
@@ -90,7 +90,8 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
 }
 
 /**
- * Explicit NERON announcements in global chat (owner, 2026-11-22 and 2026-11-29, #176):
+ * Explicit NERON announcements, in the Announcements channel (owner, 2026-11-22 and 2026-11-29, #176; moved out of
+ * global chat 2026-12-02, #581):
  * shown with NERON's 38x38 eye icon and a "NERON" name row.
  */
 export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
@@ -146,11 +147,11 @@ export function isNeronMessage(key: string): boolean {
 }
 
 /**
- * Posts a NERON system announcement to global chat (#176). Mutates a state that the caller already cloned.
- * Only fixed keys and non-hidden params are passed here; the client translates the key.
+ * Posts a NERON system announcement to the Announcements channel (#176, #581). Mutates a state that the caller
+ * already cloned. Only fixed keys and non-hidden params are passed here; the client translates the key.
  */
 export function neronAnnounce(state: GameState, key: string, params?: LogParams): void {
-  pushChat(state, "global", { from: null, isBot: false, text: "", system: params ? { key, params } : { key } });
+  pushChat(state, ANNOUNCEMENTS_CHANNEL, { from: null, isBot: false, text: "", system: params ? { key, params } : { key } });
 }
 
 /** Where `GameState.chatMarks` keeps a message's ticks. Channel ids never contain a colon. */
@@ -187,12 +188,6 @@ export function removeFromChannel(state: GameState, channelId: PrivateChannelId,
 }
 
 /**
- * Channels a player may read. The living read what they can post to; the dead
- * (decided 2026-10-16, #45) read global chat and the feature threads without an
- * iTrackie, and a dead Mush also the Mush channel. Private channels are gone:
- * dying leaves them.
- */
-/**
  * Whether `player` hears this message: anything but another player's message posted while they were deaf (Damaged or
  * Destroyed Ears, `PlayerState.unheard`; owner 2026-11-17). Their own and the game's (system) messages always arrive.
  */
@@ -219,12 +214,20 @@ export function countInRanges(ranges: readonly SeqRange[] | undefined, from: num
   return n;
 }
 
+/**
+ * Channels a player may read. The living read what they can post to, plus the Announcements channel wherever they
+ * read global chat (#581); the dead (decided 2026-10-16, #45) read global chat, Announcements and the feature threads
+ * without an iTrackie, and a dead Mush also the Mush channel. Private channels are gone: dying leaves them.
+ */
 export function readChannels(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
   if (isComatose(state, player)) return [];
-  if (player.alive) return chatChannels(state, player);
+  if (player.alive) {
+    const posts = chatChannels(state, player);
+    return posts.includes("global") ? [...posts, ANNOUNCEMENTS_CHANNEL] : posts;
+  }
   if (state.phase !== "playing") return [];
   const mush: ChannelId[] = player.role === "mush" ? [MUSH_CHANNEL] : [];
-  return [...CHAT_CHANNELS, ...threadIds(state), ...mush, GRAVEYARD_CHANNEL];
+  return [...CHAT_CHANNELS, ANNOUNCEMENTS_CHANNEL, ...threadIds(state), ...mush, GRAVEYARD_CHANNEL];
 }
 
 /**

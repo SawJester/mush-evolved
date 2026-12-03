@@ -22,6 +22,12 @@ export const MUSH_CHANNEL = "mush";
 /** The graveyard: only the dead read or post (decided 2026-10-17). */
 export const GRAVEYARD_CHANNEL = "graveyard";
 
+/**
+ * NERON's announcements and the general announcements (owner, 2026-12-02, #581): read like global chat, but nobody
+ * chats in it. Only the game posts here (`neronAnnounce`, `postAnnouncement`).
+ */
+export const ANNOUNCEMENTS_CHANNEL = "announcements";
+
 /** Id of a player-made private channel (`pc-1`, `pc-2`, ...). Never collides with a ChatChannel name. */
 export type PrivateChannelId = `pc-${number}`;
 /** Id of a thread under global chat (`th-1`, `th-2`, ...). */
@@ -33,7 +39,7 @@ export type SharedReportId = `sr-${number}`;
 /** Id of a room's verbal chat channel (`room-BRIDGE`, ...). Never contains a colon (see `chatMarkKey`). */
 export type RoomChannelId = `room-${RoomId}`;
 /** Anything a chat message can be posted to. */
-export type ChannelId = ChatChannel | typeof MUSH_CHANNEL | typeof GRAVEYARD_CHANNEL | PrivateChannelId | ThreadId | SharedPlanetId | SharedReportId | RoomChannelId;
+export type ChannelId = ChatChannel | typeof ANNOUNCEMENTS_CHANNEL | typeof MUSH_CHANNEL | typeof GRAVEYARD_CHANNEL | PrivateChannelId | ThreadId | SharedPlanetId | SharedReportId | RoomChannelId;
 
 /**
  * A planet a player shared from the Astro terminal (owner, 2026-10-31): their own free text about it, never parsed,
@@ -179,6 +185,15 @@ export interface SharedProjectCard {
   project: ProjectId;
   /** Percent done, 0..PROJECT_COMPLETE. */
   percent: number;
+}
+
+/** Which carried item a general announcement is posted from (#393, #581). */
+export type AnnounceSource = "itrackie" | "megaphone";
+
+/** Which sources the viewer may post a general announcement from now (`PlayerView.announceFrom`). */
+export interface AnnounceFrom {
+  itrackie: boolean;
+  megaphone: boolean;
 }
 
 /**

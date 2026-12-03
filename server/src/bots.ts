@@ -204,8 +204,8 @@ export class GoalBot implements Bot {
       lastExpedition: m.lastExpedition,
       asteroidsOnly: m.asteroidsOnly,
       items: { rooms: map(m.items.rooms), said: map(m.items.said), seq: m.items.seq },
-      fires: { active: m.fires.active, burning: [...m.fires.burning], checked: [...m.fires.checked], seq: m.fires.seq },
-      tanks: { broken: [...m.tanks.broken], suspect: [...m.tanks.suspect], claims: [...m.tanks.claims], seq: m.tanks.seq },
+      fires: { active: m.fires.active, burning: [...m.fires.burning], checked: [...m.fires.checked], seq: m.fires.seq, announceSeq: m.fires.announceSeq },
+      tanks: { broken: [...m.tanks.broken], suspect: [...m.tanks.suspect], claims: [...m.tanks.claims], seq: m.tanks.seq, announceSeq: m.tanks.announceSeq },
       morale: { said: m.morale.said, requests: [...m.morale.requests], seq: m.morale.seq },
       expeditionEnd: { done: [...m.expeditionEnd.done], noIcarus: m.expeditionEnd.noIcarus, said: [...m.expeditionEnd.said], seq: m.expeditionEnd.seq },
       fuel: { ...m.fuel },
@@ -246,8 +246,8 @@ export class GoalBot implements Bot {
     m.lastExpedition = s.lastExpedition;
     m.asteroidsOnly = s.asteroidsOnly;
     Object.assign(m.items, { rooms: map(s.items.rooms), said: map(s.items.said), seq: s.items.seq });
-    Object.assign(m.fires, { active: s.fires.active, burning: new Set(s.fires.burning), checked: new Set(s.fires.checked), seq: s.fires.seq });
-    Object.assign(m.tanks, { broken: new Set(s.tanks.broken), suspect: new Set(s.tanks.suspect), claims: new Map(s.tanks.claims), seq: s.tanks.seq });
+    Object.assign(m.fires, { active: s.fires.active, burning: new Set(s.fires.burning), checked: new Set(s.fires.checked), seq: s.fires.seq, announceSeq: s.fires.announceSeq ?? -1 });
+    Object.assign(m.tanks, { broken: new Set(s.tanks.broken), suspect: new Set(s.tanks.suspect), claims: new Map(s.tanks.claims), seq: s.tanks.seq, announceSeq: s.tanks.announceSeq ?? -1 });
     Object.assign(m.morale, { said: s.morale.said, requests: new Map(s.morale.requests), seq: s.morale.seq });
     Object.assign(m.expeditionEnd, { done: new Set(s.expeditionEnd.done), noIcarus: s.expeditionEnd.noIcarus, said: new Set(s.expeditionEnd.said), seq: s.expeditionEnd.seq });
     Object.assign(m.fuel, s.fuel);

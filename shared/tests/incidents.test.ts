@@ -34,7 +34,7 @@ const only = (id: IncidentId, config: GameConfig = testConfig()): GameConfig => 
 });
 
 const equipment = (s: GameState, id: string) => Object.values(s.equipment).flat().find((e) => e.id === id)!;
-const globalSystem = (s: GameState) => s.chat.filter((m) => m.channel === "global" && m.system).map((m) => m.system!);
+const globalSystem = (s: GameState) => s.chat.filter((m) => m.channel === "announcements" && m.system).map((m) => m.system!);
 
 describe("incident points: the budget", () => {
   it("follows the wiki's curve: 1, 2, then 1, with more from day 5 and day 10, never falling after day 3", () => {

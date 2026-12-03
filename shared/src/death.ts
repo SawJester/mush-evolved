@@ -162,8 +162,8 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   // A trade has its own line, with the role like any death (owner, 2026-12-01).
   if (state.bios.death_announcements && !isDefaced(state, player.room)) {
     const mush = player.role === "mush";
-    if (traded) systemMessage(state, "global", mush ? "tradedMush" : "tradedHuman", { name: player.character });
-    else systemMessage(state, "global", mush ? "diedMush" : "diedHuman", { name: player.character, cause });
+    if (traded) neronAnnounce(state, mush ? "tradedMush" : "tradedHuman", { name: player.character });
+    else neronAnnounce(state, mush ? "diedMush" : "diedHuman", { name: player.character, cause });
   }
   // Owner, 2026-11-24: every non-traded death (human or Mush) costs every living crewmember morale
   // (`death.moraleLoss`, or `death.chunMoraleLoss` when Chun dies). Replaces the old Hopeless-only loss and

@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, roomFromChannel, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, roomFromChannel, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView } from "@mush2/shared";
 import { announce, freshIn, getVerbosity, isUrgent, unreadToAnnounce, type Seen } from "../announce.ts";
 import { useChatReadStore } from "../chatRead.ts";
 import { spokenText } from "../emotes/spoken.ts";
@@ -18,6 +18,7 @@ export function useChannelLabel(view: PlayerView): (channel: ChannelId) => strin
   const names = useNames();
   return (channel) => {
     if (isRoomChannel(channel)) return names.room(roomFromChannel(channel));
+    if (channel === ANNOUNCEMENTS_CHANNEL) return t("itrackie.tabs.announcements");
     if (channel === "global") return t("itrackie.tabs.global");
     if (channel === MUSH_CHANNEL) return t("itrackie.tabs.mush");
     if (channel === GRAVEYARD_CHANNEL) return t("itrackie.tabs.graveyard");

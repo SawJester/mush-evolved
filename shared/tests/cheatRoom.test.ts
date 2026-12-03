@@ -280,7 +280,7 @@ describe("cheat room", () => {
       const next = ok(kube(s, p, op));
       // A Mush is aboard and alive at the start: the Mush win at Sol, humans win at Eden anyway (#478).
       expect(next).toMatchObject({ phase: "ended", winner, ending });
-      expect(next.chat.at(-1)).toMatchObject({ channel: "global", system: { key: logKey, params: { name: me(s, p).character } } });
+      expect(next.chat.at(-1)).toMatchObject({ channel: "announcements", system: { key: logKey, params: { name: me(s, p).character } } });
       expect(kube(next, p, op)).toMatchObject({ ok: false, error: "game_over" });
     });
 

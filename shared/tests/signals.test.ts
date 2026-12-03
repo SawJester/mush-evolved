@@ -76,7 +76,7 @@ describe("signals", () => {
       const s = ship();
       hailing(s);
       const added = s.chat.filter((c) => c.system?.key === "merchantHailing");
-      expect(added.map((c) => [c.channel, c.from, c.system])).toEqual([["global", null, { key: "merchantHailing", params: { merchant: "transport" } }]]);
+      expect(added.map((c) => [c.channel, c.from, c.system])).toEqual([["announcements", null, { key: "merchantHailing", params: { merchant: "transport" } }]]);
       expect(JSON.stringify(added)).not.toMatch(/signal-|HUMAN_VS/);
     });
   });

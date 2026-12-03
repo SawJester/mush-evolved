@@ -22,7 +22,7 @@ const land = (ship = LONGANE): Action => ({ type: "land", equipment: commandId(s
 const refusal = (s: GameState, id: string, action: Action) => ACTIONS[action.type]!.check(s, player(s, id), action);
 const lines = (s: GameState, id: string, key: string) => viewFor(s, id).log.filter((e) => e.key === key);
 /** System lines in global chat with `key` (ship-wide events, #579); `_id` reads global only with an iTrackie, which these games don't hand out. */
-const announced = (s: GameState, _id: string, key: string) => s.chat.flatMap((m) => (m.channel === "global" && m.system?.key === key ? [m.system] : []));
+const announced = (s: GameState, _id: string, key: string) => s.chat.flatMap((m) => (m.channel === "announcements" && m.system?.key === key ? [m.system] : []));
 
 /** p0 (a Pilot) and p1 in Bay Alpha, p2 in the laboratory. */
 function ship(config: Partial<GameConfig> = {}): GameState {

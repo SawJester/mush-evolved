@@ -59,7 +59,7 @@ describe("ship resources", () => {
     const dead = s.players.find((p) => !p.alive)!;
     s = cycle(s);
     const view = viewFor(s, dead.id);
-    expect(view.chat.filter((m) => m.system?.key === "oxygenOut").map((m) => m.channel)).toEqual(["global", "global"]);
+    expect(view.chat.filter((m) => m.system?.key === "oxygenOut").map((m) => m.channel)).toEqual(["announcements", "announcements"]);
     expect(s.log.some((e) => e.key === "oxygenOut")).toBe(false);
   });
 

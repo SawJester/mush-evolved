@@ -40,8 +40,8 @@ export interface BotMemorySnapshot {
   lastExpedition: ExpeditionKind | null;
   asteroidsOnly: number | null;
   items: { rooms: [SharedItem, RoomId[]][]; said: [SharedItem, RoomId[]][]; seq: number };
-  fires: { active: number; burning: RoomId[]; checked: RoomId[]; seq: number };
-  tanks: { broken: RoomId[]; suspect: RoomId[]; claims: [RoomId, { by: PlayerId; cycle: number }][]; seq: number };
+  fires: { active: number; burning: RoomId[]; checked: RoomId[]; seq: number; announceSeq?: number };
+  tanks: { broken: RoomId[]; suspect: RoomId[]; claims: [RoomId, { by: PlayerId; cycle: number }][]; seq: number; announceSeq?: number };
   morale: { said: boolean; requests: [PlayerId, number][]; seq: number };
   expeditionEnd: { done: string[]; noIcarus: boolean; said: string[]; seq: number };
   fuel: FuelMemory;

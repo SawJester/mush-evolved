@@ -1,4 +1,4 @@
-// How bots find fires together (#429, #444). NERON announces each new fire in global chat without the room
+// How bots find fires together (#429, #444). NERON announces each new fire in the announcements channel without the room
 // (`fireStarted`, shared/src/fire.ts), and only someone standing in a burning room sees it burn (`view.roomOnFire`).
 // The alert bar (`view.alerts`, #444) counts every fire aboard, and `view.burningRooms` lists the reported ones. A bot
 // that finds a fire reports it (`report_fire`, `GoalBot.reportReflex`), which locates it for everyone, humans
@@ -8,7 +8,7 @@
 // Every bot folds the lines it reads, and what it sees itself, into `BotMemory.fires`. Only bots parse them, and only
 // this format; a player can post a false one and mislead a search (accepted, as with item and planet lines).
 
-import { SHIP_ROOMS, type PlayerView, type RoomId } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, SHIP_ROOMS, type PlayerView, type RoomId } from "@mush2/shared";
 import type { BotMemory, BotSocial } from "./goals/types.ts";
 
 /** The Daedalus's rooms: where a fire can burn (fire never starts in a patrol ship, `daedalusRooms`). */
@@ -39,9 +39,11 @@ export interface FireMemory {
   checked: Set<RoomId>;
   /** The global-chat position read up to (`ChatLine.seq`). */
   seq: number;
+  /** The announcements-channel position read up to (`ChatLine.seq`). */
+  announceSeq: number;
 }
 
-export const newFireMemory = (): FireMemory => ({ active: 0, burning: new Set(), checked: new Set(), seq: -1 });
+export const newFireMemory = (): FireMemory => ({ active: 0, burning: new Set(), checked: new Set(), seq: -1, announceSeq: -1 });
 
 /** Fires aboard whose room nobody has reported yet. */
 export const unlocatedFires = (fires: FireMemory): number => Math.max(0, fires.active - fires.burning.size);
@@ -61,10 +63,15 @@ export function observeFires(view: PlayerView, memory: BotMemory): { news: boole
   const fires = memory.fires;
   const before = { active: fires.active, burning: fires.burning.size };
   for (const line of view.chat) {
+    if (line.channel === ANNOUNCEMENTS_CHANNEL) {
+      if (line.seq <= fires.announceSeq) continue;
+      fires.announceSeq = line.seq;
+      // A new fire may be in a room checked before, so the search starts over.
+      if (line.system?.key === "fireStarted") fires.checked.clear();
+      continue;
+    }
     if (line.channel !== "global" || line.seq <= fires.seq) continue;
     fires.seq = line.seq;
-    // A new fire may be in a room checked before, so the search starts over.
-    if (line.system?.key === "fireStarted") fires.checked.clear();
     if (line.system) continue;
     const clear = parseFireLine(line.text);
     if (clear) fires.checked.add(clear.room);

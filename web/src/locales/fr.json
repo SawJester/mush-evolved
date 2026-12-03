@@ -1187,6 +1187,7 @@
     },
     "tabs": {
       "room": "Journal de la salle",
+      "announcements": "Annonces",
       "global": "Chat général",
       "threads": "Fils",
       "mush": "Canal Mush",

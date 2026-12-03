@@ -111,7 +111,7 @@ export function combustionReading(view: PlayerView, memory?: BotMemory): number 
   let lastJump: { cycle: number; at: number | undefined } | null = null;
   for (let i = view.chat.length - 1; i >= 0; i--) {
     const m = view.chat[i]!;
-    if (m.channel === "global" && (m.system?.key === "shipMoving" || m.system?.key === "shipTraveled" || m.system?.key === "leftOrbit")) {
+    if (m.channel === "announcements" && (m.system?.key === "shipMoving" || m.system?.key === "shipTraveled" || m.system?.key === "leftOrbit")) {
       lastJump = { cycle: m.cycle, at: m.at };
       break;
     }

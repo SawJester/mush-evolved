@@ -30,7 +30,7 @@ function ship(config: GameConfig = sureRepairs(testConfig())): GameState {
 
 const simulator = (s: GameState): Equipment => s.equipment[LAB]!.find((e) => e.type === GRAVITY_SIMULATOR)!;
 const repair = (s: GameState) => ({ type: "repair" as const, equipment: simulator(s).id });
-const restarted = (s: GameState) => s.chat.filter((m) => m.channel === "global" && m.system?.key === "gravityRestarted");
+const restarted = (s: GameState) => s.chat.filter((m) => m.channel === "announcements" && m.system?.key === "gravityRestarted");
 
 /** A broken simulator, repaired by p0. */
 function repaired(): GameState {

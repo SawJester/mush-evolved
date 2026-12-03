@@ -8,7 +8,7 @@ import { CORPSE_ITEM, ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { itemsIn } from "../src/items.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
-import { CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL, type Action, type GameState, type PlayerId } from "../src/types.ts";
+import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL, type Action, type GameState, type PlayerId } from "../src/types.ts";
 import { makeSeats, player, must, nextCycle, offered, testConfig, withoutDrugs } from "./support.ts";
 
 const seats = makeSeats(4);
@@ -58,7 +58,7 @@ describe("death", () => {
 
   it("announces the death and role crew-wide, and logs it in the room without the role", () => {
     const s = punchToDeath(ship());
-    const announcement = s.chat.filter((m) => m.channel === "global" && m.system);
+    const announcement = s.chat.filter((m) => m.channel === "announcements" && m.system);
     expect(announcement.map((m) => m.system)).toEqual([{ key: "diedHuman", params: { name: "chun", cause: "assassinated" } }]);
     const line = s.log.find((e) => e.key === "died")!;
     expect(line).toMatchObject({ room: "SICK_BAY", visibleTo: "all" });
@@ -138,15 +138,15 @@ describe("death", () => {
 });
 
 describe("the dead player's view (#45)", () => {
-  it("reads global chat and the feature threads without an iTrackie, and posts only in the graveyard", () => {
+  it("reads global chat, Announcements and the feature threads without an iTrackie, and posts only in the graveyard", () => {
     let s = must(sendChat(ship(), "p1", "global", "- [ ] last words"));
     s = punchToDeath(s);
     const v = viewFor(s, "p1");
     expect(v.inventory).toEqual([]);
-    expect(v.readChannels).toEqual([...CHAT_CHANNELS, GRAVEYARD_CHANNEL]);
+    expect(v.readChannels).toEqual([...CHAT_CHANNELS, ANNOUNCEMENTS_CHANNEL, GRAVEYARD_CHANNEL]);
     expect(v.chatChannels).toEqual([GRAVEYARD_CHANNEL]);
     expect(v.chat.some((m) => m.system?.key === "diedHuman")).toBe(true);
-    for (const channel of CHAT_CHANNELS) expect(sendChat(s, "p1", channel, "boo").ok).toBe(false);
+    for (const channel of [...CHAT_CHANNELS, ANNOUNCEMENTS_CHANNEL]) expect(sendChat(s, "p1", channel, "boo").ok).toBe(false);
     const mine = s.chat.find((m) => m.from === "p1")!;
     expect(toggleCheckbox(s, "p1", mine.channel, mine.seq, 0).ok).toBe(false);
   });

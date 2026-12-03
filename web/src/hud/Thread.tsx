@@ -29,9 +29,9 @@ export interface ThreadLinks {
 interface ThreadProps {
   view: PlayerView;
   channel: ChannelId;
-  placeholder: string;
-  /** `as`: post as your Radio Piracy target (`view.radioHack`) instead of yourself. */
-  onSend: (text: string, as?: PlayerId) => void;
+  placeholder?: string;
+  /** `as`: post as your Radio Piracy target (`view.radioHack`) instead of yourself. Absent for read-only channels. */
+  onSend?: (text: string, as?: PlayerId) => void;
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
   /** Global chat only: each message links to its thread, or offers to start one. */
   threadLinks?: ThreadLinks;
@@ -58,6 +58,7 @@ function sameThread(a: ThreadProps, b: ThreadProps): boolean {
     a.channel === b.channel &&
     a.placeholder === b.placeholder &&
     a.active === b.active &&
+    !a.onSend === !b.onSend &&
     !a.threadLinks === !b.threadLinks &&
     !a.head === !b.head &&
     jsonEqual(a.headKey, b.headKey) &&
@@ -145,21 +146,23 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           })}
         </ol>
       </Scroller>
-      {hackTarget !== undefined && <PostAs view={view} target={hackTarget} own={own} asTarget={postAs !== undefined} onChange={setAsTarget} />}
-      {readable && !enabled ? (
-        <p className="sub chat-read-only">{t("itrackie.readOnly")}</p>
-      ) : (
-        <ChatInput
-          draftKey={channel}
-          postAs={postAs}
-          enabled={enabled}
-          placeholder={placeholder}
-          onSend={(text) => {
-            // Sending always takes you to the latest page, where your message lands.
-            paging.go(null);
-            actions.send(text, postAs);
-          }}
-        />
+      {onSend && hackTarget !== undefined && <PostAs view={view} target={hackTarget} own={own} asTarget={postAs !== undefined} onChange={setAsTarget} />}
+      {onSend && (
+        readable && !enabled ? (
+          <p className="sub chat-read-only">{t("itrackie.readOnly")}</p>
+        ) : (
+          <ChatInput
+            draftKey={channel}
+            postAs={postAs}
+            enabled={enabled}
+            placeholder={placeholder ?? ""}
+            onSend={(text) => {
+              // Sending always takes you to the latest page, where your message lands.
+              paging.go(null);
+              actions.send(text, postAs);
+            }}
+          />
+        )
       )}
     </div>
   );
@@ -555,7 +558,7 @@ interface RowActions {
  * render).
  */
 function useHandlers(
-  onSend: (text: string, as?: PlayerId) => void,
+  onSend: ((text: string, as?: PlayerId) => void) | undefined,
   onToggle: (channel: ChannelId, seq: number, line: number) => void,
   threadLinks: ThreadLinks | undefined,
 ): RowActions {
@@ -564,7 +567,7 @@ function useHandlers(
     latest.current = { onSend, onToggle, threadLinks };
   });
   const [actions] = useState<RowActions>(() => ({
-    send: (text, as) => latest.current.onSend(text, as),
+    send: (text, as) => latest.current.onSend?.(text, as),
     toggle: (m, line) => latest.current.onToggle(m.channel, m.seq, line),
     start: (m) => latest.current.threadLinks?.start(m),
     open: (id) => latest.current.threadLinks?.open(id),
