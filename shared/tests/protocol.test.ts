@@ -827,6 +827,8 @@ describe("actions from a client", () => {
     guard: [{ type: "guard" }],
     stop_guarding: [{ type: "stop_guarding" }],
     enter_nimble: [{ type: "enter_nimble" }],
+    hide_symptoms: [{ type: "hide_symptoms" }],
+    show_symptoms: [{ type: "show_symptoms" }],
     exit_nimble: [{ type: "exit_nimble" }],
     become_ninja: [{ type: "become_ninja" }],
     delog: [{ type: "delog" }],

@@ -423,7 +423,7 @@ const injuryStatusIcons = Object.fromEntries(DEFAULT_CONFIG.diseases.allInjuries
 // Mankind's Only Hope has no status icon in the original (it was a skill there), so its skill icon stands in;
 // Bodyguard's statuses (protecting/protected) use Bodyguard's brick-wall skill icon (`unconcerned.png`).
 const traitSkillIcons = urls(
-  import.meta.glob<string>("../../../Mush/www/img/icons/skills/{mankind_only_hope,unconcerned,nimble_fingers,ninja,nightmare}.png", { eager: true, query: "?url", import: "default" }),
+  import.meta.glob<string>("../../../Mush/www/img/icons/skills/{mankind_only_hope,unconcerned,nimble_fingers,ninja,nightmare,bacterial_contact}.png", { eager: true, query: "?url", import: "default" }),
 );
 export const STATUS_ICONS: Readonly<Record<string, string>> = {
   ...diseaseStatusIcons,
@@ -467,6 +467,8 @@ export const STATUS_ICONS: Readonly<Record<string, string>> = {
   nimble: traitSkillIcons["nimble_fingers"]!,
   // Ninja mode (Ninja): reuses the Ninja skill icon.
   ninja: traitSkillIcons["ninja"]!,
+  // Bacteriophilia's symptoms switched off: reuses the Bacteriophilia skill icon.
+  hidden_symptoms: traitSkillIcons["bacterial_contact"]!,
   pregnant: statusIconFiles["pregnant"]!,
   coma: statusIconFiles["knocked_out"]!,
   // A body whose player left during pre-selection (#529): the super inactive icon (owner, 2026-11-28).

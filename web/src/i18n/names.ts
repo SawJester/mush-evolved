@@ -176,6 +176,8 @@ const ACTION_NAME_KEYS = {
   stop_guarding: "actions.stopGuarding",
   enter_nimble: "actions.enterNimble",
   exit_nimble: "actions.exitNimble",
+  hide_symptoms: "actions.hideSymptoms",
+  show_symptoms: "actions.showSymptoms",
   become_ninja: "actions.becomeNinja",
   delog: "actions.delog",
   radio_piracy: "actions.radioPiracy",

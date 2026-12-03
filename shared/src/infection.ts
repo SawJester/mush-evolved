@@ -128,6 +128,7 @@ export function cure(state: GameState, player: PlayerState): boolean {
     delete state.spikeCount[player.id];
     removeStatus(player, "nimble");
     removeStatus(player, "ninja");
+    removeStatus(player, "hidden_symptoms");
     updateMaxValues(state, player); // their diseases count again (#267)
     logPrivate(state, player.id, "cured");
     return true;

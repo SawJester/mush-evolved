@@ -1,7 +1,7 @@
 import { changeAP, changeMP, updateMaxValues } from "../adjustStats.ts";
 import { damage } from "../death.ts";
 import { soil } from "../dirt.ts";
-import { diseaseAffects, vomit } from "../diseases.ts";
+import { canHaveSpecialLogs, diseaseAffects, vomit } from "../diseases.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import type { Modifier } from "../modifiers.ts";
 import { rollFloat } from "../rng.ts";
@@ -16,7 +16,11 @@ const ENTER_VOMIT_CHANCE = 0.16;
 // The numbers are the owner's (2026-11-14); its duration (config.ts) is a placeholder, the same as the fungal infection's.
 export const gastroenteritis_disease: Modifier = {
   onCycle(next, player) {
-    if (!diseaseAffects(player)) return;
+    if (!diseaseAffects(player)) {
+      // Dirt is a symptom: a Bacteriophilia Mush gets it too (diseases.ts, canHaveSpecialLogs).
+      if (canHaveSpecialLogs(player)) soil(next, player, { superDirty: true });
+      return;
+    }
     changeMP(next, player, -1);
     if (rollFloat(next) < CYCLE_DAMAGE_CHANCE) damage(next, player, 1, "injury");
     soil(next, player, { superDirty: true });
