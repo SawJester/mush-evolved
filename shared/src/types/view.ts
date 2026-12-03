@@ -140,7 +140,7 @@ export interface OtherPlayerView {
   mushSkills?: string[];
   /** Their contamination, shown as a status. Only when you are Mush, they are a contaminated human, and they are in your room. */
   contamination?: number;
-  /** This player is Mush (alive or dead, when you are Mush), or a dead alpha Mush (visible to everyone; owner, 2026-11-29). */
+  /** This player is Mush (alive or dead, when you are Mush), or a dead Mush (alpha or beta, visible to everyone; owner, 2026-12-03). */
   mush?: true;
   /**
    * The bar of the timed action they are busy with (server ms), never which action. Only for people in your room, and

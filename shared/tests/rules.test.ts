@@ -417,7 +417,7 @@ describe("viewFor (hidden information)", () => {
     }
   });
 
-  it("tells Mush which other players are Mush (living or dead), and tells humans only dead alpha Mush and the living alpha Mush count", () => {
+  it("tells Mush which other players are Mush (living or dead), and tells humans all dead Mush and the living alpha Mush count", () => {
     const state = newGame();
     const alphas = state.players.filter((p) => p.role === "mush");
     expect(alphas).toHaveLength(2);
@@ -429,18 +429,19 @@ describe("viewFor (hidden information)", () => {
     // One alpha Mush dies; one stays alive.
     alphas[0]!.alive = false;
     const allMushIds = [alphas[0]!.id, alphas[1]!.id, humans[0]!.id, humans[1]!.id].sort();
+    const deadMushIds = [alphas[0]!.id, humans[1]!.id].sort();
     for (const p of state.players) {
       const view = viewFor(state, p.id);
       expect(view.livingAlphaMush).toBe(1);
       const flagged = view.players.filter((o) => o.mush).map((o) => o.id).sort();
       if (p.role === "mush") expect(flagged).toEqual(allMushIds.filter((id) => id !== p.id));
-      else expect(flagged).toEqual([alphas[0]!.id]);
+      else expect(flagged).toEqual(deadMushIds);
     }
     // Curing the remaining living alpha Mush drops livingAlphaMush to 0, and if they die later they are not flagged as dead Mush.
     cure(state, alphas[1]!);
     expect(viewFor(state, humans[2]!.id).livingAlphaMush).toBe(0);
     alphas[1]!.alive = false;
-    expect(viewFor(state, humans[2]!.id).players.filter((o) => o.mush).map((o) => o.id)).toEqual([alphas[0]!.id]);
+    expect(viewFor(state, humans[2]!.id).players.filter((o) => o.mush).map((o) => o.id).sort()).toEqual(deadMushIds);
   });
 
   it("preserves livingAlphaMush on Body Transfer and hides it during pre-selection or coma", () => {
