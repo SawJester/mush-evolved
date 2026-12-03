@@ -90,6 +90,7 @@ Shared baseline: both games use the same four visibility tiers (Public, Secret, 
 | :--- | :--- | :--- | :--- |
 | 🟠 | **Observant Rolls Per Holder** | One 25% roll if any Observant is in the room. | Rolls **25% independently per living Observant** in the room. |
 | 🟡 | **NPC Movement Direction** | Hidden without Tracker. | Drones, Schrödinger, and hostile NPCs **always show their movement direction** in room logs without needing Tracker. |
+| 🟡 | **Your Private Lines** | Shown in the room they happened in, with the same window as the rest of the room's history. | Kept for **16 cycles for everyone**, Tracker or not. The Room tab's **Room** and **Personal** chips show the room's lines, all your private lines from any room (each with its room's name), or both. |
 | 🟡 | **Private Do the Thing / Spend Time Together Logs** | Public room logs naming both partners. | Private: only the two partners see them. Do the Thing keeps eMush's line; Spend Time Together shows each partner "You spent time with X" (#506). |
 
 ---

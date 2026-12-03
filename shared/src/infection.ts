@@ -5,23 +5,35 @@
 import { updateMaxValues } from "./adjustStats.ts";
 import { pruneFairyRings } from "./fairyRings.ts";
 import { pushChat } from "./chat.ts";
+import { grantGlory, grantGlorySplit } from "./glory.ts";
 import { logPrivate } from "./log.ts";
+import { bodyOf } from "./mind.ts";
 import { contaminated, contaminationCapacity } from "./modifiers.ts";
 import { rollFloat, rollShuffle, type HasRng } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
 import { hasImmunityTrait, isImmune, removeStatus } from "./statuses.ts";
-import { MUSH_CHANNEL, type GameState, type PlayerState } from "./types.ts";
+import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from "./types.ts";
 
 /**
- * The one way contamination rises (spikes, DTT with a Mush). Reaching capacity
- * converts the human. Mutates a state that the caller already cloned.
+ * The one way contamination rises (spikes, DTT with a Mush). Reaching capacity converts the human. `givers` are the
+ * minds (`PlayerState.mind`) that gave each of the `amount` spores, in order, where one is known: each earns `INFECT`
+ * glory, and the giver of the spore that converts is the converter, who gets `NEW_MUSH`'s leftover (owner,
+ * 2026-11-30 and 2026-12-02, #541, #543). Mutates a state that the caller already cloned.
  */
-export function contaminate(state: GameState, human: PlayerState, amount = 1): void {
+export function contaminate(state: GameState, human: PlayerState, amount = 1, givers: readonly (PlayerId | undefined)[] = []): void {
   if (human.role !== "human" || !human.alive || isImmune(state, human)) return;
   if (hasSkill(human, "strong_skin") && rollFloat(state) < state.config.strongSkin.resistOdds) return;
-  const level = (state.contamination[human.id] ?? 0) + amount;
+  const before = state.contamination[human.id] ?? 0;
+  const level = before + amount;
   const capacity = contaminationCapacity(state, human);
+  for (let i = 0; i < amount; i++) {
+    const giver = giverBody(state, givers[i]);
+    if (giver) grantGlory(state, "INFECT", giver.id);
+  }
   if (level >= capacity) {
+    // Split among the Mush who were Mush before this conversion, so before `convert`.
+    const converter = giverBody(state, givers[Math.min(amount - 1, Math.max(0, capacity - before - 1))]);
+    grantGlorySplit(state, "NEW_MUSH", state.players.filter((p) => p.role === "mush"), converter);
     convert(state, human);
     tellMush(state, "mushConverted", { name: human.character });
   } else {
@@ -29,6 +41,14 @@ export function contaminate(state: GameState, human: PlayerState, amount = 1): v
     tellMush(state, "mushContaminated", { name: human.character, level, capacity });
   }
   contaminated(state, human, amount);
+}
+
+/** The living Mush body a giver mind plays now, if any: a giver cured or dead since earns nothing. */
+function giverBody(state: GameState, mind: PlayerId | undefined): PlayerState | undefined {
+  if (mind === undefined) return undefined;
+  const id = bodyOf(state, mind);
+  const body = state.players.find((p) => p.id === id);
+  return body?.alive && body.role === "mush" ? body : undefined;
 }
 
 /**

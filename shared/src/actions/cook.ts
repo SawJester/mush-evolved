@@ -19,6 +19,7 @@ const cookRoom = (state: Readonly<GameState>, player: Readonly<PlayerState>): bo
 export function cookItem(item: ItemState): void {
   item.type = ITEM_TYPES[item.type]!.cook!.into;
   delete item.spores;
+  delete item.sporedBy;
 }
 
 /**

@@ -48,6 +48,7 @@ export class HyperfreezeAction extends Action<HyperfreezeActionData> {
     const from = item.type;
     item.type = ITEM_TYPES[item.type]!.hyperfreeze!.into;
     delete item.spores;
+    delete item.sporedBy;
     logPublic(state, player.room, "hyperfrozen", { name: player.character, item: from });
   }
 }

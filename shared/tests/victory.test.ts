@@ -58,7 +58,7 @@ describe("the end screen reveal", () => {
     endGame(s, "mush", "sol");
     for (const id of ["p0", "p1", "p2", "p3"]) {
       expect(viewFor(s, id).crew).toEqual(
-        s.players.map((p) => ({ id: p.id, name: `account-${p.id}`, isBot: p.isBot, ...(p.botKind && { botKind: p.botKind }), character: p.character, role: p.role, alive: p.alive, glory: { score: 0, byCause: {} } })),
+        s.players.map((p) => ({ id: p.id, name: `account-${p.id}`, isBot: p.isBot, ...(p.botKind && { botKind: p.botKind }), character: p.character, role: p.role, alive: p.alive, glory: { score: p.glory.score, byCause: p.glory.byCause } })),
       );
     }
     expect(viewFor(s, "p1").crew?.find((c) => c.id === "p3")?.isBot).toBe(true);

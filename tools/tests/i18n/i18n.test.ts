@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkCatalog, flatten, pluralCategories, usedKeys, type Catalog } from "../../src/i18n/catalog.ts";
 import { findHardcodedUi, findHardcodedWire, stripComments } from "../../src/i18n/hardcoded.ts";
+import { ACTIONS } from "@mush2/shared";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const BASELINE_FILE = resolve(import.meta.dirname, "../../src/i18n/baseline.json");
@@ -228,6 +229,13 @@ describe("catalogs in web/src/locales and shared/src/locales", () => {
         .map((key) => `${file}: ${key}`),
     );
     expect(unknown).toEqual([]);
+  });
+
+  // The card under an action button (web ActionButton) describes the action (#572); fr and es follow from the check above.
+  it("every action in the registry has a description, and no description names an action that isn't there", () => {
+    const types = Object.keys(ACTIONS).sort();
+    const described = Object.keys((en["actionDescriptions"] ?? {}) as Catalog).sort();
+    expect({ missing: types.filter((t) => !described.includes(t)), extra: described.filter((t) => !types.includes(t)) }).toEqual({ missing: [], extra: [] });
   });
 });
 

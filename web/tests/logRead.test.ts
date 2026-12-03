@@ -8,6 +8,8 @@ import {
   createLogReadStore,
   hasUnreadDanger,
   logReadKey,
+  shownInMode,
+  unreadByChip,
   unreadKeys,
   type LogLocalReads,
   type LogReadState,
@@ -136,7 +138,7 @@ describe("room log read store (#513)", () => {
     const bridge1 = view([line(0, "a"), line(1, "b")]);
     store.onView(bridge1);
     store.fromServer({});
-    store.markAll();
+    store.markAll("both");
     expect(store.state().read).toEqual({ "r:BRIDGE": 2 });
     // Leave Bridge for Lab.
     const lab = view([line(0, "entered", { room: "LAB", own: true })], { room: "LAB" });
@@ -187,5 +189,56 @@ describe("room log read store (#513)", () => {
     store.onView(otherBody);
     expect(store.state().body).toBe("p1");
     expect(unreadKeys(otherBody, store.state())).toEqual(["r:BRIDGE:0"]);
+  });
+});
+
+describe("room log modes (#578)", () => {
+  const mine = (seq: number, key: string, room: RoomId | undefined = "BRIDGE" as RoomId, level?: LogLine["level"]) =>
+    line(seq, key, { room, visibleTo: ["p0" as PlayerId], ...(level ? { level } : {}) });
+  // On the Bridge: a room line, a ship-wide line, a private line here, and an unread private line from the Lab.
+  const lines = () => [line(0, "room"), line(0, "ship", { room: undefined }), mine(0, "lab", "LAB" as RoomId, "danger"), mine(1, "here")];
+  const keysIn = (mode: "room" | "mine" | "both") => lines().filter((l) => shownInMode(l, "BRIDGE" as RoomId, mode)).map((l) => l.key);
+
+  it("filters by mode", () => {
+    expect(keysIn("room")).toEqual(["room", "ship"]);
+    expect(keysIn("both")).toEqual(["room", "ship", "here"]);
+    expect(keysIn("mine")).toEqual(["lab", "here"]);
+  });
+
+  it("counts private lines from every room in the badge, danger and the Mine chip", () => {
+    const v = view(lines());
+    expect(unreadKeys(v, state({}))).toEqual(["r:BRIDGE:0", "ship:0", "private:0", "private:1"]);
+    expect(unreadByChip(v, state({}))).toEqual({ room: 2, mine: 2 });
+    expect(hasUnreadDanger(v, state({}))).toBe(true);
+  });
+
+  it.each([
+    ["room", { "r:BRIDGE": 1, ship: 1 }, ["private:0", "private:1"]],
+    ["mine", { private: 2 }, ["r:BRIDGE:0", "ship:0"]],
+    ["both", { "r:BRIDGE": 1, ship: 1, private: 2 }, []],
+  ] as const)("marks what %s covers", (mode, read, left) => {
+    const { store } = setup();
+    const v = view(lines());
+    store.onView(v);
+    store.fromServer({});
+    store.markAll(mode);
+    expect(store.state().read).toEqual(read);
+    expect(unreadKeys(v, store.state())).toEqual(left);
+  });
+
+  it.each(["mine", "both"] as const)("keeps private lines read after a reload with empty storage (%s)", (mode) => {
+    const first = setup();
+    const v = view(lines());
+    first.store.onView(v);
+    first.store.fromServer({});
+    first.store.markAll(mode);
+    first.store.flush();
+    const sent = first.sent.at(-1);
+    expect(sent).toMatchObject({ type: "logRead", read: { private: 2 } });
+    // A new tab or device: nothing in storage, only what the server got.
+    const fresh = setup(memoryStorage());
+    fresh.store.onView(v);
+    fresh.store.fromServer(sent?.type === "logRead" ? sent.read : {});
+    expect(unreadByChip(v, fresh.store.state()).mine).toBe(0);
   });
 });

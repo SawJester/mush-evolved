@@ -1,6 +1,7 @@
 import { Action, peopleHere, isString } from "./action.ts";
 import { endPushToLeave } from "./accommodate.ts";
 import { cure } from "../infection.ts";
+import { grantGlory } from "../glory.ts";
 import { markSeen } from "../inactivity.ts";
 import { itemsIn, removeItem, isWorking } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
@@ -41,7 +42,11 @@ export class VaccinateAction extends Action<VaccinateActionData> {
     const patient = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     removeItem(state, serumOf(state, player)!.id);
     logPublic(state, player.room, "vaccinated", { name: player.character, target: patient.character });
-    logPrivate(state, player.id, cure(state, patient) ? "vaccineWorked" : "vaccineNothing", { target: patient.character });
+    const wasMush = patient.role === "mush";
+    const cured = cure(state, patient);
+    logPrivate(state, player.id, cured ? "vaccineWorked" : "vaccineNothing", { target: patient.character });
+    // Curing a Mush: sealed glory for the vaccinator (owner, 2026-11-28, #543), learned only at the end.
+    if (cured && wasMush) grantGlory(state, "MUSH_CURED", player.id);
     // Put the patient into a coma after logging `vaccinated` / `cured` so they see those lines upon waking (#489).
     patient.comaUntil = state.cycle + state.config.vaccine.comaCycles;
     emptyQueue(state, patient, false);

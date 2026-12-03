@@ -54,5 +54,7 @@ export function triggerRoomTrap(state: GameState, actor: PlayerState, room: Room
   const index = state.trappedRooms.indexOf(room);
   if (index === -1) return;
   state.trappedRooms.splice(index, 1);
-  contaminate(state, actor);
+  const setBy = state.trapSetBy[room];
+  delete state.trapSetBy[room];
+  contaminate(state, actor, 1, [setBy]);
 }

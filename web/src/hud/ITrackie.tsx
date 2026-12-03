@@ -17,7 +17,8 @@ import { loadThreadsTab, openThreadItem, resolveThread, saveThreadsTab, type Ope
 import { Hint, IconTab } from "./IconButton.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { RoomLog } from "./RoomLog.tsx";
-import { hasUnreadDanger, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
+import { hasUnreadDanger, unreadByChip, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
+import { useRoomLogMode } from "../roomLogMode.ts";
 import { ChannelMenu, PrivateChannels, channelLabel, planFor, type ChannelHandlers, type ChannelPane } from "./PrivateChannels.tsx";
 import { Thread, type ThreadLinks } from "./Thread.tsx";
 import { NewThreadButton, Threads, threadNameFrom } from "./Threads.tsx";
@@ -136,8 +137,10 @@ export function ITrackie({
   const activeTab: TabId = !alive && (tab === "room" || tab === "private") ? "global" : (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard) ? "room" : tab;
   const { tabs: chatUnread, features: featureUnread } = useUnread(view);
   useOwnMessagesRead(view);
-  // The Room tab counts the room log's unread lines (#513) plus unread verbal room chat; the other tabs count their chat.
+  // The Room tab counts the room log's unread lines (#513), your private lines from every room included (#578), plus
+  // unread verbal room chat; the other tabs count their chat.
   const logRead = useLogRead();
+  const logMode = useRoomLogMode();
   const unread: Record<TabId, number> = { ...chatUnread, room: unreadKeys(view, logRead).length + chatUnread.room };
   const roomAlert = hasUnreadDanger(view, logRead);
   const readStore = useChatReadStore();
@@ -178,7 +181,8 @@ export function ITrackie({
   // The expedition report open from the room log or the Expeditions feature, by id (`view.expeditions`).
   const [report, setReport] = useState<string | null>(null);
   const shownSharedPlanet = view.sharedPlanets.find((e) => e.id === sharedPlanet && (showStale || !e.stale))?.id ?? null;
-  // What Mark all read clears (#400): on the Room tab, every room log line (#513) and room chat. Inside an open thread
+  // What Mark all read clears (#400): on the Room tab, what its mode covers (#578): Room the room's log lines and room
+  // chat, Mine your private lines from every room, Both all of those. Inside an open thread
   // (#516), private channel or feature, only what is open: the thread or channel, the picked shared planet or report,
   // else the feature with its shared entries. On a list, every channel on the tab.
   const openRead: ChatRead | null =
@@ -189,14 +193,17 @@ export function ITrackie({
         : activeTab === "threads" && feature
           ? readAllInFeature(view, feature, (feature === "astrophysics" && shownSharedPlanet) || (feature === "expeditions" && shownSharedReport) || null)
           : null;
+  const roomChips = unreadByChip(view, logRead);
   const markable = openRead
     ? readSnap
       ? Object.keys(openRead).reduce((n, c) => n + unreadCount(view.chatCounts, readSnap.read, c as ChannelId, view.chatUnheard, readSnap.local), 0)
       : 0
-    : unread[activeTab];
+    : activeTab === "room"
+      ? (logMode === "mine" ? 0 : roomChips.room + chatUnread.room) + (logMode === "room" ? 0 : roomChips.mine)
+      : unread[activeTab];
   const markAllRead = () => {
-    if (activeTab === "room") logStore?.markAll();
-    readStore?.markAll(openRead ?? readAllOn(view, activeTab));
+    if (activeTab === "room") logStore?.markAll(logMode);
+    if (activeTab !== "room" || logMode !== "mine") readStore?.markAll(openRead ?? readAllOn(view, activeTab));
   };
   const threadLinks: ThreadLinks = {
     open: (id) => {
@@ -298,7 +305,7 @@ export function ITrackie({
 
           {/* keepMounted: hidden with CSS, so chat drafts survive switching tabs. */}
           <Tabs.Panel className="itrackie-panel" value="room" aria-label={t(TAB_TITLES.room)} keepMounted>
-            <RoomLog view={view} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
+            <RoomLog view={view} roomChatUnread={chatUnread.room} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
           </Tabs.Panel>
 
           <Tabs.Panel className="itrackie-panel" value="global" aria-label={t(TAB_TITLES.global)} keepMounted>
