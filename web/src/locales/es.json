@@ -600,6 +600,7 @@
     "ceasefire": "Nadie puede realizar acciones agresivas en esta sala durante 3 ciclos, aunque te vayas. Una vez por partida.",
     "read_book": "Lee un Libro de habilidad y aprende su habilidad para siempre. El libro se destruye; solo puedes aprender de uno.",
     "tear": "Rompe un documento para siempre. ¡Estos malditos papeles están por todas partes!",
+    "write_post_it": "Escribe una nota con lo que quieras, o nada en absoluto, para que la lea quien la encuentre. Gratis.",
     "print_list": "Rastreador: imprime desde la Tabuladora una lista de tripulantes que podrían ser Mush, con al menos un Mush entre ellos. Cuanto más tarde, menos nombres. Una vez por partida.",
     "warp_to_planet": "Truco de desarrollo: pone la nave en órbita de uno de tus planetas al instante, sin combustible. Los demás planetas se pierden y la mitad de los hunters la sigue.",
     "claim_slot": "Ocupa un puesto libre en un plan.",
@@ -642,6 +643,7 @@
     "hyperfreeze": "Hipercongelar",
     "readBook": "Leer",
     "tear": "Romper",
+    "writePostIt": "Escribir una nota",
     "printList": "Imprimir LA lista",
     "build": "Montar",
     "jettison": "Expulsar",
@@ -883,6 +885,7 @@
     "plan_task_invalid": "Una de las tareas ya no es válida.",
     "joke_invalid": "Un chiste tiene como máximo 300 caracteres y 12 líneas.",
     "joke_empty": "Escribe primero tu chiste.",
+    "post_it_invalid": "Una nota tiene como máximo 300 caracteres y 12 líneas.",
     "no_joke": "No puedes volver a contar ese chiste.",
     "heard_joke": "Ya ha oído ese chiste.",
     "cant_leave_ship": "Solo puedes abandonar la nave antes de que se elija a los Mush.",
@@ -1679,6 +1682,7 @@
     "namedPlantExtraFruit": "Las lámparas de calor ayudaron a {{plant}} a producir un fruto extra.",
     "bookRead": "{{name}} se sumerge en un libro de habilidad con gesto intrigado... y aprende la habilidad {{skill}}.",
     "documentTorn": "{{name}} rompe un trocito de papel con aire decidido.",
+    "wrotePostIt": "{{name}} garabatea algo en una nota.",
     "theListPrinted": "{{name}} imprimió LA lista.",
     "expressCooked": "{{name}} hizo una cocina exprés: {{item}}.",
     "hyperfrozen": "{{name}} ha hipercongelado: {{item}}.",
@@ -2839,6 +2843,8 @@
     "read": "Leer",
     "close": "Cerrar",
     "lostAnalysisTitle": "El análisis perdido de Finola",
+    "postItTitle": "Nota",
+    "postItBlank": "No hay nada escrito.",
     "lostAnalysisHeadline": "Detección de la infección de la tripulación al partir. Quienes figuran como negativos no eran Mush.",
     "theListTitle": "LA lista",
     "theListHeadline": "Resultado de la investigación: al menos una de estas personas está infectada por el Mush.",
@@ -3312,6 +3318,13 @@
         "sectors": "Sectores"
       }
     }
+  },
+  "postIt": {
+    "title": "Escribir una nota",
+    "placeholder": "Tu nota…",
+    "hint": "Quien encuentre la nota puede leerla. La sala ve que escribiste una.",
+    "cancel": "Cancelar",
+    "write": "Escribirla"
   },
   "joke": {
     "title": "Contarle un chiste a {{name}}",

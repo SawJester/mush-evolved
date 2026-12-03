@@ -586,6 +586,7 @@
     "ceasefire": "Nobody can take aggressive actions in this room for 3 cycles, even if you leave. Once per game.",
     "read_book": "Reads a Skill book and learns its skill for good. The book is destroyed; you can learn from only one book.",
     "tear": "Tears up a document for good. These cursed papers are everywhere!",
+    "write_post_it": "Writes a post-it with whatever you like on it, or nothing at all, for anyone who finds it to read. Free.",
     "print_list": "Tracker: prints from the Tabulatrix a list of crew members who may be Mush, with at least one Mush among them. The later it is printed, the fewer names. Once per game.",
     "warp_to_planet": "Development cheat: puts the ship in orbit around one of your planets at once, with no fuel. Your other planets are lost and half the hunters follow.",
     "claim_slot": "Takes a free place in a plan.",
@@ -628,6 +629,7 @@
     "hyperfreeze": "Hyperfreeze",
     "readBook": "Read",
     "tear": "Tear up",
+    "writePostIt": "Write a post-it",
     "printList": "Print THE List",
     "build": "Build",
     "jettison": "Jettison",
@@ -868,6 +870,7 @@
     "plan_task_invalid": "One of the tasks is no longer valid.",
     "joke_invalid": "A joke must be at most 300 characters and 12 lines.",
     "joke_empty": "Write your joke first.",
+    "post_it_invalid": "A post-it must be at most 300 characters and 12 lines.",
     "no_joke": "You can't retell that joke.",
     "heard_joke": "They have already heard that joke.",
     "cant_leave_ship": "You can only leave the ship before the Mush are chosen.",
@@ -1654,6 +1657,7 @@
     "namedPlantExtraFruit": "The heat lamps helped {{plant}} produce an extra fruit.",
     "bookRead": "{{name}} dives into a skill book with an intrigued look... and learns {{skill}}.",
     "documentTorn": "{{name}} tears up a little scrap of paper with a determined look.",
+    "wrotePostIt": "{{name}} scribbles something on a post-it.",
     "theListPrinted": "{{name}} printed THE List.",
     "expressCooked": "{{name}} express cooked the {{item}}.",
     "hyperfrozen": "{{name}} hyperfroze the {{item}}.",
@@ -2871,6 +2875,8 @@
     "read": "Read",
     "close": "Close",
     "lostAnalysisTitle": "Finola's lost analysis",
+    "postItTitle": "Post-it",
+    "postItBlank": "Nothing is written on it.",
     "lostAnalysisHeadline": "Crew infection screening at departure. Those listed as negative were not Mush.",
     "theListTitle": "THE List",
     "theListHeadline": "Investigation result: at least one of these people is infected by the Mush.",
@@ -3328,6 +3334,13 @@
         "sectors": "Sectors"
       }
     }
+  },
+  "postIt": {
+    "title": "Write a post-it",
+    "placeholder": "Your note…",
+    "hint": "Anyone who finds the post-it can read it. The room sees that you wrote one.",
+    "cancel": "Cancel",
+    "write": "Write it"
   },
   "joke": {
     "title": "Tell {{name}} a joke",

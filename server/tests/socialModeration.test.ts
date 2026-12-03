@@ -115,6 +115,15 @@ describe("moderateActionText", () => {
     expect(moderateActionText({ ...joke, text: "x".repeat(301) })).toMatchObject({ ok: false, error: "joke_invalid" });
   });
 
+  it("moderates a post-it like a joke, lets a blank one through, and refuses an oversized one", () => {
+    const note = { type: "write_post_it" as const, item: "i1", text: "oh  zorblaxt" };
+    expect(hasActionText(note)).toBe(true);
+    expect(moderateActionText(note)).toEqual({ ok: true, action: { ...note, text: "oh ********" }, raw: "oh  zorblaxt" });
+    expect(moderateActionText({ ...note, text: "" })).toEqual({ ok: true, action: { ...note, text: "" }, raw: undefined });
+    expect(moderateActionText({ ...note, text: "  " })).toEqual({ ok: true, action: { ...note, text: "" }, raw: "  " });
+    expect(moderateActionText({ ...note, text: "x".repeat(301) })).toMatchObject({ ok: false, error: "post_it_invalid" });
+  });
+
   it("passes an action without text through untouched", () => {
     const search = { type: "search" as const };
     expect(hasActionText(search)).toBe(false);

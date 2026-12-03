@@ -1,6 +1,7 @@
 // A printed document's Read window (#394): the rows travel on the item in the view (`ItemView.document`), so reading
 // is client-only, free and private. Finola's lost analysis lists characters, some marked negative (not Mush); THE List
-// (#266) lists characters with at least one Mush among them, or says none are left.
+// (#266) lists characters with at least one Mush among them, or says none are left. A post-it shows the text its
+// writer gave (actions/write_post_it.ts).
 
 import { Dialog } from "@base-ui/react/dialog";
 import type { CharacterId, DocumentState } from "@mush2/shared";
@@ -22,7 +23,13 @@ export function DocumentReader({ document }: { document: DocumentState }) {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger>{t("document.read")}</Dialog.Trigger>
-      {document.kind === "lost_analysis" ? (
+      {document.kind === "post_it" ? (
+        <FramedDialog className="document-popup" heading={t("document.postItTitle")} closeLabel={t("document.close")}>
+          <Dialog.Description className={document.text ? "document-headline post-it-text" : "document-headline sub"}>
+            {document.text || t("document.postItBlank")}
+          </Dialog.Description>
+        </FramedDialog>
+      ) : document.kind === "lost_analysis" ? (
         <FramedDialog className="document-popup" heading={t("document.lostAnalysisTitle")} closeLabel={t("document.close")}>
           <Dialog.Description className="document-headline">{t("document.lostAnalysisHeadline")}</Dialog.Description>
           <ul className="document-rows">

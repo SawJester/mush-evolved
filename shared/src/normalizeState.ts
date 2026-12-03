@@ -474,6 +474,8 @@ export function normalizeDocument(raw: Partial<DocumentState>): DocumentState {
       return { kind: "lost_analysis", rows: need(raw, "rows", t).map(normalizeDocumentRow) };
     case "the_list":
       return { kind: "the_list", characters: [...need(raw, "characters", t)] };
+    case "post_it":
+      return { kind: "post_it", text: need(raw, "text", t) };
     default:
       throw unknownVariant(t, "kind", raw.kind satisfies undefined);
   }
