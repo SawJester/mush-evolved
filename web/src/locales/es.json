@@ -1196,6 +1196,16 @@
     "roomPlaceholder": "Hablar en la sala…",
     "roomReadOnly": "No puedes hablar ahora mismo.",
     "roomLoadOlder": "Cargar mensajes anteriores",
+    "logMode": {
+      "label": "Mostrar en el registro de la sala",
+      "room": "Sala",
+      "mine": "Personal"
+    },
+    "logWindow": {
+      "room": "Inicio del historial de la sala",
+      "private": "Inicio del historial privado",
+      "all": "Inicio del historial"
+    },
     "mushPlaceholder": "Mensaje a los Mush…",
     "graveyardPlaceholder": "Mensaje a los muertos…",
     "readOnly": "Los muertos pueden leer, pero no escribir.",

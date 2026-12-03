@@ -43,7 +43,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   drugDispenser: { reach: "never", test: "leaks.test.ts", note: "Its list is secret; `view.actions` offers each player only their own first N." },
   drugs: { reach: "filtered", test: "drugs.test.ts", note: "As `drugEffects`: only to living Biologists, Medics, Nurses and Mush." },
   fruits: { reach: "filtered", test: "fruits.test.ts", note: "As `fruitEffects`: only to living Botanists, Skilfuls, Chefs and Mush." },
-  log: { reach: "filtered", test: "leaks.test.ts", note: "Your room's public entries, ship-wide ones, and your private ones; room lines only within your window (#365, logWindow.test.ts)." },
+  log: { reach: "filtered", test: "leaks.test.ts", note: "Your room's public entries, ship-wide ones, and your private ones; room lines only within your window (#365), your private ones within 16 cycles (#578; logWindow.test.ts)." },
   chat: { reach: "filtered", test: "leaks.test.ts", note: "Messages in your read channels." },
   nextLogId: { reach: "never", test: "leaks.test.ts", note: "Secret: it counts every line written, hidden ones included, so its jumps would show a hidden line (a conversion, say). That is why live views carry no log ids either; only the replay's SeatView has them." },
   logSeq: { reach: "never", test: "logRead.test.ts", note: "Per-room and ship-wide public log counters; only the viewer's own room's `LogLine.seq` is exposed, and `mergeLogRead` ignores other rooms." },

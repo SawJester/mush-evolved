@@ -346,6 +346,11 @@ export interface PlayerView {
    */
   logSeen: number;
   /**
+   * How many cycles of log you see (#578): `room` for room lines (8, or 16 with Tracker), `private` for your own
+   * private lines (16 for everyone). The Room tab draws a divider where each history starts. Your own info only.
+   */
+  logWindows: { room: number; private: number };
+  /**
    * Messages in `readChannels`: each one's open page and the page before it (#355). Older pages come by request. No
    * `id` (`ChatLine`).
    */

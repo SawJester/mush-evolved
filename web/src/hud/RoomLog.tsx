@@ -1,16 +1,22 @@
 // The iTrackie's Room tab: the log of the room you stand in interleaved with verbal room chat, with per-room unread
 // state (#513). Lines from others stay unread until hovered, tapped, focused, or cleared by Mark all read; your own
-// actions and messages are auto-read.
+// actions and messages are auto-read. Its Room and Personal chips pick what it shows (#578, `roomLogMode.ts`).
 
+import { ToggleGroup } from "@base-ui/react/toggle-group";
+import { Toggle } from "@base-ui/react/toggle";
 import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { chatPageOf, jsonEqual, logLineKey, roomChannel, type ChannelId, type CharacterId, type ChatLine, type LogLine, type PlayerView, type SeqRange } from "@mush2/shared";
+import { CHECK_ICON, UNCHECK_ICON } from "../art/assets.ts";
 import { useChatPages } from "../chatPages.tsx";
 import { useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
-import { isLineUnread, shownIn, useLogRead, useLogReadStore } from "../logRead.ts";
+import { useNames } from "../i18n/names.ts";
+import { isLineUnread, shownInMode, unreadByChip, useLogRead, useLogReadStore } from "../logRead.ts";
+import { chipsOf, modeOf, setRoomLogMode, useRoomLogMode } from "../roomLogMode.ts";
 import { ChatInput } from "./ChatInput.tsx";
 import { CycleDivider } from "./CycleDivider.tsx";
+import { dividerRow, windowDividers, type WindowDivider } from "./logWindowDivider.ts";
 import { FeedEntry, InfoMarker, NeronAvatar, NeronName, WarningMarker, isNeronMessage } from "./FeedEntry.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { MessageEntry, senderOf } from "./Thread.tsx";
@@ -40,7 +46,22 @@ function logRowClass(e: LogLine): string | undefined {
  * line and its time popover (web/CLAUDE.md "Render cost"). `onRead` must be stable (a state setter).
  */
 const LogRow = memo(
-  function LogRow({ entry: e, pos, unread, canRead, onRead }: { entry: LogLine; pos: string; unread: boolean; canRead: boolean; onRead: (report: string) => void }) {
+  function LogRow({
+    entry: e,
+    pos,
+    unread,
+    canRead,
+    onRead,
+    roomName,
+  }: {
+    entry: LogLine;
+    pos: string;
+    unread: boolean;
+    canRead: boolean;
+    onRead: (report: string) => void;
+    /** The room the line was written in, shown in Personal mode (#578). */
+    roomName?: string | undefined;
+  }) {
     const { t } = useTranslation();
     const neron = !e.kind && e.level !== "warning" && e.level !== "danger" && isNeronMessage(e.key);
     const marker = neron ? (
@@ -55,6 +76,7 @@ const LogRow = memo(
     const rowClass = [logRowClass(e), neron && "entry-neron-announcement"].filter(Boolean).join(" ") || undefined;
     return (
       <FeedEntry marker={marker} name={neron ? <NeronName /> : undefined} at={e.at} className={rowClass} pos={pos} unread={unread}>
+        {roomName !== undefined && <span className="log-room">{roomName}</span>}
         {e.defaced && <DefacedBadge />}
         <LogText entry={e} />
         {canRead && (
@@ -65,7 +87,8 @@ const LogRow = memo(
       </FeedEntry>
     );
   },
-  (a, b) => a.pos === b.pos && a.unread === b.unread && a.canRead === b.canRead && a.onRead === b.onRead && jsonEqual(a.entry, b.entry),
+  (a, b) =>
+    a.pos === b.pos && a.unread === b.unread && a.canRead === b.canRead && a.onRead === b.onRead && a.roomName === b.roomName && jsonEqual(a.entry, b.entry),
 );
 
 /** One room chat message, memoized by content like `LogRow` and `ChatRow`. */
@@ -108,13 +131,66 @@ const RoomChatRow = memo(
     jsonEqual(a.message, b.message),
 );
 
+/** A window divider (#578): a thin line where the room history, your private history, or both start. */
+function WindowDividerRow({ divider }: { divider: WindowDivider }) {
+  const { t } = useTranslation();
+  return <li className="window-divider">{t(`itrackie.logWindow.${divider.kind}`)}</li>;
+}
+
+/**
+ * The Room and Personal chips (#578), each with its unread count and a checkbox at the left showing whether it is on. They
+ * keep the plain Mush button sprite either way: the pressed sprite is animated (it flashes) and a dimmed one reads as
+ * disabled. The last chip on can't be turned off.
+ */
+function ModeChips({ counts }: { counts: { room: number; mine: number } }) {
+  const { t } = useTranslation();
+  const mode = useRoomLogMode();
+  const chip = (value: "room" | "mine") => {
+    const name = t(`itrackie.logMode.${value}`);
+    const count = counts[value];
+    const on = chipsOf(mode).includes(value);
+    return (
+      <Toggle value={value} className="log-chip" aria-label={count > 0 ? t("itrackie.unreadTab", { name, count }) : name}>
+        <img className="log-chip-box" src={on ? CHECK_ICON : UNCHECK_ICON} alt="" />
+        {name}
+        {count > 0 && (
+          <span className="log-chip-count" aria-hidden="true">
+            {count}
+          </span>
+        )}
+      </Toggle>
+    );
+  };
+  return (
+    <ToggleGroup
+      multiple
+      className="log-chips"
+      aria-label={t("itrackie.logMode.label")}
+      value={chipsOf(mode)}
+      onValueChange={(chips) => {
+        const next = modeOf(chips);
+        if (next) setRoomLogMode(next);
+      }}
+    >
+      {chip("room")}
+      {chip("mine")}
+    </ToggleGroup>
+  );
+}
+
 export function RoomLog({
   view,
   onRead,
   onSend,
   onToggle,
+  roomChatUnread = 0,
 }: {
-  view: Pick<PlayerView, "log" | "chat" | "chatCounts" | "chatUnheard" | "chatChannels" | "readChannels" | "players" | "you" | "expeditions" | "config">;
+  view: Pick<
+    PlayerView,
+    "log" | "logWindows" | "cycle" | "chat" | "chatCounts" | "chatUnheard" | "chatChannels" | "readChannels" | "players" | "you" | "expeditions" | "config"
+  >;
+  /** Unread verbal room chat, counted on the Room chip. */
+  roomChatUnread?: number | undefined;
   /** Opens an expedition report. Must be stable (a state setter). */
   onRead: (report: string) => void;
   /** Sends verbal room chat in the current room. Absent in read-only views (a replay). */
@@ -123,6 +199,8 @@ export function RoomLog({
   onToggle?: ((channel: ChannelId, seq: number, line: number) => void) | undefined;
 }) {
   const { t } = useTranslation();
+  const names = useNames();
+  const mode = useRoomLogMode();
   const here = view.you.room;
   const channel = roomChannel(here);
   const readable = view.readChannels.includes(channel);
@@ -150,16 +228,17 @@ export function RoomLog({
       if (fetched) olderChat.push(...fetched);
     }
   }
-  const liveChat = readable ? view.chat.filter((m) => m.channel === channel) : [];
-  const roomChat = olderChat.length > 0 ? [...olderChat, ...liveChat] : liveChat;
+  // Room chat is the room's: Personal alone leaves it out.
+  const liveChat = readable && mode !== "mine" ? view.chat.filter((m) => m.channel === channel) : [];
+  const roomChat = mode !== "mine" && olderChat.length > 0 ? [...olderChat, ...liveChat] : liveChat;
 
   const logState = useLogRead();
   const chatStore = useChatReadStore();
   const chatRead = useReadCount(channel, total);
   const chatLocal = useLocalReads(channel);
 
-  // Interleave this room's log lines and verbal room chat chronologically by cycle, then timestamp.
-  const logEntries = view.log.filter((entry) => shownIn(entry, here));
+  // Interleave the mode's log lines and verbal room chat chronologically by cycle, then timestamp.
+  const logEntries = view.log.filter((entry) => shownInMode(entry, here, mode));
   const rows: RoomFeedRow[] = [
     ...logEntries.map((entry, i): RoomFeedRow => ({ kind: "log", entry, pos: logLineKey(entry), cycle: entry.cycle, at: entry.at ?? 0, order: i })),
     ...roomChat.map((message, i): RoomFeedRow => ({ kind: "chat", message, pos: chatRowPos(message.seq), cycle: message.cycle, at: message.at ?? 0, order: logEntries.length + i })),
@@ -171,13 +250,28 @@ export function RoomLog({
   const feedRef = useRef<HTMLOListElement>(null);
   useLiveChatRead(feedRef, channel, total, readable, unheard);
   const marking = useHoverTapFocus(rows, channel, total, unheard, isChatRowUnread);
+  const chipCounts = unreadByChip(view, logState);
+  const dividers = windowDividers(view.cycle, view.logWindows, mode).map((d) => ({ divider: d, at: dividerRow(rows, d.start) }));
+  // Each cycle's divider is drawn once, before its first row or above a window divider starting in it (even when that
+  // cycle has no rows), so the start of each history reads "Day X · Cycle Y" then "Start of … history".
+  let drawnCycle: number | undefined;
+  const cycleDivider = (cycle: number) => {
+    if (drawnCycle === cycle) return null;
+    drawnCycle = cycle;
+    return <CycleDivider key={`cycle-${cycle}`} cycle={cycle} cyclesPerDay={view.config.cyclesPerDay} />;
+  };
+  const dividersAt = (i: number) =>
+    dividers
+      .filter((d) => d.at === i)
+      .flatMap((d) => [cycleDivider(d.divider.start), <WindowDividerRow key={`window-${d.divider.kind}`} divider={d.divider} />]);
 
   return (
     <div className="thread">
-      <Scroller items={rows.length} scrollKey={here}>
+      {view.you.alive && <ModeChips counts={{ room: chipCounts.room + roomChatUnread, mine: chipCounts.mine }} />}
+      <Scroller items={rows.length} scrollKey={`${here}:${mode}`}>
         {/* aria-live is off here: new entries are spoken by the announcer (announce.ts), so a hidden tab still announces and bursts are batched. */}
         <div role="log" aria-live="off" aria-label={t("itrackie.tabs.room")}>
-          {readable && pages && oldestShown > 0 && (
+          {readable && mode !== "mine" && pages && oldestShown > 0 && (
             <button
               type="button"
               className="room-load-older"
@@ -198,7 +292,8 @@ export function RoomLog({
             <ol ref={feedRef} className="feed" tabIndex={0} {...marking}>
               {rows.map((row, i) => (
                 <Fragment key={row.pos}>
-                  {rows[i - 1]?.cycle !== row.cycle && <CycleDivider cycle={row.cycle} cyclesPerDay={view.config.cyclesPerDay} />}
+                  {dividersAt(i)}
+                  {cycleDivider(row.cycle)}
                   {row.kind === "log" ? (
                     <LogRow
                       entry={row.entry}
@@ -206,6 +301,7 @@ export function RoomLog({
                       unread={isLogRowUnread(row.entry)}
                       canRead={row.entry.key === "expeditionReturned" && view.expeditions.some((r) => r.id === row.entry.params?.report)}
                       onRead={onRead}
+                      roomName={mode === "mine" && row.entry.room !== undefined ? names.room(row.entry.room) : undefined}
                     />
                   ) : (
                     <RoomChatRow
@@ -220,6 +316,7 @@ export function RoomLog({
                   )}
                 </Fragment>
               ))}
+              {dividersAt(rows.length)}
             </ol>
           )}
         </div>

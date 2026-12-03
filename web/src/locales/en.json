@@ -1178,6 +1178,16 @@
     "roomPlaceholder": "Say something to the room…",
     "roomReadOnly": "You can't speak right now.",
     "roomLoadOlder": "Load older messages",
+    "logMode": {
+      "label": "Show in the room log",
+      "room": "Room",
+      "mine": "Personal"
+    },
+    "logWindow": {
+      "room": "Start of room history",
+      "private": "Start of private history",
+      "all": "Start of history"
+    },
     "mushPlaceholder": "Message the Mush…",
     "graveyardPlaceholder": "Message the dead…",
     "readOnly": "The dead can read, but not post.",

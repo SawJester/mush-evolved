@@ -57,6 +57,29 @@ export const INITIAL_LOG_READ: LogReadState = { body: null, read: null, local: E
 /** Whether the Room tab shows `line` while you stand in `room`: ship-wide lines and the room's own. */
 export const shownIn = (line: Pick<LogLine, "room">, room: RoomId): boolean => line.room === undefined || line.room === room;
 
+/**
+ * What the Room tab shows (#578), picked with its Room and Personal chips: `room` is room lines and ship-wide public lines,
+ * `mine` is all your private lines from any room, `both` is the room's lines with your private lines from this room.
+ */
+export type LogMode = "room" | "mine" | "both";
+
+const isPrivateLine = (line: Pick<LogLine, "visibleTo">): boolean => line.visibleTo !== "all";
+
+/** Whether the Room tab shows `line` in `mode` while you stand in `room`. */
+export function shownInMode(line: Pick<LogLine, "room" | "visibleTo">, room: RoomId, mode: LogMode): boolean {
+  if (isPrivateLine(line)) return mode === "mine" || (mode === "both" && shownIn(line, room));
+  return mode !== "mine" && shownIn(line, room);
+}
+
+/**
+ * Whether Mark all read in `mode` covers `line` (owner, 2026-12-02, #578): Room covers room and ship-wide lines, Personal
+ * all your private lines, Both both, private lines from other rooms included though Both doesn't show them.
+ */
+export function coveredBy(line: Pick<LogLine, "room" | "visibleTo">, room: RoomId, mode: LogMode): boolean {
+  if (isPrivateLine(line)) return mode !== "room";
+  return mode !== "mine" && shownIn(line, room);
+}
+
 /** Whether `line` is unread in `state`. Own actions (`own: true`) are never unread. */
 export function isLineUnread(state: LogReadState, line: Pick<LogLine, "room" | "visibleTo" | "seq" | "own">): boolean {
   if (state.read === null || line.own) return false;
@@ -65,20 +88,37 @@ export function isLineUnread(state: LogReadState, line: Pick<LogLine, "room" | "
   return line.seq >= from && !(state.local[scope] ?? NO_SEQS).includes(line.seq);
 }
 
-/** The unread lines the Room tab shows, as `logLineKey` strings, oldest first. The dead have no Room tab, so none. */
+const counting = (view: LogViewPart, state: LogReadState): boolean => state.read !== null && view.you.alive && state.body === view.you.id;
+
+/**
+ * The unread lines the Room tab counts, as `logLineKey` strings, oldest first: the room's lines and your private lines
+ * from every room (#578). The dead have no Room tab, so none.
+ */
 export function unreadKeys(view: LogViewPart, state: LogReadState): string[] {
-  if (state.read === null || !view.you.alive || state.body !== view.you.id) return [];
+  if (!counting(view, state)) return [];
   const out: string[] = [];
   for (const line of view.log) {
-    if (shownIn(line, view.you.room) && isLineUnread(state, line)) out.push(logLineKey(line));
+    if (coveredBy(line, view.you.room, "both") && isLineUnread(state, line)) out.push(logLineKey(line));
   }
   return out;
 }
 
-/** Whether any unread line the Room tab shows has `level === "danger"`. */
+/** Unread log lines per chip (#578): `room` for room and ship-wide lines, `mine` for your private lines from every room. */
+export function unreadByChip(view: LogViewPart, state: LogReadState): { room: number; mine: number } {
+  const out = { room: 0, mine: 0 };
+  if (!counting(view, state)) return out;
+  for (const line of view.log) {
+    if (!isLineUnread(state, line)) continue;
+    if (isPrivateLine(line)) out.mine += 1;
+    else if (shownIn(line, view.you.room)) out.room += 1;
+  }
+  return out;
+}
+
+/** Whether any unread line the Room tab counts (`unreadKeys`) has `level === "danger"`. */
 export function hasUnreadDanger(view: LogViewPart, state: LogReadState): boolean {
-  if (state.read === null || !view.you.alive || state.body !== view.you.id) return false;
-  return view.log.some((line) => line.level === "danger" && shownIn(line, view.you.room) && isLineUnread(state, line));
+  if (!counting(view, state)) return false;
+  return view.log.some((line) => line.level === "danger" && coveredBy(line, view.you.room, "both") && isLineUnread(state, line));
 }
 
 /**
@@ -172,8 +212,8 @@ export interface LogReadStore {
   fromServer: (read: Readonly<LogReadMap>) => void;
   /** The line with `logLineKey` `key` was hovered, tapped or focused. */
   markRead: (key: string) => void;
-  /** Mark all lines currently shown in the Room tab as read. */
-  markAll: () => void;
+  /** Marks read every line Mark all read covers in `mode` (`coveredBy`). */
+  markAll: (mode: LogMode) => void;
   /** Sends raised counts now (page hidden, closed, reconnected, or before moving rooms). */
   flush: () => void;
   /** Sends what is pending; the store stays usable. */
@@ -309,12 +349,12 @@ export function createLogReadStore({
       const nextLocal: LogLocalReads = { ...state.local, [scope]: [...cur, seq].sort((a, b) => a - b) };
       set(advanced({ ...state, local: nextLocal }));
     },
-    markAll: () => {
+    markAll: (mode) => {
       if (!last || state.read === null) return;
       const local: LogLocalReads = { ...state.local };
       let changed = false;
       for (const line of last.log) {
-        if (!shownIn(line, last.you.room) || !isLineUnread(state, line)) continue;
+        if (!coveredBy(line, last.you.room, mode) || !isLineUnread(state, line)) continue;
         const scope = logScope(line);
         const cur = local[scope] ?? NO_SEQS;
         if (!cur.includes(line.seq)) {

@@ -645,3 +645,52 @@
   margin: var(--space-2) auto;
   padding: 0 var(--space-3);
 }
+
+/* The Room log's Room and Mine chips (#578): Base UI Toggles drawn as plain Mush buttons, a checkbox icon at the left
+   showing whether each is on. */
+.log-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: 0 0 var(--space-1);
+}
+.log-chips .log-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  min-height: 1.75rem;
+}
+.log-chip-box {
+  width: 16px;
+  height: 16px;
+  zoom: var(--ui-zoom);
+}
+.log-chip-count {
+  font-weight: bold;
+}
+/* The room a private line was written in, in Mine mode. */
+.log-room {
+  margin-right: var(--space-1);
+  color: var(--muted);
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+/* Where the room or private history starts (#578): small text on a thin line, under that cycle's divider. */
+.feed > li.window-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+.feed > li.window-divider::before,
+.feed > li.window-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid currentColor;
+  opacity: 0.4;
+}
