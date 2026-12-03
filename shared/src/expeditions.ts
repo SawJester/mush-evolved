@@ -52,6 +52,7 @@ import { CORPSE_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { afterArmor } from "./armor.ts";
 import { isWorking, itemsIn, removeItem, sameContainer, spawnInRoom } from "./items.ts";
 import { logPrivate, logPublic } from "./log.ts";
+import { neronAnnounce } from "./chat.ts";
 import { isTraveling } from "./navigation.ts";
 import { retargetNow } from "./hunters.ts";
 import { canFly, canTakeoff, expeditionCraft, isLostPlace, lostPlace, onExpedition, PATROL_SHIPS, patrolShip, type PatrolShip, withCrew } from "./patrol.ts";
@@ -436,7 +437,7 @@ export function abandonExpedition(state: GameState): void {
     state.expedition = null;
     if (!away.ship) {
       state.icarusLost = true;
-      if (report) logPublic(state, undefined, "icarusLost", { planet: report.planet }, "warning");
+      if (report) neronAnnounce(state, "icarusLost", { planet: report.planet });
     }
     for (const p of state.players) {
       if (p.alive && p.room === craft) killPlayer(state, p, "abandoned");
@@ -452,8 +453,8 @@ function strandCrew(state: GameState): void {
   const report = state.expeditions.find((r) => r.id === away.report)!;
   // A patrol ship on the planet is recalled or lost like the Icarus (owner, 2026-11-09, #359).
   if (projectActive(state, "AUTO_RETURN_ICARUS")) {
-    if (away.ship) logPublic(state, undefined, "patrolRecalled", { room: away.ship, planet: report.planet }, "warning");
-    else logPublic(state, undefined, "icarusRecalled", { planet: report.planet }, "warning");
+    if (away.ship) neronAnnounce(state, "patrolRecalled", { room: away.ship, planet: report.planet });
+    else neronAnnounce(state, "icarusRecalled", { planet: report.planet });
     returnExpedition(state);
     return;
   }
@@ -462,7 +463,7 @@ function strandCrew(state: GameState): void {
   // Its pilot's death loses a patrol ship, with its own NERON line (death.ts).
   if (!away.ship) {
     state.icarusLost = true;
-    logPublic(state, undefined, "icarusLost", { planet: report.planet }, "warning");
+    neronAnnounce(state, "icarusLost", { planet: report.planet });
   }
   for (const id of report.members) {
     const p = state.players.find((q) => q.id === id)!;
@@ -734,7 +735,7 @@ function getLost(ctx: Ctx, event: ExpeditionEvent, pool: PlayerState[]): void {
   (report.lostAt ??= {})[p.id] = report.events.length + 1;
   planet.sectors.push({ tag: "LOST", known: true });
   ctx.redraw = true;
-  logPublic(state, undefined, "crewLost", { name: p.character, planet: planet.name }, "warning");
+  neronAnnounce(state, "crewLost", { name: p.character, planet: planet.name });
 }
 
 /**

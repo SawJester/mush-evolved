@@ -9,7 +9,7 @@ import { endAccommodationOnDeath } from "./accommodation.ts";
 import { gainMorale } from "./adjustStats.ts";
 import { shipInvincible } from "./cheats.ts";
 import type { CharacterId } from "./characters.ts";
-import { removeFromChannel, pushChat } from "./chat.ts";
+import { neronAnnounce, removeFromChannel, pushChat } from "./chat.ts";
 import { CORPSE_ITEM, ITRACKIE_ITEM } from "./itemIds.ts";
 import { sameContainer, spawnInRoom } from "./items.ts";
 import { isDefaced, logPrivate, logPublic, withoutActor } from "./log.ts";
@@ -195,7 +195,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
  */
 export function endIfAllInactive(state: GameState): boolean {
   if (!allLivingInactive(state)) return false;
-  logPublic(state, undefined, "shipDestroyedInactive", undefined, "warning");
+  neronAnnounce(state, "shipDestroyedInactive");
   endGame(state, "mush", "ship_destroyed");
   for (const p of state.players) killPlayer(state, p, "daedalus_destroyed");
   return true;
@@ -214,7 +214,7 @@ function loseShipOnPlanet(state: GameState, player: Readonly<PlayerState>): void
     shipState.destroyed = true;
     shipState.armor = 0;
     state.items = state.items.filter((i) => !sameContainer(i.at, { kind: "room", id: ship.id }));
-    if (state.bios.death_announcements) logPublic(state, undefined, "patrolLeftOnPlanet", { room: ship.id }, "warning");
+    if (state.bios.death_announcements) neronAnnounce(state, "patrolLeftOnPlanet", { room: ship.id });
   }
 }
 

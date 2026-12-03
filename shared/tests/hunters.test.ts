@@ -169,7 +169,7 @@ describe("a hunter's turn", () => {
     expect(s.ship.hull).toBe(0);
     expect(s.players.every((p) => !p.alive)).toBe(true);
     expect([s.phase, s.winner, s.ending]).toEqual(["ended", "mush", "ship_destroyed"]);
-    expect(s.log.some((e) => e.key === "shipDestroyed" && e.visibleTo === "all" && e.room === undefined)).toBe(true);
+    expect(s.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyed")).toBe(true);
   });
 });
 

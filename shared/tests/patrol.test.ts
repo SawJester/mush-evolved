@@ -21,6 +21,8 @@ const land = (ship = LONGANE): Action => ({ type: "land", equipment: commandId(s
 /** Why `id` can't do `action` (null if they can): `applyAction` only says "illegal_action". */
 const refusal = (s: GameState, id: string, action: Action) => ACTIONS[action.type]!.check(s, player(s, id), action);
 const lines = (s: GameState, id: string, key: string) => viewFor(s, id).log.filter((e) => e.key === key);
+/** System lines in global chat with `key` (ship-wide events, #579); `_id` reads global only with an iTrackie, which these games don't hand out. */
+const announced = (s: GameState, _id: string, key: string) => s.chat.flatMap((m) => (m.channel === "global" && m.system?.key === key ? [m.system] : []));
 
 /** p0 (a Pilot) and p1 in Bay Alpha, p2 in the laboratory. */
 function ship(config: Partial<GameConfig> = {}): GameState {
@@ -430,7 +432,7 @@ describe("rough manoeuvres", () => {
     const next = mustApply(s, "p1", takeoff());
     expect(next.patrolShips[LONGANE.id]).toMatchObject({ armor: 0, destroyed: true });
     expect(player(next, "p1").alive).toBe(false);
-    expect(lines(next, "p0", "patrolDestroyed")).toHaveLength(1);
+    expect(announced(next, "p0", "patrolDestroyed")).toHaveLength(1);
     expect(refusal(next, "p0", takeoff())).toBe("no_ship");
   });
 
@@ -443,7 +445,7 @@ describe("rough manoeuvres", () => {
     const next = mustApply(roughLanding, "p1", land());
     expect(next.patrolShips[LONGANE.id]).toMatchObject({ armor: 0, destroyed: true, out: false });
     expect(player(next, "p1")).toMatchObject({ alive: true, room: BAY });
-    expect(lines(next, "p0", "patrolDestroyed")).toHaveLength(1);
+    expect(announced(next, "p0", "patrolDestroyed")).toHaveLength(1);
     expect(offered(next, "p0").some((a) => a.type === "takeoff" && a.equipment === interfaceId(LONGANE))).toBe(false);
     expect(refusal(next, "p0", takeoff())).toBe("no_ship");
     const iface = viewFor(next, "p0").roomEquipment.find((e) => e.id === interfaceId(LONGANE));
@@ -492,7 +494,7 @@ describe("hunters and ships in flight", () => {
     expect(next.patrolShips[LONGANE.id]).toMatchObject({ armor: 0, out: true, destroyed: true });
     expect(player(next, "p0").alive).toBe(false);
     expect(next.hunters.list[0]!.target).toBeNull();
-    for (const id of ["p1", "p2"]) expect(lines(next, id, "patrolDestroyed")).toMatchObject([{ params: { room: LONGANE.id }, level: "warning" }]);
+    for (const id of ["p1", "p2"]) expect(announced(next, id, "patrolDestroyed")).toMatchObject([{ params: { room: LONGANE.id } }]);
     // It can't be taken again: the bay's interface shows it destroyed.
     expect(viewFor(next, "p1").roomEquipment.find((e) => e.id === interfaceId(LONGANE))).toMatchObject({ out: true, destroyed: true });
     player(next, "p1").skills = ["pilot"];
@@ -523,7 +525,7 @@ describe("hunters and ships in flight", () => {
       expect(next.patrolShips[LONGANE.id]).toMatchObject({ out: true, destroyed: true });
       expect(next.patrolShips[JUJUBE.id]).toMatchObject({ out: false, destroyed: false });
       expect(player(next, "p0").alive).toBe(false);
-      expect(lines(next, "p1", "patrolLost")).toMatchObject([{ params: { room: LONGANE.id }, level: "warning" }]);
+      expect(announced(next, "p1", "patrolLost")).toMatchObject([{ params: { room: LONGANE.id } }]);
     }
   });
 
@@ -550,7 +552,7 @@ describe("hunters and ships in flight", () => {
         const next = mustApply(s, "p2", jump);
         expect(next.patrolShips[LONGANE.id]).toMatchObject({ out: false, destroyed: false });
         expect(player(next, "p0")).toMatchObject({ alive: true, room: LONGANE.bay });
-        expect(lines(next, "p1", "patrolLost")).toEqual([]);
+        expect(announced(next, "p1", "patrolLost")).toEqual([]);
       }
     });
 
@@ -725,7 +727,7 @@ describe("debris", () => {
     expect(inRoom(next, LONGANE.id)).toEqual([]);
     expect(next.space.map((d) => d.type).sort()).toEqual(["corpse", "metal_scraps", "wrench"]);
     expect(next.space.find((d) => d.type === "corpse")).toMatchObject({ of: "p0" });
-    expect(lines(next, "p1", "patrolDestroyed")).toHaveLength(1);
+    expect(announced(next, "p1", "patrolDestroyed")).toHaveLength(1);
   });
 
   it("landing unloads the ship's room into the bay, with a secret line there counting what isn't hidden", () => {

@@ -1055,7 +1055,8 @@ describe("expeditions, phase 2: time away", () => {
         for (const id of crewIds) expect(player(next, id)).toMatchObject({ room: ICARUS, alive: true });
         const lines = next.log.slice(t.log.length);
         expect(lines.filter((e) => e.key === "icarusDisembarked").map((e) => e.visibleTo)).toEqual(crewIds.map((id) => [id]));
-        expect(lines.some((e) => e.key === "icarusLeft" || e.key === "icarusLost")).toBe(false);
+        expect(lines.some((e) => e.key === "icarusLeft")).toBe(false);
+        expect(next.chat.some((m) => m.system?.key === "icarusLost")).toBe(false);
         expect(next.icarusLost).toBe(false);
       }
     });
@@ -1072,8 +1073,9 @@ describe("expeditions, phase 2: time away", () => {
         expect(inCraft(t)).toEqual([]);
         // Nothing came back: no bodies, loot or the members' items anywhere.
         expect(t.items.some((i) => i.type === "corpse" || i.type === "starmap" || expedition.loot.harvest.includes(i.type))).toBe(false);
-        const line = t.log.find((e) => e.key === "icarusLost")!;
-        expect(line).toMatchObject({ visibleTo: "all", params: { planet: "Fugunys" }, level: "warning" });
+        // Ship-wide: a system line in global chat, not the log (#579).
+        expect(t.chat.find((m) => m.system?.key === "icarusLost")).toMatchObject({ channel: "global", system: { params: { planet: "Fugunys" } } });
+        expect(t.log.some((e) => e.key === "icarusLost")).toBe(false);
         expect(t.log.some((e) => e.key === "expeditionReturned")).toBe(false);
         expect(viewFor(t, "p5").expedition).toBeNull();
       }
@@ -1109,7 +1111,7 @@ describe("expeditions, phase 2: time away", () => {
       expect(t.expeditions[0]!.events).toHaveLength(2);
       expect(harvested(t)).toBe(loot);
       expect(t.items.find((i) => i.type === "starmap")!.at).toEqual({ kind: "player", id: "p1" });
-      expect(t.log.find((e) => e.key === "icarusRecalled")).toMatchObject({ visibleTo: "all", params: { planet: "Fugunys" } });
+      expect(t.chat.find((m) => m.system?.key === "icarusRecalled")).toMatchObject({ channel: "global", system: { params: { planet: "Fugunys" } } });
       expect(t.log.filter((e) => e.key === "expeditionReturned")).toHaveLength(crewIds.length);
     });
 
@@ -1120,7 +1122,7 @@ describe("expeditions, phase 2: time away", () => {
       s.ship.combustion = 3;
       const t = must(applyAction(s, "p4", leave));
       expect(t.icarusLost).toBe(false);
-      expect(t.log.some((e) => e.key === "icarusLost" || e.key === "icarusRecalled")).toBe(false);
+      expect(t.chat.some((m) => m.channel === "global" && m.system?.key === "icarusLost")).toBe(false);
     });
   });
 
@@ -1175,7 +1177,7 @@ describe("expeditions, phase 3, slice B: getting lost", () => {
     expect(event(next)).toEqual({ sector: "COLD", kind: "lost", who: p.character });
     expect(next.planets.p5![0]!.sectors).toContainEqual({ tag: "LOST", known: true });
     expect(viewFor(next, "p5").planets[0]!.sectors).toContain("LOST");
-    expect(next.log.find((e) => e.key === "crewLost")).toMatchObject({ visibleTo: "all", params: { name: p.character, planet: "Fugunys" }, level: "warning" });
+    expect(next.chat.find((m) => m.system?.key === "crewLost")).toMatchObject({ channel: "global", system: { params: { name: p.character, planet: "Fugunys" } } });
     // A public alert while they are lost, to everyone; they are not back, so no return line for them.
     for (const id of ["p0", "p4", "p5"]) expect(viewFor(next, id).lost).toEqual([{ name: p.character, planet: "Fugunys" }]);
     const returned = next.log.filter((e) => e.key === "expeditionReturned").map((e) => e.visibleTo);
@@ -1924,7 +1926,7 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     expect(t.patrolShips[LONGANE.id]).toMatchObject({ destroyed: true, onPlanet: null });
     expect(inShip(t)).toEqual([]);
     expect(t.items.some((i) => i.type === "blaster" || (i.type === "corpse" && i.of === "p0"))).toBe(false);
-    expect(t.log.find((e) => e.key === "patrolLeftOnPlanet")).toMatchObject({ visibleTo: "all", params: { room: LONGANE.id }, level: "warning" });
+    expect(t.chat.find((m) => m.system?.key === "patrolLeftOnPlanet")).toMatchObject({ channel: "global", system: { params: { room: LONGANE.id } } });
   });
 
   it("says nothing of the lost ship when the BIOS has death announcements off", () => {
@@ -1932,7 +1934,7 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     s.bios.death_announcements = false;
     const t = runOut(must(applyAction(s, "p0", landOn)));
     expect(t.patrolShips[LONGANE.id]).toMatchObject({ destroyed: true });
-    expect(t.log.some((e) => e.key === "patrolLeftOnPlanet")).toBe(false);
+    expect(t.chat.some((m) => m.channel === "global" && m.system?.key === "patrolLeftOnPlanet")).toBe(false);
   });
 
   describe("a lost pilot", () => {
@@ -1986,12 +1988,12 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
       if (magnetic) {
         expect(player(t, "p0")).toMatchObject({ alive: true, room: LONGANE.bay });
         expect(t.patrolShips[LONGANE.id]).toMatchObject({ out: false, onPlanet: null, destroyed: false });
-        expect(t.log.some((e) => e.key === "patrolRecalled")).toBe(true);
+        expect(t.chat.some((m) => m.channel === "global" && m.system?.key === "patrolRecalled")).toBe(true);
       } else {
         expect(player(t, "p0").alive).toBe(false);
         expect(t.patrolShips[LONGANE.id]).toMatchObject({ destroyed: true });
         expect(inShip(t)).toEqual([]);
-        expect(t.log.some((e) => e.key === "icarusLost")).toBe(false);
+        expect(t.chat.some((m) => m.channel === "global" && m.system?.key === "icarusLost")).toBe(false);
       }
     }
   });

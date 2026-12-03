@@ -2831,7 +2831,7 @@ describe("fires (fireShare.ts, extinguish goal, #429)", () => {
     expect(taken[4]).toEqual({ type: "move", to: "CORRIDOR_A" });
     // Later cycles bring new random fires, so only the first round is pinned down. Hunters may still destroy the
     // ship in 40 turns (the seed decides), which isn't the bot's doing.
-    if (!end.log.some((e) => e.key === "shipDestroyed")) expect(end.players.find((p) => p.id === id)!.alive).toBe(true);
+    if (!end.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyed")) expect(end.players.find((p) => p.id === id)!.alive).toBe(true);
   });
 
   it("searches only above the AP reserve", () => {

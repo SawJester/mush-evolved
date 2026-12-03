@@ -70,7 +70,7 @@ describe("Oxygenated ducts (OXY_MORE)", () => {
     const after = must(applyInput(s, { type: "cycle", at: 0 }));
     expect(after.ship.oxygen).toBe(0);
     expect(after.players.filter((p) => !p.alive)).toHaveLength(1);
-    expect(after.log.some((e) => e.key === "oxygenOut")).toBe(true);
+    expect(after.chat.some((m) => m.channel === "global" && m.system?.key === "oxygenOut")).toBe(true);
     expect(globalSystem(after).filter((m) => m?.key === "oxygenSavedDucts")).toHaveLength(1);
   });
 

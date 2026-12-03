@@ -19,7 +19,7 @@ import { ITEM_TYPES, isItemTypeId } from "./itemTypes.ts";
 import { newItemId } from "./items.ts";
 import { startCharges } from "./charges.ts";
 import { becameDirty, enterRoom, enteredRoom } from "./modifiers.ts";
-import { logPublic } from "./log.ts";
+import { neronAnnounce } from "./chat.ts";
 import { PLANET_TAG_IDS, type PlanetTag } from "./planets.ts";
 import { inCraft } from "./patrol.ts";
 import { addStatus, isImmune, type StatusId } from "./statuses.ts";
@@ -55,7 +55,7 @@ const arriveAt = (ending: "sol" | "eden", logKey: "returnedToSol" | "returnedToE
   group: "destinations",
   arg: "none",
   apply: (state, me) => {
-    logPublic(state, undefined, logKey, { name: me.character });
+    neronAnnounce(state, logKey, { name: me.character });
     // Eden is a human win even with Mush alive (#478); Sol goes to whoever is alive (victory.ts).
     endGame(state, ending === "eden" ? "humans" : winnerOnArrival(state), ending);
     return null;

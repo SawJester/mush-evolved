@@ -247,11 +247,7 @@ describe("return to Sol", () => {
     s.players[2]!.alive = false;
     const r = must(applyAction(s, "p0", home));
     expect([r.phase, r.winner, r.launched]).toEqual(["playing", null, { destination: "sol", by: "p0" }]);
-    expect(r.log.at(-1)).toMatchObject({ key: "returnedToSol", visibleTo: "all", params: { name: s.players[0]!.character } });
-    expect(r.log.at(-1)).not.toHaveProperty("room");
-    // Someone elsewhere sees the line too.
-    r.players[1]!.room = "REFECTORY";
-    expect(viewFor(r, "p1").log.some((e) => e.key === "returnedToSol")).toBe(true);
+    expect(r.chat.at(-1)).toMatchObject({ channel: "global", system: { key: "returnedToSol", params: { name: s.players[0]!.character } } });
     const ended = nextCycle(r);
     expect([ended.phase, ended.winner, ended.ending]).toEqual(["ended", "humans", "sol"]);
     for (const id of ["p0", "p1", "p2"]) {

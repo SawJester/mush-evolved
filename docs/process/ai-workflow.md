@@ -6687,3 +6687,11 @@ Owner asked for terminal access to be a double-press action again and to get you
 
 - Web only, no rule change. Your own status row shows satiety as one belly status (`belly_full.png`) with its count on the corner, in Full belly's place: grayscale while the view has no `full_belly` (you can eat), absent at 0, private. The ID card's satiety chip became "Cycles until Hungry" (`cyclesUntilHungry` in `hud/SatietyInfo.tsx`: satiety + 24, or what is left at 0; 0 once Hungry), shown to Mush too, keeping the old card and caption; the Mush line now reads "Mush don't suffer from starvation." en/fr/es added; design kit shows both belly states.
 - Worked: the issue's plan was precise enough to implement directly; reusing the `status-count` corner badge and the Full belly slot in the status order kept the change small.
+
+## 2026-12-02: Ship-wide events in global chat (#579)
+
+- The 13 room-less `logPublic(state, undefined, …)` call sites (oxygen out, asteroid, patrol destroyed/lost/left on a planet, Icarus/patrol recalled or lost, crew lost, ship destroyed, returned to Sol/Eden) now post system lines to global chat through a new `shipWideEvent` in `chat.ts`, and no longer go to the room log.
+- Owner picked both open questions from Claude's recommendations: global system messages (one read state, replays unchanged, the dead see them) over drawing log lines in global, and global only, not both.
+- Needed correcting along the way: Claude first made `logPublic`'s room required, then found the log's own ship-wide machinery (cycle/day lines, pruning, the `"ship"` read scope, tests for the dead) still uses room-less lines, so reverted that as scope creep. Tests that checked a seat's view failed because global chat needs an iTrackie, which test games don't hand out; that is also a real consequence (a living player without a working iTrackie no longer sees these events), flagged to the owner.
+- Chat system lines have no `level`, so the former warning keys were added to the screen reader's `URGENT_LOG_KEYS`.
+- Follow-up (owner): these lines are NERON announcements, not plain info lines. The 13 keys joined `NERON_MESSAGE_KEYS` and the call sites use `neronAnnounce` directly; the `shipWideEvent` helper went away. The owner accepted that a living player without a working iTrackie no longer sees them.
