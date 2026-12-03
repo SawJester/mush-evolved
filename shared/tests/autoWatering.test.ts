@@ -9,7 +9,7 @@ import { makeSeats, must, player, setProgress, testConfig } from "./support.ts";
 const HERE = "REFECTORY";
 const ELSEWHERE = "MEDLAB";
 
-const globalSystem = (s: Readonly<GameState>) => s.chat.filter((m) => m.channel === "global" && m.system !== undefined).map((m) => m.system);
+const globalSystem = (s: Readonly<GameState>) => s.chat.filter((m) => m.channel === "announcements" && m.system !== undefined).map((m) => m.system);
 
 function ship(autoWatering?: Partial<GameConfig["project"]["autoWatering"]>, fire?: Partial<GameConfig["fire"]>): GameState {
   const config = testConfig({ project: { autoWatering }, fire: { spreadChance: 0, breakChance: 0, hullChance: 0, ...fire } });

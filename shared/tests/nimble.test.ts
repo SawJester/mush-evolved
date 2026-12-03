@@ -144,7 +144,7 @@ describe("nimble fingers", () => {
     s.ship.combustion = 1;
     const cmd = s.equipment[bridge]!.find((e) => e.type === "PILOT_MODULE")!;
     const traveled = mustApply(s, "p0", { type: "travel", equipment: cmd.id });
-    const shipChat = viewFor(traveled, "p1").chat.find((m) => m.channel === "global" && m.system?.key === "shipMoving");
+    const shipChat = viewFor(traveled, "p1").chat.find((m) => m.channel === "announcements" && m.system?.key === "shipMoving");
     expect(shipChat).toBeDefined();
   });
 

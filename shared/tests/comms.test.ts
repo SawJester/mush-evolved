@@ -96,14 +96,14 @@ describe("communication center", () => {
         expect(s.comms.solChance).toBe(cfg.sol.startChance + fails * cfg.sol.chancePerFail);
       }
       expect(s.log.filter((e) => e.key === "solFailed")).toHaveLength(fails);
-      expect(s.chat.find((m) => m.channel === "global" && m.system?.key === "solLinkEstablished")).toMatchObject({
-        channel: "global",
+      expect(s.chat.find((m) => m.channel === "announcements" && m.system?.key === "solLinkEstablished")).toMatchObject({
+        channel: "announcements",
         from: null,
         system: { key: "solLinkEstablished", params: { name: player(s, "p1").character } },
       });
       // The link and success line are ship-wide public; failure lines stay private and `everLinked` is not sent.
       expect(viewFor(s, "p2").comms.linked).toBe(true);
-      expect(viewFor(s, "p2").chat.some((m) => m.channel === "global" && m.system?.key === "solLinkEstablished")).toBe(true);
+      expect(viewFor(s, "p2").chat.some((m) => m.channel === "announcements" && m.system?.key === "solLinkEstablished")).toBe(true);
       expect(viewFor(s, "p2").log.some((e) => e.key === "solFailed")).toBe(false);
       expect(JSON.stringify(viewFor(s, "p2"))).not.toContain("everLinked");
     });
@@ -131,7 +131,7 @@ describe("communication center", () => {
       player(s, "p0").morale = 4;
       player(s, "p1").morale = 4;
       s = must(applyAction(s, "p0", contactSol));
-      expect(s.chat.filter((m) => m.channel === "global" && m.system?.key === "solLinkEstablished")).toHaveLength(2);
+      expect(s.chat.filter((m) => m.channel === "announcements" && m.system?.key === "solLinkEstablished")).toHaveLength(2);
       expect(player(s, "p0").morale).toBe(4);
       expect(player(s, "p1").morale).toBe(4);
     });
@@ -481,7 +481,7 @@ describe("communication center", () => {
       expect(next.comms.neron).toEqual({ version: 2, progress: 0 });
       expect(next.projects[PROJECT_IDS[0]]).toBe(PROJECT_COMPLETE);
       expect(next.log.find((e) => e.key === "neronUpdatedProject")).toMatchObject({ visibleTo: ["p0"], params: { version: 2, project: PROJECT_IDS[0] } });
-      expect(next.chat.findLast((m) => m.channel === "global" && m.system?.key === "neronProjectCompleted")).toMatchObject({
+      expect(next.chat.findLast((m) => m.channel === "announcements" && m.system?.key === "neronProjectCompleted")).toMatchObject({
         from: null,
         system: { key: "neronProjectCompleted", params: { project: PROJECT_IDS[0] } },
       });
@@ -513,7 +513,7 @@ describe("communication center", () => {
     const s = ship(true);
     const chatBefore = s.chat.length;
     loseLink(s);
-    const lostMsgs = s.chat.slice(chatBefore).filter((m) => m.channel === "global" && m.system?.key === "solLinkLost");
+    const lostMsgs = s.chat.slice(chatBefore).filter((m) => m.channel === "announcements" && m.system?.key === "solLinkLost");
     expect(lostMsgs).toHaveLength(1);
     expect(lostMsgs[0]!.system).toEqual({ key: "solLinkLost" });
 

@@ -108,17 +108,17 @@ describe("ship navigation", () => {
     const flying = must(applyAction(s, "p0", travel));
     expect(flying.navigation).toMatchObject({ orbit: null, arriving: { planet: "planet-a" } });
     expect(flying.log.at(-1)).toMatchObject({ key: "shipTraveled", room: "COMMAND_CENTER", params: { name: player(s, "p0").character } });
-    expect(flying.chat.at(-1)).toMatchObject({ channel: "global", from: null, system: { key: "shipMoving" } });
+    expect(flying.chat.at(-1)).toMatchObject({ channel: "announcements", from: null, system: { key: "shipMoving" } });
     expect(flying.chat.at(-1)?.system?.params).toBeUndefined();
     expect(viewFor(flying, "p1").log.some((e) => e.key === "shipTraveled")).toBe(true);
     expect(viewFor(flying, "p2").log.some((e) => e.key === "shipTraveled")).toBe(false);
-    expect(viewFor(flying, "p2").chat.some((m) => m.channel === "global" && m.system?.key === "shipMoving")).toBe(true);
+    expect(viewFor(flying, "p2").chat.some((m) => m.channel === "announcements" && m.system?.key === "shipMoving")).toBe(true);
     const next = nextCycle(flying);
     expect(next.ship.combustion).toBe(0);
     expect(next.ship.fuel).toBe(fuel);
     expect(next.navigation).toMatchObject({ orbit: "planet-a", arriving: null });
     expect(next.planets).toEqual({ p1: [s.planets.p1![0]], p2: [] });
-    expect(next.chat.some((m) => m.channel === "global" && m.system?.key === "shipInOrbit")).toBe(true);
+    expect(next.chat.some((m) => m.channel === "announcements" && m.system?.key === "shipInOrbit")).toBe(true);
     expect(next.log.find((e) => e.key === "orbitingPlanet")).toMatchObject({ visibleTo: ["p1"], params: { planet: "Name-planet-a" } });
   });
 
@@ -190,7 +190,7 @@ describe("ship navigation", () => {
     expect(left.ship.combustion).toBe(4 - navigation.leaveOrbit.fuel);
     expect(left.planets.p1).toEqual([]);
     expect(left.log.at(-1)).toMatchObject({ key: "shipTraveled", room: "COMMAND_CENTER", params: { name: player(s, "p0").character } });
-    expect(left.chat.at(-1)).toMatchObject({ channel: "global", from: null, system: { key: "leftOrbit" } });
+    expect(left.chat.at(-1)).toMatchObject({ channel: "announcements", from: null, system: { key: "leftOrbit" } });
     expect(left.chat.at(-1)?.system?.params).toBeUndefined();
     expect(applyAction(left, "p0", leave)).toMatchObject({ ok: false });
   });

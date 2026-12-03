@@ -10,7 +10,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import { isWorking, itemsIn } from "./items.ts";
 import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { shipInvincible } from "./cheats.ts";
-import { pushChat } from "./chat.ts";
+import { neronAnnounce } from "./chat.ts";
 import { damage } from "./death.ts";
 import { destroyShip } from "./hunters.ts";
 import { logPublic } from "./log.ts";
@@ -40,7 +40,7 @@ export function startFire(state: GameState, room: RoomId): void {
   if (isOnFire(state, room)) return;
   state.fires.push(room);
   forgetReports(state, { room }); // A relit fire starts unreported (#444).
-  pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "fireStarted" } });
+  neronAnnounce(state, "fireStarted");
 }
 
 /**
@@ -57,7 +57,7 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
     const chance = state.config.project.autoWatering.extinguishChance;
     state.fires = state.fires.filter((room) => {
       if (rollFloat(state) >= chance) return true;
-      pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "fireExtinguishedSprinklers" } });
+      neronAnnounce(state, "fireExtinguishedSprinklers");
       return false;
     });
   }

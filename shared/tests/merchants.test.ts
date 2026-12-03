@@ -284,7 +284,7 @@ describe("merchant ships", () => {
       const done = before.filter((id) => !availableProjects(next).includes(id));
       expect(done).toHaveLength(1);
       expect(next.projects[done[0]!]).toBe(100);
-      const added = next.chat.slice(chatBefore).filter((msg) => msg.channel === "global").map((msg) => [msg.system?.key, msg.system?.params?.project]);
+      const added = next.chat.slice(chatBefore).filter((msg) => msg.channel === "announcements").map((msg) => [msg.system?.key, msg.system?.params?.project]);
       expect(added).toContainEqual(["neronProjectCompleted", done[0]]);
     });
 
@@ -465,7 +465,7 @@ describe("merchant ships", () => {
       const m1 = arriveMerchant(s1, "transport");
       const chat1 = s1.chat.length;
       while (s1.cycle < m1.endsAt) s1 = nextCycle(s1);
-      const leftExpiry = s1.chat.slice(chat1).filter((msg) => msg.channel === "global" && msg.system?.key === "merchantLeft");
+      const leftExpiry = s1.chat.slice(chat1).filter((msg) => msg.channel === "announcements" && msg.system?.key === "merchantLeft");
       expect(leftExpiry).toHaveLength(1);
       expect(leftExpiry[0]!.system).toEqual({ key: "merchantLeft" });
 
@@ -474,7 +474,7 @@ describe("merchant ships", () => {
       arriveMerchant(s2, "transport");
       const chat2 = s2.chat.length;
       jump(s2, player(s2, "p0"), 1);
-      const leftJump = s2.chat.slice(chat2).filter((msg) => msg.channel === "global" && msg.system?.key === "merchantLeft");
+      const leftJump = s2.chat.slice(chat2).filter((msg) => msg.channel === "announcements" && msg.system?.key === "merchantLeft");
       expect(leftJump).toHaveLength(1);
       expect(leftJump[0]!.system).toEqual({ key: "merchantLeft" });
 
@@ -482,7 +482,7 @@ describe("merchant ships", () => {
       const { s: s3, m: m3 } = range(1);
       const chat3 = s3.chat.length;
       const refused = must(applyAction(s3, "p0", { type: "refuse_signal", equipment: TERMINAL, signal: m3.id }));
-      const leftRefuse = refused.chat.slice(chat3).filter((msg) => msg.channel === "global" && msg.system?.key === "merchantLeft");
+      const leftRefuse = refused.chat.slice(chat3).filter((msg) => msg.channel === "announcements" && msg.system?.key === "merchantLeft");
       expect(leftRefuse).toHaveLength(1);
       expect(leftRefuse[0]!.system).toEqual({ key: "merchantLeft" });
 
@@ -491,7 +491,7 @@ describe("merchant ships", () => {
       const m4 = withMerchant(s4, [{ give: [{ kind: "oxygen", count: 1 }], receive: [{ kind: "item", item: "lunchbox", count: 1 }] }]);
       const chat4 = s4.chat.length;
       const traded = must(applyAction(s4, "p0", close(m4.id, 0)));
-      const tradedMsgs = traded.chat.slice(chat4).filter((msg) => msg.channel === "global" && msg.system?.key === "merchantTraded");
+      const tradedMsgs = traded.chat.slice(chat4).filter((msg) => msg.channel === "announcements" && msg.system?.key === "merchantTraded");
       expect(tradedMsgs).toHaveLength(1);
       expect(tradedMsgs[0]!.system).toEqual({ key: "merchantTraded" });
       expect(traded.chat.slice(chat4).some((msg) => msg.system?.key === "merchantLeft")).toBe(false);

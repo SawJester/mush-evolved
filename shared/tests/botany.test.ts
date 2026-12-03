@@ -611,7 +611,7 @@ describe("Nano ladybugs", () => {
     const chatBefore = s.chat.length;
     sickenPlants(s);
     const next = s;
-    const alerts = next.chat.slice(chatBefore).filter((m) => m.channel === "global" && m.system?.key === "plantDiseased");
+    const alerts = next.chat.slice(chatBefore).filter((m) => m.channel === "announcements" && m.system?.key === "plantDiseased");
     expect(alerts).toHaveLength(1);
     expect(alerts[0]!.system).toEqual({ key: "plantDiseased" });
 

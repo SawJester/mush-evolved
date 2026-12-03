@@ -3,7 +3,7 @@
 // helpers turn ids into the player's language. Call `useNames()` in a
 // component so it re-renders when the language changes.
 
-import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, tokenize, characterGivenName, characterName, hybridParents, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
+import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, tokenize, characterGivenName, characterName, hybridParents, itemDescriptionKey, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
 import { spokenPieces } from "../emotes/spoken.ts";
@@ -237,6 +237,14 @@ export function useNames() {
   const room = (id: RoomId) => lookup("rooms", isLostPlace(id) ? LOST_PLACE_NAME : id);
   const skill = (id: string) => t(`skills.names.${id}` as never, { defaultValue: id });
   const equipment = (type: string) => lookup("equipment", type);
+  const equipmentDescription = (type: string): string | undefined => {
+    const key = `equipmentDescriptions.${type}`;
+    return i18n.exists(key) ? t(key as never) : undefined;
+  };
+  const itemDescription = (type: string): string | undefined => {
+    const key = `itemDescriptions.${itemDescriptionKey(type)}`;
+    return i18n.exists(key) ? t(key as never) : undefined;
+  };
   /** What a blueprint builds. */
   const built = (builds: string) => {
     const makes = BLUEPRINTS[builds]?.makes;
@@ -341,5 +349,5 @@ export function useNames() {
   const logLine = (entry: Pick<LogEntry, "key" | "params" | "maskedActor">): string =>
     spokenPieces(logPieces(entry), t);
 
-  return { room, equipment, item, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
+  return { room, equipment, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
 }

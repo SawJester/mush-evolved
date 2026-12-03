@@ -3,6 +3,7 @@
 // into its i18next catalogs (web/src/i18n/index.ts), so there is one copy. Pure lookups: an unknown id names itself.
 
 import { BLUEPRINTS } from "./blueprints.ts";
+import { ALIEN_FRUIT_ITEMS, DRUG_ITEMS, hybridParents } from "./itemIds.ts";
 import { isLostPlace } from "./patrol.ts";
 import en from "./locales/names.en.json";
 import es from "./locales/names.es.json";
@@ -36,4 +37,15 @@ export function itemName(language: LobbyLanguage, item: Pick<ItemView, "type" | 
     return items.blueprintOf.replace("{{thing}}", thing);
   }
   return lookup(language, "items", item.type);
+}
+
+const DRUG_SET: ReadonlySet<string> = new Set(DRUG_ITEMS);
+const ALIEN_FRUIT_SET: ReadonlySet<string> = new Set(ALIEN_FRUIT_ITEMS);
+
+/** The `itemDescriptions` key for an item type: drugs, alien fruits and graft hybrids each share one line (their effects are rolled per ship), everything else uses its own id (#573). */
+export function itemDescriptionKey(type: string): string {
+  if (DRUG_SET.has(type)) return "drug";
+  if (ALIEN_FRUIT_SET.has(type)) return "alien_fruit";
+  if (hybridParents(type) !== null) return "hybrid";
+  return type;
 }

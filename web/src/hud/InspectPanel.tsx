@@ -17,6 +17,7 @@ import { PlantStates } from "./PlantStates.tsx";
 import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
 import { Hint } from "./IconButton.tsx";
+import { RichText } from "../emotes/Emote.tsx";
 import { DocumentReader } from "./DocumentDialog.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
@@ -26,7 +27,7 @@ import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
-import { AnnounceButton, announcesFrom } from "./GeneralAnnouncement.tsx";
+import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
@@ -58,8 +59,8 @@ export function InspectPanel({
   onSpawnBot?: SpawnBot | undefined;
   /** Renames an owned item (friendly NPC, plant, or customized blaster). */
   onRenameItem?: ((item: ItemId, name: string) => void) | undefined;
-  /** Posts a general announcement (#393), from your iTrackie. Absent in a read-only view (a replay). */
-  onAnnounce?: ((text: string) => void) | undefined;
+  /** Posts a general announcement (#393, #581), from your iTrackie or Megaphone. Absent in a read-only view (a replay). */
+  onAnnounce?: ((text: string, source: "itrackie" | "megaphone") => void) | undefined;
   /** Selects a carried item from the inventory row; without it the row is display-only. */
   onSelect?: ((target: Target) => void) | undefined;
 }) {
@@ -111,8 +112,9 @@ export function InspectPanel({
     view.phase === "playing" &&
     view.you.alive &&
     !view.statuses.includes("coma");
-  // Announce sits on your iTrackie, before its actions (so above Factory reset), like Rename (owner, 2026-11-28).
-  const announce = onAnnounce !== undefined && announcesFrom(view, resolved?.kind === "item" ? resolved.item : undefined) ? onAnnounce : undefined;
+  // Announce sits on your iTrackie (Comms Officer) or Megaphone, before its actions (so above Factory reset), like Rename (owner, 2026-11-28, #581).
+  const announceSource = onAnnounce !== undefined ? announceSourceOf(view, resolved?.kind === "item" ? resolved.item : undefined) : null;
+  const announce = announceSource && onAnnounce ? (text: string) => onAnnounce(text, announceSource) : undefined;
   const root = useRef<HTMLElement>(null);
   useKeepFocus(root);
   const targetName =
@@ -253,13 +255,19 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
         </div>
       );
     }
-    case "equipment":
+    case "equipment": {
+      const description = names.equipmentDescription(resolved.equipment.type);
       return (
         <>
           <EquipmentSprite view={view} layout={layout} equipment={resolved.equipment} />
           <div className="inspect-name">
             <strong>{names.equipment(resolved.equipment.type)}</strong>
             <div className="sub">Equipment in {names.room(view.you.room)}</div>
+            {description && (
+              <p className="sub inspect-description">
+                <RichText text={description} />
+              </p>
+            )}
             {resolved.equipment.broken && (
               <div className="sub inspect-broken">
                 <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
@@ -272,6 +280,7 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
           </div>
         </>
       );
+    }
     case "item": {
       const ownerId = resolved.item.owner;
       const ownerCharacter: CharacterId | undefined =
@@ -283,6 +292,7 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
       const subtitle = resolved.item.drone
         ? (resolved.item.customName ?? names.drone(resolved.item.drone.name, resolved.item.drone.serial))
         : resolved.item.customName;
+      const description = names.itemDescription(resolved.item.type);
       return (
         <>
           <div className="inspect-item">
@@ -296,6 +306,11 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
             {subtitle && <div className="sub inspect-drone">{subtitle}</div>}
             {ITEM_TYPES[resolved.item.type]?.notImplemented && <div className="sub">{t("itemAttr.notImplemented")}</div>}
           </div>
+          {description && (
+            <p className="sub inspect-description">
+              <RichText text={description} />
+            </p>
+          )}
           {resolved.item.broken && (
             <div className="sub inspect-broken">
               <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
@@ -357,9 +372,22 @@ function CarriedRow({ view, target, onSelect }: { view: PlayerView; target: Targ
       {items.map((item) => {
         const selected = target.kind === "item" && target.id === item.id;
         const label = names.itemOf(item);
+        const description = names.itemDescription(item.type);
         return (
           <li key={item.id} className="inspect-carried-slot item-attr-host">
-            <Hint label={label}>
+            <Hint
+              label={
+                <>
+                  <strong>{label}</strong>
+                  {description && (
+                    <p>
+                      <RichText text={description} />
+                    </p>
+                  )}
+                  <ConsumeEffects type={item.type} view={view} />
+                </>
+              }
+            >
               <button
                 type="button"
                 aria-label={label}

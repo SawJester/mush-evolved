@@ -6,7 +6,7 @@
 // restarting), a heavy item costs no extra MP to carry and a tremor sends objects flying instead (`tremorNoGravity`).
 // Its state is public: it is never reported, and the alert bar shows it to every living player (reports.ts).
 
-import { pushChat } from "./chat.ts";
+import { neronAnnounce } from "./chat.ts";
 import type { Equipment, GameState } from "./types.ts";
 
 export const GRAVITY_SIMULATOR = "GRAVITY_SIMULATOR";
@@ -40,5 +40,5 @@ export function gravityLost(state: GameState): void {
 export function gravityCycle(state: GameState): void {
   if (!state.gravityRestarting) return;
   state.gravityRestarting = false;
-  pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "gravityRestarted" } });
+  neronAnnounce(state, "gravityRestarted");
 }

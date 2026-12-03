@@ -188,7 +188,7 @@ describe("all living players inactive (#484)", () => {
     s = cycleAt(s, h(inactiveAfterHours * 2));
     expect([s.phase, s.winner, s.ending]).toEqual(["ended", "mush", "ship_destroyed"]);
     expect(s.players.every((p) => !p.alive)).toBe(true);
-    expect(s.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyedInactive")).toBe(true);
+    expect(s.chat.some((m) => m.channel === "announcements" && m.system?.key === "shipDestroyedInactive")).toBe(true);
     expect(viewFor(s, "p0").ending).toBe("ship_destroyed");
     expect(viewFor(s, "p0").crew?.every((c) => !c.alive)).toBe(true);
   });
@@ -200,7 +200,7 @@ describe("all living players inactive (#484)", () => {
     s = must(applyInput(s, { type: "inactivate", player: "p1" }));
     expect([s.phase, s.winner, s.ending]).toEqual(["ended", "mush", "ship_destroyed"]);
     expect(s.players.every((p) => !p.alive)).toBe(true);
-    expect(s.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyedInactive")).toBe(true);
+    expect(s.chat.some((m) => m.channel === "announcements" && m.system?.key === "shipDestroyedInactive")).toBe(true);
   });
 
   it("destroys the ship when the last active living player dies while remaining living crew are inactive", () => {
@@ -212,7 +212,7 @@ describe("all living players inactive (#484)", () => {
     killPlayer(s, player(s, "p0"), "injury");
     expect([s.phase, s.winner, s.ending]).toEqual(["ended", "mush", "ship_destroyed"]);
     expect(s.players.every((p) => !p.alive)).toBe(true);
-    expect(s.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyedInactive")).toBe(true);
+    expect(s.chat.some((m) => m.channel === "announcements" && m.system?.key === "shipDestroyedInactive")).toBe(true);
   });
 
   it("ends as humans_dead rather than ship_destroyed if the dying active player was the last human", () => {
@@ -222,7 +222,7 @@ describe("all living players inactive (#484)", () => {
     killPlayer(s, player(s, "p0"), "injury");
     expect([s.phase, s.winner, s.ending]).toEqual(["ended", "mush", "humans_dead"]);
     expect(player(s, "p1").alive).toBe(true);
-    expect(s.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyedInactive")).toBe(false);
+    expect(s.chat.some((m) => m.channel === "announcements" && m.system?.key === "shipDestroyedInactive")).toBe(false);
   });
 
   it("does not destroy the ship during pre-selection, but destroys it when selection ends if everyone is still inactive", () => {
@@ -248,7 +248,7 @@ describe("all living players inactive (#484)", () => {
     }
     expect([s.preselection, s.phase, s.winner, s.ending]).toEqual([false, "ended", "mush", "ship_destroyed"]);
     expect(s.players.every((p) => !p.alive)).toBe(true);
-    expect(s.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyedInactive")).toBe(true);
+    expect(s.chat.some((m) => m.channel === "announcements" && m.system?.key === "shipDestroyedInactive")).toBe(true);
   });
 
   it("still ends as humans_dead when pre-selection ends below minPlayers even if everyone is inactive", () => {
@@ -263,7 +263,7 @@ describe("all living players inactive (#484)", () => {
     expect(s.phase).toBe("playing");
     s = cycleAt(s, h(inactiveAfterHours + 3));
     expect([s.phase, s.winner, s.ending]).toEqual(["ended", "mush", "humans_dead"]);
-    expect(s.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyedInactive")).toBe(false);
+    expect(s.chat.some((m) => m.channel === "announcements" && m.system?.key === "shipDestroyedInactive")).toBe(false);
   });
 });
 

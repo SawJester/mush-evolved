@@ -146,7 +146,7 @@ export const URGENT_LOG_KEYS: ReadonlySet<string> = new Set([
   "hunterWave",
   "shipDestroyed",
   "shipDestroyedInactive",
-  // Ship-wide events, posted to global chat (#579), where system lines carry no `level`: they were warnings in the log.
+  // Ship-wide events, posted to the announcements channel (#581), where system lines carry no `level`: they were warnings in the log.
   "asteroidImpact",
   "patrolDestroyed",
   "patrolLost",

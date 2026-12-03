@@ -13,7 +13,7 @@ import type { Alerts } from "../reports.ts";
 import type { CapBreakdown, CapStat } from "../modifiers.ts";
 import type { JokeView } from "../jokes.ts";
 import type { Action, BotKind, DocumentState, ItemId, LogEntry, LogLine, LogParams, PlayerId, Role, RoomId, SpoilStage } from "../types.ts";
-import type { Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedPlanetId, SharedPlantStatus, SharedReport, SharedReportId } from "./chat.ts";
+import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedPlanetId, SharedPlantStatus, SharedReport, SharedReportId } from "./chat.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
@@ -398,8 +398,8 @@ export interface PlayerView {
   sharedPilgred: SharedPilgredStatus | null;
   /** The current general announcement (announcement.ts, #393), to everyone, the dead included. Whether you saw it is `you.announcementSeen`. */
   announcement: Announcement | null;
-  /** Whether you may post a general announcement now (`canAnnounce`): Comms Officer access or a carried Megaphone, and not mute. */
-  canAnnounce: boolean;
+  /** Where you may post a general announcement from now (`announceFrom`): iTrackie (Comms Officer access) and/or carried Megaphone. */
+  announceFrom: AnnounceFrom;
   /** How many private channels you may belong to, after modifiers. */
   channelLimit: number;
   /** Your effective movement rules, after modifiers. */

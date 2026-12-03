@@ -5,7 +5,7 @@
 // back: they get it only through that same succession. With nobody eligible the title is vacant
 // until somebody is. The lines and who holds each title are public.
 
-import { pushChat } from "./chat.ts";
+import { neronAnnounce } from "./chat.ts";
 import type { CharacterId } from "./characters.ts";
 import { EQUIPMENT_TYPES, isEquipmentEnabled } from "./equipment.ts";
 import type { GameState, PlayerState, PlayerId } from "./types.ts";
@@ -157,11 +157,7 @@ export function refreshTitles(state: GameState, displaced?: PlayerId): void {
     if (after === before) continue;
     setTitleHolder(state, id, after);
     const holder = state.players.find((p) => p.id === after);
-    pushChat(state, "global", {
-      from: null,
-      isBot: false,
-      text: "",
-      system: holder ? { key: "titlePassed", params: { name: holder.character, title: id } } : { key: "titleVacant", params: { title: id } },
-    });
+    if (holder) neronAnnounce(state, "titlePassed", { name: holder.character, title: id });
+    else neronAnnounce(state, "titleVacant", { title: id });
   }
 }

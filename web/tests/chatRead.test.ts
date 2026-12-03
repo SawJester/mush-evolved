@@ -242,18 +242,19 @@ describe("markSeqs (#513)", () => {
 describe("unreadByTab", () => {
   it("sums each readable channel's unread by tab, never below zero", () => {
     const view = {
-      readChannels: ["global", "th-1", "th-2", "botany", "pc-1", "mush"] as const,
-      chatCounts: { global: 10, "th-1": 3, "th-2": 4, botany: 2, "pc-1": 1, mush: 5, graveyard: 9 },
+      readChannels: ["announcements", "global", "th-1", "th-2", "botany", "pc-1", "mush"] as const,
+      chatCounts: { announcements: 4, global: 10, "th-1": 3, "th-2": 4, botany: 2, "pc-1": 1, mush: 5, graveyard: 9 },
     };
-    expect(unreadByTab(view as never, { read: { global: 7, "th-1": 3, "th-2": 1, mush: 9 }, local: {} })).toEqual({
+    expect(unreadByTab(view as never, { read: { announcements: 2, global: 7, "th-1": 3, "th-2": 1, mush: 9 }, local: {} })).toEqual({
       room: 0,
+      announcements: 2,
       global: 3,
       threads: 5,
       private: 1,
       mush: 0,
       graveyard: 0,
     });
-    expect(totalUnread(view as never, { read: { global: 7, "th-1": 3, "th-2": 1, mush: 9 }, local: {} })).toBe(9);
+    expect(totalUnread(view as never, { read: { announcements: 2, global: 7, "th-1": 3, "th-2": 1, mush: 9 }, local: {} })).toBe(11);
   });
 });
 

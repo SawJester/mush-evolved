@@ -20,7 +20,7 @@ import { messageView, sharedPlanetsView, sharedReportsView, threadsView } from "
 import { sharedPlantsView } from "./sharedPlants.ts";
 import { sharedPilgredView } from "./sharedPilgred.ts";
 import type { HistoryFrame } from "./viewHistory.ts";
-import { CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL, type ChannelId, type ChatMessage, type ItemView, type LogEntry, type PlayerId, type SeatView, type YouView } from "./types.ts";
+import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL, type ChannelId, type ChatMessage, type ItemView, type LogEntry, type PlayerId, type SeatView, type YouView } from "./types.ts";
 
 // ---- Streams ----------------------------------------------------------------
 
@@ -95,6 +95,7 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
   const readable: ChannelId[] = [
     roomChannel(body.room),
     ...CHAT_CHANNELS,
+    ANNOUNCEMENTS_CHANNEL,
     ...full.threads.map((t) => t.id),
     ...full.sharedPlanets.map((s) => s.id),
     ...full.sharedReports.map((s) => s.id),

@@ -42,7 +42,7 @@ describe("damaged ears injury", () => {
     addDisease(s, player(s, "p0"), EARS);
     s = say(s, "p1", "during");
     s = say(s, "p0", "mine");
-    pushChat(s, "global", { from: null, isBot: false, text: "", system: { key: "diedHuman", params: { name: player(s, "p2").character, cause: "injury" } } });
+    pushChat(s, "announcements", { from: null, isBot: false, text: "", system: { key: "diedHuman", params: { name: player(s, "p2").character, cause: "injury" } } });
     expect(texts(s, "p0")).toContain("before");
     expect(texts(s, "p0")).toContain("mine");
     expect(texts(s, "p0")).not.toContain("during");

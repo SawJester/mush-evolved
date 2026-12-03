@@ -317,7 +317,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             onKube={kube}
             onSpawnBot={spawnBot}
             onRenameItem={(item, name) => post({ type: "renameItem", item, name })}
-            onAnnounce={readOnly ? undefined : (text) => post({ type: "announce", text })}
+            onAnnounce={readOnly ? undefined : (text, source) => post({ type: "announce", text, source })}
             onSelect={select}
           />
         </div>
@@ -490,7 +490,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onKube={kube}
                 onSpawnBot={spawnBot}
                 onRenameItem={(item, name) => post({ type: "renameItem", item, name })}
-                onAnnounce={readOnly ? undefined : (text) => post({ type: "announce", text })}
+                onAnnounce={readOnly ? undefined : (text, source) => post({ type: "announce", text, source })}
               />
             )}
           </div>

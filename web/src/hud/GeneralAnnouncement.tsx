@@ -1,14 +1,14 @@
-// General announcements (#393; shared/src/announcement.ts). Three pieces, all in the terminal frame:
+// General announcements (#393, #581; shared/src/announcement.ts). Three pieces, all in the terminal frame:
 // - `AnnouncementPopup`: the current announcement (`view.announcement`), once per announcement: it opens while
 //   `you.announcementSeen` isn't its id, and closing it sends `seeAnnouncement`, so it stays closed on every device.
-// - `AnnounceButton`: on your iTrackie, above its Factory reset (owner, 2026-11-28), in the Inspect panel and the
-//   phone's peek bar, while `view.canAnnounce` (Comms Officer access or a carried Megaphone). No reopen button: the
-//   chat entry is the record.
+// - `AnnounceButton`: on your iTrackie (Comms Officer access, above Factory reset) and/or your carried Megaphone
+//   (no iTrackie needed), in the Inspect panel and the phone's peek bar, driven by `view.announceFrom`. No reopen
+//   button: the Announcements tab entry is the record.
 // - The composer behind Announce: free text with chat's limit; the server moderates it and the rules check it again.
-// The announcement's entry in Global chat is drawn by `MessageEntry` (Thread.tsx), from `ChatLine.announcement`.
+// The announcement's entry in the Announcements tab is drawn by `MessageEntry` (Thread.tsx), from `ChatLine.announcement`.
 
 import { Dialog } from "@base-ui/react/dialog";
-import { ITRACKIE_ITEM, MAX_CHAT_LENGTH, type Announcement, type ItemView, type PlayerView } from "@mush2/shared";
+import { ITRACKIE_ITEM, MAX_CHAT_LENGTH, MEGAPHONE_ITEM, type AnnounceSource, type Announcement, type ItemView, type PlayerView } from "@mush2/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
@@ -46,12 +46,15 @@ function AnnouncementFrame({ announcement: a }: { announcement: Announcement }) 
   );
 }
 
-/** Whether `item` is your own iTrackie and you may announce from it now, so its Announce button shows. */
-export function announcesFrom(view: Pick<PlayerView, "canAnnounce" | "inventory">, item: ItemView | undefined): boolean {
-  return view.canAnnounce && item !== undefined && item.type === ITRACKIE_ITEM && view.inventory.some((i) => i.id === item.id);
+/** The announce source for `item`, if it is in your inventory and you may announce from it now; else null. */
+export function announceSourceOf(view: Pick<PlayerView, "announceFrom" | "inventory">, item: ItemView | undefined): AnnounceSource | null {
+  if (!item || !view.inventory.some((i) => i.id === item.id)) return null;
+  if (item.type === ITRACKIE_ITEM && view.announceFrom.itrackie) return "itrackie";
+  if (item.type === MEGAPHONE_ITEM && view.announceFrom.megaphone) return "megaphone";
+  return null;
 }
 
-/** Announce, on your iTrackie: opens the composer. The caller shows it only when `announcesFrom` says so. */
+/** Announce, on your iTrackie or Megaphone: opens the composer. The caller shows it only when `announceSourceOf` returns a source. */
 export function AnnounceButton({ onAnnounce, hasAnnouncement }: { onAnnounce: (text: string) => void; hasAnnouncement: boolean }) {
   const { t } = useTranslation();
   const [composing, setComposing] = useState(false);

@@ -29,7 +29,7 @@ function ship(): GameState {
 
 const equipment = (s: GameState, id: string) => Object.values(s.equipment).flat().find((e) => e.id === id)!;
 const breakIt = (s: GameState, id: string) => breakEquipment(s, equipment(s, id));
-const globalSystem = (s: GameState) => s.chat.filter((m) => m.channel === "global" && m.system).map((m) => m.system!);
+const globalSystem = (s: GameState) => s.chat.filter((m) => m.channel === "announcements" && m.system).map((m) => m.system!);
 const labEquipment = (s: GameState) => s.equipment[ELSEWHERE]!.find((e) => DEFAULT_CONFIG.repair.chance[e.type] !== undefined)!;
 
 describe("reporting a fire", () => {

@@ -7,7 +7,7 @@ import { createGame, viewFor } from "../src/rules.ts";
 import type { GameConfig, GameState } from "../src/types.ts";
 import { makeSeats, must, setProgress, testConfig } from "./support.ts";
 
-const globalSystem = (s: Readonly<GameState>) => s.chat.filter((m) => m.channel === "global" && m.system !== undefined).map((m) => m.system);
+const globalSystem = (s: Readonly<GameState>) => s.chat.filter((m) => m.channel === "announcements" && m.system !== undefined).map((m) => m.system);
 
 function ship(oxyMore?: Partial<GameConfig["project"]["oxyMore"]>): GameState {
   const config = testConfig({ startInventory: [ITRACKIE_ITEM], project: { oxyMore }, fire: { spreadChance: 0, breakChance: 0, hullChance: 0 } });
@@ -70,7 +70,7 @@ describe("Oxygenated ducts (OXY_MORE)", () => {
     const after = must(applyInput(s, { type: "cycle", at: 0 }));
     expect(after.ship.oxygen).toBe(0);
     expect(after.players.filter((p) => !p.alive)).toHaveLength(1);
-    expect(after.chat.some((m) => m.channel === "global" && m.system?.key === "oxygenOut")).toBe(true);
+    expect(after.chat.some((m) => m.channel === "announcements" && m.system?.key === "oxygenOut")).toBe(true);
     expect(globalSystem(after).filter((m) => m?.key === "oxygenSavedDucts")).toHaveLength(1);
   });
 

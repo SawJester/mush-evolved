@@ -445,6 +445,10 @@
 .inspect-item-name {
   text-align: center;
 }
+.inspect-description {
+  margin: var(--space-2) 0 0;
+  text-align: left;
+}
 
 /* A consumable's effects in the inspect panel (ConsumeEffects, as in its inventory tooltip), centred under the name. */
 .inspect-consume {

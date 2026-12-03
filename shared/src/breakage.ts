@@ -6,7 +6,7 @@
 
 import { forgetReports } from "./reports.ts";
 import { getUp } from "./actions/lie_down.ts";
-import { pushChat } from "./chat.ts";
+import { neronAnnounce } from "./chat.ts";
 import { loseLink } from "./comms.ts";
 import { GRAVITY_SIMULATOR, gravityLost } from "./gravity.ts";
 import { isEquipmentEnabled } from "./equipment.ts";
@@ -43,7 +43,7 @@ export function breakEquipment(state: GameState, equipment: Equipment, announce 
   if (equipment.type === "COM_CENTER") loseLink(state, 0, announce);
   if (equipment.type === GRAVITY_SIMULATOR) gravityLost(state);
   if (equipment.type === PLASMA_SHIELD) state.ship.plasmaShield = 0;
-  if (announce) pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "equipmentBroken", params: { equipment: equipment.type } } });
+  if (announce) neronAnnounce(state, "equipmentBroken", { equipment: equipment.type });
 }
 
 /**
@@ -57,7 +57,7 @@ export function breakItem(state: GameState, item: ItemState, announce = false): 
   if (type.isDestroyedWhenBroken) removeItem(state, item.id);
   else item.broken = true;
   // NERON names the item, not where it was or why, like an equipment breakdown.
-  if (announce) pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "itemBroken", params: { item: item.type } } });
+  if (announce) neronAnnounce(state, "itemBroken", { item: item.type });
   if (item.type === INVERTEBRATE_SHELL_ITEM) shellExplodes(state, item);
 }
 

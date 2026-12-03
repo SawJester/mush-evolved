@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { readAllInFeature, readAllOn, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
@@ -36,10 +36,11 @@ import { TAB_ICONS } from "../art/assets.ts";
 export type { ChannelHandlers };
 
 
-const NO_UNREAD: Record<TabId, number> = { room: 0, global: 0, threads: 0, private: 0, mush: 0, graveyard: 0 };
+const NO_UNREAD: Record<TabId, number> = { room: 0, announcements: 0, global: 0, threads: 0, private: 0, mush: 0, graveyard: 0 };
 
 const TAB_TITLES = {
   room: "itrackie.tabs.room",
+  announcements: "itrackie.tabs.announcements",
   global: "itrackie.tabs.global",
   threads: "itrackie.tabs.threads",
   private: "channels.tab",
@@ -132,9 +133,13 @@ export function ITrackie({
   const mush = view.readChannels.includes(MUSH_CHANNEL);
   // The Graveyard tab is for the dead alone; the server sends the channel to no one else.
   const graveyard = view.readChannels.includes(GRAVEYARD_CHANNEL);
-  // The dead have no room log and no private channels (#45): those tabs go, and they land on global chat.
+  // The dead have no room log and no private channels (#45): those tabs go, and they land on Announcements (their first tab, #581).
   const alive = view.you.alive;
-  const activeTab: TabId = !alive && (tab === "room" || tab === "private") ? "global" : (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard) ? "room" : tab;
+  const fallbackTab: TabId = alive ? "room" : "announcements";
+  const activeTab: TabId =
+    (!alive && (tab === "room" || tab === "private")) || (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard)
+      ? fallbackTab
+      : tab;
   const { tabs: chatUnread, features: featureUnread } = useUnread(view);
   useOwnMessagesRead(view);
   // The Room tab counts the room log's unread lines (#513), your private lines from every room included (#578), plus
@@ -223,7 +228,7 @@ export function ITrackie({
   const reading: ChannelId | null =
     activeTab === "room"
       ? roomChannel(here)
-      : activeTab === "global" || activeTab === "mush" || activeTab === "graveyard"
+      : activeTab === "announcements" || activeTab === "global" || activeTab === "mush" || activeTab === "graveyard"
         ? activeTab
         : activeTab === "threads"
           ? (shownThread?.id ?? ((feature === "astrophysics" && shownSharedPlanet) || (feature === "expeditions" && shownSharedReport) || feature))
@@ -237,6 +242,7 @@ export function ITrackie({
       <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as TabId)}>
         <Tabs.List className="itrackie-tabs">
           {alive && <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} badgeAlert={roomAlert} />}
+          <IconTab value="announcements" src={TAB_ICONS.announcements} label={tabLabel("announcements", t("itrackie.tabs.announcements"))} badge={unread.announcements} />
           <IconTab value="global" src={TAB_ICONS.global} label={tabLabel("global", t("itrackie.tabs.global"))} badge={unread.global} />
           <IconTab value="threads" src={TAB_ICONS.threads} label={tabLabel("threads", t("itrackie.tabs.threads"))} badge={unread.threads} />
           {alive && <IconTab value="private" src={TAB_ICONS.private} label={tabLabel("private", t("channels.tab"))} badge={unread.private} />}
@@ -306,6 +312,10 @@ export function ITrackie({
           {/* keepMounted: hidden with CSS, so chat drafts survive switching tabs. */}
           <Tabs.Panel className="itrackie-panel" value="room" aria-label={t(TAB_TITLES.room)} keepMounted>
             <RoomLog view={view} roomChatUnread={chatUnread.room} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
+          </Tabs.Panel>
+
+          <Tabs.Panel className="itrackie-panel" value="announcements" aria-label={t(TAB_TITLES.announcements)} keepMounted>
+            <Thread view={view} channel={ANNOUNCEMENTS_CHANNEL} onToggle={onToggle} active={activeTab === "announcements"} />
           </Tabs.Panel>
 
           <Tabs.Panel className="itrackie-panel" value="global" aria-label={t(TAB_TITLES.global)} keepMounted>

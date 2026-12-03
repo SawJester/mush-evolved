@@ -1,5 +1,5 @@
 import { Action, isString } from "./action.ts";
-import { pushChat } from "../chat.ts";
+import { neronAnnounce } from "../chat.ts";
 import { doorOtherRoom, doorsOf } from "../doors.ts";
 import { isOnFire } from "../fire.ts";
 import { breakdownReported, breakdownsDetected, doorReported, doorsDetected, fireReported, firesDetected, selfReported } from "../reports.ts";
@@ -38,7 +38,7 @@ export class ReportFireAction extends Action<ReportFireActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     state.reports.push({ kind: "fire", room: player.room, by: player.id });
-    pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "fireReported", params: { name: player.character, room: player.room } } });
+    neronAnnounce(state, "fireReported", { name: player.character, room: player.room });
   }
 }
 
@@ -73,12 +73,7 @@ export class ReportEquipmentAction extends Action<ReportEquipmentActionData> {
   override apply(state: GameState, player: PlayerState, target: ReportEquipmentActionData): void {
     const equipment = state.equipment[player.room]!.find((e) => e.id === target.equipment)!; // checked, so it exists
     state.reports.push({ kind: "equipment", equipment: equipment.id, by: player.id });
-    pushChat(state, "global", {
-      from: null,
-      isBot: false,
-      text: "",
-      system: { key: "equipmentReported", params: { name: player.character, room: player.room, equipment: equipment.type } },
-    });
+    neronAnnounce(state, "equipmentReported", { name: player.character, room: player.room, equipment: equipment.type });
   }
 }
 
@@ -111,11 +106,6 @@ export class ReportDoorAction extends Action<ReportDoorActionData> {
   override apply(state: GameState, player: PlayerState, target: ReportDoorActionData): void {
     state.reports.push({ kind: "door", door: target.door, by: player.id });
     const other = doorOtherRoom(target.door, player.room)!;
-    pushChat(state, "global", {
-      from: null,
-      isBot: false,
-      text: "",
-      system: { key: "doorReported", params: { name: player.character, room: player.room, other } },
-    });
+    neronAnnounce(state, "doorReported", { name: player.character, room: player.room, other });
   }
 }

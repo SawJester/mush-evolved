@@ -54,9 +54,9 @@ describe("NERON announcements (#176)", () => {
     neronAnnounce(s, "solLinkLost");
 
     const deadView = viewFor(s, "p1");
-    expect(deadView.chat.some((m) => m.channel === "global" && m.system?.key === "shieldBreach")).toBe(true);
-    expect(deadView.chat.some((m) => m.channel === "global" && m.system?.key === "plantDiseased")).toBe(true);
-    expect(deadView.chat.some((m) => m.channel === "global" && m.system?.key === "solLinkLost")).toBe(true);
+    expect(deadView.chat.some((m) => m.channel === "announcements" && m.system?.key === "shieldBreach")).toBe(true);
+    expect(deadView.chat.some((m) => m.channel === "announcements" && m.system?.key === "plantDiseased")).toBe(true);
+    expect(deadView.chat.some((m) => m.channel === "announcements" && m.system?.key === "solLinkLost")).toBe(true);
     expect(sendChat(s, "p1", "global", "hello from beyond").ok).toBe(false);
 
     const mushView = viewFor(s, "p2");

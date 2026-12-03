@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkCatalog, flatten, pluralCategories, usedKeys, type Catalog } from "../../src/i18n/catalog.ts";
 import { findHardcodedUi, findHardcodedWire, stripComments } from "../../src/i18n/hardcoded.ts";
-import { ACTIONS } from "@mush2/shared";
+import { ACTIONS, EQUIPMENT_TYPES, ITEM_TYPES, itemDescriptionKey } from "@mush2/shared";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const BASELINE_FILE = resolve(import.meta.dirname, "../../src/i18n/baseline.json");
@@ -236,6 +236,23 @@ describe("catalogs in web/src/locales and shared/src/locales", () => {
     const types = Object.keys(ACTIONS).sort();
     const described = Object.keys((en["actionDescriptions"] ?? {}) as Catalog).sort();
     expect({ missing: types.filter((t) => !described.includes(t)), extra: described.filter((t) => !types.includes(t)) }).toEqual({ missing: [], extra: [] });
+  });
+
+  // Inspect panel and item tooltips describe every item and equipment (#573); fr and es follow from the check above.
+  it("every item and equipment type has a description, and no description is left over", () => {
+    const itemKeys = [...new Set(Object.keys(ITEM_TYPES).map(itemDescriptionKey))].sort();
+    const describedItems = Object.keys((en["itemDescriptions"] ?? {}) as Catalog).sort();
+    expect({
+      missing: itemKeys.filter((k) => !describedItems.includes(k)),
+      extra: describedItems.filter((k) => !itemKeys.includes(k)),
+    }).toEqual({ missing: [], extra: [] });
+
+    const equipTypes = Object.keys(EQUIPMENT_TYPES).sort();
+    const describedEquip = Object.keys((en["equipmentDescriptions"] ?? {}) as Catalog).sort();
+    expect({
+      missing: equipTypes.filter((t) => !describedEquip.includes(t)),
+      extra: describedEquip.filter((t) => !equipTypes.includes(t)),
+    }).toEqual({ missing: [], extra: [] });
   });
 });
 
