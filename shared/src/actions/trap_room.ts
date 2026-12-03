@@ -42,6 +42,7 @@ export class TrapRoomAction extends Action<TrapRoomActionData> {
   override apply(state: GameState, player: PlayerState): void {
     player.spores -= 1;
     state.trappedRooms.push(player.room);
+    state.trapSetBy[player.room] = player.mind;
     logCovert(state, player.id, "roomTrapped", { name: player.character });
   }
 }

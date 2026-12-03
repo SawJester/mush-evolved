@@ -54,7 +54,7 @@ export class SpikeAction extends Action<SpikeActionData> {
     if (cooldownRunning(state, player) > 0) state.spikeCount[player.id] = spikesThisCooldown(state, player) + 1;
     else [state.spikedOn[player.id], state.spikeCount[player.id]] = [state.cycle, 1];
     logCovert(state, player.id, "spiked", { name: player.character, target: victim.character });
-    contaminate(state, victim);
+    contaminate(state, victim, 1, [player.mind]);
   }
 }
 

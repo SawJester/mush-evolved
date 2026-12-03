@@ -93,7 +93,7 @@ import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
 import { TITLE_IDS, assignTitles, successionLine, noLaunchKeys, noTitles } from "./titles.ts";
 import { endGame, winnerOnArrival } from "./victory.ts";
-import { emptyGlory } from "./glory.ts";
+import { emptyGlory, grantGlory } from "./glory.ts";
 import type {
   Action,
   Equipment,
@@ -240,6 +240,7 @@ export function createGame(
     reports: [],
     pendingFires: [],
     trappedRooms: [],
+    trapSetBy: {},
     fairyRings: [],
     deloggedRooms: [],
     gravityRestarting: false,
@@ -720,6 +721,8 @@ function advanceCycle(state: GameState, at?: number): void {
     inactivityCycle(state, at);
     if (state.phase !== "playing") return;
   }
+  // +1 glory to every active living player, whatever the role (owner, 2026-11-28, #543); inactive players get none.
+  for (const p of state.players) if (p.alive && !isInactive(p)) grantGlory(state, "CYCLE_HUMAN", p.id);
   coupCycle(state);
   for (const [room, left] of Object.entries(state.ceasefires)) {
     if (left <= 1) delete state.ceasefires[room];

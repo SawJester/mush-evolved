@@ -4,6 +4,7 @@
 // corpse item in the room. Every HP loss goes through `damage` and every HP gain through `heal`, so no source can
 // leave someone alive at 0 HP (a test enforces it).
 
+import { grantGlory, grantGlorySplit } from "./glory.ts";
 import { endHacksOnDeath } from "./radioPiracy.ts";
 import { endAccommodationOnDeath } from "./accommodation.ts";
 import { gainMorale } from "./adjustStats.ts";
@@ -183,10 +184,25 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   }
   // Owner, 2026-11-25: a human's death costs the living sanity (sanity.ts); someone killing themselves isn't their own killer.
   if (!traded && cause !== "daedalus_destroyed" && player.role === "human") humanDied(state, player, killer?.id === player.id ? undefined : killer);
+  deathGlory(state, player, killer);
   refreshTitles(state);
   if (endDeferred) return;
   if (mushWinOnDeath(state)) endGame(state, "mush", "humans_dead");
   else endIfAllInactive(state);
+}
+
+/**
+ * Glory for a death (owner, 2026-11-30 and 2026-12-02, #541, #543): any human's, whatever the cause, splits
+ * `HUMAN_DEAD` among the living Mush, and Chun's splits `CHUN_DEAD` on top; a human's killing blow on a Mush earns
+ * them `MUSHICIDE`, sealed unless NERON announced the death. Runs before the ending check, so the death that wins the game still pays.
+ */
+function deathGlory(state: GameState, dead: Readonly<PlayerState>, killer: Readonly<PlayerState> | undefined): void {
+  const mush = state.players.filter((p) => p.role === "mush");
+  if (dead.role === "human") grantGlorySplit(state, "HUMAN_DEAD", mush);
+  if (dead.character === "chun") grantGlorySplit(state, "CHUN_DEAD", mush);
+  // Sealed when NERON didn't announce the death with its role (BIOS off, or a Defacer's room), or it would reveal it.
+  const announced = state.bios.death_announcements && !isDefaced(state, dead.room);
+  if (dead.role === "mush" && killer?.role === "human") grantGlory(state, "MUSHICIDE", killer.id, { sealed: !announced });
 }
 
 /**

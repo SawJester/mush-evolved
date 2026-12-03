@@ -54,6 +54,6 @@ export class CaressAction extends Action<CaressActionData> {
 
   override onInjury(state: GameState, player: PlayerState, target: CaressActionData): void {
     const item = state.items.find((i) => i.id === target.item);
-    if (item?.type === CAT_ITEM && item.mush) contaminate(state, player);
+    if (item?.type === CAT_ITEM && item.mush) contaminate(state, player, 1, [item.mushBy]);
   }
 }

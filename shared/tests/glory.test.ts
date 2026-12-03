@@ -165,7 +165,8 @@ describe("launch abandoning the last human", () => {
     grantGlory(s, MUSH, "p0", { sealed: true });
     launchShip(s, player(s, "p0"), "sol");
     expect([s.phase, s.winner, s.ending]).toEqual(["ended", "mush", "ship_destroyed"]);
-    expect(player(s, "p0").glory).toEqual({ score: pts(s, MUSH), asHuman: 0, byCause: { [MUSH]: { n: 1, points: pts(s, MUSH), sealed: pts(s, MUSH) } }, sealed: {} });
+    expect(player(s, "p0").glory.byCause[MUSH]).toEqual({ n: 1, points: pts(s, MUSH), sealed: pts(s, MUSH) });
+    expect(player(s, "p0").glory.sealed).toEqual({});
     expect(() => endGame(s, "mush", "ship_destroyed")).toThrow();
   });
 

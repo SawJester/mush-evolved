@@ -117,6 +117,8 @@ export interface ItemState {
   teaches?: string;
   /** For a food item a Mush filled with spores (Fungal cuisine): the contamination it passes to a human who eats it. Mush-only in views. */
   spores?: number;
+  /** The minds (`PlayerState.mind`) that added each of `spores`, in order, for their glory (glory.ts). Never sent. */
+  sporedBy?: PlayerId[];
   /** For an item hidden in its room (actions/hide.ts): who hid it. Only they can see or use it, until someone searches the room. */
   hiddenBy?: PlayerId;
   /**
@@ -144,6 +146,8 @@ export interface ItemState {
   customName?: string;
   /** For Schrödinger (`CAT_ITEM`, actions/mush_caress.ts): infected by a Mush. Mush-only in views. */
   mush?: true;
+  /** The mind (`PlayerState.mind`) that infected the cat, for their glory (glory.ts). Never sent. */
+  mushBy?: PlayerId;
   /** For the Alien Holographic TV (actions/public_projection.ts): who has gained morale from its show. Never sent; each viewer gets only their own `ItemView.seen`. */
   watchedBy?: PlayerId[];
 }

@@ -269,6 +269,8 @@ export interface GameCore {
   pendingFires: RoomId[];
   /** Rooms booby-trapped with a spore by a Mush Trapper (traps.ts, #473). Only whether your current room is trapped reaches a living Mush (`PlayerView.roomTrapped`). */
   trappedRooms: RoomId[];
+  /** Who set each room's trap: the mind (`PlayerState.mind`), for their glory when it contaminates (glory.ts). Never sent. */
+  trapSetBy: Partial<Record<RoomId, PlayerId>>;
   /**
    * Fairy Rings grown by Mush with Mycelium Spirit (fairyRings.ts; owner, 2026-11-25), one per room at most. `owner` is
    * the creator's mind (`PlayerState.mind`); `tapped` marks the ring drawn from today. Only whether your current room
