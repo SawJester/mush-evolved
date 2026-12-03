@@ -1316,6 +1316,8 @@
     "unclaimed": "Inoccupé"
   },
   "itemAttr": {
+    "broken": "Cassé",
+    "brokenDesc": "Il doit être réparé avant de pouvoir resservir.",
     "contaminated": "Contamination : {{level}}",
     "contaminatedDesc": "Nourriture fongique : un humain qui la mange est contaminé de ce nombre de niveaux. Seuls les Mush le voient.",
     "mushCat": "Chat Mush",

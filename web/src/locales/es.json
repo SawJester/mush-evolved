@@ -1316,6 +1316,8 @@
     "unclaimed": "Desocupado"
   },
   "itemAttr": {
+    "broken": "Roto",
+    "brokenDesc": "Hay que repararlo antes de poder volver a usarlo.",
     "contaminated": "Contagio: {{level}}",
     "contaminatedDesc": "Comida fúngica: un humano que la coma se contagia de este número de niveles. Solo los Mush lo ven.",
     "mushCat": "Gato Mush",

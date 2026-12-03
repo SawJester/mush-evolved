@@ -1295,6 +1295,8 @@
     "unclaimed": "Unclaimed"
   },
   "itemAttr": {
+    "broken": "Broken",
+    "brokenDesc": "It must be repaired before it can be used again.",
     "contaminated": "Contamination: {{level}}",
     "contaminatedDesc": "Mush food: a human who eats it is contaminated by this many levels. Only Mush can see this.",
     "mushCat": "Mush cat",
