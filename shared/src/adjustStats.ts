@@ -21,17 +21,21 @@ export function gainMorale(state: GameState, player: PlayerState, amount: number
   }
 }
 
-/** Each change logs a private line with the amount asked for, even if a cap limited it, like `gainMorale`. */
-export function changeMP(state: GameState, player: PlayerState, amount: number): void {
+/**
+ * Each change logs a private line with the amount asked for, even if a cap limited it, like `gainMorale`.
+ * Pass `logged = false` when the caller logs a more specific line about the same change, so the player
+ * doesn't get two notifications for it (Logistics).
+ */
+export function changeMP(state: GameState, player: PlayerState, amount: number, logged = true): void {
   if (!player.alive) return;
   player.mp = Math.max(0, Math.min(player.maxMp, player.mp + amount));
-  logChange(state, player, amount, "Mp");
+  if (logged) logChange(state, player, amount, "Mp");
 }
 
-export function changeAP(state: GameState, player: PlayerState, amount: number): void {
+export function changeAP(state: GameState, player: PlayerState, amount: number, logged = true): void {
   if (!player.alive) return;
   player.ap = Math.max(0, Math.min(player.maxAp, player.ap + amount));
-  logChange(state, player, amount, "Ap");
+  if (logged) logChange(state, player, amount, "Ap");
 }
 
 function logChange(state: GameState, player: PlayerState, amount: number, stat: "Ap" | "Mp"): void {

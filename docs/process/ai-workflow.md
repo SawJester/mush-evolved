@@ -6678,3 +6678,7 @@ A review of the uncommitted server fix found three gaps, now fixed. `join` rolle
 ### 2026-12-02: No terminals from bed; access takes two presses again
 
 Owner asked for terminal access to be a double-press action again and to get you out of bed, with no terminal use while lying. `access` left `SINGLE_PRESS_ACTIONS`; since it is instant (performAction only gets you up for timed actions), its `apply` calls `getUp` before `occupy`. A new `refusedInBed` gate in `Action.check` refuses every `terminal = true` action while lying (`in_bed`), so the rule covers all terminals in one place, and the client closes the terminal window while `you.lyingIn` is set. An older spot test asserting "no seat at a terminal from bed" had to be updated to the new rule.
+
+### 2026-12-02: Logistics no longer double-notifies the AP it gives
+
+- The taker of a Logistics point got two private lines: the generic `gainAp` from `changeAP` and the specific `logisticsGot`. `changeAP`/`changeMP` now take an optional `logged = false` (like `gainMorale`'s `lossKey`, a per-call override) so a caller that logs its own line skips the generic one; Logistics uses it. A skills test checks the taker gets only the refill's `gainAp`, and fails without the fix.

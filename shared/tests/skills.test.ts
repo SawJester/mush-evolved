@@ -177,6 +177,19 @@ describe("Logistics", () => {
     expect(JSON.stringify(viewFor(next, got.visibleTo[0] as string))).not.toContain("logisticsGave");
   });
 
+  it("tells the taker once, with the Logistics line rather than a generic AP gain too", () => {
+    const state = createGame(seats, { ...config, startSkills: [], statLogs: true }, 7);
+    state.players[0]!.skills = ["logistics"];
+    for (const p of state.players) p.ap = 0;
+    const before = state.log.length;
+    const next = nextCycle(state);
+    const got = next.log.find((e) => e.key === "logisticsGot")!;
+    const takerGains = next.log.slice(before).filter((e) => e.key === "gainAp" && e.visibleTo.includes(got.visibleTo[0] as string));
+    // Only the cycle's refill, not a second line for the Logistics point.
+    expect(takerGains).toHaveLength(1);
+    expect(takerGains[0]!.params).toEqual({ amount: DEFAULT_CONFIG.apPerCycle });
+  });
+
   it("skips roommates at the AP cap, the dead and other rooms; does nothing if nobody qualifies", () => {
     const next = cycle((s) => {
       s.players[1]!.ap = s.config.maxAp;
