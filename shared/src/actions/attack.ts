@@ -1,4 +1,4 @@
-import { Action, IN_PRESELECTION, peopleHere, type ActionTag, isString } from "./action.ts";
+import { Action, IN_PRESELECTION, peopleHere, type ActionCost, type ActionTag, isString } from "./action.ts";
 import { changeAP } from "../adjustStats.ts";
 import { dragFromBed } from "../bed.ts";
 import { breakItem } from "../breakage.ts";
@@ -51,7 +51,9 @@ export class AttackAction extends Action<AttackActionData> {
     return isString(raw.target) ? { ...action, target: raw.target } : null;
   }
 
-  override getCost(state: Readonly<GameState>): { ap: number; mp: number } {
+  /** A Shoot point (`resources.shoot`, Shooter and Infantryman) makes a gun attack free, hit or miss, as a turret shot. */
+  override getCost(state: Readonly<GameState>, player: Readonly<PlayerState>, target: AttackActionData): ActionCost {
+    if (statsOf(state, target)?.gun && player.resources.shoot > 0) return { ap: 0, mp: 0, paidBy: "shoot" };
     return { ap: state.config.weapons.cost.ap, mp: 0 };
   }
 
