@@ -1,7 +1,7 @@
 // A sack button in the room view's lower-right corner that opens your inventory and the room's items
 // over the isometric scene (the same InventoryPanel the old self panel used to hold). It stays open while you
 // take and drop (from the panel or the peek bar), and closes on the button, Escape, or a press elsewhere in the room
-// view. UI-only state.
+// view. GameView owns whether it is open (useRoomFocus).
 // Open, the panel spans the room view's width in the band between your ID card and the bottom row of buttons, over the
 // minimap's card and the zoom buttons (owner, 2026-11-27), on both layouts; useBand measures that band.
 
@@ -87,36 +87,27 @@ export function InventoryOverlay({
   onSelect,
   zoom,
   onZoom,
-  open: controlledOpen,
+  open,
   onOpenChange,
 }: {
   view: PlayerView;
   selected: Target;
   onAction: (action: Action) => void;
-  onSelect: (target: Target) => void;
+  onSelect: (target: Target | null) => void;
   zoom: number;
   onZoom: (zoom: number) => void;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  /** Controlled by the room view's focus (useRoomFocus): at most one overlay is open. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const [localOpen, setLocalOpen] = useState(false);
-  const open = controlledOpen ?? localOpen;
   const rootRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
-  const close = useCallback(() => {
-    if (controlledOpen === undefined) setLocalOpen(false);
-    onOpenChange?.(false);
-  }, [controlledOpen, onOpenChange]);
-  useOverlayDismiss(open, close, rootRef, KEEP_OPEN);
+  const close = useCallback(() => onOpenChange(false), [onOpenChange]);
+  useOverlayDismiss(open, close, rootRef, { keepOpen: KEEP_OPEN });
   const band = useBand(open, rootRef);
-
-  const toggle = () => {
-    const next = !open;
-    if (controlledOpen === undefined) setLocalOpen(next);
-    onOpenChange?.(next);
-  };
+  const toggle = () => onOpenChange(!open);
 
   return (
     <div className="inventory-overlay" ref={rootRef}>

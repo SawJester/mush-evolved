@@ -16,7 +16,7 @@ export function ShipOverlay({ view }: { view: PlayerView }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const close = useCallback(() => setOpen(false), []);
-  useOverlayDismiss(open, close, rootRef);
+  useOverlayDismiss(open, close, rootRef, { escape: true });
   const label = t("shipResources.button");
 
   if (!view.ship) return null;

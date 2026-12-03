@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useLayoutEffect } from "react";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,6 +41,7 @@ const { setMobileMatch } = vi.hoisted(() => {
 import { RECENT_EMOTES_KEY } from "../../src/emotes/recentEmotes.ts";
 import { ChatInput } from "../../src/hud/ChatInput.tsx";
 import { NotesOverlay } from "../../src/hud/NotesOverlay.tsx";
+import { useRoomFocus } from "../../src/hud/useRoomFocus.ts";
 import i18n from "../../src/i18n/index.ts";
 import { NotesProvider, createNotesStore } from "../../src/notes.ts";
 
@@ -138,11 +140,16 @@ describe("EmotePicker", () => {
   it("inserts into private notes, disables in Preview mode, and keeps notes open when Escape closes the picker", async () => {
     const store = createNotesStore(vi.fn());
     store.fromServer([{ text: "Plan " }]);
-    const onOpenChange = vi.fn();
+    // The room view's focus owns Escape (useRoomFocus); the notes start open.
+    function RoomNotes() {
+      const { focus, setFocus, openChange, holdEscape } = useRoomFocus({ active: false, back: () => {} });
+      useLayoutEffect(() => setFocus("notes"), [setFocus]);
+      return <NotesOverlay open={focus === "notes"} onOpenChange={openChange.notes} holdEscape={holdEscape} />;
+    }
 
     wrap(
       <NotesProvider value={store}>
-        <NotesOverlay open onOpenChange={onOpenChange} />
+        <RoomNotes />
       </NotesProvider>,
     );
 
@@ -154,7 +161,7 @@ describe("EmotePicker", () => {
 
     // Escape closes the picker without dismissing NotesOverlay.
     await act(async () => fireEvent.keyDown(document, { key: "Escape" }));
-    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("textbox")).not.toBeNull();
 
     // Open again and pick an emote.
     await act(async () => fireEvent.click(trigger));

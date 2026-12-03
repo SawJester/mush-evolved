@@ -68,7 +68,7 @@ interface Props {
   onClose: () => void;
   /** The inventory opened from the terminal: what is selected, and selecting a tile (as in the room view's). */
   selected?: Target;
-  onSelect?: (target: Target) => void;
+  onSelect?: (target: Target | null) => void;
   /** Shares a planet in the Astrophysics feature, from the Astro terminal. */
   onSharePlanet?: (planet: string, sectors: (PlanetTag | null)[], text: string) => void;
   /** Shares the greenhouse plant status in the Botany feature, from the Hydroponics center. */

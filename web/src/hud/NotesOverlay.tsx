@@ -2,9 +2,10 @@
 // button on phones) that opens your notepad in the inventory popover's band, between your ID card and the minimap.
 // Up to 16 numbered tabs of free text with a Raw / Preview switch; the preview is chat's markdown, its checkboxes
 // clickable. Saved by the store (notes.ts) a second after typing stops, and on switching tabs, closing or hiding the
-// page. Readable and editable while dead. Closes on the button, Escape, or a press elsewhere in the room view.
+// page. Readable and editable while dead. Closes on the button, Escape, or a press elsewhere in the room view; GameView
+// owns whether it is open (useRoomFocus).
 
-import { useCallback, useId, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, toggleNoteTask } from "@mush2/shared";
 import { TAB_ICONS } from "../art/assets.ts";
@@ -16,7 +17,17 @@ import { useBand } from "./InventoryOverlay.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { useOverlayDismiss } from "./useOverlayDismiss.ts";
 
-export function NotesOverlay({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function NotesOverlay({
+  open,
+  onOpenChange,
+  holdEscape,
+}: {
+  /** Controlled by the room view's focus (useRoomFocus): at most one overlay is open. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Set while the emote picker is open, so its Escape doesn't also close the notes. */
+  holdEscape: RefObject<boolean>;
+}) {
   const { t } = useTranslation();
   const store = useNotesStore();
   const { notes, loaded } = useNotes(store);
@@ -24,28 +35,31 @@ export function NotesOverlay({ open, onOpenChange }: { open: boolean; onOpenChan
   const [preview, setPreview] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const pickerOpenRef = useRef(false);
   const panelId = useId();
   const tab = Math.min(picked, notes.length - 1);
   const text = notes[tab]?.text ?? "";
 
-  const close = useCallback(() => {
+  const close = useCallback(() => onOpenChange(false), [onOpenChange]);
+  useOverlayDismiss(open, close, rootRef);
+  // However it closes (the button, Escape, another overlay opening, a tab switch), save what was typed. An emote picker
+  // open inside it unmounts with it, so it no longer holds Escape.
+  useEffect(() => {
+    if (open) return;
     store?.flush();
-    onOpenChange(false);
-  }, [store, onOpenChange]);
-  useOverlayDismiss(open, close, rootRef, undefined, pickerOpenRef);
+    holdEscape.current = false;
+  }, [open, store, holdEscape]);
   const band = useBand(open, rootRef);
 
   const handlePickerOpenChange = useCallback((isOpen: boolean) => {
     if (isOpen) {
-      pickerOpenRef.current = true;
+      holdEscape.current = true;
     } else {
       // Clear after the current event finishes so Escape closing the picker doesn't also dismiss the notes overlay.
       queueMicrotask(() => {
-        pickerOpenRef.current = false;
+        holdEscape.current = false;
       });
     }
-  }, []);
+  }, [holdEscape]);
 
   // No socket (a replay, the design kit): no notes.
   if (!store) return null;

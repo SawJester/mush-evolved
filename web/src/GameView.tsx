@@ -1,7 +1,7 @@
 // Thin view layer: renders a PlayerView and emits intents. No game logic here;
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, legalIn, type Action, type BotPause, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerView, type RoleCheat, type RoomId, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
@@ -28,7 +28,8 @@ import { LaunchDialog } from "./hud/LaunchDialog.tsx";
 import { SelfHud } from "./hud/SelfHud.tsx";
 import { TipCard } from "./hud/TipCard.tsx";
 import { useKeyboardOverRoom } from "./hud/useKeyboardOverRoom.ts";
-import { resolveTarget } from "./hud/targets.ts";
+import { resolveTarget, sameTarget } from "./hud/targets.ts";
+import { useRoomFocus } from "./hud/useRoomFocus.ts";
 import { TopBar } from "./hud/TopBar.tsx";
 import { PlayerSummary } from "./hud/PlayerSummary.tsx";
 import { BotsPausedTag } from "./hud/BotsPausedTag.tsx";
@@ -92,17 +93,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const view = useMemo(() => (readOnly ? { ...given, actions: [], chatChannels: [] } : given), [given, readOnly]);
   const post = (msg: GameClientMessage) => send?.(msg);
   const [zoom, setZoom] = useState(defaultRoomZoom);
-  const [inventoryOpen, setInventoryOpen] = useState(false);
-  // The notes popover (#503) opens in the inventory's band, so opening one closes the other.
-  const [notesOpen, setNotesOpen] = useState(false);
-  const openInventory = useCallback((open: boolean) => {
-    setInventoryOpen(open);
-    if (open) setNotesOpen(false);
-  }, []);
-  const openNotes = useCallback((open: boolean) => {
-    setNotesOpen(open);
-    if (open) setInventoryOpen(false);
-  }, []);
   const names = useNames();
   const layout = useCheatRoom(useShipLayout(), view.you.room === CHEAT_ROOM);
   const roomTitleId = useId();
@@ -238,6 +228,16 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const tapDoor = (to: RoomId) => select({ kind: "door", id: doorId(you.room, to) });
   // Fall back to yourself when nothing is selected or the selection is gone (left the room, item moved away).
   const target: Target = selected && resolveTarget(view, selected) ? selected : { kind: "player", id: you.id };
+  const hasSelection = selected !== null && target === selected;
+  /** Tapping what is already selected in the room (a person, equipment) deselects it, which shows yourself. Item tiles do the same in InventoryPanel. */
+  const toggleSelect = (t: Target | null) => select(t && hasSelection && sameTarget(target, t) ? null : t);
+  // Which room view overlay is open (inventory, notes or the minimap), and Escape's back-out order (#582).
+  const { focus, setFocus, openChange, holdEscape } = useRoomFocus({ active: hasSelection, back: () => setSelected(null) });
+  /** Switches phone tabs, closing the room view's overlay in the same update, so no render shows it on the new tab. */
+  const showPanel = (next: MobilePanel) => {
+    setPanel(next);
+    setFocus("none");
+  };
   const selectedDoor = target.kind === "door" ? doorOtherRoom(target.id, you.room) ?? null : null;
   const brokenDoors = useMemo(() => new Set(view.doors.filter((d) => d.broken).map((d) => d.to)), [view.doors]);
   // Keyed by the ids themselves, so the set (and the room's scene) only changes when a report comes or goes.
@@ -373,11 +373,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 doorMoves={doorMoves}
                 onMove={move}
                 onWalk={readOnly ? undefined : (cell, sitting, behind) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }) })}
-                onSelect={select}
+                onSelect={toggleSelect}
                 onClear={() => select(null)}
                 onDoorTap={tapDoor}
-                onOpenInventory={() => openInventory(true)}
-                inventoryOpen={inventoryOpen}
+                onOpenInventory={() => openChange.inventory(true)}
+                inventoryOpen={focus === "inventory"}
                 bubbles={bubbles}
                 pilgredRepaired={view.pilgredRepaired}
                 humanTankFull={view.humanTankFull}
@@ -405,7 +405,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                       tags={botsPaused && <BotsPausedTag pause={botsPaused} />}
                       onInspect={() => {
                         select({ kind: "player", id: you.id });
-                        setPanel("inspect");
+                        showPanel("inspect");
                       }}
                     />
                   )}
@@ -425,12 +425,12 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onSelect={select}
                 zoom={zoom}
                 onZoom={setZoom}
-                open={inventoryOpen}
-                onOpenChange={openInventory}
+                open={focus === "inventory"}
+                onOpenChange={openChange.inventory}
               />
             )}
             {/* Dead or alive (#503); nothing in a replay, which has no notes store. */}
-            <NotesOverlay open={notesOpen} onOpenChange={openNotes} />
+            <NotesOverlay open={focus === "notes"} onOpenChange={openChange.notes} holdEscape={holdEscape} />
             {/* Bottom-left: one card (amber, red on fire, Mush pink on a spore trap or Fairy Ring) holding your room's name with the minimap under it.
                 Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
             {!inExpeditionScreen && (
@@ -471,6 +471,9 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   burningRooms={view.burningRooms}
                   brokenDoors={view.brokenDoors}
                   brokenEquipment={brokenEquipment}
+                  open={focus === "map"}
+                  onOpenChange={openChange.map}
+                  hoverable={focus === "none" || focus === "map"}
                 />
               </div>
             )}
@@ -483,7 +486,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 reachable={reachable}
                 onAction={act}
                 onMove={move}
-                onMore={() => setPanel("inspect")}
+                onMore={() => showPanel("inspect")}
                 onKube={kube}
                 onSpawnBot={spawnBot}
                 onRenameItem={(item, name) => post({ type: "renameItem", item, name })}
@@ -519,7 +522,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
       )}
 
       {mobile && transport && <div className="game-transport">{transport}</div>}
-      {mobile && !comatose && <BottomNav panel={panel} onChange={setPanel} view={view} />}
+      {mobile && !comatose && <BottomNav panel={panel} onChange={showPanel} view={view} />}
     </main>
     </BackdropContext>
     </ServerClockContext.Provider>
