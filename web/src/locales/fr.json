@@ -600,6 +600,7 @@
     "ceasefire": "Personne ne peut effectuer d'action agressive dans cette pièce pendant 3 cycles, même si vous la quittez. Une fois par partie.",
     "read_book": "Lit un Apprentron et en apprend la compétence pour de bon. L'Apprentron est détruit ; vous ne pouvez apprendre que d'un seul Apprentron.",
     "tear": "Déchire un document pour de bon. Ces maudits papiers pullulent !",
+    "write_post_it": "Écrit un pense-bête avec ce que vous voulez dessus, ou rien du tout, que quiconque le trouve pourra lire. Gratuit.",
     "print_list": "Traqueur : imprime depuis la Tabulatrice une liste d'équipiers potentiellement Mush, dont au moins un Mush. Plus elle est imprimée tard, moins elle contient de noms. Une fois par partie.",
     "warp_to_planet": "Triche de développement : met immédiatement le vaisseau en orbite autour d'une de vos planètes, sans fuel. Les autres planètes sont perdues et la moitié des hunters suit.",
     "claim_slot": "Prend une place libre dans un plan.",

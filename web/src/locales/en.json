@@ -586,6 +586,7 @@
     "ceasefire": "Nobody can take aggressive actions in this room for 3 cycles, even if you leave. Once per game.",
     "read_book": "Reads a Skill book and learns its skill for good. The book is destroyed; you can learn from only one book.",
     "tear": "Tears up a document for good. These cursed papers are everywhere!",
+    "write_post_it": "Writes a post-it with whatever you like on it, or nothing at all, for anyone who finds it to read. Free.",
     "print_list": "Tracker: prints from the Tabulatrix a list of crew members who may be Mush, with at least one Mush among them. The later it is printed, the fewer names. Once per game.",
     "warp_to_planet": "Development cheat: puts the ship in orbit around one of your planets at once, with no fuel. Your other planets are lost and half the hunters follow.",
     "claim_slot": "Takes a free place in a plan.",

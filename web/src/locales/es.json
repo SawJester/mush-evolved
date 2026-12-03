@@ -600,6 +600,7 @@
     "ceasefire": "Nadie puede realizar acciones agresivas en esta sala durante 3 ciclos, aunque te vayas. Una vez por partida.",
     "read_book": "Lee un Libro de habilidad y aprende su habilidad para siempre. El libro se destruye; solo puedes aprender de uno.",
     "tear": "Rompe un documento para siempre. ¡Estos malditos papeles están por todas partes!",
+    "write_post_it": "Escribe una nota con lo que quieras, o nada en absoluto, para que la lea quien la encuentre. Gratis.",
     "print_list": "Rastreador: imprime desde la Tabuladora una lista de tripulantes que podrían ser Mush, con al menos un Mush entre ellos. Cuanto más tarde, menos nombres. Una vez por partida.",
     "warp_to_planet": "Truco de desarrollo: pone la nave en órbita de uno de tus planetas al instante, sin combustible. Los demás planetas se pierden y la mitad de los hunters la sigue.",
     "claim_slot": "Ocupa un puesto libre en un plan.",
