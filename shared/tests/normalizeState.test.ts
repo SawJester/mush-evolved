@@ -100,7 +100,7 @@ function handFilled() {
     bookSkill: "cook",
   } satisfies Partial<PlayerState>);
   game.items[0]!.hiddenBy = a.id;
-  Object.assign(game.items[1]!, { of: b.id, builds: "x", charges: 2, teaches: "y", spores: 1, broken: true, jelly: 3, plant: { species: "fruit_banana", age: null, thirst: 2, sick: true, sickCycles: 2 } });
+  Object.assign(game.items[1]!, { of: b.id, builds: "x", charges: 2, teaches: "y", spores: 1, sporedBy: [a.mind], mushBy: b.mind, broken: true, jelly: 3, plant: { species: "fruit_banana", age: null, thirst: 2, sick: true, sickCycles: 2 } });
   game.doors = { "CORRIDOR_A|LABORATORY": { broken: true } };
   game.space = [{ id: "d1", type: "metal_scraps", plant: { species: "fruit_banana", age: 1, thirst: 0, sick: false } }];
   game.equipment.BRIDGE = [{ id: "BRIDGE:X", type: "X", broken: true, jelly: 2 }];
@@ -128,6 +128,7 @@ function handFilled() {
   game.sharedReports.push({ id: "sr-1", text: "we won", by: a.id, day: 1, cycleOfDay: 4, report: "ex-1" });
   game.nextSharedReportId = 2;
   game.sharedPlants = { plants: [{ species: "fruit_banana", effects: "+1 AP", thirst: 1, sickCycles: 2, young: false }], text: "water me", by: a.id, day: 1, cycleOfDay: 4 };
+  game.trapSetBy = { LABORATORY: a.mind };
   game.fairyRings = [{ room: "LABORATORY", owner: a.mind, tapped: true }, { room: "BRIDGE", owner: b.mind }];
   game.sharedPilgred = { percent: 45, text: "need physicist", by: a.id, day: 1, cycleOfDay: 4 };
   game.announcement = { id: 3, text: "to the bridge", by: a.id, character: a.character, cycle: 2 };

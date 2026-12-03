@@ -10,7 +10,7 @@ export type ResourceId = "eng" | "exp" | "comp" | "garden" | "core" | "shoot" | 
  * Why glory was earned: the original's `glory_event` id where one exists. Each glory story adds the causes it wires up
  * (#354), with its numbers in `GameConfig.glory`.
  */
-export type GloryCause = "CYCLE_HUMAN";
+export type GloryCause = "CYCLE_HUMAN" | "INFECT" | "NEW_MUSH" | "HUMAN_DEAD" | "CHUN_DEAD" | "MUSHICIDE" | "MUSH_CURED";
 
 /** How many gains of one cause, and their points. */
 export interface GloryTally {

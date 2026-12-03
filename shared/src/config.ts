@@ -1035,9 +1035,23 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     allInjuryStats: [{type: "injury"}],
     },
   // Glory per cause (#354; rules-design.md "Glory"). Ids are the original's `glory_event` ids where one exists. Each
-  // glory story adds the causes it wires up; nothing grants CYCLE_HUMAN yet (#543).
+  // glory story adds the causes it wires up. A `scope: "all"` Mush cause is split among the living Mush
+  // (`grantGlorySplit`). Mush numbers: owner, 2026-11-30 (#541), replacing the original's.
   glory: {
+    // +1 per cycle to every active living player, whatever the role (owner, 2026-11-28).
     CYCLE_HUMAN: { points: 1, team: "both", scope: "all" },
+    // +2 per spore that reaches a human, to the Mush who gave it.
+    INFECT: { points: 2, team: "mush", scope: "perso" },
+    // A conversion: 24 split among the Mush who were already Mush, the leftover to the converter.
+    NEW_MUSH: { points: 24, team: "mush", scope: "all" },
+    // Any human death, from any cause: 12 split among the living Mush.
+    HUMAN_DEAD: { points: 12, team: "mush", scope: "all" },
+    // Chun's death: 12 more, split (stacks with HUMAN_DEAD; owner, 2026-12-02, #543).
+    CHUN_DEAD: { points: 12, team: "mush", scope: "all" },
+    // The killing blow on a Mush, to the human who struck it (the original's +3; owner, 2026-12-02, #543).
+    MUSHICIDE: { points: 3, team: "human", scope: "perso" },
+    // Curing a Mush with the serum, to the vaccinator; sealed, since it would reveal the role (owner, 2026-11-28).
+    MUSH_CURED: { points: 16, team: "human", scope: "perso", sealed: true },
   },
 });
 

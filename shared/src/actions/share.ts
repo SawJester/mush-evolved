@@ -49,7 +49,7 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
       // One line for both partners, naming both (#506); private, unlike eMush's public room log (owner, 2026-11-27).
       for (const who of [player, other]) logPrivate(state, who.id, "dttDone", { name: player.character, target: other.character });
     }
-    if (contaminating) contaminate(state, human);
+    if (contaminating) contaminate(state, human, 1, [(human === player ? other : player).mind]);
     // Owner, 2026-11-21: on DTT, each living non-pregnant partner rolls independently for pregnancy (everyone eligible).
     if (this.type === "dtt") {
       const { chance, mushExtraSpore } = state.config.share.pregnancy;
@@ -63,7 +63,7 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
           logPrivate(state, who.id, "becamePregnant");
           logPrivate(state, partner.id, "partnerBecamePregnant", { name: who.character });
           if (who.role === "human" && partner.role === "mush" && mushExtraSpore > 0) {
-            contaminate(state, who, mushExtraSpore);
+            contaminate(state, who, mushExtraSpore, Array<string>(mushExtraSpore).fill(partner.mind));
           }
         }
       }

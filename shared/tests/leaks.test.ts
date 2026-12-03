@@ -114,6 +114,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     s.failureStreaks[p.id] = { scan_planet: num(`failureStreaks-${p.id}`, []) };
     s.pendingFires = [str("pendingFires", [])];
     s.trappedRooms = [str("trappedRooms", [])];
+    s.trapSetBy[HERE] = str("trapSetBy", []);
     s.fairyRings = [{ room: str("fairyRingRoom", []), owner: str(`fairyRingOwner-${p.id}`, []), tapped: true }];
     s.sharedOnDay[p.id] = num(`sharedOnDay-${p.id}`, []);
     s.planets[p.id] = [
@@ -201,6 +202,9 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   s.pilgred.pool.tokens.push({ by: "p3", base: 1, roll: roll("pilgredRoll") });
   s.items.push({ id: str("floor-here", ["p0", "p1", "p2"]), type: "wrench", at: { kind: "room", id: HERE } });
   s.items.push({ id: str("floor-elsewhere", ["p3"]), type: "wrench", at: { kind: "room", id: ELSEWHERE } });
+  // Who spiked food or infected the cat, kept for their glory (#543), goes to nobody, the Mush included.
+  s.items.push({ id: "spiked-here", type: "fruit_banana", at: { kind: "room", id: HERE }, spores: 1, sporedBy: [str("sporedBy", [])] });
+  s.items.push({ id: "cat-here", type: "body_cat", at: { kind: "room", id: HERE }, mush: true, mushBy: str("mushBy", []) });
   // A drone's name and serial go with the item to whoever sees it; its failure counts to nobody (#411).
   s.items.push({
     id: "drone-here",

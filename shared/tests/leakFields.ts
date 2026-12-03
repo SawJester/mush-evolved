@@ -103,6 +103,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   pendingFires: { reach: "never", test: "leaks.test.ts", note: "Rooms a Pyromaniac set to ignite at the next cycle change (2026-11-03)." },
   deloggedRooms: { reach: "never", test: "defacer.test.ts", note: "Rooms a Defacer cleared this cycle (2026-11-22): only their public `delogged` notice shows it, to those in the room." },
   trappedRooms: { reach: "room", test: "trapper.test.ts", note: "Rooms booby-trapped with a spore (#473): only as `PlayerView.roomTrapped` to a living, non-blind Mush in that room; other rooms, humans, and the dead always receive `false` (leaks.test.ts too)." },
+  trapSetBy: { reach: "never", test: "glory.test.ts", note: "Who set each trap (a mind), for their glory (#543). Never sent (leaks.test.ts)." },
   fairyRings: { reach: "room", test: "fairyRings.test.ts", note: "Fairy Rings (Mycelium Spirit): only as `PlayerView.roomFairyRing` to a living, non-blind Mush in that room; never the owner mind or whether it was tapped (leaks.test.ts too)." },
   gravityRestarting: { reach: "public", test: "gravity.test.ts", note: "Not secret: the living see it on the alert bar (`alerts.gravity`), and NERON announces when gravity is back (owner, 2026-11-22)." },
   eden: { reach: "public", test: "eden.test.ts", note: "Whether Eden is computed (#478): Compute's success is logged in the room, and the Command terminal shows it (`edenComputed`)." },
@@ -235,5 +236,7 @@ export const ITEM_STATE_FIELDS: Record<string, FieldRule> = {
   owner: { reach: "filtered", test: "ownership.test.ts", note: "The player who owns this friendly NPC, plant, or customized blaster; goes with the item to whoever can see it." },
   customName: { reach: "filtered", test: "ownership.test.ts", note: "Custom name set by the item's owner; goes with the item to whoever can see it." },
   mush: { reach: "filtered", test: "schrodinger.test.ts", note: "Mush only (living): whether Schrödinger has been infected." },
+  sporedBy: { reach: "never", test: "glory.test.ts", note: "The minds that spiked the food, one per spore, for their glory (#543). Never sent (leaks.test.ts)." },
+  mushBy: { reach: "never", test: "glory.test.ts", note: "The mind that infected Schrödinger, for their glory (#543). Never sent (leaks.test.ts)." },
   watchedBy: { reach: "never", test: "public_projection.test.ts", note: "Who has seen the TV's show; each viewer gets only their own `seen` flag." },
 };
