@@ -6750,3 +6750,11 @@ Wired the original's crew-achievement glory: research by category (`RESEARCH_GLO
 
 - Owner asked that sending a message always take you to the latest page of the channel, and that going back a page (or to any lower page) open it at its bottom instead of its top. Both live in `Thread` (`hud/Thread.tsx`), which every chat channel and thread uses: `ChatInput`'s send calls `paging.go(null)` first, and `usePaging` remembers whether the last move went to a lower page, giving `Scroller` `top` only for forward moves to a non-latest page. Tests in `web/tests/hud/chatPaging.test.tsx` stub `scrollHeight`/`scrollTop` since jsdom has no layout.
 - The room log has no pages (one feed that sticks to the bottom), so it needed nothing; in Personal mode your own room message doesn't show, which was flagged to the owner rather than changed.
+
+## 2026-12-03: Shoot points pay for gun attacks
+
+Owner asked that attacking with guns use Shooter points. `AttackAction.getCost` now returns `paidBy: "shoot"` (0 AP) for a weapon with `gun: true` while the attacker holds a Shoot point, the same pattern as `turret_attack` and `patrol_attack`; the existing `paidBy` path spends the point on hit or miss. "Gun" reused the existing `WeaponStats.gun` flag (excludes the knife and grenade) rather than inventing a list. Two tests in `attack.test.ts`. Worked first try.
+
+## 2026-12-03: Skill points pay the whole AP price
+
+Owner: special AP points should fully pay actions whose AP cost was raised. Before, a point zeroed the base cost but `actionCost` still added surcharges on top (e.g. a broken Stellar antenna made a Computer-point Sol contact cost 1 AP). Fix: one line at the end of `actionCost` sets AP to 0 when `base.paidBy` is set, so every point-paid action is covered in one place instead of 30 `getCost` overrides. MP is untouched. `apCounted` (crew's daily AP tally) already computed the unpaid price separately, so it still counts the surcharged AP. Test added in `comms.test.ts`. Note: running a full `shared` vitest run while `verify` was still going in the background produced a wall of timeout failures; running checks one at a time avoided it.

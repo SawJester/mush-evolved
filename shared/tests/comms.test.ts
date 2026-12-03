@@ -48,6 +48,13 @@ describe("communication center", () => {
     }
   });
 
+  it("a Computer point pays the whole price, the broken antenna's surcharge included", () => {
+    const s = ship(false);
+    s.equipment.MOTOR_ROOM!.find((e) => e.id === "MOTOR_ROOM:STELLAR_ANTENNA")!.broken = true;
+    player(s, "p0").resources.comp = 1;
+    expect(costOf(s, "p0", contactSol)).toMatchObject({ ap: 0, paidBy: "comp" });
+  });
+
   it("every comms action is private", () => {
     for (const type of ["contact_sol", "decode_rebel", "contact_xyloph", "update_neron"] as const) expect(actionVisibility(type)).toBe("private");
   });
