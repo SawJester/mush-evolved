@@ -105,7 +105,7 @@ function EnabledActionButton({
 }
 
 /**
- * The card under an action button: its description (once `actionDescriptions.<type>` has one), the hint its caller
+ * The card under an action button: its description (`actionDescriptions.<type>`, one per action type, #572), the hint its caller
  * passes, and for food what eating it does; then, below a rule so they aren't read as eating's effects, its odds of
  * making you dirty or hurting you, each only when it isn't zero, and for a `spore`-tagged action that it triggers any
  * MycoAlarm on the floor (mycoalarm.ts), so a Mush knows which abilities give them away. `above` is anything the caller shows first (a reason).
