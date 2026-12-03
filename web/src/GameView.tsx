@@ -252,8 +252,9 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // Its Crew tab: seats a bot as one character, or without one, in every free seat (dev servers, pre-selection only).
   const spawnBot = kube && botSpawning && view.preselection ? (character?: CharacterId) => post(character ? { type: "spawnBot", character } : { type: "spawnBot" }) : undefined;
 
+  // Lying in bed closes it: no terminal can be used from a bed (owner, 2026-12-02).
   const terminal =
-    terminalId && view.actions.some((o) => o.action.type === "access" && o.action.equipment === terminalId)
+    terminalId && you.lyingIn === undefined && view.actions.some((o) => o.action.type === "access" && o.action.equipment === terminalId)
       ? view.roomEquipment.find((e) => e.id === terminalId) ?? null
       : null;
 

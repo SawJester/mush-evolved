@@ -250,7 +250,7 @@ export class Action<T extends { type: string }> {
    * no action can skip the cost check (a modifier can put a price on a free action).
    */
   check(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): string | null {
-    return this.refusedOnPlanet(state, player) ?? this.refusedBroken(state, player, target) ?? this.refusedCeasefire(state, player, target) ?? this.refusedMute(state, player, target) ?? this.validate(state, player, target) ?? this.canAfford(state, player, target);
+    return this.refusedOnPlanet(state, player) ?? this.refusedBroken(state, player, target) ?? this.refusedCeasefire(state, player, target) ?? this.refusedMute(state, player, target) ?? this.refusedInBed(player) ?? this.validate(state, player, target) ?? this.canAfford(state, player, target);
   }
 
   /**
@@ -266,6 +266,11 @@ export class Action<T extends { type: string }> {
   private refusedCeasefire(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): string | null {
     if ((state.ceasefires[player.room] ?? 0) > 0 && this.tagsFor(state, target).includes("aggressive")) return "ceasefire";
     return null;
+  }
+
+  /** No terminal can be used lying in bed (owner, 2026-12-02); accessing one (not a `terminal` action) gets you up. */
+  private refusedInBed(player: Readonly<PlayerState>): string | null {
+    return this.terminal && (player.lyingIn !== undefined || player.modifiers.includes("lying_down")) ? "in_bed" : null;
   }
 
   /** A mute player (Torn Tongue) can't do any `talking`-tagged action (owner, 2026-11-17). */

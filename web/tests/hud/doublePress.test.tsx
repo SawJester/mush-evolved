@@ -62,7 +62,7 @@ describe("useDoublePress", () => {
     }
   });
 
-  it("lists accessing a terminal as a single-press action", () => {
-    expect(SINGLE_PRESS_ACTIONS.has("access")).toBe(true);
+  it("takes two presses to access a terminal, since it gets you out of bed", () => {
+    expect(SINGLE_PRESS_ACTIONS.has("access")).toBe(false);
   });
 });

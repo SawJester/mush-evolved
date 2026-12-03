@@ -12,9 +12,9 @@ import { noteFired, noteLapse, useSinglePress } from "../pressMode.ts";
 
 /**
  * Action types too inconsequential to need the second press (owner, 2026-11-14): free, and undone by closing a window.
- * `access` only opens a terminal's window (and sits you at it).
+ * Not `access`: it takes two presses again, since it gets you out of bed (owner, 2026-12-02).
  */
-export const SINGLE_PRESS_ACTIONS: ReadonlySet<Action["type"]> = new Set<Action["type"]>(["access", "throw_out", "issue_mission", "premonition", "swap_character"]);
+export const SINGLE_PRESS_ACTIONS: ReadonlySet<Action["type"]> = new Set<Action["type"]>(["throw_out", "issue_mission", "premonition", "swap_character"]);
 
 /** A mouse or touch double press must land within this, like the usual OS double-click speed. */
 export const DOUBLE_PRESS_MS = 500;
