@@ -112,6 +112,20 @@ export function logWindowOf(state: Readonly<GameState>, you: Readonly<PlayerStat
 }
 
 /**
+ * How many cycles of your own private lines you see (owner, 2026-12-02, #578): `logWindow.tracker` for everyone, with
+ * or without Tracker. A private line is one not sent to all (`visibleTo !== "all"`): `logPrivate`, and secret or covert
+ * lines nobody else, or only some others, saw.
+ */
+export function privateLogWindow(state: Readonly<GameState>): number {
+  return state.config.logWindow.tracker;
+}
+
+/** Whether `e` is inside its window for a reader whose room window is `roomWindow`: private lines use `privateLogWindow`. */
+export function inReaderWindow(state: Readonly<GameState>, e: Readonly<LogEntry>, roomWindow: number): boolean {
+  return inLogWindow(state, e, e.visibleTo === "all" ? roomWindow : privateLogWindow(state));
+}
+
+/**
  * A crew move or ship takeoff/landing line's ship/direction-free key, by its directional one (owner, 2026-11-21,
  * 2026-11-22; eMushpedia Traqueur): someone without Tracker sees "X left the room", "X entered the room",
  * "X took off in a ship", and "X landed a ship", never the room or ship. Drones and Schrödinger write their own keys
@@ -148,7 +162,7 @@ export function inLogWindow(state: Readonly<GameState>, e: Readonly<LogEntry>, c
  * each cycle begins. Mutates a state the caller already cloned.
  */
 export function pruneLog(state: GameState): void {
-  const longest = Math.max(state.config.logWindow.cycles, state.config.logWindow.tracker);
+  const longest = Math.max(state.config.logWindow.cycles, state.config.logWindow.tracker, privateLogWindow(state));
   state.log = state.log.filter((e) => inLogWindow(state, e, longest));
 }
 
@@ -165,7 +179,7 @@ export function startLogSeen(state: GameState, p: PlayerState): void {
   let priv = 0;
   for (const e of state.log) {
     if (e.actor === p.id) delete e.actor;
-    if (seesLine(state, e, p) && inLogWindow(state, e, window)) seen += 1;
+    if (seesLine(state, e, p) && inReaderWindow(state, e, window)) seen += 1;
     // Renumber private lines independent of current coma so pre-coma lines keep monotonic seqs on waking up.
     if (e.visibleTo !== "all" && p.alive && !inRanges(p.missedLogs, e.id) && e.visibleTo.includes(p.id)) {
       e.privateSeq = { ...e.privateSeq, [p.id]: priv };

@@ -21,6 +21,7 @@ vi.hoisted(() => {
 
 import "../../src/i18n/index.ts";
 import { LogReadProvider, createLogReadStore, type LogReadStore } from "../../src/logRead.ts";
+import { setRoomLogMode } from "../../src/roomLogMode.ts";
 import { BottomNav } from "../../src/hud/BottomNav.tsx";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
@@ -62,6 +63,7 @@ beforeEach(() => {
     removeItem: (k: string) => void map.delete(k),
   };
   store = createLogReadStore({ key: "test", send: () => {}, storage });
+  setRoomLogMode("both");
 });
 
 afterEach(() => {
@@ -172,5 +174,77 @@ describe("Room tab unread (#513)", () => {
     const badge = document.querySelector(".bottom-nav-button .tab-badge");
     expect(badge?.textContent).toBe("2");
     expect(badge?.classList.contains("alert")).toBe(true);
+  });
+});
+
+describe("Room log modes (#578)", () => {
+  /** p0 on their room with a room line, a private line here and an unread private line from the Bridge. */
+  function modesView(cycle = 1): PlayerView {
+    const base = sampleView(sampleState());
+    const here = base.you.room;
+    const mine = (seq: number, room: LogLine["room"]): LogLine => ({ seq, cycle, key: "crewWokeUp", params: { n: seq }, visibleTo: [base.you.id], room });
+    const log: LogLine[] = [
+      { seq: 0, cycle, key: "crewWokeUp", params: { n: 9 }, visibleTo: "all", room: here },
+      mine(0, "BRIDGE" as LogLine["room"]),
+      mine(1, here),
+    ];
+    return { ...base, cycle, log, logSeen: 20 };
+  }
+  const chip = (name: RegExp) => screen.getByRole("button", { name });
+  const shown = () => rows().map((r) => r.dataset.pos);
+
+  it("shows room lines and private lines from here in Both, and counts the other room's private line too", () => {
+    const view = modesView();
+    renderRoom(view);
+    expect(shown()).toEqual([`r:${view.you.room}:0`, "private:1"]);
+    expect(screen.getByRole("tab", { name: /3 unread/ })).not.toBeNull();
+    expect(chip(/^Room/).getAttribute("aria-pressed")).toBe("true");
+    expect(chip(/^Personal, 2 unread/).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("filters to Personal with room labels, and Mark all read there reads only private lines", () => {
+    const view = modesView();
+    renderRoom(view);
+    fireEvent.click(chip(/^Room/));
+    fireEvent.click(chip(/^Room/)); // back on
+    fireEvent.click(chip(/^Room/)); // off: Personal only
+    expect(shown()).toEqual(["private:0", "private:1"]);
+    expect(document.querySelectorAll(".log-room").length).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: /Mark all read/i }));
+    expect(store.state().read?.private).toBe(2);
+    expect(screen.getByRole("tab", { name: /1 unread/ })).not.toBeNull();
+    // The last chip on stays on.
+    fireEvent.click(chip(/^Personal/));
+    expect(chip(/^Personal/).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("Room only hides private lines and leaves them unread on Mark all read", () => {
+    const view = modesView();
+    renderRoom(view);
+    fireEvent.click(chip(/^Personal/));
+    expect(shown()).toEqual([`r:${view.you.room}:0`]);
+    fireEvent.click(screen.getByRole("button", { name: /Mark all read/i }));
+    expect(store.state().read?.private).toBeUndefined();
+    expect(screen.getByRole("tab", { name: /2 unread/ })).not.toBeNull();
+  });
+
+  /** The feed's dividers in order: cycle dividers as "c<n>", window dividers by text. */
+  const dividerTexts = () =>
+    Array.from(document.querySelectorAll("li.cycle-divider, li.window-divider")).map((d) =>
+      d.classList.contains("window-divider") ? d.textContent : `c${/Cycle (\d+)/.exec(d.textContent ?? "")?.[1]}`,
+    );
+
+  it("draws each history's start under its cycle's divider, even with no lines in that cycle", () => {
+    // Cycle 10 of 8-cycle days is day 2 cycle 2: rooms keep cycles 3 to 10, private lines all ten.
+    renderRoom({ ...modesView(10), logWindows: { room: 8, private: 16 } });
+    expect(dividerTexts()).toEqual(["c1", "Start of private history", "c3", "Start of room history", "c2"]);
+    cleanup();
+    renderRoom({ ...modesView(20), logWindows: { room: 16, private: 16 } });
+    expect(dividerTexts()).toEqual(["c5", "Start of history", "c4"]);
+  });
+
+  it("shares the cycle divider with a history that starts on a cycle with lines", () => {
+    renderRoom({ ...modesView(1), logWindows: { room: 8, private: 16 } });
+    expect(dividerTexts()).toEqual(["c1", "Start of history"]);
   });
 });

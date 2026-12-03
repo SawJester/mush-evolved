@@ -6,6 +6,7 @@
 // `asHuman` earns every human cause whatever the role, so a Mush can quote a human figure in chat. A gain that
 // would reveal hidden information is sealed: it reaches neither the score nor any view until the end.
 
+import { rollShuffle } from "./rng.ts";
 import type { GameState, GloryCause, PlayerGlory, PlayerId, PlayerState } from "./types.ts";
 
 /** A team-wide grant: `humans` reaches every living player (Mush on their human ledger only), `mush` the living Mush, `all` everyone living. */
@@ -23,22 +24,46 @@ export function emptyGlory(): PlayerGlory {
 export function grantGlory(state: GameState, cause: GloryCause, target: PlayerId | GloryTeam, options?: { sealed?: boolean }): void {
   if (state.phase !== "playing" || state.preselection) return;
   const rule = state.config.glory[cause];
-  const sealed = rule.sealed === true || options?.sealed === true;
   for (const p of receivers(state, target)) {
     if (rule.character !== undefined && p.character !== rule.character) continue;
-    const glory = p.glory;
     // A `humans` grant reaches a Mush's human ledger only, never their real score.
-    const teamMatches = rule.team === "both" || rule.team === p.role;
-    if (teamMatches && (target !== "humans" || p.role === "human")) {
-      if (sealed) add(glory.sealed, cause, rule.points);
-      else {
-        glory.score += rule.points;
-        add(glory.byCause, cause, rule.points);
-      }
-    }
-    // The human ledger: every unsealed human gain, whatever the role. Sealed gains never reach it.
-    if (!sealed && rule.team !== "mush") glory.asHuman += rule.points;
+    credit(p, cause, rule.points, target !== "humans" || p.role === "human", rule.sealed === true || options?.sealed === true, rule.team);
   }
+}
+
+/**
+ * Splits `cause`'s points (`config.glory[cause].points`) as evenly as possible among the living, claimed `among`
+ * whose role earns it (owner, 2026-11-30, #541). The leftover goes to `leftoverTo` if they are among them (the
+ * converter, for a conversion); otherwise one point each to receivers picked with the seeded RNG (owner, 2026-12-02,
+ * #543). Same play-only and sealing rules as `grantGlory`. Mutates a state the caller already cloned.
+ */
+export function grantGlorySplit(state: GameState, cause: GloryCause, among: readonly PlayerState[], leftoverTo?: PlayerState): void {
+  if (state.phase !== "playing" || state.preselection) return;
+  const rule = state.config.glory[cause];
+  const team = among.filter((p) => p.alive && p.unclaimed !== true && (rule.team === "both" || rule.team === p.role) && (rule.character === undefined || p.character === rule.character));
+  if (team.length === 0) return;
+  const share = Math.floor(rule.points / team.length);
+  const leftover = rule.points - share * team.length;
+  const points = new Map(team.map((p) => [p, share]));
+  if (leftover > 0) {
+    const lucky = leftoverTo !== undefined && points.has(leftoverTo) ? Array<PlayerState>(leftover).fill(leftoverTo) : rollShuffle(state, team).slice(0, leftover);
+    for (const p of lucky) points.set(p, points.get(p)! + 1);
+  }
+  for (const [p, n] of points) if (n > 0) credit(p, cause, n, true, rule.sealed === true, rule.team);
+}
+
+/** Adds `points` of `cause` to one player: the real score when `real` and their role earns the cause, and the human ledger for an unsealed human or both cause. */
+function credit(p: PlayerState, cause: GloryCause, points: number, real: boolean, sealed: boolean, team: "human" | "mush" | "both"): void {
+  const glory = p.glory;
+  if (real && (team === "both" || team === p.role)) {
+    if (sealed) add(glory.sealed, cause, points);
+    else {
+      glory.score += points;
+      add(glory.byCause, cause, points);
+    }
+  }
+  // The human ledger: every unsealed human gain, whatever the role. Sealed gains never reach it.
+  if (!sealed && team !== "mush") glory.asHuman += points;
 }
 
 function receivers(state: GameState, target: PlayerId | GloryTeam): PlayerState[] {

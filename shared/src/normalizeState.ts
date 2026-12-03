@@ -446,6 +446,7 @@ function itemFields(raw: Partial<SpaceDebris>, t: string): AllKeys<SpaceDebris> 
     charges: raw.charges,
     teaches: raw.teaches,
     spores: raw.spores,
+    sporedBy: raw.sporedBy === undefined ? undefined : [...raw.sporedBy],
     plant: opt(raw.plant, normalizePlant),
     broken: raw.broken,
     jelly: raw.jelly,
@@ -456,6 +457,7 @@ function itemFields(raw: Partial<SpaceDebris>, t: string): AllKeys<SpaceDebris> 
     owner: raw.owner,
     customName: raw.customName,
     mush: raw.mush,
+    mushBy: raw.mushBy,
     watchedBy: raw.watchedBy === undefined ? undefined : [...raw.watchedBy],
   };
 }
@@ -1471,6 +1473,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     pendingFires: copy(need(raw, "pendingFires", t)),
     // Trapper (#473): no rooms trapped in a game stored before it.
     trappedRooms: copy(added(raw, "trappedRooms", [])),
+    trapSetBy: dict(added(raw, "trapSetBy", {})),
     // Mycelium Spirit (owner, 2026-11-25): no Fairy Rings in a game stored before it.
     fairyRings: added(raw, "fairyRings", []).map(normalizeFairyRing),
     // Defacer (owner, 2026-11-22): no room defaced in a game stored before it.

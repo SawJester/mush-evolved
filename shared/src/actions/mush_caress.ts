@@ -44,6 +44,7 @@ export class MushCaressAction extends Action<MushCaressActionData> {
     const item = state.items.find((i) => i.id === target.item)!;
     player.spores -= 1;
     item.mush = true;
+    item.mushBy = player.mind;
     const cat: LogParams = item.customName ? { cat: item.customName } : {};
     logCovert(state, player.id, "mushCaressedCat", { name: player.character, ...cat });
     pushChat(state, MUSH_CHANNEL, { from: null, isBot: false, text: "", system: { key: "mushConvertedCat", params: { name: player.character, ...cat } } });

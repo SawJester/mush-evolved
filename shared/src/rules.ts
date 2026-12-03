@@ -63,7 +63,7 @@ import { clone, cloneState, dayOf, fail, findPlayer, type ActionResult } from ".
 
 export { dayOf };
 import { damage, healDaily, hasMushDied } from "./death.ts";
-import { activitySeen, endDefacing, inLogWindow, logPrivate, logWindowOf, moveLineFor, pruneLog, seesLine, startLogSeen, withLogActor, withNimbleActor, withNinjaActor } from "./log.ts";
+import { activitySeen, endDefacing, inReaderWindow, logPrivate, logWindowOf, privateLogWindow, moveLineFor, pruneLog, seesLine, startLogSeen, withLogActor, withNimbleActor, withNinjaActor } from "./log.ts";
 import { recordAction } from "./history.ts";
 import { ringMycoAlarms } from "./mycoalarm.ts";
 import { isRoomTrapped, triggerRoomTrap, willTriggerRoomTrap } from "./traps.ts";
@@ -93,7 +93,7 @@ import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
 import { TITLE_IDS, assignTitles, successionLine, noLaunchKeys, noTitles } from "./titles.ts";
 import { endGame, winnerOnArrival } from "./victory.ts";
-import { emptyGlory } from "./glory.ts";
+import { emptyGlory, grantGlory } from "./glory.ts";
 import type {
   Action,
   Equipment,
@@ -240,6 +240,7 @@ export function createGame(
     reports: [],
     pendingFires: [],
     trappedRooms: [],
+    trapSetBy: {},
     fairyRings: [],
     deloggedRooms: [],
     gravityRestarting: false,
@@ -720,6 +721,8 @@ function advanceCycle(state: GameState, at?: number): void {
     inactivityCycle(state, at);
     if (state.phase !== "playing") return;
   }
+  // +1 glory to every active living player, whatever the role (owner, 2026-11-28, #543); inactive players get none.
+  for (const p of state.players) if (p.alive && !isInactive(p)) grantGlory(state, "CYCLE_HUMAN", p.id);
   coupCycle(state);
   for (const [room, left] of Object.entries(state.ceasefires)) {
     if (left <= 1) delete state.ceasefires[room];
@@ -1072,14 +1075,15 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     // Broken doors aboard, only once Defective piston sensors is complete (#330).
     brokenDoors: !blind && you.alive && doorsDetected(state) ? brokenDoors(state) : [],
     alerts: !blind && you.alive ? alertsFor(state) : { fires: 0, broken: 0, reports: [], gravity: null },
-    // `seesLine` (log.ts) says which lines are yours; room lines, private ones included, only within your window (#365).
+    // `seesLine` (log.ts) says which lines are yours; room lines only within your window (#365), your private lines
+    // within `privateLogWindow` (16 cycles for everyone, #578).
     // A private line names only you in the view: no one learns who else saw it (`leaked` marks a secret line others saw).
     // `kind` and `leaked` go with every line you see (#366). A crew move's direction only with Tracker (`moveLineFor`).
     // `maskedActor`, `defaced`, `actor`, and `privateSeq` are stripped here (`own: true` is set only when `actor === you.id`).
     log: blind
       ? []
       : state.log
-          .filter((e) => seesLine(state, e, you) && inLogWindow(state, e, logWindow))
+          .filter((e) => seesLine(state, e, you) && inReaderWindow(state, e, logWindow))
           .map((e) => {
             const { maskedActor: _maskedActor, defaced: _defaced, actor, privateSeq, ...visible } = e;
             const seq = visible.visibleTo === "all" ? visible.seq : (privateSeq?.[you.id] ?? 0);
@@ -1087,6 +1091,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
             return moveLineFor(visible.visibleTo === "all" ? { ...visible, seq, ...own } : { ...visible, seq, visibleTo: [you.id], ...own }, you);
           }),
     logSeen: you.logSeen,
+    logWindows: { room: logWindow, private: privateLogWindow(state) },
     chat: state.chat.filter((m) => m.seq >= (readable.get(m.channel) ?? Infinity) && heardBy(you, m)).map((m) => messageView(m, state.chatMarks)),
     chatCounts: Object.fromEntries(channels.flatMap((c) => (state.chatSeq[c] ? [[c, state.chatSeq[c]]] : []))),
     ...unheardView(you, readable),

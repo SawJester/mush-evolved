@@ -36,13 +36,34 @@ describe("the room log window", () => {
     expect(keys(s, "p1")).not.toContain("old");
   });
 
-  it("covers your private lines too", () => {
+  it("shows your private lines for 16 cycles without Tracker (#578)", () => {
     const s = ship();
     logPrivate(at(s, 2), "p1", "mineOld");
     logPrivate(at(s, 3), "p1", "mineEdge");
-    at(s, 10);
-    expect(keys(s, "p1")).toEqual(expect.arrayContaining(["mineEdge"]));
+    logPublic(s, room(s, "p1"), "roomOld");
+    at(s, 18);
+    expect(keys(s, "p1")).toContain("mineEdge");
     expect(keys(s, "p1")).not.toContain("mineOld");
+    expect(keys(s, "p1")).not.toContain("roomOld");
+  });
+
+  it("keeps other players' private lines out, however long the window", () => {
+    const s = ship();
+    logPrivate(at(s, 3), "p2", "theirs");
+    player(s, "p2").room = room(s, "p1");
+    logPrivate(s, "p2", "theirsHere");
+    at(s, 10);
+    expect(keys(s, "p1")).not.toContain("theirs");
+    expect(keys(s, "p1")).not.toContain("theirsHere");
+    expect(keys(s, "p2")).toEqual(expect.arrayContaining(["theirs", "theirsHere"]));
+  });
+
+  it("tells you both windows, your own only", () => {
+    let s = ship();
+    expect(viewFor(s, "p1").logWindows).toEqual({ room: 8, private: 16 });
+    s = pickSkill(s, "p1", "hunt");
+    expect(viewFor(s, "p1").logWindows).toEqual({ room: 16, private: 16 });
+    expect(viewFor(s, "p2").logWindows).toEqual({ room: 8, private: 16 });
   });
 
   it("never windows ship-wide lines", () => {
