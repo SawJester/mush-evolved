@@ -1018,8 +1018,8 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
             ...(here && protectingOf(o.id) !== undefined ? { protecting: protectingOf(o.id) } : {}),
             // Mush see a contaminated human's level, like a status, on people in their room.
             ...(contamination !== undefined ? { contamination } : {}),
-            // Mush know who the other Mush are, living or dead (owner, 2026-11-21); everyone sees which dead were alpha Mush (owner, 2026-11-29).
-            ...(o.role === "mush" && (you.role === "mush" || (!o.alive && o.alpha)) ? { mush: true as const } : {}),
+            // Mush know who the other Mush are, living or dead (owner, 2026-11-21); everyone sees all dead Mush (alpha and beta; owner, 2026-12-03).
+            ...(o.role === "mush" && (you.role === "mush" || !o.alive) ? { mush: true as const } : {}),
             // A busy bar, never the action: only when its log entry could reach you, and never on a ninja, whose lines
             // say "Someone" (owner, 2026-11-22): the bar ending as the line appears would name them.
             ...(here && o.current && !isNinja(o) && activitySeen(state, room, actionVisibility(o.current.action.type, o, actionItemType(state.items, o.current.action)), o)

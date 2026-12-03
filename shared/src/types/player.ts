@@ -104,7 +104,7 @@ export interface PlayerState extends Seat {
    */
   announcementSeen?: number;
   role: Role;
-  /** Mush chosen at the start ("alpha"; later infections are "beta"). Counted in the crew bar while alive, and revealed as dead Mush on death (owner, 2026-11-29). */
+  /** Mush chosen at the start ("alpha"; later infections are "beta"). Counted in the crew bar while alive (owner, 2026-11-29). */
   alpha: boolean;
   room: RoomId;
   /** Where you stand in `room` (spot.ts). Unset until you walk or move: the client spreads such people out. Public to your room (`OtherPlayerView.spot`). */
