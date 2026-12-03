@@ -125,6 +125,10 @@
   filter: grayscale(1);
   opacity: 0.5;
 }
+/* Your belly status below a full belly: you can eat again, so it is grayscale (its count stays readable). */
+.status-icons .status-gray img {
+  filter: grayscale(1);
+}
 /* A status with a number (contamination, Mush-only): the count sits on the icon's corner. */
 .status-icons .status-count {
   position: relative;

@@ -414,6 +414,8 @@ export const TREATED_DISEASE_ICON = urls(
   import.meta.glob<string>("../../../Mush/derived/ui/status/disease_treated.png", { eager: true, query: "?url", import: "default" }),
 )["disease_treated"]!;
 const diseaseStatusIcons = Object.fromEntries(DEFAULT_CONFIG.diseases.allDiseases.map((id) => [id, statusIconFiles["disease"]!]));
+/** The hunger countdown (cycles until Hungry), in the resource chips: the full-belly status icon. */
+export const HUNGER_ICON = statusIconFiles["belly_full"]!;
 /** Sanity (shared/src/sanity.ts), in the resource chips: the disorder status icon. */
 export const SANITY_ICON = statusIconFiles["psy_disease"]!;
 const disorderStatusIcons = Object.fromEntries(DEFAULT_CONFIG.diseases.allDisorders.map((id) => [id, statusIconFiles["psy_disease"]!]));

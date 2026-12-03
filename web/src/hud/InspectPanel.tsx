@@ -242,6 +242,7 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
               protecting={protectingName}
               protectedBy={protectedByName}
               calmed={isYou ? view.you.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) : []}
+              satiety={isYou ? view.you.satiety : undefined}
             />
           </div>
         </div>

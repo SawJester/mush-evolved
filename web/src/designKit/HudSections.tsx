@@ -255,12 +255,17 @@ export function StatusIconsSection() {
       about={
         <>
           <code>hud/StatusIcons.tsx</code>: every status (diseases included) in one row, then contamination as a Mush sees
-          it on a human. Hover, focus or tap one for its card. A catalog, not a game state: no one has all of these.
+          it on a human. Hover, focus or tap one for its card. A catalog, not a game state: no one has all of these. Your own
+          satiety replaces Full belly with one belly status and its count: in colour at a full belly, grayscale below it.
         </>
       }
     >
       <Figure caption={`All ${ALL_STATUSES.length} statuses, then contamination 3`}>
         <StatusIcons statuses={ALL_STATUSES} contamination={3} />
+      </Figure>
+      <Figure caption="Your own satiety: 4 (full belly), then 2 (you can eat again)">
+        <StatusIcons statuses={["full_belly"]} satiety={4} />
+        <StatusIcons statuses={[]} satiety={2} />
       </Figure>
     </Section>
   );

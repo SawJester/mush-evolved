@@ -6682,3 +6682,8 @@ Owner asked for terminal access to be a double-press action again and to get you
 ### 2026-12-02: Logistics no longer double-notifies the AP it gives
 
 - The taker of a Logistics point got two private lines: the generic `gainAp` from `changeAP` and the specific `logisticsGot`. `changeAP`/`changeMP` now take an optional `logged = false` (like `gainMorale`'s `lossKey`, a per-call override) so a caller that logs its own line skips the generic one; Logistics uses it. A skills test checks the taker gets only the refill's `gainAp`, and fails without the fix.
+
+## 2026-12-02: Satiety as one belly status; hunger countdown on the ID card (#571)
+
+- Web only, no rule change. Your own status row shows satiety as one belly status (`belly_full.png`) with its count on the corner, in Full belly's place: grayscale while the view has no `full_belly` (you can eat), absent at 0, private. The ID card's satiety chip became "Cycles until Hungry" (`cyclesUntilHungry` in `hud/SatietyInfo.tsx`: satiety + 24, or what is left at 0; 0 once Hungry), shown to Mush too, keeping the old card and caption; the Mush line now reads "Mush don't suffer from starvation." en/fr/es added; design kit shows both belly states.
+- Worked: the issue's plan was precise enough to implement directly; reusing the `status-count` corner badge and the Full belly slot in the status order kept the change small.

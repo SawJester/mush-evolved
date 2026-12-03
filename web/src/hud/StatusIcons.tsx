@@ -9,7 +9,9 @@ import { RichText } from "../emotes/Emote.tsx";
 
 /**
  * `contamination` is set only when the server sent one (a Mush looking at a contaminated human). `calmed` lists your
- * own disorders a Shrink's Comfort has calmed for now, drawn grayed out.
+ * own disorders a Shrink's Comfort has calmed for now, drawn grayed out. `satiety` is set only for your own character:
+ * above 0 it shows as one belly status with the count on its corner, in place of Full belly, grayscale while you can
+ * still eat (no `full_belly` in the view's statuses).
  */
 export function StatusIcons({
   statuses,
@@ -17,15 +19,20 @@ export function StatusIcons({
   protecting,
   protectedBy,
   calmed = [],
+  satiety,
 }: {
   statuses: readonly string[];
   calmed?: readonly string[];
   contamination?: number | undefined;
   protecting?: string | undefined;
   protectedBy?: string | undefined;
+  satiety?: number | undefined;
 }) {
   const { t } = useTranslation();
-  const known = statusIdsFor(DEFAULT_CONFIG.diseases.allDiseases, DEFAULT_CONFIG.diseases.allInjuries, DEFAULT_CONFIG.diseases.allDisorders).filter((id) => statuses.includes(id));
+  const fullBelly = statuses.includes("full_belly");
+  // With a satiety, the belly status shows (where Full belly would) whenever it is above 0, and only then.
+  const shows = (id: string) => (id === "full_belly" && satiety !== undefined ? satiety > 0 : statuses.includes(id));
+  const known = statusIdsFor(DEFAULT_CONFIG.diseases.allDiseases, DEFAULT_CONFIG.diseases.allInjuries, DEFAULT_CONFIG.diseases.allDisorders).filter(shows);
   if (known.length === 0 && contamination === undefined) return null;
   const descriptionFor = (id: string): string | undefined => {
     if (id === "protecting" && protecting) return t("status.desc.protectingTarget", { name: protecting });
@@ -37,7 +44,19 @@ export function StatusIcons({
   };
   return (
     <ul className="status-icons" aria-label={t("status.label")}>
-      {known.map((id) => (
+      {known.map((id) =>
+        id === "full_belly" && satiety !== undefined ? (
+          <li key={id} className={fullBelly ? "status-count" : "status-count status-gray"}>
+            <StatusIcon
+              icon={statusIconIn(id, statuses)}
+              name={t("status.satiety", { level: satiety })}
+              description={[t("stat.satietyInfo.fed"), fullBelly ? t("status.desc.full_belly") : t("stat.satietyInfo.canEat")].join("\n")}
+              visibility="private"
+            >
+              <span aria-hidden="true">{satiety}</span>
+            </StatusIcon>
+          </li>
+        ) : (
         <li key={id} className={calmed.includes(id) ? "status-calmed" : undefined}>
           <StatusIcon
             icon={statusIconIn(id, statuses)}
@@ -48,7 +67,8 @@ export function StatusIcons({
             caption={TRAIT_STATUS_IDS.includes(id) ? t("status.permanent") : undefined}
           />
         </li>
-      ))}
+        ),
+      )}
       {contamination !== undefined && (
         <li className="status-count">
           <StatusIcon
