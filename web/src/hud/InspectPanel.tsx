@@ -17,6 +17,7 @@ import { PlantStates } from "./PlantStates.tsx";
 import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
 import { Hint } from "./IconButton.tsx";
+import { RichText } from "../emotes/Emote.tsx";
 import { DocumentReader } from "./DocumentDialog.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
@@ -254,13 +255,19 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
         </div>
       );
     }
-    case "equipment":
+    case "equipment": {
+      const description = names.equipmentDescription(resolved.equipment.type);
       return (
         <>
           <EquipmentSprite view={view} layout={layout} equipment={resolved.equipment} />
           <div className="inspect-name">
             <strong>{names.equipment(resolved.equipment.type)}</strong>
             <div className="sub">Equipment in {names.room(view.you.room)}</div>
+            {description && (
+              <p className="sub inspect-description">
+                <RichText text={description} />
+              </p>
+            )}
             {resolved.equipment.broken && (
               <div className="sub inspect-broken">
                 <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
@@ -273,6 +280,7 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
           </div>
         </>
       );
+    }
     case "item": {
       const ownerId = resolved.item.owner;
       const ownerCharacter: CharacterId | undefined =
@@ -284,6 +292,7 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
       const subtitle = resolved.item.drone
         ? (resolved.item.customName ?? names.drone(resolved.item.drone.name, resolved.item.drone.serial))
         : resolved.item.customName;
+      const description = names.itemDescription(resolved.item.type);
       return (
         <>
           <div className="inspect-item">
@@ -297,6 +306,11 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
             {subtitle && <div className="sub inspect-drone">{subtitle}</div>}
             {ITEM_TYPES[resolved.item.type]?.notImplemented && <div className="sub">{t("itemAttr.notImplemented")}</div>}
           </div>
+          {description && (
+            <p className="sub inspect-description">
+              <RichText text={description} />
+            </p>
+          )}
           {resolved.item.broken && (
             <div className="sub inspect-broken">
               <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
@@ -358,9 +372,22 @@ function CarriedRow({ view, target, onSelect }: { view: PlayerView; target: Targ
       {items.map((item) => {
         const selected = target.kind === "item" && target.id === item.id;
         const label = names.itemOf(item);
+        const description = names.itemDescription(item.type);
         return (
           <li key={item.id} className="inspect-carried-slot item-attr-host">
-            <Hint label={label}>
+            <Hint
+              label={
+                <>
+                  <strong>{label}</strong>
+                  {description && (
+                    <p>
+                      <RichText text={description} />
+                    </p>
+                  )}
+                  <ConsumeEffects type={item.type} view={view} />
+                </>
+              }
+            >
               <button
                 type="button"
                 aria-label={label}
