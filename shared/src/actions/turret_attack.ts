@@ -1,4 +1,5 @@
 import { Action, type ActionCost, type ActionTag, type ActionVisibility, isString } from "./action.ts";
+import { grantGlory } from "../glory.ts";
 import { damageHunter, turretCharges, turretsHere } from "../hunters.ts";
 import { roll } from "../rng.ts";
 import { logPrivate, logPublic } from "../log.ts";
@@ -61,8 +62,10 @@ export class TurretAttackAction extends Action<TurretAttackActionData> {
       else logPrivate(state, player.id, "merchantHit", { merchant, damage: amount });
       return;
     }
-    if (damageHunter(state, target.hunter, amount)) logPublic(state, player.room, "hunterDestroyed", { name: player.character });
-    else logPrivate(state, player.id, "turretHit", { damage: amount });
+    if (damageHunter(state, target.hunter, amount)) {
+      logPublic(state, player.room, "hunterDestroyed", { name: player.character });
+      grantGlory(state, "DAEDALUS_DEFENDER", player.id); // #544
+    } else logPrivate(state, player.id, "turretHit", { damage: amount });
   }
 
   override fail(state: GameState, player: PlayerState, target: TurretAttackActionData): void {

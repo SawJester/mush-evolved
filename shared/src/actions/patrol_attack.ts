@@ -1,5 +1,6 @@
 import { Action, type ActionCost, type ActionVisibility, isString } from "./action.ts";
 import { patrolDamageBonus } from "../comms.ts";
+import { grantGlory } from "../glory.ts";
 import { damageHunter } from "../hunters.ts";
 import { logPrivate } from "../log.ts";
 import { hitMerchant, merchantInSpace, merchantsInSpace } from "../merchants.ts";
@@ -65,8 +66,10 @@ export class PatrolAttackAction extends Action<PatrolAttackActionData> {
       else logPrivate(state, player.id, "merchantHit", { merchant, damage: amount });
       return;
     }
-    if (damageHunter(state, target.hunter, amount)) logPrivate(state, player.id, "patrolKill");
-    else logPrivate(state, player.id, "turretHit", { damage: amount });
+    if (damageHunter(state, target.hunter, amount)) {
+      logPrivate(state, player.id, "patrolKill");
+      grantGlory(state, "DAEDALUS_DEFENDER", player.id); // #544
+    } else logPrivate(state, player.id, "turretHit", { damage: amount });
   }
 
   override fail(state: GameState, player: PlayerState, target: PatrolAttackActionData): void {

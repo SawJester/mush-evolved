@@ -11,6 +11,7 @@
 import { gainMorale } from "./adjustStats.ts";
 import { BLUEPRINTS } from "./blueprints.ts";
 import { neronAnnounce } from "./chat.ts";
+import { grantGlory } from "./glory.ts";
 import { BLUEPRINT_ITEM, BOOK_ITEM, DOCUMENT_ITEM, GENOME_DISK_ITEM, MUSH_SAMPLE_ITEM } from "./itemIds.ts";
 import { spawnInRoom } from "./items.ts";
 import { availableProjects, projectActive } from "./projects.ts";
@@ -23,7 +24,7 @@ import type { CommsTerminalView, DeepReadonly, GameConfig, GameState, ItemState,
 
 /**
  * The rebel bases, in the order they call (owner, 2026-10-21: the original's `rebel_center.json` order). Centauri
- * adds strength to expedition fights (expeditions.ts); Wolf can be decoded but has no effect yet.
+ * adds strength to expedition fights (expeditions.ts); Wolf gives the crew glory (#544) and nothing else.
  */
 export const REBEL_BASES = ["WOLF", "SIRIUS", "CENTAURI", "KALADAAN", "LUYTEN_CETI", "CYGNI"] as const;
 export type RebelBaseId = (typeof REBEL_BASES)[number];
@@ -202,8 +203,9 @@ export function rollRebelGain(state: GameState, player: Readonly<PlayerState>): 
   return base * factor;
 }
 
-/** A base's bonus when it is reached, for the ones with a one-off effect (Kaladaan's and Cygni's morale). */
+/** A base's bonus when it is reached, for the ones with a one-off effect (Kaladaan's and Cygni's morale, Wolf's glory). */
 export function rebelReached(state: GameState, base: RebelBaseId): void {
+  if (base === "WOLF") grantGlory(state, "REBEL_WOLF", "humans"); // #544: Wolf's only effect
   const morale = base === "KALADAAN" ? state.config.comms.rebel.kaladaanMorale : base === "CYGNI" ? state.config.comms.rebel.cygniMorale : 0;
   if (morale === 0) return;
   for (const p of state.players) if (p.alive) /*p.morale = Math.min(p.maxMorale, p.morale + morale)*/gainMorale(state, p, morale);

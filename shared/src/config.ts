@@ -1054,6 +1054,23 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     MUSHICIDE: { points: 3, team: "human", scope: "perso" },
     // Curing a Mush with the serum, to the vaccinator; sealed, since it would reveal the role (owner, 2026-11-28).
     MUSH_CURED: { points: 16, team: "human", scope: "perso", sealed: true },
+    // Crew achievements (#544), the original's numbers. A `humans` grant reaches a Mush's human ledger only.
+    // A research completed, by its glory category (`RESEARCH_GLORY`, research.ts), to every living human.
+    RESEARCH_SMALL: { points: 3, team: "human", scope: "all" },
+    RESEARCH_STANDARD: { points: 6, team: "human", scope: "all" },
+    RESEARCH_BRILLIANT: { points: 16, team: "human", scope: "all" },
+    // The first link with Sol, to every living human.
+    SOL_CONTACT: { points: 8, team: "human", scope: "all" },
+    // The ship arrives in a planet's orbit, to every living human.
+    NEW_PLANET: { points: 5, team: "human", scope: "all" },
+    // Each member of an expedition as it sets out, any role (the original's `Both`; owner, 2026-11-30, #541).
+    EXPEDITION: { points: 3, team: "both", scope: "perso" },
+    // A hunter shot down, to the shooter (turret or patrol ship); a Mush shooter's human ledger only.
+    DAEDALUS_DEFENDER: { points: 1, team: "human", scope: "perso" },
+    // Wolf's rebel base reached, to every living human: Wolf's only effect.
+    REBEL_WOLF: { points: 8, team: "human", scope: "all" },
+    // A successful surgery, to every living human.
+    NICE_SURGERY: { points: 5, team: "human", scope: "all" },
   },
 });
 

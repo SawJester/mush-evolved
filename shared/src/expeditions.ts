@@ -51,6 +51,7 @@ import { addDisease } from "./diseases.ts";
 import { CORPSE_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { afterArmor } from "./armor.ts";
 import { isWorking, itemsIn, removeItem, sameContainer, spawnInRoom } from "./items.ts";
+import { grantGlory } from "./glory.ts";
 import { logPrivate, logPublic } from "./log.ts";
 import { neronAnnounce } from "./chat.ts";
 import { isTraveling } from "./navigation.ts";
@@ -224,6 +225,8 @@ export function runExpedition(state: GameState, launcher: PlayerState, ship?: Pa
   };
   state.expeditions.push(report);
   for (const p of crew) endPushToLeave(state, p);
+  // Each member as they set out, any role (#544).
+  for (const p of crew) grantGlory(state, "EXPEDITION", p.id);
   state.expedition = {
     report: report.id,
     planet: planet.id,

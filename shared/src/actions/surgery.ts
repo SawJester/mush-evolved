@@ -1,6 +1,7 @@
 import { Action, type ActionCost, peopleHere, isString } from "./action.ts";
 import { addDisease, removeDisease } from "../diseases.ts";
 import { equipmentHere } from "../equipment.ts";
+import { grantGlory } from "../glory.ts";
 import { itemsIn, isWorking } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { rollInt } from "../rng.ts";
@@ -58,6 +59,7 @@ export class SurgeryAction extends Action<SurgeryActionData> {
     const injuries = injuriesOf(state, patient);
     removeDisease(state, patient, injuries[rollInt(state, injuries.length)]!);
     logPublic(state, player.room, patient.id === player.id ? "operatedSelf" : "operated", { name: player.character, target: patient.character });
+    grantGlory(state, "NICE_SURGERY", "humans"); // #544: a success, to every living human
   }
 
   override fail(state: GameState, player: PlayerState, target: SurgeryActionData): void {
