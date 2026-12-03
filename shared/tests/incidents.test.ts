@@ -3,6 +3,7 @@ import { isBreakable } from "../src/breakage.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { allDoors, doorRooms } from "../src/doors.ts";
 import { EQUIPMENT_TYPES } from "../src/equipment.ts";
+import { TREE_POT_ITEM } from "../src/itemIds.ts";
 import { INCIDENT_IDS, incidentPointsForDay, type IncidentId } from "../src/incidents.ts";
 import { hasCamera } from "../src/log.ts";
 import { MODIFIERS } from "../src/modifiers.ts";
@@ -199,6 +200,78 @@ describe("incidents", () => {
     const after = nextCycle(s);
     expect(after.incidentPoints).toBe(21);
     expect(after.log.some((e) => e.key === "incidentDisease")).toBe(false);
+  });
+
+  const plantedPot = (s: GameState, id: string, room = HERE) => {
+    s.items.push({ id, type: TREE_POT_ITEM, at: { kind: "room", id: room }, plant: { species: "fruit_banana", age: null, thirst: 0, sick: false } } as GameState["items"][number]);
+  };
+  const plantOf = (s: GameState, id: string) => s.items.find((i) => i.id === id)!.plant!;
+
+  it("plant disease: eMush's cost 4 and weight 3; a pool one point short can't buy it, a pool that can afford it exactly is emptied by it", () => {
+    expect(DEFAULT_CONFIG.incidents.catalog.plant_disease).toEqual({ cost: 4, weight: 3 });
+    const config = only("plant_disease");
+    const { cost } = config.incidents.catalog.plant_disease;
+    const gain = incidentPointsForDay(config, 1);
+
+    const short = ship(config);
+    plantedPot(short, "a");
+    short.incidentPoints = cost - 1 - gain;
+    const unbought = nextCycle(short);
+    expect(plantOf(unbought, "a").sick).toBe(false);
+    expect(unbought.incidentPoints).toBe(cost - 1);
+    expect(unbought.plantDiseaseCycle).toBeNull();
+
+    const exact = ship(config);
+    plantedPot(exact, "a");
+    exact.incidentPoints = cost - gain;
+    const bought = nextCycle(exact);
+    expect(plantOf(bought, "a").sick).toBe(true);
+    expect(bought.incidentPoints).toBe(0);
+  });
+
+  it("plant disease: sickens every healthy plant at once, announced once by NERON, and records the cycle", () => {
+    const s = ship(only("plant_disease"));
+    plantedPot(s, "a");
+    plantedPot(s, "b", ELSEWHERE);
+    s.incidentPoints = 20;
+    const after = nextCycle(s);
+    expect([plantOf(after, "a"), plantOf(after, "b")].map((p) => [p.sick, p.sickCycles])).toEqual([[true, 1], [true, 1]]);
+    expect(after.incidentPoints).toBe(21 - after.config.incidents.catalog.plant_disease.cost);
+    expect(globalSystem(after).filter((m) => m.key === "plantDiseased")).toHaveLength(1);
+    expect(after.plantDiseaseCycle).toBe(after.cycle);
+  });
+
+  it("plant disease: struck at cycle N, it can't strike again until cycle N + 8", () => {
+    const { cooldownCycles } = DEFAULT_CONFIG.incidents.plantDisease;
+    const s = ship(only("plant_disease"));
+    plantedPot(s, "a");
+    s.incidentPoints = 1000;
+    let after = nextCycle(s);
+    const struck = after.plantDiseaseCycle!;
+    expect(struck).toBe(after.cycle);
+    for (let n = 1; n < cooldownCycles; n++) {
+      after.items.find((i) => i.id === "a")!.plant!.sick = false;
+      after = nextCycle(after);
+      expect(plantOf(after, "a").sick, `cycle ${after.cycle}`).toBe(false);
+    }
+    after.items.find((i) => i.id === "a")!.plant!.sick = false;
+    after = nextCycle(after);
+    expect(after.cycle).toBe(struck + cooldownCycles);
+    expect(plantOf(after, "a").sick).toBe(true);
+    expect(after.plantDiseaseCycle).toBe(after.cycle);
+  });
+
+  it("plant disease: nothing to buy when every plant is already sick or there are none", () => {
+    const none = ship(only("plant_disease"));
+    none.incidentPoints = 20;
+    expect(nextCycle(none).incidentPoints).toBe(21);
+    const s = ship(only("plant_disease"));
+    plantedPot(s, "a");
+    s.items.find((i) => i.id === "a")!.plant!.sick = true;
+    s.incidentPoints = 20;
+    const after = nextCycle(s);
+    expect(after.incidentPoints).toBe(21);
+    expect(after.plantDiseaseCycle).toBeNull();
   });
 
   it("oxygen leak and fuel leak break a tank, announced in global chat by equipment, never by room", () => {

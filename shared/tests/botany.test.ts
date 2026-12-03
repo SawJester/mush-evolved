@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sickenPlants } from "../src/botany.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { PROJECT_COMPLETE, projectStatus } from "../src/projects.ts";
 import { parseGameMessage } from "../src/protocol.ts";
@@ -11,9 +12,9 @@ const BANANA = "fruit_banana";
 const cfg = DEFAULT_CONFIG.botany;
 const adult = (over: Partial<PlantState> = {}): PlantState => ({ species: BANANA, age: null, thirst: 0, sick: false, ...over });
 
-/** Three humans in the garden (p2 Mush when `mush`), the default start items, and no random sickness unless asked. */
+/** Three humans in the garden (p2 Mush when `mush`) and the default start items. */
 function ship(config: Partial<GameConfig["botany"]> = {}, mush = false): GameState {
-  const s = createGame(makeSeats(3), testConfig({ mushCount: mush ? 1 : 0, startItems: DEFAULT_CONFIG.startItems, botany: { sickChancePerCycle: 0, ...config } }), 3, mush ? { p2: "mush" } : {});
+  const s = createGame(makeSeats(3), testConfig({ mushCount: mush ? 1 : 0, startItems: DEFAULT_CONFIG.startItems, botany: config }), 3, mush ? { p2: "mush" } : {});
   for (const p of s.players) p.room = GARDEN;
   return s;
 }
@@ -153,15 +154,68 @@ describe("botany: the day change", () => {
     expect(fresh.map((i) => i.at)).toContainEqual({ kind: "room", id: "LABORATORY" });
   });
 
-  it("plants, young ones too, fall sick with the configured chance, and sick plants still get thirsty", () => {
-    const never = nextCycle(ship({ sickChancePerCycle: 0 }));
+  it("plants never fall sick on their own; the plant disease incident sickens young ones too; sick plants still get thirsty", () => {
+    const never = nextCycle(ship());
     expect(planted(never).some((p) => p.plant!.sick)).toBe(false);
-    const s = ship({ sickChancePerCycle: 1 });
+    const s = lastCycleOfDay(ship());
     planted(s)[0]!.plant = adult({ age: 0 });
-    const always = nextCycle(s);
-    expect(planted(always).map((p) => p.plant!.sick)).toEqual([true, true]);
-    const later = nextDay(always);
+    sickenPlants(s);
+    const later = nextCycle(s);
+    expect(planted(later).map((p) => p.plant!.sick)).toEqual([true, true]);
     expect(planted(later).map((p) => p.plant!.thirst)).toEqual([1, 1]);
+  });
+});
+
+describe("botany: dying of disease", () => {
+  it("is eMush's 4 cycles", () => {
+    expect(cfg.diseaseDeathCycles).toBe(4);
+  });
+
+  it("counts down for the Botanist role only, then the plant dies at the next cycle change, leaving an empty pot and a public line", () => {
+    let s = ship();
+    player(s, "p0").skills.push("botanic");
+    const [pot, other] = planted(s);
+    other!.plant!.sick = true;
+    other!.plant!.sickCycles = 1;
+    sickenPlants(s);
+    const left = (g: GameState, id: string) => viewFor(g, "p0").roomItems.find((i) => i.id === id)!.plant!.cyclesLeft;
+    for (let n = cfg.diseaseDeathCycles; n >= 1; n--) {
+      expect(left(s, pot!.id), `${n} left`).toBe(n);
+      expect(viewFor(s, "p1").roomItems.find((i) => i.id === pot!.id)!.plant!.cyclesLeft).toBeUndefined();
+      if (n > 1) s = nextCycle(s);
+    }
+    const logBefore = s.log.length;
+    const dead = nextCycle(s);
+    expect(item(dead, pot!.id).plant).toBeUndefined();
+    expect(item(dead, pot!.id).type).toBe("tree_pot");
+    expect(item(dead, other!.id).plant).toBeUndefined();
+    const lines = dead.log.slice(logBefore).filter((e) => e.key === "plantDied");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatchObject({ room: GARDEN, visibleTo: "all", params: { item: BANANA } });
+  });
+
+  it("is stopped by treating, even on the last cycle", () => {
+    let s = ship();
+    player(s, "p0").skills.push("botanic");
+    const [pot] = planted(s);
+    sickenPlants(s);
+    for (let n = 1; n < cfg.diseaseDeathCycles; n++) s = nextCycle(s);
+    expect(viewFor(s, "p0").roomItems.find((i) => i.id === pot!.id)!.plant!.cyclesLeft).toBe(1);
+    s = mustApply(s, "p0", { type: "treat", item: pot!.id });
+    s = nextCycle(s);
+    expect(item(s, pot!.id).plant).toMatchObject({ species: BANANA, sick: false });
+  });
+
+  it("kills a carried plant too, logged in its carrier's room", () => {
+    let s = ship();
+    const [pot] = planted(s);
+    pot!.at = { kind: "player", id: "p1" };
+    player(s, "p1").room = "LABORATORY";
+    sickenPlants(s);
+    const logBefore = s.log.length;
+    for (let n = 0; n < cfg.diseaseDeathCycles; n++) s = nextCycle(s);
+    expect(item(s, pot!.id).plant).toBeUndefined();
+    expect(s.log.slice(logBefore).find((e) => e.key === "plantDied")).toMatchObject({ room: "LABORATORY", params: { item: BANANA } });
   });
 });
 
@@ -344,7 +398,7 @@ describe("botany: heat lamps", () => {
   function heatShip(extraFruitChance = DEFAULT_CONFIG.project.heatLamp.extraFruitChance, progress = PROJECT_COMPLETE): GameState {
     const s = createGame(
       makeSeats(3),
-      testConfig({ mushCount: 0, startItems: DEFAULT_CONFIG.startItems, botany: { sickChancePerCycle: 0 }, project: { heatLamp: { extraFruitChance } } }),
+      testConfig({ mushCount: 0, startItems: DEFAULT_CONFIG.startItems, project: { heatLamp: { extraFruitChance } } }),
       3,
     );
     s.projects.HEAT_LAMP = progress;
@@ -410,7 +464,7 @@ describe("botany: heat lamps", () => {
     for (let seed = 1; seed <= 12; seed++) {
       const s = createGame(
         makeSeats(3),
-        testConfig({ mushCount: 0, startItems: DEFAULT_CONFIG.startItems, botany: { sickChancePerCycle: 0 } }),
+        testConfig({ mushCount: 0, startItems: DEFAULT_CONFIG.startItems }),
         seed,
       );
       s.projects.HEAT_LAMP = PROJECT_COMPLETE;
@@ -493,7 +547,7 @@ describe("Nano ladybugs", () => {
   function ladybugsShip(progress = PROJECT_COMPLETE, broken = false): GameState {
     const s = createGame(
       makeSeats(3),
-      testConfig({ mushCount: 0, startItems: DEFAULT_CONFIG.startItems, botany: { sickChancePerCycle: 1 } }),
+      testConfig({ mushCount: 0, startItems: DEFAULT_CONFIG.startItems }),
       3,
     );
     s.projects.PARASITE_ELIM = progress;
@@ -518,7 +572,8 @@ describe("Nano ladybugs", () => {
     const alreadySick = emptyPot(s);
     alreadySick.plant = { species: BANANA, age: null, thirst: 0, sick: true };
 
-    const next = nextCycle(s);
+    sickenPlants(s);
+    const next = s;
     expect(item(next, floorPot!.id).plant!.sick).toBe(false);
     expect(item(next, carriedPot!.id).plant!.sick).toBe(false);
     expect(item(next, alreadySick.id).plant!.sick).toBe(true);
@@ -531,34 +586,38 @@ describe("Nano ladybugs", () => {
     labCarriedPot!.at = { kind: "player", id: "p0" };
     player(s, "p0").room = "LABORATORY";
 
-    const next = nextCycle(s);
+    sickenPlants(s);
+    const next = s;
     expect(item(next, labFloorPot!.id).plant!.sick).toBe(true);
     expect(item(next, labCarriedPot!.id).plant!.sick).toBe(true);
   });
 
   it("does nothing while the project is incomplete or the Hydroponics center is broken", () => {
-    const incomplete = nextCycle(ladybugsShip(PROJECT_COMPLETE - 1));
+    const incomplete = ladybugsShip(PROJECT_COMPLETE - 1);
+    sickenPlants(incomplete);
     for (const pot of planted(incomplete)) {
       expect(pot.plant!.sick).toBe(true);
     }
 
-    const broken = nextCycle(ladybugsShip(PROJECT_COMPLETE, true));
+    const broken = ladybugsShip(PROJECT_COMPLETE, true);
+    sickenPlants(broken);
     for (const pot of planted(broken)) {
       expect(pot.plant!.sick).toBe(true);
     }
   });
 
-  it("announces plantDiseased once per cycle in global chat with no params when plants fall sick, and not when none do", () => {
+  it("announces plantDiseased once in global chat with no params when plants fall sick, and not when none do", () => {
     const s = ladybugsShip(PROJECT_COMPLETE - 1);
     const chatBefore = s.chat.length;
-    const next = nextCycle(s);
+    sickenPlants(s);
+    const next = s;
     const alerts = next.chat.slice(chatBefore).filter((m) => m.channel === "global" && m.system?.key === "plantDiseased");
     expect(alerts).toHaveLength(1);
     expect(alerts[0]!.system).toEqual({ key: "plantDiseased" });
 
-    // On the next cycle, already-sick plants do not re-trigger plantDiseased.
+    // With every plant already sick, it does not announce again.
     const chatNext = next.chat.length;
-    const next2 = nextCycle(next);
-    expect(next2.chat.slice(chatNext).some((m) => m.system?.key === "plantDiseased")).toBe(false);
+    sickenPlants(next);
+    expect(next.chat.slice(chatNext).some((m) => m.system?.key === "plantDiseased")).toBe(false);
   });
 });

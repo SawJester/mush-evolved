@@ -18,7 +18,7 @@ vi.hoisted(() => {
 import "../../src/i18n/index.ts";
 import i18n from "../../src/i18n/index.ts";
 import { ProjectTracker } from "../../src/hud/ProjectTracker.tsx";
-import { saveFeatureTab } from "../../src/featureTab.ts";
+import { saveThreadsTab } from "../../src/threadsTab.ts";
 import { ResearchTracker } from "../../src/hud/ResearchTracker.tsx";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
@@ -76,7 +76,7 @@ describe("ProjectTracker", () => {
 
   it("renders inside ITrackie only while the NERON projects feature is open", () => {
     const view = makeView({ projects: { PLASMA_SHIELD: PROJECT_COMPLETE } });
-    saveFeatureTab(null);
+    saveThreadsTab(null);
     const closed = render(
       <I18nextProvider i18n={i18n}>
         <ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />
@@ -84,7 +84,7 @@ describe("ProjectTracker", () => {
     );
     expect(screen.queryByRole("button", { name: `NERON projects tracker 1/${PROJECT_IDS.length}`, hidden: true })).toBeNull();
     closed.unmount();
-    saveFeatureTab("neron");
+    saveThreadsTab({ kind: "feature", feature: "neron" });
     render(
       <I18nextProvider i18n={i18n}>
         <ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />
@@ -95,7 +95,7 @@ describe("ProjectTracker", () => {
     fireEvent.click(toggle);
     const list = screen.getByRole("list", { name: "NERON projects tracker", hidden: true });
     expect(within(list).getAllByRole("listitem", { hidden: true })).toHaveLength(PROJECT_IDS.length);
-    saveFeatureTab(null);
+    saveThreadsTab(null);
   });
 
   it("opens a tooltip with the project description when activated", () => {

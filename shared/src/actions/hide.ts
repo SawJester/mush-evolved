@@ -1,5 +1,6 @@
 import { Action, IN_PRESELECTION, type ActionVisibility, isString } from "./action.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
+import { seesItem } from "../items.ts";
 import { patrolShip } from "../patrol.ts";
 import { IN_PATROL_SHIP } from "./transfer.ts";
 import { logSecret } from "../log.ts";
@@ -7,13 +8,21 @@ import type { GameState, PlayerState } from "../types.ts";
 
 export type HideActionData = { type: "hide"; item: string };
 
-/** The items this player carries that can be hidden: anything they could drop (not the camera) whose type allows it (not a drone). */
+/**
+ * The items this player can hide: carried, or on their room's floor where they can see it and it isn't hidden yet
+ * (owner, 2026-12-01), of a type they could drop (not the camera) that allows it (not a drone).
+ */
 function hideable(state: Readonly<GameState>, player: Readonly<PlayerState>) {
-  return state.items.filter((i) => i.at.kind === "player" && i.at.id === player.id && ITEM_TYPES[i.type]?.canDrop !== false && ITEM_TYPES[i.type]?.canHide !== false);
+  return state.items.filter(
+    (i) =>
+      (i.at.kind === "player" ? i.at.id === player.id : i.at.id === player.room && i.hiddenBy === undefined && seesItem(i, player)) &&
+      ITEM_TYPES[i.type]?.canDrop !== false &&
+      ITEM_TYPES[i.type]?.canHide !== false,
+  );
 }
 
 /**
- * Hides a carried item in the room's storage (owner, 2026-10-25, from the wiki). Only the hider sees it there,
+ * Hides a carried item, or one on the floor (owner, 2026-12-01), in the room's storage (owner, 2026-10-25, from the wiki). Only the hider sees it there,
  * and it stays active (counts for research, rings alarms, grows). `search` finds it.
  */
 export class HideAction extends Action<HideActionData> {

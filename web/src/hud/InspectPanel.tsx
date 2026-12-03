@@ -242,6 +242,7 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
               protecting={protectingName}
               protectedBy={protectedByName}
               calmed={isYou ? view.you.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) : []}
+              satiety={isYou ? view.you.satiety : undefined}
             />
           </div>
         </div>
@@ -336,7 +337,8 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
 
 /**
  * Your carried items (a second view of the inventory panel's), always one row under a divider at the panel's bottom:
- * one column per slot, so the tiles shrink rather than wrap. Tapping one inspects it.
+ * one column per slot, so the tiles shrink rather than wrap. Each shows its attribute icons (charges and the rest) like
+ * an inventory tile, so they read without inspecting. Tapping one inspects it.
  */
 function CarriedRow({ view, target, onSelect }: { view: PlayerView; target: Target; onSelect?: ((target: Target) => void) | undefined }) {
   const { t, i18n } = useTranslation();
@@ -351,7 +353,7 @@ function CarriedRow({ view, target, onSelect }: { view: PlayerView; target: Targ
         const selected = target.kind === "item" && target.id === item.id;
         const label = names.itemOf(item);
         return (
-          <li key={item.id} className="inspect-carried-slot">
+          <li key={item.id} className="inspect-carried-slot item-attr-host">
             <Hint label={label}>
               <button
                 type="button"
@@ -365,6 +367,7 @@ function CarriedRow({ view, target, onSelect }: { view: PlayerView; target: Targ
                 </ItemFace>
               </button>
             </Hint>
+            <ItemAttrIcons item={item} mpPenalty={view.config.heavyMpPenalty} />
           </li>
         );
       })}

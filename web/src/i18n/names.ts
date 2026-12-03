@@ -187,6 +187,7 @@ const ACTION_NAME_KEYS = {
   stop_accommodation: "actions.stopAccommodation",
   shower: "actions.shower",
   heal: "actions.heal",
+  self_heal: "actions.selfHeal",
   surgery: "actions.surgery",
   use_bandage: "actions.useBandage",
   ultraheal: "actions.ultraheal",

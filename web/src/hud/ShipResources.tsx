@@ -1,6 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
 import { Trans, useTranslation } from "react-i18next";
-import { DEFAULT_CONFIG, doorRooms, type PlayerView } from "@mush2/shared";
+import { DEFAULT_CONFIG, doorRooms, type CharacterId, type PlayerView } from "@mush2/shared";
 import { GRAVITY_ICON, SHIP_RESOURCE_ICONS, SOL_LINK_ICONS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { CrewBar, type CrewProps } from "./CrewBar.tsx";
@@ -23,6 +23,7 @@ export function ShipResources({
   ship,
   hunters,
   titles,
+  dead,
   preselection = false,
   compactTitles = false,
   alertsApart = false,
@@ -33,6 +34,8 @@ export function ShipResources({
   ship: NonNullable<PlayerView["ship"]>;
   hunters: number;
   titles: PlayerView["titles"];
+  /** The dead aboard (`deadCharacters`), struck out of the lines of succession. */
+  dead?: ReadonlySet<CharacterId>;
   preselection?: boolean;
   compactTitles?: boolean;
   /** Leave hunters, fires and alerts out: they are in the AlertBar. */
@@ -60,12 +63,12 @@ export function ShipResources({
       {compactTitles
         ? titles.length > 0 && (
             <li className="ship-title">
-              <TitlesChip titles={titles} preselection={preselection} />
+              <TitlesChip titles={titles} preselection={preselection} dead={dead} />
             </li>
           )
         : titles.map((title) => (
             <li key={title.id} className="ship-title">
-              <TitleChip entry={title} preselection={preselection} />
+              <TitleChip entry={title} preselection={preselection} dead={dead} />
             </li>
           ))}
     </ul>

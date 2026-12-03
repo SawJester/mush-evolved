@@ -19,6 +19,9 @@ export type IssueMissionActionData = { type: "issue_mission"; subordinate: Playe
  * someone to walk up to in the room view, whereas the recipient may be in another room.
  */
 export class IssueMissionAction extends Action<IssueMissionActionData> {
+  // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
+  override allowedOnPlanet = true;
+
   override visibility: ActionVisibility = "private";
 
   constructor() {

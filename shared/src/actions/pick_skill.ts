@@ -27,6 +27,9 @@ const isAnySkill = (value: unknown): boolean => isSkill(value) || isMushSkill(va
  * a Mush picking a Mush skill must not be publicized (owner, 2026-10-24).
  */
 export class PickSkillAction extends Action<PickSkillActionData> {
+  // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
+  override allowedOnPlanet = true;
+
   override visibility: ActionVisibility = "private";
 
   // Choosing a skill isn't something your character does, so not in the action history.

@@ -217,13 +217,13 @@ describe("sitting at a terminal (#192)", () => {
     expect(publicStatusesOf(s, player(must(walk(s, "p1", 1, 1, false)), "p1"))).not.toContain("focused");
   });
 
-  it("isn't taken in bed, in or pushing a wheelchair, or with shared spots off", () => {
+  it("isn't taken in or pushing a wheelchair, or with shared spots off; in bed, accessing gets you up first", () => {
     const at = (setup: (s: GameState) => void) => {
       const s = ship();
       setup(s);
       return spotOf(access(s, "p1"), "p1");
     };
-    expect(at((s) => (player(s, "p1").lyingIn = "bed"))).toBeUndefined();
+    expect(at((s) => (player(s, "p1").lyingIn = "bed"))?.kind).toBe("occupancy");
     expect(at((s) => (player(s, "p1").pushedBy = "p0"))).toBeUndefined();
     expect(at((s) => (player(s, "p0").pushedBy = "p1"))).toBeUndefined();
     expect(at((s) => (s.config = { ...s.config, sharedSpots: false }))).toBeUndefined();

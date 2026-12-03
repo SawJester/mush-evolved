@@ -994,10 +994,18 @@ export class GameRoom extends Server<Env> {
       return;
     }
     const sender: Sender = { connection, playerId, by };
-    // The handler map is keyed by type, but TypeScript can't correlate `handlers[msg.type]` with `msg`'s own type.
-    const error = isSocialMessage(msg)
-      ? await this.social(playerId, by, msg)
-      : await (this.handlers[msg.type] as (msg: GameClientMessage, sender: Sender) => Promise<string | null | void>)(msg, sender);
+    let error: string | null | void;
+    try {
+      // The handler map is keyed by type, but TypeScript can't correlate `handlers[msg.type]` with `msg`'s own type.
+      error = isSocialMessage(msg)
+        ? await this.social(playerId, by, msg)
+        : await (this.handlers[msg.type] as (msg: GameClientMessage, sender: Sender) => Promise<string | null | void>)(msg, sender);
+    } catch (e) {
+      // Never silent: a chat message that failed here would otherwise just vanish from the sender's screen. The throw
+      // may come after the input was saved (a handler's D1 or matchmaker call), hence "may not have gone through".
+      logError("message_failed", { roomId: this.name, seat: playerId, kind: msg.type, ...snapshotFailure(e) });
+      error = "server_error";
+    }
     if (error) this.send(connection, { type: "error", message: error });
   }
 
@@ -1036,21 +1044,19 @@ export class GameRoom extends Server<Env> {
 
   /**
    * An action bar ran out or a cycle boundary passed: tell the rules (queue.ts, `cycle`). Everything due happens in
-   * time order, so after the room was down every missed cycle and bar happens as it would have. The alarm is set for
-   * the earliest of them, so that one happens even if the alarm fires a moment early by this isolate's clock.
+   * time order, so after the room was down every missed cycle and bar happens as it would have. Only what is due by
+   * now happens: an alarm that fires early, or for something else (a retry, or Cloudflare re-running a failed
+   * handler), just sets the alarm again. Once a stray alarm ended a cycle hours early (staging, 2026-12-02).
    */
   override async onAlarm(): Promise<void> {
-    for (let first = true; this.game?.phase === "playing"; first = false) {
+    while (this.game?.phase === "playing") {
       const now = Date.now();
       const due = nextDue(this.game);
       const boundary = this.nextCycleAt() ?? Number.POSITIVE_INFINITY;
       const bar = due !== null && due <= boundary;
-      // Single player has no clock boundary: only action bars.
-      if (!bar && boundary === Number.POSITIVE_INFINITY) break;
-      if (!first && (bar ? due : boundary) > now) break;
+      if ((bar ? due : boundary) > now) break;
       if (bar) {
-        // Never stamp the tick before the bar's end.
-        const error = await this.act({ type: "tick", at: Math.max(now, due) });
+        const error = await this.act({ type: "tick", at: due });
         if (error) {
           logWarn("tick_failed", { roomId: this.name, code: error });
           break;
@@ -1070,7 +1076,9 @@ export class GameRoom extends Server<Env> {
     if (this.listRetry.due()) await this.recordFinished();
     if (this.replayRetry.due()) await this.copyReplay();
     if (this.reclaim.due()) await this.reclaimStorage();
-    await this.scheduleTick();
+    // Always set, never compared: inside the handler getAlarm may still return the alarm now firing, which the runtime
+    // deletes once the handler returns, so an early fire that did nothing would otherwise leave no alarm at all.
+    await this.scheduleTick(true);
   }
 
   /** When the next cycle begins (server ms), or null in single player, where the clock doesn't change cycles. */
@@ -1101,19 +1109,22 @@ export class GameRoom extends Server<Env> {
     const { input } = moderated;
     const error = await this.act(input, moderated.raw);
     // An announcement's entry in global chat (#393) reads like your own chat message; it wakes no bot (bots never answer one).
+    // The message is saved from here on, so these failures are logged, never sent back as unsent (`afterSave`).
     if (!error && input.type === "announce" && !this.isBotSeat(playerId)) {
       const count = this.game.chatSeq.global ?? 0;
-      if ((this.chatRead.get(playerId)?.global ?? 0) >= count - 1) await this.raiseChatRead(playerId, { global: count });
+      if ((this.chatRead.get(playerId)?.global ?? 0) >= count - 1) await this.afterSave(input.type, () => this.raiseChatRead(playerId, { global: count }));
     }
     if (!error && input.type === "chat") {
       // A bots' machine line (machineLines.ts) is for code to parse, not a message to answer: no router call, nobody woken.
       // A Radio Piracy spoof (`as`) wakes nobody: its target must never learn of it, and no bot routing may hint at it.
-      if (!isMachineLine(input.text) && input.as === undefined) this.botDriver.wakeBots(playerId, input.channel, depth);
+      if (!isMachineLine(input.text) && input.as === undefined) await this.afterSave(input.type, () => this.botDriver.wakeBots(playerId, input.channel, depth));
       // Posting reads only your own message (#513): the count moves past it when everything before it was read, and
       // older unread messages stay unread. Otherwise the poster's client keeps it in its local set until the count
       // catches up.
       const count = this.game.chatSeq[input.channel] ?? 0;
-      if (!this.isBotSeat(playerId) && (this.chatRead.get(playerId)?.[input.channel] ?? 0) >= count - 1) await this.raiseChatRead(playerId, { [input.channel]: count });
+      if (!this.isBotSeat(playerId) && (this.chatRead.get(playerId)?.[input.channel] ?? 0) >= count - 1) {
+        await this.afterSave(input.type, () => this.raiseChatRead(playerId, { [input.channel]: count }));
+      }
     }
     return error;
   }
@@ -1206,15 +1217,30 @@ export class GameRoom extends Server<Env> {
     }
     for (const { channel, page, messages } of outbox.sealed) entries[chatPageKey(channel, page)] = messages;
     await this.persist(entries, outbox.dropped.flatMap(({ channel, pages }) => Array.from({ length: pages }, (_, page) => chatPageKey(channel, page))));
-    if (room !== null) this.broadcastViews(room);
-    if (input.type === "toggleCheckbox") this.sendChatEdit(input.channel, input.seq);
+    // The input is saved, so it happened: each step from here on fails on its own (logged), so one failure can't skip
+    // the bots or the alarm after it.
+    const kind = input.type;
+    if (room !== null) await this.afterSave(kind, () => this.broadcastViews(room));
+    if (input.type === "toggleCheckbox") await this.afterSave(kind, () => this.sendChatEdit(input.channel, input.seq));
     // Saved with the next input; until then a restart only repeats an idempotent write.
-    await this.releaseAccounts();
-    await this.recordFinished();
-    await this.copyReplay();
-    this.botDriver.schedule();
-    await this.scheduleTick();
+    await this.afterSave(kind, () => this.releaseAccounts());
+    await this.afterSave(kind, () => this.recordFinished());
+    await this.afterSave(kind, () => this.copyReplay());
+    await this.afterSave(kind, () => this.botDriver.schedule());
+    await this.afterSave(kind, () => this.scheduleTick());
     return null;
+  }
+
+  /**
+   * One step after an input is saved. A failure is logged, never reported to the sender as unsent: they would send it
+   * again and post it twice.
+   */
+  private async afterSave(kind: string, step: () => unknown): Promise<void> {
+    try {
+      await step();
+    } catch (e) {
+      logError("after_save_failed", { roomId: this.name, kind, ...snapshotFailure(e) });
+    }
   }
 
   /**
@@ -1243,7 +1269,7 @@ export class GameRoom extends Server<Env> {
   }
 
   /** One alarm, for the earliest action bar to run out, the next cycle, or post-game retries/cleanup. An alarm survives the room being evicted from memory. */
-  private async scheduleTick(): Promise<void> {
+  private async scheduleTick(force = false): Promise<void> {
     const bar = this.game ? nextDue(this.game) : null;
     const cycle = this.game?.phase === "playing" ? this.nextCycleAt() : null;
     const due = [bar, cycle, ...this.retries().map((r) => r.dueAt)].reduce<number | null>(
@@ -1251,7 +1277,7 @@ export class GameRoom extends Server<Env> {
       null,
     );
     if (due === null) await this.ctx.storage.deleteAlarm();
-    else if ((await this.ctx.storage.getAlarm()) !== due) await this.ctx.storage.setAlarm(due);
+    else if (force || (await this.ctx.storage.getAlarm()) !== due) await this.ctx.storage.setAlarm(due);
   }
 
   /** The body a seat plays now (rules: mind.ts); a Transfer moves it. */
@@ -1264,7 +1290,13 @@ export class GameRoom extends Server<Env> {
     for (const conn of this.getConnections<SeatState>()) {
       const playerId = conn.state?.playerId;
       if (!playerId) continue;
-      if (room === undefined || this.bodyState(playerId)?.room === room) this.sendView(conn, playerId);
+      if (room !== undefined && this.bodyState(playerId)?.room !== room) continue;
+      // One view that fails to build must not keep everyone after it in the loop from getting theirs.
+      try {
+        this.sendView(conn, playerId);
+      } catch (e) {
+        logError("view_failed", { roomId: this.name, seat: playerId, ...snapshotFailure(e) });
+      }
     }
   }
 

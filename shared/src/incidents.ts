@@ -8,6 +8,7 @@
 import { noGravity } from "./gravity.ts";
 import { gainMorale } from "./adjustStats.ts";
 import { breakEquipment, breakItem, workingBreakable } from "./breakage.ts";
+import { sickenablePlants, sickenPlants } from "./botany.ts";
 import { damage } from "./death.ts";
 import { scaleByActivity } from "./difficulty.ts";
 import { addDisease } from "./diseases.ts";
@@ -34,6 +35,7 @@ export const INCIDENT_IDS = [
   "fuel_leak",
   "equipment_breakdown",
   "disease",
+  "plant_disease",
 ] as const;
 export type IncidentId = (typeof INCIDENT_IDS)[number];
 
@@ -174,6 +176,18 @@ const INCIDENTS: Record<IncidentId, Incident> = {
       sickened.add(victim.id);
       addDisease(state, victim, pick(state, catchable(state, victim)));
       logPrivate(state, victim.id, "incidentDisease");
+    },
+  },
+  // Owner, 2026-12-01 (eMush's): every healthy plant not protected by Nano ladybugs falls sick, at most once per
+  // `plantDisease.cooldownCycles` (struck at cycle N, it can next strike at N + 8). Bric-a-brac preventing it starts no cooldown.
+  plant_disease: {
+    possible: (state) => {
+      const last = state.plantDiseaseCycle;
+      return (last === null || state.cycle - last >= state.config.incidents.plantDisease.cooldownCycles) && sickenablePlants(state).length > 0;
+    },
+    apply: (state) => {
+      state.plantDiseaseCycle = state.cycle;
+      sickenPlants(state);
     },
   },
 };

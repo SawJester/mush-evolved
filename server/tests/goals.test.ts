@@ -2831,7 +2831,7 @@ describe("fires (fireShare.ts, extinguish goal, #429)", () => {
     expect(taken[4]).toEqual({ type: "move", to: "CORRIDOR_A" });
     // Later cycles bring new random fires, so only the first round is pinned down. Hunters may still destroy the
     // ship in 40 turns (the seed decides), which isn't the bot's doing.
-    if (!end.log.some((e) => e.key === "shipDestroyed")) expect(end.players.find((p) => p.id === id)!.alive).toBe(true);
+    if (!end.chat.some((m) => m.channel === "global" && m.system?.key === "shipDestroyed")) expect(end.players.find((p) => p.id === id)!.alive).toBe(true);
   });
 
   it("searches only above the AP reserve", () => {
@@ -3434,14 +3434,16 @@ describe("expeditionLaunch: Pilot walks to ICARUS, summons open plan, and launch
     expect(boarded.players.find((p) => p.id === crew)!.boardedIcarus).toBe(true);
 
     const { game: after, taken: taken2 } = await untilReady(boarded, pilot, pilotBot);
-    expect(taken2.map((a) => a.type)).toEqual(["board_icarus", "icarus_takeoff"]);
-    expect(after.expeditions).toHaveLength(1);
-    expect(after.expeditions[0]!.members).toContain(pilot);
-    expect(after.expeditions[0]!.members).toContain(crew);
+    // An instant expedition brings the crew back aboard (owner, 2026-12-01), so the Pilot may launch again at once.
+    expect(taken2.map((a) => a.type).slice(0, 2)).toEqual(["board_icarus", "icarus_takeoff"]);
+    expect(after.expeditions.length).toBeGreaterThanOrEqual(1);
+    // The crew bot, idle since boarding, stays aboard and goes on every run.
+    for (const report of after.expeditions) expect(report.members).toEqual(expect.arrayContaining([pilot, crew]));
   });
 
   it("launches without a summoned holder who hasn't boarded by the next cycle", async () => {
-    const { game: start, pilot, crew } = orbitSetup({ instant: true });
+    // Fruit trees never roll "again", so the sectors are all explored after one trip and the Pilot doesn't relaunch, whatever the seed.
+    const { game: start, pilot, crew } = orbitSetup({ instant: true, sectors: [{ tag: "FRUIT_TREES", explored: false }, { tag: "OXYGEN", explored: false }] });
     const bot = new GoalBot(1, 2, [expeditionLaunch]);
     const { game: summoned } = await untilReady(start, pilot, bot);
     expect(summoned.players.find((p) => p.id === crew)!.room).toBe(ICARUS_BAY);
@@ -3483,7 +3485,8 @@ describe("expeditionLaunch: Pilot walks to ICARUS, summons open plan, and launch
   });
 
   it("on an airless planet, picks up a spacesuit before boarding", async () => {
-    const { game: start, pilot } = orbitSetup({ instant: true, sectors: [{ tag: "FOREST", explored: false }] });
+    // Fruit trees never roll "again", so one trip explores the planet and the Pilot doesn't relaunch, whatever the seed.
+    const { game: start, pilot } = orbitSetup({ instant: true, sectors: [{ tag: "FRUIT_TREES", explored: false }] });
     const inBay = edit(start, pilot, (p) => (p.room = ICARUS_BAY));
     expect(inBay.items.some((i) => i.type === "space_suit" && i.at.kind === "room" && i.at.id === ICARUS_BAY)).toBe(true);
     const bot = new GoalBot(1, 2, [expeditionLaunch]);

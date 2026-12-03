@@ -114,7 +114,7 @@ describe("merchant ships", () => {
       expect(offered(s, "p0").some((a) => a.type === "close_deal")).toBe(false);
     });
 
-    it("trades a random inactive player: dead, no corpse, no announcement, items dropped where they stood", () => {
+    it("trades a random inactive player: dead, no corpse, announced with the role, items dropped where they stood", () => {
       const s = ship();
       const away = player(s, "p3");
       away.room = "LABORATORY";
@@ -130,10 +130,10 @@ describe("merchant ships", () => {
       expect(storageCount(next, "fuel_capsule")).toBe(storageCount(s, "fuel_capsule") + 9);
       expect(merchantsInOrbit(next)).toEqual([]);
       expect(player(next, "p0").ap).toBe(player(s, "p0").ap - cfg.deal.cost.ap);
-      // Only the officer's private line in the log and generic merchantTraded in global chat (no death announcement or role).
+      // Only the officer's private line in the log; NERON announces the trade with the role (owner, 2026-12-01), then merchantTraded.
       const added = next.log.slice(logBefore);
       expect(added.map((e) => [e.key, e.visibleTo])).toEqual([["merchantDealClosed", ["p0"]]]);
-      expect(next.chat.slice(chatBefore).map((msg) => msg.system)).toEqual([{ key: "merchantTraded" }]);
+      expect(next.chat.slice(chatBefore).map((msg) => msg.system)).toEqual([{ key: "tradedHuman", params: { name: player(s, "p3").character } }, { key: "merchantTraded" }]);
     });
 
     it("an active player is never traded; with too few inactive crew the deal is shown blocked", () => {

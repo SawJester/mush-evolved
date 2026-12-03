@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sickenPlants } from "../src/botany.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { dayOf } from "../src/helpers.ts";
 import { ITRACKIE_ITEM, TREE_POT_ITEM } from "../src/itemIds.ts";
@@ -11,6 +12,8 @@ import {
   MAX_SHARED_PLANT_SICK_CYCLES,
   MAX_SHARED_PLANT_TEXT_LENGTH,
   MAX_SHARED_PLANTS,
+  sharedCyclesLeft,
+  sharedSickCycles,
   sharePlants,
 } from "../src/sharedPlants.ts";
 import type { GameState, SharedPlantRow } from "../src/types.ts";
@@ -46,21 +49,21 @@ const ROW: SharedPlantRow = {
   young: false,
 };
 
-describe("Hydroponics center terminal and plant sickCycles", () => {
+describe("Hydroponics center terminal, plant sickCycles and the disease countdown", () => {
   it("exposes PLANT_CONTROLLER as an accessible terminal in the greenhouse", () => {
     const s = game();
     expect(offered(s, "p1").some((a) => a.type === "access" && a.equipment === CONTROLLER)).toBe(true);
     expect(applyAction(s, "p1", { type: "access", equipment: CONTROLLER }).ok).toBe(true);
   });
 
-  it("tracks sickCycles while sick, clears on treat, and hides sickCycles from non-botanists", () => {
+  it("tracks sickCycles while sick, clears on treat, and shows the countdown only to the Botanist role", () => {
     let s = game();
-    s.config.botany.sickChancePerCycle = 1;
     const pot = s.items.find((i) => i.type === TREE_POT_ITEM && i.plant && i.at.kind === "room" && i.at.id === GARDEN)!;
     pot.plant!.sick = false;
     delete pot.plant!.sickCycles;
 
     s = nextCycle(s);
+    sickenPlants(s);
     const after1 = s.items.find((i) => i.id === pot.id)!.plant!;
     expect(after1.sick).toBe(true);
     expect(after1.sickCycles).toBe(1);
@@ -70,25 +73,31 @@ describe("Hydroponics center terminal and plant sickCycles", () => {
     expect(after2.sick).toBe(true);
     expect(after2.sickCycles).toBe(2);
 
-    // Botanist and Skilful see sick + sickCycles; ordinary human and non-Botanist Mush do not.
+    // Botanist and Skilful see sick and the cycles left before it dies; ordinary human and non-Botanist Mush see neither.
+    const left = s.config.botany.diseaseDeathCycles - 1;
     const botView = viewFor(s, "p0").roomItems.find((i) => i.id === pot.id)!.plant!;
     const skilfulView = viewFor(s, "p3").roomItems.find((i) => i.id === pot.id)!.plant!;
     const humanView = viewFor(s, "p1").roomItems.find((i) => i.id === pot.id)!.plant!;
     const mushView = viewFor(s, "p2").roomItems.find((i) => i.id === pot.id)!.plant!;
     expect(botView.sick).toBe(true);
-    expect(botView.sickCycles).toBe(2);
+    expect(botView.cyclesLeft).toBe(left);
     expect(skilfulView.sick).toBe(true);
-    expect(skilfulView.sickCycles).toBe(2);
+    expect(skilfulView.cyclesLeft).toBe(left);
     expect(humanView.sick).toBeUndefined();
-    expect(humanView.sickCycles).toBeUndefined();
+    expect(humanView.cyclesLeft).toBeUndefined();
     expect(mushView.sick).toBeUndefined();
-    expect(mushView.sickCycles).toBeUndefined();
+    expect(mushView.cyclesLeft).toBeUndefined();
 
     // Treating clears both sick and sickCycles.
     s = must(applyAction(s, "p0", { type: "treat", item: pot.id }));
     const treated = s.items.find((i) => i.id === pot.id)!.plant!;
     expect(treated.sick).toBe(false);
     expect(treated.sickCycles).toBeUndefined();
+  });
+
+  it("stores a claim as cycles sick and shows it as cycles left before death", () => {
+    expect([1, 2, 4].map((left) => sharedSickCycles(left, 4))).toEqual([4, 3, 1]);
+    expect([1, 3, 4, 9].map((sick) => sharedCyclesLeft(sick, 4))).toEqual([4, 2, 1, 1]);
   });
 
   it("normalizes older stored plants with sickCycles defaulted to 1 when sick and absent when healthy", () => {

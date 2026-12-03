@@ -839,6 +839,7 @@ describe("actions from a client", () => {
     stop_accommodation: [{ type: "stop_accommodation", target: "p1" }],
     shower: [{ type: "shower", equipment: "e1" }],
     heal: [{ type: "heal", target: "p1" }],
+    self_heal: [{ type: "self_heal", item: "i1" }, { type: "self_heal" }],
     surgery: [{ type: "surgery", target: "p1" }],
     use_bandage: [{ type: "use_bandage", target: "p1" }],
     ultraheal: [{ type: "ultraheal", item: "i1" }],
@@ -896,7 +897,8 @@ describe("actions from a client", () => {
         if (action.type === "dismantle" || action.type === "reinforce") continue;
         const { [key]: _dropped, ...missing } = action as Record<string, unknown>;
         // A deal's project pick is only there for a deal that takes projects (TECHNO_REWRITE).
-        const optional = (action.type === "attack" && key === "target") || (action.type === "close_deal" && key === "projects");
+        // Self-heal without its medikit is the sick-bay shape.
+        const optional = (action.type === "attack" && key === "target") || (action.type === "close_deal" && key === "projects") || action.type === "self_heal";
         if (!optional) expect(asAction(missing), `${action.type} without ${key}`).toBeNull();
         // A plan's slot and a merchant deal are indexes: a number is their right type, so they get a wrong one.
         const wrong = key === "slot" || key === "deal" ? "7" : 7;

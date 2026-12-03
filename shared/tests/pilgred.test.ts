@@ -194,10 +194,11 @@ describe("PILGRED visibility", () => {
 });
 
 describe("physicist skill", () => {
-  it("grants 1 PILGRED point a day, capped at 2, and nothing to others or when picked", () => {
+  it("grants 2 PILGRED points when picked and 1 a day, capped at 2, and nothing to others", () => {
     let s = game();
     s = pickSkill(s, "p0", "physicist");
-    expect(s.players[0]!.resources.pilgred).toBe(0);
+    expect(s.players[0]!.resources.pilgred).toBe(cfg.pointsPerDay * DEFAULT_CONFIG.pickPointsDays);
+    s.players[0]!.resources.pilgred = 0;
     s = nextDay(s);
     expect(s.players[0]!.resources.pilgred).toBe(cfg.pointsPerDay);
     expect(s.players[1]!.resources.pilgred).toBe(0);
@@ -246,11 +247,7 @@ describe("return to Sol", () => {
     s.players[2]!.alive = false;
     const r = must(applyAction(s, "p0", home));
     expect([r.phase, r.winner, r.launched]).toEqual(["playing", null, { destination: "sol", by: "p0" }]);
-    expect(r.log.at(-1)).toMatchObject({ key: "returnedToSol", visibleTo: "all", params: { name: s.players[0]!.character } });
-    expect(r.log.at(-1)).not.toHaveProperty("room");
-    // Someone elsewhere sees the line too.
-    r.players[1]!.room = "REFECTORY";
-    expect(viewFor(r, "p1").log.some((e) => e.key === "returnedToSol")).toBe(true);
+    expect(r.chat.at(-1)).toMatchObject({ channel: "global", system: { key: "returnedToSol", params: { name: s.players[0]!.character } } });
     const ended = nextCycle(r);
     expect([ended.phase, ended.winner, ended.ending]).toEqual(["ended", "humans", "sol"]);
     for (const id of ["p0", "p1", "p2"]) {

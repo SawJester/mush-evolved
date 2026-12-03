@@ -7,7 +7,6 @@
 import { neronAnnounce } from "./chat.ts";
 import { shipInvincible } from "./cheats.ts";
 import { damage } from "./death.ts";
-import { logPublic } from "./log.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { rollFloat, rollInt } from "./rng.ts";
 import type { DeepReadonly, GameConfig, GameState, PlayerView, ShipResources } from "./types.ts";
@@ -61,7 +60,7 @@ export function burnOxygen(state: GameState, oxygenSaved = false): void {
     const living = state.players.filter((p) => p.alive);
     if (living.length > 0) {
       const i = rollInt(state, living.length);
-      logPublic(state, undefined, "oxygenOut", undefined, "warning");
+      neronAnnounce(state, "oxygenOut");
       const victim = living[i]!;
       damage(state, victim, victim.hp, "asphyxia");
     }

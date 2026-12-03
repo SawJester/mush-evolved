@@ -31,7 +31,7 @@ function fruitValue(f: FruitEffect): number {
 function ship(seatsCount = 4): GameState {
   const s = createGame(
     makeSeats(seatsCount),
-    noCharacterModifiers(testConfig({ startItems: DEFAULT_CONFIG.startItems, maxAp: 99, startAp: 20, botany: { sickChancePerCycle: 0 } })),
+    noCharacterModifiers(testConfig({ startItems: DEFAULT_CONFIG.startItems, maxAp: 99, startAp: 20 })),
     7,
     { p3: "mush" },
   );

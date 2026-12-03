@@ -9,7 +9,7 @@ import { endAccommodationOnDeath } from "./accommodation.ts";
 import { gainMorale } from "./adjustStats.ts";
 import { shipInvincible } from "./cheats.ts";
 import type { CharacterId } from "./characters.ts";
-import { removeFromChannel, pushChat } from "./chat.ts";
+import { neronAnnounce, removeFromChannel, pushChat } from "./chat.ts";
 import { CORPSE_ITEM, ITRACKIE_ITEM } from "./itemIds.ts";
 import { sameContainer, spawnInRoom } from "./items.ts";
 import { isDefaced, logPrivate, logPublic, withoutActor } from "./log.ts";
@@ -43,8 +43,8 @@ export const DEATH_CAUSES = [
   "exploration_combat",
   "exploration_lost",
   "daedalus_destroyed",
-  // Traded away to a merchant ship (merchants.ts, #143): no corpse, and no room line or NERON announcement for now
-  // (whether it is announced like a death is still open, docs/plans/merchants.md). A traded Mush still counts as a dead
+  // Traded away to a merchant ship (merchants.ts, #143): no corpse and no room line, but NERON announces it with its
+  // own line and the role, like any death (owner, 2026-12-01; was unannounced since 2026-11-16). A traded Mush still counts as a dead
   // Mush and fills the Sick Bay's human tank (`hasMushDied`), so the trade can reveal the role (owner, 2026-11-15).
   "traded",
   // A failed surgery's sepsis (owner, 2026-11-17).
@@ -91,7 +91,27 @@ export function healDaily(state: GameState, player: PlayerState): void {
   heal(state, player, state.config.dailyHeal);
 }
 
-/** Kills a player at once, of `cause` (#177), by `killer`'s blow if anyone's (sanity.ts). Mutates a state the caller already cloned. */
+/** True inside `withEndDeferred`: deaths don't end the game. */
+let endDeferred = false;
+
+/**
+ * Runs `fn` with deaths not ending the game, so the caller decides the ending once after several deaths (launch.ts:
+ * NERON destroys the ship rather than `humans_dead`, and `endGame` runs once).
+ */
+export function withEndDeferred<T>(fn: () => T): T {
+  const prev = endDeferred;
+  endDeferred = true;
+  try {
+    return fn();
+  } finally {
+    endDeferred = prev;
+  }
+}
+
+/**
+ * Kills a player at once, of `cause` (#177), by `killer`'s blow if anyone's (sanity.ts). Ends the game if that leaves
+ * no living human or only inactive players, except inside `withEndDeferred`. Mutates a state the caller already cloned.
+ */
 export function killPlayer(state: GameState, player: PlayerState, cause: DeathCause, killer?: Readonly<PlayerState>): void {
   if (!player.alive) return;
   player.alive = false;
@@ -138,8 +158,11 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   loseShipOnPlanet(state, player);
   if (!traded) withoutActor(() => logPublic(state, player.room, "died", { name: player.character, cause }));
   // NERON doesn't announce a death in a room a Defacer cleared this cycle (eMush; owner, 2026-11-22).
-  if (!traded && state.bios.death_announcements && !isDefaced(state, player.room)) {
-    systemMessage(state, "global", player.role === "mush" ? "diedMush" : "diedHuman", { name: player.character, cause });
+  // A trade has its own line, with the role like any death (owner, 2026-12-01).
+  if (state.bios.death_announcements && !isDefaced(state, player.room)) {
+    const mush = player.role === "mush";
+    if (traded) systemMessage(state, "global", mush ? "tradedMush" : "tradedHuman", { name: player.character });
+    else systemMessage(state, "global", mush ? "diedMush" : "diedHuman", { name: player.character, cause });
   }
   // Owner, 2026-11-24: every non-traded death (human or Mush) costs every living crewmember morale
   // (`death.moraleLoss`, or `death.chunMoraleLoss` when Chun dies). Replaces the old Hopeless-only loss and
@@ -158,9 +181,10 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
       if (other.alive) gainMorale(state, other, -state.config.share.pregnancy.deathMoraleLoss, "pregnantDeathMoraleLoss");
     }
   }
-  // Owner, 2026-11-25: a human's death costs the living sanity (sanity.ts); someone killing themself isn't their own killer.
+  // Owner, 2026-11-25: a human's death costs the living sanity (sanity.ts); someone killing themselves isn't their own killer.
   if (!traded && cause !== "daedalus_destroyed" && player.role === "human") humanDied(state, player, killer?.id === player.id ? undefined : killer);
   refreshTitles(state);
+  if (endDeferred) return;
   if (mushWinOnDeath(state)) endGame(state, "mush", "humans_dead");
   else endIfAllInactive(state);
 }
@@ -171,7 +195,7 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
  */
 export function endIfAllInactive(state: GameState): boolean {
   if (!allLivingInactive(state)) return false;
-  logPublic(state, undefined, "shipDestroyedInactive", undefined, "warning");
+  neronAnnounce(state, "shipDestroyedInactive");
   endGame(state, "mush", "ship_destroyed");
   for (const p of state.players) killPlayer(state, p, "daedalus_destroyed");
   return true;
@@ -190,7 +214,7 @@ function loseShipOnPlanet(state: GameState, player: Readonly<PlayerState>): void
     shipState.destroyed = true;
     shipState.armor = 0;
     state.items = state.items.filter((i) => !sameContainer(i.at, { kind: "room", id: ship.id }));
-    if (state.bios.death_announcements) logPublic(state, undefined, "patrolLeftOnPlanet", { room: ship.id }, "warning");
+    if (state.bios.death_announcements) neronAnnounce(state, "patrolLeftOnPlanet", { room: ship.id });
   }
 }
 

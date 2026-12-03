@@ -249,7 +249,10 @@ export function withNimbleActor<T>(actor: PlayerId | null, fn: () => T): T {
   }
 }
 
-/** Mutates a state that the caller already cloned. */
+/**
+ * Mutates a state that the caller already cloned. Game events that concern the whole ship go to global chat instead
+ * (`neronAnnounce` in chat.ts, #579); `room` undefined is kept for the log's own ship-wide lines.
+ */
 export function logPublic(state: GameState, room: RoomId | undefined, key: string, params?: LogParams, level?: LogLevel): void {
   if (room !== undefined && nimbleActorId !== null) {
     logSecretIn(state, nimbleActorId, room, key, params);

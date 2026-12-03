@@ -10,6 +10,7 @@ import { CycleCountdown } from "./CycleCountdown.tsx";
 import { CrewBar, crewProps } from "./CrewBar.tsx";
 import { AlertBar, AlertButton, ShipResources } from "./ShipResources.tsx";
 import { ShipStatus } from "./ShipStatus.tsx";
+import { deadCharacters } from "./TitleChip.tsx";
 import { SettingsDialog } from "./SettingsDialog.tsx";
 
 export function TopBar({
@@ -140,7 +141,7 @@ export function TopBar({
           {!comatose && botsPaused && <BotsPausedTag pause={botsPaused} />}
         </div>
       )}
-      {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters.count} titles={view.titles} preselection={view.preselection} compactTitles alertsApart lost={view.lost} alerts={view.alerts} crew={crewProps(view)} />}
+      {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters.count} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} compactTitles alertsApart lost={view.lost} alerts={view.alerts} crew={crewProps(view)} />}
       <div className="top-bar-actions">
         {!mobile && (
           <>

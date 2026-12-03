@@ -37,6 +37,13 @@ html[data-ui-scale="150"] {
   --ui-zoom: 1.5;
 }
 
+/* No pull-to-refresh or bounce at the page's ends: a finger drag that runs past a scroller (an inventory tile
+   dragged upward, say) would otherwise reload the game. The browser's reload button still works. */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
 /* Page backgrounds from the original site: bg_start behind the lobby, bg in game. */
 body {
   font-family: var(--font-body);

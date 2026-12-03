@@ -209,7 +209,7 @@ function asteroidImpact(state: GameState, asteroid: Hunter): void {
   state.hunters.list = state.hunters.list.filter((h) => h.id !== asteroid.id);
   damageShip(state, asteroid.hp);
   dropDebris(state, state.config.hunters.types.asteroid.debris);
-  logPublic(state, undefined, "asteroidImpact", undefined, "warning");
+  neronAnnounce(state, "asteroidImpact");
 }
 
 /**
@@ -251,7 +251,7 @@ export function destroyPatrolShip(state: GameState, ship: PatrolShip, key: "patr
   shipState.destroyed = true;
   shipState.armor = 0;
   retargetHunters(state, ship, null);
-  logPublic(state, undefined, key, { room: ship.id }, "warning");
+  neronAnnounce(state, key, { room: ship.id });
   for (const p of state.players) if (p.alive && p.room === ship.id) killPlayer(state, p, key === "patrolLost" ? "abandoned" : "space_battle");
   const wreck = { kind: "room", id: ship.id } as const;
   // A private item never floats off for someone else to collect (nothing can be dropped in flight, so this is a guard).
@@ -330,7 +330,7 @@ export function huntersFollow(state: GameState): void {
  * own ending (owner, 2026-10-24); the game ends first so killPlayer doesn't end it as `humans_dead`.
  */
 export function destroyShip(state: GameState): void {
-  logPublic(state, undefined, "shipDestroyed", undefined, "warning");
+  neronAnnounce(state, "shipDestroyed");
   endGame(state, "mush", "ship_destroyed");
   for (const p of state.players) killPlayer(state, p, "daedalus_destroyed");
 }

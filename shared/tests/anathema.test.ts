@@ -125,12 +125,13 @@ describe("Designer", () => {
     return s;
   };
 
-  it("grants 2 Designer points when picked and 2 each day, up to 4", () => {
+  it("grants 4 Designer points when picked and 2 each day, up to 4", () => {
     // No incidents or hunters: over two days they can kill the only human and end the game.
     let s = pick(createGame(makeSeats(2), base, 1), "p0", "designer");
-    expect(player(s, "p0").resources.core).toBe(2);
-    s = nextDay(s);
     expect(player(s, "p0").resources.core).toBe(4);
+    player(s, "p0").resources.core = 1;
+    s = nextDay(s);
+    expect(player(s, "p0").resources.core).toBe(3);
     s = nextDay(s);
     expect(player(s, "p0").resources.core).toBe(4);
     expect(player(s, "p1").resources.core).toBe(0);
@@ -139,6 +140,7 @@ describe("Designer", () => {
   it("makes a NERON project free and is spent before a Computer point", () => {
     let s = nexus(pick(createGame(makeSeats(2), base, 1), "p0", "designer"), "p0");
     setProgress(s, { project: "PLASMA_SHIELD" }, 0);
+    player(s, "p0").resources.core = 2;
     player(s, "p0").resources.comp = 1;
     const ap = player(s, "p0").ap;
     const r = applyAction(s, "p0", work("PLASMA_SHIELD"));
@@ -152,7 +154,7 @@ describe("Designer", () => {
     player(s, "p0").room = "RESEARCH_LAB";
     const r = applyAction(s, "p0", { type: "research", equipment: "RESEARCH_LAB:RESEARCH_TERMINAL", research: "MUSHOPHAGE_BACTERIA" } as Action);
     if (r.ok) expect(player(r.state, "p0").ap).toBe(player(s, "p0").ap - base.research.cost.ap);
-    expect(player(s, "p0").resources.core).toBe(2);
+    expect(player(s, "p0").resources.core).toBe(base.designer.pointsPerDay * base.pickPointsDays);
   });
 });
 

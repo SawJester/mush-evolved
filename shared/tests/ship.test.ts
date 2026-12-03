@@ -49,7 +49,18 @@ describe("ship resources", () => {
     expect(s.ship.oxygen).toBe(0);
     s = cycle(s);
     expect(s.players.filter((p) => !p.alive)).toHaveLength(2);
-    expect(s.log.filter((e) => e.key === "oxygenOut")).toHaveLength(2);
+    expect(s.chat.filter((m) => m.system?.key === "oxygenOut")).toHaveLength(2);
+  });
+
+  it("announces oxygen out in global chat, not the room log, so the dead read it too (#579)", () => {
+    let s = game();
+    s.ship.oxygen = 1;
+    s = cycle(cycle(s));
+    const dead = s.players.find((p) => !p.alive)!;
+    s = cycle(s);
+    const view = viewFor(s, dead.id);
+    expect(view.chat.filter((m) => m.system?.key === "oxygenOut").map((m) => m.channel)).toEqual(["global", "global"]);
+    expect(s.log.some((e) => e.key === "oxygenOut")).toBe(false);
   });
 
   it("ends the game for the Mush when the last human suffocates", () => {

@@ -6,6 +6,32 @@ import type { PendingDisease } from "../fruits.ts";
 
 export type ResourceId = "eng" | "exp" | "comp" | "garden" | "core" | "shoot" | "cook" | "heal" | "pilgred";
 
+/**
+ * Why glory was earned: the original's `glory_event` id where one exists. Each glory story adds the causes it wires up
+ * (#354), with its numbers in `GameConfig.glory`.
+ */
+export type GloryCause = "CYCLE_HUMAN";
+
+/** How many gains of one cause, and their points. */
+export interface GloryTally {
+  n: number;
+  points: number;
+  /** Points folded in from `PlayerGlory.sealed` at the end (`settleGlory`), so the end screen can mark them (#550). */
+  sealed?: number;
+}
+
+/** A mind's glory (glory.ts). */
+export interface PlayerGlory {
+  /** The real score: the gains of the player's current team; sealed gains excluded until the end. */
+  score: number;
+  /** The human ledger: every unsealed human (or both) gain, whatever the role. A single running total, never broken down. */
+  asHuman: number;
+  /** `score`'s totals per cause (not a list of every gain). Never holds a human-ledger-only gain. */
+  byCause: Partial<Record<GloryCause, GloryTally>>;
+  /** Real-score gains hidden until the end, when `settleGlory` folds them into `score` and `byCause`. */
+  sealed: Partial<Record<GloryCause, { n: number; points: number }>>;
+}
+
 /** Inactive, then super inactive (inactivity.ts, #145). */
 export type Inactivity = "inactive" | "super_inactive";
 
@@ -233,6 +259,13 @@ export interface PlayerState extends Seat {
   pendingDiseases?: PendingDisease[];
   /** Spores this player carries. Only Mush ever gain any; visible in your own view only (teammates' counts will be shown to Mush later). */
   spores: number;
+  /**
+   * This mind's glory (glory.ts, #542): changed only by `grantGlory` and `settleGlory`. Moves with the mind in a
+   * Transfer (`MIND_FIELDS`). `score` and `asHuman` reach your own view only (null while blind); `byCause` and
+   * `sealed` no view while playing; everyone's `score` and `byCause` reach every view in `crew` once ended. `asHuman`
+   * is never revealed to others.
+   */
+  glory: PlayerGlory;
   /** Extra point counters (resources.ts). Private: only in your own view. Nothing earns or spends them yet. */
   resources: Record<ResourceId, number>;
   /**

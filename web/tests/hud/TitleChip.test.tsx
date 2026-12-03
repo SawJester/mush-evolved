@@ -41,6 +41,18 @@ describe("TitleSuccession", () => {
     );
     expect(out).toBe('<ol><li class="lost">jinsu</li><li class="lost">chao</li></ol>');
   });
+
+  it("strikes out the dead wherever they are in the line", () => {
+    const out = renderToStaticMarkup(
+      <TitleSuccession
+        entry={{ id: "commander", holder: "chao", line: ["jinsu", "chao", "gioele", "stephen"] }}
+        dead={new Set(["gioele"] as const)}
+      />,
+    );
+    expect(out).toBe(
+      '<ol><li class="lost">jinsu</li><li class="holder">chao</li><li class="lost">gioele</li><li>stephen</li></ol>',
+    );
+  });
 });
 
 describe("ShipResources compactTitles", () => {

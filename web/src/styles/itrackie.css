@@ -178,7 +178,7 @@
   display: none;
 }
 
-/* Features tab: the list (a .threads-list), or the open feature's tracker over its thread.
+/* Threads tab, an open feature: its tracker over its thread.
    The .feature-select-* popup styles below are the replay transport's drop-downs. */
 .feature-select-positioner {
   z-index: 50;
@@ -493,7 +493,8 @@
   }
 }
 
-/* Threads tab: the list (or one open thread, under a back button), then the form to start one. */
+/* Threads tab: the + and the Threads heading, the form to start a thread when open, then one list of threads and
+   features; or one open thread or feature under a back button. */
 .threads-list {
   flex: 1;
   display: flex;
@@ -526,8 +527,10 @@
 .thread-row .tab-icon {
   opacity: 1;
 }
-/* A thread's author bust (#516): 32×32 at 100% UI scale. */
-.thread-row .thread-bust {
+/* A thread's author bust (#516), and any icon in a stacked row (a feature, a thread whose author isn't in the view), so
+   the Threads tab's rows line up: 32×32 at 100% UI scale. A 16×16 icon is exactly 2×; an odd-sized one fits inside. */
+.thread-row .thread-bust,
+.thread-row.stacked .tab-icon {
   flex: none;
   width: 2rem;
   height: 2rem;
@@ -544,8 +547,8 @@
   flex: none;
   font-size: 0.75rem;
 }
-/* A stacked row (global chat threads): the name across the top; under it, the message count on the left and the day and
-   cycle of the newest message on the right, before the unread chip. The bust stays on the left, beside both lines. */
+/* A stacked row (global chat threads): the name across the top; under it, the message count and the unread chip on the
+   left and the day and cycle of the newest message on the right. The bust stays on the left, beside both lines. */
 .thread-text {
   flex: 1;
   min-width: 0;
@@ -572,10 +575,40 @@
 .thread-starter > p {
   margin: 0 0 var(--space-1);
 }
+/* The Threads list's +, left of the iTrackie title. */
+.itrackie-title-row > .icon-button {
+  flex: none;
+  margin: 0;
+}
+/* The new-thread form: name, then the first message with its grip under it (it grows down), then the buttons. */
 .thread-create {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 var(--space-2) var(--space-2) 0;
 }
-.thread-create button {
+.thread-create input,
+.thread-create textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+}
+.thread-create textarea {
+  display: block;
+  resize: none;
+}
+.thread-create-message {
+  position: relative;
+  margin-bottom: 8px;
+}
+.thread-create-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+}
+.thread-create-actions button {
   flex: none;
   margin: 0;
 }

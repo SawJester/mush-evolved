@@ -31,9 +31,10 @@ describe("ItemAttrIcons", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("renders heavy, customized, charges, plant states, spores, jelly, and shield in one status-icons list", () => {
-    const item: Pick<ItemView, "type" | "charges" | "plant" | "spores" | "jelly" | "shield"> = {
+  it("renders broken, heavy, customized, charges, plant states, spores, jelly, and shield in one status-icons list", () => {
+    const item: Pick<ItemView, "type" | "broken" | "charges" | "plant" | "spores" | "jelly" | "shield"> = {
       type: CUSTOMIZED_BLASTER_ITEM,
+      broken: true,
       charges: 3,
       plant: { species: "fruit01", age: 1, thirst: 2, sick: true },
       spores: 2,
@@ -45,6 +46,7 @@ describe("ItemAttrIcons", () => {
     expect(lists).toHaveLength(1);
     const labels = [...lists[0]!.querySelectorAll("button.status-icon")].map((b) => b.getAttribute("aria-label"));
     expect(labels).toEqual([
+      "Broken",
       "Customized",
       "3 charges left",
       "Young plant",
@@ -69,9 +71,12 @@ describe("ItemAttrIcons", () => {
     const inspectItem = container.querySelector(".inspect-item");
     expect(inspectItem).not.toBeNull();
     expect(inspectItem!.querySelectorAll("ul.status-icons")).toHaveLength(1);
-    expect(inspectItem!.querySelectorAll("button.status-icon")).toHaveLength(3);
-    // Only the .inspect-item overlay has status-icons; broken stays as text below.
-    expect(container.querySelectorAll("ul.status-icons")).toHaveLength(1);
+    // The plant states and jelly, plus broken.
+    expect(inspectItem!.querySelectorAll("button.status-icon")).toHaveLength(4);
+    expect(inspectItem!.querySelector('button.status-icon[aria-label="Broken"]')).not.toBeNull();
+    // Only the .inspect-item overlay and the carried row's tile have status-icons; broken also stays as text below.
+    expect(container.querySelectorAll("ul.status-icons")).toHaveLength(2);
+    expect(container.querySelectorAll(".inspect-carried-slot ul.status-icons")).toHaveLength(1);
     expect(container.querySelector(".inspect-broken")).not.toBeNull();
   });
 

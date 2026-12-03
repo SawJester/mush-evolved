@@ -8,6 +8,7 @@ import type { CharacterId } from "../src/characters.ts";
 import { roomChannel } from "../src/chat.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { createGame, viewFor } from "../src/rules.ts";
+import { endGame } from "../src/victory.ts";
 import { type GameState, MUSH_CHANNEL, type PlayerId } from "../src/types.ts";
 import { GAME_STATE_FIELDS, ITEM_STATE_FIELDS, PLAYER_STATE_FIELDS } from "./leakFields.ts";
 import { makeSeats, player, testConfig } from "./support.ts";
@@ -81,6 +82,12 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     p.diseaseImmunity = { [str(`diseaseImmunity-${p.id}`, [])]: num(`diseaseImmunityAt-${p.id}`, []) };
     p.pendingDiseases = [{ id: str(`pendingDisease-${p.id}`, []), atCycle: num(`pendingDiseaseAt-${p.id}`, []) }];
     p.spores = num(`spores-${p.id}`, own);
+    p.glory = {
+      score: num(`gloryScore-${p.id}`, own),
+      asHuman: num(`gloryAsHuman-${p.id}`, own),
+      byCause: { CYCLE_HUMAN: { n: num(`gloryByCauseN-${p.id}`, []), points: num(`gloryByCausePoints-${p.id}`, []) } },
+      sealed: { CYCLE_HUMAN: { n: num(`glorySealedN-${p.id}`, []), points: num(`glorySealedPoints-${p.id}`, []) } },
+    };
     for (const r of Object.keys(p.resources) as (keyof typeof p.resources)[]) p.resources[r] = num(`resources.${r}-${p.id}`, own);
     p.modifiers.push(str(`modifier-${p.id}`, own));
     // Unknown status ids count as private; skills and beds show to the living in the same room.
@@ -267,6 +274,23 @@ describe("hidden information in views", () => {
     for (const id of ["p1", "p2", "p3"]) expect(views[id]).not.toMatch(/"mush"|"alpha":true/);
     expect(player(state, "p0").role).toBe("mush");
     expect(views.p0).toMatch(/"role":"mush"/);
+  });
+});
+
+describe("glory once the game has ended", () => {
+  const { state } = ship();
+  for (const [i, p] of state.players.entries()) {
+    p.glory = { score: 900_100 + i, asHuman: 900_200 + i, byCause: { CYCLE_HUMAN: { n: 900_300 + i, points: 900_400 + i } }, sealed: { CYCLE_HUMAN: { n: 1, points: 900_500 + i } } };
+  }
+  endGame(state, "mush", "humans_dead");
+  const views = Object.fromEntries(SEATS.map((id) => [id, JSON.stringify(viewFor(state, id))]));
+
+  it.each(SEATS)("%s's view has everyone's settled score and breakdown in `crew`, and no one else's human ledger", (id) => {
+    const crew = viewFor(state, id).crew!;
+    for (const [i, p] of state.players.entries()) {
+      expect(crew.find((c) => c.id === p.id)?.glory).toEqual({ score: 900_100 + i + 900_500 + i, byCause: { CYCLE_HUMAN: { n: 900_300 + i + 1, points: 900_400 + i + 900_500 + i, sealed: 900_500 + i } } });
+      if (p.id !== id) expect(contains(views[id]!, 900_200 + i)).toBe(false);
+    }
   });
 });
 

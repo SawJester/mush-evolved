@@ -19,18 +19,17 @@ function ship(): GameState {
 describe("cook (Chef) skill", () => {
   it("pins the configured cook points and cap", () => {
     expect(DEFAULT_CONFIG.cook.pointsPerDay).toBe(4);
-    expect(DEFAULT_CONFIG.cook.pointsOnPick).toBe(4);
     expect(DEFAULT_CONFIG.cook.capPoints).toBe(8);
     expect(skillStatus("cook")).toBe("full");
   });
 
-  it("grants 4 Cook points on pick and each day, clamped to capPoints", () => {
+  it("grants 8 Cook points on pick and 4 each day, clamped to capPoints", () => {
     const s = must(applyAction(ship(), "p1", { type: "pick_skill", skill: "cook" }));
-    expect(player(s, "p1").resources.cook).toBe(base.cook.pointsOnPick);
+    expect(player(s, "p1").resources.cook).toBe(base.cook.pointsPerDay * base.pickPointsDays);
     expect(player(s, "p0").resources.cook).toBe(0);
 
     const d2 = nextDay(s);
-    expect(player(d2, "p1").resources.cook).toBe(Math.min(base.cook.capPoints, base.cook.pointsOnPick + base.cook.pointsPerDay));
+    expect(player(d2, "p1").resources.cook).toBe(Math.min(base.cook.capPoints, base.cook.pointsPerDay * base.pickPointsDays + base.cook.pointsPerDay));
 
     // Near cap: day start clamps to config.cook.capPoints (8).
     const nearCap = ship();
@@ -76,7 +75,7 @@ describe("cook (Chef) skill", () => {
     expect(resourceAvailable("cook", 0, [])).toBe(false);
 
     const s = must(applyAction(ship(), "p1", { type: "pick_skill", skill: "cook" }));
-    expect(viewFor(s, "p1").you.resources.cook).toBe(base.cook.pointsOnPick);
+    expect(viewFor(s, "p1").you.resources.cook).toBe(base.cook.pointsPerDay * base.pickPointsDays);
     const p0View = viewFor(s, "p0");
     expect(p0View.you.resources.cook).toBe(0);
     expect(p0View.players.find((o) => o.id === "p1")).not.toHaveProperty("resources");

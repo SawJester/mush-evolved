@@ -111,6 +111,8 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   "doorReported",
   "diedHuman",
   "diedMush",
+  "tradedHuman",
+  "tradedMush",
   "titlePassed",
   "titleVacant",
   "pilgredDoneCrew",
@@ -123,6 +125,20 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   "shieldBreach",
   "plantDiseased",
   "neronStartGame",
+  // Ship-wide events, once room-less log lines (owner, 2026-12-02, #579).
+  "oxygenOut",
+  "asteroidImpact",
+  "patrolDestroyed",
+  "patrolLost",
+  "patrolLeftOnPlanet",
+  "patrolRecalled",
+  "icarusRecalled",
+  "icarusLost",
+  "crewLost",
+  "shipDestroyed",
+  "shipDestroyedInactive",
+  "returnedToSol",
+  "returnedToEden",
 ]);
 
 export function isNeronMessage(key: string): boolean {

@@ -104,8 +104,8 @@ describe("action registry", () => {
       ...DEFAULT_CONFIG.rooms.LABORATORY!.map((to): Action => ({ type: "move", to })),
       ...floor.map((i): Action => ({ type: "take", item: i.id })),
       ...mine.map((i): Action => ({ type: "drop", item: i.id })),
-      // The iTrackie is private, so it can't be hidden (owner, 2026-11-18).
-      ...mine.filter((i) => ITEM_TYPES[i.type]?.canHide !== false).map((i): Action => ({ type: "hide", item: i.id })),
+      // Carried or on the floor (owner, 2026-12-01); the iTrackie is private, so it can't be hidden (owner, 2026-11-18).
+      ...[...mine, ...floor].filter((i) => ITEM_TYPES[i.type]?.canHide !== false).map((i): Action => ({ type: "hide", item: i.id })),
       // Anyone can factory-reset their own iTrackie (Radio Piracy's counterplay).
       ...mine.filter((i) => i.type === ITRACKIE_ITEM).map((i): Action => ({ type: "factory_reset", item: i.id })),
       { type: "search" },

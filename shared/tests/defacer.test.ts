@@ -47,7 +47,7 @@ describe("defacer", () => {
     player(s, "p0").mushSkills = [];
     expect(applyAction(s, "p0", { type: "delog" }).ok).toBe(false);
     player(s, "p0").mushSkills = ["defacer"];
-    s.expedition = { report: "r1", planet: "planet-b", sectors: [0], nextAt: 0, carried: {}, sabotaged: false, sabotageNext: false, hp: {}, ship: null };
+    s.expedition = { report: "r1", planet: "planet-b", sectors: [0], nextAt: 0, carried: {}, sabotaged: false, sabotageNext: false, hp: {}, ship: null, found: { oxygen: 0, fuel: 0 } };
     s.expeditions.push({ id: "r1", members: ["p0"], crew: [player(s, "p0").character], planet: "Name-planet-b", events: [] });
     player(s, "p0").room = s.config.expedition.craft;
     expect(option(s, "p0", { type: "delog" })).toBeUndefined();

@@ -45,7 +45,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { itemsIn, newItemId, visibleItemsIn } from "./items.ts";
 import { rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
-import { actionDone, actionFailed, apRefill, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsCap, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss } from "./modifiers.ts";
+import { actionDone, actionFailed, addPoints, apRefill, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, statusesOf } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
@@ -93,6 +93,7 @@ import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
 import { TITLE_IDS, assignTitles, successionLine, noLaunchKeys, noTitles } from "./titles.ts";
 import { endGame, winnerOnArrival } from "./victory.ts";
+import { emptyGlory } from "./glory.ts";
 import type {
   Action,
   Equipment,
@@ -231,6 +232,7 @@ export function createGame(
     signals: newSignals(),
     turrets: {},
     incidentPoints: 0,
+    plantDiseaseCycle: null,
     apSpentToday: 0,
     doors: {},
     fires: [],
@@ -303,6 +305,7 @@ export function newPlayer(s: Seat, config: DeepReadonly<GameConfig>, cycle: numb
     statuses: [],
     diseaseTrackers: [],
     spores: 0,
+    glory: emptyGlory(),
     resources: emptyResources(),
     modifiers: [...(config.characterModifiers[s.character] ?? [])],
     skills: [...config.startSkills],
@@ -799,17 +802,17 @@ function advanceCycle(state: GameState, at?: number): void {
   if (newDay) state.apSpentToday = 0;
 }
 
-/** Day-start care, Computer and PILGRED points: every living player gains what their skills grant (Computer and PILGRED points stop at their caps). Mutates a state the caller already cloned. */
+/** Day-start skill points: every living player gains what their skills grant, up to each kind's cap (`addPoints`). Mutates a state the caller already cloned. */
 function grantCarePoints(state: GameState): void {
   for (const p of state.players) if (p.alive) {
-    p.resources.heal += carePointsGain(state, p);
-    p.resources.comp = Math.min(computerPointsCap(state, p), p.resources.comp + computerPointsGain(state, p));
-    p.resources.shoot = Math.min(state.config.gunman.capPoints, p.resources.shoot + shootPointsGain(state, p));
-    p.resources.core = Math.min(state.config.designer.capPoints, p.resources.core + designerPointsGain(state, p));
-    p.resources.eng = Math.min(state.config.engineer.capPoints, p.resources.eng + engineerPointsGain(state, p));
-    p.resources.pilgred = Math.min(state.config.pilgred.capPoints, p.resources.pilgred + pilgredPointsGain(state, p));
-    p.resources.garden = Math.min(state.config.botany.capPoints, p.resources.garden + gardenPointsGain(state, p));
-    p.resources.cook = Math.min(state.config.cook.capPoints, p.resources.cook + cookPointsGain(state, p));
+    addPoints(state, p, "heal", carePointsGain(state, p));
+    addPoints(state, p, "comp", computerPointsGain(state, p));
+    addPoints(state, p, "shoot", shootPointsGain(state, p));
+    addPoints(state, p, "core", designerPointsGain(state, p));
+    addPoints(state, p, "eng", engineerPointsGain(state, p));
+    addPoints(state, p, "pilgred", pilgredPointsGain(state, p));
+    addPoints(state, p, "garden", gardenPointsGain(state, p));
+    addPoints(state, p, "cook", cookPointsGain(state, p));
   }
 }
 
@@ -951,6 +954,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     unheard: _unheard,
     radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
+    glory: _glory, // only its totals go out (below); the breakdown and sealed gains wait for the end
     ...yours
   } = you;
   const orbitShared = !blind && channels.includes("astrophysics") && state.navigation.orbit !== null ? state.sharedPlanets.find((e) => e.planet === state.navigation.orbit)?.id : undefined;
@@ -965,6 +969,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
       mushSkills: [...you.mushSkills],
       current: you.current && { action: you.current.action, since: you.current.since, until: you.current.until },
       queue: you.queue.map((q) => q.action),
+      glory: blind ? null : { score: you.glory.score, asHuman: you.glory.asHuman },
     },
     statuses: withoutCurses(statusesOf(state, you)),
     drugEffects: blind ? null : drugEffectsSeenBy(state, you),
@@ -1036,13 +1041,23 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     // Names and roles are hidden while the game runs; the end screen shows everyone's (#191).
     crew:
       state.phase === "ended"
-        ? state.players.map(({ id, name, isBot, botKind, character, role, alive }) => ({ id, name: moderateName(name), isBot, ...(botKind && { botKind }), character, role, alive }))
+        ? state.players.map(({ id, name, isBot, botKind, character, role, alive, glory }) => ({
+            id,
+            name: moderateName(name),
+            isBot,
+            ...(botKind && { botKind }),
+            character,
+            role,
+            alive,
+            // The real score only; the human ledger is never revealed (owner, 2026-11-30).
+            glory: { score: glory.score, byCause: clone(glory.byCause) },
+          }))
         : null,
     rooms: state.config.rooms,
-    inventory: blind ? [] : itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(item, you)),
+    inventory: blind ? [] : itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(state, item, you)),
     inventorySlots: inventorySlots(state, you),
     hostiles: blind ? [] : hostilesHere(state, you).map(({ id, kind, hp, maxHp }) => ({ id, kind, hp, maxHp })),
-    roomItems: !blind && you.alive ? visibleItemsIn(state, { kind: "room", id: you.room }, you).map((item) => itemView(item, you)) : [],
+    roomItems: !blind && you.alive ? visibleItemsIn(state, { kind: "room", id: you.room }, you).map((item) => itemView(state, item, you)) : [],
     roomEquipment: !blind && you.alive ? (state.equipment[you.room] ?? []).map((e) => equipmentView(state, e, you)) : [],
     // Your room's doors (#330): a door's state reaches only the living on either side of it.
     doors: !blind && you.alive ? doorsOf(state, you.room) : [],

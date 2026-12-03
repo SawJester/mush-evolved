@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MODIFIERS, healAmount } from "../src/modifiers.ts";
+import { ACTIONS } from "../src/actions.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { RESEARCH_COMPLETE, researchStatus } from "../src/research.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
@@ -44,11 +45,10 @@ describe("healing", () => {
     expect(player(again.state, "p1").hp).toBe(14);
   });
 
-  it("costs more AP on yourself", () => {
-    const r = applyAction(ship(), "p0", heal("p0"));
-    if (!r.ok) throw new Error(r.error);
-    expect(player(r.state, "p0").hp).toBe(5 + effect.hp);
-    expect(player(r.state, "p0").ap).toBe(config.startAp - cost.apSelf);
+  it("is not offered or allowed on yourself: that's Self-heal", () => {
+    const s = ship();
+    expect(offered(s, "p0").some((a) => a.type === "heal" && a.target === "p0")).toBe(false);
+    expect(applyAction(s, "p0", heal("p0")).ok).toBe(false);
   });
 
   it("caps at max HP and is still offered at full HP", () => {
@@ -77,9 +77,10 @@ describe("healing", () => {
     expect(applyAction(s, "p0", heal("p1")).ok).toBe(false);
     expect(applyAction(s, "p0", heal("p2")).ok).toBe(false);
     expect(offered(s, "p0")).not.toContainEqual(heal("p1"));
-    player(s, "p0").ap = cost.apSelf - 1;
+    player(s, "p0").ap = cost.apOther - 1;
+    player(s, "p1").room = "LABORATORY";
     const poor = JSON.stringify(s);
-    expect(applyAction(s, "p0", heal("p0")).ok).toBe(false);
+    expect(applyAction(s, "p0", heal("p1")).ok).toBe(false);
     expect(JSON.stringify(s)).toBe(poor);
     expect(before).not.toBe(poor);
   });
@@ -136,5 +137,55 @@ describe("healing", () => {
     const afterMush = applyAction(mushMedic, "p0", heal("p1"));
     if (!afterMush.ok) throw new Error(afterMush.error);
     expect(player(afterMush.state, "p1").hp).toBe(5 + effect.hp + effect.medicBonusHp + effect.ointmentBonusHp);
+  });
+});
+
+describe("self-heal", () => {
+  const selfHeal = (item?: string): Action => (item === undefined ? { type: "self_heal" } : { type: "self_heal", item });
+
+  it("is on a held medikit, costs apSelf, and restores HP", () => {
+    expect(cost.apSelf).toBe(3);
+    const s = ship();
+    expect(offered(s, "p0")).toContainEqual(selfHeal("kit"));
+    const r = applyAction(s, "p0", selfHeal("kit"));
+    if (!r.ok) throw new Error(r.error);
+    expect(player(r.state, "p0").hp).toBe(5 + effect.hp);
+    expect(player(r.state, "p0").ap).toBe(config.startAp - cost.apSelf);
+  });
+
+  it("needs the medikit in your own inventory, not on the floor or in someone else's hands; failures leave state unchanged", () => {
+    const s = ship();
+    expect(offered(s, "p1").some((a) => a.type === "self_heal")).toBe(false);
+    expect(applyAction(s, "p1", selfHeal("kit")).ok).toBe(false);
+    s.items[0]!.at = { kind: "room", id: "LABORATORY" };
+    const before = JSON.stringify(s);
+    expect(offered(s, "p0").some((a) => a.type === "self_heal")).toBe(false);
+    expect(applyAction(s, "p0", selfHeal("kit")).ok).toBe(false);
+    expect(JSON.stringify(s)).toBe(before);
+  });
+
+  it("is on yourself in the sick bay when carrying no medikit, and on the medikit when carrying one", () => {
+    const s = ship();
+    s.players.forEach((p) => (p.room = "SICK_BAY"));
+    expect(offered(s, "p1").filter((a) => a.type === "self_heal")).toEqual([selfHeal()]);
+    expect(applyAction(s, "p1", selfHeal()).ok).toBe(true);
+    expect(offered(s, "p0").filter((a) => a.type === "self_heal")).toEqual([selfHeal("kit")]);
+    player(s, "p1").room = "LABORATORY";
+    expect(applyAction(s, "p1", selfHeal()).ok).toBe(false);
+  });
+
+  it("is private: only the healer sees it", () => {
+    expect(ACTIONS.self_heal.visibility).toBe("private");
+    const r = applyAction(ship(), "p0", selfHeal("kit"));
+    if (!r.ok) throw new Error(r.error);
+    expect(viewFor(r.state, "p0").log.some((e) => e.key === "healedSelf")).toBe(true);
+    expect(JSON.stringify(viewFor(r.state, "p1"))).not.toContain("healedSelf");
+  });
+
+  it("parses both shapes from client messages", () => {
+    const parse = (action: unknown) => parseGameMessage(JSON.stringify({ type: "action", action }));
+    expect(parse({ type: "self_heal", item: "kit", extra: 1 })).toEqual({ type: "action", action: selfHeal("kit") });
+    expect(parse({ type: "self_heal" })).toEqual({ type: "action", action: selfHeal() });
+    expect(parse({ type: "self_heal", item: 3 })).toBeNull();
   });
 });

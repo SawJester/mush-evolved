@@ -100,7 +100,7 @@ describe("surgery", () => {
     expect(option(ship(), "p0", surgery("p1"))!.dirt).toBe(base.surgery.dirtyChance);
   });
 
-  it("always soils a surgeon operating on themself, as ordinary dirt an apron still blocks (owner, 2026-11-25)", () => {
+  it("always soils a surgeon operating on themselves, as ordinary dirt an apron still blocks (owner, 2026-11-25)", () => {
     expect(DEFAULT_CONFIG.surgery.selfDirtyChance).toBe(1);
     expect(option(ship(), "p1", surgery("p1"))!.dirt).toBe(base.surgery.selfDirtyChance);
     const config = testConfig({ surgery: { successChance: 1 } });

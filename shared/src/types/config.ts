@@ -1,7 +1,8 @@
 import type { IncidentId } from "../incidents.ts";
 import type { DealTemplate, MerchantKind } from "../merchants.ts";
 import type { PlanetDirection, PlanetTag } from "../planets.ts";
-import type { PlantState, RoomId } from "../types.ts";
+import type { GloryCause, PlantState, RoomId } from "../types.ts";
+import type { CharacterId } from "../characters.ts";
 import type { StatusId } from "../statuses.ts";
 import type { HunterType } from "./state.ts";
 import type { ItemTypeId } from "../itemIds.ts";
@@ -281,6 +282,19 @@ export interface HostileStats {
   move: { cost: { ap: number } }; // Walking through an unbroken door to an adjacent room.
 }
 
+/**
+ * One glory cause (glory.ts): its points, the team whose role earns it into the real score (`both`: any role), who
+ * a team-wide grant reaches (`perso`: the player it is granted to; `all`: a team), an optional character it is
+ * limited to, and whether its gains are sealed until the end.
+ */
+export interface GloryCauseConfig {
+  points: number;
+  team: "human" | "mush" | "both";
+  scope: "perso" | "all";
+  character?: CharacterId;
+  sealed?: boolean;
+}
+
 export interface GameConfig {
   mushCount: number; // Mush picked at launch. Unused with `preselection`, where the player count decides.
   // Null: everyone is seated at launch and Mush are picked then (tests, single player later).
@@ -307,6 +321,7 @@ export interface GameConfig {
   // The setup a ship launched with (#232), public; its name and author are looked up by id (#237). Null: no setup
   // (single player, tests). The rules never read it: the setup's knobs are already in the fields above.
   setupId: string | null;
+  pickPointsDays: number; // Picking a skill that grants points daily grants this many days' worth at once (owner, 2026-12-01: 2).
   moralePerDay: number; // Morale lost by each living player at the end of a day, before modifiers (Mankind's Only Hope cuts it).
   maxAp: number; // AP never exceeds this.
   movement: MovementRules;
@@ -456,7 +471,7 @@ export interface GameConfig {
       hp: number; // HP a heal restores before modifiers (confirmed 2026-10-15).
       medicBonusHp: number; // Extra HP a heal restores for a player with the medic skill (owner, 2026-10-15).
       ointmentBonusHp: number; // Extra HP heal and bandage restore once HEALING_OINTMANT completes (owner, 2026-11-14).
-      nursePointsPerDay: number; // Care points the nurse skill (`first_aid`) grants at the start of each day and when picked (owner, 2026-10-15).
+      nursePointsPerDay: number; // Care points the nurse skill (`first_aid`) grants at the start of each day (owner, 2026-10-15).
       mycologistSpores: number; // Contamination removed per heal/bandage by a human Mycologist (owner, 2026-11-14).
     };
     rooms: string[]; // Rooms where anyone can heal without a medikit (confirmed 2026-10-15: the sick bay).
@@ -539,8 +554,8 @@ export interface GameConfig {
     growCycles: Partial<Record<ItemTypeId, number>>; // Cycles a young plant of each species needs before it becomes adult.
     fruits: FruitsConfig; // Seeded alien fruit rules (fruits.ts, #437).
     graft: GraftConfig; // Graft and its hybrids (actions/graft.ts, fruits.ts, #438).
-    sickChancePerCycle: number; // PLACEHOLDER: each healthy plant's chance of falling sick at each cycle change.
     oxygenPerPlant: number; // Oxygen each producing plant gives at day start.
+    diseaseDeathCycles: number; // Cycle changes a sick plant survives untreated; at the next one it dies.
     gardenRoom: RoomId; // Garden points pay for an action only on a plant here.
     pointsPerDay: number; // Garden points the Botanist gains at each day start.
     capPoints: number; // Garden points held at most.
@@ -552,7 +567,6 @@ export interface GameConfig {
     injuryChance: number; // Chance of the random injury after cooking (owner, 2026-11-25: eMush's 2%).
     capPoints: number; // Most Cook points (`resources.cook`) a player can hold (owner, 2026-11-14: 8).
     pointsPerDay: number; // Cook points the `cook` (Chef) skill grants at the start of each day (owner, 2026-11-14: 4).
-    pointsOnPick: number; // Cook points it grants when picked (owner, 2026-11-14: 4).
   };
   expressCook: {
     cost: { ap: number }; // AP spent to express cook a ration with a reachable microwave (owner, 2026-10-19: 0).
@@ -599,11 +613,11 @@ export interface GameConfig {
   };
   computer: {
     capPoints: number; // Most Computer points (`resources.comp`) a player can hold (owner, 2026-10-16; the original skill's IncrMaxPA(COMP, 4)).
-    pointsPerDay: number; // Computer points the `computer` skill grants at the start of each day and when picked (owner, 2026-10-16; the original +2).
+    pointsPerDay: number; // Computer points the `computer` skill grants at the start of each day (owner, 2026-10-16; the original +2).
   };
   gunman: {
     capPoints: number; // Most Shoot points (`resources.shoot`) a player can hold (owner, 2026-10-25; the original skill's IncrMaxPA(SHOOT, 4)).
-    pointsPerDay: number; // Shoot points the `gunman` skill grants at the start of each day and when picked (owner, 2026-10-25; the original +2). One makes a turret shot free.
+    pointsPerDay: number; // Shoot points the `gunman` skill grants at the start of each day (owner, 2026-10-25; the original +2). One makes a turret shot free.
   };
   astrophysicist: {
     scanApDiscount: number; // AP the `astrophysician` skill takes off the Scan for planets action (owner, 2026-10-27; the original 1).
@@ -645,7 +659,6 @@ export interface GameConfig {
   infantryman: {
     accuracyFactor: number; // The `infantryman` skill multiplies the chance to hit from a turret by this (owner, 2026-11-15).
     pointsPerDay: number; // Shoot points the `infantryman` skill grants at the start of each day (owner, 2026-11-15).
-    pointsOnPick: number; // Shoot points the `infantryman` skill grants when picked (owner, 2026-11-15).
   };
   persistent: {
     failureMultiplier: number; // The `persistent` skill's per-miss multiplier on a failure streak (turret, astro scan), replacing the usual one when higher (owner, 2026-10-25).
@@ -656,21 +669,19 @@ export interface GameConfig {
   };
   polymath: {
     channels: number; // Extra private channels the `polymath` skill allows (owner, 2026-10-25; the original +2).
-    computerPointsPerDay: number; // Computer points it grants each day and when picked (owner, 2026-10-25; the original +1).
+    computerPointsPerDay: number; // Computer points it grants each day (owner, 2026-10-25; the original +1).
     computerCapBonus: number; // Extra room for Computer points (owner, 2026-10-25; the original IncrMaxPA(COMP, 2)).
   };
   designer: {
     capPoints: number; // Most Designer points (`resources.core`) a player can hold (owner, 2026-10-24; the original skill's IncrMaxPA(CORE, 4)).
-    pointsPerDay: number; // Designer points the `designer` skill grants at the start of each day and when picked (owner, 2026-10-24; the original +2).
+    pointsPerDay: number; // Designer points the `designer` skill grants at the start of each day (owner, 2026-10-24; the original +2).
   };
   engineer: {
     capPoints: number; // Most Engineer points (`resources.eng`) a player can hold (owner, 2026-11-09).
     pointsPerDay: number; // Engineer points the `engineer` skill grants at the start of each day.
-    pointsOnPick: number; // Engineer points it grants when picked.
   };
   maintenanceAgent: {
     pointsPerDay: { eng: number; garden: number; cook: number }; // Points the `maintenance_agent` skill grants at the start of each day (owner, 2026-11-14).
-    pointsOnPick: { eng: number; garden: number; cook: number }; // Points it grants when picked (owner, 2026-11-14).
   };
   sprinter: {
     extraMpPerConversion: number; // Extra MP the `sprint` skill gets from each AP-to-MP conversion (owner, 2026-10-24; eMushpedia).
@@ -963,6 +974,7 @@ export interface GameConfig {
     panicAttack: { morale: number };
     metalPlate: { damage: [number, number] };
     electricalOverload: { damage: number };
+    plantDisease: { cooldownCycles: number }; // Cycles from one plant disease incident to the earliest next one.
   };
   // Fire (owner, 2026-10-25, the original's FIRE_* numbers): fire.ts. Each burning room spreads (`spreadChance`, at most
   // `maxSpreads` a cycle) or does damage: each breakable piece of equipment breaks with `breakChance`, the hull takes
@@ -1119,6 +1131,7 @@ export interface GameConfig {
   rooms: Record<RoomId, RoomId[]>; // Adjacency list. Movement is only allowed along these edges.
   equipment: Record<RoomId, Equipment[]>; // Equipment in each room at launch, copied into `GameState.equipment`. Types come from EQUIPMENT_TYPES in equipment.ts.
   diseases: DiseaseCatagories;
+  glory: Record<GloryCause, GloryCauseConfig>; // Glory per cause (glory.ts, #354).
 }
 
 export interface Equipment {

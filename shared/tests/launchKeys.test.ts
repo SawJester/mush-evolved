@@ -157,7 +157,7 @@ describe("launch and the final cycle (#480, phase 3)", () => {
     // p2 on an active Icarus expedition
     player(s, "p2").room = ICARUS_CRAFT;
     s.expeditions.push({ id: "exp-1", members: ["p2"], crew: [player(s, "p2").character], planet: "Kaos", events: [] });
-    s.expedition = { report: "exp-1", planet: "pl-1", sectors: [0], nextAt: 999999, carried: { p2: [] }, sabotaged: false, sabotageNext: false, hp: { p2: 14 }, ship: null };
+    s.expedition = { report: "exp-1", planet: "pl-1", sectors: [0], nextAt: 999999, carried: { p2: [] }, sabotaged: false, sabotageNext: false, hp: { p2: 14 }, ship: null, found: { oxygen: 0, fuel: 0 } };
     // p3 lost on a planet
     player(s, "p3").room = lostPlace("p3");
 

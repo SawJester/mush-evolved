@@ -1,7 +1,7 @@
 import { Action, type ActionVisibility, isString, TRAVEL_UNDERWAY } from "./action.ts";
 import { endPushToLeave } from "./accommodate.ts";
 import { criticalChoiceRefusal, type CriticalChoice, isCriticalChoice, leaveBehind, noticeLeftBehind } from "../critical.ts";
-import { damage } from "../death.ts";
+import { damage, withEndDeferred } from "../death.ts";
 import { destroyPatrolShip, destroyShip } from "../hunters.ts";
 import { logPrivate, logSecret } from "../log.ts";
 import { isTraveling } from "../navigation.ts";
@@ -86,7 +86,14 @@ export function manoeuvre(state: GameState, pilot: PlayerState, ship: PatrolShip
   shipState.armor = Math.max(0, shipState.armor - rough.armor);
   state.ship.hull = Math.max(0, state.ship.hull - hull);
   logPrivate(state, pilot.id, "patrolRough", { hull, armor: rough.armor, hp });
+  if (state.ship.hull === 0) {
+    withEndDeferred(() => {
+      damage(state, pilot, hp, "patrol_ship_explosion");
+      if (shipState.armor === 0) destroyPatrolShip(state, ship, "patrolDestroyed");
+    });
+    destroyShip(state);
+    return;
+  }
   damage(state, pilot, hp, "patrol_ship_explosion");
   if (shipState.armor === 0) destroyPatrolShip(state, ship, "patrolDestroyed");
-  if (state.ship.hull === 0) destroyShip(state);
 }

@@ -32,6 +32,16 @@ export const MAX_SHARED_PLANT_TEXT_LINES = MAX_SHARED_PLANET_LINES;
 /** Highest diseased cycle count a sharer may claim. */
 export const MAX_SHARED_PLANT_SICK_CYCLES = 999;
 
+/**
+ * Cycles left before a shared row's plant dies of disease, for showing a claim: a row stores cycles sick (`sickCycles`,
+ * the stored shape since before the disease timer), screens show the countdown (owner, 2026-12-01). At least 1, as
+ * `diseaseCyclesLeft` in botany.ts.
+ */
+export const sharedCyclesLeft = (sickCycles: number, deathCycles: number): number => Math.max(1, deathCycles - sickCycles + 1);
+
+/** The cycles sick a share stores for a claim of `cyclesLeft` (the inverse of `sharedCyclesLeft`), at least 1. */
+export const sharedSickCycles = (cyclesLeft: number, deathCycles: number): number => Math.max(1, deathCycles - cyclesLeft + 1);
+
 /** Whether `id` is a valid fruit/plant species id (`fruit_banana`, alien species, or graft hybrid). */
 export const isValidPlantSpecies = (id: unknown): id is ItemTypeId =>
   typeof id === "string" && isItemTypeId(id) && ITEM_TYPES[id].fruit === true;

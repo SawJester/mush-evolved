@@ -1,4 +1,5 @@
-import { Action, isString } from "./action.ts";
+import { Action, isString, ON_EXPEDITION } from "./action.ts";
+import { awayOnPlanet } from "../patrol.ts";
 import { heal as healHp } from "../death.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import { canReachItem, removeItem } from "../items.ts";
@@ -21,6 +22,9 @@ export type ConsumeActionData = { type: "consume"; item: string };
 export const FULL_BELLY = "full_belly";
 
 export class ConsumeAction extends Action<ConsumeActionData> {
+  // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
+  override allowedOnPlanet = true;
+
   constructor() {
     super("consume", { item: isString });
   }
@@ -33,6 +37,8 @@ export class ConsumeAction extends Action<ConsumeActionData> {
     const item = state.items.find((i) => i.id === target.item);
     if (!item) return "no_such_item";
     if (!ITEM_TYPES[item.type]?.consume || !canReachItem(state, player, item)) return "cant_consume";
+    // On a planet, only what you carry (owner, 2026-12-01): the craft's floor is off limits there.
+    if (awayOnPlanet(state, player) && !(item.at.kind === "player" && item.at.id === player.id)) return ON_EXPEDITION;
     if (ITEM_TYPES[item.type]!.drug) return null;
     // Food Poisoning (owner, 2026-11-15; drugs allowed, owner, 2026-11-30): a human with it can't eat food.
     if (player.role === "human" && player.modifiers.includes("food_poisoning_disease")) return "cant_eat";

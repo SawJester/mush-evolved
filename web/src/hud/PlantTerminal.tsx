@@ -2,11 +2,13 @@
 // greenhouse floor as a list of `PlantStatusRow`s, and lets a living player with an iTrackie share an editable status snapshot to the Botany feature tab.
 
 import {
+  DEFAULT_CONFIG,
   isAlienFruitType,
   ITEM_TYPES,
   MAX_SHARED_PLANT_EFFECTS_LENGTH,
-  MAX_SHARED_PLANT_SICK_CYCLES,
   MAX_SHARED_PLANT_TEXT_LENGTH,
+  sharedCyclesLeft,
+  sharedSickCycles,
   TREE_POT_ITEM,
   type EquipmentView,
   type FruitBuffId,
@@ -31,6 +33,9 @@ const FRUIT_BUFF_KEYS = {
   resistance: "inspect.fruitBuffs.resistance",
   perception: "inspect.fruitBuffs.perception",
 } as const satisfies Record<FruitBuffId, string>;
+
+/** Cycle changes a sick plant survives untreated, for the share form's cycles-left field. */
+const DEATH_CYCLES = DEFAULT_CONFIG.botany.diseaseDeathCycles;
 
 interface Props {
   terminal: EquipmentView;
@@ -92,7 +97,7 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
       species: plant.species,
       effects: prefillEffects(plant.species, view, t),
       thirst: plant.thirst,
-      sickCycles: plant.sick ? (plant.sickCycles ?? 1) : null,
+      sickCycles: plant.sick ? sharedSickCycles(plant.cyclesLeft ?? DEATH_CYCLES, DEATH_CYCLES) : null,
       young: plant.age !== null,
     }));
     return (
@@ -129,7 +134,7 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
                 key={id}
                 species={plant.species}
                 thirst={plant.thirst}
-                sickCycles={plant.sick ? (plant.sickCycles ?? 1) : null}
+                cyclesLeft={plant.sick ? (plant.cyclesLeft ?? null) : null}
                 young={plant.age !== null}
                 resources={resources}
                 notes={notes}
@@ -250,14 +255,14 @@ function SharePlantsForm({
                       <input
                         type="number"
                         min={1}
-                        max={MAX_SHARED_PLANT_SICK_CYCLES}
-                        value={row.sickCycles}
+                        max={DEATH_CYCLES}
+                        value={sharedCyclesLeft(row.sickCycles, DEATH_CYCLES)}
                         onChange={(e) => {
                           const parsed = Number.parseInt(e.target.value, 10);
                           const clamped = Number.isFinite(parsed)
-                            ? Math.max(1, Math.min(MAX_SHARED_PLANT_SICK_CYCLES, parsed))
+                            ? Math.max(1, Math.min(DEATH_CYCLES, parsed))
                             : 1;
-                          updateRow(i, { sickCycles: clamped });
+                          updateRow(i, { sickCycles: sharedSickCycles(clamped, DEATH_CYCLES) });
                         }}
                       />
                     </label>

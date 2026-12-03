@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { actionInTerminal } from "../src/actions.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
@@ -52,5 +53,27 @@ describe("accessing a terminal", () => {
   it("parses from the wire, and rejects a missing equipment", () => {
     expect(parseGameMessage(JSON.stringify({ type: "action", action: ASTRO }))).toEqual({ type: "action", action: ASTRO });
     expect(parseGameMessage(JSON.stringify({ type: "action", action: { type: "access" } }))).toBeNull();
+  });
+
+  it("gets you out of bed and sits you at it", () => {
+    const s = game("COMMAND_CENTER");
+    const me = s.players[0]!;
+    me.modifiers.push("lying_down");
+    me.lyingIn = "SOME_BED";
+    me.lyingSince = s.cycle;
+    expect(offered(s, "p0")).toContainEqual(ASTRO);
+    const up = must(applyAction(s, "p0", ASTRO)).players[0]!;
+    expect(up.modifiers).not.toContain("lying_down");
+    expect(up.lyingIn).toBeUndefined();
+    expect(up.spot).toMatchObject({ kind: "occupancy", equipment: ASTRO.equipment });
+  });
+
+  it("is the only terminal use offered in bed: every terminal action is refused there", () => {
+    const s = game("COMMAND_CENTER");
+    const inTerminal = (id: string) => offered(s, id).filter((a) => actionInTerminal(a.type));
+    expect(inTerminal("p0").length).toBeGreaterThan(0);
+    s.players[0]!.modifiers.push("lying_down");
+    s.players[0]!.lyingIn = "SOME_BED";
+    expect(inTerminal("p0")).toEqual([]);
   });
 });

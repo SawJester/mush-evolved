@@ -15,6 +15,9 @@ export type UseBandageActionData = { type: "use_bandage"; target: string };
  * Public room history.
  */
 export class UseBandageAction extends Action<UseBandageActionData> {
+  // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
+  override allowedOnPlanet = true;
+
   constructor() {
     super("use_bandage", { target: isString });
   }

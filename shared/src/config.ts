@@ -75,6 +75,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   sharedSpots: true,
   setupId: null,
   moralePerDay: 2,
+  // Owner, 2026-12-01: picking a skill that grants points each day grants double its daily amount at once (`skillPicked`).
+  pickPointsDays: 2,
   maxAp: 12,
   // Confirmed 2026-10-11: a move costs 1 MP; with no MP, 1 AP becomes 3 MP. Cap 12.
   movement: {
@@ -166,6 +168,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // and the faction shares 4 per day (skills and research will raise it).
   spores: { cost: { ap: 1 }, effect: { spores: 1 }, perDay: 4, max: 2, constipasporeExtraAp: 1, antisporeReduction: 2 },
   // Confirmed 2026-10-15: healing needs a medikit in your inventory; 2 AP on someone else, 3 on yourself, restores 3 HP.
+  // Owner, 2026-12-01: healing yourself is Self-heal (apSelf), private, on the carried medikit.
   // Anyone can heal in the sick bay without a medikit; the medic skill adds 2 HP, the nurse 2 care points a day.
   heal: {
     cost: { apOther: 2, apSelf: 3 },
@@ -237,7 +240,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // Owner, 2026-11-06: the Escape skill takes a quarter off (relative) the success chance of punches and melee weapon attacks aimed at its holder.
   escape: { meleeSuccessFactor: 0.75 },
   // Owner, 2026-10-22 (docs/scratchpad/archive/botany-plan.md, Pass 1): water 1 AP, treat 2, sow 2, the original's 15% dirt.
-  // Bananas take 36 cycles (the original's genTreeList). Sickness odds are a placeholder. +1 oxygen per producing
+  // Bananas take 36 cycles (the original's genTreeList). Plants fall sick only from the plant disease incident. +1 oxygen per producing
   // plant per day (eMush). The Botanist gains 2 garden points a day, holds 4, spent only on a plant in the garden.
   botany: {
     water: { cost: { ap: 1 } },
@@ -294,15 +297,16 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     // and HP slot from a parent at random, keeps each parent buff and disease at 50% (up to 3 each), and is re-rolled
     // until worth 4–9; 4 cycles per point of grow time, capped at 32.
     graft: { cost: { ap: 2 }, dirtyChance: 0.3, valueRange: [4, 9], maxGrowCycles: 32, keepChance: 0.5, maxBuffs: 3, maxDiseases: 3, maxAttempts: 1000 },
-    sickChancePerCycle: 0.05,
     oxygenPerPlant: 1,
+    // Owner, 2026-12-01 (eMush's 4-charge plant_diseased): sickened at cycle change N, an untreated plant dies at N + 4.
+    diseaseDeathCycles: 4,
     gardenRoom: "HYDROPONIC_CENTER",
     pointsPerDay: 2,
     capPoints: 4,
   },
   // Confirmed 2026-10-16: cooking an uncooked ration costs 1 AP, only in the refectory.
   // Owner, 2026-11-14: Cook points cap at 8.
-  cook: { cost: { ap: 1 }, rooms: ["REFECTORY"], dirtyChance: 0.25, injuryChance: 0.02, capPoints: 8, pointsPerDay: 4, pointsOnPick: 4 },
+  cook: { cost: { ap: 1 }, rooms: ["REFECTORY"], dirtyChance: 0.25, injuryChance: 0.02, capPoints: 8, pointsPerDay: 4 },
   // Owner, 2026-10-19: express cook is free, anywhere you can reach a microwave, and spends one of its 4 charges;
   // it regains one each day. Consequences for using it come later.
   expressCook: { cost: { ap: 0 }, charges: { start: 4, max: 4, perDay: 1 }, dirtyChance: 0.05 },
@@ -328,14 +332,14 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   fuel: { cost: { ap: 0 }, dirtyChance: 0.15, injuryChance: 0.01 },
   holoTv: { cost: { ap: 2 }, morale: 3 },
   alienOil: { ultraheal: { cost: { ap: 0 }, dirtyChance: 1 }, fuel: 5 },
-  // Owner, 2026-10-16: the computer scientist skill holds up to 4 Computer points, gains 2 a day (and 2 when picked).
+  // Owner, 2026-10-16: the computer scientist skill holds up to 4 Computer points, gains 2 a day.
   computer: { capPoints: 4, pointsPerDay: 2 },
-  // Owner, 2026-10-24: the designer skill holds up to 4 Designer points, gains 2 a day (and 2 when picked); they pay only for NERON projects.
+  // Owner, 2026-10-24: the designer skill holds up to 4 Designer points, gains 2 a day; they pay only for NERON projects.
   designer: { capPoints: 4, pointsPerDay: 2 },
-  // Owner, 2026-11-09: the engineer skill holds up to 2 Engineer points, gains 1 a day and 2 when picked; they pay for repair, dismantle, reinforce, hull repair, install, uninstall and renovate.
-  engineer: { capPoints: 2, pointsPerDay: 1, pointsOnPick: 2 },
-  // Owner, 2026-11-14: Maintenance Agent grants +1 Engineer, +1 Garden, and +1 Cook point a day and 1 of each when picked, sharing the existing caps.
-  maintenanceAgent: { pointsPerDay: { eng: 1, garden: 1, cook: 1 }, pointsOnPick: { eng: 1, garden: 1, cook: 1 } },
+  // Owner, 2026-11-09: the engineer skill holds up to 2 Engineer points, gains 1 a day; they pay for repair, dismantle, reinforce, hull repair, install, uninstall and renovate.
+  engineer: { capPoints: 2, pointsPerDay: 1 },
+  // Owner, 2026-11-14: Maintenance Agent grants +1 Engineer, +1 Garden, and +1 Cook point a day, sharing the existing caps.
+  maintenanceAgent: { pointsPerDay: { eng: 1, garden: 1, cook: 1 } },
   // Owner, 2026-10-25 (the original skills.json): Gunman +2 Shoot points a day (max 4); Gunner doubles turret odds and damage;
   // Persistent's streak grows by x1.5 a miss instead of x1.25; Space Tactics shrinks 50% of waves by 33%; Polymath +2 channels, +1 Computer point a day, +2 cap.
   gunman: { capPoints: 4, pointsPerDay: 2 },
@@ -361,7 +365,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   astrophysicist: { scanApDiscount: 1, extraSectors: 1 },
   gunner: { accuracyFactor: 2, damageFactor: 2 },
   // Owner, 2026-11-15: Infantryman doubles turret hit chance, grants +1 Shoot point/day and on pick (shared cap), and gives a customized blaster.
-  infantryman: { accuracyFactor: 2, pointsPerDay: 1, pointsOnPick: 1 },
+  infantryman: { accuracyFactor: 2, pointsPerDay: 1 },
   persistent: { failureMultiplier: 1.5 },
   spaceTactics: { chance: 0.5, shrink: 0.33 },
   polymath: { channels: 2, computerPointsPerDay: 1, computerCapBonus: 2 },
@@ -634,11 +638,14 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
       fuel_leak: { cost: 3, weight: 3 },
       equipment_breakdown: { cost: 3, weight: 3 },
       disease: { cost: 3, weight: 3 },
+      plant_disease: { cost: 4, weight: 3 },
     },
     tremor: { damage: [1, 3] },
     panicAttack: { morale: 3 },
     metalPlate: { damage: [4, 6] },
     electricalOverload: { damage: 3 },
+    // Owner, 2026-12-01: after it strikes at cycle N, it can next strike at cycle N + 8.
+    plantDisease: { cooldownCycles: 8 },
   },
   // Owner, 2026-10-25: the original's FIRE_* numbers (Gameplay.hx, eMush's DifficultyConfigData.php).
   fire: { spreadChance: 0.3, maxSpreads: 2, breakChance: 0.3, hullChance: 0.2, hullDamage: [2, 4], damage: 2 },
@@ -1029,6 +1036,11 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     allDisorderStats: [{type: "disorder", resistance: 8}],
     allInjuryStats: [{type: "injury"}],
     },
+  // Glory per cause (#354; rules-design.md "Glory"). Ids are the original's `glory_event` ids where one exists. Each
+  // glory story adds the causes it wires up; nothing grants CYCLE_HUMAN yet (#543).
+  glory: {
+    CYCLE_HUMAN: { points: 1, team: "both", scope: "all" },
+  },
 });
 
 /** A multiplayer ship's pre-selection (docs/rules/rules-design.md, "Joining and Mush selection", decided 2026-10-13). */

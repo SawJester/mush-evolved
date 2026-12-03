@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_THREAD_NAME_LENGTH, chatPageOf, dayOf, clipName, nameRawCap, type ChannelId, type PlayerView, type ThreadId } from "@mush2/shared";
+import { MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, chatPageOf, dayOf, clipName, nameRawCap, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView, type ThreadId } from "@mush2/shared";
 import { IconButton } from "./IconButton.tsx";
 import { MessageEntry, Thread, messageCounts, senderOf } from "./Thread.tsx";
 import { Scroller } from "./Scroller.tsx";
@@ -9,6 +9,10 @@ import { useNames } from "../i18n/names.ts";
 import { useChatPages } from "../chatPages.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
+import { featureActivity, lastActivity, threadsTabRows, type Activity } from "./chatTabs.ts";
+import { FeatureRow } from "./FeatureRow.tsx";
+import { CHAT_MIN_HEIGHT, ComposerGrip, insertEmote } from "./ChatInput.tsx";
+import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 
 /** A thread name suggested from a message: its first line, without markdown marks, cut to the limit (an emote counts as one). */
@@ -17,20 +21,27 @@ export function threadNameFrom(text: string): string {
 }
 
 /**
- * The Threads tab, like Discord threads under a channel: a list of global
- * chat's threads (newest first) with a form to start one, or one open thread
- * with its starter message on top. Every thread stays mounted, hidden with
- * CSS, so each keeps its own draft.
+ * The Threads tab, like Discord threads under a channel: the new-thread form when it is open (the + left of the
+ * iTrackie's Threads title opens it, `NewThreadButton`), then one list of global chat's threads and the features (Botany, Research, ...), which are threads like any
+ * other, interleaved most recently active first; or one open thread with its starter message on top. Every thread stays mounted, hidden
+ * with CSS, so each keeps its own draft; the open feature is mounted beside this by the iTrackie (`FeatureView`).
+ * Without an iTrackie none of it is readable, features included, and the tab says so.
  */
 export function Threads({
   view,
   active = true,
   open,
+  featureOpen,
   onOpen,
+  onOpenFeature,
+  featureUnread,
+  composing,
   name,
   onName,
+  message,
+  onMessage,
   starter,
-  onCancelStarter,
+  onCancel,
   onCreate,
   onChat,
   onToggle,
@@ -39,12 +50,23 @@ export function Threads({
   /** The Threads tab is on screen: the open thread tracks the oldest unread for the unread bar (#400). */
   active?: boolean;
   open: ThreadId | null;
+  /** A feature is open: the list hides, like it does for an open thread. */
+  featureOpen: boolean;
   onOpen: (id: ThreadId | null) => void;
+  onOpenFeature: (feature: FeatureChannel) => void;
+  /** Unread per feature, its shared entries included (#400). */
+  featureUnread: Partial<Record<FeatureChannel, number>>;
+  /** The new-thread form is open. */
+  composing: boolean;
   name: string;
   onName: (name: string) => void;
+  /** The new thread's first message, posted in it once the server has made it. Optional. */
+  message: string;
+  onMessage: (text: string) => void;
   /** The global message the new thread will start from, if any. */
   starter: number | null;
-  onCancelStarter: () => void;
+  /** Closes the form and clears it. */
+  onCancel: () => void;
   onCreate: (name: string, from?: number) => void;
   onChat: (channel: ChannelId, text: string, as?: string) => void;
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
@@ -70,90 +92,74 @@ export function Threads({
     if (!readable || !missingPages) return;
     for (const page of missingPages.split(",")) pages?.request("global", Number(page));
   }, [missingPages, readable, pages]);
-  const threads = [...view.threads].reverse();
-  // The cycle each thread was last posted in: its newest message in the view (the view holds each channel's latest page).
-  const lastCycle = new Map<ChannelId, number>();
-  for (const m of view.chat) if (m.channel !== "global") lastCycle.set(m.channel, Math.max(m.cycle, lastCycle.get(m.channel) ?? 0));
-  const when = (id: ChannelId) => {
-    const cycle = lastCycle.get(id);
-    if (cycle === undefined) return undefined;
-    const { day, cycleOfDay } = dayOf({ cycle, config: view.config });
+  // When each thread and feature was last posted in: its newest message in the view (the view holds each channel's latest page).
+  const last = lastActivity(view.chat);
+  // Threads and features together, most recently active first.
+  const rows = threadsTabRows(view.threads, last);
+  const byFeature = featureActivity(last);
+  const when = (activity: Activity | undefined) => {
+    if (activity === undefined) return undefined;
+    const { day, cycleOfDay } = dayOf({ cycle: activity.cycle, config: view.config });
     return t("itrackie.cycleDivider", { day, cycle: cycleOfDay });
   };
 
-  // Open the thread we just asked for once the server's view has it: the first
-  // of ours that wasn't there when we sent the request.
-  const [awaiting, setAwaiting] = useState<ReadonlySet<ThreadId> | null>(null);
+  // Open the thread we just asked for once the server's view has it: the first of ours that wasn't there when we sent
+  // the request. Its first message, if the form had one, is posted in it then: the server makes a thread empty.
+  const [awaiting, setAwaiting] = useState<{ before: ReadonlySet<ThreadId>; message: string } | null>(null);
   useEffect(() => {
     if (!awaiting) return;
-    const made = view.threads.find((th) => th.createdBy === view.you.id && !awaiting.has(th.id));
+    const made = view.threads.find((th) => th.createdBy === view.you.id && !awaiting.before.has(th.id));
     if (!made) return;
     setAwaiting(null);
+    if (awaiting.message.trim()) onChat(made.id, awaiting.message);
     onOpen(made.id);
-  }, [awaiting, view.threads, view.you.id, onOpen]);
+  }, [awaiting, view.threads, view.you.id, onOpen, onChat]);
 
   if (!readable) return <p className="sub">{t("itrackie.threads.needITrackie")}</p>;
   return (
     <>
-      <div className="threads-list" hidden={open !== null}>
-        <Scroller items={threads.length}>
-          {threads.length === 0 ? (
-            <p className="sub">{t("itrackie.threads.empty")}</p>
-          ) : (
-            <ul className="thread-rows" aria-label={t("itrackie.threads.list")}>
-              {threads.map((th) => {
-                const author = authorOf(th.createdBy);
-                return (
+      <div className="threads-list" hidden={open !== null || featureOpen}>
+        {canStart && composing && (
+          <NewThreadForm
+            view={view}
+            starter={starterMessage}
+            name={name}
+            onName={onName}
+            message={message}
+            onMessage={onMessage}
+            onCancel={onCancel}
+            onSubmit={() => {
+              setAwaiting({ before: new Set(view.threads.map((th) => th.id)), message });
+              onCreate(name, starterMessage?.seq);
+            }}
+          />
+        )}
+        <Scroller items={rows.length} top>
+          <ul className="thread-rows" aria-label={t("itrackie.threads.list")}>
+            {rows.map((row) => {
+              if (row.kind === "feature") {
+                const f = row.feature;
+                return <FeatureRow key={f} feature={f} count={view.chatCounts[f] ?? 0} unread={featureUnread[f] ?? 0} when={when(byFeature.get(f))} onOpen={onOpenFeature} />;
+              }
+              const th = row.thread;
+              const author = authorOf(th.createdBy);
+              return (
                 <ThreadRow
                   key={th.id}
                   icon={author ? bustIcon(author) : TAB_ICONS.threads}
                   iconAlt={author ? names.character(author) : ""}
                   bust={!!author}
                   stacked
-                  when={when(th.id)}
+                  when={when(last.get(th.id))}
                   name={<RichText text={th.name} />}
                   detail={t("itrackie.threads.messages", { count: counts.get(th.id) ?? 0 })}
                   unread={<UnreadChip channel={th.id} total={view.chatCounts[th.id] ?? 0} unheard={view.chatUnheard?.[th.id]} />}
                   onOpen={() => onOpen(th.id)}
                 />
-                );
-              })}
-            </ul>
-          )}
+              );
+            })}
+          </ul>
         </Scroller>
-        {canStart && starterMessage && (
-          <div className="thread-starter">
-            <p className="sub">{t("itrackie.threads.startingFrom")}</p>
-            <ol className="feed">
-              <MessageEntry character={senderOf(view, starterMessage)} mine={starterMessage.from === view.you.id} message={starterMessage} />
-            </ol>
-          </div>
-        )}
-        {canStart && (
-          <form
-            className="chat-input thread-create"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!name.trim()) return;
-              setAwaiting(new Set(view.threads.map((th) => th.id)));
-              onCreate(name, starterMessage?.seq);
-            }}
-          >
-            <input
-              value={name}
-              onChange={(e) => onName(clipName(e.target.value, MAX_THREAD_NAME_LENGTH))}
-              maxLength={nameRawCap(MAX_THREAD_NAME_LENGTH)}
-              placeholder={t("itrackie.threads.namePlaceholder")}
-              aria-label={t("itrackie.threads.nameLabel")}
-            />
-            {starterMessage && (
-              <button type="button" onClick={onCancelStarter}>
-                {t("itrackie.threads.cancel")}
-              </button>
-            )}
-            <IconButton type="submit" src={TAB_ICONS.newChannel} label={t("itrackie.threads.create")} disabled={!name.trim()} />
-          </form>
-        )}
       </div>
       {view.threads.map((th) => {
         const from = globalMessage(th.from);
@@ -180,5 +186,100 @@ export function Threads({
         );
       })}
     </>
+  );
+}
+
+/** The + left of the Threads title, list only: opens the new-thread form, or closes it when open. */
+export function NewThreadButton({ view, composing, onComposing, onCancel }: { view: PlayerView; composing: boolean; onComposing: (open: boolean) => void; onCancel: () => void }) {
+  const { t } = useTranslation();
+  if (!view.readChannels.includes("global") || !view.chatChannels.includes("global")) return null;
+  return <IconButton src={TAB_ICONS.newChannel} label={composing ? t("itrackie.threads.cancel") : t("itrackie.threads.start")} onClick={() => (composing ? onCancel() : onComposing(true))} />;
+}
+
+/**
+ * The form the + left of the Threads title opens: the global message the thread starts from (if any), its name, and
+ * an optional first message in a box like a chat composer's, whose grip is below it and drags down, since the form sits
+ * at the top of the list. Enter creates the thread, as it sends a chat message; Shift+Enter adds a line.
+ */
+function NewThreadForm({
+  view,
+  starter,
+  name,
+  onName,
+  message,
+  onMessage,
+  onCancel,
+  onSubmit,
+}: {
+  view: PlayerView;
+  starter: ChatLine | undefined;
+  name: string;
+  onName: (name: string) => void;
+  message: string;
+  onMessage: (text: string) => void;
+  onCancel: () => void;
+  onSubmit: () => void;
+}) {
+  const { t } = useTranslation();
+  const [height, setHeight] = useState(CHAT_MIN_HEIGHT);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
+  // Opened from the +, or from "start a thread" under a global message: the name is next.
+  useEffect(() => nameRef.current?.focus(), []);
+  const submit = () => {
+    if (name.trim()) onSubmit();
+  };
+  return (
+    <form
+      className="thread-create"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      {starter && (
+        <div className="thread-starter">
+          <p className="sub">{t("itrackie.threads.startingFrom")}</p>
+          <ol className="feed">
+            <MessageEntry character={senderOf(view, starter)} mine={starter.from === view.you.id} message={starter} />
+          </ol>
+        </div>
+      )}
+      <input
+        ref={nameRef}
+        value={name}
+        onChange={(e) => onName(clipName(e.target.value, MAX_THREAD_NAME_LENGTH))}
+        maxLength={nameRawCap(MAX_THREAD_NAME_LENGTH)}
+        placeholder={t("itrackie.threads.namePlaceholder")}
+        aria-label={t("itrackie.threads.nameLabel")}
+      />
+      <div className="thread-create-message">
+        <textarea
+          ref={messageRef}
+          value={message}
+          onChange={(e) => onMessage(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          style={{ height }}
+          maxLength={MAX_CHAT_LENGTH}
+          placeholder={t("itrackie.threads.firstPlaceholder")}
+          aria-label={t("itrackie.threads.firstLabel")}
+        />
+        <ComposerGrip height={height} onHeight={setHeight} grow="down" />
+      </div>
+      <div className="thread-create-actions">
+        <EmotePicker onPick={(token) => insertEmote(messageRef, message, token, onMessage)} returnFocus={messageRef} triggerClassName="chat-emote-trigger" />
+        <button type="button" onClick={onCancel}>
+          {t("itrackie.threads.cancel")}
+        </button>
+        <button type="submit" disabled={!name.trim()}>
+          {t("itrackie.threads.create")}
+        </button>
+      </div>
+    </form>
   );
 }

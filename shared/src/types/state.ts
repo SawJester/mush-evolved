@@ -246,6 +246,8 @@ export interface GameCore {
   failureStreaks: Record<PlayerId, Record<string, number>>;
   /** The incident pool (incidents.ts): points earned each cycle change and spent on incidents. Never sent to anyone (#189). */
   incidentPoints: number;
+  /** The cycle the last plant disease incident struck (incidents.ts); null if none has. Never sent. */
+  plantDiseaseCycle: number | null;
   /** AP the crew has paid for actions since the day began (difficulty.ts, #241); reset after a new day's first cycle change. Never sent. */
   apSpentToday: number;
   /**
@@ -435,6 +437,11 @@ export interface ActiveExpedition {
    * Icarus. Its room is the craft the crew is in while away (`expeditionCraft`).
    */
   ship: RoomId | null;
+  /**
+   * Oxygen and fuel found so far (owner, 2026-12-01): held until the return, when they go into the ship's tanks if anyone
+   * comes back with the crew, and lost otherwise. Never sent (the report has each find).
+   */
+  found: { oxygen: number; fuel: number };
 }
 
 /** A planet a player found. Its size is the number of sectors. */

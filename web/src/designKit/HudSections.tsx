@@ -255,12 +255,17 @@ export function StatusIconsSection() {
       about={
         <>
           <code>hud/StatusIcons.tsx</code>: every status (diseases included) in one row, then contamination as a Mush sees
-          it on a human. Hover, focus or tap one for its card. A catalog, not a game state: no one has all of these.
+          it on a human. Hover, focus or tap one for its card. A catalog, not a game state: no one has all of these. Your own
+          satiety replaces Full belly with one belly status and its count: in colour at a full belly, grayscale below it.
         </>
       }
     >
       <Figure caption={`All ${ALL_STATUSES.length} statuses, then contamination 3`}>
         <StatusIcons statuses={ALL_STATUSES} contamination={3} />
+      </Figure>
+      <Figure caption="Your own satiety: 4 (full belly), then 2 (you can eat again)">
+        <StatusIcons statuses={["full_belly"]} satiety={4} />
+        <StatusIcons statuses={[]} satiety={2} />
       </Figure>
     </Section>
   );
@@ -286,7 +291,7 @@ export function ItemAttrIconsSection() {
         <PlantStates plant={{ species: "fruit_banana", age: 1, thirst: 1 }} />
       </Figure>
       <Figure caption="Plant: dried and sick (as the Botanist sees it)">
-        <PlantStates plant={{ species: "fruit_banana", age: null, thirst: 2, sick: true }} />
+        <PlantStates plant={{ species: "fruit_banana", age: null, thirst: 2, sick: true, cyclesLeft: 2 }} />
       </Figure>
     </Section>
   );

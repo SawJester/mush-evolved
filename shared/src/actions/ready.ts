@@ -4,6 +4,9 @@ import type { GameState, PlayerState } from "../types.ts";
 export type ReadyActionData = { type: "ready" };
 
 export class ReadyAction extends Action<ReadyActionData> {
+  // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
+  override allowedOnPlanet = true;
+
   // Ending your cycle is a choice in the top bar, not something your character does (owner, 2026-10-17).
   override instant = true;
 

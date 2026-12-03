@@ -73,9 +73,10 @@ const timedGame = (opts: Parameters<typeof game>[0] = {}): GameState => {
  * needed), in seat order. The rest stay in the bay.
  */
 function aboard(s: GameState, by: PlayerId = "p0"): GameState {
-  let t = must(applyAction(s, by, boardIcarus));
+  // A crew back from a run is still aboard (owner, 2026-12-01).
+  let t = player(s, by).boardedIcarus ? s : must(applyAction(s, by, boardIcarus));
   for (const p of s.players) {
-    if (p.id === by || p.room !== ICARUS) continue;
+    if (p.id === by || p.room !== ICARUS || p.boardedIcarus) continue;
     const r = applyAction(t, p.id, boardIcarus);
     if (r.ok) t = r.state;
   }
@@ -353,7 +354,7 @@ describe("expeditions, phase 1 (instant, as in single player)", () => {
     expect([...picks].sort()).toEqual([0, 2]);
   });
 
-  it("adds oxygen and fuel to the ship, capped", () => {
+  it("adds oxygen and fuel to the ship on the return, capped; the report shows what was found", () => {
     const s = game({ tags: ["OXYGEN", "HYDROCARBON"], events: { OXYGEN: [{ kind: "oxygen", weight: 1, amount: 24 }], HYDROCARBON: [{ kind: "fuel", weight: 1, amount: 6 }], LANDING: [{ kind: "nothing", weight: 1 }] } });
     s.ship.oxygen = s.config.ship.oxygen.max - 5;
     s.ship.fuel = 1;
@@ -361,7 +362,7 @@ describe("expeditions, phase 1 (instant, as in single player)", () => {
     expect(next.ship.oxygen).toBe(s.config.ship.oxygen.max);
     expect(next.ship.fuel).toBe(7);
     const events = next.expeditions[0]!.events;
-    expect(events.find((e) => e.kind === "oxygen")!.amount).toBe(5);
+    expect(events.find((e) => e.kind === "oxygen")!.amount).toBe(24);
     expect(events.find((e) => e.kind === "fuel")!.amount).toBe(6);
   });
 
@@ -981,6 +982,51 @@ describe("expeditions, phase 2: time away", () => {
     expect(back.log.some((e) => e.key === "apronBlockedDirty" || e.key === "sticklerBlockedDirty")).toBe(false);
   });
 
+  describe("the return (owner, 2026-12-01)", () => {
+    const oxygenOnly = { tags: ["OXYGEN", "OXYGEN", "OXYGEN"] as Planet["sectors"][number]["tag"][], events: only({ kind: "oxygen", weight: 1, amount: 3 }) };
+
+    it("holds the oxygen and fuel found until the crew is back", () => {
+      const s = timed(oxygenOnly);
+      const start = s.ship.oxygen;
+      const one = tickAt(go(s), T0 + step);
+      expect(one.expeditions[0]!.events.at(-1)).toMatchObject({ kind: "oxygen", amount: 3 });
+      expect(one.ship.oxygen).toBe(start);
+      const back = runOut(one);
+      expect(back.ship.oxygen).toBe(start + 3 * 3);
+    });
+
+    it("loses them when nobody is left with the crew", () => {
+      const s = timed(oxygenOnly);
+      const start = s.ship.oxygen;
+      const one = tickAt(go(s), T0 + step);
+      for (const id of crewIds) killPlayer(one, player(one, id), "exploration");
+      const back = runOut(one);
+      expect(back.expedition).toBeNull();
+      expect(back.ship.oxygen).toBe(start);
+    });
+
+    it("keeps the living aboard while the Icarus could take off again: they leave it themselves, or go on the next run", () => {
+      const tags = Array.from({ length: 12 }, () => "DESERT" as const);
+      const back = runOut(go(timed({ tags, events: only({ kind: "nothing", weight: 1 }) })));
+      expect(aboardIds(back)).toEqual(crewIds);
+      for (const id of crewIds) expect(player(back, id).room).toBe(ICARUS);
+      expect(offered(back, "p1")).toContainEqual(getOff);
+      const left = must(applyAction(back, "p1", getOff));
+      expect(aboardIds(left)).toEqual(["p0", "p2", "p3"]);
+      // p3 does nothing, and still goes.
+      player(left, "p0").ap = 12;
+      const again = must(applyAction(left, "p0", takeoff));
+      expect(again.expeditions[1]!.members).toEqual(["p0", "p2", "p3"]);
+      expect(player(again, "p1").room).toBe(ICARUS);
+    });
+
+    it("puts them off when there is nothing left to explore", () => {
+      const back = runOut(go(timed({ tags: ["DESERT", "DESERT"], events: only({ kind: "nothing", weight: 1 }) })));
+      expect(aboardIds(back)).toEqual([]);
+      for (const id of crewIds) expect(player(back, id).room).toBe(ICARUS);
+    });
+  });
+
   describe("stranded when the ship jumps", () => {
     const TERMINAL = "COMMAND_CENTER:PILOT_MODULE";
     const leave: Action = { type: "leave_orbit", equipment: TERMINAL };
@@ -1009,7 +1055,8 @@ describe("expeditions, phase 2: time away", () => {
         for (const id of crewIds) expect(player(next, id)).toMatchObject({ room: ICARUS, alive: true });
         const lines = next.log.slice(t.log.length);
         expect(lines.filter((e) => e.key === "icarusDisembarked").map((e) => e.visibleTo)).toEqual(crewIds.map((id) => [id]));
-        expect(lines.some((e) => e.key === "icarusLeft" || e.key === "icarusLost")).toBe(false);
+        expect(lines.some((e) => e.key === "icarusLeft")).toBe(false);
+        expect(next.chat.some((m) => m.system?.key === "icarusLost")).toBe(false);
         expect(next.icarusLost).toBe(false);
       }
     });
@@ -1026,8 +1073,9 @@ describe("expeditions, phase 2: time away", () => {
         expect(inCraft(t)).toEqual([]);
         // Nothing came back: no bodies, loot or the members' items anywhere.
         expect(t.items.some((i) => i.type === "corpse" || i.type === "starmap" || expedition.loot.harvest.includes(i.type))).toBe(false);
-        const line = t.log.find((e) => e.key === "icarusLost")!;
-        expect(line).toMatchObject({ visibleTo: "all", params: { planet: "Fugunys" }, level: "warning" });
+        // Ship-wide: a system line in global chat, not the log (#579).
+        expect(t.chat.find((m) => m.system?.key === "icarusLost")).toMatchObject({ channel: "global", system: { params: { planet: "Fugunys" } } });
+        expect(t.log.some((e) => e.key === "icarusLost")).toBe(false);
         expect(t.log.some((e) => e.key === "expeditionReturned")).toBe(false);
         expect(viewFor(t, "p5").expedition).toBeNull();
       }
@@ -1063,7 +1111,7 @@ describe("expeditions, phase 2: time away", () => {
       expect(t.expeditions[0]!.events).toHaveLength(2);
       expect(harvested(t)).toBe(loot);
       expect(t.items.find((i) => i.type === "starmap")!.at).toEqual({ kind: "player", id: "p1" });
-      expect(t.log.find((e) => e.key === "icarusRecalled")).toMatchObject({ visibleTo: "all", params: { planet: "Fugunys" } });
+      expect(t.chat.find((m) => m.system?.key === "icarusRecalled")).toMatchObject({ channel: "global", system: { params: { planet: "Fugunys" } } });
       expect(t.log.filter((e) => e.key === "expeditionReturned")).toHaveLength(crewIds.length);
     });
 
@@ -1074,7 +1122,7 @@ describe("expeditions, phase 2: time away", () => {
       s.ship.combustion = 3;
       const t = must(applyAction(s, "p4", leave));
       expect(t.icarusLost).toBe(false);
-      expect(t.log.some((e) => e.key === "icarusLost" || e.key === "icarusRecalled")).toBe(false);
+      expect(t.chat.some((m) => m.channel === "global" && m.system?.key === "icarusLost")).toBe(false);
     });
   });
 
@@ -1129,7 +1177,7 @@ describe("expeditions, phase 3, slice B: getting lost", () => {
     expect(event(next)).toEqual({ sector: "COLD", kind: "lost", who: p.character });
     expect(next.planets.p5![0]!.sectors).toContainEqual({ tag: "LOST", known: true });
     expect(viewFor(next, "p5").planets[0]!.sectors).toContain("LOST");
-    expect(next.log.find((e) => e.key === "crewLost")).toMatchObject({ visibleTo: "all", params: { name: p.character, planet: "Fugunys" }, level: "warning" });
+    expect(next.chat.find((m) => m.system?.key === "crewLost")).toMatchObject({ channel: "global", system: { params: { name: p.character, planet: "Fugunys" } } });
     // A public alert while they are lost, to everyone; they are not back, so no return line for them.
     for (const id of ["p0", "p4", "p5"]) expect(viewFor(next, id).lost).toEqual([{ name: p.character, planet: "Fugunys" }]);
     const returned = next.log.filter((e) => e.key === "expeditionReturned").map((e) => e.visibleTo);
@@ -1869,7 +1917,7 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     expect(refusal(pilot1, "p1", takeoff)).toBe("expedition_away");
     // The ship's own actions wait until it docks.
     for (const type of ["land", "patrol_attack", "collect_scrap", "land_on_planet"]) expect(offered(next, "p0").some((a) => a.type === type)).toBe(false);
-    expect(refusal(next, "p0", { type: "land", equipment: commandId(LONGANE) })).toBe("on_planet");
+    expect(refusal(next, "p0", { type: "land", equipment: commandId(LONGANE) })).toBe("on_expedition");
   });
 
   it("a pilot with U-turn or Traitor sees the next sector of their solo landing", () => {
@@ -1952,7 +2000,7 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     expect(t.patrolShips[LONGANE.id]).toMatchObject({ destroyed: true, onPlanet: null });
     expect(inShip(t)).toEqual([]);
     expect(t.items.some((i) => i.type === "blaster" || (i.type === "corpse" && i.of === "p0"))).toBe(false);
-    expect(t.log.find((e) => e.key === "patrolLeftOnPlanet")).toMatchObject({ visibleTo: "all", params: { room: LONGANE.id }, level: "warning" });
+    expect(t.chat.find((m) => m.system?.key === "patrolLeftOnPlanet")).toMatchObject({ channel: "global", system: { params: { room: LONGANE.id } } });
   });
 
   it("says nothing of the lost ship when the BIOS has death announcements off", () => {
@@ -1960,7 +2008,7 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     s.bios.death_announcements = false;
     const t = runOut(must(applyAction(s, "p0", landOn)));
     expect(t.patrolShips[LONGANE.id]).toMatchObject({ destroyed: true });
-    expect(t.log.some((e) => e.key === "patrolLeftOnPlanet")).toBe(false);
+    expect(t.chat.some((m) => m.channel === "global" && m.system?.key === "patrolLeftOnPlanet")).toBe(false);
   });
 
   describe("a lost pilot", () => {
@@ -2014,12 +2062,12 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
       if (magnetic) {
         expect(player(t, "p0")).toMatchObject({ alive: true, room: LONGANE.bay });
         expect(t.patrolShips[LONGANE.id]).toMatchObject({ out: false, onPlanet: null, destroyed: false });
-        expect(t.log.some((e) => e.key === "patrolRecalled")).toBe(true);
+        expect(t.chat.some((m) => m.channel === "global" && m.system?.key === "patrolRecalled")).toBe(true);
       } else {
         expect(player(t, "p0").alive).toBe(false);
         expect(t.patrolShips[LONGANE.id]).toMatchObject({ destroyed: true });
         expect(inShip(t)).toEqual([]);
-        expect(t.log.some((e) => e.key === "icarusLost")).toBe(false);
+        expect(t.chat.some((m) => m.channel === "global" && m.system?.key === "icarusLost")).toBe(false);
       }
     }
   });
@@ -2042,6 +2090,35 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     // Back aboard, dropping works again.
     const back = runOut(away);
     expect(offered(back, "p1")).toContainEqual(drop);
+  });
+
+  it("on a planet only bandages, your own food and drugs, Examine, Pick skill, Issue mission, U-turn and Sabotage are offered (owner, 2026-12-01)", () => {
+    const s = timedGame({ events: only({ kind: "nothing", weight: 1 }) });
+    for (const type of ["bandage", "coffee", "knife", "blaster"]) give(s, "p0", type);
+    give(s, "p1", "coffee");
+    const away = go(s);
+    // A coffee on the craft's floor: neither taken nor eaten there.
+    away.items.push({ id: "item-floor", type: "coffee", at: { kind: "room", id: CRAFT } });
+    const coffee = away.items.find((i) => i.type === "coffee" && i.at.kind === "player" && i.at.id === "p0")!.id;
+    const allowed = new Set(["use_bandage", "consume", "examine", "pick_skill", "issue_mission", "u_turn", "sabotage_expedition", "ready"]);
+    for (const role of ["mush", "human"] as const) {
+      for (const id of ["p0", "p1"]) player(away, id).role = role;
+      for (const id of ["p0", "p1"]) expect(offered(away, id).filter((a) => !allowed.has(a.type))).toEqual([]);
+    }
+    expect(offered(away, "p0")).toEqual(expect.arrayContaining([{ type: "use_bandage", target: "p1" }, { type: "consume", item: coffee }]));
+    // No dealing with each other, no picking up, no eating off the floor.
+    expect(refusal(away, "p0", { type: "punch", target: "p1" })).toBe("on_expedition");
+    expect(refusal(away, "p0", { type: "bond", target: "p1" })).toBe("on_expedition");
+    expect(refusal(away, "p1", { type: "take", item: "item-floor" })).toBe("on_expedition");
+    expect(refusal(away, "p1", { type: "consume", item: "item-floor" })).toBe("on_expedition");
+    expect(applyAction(away, "p1", { type: "take", item: "item-floor" }).ok).toBe(false);
+    // Lost on the planet, the same.
+    const lost = clone(s);
+    player(lost, "p0").room = lostPlace("p0");
+    expect(offered(lost, "p0").filter((a) => !allowed.has(a.type))).toEqual([]);
+    expect(offered(lost, "p0")).toContainEqual({ type: "use_bandage", target: "p0" });
+    // Back aboard, everything again.
+    expect(offered(runOut(away), "p0").some((a) => a.type === "hide")).toBe(true);
   });
 
   it("a patrol-ship pilot's return dirt gets past an apron", () => {

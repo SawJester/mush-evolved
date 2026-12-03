@@ -157,7 +157,7 @@ describe("sharing planets", () => {
 
   it("an expedition's view links the entry shared from the planet being explored, only for readers of the feature", () => {
     const s = shared();
-    s.expedition = { report: "r1", planet: "planet-b", sectors: [0], nextAt: 0, carried: {}, sabotaged: false, sabotageNext: false, hp: {}, ship: null };
+    s.expedition = { report: "r1", planet: "planet-b", sectors: [0], nextAt: 0, carried: {}, sabotaged: false, sabotageNext: false, hp: {}, ship: null, found: { oxygen: 0, fuel: 0 } };
     s.expeditions.push({ id: "r1", members: ["p0"], crew: [player(s, "p0").character], planet: "Name-planet-b", events: [] });
     expect(viewFor(s, "p3").expedition?.shared).toBe("sp-2");
     const mine = viewFor(s, "p3").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;

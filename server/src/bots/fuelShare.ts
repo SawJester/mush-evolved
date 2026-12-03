@@ -6,7 +6,7 @@
 //   `Fuel: loading`         a helper claims the request for this cycle, so other bots stand down (owner, 2026-11-20)
 //   `Fuel: chamber at <N>`  the helper filled the chamber to N: one line a request, not one a capsule (owner, 2026-11-20)
 // The chamber level is otherwise secret (fuel actions log only to their actor); the report shares only what its
-// poster read for themself. The Commander trusts it (owner, 2026-11-20: trust isn't a concern yet), and a player can
+// poster read for themselves. The Commander trusts it (owner, 2026-11-20: trust isn't a concern yet), and a player can
 // post a false one and mislead the bots (accepted, as with the other lines). A jump or leaving orbit voids a request:
 // both change the chamber, and the next move needs a new one.
 

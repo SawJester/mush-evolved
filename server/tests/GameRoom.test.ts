@@ -109,15 +109,21 @@ describe("GameRoom views never leak", () => {
   });
 
   it("broadcasts a change to every connection, each with its own seat's view", async () => {
-    const { room } = await newRoom(3);
-    const a = connect(room, "tok0");
-    const b = connect(room, "tok1");
-    const move = legalIn(lastView(a)).find((x) => x.type === "move")!;
-    await send(room, a, { type: "action", action: move });
-    await room.onAlarm(); // the move's bar runs out
-    expect(lastView(a).you.id).toBe("p0");
-    expect(lastView(b).you.id).toBe("p1");
-    expect(lastView(a).you.room).not.toBe(lastView(b).you.room);
+    vi.useFakeTimers({ now: Date.UTC(2026, 9, 19, 14) });
+    try {
+      const { room, storage } = await newRoom(3);
+      const a = connect(room, "tok0");
+      const b = connect(room, "tok1");
+      const move = legalIn(lastView(a)).find((x) => x.type === "move")!;
+      await send(room, a, { type: "action", action: move });
+      vi.setSystemTime(storage.alarm!); // the move's bar runs out
+      await room.onAlarm();
+      expect(lastView(a).you.id).toBe("p0");
+      expect(lastView(b).you.id).toBe("p1");
+      expect(lastView(a).you.room).not.toBe(lastView(b).you.room);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -134,16 +140,22 @@ describe("GameRoom input handling", () => {
   });
 
   it("acts as the authenticated seat, ignoring any 'by' the client claims", async () => {
-    const { room, storage } = await newRoom(3);
-    const a = connect(room, "tok0");
-    const b = connect(room, "tok1");
-    const move = legalIn(lastView(a)).find((x) => x.type === "move")!;
-    const before = lastView(b).you.room;
-    await send(room, a, { type: "action", by: "p1", action: move });
-    await room.onAlarm();
-    expect(lastView(b).you.room).toBe(before);
-    expect(lastView(a).you.room).toBe((move as { to: string }).to);
-    expect(storage.data.get("input:000000000")).toMatchObject({ input: { by: "p0" } });
+    vi.useFakeTimers({ now: Date.UTC(2026, 9, 19, 14) });
+    try {
+      const { room, storage } = await newRoom(3);
+      const a = connect(room, "tok0");
+      const b = connect(room, "tok1");
+      const move = legalIn(lastView(a)).find((x) => x.type === "move")!;
+      const before = lastView(b).you.room;
+      await send(room, a, { type: "action", by: "p1", action: move });
+      vi.setSystemTime(storage.alarm!);
+      await room.onAlarm();
+      expect(lastView(b).you.room).toBe(before);
+      expect(lastView(a).you.room).toBe((move as { to: string }).to);
+      expect(storage.data.get("input:000000000")).toMatchObject({ input: { by: "p0" } });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("answers an illegal action with a generic error and leaves the game alone", async () => {
@@ -273,6 +285,105 @@ describe("GameRoom chat", () => {
     expect([...storage.data.keys()].some((k) => k.startsWith("input:"))).toBe(false);
   });
 
+  it("tells the sender, and logs it, when handling a message throws", async () => {
+    const { room } = await newRoom();
+    const a = connect(room, "tok0");
+    const proto = Object.getPrototypeOf(room) as { social: () => Promise<string | null> };
+    const social = vi.spyOn(proto, "social").mockRejectedValueOnce(new Error("D1 down"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await send(room, a, { type: "chat", channel, text: "hello there" });
+      expect(lastMsg(a)).toEqual({ type: "error", message: "server_error" });
+      const line = JSON.parse(errors.mock.calls[0]![0] as string);
+      expect(line).toMatchObject({ level: "error", event: "message_failed", seat: "p0", kind: "chat", message: "D1 down" });
+      expect(JSON.stringify(line)).not.toContain("hello there");
+    } finally {
+      social.mockRestore();
+      errors.mockRestore();
+    }
+  });
+
+  it("doesn't tell the sender a saved message failed when a step after the save throws", async () => {
+    const { room, storage } = await newRoom();
+    const a = connect(room, "tok0");
+    const b = connect(room, "tok1");
+    const proto = Object.getPrototypeOf(room) as { scheduleTick: () => Promise<void> };
+    const tick = vi.spyOn(proto, "scheduleTick").mockRejectedValueOnce(new Error("alarm down"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await send(room, a, { type: "chat", channel, text: "hello there" });
+      expect(a.sent.map((s) => JSON.parse(s as string)).some((m: { type: string }) => m.type === "error")).toBe(false);
+      expect(JSON.stringify(lastView(b))).toContain("hello there");
+      expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "chat", text: "hello there" } });
+      expect(JSON.parse(errors.mock.calls[0]![0] as string)).toMatchObject({ event: "after_save_failed", kind: "chat", message: "alarm down" });
+    } finally {
+      tick.mockRestore();
+      errors.mockRestore();
+    }
+  });
+
+  it("runs the bots and the alarm after the save even when an earlier step after it throws", async () => {
+    const { room } = await newRoom();
+    const a = connect(room, "tok0");
+    const proto = Object.getPrototypeOf(room) as { releaseAccounts: () => Promise<void>; scheduleTick: () => Promise<void> };
+    const release = vi.spyOn(proto, "releaseAccounts").mockRejectedValueOnce(new Error("D1 down"));
+    const tick = vi.spyOn(proto, "scheduleTick");
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await send(room, a, { type: "chat", channel, text: "hello there" });
+      expect(tick).toHaveBeenCalled();
+      expect(a.sent.map((s) => JSON.parse(s as string)).some((m: { type: string }) => m.type === "error")).toBe(false);
+      expect(JSON.parse(errors.mock.calls[0]![0] as string)).toMatchObject({ event: "after_save_failed", kind: "chat", message: "D1 down" });
+    } finally {
+      release.mockRestore();
+      tick.mockRestore();
+      errors.mockRestore();
+    }
+  });
+
+  it("doesn't tell the sender a saved message failed when marking it read throws", async () => {
+    const { room, storage } = await newRoom();
+    const a = connect(room, "tok0");
+    // Everything before the message is read, so posting it raises the poster's read count.
+    (room as unknown as { chatRead: Map<string, object> }).chatRead.set("p0", { [channel]: gameOf(room).chatSeq[channel] ?? 0 });
+    const proto = Object.getPrototypeOf(room) as { raiseChatRead: () => Promise<void> };
+    const raise = vi.spyOn(proto, "raiseChatRead").mockRejectedValueOnce(new Error("read down"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await send(room, a, { type: "chat", channel, text: "hello there" });
+      expect(raise).toHaveBeenCalled();
+      expect(a.sent.map((s) => JSON.parse(s as string)).some((m: { type: string }) => m.type === "error")).toBe(false);
+      expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "chat", text: "hello there" } });
+      expect(JSON.parse(errors.mock.calls[0]![0] as string)).toMatchObject({ event: "after_save_failed", kind: "chat", message: "read down" });
+    } finally {
+      raise.mockRestore();
+      errors.mockRestore();
+    }
+  });
+
+  it("still sends everyone else their view when one seat's view fails to build", async () => {
+    const { room } = await newRoom();
+    const a = connect(room, "tok0");
+    const b = connect(room, "tok1");
+    const c = connect(room, "tok2");
+    const proto = Object.getPrototypeOf(room) as { sendView: (conn: unknown, seat: string) => void };
+    const real = proto.sendView;
+    const sendView = vi.spyOn(proto, "sendView").mockImplementation(function (this: unknown, conn, seat) {
+      if (seat === "p1") throw new TypeError("boom");
+      return real.call(this, conn, seat);
+    });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await send(room, a, { type: "chat", channel, text: "hello there" });
+      for (const conn of [a, c]) expect(JSON.stringify(lastView(conn))).toContain("hello there");
+      expect(JSON.stringify(lastView(b))).not.toContain("hello there");
+      expect(JSON.parse(errors.mock.calls[0]![0] as string)).toMatchObject({ event: "view_failed", seat: "p1" });
+    } finally {
+      sendView.mockRestore();
+      errors.mockRestore();
+    }
+  });
+
   it("strips links before anyone sees them, keeping the raw text for moderators only", async () => {
     const { room, storage } = await newRoom();
     const a = connect(room, "tok0");
@@ -314,6 +425,46 @@ describe("GameRoom timed actions", () => {
       expect(storage.data.get("input:000000001")).toMatchObject({ input: { type: "tick", at: 1_001_500 } });
       expect(lastView(c).you.room).toBe(move.to);
       expect(storage.alarm).toBe(3 * HOUR); // the next cycle
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does nothing early when the alarm fires before anything is due: no cycle, no bar (staging, 2026-12-02 UTC)", async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    try {
+      const { room, storage } = await newRoom(3);
+      const c = connect(room, "tok0");
+      const cycle = lastView(c).cycle;
+      // Nothing pending (a re-run handler, or a retry's alarm): the cycle boundary is hours away. The runtime deletes
+      // the alarm that fired once the handler returns, so the handler must set it again even if getAlarm still shows it.
+      const setAlarm = vi.spyOn(storage, "setAlarm");
+      await room.onAlarm();
+      expect(setAlarm).toHaveBeenCalledWith(3 * HOUR);
+      expect(lastView(c).cycle).toBe(cycle);
+      expect([...storage.data.keys()].some((k) => k.startsWith("input:"))).toBe(false);
+      expect(storage.alarm).toBe(3 * HOUR);
+      // Two quick timed actions, the alarm firing again after the second one is done.
+      const move = legalIn(lastView(c)).find((x) => x.type === "move")!;
+      await send(room, c, { type: "action", action: move });
+      vi.setSystemTime(1_001_500);
+      await room.onAlarm();
+      const back = legalIn(lastView(c)).find((x) => x.type === "move")!;
+      await send(room, c, { type: "action", action: back });
+      vi.setSystemTime(1_003_000);
+      await room.onAlarm();
+      vi.setSystemTime(1_005_000);
+      await room.onAlarm();
+      expect(lastView(c).cycle).toBe(cycle);
+      // A bar is never ended before its time either.
+      await send(room, c, { type: "action", action: move });
+      await room.onAlarm();
+      expect(lastView(c).you.current).not.toBeNull();
+      expect(storage.alarm).toBe(1_006_500);
+      // The boundary itself still changes the cycle.
+      vi.setSystemTime(3 * HOUR);
+      await room.onAlarm();
+      expect(lastView(c).cycle).toBe(cycle + 1);
     } finally {
       vi.useRealTimers();
     }

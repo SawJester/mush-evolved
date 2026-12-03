@@ -25,6 +25,7 @@
 
 import { resolveConfig } from "./config.ts";
 import { clone } from "./helpers.ts";
+import { emptyGlory } from "./glory.ts";
 import { ITRACKIE_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { isItemTypeId } from "./itemTypes.ts";
 import { newNpcState, type NpcState } from "./npcs.ts";
@@ -45,6 +46,8 @@ import type { DiseaseTracker } from "./diseases.ts";
 import type {
   Announcement,
   ChatMark,
+  GloryTally,
+  PlayerGlory,
   RadioHack,
   ChatMessage,
   ChatOutbox,
@@ -628,6 +631,24 @@ export function normalizeRadioHack(raw: Partial<RadioHack>): RadioHack {
   return stripUndefined<RadioHack>({ target: need(raw, "target", t), chatSeq: dict(need(raw, "chatSeq", t)) });
 }
 
+export function normalizeGlory(raw: Partial<PlayerGlory>): PlayerGlory {
+  const t = "PlayerGlory";
+  return stripUndefined<PlayerGlory>({
+    score: need(raw, "score", t),
+    asHuman: need(raw, "asHuman", t),
+    byCause: mapValues(need(raw, "byCause", t), normalizeGloryTally),
+    sealed: mapValues(need(raw, "sealed", t), (gain) => {
+      const g = "PlayerGlory.sealed";
+      return stripUndefined<{ n: number; points: number }>({ n: need(gain, "n", g), points: need(gain, "points", g) });
+    }),
+  });
+}
+
+export function normalizeGloryTally(raw: Partial<GloryTally>): GloryTally {
+  const t = "GloryTally";
+  return stripUndefined<GloryTally>({ n: need(raw, "n", t), points: need(raw, "points", t), sealed: raw.sealed });
+}
+
 export function normalizeAccommodationOffer(raw: Partial<AccommodationOffer>): AccommodationOffer {
   const t = "AccommodationOffer";
   return stripUndefined<AccommodationOffer>({ by: need(raw, "by", t), until: need(raw, "until", t) });
@@ -728,6 +749,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     pendingDiseases: opt(raw.pendingDiseases, (list) => list.map(normalizePendingDisease)),
     diseaseImmunity: opt(raw.diseaseImmunity, dict),
     spores: need(raw, "spores", t),
+    glory: normalizeGlory(added(raw, "glory", emptyGlory())),
     // Fixed keys: a new resource doesn't compile until it has a default here.
     resources: {
       eng: need(resources, "eng", r),
@@ -1293,6 +1315,8 @@ export function normalizeActiveExpedition(raw: Partial<ActiveExpedition>): Activ
     hp: added(raw, "hp", {}),
     // Phase 5 (#359): only the Icarus went before it.
     ship: added(raw, "ship", null),
+    // 2026-12-01: before it, oxygen and fuel went into the tanks as found, so nothing is held.
+    found: { ...added(raw, "found", { oxygen: 0, fuel: 0 }) },
   });
 }
 
@@ -1431,6 +1455,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     space: need(raw, "space", t).map(normalizeDebris),
     failureStreaks: dict(need(raw, "failureStreaks", t)),
     incidentPoints: need(raw, "incidentPoints", t),
+    // Plant disease incident (owner, 2026-12-01): a game stored before it has none on record.
+    plantDiseaseCycle: added(raw, "plantDiseaseCycle", null),
     // Activity overload (#241): a game stored before it counts from 0 for the rest of the day.
     apSpentToday: added(raw, "apSpentToday", 0),
     // Doors (#330): every door working in a game stored before them.

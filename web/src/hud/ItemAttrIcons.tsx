@@ -1,10 +1,10 @@
-// A row of item attribute icons (heavy, customized, charges, plant states, spoilage, a seen TV, hidden, spores, jelly, shield) styled like the status effects on a player.
+// A row of item attribute icons (broken, heavy, customized, charges, plant states, spoilage, a seen TV, hidden, spores, jelly, shield) styled like the status effects on a player.
 
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { characterName, CUSTOMIZED_BLASTER_ITEM, ITEM_TYPES, type CharacterId, type ItemView } from "@mush2/shared";
-import { bustIcon, CHARGES_ICON, CONTAMINATED_ICON, HIDDEN_ICON, ITEM_ATTR_ICONS, JELLY_ICON, PLANT_ICONS, SEEN_ICON, SHIELD_ICON, SPOIL_ICONS, skillIcon } from "../art/assets.ts";
-import { plantStateIds } from "./PlantStates.tsx";
+import { BROKEN_ICON, bustIcon, CHARGES_ICON, CONTAMINATED_ICON, HIDDEN_ICON, ITEM_ATTR_ICONS, JELLY_ICON, SEEN_ICON, SHIELD_ICON, SPOIL_ICONS, skillIcon } from "../art/assets.ts";
+import { PlantStateIcon, plantStateIds } from "./PlantStates.tsx";
 import { StatusIcon } from "./StatusIcons.tsx";
 
 export interface ThingMarkIcon {
@@ -51,10 +51,11 @@ export function thingMarkIcons(
   return marks;
 }
 
-export type ItemAttrSource = Pick<ItemView, "type" | "charges" | "plant" | "spores" | "jelly" | "shield" | "spoil" | "mush" | "seen" | "hidden">;
+export type ItemAttrSource = Pick<ItemView, "type" | "broken" | "charges" | "plant" | "spores" | "jelly" | "shield" | "spoil" | "mush" | "seen" | "hidden">;
 
 export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemAttrSource; mpPenalty: number; ownerCharacter?: CharacterId | undefined }) {
   const { t } = useTranslation();
+  const broken = item.broken === true;
   const heavy = ITEM_TYPES[item.type]?.heavy === true;
   const customized = item.type === CUSTOMIZED_BLASTER_ITEM;
   const hasCharges = item.charges !== undefined;
@@ -64,7 +65,7 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
   const mush = item.mush === true;
   const seen = item.seen === true;
   const hidden = item.hidden === true;
-  if (!ownerCharacter && !heavy && !customized && !hasCharges && plantStates.length === 0 && spoil === undefined && !mush && !seen && !hidden && marks.length === 0) return null;
+  if (!ownerCharacter && !broken && !heavy && !customized && !hasCharges && plantStates.length === 0 && spoil === undefined && !mush && !seen && !hidden && marks.length === 0) return null;
   return (
     <ul className="status-icons" aria-label={t("itemAttr.label")}>
       {ownerCharacter && (
@@ -74,6 +75,11 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
             name={t("itemAttr.owner", { name: characterName(ownerCharacter) })}
             description={t("itemAttr.ownerDesc", { name: characterName(ownerCharacter) })}
           />
+        </li>
+      )}
+      {broken && (
+        <li key="broken">
+          <StatusIcon icon={BROKEN_ICON} name={t("itemAttr.broken")} description={t("itemAttr.brokenDesc")} />
         </li>
       )}
       {heavy && (
@@ -93,11 +99,7 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
           </StatusIcon>
         </li>
       )}
-      {plantStates.map((state) => (
-        <li key={state}>
-          <StatusIcon icon={PLANT_ICONS[state]} name={t(`itemAttr.${state}`)} description={t(`itemAttr.${state}Desc`)} />
-        </li>
-      ))}
+      {item.plant && plantStates.map((state) => <PlantStateIcon key={state} state={state} plant={item.plant!} />)}
       {spoil !== undefined && (
         <li key="spoil">
           <StatusIcon icon={SPOIL_ICONS[spoil]} name={t(`itemAttr.spoil_${spoil}`)} description={t(`itemAttr.spoil_${spoil}Desc`)} visibility="private" />

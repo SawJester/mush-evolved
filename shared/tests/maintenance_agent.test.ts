@@ -20,19 +20,19 @@ describe("maintenance_agent", () => {
   it("pins the configured points and cook cap", () => {
     expect(DEFAULT_CONFIG.maintenanceAgent).toEqual({
       pointsPerDay: { eng: 1, garden: 1, cook: 1 },
-      pointsOnPick: { eng: 1, garden: 1, cook: 1 },
     });
     expect(DEFAULT_CONFIG.cook.capPoints).toBe(8);
     expect(skillStatus("maintenance_agent")).toBe("full");
   });
 
-  it("grants 1 eng, 1 garden, and 1 cook on pick and each day, clamped to shared caps", () => {
+  it("grants 2 eng, 2 garden, and 2 cook on pick and 1 each day, clamped to shared caps", () => {
     const s = must(applyAction(ship(), "p1", { type: "pick_skill", skill: "maintenance_agent" }));
-    expect(player(s, "p1").resources).toMatchObject({ eng: 1, garden: 1, cook: 1 });
+    expect(player(s, "p1").resources).toMatchObject({ eng: 2, garden: 2, cook: 2 });
     expect(player(s, "p0").resources).toMatchObject({ eng: 0, garden: 0, cook: 0 });
 
+    // eng is already at its cap of 2; the others gain 1.
     const d2 = nextDay(s);
-    expect(player(d2, "p1").resources).toMatchObject({ eng: 2, garden: 2, cook: 2 });
+    expect(player(d2, "p1").resources).toMatchObject({ eng: 2, garden: 3, cook: 3 });
 
     // eng caps at config.engineer.capPoints (2), garden at config.botany.capPoints (4), cook at config.cook.capPoints (8).
     const nearCap = ship();
@@ -70,6 +70,7 @@ describe("maintenance_agent", () => {
     const s = must(applyAction(ship(), "p1", { type: "pick_skill", skill: "maintenance_agent" }));
     player(s, "p1").room = "REFECTORY";
     player(s, "p1").ap = 0;
+    player(s, "p1").resources.cook = 1;
     s.items.push({ id: "r1", type: "uncooked_ration", at: { kind: "room", id: "REFECTORY" } });
     s.items.push({ id: "r2", type: "uncooked_ration", at: { kind: "room", id: "REFECTORY" } });
 
@@ -91,7 +92,7 @@ describe("maintenance_agent", () => {
     expect(resourceAvailable("cook", 0, [])).toBe(false);
 
     const s = must(applyAction(ship(), "p1", { type: "pick_skill", skill: "maintenance_agent" }));
-    expect(viewFor(s, "p1").you.resources.cook).toBe(1);
+    expect(viewFor(s, "p1").you.resources.cook).toBe(2);
     const p0View = viewFor(s, "p0");
     expect(p0View.you.resources.cook).toBe(0);
     expect(p0View.players.find((o) => o.id === "p1")).not.toHaveProperty("resources");

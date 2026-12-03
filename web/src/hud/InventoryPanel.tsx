@@ -190,7 +190,7 @@ export function InventoryPanel({
     const type = zone === "room" ? "take" : "drop";
     const displayName = count !== undefined ? t("inventory.stackCount", { item: names.itemOf(item), count }) : names.itemOf(item);
     return (
-      <li key={key} className="item-slot">
+      <li key={key} className="item-slot item-attr-host">
         <Hint
           open={showSelectedHint && isSelected && !dragging}
           label={

@@ -50,6 +50,18 @@ export const lostPlace = (player: PlayerId): RoomId => `${LOST_PREFIX}${player}`
 export const isLostPlace = (room: RoomId): boolean => room.startsWith(LOST_PREFIX);
 const LOST_PREFIX = "LOST:";
 
+/** Where the crew of the expedition under way is: the patrol ship that landed, or the Icarus. */
+export const expeditionCraft = (state: Readonly<GameState>): RoomId => state.expedition?.ship ?? state.config.expedition.craft;
+
+/** Whether a member is still with the crew: alive and in the Icarus, not lost on the planet. */
+export const withCrew = (state: Readonly<GameState>, p: Readonly<PlayerState>): boolean => p.alive && p.room === expeditionCraft(state);
+
+/** Whether this player is aboard the expedition under way: alive and with its crew in the Icarus (not lost). */
+export const onExpedition = (state: Readonly<GameState>, p: Readonly<PlayerState>): boolean => state.expedition !== null && withCrew(state, p);
+
+/** Whether the player is on a planet: with the crew of an expedition under way, or lost there. */
+export const awayOnPlanet = (state: Readonly<GameState>, p: Readonly<PlayerState>): boolean => onExpedition(state, p) || isLostPlace(p.room);
+
 /** Off the Daedalus: in a craft, or lost on a planet. Nothing aboard the ship can be built, installed or set on fire there. */
 export const offShip = (room: RoomId): boolean => inCraft(room) || isLostPlace(room);
 /** The equipment type in each ship's room, as in the original (`objects` in its `rooms` sheet). */

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_CHAT_LENGTH, type ChannelId, type PlayerId } from "@mush2/shared";
 import { useChatDrafts } from "../chatDrafts.ts";
@@ -9,9 +9,59 @@ import { Markdown } from "./Markdown.tsx";
 
 const CHAT_MIN_LINES = 3;
 const CHAT_LINE_PX = 18;
-const CHAT_MIN_HEIGHT = CHAT_MIN_LINES * CHAT_LINE_PX + 12;
+export const CHAT_MIN_HEIGHT = CHAT_MIN_LINES * CHAT_LINE_PX + 12;
 /** The markdown preview toggle. TODO(preview): off for now. */
 const CHAT_PREVIEW: boolean = false;
+
+/**
+ * Puts an emote picked for `box` at its caret (over any selection) and moves the caret after it, without focusing the
+ * box: the picker stays open for the next emote, and returns focus to the box when it closes.
+ */
+export function insertEmote(box: RefObject<HTMLTextAreaElement | null>, text: string, token: string, setText: (next: string) => void) {
+  const el = box.current;
+  const start = el?.selectionStart ?? text.length;
+  const end = el?.selectionEnd ?? start;
+  const { next, caret } = insertEmoteToken(text, start, end, token, MAX_CHAT_LENGTH);
+  setText(next);
+  requestAnimationFrame(() => {
+    const now = box.current;
+    now?.setSelectionRange(caret, caret);
+  });
+}
+
+/**
+ * The drag handle that resizes a composer's text box, between `CHAT_MIN_HEIGHT` and 60% of the window. It sits above
+ * the box and drags up (a chat composer, which sits at the bottom of its thread), or with `grow="down"` below the box
+ * and drags down (the new-thread form, which sits at the top of the list).
+ */
+export function ComposerGrip({ height, onHeight, grow = "up" }: { height: number; onHeight: (height: number) => void; grow?: "up" | "down" }) {
+  const { t } = useTranslation();
+  const drag = useRef<{ startY: number; startHeight: number } | null>(null);
+  return (
+    <div
+      className={grow === "down" ? "chat-grip grow-down" : "chat-grip"}
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label={grow === "down" ? t("itrackie.composer.gripDown") : t("itrackie.composer.grip")}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { startY: e.clientY, startHeight: height };
+      }}
+      onPointerMove={(e) => {
+        if (!drag.current) return;
+        const max = Math.max(CHAT_MIN_HEIGHT, window.innerHeight * 0.6);
+        const moved = grow === "down" ? e.clientY - drag.current.startY : drag.current.startY - e.clientY;
+        onHeight(Math.min(max, Math.max(CHAT_MIN_HEIGHT, drag.current.startHeight + moved)));
+      }}
+      onPointerUp={() => {
+        drag.current = null;
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+      }}
+    />
+  );
+}
 
 /** A three-line text area that grows upward (drag the grip above it to make it taller), the preview toggle above it (stubbed out, see CHAT_PREVIEW) and send beside it. */
 export function ChatInput({
@@ -38,7 +88,6 @@ export function ChatInput({
   const [height, setHeightState] = useState(() => (draftKey ? drafts?.get(draftKey)?.height : undefined) ?? CHAT_MIN_HEIGHT);
   // Previewing: the thread area splits, rendered markdown above and the text box below (see .chat-previewing).
   const [previewing, setPreviewing] = useState(false);
-  const drag = useRef<{ startY: number; startHeight: number } | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewLabel = previewing ? t("itrackie.composer.edit") : t("itrackie.composer.preview");
   const setText = (next: string) => {
@@ -55,19 +104,7 @@ export function ChatInput({
     setTextState("");
     if (draftKey) drafts?.clear(draftKey);
   };
-  const pickEmote = (token: string) => {
-    const el = textareaRef.current;
-    const start = el?.selectionStart ?? text.length;
-    const end = el?.selectionEnd ?? start;
-    const { next, caret } = insertEmoteToken(text, start, end, token, MAX_CHAT_LENGTH);
-    setText(next);
-    requestAnimationFrame(() => {
-      const box = textareaRef.current;
-      if (!box) return;
-      box.focus();
-      box.setSelectionRange(caret, caret);
-    });
-  };
+  const pickEmote = (token: string) => insertEmote(textareaRef, text, token, setText);
   const classes = ["chat-input", "chat-compose"];
   if (previewing) classes.push("chat-previewing");
   if (postAs !== undefined) classes.push("posting-as");
@@ -79,27 +116,7 @@ export function ChatInput({
         submit();
       }}
     >
-      <div
-        className="chat-grip"
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label={t("itrackie.composer.grip")}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { startY: e.clientY, startHeight: height };
-        }}
-        onPointerMove={(e) => {
-          if (!drag.current) return;
-          const max = Math.max(CHAT_MIN_HEIGHT, window.innerHeight * 0.6);
-          setHeight(Math.min(max, Math.max(CHAT_MIN_HEIGHT, drag.current.startHeight + drag.current.startY - e.clientY)));
-        }}
-        onPointerUp={() => {
-          drag.current = null;
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-        }}
-      />
+      <ComposerGrip height={height} onHeight={setHeight} />
       {/* TODO(preview): stubbed out for now, to be revisited; flip CHAT_PREVIEW to bring the toggle back. */}
       {CHAT_PREVIEW && (
         <div className="chat-tools">
@@ -131,7 +148,7 @@ export function ChatInput({
         aria-label={t("itrackie.chatMessage")}
       />
       <div className="chat-side">
-        <EmotePicker disabled={!enabled} onPick={pickEmote} triggerClassName="chat-emote-trigger" />
+        <EmotePicker disabled={!enabled} onPick={pickEmote} returnFocus={textareaRef} triggerClassName="chat-emote-trigger" />
         <button className="chat-send" type="submit" disabled={!enabled || !text.trim()} aria-label={t("itrackie.send")} />
       </div>
     </form>

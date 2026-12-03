@@ -185,7 +185,7 @@ describe("the asteroid", () => {
     // Its debris is left in space, as in eMush (owner, 2026-11-21, #422).
     expect(s.space.length).toBeGreaterThanOrEqual(1);
     for (const d of s.space) expect(Object.keys(s.config.hunters.types.asteroid.debris.types)).toContain(d.type);
-    for (const id of ["p0", "p1", "p2"]) expect(viewFor(s, id).log.filter((e) => e.key === "asteroidImpact")).toHaveLength(1);
+    expect(s.chat.filter((m) => m.channel === "global" && m.system?.key === "asteroidImpact")).toHaveLength(1);
   });
 
   it("an impact that empties the hull destroys the ship", () => {

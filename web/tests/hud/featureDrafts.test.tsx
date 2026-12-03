@@ -23,7 +23,7 @@ vi.hoisted(() => {
 });
 
 import "../../src/i18n/index.ts";
-import { saveFeatureTab } from "../../src/featureTab.ts";
+import { saveThreadsTab } from "../../src/threadsTab.ts";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
@@ -44,27 +44,27 @@ function renderITrackie(view: PlayerView = BASE_VIEW, onChat = vi.fn()) {
 }
 
 function featuresPanel(): HTMLElement {
-  return screen.getByRole("tabpanel", { name: "Features", hidden: true });
+  return screen.getByRole("tabpanel", { name: "Threads", hidden: true });
 }
 
 async function openFeaturesTab(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("tab", { name: /^Features/ }));
+  await user.click(screen.getByRole("tab", { name: /^Threads/ }));
 }
 
 async function openFeature(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
   const panel = featuresPanel();
-  const back = screen.queryByRole("button", { name: "All features" });
+  const back = screen.queryByRole("button", { name: "All threads" });
   if (back) await user.click(back);
   await user.click(within(panel).getByRole("button", { name }));
 }
 
 beforeEach(() => {
-  saveFeatureTab(null);
+  saveThreadsTab(null);
 });
 
 afterEach(() => {
   cleanup();
-  saveFeatureTab(null);
+  saveThreadsTab(null);
 });
 
 describe("ITrackie feature mounting and drafts (#535)", () => {

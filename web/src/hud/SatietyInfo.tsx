@@ -1,7 +1,8 @@
-// What your satiety's card says: where your stomach stands, how many cycles it has been empty (from `satietyZeroSince`,
-// already in your own view, for Mush too), how long a human has until Hungry (or that Mush never get hungry), plus full
-// belly and hungry when you have them. Under it, the caption: what an empty stomach does, how to fill it, and where the
-// food is. Satiety is the first of your other resources (ResourceChips.tsx) on both layouts.
+// Your hunger countdown's card (the first of your other resources, ResourceChips.tsx, on both layouts) says where your
+// stomach stands, how many cycles it has been empty (from `satietyZeroSince`, already in your own view, for Mush too), how
+// long a human has until Hungry (or that Mush don't suffer from starvation), plus full belly and hungry when you have them.
+// Under it, the caption: what an empty stomach does, how to fill it, and where the food is. Satiety itself shows as one
+// belly status with a counter in your status row (StatusIcons.tsx), with its own short card.
 
 import { DEFAULT_CONFIG, type PlayerView } from "@mush2/shared";
 import { Trans, useTranslation } from "react-i18next";
@@ -13,7 +14,19 @@ function hungryAfter(view: PlayerView): number {
   return view.you.modifiers.includes("tapeworm_disease") ? tapewormHungryAfterCycles : hungryAfterCycles;
 }
 
-/** What the satiety card says, one sentence per line. */
+/**
+ * Cycles until you get Hungry, for the ID card: satiety plus the cycles at 0 before Hungry, or what is left of those once the
+ * stomach is empty; 0 once Hungry. A Mush sees what a human in their place would. Diseases that drain satiety faster than 1
+ * a cycle are not counted, so with one the real count is shorter.
+ */
+export function cyclesUntilHungry(view: PlayerView): number {
+  const { satiety, satietyZeroSince } = view.you;
+  if (satiety > 0) return satiety + hungryAfter(view);
+  const emptyFor = satietyZeroSince === null ? 0 : Math.max(0, view.cycle - satietyZeroSince);
+  return Math.max(0, hungryAfter(view) - emptyFor);
+}
+
+/** What the hunger countdown's card says, one sentence per line. */
 export function useSatietyLines(view: PlayerView): string[] {
   const { t } = useTranslation();
   const { satiety, satietyZeroSince, role } = view.you;
