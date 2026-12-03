@@ -233,6 +233,7 @@ export type YouView = Omit<
   | "energizeUntil"
   | "perceptionUntil"
   | "pendingDiseases"
+  | "diseaseImmunity"
   | "comaUntil"
   | "missedLogs"
   | "privateLogSeq"

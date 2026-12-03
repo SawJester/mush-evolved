@@ -2204,7 +2204,7 @@
       "sapper": "Your chances of success when Sabotaging equipment or items are tripled.",
       "nimble_fingers": "Action: Enter Nimble mode (Private) - Allows you to enter and exit Nimble mode for free.\nIn Nimble mode, all of your room-level public actions (including movement) become secret.",
       "water_resistant": "Taking a shower doesn't cost you any :hp:, and costs 1 :ap: at most, soap or not.",
-      "traitor": "Expedition: You can see what the next sector will be.\nExpedition: Sabotage the expedition (Private) - Once per expedition, for free, force a bad event to occur in the next cycle.",
+      "traitor": "Expedition: You can see what the next sector will be.\nExpedition: Sabotage the expedition (Private) - Once per expedition, for free, force a bad event to occur in the next cycle.\nExpedition: You will always be chosen last in events you sabotage.",
       "doorman": "Action: Sabotage a Door (Covert) - For 2 :ap:, break a Door. (The first use each day is free)",
       "neron_access": "You can access NERON's BIOS even if you are not the Administrator.",
       "fungus_cook": "Action: Fungal cuisine (Private) - You can make a Trapped Ration by mixing a :spore: and a Ration, for 1 :ap:.",

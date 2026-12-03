@@ -1694,17 +1694,18 @@ describe("expeditions, phase 4, slice D: skills", () => {
     expect(option(out, "p1", sabotage)?.cost).toEqual({ ap: 0, mp: 0 });
     const done = must(applyAction(out, "p1", sabotage));
     // Nothing records it anywhere but the flags: no log line, no AP, no action history.
-    expect(done.expedition).toMatchObject({ sabotaged: true, sabotageNext: true });
+    expect(done.expedition).toMatchObject({ sabotaged: true, sabotageNext: true, saboteur: "p1" });
     const unflagged = clone(done);
     unflagged.expedition!.sabotaged = false;
     unflagged.expedition!.sabotageNext = false;
+    delete unflagged.expedition!.saboteur;
     expect(unflagged).toEqual(out);
     // No view shows a trace of it, the Traitor's included (but for the action no longer offered).
     for (const p of done.players) {
       const before = { ...viewFor(out, p.id), actions: [] };
       const after = { ...viewFor(done, p.id), actions: [] };
       expect(after).toEqual(before);
-      expect(JSON.stringify(viewFor(done, p.id))).not.toMatch(/sabotaged|sabotageNext/);
+      expect(JSON.stringify(viewFor(done, p.id))).not.toMatch(/sabotaged|sabotageNext|saboteur/);
     }
     // Once per expedition.
     expect(offered(done, "p1")).not.toContainEqual(sabotage);
@@ -1714,6 +1715,79 @@ describe("expeditions, phase 4, slice D: skills", () => {
     expect(offered(one, "p1")).not.toContainEqual(sabotage);
     const t = tickAt(one, one.expedition!.nextAt);
     expect(t.expeditions[0]!.events.filter((e) => e.sector === "HOT").map((e) => e.kind)).toEqual(["fatigue", "harvest"]);
+  });
+
+  describe("Traitor: the saboteur is spared by the sabotaged sector's one-member events (owner, 2026-12-02)", () => {
+    /** One HOT sector drawing only `kind`; p1, a Mush Traitor, sabotages it; seeded `seed`. Returns the game once back. */
+    function sabotagedSector(kind: ExpeditionEventRule["kind"], seed: number, setup: (s: GameState) => void = () => {}): GameState {
+      const s = timedGame({ tags: ["HOT"], events: only(rule(kind, { negative: true })) });
+      s.rng = seed;
+      player(s, "p1").role = "mush";
+      player(s, "p1").skills.push("traitor");
+      setup(s);
+      let t = must(applyAction(go(s), "p1", sabotage));
+      while (t.expedition) t = tickAt(t, t.expedition.nextAt);
+      return t;
+    }
+    const seeds = Array.from({ length: 12 }, (_, i) => i + 1);
+    const others = ["p0", "p2", "p3"];
+    /** What `id` carries that a Lost item can take (never a spacesuit). */
+    const carried = (t: GameState, id: PlayerId) => t.items.filter((i) => i.at.kind === "player" && i.at.id === id && i.type !== expedition.gear.spacesuit).length;
+
+    it("Kill, Accident, Disease, Lost and Lost item never pick the saboteur while anyone else can be picked", () => {
+      for (const seed of seeds) {
+        const killed = sabotagedSector("kill", seed);
+        expect(player(killed, "p1").alive).toBe(true);
+        expect(others.some((id) => !player(killed, id).alive)).toBe(true);
+
+        const hit = sabotagedSector("accident", seed);
+        expect(player(hit, "p1").hp).toBe(DEFAULT_CONFIG.startHp);
+        expect(others.some((id) => player(hit, id).hp < DEFAULT_CONFIG.startHp)).toBe(true);
+
+        const sick = sabotagedSector("disease", seed);
+        const diseased = (t: GameState, id: PlayerId) => player(t, id).modifiers.some((m) => DEFAULT_CONFIG.diseases.expeditionDiseases.includes(m));
+        expect(diseased(sick, "p1")).toBe(false);
+        expect(others.some((id) => diseased(sick, id))).toBe(true);
+
+        const lost = sabotagedSector("lost", seed);
+        expect(player(lost, "p1").room.startsWith("LOST:")).toBe(false);
+        expect(others.some((id) => player(lost, id).room.startsWith("LOST:"))).toBe(true);
+
+        const before = timedGame();
+        crewIds.forEach((id) => give(before, id, "knife"));
+        const robbed = sabotagedSector("lostItem", seed, (s) => crewIds.forEach((id) => give(s, id, "knife")));
+        expect(carried(robbed, "p1")).toBe(carried(before, "p1"));
+        expect(others.reduce((n, id) => n + carried(robbed, id), 0)).toBe(others.reduce((n, id) => n + carried(before, id), 0) - 1);
+      }
+    });
+
+    it("picks the saboteur when they are the only valid target, after the event's own rules", () => {
+      // Survival holders are picked last first, so a saboteur alone without it dies (owner, 2026-12-02).
+      expect(player(sabotagedSector("kill", 1, (s) => others.forEach((id) => player(s, id).skills.push("survival"))), "p1").alive).toBe(false);
+      // Compass bearers can't get lost.
+      const lost = sabotagedSector("lost", 1, (s) => others.forEach((id) => give(s, id, expedition.gear.compass)));
+      expect(player(lost, "p1").room.startsWith("LOST:")).toBe(true);
+      // Only the saboteur carries anything.
+      const robbed = sabotagedSector("lostItem", 1, (s) => {
+        s.items = s.items.filter((i) => !(i.at.kind === "player" && others.includes(i.at.id) && i.type !== expedition.gear.spacesuit));
+        give(s, "p1", "knife");
+      });
+      expect(robbed.items.some((i) => i.type === "knife")).toBe(false);
+    });
+
+    it("spares only the saboteur, and only on the sabotaged sector", () => {
+      const s = timedGame({ tags: ["HOT", "HOT"], events: only(rule("kill", { negative: true })) });
+      player(s, "p1").skills.push("traitor");
+      player(s, "p2").skills.push("traitor");
+      let t = must(applyAction(go(s), "p1", sabotage));
+      // Everyone but the two Traitors has Survival, so the second Traitor is the only exposed one.
+      for (const id of ["p0", "p3"]) player(t, id).skills.push("survival");
+      t = tickAt(t, t.expedition!.nextAt);
+      expect([player(t, "p1").alive, player(t, "p2").alive]).toEqual([true, false]);
+      // The next sector isn't sabotaged: the saboteur is exposed again.
+      t = tickAt(t, t.expedition!.nextAt);
+      expect(player(t, "p1").alive).toBe(false);
+    });
   });
 
   it("U-turn and Traitor holders still with the crew see the next sector's tag, only while it is next; nobody else does", () => {

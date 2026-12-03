@@ -79,6 +79,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     p.treatDiseaseUntil = num(`treatDiseaseUntil-${p.id}`, []);
     p.energizeUntil = num(`energizeUntil-${p.id}`, []);
     p.perceptionUntil = num(`perceptionUntil-${p.id}`, []);
+    p.diseaseImmunity = { [str(`diseaseImmunity-${p.id}`, [])]: num(`diseaseImmunityAt-${p.id}`, []) };
     p.pendingDiseases = [{ id: str(`pendingDisease-${p.id}`, []), atCycle: num(`pendingDiseaseAt-${p.id}`, []) }];
     p.spores = num(`spores-${p.id}`, own);
     p.glory = {

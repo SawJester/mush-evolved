@@ -747,6 +747,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     energizeUntil: raw.energizeUntil,
     perceptionUntil: raw.perceptionUntil,
     pendingDiseases: opt(raw.pendingDiseases, (list) => list.map(normalizePendingDisease)),
+    diseaseImmunity: opt(raw.diseaseImmunity, dict),
     spores: need(raw, "spores", t),
     glory: normalizeGlory(added(raw, "glory", emptyGlory())),
     // Fixed keys: a new resource doesn't compile until it has a default here.
@@ -1308,6 +1309,8 @@ export function normalizeActiveExpedition(raw: Partial<ActiveExpedition>): Activ
     sabotaged: added(raw, "sabotaged", false),
     // 2026-11-17: before it, a Sabotage covered every sector after it; the one under way keeps covering the next.
     sabotageNext: added(raw, "sabotageNext", raw.sabotaged === true),
+    // 2026-12-02: a sabotage before it spares nobody.
+    saboteur: raw.saboteur,
     // Expedition UI slice 1 (2026-11-19): an expedition under way before it shows no HP until its next step.
     hp: added(raw, "hp", {}),
     // Phase 5 (#359): only the Icarus went before it.
