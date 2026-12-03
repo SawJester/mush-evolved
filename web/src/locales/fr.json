@@ -690,7 +690,8 @@
     "mad_kube": "Les MAD Kubes sont une famille d'objets de torture de l'esprit.",
     "duct_tape": "On ne sait jamais, ça peut servir.",
     "megaphone": "Tant que vous le portez, vous pouvez publier une annonce générale pour tout le vaisseau depuis votre iTrackie.",
-    "block_of_post_it": "Un bloc de ces affreux petits papiers..."
+    "block_of_post_it": "Un bloc de ces affreux petits papiers...",
+    "postit": "Un petit mot écrit à la main. Quiconque le voit peut le lire ou le déchirer."
   },
   "equipmentDescriptions": {
     "SUPERKUBE": "Triche de développement : produit des objets et plus encore, gratuitement.",

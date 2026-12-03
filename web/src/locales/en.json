@@ -676,7 +676,8 @@
     "mad_kube": "MAD Kubes are a family of mind-torturing objects.",
     "duct_tape": "You never know, it might come in handy.",
     "megaphone": "While you carry it, you can post a general announcement for the whole ship from your iTrackie.",
-    "block_of_post_it": "A block of those awful little papers..."
+    "block_of_post_it": "A block of those awful little papers...",
+    "postit": "A handwritten note. Anyone who sees it can read it or tear it up."
   },
   "equipmentDescriptions": {
     "SUPERKUBE": "Development cheat: produces items and more, at no cost.",
