@@ -6843,3 +6843,15 @@ Replaced the top bar's alarm 3-slice (alarm_left/bg/right PNGs and the animated 
 - **Claude's call:** sealed Raluca's +4 marks under the existing hidden-information rule (PILGRED progress is seen only at its terminal); the +16 stays visible since the repair is announced.
 - **What worked:** five read-only subagents, one per character (Chun and Finola together), each checked eMush through `npm run emush` and found the hook point in our code; the main session wrote all the code, so nothing collided in shared files. Their reports surfaced the real questions (Mushovore in Finola's list, the merchant's PILGRED jump, hybrids for Ian).
 - **Needed correction:** the existing crew-achievement test used random characters, so a seat that happened to be Chun picked up the new research glory; the test now pins characters with no glory of their own.
+
+## 2026-12-03: Broken doors get their own alert section
+
+- Owner asked to move broken-door reports into their own `door.png` section of the alert bar (desktop counter, phone popover section), hidden while no door is broken; drop the "Broken door:" prefix inside it; drop the detector project's name from every report; and set the Gravity Simulator and Sol link descriptions as caption text (`.sub`).
+- To count doors apart, `Alerts` gained `doors` and `broken` became equipment only, matching eMush's separate `broken_doors` alert. This shows the split between broken doors and equipment, which was a single number before; flagged to the owner as a visibility change. It also made `tankShare`'s equipment-vs-reports comparison exact (doors used to inflate it).
+
+## 2026-12-03: Phone alerts move into the ship card
+
+- Owner asked to move the phone top bar's alert button into the bottom of the ship card, and make the ship card a room view overlay like the notes and inventory: same panel style, mutually exclusive with them, and its button glowing red when the alert bar would.
+- `AlertButton` became `AlertSections` (rendered inline), `alarmOn` is shared by the desktop bar and the ship button, and `ShipOverlay` joined `useRoomFocus` as `"ship"` and opens in `useBand`'s band. That left `useOverlayDismiss`'s `escape` option unused, so it was removed: Escape now goes through the back-out order for every room overlay.
+- Follow-up: the owner wanted each alert as its own popover, as on desktop, rather than one long list. `AlertSections` became `AlertRow`, the desktop bar's counters (shared `AlertItems`) in a plain card at the bottom of the ship card, without the alarm frame since the ship button already glows.
+- Follow-up 2: the Gravity Simulator became its own alert icon like the Sol link (`StatusAlertItem`; `alertCount` now leaves the simulator out). The ship card didn't cover the zoom buttons because each overlay set its own z-index and the inventory's came later in the DOM; the owner asked for a shared component, so `RoomOverlay` now owns the layer, the band and the panel for the inventory, notes and ship card, and the open one is raised (`data-open`). The ship card's rows flow from the top with dividers instead of the alerts pinned to the bottom.

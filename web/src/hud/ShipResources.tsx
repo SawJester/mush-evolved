@@ -1,4 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
+import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { DEFAULT_CONFIG, doorRooms, type CharacterId, type PlayerView } from "@mush2/shared";
 import { GRAVITY_ICON, SHIP_RESOURCE_ICONS, SOL_LINK_ICONS } from "../art/assets.ts";
@@ -7,7 +8,7 @@ import { CrewBar, type CrewProps } from "./CrewBar.tsx";
 import { TitleChip, TitlesChip } from "./TitleChip.tsx";
 
 const SHIP_COUNTERS = ["oxygen", "fuel", "hull", "plasmaShield"] as const;
-const ALERT_COUNTERS = ["hunters", "fires", "alerts"] as const;
+const ALERT_COUNTERS = ["hunters", "fires", "alerts", "doors"] as const;
 type CounterId = (typeof SHIP_COUNTERS)[number] | (typeof ALERT_COUNTERS)[number];
 
 /**
@@ -16,8 +17,10 @@ type CounterId = (typeof SHIP_COUNTERS)[number] | (typeof ALERT_COUNTERS)[number
  * Where the ship is (orbit, expedition) is in ShipStatus.tsx, right of the clock. The desktop top bar moves hunters, fires
  * and alerts out to the AlertBar (`alertsApart`).
  * Fires count every fire aboard and alerts count every broken piece of equipment; each popover locates only the
- * reported ones (owner, 2026-11-14, #444). The Gravity Simulator has its own row in the alerts popover while gravity is
- * down (`alerts.gravity`, eMush's `no_gravity` and `gravity_reboot`; owner, 2026-11-22).
+ * reported ones (owner, 2026-11-14, #444). The Gravity Simulator has its own alert icon, like the Sol link, while gravity
+ * is down (`alerts.gravity`, eMush's `no_gravity` and `gravity_reboot`; owner, 2026-11-22). Broken doors are a section of
+ * their own (`door.png`), shown only while a door is broken (owner, 2026-12-03). A report never names the project that
+ * detected it (owner, 2026-12-03: too verbose).
  */
 export function ShipResources({
   ship,
@@ -46,7 +49,7 @@ export function ShipResources({
   crew?: CrewProps | undefined;
 }) {
   const { t } = useTranslation();
-  const ids: readonly CounterId[] = alertsApart ? SHIP_COUNTERS : [...SHIP_COUNTERS, ...ALERT_COUNTERS];
+  const ids: readonly CounterId[] = (alertsApart ? SHIP_COUNTERS : [...SHIP_COUNTERS, ...ALERT_COUNTERS]).filter((id) => shown(id, alerts));
   return (
     <ul className="ship-resources" aria-label={t("shipResources.title")}>
       {ids.map((id) => (
@@ -92,66 +95,77 @@ export function AlertBar({
   solLinked: boolean;
 }) {
   const { t } = useTranslation();
-  const on = hunters > 0 || alerts.fires > 0 || !solLinked;
+  const on = alarmOn(hunters, alerts, solLinked);
   return (
     <ul className={on ? "alert-bar kit-alarm on" : "alert-bar kit-alarm"} aria-label={t("shipResources.alertBar")}>
-      {ALERT_COUNTERS.map((id) => (
-        <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} solUp={id === "alerts" && solLinked} />
-      ))}
-      {!solLinked && <SolLinkAlertItem />}
+      <AlertItems ship={ship} hunters={hunters} alerts={alerts} solLinked={solLinked} />
     </ul>
   );
 }
 
 /**
- * Phones: the AlertBar folded to one alert icon in the same alarm frame (flashing red while there are hunters, fires,
- * or no link to Sol). Its popover holds hunters, fires, broken equipment and the Sol link status, each in its own section.
+ * Phones: the AlertBar's counters as a row at the bottom of the ship card (ShipOverlay), each with its own popover as on
+ * desktop, without the alarm frame: the ship button glows red instead (`alarmOn`).
  */
-export function AlertButton({ hunters, alerts, solLinked }: { hunters: number; alerts: PlayerView["alerts"]; solLinked: boolean }) {
+export function AlertRow({
+  ship,
+  hunters,
+  alerts,
+  solLinked,
+}: {
+  ship: NonNullable<PlayerView["ship"]>;
+  hunters: number;
+  alerts: PlayerView["alerts"];
+  solLinked: boolean;
+}) {
   const { t } = useTranslation();
-  const on = hunters > 0 || alerts.fires > 0 || !solLinked;
-  const counts = { hunters, fires: alerts.fires, alerts: alertCount(alerts) };
-  const empty = !on && counts.alerts === 0;
-  const lines = ALERT_COUNTERS.map((id) => `${t(`shipResources.${id}`)}: ${counts[id]}`);
-  const solLine = t(solLinked ? "shipResources.solUp" : "shipResources.solDown");
   return (
-    <Popover.Root>
-      <Popover.Trigger
-        openOnHover
-        delay={300}
-        nativeButton={false}
-        render={<span role="button" tabIndex={0} />}
-        className={["alert-bar", "kit-alarm", "alert-button", on && "on", empty && "empty"].filter(Boolean).join(" ")}
-        aria-label={`${t("shipResources.alertBar")}: ${[...lines, solLine].join(", ")}`}
-      >
-        <img src={SHIP_RESOURCE_ICONS.alerts} alt="" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner sideOffset={6} align="end">
-          <Popover.Popup className="tooltip alert-popup">
-            {ALERT_COUNTERS.map((id, i) => (
-              <section key={id} className={counts[id] === 0 ? "empty" : undefined}>
-                <strong className="alert-popup-head">
-                  <img src={SHIP_RESOURCE_ICONS[id]} alt="" />
-                  {lines[i]}
-                </strong>
-                {id === "fires" && <AlertList kind="fire" total={alerts.fires} reports={alerts.reports} />}
-                {id === "alerts" && <BreakdownAlerts alerts={alerts} />}
-              </section>
-            ))}
-            <section>
-              <SolLinkAlert linked={solLinked} />
-            </section>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+    <ul className="ship-resources alert-row" aria-label={t("shipResources.alertBar")}>
+      <AlertItems ship={ship} hunters={hunters} alerts={alerts} solLinked={solLinked} />
+    </ul>
   );
 }
 
-/** Desktop top bar icon for a downed Sol link, with its own popover. */
-function SolLinkAlertItem() {
+/** Whether the alarm is on: hunters, fires, or no link to Sol (broken equipment alone leaves it calm). */
+export const alarmOn = (hunters: number, alerts: PlayerView["alerts"], solLinked: boolean): boolean => hunters > 0 || alerts.fires > 0 || !solLinked;
+
+/**
+ * The alert counters (broken doors only while one is broken), then the Gravity Simulator's icon while gravity is off and
+ * the Sol link's while it is down, each with its own popover.
+ */
+function AlertItems({
+  ship,
+  hunters,
+  alerts,
+  solLinked,
+}: {
+  ship: NonNullable<PlayerView["ship"]>;
+  hunters: number;
+  alerts: PlayerView["alerts"];
+  solLinked: boolean;
+}) {
   const { t } = useTranslation();
+  return (
+    <>
+      {ALERT_COUNTERS.filter((id) => shown(id, alerts)).map((id) => (
+        <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} solUp={id === "alerts" && solLinked} />
+      ))}
+      {alerts.gravity !== null && (
+        <StatusAlertItem icon={GRAVITY_ICON} label={t(alerts.gravity === "broken" ? "shipResources.gravityBroken" : "shipResources.gravityRestarting")}>
+          <GravityAlert state={alerts.gravity} />
+        </StatusAlertItem>
+      )}
+      {!solLinked && (
+        <StatusAlertItem icon={SOL_LINK_ICONS.down} label={t("shipResources.solDown")}>
+          <SolLinkAlert linked={false} />
+        </StatusAlertItem>
+      )}
+    </>
+  );
+}
+
+/** An alert bar icon of its own with its popover: the Sol link while it is down, the Gravity Simulator while it is off. */
+function StatusAlertItem({ icon, label, children }: { icon: string; label: string; children: ReactNode }) {
   return (
     <li>
       <Popover.Root>
@@ -161,15 +175,13 @@ function SolLinkAlertItem() {
           nativeButton={false}
           render={<span role="button" tabIndex={0} />}
           className="ship-resource"
-          aria-label={t("shipResources.solDown")}
+          aria-label={label}
         >
-          <img src={SOL_LINK_ICONS.down} alt="" />
+          <img src={icon} alt="" />
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner sideOffset={6}>
-            <Popover.Popup className="tooltip alert-sol-popup">
-              <SolLinkAlert linked={false} />
-            </Popover.Popup>
+            <Popover.Popup className="tooltip alert-status-popup">{children}</Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
@@ -198,9 +210,11 @@ function Counter({
       ? String(alerts.fires)
       : id === "alerts"
         ? String(alertCount(alerts))
-        : id === "hunters"
-          ? String(hunters)
-          : `${ship[id]}/${ship.max[id]}`;
+        : id === "doors"
+          ? String(alerts.doors)
+          : id === "hunters"
+            ? String(hunters)
+            : `${ship[id]}/${ship.max[id]}`;
   // No fixed-width slot: one sized for the widest reading left a gap after a short value (55/100). Tabular figures keep
   // a value's width steady until its digit count changes, which is rare.
   // Nothing to report (no hunters, no fires, no alerts) is muted. Values get no warning colour: no thresholds are decided (owner, 2026-11-12).
@@ -219,7 +233,7 @@ function Counter({
         >
           <img src={SHIP_RESOURCE_ICONS[id]} alt="" />
           <span className="ship-resource-value">
-            {id === "fires" || id === "alerts" || id === "hunters" ? (
+            {id === "fires" || id === "alerts" || id === "doors" || id === "hunters" ? (
               value
             ) : (
               <>
@@ -235,6 +249,7 @@ function Counter({
               {`${name}: ${value}`}
               {id === "fires" && <AlertList kind="fire" total={alerts.fires} reports={alerts.reports} />}
               {id === "alerts" && <BreakdownAlerts alerts={alerts} solUp={solUp} />}
+              {id === "doors" && <AlertList kind="door" total={alerts.doors} reports={alerts.reports} />}
               {(id === "oxygen" || id === "fuel" || id === "hull" || id === "plasmaShield") && <ResourceInfo id={id} />}
             </Popover.Popup>
           </Popover.Positioner>
@@ -244,22 +259,23 @@ function Counter({
   );
 }
 
-/**
- * The alerts counter: every broken piece of equipment and door, plus a restarting Gravity Simulator. A broken one is
- * already in `broken`, so it isn't added again.
- */
-export const alertCount = (alerts: PlayerView["alerts"]): number => alerts.broken + (alerts.gravity === "restarting" ? 1 : 0);
+/** The broken doors section shows only while a door is broken; every other counter always shows. */
+const shown = (id: CounterId, alerts: PlayerView["alerts"]): boolean => id !== "doors" || alerts.doors > 0;
 
 /**
- * The alerts popover's body: the gravity row, the reported breakdowns, and (on desktop when the Sol link is up) the
- * tucked-away Sol link status. A broken Gravity Simulator is never reported (reports.ts), so it is left out of the
- * breakdowns the list counts as unreported.
+ * The alerts counter: every broken piece of equipment but the Gravity Simulator, which has its own icon (as the Sol link
+ * does), and doors, which have their own section. A broken simulator is in `broken`, so it is taken out.
+ */
+export const alertCount = (alerts: PlayerView["alerts"]): number => alerts.broken - (alerts.gravity === "broken" ? 1 : 0);
+
+/**
+ * The alerts popover's body: the reported breakdowns, and (when the Sol link is up) the tucked-away Sol link status. A
+ * broken Gravity Simulator is never reported (reports.ts) and has its own icon, so `alertCount` leaves it out.
  */
 export function BreakdownAlerts({ alerts, solUp = false }: { alerts: PlayerView["alerts"]; solUp?: boolean }) {
   return (
     <>
-      {alerts.gravity !== null && <GravityAlert state={alerts.gravity} />}
-      <AlertList kind="equipment" total={alerts.broken - (alerts.gravity === "broken" ? 1 : 0)} reports={alerts.reports} />
+      <AlertList kind="equipment" total={alertCount(alerts)} reports={alerts.reports} />
       {solUp && <SolLinkAlert linked />}
     </>
   );
@@ -275,12 +291,12 @@ export function SolLinkAlert({ linked }: { linked: boolean }) {
         <img src={linked ? SOL_LINK_ICONS.up : SOL_LINK_ICONS.down} alt="" />
         {t(`shipResources.${key}`)}
       </strong>
-      {!linked && <p>{t("shipResources.solDownText")}</p>}
+      {!linked && <p className="sub">{t("shipResources.solDownText")}</p>}
     </div>
   );
 }
 
-/** The Gravity Simulator's row: broken, or restarting until the next cycle change (gravity.ts). */
+/** The Gravity Simulator's popover: broken, or restarting until the next cycle change (gravity.ts). */
 function GravityAlert({ state }: { state: "broken" | "restarting" }) {
   const { t } = useTranslation();
   const key = state === "broken" ? "gravityBroken" : "gravityRestarting";
@@ -290,7 +306,7 @@ function GravityAlert({ state }: { state: "broken" | "restarting" }) {
         <img src={GRAVITY_ICON} alt="" />
         {t(`shipResources.${key}`)}
       </strong>
-      <p>{t(`shipResources.${key}Text`, { mp: DEFAULT_CONFIG.gravitySimulator.brokenMpPenalty })}</p>
+      <p className="sub">{t(`shipResources.${key}Text`, { mp: DEFAULT_CONFIG.gravitySimulator.brokenMpPenalty })}</p>
     </div>
   );
 }
@@ -314,46 +330,39 @@ function ResourceInfo({ id }: { id: "oxygen" | "fuel" | "hull" | "plasmaShield" 
   );
 }
 
-/** The reported fires or breakdowns (equipment and doors), then how many more there are that nobody reported. */
+/**
+ * The reported fires, broken equipment or broken doors, then how many more there are that nobody reported. A report from
+ * a detector project names no one; the project itself is left out (owner, 2026-12-03). Doors leave out "broken door",
+ * which their section's heading already says.
+ */
 function AlertList({
   kind,
   total,
   reports,
 }: {
-  kind: "fire" | "equipment";
+  kind: "fire" | "equipment" | "door";
   total: number;
   reports: PlayerView["alerts"]["reports"];
 }) {
   const { t } = useTranslation();
   const names = useNames();
-  const matching = reports.filter((r) => (kind === "fire" ? r.kind === "fire" : r.kind === "equipment" || r.kind === "door"));
+  const matching = reports.filter((r) => r.kind === kind);
   const unreported = total - matching.length;
   if (total === 0) return null;
   return (
     <ul className="alert-list">
       {matching.map((r, i) => {
-        const detector = r.by === "FIRE_SENSOR" || r.by === "EQUIPMENT_SENSOR" || r.by === "DOOR_SENSOR" ? names.project(r.by) : null;
+        const detected = r.by === "FIRE_SENSOR" || r.by === "EQUIPMENT_SENSOR" || r.by === "DOOR_SENSOR";
+        const reporter = detected ? {} : { name: names.characterGiven(r.by) };
         let text: string;
         if (r.kind === "fire") {
-          const room = names.room(r.room);
-          text =
-            detector !== null
-              ? t("shipResources.alertFireDetector", { room, detector })
-              : t("shipResources.alertFire", { room, name: names.characterGiven(r.by) });
+          text = t(detected ? "shipResources.alertFireDetected" : "shipResources.alertFire", { room: names.room(r.room), ...reporter });
         } else if (r.kind === "equipment") {
-          const room = names.room(r.room);
-          text =
-            detector !== null
-              ? t("shipResources.alertBrokenDetector", { room, equipment: names.equipment(r.equipment), detector })
-              : t("shipResources.alertBroken", { room, equipment: names.equipment(r.equipment), name: names.characterGiven(r.by) });
+          const params = { room: names.room(r.room), equipment: names.equipment(r.equipment), ...reporter };
+          text = t(detected ? "shipResources.alertBrokenDetected" : "shipResources.alertBroken", params);
         } else {
           const [a, b] = doorRooms(r.door);
-          const roomA = names.room(a);
-          const roomB = names.room(b);
-          text =
-            detector !== null
-              ? t("shipResources.alertDoorDetector", { roomA, roomB, detector })
-              : t("shipResources.alertDoor", { roomA, roomB, name: names.characterGiven(r.by) });
+          text = t(detected ? "shipResources.alertDoorDetected" : "shipResources.alertDoor", { roomA: names.room(a), roomB: names.room(b), ...reporter });
         }
         // By position: two broken pieces of one type in one room share a room and a type. The list is short and rebuilt whole.
         return <li key={i}>{text}</li>;

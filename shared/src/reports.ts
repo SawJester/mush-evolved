@@ -21,10 +21,17 @@ export type AlertReport =
   | { kind: "equipment"; room: RoomId; equipment: string; id: string; by: ReportSource }
   | { kind: "door"; door: DoorId; by: ReportSource };
 
-/** The alert bar (`PlayerView.alerts`): every fire, broken equipment and broken door counted, the reported ones located. */
+/**
+ * The alert bar (`PlayerView.alerts`): every fire, broken equipment and broken door counted, the reported ones located.
+ * Broken doors are counted apart from equipment, as eMush's separate `broken_doors` alert does, for the alert bar's
+ * doors section.
+ */
 export interface Alerts {
   fires: number;
+  /** Broken equipment, doors not included. */
   broken: number;
+  /** Broken doors. */
+  doors: number;
   reports: AlertReport[];
   /** The Gravity Simulator: broken, restarting after a repair (gravity.ts), or null when gravity is on. */
   gravity: "broken" | "restarting" | null;
@@ -119,7 +126,8 @@ export function alertsFor(state: Readonly<GameState>): Alerts {
       );
   return {
     fires: state.fires.length,
-    broken: broken.length + doors.length,
+    broken: broken.length,
+    doors: doors.length,
     reports: [...fireReports, ...equipmentReports, ...doorReports],
     gravity: gravityAlert(state),
   };

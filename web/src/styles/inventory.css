@@ -1,15 +1,40 @@
 /* Inventory overlay: the sack button in the room view's lower-right corner and the item zones it opens. */
 
-/* Covers the room view; only the popup and the buttons take clicks, the scene stays usable. */
-.inventory-overlay {
-  --outline: color-mix(in srgb, var(--muted) 60%, transparent);
+/* The room view's overlays (RoomOverlay: the inventory, notes and the phone's ship card) each cover the room view; only
+   the panel and the buttons take clicks, the scene stays usable. The open one draws over the others' buttons (the zoom
+   buttons included). */
+.room-overlay {
   position: absolute;
   inset: 0;
   z-index: 3;
   pointer-events: none;
 }
-.inventory-overlay > * {
+.room-overlay[data-open] {
+  z-index: 4;
+}
+.room-overlay > * {
   pointer-events: auto;
+}
+/* Across the room view, between your ID card and the bottom row of buttons (useBand sets top and bottom inline; these
+   are the fallback until it has measured). */
+.room-overlay-panel {
+  position: absolute;
+  top: 0.5rem;
+  bottom: calc(0.5rem + var(--peek-clear, 0px));
+  left: 0.5rem;
+  right: 0.5rem;
+  box-sizing: border-box;
+  min-height: 0;
+  /* The panel art is see-through; over the scene it needs a solid backing to stay readable. */
+  background-color: var(--panel-fill);
+  overflow: hidden;
+}
+/* Focus moves to the panel when it opens (a non-modal dialog); the panel itself needs no ring. */
+.room-overlay-panel:focus {
+  outline: none;
+}
+.inventory-overlay {
+  --outline: color-mix(in srgb, var(--muted) 60%, transparent);
 }
 /* The zoom buttons over the sack, in the lower-right corner. */
 .inventory-controls {
@@ -21,22 +46,10 @@
   align-items: flex-end;
   gap: var(--space-2);
 }
-/* Across the room view, between your ID card and the bottom row of buttons (InventoryOverlay's useBand sets top and
-   bottom inline; these are the fallback until it has measured). */
+/* Over the zoom buttons, which it covers (useBand). */
 .inventory-popup {
-  position: absolute;
-  top: 0.5rem;
-  bottom: calc(0.5rem + var(--peek-clear, 0px));
-  left: 0.5rem;
-  right: 0.5rem;
-  box-sizing: border-box;
-  min-height: 0;
-  /* Over the zoom buttons, which it covers (useBand). */
   z-index: 1;
-  /* The panel art is see-through; over the scene it needs a solid backing to stay readable. */
-  background-color: var(--panel-fill);
   display: flex;
-  overflow: hidden;
 }
 .inventory-popup > .self-cards {
   min-height: 0;
@@ -87,25 +100,51 @@ button.zoom-button {
   font-size: 0.8rem;
   line-height: 1;
 }
-/* Phones: the ship button in the lower-right corner, just left of the sack (40px wide), its card opening above it. The lower-left corner is the action queue's. */
-.ship-overlay {
+/* Phones: the ship button in the lower-right corner, just left of the sack (40px wide). Its card (a RoomOverlay panel)
+   flows from the top: the counters, the titles, then the alerts, a divider between each. */
+.ship-controls {
   position: absolute;
   right: calc(0.5rem + 2.5rem + 0.5rem);
   bottom: calc(0.5rem + var(--peek-clear, 0px));
-  /* Above the inventory overlay, so the open card covers the zoom buttons. */
-  z-index: 4;
-  max-width: calc(100% - 1rem - 2.5rem - 0.5rem);
+}
+.ship-popup {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
   gap: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* The rows sit on the card itself, not in cards of their own. */
+.ship-popup .ship-resources {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+/* The alerts (ShipResources `AlertRow`), under a divider. */
+.ship-popup .alert-row {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--panel-rim);
+}
+/* The alarm is on (hunters, fires, no link to Sol; `alarmOn`): the ship button glows red, pulsing like a selection. */
+.inventory-toggle[data-alarm] img {
+  --sel: var(--danger);
+  filter: drop-shadow(0 0 1px var(--sel)) drop-shadow(0 0 1px var(--sel)) drop-shadow(0 0 2px var(--sel));
+  animation: sel-pulse 0.6s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inventory-toggle[data-alarm] img {
+    animation: none;
+  }
 }
 .ship-popup .ship-resources {
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2) var(--space-4);
 }
-/* Under the counters, a row of the titles side by side, then the crew bar on a row of its own. The ::after is a
-   zero-height full-width item that breaks the line before the titles. */
+/* Under the counters, a row of the titles side by side. The ::after is a zero-height full-width item that breaks the
+   line before the titles, and draws the divider over them when there are any. */
 .ship-popup .ship-resources::after {
   content: "";
   flex-basis: 100%;
@@ -113,6 +152,10 @@ button.zoom-button {
   /* Cancels one of the two row gaps around it. */
   margin-bottom: calc(-1 * var(--space-2));
   order: 1;
+}
+.ship-popup .ship-resources:has(.ship-title)::after {
+  margin-bottom: 0;
+  border-top: 1px solid var(--panel-rim);
 }
 .ship-popup .ship-title {
   order: 2;
@@ -200,11 +243,6 @@ button.zoom-button {
   }
 }
 
-/* Focus moves to these panels when they open (a non-modal dialog); the panel itself needs no ring. */
-.inventory-popup:focus,
-.ship-popup:focus {
-  outline: none;
-}
 /* The orbit line gets its own row under the counters, like the titles. */
 .ship-popup .ship-orbit {
   flex-basis: 100%;
@@ -212,18 +250,8 @@ button.zoom-button {
   border: 0;
 }
 
-/* Private notes (#503, NotesOverlay): a button just left of the sack (on phones, left of the ship button), and a
-   popover in the inventory's band (useBand sets top and bottom inline). Covers the room view like the inventory
-   overlay; only the popup and the button take clicks. */
-.notes-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-.notes-overlay > * {
-  pointer-events: auto;
-}
+/* Private notes (#503, NotesOverlay, a RoomOverlay): a button just left of the sack (on phones, left of the ship
+   button), and a panel in the shared band. */
 .notes-controls {
   position: absolute;
   right: calc(0.5rem + 2.5rem + 0.5rem);
@@ -234,21 +262,9 @@ button.zoom-button {
   right: 0.5rem;
 }
 .notes-popup {
-  position: absolute;
-  top: 0.5rem;
-  bottom: calc(0.5rem + var(--peek-clear, 0px));
-  left: 0.5rem;
-  right: 0.5rem;
-  box-sizing: border-box;
-  min-height: 0;
-  background-color: var(--panel-fill);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  overflow: hidden;
-}
-.notes-popup:focus {
-  outline: none;
 }
 /* The numbered tabs (wrapping onto a second row when they don't fit), then the Raw / Preview switch. */
 .notes-bar {

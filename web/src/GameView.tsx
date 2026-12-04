@@ -391,7 +391,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
               <section className="iso-room loading">{t("common.loadingShip")}</section>
             )}
             {you.alive && <RoomList view={view} layout={layout} reachable={reachable} onSelect={(target) => { select(target); setFocusActions((n) => n + 1); }} onMove={move} quiet={readOnly} />}
-            {mobile && <ShipOverlay view={view} />}
+            {mobile && <ShipOverlay view={view} open={focus === "ship"} onOpenChange={openChange.ship} />}
             {/* Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
             {!mobile && you.alive && !inExpeditionScreen && <SelfHud view={view} onInspect={() => select({ kind: "player", id: you.id })} />}
             {/* The action queue: top-right on desktop; on phones under your ID card in the top-left, as the desktop

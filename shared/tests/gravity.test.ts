@@ -179,7 +179,7 @@ describe("Gravity Simulator: never reported, always on the alert bar", () => {
     const s = ship();
     s.projects.EQUIPMENT_SENSOR = PROJECT_COMPLETE;
     breakEquipment(s, simulator(s));
-    expect(viewFor(s, "p0").alerts).toMatchObject({ broken: 1, reports: [], gravity: "broken" });
+    expect(viewFor(s, "p0").alerts).toMatchObject({ broken: 1, doors: 0, reports: [], gravity: "broken" });
   });
 
   it("alerts.gravity: broken, restarting, then null, for the living; null for the dead", () => {
@@ -191,6 +191,6 @@ describe("Gravity Simulator: never reported, always on the alert bar", () => {
     expect(viewFor(fixed, "p1").alerts.gravity).toBe("restarting");
     expect(viewFor(nextCycle(fixed), "p1").alerts.gravity).toBeNull();
     player(fixed, "p2").alive = false;
-    expect(viewFor(fixed, "p2").alerts).toEqual({ fires: 0, broken: 0, reports: [], gravity: null });
+    expect(viewFor(fixed, "p2").alerts).toEqual({ fires: 0, broken: 0, doors: 0, reports: [], gravity: null });
   });
 });

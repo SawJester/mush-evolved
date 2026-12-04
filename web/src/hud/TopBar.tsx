@@ -8,7 +8,7 @@ import { useMobile } from "../useMobile.ts";
 import { BotsPausedTag } from "./BotsPausedTag.tsx";
 import { CycleCountdown } from "./CycleCountdown.tsx";
 import { CrewBar, crewProps } from "./CrewBar.tsx";
-import { AlertBar, AlertButton, ShipResources } from "./ShipResources.tsx";
+import { AlertBar, ShipResources } from "./ShipResources.tsx";
 import { ShipStatus } from "./ShipStatus.tsx";
 import { deadCharacters } from "./TitleChip.tsx";
 import { SettingsDialog } from "./SettingsDialog.tsx";
@@ -29,7 +29,7 @@ export function TopBar({
   onLeaveShip,
 }: {
   view: PlayerView;
-  /** Phones: one strip of the clock, the alerts and the menu in place of the desktop's zones (your ID card is over the room view, as on desktop). */
+  /** Phones: one strip of the clock, the crew and the menu in place of the desktop's zones (your ID card is over the room view, as on desktop). */
   strip: boolean;
   /** Offered only where End cycle is on (testing); cycles otherwise change on the server's clock. */
   canReady: boolean;
@@ -124,14 +124,13 @@ export function TopBar({
   return (
     <header className="top-bar">
       {/* Desktop zones (UI coherence step 5): time on the left, the ship in the middle, the actions on the right. Phones
-          have one strip: the clock on the left, the crew button, the alerts and the menu on the right (top-bar.css); the AI-paused tag is
-          on the ID card in the room view (GameView). */}
+          have one strip: the clock on the left, the crew button and the menu on the right (top-bar.css); the alerts are at the
+          bottom of the ship card (ShipOverlay) and the AI-paused tag is on the ID card in the room view (GameView). */}
       {strip ? (
         <div className="summary-strip">
           {comatose ? <span /> : clock}
           <span className="summary-strip-end">
             {!comatose && view.ship && <CrewBar compact {...crewProps(view)} />}
-            {!comatose && <AlertButton hunters={view.hunters.count} alerts={view.alerts} solLinked={view.comms.linked} />}
             {menu}
           </span>
         </div>

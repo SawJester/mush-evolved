@@ -4,11 +4,10 @@
 
 import { ITrackie } from "../hud/ITrackie.tsx";
 import { SelfHud } from "../hud/SelfHud.tsx";
-import { ShipOverlay } from "../hud/ShipOverlay.tsx";
 import { useMobile } from "../useMobile.ts";
 import { GameFrame, SkeletonRoom } from "./GameFrame.tsx";
 import { CHANNELS } from "./GameSections.tsx";
-import { SampleInspect, SampleTopBar } from "./HudSections.tsx";
+import { KitShipOverlay, SampleInspect, SampleTopBar } from "./HudSections.tsx";
 import { noop, Section } from "./KitSection.tsx";
 import { chatView, humanView } from "./samples.ts";
 
@@ -37,7 +36,7 @@ export function GameScreenSection() {
           room={
             <>
               <SkeletonRoom />
-              {mobile ? <ShipOverlay view={humanView} /> : <SelfHud view={humanView} onInspect={noop} />}
+              {mobile ? <KitShipOverlay view={humanView} /> : <SelfHud view={humanView} onInspect={noop} />}
               <div className="room-corner">
                 <div className="room-title">
                   <h2>Laboratory</h2>

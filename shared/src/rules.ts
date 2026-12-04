@@ -1080,7 +1080,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     burningRooms: !blind && you.alive ? state.fires.filter((room) => fireReported(state, room)) : [],
     // Broken doors aboard, only once Defective piston sensors is complete (#330).
     brokenDoors: !blind && you.alive && doorsDetected(state) ? brokenDoors(state) : [],
-    alerts: !blind && you.alive ? alertsFor(state) : { fires: 0, broken: 0, reports: [], gravity: null },
+    alerts: !blind && you.alive ? alertsFor(state) : { fires: 0, broken: 0, doors: 0, reports: [], gravity: null },
     // `seesLine` (log.ts) says which lines are yours; room lines only within your window (#365), your private lines
     // within `privateLogWindow` (16 cycles for everyone, #578).
     // A private line names only you in the view: no one learns who else saw it (`leaked` marks a secret line others saw).
