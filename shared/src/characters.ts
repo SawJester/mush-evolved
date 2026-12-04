@@ -13,13 +13,16 @@ export const DIFFICULTIES: readonly Difficulty[] = [1, 2, 3];
 /**
  * Grammatical gender for log lines (#505): web passes it as i18next `context`, so `key_female` / `key_male`
  * are tried before the plain key, which holds gender-free wording. A non-binary character is `neutral` and
- * always gets the plain key. The current crew follow the original game's genders.
+ * always gets the plain key. The crew follow the original game's genders, except Andie (neutral).
  */
 export type Gender = "male" | "female" | "neutral";
 
 export const CHARACTERS = [
+  // Andie Graham is non-binary here (owner, 2026-12-03; the original let the player choose): gender-free log wording.
+  { id: "andie", name: "Andie Graham", given: "Andie", gender: "neutral", difficulty: 1 },
   { id: "chao", name: "Wang Chao", given: "Chao", gender: "male", difficulty: 3 },
   { id: "chun", name: "Zhong Chun", given: "Chun", gender: "female", difficulty: 3 },
+  { id: "derek", name: "Derek Hogan", given: "Derek", gender: "male", difficulty: 2 },
   { id: "eleesha", name: "Eleesha Williams", given: "Eleesha", gender: "female", difficulty: 3 },
   { id: "finola", name: "Finola Keegan", given: "Finola", gender: "female", difficulty: 1 },
   { id: "frieda", name: "Frieda Bergmann", given: "Frieda", gender: "female", difficulty: 1 },

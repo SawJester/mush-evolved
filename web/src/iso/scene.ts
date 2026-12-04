@@ -9,7 +9,7 @@
 import type { Ref } from "react";
 import type { CharacterId, EquipmentView, ItemId, RoomId, ShipLayout, SliceInfo, Spot, Target, TileKind } from "@mush2/shared";
 import { sameTarget } from "../hud/targets.ts";
-import { hostileFrame, lyingFrame, sittingFrame, spriteStrip } from "../art/assets.ts";
+import { hostileFrame, lyingFrame, sittingFrame, walkSprite } from "../art/assets.ts";
 import type { Bar } from "../scene/ActionBar.tsx";
 import { atlasUrl } from "./shipLayout.ts";
 import { CAMERA_SLICES, LOCKER_HOVER_KEY, isLockerSlice } from "./equipmentTiles.ts";
@@ -489,7 +489,8 @@ export function imageOf(s: PlacedSprite, input: Pick<SceneInput, "layout" | "roo
   const sitting = seat ? sittingFrame(o.character, seat.facing) : undefined;
   if (sitting) return { url: sitting.url, frame: sitting, keyed: false };
   const strip = (o && s.room === input.room && input.walkers.get(o.id)?.facing.strip) || "face";
-  return { url: spriteStrip(o?.character, strip), frame: { sx: 0, sy: 0, width: 32, height: 48 }, keyed: true };
+  const { url, frame, keyed } = walkSprite(o?.character, strip);
+  return { url, frame, keyed };
 }
 
 /** A person as drawn (pose, mirroring, walk cycle), the same in the scene and in their outline. */
@@ -501,7 +502,8 @@ function personPicture(s: PlacedSprite, input: SceneInput, base: Omit<ScenePictu
   const seat = input.seats.get(o.id);
   if (seat) return { ...base, image, flipX: seat.flip };
   const w = input.walkers.get(o.id);
-  const anim = w?.moving ? { ...WALK_CYCLE, loops: "forever" as const } : w?.arriving ? { ...WALK_CYCLE, loops: 2 } : undefined;
+  const walks = walkSprite(o.character, "face").walks;
+  const anim = !walks ? undefined : w?.moving ? { ...WALK_CYCLE, loops: "forever" as const } : w?.arriving ? { ...WALK_CYCLE, loops: 2 } : undefined;
   return { ...base, image, flipX: w?.facing.flip, anim, walker: w && o.id };
 }
 

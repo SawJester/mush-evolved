@@ -61,6 +61,11 @@ export interface GameCore {
   phase: "playing" | "ended";
   /** True from launch until Mush are chosen (preselection.ts): nobody is Mush yet and players may still join. */
   preselection: boolean;
+  /**
+   * The characters this ship offers (lineup.ts), rolled at launch: each alternate (Derek, Andie) may have taken the
+   * place of the one it replaces (owner, 2026-12-03). Public: the lobby's picker shows it.
+   */
+  lineup: CharacterId[];
   /** Who won, once `phase` is "ended" (victory.ts); null while playing. Public: every view has it. */
   winner: Winner | null;
   /** How it ended, set with `winner`; null while playing. Public: every view has it. */

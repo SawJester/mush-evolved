@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHARACTERS } from "../src/characters.ts";
+import { baseLineup } from "../src/lineup.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { fullViewFor, perspective, seatStarts, type FullView, type SeatStarts } from "../src/fullView.ts";
 import { swapMinds } from "../src/mind.ts";
@@ -253,8 +253,8 @@ describe("seatsAt", () => {
     swapMinds(after, a, b);
     const seats = seatsAt(fullViewFor(after, null), index);
     expect(seats.map((s) => s.seat)).toEqual(index.seats.map((s) => s.seat));
-    expect(seats[0]).toEqual({ seat: "p0", body: "p1", character: CHARACTERS[1]!.id, start: CHARACTERS[0]!.id, moved: true });
-    expect(seats[1]).toEqual({ seat: "p1", body: "p0", character: CHARACTERS[0]!.id, start: CHARACTERS[1]!.id, moved: true });
+    expect(seats[0]).toEqual({ seat: "p0", body: "p1", character: baseLineup(DEFAULT_CONFIG)[1]!, start: baseLineup(DEFAULT_CONFIG)[0]!, moved: true });
+    expect(seats[1]).toEqual({ seat: "p1", body: "p0", character: baseLineup(DEFAULT_CONFIG)[0]!, start: baseLineup(DEFAULT_CONFIG)[1]!, moved: true });
     expect(seats.slice(2).every((s) => !s.moved)).toBe(true);
   });
 

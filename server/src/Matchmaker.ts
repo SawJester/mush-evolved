@@ -16,6 +16,8 @@
 import { getServerByName, Server, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
 import {
   countVotes,
+  DEFAULT_CONFIG,
+  drawLineup,
   LOBBY_LANGUAGES,
   type CharacterId,
   type LobbyLanguage,
@@ -39,6 +41,7 @@ import { failure, logWarn } from "./log.ts";
 /** Storage keys: each account's vote is `vote:<accountId>` (one key each, so a round has no size cap). */
 const VOTE_PREFIX = "vote:";
 const NEXT_SETUP_KEY = "nextSetup";
+const NEXT_LINEUP_KEY = "nextLineup";
 
 /** A uniform draw in [0, 1) for a tie, from the platform's secure random source. */
 const secureRandom = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
@@ -53,6 +56,8 @@ interface OpenShip {
   taken: CharacterId[];
   /** The characters of unclaimed bodies (#529), which a joiner takes over. Missing on a ship stored before it: none. */
   unclaimed?: CharacterId[];
+  /** The characters it offers (lineup.ts). Missing on a ship stored before alternates: every character. */
+  lineup?: CharacterId[];
   /** Server ms when it stops taking crew (its deadline cycle begins). */
   closesAt: number;
   /** The setup it launched with, as the ship reports it (#236). */
@@ -86,6 +91,11 @@ export class Matchmaker extends Server<Env> {
   private votes = new Map<string, string>();
   /** The setup the next ship launched gets: the last round's winner, from the setup store. */
   private nextSetup: Setup = STANDARD_SETUP;
+  /**
+   * The characters the next ship offers (lineup.ts), drawn before anyone picks and shown in the lobby while no ship is
+   * open, so nobody's pick decides whether Derek or Andie is aboard (owner, 2026-12-03). Drawn again once a ship takes it.
+   */
+  private nextLineup: CharacterId[] = [];
   /** The round being counted; a launch waits for it, so it gets the winner. Never rejects. */
   private closing: Promise<void> = Promise.resolve();
   /** Per connection, its signed-in account once known (on connect or a vote), to send `myVote` to. */
@@ -107,6 +117,15 @@ export class Matchmaker extends Server<Env> {
     // Checked again: one stored before a rules change may no longer validate (GameRoom would fall back to the standard
     // setup anyway, but the lobby would show the wrong seat count).
     this.nextSetup = validateSetup(await this.ctx.storage.get(NEXT_SETUP_KEY)) ?? STANDARD_SETUP;
+    const stored = await this.ctx.storage.get<CharacterId[]>(NEXT_LINEUP_KEY);
+    if (stored) this.nextLineup = stored;
+    else await this.drawNextLineup();
+  }
+
+  /** Draws the next ship's lineup from the platform's secure random source, and stores it. */
+  private async drawNextLineup(): Promise<void> {
+    this.nextLineup = drawLineup(DEFAULT_CONFIG, crypto.getRandomValues(new Uint32Array(1))[0]!);
+    await this.ctx.storage.put(NEXT_LINEUP_KEY, this.nextLineup);
   }
 
   /** Asks the open ship how it is, and closes it once it has (a dev server fills it with bots on its own). */
@@ -119,7 +138,7 @@ export class Matchmaker extends Server<Env> {
     if (this.open?.roomId !== ship.roomId) return;
     if (status.closesAt === null) await this.shipClosed();
     else {
-      await this.setOpen({ ...ship, aboard: status.aboard, seats: status.seats, taken: status.taken, unclaimed: status.unclaimed, closesAt: status.closesAt, setupId: status.setupId });
+      await this.setOpen({ ...ship, aboard: status.aboard, seats: status.seats, taken: status.taken, unclaimed: status.unclaimed, lineup: status.lineup, closesAt: status.closesAt, setupId: status.setupId });
       this.broadcastQueue();
     }
   }
@@ -305,7 +324,7 @@ export class Matchmaker extends Server<Env> {
       let result: JoinResult;
       try {
         // Only the launching join's setup counts; the ship reports the one it really took (`setupId`).
-        result = await room.join(boarder.displayName, msg.character, this.nextSetup, boarder, this.name as LobbyLanguage);
+        result = await room.join(boarder.displayName, msg.character, this.nextSetup, boarder, this.name as LobbyLanguage, ship ? undefined : this.nextLineup);
       } catch (e) {
         await store.leaveShip(boarder.accountId, roomId, Date.now());
         throw e;
@@ -322,11 +341,13 @@ export class Matchmaker extends Server<Env> {
         if (this.open?.roomId === roomId) await this.shipClosed();
         continue;
       }
-      const { aboard, seats, taken, unclaimed, closesAt, setupId } = result;
+      const { aboard, seats, taken, unclaimed, lineup, closesAt, setupId } = result;
+      // This join launched the ship, which took the drawn lineup: the next ship gets a new one.
+      if (!ship) await this.drawNextLineup();
       // This join filled it: the open ship (or one just launched, never open) leaves pre-selection.
       if (closesAt === null) {
         if (!ship || this.open?.roomId === roomId) await this.shipClosed();
-      } else await this.setOpen({ roomId, aboard, seats, taken, unclaimed, closesAt, setupId });
+      } else await this.setOpen({ roomId, aboard, seats, taken, unclaimed, lineup, closesAt, setupId });
       this.send(connection, { type: "matched", roomId, token: result.token });
       this.broadcastQueue();
       // Its deadline is now the round's.
@@ -491,6 +512,7 @@ export class Matchmaker extends Server<Env> {
       seats: ship?.seats ?? this.nextSetup.knobs.seats,
       taken: ship?.taken ?? [],
       unclaimed: ship?.unclaimed ?? [],
+      lineup: ship ? (ship.lineup ?? null) : this.nextLineup,
       openSetupId: ship?.setupId ?? null,
     };
   }

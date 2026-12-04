@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CHARACTERS, CHARACTER_SKILLS, DIFFICULTIES, type CharacterId, type Difficulty } from "@mush2/shared";
 import { STAR_ICON, characterImage, skillIcon } from "../art/assets.ts";
@@ -15,12 +15,19 @@ const LEVEL = { 1: "easy", 2: "medium", 3: "hard" } as const satisfies Record<Di
 
 type Character = (typeof CHARACTERS)[number];
 
-/** The crew in tiers, easiest first, alphabetical by given name (what the cards show) within a tier. */
-const TIERS = DIFFICULTIES.map((difficulty) => ({
-  difficulty,
-  crew: CHARACTERS.filter((c) => c.difficulty === difficulty).sort((a, b) => a.given.localeCompare(b.given)),
-}));
-const ORDER = TIERS.flatMap((tier) => tier.crew);
+type Tier = { difficulty: Difficulty; crew: Character[] };
+
+/**
+ * The crew the ship offers in tiers, easiest first, alphabetical by given name (what the cards show) within a tier.
+ * `lineup` is the ship's (lineup.ts: Derek or Chao, Andie or Finola); null offers everyone (single player, or not known yet).
+ */
+function tiersOf(lineup: readonly CharacterId[] | null): Tier[] {
+  const offered = CHARACTERS.filter((c) => lineup === null || lineup.includes(c.id));
+  return DIFFICULTIES.map((difficulty) => ({
+    difficulty,
+    crew: offered.filter((c) => c.difficulty === difficulty).sort((a, b) => a.given.localeCompare(b.given)),
+  }));
+}
 
 /** Filled and empty (grayscale) stars for a difficulty; decoration only, the text label next to it says the same. */
 function Stars({ difficulty }: { difficulty: Difficulty }) {
@@ -43,16 +50,20 @@ function Stars({ difficulty }: { difficulty: Difficulty }) {
 export function CharacterPicker({
   taken,
   unclaimed = [],
+  lineup = null,
   onBoard,
 }: {
   taken: readonly CharacterId[];
   unclaimed?: readonly CharacterId[];
+  lineup?: readonly CharacterId[] | null;
   onBoard: (character: CharacterId) => void;
 }) {
   const mobile = useMobile();
-  const free = (id: CharacterId) => !taken.includes(id);
+  const tiers = useMemo(() => tiersOf(lineup), [lineup]);
+  const free = (id: CharacterId) => !taken.includes(id) && (lineup === null || lineup.includes(id));
   const left = (id: CharacterId) => unclaimed.includes(id);
-  return mobile ? <PhonePicker free={free} left={left} onBoard={onBoard} /> : <DesktopPicker free={free} left={left} onBoard={onBoard} />;
+  const props = { tiers, free, left, onBoard };
+  return mobile ? <PhonePicker {...props} /> : <DesktopPicker {...props} />;
 }
 
 /** Said before boarding as a body already aboard (#529): you carry on where its player left off. */
@@ -66,19 +77,20 @@ function Prompt() {
   return <p className="pod-subtitle pod-prompt">{t("lobby.pickCharacter")}</p>;
 }
 
-type PickerProps = { free: (id: CharacterId) => boolean; left: (id: CharacterId) => boolean; onBoard: (character: CharacterId) => void };
+type PickerProps = { tiers: Tier[]; free: (id: CharacterId) => boolean; left: (id: CharacterId) => boolean; onBoard: (character: CharacterId) => void };
 
-function DesktopPicker({ free, left, onBoard }: PickerProps) {
+function DesktopPicker({ tiers, free, left, onBoard }: PickerProps) {
   const { t } = useTranslation();
+  const order = tiers.flatMap((tier) => tier.crew);
   const [selected, setSelected] = useState<CharacterId | null>(null);
   // Someone may take the selected one while you look: fall back to the first free one.
-  const current = selected && free(selected) ? selected : (ORDER.find((c) => free(c.id))?.id ?? null);
-  const selectedCharacter = ORDER.find((c) => c.id === current);
+  const current = selected && free(selected) ? selected : (order.find((c) => free(c.id))?.id ?? null);
+  const selectedCharacter = order.find((c) => c.id === current);
 
   return (
     <div className="pod-picker">
       <div className="pod-tiers">
-        {TIERS.map(({ difficulty, crew }) => (
+        {tiers.map(({ difficulty, crew }) => (
           <section key={difficulty} className="pod-tier" aria-labelledby={`pod-tier-${difficulty}`}>
             <h2 className="pod-tier-heading" id={`pod-tier-${difficulty}`}>
               <Stars difficulty={difficulty} />
@@ -101,7 +113,7 @@ function DesktopPicker({ free, left, onBoard }: PickerProps) {
           {/* Every crew member's text in one grid cell each, only the selected one visible, so the text area keeps
               one height (the longest, in any language) between selections. */}
           <div className="pod-detail-stack pod-detail-texts">
-            {ORDER.map((c) => (
+            {order.map((c) => (
               <div key={c.id} className="pod-detail-stacked pod-detail-text" inert={c.id !== current}>
                 <CharacterText character={c} tooltips skills={false} />
               </div>
@@ -117,7 +129,7 @@ function DesktopPicker({ free, left, onBoard }: PickerProps) {
   );
 }
 
-function PhonePicker({ free, left, onBoard }: PickerProps) {
+function PhonePicker({ tiers, free, left, onBoard }: PickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<CharacterId | null>(null);
   // Someone may take the one you're looking at: the modal closes.
@@ -126,16 +138,16 @@ function PhonePicker({ free, left, onBoard }: PickerProps) {
   return (
     <div className="pod-picker">
       <Prompt />
-      <Tabs.Root className="pod-tabs" defaultValue={TIERS[0]?.difficulty}>
+      <Tabs.Root className="pod-tabs" defaultValue={tiers[0]?.difficulty}>
         <Tabs.List className="settings-tab-list">
-          {TIERS.map(({ difficulty }) => (
+          {tiers.map(({ difficulty }) => (
             <Tabs.Tab key={difficulty} className="settings-tab pod-tab" value={difficulty}>
               <Stars difficulty={difficulty} />
               {t(`lobby.difficulty.${LEVEL[difficulty]}`)}
             </Tabs.Tab>
           ))}
         </Tabs.List>
-        {TIERS.map(({ difficulty, crew }) => (
+        {tiers.map(({ difficulty, crew }) => (
           <Tabs.Panel key={difficulty} className="pod-tab-panel" value={difficulty} keepMounted>
             <Crew crew={crew} free={free} left={left} onPick={setOpen} />
           </Tabs.Panel>

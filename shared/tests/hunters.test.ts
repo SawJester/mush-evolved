@@ -9,7 +9,7 @@ import { PROJECT_STATUS } from "../src/projects.ts";
 import { RESEARCH_COMPLETE, researchStatus } from "../src/research.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameConfig, GameState } from "../src/types.ts";
-import { clone, costOf, type DeepPartial, makeSeats, must, nextCycle, noHunters, offered, player, testConfig } from "./support.ts";
+import { clone, costOf, type DeepPartial, makeSeats, must, nextCycle, noHunters, offered, player, testConfig, noAlternates } from "./support.ts";
 
 const TURRET_ROOM = "LASER_TURRET_A_0";
 const TURRET = "LASER_TURRET_A_0:TURRET_COMMAND";
@@ -50,7 +50,7 @@ describe("hunter waves", () => {
 
   it("spawns the opening wave when a pre-selection ship is created; waves roll and the crew can shoot, but hunters hold fire until Mush selection", () => {
     const preConfig: GameConfig = { ...DEFAULT_CONFIG, preselection: { ...PRESELECTION, seats: 4 }, hunters: { ...DEFAULT_CONFIG.hunters, waveChance: 1 }, startBrokenEquipment: [] };
-    let pre = createGame([], preConfig, 1);
+    let pre = createGame([], noAlternates(preConfig), 1);
     const startedAt = pre.cycle;
     expect([pre.hunters.points, pre.hunters.since]).toEqual([0, startedAt]);
     expect(pre.hunters.list).toHaveLength(DEFAULT_CONFIG.hunters.openingWave);
@@ -101,7 +101,7 @@ describe("hunter waves", () => {
 
   it("starts the hunters at Mush selection for a stored pre-selection ship that has none yet", () => {
     const rules = { ...PRESELECTION, seats: 8, endsOn: { day: 1, cycle: 3 } };
-    let pre = createGame([], { ...DEFAULT_CONFIG, preselection: rules }, 1);
+    let pre = createGame([], noAlternates({ ...DEFAULT_CONFIG, preselection: rules }), 1);
     pre.hunters = { points: 0, since: null, list: [], nextId: 1 };
     for (const seat of makeSeats(3)) pre = must(joinShip(pre, seat));
     expect(pre.hunters.list).toEqual([]);

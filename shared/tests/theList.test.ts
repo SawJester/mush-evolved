@@ -8,7 +8,7 @@ import type { CharacterId } from "../src/characters.ts";
 import { normalizeGame } from "../src/normalizeState.ts";
 import { joinShip, selectMush } from "../src/preselection.ts";
 import { guaranteedGroup, listSize, rollList } from "../src/theList.ts";
-import { clone, costOf, makeSeats, must, nextCycle, offered, option, player, testConfig } from "./support.ts";
+import { clone, costOf, makeSeats, must, nextCycle, offered, option, player, testConfig, noAlternates } from "./support.ts";
 
 // THE List (owner, 2026-11-21, #266; docs/plans/archive/the-list.md): the tabulator item, spawned in front storage, the
 // list's hidden state and rolls, and printing it.
@@ -122,7 +122,7 @@ describe("THE List's state", () => {
 
   it("records nothing before selection in pre-selection, then the Mush chosen", () => {
     const rules = { ...PRESELECTION, seats: 8 };
-    let s = createGame([], { ...config, preselection: rules }, 7);
+    let s = createGame([], noAlternates({ ...config, preselection: rules }), 7);
     for (const seat of makeSeats(6)) s = must(joinShip(s, seat));
     expect(s.theList).toMatchObject({ startingMush: [], selectedAt: null });
     s = clone(s);

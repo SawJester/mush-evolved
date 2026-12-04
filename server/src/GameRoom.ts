@@ -20,9 +20,10 @@ import {
   chatPageSource,
   chatPageView,
   bodyOf,
+  baseLineup,
   CHEAT_ROOM,
+  DEFAULT_CONFIG,
   nextDue,
-  CHARACTERS,
   preselectionDeadline,
   resolveConfig,
   setupOverrides,
@@ -242,6 +243,8 @@ export interface ShipStatus {
   taken: CharacterId[];
   /** The characters of unclaimed bodies (#529): a joiner who picks one takes the body over. */
   unclaimed: CharacterId[];
+  /** The characters the ship offers (lineup.ts); empty before it launches. Public. */
+  lineup: CharacterId[];
   closesAt: number | null;
   setupId: string;
 }
@@ -445,7 +448,7 @@ export class GameRoom extends Server<Env> {
    */
   async setupSinglePlayer(name: string, character: CharacterId, language?: LobbyLanguage, accountId?: string): Promise<string> {
     if (this.game || this.retired || this.unavailable) throw new Error("Game already set up");
-    const { seats, overrides, forcedRoles } = singlePlayerGame(name, character, crypto.getRandomValues(new Uint32Array(1))[0]!);
+    const { seats, overrides, forcedRoles } = singlePlayerGame(name, character, crypto.getRandomValues(new Uint32Array(1))[0]!, DEFAULT_CONFIG);
     const token = crypto.randomUUID();
     this.singlePlayer = true;
     this.language = language ?? null;
@@ -463,12 +466,13 @@ export class GameRoom extends Server<Env> {
    * `account` is the signed-in player's (the matchmaker always gives one; tests may not), and `name` their display name.
    * `language` is the matchmaker's lobby; the first join's is the ship's.
    */
-  async join(name: string, character: CharacterId, setup: Setup = STANDARD_SETUP, account?: SeatAccount, language?: LobbyLanguage): Promise<JoinResult> {
+  async join(name: string, character: CharacterId, setup: Setup = STANDARD_SETUP, account?: SeatAccount, language?: LobbyLanguage, lineup?: CharacterId[]): Promise<JoinResult> {
     // The matchmaker launches a new ship elsewhere.
     if (this.retired || this.unavailable) return { ok: false, error: "ship_closed" };
     if (!this.game && !this.launching) this.language = language ?? null;
     // One launch even if two joins arrive together.
-    this.launching ??= this.game ? Promise.resolve() : this.launch([], {}, shipOverrides(setup));
+    // A launch takes the lineup the lobby drew and showed (lineup.ts); without one (tests), the base crew.
+    this.launching ??= this.game ? Promise.resolve() : this.launch([], {}, shipOverrides(setup), undefined, lineup ?? baseLineup(DEFAULT_CONFIG));
     await this.launching;
     const seat: Seat = { id: this.seatIdFor(character), name, isBot: false, character };
     const token = crypto.randomUUID();
@@ -505,7 +509,7 @@ export class GameRoom extends Server<Env> {
     if (!this.game?.preselection) return "ship_closed";
     const taken = this.takenCharacters();
     // Characters are cosmetic, so Math.random is fine for the shuffle.
-    const picks = character ? [character] : CHARACTERS.map((c) => c.id).filter((id) => !taken.includes(id)).sort(() => Math.random() - 0.5);
+    const picks = character ? [character] : this.game.lineup.filter((id) => !taken.includes(id)).sort(() => Math.random() - 0.5);
     let error: string | null = null;
     for (const pick of picks) {
       // Full, or the Mush are chosen.
@@ -884,7 +888,7 @@ export class GameRoom extends Server<Env> {
     const setupId = this.game?.config.setupId ?? STANDARD_SETUP_ID;
     const players = this.game?.players ?? [];
     const unclaimed = players.filter((p) => p.unclaimed).map((p) => p.character);
-    return { aboard: players.length - unclaimed.length, seats, taken: this.takenCharacters(), unclaimed, closesAt: this.closesAt(), setupId };
+    return { aboard: players.length - unclaimed.length, seats, taken: this.takenCharacters(), unclaimed, lineup: this.game?.lineup ?? [], closesAt: this.closesAt(), setupId };
   }
 
   /** The characters players hold aboard (public: the picker grays them out). Unclaimed bodies' (#529) are free. */
@@ -900,7 +904,7 @@ export class GameRoom extends Server<Env> {
     return clockCycleStart(this.clockCycle + preselectionDeadline(game, rules) - game.cycle, cycleMs(this.env, game.config.cycleHours));
   }
 
-  private async launch(seats: Seat[], tokens: Record<string, PlayerId>, overrides: ConfigOverrides, forcedRoles?: Record<PlayerId, Role>): Promise<void> {
+  private async launch(seats: Seat[], tokens: Record<string, PlayerId>, overrides: ConfigOverrides, forcedRoles?: Record<PlayerId, Role>, lineup?: CharacterId[]): Promise<void> {
     const now = Date.now();
     // End cycle is for testing (only where cheats are allowed, owner, 2026-10-19) and single player. So is the cheat
     // room (#170): recorded in the overrides now, so turning the flag on or off later never adds or removes it.
@@ -912,6 +916,7 @@ export class GameRoom extends Server<Env> {
       config,
       overrides: this.overrides,
       ...(forcedRoles && { forcedRoles }),
+      ...(lineup && { lineup }),
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
       // Its own draw, so what NPCs show from day 1 (a drone's name) says nothing of `seed` (npcs.ts).
       npcSeed: crypto.getRandomValues(new Uint32Array(1))[0]!,

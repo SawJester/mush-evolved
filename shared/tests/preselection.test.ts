@@ -5,7 +5,7 @@ import { joinShip, preselectionDeadline } from "../src/preselection.ts";
 import { applyInput, type Input } from "../src/replay.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import type { GameConfig, GameState, PreselectionRules } from "../src/types.ts";
-import { makeSeats, must, nextCycle, noHunters, noIncidents, offered, player } from "./support.ts";
+import { makeSeats, must, nextCycle, noHunters, noIncidents, offered, player, noAlternates } from "./support.ts";
 
 /** Most tests use a small ship so it fills after a few joins. */
 const SMALL: PreselectionRules = { ...PRESELECTION, seats: 4 };
@@ -13,7 +13,7 @@ const config: GameConfig = noHunters(noIncidents({ ...DEFAULT_CONFIG, preselecti
 
 /** A ship launched empty in pre-selection (on day 1 cycle `startCycle`), then joined by the first `n` seats of makeSeats. */
 function ship(n: number, rules: PreselectionRules = SMALL, seed = 7, startCycle = 1): GameState {
-  let s = createGame([], { ...config, preselection: rules }, seed, {}, startCycle);
+  let s = createGame([], noAlternates({ ...config, preselection: rules }), seed, {}, startCycle);
   for (const seat of makeSeats(n)) s = must(joinShip(s, seat));
   return s;
 }
@@ -27,11 +27,11 @@ function toDeadline(s: GameState): GameState {
 
 describe("a ship in pre-selection", () => {
   it("launches empty, with nobody Mush, no titles and no rebel call yet", () => {
-    const s = createGame([], config, 1);
+    const s = createGame([], noAlternates(config), 1);
     expect(s.players).toEqual([]);
     expect(s.preselection).toBe(true);
     expect(Object.values(s.titles).every((t) => t === null)).toBe(true);
-    expect(s.comms).toEqual(createGame([], config, 2).comms);
+    expect(s.comms).toEqual(createGame([], noAlternates(config), 2).comms);
   });
 
   it("seats a joiner as a human with the start inventory, waking in the cycle they join", () => {
@@ -100,7 +100,7 @@ describe("Mush selection", () => {
 
   it("is the same for the same seed and inputs (replays)", () => {
     const run = () => {
-      let s = createGame([], config, 42);
+      let s = createGame([], noAlternates(config), 42);
       for (const seat of makeSeats(4)) s = must(applyInput(s, { type: "join", seat } satisfies Input));
       return mush(s);
     };
@@ -198,7 +198,7 @@ describe("Mush selection", () => {
 
   it("spawns the Mush sample only upon Mush selection (full ship or deadline), in any of the 27 rooms", () => {
     const allRooms = new Set(Object.keys(DEFAULT_CONFIG.rooms).filter((r) => !r.startsWith("PATROL_") && r !== "ICARUS_CRAFT"));
-    const sEmpty = createGame([], config, 7);
+    const sEmpty = createGame([], noAlternates(config), 7);
     expect(sEmpty.items.filter((i) => i.type === "mush_sample")).toHaveLength(0);
     const s3 = ship(3);
     expect(s3.items.filter((i) => i.type === "mush_sample")).toHaveLength(0);

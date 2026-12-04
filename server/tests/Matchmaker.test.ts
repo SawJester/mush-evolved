@@ -1,4 +1,4 @@
-import { PRESELECTION, type MatchmakerServerMessage, type Setup, type SetupKnobs, STANDARD_KNOBS, STANDARD_SETUP_ID } from "@mush2/shared";
+import { type CharacterId, PRESELECTION, type MatchmakerServerMessage, type Setup, type SetupKnobs, STANDARD_KNOBS, STANDARD_SETUP_ID } from "@mush2/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
 import { SetupStore } from "../src/setupStore.ts";
@@ -19,6 +19,8 @@ interface FakeShip {
   resumed?: string[];
   /** The setup the launching join gave it. */
   setup?: Setup;
+  /** The lineup the launching join gave it (lineup.ts). */
+  lineup?: CharacterId[];
   /** It launched with the standard setup instead, as GameRoom does with one that doesn't validate. */
   fellBack?: boolean;
 }
@@ -28,12 +30,13 @@ const solos = new Map<string, { name: string; character: string }>();
 const CLOSES_AT = Date.now() + 3_600_000;
 /** The fake ships' seat count. */
 const SEATS = 4;
+const NEXT_LINEUP = "nextLineup";
 
 vi.mock("partyserver", () => ({
   Server: FakeServer,
   getServerByName: async (_ns: unknown, roomId: string) => ({
-    join: async (name: string, character: string, setup: Setup, account?: SeatAccount): Promise<JoinResult> => {
-      const ship = ships.get(roomId) ?? { crew: [], closed: false, setup, fellBack: fallBack };
+    join: async (name: string, character: string, setup: Setup, account?: SeatAccount, _language?: string, lineup?: CharacterId[]): Promise<JoinResult> => {
+      const ship = ships.get(roomId) ?? { crew: [], closed: false, setup, fellBack: fallBack, lineup };
       ships.set(roomId, ship);
       const claimed = () => ship.crew.filter((c) => !c.left);
       if (ship.closed || claimed().length >= SEATS) return { ok: false, error: "ship_closed" };
@@ -77,7 +80,7 @@ function shipStatus(ship: FakeShip): ShipStatus {
   const open = !ship.closed && !ship.ended && claimed.length < SEATS;
   const setupId = ship.fellBack ? STANDARD_SETUP_ID : (ship.setup?.id ?? STANDARD_SETUP_ID);
   const unclaimed = ship.crew.filter((c) => c.left).map((c) => c.character);
-  return { aboard: claimed.length, seats: SEATS, taken: claimed.map((c) => c.character), unclaimed, closesAt: open ? CLOSES_AT : null, setupId };
+  return { aboard: claimed.length, seats: SEATS, taken: claimed.map((c) => c.character), unclaimed, lineup: ship.lineup ?? [], closesAt: open ? CLOSES_AT : null, setupId };
 }
 
 type Conn = FakeConnection<{ joined: boolean }>;
@@ -137,11 +140,33 @@ async function board(count: number, from = 0): Promise<Conn[]> {
 }
 
 describe("Matchmaker joining", () => {
+  it("draws the next ship's lineup before anyone picks, shows it, launches the ship with it, then draws again (owner, 2026-12-03)", async () => {
+    const a = await connect();
+    const shown = last(a, "queued")!.lineup!;
+    expect(shown).toHaveLength(16);
+    expect(shown.includes("chao")).toBe(!shown.includes("derek"));
+    expect(shown.includes("finola")).toBe(!shown.includes("andie"));
+    expect(await storage.get(NEXT_LINEUP)).toEqual(shown);
+    await queue(a, "Ann", "frieda");
+    const ship = ships.get(matched(a)!.roomId)!;
+    expect(ship.lineup).toEqual(shown);
+    expect(last(a, "queued")!.lineup).toEqual(shown);
+    // The next ship's is drawn anew; a later joiner boards the open ship without passing one.
+    expect(await storage.get(NEXT_LINEUP)).toHaveLength(16);
+  });
+
+  it("keeps the drawn lineup across a restart", async () => {
+    const before = await storage.get(NEXT_LINEUP);
+    const again = new Matchmaker({ storage } as never, env as never);
+    await again.onStart();
+    expect(await storage.get(NEXT_LINEUP)).toEqual(before);
+  });
+
   it("boards the first player at once, on a newly launched ship, with no bots", async () => {
     const [a] = await board(1);
     const m = matched(a!)!;
     expect(ships.get(m.roomId)!.crew).toEqual([{ name: "P0", character: "chao", accountId: expect.any(String) }]);
-    expect(last(a!, "queued")).toEqual({ type: "queued", waiting: 1, seats: SEATS, taken: [expect.any(String)], unclaimed: [], openSetupId: STANDARD_SETUP_ID });
+    expect(last(a!, "queued")).toEqual({ type: "queued", waiting: 1, seats: SEATS, taken: [expect.any(String)], unclaimed: [], lineup: expect.any(Array), openSetupId: STANDARD_SETUP_ID });
     expect(storage.alarm).toBe(CLOSES_AT);
   });
 
@@ -149,7 +174,7 @@ describe("Matchmaker joining", () => {
     const watcher = await connect();
     const [a, b] = await board(2);
     expect(matched(b!)!.roomId).toBe(matched(a!)!.roomId);
-    expect(last(watcher, "queued")).toEqual({ type: "queued", waiting: 2, seats: SEATS, taken: [expect.any(String), expect.any(String)], unclaimed: [], openSetupId: STANDARD_SETUP_ID });
+    expect(last(watcher, "queued")).toEqual({ type: "queued", waiting: 2, seats: SEATS, taken: [expect.any(String), expect.any(String)], unclaimed: [], lineup: expect.any(Array), openSetupId: STANDARD_SETUP_ID });
   });
 
   it("shows a body left unclaimed once the ship says it changed, and boards a joiner picking it onto that body (#529)", async () => {
@@ -545,7 +570,7 @@ describe("Matchmaker vote round (#236)", () => {
     expect(roomOf(crew[0]!).setup).toEqual(expect.objectContaining({ id: STANDARD_SETUP_ID }));
     expect(last(voter, "votes")).toEqual({ type: "votes", counts: {}, closesAt: null, nextSetupId: x.id });
     expect(last(voter, "myVote")).toEqual({ type: "myVote", setupId: null });
-    expect(last(voter, "queued")).toEqual({ type: "queued", waiting: 0, seats: 6, taken: [], unclaimed: [], openSetupId: null });
+    expect(last(voter, "queued")).toEqual({ type: "queued", waiting: 0, seats: 6, taken: [], unclaimed: [], lineup: expect.any(Array), openSetupId: null });
     expect(await storage.get("open")).toBeUndefined();
     expect([...storage.data.keys()].some((k) => k.startsWith("vote:"))).toBe(false);
     const [late] = await board(1, SEATS);

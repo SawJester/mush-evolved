@@ -14,7 +14,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { test } from "vitest";
-import { applyInput, CHARACTERS, createGame, nextDue, legalActions, moderateChat, readChannels, resolveConfig, singlePlayerGame, viewFor, SINGLE_PLAYER_HUMAN, type ChannelId, type GameState, type Input, type PlayerId } from "@mush2/shared";
+import { applyInput, CHARACTERS, createGame, DEFAULT_CONFIG, nextDue, legalActions, moderateChat, readChannels, resolveConfig, singlePlayerGame, viewFor, SINGLE_PLAYER_HUMAN, type ChannelId, type GameState, type Input, type PlayerId } from "@mush2/shared";
 import { BOT_CHAT_CHAIN_DEPTH, ModelBot, type Ranked } from "../src/bots.ts";
 import type { BotMessage } from "../src/prompt.ts";
 import type { Goal } from "../src/bots/goals/index.ts";
@@ -136,7 +136,7 @@ const complete: Complete = async (credentials, turns, signal) => {
 const gate = new ModelGate({ baseUrl: "https://openrouter.ai/api/v1", model: args.model, apiKey }, { budget: 100_000, maxInFlight: 2, timeoutMs: 20_000, complete });
 
 const seed = Number(args.seed);
-const setup = singlePlayerGame("Trial", "kuanti", seed);
+const setup = singlePlayerGame("Trial", "kuanti", seed, DEFAULT_CONFIG);
 // A bigger crew than single player's 9 (trial only; 16 by default, a full ship): the same bot seats, then every other
 // character in list order. Still one Mush, the passive human: bots only play crew.
 const crew = Number(args.crew);

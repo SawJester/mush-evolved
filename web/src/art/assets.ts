@@ -21,7 +21,7 @@ const portraits = urls(
 // Small pixelated character busts (icons/ui, named by first name, which is our CharacterId).
 const busts = urls(
   import.meta.glob<string>(
-    "../../../Mush/www/img/icons/ui/{chao,chun,eleesha,finola,frieda,gioele,hua,ian,janice,jinsu,kuanti,paola,raluca,roland,stephen,terrence}.png",
+    "../../../Mush/www/img/icons/ui/{andie,chao,chun,derek,eleesha,finola,frieda,gioele,hua,ian,janice,jinsu,kuanti,paola,raluca,roland,stephen,terrence}.png",
     { eager: true, query: "?url", import: "default" },
   ),
 );
@@ -29,15 +29,17 @@ const busts = urls(
 // Full-length character art for the inspector (the files not listed here are site art, not crew).
 const characterArt = urls(
   import.meta.glob<string>(
-    "../../../Mush/www/img/art/char/{wang_chao,zhong_chun,eleesha_williams,finola_keegan,frieda_bergmann,gioele_rinaldo,jiang_hua,ian_soulton,janice_kent,kim_jin_su,lai_kuan_ti,paola_rinaldo,raluca_tomescu,roland_zuccali,stephen_seagull,terrence_archer}.jpg",
+    "../../../Mush/www/img/art/char/{andie_graham,wang_chao,zhong_chun,derek_hogan,eleesha_williams,finola_keegan,frieda_bergmann,gioele_rinaldo,jiang_hua,ian_soulton,janice_kent,kim_jin_su,lai_kuan_ti,paola_rinaldo,raluca_tomescu,roland_zuccali,stephen_seagull,terrence_archer}.jpg",
     { eager: true, query: "?url", import: "default" },
   ),
 );
 
 // Portrait files use full names; jinsu's face strip has a typo in the archive.
 const PORTRAIT_FILE: Record<CharacterId, string> = {
+  andie: "andie_graham",
   chao: "wang_chao",
   chun: "zhong_chun",
+  derek: "derek_hogan",
   eleesha: "eleesha_williams",
   finola: "finola_keegan",
   frieda: "frieda_bergmann",
@@ -53,6 +55,22 @@ const PORTRAIT_FILE: Record<CharacterId, string> = {
   stephen: "stephen_seagull",
   terrence: "terrence_archer",
 };
+
+/**
+ * How a character stands and walks in the iso view: a 32x48 frame and whether it steps through a six-frame walk cycle
+ * to its right. Most use their keyed walk strip. Derek's strip has alpha and is 64px tall (his figure sits 13px down);
+ * Andie has no strip, so stands still in the cast sheet's standing frame.
+ */
+export function walkSprite(character: CharacterId | undefined, facing: "face" | "back") {
+  if (character === "andie") return { url: castSheet, frame: { sx: facing === "face" ? 0 : 32, sy: CAST_ROW.andie * 48, width: 32, height: 48 }, keyed: false, walks: false };
+  if (character === "derek") return { url: sprites[`derek_${facing}`]!, frame: { sx: 0, sy: 13, width: 32, height: 48 }, keyed: false, walks: true };
+  return { url: spriteStrip(character, facing), frame: { sx: 0, sy: 0, width: 32, height: 48 }, keyed: true, walks: true };
+}
+
+/** Whether a character's walk strip is a keyed 192x48 one, which `spriteStrip` shows as is (Derek's and Andie's aren't). */
+export function hasKeyedStrip(character: CharacterId | undefined): boolean {
+  return character !== "andie" && character !== "derek";
+}
 
 /** Unknown characters (e.g. a game saved before characters existed) fall back to a generic crew sprite. */
 export function spriteStrip(character: CharacterId | undefined, facing: "face" | "back"): string {
@@ -81,6 +99,8 @@ const LAID = { x: 544, w: 64 };
 const CAST_ROW: Record<CharacterId, number> = {
   jinsu: 0, frieda: 1, kuanti: 2, janice: 3, roland: 4, hua: 5, paola: 6, chao: 7,
   finola: 8, stephen: 9, ian: 10, chun: 11, raluca: 12, gioele: 13, eleesha: 14, terrence: 15,
+  // The alternates (owner, 2026-12-03): Derek pixel-matched to his walk strip, Andie the row below him.
+  derek: 37, andie: 38,
 };
 
 /**

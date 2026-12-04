@@ -1,6 +1,6 @@
 import { Action, EXPLORED, ICARUS_LOST, TRAVEL_UNDERWAY } from "./action.ts";
 import { canLaunchExpedition, hasSpacesuit, hasUnexplored, icarusDocked, needsSpacesuit, orbitedPlanet, runExpedition } from "../expeditions.ts";
-import { CANT_FLY, CHRONIC_VERTIGO, groundedBy } from "../patrol.ts";
+import { CHRONIC_VERTIGO, groundedBy } from "../patrol.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type IcarusTakeoffActionData = { type: "icarus_takeoff" };
@@ -29,7 +29,7 @@ export class IcarusTakeoffAction extends Action<IcarusTakeoffActionData> {
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): IcarusTakeoffActionData[] {
     const refused = this.validate(state, player);
-    const shown = refused === null || refused === TRAVEL_UNDERWAY || refused === EXPLORED || refused === ICARUS_LOST || refused === CANT_FLY || refused === CHRONIC_VERTIGO;
+    const shown = refused === null || refused === TRAVEL_UNDERWAY || refused === EXPLORED || refused === ICARUS_LOST || refused === CHRONIC_VERTIGO;
     return shown ? [{ type: "icarus_takeoff" }] : [];
   }
 
