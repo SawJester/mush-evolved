@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { manoeuvre } from "../src/actions/takeoff.ts";
 import { fireCycle } from "../src/fire.ts";
-import { emptyGlory, grantGlory, settleGlory } from "../src/glory.ts";
+import { emptyGlory, grantGlory, grantGlorySplit, settleGlory } from "../src/glory.ts";
 import { INVERTEBRATE_SHELL_ITEM } from "../src/itemIds.ts";
 import { launchShip } from "../src/launch.ts";
 import { swapMinds } from "../src/mind.ts";
@@ -230,5 +230,51 @@ describe("glory per mind", () => {
     const { config: _config, ...raw } = structuredClone(s);
     for (const p of raw.players) delete (p as Partial<typeof p>).glory;
     expect(normalizeGame(raw, {}).players.map((p) => p.glory)).toEqual(s.players.map(() => emptyGlory()));
+  });
+});
+
+describe("glory gain log lines (#549)", () => {
+  const gloryLines = (s: GameState, id: string) => viewFor(s, id).log.filter((e) => e.key === "gloryGained");
+
+  it("logs a private line for each unsealed real-score gain, visible only to its receiver", () => {
+    const s = ship();
+    for (const p of s.players) p.room = "REFECTORY";
+    grantGlory(s, HUMAN, "p1");
+    const p1Lines = gloryLines(s, "p1");
+    expect(p1Lines).toHaveLength(1);
+    expect(p1Lines[0]!.kind).toBe("private");
+    expect(p1Lines[0]!.params).toEqual({ gloryCause: HUMAN, points: pts(s, HUMAN) });
+    for (const id of ["p0", "p2", "p3"]) expect(gloryLines(s, id)).toEqual([]);
+  });
+
+  it("logs each receiver's split share on grantGlorySplit", () => {
+    const s = createGame(makeSeats(4), testConfig({ glory, mushCount: 2 }), 1, { p0: "mush", p1: "mush" });
+    grantGlorySplit(s, "HULL_LOST", s.players.filter((p) => p.role === "mush"));
+    expect(gloryLines(s, "p0").map((e) => e.params)).toEqual([{ gloryCause: "HULL_LOST", points: 3 }]);
+    expect(gloryLines(s, "p1").map((e) => e.params)).toEqual([{ gloryCause: "HULL_LOST", points: 3 }]);
+    for (const id of ["p2", "p3"]) expect(gloryLines(s, id)).toEqual([]);
+  });
+
+  it("logs nothing for CYCLE_HUMAN", () => {
+    const s = ship();
+    grantGlory(s, "CYCLE_HUMAN", "all");
+    expect(s.log.filter((e) => e.key === "gloryGained")).toEqual([]);
+  });
+
+  it("logs nothing for human-ledger-only gains on a Mush", () => {
+    const s = ship();
+    grantGlory(s, HUMAN, "humans");
+    grantGlory(s, HUMAN, "p0");
+    expect(gloryLines(s, "p0")).toEqual([]);
+    for (const id of ["p1", "p2", "p3"]) expect(gloryLines(s, id)).toHaveLength(1);
+  });
+
+  it("logs nothing for sealed gains, neither on grant nor on settlement", () => {
+    const s = ship();
+    grantGlory(s, SEALED, "p1");
+    grantGlory(s, HUMAN, "p1", { sealed: true });
+    expect(s.log.filter((e) => e.key === "gloryGained")).toEqual([]);
+    endGame(s, "humans", "sol");
+    expect(s.log.filter((e) => e.key === "gloryGained")).toEqual([]);
   });
 });

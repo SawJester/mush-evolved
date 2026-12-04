@@ -286,6 +286,8 @@ export interface GameCore {
   hullLost: number;
   /** Alien species Ian has sown, each paying his `NATURALIST` glory once (#547). Never sent. */
   naturalistSown: string[];
+  /** Titles Stephen has been paid `AMBITIOUS` glory for, each once a game (#548). Never sent. */
+  ambitiousTitles: TitleId[];
   /** Rooms booby-trapped with a spore by a Mush Trapper (traps.ts, #473). Only whether your current room is trapped reaches a living Mush (`PlayerView.roomTrapped`). */
   trappedRooms: RoomId[];
   /** Who set each room's trap: the mind (`PlayerState.mind`), for their glory when it contaminates (glory.ts). Never sent. */

@@ -2137,7 +2137,7 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     const back = runOut(go(s));
     for (const id of ["p0", "p1", "p2", "p3"] as const) {
       expect(player(back, id).statuses).not.toContain("dirty");
-      expect(back.log.some((e) => e.visibleTo !== "all" && e.visibleTo.includes(id) && e.key !== "expeditionReturned" && e.key !== "expeditionTakeoff")).toBe(false);
+      expect(back.log.some((e) => e.visibleTo !== "all" && e.visibleTo.includes(id) && e.key !== "expeditionReturned" && e.key !== "expeditionTakeoff" && e.key !== "gloryGained")).toBe(false);
     }
 
     const solo = flying({ tags: ["FOREST"], config: { dirtyChance: 1 }, events: only({ kind: "nothing", weight: 1 }) });

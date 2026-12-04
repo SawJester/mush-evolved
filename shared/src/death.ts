@@ -204,6 +204,9 @@ function deathGlory(state: GameState, dead: Readonly<PlayerState>, killer: Reado
   // Sealed when NERON didn't announce the death with its role (BIOS off, or a Defacer's room), or it would reveal it.
   const announced = state.bios.death_announcements && !isDefaced(state, dead.room);
   if (dead.role === "mush" && killer?.role === "human") grantGlory(state, "MUSHICIDE", killer.id, { sealed: !announced });
+  // #548: Gioele's per Mush death (sealed the same way), Chao's per killing blow on anyone else.
+  if (dead.role === "mush") grantGlory(state, "MUSH_FEAR", "all", { sealed: !announced });
+  if (killer && killer.id !== dead.id) grantGlory(state, "PSYCHOPAT", killer.id);
 }
 
 /**

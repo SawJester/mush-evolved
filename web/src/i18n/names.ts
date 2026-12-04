@@ -283,6 +283,7 @@ export function useNames() {
   const research = (id: string): string => t(`research.names.${id}` as never, { defaultValue: id });
   const project = (id: string): string => t(`projects.names.${id}` as never, { defaultValue: id });
   const title = (id: string) => t(`titles.names.${id}` as never, { defaultValue: id });
+  const gloryCause = (id: string) => t(`glory.causes.${id}` as never, { defaultValue: id });
   const rebelBase = (id: string) => t(`comms.rebels.${id}.name` as never, { defaultValue: id });
   const action = (type: string) => {
     const key = (ACTION_NAME_KEYS as Partial<Record<string, string>>)[type];
@@ -328,6 +329,8 @@ export function useNames() {
     if (typeof params.entry === "string") resolved.entry = t(`comms.xyloph.${params.entry}` as never, { defaultValue: params.entry });
     // A cause of death (shared/src/death.ts, #177).
     if (typeof params.cause === "string") resolved.cause = t(`deathCause.${params.cause}` as never, { defaultValue: params.cause });
+    // A glory cause (shared/src/glory.ts, #549).
+    if (typeof params.gloryCause === "string") resolved.gloryCause = gloryCause(params.gloryCause);
     // The jukebox's songs (shared/src/jukebox.ts), by the character whose favourite each is.
     for (const song of ["song", "song1", "song2", "song3"] as const) if (typeof params[song] === "string") resolved[song] = jukeboxSong(params[song]);
     // A ninja's name is `SOMEONE` (shared/src/log.ts): "someone", capitalized when the line starts with it.
@@ -351,5 +354,5 @@ export function useNames() {
   const logLine = (entry: Pick<LogEntry, "key" | "params" | "maskedActor">): string =>
     spokenPieces(logPieces(entry), t);
 
-  return { room, equipment, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
+  return { room, equipment, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, gloryCause, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
 }

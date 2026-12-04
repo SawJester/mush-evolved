@@ -108,6 +108,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   fireBy: { reach: "never", test: "gloryUpkeep.test.ts", note: "The Mush Pyromaniac mind behind a pending or burning fire's chain, for their glory (#545). Never sent (leaks.test.ts)." },
   diseaseBy: { reach: "never", test: "gloryUpkeep.test.ts", note: "The Mush Bacteriophile mind behind each player's disease chain, for their glory (#545). Never sent (leaks.test.ts)." },
   naturalistSown: { reach: "never", test: "gloryCharacters.test.ts", note: "Alien species Ian has sown, for his NATURALIST glory (#547). Never sent (leaks.test.ts)." },
+  ambitiousTitles: { reach: "never", test: "gloryCrew.test.ts", note: "Titles Stephen has been paid AMBITIOUS glory for (#548). Never sent; title ids are in every view, so no sentinel." },
   hullLost: { reach: "never", test: "gloryUpkeep.test.ts", note: "Hull lost over the game, for the Mush's HULL_LOST glory (#545). Never sent (leaks.test.ts)." },
   fairyRings: { reach: "room", test: "fairyRings.test.ts", note: "Fairy Rings (Mycelium Spirit): only as `PlayerView.roomFairyRing` to a living, non-blind Mush in that room; never the owner mind or whether it was tapped (leaks.test.ts too)." },
   gravityRestarting: { reach: "public", test: "gravity.test.ts", note: "Not secret: the living see it on the alert bar (`alerts.gravity`), and NERON announces when gravity is back (owner, 2026-11-22)." },

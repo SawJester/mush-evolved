@@ -509,11 +509,48 @@
   margin: 0 0 var(--space-2);
   font-size: 0.8rem;
 }
-.chat-pages .chat-page-step {
+/* « ‹ › » and the unread bar's Jump: bold text links in the accent, like the page numbers but easier to aim at. The
+   ::before widens the tap target past the text without making the bar taller. The arrows are larger so the thin
+   glyphs read. */
+.chat-pages button.chat-page-step,
+.unread-bar button.unread-bar-jump {
+  position: relative;
   flex: none;
-  min-width: 26px;
+  height: auto;
   margin: 0;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
+  background: none;
+  color: var(--accent);
+  text-shadow: none;
+  font: inherit;
+  font-weight: bold;
+  line-height: 1;
+}
+.chat-pages button.chat-page-step {
+  min-width: 24px;
+  font-size: 1.2rem;
+}
+.chat-pages button.chat-page-step::before,
+.unread-bar button.unread-bar-jump::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.chat-pages button.chat-page-step:disabled {
+  color: var(--muted);
+  opacity: 0.6;
+}
+@media (hover: hover) {
+  .chat-pages button.chat-page-step:hover:not(:disabled),
+  .unread-bar button.unread-bar-jump:hover {
+    text-decoration: underline;
+  }
+}
+.chat-pages button.chat-page-step:focus-visible,
+.unread-bar button.unread-bar-jump:focus-visible {
+  text-decoration: underline;
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
 }
 .chat-page-numbers,
 .chat-page-of {
@@ -568,6 +605,18 @@
   .chat-page-current {
     padding: 4px 6px;
   }
+  /* The arrows are about 19px of text; 36px wide and reaching 6px past the text above and below (into the bar's
+     bottom margin), each is a 36×31px target. */
+  .chat-pages button.chat-page-step {
+    min-width: 36px;
+  }
+  .unread-bar button.unread-bar-jump {
+    padding: 0 var(--space-2);
+  }
+  .chat-pages button.chat-page-step::before,
+  .unread-bar button.unread-bar-jump::before {
+    inset: -6px 0;
+  }
 }
 .chat-page-current {
   padding: 2px 3px;
@@ -579,27 +628,49 @@
   color: var(--muted);
 }
 
+/* What sits above the feed (the page bar, the unread bar), ruled off from it so the scrolling area's top edge is
+   plain. Empty, as on a one-page channel with nothing unread, it takes no room. */
+.thread-head {
+  flex: none;
+  margin: 0 0 var(--space-1);
+  border-bottom: 1px solid rgb(255 255 255 / 0.2);
+}
+.thread-head:empty {
+  display: none;
+}
+
 /* "12 new messages · Jump", between the page bar and the feed while the oldest unread message is out of sight. At
-   360px the text may wrap; Jump never shrinks. */
+   360px the text may wrap; Jump never shrinks. At its left, the unread message marker (an amber bar under the recent
+   icon, as on the rows below), so it reads as being about them. */
 .unread-bar {
+  position: relative;
+  isolation: isolate;
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin: 0 0 var(--space-2);
-  padding-left: var(--space-2);
-  border-left: 3px solid #d8332f;
   font-size: 0.8rem;
+}
+.unread-bar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 6.5px;
+  width: 3px;
+  background: var(--gold-mid);
+  z-index: -1;
+  pointer-events: none;
+}
+.unread-bar-icon {
+  flex: none;
+  image-rendering: pixelated;
 }
 .unread-bar-text {
   flex: 1;
   min-width: 0;
   font-weight: bold;
-}
-.unread-bar-jump {
-  flex: none;
-  margin: 0;
-  padding: 0 var(--space-2);
 }
 /* A message focused from the keyboard (#400: focusing marks it read). A click focuses it too, without the ring. */
 .feed > li[data-seq]:focus,
