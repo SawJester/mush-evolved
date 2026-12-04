@@ -6904,3 +6904,7 @@ Replaced the top bar's alarm 3-slice (alarm_left/bg/right PNGs and the animated 
 - **What worked:** Centralizing `gloryGained` in `credit` covered both `grantGlory` and `grantGlorySplit` cleanly without import cycles; running `npm run verify` caught three existing shared tests (`expeditions.test.ts`, `merchants.test.ts`, `navigation.test.ts`) that asserted on exact log slices/tails.
 
 - **2026-12-03 — Drop is instant (owner):** Set `this.instant = type === "drop"` on `TransferAction` (`shared/src/actions/transfer.ts`) so dropping items resolves immediately without queuing or getting out of bed, while `take` remains timed.
+
+### 2026-12-03 — Cycle clock icon (`casio.png`)
+
+Added `Mush/www/img/icons/ui/casio.png` (15x18) as `CYCLE_CLOCK_ICON` in `web/src/art/assets.ts` and rendered it before the countdown digits in `CycleCountdown` (`web/src/hud/CycleCountdown.tsx`, styled with `.cycle-clock` in `web/src/styles/top-bar.css`), matching the planet icon layout on the expedition clock.

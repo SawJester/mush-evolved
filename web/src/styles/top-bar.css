@@ -32,6 +32,15 @@
   font-size: 0.85rem;
   white-space: nowrap;
 }
+.cycle-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.cycle-clock img {
+  display: block;
+  image-rendering: pixelated;
+}
 .cycle-countdown {
   display: inline-flex;
   align-items: baseline;

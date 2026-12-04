@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { CYCLE_CLOCK_ICON } from "../art/assets.ts";
 import { useCountdown } from "./useCountdown.ts";
 
 /** Time left in the cycle as h:mm:ss, ticking each second, with fixed-width digit cells so Pixel Square doesn't jitter. */
@@ -6,8 +7,11 @@ export function CycleCountdown({ nextCycleAt }: { nextCycleAt: number }) {
   const { t } = useTranslation();
   const time = useCountdown(nextCycleAt);
   return (
-    <span className="cycle-countdown" role="img" aria-label={t("stat.nextCycle", { time })}>
-      <ClockDigits time={time} />
+    <span className="cycle-clock" role="img" aria-label={t("stat.nextCycle", { time })}>
+      <img src={CYCLE_CLOCK_ICON} alt="" />
+      <span className="cycle-countdown" aria-hidden="true">
+        <ClockDigits time={time} />
+      </span>
     </span>
   );
 }
