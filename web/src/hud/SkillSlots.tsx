@@ -2,7 +2,7 @@
 // to everyone in the room; someone else's empty slots are left out. On your own portrait an empty slot is an amber socket with a gold plus that opens the picker; picks are
 // permanent. The book slot is filled only by reading a skill book (an item action), so it never has a plus.
 // Which skills can be picked comes from view.actions, never computed here.
-// A Mush looking at their own portrait, or another living Mush in their room, gets a toggle at the top that swaps the
+// A Mush looking at their own portrait, or another living Mush in their room, gets a toggle left of the top slot that swaps the
 // stack for the four Mush skill slots. It only changes what is drawn (to save space); both sets stay picked.
 // The picker is a FramedDialog, like the settings window. Choosing a skill swaps the list for a confirmation of that
 // one skill in the same window; Back, Escape or a click outside returns to the list.

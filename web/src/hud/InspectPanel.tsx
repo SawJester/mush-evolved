@@ -5,9 +5,8 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
-import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterGivenName, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
+import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
 import { BROKEN_ICON, characterImage, hostileSprite, portrait } from "../art/assets.ts";
-import { useMobile } from "../useMobile.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { equipmentByTileKey, roomAsBuilt } from "../iso/equipmentTiles.ts";
 import { frameRect } from "../iso/placement.ts";
@@ -66,13 +65,6 @@ export function InspectPanel({
 }) {
   const { t } = useTranslation();
   const names = useNames();
-  const mobile = useMobile();
-  // Phones only: desktop clears a selection by clicking elsewhere in the room.
-  const deselect = mobile && onDeselect && (
-    <button type="button" className="inspect-deselect" onClick={onDeselect}>
-      {t("inspect.deselect")}
-    </button>
-  );
   const labelFor = ({ action, cost, chance }: ActionOption): ReactNode => {
     const weapon = attackWeapon(view, action);
     const fruit = graftFruit(view, action);
@@ -129,11 +121,34 @@ export function InspectPanel({
             : resolved
             ? names.itemOf(resolved.item)
             : undefined;
+  // The line that sits under the name in the details; on phones it follows the name in the header row instead.
+  const targetSub =
+    resolved?.kind === "equipment"
+      ? t("inspect.equipment")
+      : resolved?.kind === "hostile"
+        ? t("hostiles.sub")
+        : resolved?.kind === "item"
+          ? itemSubtitle(resolved.item, names)
+          : undefined;
 
   return (
     <aside className="panel inspect" ref={root} tabIndex={-1}>
       <div className="panel-head">
         <h2>{t("nav.inspect")}</h2>
+      </div>
+      {/* The target's name over everything, with a close button that deselects (disabled while you are the one shown). */}
+      <div className="inspect-head">
+        <span className="inspect-head-name">
+          <strong>{targetName}</strong>
+          {targetSub && <span className="sub inspect-head-sub">{targetSub}</span>}
+        </span>
+        <button
+          type="button"
+          className="dialog-header-close"
+          aria-label={t("inspect.deselect")}
+          disabled={!onDeselect}
+          onClick={onDeselect}
+        />
       </div>
       <div className="inspect-body">
       {resolved && (
@@ -141,9 +156,8 @@ export function InspectPanel({
           <Details view={view} layout={layout} resolved={resolved} onAction={onAction} />
         </div>
       )}
-      {(options.length > 0 || doc || kube || canRename || announce || deselect) && (
+      {(options.length > 0 || doc || kube || canRename || announce) && (
         <div className="inspect-actions" role="group" aria-label={targetName}>
-          {deselect}
           {doc && <DocumentReader document={doc} />}
           {kube && <SuperkubeOpener view={view} onKube={kube} onSpawnBot={onSpawnBot} />}
           {announce && <AnnounceButton onAnnounce={announce} hasAnnouncement={view.announcement !== null} />}
@@ -210,15 +224,13 @@ export function InspectPanel({
 function Details({ view, layout, resolved, onAction }: { view: PlayerView; layout?: ShipLayout; resolved: Resolved; onAction: (action: Action) => void }) {
   const { t } = useTranslation();
   const names = useNames();
-  const mobile = useMobile();
   switch (resolved.kind) {
     case "player": {
       const { person } = resolved;
       const character = CHARACTERS.find((c) => c.id === person.character);
       const art = characterImage(person.character);
       const isYou = person.id === view.you.id;
-      // The phone layout shows only the given name, to keep the figure label short.
-      const displayName = mobile ? characterGivenName(person.character) : characterName(person.character);
+      const displayName = characterName(person.character);
       const whoName = (id: string | undefined): string | undefined => {
         if (!id) return undefined;
         const match = id === view.you.id ? view.you : view.players.find((o) => o.id === id);
@@ -234,7 +246,6 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
             ) : (
               <img className="inspect-portrait" src={portrait(person.character)} alt="" />
             )}
-            {character && <span className="inspect-figure-name">{displayName}</span>}
             <SkillSlots
               view={view}
               skills={person.skills}
@@ -261,8 +272,6 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
         <>
           <EquipmentSprite view={view} layout={layout} equipment={resolved.equipment} />
           <div className="inspect-name">
-            <strong>{names.equipment(resolved.equipment.type)}</strong>
-            <div className="sub">Equipment in {names.room(view.you.room)}</div>
             {description && (
               <p className="sub inspect-description">
                 <RichText text={description} />
@@ -289,9 +298,6 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
           : ownerId === view.you.id
             ? view.you.character
             : view.players.find((p) => p.id === ownerId)?.character;
-      const subtitle = resolved.item.drone
-        ? (resolved.item.customName ?? names.drone(resolved.item.drone.name, resolved.item.drone.serial))
-        : resolved.item.customName;
       const description = names.itemDescription(resolved.item.type);
       return (
         <>
@@ -301,11 +307,7 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
             </ItemFace>
             <ItemAttrIcons item={resolved.item} mpPenalty={view.config.heavyMpPenalty} ownerCharacter={ownerCharacter} />
           </div>
-          <div className="inspect-name inspect-item-name">
-            <strong>{names.itemOf(resolved.item)}</strong>
-            {subtitle && <div className="sub inspect-drone">{subtitle}</div>}
-            {ITEM_TYPES[resolved.item.type]?.notImplemented && <div className="sub">{t("itemAttr.notImplemented")}</div>}
-          </div>
+          {ITEM_TYPES[resolved.item.type]?.notImplemented && <div className="sub inspect-item-name">{t("itemAttr.notImplemented")}</div>}
           {description && (
             <p className="sub inspect-description">
               <RichText text={description} />
@@ -332,8 +334,6 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
         <>
           {sprite && <span className="inspect-hostile" style={sprite} aria-hidden="true" />}
           <div className="inspect-name">
-            <strong>{names.hostileName(hostile.kind)}</strong>
-            <div className="sub">{t("hostiles.sub")}</div>
             <div className="sub">{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
           </div>
         </>
@@ -342,9 +342,6 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
     case "door":
       return (
         <>
-          <div className="inspect-name">
-            <strong>{t("peek.doorTo", { room: names.room(resolved.door.to) })}</strong>
-          </div>
           {resolved.door.broken && (
             <div className="sub inspect-broken">
               <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
@@ -353,6 +350,11 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
         </>
       );
   }
+}
+
+/** The line under an item's name: its custom name, or a drone's name and serial. */
+function itemSubtitle(item: Extract<Resolved, { kind: "item" }>["item"], names: ReturnType<typeof useNames>): string | undefined {
+  return item.drone ? (item.customName ?? names.drone(item.drone.name, item.drone.serial)) : item.customName;
 }
 
 /**
@@ -480,8 +482,9 @@ function EquipmentSprite({ view, layout, equipment }: { view: PlayerView; layout
   if (!tile || !slice || !sheet || !url) return null;
   const { sx, sy } = frameRect(slice, tile.frame);
   const w = slice.width;
+  // Drawn at the art's own size, not stretched to the column, so a tall one (a shower) doesn't push the text far down.
   return (
-    <div className="inspect-sprite-box" style={{ "--ratio": w / slice.height } as CSSProperties}>
+    <div className="inspect-sprite-box" style={{ "--w": `${w}px` } as CSSProperties}>
       <div
         className="inspect-sprite"
         role="img"

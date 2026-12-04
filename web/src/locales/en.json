@@ -280,6 +280,7 @@
   "inspect": {
     "self": "{{character}} (you): inspect",
     "deselect": "Deselect",
+    "equipment": "Equipment",
     "fruitUnknown": "Effects are unknown: only a Botanist, Chef or Polyvalent knows this species.",
     "fruitBuffs": {
       "treat_disease": "Treat Disease (diseases heal 1 cycle faster per cycle for 4 cycles)",

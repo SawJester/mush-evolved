@@ -287,6 +287,7 @@
   "inspect": {
     "self": "{{character}} (vous) : inspecter",
     "deselect": "Désélectionner",
+    "equipment": "Équipement",
     "fruitUnknown": "Les effets sont inconnus : seul un Botaniste, Cuistot ou Polyvalent connaît cette espèce.",
     "fruitBuffs": {
       "treat_disease": "Soin des maladies (les maladies guérissent d'un cycle de plus par cycle pendant 4 cycles)",
