@@ -22,7 +22,7 @@ import { spawnInRoom } from "./items.ts";
 import { type HasRng, roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
 import type { CharacterId } from "./characters.ts";
 import type { ItemTypeId } from "./itemIds.ts";
-import { isPilgredRepaired, PILGRED_COMPLETE } from "./pilgred.ts";
+import { isPilgredRepaired, PILGRED_COMPLETE, pilgredGlory } from "./pilgred.ts";
 import { completeProject, loseProject, tradableProjects } from "./projectEffects.ts";
 import { availableProjects, type ProjectId } from "./projects.ts";
 import { hasSkill, SKILFUL_ROLES, type SkillId } from "./skills.ts";
@@ -346,9 +346,12 @@ export function closeDeal(state: GameState, officer: Readonly<PlayerState>, sign
           completeProject(state, project);
         }
         break;
-      case "pilgred":
+      case "pilgred": {
+        const before = state.pilgred.progress;
         state.pilgred.progress = PILGRED_COMPLETE;
+        pilgredGlory(state, before);
         break;
+      }
     }
   }
   officerSays(state, signal, officer, "signals.officer.deal", { deal: index });

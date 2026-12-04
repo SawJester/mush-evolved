@@ -2,7 +2,7 @@ import { Action, type ActionCost, type ActionVisibility, isString } from "./acti
 import { neronAnnounce } from "../chat.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { contribute } from "../relay.ts";
-import { isPilgredRepaired, PILGRED_COMPLETE, PILGRED_SKILLS, pilgredTerminalsHere } from "../pilgred.ts";
+import { isPilgredRepaired, PILGRED_COMPLETE, PILGRED_SKILLS, pilgredGlory, pilgredTerminalsHere } from "../pilgred.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
 
@@ -50,7 +50,9 @@ export class RepairPilgredAction extends Action<RepairPilgredActionData> {
 
   override apply(state: GameState, player: PlayerState, _target: RepairPilgredActionData): void {
     // PILGRED is never boosted by BIOS CPU priority (bonus = 0).
+    const before = state.pilgred.progress;
     state.pilgred.progress = contribute(state, state.pilgred.pool, state.config.pilgred.progress, player, PILGRED_SKILLS, PILGRED_COMPLETE, 0);
+    pilgredGlory(state, before);
     if (!isPilgredRepaired(state)) {
       logPrivate(state, player.id, "pilgredRepaired");
       return;

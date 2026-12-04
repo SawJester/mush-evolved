@@ -1100,6 +1100,25 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     // A Bacteriophile's disease caught, and each catch that spreads from it down the chain, to the mind that gave it.
     // Sealed: other players' diseases are private, so a gain would show who caught one (or that a Hygienist resisted).
     DISEASE_CASCADE: { points: 1, team: "mush", scope: "perso", sealed: true },
+    // Character glory, science and ship (#547; owner, 2026-12-03). Human causes limited to one character: a Mush
+    // playing them earns them on the human ledger only. Paid to whoever plays the character, whoever caused it.
+    // Chun, at each new day she is alive (active or not).
+    CHUN_LIVES: { points: 1, team: "human", scope: "perso", character: "chun" },
+    // Chun, per research completed that needs her (`RESEARCH_REQUIRES[…].chun`).
+    PRECIOUS_BODY: { points: 4, team: "human", scope: "perso", character: "chun" },
+    // Finola, per anti-Mush research completed (`ANTI_MUSH_RESEARCH`, research.ts).
+    MUSH_SPECIALIST: { points: 3, team: "human", scope: "perso", character: "finola" },
+    // Raluca, per 20% mark PILGRED crosses below 100 (the owner's +4, replacing the original's +2), whatever raised it.
+    // Sealed: PILGRED's progress is seen only at its terminal, and a gain would show a mark had been crossed.
+    PILGRED_MOTHER: { points: 4, team: "human", scope: "perso", character: "raluca", sealed: true },
+    // Raluca, when PILGRED reaches 100% (owner: +16 for the last mark instead of +4). Not sealed: the repair is announced.
+    PILGRED_MOTHER_DONE: { points: 16, team: "human", scope: "perso", character: "raluca" },
+    // Kuan Ti, per NERON project completed, however (core work, NERON participation or update, a merchant).
+    MAGELLAN_ARK: { points: 2, team: "human", scope: "perso", character: "kuanti" },
+    // Ian, the first time he sows each alien species, base or hybrid (`GameState.naturalistSown`); never for a graft.
+    NATURALIST: { points: 3, team: "human", scope: "perso", character: "ian" },
+    // Terrence, per drone upgrade he makes.
+    ROBOTIC_GRAAL: { points: 4, team: "human", scope: "perso", character: "terrence" },
   },
 });
 

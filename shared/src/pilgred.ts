@@ -2,6 +2,7 @@
 // plan in docs/scratchpad/archive/pilgred-plan.md). Progress is state (`GameState.pilgred`), seen only by the living in a room
 // with the PILGRED terminal. Once it is repaired, the Commander can return to Sol (actions/return_to_sol.ts).
 
+import { grantGlory } from "./glory.ts";
 import { allLaunchKeysIn, hasTitleAccess } from "./titles.ts";
 import type { GameState, PlayerState } from "./types.ts";
 
@@ -9,6 +10,18 @@ export const PILGRED_COMPLETE = 100;
 
 /** Skills that speed up a repair, each by `config.pilgred.progress.skillBoost` (the original's PILGRED_TAGS). */
 export const PILGRED_SKILLS = ["engineer", "physicist"] as const;
+
+/**
+ * Raluca's glory for PILGRED rising from `before` to its current progress (#547; owner, 2026-12-03): `PILGRED_MOTHER`
+ * for each 20% mark crossed below 100, `PILGRED_MOTHER_DONE` on reaching 100, whoever or whatever raised it.
+ */
+export function pilgredGlory(state: GameState, before: number): void {
+  const step = PILGRED_COMPLETE / 5;
+  const mark = (progress: number) => Math.floor(Math.min(progress, PILGRED_COMPLETE) / step);
+  const from = Math.max(0, mark(before));
+  const to = mark(state.pilgred.progress);
+  for (let m = from + 1; m <= to; m++) grantGlory(state, m * step >= PILGRED_COMPLETE ? "PILGRED_MOTHER_DONE" : "PILGRED_MOTHER", "all");
+}
 
 export function isPilgredRepaired(state: Readonly<Pick<GameState, "pilgred">>): boolean {
   return state.pilgred.progress >= PILGRED_COMPLETE;

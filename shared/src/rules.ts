@@ -242,6 +242,7 @@ export function createGame(
     fireBy: {},
     diseaseBy: {},
     hullLost: 0,
+    naturalistSown: [],
     trappedRooms: [],
     trapSetBy: {},
     fairyRings: [],
@@ -746,6 +747,8 @@ function advanceCycle(state: GameState, at?: number): void {
   const newDay = (state.cycle - 1) % cyclesPerDay === 0;
   if (state.config.drugDispenser.resetCycles.includes(((state.cycle - 1) % cyclesPerDay) + 1) && hasDrugDispenser(state)) resetDrugDispenser(state);
   if (newDay) {
+    // Chun's +1 per day alive (#547; owner, 2026-12-03: active or not).
+    grantGlory(state, "CHUN_LIVES", "all");
     state.sporesToday = 0;
     for (const ring of state.fairyRings) delete ring.tapped;
     state.missionIssuedToday = false;

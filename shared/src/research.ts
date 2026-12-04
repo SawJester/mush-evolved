@@ -157,6 +157,16 @@ export const RESEARCH_REQUIRES: Readonly<Partial<Record<ResearchId, ResearchRequ
   SUPER_CALC: { items: ["super_map"] },
 };
 
+/**
+ * The anti-Mush researches, for Finola's `MUSH_SPECIALIST` glory (#547): every research that needs a Mush sample, the
+ * Mush genome disk, a dead Mush or Chun, as eMush tags them.
+ */
+export const ANTI_MUSH_RESEARCH: ReadonlySet<ResearchId> = new Set(
+  (Object.entries(RESEARCH_REQUIRES) as [ResearchId, ResearchRequirement][])
+    .filter(([, r]) => r.chun || r.deadMush || r.items?.some((i) => i === "mush_sample" || i === "mush_floppy_disk"))
+    .map(([id]) => id),
+);
+
 /** How much of a research's effects the rules implement. A research missing from RESEARCH_STATUS is "none". */
 export type ResearchStatus = "full" | "partial" | "none";
 

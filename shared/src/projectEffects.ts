@@ -4,6 +4,7 @@
 
 import { updateMaxValues } from "./adjustStats.ts";
 import { neronAnnounce } from "./chat.ts";
+import { grantGlory } from "./glory.ts";
 import { DYNARCADE_EQUIPMENT, JUKEBOX_EQUIPMENT, NEROX_EQUIPMENT } from "./equipment.ts";
 import { PATROL_SHIPS, patrolMaxCharges } from "./patrol.ts";
 import { availableProjects, PROJECT_COMPLETE, PROJECT_IDS, projectActive, projectDone, type ProjectId } from "./projects.ts";
@@ -160,6 +161,8 @@ export function completeProject(state: GameState, project: ProjectId, retire: re
   const retired = new Set(retire);
   state.projectDeck = state.projectDeck.filter((id) => !retired.has(id));
   onProjectCompleted(state, project);
+  // Kuan Ti's +2 per NERON project, however it was completed (#547).
+  grantGlory(state, "MAGELLAN_ARK", "all");
   neronAnnounce(state, "neronProjectCompleted", { project });
 }
 
