@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { ACTIONS } from "../src/actions.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { capacity } from "../src/items.ts";
 import { MODIFIERS } from "../src/modifiers.ts";
 import { parseGameMessage } from "../src/protocol.ts";
+import { queueAction } from "../src/queue.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action } from "../src/types.ts";
-import { forceDismantleOdds, makeSeats, mustApply, offered, withoutDrugs, testConfig } from "./support.ts";
+import { forceDismantleOdds, makeSeats, must, mustApply, offered, withoutDrugs, testConfig } from "./support.ts";
 
 const seats = makeSeats(4, "others");
 
@@ -66,6 +68,15 @@ describe("inventory", () => {
     state.items.push({ id: "item-camera", type: "camera", at: { kind: "player", id: "p0" } });
     expect(offered(state, "p0").some((a) => a.type === "drop" && a.item === "item-camera")).toBe(false);
     expect(applyAction(state, "p0", drop("item-camera")).ok).toBe(false);
+  });
+
+  it("dropping is instant while taking stays timed", () => {
+    expect(ACTIONS.drop.timed).toBe(false);
+    expect(ACTIONS.take.timed).toBe(true);
+    const state = mustApply(newGame(), "p0", take("item-1"));
+    const queued = must(queueAction(state, "p0", drop("item-1"), 0));
+    expect(queued.players[0]!.queue).toEqual([]);
+    expect(queued.items.find((i) => i.id === "item-1")!.at).toEqual({ kind: "room", id: "LABORATORY" });
   });
 
   it("dismantles inventory items into scrap in the room", () => {

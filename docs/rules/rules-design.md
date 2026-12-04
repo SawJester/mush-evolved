@@ -8,6 +8,8 @@ The record of answered rule decisions and the design for the rules that are not 
 
 ## Decisions received
 
+- **Dropping is instant** (2026-12-03, owner; built): dropping an item (`drop`) is an instant action (`instant = true`, not queued or timed, and does not get you out of bed), while taking (`take`) stays timed.
+
 - **Alternate characters** (2026-12-03, owner; built): when a new ship is created, a character may be replaced by an alternate: Chao by Derek, Finola by Andie, each 50%, rolled independently. Players never choose which spawn (the lobby draws the next ship's lineup before anyone picks). Andie is gender-neutral. Both have only their skill lists (from the original), no trait. More alternates may come later (`config.alternateCharacters`). Andie's iso sprite is the cast-sheet row below Derek's.
 - **Skill points pay the whole AP price** (2026-12-03, owner; built): when a special point (Computer, Engineer, Shoot, Cook, Garden, care, PILGRED, core) pays for an action, it covers the entire AP cost, including any increases (a broken antenna, Pacifist, a disease...). Only one point is spent; MP costs still apply.
 - **Shoot points pay for gun attacks** (2026-12-03, owner; built): attacking a person or a hostile with a gun (blaster, customized blaster, Natamy rifle, Lizaro Jungle, Old Faithful, rocket launcher) spends a Shoot point instead of the AP while the attacker has one, hit or miss, as a turret shot does. The knife and the grenade always cost AP.
