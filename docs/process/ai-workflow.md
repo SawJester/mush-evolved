@@ -6913,3 +6913,10 @@ Added `Mush/www/img/icons/ui/casio.png` (15x18) as `CYCLE_CLOCK_ICON` in `web/sr
 - **Decision:** Raised timed action duration from 1.5 s back to 2 s (`DEFAULT_CONFIG.action.durationMs = 2000`), and replaced the room-corner `ActionQueue` list with a full-width cancel button that takes over the entire `TopBar` while any action is under way or queued—so it stays visible across every mobile tab and desktop view.
 - **UI:** Reused `ActionBar` (`.kit-progress.counter` + `action-bar-fill`) as the button's background fill, with centered `"Click to cancel: <action> (+N)"` / `"Tap to cancel: <action> (+N)"` text on the item-attributes dark backdrop (`rgb(0 0 0 / 0.65)`).
 - **Tests:** Updated hardcoded `1500` ms assertions in `shared/tests/queue.test.ts` and `server/tests/GameRoom.test.ts`, adjusted two fuzz seeds in `replay.test.ts` / `replayView.test.ts` shifted by the new duration, and added `web/tests/hud/ActionQueue.test.tsx`.
+## 2026-12-04: Andie walks, from her cast-sheet row
+
+Andie has no walk strip in the archive, so she stood still. The owner confirmed her cast-sheet row (38) has walk frames. Rather than guess offsets, a throwaway sharp script pixel-matched Terrence's and Chao's walk strips against their rows: all 12 frames matched exactly, face cycle at x=127 and back cycle at x=319, 32px apart. `walkSprite` now points Andie at those (`CAST_WALK` in `web/src/art/assets.ts`) with `walks: true`; nothing in the scene or renderers changed. What worked: measuring the layout from known strips instead of eyeballing the sheet. `verify:web` hit one unrelated timeout (`tips.test.ts`) on the first run and passed clean on the rerun.
+
+## 2026-12-04: Derek walks from the cast sheet too
+
+Owner asked for Derek to use his cast-sheet row (37) instead of his 192x64 walk strip. His row has art in all 12 walk cells, so `walkSprite` now treats both alternates the same way (`CAST_WALK` offsets, `CAST_ROW[character]`), dropping the special case for his strip's 13px offset. In a full `verify:web` run, an unrelated test (`plans.test.tsx`) failed under load (the test step took 306s). It passed when rerun on its own.

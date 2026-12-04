@@ -58,12 +58,11 @@ const PORTRAIT_FILE: Record<CharacterId, string> = {
 
 /**
  * How a character stands and walks in the iso view: a 32x48 frame and whether it steps through a six-frame walk cycle
- * to its right. Most use their keyed walk strip. Derek's strip has alpha and is 64px tall (his figure sits 13px down);
- * Andie has no strip, so stands still in the cast sheet's standing frame.
+ * to its right. Most use their keyed walk strip. The alternates walk in their cast-sheet rows' walk frames (`CAST_WALK`):
+ * Andie has no strip, and Derek's is laid out unlike the others (owner, 2026-12-04).
  */
 export function walkSprite(character: CharacterId | undefined, facing: "face" | "back") {
-  if (character === "andie") return { url: castSheet, frame: { sx: facing === "face" ? 0 : 32, sy: CAST_ROW.andie * 48, width: 32, height: 48 }, keyed: false, walks: false };
-  if (character === "derek") return { url: sprites[`derek_${facing}`]!, frame: { sx: 0, sy: 13, width: 32, height: 48 }, keyed: false, walks: true };
+  if (character === "andie" || character === "derek") return { url: castSheet, frame: { sx: CAST_WALK[facing], sy: CAST_ROW[character] * 48, width: 32, height: 48 }, keyed: false, walks: true };
   return { url: spriteStrip(character, facing), frame: { sx: 0, sy: 0, width: 32, height: 48 }, keyed: true, walks: true };
 }
 
@@ -93,6 +92,11 @@ const castSheet = Object.values(
 )[0]!;
 const CAST_SHEET_SIZE = { w: 953, h: 2315 };
 const LYING = { x: 554, w: 50, h: 48 };
+/**
+ * Where each row's six-frame walk cycles start: facing the camera, then away, each frame 32px right of the last. The
+ * same frames as the crew's walk strips (pixel-matched against Terrence's and Chao's, 2026-12-04).
+ */
+const CAST_WALK = { face: 127, back: 319 } as const;
 /** The original iso client's frame for the lying pose (Data.hx `_LAID`): wider than `LYING`, and centred 3px further left. The beds' `ofsx`/`ofsy` were set for this frame, and `_LAID_FLIPPED` mirrors it. */
 const LAID = { x: 544, w: 64 };
 /** Row of each character on the cast sheet (found by pixel-matching the walk strips). */
