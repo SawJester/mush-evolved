@@ -226,7 +226,10 @@ export function runExpedition(state: GameState, launcher: PlayerState, ship?: Pa
   state.expeditions.push(report);
   for (const p of crew) endPushToLeave(state, p);
   // Each member as they set out, any role (#544).
-  for (const p of crew) grantGlory(state, "EXPEDITION", p.id);
+  for (const p of crew) {
+    grantGlory(state, "EXPEDITION", p.id);
+    grantGlory(state, "EXPLORATOR", p.id); // #548: Hua's
+  }
   state.expedition = {
     report: report.id,
     planet: planet.id,
@@ -555,6 +558,8 @@ function resolve(ctx: Ctx, sector: PlanetTag | typeof LANDING, table: readonly E
   const rules = state.config.expedition;
   const living = () => ctx.crew.filter((p) => withCrew(state, p));
   const amount = rule.amount ?? 0;
+  // #548: Janice's, for each event in Intelligent life while she is with the crew (owner, 2026-12-03).
+  if (sector === "INTELLIGENT") for (const p of living()) grantGlory(state, "ALIEN_FRIEND", p.id);
   switch (kind) {
     case "nothing":
     case "again":
@@ -835,6 +840,7 @@ function fight(ctx: Ctx, event: ExpeditionEvent, creature: string): void {
   const strength = foe.strength.length === 1 ? foe.strength[0]! : foe.strength[rollInt(state, foe.strength.length)]!;
   const weapons = state.config.weapons.types;
   const members = ctx.crew.filter((p) => withCrew(state, p));
+  for (const p of members) grantGlory(state, "PRETTY_COOK", p.id); // #548: Stephen's, win or lose
   const gear = members.flatMap((p) => itemsIn(state, { kind: "player", id: p.id })).filter((i) => weapons[i.type] !== undefined && isWorking(i));
   const grenades = gear.filter((i) => weapons[i.type]!.consumed);
   let crew = members.length;

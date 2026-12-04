@@ -32,7 +32,7 @@ import { catArrival } from "./schrodinger.ts";
 import { newPlayer, spawnSelectionItems, startInventory } from "./rules.ts";
 import { MUSH_SEAT_MARGIN } from "./setups.ts";
 import { hasImmunityTrait } from "./statuses.ts";
-import { assignTitles } from "./titles.ts";
+import { ambitiousGlory, assignTitles } from "./titles.ts";
 import { endGame } from "./victory.ts";
 import type { GameState, PlayerId, PlayerState, PreselectionRules, Seat } from "./types.ts";
 
@@ -164,6 +164,7 @@ export function selectMush(state: GameState): void {
   pushChat(state, "global", { from: null, isBot: false, text: "", system: { key: "mushChosen" } });
   neronAnnounce(state, "neronStartGame");
   state.titles = assignTitles(state.players);
+  ambitiousGlory(state);
   callNextRebel(state);
   rollAtSelection(state);
   recordSelection(state);

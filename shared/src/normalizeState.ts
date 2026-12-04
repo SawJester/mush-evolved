@@ -1477,6 +1477,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     hullLost: added(raw, "hullLost", 0),
     // Ian's sown species (#547): none recorded in a game stored before it.
     naturalistSown: copy(added(raw, "naturalistSown", [])),
+    // Stephen's paid titles (#548): none in a game stored before it; a title he holds then pays at the next change of any title.
+    ambitiousTitles: copy(added(raw, "ambitiousTitles", [])),
     // Trapper (#473): no rooms trapped in a game stored before it.
     trappedRooms: copy(added(raw, "trappedRooms", [])),
     trapSetBy: dict(added(raw, "trapSetBy", {})),

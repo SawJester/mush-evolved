@@ -219,6 +219,7 @@ export function rollRebelGain(state: GameState, player: Readonly<PlayerState>): 
 /** A base's bonus when it is reached, for the ones with a one-off effect (Kaladaan's and Cygni's morale, Wolf's glory). */
 export function rebelReached(state: GameState, base: RebelBaseId): void {
   if (base === "WOLF") grantGlory(state, "REBEL_WOLF", "humans"); // #544: Wolf's only effect
+  grantGlory(state, "REBEL_CONTACT", "all"); // #548: Eleesha's, whoever decoded it
   const morale = base === "KALADAAN" ? state.config.comms.rebel.kaladaanMorale : base === "CYGNI" ? state.config.comms.rebel.cygniMorale : 0;
   if (morale === 0) return;
   for (const p of state.players) if (p.alive) /*p.morale = Math.min(p.maxMorale, p.morale + morale)*/gainMorale(state, p, morale);
@@ -287,6 +288,9 @@ export function applyXyloph(state: GameState, entry: XylophEntryId): void {
     }
     case "NILS_CARLSSON_CONTACT":
       dropItem(state, { type: MUSH_SAMPLE_ITEM });
+      return;
+    case "KIVANC_TERZI_CONTACT":
+      grantGlory(state, "LOOKING_FOR_KIVANC", "all"); // #548: Paola's
       return;
     case "NERON_BOOST":
       advanceNeron(state, xyloph.neronBoostPercent);

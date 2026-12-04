@@ -134,6 +134,7 @@ function handFilled() {
   game.diseaseBy = { [b.id]: { cold_disease: a.mind } };
   game.hullLost = 12;
   game.naturalistSown = ["fruit01"];
+  game.ambitiousTitles = ["commander"];
   game.fairyRings = [{ room: "LABORATORY", owner: a.mind, tapped: true }, { room: "BRIDGE", owner: b.mind }];
   game.sharedPilgred = { percent: 45, text: "need physicist", by: a.id, day: 1, cycleOfDay: 4 };
   game.announcement = { id: 3, text: "to the bridge", by: a.id, character: a.character, cycle: 2 };

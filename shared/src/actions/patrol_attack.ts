@@ -69,6 +69,7 @@ export class PatrolAttackAction extends Action<PatrolAttackActionData> {
     if (damageHunter(state, target.hunter, amount)) {
       logPrivate(state, player.id, "patrolKill");
       grantGlory(state, "DAEDALUS_DEFENDER", player.id); // #544
+      grantGlory(state, "HUNTER_NEMESIS", player.id); // #548: Roland's
     } else logPrivate(state, player.id, "turretHit", { damage: amount });
   }
 

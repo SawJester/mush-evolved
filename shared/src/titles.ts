@@ -7,6 +7,7 @@
 
 import { neronAnnounce } from "./chat.ts";
 import type { CharacterId } from "./characters.ts";
+import { grantGlory } from "./glory.ts";
 import { EQUIPMENT_TYPES, isEquipmentEnabled } from "./equipment.ts";
 import type { GameState, PlayerState, PlayerId } from "./types.ts";
 import { hasSkill } from "./skills.ts";
@@ -132,6 +133,21 @@ export function setTitleHolder(state: GameState, id: TitleId, holder: PlayerId |
   if (state.titles[id] === holder) return;
   state.titles[id] = holder;
   state.launchKeys[id] = false;
+  ambitiousGlory(state);
+}
+
+/**
+ * Stephen's `AMBITIOUS` glory (#548; owner, 2026-12-03): once a game for each title he holds, a starting one included.
+ * Call after titles change hands, and once they are first issued. Mutates a state the caller already cloned.
+ */
+export function ambitiousGlory(state: GameState): void {
+  if (state.phase !== "playing" || state.preselection) return;
+  for (const id of TITLE_IDS) {
+    const holder = state.players.find((p) => p.id === state.titles[id]);
+    if (holder?.character !== "stephen" || state.ambitiousTitles.includes(id)) continue;
+    state.ambitiousTitles.push(id);
+    grantGlory(state, "AMBITIOUS", holder.id);
+  }
 }
 
 /** Hands out every title at the start, with Mush selection. Not announced: the holders are in every view. */

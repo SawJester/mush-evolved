@@ -1119,6 +1119,31 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     NATURALIST: { points: 3, team: "human", scope: "perso", character: "ian" },
     // Terrence, per drone upgrade he makes.
     ROBOTIC_GRAAL: { points: 4, team: "human", scope: "perso", character: "terrence" },
+    // Character glory, crew and space (#548; owner, 2026-12-03). Same rules as above: human causes, paid to whoever plays the character.
+    // Eleesha, per rebel base reached, whoever decoded it.
+    REBEL_CONTACT: { points: 2, team: "human", scope: "perso", character: "eleesha" },
+    // Paola, when Kivanç's Xyloph entry is drawn. Not sealed (owner, 2026-12-03).
+    LOOKING_FOR_KIVANC: { points: 8, team: "human", scope: "perso", character: "paola" },
+    // Frieda, per planet she finds with a scan.
+    PLANET_SEARCHER: { points: 2, team: "human", scope: "perso", character: "frieda" },
+    // Frieda, each time the ship arrives in orbit of a planet.
+    PLANET_FINDER: { points: 1, team: "human", scope: "perso", character: "frieda" },
+    // Jin Su, each time the ship arrives in orbit of a planet while he is Commander.
+    FAST_FORWARD: { points: 3, team: "human", scope: "perso", character: "jinsu" },
+    // Roland, per hunter he shoots down (turret or patrol ship).
+    HUNTER_NEMESIS: { points: 1, team: "human", scope: "perso", character: "roland" },
+    // Hua, per expedition she sets out on.
+    EXPLORATOR: { points: 3, team: "human", scope: "perso", character: "hua" },
+    // Chao, per killing blow he deals to anyone else.
+    PSYCHOPAT: { points: 3, team: "human", scope: "perso", character: "chao" },
+    // Gioele, per Mush death, any cause. Sealed unless NERON announced the death, as MUSHICIDE.
+    MUSH_FEAR: { points: 3, team: "human", scope: "perso", character: "gioele" },
+    // Stephen, the first time he holds each title, a starting one included (owner: +6 instead of the original's +4).
+    AMBITIOUS: { points: 6, team: "human", scope: "perso", character: "stephen" },
+    // Stephen, per Fight on an expedition he is with (a pacified one is no longer a Fight).
+    PRETTY_COOK: { points: 2, team: "human", scope: "perso", character: "stephen" },
+    // Janice, per expedition event in an Intelligent life sector she is with (owner: Intelligent life only).
+    ALIEN_FRIEND: { points: 3, team: "human", scope: "perso", character: "janice" },
   },
 });
 
