@@ -6927,3 +6927,10 @@ Owner asked for Derek to use his cast-sheet row (37) instead of his 192x64 walk 
 - **Built:** `modifiers/first_time.ts` (no hooks, a marker), consumed in `actions/share.ts`; `config.characterModifiers.derek`; status/trait lists in `statuses.ts`; en/fr/es status name, description and `firstTime` log line; icon in `web/src/art/assets.ts`. Tests in `shared/tests/first_time.test.ts`.
 - **What worked:** the trait pattern (characterModifiers + a derived public status) fit a once-only trait with no new state field: removing the modifier from `PlayerState.modifiers` is the "used" flag, so no normalizer or version change. A game already in progress keeps a Derek without it.
 - **Correction:** none from the owner. Full `verify` hit two load timeouts (GoalBot legality, ITrackie drafts) that passed on their own.
+
+## 2026-12-04: Guns recharge 1 charge per cycle
+
+- **Decision (owner):** every gun (weapon with `gun` and `charges`) regains 1 charge at each cycle change, capped at its type's max; broken guns don't recharge (owner picked this when asked, matching broken turrets rather than the scooter).
+- **Built:** `rechargeGuns` in `shared/src/charges.ts` next to the scooter/microwave refills, called from the cycle change in `rules.ts`; tunable via `config.weapons.gunRechargePerCycle`. Tests in `shared/tests/gun_recharge.test.ts` cover every gun type, the cap, broken guns and non-gun weapons.
+- **What worked:** reusing the existing per-cycle item-recharge pattern; the gun's max is its existing `charges` stat, so no new stored state. Used `item.broken` directly instead of importing `isWorking` to avoid an items.ts <-> charges.ts import cycle.
+- **Needed attention:** full `verify` timed out on two slow tests (`replayView` stepMarks, `goals` GoalBot legality) under load; both pass when run alone, with and without the change. eMush reference wasn't present locally, so `changes-from-emush.md` wasn't updated.

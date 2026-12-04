@@ -1086,6 +1086,7 @@ export interface GameConfig {
   weapons: {
     cost: { ap: number }; // AP spent per use, any weapon (the original's SHOOT and ATTACK: 1).
     types: Partial<Record<ItemTypeId, WeaponStats>>; // By item type.
+    gunRechargePerCycle: number; // Charges each working gun regains at every cycle change, up to its `charges` (owner, 2026-12-04).
   };
   creative: {
     refundOdds: number; // Chance that the Creative skill refunds 1 AP after a failed action that cost AP (confirmed 2026-10-15).
