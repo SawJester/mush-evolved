@@ -277,7 +277,7 @@ describe("easy travel cheat", () => {
     expect(player(next, "p0").ap).toBe(before);
     expect(next.planets).toMatchObject({ p0: [{ id: "planet-c" }], p1: [], p2: [] });
     expect(viewFor(next, "p2").navigation).toMatchObject({ orbiting: true, traveling: false, orbitPicture: planetPicture({ name: "Name-planet-c" }) });
-    expect(next.log.at(-1)).toMatchObject({ key: "orbitingPlanet", visibleTo: ["p0"] });
+    expect(next.log.find((e) => e.key === "orbitingPlanet")).toMatchObject({ key: "orbitingPlanet", visibleTo: ["p0"] });
     expect(offered(next, "p0").some((a) => a.type === "warp_to_planet")).toBe(false);
   });
 });

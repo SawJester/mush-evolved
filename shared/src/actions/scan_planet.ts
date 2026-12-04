@@ -3,6 +3,7 @@ import { isBrokenIn } from "../equipment.ts";
 import { dayOf } from "../helpers.ts";
 import { LIQUID_MAP_ITEM } from "../itemIds.ts";
 import { isWorking, itemsIn } from "../items.ts";
+import { grantGlory } from "../glory.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { isTraveling } from "../navigation.ts";
 import { astroTerminalsHere, freePositions, generatePlanet, pickPosition, pickSeekSector, planetsOf, sizeRangeOn } from "../planets.ts";
@@ -66,6 +67,7 @@ export class ScanPlanetAction extends Action<ScanPlanetActionData> {
     state.planets[player.id] = [...planetsOf(state, player.id), planet];
     logPublic(state, player.room, "scannedPlanets", { name: player.character });
     logPrivate(state, player.id, "planetFound", { planet: planet.name });
+    grantGlory(state, "PLANET_SEARCHER", player.id); // #548: Frieda's
   }
 
   override fail(state: GameState, player: PlayerState, target: ScanPlanetActionData): void {

@@ -130,8 +130,8 @@ describe("merchant ships", () => {
       expect(storageCount(next, "fuel_capsule")).toBe(storageCount(s, "fuel_capsule") + 9);
       expect(merchantsInOrbit(next)).toEqual([]);
       expect(player(next, "p0").ap).toBe(player(s, "p0").ap - cfg.deal.cost.ap);
-      // Only the officer's private line in the log; NERON announces the trade with the role (owner, 2026-12-01), then merchantTraded.
-      const added = next.log.slice(logBefore);
+      // Only the officer's private line in the log (plus any private glory gain); NERON announces the trade with the role (owner, 2026-12-01), then merchantTraded.
+      const added = next.log.slice(logBefore).filter((e) => e.key !== "gloryGained");
       expect(added.map((e) => [e.key, e.visibleTo])).toEqual([["merchantDealClosed", ["p0"]]]);
       expect(next.chat.slice(chatBefore).map((msg) => msg.system)).toEqual([{ key: "tradedHuman", params: { name: player(s, "p3").character } }, { key: "merchantTraded" }]);
     });

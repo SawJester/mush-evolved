@@ -93,7 +93,7 @@ import { canScavenge, CHRONIC_VERTIGO, interfaceId, isLostPlace, newPatrolShips,
 import { preselectionCycle } from "./preselection.ts";
 import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
-import { TITLE_IDS, assignTitles, successionLine, noLaunchKeys, noTitles } from "./titles.ts";
+import { TITLE_IDS, ambitiousGlory, assignTitles, successionLine, noLaunchKeys, noTitles } from "./titles.ts";
 import { endGame, winnerOnArrival } from "./victory.ts";
 import { emptyGlory, grantGlory } from "./glory.ts";
 import type {
@@ -250,6 +250,7 @@ export function createGame(
     diseaseBy: {},
     hullLost: 0,
     naturalistSown: [],
+    ambitiousTitles: [],
     trappedRooms: [],
     trapSetBy: {},
     fairyRings: [],
@@ -278,6 +279,7 @@ export function createGame(
     rollAtSelection(state);
     recordSelection(state);
     spawnSelectionItems(state);
+    ambitiousGlory(state);
   }
   // The opening hunter wave arrives with the ship, pre-selection or not (owner, 2026-11-28).
   startHunters(state);

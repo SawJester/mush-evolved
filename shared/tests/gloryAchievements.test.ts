@@ -20,7 +20,7 @@ import { makeSeats, mustApply, noCharacterModifiers, player, testConfig } from "
 /** p0 Mush, p1–p3 human, everyone in the lab; no character traits or character glory (#547), plenty of AP. */
 function ship(): GameState {
   const s = createGame(makeSeats(4), noCharacterModifiers(testConfig({ maxAp: 99, startAp: 50, mushCount: 1 })), 5, { p0: "mush" });
-  const characters = ["hua", "janice", "paola", "chao"] as const;
+  const characters = ["ian", "terrence", "kuanti", "raluca"] as const;
   s.players.forEach((p, i) => {
     p.room = "LABORATORY";
     p.character = characters[i]!;

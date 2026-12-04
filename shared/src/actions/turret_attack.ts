@@ -65,6 +65,7 @@ export class TurretAttackAction extends Action<TurretAttackActionData> {
     if (damageHunter(state, target.hunter, amount)) {
       logPublic(state, player.room, "hunterDestroyed", { name: player.character });
       grantGlory(state, "DAEDALUS_DEFENDER", player.id); // #544
+      grantGlory(state, "HUNTER_NEMESIS", player.id); // #548: Roland's
     } else logPrivate(state, player.id, "turretHit", { damage: amount });
   }
 

@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkCatalog, flatten, pluralCategories, usedKeys, type Catalog } from "../../src/i18n/catalog.ts";
 import { findHardcodedUi, findHardcodedWire, stripComments } from "../../src/i18n/hardcoded.ts";
-import { ACTIONS, EQUIPMENT_TYPES, ITEM_TYPES, itemDescriptionKey } from "@mush2/shared";
+import { ACTIONS, DEFAULT_CONFIG, EQUIPMENT_TYPES, ITEM_TYPES, itemDescriptionKey } from "@mush2/shared";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const BASELINE_FILE = resolve(import.meta.dirname, "../../src/i18n/baseline.json");
@@ -252,6 +252,16 @@ describe("catalogs in web/src/locales and shared/src/locales", () => {
     expect({
       missing: equipTypes.filter((t) => !describedEquip.includes(t)),
       extra: describedEquip.filter((t) => !equipTypes.includes(t)),
+    }).toEqual({ missing: [], extra: [] });
+  });
+
+  // Private glory gain lines and the endgame breakdown name every glory cause (#549); fr and es follow from the check above.
+  it("every glory cause has a name, and no cause name is left over", () => {
+    const causes = Object.keys(DEFAULT_CONFIG.glory).sort();
+    const named = Object.keys(((en["glory"] as Catalog | undefined)?.["causes"] ?? {}) as Catalog).sort();
+    expect({
+      missing: causes.filter((c) => !named.includes(c)),
+      extra: named.filter((c) => !causes.includes(c)),
     }).toEqual({ missing: [], extra: [] });
   });
 });

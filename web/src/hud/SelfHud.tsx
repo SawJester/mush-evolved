@@ -7,21 +7,16 @@
 import { characterGivenName, characterName, type PlayerView } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { AP_PIP, HP_ICON, HP_PIP, MORALE_ICON, MORALE_PIP, MP_PIP, bustIcon } from "../art/assets.ts";
-import { useNames } from "../i18n/names.ts";
 import { Hint } from "./IconButton.tsx";
 import { PipBar } from "./PipBar.tsx";
-import { FactionInfo, factionOf } from "./PlayerSummary.tsx";
+import { FactionInfo, IdBadges, factionOf } from "./PlayerSummary.tsx";
 import { CompactResourceChips } from "./ResourceChips.tsx";
 import { StatInfo } from "./StatInfo.tsx";
 
 export function SelfHud({ view, onInspect }: { view: PlayerView; onInspect: () => void }) {
-  const { t, i18n } = useTranslation();
-  const names = useNames();
+  const { t } = useTranslation();
   const { you } = view;
   const name = characterName(you.character);
-  // Titles are public (the top bar lists their holders); a seat can hold more than one in a small game.
-  const held = view.titles.filter((title) => title.holder === you.character).map((title) => names.title(title.id));
-  const titles = held.length === 0 ? null : new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(held);
   return (
     <div className="self-hud-top">
       {/* The card isn't one button: each stat opens its own card, and a button can't hold other controls. */}
@@ -30,18 +25,21 @@ export function SelfHud({ view, onInspect }: { view: PlayerView; onInspect: () =
         <FactionInfo view={view} className="id-band">
           {t(`idCard.band.${you.role}`)}
         </FactionInfo>
-        <Hint label={t(`faction.${factionOf(view)}.name`)}>
-          <button type="button" className="id-open" aria-label={t("inspect.self", { character: name })} onClick={onInspect}>
-            <span className="id-portrait">
-              <img className="avatar" src={bustIcon(you.character)} alt="" />
-            </span>
-            <span className="id-fields">
-              <span className="id-caption">{t("idCard.name")}</span>
+        <div className="id-identity">
+          <Hint label={t(`faction.${factionOf(view)}.name`)}>
+            <button type="button" className="id-open" aria-label={t("inspect.self", { character: name })} onClick={onInspect}>
+              <span className="id-portrait">
+                <img className="avatar" src={bustIcon(you.character)} alt="" />
+              </span>
+            </button>
+          </Hint>
+          <div className="id-fields">
+            <button type="button" className="id-name-btn" aria-label={t("inspect.self", { character: name })} onClick={onInspect}>
               <strong className="id-value id-name">{characterGivenName(you.character)}</strong>
-              {titles && <span className="id-value id-titles">{titles}</span>}
-            </span>
-          </button>
-        </Hint>
+            </button>
+            <IdBadges view={view} />
+          </div>
+        </div>
         {/* Half size: health (HP and morale) across the foot; action (AP, MP and your other resources) right of identity. */}
         <span className="id-vitals">
           <StatInfo stat="hp" view={view} value={you.hp} max={view.maxHp}>

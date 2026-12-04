@@ -126,6 +126,13 @@ export function AlertRow({
   );
 }
 
+/**
+ * Phones: the count on the ship button's badge. Every hunter, fire, broken piece of equipment and broken door, plus one
+ * each for the Gravity Simulator while it is off and the Sol link while it is down: one per alert the card lists.
+ */
+export const alertTotal = (hunters: number, alerts: PlayerView["alerts"], solLinked: boolean): number =>
+  hunters + alerts.fires + alertCount(alerts) + alerts.doors + (alerts.gravity !== null ? 1 : 0) + (solLinked ? 0 : 1);
+
 /** Whether the alarm is on: hunters, fires, or no link to Sol (broken equipment alone leaves it calm). */
 export const alarmOn = (hunters: number, alerts: PlayerView["alerts"], solLinked: boolean): boolean => hunters > 0 || alerts.fires > 0 || !solLinked;
 
@@ -218,6 +225,7 @@ function Counter({
   // No fixed-width slot: one sized for the widest reading left a gap after a short value (55/100). Tabular figures keep
   // a value's width steady until its digit count changes, which is rare.
   // Nothing to report (no hunters, no fires, no alerts) is muted. Values get no warning colour: no thresholds are decided (owner, 2026-11-12).
+  const alert = id === "fires" || id === "alerts" || id === "doors" || id === "hunters";
   const empty = (id === "hunters" && hunters === 0) || (id === "fires" && alerts.fires === 0) || (id === "alerts" && alertCount(alerts) === 0);
   return (
     <li className={empty ? "empty" : undefined}>
@@ -233,7 +241,7 @@ function Counter({
         >
           <img src={SHIP_RESOURCE_ICONS[id]} alt="" />
           <span className="ship-resource-value">
-            {id === "fires" || id === "alerts" || id === "doors" || id === "hunters" ? (
+            {alert ? (
               value
             ) : (
               <>
@@ -246,7 +254,10 @@ function Counter({
         <Popover.Portal>
           <Popover.Positioner sideOffset={6}>
             <Popover.Popup className="tooltip">
-              {`${name}: ${value}`}
+              {/* An alert's count is already on its icon, so its heading is just the name, bold. */}
+              {alert ? <strong>{name}</strong> : `${name}: ${value}`}
+              {/* Why the alert matters and how to clear it. */}
+              {alert && <p className="sub alert-why">{t(`shipResources.${id}Text`)}</p>}
               {id === "fires" && <AlertList kind="fire" total={alerts.fires} reports={alerts.reports} />}
               {id === "alerts" && <BreakdownAlerts alerts={alerts} solUp={solUp} />}
               {id === "doors" && <AlertList kind="door" total={alerts.doors} reports={alerts.reports} />}

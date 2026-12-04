@@ -4,11 +4,11 @@
 // then your other resources, in a column the card's full height, in as many columns as fit.
 
 import { Popover } from "@base-ui/react/popover";
-import { characterGivenName, type PlayerView } from "@mush2/shared";
+import { characterGivenName, type PlayerView, type TitleId } from "@mush2/shared";
 import { useNames } from "../i18n/names.ts";
 import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { AP_PIP, HP_ICON, HP_PIP, MORALE_ICON, MORALE_PIP, MP_PIP, bustIcon } from "../art/assets.ts";
+import { AP_PIP, HP_ICON, HP_PIP, MORALE_ICON, MORALE_PIP, MP_PIP, TITLE_ICONS, TRIUMPH_ICONS, bustIcon } from "../art/assets.ts";
 import { apColumnHeight } from "./apGauge.ts";
 import { PipBar } from "./PipBar.tsx";
 import { ResourceGrid } from "./ResourceChips.tsx";
@@ -33,6 +33,44 @@ export function FactionInfo({ view, className, children }: { view: PlayerView; c
           <Popover.Popup className="tooltip resource-card">
             <strong>{t(`faction.${factionOf(view)}.name`)}</strong>
             <p>{t(`faction.goal.${view.you.role}`)}</p>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+/**
+ * Your own glory on the ID card (#549): the real score (Mush score for a Mush), shown once. Opening the popover
+ * (hover, focus, or tap) explains it and, for a Mush, shows the human-ledger figure ("as a human: X") so they can
+ * quote it in chat. Hidden while comatose (`you.glory === null`).
+ */
+export function GloryBadge({ view, className }: { view: PlayerView; className?: string }) {
+  const { t, i18n } = useTranslation();
+  const { glory, role } = view.you;
+  if (glory === null) return null;
+  const fmt = new Intl.NumberFormat(i18n.language);
+  const score = fmt.format(glory.score);
+  const icon = TRIUMPH_ICONS[role === "mush" ? "mush_triumph" : "triumph"]!;
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        openOnHover
+        delay={200}
+        nativeButton={false}
+        render={<span role="button" tabIndex={0} />}
+        className={className ? `glory-badge ${className}` : "glory-badge"}
+        aria-label={t("glory.aria", { score })}
+      >
+        <img src={icon} alt="" />
+        <span>{score}</span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner sideOffset={6}>
+          <Popover.Popup className="tooltip resource-card">
+            <strong>{t("glory.label")}</strong>
+            <p>{t("glory.description")}</p>
+            {role === "mush" && <p className="glory-as-human">{t("glory.asHuman", { score: fmt.format(glory.asHuman) })}</p>}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -89,24 +127,56 @@ function StatChip({ stat, view, value, max, icon, big = false }: { stat: Stat; v
   );
 }
 
-/** `tags` (AI paused) go under your name, titles and faction. `onInspect` opens the Inspect panel on you. */
-export function PlayerSummary({ view, tags, onInspect }: { view: PlayerView; tags: ReactNode; onInspect: () => void }) {
-  const { t, i18n } = useTranslation();
+/** One title you hold, as its icon alone; opening the popover (hover, focus, or tap) says what it is and what it does. */
+function HeldTitleIcon({ id }: { id: TitleId }) {
+  const { t } = useTranslation();
   const names = useNames();
+  const name = names.title(id);
+  return (
+    <Popover.Root>
+      <Popover.Trigger openOnHover delay={200} nativeButton={false} render={<span role="button" tabIndex={0} />} className="id-title-badge" aria-label={name}>
+        <img src={TITLE_ICONS[id]} alt="" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner sideOffset={6}>
+          <Popover.Popup className="tooltip resource-card">
+            <strong>{name}</strong>
+            <p>{t(`titles.effects.${id}`)}</p>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+/** The ID card's icon-only row under your name: glory first, then any titles you hold. */
+export function IdBadges({ view }: { view: PlayerView }) {
+  const held = view.titles.filter((title) => title.holder === view.you.character);
+  if (view.you.glory === null && held.length === 0) return null;
+  return (
+    <div className="id-badges">
+      <GloryBadge view={view} />
+      {held.map((title) => (
+        <HeldTitleIcon key={title.id} id={title.id} />
+      ))}
+    </div>
+  );
+}
+
+/** `tags` (AI paused) go under your name, faction, glory and titles. `onInspect` opens the Inspect panel on you. */
+export function PlayerSummary({ view, tags, onInspect }: { view: PlayerView; tags: ReactNode; onInspect: () => void }) {
+  const { t } = useTranslation();
   const { you } = view;
-  // Titles are public (the top bar lists their holders); a seat can hold more than one in a small game (as SelfHud).
-  const held = view.titles.filter((title) => title.holder === you.character).map((title) => names.title(title.id));
-  const titles = held.length === 0 ? null : new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(held);
   const statsRef = useRef<HTMLDivElement>(null);
   return (
     <div className={`nameplate ${you.role}`}>
       <SelfPortrait view={view} onInspect={onInspect} />
       <div className="who">
         <strong className="id-value id-name">{characterGivenName(you.character)}</strong>
-        {titles && <span className="nameplate-titles">{titles}</span>}
         <FactionInfo view={view} className="nameplate-faction">
           {t(`faction.${factionOf(view)}.name`)}
         </FactionInfo>
+        <IdBadges view={view} />
         {tags && <span className="nameplate-tags">{tags}</span>}
       </div>
       {/* Two rows, filled a column at a time: AP over MP, HP over morale, then the resources. */}

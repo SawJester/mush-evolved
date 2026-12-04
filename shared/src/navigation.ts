@@ -82,4 +82,8 @@ export function arriveShip(state: GameState): void {
   neronAnnounce(state, "shipInOrbit");
   logPrivate(state, owner, "orbitingPlanet", { planet: planet.name });
   grantGlory(state, "NEW_PLANET", "humans"); // #544
+  // #548: Frieda's, and Jin Su's while he is Commander.
+  grantGlory(state, "PLANET_FINDER", "all");
+  const commander = state.titles.commander;
+  if (commander !== null) grantGlory(state, "FAST_FORWARD", commander);
 }
