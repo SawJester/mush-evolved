@@ -432,7 +432,7 @@ export const ENDING_ART: Readonly<Record<Ending, string>> = {
 
 // Status effect icons (16x16 pixel art), keyed by status id (shared/src/statuses.ts).
 const statusIconFiles = urls(
-  import.meta.glob<string>("../../../Mush/www/img/icons/ui/status/{dirty,belly_full,hungry,immune,pacifist,hyperactive,unsociable,germaphobic,guardian,disabled,paria,disease,hurt,sleepy,genius_idea,moduling,demoralized,pregnant,knocked_out,psy_disease}.png", { eager: true, query: "?url", import: "default" }),
+  import.meta.glob<string>("../../../Mush/www/img/icons/ui/status/{dirty,belly_full,hungry,immune,pacifist,hyperactive,unsociable,germaphobic,first_time,guardian,disabled,paria,disease,hurt,sleepy,genius_idea,moduling,demoralized,pregnant,knocked_out,psy_disease}.png", { eager: true, query: "?url", import: "default" }),
 );
 /** A disease that has been treated (`treated_<disease>` in your statuses): a hand-made variant of the disease icon. */
 export const TREATED_DISEASE_ICON = urls(
@@ -467,6 +467,7 @@ export const STATUS_ICONS: Readonly<Record<string, string>> = {
   hyperactive: statusIconFiles["hyperactive"]!,
   antisocial: statusIconFiles["unsociable"]!,
   germaphobe: statusIconFiles["germaphobic"]!,
+  first_time: statusIconFiles["first_time"]!,
   // The original's dizzy face (`icons/ui/vertigo.png`; owner, 2026-11-22).
   chronic_vertigo: uiIcons["vertigo"]!,
   mankind_only_hope: traitSkillIcons["mankind_only_hope"]!,

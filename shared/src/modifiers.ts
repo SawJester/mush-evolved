@@ -55,6 +55,7 @@ import { wrestler } from "./modifiers/wrestler.ts";
 import { hyperactive } from "./modifiers/hyperactive.ts";
 import { antisocial } from "./modifiers/antisocial.ts";
 import { germaphobe } from "./modifiers/germaphobe.ts";
+import { first_time } from "./modifiers/first_time.ts";
 import { chronic_vertigo } from "./modifiers/chronic_vertigo.ts";
 import { immunity } from "./modifiers/immunity.ts";
 import { mankind_only_hope } from "./modifiers/mankind_only_hope.ts";
@@ -360,6 +361,7 @@ export const MODIFIERS: Record<string, Modifier> = {
   hyperactive,
   antisocial,
   germaphobe,
+  first_time,
   chronic_vertigo,
   immunity,
   mankind_only_hope,
