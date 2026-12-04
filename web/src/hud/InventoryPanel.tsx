@@ -12,8 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { legalIn, stackItemViews, type Action, type ItemView, type PlayerView, type Target } from "@mush2/shared";
 import { Hint } from "./IconButton.tsx";
-import { RichText } from "../emotes/Emote.tsx";
-import { ConsumeEffects } from "./ConsumeEffects.tsx";
+import { ItemTooltipLabel } from "./ConsumeEffects.tsx";
 import { ItemAttrIcons } from "./ItemAttrIcons.tsx";
 import { ItemFace } from "./ItemFace.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
@@ -191,22 +190,11 @@ export function InventoryPanel({
     const isDragging = isDraggingOverride ?? dragging?.id === item.id;
     const type = zone === "room" ? "take" : "drop";
     const displayName = count !== undefined ? t("inventory.stackCount", { item: names.itemOf(item), count }) : names.itemOf(item);
-    const description = names.itemDescription(item.type);
     return (
       <li key={key} className="item-slot item-attr-host">
         <Hint
           open={showSelectedHint && isSelected && !dragging}
-          label={
-            <>
-              <strong>{displayName}</strong>
-              {description && (
-                <p>
-                  <RichText text={description} />
-                </p>
-              )}
-              <ConsumeEffects type={item.type} view={view} />
-            </>
-          }
+          label={<ItemTooltipLabel name={displayName} type={item.type} view={view} />}
         >
           <button type="button"
             aria-label={displayName}

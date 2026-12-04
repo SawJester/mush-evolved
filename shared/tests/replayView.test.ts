@@ -51,7 +51,7 @@ function recordedGame(steps: number, seed: number, from: GameSetup = big) {
   return { launch, views, states, chunks: chunkHistory(history), index: { seats: Object.entries(starts).map(([s, st]) => ({ seat: s, ...st })) } };
 }
 
-const game = recordedGame(4000, 2);
+const game = recordedGame(4000, 3);
 
 /** Every chunk's frames and marks, as the page would load them. */
 const loaded = game.chunks.map((chunk, n, all) => {

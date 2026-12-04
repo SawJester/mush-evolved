@@ -413,16 +413,17 @@ describe("GameRoom timed actions", () => {
       const c = connect(room, "tok0");
       const move = legalIn(lastView(c)).find((x) => x.type === "move")! as { to: string };
       const from = lastView(c).you.room;
+      const d = DEFAULT_CONFIG.action.durationMs;
       await send(room, c, { type: "action", action: move, at: 5 });
       expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "action", at: 1_000_000 } });
-      expect(lastView(c).you.current).toMatchObject({ since: 1_000_000, until: 1_001_500 });
+      expect(lastView(c).you.current).toMatchObject({ since: 1_000_000, until: 1_000_000 + d });
       expect(lastView(c).you.room).toBe(from);
-      expect(storage.alarm).toBe(1_001_500);
+      expect(storage.alarm).toBe(1_000_000 + d);
       expect(lastMsg(c)).toMatchObject({ now: 1_000_000 });
 
-      vi.setSystemTime(1_001_500);
+      vi.setSystemTime(1_000_000 + d);
       await room.onAlarm();
-      expect(storage.data.get("input:000000001")).toMatchObject({ input: { type: "tick", at: 1_001_500 } });
+      expect(storage.data.get("input:000000001")).toMatchObject({ input: { type: "tick", at: 1_000_000 + d } });
       expect(lastView(c).you.room).toBe(move.to);
       expect(storage.alarm).toBe(3 * HOUR); // the next cycle
     } finally {
@@ -444,23 +445,24 @@ describe("GameRoom timed actions", () => {
       expect(lastView(c).cycle).toBe(cycle);
       expect([...storage.data.keys()].some((k) => k.startsWith("input:"))).toBe(false);
       expect(storage.alarm).toBe(3 * HOUR);
+      const d = DEFAULT_CONFIG.action.durationMs;
       // Two quick timed actions, the alarm firing again after the second one is done.
       const move = legalIn(lastView(c)).find((x) => x.type === "move")!;
       await send(room, c, { type: "action", action: move });
-      vi.setSystemTime(1_001_500);
+      vi.setSystemTime(1_000_000 + d);
       await room.onAlarm();
       const back = legalIn(lastView(c)).find((x) => x.type === "move")!;
       await send(room, c, { type: "action", action: back });
-      vi.setSystemTime(1_003_000);
+      vi.setSystemTime(1_000_000 + 2 * d);
       await room.onAlarm();
-      vi.setSystemTime(1_005_000);
+      vi.setSystemTime(1_000_000 + 2 * d + 2000);
       await room.onAlarm();
       expect(lastView(c).cycle).toBe(cycle);
       // A bar is never ended before its time either.
       await send(room, c, { type: "action", action: move });
       await room.onAlarm();
       expect(lastView(c).you.current).not.toBeNull();
-      expect(storage.alarm).toBe(1_006_500);
+      expect(storage.alarm).toBe(1_000_000 + 3 * d + 2000);
       // The boundary itself still changes the cycle.
       vi.setSystemTime(3 * HOUR);
       await room.onAlarm();

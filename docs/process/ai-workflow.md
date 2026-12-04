@@ -6903,6 +6903,16 @@ Replaced the top bar's alarm 3-slice (alarm_left/bg/right PNGs and the animated 
 - **What:** Emitted a private `gloryGained` log line (`logPrivate`) from `credit` in `shared/src/glory.ts` for each unsealed real-score gain (excluding `CYCLE_HUMAN`, human-ledger-only Mush gains, and sealed gains). Added `GloryBadge` with a Base UI `Popover` (hover, focus, and tap) to both the desktop (`SelfHud.tsx`) and phone (`PlayerSummary.tsx`) ID cards, showing the real score once (hidden while comatose) and the human-ledger figure ("As a human: X") inside the popover for Mush. Added all 49 `GloryCause` names, `gloryGained` log line, and ID card glory strings in `en`/`fr`/`es`, plus a completeness check in `tools/tests/i18n/i18n.test.ts`.
 - **What worked:** Centralizing `gloryGained` in `credit` covered both `grantGlory` and `grantGlorySplit` cleanly without import cycles; running `npm run verify` caught three existing shared tests (`expeditions.test.ts`, `merchants.test.ts`, `navigation.test.ts`) that asserted on exact log slices/tails.
 
+- **2026-12-03 — Drop is instant (owner):** Set `this.instant = type === "drop"` on `TransferAction` (`shared/src/actions/transfer.ts`) so dropping items resolves immediately without queuing or getting out of bed, while `take` remains timed.
+
+### 2026-12-03 — Cycle clock icon (`casio.png`)
+
+Added `Mush/www/img/icons/ui/casio.png` (15x18) as `CYCLE_CLOCK_ICON` in `web/src/art/assets.ts` and rendered it before the countdown digits in `CycleCountdown` (`web/src/hud/CycleCountdown.tsx`, styled with `.cycle-clock` in `web/src/styles/top-bar.css`), matching the planet icon layout on the expedition clock.
+
+### 2026-12-03 — Easier action cancellation (2 s duration + top-bar progress cancel button)
+- **Decision:** Raised timed action duration from 1.5 s back to 2 s (`DEFAULT_CONFIG.action.durationMs = 2000`), and replaced the room-corner `ActionQueue` list with a full-width cancel button that takes over the entire `TopBar` while any action is under way or queued—so it stays visible across every mobile tab and desktop view.
+- **UI:** Reused `ActionBar` (`.kit-progress.counter` + `action-bar-fill`) as the button's background fill, with centered `"Click to cancel: <action> (+N)"` / `"Tap to cancel: <action> (+N)"` text on the item-attributes dark backdrop (`rgb(0 0 0 / 0.65)`).
+- **Tests:** Updated hardcoded `1500` ms assertions in `shared/tests/queue.test.ts` and `server/tests/GameRoom.test.ts`, adjusted two fuzz seeds in `replay.test.ts` / `replayView.test.ts` shifted by the new duration, and added `web/tests/hud/ActionQueue.test.tsx`.
 ## 2026-12-04: Andie walks, from her cast-sheet row
 
 Andie has no walk strip in the archive, so she stood still. The owner confirmed her cast-sheet row (38) has walk frames. Rather than guess offsets, a throwaway sharp script pixel-matched Terrence's and Chao's walk strips against their rows: all 12 frames matched exactly, face cycle at x=127 and back cycle at x=319, 32px apart. `walkSprite` now points Andie at those (`CAST_WALK` in `web/src/art/assets.ts`) with `walks: true`; nothing in the scene or renderers changed. What worked: measuring the layout from known strips instead of eyeballing the sheet. `verify:web` hit one unrelated timeout (`tips.test.ts`) on the first run and passed clean on the rerun.

@@ -1003,9 +1003,13 @@
   },
   "queue": {
     "label": "Your actions",
-    "clear": "Clear queue",
     "busy": "Busy with an action",
-    "underWay": "{{action}} under way"
+    "underWay": "{{action}} under way",
+    "underWayQueued": "{{action}} (+{{count}})",
+    "cancelClick": "Click to cancel: {{action}}",
+    "cancelClickQueued": "Click to cancel: {{action}} (+{{count}})",
+    "cancelTap": "Tap to cancel: {{action}}",
+    "cancelTapQueued": "Tap to cancel: {{action}} (+{{count}})"
   },
   "errors": {
     "illegal_action": "You can't do that right now.",

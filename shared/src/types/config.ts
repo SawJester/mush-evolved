@@ -1111,7 +1111,7 @@ export interface GameConfig {
     alienFruitAp: number; // Extra AP the frugivore skill gives a human on eating an alien fruit, capped at maxAp (owner, 2026-11-14).
   };
   action: {
-    durationMs: number; // Server time every timed action takes (owner: 2 seconds on 2026-10-17, 1.5 seconds since 2026-10-24).
+    durationMs: number; // Server time every timed action takes (owner: 2 s on 2026-10-17, 1.5 s on 2026-10-24, 2 s since 2026-12-03).
     queueCap: number; // Actions that may wait behind the one under way (owner, 2026-10-17: 3).
     // When a timed action takes effect (owner, 2026-10-17: "end"). "end": when its bar runs out, cost checked again
     // and paid then. "start": at once, and the bar is a cooldown before the next one.
