@@ -2732,7 +2732,32 @@
     "shareLabel": "Texte à partager",
     "sharePost": "Publier",
     "shareName": "Planète : {{name}}",
-    "sharePosition": "Position : {{direction}}, {{distance}} de carburant"
+    "sharePosition": "Position : {{direction}}, {{distance}} de carburant",
+    "tagDescriptions": {
+      "FOREST": "Cette planète est en partie couverte de forêt.",
+      "MOUNTAIN": "Des étendues rocheuses couvrent cette planète.",
+      "SWAMP": "Cette planète comporte des terrains marécageux, boueux et malodorants.",
+      "DESERT": "Cette planète comporte des terrains désertiques, arides, secs et hostiles.",
+      "OCEAN": "L'espace quasi infini, mais en mouillé.",
+      "CAVE": "Cette planète est truffée de cavernes sombres et humides.",
+      "RUMINANT": "Troupeau de ruminants ou autre forme de nourriture animale.",
+      "PREDATOR": "Forme de vie animale carnivore.",
+      "INTELLIGENT": "Forme avancée d'êtres intelligents.",
+      "INSECT": "Présence d'insectes divers.",
+      "MANKAROG": "Truc énorme qui bouffe les joueurs un par un.",
+      "HYDROCARBON": "Présence d'hydrocarbures en sous-sol.",
+      "OXYGEN": "Présence d'oxygène dans l'atmosphère.",
+      "COLD": "La température est relativement basse, et peut gêner l'expédition.",
+      "HOT": "La température est relativement élevée, ce qui peut gêner l'expédition.",
+      "STRONG_WIND": "Des vents puissants balaient la planète.",
+      "SISMIC_ACTIVITY": "Forte activité sismique.",
+      "VOLCANIC_ACTIVITY": "Activité volcanique.",
+      "RUINS": "Présence de ruines d'une ancienne civilisation.",
+      "WRECK": "Présence d'une épave inconnue.",
+      "FRUIT_TREES": "Présence d'arbres fruitiers.",
+      "CRISTAL_FIELD": "Zone à concentration élevée de cristalites.",
+      "LOST": "Présence de membres de l'équipage du Daedalus."
+    }
   },
   "projects": {
     "discarded": "Abandonnés",

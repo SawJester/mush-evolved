@@ -2725,7 +2725,32 @@
     "shareLabel": "Text to share",
     "sharePost": "Post",
     "shareName": "Planet: {{name}}",
-    "sharePosition": "Position: {{direction}}, {{distance}} fuel"
+    "sharePosition": "Position: {{direction}}, {{distance}} fuel",
+    "tagDescriptions": {
+      "FOREST": "This planet is partly covered in forest.",
+      "MOUNTAIN": "Rocky expanses cover this planet.",
+      "SWAMP": "This planet has marshy, muddy, foul-smelling ground.",
+      "DESERT": "This planet has desert ground: arid, dry and hostile.",
+      "OCEAN": "Space, almost endless, but wet.",
+      "CAVE": "This planet is riddled with dark, damp caves.",
+      "RUMINANT": "A herd of ruminants, or some other form of animal food.",
+      "PREDATOR": "Carnivorous animal life.",
+      "INTELLIGENT": "An advanced form of intelligent beings.",
+      "INSECT": "Insects of various kinds.",
+      "MANKAROG": "A huge thing that eats players one by one.",
+      "HYDROCARBON": "Hydrocarbons underground.",
+      "OXYGEN": "Oxygen in the atmosphere.",
+      "COLD": "The temperature is fairly low, and may hinder the expedition.",
+      "HOT": "The temperature is fairly high, which may hinder the expedition.",
+      "STRONG_WIND": "Powerful winds sweep the planet.",
+      "SISMIC_ACTIVITY": "Strong seismic activity.",
+      "VOLCANIC_ACTIVITY": "Volcanic activity.",
+      "RUINS": "Ruins of an ancient civilization.",
+      "WRECK": "An unknown wreck.",
+      "FRUIT_TREES": "Fruit trees.",
+      "CRISTAL_FIELD": "An area with a high concentration of crystallite.",
+      "LOST": "Members of the Daedalus crew are here."
+    }
   },
   "projects": {
     "discarded": "Discarded",

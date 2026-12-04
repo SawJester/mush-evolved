@@ -2689,7 +2689,32 @@
     "shareLabel": "Texto que compartir",
     "sharePost": "Publicar",
     "shareName": "Planeta: {{name}}",
-    "sharePosition": "Posición: {{direction}}, {{distance}} de combustible"
+    "sharePosition": "Posición: {{direction}}, {{distance}} de combustible",
+    "tagDescriptions": {
+      "FOREST": "Este planeta está cubierto en parte de bosque.",
+      "MOUNTAIN": "Extensiones rocosas cubren este planeta.",
+      "SWAMP": "Este planeta tiene terrenos pantanosos, fangosos y malolientes.",
+      "DESERT": "Este planeta tiene terrenos desérticos: áridos, secos y hostiles.",
+      "OCEAN": "El espacio casi infinito, pero mojado.",
+      "CAVE": "Este planeta está plagado de cavernas oscuras y húmedas.",
+      "RUMINANT": "Una manada de rumiantes u otra forma de alimento animal.",
+      "PREDATOR": "Forma de vida animal carnívora.",
+      "INTELLIGENT": "Forma avanzada de seres inteligentes.",
+      "INSECT": "Presencia de insectos diversos.",
+      "MANKAROG": "Una cosa enorme que se come a los jugadores uno por uno.",
+      "HYDROCARBON": "Presencia de hidrocarburos en el subsuelo.",
+      "OXYGEN": "Presencia de oxígeno en la atmósfera.",
+      "COLD": "La temperatura es relativamente baja y puede entorpecer la expedición.",
+      "HOT": "La temperatura es relativamente alta, lo que puede entorpecer la expedición.",
+      "STRONG_WIND": "Vientos potentes barren el planeta.",
+      "SISMIC_ACTIVITY": "Fuerte actividad sísmica.",
+      "VOLCANIC_ACTIVITY": "Actividad volcánica.",
+      "RUINS": "Presencia de ruinas de una antigua civilización.",
+      "WRECK": "Presencia de restos de una nave desconocida.",
+      "FRUIT_TREES": "Presencia de árboles frutales.",
+      "CRISTAL_FIELD": "Zona con una alta concentración de cristalita.",
+      "LOST": "Presencia de miembros de la tripulación del Daedalus."
+    }
   },
   "projects": {
     "discarded": "Descartados",

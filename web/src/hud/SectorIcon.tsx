@@ -3,6 +3,8 @@
 // parent (1 when none sets it); see styles/expedition-timeline.css.
 
 import { Popover } from "@base-ui/react/popover";
+import type { PlanetTag } from "@mush2/shared";
+import type { TFunction } from "i18next";
 import { planetTagIcon } from "../art/assets.ts";
 import { useTranslation } from "react-i18next";
 import { useKeyedSprite } from "../art/keyedSprite.ts";
@@ -15,9 +17,11 @@ export function SectorIcon({ sector }: { sector: string | null }) {
   return unknown ? <KeyedIcon src={src} /> : <img className="sector-icon" src={src} alt="" draggable={false} />;
 }
 
-/** A sector's icon that shows its name on hover, focus or tap (a popover, so it works on phones), like StatusIcon. */
-export function SectorTip({ sector }: { sector: string | null }) {
+/** A sector's icon that shows its name and description on hover, focus or tap (a popover, so it works on phones), like StatusIcon. */
+export function SectorTip({ sector }: { sector: PlanetTag | null }) {
+  const { t } = useTranslation();
   const name = useSectorName()(sector);
+  const description = sectorDescription(t, sector);
   return (
     <Popover.Root>
       <Popover.Trigger openOnHover delay={200} className="status-icon" aria-label={name}>
@@ -25,11 +29,19 @@ export function SectorTip({ sector }: { sector: string | null }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
-          <Popover.Popup className="tooltip">{name}</Popover.Popup>
+          <Popover.Popup className="tooltip resource-card status-card">
+            <strong>{name}</strong>
+            {description && <p>{description}</p>}
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
   );
+}
+
+/** A planet sector's one-line description (the original game's), or undefined for an unknown sector. */
+export function sectorDescription(t: TFunction, sector: PlanetTag | null): string | undefined {
+  return sector === null ? undefined : t(`astro.tagDescriptions.${sector}`);
 }
 
 function KeyedIcon({ src }: { src: string }) {

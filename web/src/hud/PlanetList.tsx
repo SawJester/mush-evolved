@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BIN_ICON, PLANET_IMAGES, planetTagIcon, SHIP_RESOURCE_ICONS } from "../art/assets.ts";
 import { ActionButton } from "./ActionButton.tsx";
+import { sectorDescription } from "./SectorIcon.tsx";
 import { UnavailableButton } from "./CommandTerminal.tsx";
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
@@ -84,7 +85,11 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
             {planet.sectors.map((tag, i) => (
               // Sectors have no id and never reorder.
               <li key={i}>
-                <StatusIcon icon={planetTagIcon(tag)} name={tag === null ? t("astro.unknown") : t(`astro.tags.${tag}` as never, { defaultValue: tag })} />
+                <StatusIcon
+                  icon={planetTagIcon(tag)}
+                  name={tag === null ? t("astro.unknown") : t(`astro.tags.${tag}` as never, { defaultValue: tag })}
+                  description={sectorDescription(t, tag)}
+                />
               </li>
             ))}
           </ul>

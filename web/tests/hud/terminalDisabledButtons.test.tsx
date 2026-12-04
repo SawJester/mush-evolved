@@ -163,4 +163,18 @@ describe("Command terminal and Comms center disabled buttons", () => {
     fireEvent.click(orbitDeleteBtn);
     expect(screen.getByText("Can't delete the planet the ship is orbiting.")).toBeTruthy();
   });
+  it("shows a known sector's description in its popover in the Astro terminal (#577)", () => {
+    const s = sampleState();
+    const [astroRoom, astroEq] = Object.entries(s.equipment).find(([, list]) => list.some((e) => e.type === "ASTRO_MODULE"))!;
+    const astroTerminal = astroEq.find((e) => e.type === "ASTRO_MODULE")!;
+    s.players[0]!.room = astroRoom;
+    s.planets.p0 = [{ id: "planet-1", name: "Fugu Alpha", direction: "north", distance: 2, sectors: [{ tag: "FOREST", known: true }] }];
+    render(
+      <I18nextProvider i18n={i18n}>
+        <PlanetList terminal={{ id: astroTerminal.id, type: astroTerminal.type, broken: false, room: astroRoom }} view={viewFor(s, "p0")} onAction={() => {}} />
+      </I18nextProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Forest" }));
+    expect(screen.getByText("This planet is partly covered in forest.")).toBeTruthy();
+  });
 });
