@@ -3,7 +3,7 @@ import { DEFAULT_CONFIG, PRESELECTION } from "../src/config.ts";
 import { joinShip } from "../src/preselection.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import type { GameConfig, GameState } from "../src/types.ts";
-import { makeSeats, must, testConfig } from "./support.ts";
+import { makeSeats, must, testConfig, noAlternates } from "./support.ts";
 
 // Owner, 2026-11-26: at Mush selection, two random humans without the Immunity trait start at contamination 1,
 // silently. If fewer are eligible, nobody is contaminated.
@@ -14,7 +14,7 @@ const { startingContaminated: wanted, startingLevel: level } = DEFAULT_CONFIG.in
 const contaminated = (s: GameState) => Object.keys(s.contamination).sort();
 
 function preselected(config: GameConfig, seed: number, n = 8): GameState {
-  let s = createGame([], { ...config, preselection: { ...PRESELECTION, seats: n } }, seed);
+  let s = createGame([], noAlternates({ ...config, preselection: { ...PRESELECTION, seats: n } }), seed);
   for (const seat of makeSeats(n)) s = must(joinShip(s, seat));
   return s;
 }
@@ -59,7 +59,7 @@ describe("starting contamination at Mush selection", () => {
   }
 
   it("does nothing before pre-selection ends", () => {
-    let s = createGame([], { ...on, preselection: { ...PRESELECTION, seats: 8 } }, 3);
+    let s = createGame([], noAlternates({ ...on, preselection: { ...PRESELECTION, seats: 8 } }), 3);
     for (const seat of makeSeats(7)) s = must(joinShip(s, seat));
     expect(s.preselection).toBe(true);
     expect(contaminated(s)).toEqual([]);

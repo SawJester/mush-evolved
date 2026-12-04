@@ -6785,3 +6785,18 @@ Owner asked that a Bacteriophilia Mush also get the "Symptom"-labelled dirt and 
 ### 2026-12-03 — Show all dead Mush (alpha and beta) as dead Mush to everyone
 - **Decision (owner, 2026-12-03):** Updated `viewFor` (`shared/src/rules.ts`) so `OtherPlayerView.mush` is set on all dead Mush (`!o.alive`), not only dead alpha Mush, while living beta Mush stay hidden from humans and `livingAlphaMush` still counts only living alpha Mush.
 - **What needed attention:** The initial prompt ("please fix that dead beta mush do not show as dead mush") conflicted with the earlier 2026-11-29 decision, so asking first confirmed the rule change before editing.
+
+## 2026-12-03: Sick piloting costs AP instead of grounding
+
+- **Decision (owner):** Slight Nausea and Gastroenteritis no longer ground a human. Each adds +1 AP (`config.patrol.sickPilotingApSurcharge`) to Take off, Land, Land on planet and the Icarus launch, stacking to +2 with both; the patrol ship's shot is not piloting; a Mush pays nothing extra. Claude asked which actions count as "piloting", whether the two stack, and about Mush, in one question round.
+- **Built:** one shared `actionCost` hook (`modifiers/sickPiloting.ts`) spread into both disease modifiers; `groundedBy` now only knows Chronic Vertigo, so `CANT_FLY`, the `grounded` lack and its `lacksGrounded` string (en/fr/es) are gone.
+- **What needed care:** a knock-on the owner didn't mention: a sick Pilot is no longer grounded, so they make an expedition landing safe again. Claude kept that consequence and flagged it. The old landing-safety test used `runExpedition` on an unboarded crew, so its "grounded Pilot gives a catastrophe" assertion held whether or not the Pilot was grounded; the new one boards and launches.
+- **Not done:** `changes-from-emush.md` got no new entry, since `reference/emush` isn't checked out and eMush's behaviour couldn't be verified.
+
+### 2026-12-03: Alternate characters (Derek for Chao, Andie for Finola)
+
+- **Decision (owner):** when a ship is created, Derek replaces Chao and Andie replaces Finola, 50% each, rolled independently; players never choose which spawn; Andie is gender-neutral; skills only, no traits; Andie's iso sprite is the cast-sheet row below Derek's.
+- **Built:** `shared/src/lineup.ts` and `GameState.lineup` (an added field, normalized to the base crew, no version bump). The matchmaker draws the next ship's lineup before anyone picks, shows it in the lobby, and passes it to the launch. `joinShip` refuses characters outside the lineup as taken. Single-player bots never seat both halves of a pair.
+- **Needed correction:** my first design let the launching joiner's pick fix their own pair ("pinning"), to avoid plumbing a lineup through the matchmaker. The owner ruled that players must not choose, so the matchmaker now draws it ahead.
+- **What worked:** locating Derek's cast-sheet row by pixel-matching his walk strip with sharp (no image viewing); Andie's frames sit off the 32px grid, so she stands still rather than getting a guessed walk cycle.
+- **Test fixtures:** `CHARACTERS` now has 18 entries, so seat helpers use `baseLineup`, and tests that launch an empty ship then join use `noAlternates`. The server's `GameRoom.join` without a lineup (tests only) launches with the base crew, so tests stay deterministic.

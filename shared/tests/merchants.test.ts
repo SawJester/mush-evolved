@@ -9,7 +9,7 @@ import { PILGRED_COMPLETE } from "../src/pilgred.ts";
 import { addSignal, findSignal, type Signal } from "../src/signals.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { clone, costOf, makeSeats, must, nextCycle, offered, player, testConfig } from "./support.ts";
+import { clone, costOf, makeSeats, must, nextCycle, offered, player, testConfig, noAlternates } from "./support.ts";
 
 const TERMINAL = "COMMAND_CENTER:COM_CENTER";
 const cfg = DEFAULT_CONFIG.merchants;
@@ -70,7 +70,7 @@ describe("merchant ships", () => {
         merchants: { arrivalChance: 1 },
         preselection: { seats: 4, endsOn: { day: 3, cycle: 8 }, mushCount: "auto", twoMushAbove: 8, minPlayers: 1 },
       });
-      const s = createGame([], config, 7);
+      const s = createGame([], noAlternates(config), 7);
       expect(s.preselection).toBe(true);
       merchantsCycle(s);
       expect(merchantsInOrbit(s)).toEqual([]);

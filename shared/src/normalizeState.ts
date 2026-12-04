@@ -23,6 +23,7 @@
 //
 // Input is `Partial<T>`: the shape it was written as, with any field possibly missing.
 
+import { baseLineup } from "./lineup.ts";
 import { resolveConfig } from "./config.ts";
 import { clone } from "./helpers.ts";
 import { emptyGlory } from "./glory.ts";
@@ -1372,6 +1373,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     cycle: need(raw, "cycle", t),
     phase: need(raw, "phase", t),
     preselection: need(raw, "preselection", t),
+    // A game stored before alternate characters (owner, 2026-12-03) offers the base lineup: none was rolled in.
+    lineup: [...added(raw, "lineup", baseLineup(ctx.config))],
     winner: need(raw, "winner", t),
     ending: need(raw, "ending", t),
     players: need(raw, "players", t).map((p) => normalizePlayer(p, mode, ctx)),

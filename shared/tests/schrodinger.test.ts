@@ -9,7 +9,7 @@ import { shortestPath } from "../src/paths.ts";
 import { joinShip } from "../src/preselection.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { MUSH_CHANNEL, type GameConfig, type GameState, type ItemState, type RoomId, type Seat } from "../src/types.ts";
-import { makeSeats, must, mustApply, nextCycle, offered, option, player, testConfig } from "./support.ts";
+import { makeSeats, must, mustApply, nextCycle, offered, option, player, testConfig, noAlternates } from "./support.ts";
 
 const LAB = "LABORATORY";
 
@@ -79,7 +79,7 @@ describe("Schrödinger: arrival", () => {
   });
 
   it("appears when Raluca joins a ship in pre-selection, and only then", () => {
-    let s = createGame([], { ...quiet(), preselection: { ...PRESELECTION, seats: 4 } }, 1);
+    let s = createGame([], noAlternates({ ...quiet(), preselection: { ...PRESELECTION, seats: 4 } }), 1);
     const [raluca, chun] = seats();
     s = must(joinShip(s, chun!));
     expect(cats(s)).toEqual([]);

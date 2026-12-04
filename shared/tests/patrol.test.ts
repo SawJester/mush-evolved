@@ -68,17 +68,15 @@ describe("taking off", () => {
       expect(offered(unlocked, "p1").filter((a) => a.type === "takeoff")).toEqual([takeoff(LONGANE), takeoff(JUJUBE), takeoff(patrolShip("PATROL_SHIP_A_2")!)]);
       expect(costOf(unlocked, "p1", takeoff())).toEqual({ ap: unlocked.config.patrol.takeoff.cost.ap, mp: 0 });
     }
-    // A human grounded by Gastroenteritis or Slight Nausea can't fly, even as a Pilot or with the lock off.
+    // Gastroenteritis or Slight Nausea no longer grounds a human (owner, 2026-12-03): Take off costs more instead (sickPiloting.test.ts).
     for (const disease of ["gastroenteritis_disease", "slight_nausea_disease"] as const) {
-      const grounded = ship();
-      grounded.bios.crew_lock = "projects";
-      const target = player(grounded, "p1");
+      const sick = ship();
+      sick.bios.crew_lock = "projects";
+      const target = player(sick, "p1");
       if (target.role === "mush") target.role = "human";
-      addDisease(grounded, target, disease);
-      expect(offered(grounded, "p1").some((a) => a.type === "takeoff")).toBe(false);
-      expect(refusal(grounded, "p1", takeoff())).toBe("cant_fly");
-      // Shown disabled with the reason (owner, 2026-11-22), not hidden.
-      expect(option(grounded, "p1", takeoff())?.lacks).toEqual(["grounded"]);
+      addDisease(sick, target, disease);
+      expect(offered(sick, "p1")).toContainEqual(takeoff());
+      expect(option(sick, "p1", takeoff())?.lacks).toEqual([]);
     }
     // A ship in another bay can't be taken from here.
     expect(refusal(s, "p0", takeoff(patrolShip("PATROL_SHIP_B_0")!))).toBe("no_ship");

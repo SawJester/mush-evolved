@@ -1,7 +1,7 @@
 // Helpers shared by the rules tests. They hide how tests reach into state and views, so a change to an API
 // shape (a renamed view field, a new Seat field) is fixed here once instead of in every test file. Setting up a
 // scenario (who is where, holding what) stays in each test file, next to the tests that depend on it.
-import { CHARACTERS } from "../src/characters.ts";
+import { baseLineup } from "../src/lineup.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { RebelBaseId } from "../src/comms.ts";
 import { addSignal, type Signal } from "../src/signals.ts";
@@ -27,6 +27,11 @@ export const noHunters = <C extends GameConfig>(config: C): C => ({ ...config, h
 export const noIncidents = <C extends GameConfig>(config: C): C => ({ ...config, incidents: { ...config.incidents, rollPoints: Number.MAX_SAFE_INTEGER } });
 
 /** `config` with no character's built-in skills (Chun's immunity, Ian's pacifism, …), for tests of a skill or status. */
+/**
+ * No alternate characters (lineup.ts): every ship offers the base crew, so tests that launch an empty ship and join
+ * `makeSeats` never meet a Chao or Finola the roll swapped out.
+ */
+export const noAlternates = <C extends GameConfig>(config: C): C => ({ ...config, alternateCharacters: {} });
 export const noCharacterModifiers = <C extends GameConfig>(config: C): C => ({ ...config, characterModifiers: {} });
 
 /** A partial `T` at every depth; arrays are whole values, never partial. */
@@ -79,7 +84,8 @@ export function makeSeats(n: number, bots: "none" | "others" | "all" = "none"): 
     id: `p${i}`,
     name: `Player ${i}`,
     isBot: bots === "all" || (bots === "others" && i > 0),
-    character: CHARACTERS[i]!.id,
+    // The base crew (no alternates, lineup.ts), so a test's seats are the same whatever is added later.
+    character: baseLineup(DEFAULT_CONFIG)[i]!,
   }));
 }
 

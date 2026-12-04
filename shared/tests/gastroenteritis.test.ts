@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canLaunchExpedition } from "../src/expeditions.ts";
 import { canFly } from "../src/patrol.ts";
-import { addDisease, removeDisease, spreadByTouch } from "../src/diseases.ts";
+import { addDisease, spreadByTouch } from "../src/diseases.ts";
 import { consumed, cycleChanged, enteredRoom } from "../src/modifiers.ts";
 import { createGame } from "../src/rules.ts";
 import { makeSeats, player, testConfig } from "./support.ts";
@@ -36,16 +36,12 @@ describe("Gastroenteris on a Mush", () => {
     expect(b.modifiers).not.toContain("extreme_tinnitus_disease");
   });
 
-  it("grounds a Pilot: no takeoff and no Icarus takeoff, until it is cured", () => {
+  it("no longer grounds a Pilot (owner, 2026-12-03: piloting costs more instead, sickPiloting.test.ts)", () => {
     const state = createGame(makeSeats(4), config, 3);
     const pilot = state.players.find((p) => p.role === "human")!;
     pilot.skills.push("pilot");
-    expect(canFly(pilot) && canLaunchExpedition(state, pilot)).toBe(true);
     addDisease(state, pilot, "gastroenteritis_disease");
-    expect(canFly(pilot)).toBe(false); // takeoff (actions/takeoff.ts)
-    expect(canLaunchExpedition(state, pilot)).toBe(false); // icarus_takeoff (actions/icarus_takeoff.ts)
-    removeDisease(state, pilot, "gastroenteritis_disease");
-    expect(canFly(pilot)).toBe(true);
+    expect(canFly(pilot) && canLaunchExpedition(state, pilot)).toBe(true);
   });
 
   it("costs a human 1 AP whenever they consume something, and a Mush nothing", () => {

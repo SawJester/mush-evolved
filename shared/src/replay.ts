@@ -23,6 +23,7 @@ import { renameItem } from "./rename.ts";
 import { pruneReports } from "./reports.ts";
 import { inactivate, seen } from "./inactivity.ts";
 import type { ConfigOverrides, GameConfig, GameState, PlayerId, Role, Seat } from "./types.ts";
+import type { CharacterId } from "./characters.ts";
 import type { HistoryStep } from "./viewHistory.ts";
 
 /** What createGame needed, plus which rules produced the game. */
@@ -47,6 +48,8 @@ export interface GameSetup {
   startCycle?: number;
   /** Server time it launched (ms), which stamps the first log lines. Missing on older games. */
   launchedAt?: number;
+  /** The lineup its lobby drew before anyone picked (lineup.ts). Missing on older games and single player: rolled from `seed`. */
+  lineup?: CharacterId[];
 }
 
 /** One entry of the server's record: an input and the server time it was accepted (ms). */
@@ -91,7 +94,7 @@ export type Input =
   | { type: "dropQueues" };
 
 export function startGame(setup: GameSetup): GameState {
-  return createGame(setup.seats, setup.config, setup.seed, setup.forcedRoles, setup.startCycle, setup.npcSeed);
+  return createGame(setup.seats, setup.config, setup.seed, setup.forcedRoles, setup.startCycle, setup.npcSeed, setup.lineup);
 }
 
 /** The single entry point for changing a game. */

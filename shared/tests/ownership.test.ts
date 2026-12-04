@@ -8,7 +8,7 @@ import { createGame, viewFor } from "../src/rules.ts";
 import { joinShip } from "../src/preselection.ts";
 import { applyInput, replayGame, type GameSetup, type Input } from "../src/replay.ts";
 import { MUSH_CHANNEL, type GameConfig, type GameState } from "../src/types.ts";
-import { type DeepPartial, makeSeats, must, mustApply, nextCycle, nextDay, pickSkill, player, testConfig } from "./support.ts";
+import { type DeepPartial, makeSeats, must, mustApply, nextCycle, nextDay, pickSkill, player, testConfig, noAlternates } from "./support.ts";
 
 function ship(config: DeepPartial<GameConfig> = {}): GameState {
   const seats = makeSeats(6);
@@ -58,7 +58,7 @@ describe("item ownership", () => {
     expect(cat.owner).toBe("p0");
 
     // Pre-selection join: Raluca joins later and gets Schrödinger owned by her seat.
-    const pre = createGame([], testConfig({ preselection: { seats: 4, mushCount: 1, minPlayers: 2, twoMushAbove: 8, endsOn: { day: 2, cycle: 1 } } }), 7);
+    const pre = createGame([], noAlternates(testConfig({ preselection: { seats: 4, mushCount: 1, minPlayers: 2, twoMushAbove: 8, endsOn: { day: 2, cycle: 1 } } })), 7);
     const joined = must(joinShip(pre, { id: "p-raluca", name: "RalucaPlayer", isBot: false, character: "raluca" }));
     const preCat = joined.items.find((i) => i.type === CAT_ITEM)!;
     expect(preCat.owner).toBe("p-raluca");

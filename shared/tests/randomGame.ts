@@ -1,7 +1,7 @@
 // A random game played the way the server plays one, for the replay tests (replay.test.ts, replayView.test.ts) and the
 // invariant checks (invariants.test.ts).
 
-import { CHARACTERS } from "../src/characters.ts";
+import { baseLineup } from "../src/lineup.ts";
 import { DEFAULT_CONFIG, PRESELECTION } from "../src/config.ts";
 import { takeChatOutbox } from "../src/chat.ts";
 import { applyInput, startGame, type GameSetup, type Input, type RecordedInput } from "../src/replay.ts";
@@ -13,7 +13,7 @@ import { CHAT_CHANNELS, type GameState, type Seat } from "../src/types.ts";
 
 // Seat 0 is human and the rest bots: End cycle waits on bots only, so with one human and seven bots a cycle still
 // needs all eight ready, as before that rule (owner, 2026-11-22).
-export const seat = (i: number): Seat => ({ id: `p${i}`, name: `Player ${i}`, isBot: i > 0, character: CHARACTERS[i]!.id });
+export const seat = (i: number): Seat => ({ id: `p${i}`, name: `Player ${i}`, isBot: i > 0, character: baseLineup(DEFAULT_CONFIG)[i]! });
 
 export const setup: GameSetup = {
   seats: Array.from({ length: 8 }, (_, i) => seat(i)),
@@ -50,7 +50,7 @@ export function randomInput(state: GameState, rng: RngState, at: number): [Input
   if (state.preselection && state.players.filter((p) => !p.unclaimed).length < 8) {
     [pick, rng] = nextInt(rng, 5);
     const unclaimed = state.players.find((p) => p.unclaimed);
-    if (pick === 0 || state.players.length === 0) return [{ type: "join", seat: unclaimed ? seat(Number(unclaimed.id.slice(1))) : seat(state.players.length) }, rng];
+    if (pick === 0 || state.players.length === 0) return [{ type: "join", seat: unclaimed ? { ...seat(Number(unclaimed.id.slice(1))), character: unclaimed.character } : { ...seat(state.players.length), character: state.lineup[state.players.length]! } }, rng];
     if (pick === 1) {
       [pick, rng] = nextInt(rng, 4 * state.players.length);
       const leaver = state.players[pick];

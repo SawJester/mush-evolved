@@ -7,7 +7,7 @@ import { PATROL_SHIPS, commandId, interfaceId } from "../src/patrol.ts";
 import { joinShip } from "../src/preselection.ts";
 import { createGame, seatViewFor, viewFor } from "../src/rules.ts";
 import type { GameState } from "../src/types.ts";
-import { makeSeats, must, mustApply, nextCycle, pickSkill, player, testConfig } from "./support.ts";
+import { makeSeats, must, mustApply, nextCycle, pickSkill, player, testConfig, noAlternates } from "./support.ts";
 
 // Room log window (owner, 2026-11-05, #365; rules-design.md "Room log window, Tracker"): 8 cycles, 16 for a Tracker
 // (`hunt`). Ship-wide lines and chat have no window; room lines older than 16 cycles leave the state.
@@ -154,7 +154,7 @@ describe("logSeen", () => {
   });
 
   it("starts at the lines already there for someone boarding in pre-selection", () => {
-    let s = createGame([], { ...config, preselection: { ...PRESELECTION, seats: 4 } }, 7);
+    let s = createGame([], noAlternates({ ...config, preselection: { ...PRESELECTION, seats: 4 } }), 7);
     logPublic(s, undefined, "shipWide");
     s = must(joinShip(s, makeSeats(1)[0]!));
     expect(player(s, "p0").logSeen).toBe(viewFor(s, "p0").log.length);

@@ -7,6 +7,8 @@
 // decisions: do not add them without confirming the rules first.
 
 import { gravityCycle } from "./gravity.ts";
+import { pairOf, rollLineup } from "./lineup.ts";
+import type { CharacterId } from "./characters.ts";
 import { expirePlans, plansView, strikeSlots } from "./plans.ts";
 import { bindPerformAction } from "./actions/summon.ts";
 import { applyCheats, makeHuman, type Cheat, type RoleCheat } from "./cheats.ts";
@@ -87,7 +89,7 @@ import { newSignals, signalName } from "./signals.ts";
 import { allTurrets, huntersCycle, newHunters, startHunters, turretCharges, turretsHere } from "./hunters.ts";
 import { expeditionReturnAt, knockOffIcarus, lostPlayers, maxCrew, nextSectorFor, onExpedition, withCrew } from "./expeditions.ts";
 import { ICARUS_EQUIPMENT } from "./actions/icarus_takeoff.ts";
-import { canScavenge, CANT_FLY, CHRONIC_VERTIGO, interfaceId, isLostPlace, newPatrolShips, offShip, PATROL_INTERFACE, PATROL_SHIPS, shipAboard } from "./patrol.ts";
+import { canScavenge, CHRONIC_VERTIGO, interfaceId, isLostPlace, newPatrolShips, offShip, PATROL_INTERFACE, PATROL_SHIPS, shipAboard } from "./patrol.ts";
 import { preselectionCycle } from "./preselection.ts";
 import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
@@ -136,11 +138,13 @@ export function createGame(
   forcedRoles: Readonly<Record<PlayerId, Role>> = {},
   startCycle = 1,
   npcSeed?: number,
+  lineup?: readonly CharacterId[],
 ): GameState {
   const { preselection } = config;
   if (!preselection && config.mushCount >= seats.length) throw new Error("mushCount must be less than seat count");
   if (!Number.isInteger(startCycle) || startCycle < 1 || startCycle > config.cyclesPerDay) throw new Error("startCycle must be a cycle of day 1");
   if (new Set(seats.map((s) => s.id)).size !== seats.length) throw new Error("duplicate seat ids");
+  if (seats.some((s) => seats.some((o) => o.character === pairOf(config, s.character)))) throw new Error("both halves of an alternate pair seated");
 
   // In pre-selection nobody is Mush until `selectMush` (preselection.ts).
   const [shuffled, rng] = shuffle(seats, seed);
@@ -170,6 +174,9 @@ export function createGame(
     cycle: startCycle,
     phase: "playing",
     preselection: preselection !== null,
+    // A multiplayer ship gets the lineup its lobby drew and showed before anyone picked (lineup.ts); a game created
+    // with its seats (single player, tests) rolls one that keeps them.
+    lineup: lineup ? [...lineup] : rollLineup(config, streamFor(seed, "lineup"), seats.map((s) => s.character)),
     winner: null,
     ending: null,
     players,
@@ -398,7 +405,6 @@ const UNAFFORDABLE_REASONS = new Set<string>([
   REACTOR_BROKEN,
   ARACK_AROUND,
   // Owner, 2026-11-22: Take off, the Icarus launch and Land on planet show disabled for a grounded player (patrol.ts, `groundedBy`).
-  CANT_FLY,
   CHRONIC_VERTIGO,
   TRAVEL_UNDERWAY,
 ]);
@@ -448,7 +454,6 @@ function unaffordableOption(state: GameState, p: PlayerState, def: ActionDef<Act
     ...(refused === EXPLORED ? (["explored"] as const) : []),
     ...(refused === ICARUS_LOST ? (["icarusLost"] as const) : []),
     ...(refused === CHRONIC_VERTIGO ? (["vertigo"] as const) : []),
-    ...(refused === CANT_FLY ? (["grounded"] as const) : []),
     ...(refused === MUSH_NOT_SELECTED ? (["mushNotSelected"] as const) : []),
     ...(refused === LIST_PRINTED ? (["listPrinted"] as const) : []),
     ...(refused === BROKEN ? (["broken"] as const) : []),

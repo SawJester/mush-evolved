@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "../src/characters.ts";
-import { resolveConfig } from "../src/config.ts";
+import { DEFAULT_CONFIG, resolveConfig } from "../src/config.ts";
 import { startGame } from "../src/replay.ts";
 import { applyAction, viewFor } from "../src/rules.ts";
 import { NEVER_BOTS, SINGLE_PLAYER_HUMAN, SINGLE_PLAYER_SEATS, singlePlayerGame } from "../src/singlePlayer.ts";
 import { must, player } from "./support.ts";
 
 const start = (character: (typeof CHARACTERS)[number]["id"] = "finola", seed = 7) => {
-  const { overrides, ...game } = singlePlayerGame("Guest 1", character, seed);
+  const { overrides, ...game } = singlePlayerGame("Guest 1", character, seed, DEFAULT_CONFIG);
   return startGame({ ...game, config: resolveConfig(overrides), seed, rulesVersion: "test" });
 };
 
@@ -15,7 +15,7 @@ describe("single player", () => {
   it("seats 9: the human first, then 8 bots labeled as AI", () => {
     expect(SINGLE_PLAYER_SEATS).toBe(9);
     expect(NEVER_BOTS).toEqual(["eleesha", "chun", "chao"]);
-    const { seats } = singlePlayerGame("Guest 1", "finola", 1);
+    const { seats } = singlePlayerGame("Guest 1", "finola", 1, DEFAULT_CONFIG);
     expect(seats).toHaveLength(SINGLE_PLAYER_SEATS);
     expect(seats[0]).toMatchObject({ id: SINGLE_PLAYER_HUMAN, name: "Guest 1", isBot: false, character: "finola" });
     for (const s of seats.slice(1)) expect(s).toMatchObject({ isBot: true, botKind: "model", name: expect.stringContaining("(AI)") });
@@ -31,7 +31,7 @@ describe("single player", () => {
 
   it("never gives a bot the human's character or an investigation character, but lets the human pick one", () => {
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const { seats } = singlePlayerGame("Guest 1", "chun", seed);
+      const { seats } = singlePlayerGame("Guest 1", "chun", seed, DEFAULT_CONFIG);
       expect(seats[0]!.character).toBe("chun");
       const bots = seats.slice(1).map((s) => s.character);
       expect(new Set(bots).size).toBe(bots.length);
@@ -40,8 +40,8 @@ describe("single player", () => {
   });
 
   it("draws the bots' characters from the seed", () => {
-    expect(singlePlayerGame("a", "ian", 3).seats).toEqual(singlePlayerGame("a", "ian", 3).seats);
-    const draws = new Set([1, 2, 3, 4, 5].map((seed) => singlePlayerGame("a", "ian", seed).seats.map((s) => s.character).join()));
+    expect(singlePlayerGame("a", "ian", 3, DEFAULT_CONFIG).seats).toEqual(singlePlayerGame("a", "ian", 3, DEFAULT_CONFIG).seats);
+    const draws = new Set([1, 2, 3, 4, 5].map((seed) => singlePlayerGame("a", "ian", seed, DEFAULT_CONFIG).seats.map((s) => s.character).join()));
     expect(draws.size).toBeGreaterThan(1);
   });
 

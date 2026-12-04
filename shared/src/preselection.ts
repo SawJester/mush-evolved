@@ -47,12 +47,15 @@ export function claimedPlayers(state: Readonly<GameState>): PlayerState[] {
 }
 
 /**
- * A player boards the ship. Only in pre-selection, with a seat free and a character nobody aboard plays. Picking the
+ * A player boards the ship. Only in pre-selection, with a seat free and a character of its lineup nobody aboard plays. Picking the
  * character of an unclaimed body takes that body over (#529): `seat.id` must be the body's.
  */
 export function joinShip(state: GameState, seat: Seat): ActionResult {
   const rules = state.config.preselection;
   if (!rules || !state.preselection || state.phase !== "playing" || claimedPlayers(state).length >= rules.seats) return fail("ship_closed");
+  // A character the ship's lineup doesn't offer (an alternate not rolled in, or the one it replaced) is as good as
+  // taken: the lobby asks the joiner to pick again.
+  if (!state.lineup.includes(seat.character)) return fail("character_taken");
   const body = state.players.find((p) => p.character === seat.character);
   if (body && !isUnclaimed(body)) return fail("character_taken");
   if (body ? body.id !== seat.id : state.players.some((p) => p.id === seat.id)) return fail("duplicate_seat");

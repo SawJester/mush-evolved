@@ -260,12 +260,10 @@ describe("expeditions, phase 1 (instant, as in single player)", () => {
 
     const grounded = structuredClone(s);
     grounded.bios.crew_lock = "projects";
-    const p1 = player(grounded, "p1");
-    if (p1.role === "mush") p1.role = "human";
-    addDisease(grounded, p1, "gastroenteritis_disease");
+    player(grounded, "p1").modifiers.push("chronic_vertigo");
     expect(offered(grounded, "p1")).not.toContainEqual(takeoff);
-    expect(why(grounded, "p1", takeoff)).toBe("cant_fly");
-    expect(option(grounded, "p1", takeoff)?.lacks).toEqual(["grounded"]); // disabled, not hidden (owner, 2026-11-22)
+    expect(why(grounded, "p1", takeoff)).toBe("chronic_vertigo");
+    expect(option(grounded, "p1", takeoff)?.lacks).toEqual(["vertigo"]); // disabled, not hidden (owner, 2026-11-22)
     expect(applyAction(grounded, "p1", takeoff).ok).toBe(false);
 
     const noOrbit = structuredClone(s);
@@ -286,10 +284,8 @@ describe("expeditions, phase 1 (instant, as in single player)", () => {
     expect(option(done, "p0", takeoff)?.lacks).toEqual(["explored"]);
     expect(option(done, "p1", takeoff)).toBeUndefined();
     done.bios.crew_lock = "projects";
-    const doneP1 = player(done, "p1");
-    if (doneP1.role === "mush") doneP1.role = "human";
-    addDisease(done, doneP1, "gastroenteritis_disease");
-    expect(option(done, "p1", takeoff)?.lacks).toEqual(["grounded"]);
+    player(done, "p1").modifiers.push("chronic_vertigo");
+    expect(option(done, "p1", takeoff)?.lacks).toEqual(["vertigo"]);
   });
 
   it("an illegal takeoff leaves the state unchanged", () => {
@@ -606,10 +602,14 @@ describe("expeditions, phases 3 and 4, slice A: events and fights", () => {
     const crash = only({ kind: "nothing", weight: 1 }, { kind: "catastrophe", weight: 1 });
     expect(event(go(game({ tags: ["FOREST"], events: crash })), 0).kind).toBe("nothing");
     const groundedPilot = game({ tags: ["FOREST"], events: crash });
-    const p0 = player(groundedPilot, "p0");
-    if (p0.role === "mush") p0.role = "human";
-    addDisease(groundedPilot, p0, "gastroenteritis_disease");
+    player(groundedPilot, "p0").modifiers.push("chronic_vertigo");
     expect(runExpedition(structuredClone(groundedPilot), player(groundedPilot, "p1")).events[0]!.kind).toBe("catastrophe");
+    // A sick Pilot still flies (owner, 2026-12-03: illness costs AP, it no longer grounds), so the landing stays safe.
+    const sickPilot = game({ tags: ["FOREST"], events: crash });
+    const p0 = player(sickPilot, "p0");
+    if (p0.role === "mush") p0.role = "human";
+    addDisease(sickPilot, p0, "gastroenteritis_disease");
+    expect(event(go(sickPilot), 0).kind).toBe("nothing");
     const noPilot = game({ tags: ["FOREST"], events: crash });
     player(noPilot, "p0").skills = [];
     expect(runExpedition(structuredClone(noPilot), player(noPilot, "p0")).events[0]!.kind).toBe("catastrophe");
@@ -1880,7 +1880,7 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     expect(go(s).expeditions[0]!.members).toHaveLength(expedition.largerBayCrew);
   });
 
-  it("a grounded pilot (Chronic Vertigo, or an illness) sees Land on planet disabled with the reason (owner, 2026-11-22)", () => {
+  it("a grounded pilot (Chronic Vertigo) sees Land on planet disabled with the reason (owner, 2026-11-22)", () => {
     const vertigo = flying();
     player(vertigo, "p0").modifiers.push("chronic_vertigo");
     expect(offered(vertigo, "p0")).not.toContainEqual(landOn);
@@ -1889,7 +1889,7 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     const ill = flying();
     player(ill, "p0").role = "human";
     addDisease(ill, player(ill, "p0"), "gastroenteritis_disease");
-    expect(option(ill, "p0", landOn)?.lacks).toEqual(["grounded"]);
+    expect(option(ill, "p0", landOn)?.lacks).toEqual([]); // illness costs AP now, it doesn't ground (owner, 2026-12-03)
     // Coming home is always allowed.
     expect(offered(vertigo, "p0")).toContainEqual({ type: "land", equipment: commandId(LONGANE) });
   });

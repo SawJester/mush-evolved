@@ -1,5 +1,6 @@
 import {
-  CHARACTERS,
+  baseLineup,
+  DEFAULT_CONFIG,
   CYCLE_HOURS,
   legalIn,
   PRESELECTION,
@@ -32,6 +33,8 @@ import {
 
 // Mocked before the harness imports GameRoom, so the room extends the fake server.
 vi.mock("partyserver", () => ({ Server: FakeServer }));
+
+const CREW = baseLineup(DEFAULT_CONFIG).length;
 
 describe("GameRoom cycle clock", () => {
   const launch = Date.UTC(2026, 9, 19, 14, 10); // 14:10 GMT: day 1, cycle 5
@@ -269,8 +272,8 @@ describe("GameRoom joining (pre-selection)", () => {
 
   it("picks the Mush when the ship fills, then takes no more crew", async () => {
     const room = asRoom(new FakeStorage());
-    // A ship has `PRESELECTION.seats` (16): one per character.
-    const characters: CharacterId[] = CHARACTERS.map((c) => c.id);
+    // A ship has `PRESELECTION.seats` (16): one per character of the base crew (no lineup drawn: lineup.ts).
+    const characters: CharacterId[] = baseLineup(DEFAULT_CONFIG);
     expect(characters).toHaveLength(PRESELECTION.seats);
     const joined = [];
     for (const [i, c] of characters.entries()) joined.push(await joinOk(room, `P${i}`, c));
@@ -322,12 +325,12 @@ describe("GameRoom joining (pre-selection)", () => {
     await send(room, conn, { type: "spawnBot" });
     const view = lastView(connect(room, first.token));
     expect(view.preselection).toBe(false);
-    expect(view.players).toHaveLength(CHARACTERS.length - 1);
-    expect(view.players.filter((p) => p.isBot)).toHaveLength(CHARACTERS.length - 2);
+    expect(view.players).toHaveLength(CREW - 1);
+    expect(view.players.filter((p) => p.isBot)).toHaveLength(CREW - 2);
     expect(view.players.every((p) => !p.isBot || p.botKind === "logParrot")).toBe(true);
-    expect(new Set([...view.players.map((p) => p.character), "chao"]).size).toBe(CHARACTERS.length);
+    expect(new Set([...view.players.map((p) => p.character), "chao"]).size).toBe(CREW);
     // Names count up from the bots already aboard.
-    expect(new Set(gameOf(room).players.filter((p) => p.isBot).map((p) => p.name)).size).toBe(CHARACTERS.length - 2);
+    expect(new Set(gameOf(room).players.filter((p) => p.isBot).map((p) => p.name)).size).toBe(CREW - 2);
     expect(lastView(connect(room, second.token)).preselection).toBe(false);
     expect(lastViewMsg(conn)).toMatchObject({ type: "view", botSpawning: false });
     // Once the Mush are chosen there is no pre-selection to spawn into.
