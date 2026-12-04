@@ -27,6 +27,7 @@ export * from "./rename.ts";
 export * from "./fruits.ts";
 export * from "./protocol.ts";
 export * from "./moderation.ts";
+export * from "./safeLinks.ts";
 export * from "./accounts.ts";
 export * from "./replay.ts";
 export * from "./queue.ts";

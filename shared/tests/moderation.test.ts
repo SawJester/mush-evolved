@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moderateChat } from "../src/moderation.ts";
+import { moderateChat, moderateName } from "../src/moderation.ts";
 import { MAX_CHAT_LENGTH, MAX_CHAT_LINES } from "../src/chat.ts";
 
 describe("moderateChat", () => {
@@ -42,5 +42,25 @@ describe("moderateChat", () => {
   it.fails("masks blocked words that start or end with an accented letter", () => {
     expect(moderateChat("un café ici", ["café"])).toEqual({ ok: true, text: "un **** ici" });
     expect(moderateChat("une étoile", ["étoile"])).toEqual({ ok: true, text: "une ******" });
+  });
+});
+
+describe("moderateChat allowlisted links (#592)", () => {
+  const keep = (s: string) => moderateChat(s, undefined, undefined, { keepSafeLinks: true });
+
+  it("keeps allowlisted links when asked, and removes the rest with their punctuation kept", () => {
+    expect(keep("see https://en.emushpedia.com/wiki/Daedalus, not https://evil.example/x.")).toEqual({
+      ok: true,
+      text: "see https://en.emushpedia.com/wiki/Daedalus, not [link removed].",
+    });
+    expect(keep("http://en.wikipedia.org/ www.youtube.com/x https://en.emushpedia.com@evil.com/")).toEqual({
+      ok: true,
+      text: "[link removed] [link removed] [link removed]",
+    });
+  });
+
+  it("removes every link by default, as in names", () => {
+    expect(moderateChat("https://youtu.be/x.")).toEqual({ ok: true, text: "[link removed]." });
+    expect(moderateName("me https://youtu.be/x")).toBe("me [link removed]");
   });
 });

@@ -6803,3 +6803,10 @@ The new rebel base tracker (a6bc128a) said "No effect yet." for the Lovers of Ce
 ### 2026-12-03: Chat stays pinned to the bottom when the phone keyboard opens
 
 `Scroller` only re-anchored on new items or when a hidden panel became visible. With `interactive-widget=resizes-content`, opening the keyboard shrinks the feed's viewport but keeps `scrollTop`, so the newest messages slid below the fold while typing. Fix: track whether the last scroll left the viewport at the bottom (4px tolerance) and, on any viewport resize, scroll back down if it was. A reader scrolled up into history isn't yanked down.
+
+## 2026-12-03: Allowlisted links in chat (#592)
+
+- Added `shared/src/safeLinks.ts`: a static allowlist (hosts, `*.` wildcards, one path-scoped GitHub repo) and one matcher shared by server moderation and the client renderer. Security leans on the WHATWG URL parser (it resolves `..`, `%2e%2e` and backslashes before the path check) plus explicit checks for https only, no user info, no port, and segment-boundary prefixes. Chose https-only over normalizing `http://` and bare `www.` (simpler, nothing to rewrite).
+- `moderateChat` takes an opt-in `keepSafeLinks`; default is still strip-all, so every name path (account, channel, thread, item, setup) stays strict without edits. Trailing punctuation now stays outside `[link removed]`.
+- Client: a remark plugin emits a childless `safelink` element (like the emote plugin), so `[label](url)` links still unwrap and emote tokens inside a URL are left alone; the component re-checks the allowlist because private notes are never moderated. Scene bubbles pass `links={false}`.
+- Needed correction: the shared package builds with only the es2022 lib, so `URL` had no type; declared the slice used in that module instead of adding the DOM lib package-wide. A first server test used a URL longer than the item-name cap.

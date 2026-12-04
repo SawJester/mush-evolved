@@ -1,9 +1,10 @@
 // Chat message body: CommonMark plus GFM strikethrough and task lists, limited
 // to text formatting. react-markdown builds React elements (never innerHTML)
-// and ignores raw HTML. Links, images, tables, footnotes, and autolinks are
-// left out on purpose: moderation strips links, and a remote image would let a
-// message ping a server. Disallowed elements are unwrapped, so their text still
-// shows. `:tokens:` outside code become emotes (remarkEmotes).
+// and ignores raw HTML. Images, tables, footnotes, autolinks and `[label](url)`
+// links are left out on purpose: a remote image would let a message ping a
+// server, and link text could disguise where it goes. Disallowed elements are
+// unwrapped, so their text still shows. Bare URLs on the allowlist become links
+// (remarkSafeLinks, #592). `:tokens:` outside code become emotes (remarkEmotes).
 
 import { gfmStrikethroughFromMarkdown } from "mdast-util-gfm-strikethrough";
 import { gfmTaskListItemFromMarkdown } from "mdast-util-gfm-task-list-item";
@@ -11,13 +12,15 @@ import { gfmStrikethrough } from "micromark-extension-gfm-strikethrough";
 import { gfmTaskListItem } from "micromark-extension-gfm-task-list-item";
 import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
+import { safeLinkHref } from "@mush2/shared";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Emote } from "../emotes/Emote.tsx";
 import { remarkEmotes } from "../emotes/remarkEmotes.ts";
+import { remarkSafeLinks } from "./remarkSafeLinks.ts";
 
 const ALLOWED = [
   "p", "strong", "em", "del", "br", "code", "pre", "blockquote",
-  "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "input", "hr", "emote",
+  "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "input", "hr", "emote", "safelink",
 ];
 
 function remarkChatGfm(this: { data(): object }) {
@@ -26,13 +29,16 @@ function remarkChatGfm(this: { data(): object }) {
   (data.fromMarkdownExtensions ??= []).push(gfmStrikethroughFromMarkdown(), gfmTaskListItemFromMarkdown());
 }
 
-const REMARK_PLUGINS = [remarkChatGfm, remarkEmotes];
+const REMARK_PLUGINS = [remarkChatGfm, remarkSafeLinks, remarkEmotes];
 
 /** Source line (0-based) of the list item being rendered. The checkbox element itself carries no position. */
 const ItemLine = createContext(-1);
 
-/** `onToggle(line)` makes checkboxes clickable (0-based source line of the item); without it they are read-only. */
-export function Markdown({ text, onToggle }: { text: string; onToggle?: (line: number) => void }) {
+/**
+ * `onToggle(line)` makes checkboxes clickable (0-based source line of the item); without it they are read-only.
+ * `links={false}` shows allowlisted URLs as plain text (speech bubbles over the ship, which can't take a click).
+ */
+export function Markdown({ text, onToggle, links = true }: { text: string; onToggle?: (line: number) => void; links?: boolean }) {
   const components: Components = {
     li: ({ node, children, className }) => (
       <li className={className}>
@@ -41,7 +47,10 @@ export function Markdown({ text, onToggle }: { text: string; onToggle?: (line: n
     ),
     input: ({ checked, type }) => (type === "checkbox" ? <Box checked={!!checked} onToggle={onToggle} /> : null),
     // An `emote` node from remarkEmotes (#519): drawn from local art by its token, never from a URL in the text.
-    ...({ emote: ({ token }: { token: string }) => <Emote token={token} /> } as Components),
+    ...({
+      emote: ({ token }: { token: string }) => <Emote token={token} />,
+      safelink: ({ href, label }: { href: string; label: string }) => <SafeLink href={href} label={label} links={links} />,
+    } as Components),
   };
   return (
     <div className="md">
@@ -56,4 +65,15 @@ function Box({ checked, onToggle }: { checked: boolean; onToggle?: (line: number
   const { t } = useTranslation();
   const line = useContext(ItemLine);
   return <input type="checkbox" checked={checked} disabled={!onToggle || line < 0} onChange={() => onToggle?.(line)} aria-label={t("itrackie.checkbox")} />;
+}
+
+/** An allowlisted URL (#592), checked once more here so nothing else can render as a link. */
+function SafeLink({ href, label, links }: { href: string; label: string; links: boolean }) {
+  const safe = links ? safeLinkHref(href) : null;
+  if (!safe) return <>{label}</>;
+  return (
+    <a href={safe} target="_blank" rel="noopener noreferrer">
+      {label}
+    </a>
+  );
 }
