@@ -6908,3 +6908,8 @@ Replaced the top bar's alarm 3-slice (alarm_left/bg/right PNGs and the animated 
 ### 2026-12-03 — Cycle clock icon (`casio.png`)
 
 Added `Mush/www/img/icons/ui/casio.png` (15x18) as `CYCLE_CLOCK_ICON` in `web/src/art/assets.ts` and rendered it before the countdown digits in `CycleCountdown` (`web/src/hud/CycleCountdown.tsx`, styled with `.cycle-clock` in `web/src/styles/top-bar.css`), matching the planet icon layout on the expedition clock.
+
+### 2026-12-03 — Easier action cancellation (2 s duration + top-bar progress cancel button)
+- **Decision:** Raised timed action duration from 1.5 s back to 2 s (`DEFAULT_CONFIG.action.durationMs = 2000`), and replaced the room-corner `ActionQueue` list with a full-width cancel button that takes over the entire `TopBar` while any action is under way or queued—so it stays visible across every mobile tab and desktop view.
+- **UI:** Reused `ActionBar` (`.kit-progress.counter` + `action-bar-fill`) as the button's background fill, with centered `"Click to cancel: <action> (+N)"` / `"Tap to cancel: <action> (+N)"` text on the item-attributes dark backdrop (`rgb(0 0 0 / 0.65)`).
+- **Tests:** Updated hardcoded `1500` ms assertions in `shared/tests/queue.test.ts` and `server/tests/GameRoom.test.ts`, adjusted two fuzz seeds in `replay.test.ts` / `replayView.test.ts` shifted by the new duration, and added `web/tests/hud/ActionQueue.test.tsx`.

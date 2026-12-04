@@ -1018,9 +1018,13 @@
   },
   "queue": {
     "label": "Vos actions",
-    "clear": "Vider la file",
     "busy": "Action en cours",
-    "underWay": "{{action}} en cours"
+    "underWay": "{{action}} en cours",
+    "underWayQueued": "{{action}} (+{{count}})",
+    "cancelClick": "Cliquer pour annuler : {{action}}",
+    "cancelClickQueued": "Cliquer pour annuler : {{action}} (+{{count}})",
+    "cancelTap": "Appuyer pour annuler : {{action}}",
+    "cancelTapQueued": "Appuyer pour annuler : {{action}} (+{{count}})"
   },
   "errors": {
     "illegal_action": "Vous ne pouvez pas faire cela maintenant.",

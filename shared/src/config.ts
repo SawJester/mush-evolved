@@ -818,9 +818,9 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   frugivore: { bananaAp: 1, alienFruitAp: 2 },
   // Confirmed 2026-10-16: carrying a heavy item adds this much to every move's MP cost, once.
   heavy: { mpPenalty: 2 },
-  // Decided 2026-10-17 (owner): every action but ready and access takes a fixed time (2 s, cut to 1.5 s on 2026-10-24) and happens when its bar runs out;
+  // Decided 2026-10-17 (owner): every action but ready and access takes a fixed time (2 s, cut to 1.5 s on 2026-10-24, back to 2 s on 2026-12-03) and happens when its bar runs out;
   // up to 3 more can wait behind it.
-  action: { durationMs: 1500, queueCap: 3, resolveAt: "end" },
+  action: { durationMs: 2000, queueCap: 3, resolveAt: "end" },
   // Starting items (matching eMush, 2026-11-17; spacesuits moved to `ICARUS`, 2026-11-20; apprentron, selection-time Mush sample and the tabulator added 2026-11-21; apprentron moved to selection time 2026-11-22): 6 fixed rooms plus storage_default (24 items + 1 weighted apprentron, spawned on Mush selection, across 5 storages), daedalus_default (27 rooms),
   // 4 weighted randomBlueprints (27 rooms), and 1 Mush sample (27 rooms, spawned on Mush selection). Medlab's 12 drugs (8 types once each + 4 extras from those 8) are added by `stockMedlab` in `createGame`.
   startItems: [

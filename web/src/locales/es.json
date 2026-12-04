@@ -1018,9 +1018,13 @@
   },
   "queue": {
     "label": "Tus acciones",
-    "clear": "Vaciar la cola",
     "busy": "Acción en curso",
-    "underWay": "{{action}} en curso"
+    "underWay": "{{action}} en curso",
+    "underWayQueued": "{{action}} (+{{count}})",
+    "cancelClick": "Haz clic para cancelar: {{action}}",
+    "cancelClickQueued": "Haz clic para cancelar: {{action}} (+{{count}})",
+    "cancelTap": "Toca para cancelar: {{action}}",
+    "cancelTapQueued": "Toca para cancelar: {{action}} (+{{count}})"
   },
   "errors": {
     "illegal_action": "No puedes hacer eso ahora mismo.",

@@ -200,18 +200,16 @@ export function RoomCornerSection() {
       heading="Action queue and tips"
       about={
         <>
-          <code>hud/ActionQueue.tsx</code> sits in the room&apos;s top right while you have
+          <code>hud/ActionQueue.tsx</code> replaces the top bar while you have
           actions under way; <code>hud/TipCard.tsx</code> floats over the room&apos;s bottom middle. Dismissed and muted tips
           are remembered in this browser, as in the game.
         </>
       }
     >
       <Figure caption="One search under way, two waiting">
-        <div className="room-view m2k-room m2k-room-tall">
-          <div className="room-top-right">
-            <ActionQueue view={queueView} onClear={noop} />
-          </div>
-        </div>
+        <header className="top-bar top-bar-queue">
+          <ActionQueue view={queueView} onClear={noop} />
+        </header>
       </Figure>
       <Figure caption="The first tip of a fresh ship">
         <div className="room-view m2k-room m2k-room-tall">
