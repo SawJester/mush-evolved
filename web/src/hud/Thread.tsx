@@ -17,7 +17,7 @@ import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessa
 import { ChatInput } from "./ChatInput.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { useLazyPopup } from "./lazyPopup.ts";
-import { SHIP_RESOURCE_ICONS, TAB_ICONS } from "../art/assets.ts";
+import { RECENT_ICON, SHIP_RESOURCE_ICONS, TAB_ICONS } from "../art/assets.ts";
 import type { ReactNode } from "react";
 
 /** What global chat's messages link to: the thread started from one, or the form to start one. */
@@ -105,8 +105,11 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   const rows = readable && messages.length > 0;
   return (
     <div className="thread">
-      {readable && <PageBar paging={paging} />}
-      {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
+      {/* Ruled off from the feed (chat.css); hidden while empty. */}
+      <div className="thread-head">
+        {readable && <PageBar paging={paging} />}
+        {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
+      </div>
       <Scroller items={messages.length} scrollKey={paging.page} top={paging.fromTop}>
         {/* One tab stop per feed; arrow keys move between messages (owner, 2026-11-08). The rows' own controls stay tabbable. */}
         <ol
@@ -368,6 +371,7 @@ function UnreadBar({ count, onJump }: { count: number; onJump: (focus: boolean) 
   const { t } = useTranslation();
   return (
     <div className="unread-bar">
+      <img className="unread-bar-icon" src={RECENT_ICON} width={16} height={16} alt="" aria-hidden="true" />
       <span className="unread-bar-text">{t("itrackie.unread.bar", { count })}</span>
       <button type="button" className="unread-bar-jump" aria-label={t("itrackie.unread.jumpLabel")} onClick={(e) => onJump(e.currentTarget.matches(":focus-visible"))}>
         {t("itrackie.unread.jump")}
@@ -379,9 +383,9 @@ function UnreadBar({ count, onJump }: { count: number; onJump: (focus: boolean) 
 /**
  * `« ‹ 1 … 6 7 8 … 12 › »` when the bar has room, `« ‹ 7 / 12 › »` when it doesn't: « the earliest page, » the latest.
  * Both forms render and a container query on the bar's own width (chat.css) shows one, so a narrow desktop iTrackie
- * gets the short form as a phone does. The arrows are Mush buttons pinned to the ends; the numbers between them are
- * text links, the current one plain bold text (owner, 2026-11-29). Shown once a channel has more than one page. Page
- * numbers start at 1 on screen.
+ * gets the short form as a phone does. The arrows, pinned to the ends, and the numbers between them are text links,
+ * the current page plain bold text (owner, 2026-11-29); the arrows are bold and larger, with a tap target wider than
+ * the text (owner, 2026-12-03). Shown once a channel has more than one page. Page numbers start at 1 on screen.
  */
 function PageBar({ paging }: { paging: Paging }) {
   const { t } = useTranslation();
