@@ -8,6 +8,8 @@ The record of answered rule decisions and the design for the rules that are not 
 
 ## Decisions received
 
+- **Dropping is instant** (2026-12-03, owner; built): dropping an item (`drop`) is an instant action (`instant = true`, not queued or timed, and does not get you out of bed), while taking (`take`) stays timed.
+
 - **Derek's First Time trait** (2026-12-04, owner; built): the first STT or DTT Derek takes part in, whether he starts it or his partner does, restores all his missing morale. It fires once per game and the trait is then removed. Public trait status (the original's `first_time` status icon) until used. Belongs to the body like every trait and works for a Mush Derek. Private log line to Derek only.
 - **Alternate characters** (2026-12-03, owner; built): when a new ship is created, a character may be replaced by an alternate: Chao by Derek, Finola by Andie, each 50%, rolled independently. Players never choose which spawn (the lobby draws the next ship's lineup before anyone picks). Andie is gender-neutral. Both have only their skill lists (from the original), no trait (superseded 2026-12-04 for Derek: First Time, below). More alternates may come later (`config.alternateCharacters`). Andie's iso sprite is the cast-sheet row below Derek's.
 - **Skill points pay the whole AP price** (2026-12-03, owner; built): when a special point (Computer, Engineer, Shoot, Cook, Garden, care, PILGRED, core) pays for an action, it covers the entire AP cost, including any increases (a broken antenna, Pacifist, a disease...). Only one point is spent; MP costs still apply.

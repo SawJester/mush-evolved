@@ -94,6 +94,14 @@
     gap: 0;
     padding: 0;
   }
+  /* While an action is under way, the cancel bar replaces the strip at the same height and chrome padding. */
+  .top-bar.top-bar-queue {
+    padding: var(--space-1) var(--space-2);
+    background: var(--chrome-1);
+  }
+  .action-queue-bar {
+    min-height: 2.5rem;
+  }
   .wide-only {
     display: none;
   }

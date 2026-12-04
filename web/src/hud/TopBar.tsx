@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { SETTINGS_ICON } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { useMobile } from "../useMobile.ts";
+import { ActionQueue } from "./ActionQueue.tsx";
 import { BotsPausedTag } from "./BotsPausedTag.tsx";
 import { CycleCountdown } from "./CycleCountdown.tsx";
 import { CrewBar, crewProps } from "./CrewBar.tsx";
@@ -27,6 +28,7 @@ export function TopBar({
   onRoleCheat,
   onCheatRoom,
   onLeaveShip,
+  onClearQueue,
 }: {
   view: PlayerView;
   /** Phones: one strip of the clock, the crew and the menu in place of the desktop's zones (your ID card is over the room view, as on desktop). */
@@ -47,6 +49,8 @@ export function TopBar({
   /** Absent on a ship without the cheat room, and while you're in it (#170). */
   onCheatRoom?: (() => void) | undefined;
   onLeaveShip: () => void;
+  /** Absent in read-only views (replays). */
+  onClearQueue?: (() => void) | undefined;
 }) {
   const { you } = view;
   const { t } = useTranslation();
@@ -69,6 +73,7 @@ export function TopBar({
   const showReady = canReady || you.ready;
   const ended = view.phase === "ended";
   const comatose = you.alive && view.statuses.includes("coma") && !ended;
+  const hasQueue = you.alive && !comatose && (you.current !== null || you.queue.length > 0);
   // The day and cycle with the time left, then where the ship is (ShipStatus.tsx, part of the game state), in one amber
   // plate split by amber dividers. Phones abbreviate the day and cycle ("D2 · C3"), with the full words for screen readers.
   const dayCycle = { day: view.day, cycle: view.cycleOfDay };
@@ -121,55 +126,67 @@ export function TopBar({
       </Menu.Portal>
     </Menu.Root>
   );
+  const settingsDialog = (
+    <SettingsDialog
+      cheatsAllowed={cheatsAllowed}
+      activeCheats={you.cheats}
+      onCheat={onCheat}
+      onRoleCheat={onRoleCheat}
+      onCheatRoom={onCheatRoom}
+      onLeaveShip={onLeaveShip}
+      preselection={view.preselection && view.you.alive}
+      onLeave={onLeave}
+      hideTrigger={mobile || hasQueue}
+      {...(mobile ? { open: settingsOpen, onOpenChange: setSettingsOpen } : {})}
+    />
+  );
   return (
-    <header className="top-bar">
-      {/* Desktop zones (UI coherence step 5): time on the left, the ship in the middle, the actions on the right. Phones
-          have one strip: the clock on the left, the crew button and the menu on the right (top-bar.css); the alerts are at the
-          bottom of the ship card (ShipOverlay) and the AI-paused tag is on the ID card in the room view (GameView). */}
-      {strip ? (
-        <div className="summary-strip">
-          {comatose ? <span /> : clock}
-          <span className="summary-strip-end">
-            {!comatose && view.ship && <CrewBar compact {...crewProps(view)} />}
-            {menu}
-          </span>
-        </div>
+    <header className={`top-bar${hasQueue ? " top-bar-queue" : ""}`}>
+      {hasQueue ? (
+        <>
+          <ActionQueue view={view} onClear={onClearQueue} />
+          {settingsDialog}
+        </>
       ) : (
-        <div className="cycle">
-          {!comatose && clock}
-          {!comatose && botsPaused && <BotsPausedTag pause={botsPaused} />}
-        </div>
+        <>
+          {/* Desktop zones (UI coherence step 5): time on the left, the ship in the middle, the actions on the right. Phones
+              have one strip: the clock on the left, the crew button and the menu on the right (top-bar.css); the alerts are at the
+              bottom of the ship card (ShipOverlay) and the AI-paused tag is on the ID card in the room view (GameView). */}
+          {strip ? (
+            <div className="summary-strip">
+              {comatose ? <span /> : clock}
+              <span className="summary-strip-end">
+                {!comatose && view.ship && <CrewBar compact {...crewProps(view)} />}
+                {menu}
+              </span>
+            </div>
+          ) : (
+            <div className="cycle">
+              {!comatose && clock}
+              {!comatose && botsPaused && <BotsPausedTag pause={botsPaused} />}
+            </div>
+          )}
+          {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters.count} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} compactTitles alertsApart lost={view.lost} alerts={view.alerts} crew={crewProps(view)} />}
+          <div className="top-bar-actions">
+            {!mobile && (
+              <>
+                {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters.count} alerts={view.alerts} solLinked={view.comms.linked} />}
+                {ended && (
+                  <button type="button" onClick={onResults}>
+                    {t("gameOver.results")}
+                  </button>
+                )}
+                {showReady && (
+                  <button type="button" disabled={!canReady} onClick={onReady}>
+                    {endCycleLabel}
+                  </button>
+                )}
+              </>
+            )}
+            {settingsDialog}
+          </div>
+        </>
       )}
-      {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters.count} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} compactTitles alertsApart lost={view.lost} alerts={view.alerts} crew={crewProps(view)} />}
-      <div className="top-bar-actions">
-        {!mobile && (
-          <>
-            {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters.count} alerts={view.alerts} solLinked={view.comms.linked} />}
-            {ended && (
-              <button type="button" onClick={onResults}>
-                {t("gameOver.results")}
-              </button>
-            )}
-            {showReady && (
-              <button type="button" disabled={!canReady} onClick={onReady}>
-                {endCycleLabel}
-              </button>
-            )}
-          </>
-        )}
-        <SettingsDialog
-          cheatsAllowed={cheatsAllowed}
-          activeCheats={you.cheats}
-          onCheat={onCheat}
-          onRoleCheat={onRoleCheat}
-          onCheatRoom={onCheatRoom}
-          onLeaveShip={onLeaveShip}
-          preselection={view.preselection && view.you.alive}
-          onLeave={onLeave}
-          hideTrigger={mobile}
-          {...(mobile ? { open: settingsOpen, onOpenChange: setSettingsOpen } : {})}
-        />
-      </div>
     </header>
   );
 }

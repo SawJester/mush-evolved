@@ -9,6 +9,8 @@ import {
   type PlayerView,
 } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
+import { RichText } from "../emotes/Emote.tsx";
+import { useNames } from "../i18n/names.ts";
 import { consumeDeltas, StatAmounts } from "./StatAmount.tsx";
 
 const FRUIT_BUFF_KEYS = {
@@ -93,6 +95,31 @@ export function ConsumeEffects({
       )}
       {mushWarning && (
         <p className="consume-mush-warning">{t("inspect.fruitMushWarning")}</p>
+      )}
+    </>
+  );
+}
+
+/** Item tooltip popover body: name, consume effects first, then description as a muted subtitle below. */
+export function ItemTooltipLabel({
+  name,
+  type,
+  view,
+}: {
+  name: string;
+  type: ItemTypeId;
+  view: PlayerView;
+}) {
+  const names = useNames();
+  const description = names.itemDescription(type);
+  return (
+    <>
+      <strong>{name}</strong>
+      <ConsumeEffects type={type} view={view} />
+      {description && (
+        <p className="sub">
+          <RichText text={description} />
+        </p>
       )}
     </>
   );

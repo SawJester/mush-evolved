@@ -11,27 +11,31 @@ export interface Bar {
 }
 
 /** Times come from the server clock (`ServerClockContext`): live it runs; in a replay it is frozen at the step, or fills across the step while playing. */
-export function ActionBar({ bar, label }: { bar: Bar; label: string }) {
+export function ActionBar({ bar, label, className = "kit-progress counter action-bar" }: { bar: Bar; label?: string; className?: string }) {
   const clock = useServerClock();
   if ("frozen" in clock) {
     const { frozen, step } = clock;
     const key = step ? `${bar.until}@${frozen}->${step.to}@${step.durationMs}` : `${bar.until}@${frozen}`;
-    return <Frozen key={key} bar={bar} at={frozen} step={step} label={label} />;
+    return <Frozen key={key} bar={bar} at={frozen} step={step} label={label} className={className} />;
   }
   // Keyed by the bar's end, so a new action restarts the animation and a fresh view of the same one doesn't.
-  return <Live key={bar.until} bar={bar} label={label} />;
+  return <Live key={bar.until} bar={bar} label={label} className={className} />;
 }
 
-function Live({ bar, label }: { bar: Bar; label: string }) {
+function barAttrs(label: string | undefined) {
+  return label !== undefined ? { role: "img" as const, "aria-label": label } : { "aria-hidden": true as const };
+}
+
+function Live({ bar, label, className }: { bar: Bar; label: string | undefined; className: string }) {
   const duration = Math.max(1, bar.until - bar.since);
   const now = useServerNow();
   // Read once, when the bar first shows: a negative delay starts the animation part-way, for a bar already running.
   const [elapsed] = useState(() => Math.min(duration, Math.max(0, now - bar.since)));
   const style = { "--bar-ms": `${duration}ms`, "--bar-delay": `${-elapsed}ms` } as CSSProperties;
-  return <div className="kit-progress counter action-bar" role="img" aria-label={label} style={style} />;
+  return <div className={className} {...barAttrs(label)} style={style} />;
 }
 
-function Frozen({ bar, at, step, label }: { bar: Bar; at: number; step: ReplayStep | undefined; label: string }) {
+function Frozen({ bar, at, step, label, className }: { bar: Bar; at: number; step: ReplayStep | undefined; label: string | undefined; className: string }) {
   const duration = Math.max(1, bar.until - bar.since);
   const elapsed = Math.min(duration, Math.max(0, at - bar.since));
   const from = elapsed / duration;
@@ -40,8 +44,8 @@ function Frozen({ bar, at, step, label }: { bar: Bar; at: number; step: ReplaySt
     // Map [from, to] over step.durationMs onto the 0 -> 1 keyframe so the keyframe stays plain literals (interpolable).
     const animMs = Math.max(1, step.durationMs) / (to - from);
     const style = { "--bar-ms": `${Math.round(animMs)}ms`, "--bar-delay": `${Math.round(-from * animMs)}ms` } as CSSProperties;
-    return <div className="kit-progress counter action-bar" role="img" aria-label={label} style={style} />;
+    return <div className={className} {...barAttrs(label)} style={style} />;
   }
   const style = { "--bar-ms": `${duration}ms`, "--bar-delay": `${-elapsed}ms`, animationPlayState: "paused" } as CSSProperties;
-  return <div className="kit-progress counter action-bar" role="img" aria-label={label} style={style} />;
+  return <div className={className} {...barAttrs(label)} style={style} />;
 }

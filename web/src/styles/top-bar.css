@@ -32,6 +32,15 @@
   font-size: 0.85rem;
   white-space: nowrap;
 }
+.cycle-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.cycle-clock img {
+  display: block;
+  image-rendering: pixelated;
+}
 .cycle-countdown {
   display: inline-flex;
   align-items: baseline;
@@ -783,4 +792,68 @@
 .alert-why {
   margin: 2px 0 0;
   max-width: min(320px, calc(100vw - 32px));
+}
+
+/* Full-width cancel button in the top bar while an action is under way or queued (ActionQueue).
+   Replaces the global 3-slice button sprite so kit.css's .kit-progress.counter fills the bar underneath. */
+.action-queue-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+  min-height: 1.75rem;
+  height: auto;
+  margin: 0;
+  padding: 0.2rem var(--space-2);
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  text-align: center;
+  image-rendering: auto;
+}
+button.action-queue-bar {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  button.action-queue-bar:hover .action-queue-progress {
+    filter: brightness(1.12);
+  }
+}
+button.action-queue-bar:active .action-queue-progress {
+  filter: brightness(0.92);
+}
+button.action-queue-bar:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+/* Same look as the over-head action bar (kit.css .kit-progress.counter + iso.css action-bar-fill). */
+.kit-progress.action-queue-progress {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  border-radius: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  animation: action-bar-fill var(--bar-ms) linear var(--bar-delay) forwards;
+}
+.kit-progress.action-queue-progress.idle {
+  animation: none;
+}
+/* Centered text over the bar, on the same dark backing item attributes use on item tiles (items.css). */
+.action-queue-label {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  padding: 1px var(--space-2);
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(0 0 30 / 0.6);
 }

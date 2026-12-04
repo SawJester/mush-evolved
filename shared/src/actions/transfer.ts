@@ -22,6 +22,7 @@ export class TransferAction<T extends "take" | "drop" = "take" | "drop"> extends
 
   constructor(type: T) {
     super(type, { item: isString });
+    this.instant = type === "drop";
   }
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): { type: T; item: string }[] {

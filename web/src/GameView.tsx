@@ -5,7 +5,6 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, legalIn, type Action, type BotPause, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerView, type RoleCheat, type RoomId, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
-import { ActionQueue } from "./hud/ActionQueue.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
 import { ComaNotice } from "./hud/ComaNotice.tsx";
 import { DeathNotice } from "./hud/DeathNotice.tsx";
@@ -298,6 +297,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         onRoleCheat={(role: RoleCheat) => post({ type: "roleCheat", role })}
         onCheatRoom={Object.hasOwn(view.rooms, CHEAT_ROOM) && view.you.room !== CHEAT_ROOM ? () => post({ type: "cheatRoom" }) : undefined}
         onLeaveShip={() => post({ type: "leaveShip" })}
+        onClearQueue={readOnly ? undefined : () => post({ type: "clearQueue" })}
       />
       {!mobile && transport && <div className="game-transport">{transport}</div>}
 
@@ -394,28 +394,19 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             {mobile && <ShipOverlay view={view} open={focus === "ship"} onOpenChange={openChange.ship} />}
             {/* Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
             {!mobile && you.alive && !inExpeditionScreen && <SelfHud view={view} onInspect={() => select({ kind: "player", id: you.id })} />}
-            {/* The action queue: top-right on desktop; on phones under your ID card in the top-left, as the desktop
-                card is (not in the Icarus or while lost, whose panel takes the whole room view). */}
-            {you.alive &&
-              (mobile ? (
-                <div className="room-top-left">
-                  {!inExpeditionScreen && (
-                    <PlayerSummary
-                      view={view}
-                      tags={botsPaused && <BotsPausedTag pause={botsPaused} />}
-                      onInspect={() => {
-                        select({ kind: "player", id: you.id });
-                        showPanel("inspect");
-                      }}
-                    />
-                  )}
-                  <ActionQueue view={view} onClear={readOnly ? undefined : () => post({ type: "clearQueue" })} />
-                </div>
-              ) : (
-                <div className="room-top-right">
-                  <ActionQueue view={view} onClear={readOnly ? undefined : () => post({ type: "clearQueue" })} />
-                </div>
-              ))}
+            {/* Phones: your ID card over the room view's top-left corner (not in the Icarus or while lost, whose panel takes the whole room view). */}
+            {mobile && you.alive && !inExpeditionScreen && (
+              <div className="room-top-left">
+                <PlayerSummary
+                  view={view}
+                  tags={botsPaused && <BotsPausedTag pause={botsPaused} />}
+                  onInspect={() => {
+                    select({ kind: "player", id: you.id });
+                    showPanel("inspect");
+                  }}
+                />
+              </div>
+            )}
             {you.alive && !readOnly && <TipCard view={view} />}
             {you.alive && (
               <InventoryOverlay

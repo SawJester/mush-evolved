@@ -35,7 +35,7 @@ describe("replay", () => {
   }, 15_000 * seedsFrom(1).length);
 
   it("rebuilds a ship launched empty in pre-selection, through every join and the Mush pick", () => {
-    const { state, record } = play(1500, 4, preselectionSetup);
+    const { state, record } = play(1500, 5, preselectionSetup);
     const count = (type: string) => record.filter((r) => r.input.type === type).length;
     // Leaving (#529) frees a seat that a later join takes over.
     expect(count("leave"), "someone left the ship").toBeGreaterThan(0);
