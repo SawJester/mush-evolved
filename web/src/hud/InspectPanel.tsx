@@ -13,7 +13,7 @@ import { frameRect } from "../iso/placement.ts";
 import { ItemFace } from "./ItemFace.tsx";
 import { ItemAttrIcons, thingMarkIcons } from "./ItemAttrIcons.tsx";
 import { PlantStates } from "./PlantStates.tsx";
-import { ConsumeEffects } from "./ConsumeEffects.tsx";
+import { ConsumeEffects, ItemTooltipLabel } from "./ConsumeEffects.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
 import { Hint } from "./IconButton.tsx";
 import { RichText } from "../emotes/Emote.tsx";
@@ -374,21 +374,10 @@ function CarriedRow({ view, target, onSelect }: { view: PlayerView; target: Targ
       {items.map((item) => {
         const selected = target.kind === "item" && target.id === item.id;
         const label = names.itemOf(item);
-        const description = names.itemDescription(item.type);
         return (
           <li key={item.id} className="inspect-carried-slot item-attr-host">
             <Hint
-              label={
-                <>
-                  <strong>{label}</strong>
-                  {description && (
-                    <p>
-                      <RichText text={description} />
-                    </p>
-                  )}
-                  <ConsumeEffects type={item.type} view={view} />
-                </>
-              }
+              label={<ItemTooltipLabel name={label} type={item.type} view={view} />}
             >
               <button
                 type="button"
