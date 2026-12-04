@@ -94,7 +94,7 @@ export function AlertBar({
   const { t } = useTranslation();
   const on = hunters > 0 || alerts.fires > 0 || !solLinked;
   return (
-    <ul className={on ? "alert-bar on" : "alert-bar"} aria-label={t("shipResources.alertBar")}>
+    <ul className={on ? "alert-bar kit-alarm on" : "alert-bar kit-alarm"} aria-label={t("shipResources.alertBar")}>
       {ALERT_COUNTERS.map((id) => (
         <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} solUp={id === "alerts" && solLinked} />
       ))}
@@ -121,7 +121,7 @@ export function AlertButton({ hunters, alerts, solLinked }: { hunters: number; a
         delay={300}
         nativeButton={false}
         render={<span role="button" tabIndex={0} />}
-        className={["alert-bar", "alert-button", on && "on", empty && "empty"].filter(Boolean).join(" ")}
+        className={["alert-bar", "kit-alarm", "alert-button", on && "on", empty && "empty"].filter(Boolean).join(" ")}
         aria-label={`${t("shipResources.alertBar")}: ${[...lines, solLine].join(", ")}`}
       >
         <img src={SHIP_RESOURCE_ICONS.alerts} alt="" />

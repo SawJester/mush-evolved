@@ -21,7 +21,7 @@ const quietAlerts: PlayerView["alerts"] = { fires: 0, broken: 0, reports: [], gr
 describe("Sol link alert on desktop AlertBar", () => {
   it("flashes red and shows comm.png on the bar when the link is down", () => {
     const out = renderToStaticMarkup(<AlertBar ship={ship} hunters={0} alerts={quietAlerts} solLinked={false} />);
-    expect(out).toContain('class="alert-bar on"');
+    expect(out).toContain('class="alert-bar kit-alarm on"');
     expect(out).toContain(SOL_LINK_ICONS.down);
     expect(out).toContain('aria-label="shipResources.solDown"');
     expect(out).not.toContain(SOL_LINK_ICONS.up);
@@ -29,8 +29,8 @@ describe("Sol link alert on desktop AlertBar", () => {
 
   it("stays calm and hides the Sol icon from the bar when the link is up", () => {
     const out = renderToStaticMarkup(<AlertBar ship={ship} hunters={0} alerts={quietAlerts} solLinked />);
-    expect(out).toContain('class="alert-bar"');
-    expect(out).not.toContain('class="alert-bar on"');
+    expect(out).toContain('class="alert-bar kit-alarm"');
+    expect(out).not.toContain('class="alert-bar kit-alarm on"');
     expect(out).not.toContain(SOL_LINK_ICONS.down);
     expect(out).not.toContain(SOL_LINK_ICONS.up);
   });
@@ -51,7 +51,7 @@ describe("Sol link alert on desktop AlertBar", () => {
 describe("Sol link alert on mobile AlertButton", () => {
   it("flashes red and is not muted when the link is down, without showing comm.png on the bar trigger", () => {
     const out = renderToStaticMarkup(<AlertButton hunters={0} alerts={quietAlerts} solLinked={false} />);
-    expect(out).toContain("alert-bar alert-button on");
+    expect(out).toContain("alert-bar kit-alarm alert-button on");
     expect(out).not.toContain("empty");
     expect(out).toContain("shipResources.solDown");
     expect(out).not.toContain(SOL_LINK_ICONS.down);
@@ -59,7 +59,7 @@ describe("Sol link alert on mobile AlertButton", () => {
 
   it("stays calm and muted when the link is up and nothing else is wrong", () => {
     const out = renderToStaticMarkup(<AlertButton hunters={0} alerts={quietAlerts} solLinked />);
-    expect(out).toContain("alert-bar alert-button empty");
+    expect(out).toContain("alert-bar kit-alarm alert-button empty");
     expect(out).not.toContain(" on");
     expect(out).toContain("shipResources.solUp");
   });

@@ -31,7 +31,7 @@ only to credit the source.
 so any slot count works. They are adaptations and are also licensed CC BY-NC-SA 4.0.
 
 `derived/kit.css` redraws pieces of `www/img/design` (progress bars, tabs, item
-slots, the tooltip and popup frames, box2, the main content panel) in CSS, with
+slots, the tooltip and popup frames, box2, the main content panel, the alarm bar) in CSS, with
 colours sampled from the PNGs, so they can be drawn at any size. It is an
 adaptation and is also licensed CC BY-NC-SA 4.0.
 
