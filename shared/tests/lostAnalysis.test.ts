@@ -10,7 +10,7 @@ import { joinShip, preselectionDeadline } from "../src/preselection.ts";
 import { streamFor } from "../src/rng.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { GameConfig, GameState, ItemState } from "../src/types.ts";
-import { clone, makeSeats, must, nextCycle, noHunters, noIncidents, offered, player } from "./support.ts";
+import { clone, makeSeats, must, nextCycle, noHunters, noIncidents, offered, player, noAlternates } from "./support.ts";
 import { DOCUMENT_ITEM } from "../src/itemIds.ts";
 
 const config: GameConfig = noIncidents(noHunters(DEFAULT_CONFIG));
@@ -24,7 +24,7 @@ const ship = (seed = 5) => createGame(makeSeats(16), config, seed);
 /** A small pre-selection ship, joined by `n` seats and run to the Mush selection. */
 function selected(n: number, seed = 7): GameState {
   const rules = { ...PRESELECTION, seats: n };
-  let s = createGame([], { ...config, preselection: rules }, seed);
+  let s = createGame([], noAlternates({ ...config, preselection: rules }), seed);
   for (const seat of makeSeats(n)) s = must(joinShip(s, seat));
   const deadline = preselectionDeadline(s, rules);
   while (s.preselection && s.cycle <= deadline) s = nextCycle(s);
@@ -50,7 +50,7 @@ describe("Finola's lost analysis (#394)", () => {
 
   it("is rolled at selection in pre-selection: 1 Mush gives 2 marks, and nothing before", () => {
     const rules = { ...PRESELECTION, seats: 4 };
-    const before = must(joinShip(createGame([], { ...config, preselection: rules }, 7), makeSeats(1)[0]!));
+    const before = must(joinShip(createGame([], noAlternates({ ...config, preselection: rules }), 7), makeSeats(1)[0]!));
     expect(before.lostAnalysis.rows).toBeNull();
     const s = selected(4);
     expect(s.preselection).toBe(false);

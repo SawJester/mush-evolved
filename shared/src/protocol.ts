@@ -50,7 +50,9 @@ export type LobbyLanguage = (typeof LOBBY_LANGUAGES)[number];
 // Any connection, joining or just watching, is sent `queued` on connect and whenever the count changes: `waiting` is
 // how many are aboard the language's open ship (in pre-selection), out of `seats`, and which characters they hold (`taken`). `queue` boards that ship at once
 // (`matched`); `character` is the crew member picked in the lobby, refused if someone aboard already has it. A
-// character in `unclaimed` is a body whose player left (#529): picking it takes that body over.
+// character in `unclaimed` is a body whose player left (#529): picking it takes that body over. `lineup` is the
+// characters the open ship offers (lineup.ts), or with none open the lineup the matchmaker drew for the next ship;
+// null only for an open ship stored before lineups.
 // `singlePlayer` launches a new single-player game (singlePlayer.ts) instead, for this player alone (`matched`).
 // `resume` takes the signed-in account back to the multiplayer ship it is aboard, in any language (#320): `matched`, or
 // the error `not_aboard` when it isn't on one any more (the game ended, the ship was retired, or it died), or
@@ -73,7 +75,7 @@ export type MatchmakerClientMessage =
   | { type: "vote"; setupId: string };
 export type VoteRefusal = "sign_in_required" | "unknown_setup" | "vote_failed";
 export type MatchmakerServerMessage =
-  | { type: "queued"; waiting: number; seats: number; taken: CharacterId[]; unclaimed: CharacterId[]; openSetupId: string | null }
+  | { type: "queued"; waiting: number; seats: number; taken: CharacterId[]; unclaimed: CharacterId[]; lineup: CharacterId[] | null; openSetupId: string | null }
   | { type: "votes"; counts: Record<string, number>; closesAt: number | null; nextSetupId: string | null }
   | { type: "myVote"; setupId: string | null }
   | { type: "voteRefused"; reason: VoteRefusal }

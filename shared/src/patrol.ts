@@ -123,21 +123,16 @@ export function rechargePatrolShips(state: GameState): void {
   }
 }
 
-/** The `validate` code for flying while ill (Gastroenteritis, Slight Nausea): shown disabled with the reason (owner, 2026-11-22). */
-export const CANT_FLY = "cant_fly";
-
 /** The `validate` code for flying with Eleesha's Chronic Vertigo trait: shown disabled with the reason (owner, 2026-11-22). */
 export const CHRONIC_VERTIGO = "chronic_vertigo";
 
 /**
  * Why a player can't fly, or null if they can: Eleesha's Chronic Vertigo trait (`CHRONIC_VERTIGO`, owner 2026-11-22, Mush
- * included), else Gastroenteritis or Slight Nausea (`CANT_FLY`, owner 2026-11-14, 2026-11-15; a human's only, since a
- * Mush's diseases have no effect, diseases.ts). The code doubles as the `validate` reason, shown on a disabled button.
+ * included). The code doubles as the `validate` reason, shown on a disabled button. Gastroenteritis and Slight Nausea
+ * no longer ground anyone; they make flying cost more AP (owner, 2026-12-03; modifiers/sickPiloting.ts).
  */
-export function groundedBy(player: Readonly<PlayerState>): typeof CHRONIC_VERTIGO | typeof CANT_FLY | null {
-  if (player.modifiers.includes("chronic_vertigo")) return CHRONIC_VERTIGO;
-  if (player.role !== "mush" && GROUNDING_DISEASES.some((id) => player.modifiers.includes(id))) return CANT_FLY;
-  return null;
+export function groundedBy(player: Readonly<PlayerState>): typeof CHRONIC_VERTIGO | null {
+  return player.modifiers.includes("chronic_vertigo") ? CHRONIC_VERTIGO : null;
 }
 
 /** Who may fly: anyone not grounded (`groundedBy`). */
@@ -149,9 +144,6 @@ export const canFly = (player: Readonly<PlayerState>): boolean => groundedBy(pla
  */
 export const canTakeoff = (state: Readonly<GameState>, player: Readonly<PlayerState>): boolean =>
   canFly(player) && (state.bios.crew_lock !== "piloting" || hasSkill(player, "pilot") || player.cheats.includes("freeHacking"));
-
-/** Diseases that keep a human from flying (owner: Gastroenteritis 2026-11-14, Slight Nausea 2026-11-15). */
-const GROUNDING_DISEASES: readonly string[] = ["gastroenteritis_disease", "slight_nausea_disease"];
 
 /** Docked ships whose interface is in the player's room. */
 export function dockedHere(state: Readonly<GameState>, player: Readonly<PlayerState>): PatrolShip[] {

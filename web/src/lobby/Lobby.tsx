@@ -52,8 +52,10 @@ interface Characters {
   taken: readonly CharacterId[];
   /** Bodies whose player left (#529): free to pick, taking the body over. */
   unclaimed: readonly CharacterId[];
+  /** The characters the ship the player would board offers (lineup.ts); null until the lobby says, or for an old ship. */
+  lineup: readonly CharacterId[] | null;
 }
-const NO_CHARACTERS: Characters = { taken: [], unclaimed: [] };
+const NO_CHARACTERS: Characters = { taken: [], unclaimed: [], lineup: null };
 
 /** Characters already chosen aboard the ship's open queue, and unclaimed ones, live, while the picker is showing. */
 function useTakenCharacters(language: LobbyLanguage | undefined, active: boolean): Characters {
@@ -63,7 +65,7 @@ function useTakenCharacters(language: LobbyLanguage | undefined, active: boolean
     const socket = matchmakerSocket(language);
     socket.addEventListener("message", (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as MatchmakerServerMessage;
-      if (msg.type === "queued") setCharacters({ taken: msg.taken, unclaimed: msg.unclaimed });
+      if (msg.type === "queued") setCharacters({ taken: msg.taken, unclaimed: msg.unclaimed, lineup: msg.lineup });
     });
     return () => socket.close();
   }, [language, active]);
@@ -195,7 +197,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   const aboard = account?.aboard ?? false;
   const shipCounts = useShipCounts(webgl && name === null && !resuming && !aboard);
   // Single player: any character, nobody else aboard.
-  const { taken, unclaimed } = useTakenCharacters(ship === SINGLE_PLAYER ? undefined : ship?.language, name !== null && character === null);
+  const { taken, unclaimed, lineup } = useTakenCharacters(ship === SINGLE_PLAYER ? undefined : ship?.language, name !== null && character === null);
   const step = !webgl ? "noWebgl" : me?.status === "signup" ? "signup" : resuming ? "waiting" : name === null ? "ship" : character === null ? "character" : "waiting";
   // Multiplayer seats take the account's name (the server's, whatever is sent); single player doesn't need an account.
   const singlePlayerName = () => account?.displayName ?? nextGuestName();
@@ -248,6 +250,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
             <CharacterPicker
               taken={taken}
               unclaimed={unclaimed}
+              lineup={lineup}
               onBoard={(id) => {
                 setError("");
                 setCharacter(id);

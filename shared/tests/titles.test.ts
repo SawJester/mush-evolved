@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { baseLineup } from "../src/lineup.ts";
 import { CHARACTERS, type CharacterId } from "../src/characters.ts";
 import { killPlayer } from "../src/death.ts";
 import { createGame, viewFor } from "../src/rules.ts";
@@ -12,22 +13,22 @@ const config = testConfig({ manualCycles: true });
 function crew(...characters: CharacterId[]): Seat[] {
   return characters.map((character) => ({ id: `p-${character}`, name: character, isBot: false, character }));
 }
-const everyone = (): GameState => createGame(crew(...CHARACTERS.map((c) => c.id)), config, 1);
+const everyone = (): GameState => createGame(crew(...baseLineup(config)), config, 1);
 const systemKeys = (s: GameState) => s.chat.filter((m) => m.channel === "announcements" && m.system).map((m) => m.system);
 
 describe("titles", () => {
-  it("has the three titles, each line holding the whole crew once, plus Andie and Derek", () => {
+  it("has the three titles, each line holding the whole crew once, the alternates Andie and Derek included", () => {
     expect(TITLE_IDS).toEqual(["commander", "neron_admin", "comms_officer"]);
     for (const id of TITLE_IDS) {
       const line = SUCCESSION[id];
       expect(new Set(line).size).toBe(line.length);
-      expect([...line].sort()).toEqual([...CHARACTERS.map((c) => c.id), "andie", "derek"].sort());
+      expect([...line].sort()).toEqual(CHARACTERS.map((c) => c.id).sort());
     }
     expect([SUCCESSION.commander[0], SUCCESSION.neron_admin[0], SUCCESSION.comms_officer[0]]).toEqual(["jinsu", "janice", "paola"]);
   });
 
   it("issues each title to the first in its line when the game is created, Mush or not", () => {
-    const s = createGame(crew(...CHARACTERS.map((c) => c.id)), config, 1, { "p-janice": "mush" });
+    const s = createGame(crew(...baseLineup(config)), config, 1, { "p-janice": "mush" });
     expect(player(s, "p-janice").role).toBe("mush");
     expect(s.titles).toEqual({ commander: "p-jinsu", neron_admin: "p-janice", comms_officer: "p-paola" });
     expect(systemKeys(s)).toEqual([]);

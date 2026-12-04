@@ -17,10 +17,10 @@ export type TitleId = (typeof TITLE_IDS)[number];
 
 /**
  * Each title's line of succession, first in line first: a commenter's proposal on #144, adopted by
- * the owner 2026-10-20. Andie and Derek aren't in our crew yet; they stay in the data (owner's
- * choice) and are skipped, since nobody plays them.
+ * the owner 2026-10-20. Andie and Derek are alternates (lineup.ts), so on a ship without them they are skipped, as
+ * anyone nobody plays.
  */
-export const SUCCESSION: Readonly<Record<TitleId, readonly (CharacterId | "andie" | "derek")[]>> = {
+export const SUCCESSION: Readonly<Record<TitleId, readonly CharacterId[]>> = {
   commander: [
     "jinsu", "chao", "derek", "gioele", "stephen", "kuanti", "hua", "terrence", "roland",
     "frieda", "andie", "eleesha", "paola", "chun", "janice", "raluca", "finola", "ian",

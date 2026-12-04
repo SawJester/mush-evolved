@@ -5,7 +5,6 @@ import { actionFailed } from "../src/modifiers.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyAction, createGame, legalActions, viewFor } from "../src/rules.ts";
 import { CHARACTER_SKILLS, isSkill, SKILLS, SKILL_SLOTS, skillStatus } from "../src/skills.ts";
-import { CHARACTERS } from "../src/characters.ts";
 import type { GameState } from "../src/types.ts";
 import { forceDismantleOdds, makeSeats, nextCycle, testConfig } from "./support.ts";
 
@@ -275,7 +274,9 @@ describe("frugivore", () => {
 });
 
 describe("character skill lists", () => {
-  const fresh = () => createGame(makeSeats(CHARACTERS.length), testConfig(), 42);
+  // Two ships between them seat every character: the base crew, then the alternates (lineup.ts) with others.
+  const fresh = () => createGame(makeSeats(16), testConfig(), 42);
+  const alternates = () => createGame([{ id: "p0", name: "A", isBot: false, character: "derek" }, { id: "p1", name: "B", isBot: false, character: "andie" }, { id: "p2", name: "C", isBot: false, character: "ian" }], testConfig(), 42);
 
   it("pins two lists from eMushpedia (owner, 2026-10-25): Paola's, and Chao's eMush version", () => {
     expect(CHARACTER_SKILLS.paola).toEqual(["radio_expert", "logistics", "gunman", "biologist", "rebel", "gunner"]);
@@ -283,8 +284,7 @@ describe("character skill lists", () => {
   });
 
   it("offers each character exactly their own list", () => {
-    const state = fresh();
-    for (const p of state.players) {
+    for (const state of [fresh(), alternates()]) for (const p of state.players) {
       const offered = legalActions(state, p.id).flatMap((a) => (a.type === "pick_skill" && isSkill(a.skill) ? [a.skill] : []));
       expect(offered.sort()).toEqual([...CHARACTER_SKILLS[p.character]].sort());
     }

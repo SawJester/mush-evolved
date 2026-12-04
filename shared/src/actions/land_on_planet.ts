@@ -2,7 +2,7 @@ import { Action, isString, TRAVEL_UNDERWAY } from "./action.ts";
 import { hasSpacesuit, hasUnexplored, needsSpacesuit, orbitedPlanet, runExpedition } from "../expeditions.ts";
 import { logPrivate } from "../log.ts";
 import { dock } from "./land.ts";
-import { CANT_FLY, CHRONIC_VERTIGO, commandId, groundedBy, onPlanet, type PatrolShip, shipAboard } from "../patrol.ts";
+import { CHRONIC_VERTIGO, commandId, groundedBy, onPlanet, type PatrolShip, shipAboard } from "../patrol.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type LandOnPlanetActionData = { type: "land_on_planet"; equipment: string };
@@ -27,7 +27,7 @@ export class LandOnPlanetAction extends Action<LandOnPlanetActionData> {
     if (!ship) return [];
     const refused = this.refused(state, player, ship);
     // Grounded shows disabled with the reason (owner, 2026-11-22); the other refusals hide it.
-    if (refused !== null && refused !== TRAVEL_UNDERWAY && refused !== CANT_FLY && refused !== CHRONIC_VERTIGO) return [];
+    if (refused !== null && refused !== TRAVEL_UNDERWAY && refused !== CHRONIC_VERTIGO) return [];
     return [{ type: "land_on_planet", equipment: commandId(ship) }];
   }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHARACTERS } from "../src/characters.ts";
+import { baseLineup } from "../src/lineup.ts";
 import { PRESELECTION } from "../src/config.ts";
 import { killPlayer } from "../src/death.ts";
 import { inactivityOf } from "../src/inactivity.ts";
@@ -9,7 +9,7 @@ import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { overheadStatuses, STATUS_PUBLIC } from "../src/statuses.ts";
 import type { GameState, PlayerId, Seat } from "../src/types.ts";
-import { makeSeats, must, mustApply, offered, option, pickSkill, player, testConfig } from "./support.ts";
+import { makeSeats, must, mustApply, offered, option, pickSkill, player, testConfig, noAlternates } from "./support.ts";
 
 const config = testConfig({ ship: { oxygen: { perCycle: 0 } } });
 const { inactiveAfterHours, superAfterHours } = config.inactivity;
@@ -152,7 +152,7 @@ describe("inactivity", () => {
 
 describe("inactivity and titles", () => {
   const everyone = (): GameState => {
-    const seats = CHARACTERS.map((c) => ({ id: `p-${c.id}`, name: c.id, isBot: false, character: c.id }));
+    const seats = baseLineup(config).map((c) => ({ id: `p-${c}`, name: c, isBot: false, character: c }));
     const s = createGame(seats, config, 1);
     return must(seen(s, T0, ...s.players.map((p) => p.id)));
   };
@@ -230,7 +230,7 @@ describe("all living players inactive (#484)", () => {
       ship: { oxygen: { perCycle: 0 } },
       preselection: { ...PRESELECTION, seats: 4, minPlayers: 2, endsOn: { day: 1, cycle: 4 } },
     });
-    let s = createGame([], preConfig, 7);
+    let s = createGame([], noAlternates(preConfig), 7);
     for (const seat of makeSeats(2)) s = must(joinShip(s, seat));
     s = must(seen(s, T0, "p0", "p1"));
     // Both go inactive during pre-selection (cycle 1 -> 2): game stays in pre-selection.
@@ -256,7 +256,7 @@ describe("all living players inactive (#484)", () => {
       ship: { oxygen: { perCycle: 0 } },
       preselection: { ...PRESELECTION, seats: 4, minPlayers: 3, endsOn: { day: 1, cycle: 3 } },
     });
-    let s = createGame([], preConfig, 7);
+    let s = createGame([], noAlternates(preConfig), 7);
     for (const seat of makeSeats(2)) s = must(joinShip(s, seat));
     s = must(seen(s, T0, "p0", "p1"));
     s = cycleAt(s, h(inactiveAfterHours));

@@ -3,7 +3,7 @@
 // in each test file); the rest model storage and sockets.
 
 import type { Seat } from "@mush2/shared";
-import { CHARACTERS } from "@mush2/shared";
+import { baseLineup, DEFAULT_CONFIG } from "@mush2/shared";
 
 export class FakeStorage {
   data = new Map<string, unknown>();
@@ -132,7 +132,7 @@ export function seats(humans: number): Seat[] {
     id: `p${i}`,
     name: i < humans ? `Human ${i}` : `Bot ${i} (AI)`,
     isBot: i >= humans,
-    character: CHARACTERS[i]!.id,
+    character: baseLineup(DEFAULT_CONFIG)[i]!,
   }));
 }
 

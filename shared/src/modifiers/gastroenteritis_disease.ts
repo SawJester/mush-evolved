@@ -5,6 +5,7 @@ import { canHaveSpecialLogs, diseaseAffects, vomit } from "../diseases.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import type { Modifier } from "../modifiers.ts";
 import { rollFloat } from "../rng.ts";
+import { sickPiloting } from "./sickPiloting.ts";
 
 /** Chance to lose 1 health at each cycle change. */
 const CYCLE_DAMAGE_CHANCE = 0.3;
@@ -12,9 +13,10 @@ const CYCLE_DAMAGE_CHANCE = 0.3;
 const ENTER_VOMIT_CHANCE = 0.16;
 
 // Gastroenteris: -1 MP, a 30% chance to lose 1 health and a dirty player at each cycle change; -2 max morale; eating
-// food makes the player vomit, and so does entering a room 16% of the time; a Pilot can't fly (patrol.ts, `canFly`).
+// food makes the player vomit, and so does entering a room 16% of the time; piloting costs +1 AP (sickPiloting.ts; owner, 2026-12-03).
 // The numbers are the owner's (2026-11-14); its duration (config.ts) is a placeholder, the same as the fungal infection's.
 export const gastroenteritis_disease: Modifier = {
+  ...sickPiloting,
   onCycle(next, player) {
     if (!diseaseAffects(player)) {
       // Dirt is a symptom: a Bacteriophilia Mush gets it too (diseases.ts, canHaveSpecialLogs).

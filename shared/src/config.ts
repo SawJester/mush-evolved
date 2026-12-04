@@ -604,6 +604,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     rechargePerCycle: 1,
     shot: { cost: { ap: 1 }, chance: 0.4, failureMultiplier: 1.25, damage: [3, 6], pilotAccuracyFactor: 2 },
     cleanChance: 0.2,
+    sickPilotingApSurcharge: 1,
     rough: { hull: [2, 4], armor: 1, hp: [0, 2] },
     // Owner, 2026-10-28 (phase 5): eMush's 2 AP; a patrol ship 0 (75%) or 1 (25%), the Pasiphae 1, 2 or 3; while hunters
     // remain, 2-4 armor and the pilot 0 hp (50%) or 2-4.
@@ -802,6 +803,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // (SKILL_SLOTS) with the free, permanent pick_skill action.
   startSkills: [],
   characterModifiers: { ian: ["pacifist"], chun: ["immunity", "mankind_only_hope"], terrence: ["wheelchair"], chao: ["hyperactive"], raluca: ["antisocial"], finola: ["germaphobe"], eleesha: ["chronic_vertigo"] },
+  alternateCharacters: { derek: { replaces: "chao", chance: 0.5 }, andie: { replaces: "finola", chance: 0.5 } },
   mankindOnlyHope: { moraleLossCut: 1 },
   // Owner, 2026-11-24: every non-traded crewmate death (human or Mush) costs every living player 1 morale, or 2 when
   // Chun dies. Replaces the old Hopeless-only loss and stacks with pregnant death loss.

@@ -12,6 +12,8 @@
 import {
   applyAction,
   CHARACTERS,
+  isAlternate,
+  pairOf,
   createChannel,
   createGame,
   createThread,
@@ -52,9 +54,14 @@ export const SAMPLE_SEAT: PlayerId = "p0";
 /** A fixed seed, so the ship (who else is Mush, where items lie) is the same on every load. */
 const SEED = 7;
 
-/** Sixteen seats, p0..p15, one per character: p0 plays `character`, the rest follow in roster order. */
+/**
+ * Sixteen seats, p0..p15, one per character: p0 plays `character`, the rest follow in roster order. One of each
+ * alternate pair (lineup.ts): `character`'s own half, else the base crew's (Chao, Finola).
+ */
 function sampleSeats(character: CharacterId): Seat[] {
-  const roster = [character, ...CHARACTERS.map((c) => c.id).filter((id) => id !== character)];
+  const pair = pairOf(DEFAULT_CONFIG, character);
+  const crew = CHARACTERS.map((c) => c.id).filter((id) => id !== character && id !== pair);
+  const roster = [character, ...crew.filter((id) => !isAlternate(DEFAULT_CONFIG, id))].slice(0, 16);
   return roster.map((id, i) => ({ id: `p${i}`, name: `Sample ${i}`, isBot: false, character: id }));
 }
 

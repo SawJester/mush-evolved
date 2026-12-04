@@ -4,7 +4,7 @@
 // start (owner, 2026-11-10): a setup can't ask for zero Mush, only this helper does. No model, no network, no clock: the
 // rules run here as GameRoom runs them, and timed actions finish on a simulated clock, so a seed always plays the same.
 
-import { applyInput, CHARACTERS, EQUIPMENT_TYPES, ITEM_TYPES, createGame, dailyMoraleLoss, isHungry, legalActions, nextDue, resolveConfig, shuffle, viewFor, type DeathCause, type Ending, type GameState, type Input, type PlayerId, type Seat } from "@mush2/shared";
+import { applyInput, baseLineup, DEFAULT_CONFIG, EQUIPMENT_TYPES, ITEM_TYPES, createGame, dailyMoraleLoss, isHungry, legalActions, nextDue, resolveConfig, shuffle, viewFor, type DeathCause, type Ending, type GameState, type Input, type PlayerId, type Seat } from "@mush2/shared";
 import { BOT_AP_RESERVE, GoalBot } from "../bots.ts";
 import { bedTier, parseBedLine } from "../bots/bedShare.ts";
 import { BOT_DUTIES } from "../bots/duties.ts";
@@ -242,9 +242,11 @@ const ROUNDS_PER_CYCLE = 2_000;
 const HUNTER_SKILLS: ReadonlySet<string> = new Set(BOT_DUTIES.flatMap((d) => (d.when === "hunters" && d.skill ? [d.skill] : [])));
 
 export function survivalGame(seed: number, opts: Pick<SurvivalOptions, "crew" | "noIncidents" | "noOxygen" | "noHunters">): GameState {
-  if (!(opts.crew >= 2 && opts.crew <= CHARACTERS.length)) throw new Error(`crew must be 2 to ${CHARACTERS.length}`);
-  // Every character may be a bot here (trial only, as in model.trial.ts); the crew is drawn with the seed.
-  const [drawn] = shuffle(CHARACTERS.map((c) => c.id), seed);
+  const crew = baseLineup(DEFAULT_CONFIG);
+  if (!(opts.crew >= 2 && opts.crew <= crew.length)) throw new Error(`crew must be 2 to ${crew.length}`);
+  // Every character of the base crew (no alternates, lineup.ts) may be a bot here (trial only, as in
+  // model.trial.ts); the crew is drawn with the seed.
+  const [drawn] = shuffle(crew, seed);
   const seats: Seat[] = drawn.slice(0, opts.crew).map((character, i) => ({
     id: `p${i}`,
     // i18n-ignore: a player name in a dev harness; no player sees it

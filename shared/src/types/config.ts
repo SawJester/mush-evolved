@@ -947,6 +947,9 @@ export interface GameConfig {
     rechargePerCycle: number;
     shot: { cost: { ap: number }; chance: number; failureMultiplier: number; damage: [number, number]; pilotAccuracyFactor: number };
     cleanChance: number;
+    // Owner, 2026-12-03: Slight Nausea and Gastroenteritis each add this many AP to a human's Take off, Land, Land on
+    // planet and Icarus launch (modifiers/sickPiloting.ts); they used to ground the player instead.
+    sickPilotingApSurcharge: number;
     rough: { hull: [number, number]; armor: number; hp: [number, number] };
     // Collect scrap: pieces per try as weights by count (index = count); while hunters remain, the ship's armor loss and
     // the pilot's hp loss (none at `noneChance`, else `range`).
@@ -1119,6 +1122,7 @@ export interface GameConfig {
   };
   startSkills: string[]; // Skills every player starts with (none since 2026-10-15; players pick their own).
   characterModifiers: Record<string, string[]>; // Modifiers a character starts with, by character id (traits: Ian pacifist, owner 2026-10-18; Chun immunity and mankind_only_hope, owner 2026-10-18; Terrence wheelchair, owner 2026-10-19; Chao hyperactive, owner 2026-11-08; Raluca antisocial, owner 2026-11-19; Finola germaphobe, owner 2026-11-21; Eleesha chronic_vertigo, owner 2026-11-22).
+  alternateCharacters: Record<string, { replaces: string; chance: number }>; // Alternate characters, by id: when a ship is created, each takes the place of `replaces` with probability `chance`, rolled independently (owner, 2026-12-03: Derek for Chao, Andie for Finola, 50% each).
   mankindOnlyHope: { moraleLossCut: number }; // How much less morale the crew loses each day while a holder (Chun) is alive (owner, 2026-10-18).
   death: {
     moraleLoss: number; // Morale every living player (human or Mush) loses when a crewmate dies (not traded or ship destroyed) (owner, 2026-11-24).

@@ -122,8 +122,11 @@ export function isSkill(value: unknown): value is SkillId {
  * and Daunting) and Chun (Maintenance Agent for Mankind's Only Hope, now her trait). The `anySkill` cheat lifts it.
  */
 export const CHARACTER_SKILLS: Readonly<Record<CharacterId, readonly SkillId[]>> = {
+  // The alternates (owner, 2026-12-03): their lists in the original's `heros.json`.
+  andie: ["pilot", "devoted", "skilful", "confident", "expert"],
   chao: ["gunman", "survival", "wrestler", "torturer", "bodyguard", "infantryman"],
   chun: ["maintenance_agent", "first_aid", "premonition", "escape", "lethargy"],
+  derek: ["gunman", "wrestler", "fireman", "motivator", "strong_skin"],
   eleesha: ["hunt", "persistent", "observant", "computer", "engineer", "polymath"],
   finola: ["biologist", "medic", "first_aid", "diplomacy", "stickler"],
   frieda: ["astrophysician", "pilot", "survival", "computer", "radio_expert", "antic_perfume"],
