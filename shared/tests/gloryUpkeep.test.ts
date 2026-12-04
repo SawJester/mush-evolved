@@ -16,6 +16,7 @@ import { RepairAction } from "../src/actions/repair.ts";
 import { RepairHullAction } from "../src/actions/repair_hull.ts";
 import { SabotageAction } from "../src/actions/sabotage.ts";
 import { SabotageDoorAction } from "../src/actions/sabotage_door.ts";
+import { TapFairyRingAction } from "../src/actions/tap_fairy_ring.ts";
 import { UseBandageAction } from "../src/actions/use_bandage.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { addDisease, removeDisease, spreadAtCycle } from "../src/diseases.ts";
@@ -124,10 +125,13 @@ describe("Mush sabotage", () => {
     new SabotageAction().apply(s, p0, { type: "sabotage", equipment: "LABORATORY:GRAVITY_SIMULATOR" });
     new GreenJellyAction().apply(s, p0, { type: "green_jelly", equipment: "LABORATORY:CRYO_MODULE" });
     new ExtractSporeAction().apply(s, p0, { type: "extract_spore" });
+    s.fairyRings.push({ room: p0.room, owner: p0.mind });
+    new TapFairyRingAction().apply(s, p0);
     new SabotageDoorAction().apply(s, p0, { type: "sabotage_door", door: doorId("LABORATORY", "CORRIDOR_A") });
     new MassMoulderingAction().apply(s, p0, { type: "mass_mouldering" } as never);
-    expect(ledgers(s, "p0")).toEqual([12, 0]);
-    for (const c of ["SABOTAGE", "GREEN_JELLY", "SPORE_EXTRACTED", "DOOR_SABOTAGE"] as const) expect(byCause(s, "p0", c)).toBe(1);
+    expect(ledgers(s, "p0")).toEqual([13, 0]);
+    for (const c of ["SABOTAGE", "GREEN_JELLY", "DOOR_SABOTAGE"] as const) expect(byCause(s, "p0", c)).toBe(1);
+    expect(byCause(s, "p0", "SPORE_EXTRACTED")).toBe(2);
     expect(byCause(s, "p0", "MASS_MUSHIFICATION")).toBe(8);
   });
 
@@ -204,5 +208,30 @@ describe("cascades", () => {
     addDisease(s, player(s, "p2"), "cold_disease", player(s, "p0").mind);
     expect(sealedPts(s, "p0", "DISEASE_CASCADE")).toBe(before);
     expect(ledgers(s, "p0")).toEqual([0, 0]);
+  });
+
+  it("gives no DISEASE_CASCADE when a Mush catches a disease (self or teammate), but keeps the chain for human spreads", () => {
+    const s = ship();
+    s.config.diseases = {
+      ...s.config.diseases,
+      mushSkillDiseases: ["cold_disease"],
+      allDiseaseStats: s.config.diseases.allDiseaseStats.map((d) => (d.label === "cold_disease" ? { ...d, cycleSpread: 1 } : d)),
+    };
+    player(s, "p2").role = "mush";
+    player(s, "p1").room = "BRIDGE";
+    player(s, "p2").room = "SICK_BAY";
+    // Self-infecting pays nothing, but starts the chain.
+    new GiveDiseaseAction().apply(s, player(s, "p0"), { type: "give_disease", target: "p0" });
+    expect(sealedPts(s, "p0", "DISEASE_CASCADE")).toBe(0);
+    expect(s.diseaseBy.p0?.cold_disease).toBe(player(s, "p0").mind);
+    // Spreading from the Mush to a human pays +1.
+    player(s, "p0").room = "BRIDGE";
+    spreadAtCycle(s, player(s, "p0"));
+    expect(sealedPts(s, "p0", "DISEASE_CASCADE")).toBe(1);
+    // Infecting another Mush also pays nothing.
+    player(s, "p0").room = "SICK_BAY";
+    new GiveDiseaseAction().apply(s, player(s, "p0"), { type: "give_disease", target: "p2" });
+    expect(sealedPts(s, "p0", "DISEASE_CASCADE")).toBe(1);
+    expect(s.diseaseBy.p2?.cold_disease).toBe(player(s, "p0").mind);
   });
 });

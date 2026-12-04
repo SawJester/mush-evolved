@@ -78,8 +78,9 @@ export function diseaseStats(state: Readonly<GameState>, name: string): DiseaseS
 /**
  * Gives `player` the disease, injury or disorder `name`, unless something stops it. `by` is the mind that started the
  * chain a disease comes down (a Mush Bacteriophile's, `give_disease`, or the carrier's own chain when it spreads):
- * a newly caught disease records it in `GameState.diseaseBy` and earns that mind `DISEASE_CASCADE` (owner,
- * 2026-11-30, #541; whole chain, 2026-12-03, #545). Mutates a state the caller already cloned.
+ * a newly caught disease records it in `GameState.diseaseBy` and earns that mind `DISEASE_CASCADE` when caught by a
+ * human (owner, 2026-11-30, #541; whole chain, 2026-12-03, #545; Mush catches don't pay, 2026-12-03). Mutates a state
+ * the caller already cloned.
  */
 export function addDisease(state: GameState, player: PlayerState, name: StatusId, by?: PlayerId): void {
   const had = player.modifiers.includes(name);
@@ -91,7 +92,7 @@ export function addDisease(state: GameState, player: PlayerState, name: StatusId
     return;
   }
   (state.diseaseBy[player.id] ??= {})[name] = by;
-  grantGloryToMind(state, "DISEASE_CASCADE", by);
+  if (player.role !== "mush") grantGloryToMind(state, "DISEASE_CASCADE", by);
 }
 
 /** The mind behind the chain `carrier`'s `name` came down, if a Mush Bacteriophile started one. */

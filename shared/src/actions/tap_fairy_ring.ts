@@ -1,6 +1,7 @@
 import { Action, RING_TAPPED, SPORES_FULL, type ActionTag, type ActionVisibility } from "./action.ts";
 import { extractionExtraAp } from "./extract_spore.ts";
 import { fairyRingIn } from "../fairyRings.ts";
+import { grantGlory } from "../glory.ts";
 import { logSecret } from "../log.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -41,6 +42,7 @@ export class TapFairyRingAction extends Action<TapFairyRingActionData> {
     const ring = state.fairyRings.find((r) => r.room === player.room)!;
     ring.tapped = true;
     player.spores += state.config.myceliumSpirit.tap.spores;
+    grantGlory(state, "SPORE_EXTRACTED", player.id);
     logSecret(state, player.id, "fairyRingTapped", { name: player.character });
   }
 }
