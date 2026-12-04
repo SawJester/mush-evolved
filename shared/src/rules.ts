@@ -46,7 +46,7 @@ import { relayView } from "./relayView.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { itemsIn, newItemId, visibleItemsIn } from "./items.ts";
-import { rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
+import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
 import { actionDone, actionFailed, addPoints, apRefill, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, statusesOf } from "./statuses.ts";
@@ -750,6 +750,7 @@ function advanceCycle(state: GameState, at?: number): void {
   commsCycle(state);
   botanyCycle(state);
   rechargeScooters(state);
+  rechargeGuns(state);
   const { cyclesPerDay } = state.config;
   const newDay = (state.cycle - 1) % cyclesPerDay === 0;
   if (state.config.drugDispenser.resetCycles.includes(((state.cycle - 1) % cyclesPerDay) + 1) && hasDrugDispenser(state)) resetDrugDispenser(state);

@@ -784,6 +784,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // accepted). The rocket is aimed at one roommate; its splash outcomes hit the room (owner, 2026-11-17). Charged weapons start full. Not built: crits, injuries, a dropped knife, breaking equipment, NERON's Core Peace.
   weapons: {
     cost: { ap: 1 },
+    // Owner, 2026-12-04: every working gun regains 1 charge per cycle change, never above its max; broken guns don't.
+    gunRechargePerCycle: 1,
     types: {
       knife: { injuryPool: "blade", melee: true, damage: [1, 5], accuracy: 0.6, expoStrength: 1, dirtyChance: 0.25, repairChance: 0.12, ...KNIFE_OUTCOMES },
       blaster: { injuryPool: "bullet", gun: true, damage: [2, 3], accuracy: 0.5, expoStrength: 1, charges: 3, dirtyChance: 0, repairChance: 0.12, ...BLASTER_OUTCOMES },
