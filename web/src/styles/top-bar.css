@@ -247,7 +247,6 @@
   margin: 0;
   padding: 0 var(--space-2);
 }
-.nameplate-titles,
 .nameplate-faction {
   max-width: 100%;
   overflow: hidden;
@@ -255,8 +254,6 @@
   line-height: 1.1;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.nameplate-faction {
   font-weight: bold;
   color: color-mix(in srgb, var(--id-faction) 45%, #171b5c);
   cursor: help;

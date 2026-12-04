@@ -6,6 +6,7 @@
 // `asHuman` earns every human cause whatever the role, so a Mush can quote a human figure in chat. A gain that
 // would reveal hidden information is sealed: it reaches neither the score nor any view until the end.
 
+import { logPrivate } from "./log.ts";
 import { rollShuffle } from "./rng.ts";
 import type { GameState, GloryCause, PlayerGlory, PlayerId, PlayerState } from "./types.ts";
 
@@ -27,7 +28,7 @@ export function grantGlory(state: GameState, cause: GloryCause, target: PlayerId
   for (const p of receivers(state, target)) {
     if (rule.character !== undefined && p.character !== rule.character) continue;
     // A `humans` grant reaches a Mush's human ledger only, never their real score.
-    credit(p, cause, rule.points, target !== "humans" || p.role === "human", rule.sealed === true || options?.sealed === true, rule.team);
+    credit(state, p, cause, rule.points, target !== "humans" || p.role === "human", rule.sealed === true || options?.sealed === true, rule.team);
   }
 }
 
@@ -71,17 +72,18 @@ export function grantGlorySplit(state: GameState, cause: GloryCause, among: read
     const lucky = leftoverTo !== undefined && points.has(leftoverTo) ? Array<PlayerState>(leftover).fill(leftoverTo) : rollShuffle(state, team).slice(0, leftover);
     for (const p of lucky) points.set(p, points.get(p)! + 1);
   }
-  for (const [p, n] of points) if (n > 0) credit(p, cause, n, true, rule.sealed === true, rule.team);
+  for (const [p, n] of points) if (n > 0) credit(state, p, cause, n, true, rule.sealed === true, rule.team);
 }
 
-/** Adds `points` of `cause` to one player: the real score when `real` and their role earns the cause, and the human ledger for an unsealed human or both cause. */
-function credit(p: PlayerState, cause: GloryCause, points: number, real: boolean, sealed: boolean, team: "human" | "mush" | "both"): void {
+/** Adds `points` of `cause` to one player: the real score when `real` and their role earns the cause, and the human ledger for an unsealed human or both cause. Logs a private line for each unsealed real-score gain except `CYCLE_HUMAN` (#549). */
+function credit(state: GameState, p: PlayerState, cause: GloryCause, points: number, real: boolean, sealed: boolean, team: "human" | "mush" | "both"): void {
   const glory = p.glory;
   if (real && (team === "both" || team === p.role)) {
     if (sealed) add(glory.sealed, cause, points);
     else {
       glory.score += points;
       add(glory.byCause, cause, points);
+      if (cause !== "CYCLE_HUMAN" && points !== 0) logPrivate(state, p.id, "gloryGained", { gloryCause: cause, points });
     }
   }
   // The human ledger: every unsealed human gain, whatever the role. Sealed gains never reach it.

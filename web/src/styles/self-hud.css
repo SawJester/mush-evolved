@@ -127,9 +127,14 @@
 .id-card.mush {
   --id-faction: var(--mush);
 }
+.id-identity {
+  grid-area: open;
+  display: flex;
+  align-items: start;
+  gap: var(--space-2);
+}
 /* Not a plain button, so it drops the button art; the card behind it is the look. */
 .id-card .id-open {
-  grid-area: open;
   box-sizing: border-box;
   width: auto;
   height: auto;
@@ -197,27 +202,33 @@
   height: 2rem;
   image-rendering: pixelated;
 }
-/* The name under a tiny muted caption, then any titles you hold (nothing when you hold none). */
+/* Your given name, then the icon-only glory > titles row beneath it. */
 .id-fields {
   display: flex;
   flex-direction: column;
+  align-items: start;
+  gap: var(--space-1);
   min-width: 0;
 }
-.id-caption {
-  color: var(--muted);
-  font-size: 0.5rem;
-  font-weight: bold;
-  line-height: 1.2;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.id-name-btn {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-shadow: none;
+}
+.id-name-btn:focus-visible {
+  outline: 2px solid var(--id-faction);
+  outline-offset: 2px;
 }
 .id-value {
   font-size: 0.75rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
-}
-.id-titles {
-  margin-top: var(--space-1);
 }
 .id-name {
   font-size: 0.85rem;
@@ -232,6 +243,53 @@
 .id-open:focus-visible {
   outline: 2px solid var(--id-faction);
   outline-offset: 2px;
+}
+/* Your own glory and held title icons on the ID card (desktop and phone, #549). */
+.id-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.id-title-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: help;
+}
+.id-title-badge img {
+  display: block;
+  image-rendering: pixelated;
+}
+.id-title-badge:focus-visible {
+  outline: 2px solid var(--id-faction);
+  outline-offset: 2px;
+}
+.glory-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.75rem;
+  font-weight: bold;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+}
+.glory-badge img {
+  width: 0.875rem;
+  height: 0.875rem;
+  object-fit: scale-down;
+  image-rendering: pixelated;
+}
+.glory-badge:focus-visible {
+  outline: 2px solid var(--id-faction);
+  outline-offset: 2px;
+}
+.glory-as-human {
+  font-weight: bold;
+  margin-top: var(--space-1);
 }
 /* Half the top bar's size (1x sprite pixels), dark ink on the pale stock: action (AP, MP and the resources) in a column right of identity, health (HP and morale) in one row across the foot, under the columns above. */
 .id-points {
