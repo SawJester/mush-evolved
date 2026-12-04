@@ -6799,3 +6799,7 @@ Owner asked that watering or treating an ownerless plant make the actor its owne
 ## 2026-12-03: Centauri rebel tooltip was stale
 
 The new rebel base tracker (a6bc128a) said "No effect yet." for the Lovers of Centauri, although its expedition bonus (+1 strength per blaster that counts, #358) had been built since 2026-11-08. Fixed the tooltip text in en/fr/es. What worked: before answering, I checked the rules code instead of trusting the UI string. Wolf's "No effect yet." was left alone, since glory (#544) is its only effect.
+
+### 2026-12-03: Chat stays pinned to the bottom when the phone keyboard opens
+
+`Scroller` only re-anchored on new items or when a hidden panel became visible. With `interactive-widget=resizes-content`, opening the keyboard shrinks the feed's viewport but keeps `scrollTop`, so the newest messages slid below the fold while typing. Fix: track whether the last scroll left the viewport at the bottom (4px tolerance) and, on any viewport resize, scroll back down if it was. A reader scrolled up into history isn't yanked down.
