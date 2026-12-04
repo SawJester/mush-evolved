@@ -6791,3 +6791,7 @@ Owner asked that a Bacteriophilia Mush also get the "Symptom"-labelled dirt and 
 - **What:** Added `RebelTracker.tsx`, mirroring `ResearchTracker`: the six rebel bases as a card strip (`REBEL_BASE_ICONS`) in the Comms feature, complete first in colour, then not complete (greyed), then lost (greyed, "Lost" under the name). No percentages. New public view field `view.comms.rebels` (`rebelStatuses` in `comms.ts`): only each base's outcome, `complete` or `lost`; uncalled and still-open calls are left out, and no progress is sent. en/fr/es strings added.
 - **Visibility note:** before this, which bases were lost was known only to Comms Officer access (the Signals tab). Now every crew member's view has it, like completed research. A test checks the view never carries progress.
 - **What worked:** Reusing the research tracker's markup and CSS classes kept the change small.
+
+## 2026-12-03: Watering or treating claims an unowned plant
+
+Owner asked that watering or treating an ownerless plant make the actor its owner. Implemented in `actions/water.ts` and `actions/treat.ts` with the same one-line pattern `upgrade_drone` already used for unowned drones (`if (pot.owner === undefined) pot.owner = player.id`); an owned plant keeps its owner. No questions needed: the request was unambiguous. One deliberate choice: a non-Botanist treating a healthy plant also claims it, since treat must look identical on sick and healthy plants (sickness is hidden). Test in `ownership.test.ts`; docs in implemented-rules and rules-design. Worked first time.
