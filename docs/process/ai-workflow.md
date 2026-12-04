@@ -6795,3 +6795,7 @@ Owner asked that a Bacteriophilia Mush also get the "Symptom"-labelled dirt and 
 ## 2026-12-03: Watering or treating claims an unowned plant
 
 Owner asked that watering or treating an ownerless plant make the actor its owner. Implemented in `actions/water.ts` and `actions/treat.ts` with the same one-line pattern `upgrade_drone` already used for unowned drones (`if (pot.owner === undefined) pot.owner = player.id`); an owned plant keeps its owner. No questions needed: the request was unambiguous. One deliberate choice: a non-Botanist treating a healthy plant also claims it, since treat must look identical on sick and healthy plants (sickness is hidden). Test in `ownership.test.ts`; docs in implemented-rules and rules-design. Worked first time.
+
+## 2026-12-03: Centauri rebel tooltip was stale
+
+The new rebel base tracker (a6bc128a) said "No effect yet." for the Lovers of Centauri, although its expedition bonus (+1 strength per blaster that counts, #358) had been built since 2026-11-08. Fixed the tooltip text in en/fr/es. What worked: before answering, I checked the rules code instead of trusting the UI string. Wolf's "No effect yet." was left alone, since glory (#544) is its only effect.
