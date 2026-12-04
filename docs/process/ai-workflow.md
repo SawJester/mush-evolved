@@ -6902,3 +6902,11 @@ Replaced the top bar's alarm 3-slice (alarm_left/bg/right PNGs and the animated 
 ### 2026-12-03 — Glory 7: own glory on the ID card and private gain lines (#549)
 - **What:** Emitted a private `gloryGained` log line (`logPrivate`) from `credit` in `shared/src/glory.ts` for each unsealed real-score gain (excluding `CYCLE_HUMAN`, human-ledger-only Mush gains, and sealed gains). Added `GloryBadge` with a Base UI `Popover` (hover, focus, and tap) to both the desktop (`SelfHud.tsx`) and phone (`PlayerSummary.tsx`) ID cards, showing the real score once (hidden while comatose) and the human-ledger figure ("As a human: X") inside the popover for Mush. Added all 49 `GloryCause` names, `gloryGained` log line, and ID card glory strings in `en`/`fr`/`es`, plus a completeness check in `tools/tests/i18n/i18n.test.ts`.
 - **What worked:** Centralizing `gloryGained` in `credit` covered both `grantGlory` and `grantGlorySplit` cleanly without import cycles; running `npm run verify` caught three existing shared tests (`expeditions.test.ts`, `merchants.test.ts`, `navigation.test.ts`) that asserted on exact log slices/tails.
+
+## 2026-12-04: Andie walks, from her cast-sheet row
+
+Andie has no walk strip in the archive, so she stood still. The owner confirmed her cast-sheet row (38) has walk frames. Rather than guess offsets, a throwaway sharp script pixel-matched Terrence's and Chao's walk strips against their rows: all 12 frames matched exactly, face cycle at x=127 and back cycle at x=319, 32px apart. `walkSprite` now points Andie at those (`CAST_WALK` in `web/src/art/assets.ts`) with `walks: true`; nothing in the scene or renderers changed. What worked: measuring the layout from known strips instead of eyeballing the sheet. `verify:web` hit one unrelated timeout (`tips.test.ts`) on the first run and passed clean on the rerun.
+
+## 2026-12-04: Derek walks from the cast sheet too
+
+Owner asked for Derek to use his cast-sheet row (37) instead of his 192x64 walk strip. His row has art in all 12 walk cells, so `walkSprite` now treats both alternates the same way (`CAST_WALK` offsets, `CAST_ROW[character]`), dropping the special case for his strip's 13px offset. In a full `verify:web` run, an unrelated test (`plans.test.tsx`) failed under load (the test step took 306s). It passed when rerun on its own.
