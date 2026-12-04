@@ -1071,6 +1071,35 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     REBEL_WOLF: { points: 8, team: "human", scope: "all" },
     // A successful surgery, to every living human.
     NICE_SURGERY: { points: 5, team: "human", scope: "all" },
+    // Upkeep (#545; owner, 2026-11-28 and 2026-12-03), new sources: a Mush earns them on the human ledger only.
+    // A successful Repair (equipment, a door, an item) or Renovate (a patrol ship).
+    REPAIR: { points: 1, team: "human", scope: "perso" },
+    // A hull repair that adds hull.
+    HULL_REPAIR: { points: 1, team: "human", scope: "perso" },
+    // A fire put out (Extinguish, or a Firefighter's by hand).
+    FIRE_PUT_OUT: { points: 1, team: "human", scope: "perso" },
+    // Heal or a bandage on another player that restores HP; sealed, since it would show the patient was hurt.
+    HEAL_OTHER: { points: 1, team: "human", scope: "perso", sealed: true },
+    // Mush sabotage (#545; owner, 2026-11-30, #541). Every 10 hull points lost over the game, any cause: 6 split.
+    HULL_LOST: { points: 6, team: "mush", scope: "all" },
+    // A Sabotage that breaks its target.
+    SABOTAGE: { points: 1, team: "mush", scope: "perso" },
+    // Green jelly placed.
+    GREEN_JELLY: { points: 1, team: "mush", scope: "perso" },
+    // A spore extracted.
+    SPORE_EXTRACTED: { points: 1, team: "mush", scope: "perso" },
+    // A Doorman's door sabotage.
+    DOOR_SABOTAGE: { points: 1, team: "mush", scope: "perso" },
+    // A Traitor's expedition sabotage. Sealed: nothing may record it anywhere during play, the Traitor's own view included.
+    EXPEDITION_SABOTAGE: { points: 1, team: "mush", scope: "perso", sealed: true },
+    // Using Mass Mushification.
+    MASS_MUSHIFICATION: { points: 8, team: "mush", scope: "perso" },
+    // A Pyromaniac's fire catching, and each fire that spreads from it down the chain, to the mind that set it. Sealed:
+    // NERON's line doesn't say whether a fire spread or broke out on its own, nor did anyone see where a spread came from.
+    FIRE_CASCADE: { points: 1, team: "mush", scope: "perso", sealed: true },
+    // A Bacteriophile's disease caught, and each catch that spreads from it down the chain, to the mind that gave it.
+    // Sealed: other players' diseases are private, so a gain would show who caught one (or that a Hygienist resisted).
+    DISEASE_CASCADE: { points: 1, team: "mush", scope: "perso", sealed: true },
   },
 });
 

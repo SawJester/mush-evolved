@@ -1,3 +1,4 @@
+import { grantGlory } from "../glory.ts";
 import { Action, AT_CAPACITY, IN_PRESELECTION, SPORES_FULL, type ActionVisibility } from "./action.ts";
 import { logSecret } from "../log.ts";
 import { becameDirty, sporesPerDay } from "../modifiers.ts";
@@ -47,6 +48,7 @@ export class ExtractSporeAction extends Action<ExtractSporeActionData> {
     if (freeExtraction(player)) player.fertileToday = true;
     player.spores += state.config.spores.effect.spores;
     state.sporesToday += state.config.spores.effect.spores;
+    grantGlory(state, "SPORE_EXTRACTED", player.id);
     const wasDirty = player.statuses.includes("dirty");
     addStatus(player, "dirty");
     logSecret(state, player.id, "sporeExtracted", { name: player.character });

@@ -12,13 +12,14 @@ import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { shipInvincible } from "./cheats.ts";
 import { neronAnnounce } from "./chat.ts";
 import { damage } from "./death.ts";
+import { grantGloryToMind, hullLostGlory } from "./glory.ts";
 import { destroyShip } from "./hunters.ts";
 import { logPublic } from "./log.ts";
 import { projectActive } from "./projects.ts";
 import { forgetReports } from "./reports.ts";
 import { inCraft } from "./patrol.ts";
 import { roll, rollFloat, rollInt } from "./rng.ts";
-import type { GameState, ItemState, RoomId } from "./types.ts";
+import type { GameState, ItemState, PlayerId, RoomId } from "./types.ts";
 
 /** The Daedalus's own rooms: every room but the patrol ships' (incidents and fire stay aboard). */
 export const daedalusRooms = (state: Readonly<GameState>): RoomId[] => Object.keys(state.config.rooms).filter((room) => !inCraft(room) && room !== CHEAT_ROOM);
@@ -28,17 +29,29 @@ export const isOnFire = (state: Readonly<GameState>, room: RoomId): boolean => s
 /** Whether the Hydroponics center (`PLANT_CONTROLLER`) in the garden room is working, protecting plants there from fire. */
 export const isGardenProtected = plantControllerWorking;
 
-/** At a cycle change, before incidents and fires act: lights each room a Pyromaniac set (actions/ignite.ts). */
+/**
+ * At a cycle change, before incidents and fires act: lights each room a Pyromaniac set (actions/ignite.ts), carrying
+ * the mind a Mush Pyromaniac left in `fireBy`.
+ */
 export function ignitePending(state: GameState): void {
   const rooms = state.pendingFires;
   state.pendingFires = [];
-  for (const room of rooms) startFire(state, room);
+  for (const room of rooms) startFire(state, room, state.fireBy[room]);
 }
 
-/** Sets a room on fire, if it isn't already, and NERON announces it. Mutates a state the caller already cloned. */
-export function startFire(state: GameState, room: RoomId): void {
+/**
+ * Sets a room on fire, if it isn't already, and NERON announces it. `by` is the mind that started the fire's chain
+ * (a Mush Pyromaniac's): it earns `FIRE_CASCADE` for this fire, whether set or spread (owner, 2026-11-30, #541; whole
+ * chain, 2026-12-03, #545). Mutates a state the caller already cloned.
+ */
+export function startFire(state: GameState, room: RoomId, by?: PlayerId): void {
   if (isOnFire(state, room)) return;
   state.fires.push(room);
+  if (by === undefined) delete state.fireBy[room];
+  else {
+    state.fireBy[room] = by;
+    grantGloryToMind(state, "FIRE_CASCADE", by);
+  }
   forgetReports(state, { room }); // A relit fire starts unreported (#444).
   neronAnnounce(state, "fireStarted");
 }
@@ -68,7 +81,7 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
     const neighbours = (state.config.rooms[room] ?? []).filter((r) => !isOnFire(state, r) && !inCraft(r));
     if (rollFloat(state) < config.spreadChance && spreads < config.maxSpreads && neighbours.length > 0) {
       spreads += 1;
-      startFire(state, neighbours[rollInt(state, neighbours.length)]!);
+      startFire(state, neighbours[rollInt(state, neighbours.length)]!, state.fireBy[room]);
       continue;
     }
     for (const equipment of workingBreakable(state, room)) if (rollFloat(state) < config.breakChance) breakEquipment(state, equipment);
@@ -96,7 +109,11 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
     }
     if (rollFloat(state) < config.hullChance) {
       const loss = roll(state, config.hullDamage);
-      if (!shipInvincible(state)) state.ship.hull = Math.max(0, state.ship.hull - loss);
+      if (!shipInvincible(state)) {
+        const before = state.ship.hull;
+        state.ship.hull = Math.max(0, state.ship.hull - loss);
+        hullLostGlory(state, before - state.ship.hull);
+      }
       if (state.ship.hull === 0) {
         destroyShip(state);
         return;

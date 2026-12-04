@@ -1,3 +1,4 @@
+import { grantGlory } from "../glory.ts";
 import { Action, type ActionVisibility, isString } from "./action.ts";
 import { breakDoor, doorOtherRoom, doorsOf } from "../doors.ts";
 import { logCovert } from "../log.ts";
@@ -44,6 +45,7 @@ export class SabotageDoorAction extends Action<SabotageDoorActionData> {
   override apply(state: GameState, player: PlayerState, target: SabotageDoorActionData): void {
     if (!player.doormanToday) player.doormanToday = true;
     breakDoor(state, target.door);
+    grantGlory(state, "DOOR_SABOTAGE", player.id);
     logCovert(state, player.id, "doorSabotaged", { name: player.character, room: doorOtherRoom(target.door, player.room)! });
   }
 }

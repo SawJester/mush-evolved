@@ -1471,6 +1471,10 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     // Reports (#444): none in a game stored before them.
     reports: added(raw, "reports", []).map(normalizeReport),
     pendingFires: copy(need(raw, "pendingFires", t)),
+    // Glory cascades and hull loss (#545): nothing tracked in a game stored before them.
+    fireBy: dict(added(raw, "fireBy", {})),
+    diseaseBy: mapValues(added(raw, "diseaseBy", {}), (d) => dict(d)),
+    hullLost: added(raw, "hullLost", 0),
     // Trapper (#473): no rooms trapped in a game stored before it.
     trappedRooms: copy(added(raw, "trappedRooms", [])),
     trapSetBy: dict(added(raw, "trapSetBy", {})),
