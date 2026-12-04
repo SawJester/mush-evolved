@@ -1,3 +1,4 @@
+import { grantGlory } from "../glory.ts";
 import { Action, isString } from "./action.ts";
 import { isOnFire } from "../fire.ts";
 import { canReachItem } from "../items.ts";
@@ -52,6 +53,7 @@ export class ExtinguishAction extends Action<ExtinguishActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     state.fires = state.fires.filter((room) => room !== player.room);
+    grantGlory(state, "FIRE_PUT_OUT", player.id);
     logPublic(state, player.room, "fireExtinguished", { name: player.character });
   }
 

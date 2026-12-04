@@ -1,3 +1,4 @@
+import { grantGlory } from "../glory.ts";
 import { Action, type ActionCost, peopleHere, isString } from "./action.ts";
 import { heal as healHp } from "../death.ts";
 import { itemsIn, isWorking } from "../items.ts";
@@ -41,7 +42,10 @@ export class HealAction extends Action<HealActionData> {
 
   override apply(state: GameState, player: PlayerState, target: HealActionData): void {
     const patient = state.players.find((o) => o.id === target.target)!; // checked, so it exists
+    const hp = patient.hp;
     healHp(state, patient, healAmount(state, player));
+    // Upkeep glory, sealed: whether it healed anything would show the patient was hurt (owner, 2026-12-03, #545).
+    if (patient.hp > hp) grantGlory(state, "HEAL_OTHER", player.id);
     healed(state, player, patient);
     logPublic(state, player.room, "healed", { name: player.character, target: patient.character });
   }

@@ -1,3 +1,4 @@
+import { grantGlory } from "../glory.ts";
 import { Action, type ActionCost, peopleHere, isString } from "./action.ts";
 import { heal as healHp } from "../death.ts";
 import { itemsIn, removeItem, isWorking } from "../items.ts";
@@ -43,7 +44,10 @@ export class UseBandageAction extends Action<UseBandageActionData> {
   override apply(state: GameState, player: PlayerState, target: UseBandageActionData): void {
     const patient = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     removeItem(state, bandageOf(state, player)!.id);
+    const hp = patient.hp;
     healHp(state, patient, bandageHealAmount(state, player));
+    // Upkeep glory on another, sealed: whether it healed anything would show they were hurt (owner, 2026-12-03, #545).
+    if (patient.id !== player.id && patient.hp > hp) grantGlory(state, "HEAL_OTHER", player.id);
     healed(state, player, patient);
     logPublic(state, player.room, patient.id === player.id ? "bandagedSelf" : "bandaged", { name: player.character, target: patient.character });
   }

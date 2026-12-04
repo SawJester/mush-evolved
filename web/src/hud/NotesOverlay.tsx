@@ -5,7 +5,7 @@
 // page. Readable and editable while dead. Closes on the button, Escape, or a press elsewhere in the room view; GameView
 // owns whether it is open (useRoomFocus).
 
-import { type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, toggleNoteTask } from "@mush2/shared";
 import { TAB_ICONS } from "../art/assets.ts";
@@ -13,9 +13,8 @@ import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { insertEmoteToken } from "../emotes/emotes.ts";
 import { useNotes, useNotesStore } from "../notes.ts";
 import { Hint } from "./IconButton.tsx";
-import { useBand } from "./InventoryOverlay.tsx";
 import { Markdown } from "./Markdown.tsx";
-import { useOverlayDismiss } from "./useOverlayDismiss.ts";
+import { RoomOverlay } from "./RoomOverlay.tsx";
 
 export function NotesOverlay({
   open,
@@ -33,14 +32,10 @@ export function NotesOverlay({
   const { notes, loaded } = useNotes(store);
   const [picked, setPicked] = useState(0);
   const [preview, setPreview] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const panelId = useId();
   const tab = Math.min(picked, notes.length - 1);
   const text = notes[tab]?.text ?? "";
 
-  const close = useCallback(() => onOpenChange(false), [onOpenChange]);
-  useOverlayDismiss(open, close, rootRef);
   // However it closes (the button, Escape, another overlay opening, a tab switch), save what was typed. An emote picker
   // open inside it unmounts with it, so it no longer holds Escape.
   useEffect(() => {
@@ -48,7 +43,6 @@ export function NotesOverlay({
     store?.flush();
     holdEscape.current = false;
   }, [open, store, holdEscape]);
-  const band = useBand(open, rootRef);
 
   const handlePickerOpenChange = useCallback((isOpen: boolean) => {
     if (isOpen) {
@@ -82,9 +76,13 @@ export function NotesOverlay({
   };
 
   return (
-    <div className="notes-overlay" ref={rootRef}>
-      {open && (
-        <section id={panelId} role="dialog" tabIndex={-1} className="panel notes-popup" style={band} aria-label={label}>
+    <RoomOverlay
+      name="notes"
+      label={label}
+      open={open}
+      onOpenChange={onOpenChange}
+      panel={() => (
+        <>
           <div className="notes-bar">
             <ul className="notes-tabs" aria-label={t("notes.tabs")}>
               {notes.map((_, i) => (
@@ -142,15 +140,15 @@ export function NotesOverlay({
           <p className="sub notes-count" aria-live="off">
             {t("notes.count", { length: text.length, max: MAX_NOTE_LENGTH })}
           </p>
-        </section>
+        </>
       )}
-      <div className="notes-controls">
+      controls={(panelId) => (
         <Hint label={label}>
-          <button type="button" className="inventory-toggle" aria-label={label} aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => (open ? close() : onOpenChange(true))}>
+          <button type="button" className="inventory-toggle" aria-label={label} aria-expanded={open} aria-controls={panelId} onClick={() => onOpenChange(!open)}>
             <img src={TAB_ICONS.notebook} alt="" />
           </button>
         </Hint>
-      </div>
-    </div>
+      )}
+    />
   );
 }

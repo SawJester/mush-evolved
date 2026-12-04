@@ -1699,6 +1699,9 @@ describe("expeditions, phase 4, slice D: skills", () => {
     unflagged.expedition!.sabotaged = false;
     unflagged.expedition!.sabotageNext = false;
     delete unflagged.expedition!.saboteur;
+    // Its glory (#545) is sealed until the end, so no view shows it.
+    expect(player(unflagged, "p1").glory.sealed.EXPEDITION_SABOTAGE).toEqual({ n: 1, points: 1 });
+    delete player(unflagged, "p1").glory.sealed.EXPEDITION_SABOTAGE;
     expect(unflagged).toEqual(out);
     // No view shows a trace of it, the Traitor's included (but for the action no longer offered).
     for (const p of done.players) {

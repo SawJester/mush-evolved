@@ -51,7 +51,7 @@ export function SceneOverlay({
               <div className={`speech-bubbles${overheadStatuses(o.statuses).length ? " raised" : ""}`}>
                 {bubbles.get(o.id)!.map((b) => (
                   <div key={b.id} className="speech-bubble" style={{ "--bubble-ms": `${BUBBLE_MS}ms` } as CSSProperties}>
-                    <Markdown text={b.text} />
+                    <Markdown text={b.text} links={false} />
                   </div>
                 ))}
               </div>

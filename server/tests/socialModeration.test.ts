@@ -15,6 +15,16 @@ describe("moderateSocial", () => {
     expect(changed).toEqual({ ok: true, input: { type: "chat", channel: "global", text: "oh ********", by: "p1" }, raw: "oh  zorblaxt" });
   });
 
+  it("keeps allowlisted links in chat and shares, never in names (#592)", () => {
+    const link = "https://en.emushpedia.com/wiki/Daedalus";
+    const text = (r: ReturnType<typeof moderateSocial>) => (r.ok && "text" in r.input ? r.input.text : null);
+    const name = (r: ReturnType<typeof moderateSocial>) => (r.ok && "name" in r.input ? r.input.name : null);
+    expect(text(moderateSocial({ type: "chat", channel: "global", text: link }, "p1"))).toBe(link);
+    expect(text(moderateSocial({ type: "sharePilgred", percent: 10, text: link }, "p1"))).toBe(link);
+    expect(name(moderateSocial({ type: "createChannel", members: ["p2"], name: link }, "p1"))).toBe("[link removed]");
+    expect(name(moderateSocial({ type: "renameItem", item: "i1", name: "https://youtu.be/x" }, "p1"))).toBe("[link removed]");
+  });
+
   it("blocks empty chat with moderation's reason, and a share with share_text_invalid", () => {
     expect(moderateSocial({ type: "chat", channel: "global", text: "   " }, "p1")).toEqual({
       ok: false,

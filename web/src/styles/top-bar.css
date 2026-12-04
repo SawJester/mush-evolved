@@ -67,15 +67,10 @@
   gap: var(--space-2);
 }
 /*
- * Desktop: hunters, fires and alerts (ShipResources `AlertBar`) in the original game's alarm bar, a 3-slice of 4px caps
- * and a 1px middle (the design kit's .alarm). While there are hunters or fires it takes the original's animated "on" set,
- * which flashes red and stands 4px taller.
+ * Desktop: hunters, fires and alerts (ShipResources `AlertBar`) in the original game's alarm bar, drawn by kit.css's
+ * .kit-alarm. While there are hunters or fires it takes .on, whose rim pulses red, and stands 4px taller.
  */
 .alert-bar {
-  --cap: 4px;
-  --l: url("../../../Mush/www/img/design/alarm_left.png");
-  --m: url("../../../Mush/www/img/design/alarm_bg.png");
-  --r: url("../../../Mush/www/img/design/alarm_right.png");
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -83,29 +78,8 @@
   margin: 0;
   padding: 0 var(--space-3);
   list-style: none;
-  background:
-    var(--l) left / var(--cap) 100% no-repeat,
-    var(--r) right / var(--cap) 100% no-repeat,
-    var(--m) center / calc(100% - 2 * var(--cap)) 100% no-repeat;
-  image-rendering: pixelated;
 }
-/* Phones (AlertButton): the alerts folded into one icon in the same frame; muted when there is nothing to report. */
-.alert-button {
-  padding: 0 6px;
-  cursor: pointer;
-}
-.alert-button img {
-  display: block;
-  zoom: var(--ui-zoom);
-  image-rendering: pixelated;
-}
-.alert-button.empty img {
-  opacity: 0.5;
-}
-/* Its popover: hunters, fires and broken equipment, each a section of its own. */
-.alert-popup section + section {
-  margin-top: var(--space-2);
-}
+/* A row's heading in the alert popovers: its icon, then its text. */
 .alert-popup-head {
   display: flex;
   align-items: center;
@@ -114,13 +88,7 @@
 .alert-popup-head img {
   image-rendering: pixelated;
 }
-.alert-popup section.empty .alert-popup-head {
-  opacity: 0.6;
-}
 .alert-bar.on {
-  --l: url("../../../Mush/www/img/design/alarm_on_left.gif");
-  --m: url("../../../Mush/www/img/design/alarm_on_bg.gif");
-  --r: url("../../../Mush/www/img/design/alarm_on_right.gif");
   height: 1.625rem;
 }
 .alert-bar > li {
@@ -243,7 +211,7 @@
 /*
  * Phones: the whole top bar, one strip the full width of the screen: the clock plate on the left, the alerts and the
  * menu on the right. The row is 2.5rem (40px at 100%), tall enough for a thumb, and the flex row stretches all three to
- * it, so they line up and nothing moves when the alarm goes off (both alarms' 22px and 26px art stretch with it). The
+ * it, so they line up and nothing moves when the alarm goes off (the .kit-alarm frame stretches with it). The
  * bottom nav is as tall (responsive.css).
  */
 .summary-strip {
@@ -802,8 +770,8 @@
   margin-top: 4px;
   max-width: min(320px, calc(100vw - 32px));
 }
-.alert-sol-popup .alert-sol,
-.alert-popup section > .alert-sol {
+.alert-status-popup > .alert-sol,
+.alert-status-popup > .alert-gravity {
   margin-top: 0;
 }
 .alert-gravity img,

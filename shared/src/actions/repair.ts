@@ -1,3 +1,4 @@
+import { grantGlory } from "../glory.ts";
 import { Action, type ActionCost, isString } from "./action.ts";
 import { isBreakable } from "../breakage.ts";
 import { doorOtherRoom, doorsOf, repairDoor } from "../doors.ts";
@@ -79,18 +80,21 @@ export class RepairAction extends Action<RepairActionData> {
       const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
       delete item.broken;
       removeStatus(player, "genius");
+      grantGlory(state, "REPAIR", player.id);
       logPublic(state, player.room, "itemRepaired", { name: player.character, item: item.type });
       return;
     }
     if ("door" in target) {
       repairDoor(state, target.door);
       removeStatus(player, "genius");
+      grantGlory(state, "REPAIR", player.id);
       logPublic(state, player.room, "doorRepaired", { name: player.character, room: doorOtherRoom(target.door, player.room)! });
       return;
     }
     const equipment = state.equipment[player.room]!.find((e) => e.id === target.equipment)!; // checked, so it exists
     repairEquipment(state, equipment);
     removeStatus(player, "genius");
+    grantGlory(state, "REPAIR", player.id);
     logPublic(state, player.room, "repaired", { name: player.character, equipment: equipment.type });
   }
 

@@ -278,14 +278,14 @@ describe("RFS coma (#489)", () => {
     expect(view.doors).toEqual([]);
     expect(view.roomOnFire).toBe(false);
     expect(view.burningRooms).toEqual([]);
-    expect(view.alerts).toEqual({ fires: 0, broken: 0, reports: [], gravity: null });
+    expect(view.alerts).toEqual({ fires: 0, broken: 0, doors: 0, reports: [], gravity: null });
     expect(view.hunters).toEqual({ count: 0, list: null, merchants: null, turrets: null });
     expect(view.titles).toEqual([]);
     expect(view.lost).toEqual([]);
     expect(view.expedition).toBeNull();
     expect(view.expeditions).toEqual([]);
     expect(view.navigation).toEqual({ orbiting: false, traveling: false, orbitPicture: null, orbitName: null, heading: null, lastTurn: null });
-    expect(view.comms).toEqual({ linked: false, terminal: null });
+    expect(view.comms).toEqual({ linked: false, rebels: {}, terminal: null });
     expect(view.pilgredRepaired).toBe(false);
     expect(view.edenComputed).toBe(false);
     expect(view.humanTankFull).toBe(false);

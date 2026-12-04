@@ -32,6 +32,28 @@ export function grantGlory(state: GameState, cause: GloryCause, target: PlayerId
 }
 
 /**
+ * Grants `cause` to whichever body `mind` (`PlayerState.mind`) plays now, as `grantGlory` does: nothing if that mind
+ * is dead, and nothing on a Mush cause if it has been cured. For cascades, which follow the mind through a Transfer.
+ */
+export function grantGloryToMind(state: GameState, cause: GloryCause, mind: PlayerId | undefined): void {
+  if (mind === undefined) return;
+  // `bodyOf` (mind.ts) inlined, for the same import-cycle reason as `isUnclaimed` below.
+  const body = state.players.find((p) => p.mind === mind);
+  if (body) grantGlory(state, cause, body.id);
+}
+
+/**
+ * Counts `lost` hull points toward `HULL_LOST` (owner, 2026-11-30, #541): every 10 lost over the game, whatever the
+ * cause, splits its glory among the living Mush; repairs don't lower the count. Called wherever the hull drops.
+ */
+export function hullLostGlory(state: GameState, lost: number): void {
+  if (lost <= 0) return;
+  const before = Math.floor(state.hullLost / 10);
+  state.hullLost += lost;
+  for (let i = before; i < Math.floor(state.hullLost / 10); i++) grantGlorySplit(state, "HULL_LOST", state.players.filter((p) => p.role === "mush"));
+}
+
+/**
  * Splits `cause`'s points (`config.glory[cause].points`) as evenly as possible among the living, claimed `among`
  * whose role earns it (owner, 2026-11-30, #541). The leftover goes to `leftoverTo` if they are among them (the
  * converter, for a conversion); otherwise one point each to receivers picked with the seeded RNG (owner, 2026-12-02,

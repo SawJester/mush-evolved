@@ -2,6 +2,7 @@ import { Action, type ActionVisibility, isString, TRAVEL_UNDERWAY } from "./acti
 import { endPushToLeave } from "./accommodate.ts";
 import { criticalChoiceRefusal, type CriticalChoice, isCriticalChoice, leaveBehind, noticeLeftBehind } from "../critical.ts";
 import { damage, withEndDeferred } from "../death.ts";
+import { hullLostGlory } from "../glory.ts";
 import { destroyPatrolShip, destroyShip } from "../hunters.ts";
 import { logPrivate, logSecret } from "../log.ts";
 import { isTraveling } from "../navigation.ts";
@@ -84,7 +85,9 @@ export function manoeuvre(state: GameState, pilot: PlayerState, ship: PatrolShip
   const hp = roll(state, rough.hp);
   const shipState = state.patrolShips[ship.id]!;
   shipState.armor = Math.max(0, shipState.armor - rough.armor);
+  const before = state.ship.hull;
   state.ship.hull = Math.max(0, state.ship.hull - hull);
+  hullLostGlory(state, before - state.ship.hull);
   logPrivate(state, pilot.id, "patrolRough", { hull, armor: rough.armor, hp });
   if (state.ship.hull === 0) {
     withEndDeferred(() => {

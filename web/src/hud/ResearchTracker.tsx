@@ -36,9 +36,10 @@ export const ResearchTracker = memo(
               const status = complete ? t("research.done") : inLab ? t("research.progress", { percent: view.research[id] ?? 0 }) : t("research.notDone");
               const label = names.research(id);
               const desc = t(`research.desc.${id}` as never, { defaultValue: "" }) || undefined;
+              const flavor = t(`research.flavor.${id}` as never, { defaultValue: "" }) || undefined;
               return (
                 <li key={id} className={complete ? "research-tracker-card" : "research-tracker-card pending"} aria-label={`${label}: ${status}`}>
-                  <EntryTip name={label} desc={desc} trigger={<div className="research-tracker-card-body" />}>
+                  <EntryTip name={label} desc={desc} flavor={flavor} trigger={<div className="research-tracker-card-body" />}>
                     {card && <img src={card} alt="" />}
                     <span aria-hidden={desc ? undefined : true}>{label}</span>
                   </EntryTip>

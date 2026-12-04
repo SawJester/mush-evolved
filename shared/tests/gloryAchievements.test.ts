@@ -17,10 +17,14 @@ import { createGame } from "../src/rules.ts";
 import type { GameState, GloryCause, PlayerId } from "../src/types.ts";
 import { makeSeats, mustApply, noCharacterModifiers, player, testConfig } from "./support.ts";
 
-/** p0 Mush, p1–p3 human, everyone in the lab; no character traits, plenty of AP. */
+/** p0 Mush, p1–p3 human, everyone in the lab; no character traits or character glory (#547), plenty of AP. */
 function ship(): GameState {
   const s = createGame(makeSeats(4), noCharacterModifiers(testConfig({ maxAp: 99, startAp: 50, mushCount: 1 })), 5, { p0: "mush" });
-  for (const p of s.players) p.room = "LABORATORY";
+  const characters = ["hua", "janice", "paola", "chao"] as const;
+  s.players.forEach((p, i) => {
+    p.room = "LABORATORY";
+    p.character = characters[i]!;
+  });
   return s;
 }
 

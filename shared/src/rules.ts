@@ -80,7 +80,7 @@ import { canShareReports } from "./sharedReports.ts";
 import { arriveShip, orbitName, orbitPicture } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
 import { biosTerminalsHere, canWorkResearch, newBios } from "./bios.ts";
-import { callNextRebel, commsCycle, commsTerminalView, comTerminalsHere, newComms } from "./comms.ts";
+import { callNextRebel, commsCycle, commsTerminalView, comTerminalsHere, newComms, rebelStatuses } from "./comms.ts";
 import { botanyCycle, botanyDay } from "./botany.ts";
 import { itemView, seesShield } from "./itemView.ts";
 import { burnOxygen, rollOxygenSaved, shipView, startShip } from "./ship.ts";
@@ -246,6 +246,10 @@ export function createGame(
     ceasefires: {},
     reports: [],
     pendingFires: [],
+    fireBy: {},
+    diseaseBy: {},
+    hullLost: 0,
+    naturalistSown: [],
     trappedRooms: [],
     trapSetBy: {},
     fairyRings: [],
@@ -748,6 +752,8 @@ function advanceCycle(state: GameState, at?: number): void {
   const newDay = (state.cycle - 1) % cyclesPerDay === 0;
   if (state.config.drugDispenser.resetCycles.includes(((state.cycle - 1) % cyclesPerDay) + 1) && hasDrugDispenser(state)) resetDrugDispenser(state);
   if (newDay) {
+    // Chun's +1 per day alive (#547; owner, 2026-12-03: active or not).
+    grantGlory(state, "CHUN_LIVES", "all");
     state.sporesToday = 0;
     for (const ring of state.fairyRings) delete ring.tapped;
     state.missionIssuedToday = false;
@@ -1079,7 +1085,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     burningRooms: !blind && you.alive ? state.fires.filter((room) => fireReported(state, room)) : [],
     // Broken doors aboard, only once Defective piston sensors is complete (#330).
     brokenDoors: !blind && you.alive && doorsDetected(state) ? brokenDoors(state) : [],
-    alerts: !blind && you.alive ? alertsFor(state) : { fires: 0, broken: 0, reports: [], gravity: null },
+    alerts: !blind && you.alive ? alertsFor(state) : { fires: 0, broken: 0, doors: 0, reports: [], gravity: null },
     // `seesLine` (log.ts) says which lines are yours; room lines only within your window (#365), your private lines
     // within `privateLogWindow` (16 cycles for everyone, #578).
     // A private line names only you in the view: no one learns who else saw it (`leaked` marks a secret line others saw).
@@ -1164,7 +1170,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     pilgredRepaired: !blind && isPilgredRepaired(state),
     edenComputed: !blind && state.eden.computed,
     humanTankFull: !blind && hasMushDied(state),
-    comms: blind ? { linked: false, terminal: null } : { linked: state.comms.linked, terminal: you.alive && comTerminalsHere(state, you).length > 0 ? commsTerminalView(state, you) : null },
+    comms: blind ? { linked: false, rebels: {}, terminal: null } : { linked: state.comms.linked, rebels: rebelStatuses(state), terminal: you.alive && comTerminalsHere(state, you).length > 0 ? commsTerminalView(state, you) : null },
     bios: !blind && you.alive && biosTerminalsHere(state, you).length > 0 ? { ...state.bios, disabledProjects: [...state.bios.disabledProjects] } : null,
     cpuPriority: !blind && you.alive ? state.bios.cpu_priority : null,
     // Only the crew sees a report (owner, 2026-10-31), and only while alive, like their private log lines.

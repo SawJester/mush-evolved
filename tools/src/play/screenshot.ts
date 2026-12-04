@@ -149,20 +149,20 @@ async function join(page: Page, name: string, pickerShot: string, character: num
 
 async function desktopSteps(page: Page, step: Step): Promise<void> {
   await step("02-inspect", async () => {
-    // Nothing is selected yet, so the Inspect panel shows you; wait for its name chip to change to someone else.
-    const figureName = page.locator(".inspect .inspect-figure-name");
+    // Nothing is selected yet, so the Inspect panel shows you; wait for its header name to change to someone else.
+    const figureName = page.locator(".inspect .inspect-head-name");
     const you = (await figureName.innerText()).trim();
     if (!(await targets(page, otherPerson)).length) throw new Skip("nobody else in the room");
     const at = await firstHit(page, otherPerson);
     await page.mouse.click(at.x, at.y);
-    await page.locator(".inspect .inspect-figure-name", { hasNotText: you }).waitFor();
+    await page.locator(".inspect .inspect-head-name", { hasNotText: you }).waitFor();
   });
 
   await step("03-examine", async () => {
     const at = await firstHit(page, isEquipment);
     const name = at.title;
     await page.mouse.click(at.x, at.y);
-    await page.locator(".inspect-name", { hasText: name }).waitFor();
+    await page.locator(".inspect-head-name", { hasText: name }).waitFor();
     await page.locator(".inspect").getByRole("button", { name: "Examine" }).click({ clickCount: 2 }); // actions take a double press
     await page.getByRole("tab", { name: "Room log" }).click();
     await page.getByText(`You examine the ${name}.`).waitFor();

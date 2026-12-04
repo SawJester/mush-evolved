@@ -99,6 +99,19 @@ export function rebelContacted(state: Readonly<GameState>, base: RebelBaseId): b
   return rebelCalls(state).some((call) => call.rebel!.base === base && isContacted(call));
 }
 
+/** A rebel base's outcome, for the public tracker: reached (decoded to 100%) or lost (its call ended undecoded). */
+export type RebelStatuses = Partial<Record<RebelBaseId, "complete" | "lost">>;
+
+/** Every base that was reached or lost; one still to call, or whose call is open, is left out. No progress. */
+export function rebelStatuses(state: Readonly<GameState>): RebelStatuses {
+  const out: RebelStatuses = {};
+  for (const call of rebelCalls(state)) {
+    if (isContacted(call)) out[call.rebel!.base] = "complete";
+    else if (call.status === "lost") out[call.rebel!.base] = "lost";
+  }
+  return out;
+}
+
 /** Whether a Xyloph entry has been drawn (Kivanç's decoding bonus, Zong Chun's ghost for the researches). */
 export const xylophFound = (state: Readonly<GameState>, entry: XylophEntryId) => state.comms.xyloph.includes(entry);
 

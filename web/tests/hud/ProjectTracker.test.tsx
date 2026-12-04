@@ -143,8 +143,10 @@ describe("ResearchTracker tooltips", () => {
     fireEvent.click(trigger);
     const popup = document.querySelector(".resource-card");
     expect(popup).not.toBeNull();
-    expect(popup!.textContent).toContain("on a healthy crew member.");
+    expect(popup!.textContent).toContain("are in their own body.");
     expect(popup!.querySelector('img[data-emote="spore"]')).not.toBeNull();
+    // The original game's flavor text, in its own paragraph under the effect.
+    expect(popup!.querySelector(".entry-flavor")?.textContent).toContain("the Mycoscan.");
   });
 
   it("starts collapsed and expands/collapses its card strip via the collapsible header", () => {

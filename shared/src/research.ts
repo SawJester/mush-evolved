@@ -157,6 +157,16 @@ export const RESEARCH_REQUIRES: Readonly<Partial<Record<ResearchId, ResearchRequ
   SUPER_CALC: { items: ["super_map"] },
 };
 
+/**
+ * The anti-Mush researches, for Finola's `MUSH_SPECIALIST` glory (#547): every research that needs a Mush sample, the
+ * Mush genome disk, a dead Mush or Chun, as eMush tags them.
+ */
+export const ANTI_MUSH_RESEARCH: ReadonlySet<ResearchId> = new Set(
+  (Object.entries(RESEARCH_REQUIRES) as [ResearchId, ResearchRequirement][])
+    .filter(([, r]) => r.chun || r.deadMush || r.items?.some((i) => i === "mush_sample" || i === "mush_floppy_disk"))
+    .map(([id]) => id),
+);
+
 /** How much of a research's effects the rules implement. A research missing from RESEARCH_STATUS is "none". */
 export type ResearchStatus = "full" | "partial" | "none";
 
@@ -164,7 +174,7 @@ export type ResearchStatus = "full" | "partial" | "none";
  * Implementation status: researches that are "none" go in the research terminal's Unimplemented tab (desktop only). Update it when a research gains effects. Progress
  * itself works for all of them; only researches with completion effects are listed.
  */
-export const RESEARCH_STATUS: Readonly<Partial<Record<ResearchId, ResearchStatus>>> = { ANTI_MUSH_SERUM: "full", ANTISPORE_GAZ: "full", CONSTIPASPORE_SERUM: "full", DRUG_DISPENSER: "full", FUNGUS_SCRAMBLER: "full", GUARANA_CAPUCCINO: "full", HEALING_OINTMANT: "full", MUSHICIDE_SOAP: "full", MUSHOPHAGE_BACTERIA: "full", MYCO_ALARM: "full", MYCOSCAN: "full", NATAMY_GUN: "full", NCC_LENS: "full", PHEROMODEM: "full", SPORE_EXTRACTOR: "full", STEROIDS: "full", SUPER_CALC: "partial", WHOS_WHO: "full" };
+export const RESEARCH_STATUS: Readonly<Partial<Record<ResearchId, ResearchStatus>>> = { ANTI_MUSH_SERUM: "full", ANTISPORE_GAZ: "full", CONSTIPASPORE_SERUM: "full", DRUG_DISPENSER: "full", FUNGUS_SCRAMBLER: "full", GUARANA_CAPUCCINO: "full", HEALING_OINTMANT: "full", MUSHICIDE_SOAP: "full", MUSH_BREEDING_SYSTEM: "full", MUSH_BREEDS: "full", MUSH_PREDATOR: "full", MUSHOPHAGE_BACTERIA: "full", MYCO_ALARM: "full", MYCO_DIALECT: "full", MYCOSCAN: "full", NATAMY_GUN: "full", NCC_LENS: "full", PHEROMODEM: "full", SPORE_EXTRACTOR: "full", STEROIDS: "full", SUPER_CALC: "partial", WHOS_WHO: "full" };
 
 export function researchStatus(research: string): ResearchStatus {
   return RESEARCH_STATUS[research as ResearchId] ?? "none";

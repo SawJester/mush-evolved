@@ -71,6 +71,12 @@ export function TopBarSection() {
   );
 }
 
+/** The phone's ship card with its own open state (the game's comes from useRoomFocus in GameView). */
+export function KitShipOverlay({ view }: { view: PlayerView }) {
+  const [open, setOpen] = useState(false);
+  return <ShipOverlay view={view} open={open} onOpenChange={setOpen} />;
+}
+
 export function ShipOverlaySection() {
   return (
     <Section
@@ -79,13 +85,15 @@ export function ShipOverlaySection() {
       about={
         <>
           <code>hud/ShipOverlay.tsx</code>: on a phone the top bar has no room for the ship&apos;s resources, so a button in
-          the room&apos;s lower right opens them (the same <code>ShipResources</code> as the desktop top bar). Click it.
+          the room&apos;s lower right opens them (the same <code>ShipResources</code> as the desktop top bar) in the
+          inventory&apos;s band, with the alerts at the bottom (<code>AlertRow</code>, each with its own popover). The button glows red while the
+          alarm is on. Click it.
         </>
       }
     >
       <Figure caption="Closed until pressed">
         <div className="room-view m2k-room m2k-room-tall">
-          <ShipOverlay view={humanView} />
+          <KitShipOverlay view={humanView} />
         </div>
       </Figure>
     </Section>

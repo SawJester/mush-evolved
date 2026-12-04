@@ -6800,3 +6800,82 @@ Owner asked that a Bacteriophilia Mush also get the "Symptom"-labelled dirt and 
 - **Needed correction:** my first design let the launching joiner's pick fix their own pair ("pinning"), to avoid plumbing a lineup through the matchmaker. The owner ruled that players must not choose, so the matchmaker now draws it ahead.
 - **What worked:** locating Derek's cast-sheet row by pixel-matching his walk strip with sharp (no image viewing); Andie's frames sit off the 32px grid, so she stands still rather than getting a guessed walk cycle.
 - **Test fixtures:** `CHARACTERS` now has 18 entries, so seat helpers use `baseLineup`, and tests that launch an empty ship then join use `noAlternates`. The server's `GameRoom.join` without a lineup (tests only) launches with the base crew, so tests stay deterministic.
+## 2026-12-03: Rebel base tracker in the iTrackie Comms feature
+
+- **What:** Added `RebelTracker.tsx`, mirroring `ResearchTracker`: the six rebel bases as a card strip (`REBEL_BASE_ICONS`) in the Comms feature, complete first in colour, then not complete (greyed), then lost (greyed, "Lost" under the name). No percentages. New public view field `view.comms.rebels` (`rebelStatuses` in `comms.ts`): only each base's outcome, `complete` or `lost`; uncalled and still-open calls are left out, and no progress is sent. en/fr/es strings added.
+- **Visibility note:** before this, which bases were lost was known only to Comms Officer access (the Signals tab). Now every crew member's view has it, like completed research. A test checks the view never carries progress.
+- **What worked:** Reusing the research tracker's markup and CSS classes kept the change small.
+
+## 2026-12-03: Watering or treating claims an unowned plant
+
+Owner asked that watering or treating an ownerless plant make the actor its owner. Implemented in `actions/water.ts` and `actions/treat.ts` with the same one-line pattern `upgrade_drone` already used for unowned drones (`if (pot.owner === undefined) pot.owner = player.id`); an owned plant keeps its owner. No questions needed: the request was unambiguous. One deliberate choice: a non-Botanist treating a healthy plant also claims it, since treat must look identical on sick and healthy plants (sickness is hidden). Test in `ownership.test.ts`; docs in implemented-rules and rules-design. Worked first time.
+
+## 2026-12-03: Centauri rebel tooltip was stale
+
+The new rebel base tracker (a6bc128a) said "No effect yet." for the Lovers of Centauri, although its expedition bonus (+1 strength per blaster that counts, #358) had been built since 2026-11-08. Fixed the tooltip text in en/fr/es. What worked: before answering, I checked the rules code instead of trusting the UI string. Wolf's "No effect yet." was left alone, since glory (#544) is its only effect.
+
+### 2026-12-03: Chat stays pinned to the bottom when the phone keyboard opens
+
+`Scroller` only re-anchored on new items or when a hidden panel became visible. With `interactive-widget=resizes-content`, opening the keyboard shrinks the feed's viewport but keeps `scrollTop`, so the newest messages slid below the fold while typing. Fix: track whether the last scroll left the viewport at the bottom (4px tolerance) and, on any viewport resize, scroll back down if it was. A reader scrolled up into history isn't yanked down.
+
+## 2026-12-03: Allowlisted links in chat (#592)
+
+- Added `shared/src/safeLinks.ts`: a static allowlist (hosts, `*.` wildcards, one path-scoped GitHub repo) and one matcher shared by server moderation and the client renderer. Security leans on the WHATWG URL parser (it resolves `..`, `%2e%2e` and backslashes before the path check) plus explicit checks for https only, no user info, no port, and segment-boundary prefixes. Chose https-only over normalizing `http://` and bare `www.` (simpler, nothing to rewrite).
+- `moderateChat` takes an opt-in `keepSafeLinks`; default is still strip-all, so every name path (account, channel, thread, item, setup) stays strict without edits. Trailing punctuation now stays outside `[link removed]`.
+- Client: a remark plugin emits a childless `safelink` element (like the emote plugin), so `[label](url)` links still unwrap and emote tokens inside a URL are left alone; the component re-checks the allowlist because private notes are never moderated. Scene bubbles pass `links={false}`.
+- Needed correction: the shared package builds with only the es2022 lib, so `URL` had no type; declared the slice used in that module instead of adding the DOM lib package-wide. A first server test used a URL longer than the item-name cap.
+
+## 2026-12-03: Glory 4, upkeep and Mush sabotage (#545)
+
+- Wired 13 new glory causes: human upkeep (repair, Renovate, hull repair, fire put out, sealed heal on another when HP is restored), Mush +1s (Sabotage, green jelly, spore extracted, door and expedition sabotage), Mass Mushification +8, 6 split per 10 hull lost (`GameState.hullLost`), and whole-chain Pyromaniac/Bacteriophile cascades (`fireBy`, `diseaseBy`, paid to the starting mind while alive and Mush).
+- Asked the owner four edge cases first (which heals, which repairs, pay on use vs on landing, cascade depth); the owner added "sealed" to heals.
+- Claude sealed the cascades too, under the existing "sealed if it would reveal hidden information" rule (diseases are private). An existing test (Traitor sabotage leaves no trace, even in the Traitor's own view) caught that an unsealed `EXPEDITION_SABOTAGE` broke a decided rule, so it is sealed as well. Worth noting: the pinned no-trace test did its job.
+
+## 2026-12-03: Alerts bar drawn in CSS
+
+Replaced the top bar's alarm 3-slice (alarm_left/bg/right PNGs and the animated "on" GIFs) with `.kit-alarm` in `Mush/derived/kit.css`, following the earlier kit.css redraws. Colours and layout were read from the sprite pixels with PIL: navy frame, 1px blue rim, 1px navy gap, a fill lit in the middle with darker end columns. The GIFs' 30 frames × 30ms red-to-blue ping-pong became a 0.9s linear keyframe on the rim's inset box-shadow, held red under `prefers-reduced-motion` (new; the GIFs ignored it). The 1px chamfered rim corners are approximated with `border-radius`. Shown beside the PNGs in the design kit's CSS kit section. Needed correction: two `ShipResourcesSolLink` tests matched the exact class string and had to learn the new class.
+
+## 2026-12-03: Phone Inspect header row and skills back on the portrait
+
+- Owner asked for a phone-only header row over the Inspect panel: the target's name in bold on the left (a character's full name, not just the given name), the terminals' close (×, `dialog-header-close`) on the right as Deselect, disabled while you are the one shown. The old Deselect button in the action list and the name chip on the portrait are gone on phones; the bold names inside the details are skipped there so the name isn't shown twice.
+- The skill slots move back onto the portrait's top-right on phones (reversing the row-under-the-chip layout): 31px slots and a 0.3rem inset fit the four slots in the 150px-tall portrait at 360px now that the toggle no longer stacks above them. A Mush's toggle is absolutely placed one slot left of the top slot. The one-cell grid hack on `.inspect-figure-art` went with the chip.
+- "Scales" in the request was read as "skills" (voice input).
+
+## 2026-12-03: Fairy Ring and Mush self-infection glory
+
+- **Decision (owner):** Tapping a Fairy Ring (`tap_fairy_ring`) grants `SPORE_EXTRACTED` (+1) to the Mush tapping it, matching `extract_spore`. `DISEASE_CASCADE` pays only when a human catches a disease; a Mush catching a disease (self-infection or teammate) earns no glory, while `diseaseBy` still records the chain so subsequent spreads to humans pay `DISEASE_CASCADE`.
+- **What worked:** Asking the three clarifying questions up front (whether self-infection still starts a spread chain, whether another Mush teammate also skips glory, and who receives the Fairy Ring glory) surfaced the exact rule before coding.
+- Follow-up: on phones the line under the name (an item's custom or drone name, "Equipment in …", a hostile's "Hostile") moves into the header row after the bold name, on one row with standard spacing; the subtitle truncates before the name does. Status lines (HP, armor, broken, not implemented) stay in the body. The hardcoded "Equipment in …" got a translation key (`inspect.equipmentIn`, en/fr/es) because the i18n check caught the copy.
+- Follow-up: the header row (name, subtitle, × deselect) is now on desktop too, so the portrait's name chip and the bold names in the details are gone everywhere; equipment's subtitle is just "Equipment" (`inspect.equipment`). The Mush toggle sits one slot left of the top skill slot on desktop as well. `.inspect-actions` lost its 2px padding (it was there for focus outlines, but it pushed the buttons out of line with the portrait). Equipment sprites now draw at their art's own pixel size instead of stretched to the column, and at half size when the art is over 80px tall (NERON, turrets, the kitchen); still capped at the column width. `screenshot.ts` and two tests now look for `.inspect-head-name` / `.inspect-head-sub`.
+
+### 2026-12-03: Research descriptions rewritten from the code, with the original's flavor text
+
+- **Task:** the research effect lines (`research.desc`, en/fr/es) were mostly copied from the original's footnotes, so several no longer matched the rules (or read badly: "humans can withstand up to 3 spores"). Each was rewritten from what `completeResearch`, `modifiers.ts` and `config.ts` actually do, and the original's flavor blurbs (`Mush/derived/data/Data/research.json` `desc`, plus `projets.json` for ACTOPI) were added as `research.flavor` and shown in italics under the effect in the research popover (`EntryTip`'s new `flavor`, terminal and iTrackie tracker).
+- **What worked:** reading the yields and modifiers instead of trusting the old text caught real errors: MycoAlarm yields 3, not 5; the Mush bacteria raise the conversion threshold from 3 to 4 spores; the four glory-only papers (Mush language, breeds, reproduction, ZC16H) had no description at all.
+- **Needed correction:** the emote-parity test requires each translation to carry the same `:spore:` tokens as English, which the first French/Spanish wording of the bacteria line dropped.
+- Follow-up: the owner dropped the half-size rule for art over 80px; the real problem was the stretching, so sprites stay at their own size (capped at the column width). The portrait, item face and equipment sprite lost their top and bottom margins (still centred).
+- **Follow-up (owner, 2026-12-03):** the four triumph-only papers (Mush language, breeds, reproduction, ZC16H) moved out of the Unimplemented tab (`RESEARCH_STATUS` "full"), since awarding the glory is their whole original effect; and the Pheromodem's original flavor text was dropped, because it describes the original's Mush-channel tracker rather than our alive-Mush check. The assistant had flagged both mismatches; the owner decided.
+
+## 2026-12-03: Character glory, science and ship (#547)
+
+- **Decided (owner):** Ian's Naturalist pays once per alien species (base or hybrid), as the original's wording, not every sowing as in eMush; Finola's anti-Mush list is eMush's 16 (derived from research requirements); every NERON project completion and PILGRED rise counts, whoever or whatever caused it; Raluca gets +4 per 20% mark and +16 at 100% (owner's change from the original's +2); Chun's +1 per day needs her alive, not active.
+- **Claude's call:** sealed Raluca's +4 marks under the existing hidden-information rule (PILGRED progress is seen only at its terminal); the +16 stays visible since the repair is announced.
+- **What worked:** five read-only subagents, one per character (Chun and Finola together), each checked eMush through `npm run emush` and found the hook point in our code; the main session wrote all the code, so nothing collided in shared files. Their reports surfaced the real questions (Mushovore in Finola's list, the merchant's PILGRED jump, hybrids for Ian).
+- **Needed correction:** the existing crew-achievement test used random characters, so a seat that happened to be Chun picked up the new research glory; the test now pins characters with no glory of their own.
+## 2026-12-02: Sector and expedition item descriptions from the original
+- Asked whether the original had sector tooltips we lacked. It did: a one-liner per planet tag in `Mush/derived/data/DataExplore/planetTags.json` (`desc/_desc`), French only; eMush shows the same kind of text (`<key>.description`). Expedition items have one in `DataExt/objects.json` (`gp_desc`).
+- Added `astro.tagDescriptions.*` (sector popovers in `SectorTip` and the planet list) and `itemDescriptions.*` (a line under the item's name in Inspect) for the nine expedition items. French is the original text with spelling fixed; English and Spanish are Claude's own translations from the French, not eMush's wording, and need a native review.
+- Kept the original's Mankarog line ("eats players one by one") as written, though it reads like a dev note. The rope's second `gp_desc` (tying down pests) was skipped since that action doesn't exist here.
+- Follow-up 2026-12-03: rebased onto main, where #573 had meanwhile described every item (fuller texts that also state our rules). Dropped this branch's nine expedition-item texts, its `itemDescription` helper and CSS in favour of #573's; #577 now ships only the sector descriptions. Replaced the missing browser check with a render test that opens a sector popover in the Astro terminal.
+
+## 2026-12-03: Broken doors get their own alert section
+
+- Owner asked to move broken-door reports into their own `door.png` section of the alert bar (desktop counter, phone popover section), hidden while no door is broken; drop the "Broken door:" prefix inside it; drop the detector project's name from every report; and set the Gravity Simulator and Sol link descriptions as caption text (`.sub`).
+- To count doors apart, `Alerts` gained `doors` and `broken` became equipment only, matching eMush's separate `broken_doors` alert. This shows the split between broken doors and equipment, which was a single number before; flagged to the owner as a visibility change. It also made `tankShare`'s equipment-vs-reports comparison exact (doors used to inflate it).
+
+## 2026-12-03: Phone alerts move into the ship card
+
+- Owner asked to move the phone top bar's alert button into the bottom of the ship card, and make the ship card a room view overlay like the notes and inventory: same panel style, mutually exclusive with them, and its button glowing red when the alert bar would.
+- `AlertButton` became `AlertSections` (rendered inline), `alarmOn` is shared by the desktop bar and the ship button, and `ShipOverlay` joined `useRoomFocus` as `"ship"` and opens in `useBand`'s band. That left `useOverlayDismiss`'s `escape` option unused, so it was removed: Escape now goes through the back-out order for every room overlay.
+- Follow-up: the owner wanted each alert as its own popover, as on desktop, rather than one long list. `AlertSections` became `AlertRow`, the desktop bar's counters (shared `AlertItems`) in a plain card at the bottom of the ship card, without the alarm frame since the ship button already glows.
+- Follow-up 2: the Gravity Simulator became its own alert icon like the Sol link (`StatusAlertItem`; `alertCount` now leaves the simulator out). The ship card didn't cover the zoom buttons because each overlay set its own z-index and the inventory's came later in the DOM; the owner asked for a shared component, so `RoomOverlay` now owns the layer, the band and the panel for the inventory, notes and ship card, and the open one is raised (`data-open`). The ship card's rows flow from the top with dividers instead of the alerts pinned to the bottom.

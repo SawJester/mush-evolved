@@ -26,7 +26,7 @@
   --tile: 200px;
   width: var(--tile);
   max-width: 100%;
-  margin: var(--space-3) auto var(--space-2);
+  margin: 0 auto;
 }
 /* Item attributes along the item face's top edge. */
 .inspect-item .status-icons {
@@ -55,7 +55,7 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 13.125rem; /* 210px at 100% UI scale */
-  margin: var(--space-3) auto var(--space-2);
+  margin: 0 auto;
 }
 /* Desktop: a character's portrait fills the Inspect panel's width at any UI scale. */
 @media (min-width: 1024px) {
@@ -229,9 +229,12 @@
   border-style: dashed;
   border-color: rgb(255 210 120 / 0.6);
 }
-/* A Mush's own toggle between the human and Mush stacks, set apart above the slots; Mush slots get a red edge. */
-.skill-toggle {
-  margin-bottom: 4px;
+/* A Mush's toggle between the human and Mush stacks, one slot left of the top slot; Mush slots get a red edge. */
+.skill-slots .skill-toggle {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 4px);
+  margin: 0;
   cursor: pointer;
 }
 .skill-toggle[aria-pressed="true"],
@@ -400,37 +403,12 @@
   opacity: 0.7;
 }
 
-/* Character name plate along the portrait's bottom edge. */
-.inspect-figure-name {
-  position: absolute;
-  left: 50%;
-  /* The art's 0.5rem bottom margin plus the skill slots' 0.3rem inset from the art's edge. */
-  bottom: 0.8rem;
-  transform: translateX(-50%);
-  box-sizing: border-box;
-  max-width: calc(100% - 0.6rem);
-  padding: 0 var(--space-3);
-  /* A plate in the iTrackie's gold outline, like the portrait's frame. */
-  border: 1px solid var(--gold-edge);
-  border-radius: 2px;
-  background: var(--panel-fill);
-  box-shadow: inset 0 0 0 1px var(--gold-mid), inset 0 0 0 2px var(--gold-edge);
-  color: #fff;
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  font-weight: 400;
-  line-height: 1.7rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Equipment sprite: the room's art for it, scaled up crisp. `--tile` is the width (set on phones to the column's). */
+/* Equipment sprite: the room's art for it at its own pixel size (`--w`, set by EquipmentSprite), crisp. `--tile` caps
+   the width (set on phones to the column's), so a wide sprite never overflows. */
 .inspect-sprite-box {
   --tile: 210px;
-  /* A tall sprite (a shower) shrinks to fit a height cap instead of overflowing the panel; `--ratio` is its width over height. */
-  --size: min(var(--tile), calc(40vh * var(--ratio, 1)));
-  margin: var(--space-3) auto var(--space-2);
+  --size: min(var(--tile), var(--w));
+  margin: 0 auto;
   max-width: 100%;
   width: var(--size);
 }
@@ -536,14 +514,34 @@
 .inspect-actions {
   min-height: 0;
   overflow-y: auto;
-  /* Room for the buttons' focus outline, which the scroll box would clip. */
-  padding: 2px;
 }
-/* Deselect (phones only): first in the action list, but shorter and in smaller type than the actions, so it doesn't read as one. */
-.inspect-actions button.inspect-deselect {
+/* Phones only: the target's name in bold on the left, the terminals' close (×) on the right, which deselects. */
+.inspect-head {
   flex: none;
-  height: 22px;
-  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+/* The name, then the line that sits under it on desktop (a custom name, "Equipment in …"), on one row. */
+.inspect-head-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspect-head-name > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inspect-head-name > strong {
+  flex: none;
+  max-width: 100%;
 }
 
 /* "Broken" under a piece of equipment's name (breakage.ts). */

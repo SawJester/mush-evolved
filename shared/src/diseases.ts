@@ -2,7 +2,8 @@ import { roll, rollFloat, rollInt } from "./rng.ts";
 import type { CurseId } from "./curses.ts";
 import { skillPicked } from "./modifiers.ts";
 import { addStatus, removeStatus, type StatusId } from "./statuses.ts";
-import type { DiseaseStats, GameState, PlayerState } from "./types.ts";
+import type { DiseaseStats, GameState, PlayerId, PlayerState } from "./types.ts";
+import { grantGloryToMind } from "./glory.ts";
 import { updateMaxValues } from "./adjustStats.ts";
 import { hasSkill } from "./skills.ts";
 import { damage } from "./death.ts";
@@ -74,7 +75,30 @@ export function diseaseStats(state: Readonly<GameState>, name: string): DiseaseS
   return state.config.diseases.allDiseaseStats.find((stats) => stats.label === name);
 }
 
-export function addDisease(state: GameState, player: PlayerState, name: StatusId){
+/**
+ * Gives `player` the disease, injury or disorder `name`, unless something stops it. `by` is the mind that started the
+ * chain a disease comes down (a Mush Bacteriophile's, `give_disease`, or the carrier's own chain when it spreads):
+ * a newly caught disease records it in `GameState.diseaseBy` and earns that mind `DISEASE_CASCADE` when caught by a
+ * human (owner, 2026-11-30, #541; whole chain, 2026-12-03, #545; Mush catches don't pay, 2026-12-03). Mutates a state
+ * the caller already cloned.
+ */
+export function addDisease(state: GameState, player: PlayerState, name: StatusId, by?: PlayerId): void {
+  const had = player.modifiers.includes(name);
+  catchDisease(state, player, name);
+  if (had || !player.modifiers.includes(name)) return;
+  const chains = state.diseaseBy[player.id];
+  if (by === undefined) {
+    if (chains) delete chains[name];
+    return;
+  }
+  (state.diseaseBy[player.id] ??= {})[name] = by;
+  if (player.role !== "mush") grantGloryToMind(state, "DISEASE_CASCADE", by);
+}
+
+/** The mind behind the chain `carrier`'s `name` came down, if a Mush Bacteriophile started one. */
+const chainOf = (state: Readonly<GameState>, carrier: Readonly<PlayerState>, name: string): PlayerId | undefined => state.diseaseBy[carrier.id]?.[name];
+
+function catchDisease(state: GameState, player: PlayerState, name: StatusId): void {
     if (tiersAbove(name).some((higher) => player.modifiers.includes(higher))) return;
     const upgradeTo = INJURY_UPGRADES[name];
     if (upgradeTo && player.modifiers.includes(name)) {
@@ -155,6 +179,7 @@ export function removeDisease(state: GameState, player: PlayerState, name: Statu
         return;
     }
     player.modifiers.splice(player.modifiers.indexOf(name), 1);
+    delete state.diseaseBy[player.id]?.[name];
     removeStatus(player, name);
     removeStatus(player, treatedStatus(name));
     updateMaxValues(state, player)
@@ -341,8 +366,10 @@ export function spreadByTouch(state: GameState, a: PlayerState, b: PlayerState):
     p.modifiers.filter((id) => diseaseStats(state, id)?.spreadByDTT);
   const fromA = spreading(a);
   const fromB = spreading(b);
-  for (const id of fromA) addDisease(state, b, id as StatusId);
-  for (const id of fromB) addDisease(state, a, id as StatusId);
+  const chainsA = fromA.map((id) => chainOf(state, a, id));
+  const chainsB = fromB.map((id) => chainOf(state, b, id));
+  for (const [i, id] of fromA.entries()) addDisease(state, b, id as StatusId, chainsA[i]);
+  for (const [i, id] of fromB.entries()) addDisease(state, a, id as StatusId, chainsB[i]);
 }
 
 /** The diseases `p` carries that spread in the room, with their chance (`roomSpread` or `cycleSpread` in config.ts). */
@@ -361,7 +388,7 @@ function spreadOdds(state: Readonly<GameState>, p: Readonly<PlayerState>, key: "
 export function spreadAtCycle(state: GameState, carrier: PlayerState): void {
   for (const [id, odds] of spreadOdds(state, carrier, "cycleSpread")) {
     for (const other of state.players) {
-      if (other.alive && other.id !== carrier.id && other.room === carrier.room && rollFloat(state) < odds) addDisease(state, other, id);
+      if (other.alive && other.id !== carrier.id && other.room === carrier.room && rollFloat(state) < odds) addDisease(state, other, id, chainOf(state, carrier, id));
     }
   }
 }
@@ -373,8 +400,10 @@ export function spreadAtCycle(state: GameState, carrier: PlayerState): void {
 export function spreadOnEncounter(state: GameState, a: PlayerState, b: PlayerState): void {
   const fromA = spreadOdds(state, a, "roomSpread");
   const fromB = spreadOdds(state, b, "roomSpread");
-  for (const [id, odds] of fromA) if (rollFloat(state) < odds) addDisease(state, b, id);
-  for (const [id, odds] of fromB) if (rollFloat(state) < odds) addDisease(state, a, id);
+  const chainsA = fromA.map(([id]) => chainOf(state, a, id));
+  const chainsB = fromB.map(([id]) => chainOf(state, b, id));
+  for (const [i, [id, odds]] of fromA.entries()) if (rollFloat(state) < odds) addDisease(state, b, id, chainsA[i]);
+  for (const [i, [id, odds]] of fromB.entries()) if (rollFloat(state) < odds) addDisease(state, a, id, chainsB[i]);
 }
 
 /**

@@ -38,7 +38,7 @@ export function moderateSocial(msg: SocialMessage, by: PlayerId): ModeratedSocia
     let text = "";
     let changed = false;
     if (msg.text.trim()) {
-      const mod = moderateChat(msg.text, undefined, { length: MAX_SHARED_PLANT_TEXT_LENGTH, lines: MAX_SHARED_PLANT_TEXT_LINES });
+      const mod = moderateChat(msg.text, undefined, { length: MAX_SHARED_PLANT_TEXT_LENGTH, lines: MAX_SHARED_PLANT_TEXT_LINES }, { keepSafeLinks: true });
       if (!mod.ok) return { ok: false, error: "share_text_invalid", blocked: { type: msg.type, raw: msg.text, reason: mod.reason } };
       text = mod.text;
       if (mod.text !== msg.text) changed = true;
@@ -49,7 +49,7 @@ export function moderateSocial(msg: SocialMessage, by: PlayerId): ModeratedSocia
         plants.push({ ...row, effects: "" });
         continue;
       }
-      const mod = moderateChat(row.effects, undefined, { length: MAX_SHARED_PLANT_EFFECTS_LENGTH, lines: MAX_SHARED_PLANT_EFFECTS_LINES });
+      const mod = moderateChat(row.effects, undefined, { length: MAX_SHARED_PLANT_EFFECTS_LENGTH, lines: MAX_SHARED_PLANT_EFFECTS_LINES }, { keepSafeLinks: true });
       if (!mod.ok) return { ok: false, error: "share_text_invalid", blocked: { type: msg.type, raw: row.effects, reason: mod.reason } };
       if (mod.text !== row.effects) changed = true;
       plants.push({ ...row, effects: mod.text });
@@ -71,7 +71,7 @@ export function moderateSocial(msg: SocialMessage, by: PlayerId): ModeratedSocia
   }
   if (msg.type === "sharePilgred") {
     if (!msg.text.trim()) return { ok: true, input: { type: "sharePilgred", by, percent: msg.percent, text: "" } };
-    const mod = moderateChat(msg.text, undefined, { length: MAX_SHARED_PILGRED_TEXT_LENGTH, lines: MAX_SHARED_PILGRED_TEXT_LINES });
+    const mod = moderateChat(msg.text, undefined, { length: MAX_SHARED_PILGRED_TEXT_LENGTH, lines: MAX_SHARED_PILGRED_TEXT_LINES }, { keepSafeLinks: true });
     if (!mod.ok) return { ok: false, error: "share_text_invalid", blocked: { type: msg.type, raw: msg.text, reason: mod.reason } };
     return { ok: true, input: { type: "sharePilgred", by, percent: msg.percent, text: mod.text }, raw: mod.text === msg.text ? undefined : msg.text };
   }
@@ -84,7 +84,11 @@ export function moderateSocial(msg: SocialMessage, by: PlayerId): ModeratedSocia
   if (msg.type === "createChannel" && !raw.trim()) return { ok: true, input: { ...msg, by, name: "" } };
   // A shared planet's text is longer than a chat message (owner, 2026-10-31); a shared report's takes the same limits.
   const sharing = msg.type === "sharePlanet" || msg.type === "shareReport";
-  const mod = sharing ? moderateChat(raw, undefined, { length: MAX_SHARED_PLANET_LENGTH, lines: MAX_SHARED_PLANET_LINES }) : moderateChat(raw);
+  // Allowlisted links survive in text (#592), never in a channel or thread name.
+  const keepSafeLinks = msg.type !== "createChannel" && msg.type !== "createThread";
+  const mod = sharing
+    ? moderateChat(raw, undefined, { length: MAX_SHARED_PLANET_LENGTH, lines: MAX_SHARED_PLANET_LINES }, { keepSafeLinks })
+    : moderateChat(raw, undefined, undefined, { keepSafeLinks });
   // The size errors name chat's limits; a shared planet has its own.
   if (!mod.ok) return { ok: false, error: sharing ? "share_text_invalid" : mod.reason, blocked: { type: msg.type, raw, reason: mod.reason } };
   const input: Input = msg.type === "createChannel" || msg.type === "createThread" ? { ...msg, by, name: mod.text } : { ...msg, by, text: mod.text };
@@ -107,12 +111,12 @@ export function moderateActionText(action: Action): ModeratedAction {
   if (action.type === "write_post_it") {
     // A blank post-it is allowed (owner, 2026-12-03): whitespace only becomes no text at all.
     if (action.text.trim() === "") return { ok: true, action: { ...action, text: "" }, raw: action.text === "" ? undefined : action.text };
-    const mod = moderateChat(action.text, undefined, { length: MAX_POST_IT_LENGTH, lines: MAX_POST_IT_LINES });
+    const mod = moderateChat(action.text, undefined, { length: MAX_POST_IT_LENGTH, lines: MAX_POST_IT_LINES }, { keepSafeLinks: true });
     if (!mod.ok) return { ok: false, error: "post_it_invalid", blocked: { type: "write_post_it", raw: action.text, reason: mod.reason } };
     return { ok: true, action: { ...action, text: mod.text }, raw: mod.text === action.text ? undefined : action.text };
   }
   if (action.type !== "tell_joke") return { ok: true, action };
-  const mod = moderateChat(action.text, undefined, { length: MAX_JOKE_LENGTH, lines: MAX_JOKE_LINES });
+  const mod = moderateChat(action.text, undefined, { length: MAX_JOKE_LENGTH, lines: MAX_JOKE_LINES }, { keepSafeLinks: true });
   if (!mod.ok) return { ok: false, error: mod.reason === "empty_message" ? "joke_empty" : "joke_invalid", blocked: { type: "tell_joke", raw: action.text, reason: mod.reason } };
   return { ok: true, action: { ...action, text: mod.text }, raw: mod.text === action.text ? undefined : action.text };
 }

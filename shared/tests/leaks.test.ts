@@ -45,6 +45,8 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
 
   s.incidentPoints = num("incidentPoints", []);
   s.apSpentToday = num("apSpentToday", []);
+  s.hullLost = num("hullLost", []);
+  s.naturalistSown = [str("naturalistSown", [])];
   for (const p of s.players) {
     const own = [p.id];
     p.room = p.id === "p3" ? ELSEWHERE : HERE;
@@ -116,6 +118,9 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     s.pendingFires = [str("pendingFires", [])];
     s.trappedRooms = [str("trappedRooms", [])];
     s.trapSetBy[HERE] = str("trapSetBy", []);
+    // Who started a fire or disease chain, for their glory (#545), goes to nobody, the Mush included.
+    s.fireBy[HERE] = str("fireBy", []);
+    s.diseaseBy[p.id] = { cold_disease: str(`diseaseBy-${p.id}`, []) };
     s.fairyRings = [{ room: str("fairyRingRoom", []), owner: str(`fairyRingOwner-${p.id}`, []), tapped: true }];
     s.sharedOnDay[p.id] = num(`sharedOnDay-${p.id}`, []);
     s.planets[p.id] = [

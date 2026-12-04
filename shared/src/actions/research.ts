@@ -1,6 +1,6 @@
 import { Action, type ActionCost, type ActionVisibility, DIRTY, isString } from "./action.ts";
 import { canWorkResearch } from "../bios.ts";
-import { ANY_CONSUMABLE, RESEARCH_COMPLETE, RESEARCH_GLORY, RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, type ResearchId, researchBonus, researchNeedOrder, researchProgressConfig } from "../research.ts";
+import { ANTI_MUSH_RESEARCH, ANY_CONSUMABLE, RESEARCH_COMPLETE, RESEARCH_GLORY, RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, type ResearchId, researchBonus, researchNeedOrder, researchProgressConfig } from "../research.ts";
 import { grantGlory } from "../glory.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { hasMushDied } from "../death.ts";
@@ -104,6 +104,9 @@ function completeResearch(state: GameState, room: RoomId, research: ResearchId):
   // Its glory category's points to every living human (#544).
   const glory = RESEARCH_GLORY[research];
   if (glory) grantGlory(state, glory, "humans");
+  // Character glory (#547): Chun for a research that needs her, Finola for an anti-Mush one, whoever did it.
+  if (RESEARCH_REQUIRES[research]?.chun) grantGlory(state, "PRECIOUS_BODY", "all");
+  if (ANTI_MUSH_RESEARCH.has(research)) grantGlory(state, "MUSH_SPECIALIST", "all");
   // `kill_sample`: completing it uses up one of these from the lab, the floor first.
   for (const type of RESEARCH_REQUIRES[research]?.consumes ?? []) {
     const items = labItems(state, room).filter((i) => i.type === type);

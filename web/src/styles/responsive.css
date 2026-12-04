@@ -300,7 +300,7 @@
     align-items: center;
     gap: var(--space-3);
   }
-  /* The inspect panel doesn't scroll, so the portrait shrinks to fit the short panel (top bar, nav and the name chip's overhang). */
+  /* The inspect panel doesn't scroll, so the portrait shrinks to fit the short panel (top bar, nav and the header row). */
   .inspect-target .inspect-art {
     width: auto;
     max-width: 100%;
@@ -348,44 +348,12 @@
   .inspect-target .inspect-art {
     margin: 0;
   }
-  /* The name chip overhangs the portrait's bottom edge, half in and half out, like the top bar's stat chips. */
-  .inspect-figure-art:has(.inspect-figure-name) {
-    margin-bottom: 0.85rem;
-  }
-  .inspect-figure-name {
-    bottom: 0;
-    transform: translate(-50%, 50%);
-  }
-  /* The portrait is too short here for the skill stack (105x150 at 360px), so the slots leave it for a row under the
-     name chip: the three picked slots, then the book slot, then a Mush's toggle, wrapping as the column allows (three
-     to a row at 360). The art is the grid's one cell, so the absolutely placed chip and status icons keep it, not
-     the whole figure, as their box. Slots shrink to 31px (at 100%), which still holds the 25px skill icons at 1x. */
-  .inspect-figure-art {
-    display: grid;
-    /* Explicit, so the absolutely placed children's grid-area resolves (implicit lines don't count for them). */
-    grid-template: auto auto / auto;
-  }
-  .inspect-figure-art > .inspect-art,
-  .inspect-figure-art > .inspect-portrait,
-  .inspect-figure-name,
+  /* The skill slots stay on the portrait's top-right, as on desktop, but
+     closer to the edge and smaller (31px, which still holds the 25px skill icons at 1x) so the four fit the portrait's
+     height (150px at 360px wide). */
+  .skill-slots,
   .inspect-figure-art .status-icons {
-    /* All four lines: for an absolutely placed item an auto end line is the container's edge, not the cell's. */
-    grid-area: 1 / 1 / 2 / 2;
-  }
-  .skill-slots {
-    position: static;
-    flex-flow: row wrap;
-    align-items: flex-start;
-    gap: 0.25rem;
-    /* Clear the half of the name chip that hangs below the art. */
-    margin-top: calc(0.85rem + var(--space-2));
-  }
-  .skill-slots ul {
-    display: contents;
-  }
-  .skill-slots .skill-toggle {
-    order: 1;
-    margin-bottom: 0;
+    top: 0.3rem;
   }
   .skill-slot {
     width: 1.9375rem;

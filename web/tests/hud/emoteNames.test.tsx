@@ -51,7 +51,7 @@ describe("emotes in names", () => {
     const { container } = render(
       <InspectPanel view={viewFor(state, SAMPLE_SEAT)} target={{ kind: "item", id: drone.id }} onAction={() => {}} onDeselect={() => {}} onRenameItem={() => {}} />,
     );
-    expect(container.querySelector(".inspect-drone")?.textContent).toBe(":mush:");
+    expect(container.querySelector(".inspect-head-sub")?.textContent).toBe(":mush:");
     expect(container.querySelector("img.emote")).toBeNull();
   });
 });

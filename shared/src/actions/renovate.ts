@@ -1,3 +1,4 @@
+import { grantGlory } from "../glory.ts";
 import { Action, type ActionCost, isString } from "./action.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
@@ -52,6 +53,7 @@ export class RenovateAction extends Action<RenovateActionData> {
     const ship = PATROL_SHIPS.find((s) => interfaceId(s) === target.equipment)!; // checked, so it exists
     removeItem(state, scrapFor(state, player)!.id);
     state.patrolShips[ship.id]!.armor = state.config.patrol.armor[ship.kind];
+    grantGlory(state, "REPAIR", player.id);
     logPublic(state, player.room, "patrolRenovated", { name: player.character, room: ship.id });
   }
 

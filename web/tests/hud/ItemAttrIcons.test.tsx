@@ -113,7 +113,7 @@ describe("ItemAttrIcons", () => {
     );
     const ownerBtn = container.querySelector('ul.status-icons button.status-icon[aria-label^="Owner:"]');
     expect(ownerBtn).not.toBeNull();
-    expect(container.querySelector(".inspect-drone")?.textContent).toBe("Sparky");
+    expect(container.querySelector(".inspect-head-sub")?.textContent).toBe("Sparky");
     expect(getByRole("button", { name: "Rename" })).toBeTruthy();
   });
 

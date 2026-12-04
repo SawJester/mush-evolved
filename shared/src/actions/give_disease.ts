@@ -44,6 +44,7 @@ export class GiveDiseaseAction extends Action<GiveDiseaseActionData> {
     if (victim.id === player.id) logCovert(state, player.id, "gaveSelfDisease", { name: player.character });
     else logCovert(state, player.id, "gaveDisease", { name: player.character, target: victim.character });
     const catchable = state.config.diseases.mushSkillDiseases.filter((d) => !victim.modifiers.includes(d));
-    if (catchable.length > 0) addDisease(state, victim, catchable[rollInt(state, catchable.length)]!);
+    // A disease caught earns the Mush glory, and so does each catch down the chain it starts (diseases.ts, #545).
+    if (catchable.length > 0) addDisease(state, victim, catchable[rollInt(state, catchable.length)]!, player.mind);
   }
 }

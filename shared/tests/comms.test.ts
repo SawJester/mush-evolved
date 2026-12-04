@@ -6,6 +6,7 @@ import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS } from "../src/projects.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
+import { loseSignal } from "../src/signals.ts";
 import { chatChannels, createChannel } from "../src/chat.ts";
 import { addStatus } from "../src/statuses.ts";
 import type { Action, GameState } from "../src/types.ts";
@@ -218,6 +219,19 @@ describe("communication center", () => {
       while (lapsed.cycle < rebelCalls(s)[0]!.endsAt) lapsed = nextCycle(lapsed);
       expect(rebelCalls(lapsed)[0]!.status).toBe("lost");
       expect(offered(lapsed, "p0")).not.toContainEqual(decode("WOLF"));
+    });
+
+    it("every view gets each base's outcome, complete or lost, with no progress; open and uncalled bases are left out", () => {
+      const s = ship(true);
+      player(s, "p2").room = "REFECTORY";
+      expect(viewFor(s, "p2").comms.rebels).toEqual({});
+      rebelCalls(s)[0]!.rebel!.progress = 60; // open, partly decoded
+      expect(viewFor(s, "p2").comms.rebels).toEqual({});
+      loseSignal(s, rebelCalls(s)[0]!);
+      rebelCallAt(s, "SIRIUS", 100);
+      rebelCallAt(s, "CENTAURI", 30);
+      expect(viewFor(s, "p2").comms.rebels).toEqual({ WOLF: "lost", SIRIUS: "complete" });
+      expect(JSON.stringify(viewFor(s, "p2").comms)).not.toContain("progress");
     });
 
     it("a decode gains the average of two 1..40 draws; Rebel and Kivanç add +100% each", () => {
@@ -496,7 +510,7 @@ describe("communication center", () => {
   it("the link is in every view, the terminal screen only at the terminal and not for the dead", () => {
     const s = ship(true);
     player(s, "p2").room = "REFECTORY";
-    expect(viewFor(s, "p2").comms).toEqual({ linked: true, terminal: null });
+    expect(viewFor(s, "p2").comms).toEqual({ linked: true, rebels: {}, terminal: null });
     expect(viewFor(s, "p1").comms.terminal).not.toBeNull();
     player(s, "p1").alive = false;
     expect(viewFor(s, "p1").comms.terminal).toBeNull();

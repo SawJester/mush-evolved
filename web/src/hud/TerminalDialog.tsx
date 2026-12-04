@@ -45,7 +45,8 @@ import { DoublePressButton } from "./DoublePress.tsx";
 import { ActionButton } from "./ActionButton.tsx";
 import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { InventoryPanel } from "./InventoryPanel.tsx";
-import { InventoryToggle, measureBand } from "./InventoryOverlay.tsx";
+import { InventoryToggle } from "./InventoryOverlay.tsx";
+import { measureBand } from "./RoomOverlay.tsx";
 import { gainHint, RelayDetails, withGain } from "./RelayDetails.tsx";
 import { BiosTerminal } from "./BiosTerminal.tsx";
 import { CommsCenter } from "./CommsCenter.tsx";
@@ -303,6 +304,7 @@ function ResearchList({ terminal, view, onAction }: ListProps) {
       cards={RESEARCH_CARDS}
       name={names.research}
       desc={(id) => t(`research.desc.${id}`, { defaultValue: "" }) || undefined}
+      flavor={(id) => t(`research.flavor.${id}`, { defaultValue: "" }) || undefined}
       unimplemented={(id) => researchStatus(id) === "none"}
       needs={(id) => {
         const req = RESEARCH_REQUIRES[id as ResearchId];
@@ -596,6 +598,8 @@ interface ProgressListProps {
   name: (id: string) => string;
   /** The description shown on hover, if the entry has one. */
   desc?: (id: string) => string | undefined;
+  /** Flavor text shown under the description, if the entry has some (research: the original game's blurb). */
+  flavor?: (id: string) => string | undefined;
   /** Entries the rules don't implement, moved out of the other tabs into a last Unimplemented tab, shown only on desktop. */
   unimplemented?: (id: string) => boolean;
   /** That tab's name, when the research one doesn't fit (French and Spanish agree it with the noun). */
@@ -621,10 +625,11 @@ interface ProgressListProps {
 }
 
 /**
- * Wraps an entry's name or card: hovering (or tapping) the trigger shows what the entry does. Each tracker row has
- * one or two, so the popover is mounted on first use (lazyPopup.ts).
+ * Wraps an entry's name or card: hovering (or tapping) the trigger shows what the entry does, then its flavor text (the
+ * original game's blurb, in italics) if it has one. Each tracker row has one or two, so the popover is mounted on first
+ * use (lazyPopup.ts).
  */
-export function EntryTip({ name, desc, trigger, children }: { name: string; desc?: string; trigger: React.ReactElement; children?: React.ReactNode }) {
+export function EntryTip({ name, desc, flavor, trigger, children }: { name: string; desc?: string; flavor?: string; trigger: React.ReactElement; children?: React.ReactNode }) {
   const lazy = useLazyPopup({ native: false });
   if (!desc) return React.cloneElement(trigger, undefined, children);
   if (!lazy.armed) {
@@ -639,11 +644,12 @@ export function EntryTip({ name, desc, trigger, children }: { name: string; desc
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
-          <Popover.Popup className="tooltip resource-card">
+          <Popover.Popup className={flavor ? "tooltip resource-card entry-card" : "tooltip resource-card"}>
             <strong>{name}</strong>
             <p>
               <RichText text={desc} />
             </p>
+            {flavor && <p className="entry-flavor">{flavor}</p>}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -732,7 +738,7 @@ const PROGRESS_TABS: readonly ProgressTab[] = ["active", "blocked", "done", "dis
  * Unimplemented tab holding the entries the rules don't implement, which then appear in no other tab; on the phone
  * layout they are hidden. Within a tab the order is the list's own. Empty tabs other than Active are left out.
  */
-function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, more, view, onAction }: ProgressListProps) {
+function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, flavor, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, more, view, onAction }: ProgressListProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [tab, setTab] = useState<ProgressTab>("active");
@@ -778,9 +784,9 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                 const button = option && (work ? work(id, option) : { option, chance: option.chance });
                 return (
                   <li key={id} className={`research-item research-item-${kind}`}>
-                    {card && <EntryTip name={name(id)} desc={desc?.(id)} trigger={<img className="research-card" src={card} alt="" />} />}
+                    {card && <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} trigger={<img className="research-card" src={card} alt="" />} />}
                     <div className="research-title">
-                      <EntryTip name={name(id)} desc={desc?.(id)} trigger={<strong />}>{name(id)}</EntryTip>
+                      <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} trigger={<strong />}>{name(id)}</EntryTip>
                     </div>
                     {/* The percent at the title row's right edge. */}
                     {!finished && <span className="research-percent">{t("research.percent", { percent })}</span>}

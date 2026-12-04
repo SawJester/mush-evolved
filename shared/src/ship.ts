@@ -7,6 +7,7 @@
 import { neronAnnounce } from "./chat.ts";
 import { shipInvincible } from "./cheats.ts";
 import { damage } from "./death.ts";
+import { hullLostGlory } from "./glory.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { rollFloat, rollInt } from "./rng.ts";
 import type { DeepReadonly, GameConfig, GameState, PlayerView, ShipResources } from "./types.ts";
@@ -98,6 +99,8 @@ export function damageShip(state: GameState, amount: number): void {
     : amount;
   const toShield = Math.min(ship.plasmaShield, Math.round((effective * shieldAbsorbPercent(state)) / 100));
   ship.plasmaShield -= toShield;
+  const before = ship.hull;
   ship.hull = Math.max(0, ship.hull - (effective - toShield));
+  hullLostGlory(state, before - ship.hull);
   if (toShield > 0 && ship.plasmaShield === 0) neronAnnounce(state, "shieldBreach");
 }

@@ -1,3 +1,4 @@
+import { grantGlory } from "../glory.ts";
 import { Action, type ActionCost, isString } from "./action.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
@@ -53,7 +54,9 @@ export class RepairHullAction extends Action<RepairHullActionData> {
     removeItem(state, target.item);
     removeStatus(player, "genius");
     const amount = hullRepairAmount(state, player, state.config.hullRepair.amount);
+    const before = state.ship.hull;
     state.ship.hull = Math.min(state.config.ship.hull.max, state.ship.hull + amount);
+    if (state.ship.hull > before) grantGlory(state, "HULL_REPAIR", player.id);
     logPublic(state, player.room, "hullRepaired", { name: player.character });
   }
 

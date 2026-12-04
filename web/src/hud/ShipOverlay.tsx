@@ -1,44 +1,60 @@
-// Phones only: a button in the room view's lower-right corner, beside the sack, that opens the ship card (resources and titles),
-// which sits in the top bar on desktop. Closes on the button, Escape, or a press elsewhere in the room view.
+// Phones only: a button in the room view's lower-right corner, beside the sack, that opens the ship card (resources,
+// titles, then the alerts: hunters, fires, breakdowns, broken doors, gravity and the Sol link, each with its own popover
+// as on desktop), which sits in the top bar on desktop. One of the room view's overlays (RoomOverlay), so opening it
+// closes the others. The button glows red while the desktop alert bar would flash.
 
-import { useCallback, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlayerView } from "@mush2/shared";
 import { SHIP_RESOURCE_ICONS } from "../art/assets.ts";
 import { Hint } from "./IconButton.tsx";
-import { ShipResources } from "./ShipResources.tsx";
+import { RoomOverlay } from "./RoomOverlay.tsx";
+import { AlertRow, alarmOn, ShipResources } from "./ShipResources.tsx";
 import { deadCharacters } from "./TitleChip.tsx";
-import { useOverlayDismiss } from "./useOverlayDismiss.ts";
 
-export function ShipOverlay({ view }: { view: PlayerView }) {
+export function ShipOverlay({
+  view,
+  open,
+  onOpenChange,
+}: {
+  view: PlayerView;
+  /** Controlled by the room view's focus (useRoomFocus): at most one overlay is open. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const panelId = useId();
-  const close = useCallback(() => setOpen(false), []);
-  useOverlayDismiss(open, close, rootRef, { escape: true });
   const label = t("shipResources.button");
-
-  if (!view.ship) return null;
+  const ship = view.ship;
+  if (!ship) return null;
+  // In a coma the top bar hid the alerts; the card keeps that.
+  const comatose = view.you.alive && view.statuses.includes("coma") && view.phase !== "ended";
+  const alarm = !comatose && alarmOn(view.hunters.count, view.alerts, view.comms.linked);
   return (
-    <div className="ship-overlay" ref={rootRef}>
-      {open && (
-        <section id={panelId} role="dialog" tabIndex={-1} className="ship-popup" aria-label={label}>
-          <ShipResources ship={view.ship} hunters={view.hunters.count} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} alertsApart lost={view.lost} alerts={view.alerts} />
-        </section>
+    <RoomOverlay
+      name="ship"
+      label={label}
+      open={open}
+      onOpenChange={onOpenChange}
+      panel={() => (
+        <>
+          <ShipResources ship={ship} hunters={view.hunters.count} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} alertsApart lost={view.lost} alerts={view.alerts} />
+          {!comatose && <AlertRow ship={ship} hunters={view.hunters.count} alerts={view.alerts} solLinked={view.comms.linked} />}
+        </>
       )}
-      <Hint label={label}>
-        <button
-          type="button"
-          className="inventory-toggle"
-          aria-label={label}
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
-          onClick={() => setOpen((o) => !o)}
-        >
-          <img src={SHIP_RESOURCE_ICONS.hull} alt="" />
-        </button>
-      </Hint>
-    </div>
+      controls={(panelId) => (
+        <Hint label={label}>
+          <button
+            type="button"
+            className="inventory-toggle"
+            aria-label={label}
+            aria-expanded={open}
+            aria-controls={panelId}
+            data-alarm={alarm || undefined}
+            onClick={() => onOpenChange(!open)}
+          >
+            <img src={SHIP_RESOURCE_ICONS.hull} alt="" />
+          </button>
+        </Hint>
+      )}
+    />
   );
 }

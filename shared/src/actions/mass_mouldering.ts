@@ -1,3 +1,4 @@
+import { grantGlory } from "../glory.ts";
 import { Action, IN_PRESELECTION, type ActionVisibility } from "./action.ts";
 import { changeAP } from "../adjustStats.ts";
 import { logPrivate, logSecret } from "../log.ts";
@@ -42,6 +43,7 @@ export class MassMoulderingAction extends Action<MassMoulderingActionData> {
   override apply(state: GameState, player: PlayerState): void {
     player.spores -= state.config.massMouldering.spores;
     player.massMoulderingUsed = true;
+    grantGlory(state, "MASS_MUSHIFICATION", player.id);
     logSecret(state, player.id, "massMouldering", { name: player.character });
     for (const p of state.players) {
       if (!p.alive) continue;

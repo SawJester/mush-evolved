@@ -10,6 +10,7 @@ export type TreatActionData = { type: "treat"; item: string };
  * Treat a plant (owner, 2026-10-22): 2 AP, or a garden point in the garden; it is no longer sick. Sickness is hidden,
  * so the Botanist role (who sees it) is offered only sick plants, and everyone else every plant: on a healthy one it
  * does nothing, with the same price, outcome and log line. Nothing here may depend on sickness for anyone else.
+ * Treating an unowned plant, sick or not, makes you its owner (owner, 2026-12-03).
  */
 export class TreatAction extends Action<TreatActionData> {
   constructor() {
@@ -45,6 +46,7 @@ export class TreatAction extends Action<TreatActionData> {
       pot.plant.sick = false;
       delete pot.plant.sickCycles;
     }
+    if (pot.owner === undefined) pot.owner = player.id;
     if (pot.customName) logPublic(state, player.room, "treatedNamedPlant", { name: player.character, plant: pot.customName });
     else logPublic(state, player.room, "treatedPlant", { name: player.character, item: pot.plant!.species });
   }

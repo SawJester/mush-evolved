@@ -268,6 +268,15 @@
 .research-tracker-card.pending span {
   opacity: 0.6;
 }
+/* A rebel base whose call ended undecoded: greyed like a pending one, with "Lost" under its name. */
+.research-tracker-card.lost img {
+  opacity: 0.25;
+}
+.research-tracker-card.lost .tracker-lost {
+  color: var(--danger);
+  font-weight: bold;
+  opacity: 1;
+}
 
 /* A NERON project share in chat (ProjectShareCards.tsx): the (at most 3) cards in one row, centred, percent above
    and name under each. They shrink rather than wrap when the column is narrow. */

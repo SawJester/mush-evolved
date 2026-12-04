@@ -3,7 +3,7 @@ import type { CharacterId } from "../characters.ts";
 import type { BiosState, CpuPriority } from "../bios.ts";
 import type { DrugEffect } from "../drugs.ts";
 import type { FruitEffect } from "../fruits.ts";
-import type { RebelBaseId, XylophEntryId } from "../comms.ts";
+import type { RebelBaseId, RebelStatuses, XylophEntryId } from "../comms.ts";
 import type { SignalView } from "../signals.ts";
 import type { MerchantKind } from "../merchants.ts";
 import type { TurnSide } from "../navigation.ts";
@@ -469,9 +469,11 @@ export interface PlayerView {
   humanTankFull: boolean;
   /**
    * The communication center. `linked` (the link with Sol) is public; `terminal`, what the Com center terminal shows
-   * read-only to anyone, only while you are alive in a room with one (owner, 2026-10-21), otherwise null.
+   * read-only to anyone, only while you are alive in a room with one (owner, 2026-10-21), otherwise null. `rebels`, for
+   * the iTrackie's rebel base tracker (owner, 2026-12-03), is public like completed research: each base that was reached
+   * or lost (`rebelStatuses`), no progress; a base not listed is not complete (not called yet, or its call still open).
    */
-  comms: { linked: boolean; terminal: CommsTerminalView | null };
+  comms: { linked: boolean; rebels: RebelStatuses; terminal: CommsTerminalView | null };
   /** NERON's BIOS settings, read-only, only while you are alive in a room with a BIOS terminal (owner, 2026-10-21); otherwise null. */
   bios: BiosState | null;
   /** NERON's current CPU priority, visible ship-wide to all living players (owner, 2026-11-10); null for dead players. */

@@ -102,6 +102,22 @@ describe("item ownership", () => {
     expect(afterFail.owner).toBeUndefined();
     expect(afterFail.customName).toBeUndefined();
   });
+
+  it("gives an unowned plant to whoever waters or treats it, and never takes an owned one (owner, 2026-12-03)", () => {
+    let s = ship({ startRoom: "HYDROPONIC_CENTER" });
+    const [a, b] = s.items.filter((i) => i.type === TREE_POT_ITEM && i.plant);
+    expect([a!.owner, b!.owner]).toEqual([undefined, undefined]);
+    a!.plant!.thirst = 1;
+    s = mustApply(s, "p0", { type: "water", item: a!.id });
+    // Treating a healthy plant still claims it, so ownership says nothing about hidden sickness.
+    s = mustApply(s, "p1", { type: "treat", item: b!.id });
+    expect([s.items.find((i) => i.id === a!.id)!.owner, s.items.find((i) => i.id === b!.id)!.owner]).toEqual(["p0", "p1"]);
+
+    s.items.find((i) => i.id === a!.id)!.plant!.thirst = 1;
+    s = mustApply(s, "p2", { type: "water", item: a!.id });
+    s = mustApply(s, "p2", { type: "treat", item: b!.id });
+    expect([s.items.find((i) => i.id === a!.id)!.owner, s.items.find((i) => i.id === b!.id)!.owner]).toEqual(["p0", "p1"]);
+  });
 });
 
 describe("renaming owned items", () => {

@@ -1,5 +1,5 @@
-// The room view's focus (#582): at most one of its overlays (the inventory, your notes, the expanded minimap) is open,
-// and Escape backs out one layer at a time. UI-only state, owned by GameView.
+// The room view's focus (#582): at most one of its overlays (the inventory, your notes, the phone's ship card, the
+// expanded minimap) is open, and Escape backs out one layer at a time. UI-only state, owned by GameView.
 //
 // - Opening one overlay closes the others. Switching phone tabs closes it (GameView's showPanel); changing rooms
 //   doesn't.
@@ -9,12 +9,13 @@
 
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-export type RoomFocus = "none" | "inventory" | "notes" | "map";
+export type RoomFocus = "none" | "inventory" | "notes" | "ship" | "map";
 
 /** The toggle each overlay returns keyboard focus to when Escape closes it (the minimap has none). */
 const TOGGLES: Partial<Record<RoomFocus, string>> = {
   inventory: ".inventory-overlay .inventory-toggle",
   notes: ".notes-overlay .inventory-toggle",
+  ship: ".ship-overlay .inventory-toggle",
 };
 
 /** One step of backing out: `active` when there is something for it to close. */
@@ -41,7 +42,7 @@ export function useRoomFocus(selection: BackOutLayer): RoomFocusState {
   const holdEscape = useRef(false);
   const openChange = useMemo(() => {
     const change = (which: Exclude<RoomFocus, "none">) => (open: boolean) => setFocus((f) => (open ? which : f === which ? "none" : f));
-    return { inventory: change("inventory"), notes: change("notes"), map: change("map") };
+    return { inventory: change("inventory"), notes: change("notes"), ship: change("ship"), map: change("map") };
   }, []);
 
   const closeFocused = useCallback(() => {
@@ -57,8 +58,8 @@ export function useRoomFocus(selection: BackOutLayer): RoomFocusState {
   });
 
   useEffect(() => {
-    // On the window, so it runs after the document's listeners: one that handled Escape (a phone's ship card,
-    // useOverlayDismiss) marks it with preventDefault.
+    // On the window, so it runs after the document's listeners: one that handled Escape (a popover, a picker) marks it
+    // with preventDefault.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || holdEscape.current) return;
       // A dialog outside the room view (a terminal, a settings window) handles its own Escape.

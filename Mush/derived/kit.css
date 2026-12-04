@@ -351,3 +351,40 @@
     inset 0 0 40px 22px rgb(15 89 171 / 0.9);
   clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
 }
+
+/* ---------- Alarm bar ---------- */
+
+/*
+ * alarm_left / alarm_bg / alarm_right (22px tall; the "on" GIFs are 26px): a navy frame around a 1px
+ * blue rim, a 1px navy gap, then a fill lit in the middle, its first and last columns darker. With .on
+ * the rim pulses red: the GIFs' 30 frames of 30ms, red to the off blue and back. Set the height yourself.
+ */
+.kit-alarm {
+  --rim: #3a6cad;
+  box-sizing: border-box;
+  border: 1px solid #232564;
+  border-radius: 2px;
+  background:
+    linear-gradient(90deg, transparent 2px, rgb(13 44 115 / 0.6) 2px 3px, transparent 3px calc(100% - 3px), rgb(13 44 115 / 0.6) calc(100% - 3px) calc(100% - 2px), transparent calc(100% - 2px)),
+    linear-gradient(#1c4085 2px, #315ea0 5px, #3a6aab 8px calc(100% - 8px), #315ea0 calc(100% - 5px), #1c4085 calc(100% - 2px));
+  box-shadow:
+    inset 0 0 0 1px var(--rim),
+    inset 0 0 0 2px #232564;
+}
+.kit-alarm.on {
+  --rim: #ff4e64;
+  animation: kit-alarm-pulse 0.9s linear infinite;
+}
+@keyframes kit-alarm-pulse {
+  50% {
+    box-shadow:
+      inset 0 0 0 1px #3a6cad,
+      inset 0 0 0 2px #232564;
+  }
+}
+/* Reduced motion: hold the red rim. */
+@media (prefers-reduced-motion: reduce) {
+  .kit-alarm.on {
+    animation: none;
+  }
+}

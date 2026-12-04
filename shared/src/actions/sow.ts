@@ -1,5 +1,7 @@
 import { Action, type ActionCost, isString } from "./action.ts";
 import { isEmptyPot, isFruit, paidWithGardenPoint } from "../botany.ts";
+import { grantGlory } from "../glory.ts";
+import { isAlienFruitType } from "../itemIds.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { logPublic } from "../log.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
@@ -53,6 +55,11 @@ export class SowAction extends Action<SowActionData> {
     const pot = findEmptyPot(state, player)!;
     const species = removeItem(state, target.item).type;
     pot.plant = { species, age: 0, thirst: 0, sick: false };
+    // Ian's +3 the first time he sows each alien species (#547). The species is used up even by a Mush Ian.
+    if (player.character === "ian" && isAlienFruitType(species) && !state.naturalistSown.includes(species)) {
+      state.naturalistSown.push(species);
+      grantGlory(state, "NATURALIST", player.id);
+    }
     pot.owner = player.id;
     delete pot.customName;
     logPublic(state, player.room, "sowedPlant", { name: player.character, item: species });

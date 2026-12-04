@@ -272,6 +272,20 @@ export interface GameCore {
   reports: Report[];
   /** Rooms a Pyromaniac set to catch fire at the next cycle change (actions/ignite.ts). Never sent. */
   pendingFires: RoomId[];
+  /**
+   * The mind (`PlayerState.mind`) behind a pending or burning room's fire, when a Mush Pyromaniac set it or it spread
+   * from one they set (fire.ts), for their `FIRE_CASCADE` glory. Stale for a room that is neither. Never sent.
+   */
+  fireBy: Partial<Record<RoomId, PlayerId>>;
+  /**
+   * By body, then disease: the mind that started the chain the disease came down, when a Mush Bacteriophile gave it or
+   * it spread from one they gave (diseases.ts), for their `DISEASE_CASCADE` glory. Cleared on cure. Never sent.
+   */
+  diseaseBy: Partial<Record<PlayerId, Partial<Record<string, PlayerId>>>>;
+  /** Hull points lost over the game, any cause; repairs don't lower it. Every 10 is `HULL_LOST` glory (ship.ts). Never sent. */
+  hullLost: number;
+  /** Alien species Ian has sown, each paying his `NATURALIST` glory once (#547). Never sent. */
+  naturalistSown: string[];
   /** Rooms booby-trapped with a spore by a Mush Trapper (traps.ts, #473). Only whether your current room is trapped reaches a living Mush (`PlayerView.roomTrapped`). */
   trappedRooms: RoomId[];
   /** Who set each room's trap: the mind (`PlayerState.mind`), for their glory when it contaminates (glory.ts). Never sent. */

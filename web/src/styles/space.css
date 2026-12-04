@@ -16,10 +16,9 @@
 }
 /* Phones: the ship button stands on the sack (where the zoom buttons were) instead of beside it, so the bar keeps the
    width. */
-.room-view:has(> .patrol-cockpit) .ship-overlay {
+.room-view:has(> .patrol-cockpit) .ship-controls {
   right: 0.5rem;
   bottom: calc(0.5rem + 36px + 0.5rem + var(--peek-clear, 0px));
-  max-width: calc(100% - 1rem);
 }
 .fx-sprite {
   display: block;

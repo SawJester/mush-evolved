@@ -1,3 +1,4 @@
+import { grantGlory } from "../glory.ts";
 import { Action, type ActionVisibility, isString } from "./action.ts";
 import { breakEquipment, breakItem, isBreakable } from "../breakage.ts";
 import { EQUIPMENT_TYPES, isEquipmentEnabled } from "../equipment.ts";
@@ -66,11 +67,13 @@ export class SabotageAction extends Action<SabotageActionData> {
       const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
       logSecret(state, player.id, "sabotagedItem", { name: player.character, item: item.type });
       breakItem(state, item);
+      grantGlory(state, "SABOTAGE", player.id);
       return;
     }
     const equipment = state.equipment[player.room]!.find((e) => e.id === target.equipment)!;
     logSecret(state, player.id, "sabotaged", { name: player.character, equipment: equipment.type });
     breakEquipment(state, equipment, false);
+    grantGlory(state, "SABOTAGE", player.id);
   }
 
   override fail(state: GameState, player: PlayerState, target: SabotageActionData): void {
