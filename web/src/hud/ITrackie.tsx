@@ -30,6 +30,7 @@ import { SharedPilgredCard } from "./SharedPilgredCard.tsx";
 import { SharedReports } from "./SharedReports.tsx";
 import { ResearchTracker } from "./ResearchTracker.tsx";
 import { ProjectTracker } from "./ProjectTracker.tsx";
+import { RebelTracker } from "./RebelTracker.tsx";
 import { ExpeditionReportDialog } from "./ExpeditionReportDialog.tsx";
 import { TAB_ICONS } from "../art/assets.ts";
 
@@ -446,11 +447,13 @@ function FeatureView({
         <SharedPlantsCard shared={view.sharedPlants} view={view} />
       ) : feature === "pilgred" && view.sharedPilgred ? (
         <SharedPilgredCard shared={view.sharedPilgred} view={view} />
-      ) : !alive || (feature !== "research" && feature !== "neron") ? null : !carrying ? (
+      ) : !alive || (feature !== "research" && feature !== "neron" && feature !== "comms") ? null : !carrying ? (
         // Every feature will get its own tracker; the ones without one yet show none (owner, 2026-11-22).
         <p className="sub">{t("itrackie.needITrackieTrack")}</p>
       ) : feature === "research" ? (
         <ResearchTracker view={view} />
+      ) : feature === "comms" ? (
+        <RebelTracker view={view} />
       ) : (
         <ProjectTracker view={view} />
       )}

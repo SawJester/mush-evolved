@@ -1293,6 +1293,7 @@
     },
     "send": "Envoyer",
     "researchTracker": "Suivi des recherches",
+    "rebelTracker": "Suivi des bases rebelles",
     "projectTracker": "Suivi des projets NERON",
     "globalPlaceholder": "Écrire à tout le monde…",
     "featurePlaceholder": "Écrire dans le fil {{name}}…",
@@ -2877,6 +2878,11 @@
     "neronVersion": "NERON version {{version}}",
     "neronProgress": "{{percent}} % vers la prochaine mise à jour. Chaque mise à jour termine un projet NERON.",
     "neronUpgrade": "Améliorer",
+    "rebelStatus": {
+      "complete": "Terminée",
+      "notComplete": "Non terminée",
+      "lost": "Perdue"
+    },
     "merchants": {
       "dealsLabel": "Affaires",
       "give": "Vous donnez",

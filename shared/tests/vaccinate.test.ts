@@ -285,7 +285,7 @@ describe("RFS coma (#489)", () => {
     expect(view.expedition).toBeNull();
     expect(view.expeditions).toEqual([]);
     expect(view.navigation).toEqual({ orbiting: false, traveling: false, orbitPicture: null, orbitName: null, heading: null, lastTurn: null });
-    expect(view.comms).toEqual({ linked: false, terminal: null });
+    expect(view.comms).toEqual({ linked: false, rebels: {}, terminal: null });
     expect(view.pilgredRepaired).toBe(false);
     expect(view.edenComputed).toBe(false);
     expect(view.humanTankFull).toBe(false);

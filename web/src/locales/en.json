@@ -1275,6 +1275,7 @@
     },
     "send": "Send",
     "researchTracker": "Research tracker",
+    "rebelTracker": "Rebel base tracker",
     "projectTracker": "NERON projects tracker",
     "globalPlaceholder": "Message everyone…",
     "featurePlaceholder": "Message the {{name}} thread…",
@@ -2870,6 +2871,11 @@
     "neronVersion": "NERON version {{version}}",
     "neronProgress": "{{percent}}% toward the next update. Each update completes a NERON project.",
     "neronUpgrade": "Upgrade",
+    "rebelStatus": {
+      "complete": "Complete",
+      "notComplete": "Not complete",
+      "lost": "Lost"
+    },
     "merchants": {
       "dealsLabel": "Deals",
       "give": "You give",

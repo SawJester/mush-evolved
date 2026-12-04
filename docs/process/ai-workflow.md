@@ -6785,3 +6785,9 @@ Owner asked that a Bacteriophilia Mush also get the "Symptom"-labelled dirt and 
 ### 2026-12-03 — Show all dead Mush (alpha and beta) as dead Mush to everyone
 - **Decision (owner, 2026-12-03):** Updated `viewFor` (`shared/src/rules.ts`) so `OtherPlayerView.mush` is set on all dead Mush (`!o.alive`), not only dead alpha Mush, while living beta Mush stay hidden from humans and `livingAlphaMush` still counts only living alpha Mush.
 - **What needed attention:** The initial prompt ("please fix that dead beta mush do not show as dead mush") conflicted with the earlier 2026-11-29 decision, so asking first confirmed the rule change before editing.
+
+## 2026-12-03: Rebel base tracker in the iTrackie Comms feature
+
+- **What:** Added `RebelTracker.tsx`, mirroring `ResearchTracker`: the six rebel bases as a card strip (`REBEL_BASE_ICONS`) in the Comms feature, complete first in colour, then not complete (greyed), then lost (greyed, "Lost" under the name). No percentages. New public view field `view.comms.rebels` (`rebelStatuses` in `comms.ts`): only each base's outcome, `complete` or `lost`; uncalled and still-open calls are left out, and no progress is sent. en/fr/es strings added.
+- **Visibility note:** before this, which bases were lost was known only to Comms Officer access (the Signals tab). Now every crew member's view has it, like completed research. A test checks the view never carries progress.
+- **What worked:** Reusing the research tracker's markup and CSS classes kept the change small.

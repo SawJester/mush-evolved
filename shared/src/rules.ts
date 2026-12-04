@@ -78,7 +78,7 @@ import { canShareReports } from "./sharedReports.ts";
 import { arriveShip, orbitName, orbitPicture } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
 import { biosTerminalsHere, canWorkResearch, newBios } from "./bios.ts";
-import { callNextRebel, commsCycle, commsTerminalView, comTerminalsHere, newComms } from "./comms.ts";
+import { callNextRebel, commsCycle, commsTerminalView, comTerminalsHere, newComms, rebelStatuses } from "./comms.ts";
 import { botanyCycle, botanyDay } from "./botany.ts";
 import { itemView, seesShield } from "./itemView.ts";
 import { burnOxygen, rollOxygenSaved, shipView, startShip } from "./ship.ts";
@@ -1159,7 +1159,7 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     pilgredRepaired: !blind && isPilgredRepaired(state),
     edenComputed: !blind && state.eden.computed,
     humanTankFull: !blind && hasMushDied(state),
-    comms: blind ? { linked: false, terminal: null } : { linked: state.comms.linked, terminal: you.alive && comTerminalsHere(state, you).length > 0 ? commsTerminalView(state, you) : null },
+    comms: blind ? { linked: false, rebels: {}, terminal: null } : { linked: state.comms.linked, rebels: rebelStatuses(state), terminal: you.alive && comTerminalsHere(state, you).length > 0 ? commsTerminalView(state, you) : null },
     bios: !blind && you.alive && biosTerminalsHere(state, you).length > 0 ? { ...state.bios, disabledProjects: [...state.bios.disabledProjects] } : null,
     cpuPriority: !blind && you.alive ? state.bios.cpu_priority : null,
     // Only the crew sees a report (owner, 2026-10-31), and only while alive, like their private log lines.
