@@ -6887,3 +6887,10 @@ Andie has no walk strip in the archive, so she stood still. The owner confirmed 
 ## 2026-12-04: Derek walks from the cast sheet too
 
 Owner asked for Derek to use his cast-sheet row (37) instead of his 192x64 walk strip. His row has art in all 12 walk cells, so `walkSprite` now treats both alternates the same way (`CAST_WALK` offsets, `CAST_ROW[character]`), dropping the special case for his strip's 13px offset. In a full `verify:web` run, an unrelated test (`plans.test.tsx`) failed under load (the test step took 306s). It passed when rerun on its own.
+
+### 2026-12-04: Derek's First Time trait
+
+- **Decision (owner):** Derek gets a trait, First Time: the first STT or DTT he takes part in (either side) fills his morale to max, once per game, then the trait is removed. Public trait status (the original's `first_time` status icon) until used; belongs to the body; works for a Mush Derek; private log line to him only. Asked as four questions in one prompt; owner took every recommended option.
+- **Built:** `modifiers/first_time.ts` (no hooks, a marker), consumed in `actions/share.ts`; `config.characterModifiers.derek`; status/trait lists in `statuses.ts`; en/fr/es status name, description and `firstTime` log line; icon in `web/src/art/assets.ts`. Tests in `shared/tests/first_time.test.ts`.
+- **What worked:** the trait pattern (characterModifiers + a derived public status) fit a once-only trait with no new state field: removing the modifier from `PlayerState.modifiers` is the "used" flag, so no normalizer or version change. A game already in progress keeps a Derek without it.
+- **Correction:** none from the owner. Full `verify` hit two load timeouts (GoalBot legality, ITrackie drafts) that passed on their own.
