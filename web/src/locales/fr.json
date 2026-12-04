@@ -60,6 +60,10 @@
     "gravityRestartingText": "Le simulateur de gravité est en train de redémarrer. Chaque gain de points de mouvement est réduit de {{mp}} PM !",
     "solDown": "Aucun contact avec Sol",
     "solDownText": "Le Daedalus n'a aucun contact avec Sol. Rétablissez-le au Centre de Communication pour décoder les signaux rebelles, contacter Xyloph et mettre à jour NERON.",
+    "huntersText": "Les hunters tirent sur le Daedalus, usant le bouclier plasma puis la coque. Si la coque tombe à 0, le vaisseau est détruit. Abattez-les depuis une tourelle ou un patrouilleur.",
+    "firesText": "Un incendie doit être traité en urgence. À chaque cycle, il se propage à une pièce voisine ou brûle : il blesse tous ceux qui sont dans la pièce, casse les équipements et les objets et abîme la coque. Éteignez-le avec un extincteur.",
+    "alertsText": "Un équipement cassé est inutilisable tant qu'il n'est pas réparé. Réparez-le dans sa pièce ; une clé à molette ou la compétence Technicien augmente les chances.",
+    "doorsText": "Personne ne peut franchir une porte cassée, d'un côté comme de l'autre. Réparez-la depuis l'une des deux pièces ; une clé à molette ou la compétence Technicien augmente les chances.",
     "solUp": "Contact avec Sol établi",
     "alertsNone": "Aucun incendie ni panne signalé",
     "info": {

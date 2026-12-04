@@ -782,3 +782,8 @@
 .alert-sol p {
   margin: 2px 0 0;
 }
+/* An alert counter's caption under its bold name: why it matters and how to clear it (ShipResources `Counter`). */
+.alert-why {
+  margin: 2px 0 0;
+  max-width: min(320px, calc(100vw - 32px));
+}
