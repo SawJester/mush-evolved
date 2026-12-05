@@ -100,6 +100,7 @@ The logic the page needs, kept out of components (architecture rule 3).
   - Seats board during pre-selection, so the followed seat may not be aboard at a step: the view then follows the first seat aboard, and an empty ship's launch state shows the transport with "nobody has boarded yet" instead of the game screen.
   - Walks animate only on one step forward with the same seat; anything else snaps, decided once per frame shown so a re-render doesn't cut a walk short.
   - The scrubber is over cycles (chunks), not steps; the step pips are story 5.
+  - **Changed 2026-12-04 (owner):** the scrubber is a timeline on game time, from the first input to the last with idle stretches included, read from the index's chunk `from`/`to`. Playback still jumps stop to stop (each wait capped at 2 s); the thumb glides between the two stops' times, so it crosses an idle stretch during that wait. Dragging seeks to the last input at the thumb's time (over an unloaded cycle: its start, then the time once it loads). The phone strip has it too, full width above the controls (a YouTube-style overlay may come later).
 
 ### 5. (#371) All-seeing details in the HUD. Size M. Label `leak-risk`.
 
@@ -125,4 +126,4 @@ The overlays from the suggestions, shown only when the page passes a `reveal`, w
 
 - **Ordering with the prerequisites:** if a story lands before #355, the log ids or the window, whichever comes second carries the change. Keying everything by id from the start keeps that change small.
 - **The scope of `HistoryError`:** `perspective` catches an old state shape that makes `viewFor` throw. An old shape that `viewFor` reads without throwing but gets wrong would show a wrong view. Accepted for now: the databases are empty, and nothing has been released.
-- **Later, not in these stories:** a time scrubber (decided as later, 2026-11-01), share links for single-player replays, a free camera over the whole ship, and spectating a running game (never: hidden information).
+- **Later, not in these stories:** a time scrubber (decided as later, 2026-11-01; built as the timeline 2026-12-04, above), share links for single-player replays, a free camera over the whole ship, and spectating a running game (never: hidden information).

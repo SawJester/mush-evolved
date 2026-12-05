@@ -2,9 +2,11 @@ import { type ChunkInfo, type FullView, type HistoryFrame, type Mark, type Repla
 import { describe, expect, it } from "vitest";
 import type { LoadedChunk } from "../../src/replay/replayState.ts";
 import {
+  chunkAtTime,
   type ChunkMarks,
   cycleStart,
   dayAt,
+  glideAt,
   marksOf,
   nextCycle,
   nextStop,
@@ -15,6 +17,8 @@ import {
   prevCycle,
   prevStop,
   replayParams,
+  seqAtTime,
+  timeSpan,
   transportKey,
 } from "../../src/replay/transport.ts";
 
@@ -187,5 +191,44 @@ describe("keyboard", () => {
     expect(ownsKey(inside("button"), "ArrowLeft")).toBe(false);
     expect(ownsKey(inside(), " ")).toBe(false);
     expect(ownsKey(null, " ")).toBe(false);
+  });
+});
+
+describe("timeline", () => {
+  // makeIndex: chunk n runs from n * 1000 to n * 1000 + 900; give each input a time 100 ms apart.
+  const times = (n: number) => ({ at: Array.from({ length: 10 }, (_, i) => n * 1000 + i * 100) });
+  const all = { 0: times(0), 1: times(1), 2: times(2) };
+
+  it("spans the first input's time to the last's, idle stretches included", () => {
+    expect(timeSpan(index)).toEqual({ start: 0, end: 2900 });
+    expect(timeSpan(makeIndex(0))).toBeNull();
+    expect(timeSpan(makeIndex(1))).toEqual({ start: 0, end: 900 });
+  });
+
+  it("finds the chunk on screen at a time, gaps belonging to the chunk before", () => {
+    expect(chunkAtTime(index, -50)).toBe(0);
+    expect(chunkAtTime(index, 950)).toBe(0);
+    expect(chunkAtTime(index, 1000)).toBe(1);
+    expect(chunkAtTime(index, 9999)).toBe(2);
+  });
+
+  it("maps a time to the last input at or before it", () => {
+    expect(seqAtTime(index, all, 0)).toEqual({ seq: -1, exact: true });
+    expect(seqAtTime(index, all, 150)).toEqual({ seq: 1, exact: true });
+    expect(seqAtTime(index, all, 1200)).toEqual({ seq: 12, exact: true });
+    // In the idle gap after chunk 1: its last input.
+    expect(seqAtTime(index, all, 1950)).toEqual({ seq: 19, exact: true });
+    expect(seqAtTime(index, all, 2900)).toEqual({ seq: 29, exact: true });
+  });
+
+  it("goes to an unloaded chunk's start, not exact, to load it first", () => {
+    expect(seqAtTime(index, { 0: times(0) }, 2450)).toEqual({ seq: 20, exact: false });
+  });
+
+  it("glides linearly and holds at the end", () => {
+    expect(glideAt(100, 300, 2000, 0)).toBe(100);
+    expect(glideAt(100, 300, 2000, 1000)).toBe(200);
+    expect(glideAt(100, 300, 2000, 5000)).toBe(300);
+    expect(glideAt(100, 300, 0, 0)).toBe(300);
   });
 });

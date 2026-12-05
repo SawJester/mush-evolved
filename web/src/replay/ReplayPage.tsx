@@ -13,11 +13,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { GameView } from "../GameView.tsx";
-import type { ServerClock } from "../hud/serverClock.ts";
 import { useMobile } from "../useMobile.ts";
 import { ReplayNotice } from "./ReplayNotice.tsx";
 import { chunkOf, lastSeq, type Step, stepAt } from "./replayState.ts";
-import { Transport, type TransportProps } from "./Transport.tsx";
+import { type ReplayClock, Transport, type TransportProps } from "./Transport.tsx";
 import {
   marksOf,
   nextCycle,
@@ -131,8 +130,9 @@ export default function ReplayPage() {
   // Back to where the game is listed: the finished games, or the lobby for a single-player game (never in the list).
   const home = replay.summary?.singlePlayer ? "/" : "/games";
   const leave = useCallback(() => navigate(home), [navigate, home]);
-  // While playing, tell action bars when the next stop falls so they fill across the step at playback speed.
-  const clock = useMemo<ServerClock>(
+  // While playing, tell action bars (and the timeline's thumb) when the next stop falls, so they move across the step
+  // at playback speed.
+  const clock = useMemo<ReplayClock>(
     () => (nextAt !== null && nextAt > frozenAt ? { frozen: frozenAt, step: { to: nextAt, durationMs: stepMs } } : { frozen: frozenAt }),
     [frozenAt, nextAt, stepMs],
   );
@@ -156,6 +156,7 @@ export default function ReplayPage() {
       index={index}
       cyclesPerDay={replay.cyclesPerDay}
       mobile={mobile}
+      clock={clock}
       targets={targets}
       allSeeing={allSeeing}
       onPerspective={onPerspective}

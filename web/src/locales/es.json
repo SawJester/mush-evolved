@@ -1287,7 +1287,7 @@
     "transport": "Controles de la repetición",
     "dayCycle": "Día {{day}} · ciclo {{cycle}}",
     "cycleSelect": "Ir al ciclo",
-    "cycleScrubber": "Ciclo",
+    "timeline": "Cronología",
     "stepBack": "Paso atrás",
     "stepForward": "Paso adelante",
     "eventBack": "Evento anterior",

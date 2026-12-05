@@ -1287,7 +1287,7 @@
     "transport": "Commandes du replay",
     "dayCycle": "Jour {{day}} · cycle {{cycle}}",
     "cycleSelect": "Aller au cycle",
-    "cycleScrubber": "Cycle",
+    "timeline": "Chronologie",
     "stepBack": "Pas en arrière",
     "stepForward": "Pas en avant",
     "eventBack": "Événement précédent",

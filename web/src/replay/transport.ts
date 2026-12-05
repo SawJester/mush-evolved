@@ -116,6 +116,61 @@ export function prevCycle(index: Index, pos: number): number | null {
   return n > 0 ? cycleStart(index, n - 1) : null;
 }
 
+// ---- Timeline --------------------------------------------------------------------
+//
+// The scrubber's axis is game time (server ms) from the first input to the last, idle stretches included (owner,
+// 2026-12-04), read from the index's `from`/`to` alone. Playback still jumps stop to stop (`playInterval`); the thumb
+// glides between the two stops' times, so it crosses an idle stretch in the capped wait.
+
+/** The game's span on the timeline, or null when it has no length (one input, or none). */
+export function timeSpan(index: Index): { start: number; end: number } | null {
+  const first = index.chunks[0];
+  const last = index.chunks.at(-1);
+  if (!first || !last || last.to <= first.from) return null;
+  return { start: first.from, end: last.to };
+}
+
+/** The chunk on screen at game time `t`: the last one that began at or before it (chunk 0 before the game began). */
+export function chunkAtTime(index: Index, t: number): number {
+  const { chunks } = index;
+  let lo = 0;
+  let hi = chunks.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (chunks[mid]!.from <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/**
+ * The position on screen at game time `t`: the last input at or before it (the launch state at or before the start).
+ * Needs `t`'s chunk loaded for its inputs' times; without it, the chunk's start, `exact: false`, to seek there and
+ * load it before asking again.
+ */
+export function seqAtTime(index: Index, chunks: Readonly<Record<number, Pick<LoadedChunk, "at">>>, t: number): { seq: number; exact: boolean } {
+  const span = timeSpan(index);
+  if (!span || t <= span.start) return { seq: -1, exact: true };
+  const n = chunkAtTime(index, t);
+  const loaded = chunks[n];
+  if (!loaded) return { seq: cycleStart(index, n), exact: false };
+  const { at } = loaded;
+  let lo = -1;
+  let hi = at.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (at[mid]! <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  return { seq: lo < 0 ? cycleStart(index, n) : index.chunks[n]!.firstInput + lo, exact: true };
+}
+
+/** The thumb's time `elapsed` ms into a glide from `from` to `to` lasting `ms`: linear, held at `to` once it's over. */
+export function glideAt(from: number, to: number, ms: number, elapsed: number): number {
+  if (ms <= 0) return to;
+  return from + (to - from) * Math.min(1, Math.max(0, elapsed / ms));
+}
+
 // ---- Labels ----------------------------------------------------------------------
 
 /**

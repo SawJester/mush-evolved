@@ -53,11 +53,15 @@
   border-block: 1px solid var(--panel-rim);
 }
 
+/* The phone strip: the timeline over one row of controls. */
 .replay-transport[data-mobile] {
-  flex-direction: row;
-  align-items: center;
+  gap: 0;
+  padding: 0 0.4rem 0.25rem;
+}
+
+.replay-strip {
+  flex-wrap: nowrap;
   gap: 0.3rem;
-  padding: 0.25rem 0.4rem;
 }
 
 .replay-row {
@@ -139,10 +143,14 @@
   font-size: 0.85rem;
 }
 
-/* The cycle scrubber: a track with a thumb, one notch per cycle. */
+/* The timeline: a track with a thumb, on game time (idle stretches included). Full width above the phone strip. */
 .replay-scrubber {
   flex: 1;
   min-width: 8rem;
+}
+
+.replay-transport[data-mobile] .replay-scrubber {
+  flex: none;
 }
 
 .replay-scrubber-control {

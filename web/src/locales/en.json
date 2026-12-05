@@ -1271,7 +1271,7 @@
     "transport": "Replay controls",
     "dayCycle": "Day {{day}} · cycle {{cycle}}",
     "cycleSelect": "Go to cycle",
-    "cycleScrubber": "Cycle",
+    "timeline": "Timeline",
     "stepBack": "Step back",
     "stepForward": "Step forward",
     "eventBack": "Previous event",

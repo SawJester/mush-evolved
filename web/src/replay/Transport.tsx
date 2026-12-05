@@ -1,24 +1,31 @@
 // The replay's playback controls (#370, docs/plans/replay-viewer.md, story 4), in GameView's `transport` slot. A
-// desktop bar with every control, or a phone strip (step back, play, step forward, the cycle, the switcher) with the
-// rest in a "⋯" menu. Where each button goes is worked out by the page (transport.ts); this only draws and reports.
+// desktop bar with every control, or a phone strip (the timeline over step back, play, step forward, the cycle, the
+// switcher) with the rest in a "⋯" menu. Where each button goes is worked out by the page (transport.ts); this only draws and reports.
 
 import { Menu } from "@base-ui/react/menu";
 import { Select } from "@base-ui/react/select";
 import { Slider } from "@base-ui/react/slider";
 import { characterName, type PlayerId, type ReplayIndex, type SeatAt } from "@mush2/shared";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { verdictKey } from "../hud/EndScreen.tsx";
 import { chunkOf } from "./replayState.ts";
+import type { ServerClock } from "../hud/serverClock.ts";
 import { OlderBuildBadge } from "./ReplayNotice.tsx";
-import { cycleStart, dayAt, type Speed, SPEEDS, type TransportKey } from "./transport.ts";
+import { chunkAtTime, cycleStart, dayAt, glideAt, seqAtTime, type Speed, SPEEDS, timeSpan, type TransportKey } from "./transport.ts";
 import type { Replay } from "./useReplay.ts";
 
+/** A replay's frozen clock: the step's time, and the next stop's while playing. */
+export type ReplayClock = Extract<ServerClock, { frozen: number }>;
+
 export interface TransportProps {
-  replay: Pick<Replay, "position" | "stale" | "seats" | "followed" | "olderBuild" | "summary" | "seek">;
+  replay: Pick<Replay, "position" | "chunks" | "stale" | "seats" | "followed" | "olderBuild" | "summary" | "seek">;
   index: ReplayIndex;
   /** The game's cycles per day (from any frame: fixed for a game). */
   cyclesPerDay: number;
   mobile: boolean;
+  /** Where the timeline's thumb sits and glides to. */
+  clock: ReplayClock;
   /** Where each control goes now; null disables it. */
   targets: Record<Exclude<TransportKey, "playPause">, number | null>;
   allSeeing: boolean;
@@ -34,6 +41,7 @@ export interface TransportProps {
 export function Transport(props: TransportProps) {
   const { t } = useTranslation();
   const { replay, index, cyclesPerDay, mobile, targets, playing, onPlayPause } = props;
+  const timeline = <Timeline index={index} chunks={replay.chunks} position={replay.position} clock={props.clock} cyclesPerDay={cyclesPerDay} seek={replay.seek} />;
   const day = dayAt(index, replay.position, { cyclesPerDay });
   const label = day ? t("replay.dayCycle", { day: day.day, cycle: day.cycleOfDay }) : "";
   const go = (key: Exclude<TransportKey, "playPause">) => () => {
@@ -58,20 +66,23 @@ export function Transport(props: TransportProps) {
       </span>
       {mobile ? (
         <>
-          {stepButton("stepBack", "◀")}
-          {play}
-          {stepButton("stepForward", "▶")}
-          <span className="replay-cycle-label" aria-hidden="true">
-            {label}
-          </span>
-          <Perspective {...props} />
-          <MoreMenu {...props} />
+          {timeline}
+          <div className="replay-row replay-strip">
+            {stepButton("stepBack", "◀")}
+            {play}
+            {stepButton("stepForward", "▶")}
+            <span className="replay-cycle-label" aria-hidden="true">
+              {label}
+            </span>
+            <Perspective {...props} />
+            <MoreMenu {...props} />
+          </div>
         </>
       ) : (
         <>
           <div className="replay-row">
             <CycleSelect index={index} position={replay.position} cyclesPerDay={cyclesPerDay} seek={replay.seek} />
-            <CycleScrubber index={index} position={replay.position} cyclesPerDay={cyclesPerDay} seek={replay.seek} />
+            {timeline}
           </div>
           <div className="replay-row">
             {stepButton("eventBack", "⇤")}
@@ -137,19 +148,86 @@ function CycleSelect({ index, position, cyclesPerDay, seek }: CycleProps) {
   );
 }
 
-/** The cycle scrubber: one notch per chunk. Dragging seeks to each cycle's start; the page dims the stage meanwhile. */
-function CycleScrubber({ index, position, cyclesPerDay, seek }: CycleProps) {
+interface TimelineProps {
+  index: ReplayIndex;
+  chunks: Replay["chunks"];
+  position: number;
+  /** The step on screen's time, and while playing the glide to the next stop's (`ReplayPage`'s frozen clock). */
+  clock: ReplayClock;
+  cyclesPerDay: number;
+  seek: (seq: number) => void;
+}
+
+/** The thumb's game time: the step's, or gliding toward the next stop's over the wait for it, one frame at a time. */
+function useGlide({ frozen, step }: ReplayClock): number {
+  const [glide, setGlide] = useState<{ from: number; to: number; at: number } | null>(null);
+  useEffect(() => {
+    if (!step) return;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      setGlide({ from: frozen, to: step.to, at: glideAt(frozen, step.to, step.durationMs, now - t0) });
+      if (now - t0 < step.durationMs) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [frozen, step]);
+  // A glide left over from another step (or none now) doesn't count.
+  return step && glide && glide.from === frozen && glide.to === step.to ? glide.at : frozen;
+}
+
+/**
+ * The timeline: game time from the first input to the last, idle stretches included (owner, 2026-12-04). Its own
+ * state (the glide, a drag) re-renders only itself. Dragging seeks to the last input at the thumb's time; over a cycle
+ * not loaded yet it seeks to the cycle's start (the page dims the stage) and, once that loads, on to the time.
+ */
+function Timeline({ index, chunks, position, clock, cyclesPerDay, seek }: TimelineProps) {
   const { t } = useTranslation();
   const chunkLabel = useChunkLabel(index, cyclesPerDay);
-  const n = chunkOf(index, position);
-  const max = index.chunks.length - 1;
-  if (max < 1) return null;
+  const shown = useGlide(clock);
+  const [drag, setDrag] = useState<number | null>(null);
+  // A time dragged to whose cycle is still loading: where to go once it comes.
+  const [pending, setPending] = useState<number | null>(null);
+  const span = timeSpan(index);
+
+  useEffect(() => {
+    if (pending === null) return;
+    const hit = seqAtTime(index, chunks, pending);
+    if (!hit.exact) return;
+    setPending(null);
+    // Unless something else moved the replay to another cycle meanwhile.
+    if (chunkOf(index, position) === chunkAtTime(index, pending) && hit.seq !== position) seek(hit.seq);
+  }, [pending, chunks, index, position, seek]);
+
+  if (!span) return null;
+  const length = span.end - span.start;
+  const onChange = (value: number) => {
+    setDrag(value);
+    const hit = seqAtTime(index, chunks, span.start + value);
+    setPending(hit.exact ? null : span.start + value);
+    if (hit.seq !== position) seek(hit.seq);
+  };
+  const value = (drag ?? (pending === null ? shown - span.start : pending - span.start));
   return (
-    <Slider.Root className="replay-scrubber" value={n} min={0} max={max} step={1} onValueChange={(v) => seek(cycleStart(index, v))}>
+    <Slider.Root
+      className="replay-scrubber"
+      value={Math.min(length, Math.max(0, value))}
+      min={0}
+      max={length}
+      // Pointer and arrow-key resolution: a thousandth of the game; Shift or Page keys move a twentieth.
+      step={Math.max(1, Math.round(length / 1000))}
+      largeStep={50}
+      onValueChange={onChange}
+      onValueCommitted={() => setDrag(null)}
+    >
       <Slider.Control className="replay-scrubber-control">
         <Slider.Track className="replay-scrubber-track">
           <Slider.Indicator className="replay-scrubber-fill" />
-          <Slider.Thumb className="replay-scrubber-thumb" aria-label={t("replay.cycleScrubber")} getAriaValueText={(_, value) => chunkLabel(value)} />
+          <Slider.Thumb
+            className="replay-scrubber-thumb"
+            aria-label={t("replay.timeline")}
+            getAriaValueText={(_, v) => chunkLabel(chunkAtTime(index, span.start + v))}
+          />
         </Slider.Track>
       </Slider.Control>
     </Slider.Root>
