@@ -255,15 +255,24 @@ describe("catalogs in web/src/locales and shared/src/locales", () => {
     }).toEqual({ missing: [], extra: [] });
   });
 
-  // Examine shows a flavour line for every item and equipment type (#574); fr and es follow from the check above.
-  it("every item and equipment type has an Examine flavour line, and none is left over", () => {
-    const wanted = [
+  // Examine shows the original game's flavour line (objects_background.json) for every item and equipment type it has one for (#574); fr and es follow from the check above.
+  it("every item and equipment type the original describes has an Examine flavour line, and none is left over", () => {
+    // Types the original has no flavour line for: their Examine line has none (owner, 2026-12-04).
+    const noOriginal = new Set([
+      ...["uncooked_ration", "cooked_ration", "alien_steak", "steroids", "pheromodem", "fruit_banana", "alien_fruit", "hybrid", "drug"],
+      ...["input_tube", "output_tube", "master_blueprint", "corpse", "megaphone", "customized_blaster"],
+    ].map((t) => examineFlavourKey("item", t)));
+    for (const t of ["SUPERKUBE", "NEROX_MACHINE", "PLASMA_SHIELD", "PLANT_CONTROLLER", "SUPER_CALC"]) noOriginal.add(examineFlavourKey("equipment", t));
+    const all = new Set([
       ...Object.keys(ITEM_TYPES).map((t) => examineFlavourKey("item", t)),
       ...Object.keys(EQUIPMENT_TYPES).map((t) => examineFlavourKey("equipment", t)),
-    ];
-    const keys = [...new Set(wanted)].sort();
+    ]);
     const written = Object.keys(flatten((en["examineFlavour"] ?? {}) as Catalog)).sort();
-    expect({ missing: keys.filter((k) => !written.includes(k)), extra: written.filter((k) => !keys.includes(k)) }).toEqual({ missing: [], extra: [] });
+    expect({
+      missing: [...all].filter((k) => !noOriginal.has(k) && !written.includes(k)).sort(),
+      extra: written.filter((k) => !all.has(k) || noOriginal.has(k)),
+      staleExceptions: [...noOriginal].filter((k) => !all.has(k)),
+    }).toEqual({ missing: [], extra: [], staleExceptions: [] });
   });
 
   // Private glory gain lines and the endgame breakdown name every glory cause (#549); fr and es follow from the check above.
