@@ -33,6 +33,28 @@ vi.mock("../../shared/src/config.ts", async (importOriginal) => {
     },
   };
 });
+// A rules call `act` makes while preparing an input, made to throw when named in `breaks.fn` (#586).
+const { breaks, breakable } = vi.hoisted(() => {
+  const breaks = { fn: null as string | null };
+  const breakable = <F extends (...args: never[]) => unknown>(name: string, real: F): F =>
+    ((...args: Parameters<F>) => {
+      if (breaks.fn === name) throw new Error(`${name} broke`);
+      return real(...args);
+    }) as F;
+  return { breaks, breakable };
+});
+vi.mock("../../shared/src/replay.ts", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("../../shared/src/replay.ts")>();
+  return { ...mod, applyInput: breakable("applyInput", mod.applyInput) };
+});
+vi.mock("../../shared/src/fullView.ts", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("../../shared/src/fullView.ts")>();
+  return { ...mod, fullViewFor: breakable("fullViewFor", mod.fullViewFor) };
+});
+vi.mock("../../shared/src/viewHistory.ts", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("../../shared/src/viewHistory.ts")>();
+  return { ...mod, historyStep: breakable("historyStep", mod.historyStep) };
+});
 import { FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
 import {
   GameRoom,
@@ -858,5 +880,102 @@ describe("GameRoom persistence", () => {
     const { game: stored, overrides } = json<{ game: object; overrides: ConfigOverrides }>(await storage.get("game"));
     expect(stored).not.toHaveProperty("config");
     expect(rebuildGame(json<GameSetup>(await storage.get("setup")), record)).toEqual({ ...stored, config: resolveConfig(overrides) });
+  });
+});
+
+describe("GameRoom act() commits atomically (#586)", () => {
+  const channel = CHAT_CHANNELS[0]!;
+  type Inner = {
+    act: (input: unknown, raw?: string, room?: string | null, hooks?: { onCommit?: () => void; onSaved?: () => void }) => Promise<string | null>;
+    send: (conn: unknown, msg: GameServerMessage) => void;
+    botDriver: { memories: () => Record<string, unknown> };
+  };
+  const inner = (room: Room) => room as unknown as Inner;
+  const fake = (room: Room) => room as unknown as FakeServer;
+  const stored = (storage: FakeStorage) => JSON.stringify([...storage.data]);
+  const errorLines = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((c) => JSON.parse(c[0] as string) as Record<string, unknown>);
+
+  for (const fn of ["applyInput", "fullViewFor", "historyStep", "bot.snapshot"]) {
+    it(`keeps a ${fn} throw local: server_error to the sender, nothing saved, aborted or sent`, async () => {
+      const { room, storage } = await newRoom();
+      const a = connect(room, "tok0");
+      const b = connect(room, "tok1");
+      const before = stored(storage);
+      const game = gameOf(room);
+      const seenByB = b.sent.length;
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      let lines: Record<string, unknown>[] = [];
+      const memories = fn === "bot.snapshot" ? vi.spyOn(inner(room).botDriver, "memories").mockImplementation(() => {
+        throw new Error("snapshot broke");
+      }) : null;
+      breaks.fn = fn;
+      try {
+        await send(room, a, { type: "chat", channel, text: "hello there" });
+      } finally {
+        breaks.fn = null;
+        memories?.mockRestore();
+        lines = errorLines(errors);
+        errors.mockRestore();
+      }
+      expect(lastMsg(a)).toEqual({ type: "error", message: "server_error" });
+      expect(lines).toEqual([expect.objectContaining({ event: "act_prepare_failed", kind: "chat" })]);
+      expect(fake(room).aborted).toBeNull();
+      expect([a.closed, b.closed]).toEqual([null, null]);
+      expect(b.sent.length).toBe(seenByB);
+      expect(stored(storage)).toBe(before);
+      expect(gameOf(room)).toBe(game);
+      // The room carries on: the same message goes through once nothing breaks.
+      await send(room, a, { type: "chat", channel, text: "hello again" });
+      expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "chat", text: "hello again" } });
+    });
+  }
+
+  it("aborts the room when the save fails, without the saved hook or any view", async () => {
+    const { room, storage } = await newRoom();
+    const b = connect(room, "tok1");
+    const seenByB = b.sent.length;
+    const put = vi.spyOn(storage, "put").mockRejectedValueOnce(new Error("storage down"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onCommit = vi.fn();
+    const onSaved = vi.fn();
+    let lines: Record<string, unknown>[] = [];
+    try {
+      await expect(inner(room).act({ type: "seen", players: ["p1"], at: Date.now() }, undefined, undefined, { onCommit, onSaved })).rejects.toThrow("storage down");
+    } finally {
+      put.mockRestore();
+      lines = errorLines(errors);
+      errors.mockRestore();
+    }
+    expect(lines).toEqual([expect.objectContaining({ event: "persist_failed", kind: "seen" })]);
+    expect(fake(room).aborted).toBe("persist_failed");
+    expect(onCommit).toHaveBeenCalledOnce();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(b.sent.length).toBe(seenByB);
+    expect(storage.data.has("input:000000000")).toBe(false);
+  });
+
+  it("runs every step after the save when the saved hook sends to a closed socket", async () => {
+    const { room } = await newRoom();
+    const a = connect(room, "tok0");
+    const b = connect(room, "tok1");
+    a.send = () => {
+      throw new Error("WebSocket is closed");
+    };
+    const proto = Object.getPrototypeOf(room) as { scheduleTick: () => Promise<void> };
+    const tick = vi.spyOn(proto, "scheduleTick");
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const seenByB = b.sent.length;
+    try {
+      const error = await inner(room).act({ type: "seen", players: ["p1"], at: Date.now() }, undefined, undefined, {
+        onSaved: () => inner(room).send(a, { type: "error", message: "server_error" }),
+      });
+      expect(error).toBeNull();
+      expect(tick).toHaveBeenCalled();
+      expect(b.sent.length).toBeGreaterThan(seenByB);
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      tick.mockRestore();
+      errors.mockRestore();
+    }
   });
 });

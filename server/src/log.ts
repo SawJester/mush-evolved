@@ -20,6 +20,8 @@ export type LogEvent =
   | "matchmaker_refresh_failed"
   | "message_failed"
   | "after_save_failed"
+  | "act_prepare_failed"
+  | "persist_failed"
   | "view_failed"
   | "free_accounts_failed"
   | "list_finished_failed"

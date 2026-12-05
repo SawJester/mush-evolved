@@ -111,12 +111,20 @@ export class FakeServer {
   connections = new Set<FakeConnection<never>>();
   /** The room's name (its id), which partyserver sets from the URL or `getServerByName`. */
   name = "test-room";
-  ctx: { storage: FakeStorage };
+  ctx: { storage: FakeStorage; abort: (reason?: string) => void };
+  /** The reason `ctx.abort` was called with, or null. A real abort resets the Durable Object; here it only closes every socket. */
+  aborted: string | null = null;
   constructor(
     ctx: { storage: FakeStorage },
     public env: unknown,
   ) {
-    this.ctx = ctx;
+    this.ctx = {
+      ...ctx,
+      abort: (reason) => {
+        this.aborted = reason ?? "aborted";
+        for (const c of this.connections) c.closed ??= { code: 1011, reason: this.aborted };
+      },
+    };
   }
   /** Open connections only: a closed socket gets nothing more, as with a real one. */
   getConnections(): Iterable<FakeConnection<never>> {

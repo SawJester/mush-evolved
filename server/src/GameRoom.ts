@@ -305,8 +305,11 @@ export class GameRoom extends Server<Env> {
   private singlePlayer = false;
   /** How this game's config differs from `DEFAULT_CONFIG` (`resolveConfig`). */
   private overrides: ConfigOverrides = {};
-  /** The pre-selection launch `join` started, so a second join waits for it instead of launching again. */
-  private launching: Promise<void> | null = null;
+  /**
+   * Every path that picks a seat and joins it (`join`, `spawnBots`) runs through this chain, one at a time, so two
+   * joins never pick the same seat (`seatIdFor`) and the first one's launch is the only one. Never rejects.
+   */
+  private joining: Promise<unknown> = Promise.resolve();
   /** Per seat, so a second device on the seat doesn't double it. */
   private limiter = new RateLimiter(10, 1000);
   /** Per seat, not per connection, so reconnecting doesn't reset it. */
@@ -469,32 +472,41 @@ export class GameRoom extends Server<Env> {
   async join(name: string, character: CharacterId, setup: Setup = STANDARD_SETUP, account?: SeatAccount, language?: LobbyLanguage, lineup?: CharacterId[]): Promise<JoinResult> {
     // The matchmaker launches a new ship elsewhere.
     if (this.retired || this.unavailable) return { ok: false, error: "ship_closed" };
-    if (!this.game && !this.launching) this.language = language ?? null;
-    // One launch even if two joins arrive together.
-    // A launch takes the lineup the lobby drew and showed (lineup.ts); without one (tests), the base crew.
-    this.launching ??= this.game ? Promise.resolve() : this.launch([], {}, shipOverrides(setup), undefined, lineup ?? baseLineup(DEFAULT_CONFIG));
-    await this.launching;
-    const seat: Seat = { id: this.seatIdFor(character), name, isBot: false, character };
-    const token = crypto.randomUUID();
-    // A takeover (#529) replaces the seat's account only if the join succeeds.
-    const previous = this.accounts[seat.id];
-    // Saved with the join itself, so the seat never exists without its token or account.
-    this.tokens[token] = seat.id;
-    if (account) {
-      this.accounts[seat.id] = account.accountId;
-      this.aboard[seat.id] = account.accountId;
-      this.tokenSessions[token] = account.sessionKey;
-    }
-    const error = await this.act({ type: "join", seat });
-    if (error) {
-      delete this.tokens[token];
-      if (previous !== undefined) this.accounts[seat.id] = previous;
-      else delete this.accounts[seat.id];
-      delete this.aboard[seat.id];
-      delete this.tokenSessions[token];
-      return { ok: false, error };
-    }
-    return { ok: true, token, ...this.status() };
+    return this.serialJoin(async (): Promise<JoinResult> => {
+      if (this.retired || this.unavailable) return { ok: false, error: "ship_closed" };
+      // One launch even if two joins arrive together: the second runs after the first's.
+      // A launch takes the lineup the lobby drew and showed (lineup.ts); without one (tests), the base crew.
+      if (!this.game) {
+        this.language = language ?? null;
+        await this.launch([], {}, shipOverrides(setup), undefined, lineup ?? baseLineup(DEFAULT_CONFIG));
+      }
+      const seat: Seat = { id: this.seatIdFor(character), name, isBot: false, character };
+      const token = crypto.randomUUID();
+      // Set in the join's commit, saved with it: the seat never exists without its token or account, and a refused
+      // join (or one that failed to prepare) changes none of them. A takeover (#529) replaces the seat's account.
+      const error = await this.act({ type: "join", seat }, undefined, undefined, {
+        joinAccount: account?.accountId,
+        onCommit: () => {
+          this.tokens[token] = seat.id;
+          if (!account) return;
+          this.accounts[seat.id] = account.accountId;
+          this.aboard[seat.id] = account.accountId;
+          this.tokenSessions[token] = account.sessionKey;
+        },
+      });
+      // A join that failed to prepare (logged by `act`) is no refusal: the matchmaker would take it for a closed ship.
+      // Thrown, it answers `join_failed` and the player can try again.
+      if (error === "server_error") throw new Error("Join failed to prepare");
+      if (error) return { ok: false, error };
+      return { ok: true, token, ...this.status() };
+    });
+  }
+
+  /** Runs `task` after every seat pick and join queued before it (`joining`). */
+  private serialJoin<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.joining.then(task);
+    this.joining = run.catch(() => {});
+    return run;
   }
 
   /**
@@ -511,15 +523,22 @@ export class GameRoom extends Server<Env> {
     // Characters are cosmetic, so Math.random is fine for the shuffle.
     const picks = character ? [character] : this.game.lineup.filter((id) => !taken.includes(id)).sort(() => Math.random() - 0.5);
     let error: string | null = null;
+    let closed = false;
     for (const pick of picks) {
-      // Full, or the Mush are chosen.
-      if (!this.game?.preselection) break;
-      const number = this.game.players.filter((p) => p.isBot && !p.unclaimed).length + 1;
-      // Bots are always labeled as AI to players.
-      // i18n-ignore: a player name; the client marks bots as AI from isBot
-      const seat: Seat = { id: this.seatIdFor(pick), name: `Bot ${number} (AI)`, isBot: true, botKind: "logParrot", character: pick };
-      error = await this.act({ type: "join", seat });
-      if (error) break;
+      // Each bot's seat pick and join in the join queue, so a human joining meanwhile never gets the same seat.
+      error = await this.serialJoin(async () => {
+        // Full, or the Mush are chosen.
+        if (!this.game?.preselection) {
+          closed = true;
+          return null;
+        }
+        const number = this.game.players.filter((p) => p.isBot && !p.unclaimed).length + 1;
+        // Bots are always labeled as AI to players.
+        // i18n-ignore: a player name; the client marks bots as AI from isBot
+        const seat: Seat = { id: this.seatIdFor(pick), name: `Bot ${number} (AI)`, isBot: true, botKind: "logParrot", character: pick };
+        return this.act({ type: "join", seat });
+      });
+      if (error || closed) break;
     }
     this.botDriver.init();
     this.botDriver.schedule();
@@ -726,13 +745,12 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Remembers each seat's role and character the moment the Mush are chosen (at launch when there is no
-   * pre-selection), for the list of finished games: alpha Mush are the ones Mush then (#155). Saved with the input.
+   * Each seat's role and character as of `game`: the ones noted already, or the moment the Mush are chosen (at launch
+   * when there is no pre-selection), for the list of finished games: alpha Mush are the ones Mush then (#155). Saved
+   * with the input. Null before then.
    */
-  private noteStarts(): void {
-    const game = this.game;
-    if (this.starts !== null || !game || game.preselection) return;
-    this.starts = seatStarts(game);
+  private startsAfter(game: GameState): Record<PlayerId, SeatStart> | null {
+    return this.starts ?? (game.preselection ? null : seatStarts(game));
   }
 
   /**
@@ -931,7 +949,7 @@ export class GameRoom extends Server<Env> {
     this.game = stampEntries(startGame(setup), now);
     this.tokens = tokens;
     this.listed = false;
-    this.noteStarts();
+    this.starts = this.startsAfter(this.game);
     await this.ctx.storage.put("setup", setup);
     await this.persist();
     this.botDriver.init();
@@ -1190,46 +1208,59 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * The only place the game changes. Applies the input, then records it with
-   * the new snapshot. Returns an error message, or null on success. With `room`, only the views of people in that
-   * room are sent again (a walk changes no one else's); with null, none are.
+   * The only place the game changes. Applies the input, then records it with the new snapshot. Returns an error code,
+   * or null on success. With `room`, only the views of people in that room are sent again (a walk changes no one
+   * else's); with null, none are.
+   *
+   * Invariants (server/CLAUDE.md, "`act()` invariants"):
+   * - No await between reading `this.game` and committing: anything async (a join's `account:` read) comes first, or
+   *   two interleaved calls would build on the same game and one would be lost.
+   * - Prepare has no side effects: the next state, its stamps, chat outbox, starts, `endedAt`, full view, history step,
+   *   record entries and bot memories are all computed before anything on `this` changes. A throw there is local: it
+   *   logs `act_prepare_failed` and returns `server_error`, and no socket, queue or storage is touched.
+   * - `this` changes only in one synchronous commit block (with `onCommit`), right before `persist()`.
+   * - Only a `persist()` failure aborts the room (`ctx.abort`), since memory may then be ahead of storage; nothing after
+   *   it runs. `onSaved` runs once the input is saved, before any view is sent.
+   *
+   * `joinAccount` is the account taking the seat of a `join` (passed in, never read from uncommitted `accounts`).
    */
-  private async act(input: Input, raw?: string, room?: string | null): Promise<string | null> {
+  private async act(
+    input: Input,
+    raw?: string,
+    room?: string | null,
+    { joinAccount, onCommit, onSaved }: { joinAccount?: string; onCommit?: () => void; onSaved?: () => void } = {},
+  ): Promise<string | null> {
     if (!this.game) return "no_game";
-    // Read before the game changes, so nothing awaits between applying the input and saving it.
-    const account = input.type === "join" ? this.accounts[input.seat.id] : undefined;
-    const takeover = input.type === "join" && account !== undefined && (await this.ctx.storage.get(accountKey(input.seat.id))) !== undefined;
-    if (!this.game) return "no_game";
-    const firstChatId = this.game.nextChatId;
-    const before = this.game;
-    const starts = this.starts;
-    const result = applyInput(this.game, input);
-    if (!result.ok) return result.error;
-    // One time for the stamps and the record, so a rebuild stamps the same (rebuildGame).
-    const now = Date.now();
-    this.game = stampEntries(result.state, now);
-    // Sealed chat pages are stored beside the snapshot, in the same write (#355, chat.ts `pushChat`).
-    const outbox = takeChatOutbox(this.game);
-    this.noteStarts();
-    if (this.game.phase === "ended") this.endedAt ??= now;
-    // The player message the input posted (`chat`, or a reply appended by `shareReport`).
-    const chatId = this.game.chat.find((m) => m.id >= firstChatId && m.from !== null)?.id;
-    const full = fullViewFor(this.game, this.starts);
-    const history = historyStep(this.lastFull, () => fullViewFor(before, starts), full, input.type === "cycle", this.build);
-    this.lastFull = full;
-    const recorded: RecordedInput = { at: now, input, ...(raw !== undefined && { raw }), ...(chatId !== undefined && { chatId }), history };
-    const seq = this.inputs++;
-    const entries: Record<string, unknown> = { [inputKey(seq)]: recorded };
-    if (input.type === "join" && account !== undefined) {
-      // The seat's first account is `account:<seat>` for good; a later one (a takeover, #529) is a `holder:` entry (#531).
-      if (takeover) entries[holderKey(seq)] = { seat: input.seat.id, accountId: account, at: now };
-      else entries[accountKey(input.seat.id)] = account;
+    let next;
+    try {
+      // The one await, before the game is read: whether the seat already has a first account (a takeover, #531).
+      const takeover = input.type === "join" && joinAccount !== undefined && (await this.ctx.storage.get(accountKey(input.seat.id))) !== undefined;
+      if (!this.game) return "no_game";
+      next = this.prepare(this.game, input, raw, joinAccount, takeover);
+    } catch (e) {
+      logError("act_prepare_failed", { roomId: this.name, kind: input.type, ...snapshotFailure(e) });
+      return "server_error";
     }
-    for (const { channel, page, messages } of outbox.sealed) entries[chatPageKey(channel, page)] = messages;
-    await this.persist(entries, outbox.dropped.flatMap(({ channel, pages }) => Array.from({ length: pages }, (_, page) => chatPageKey(channel, page))));
+    if (!next.ok) return next.error;
+    // Commit: synchronous, and nothing on `this` changed before it.
+    this.game = next.game;
+    this.starts = next.starts;
+    this.endedAt = next.endedAt;
+    this.lastFull = next.full;
+    this.inputs = next.seq + 1;
+    onCommit?.();
+    try {
+      await this.persist(next.entries, next.deletes, next.memories);
+    } catch (e) {
+      // Memory is ahead of storage: reset the room, so it reloads what was saved. Nothing after this runs.
+      logError("persist_failed", { roomId: this.name, kind: input.type, ...snapshotFailure(e) });
+      this.ctx.abort("persist_failed");
+      throw e;
+    }
     // The input is saved, so it happened: each step from here on fails on its own (logged), so one failure can't skip
     // the bots or the alarm after it.
     const kind = input.type;
+    if (onSaved) await this.afterSave(kind, onSaved);
     if (room !== null) await this.afterSave(kind, () => this.broadcastViews(room));
     if (input.type === "toggleCheckbox") await this.afterSave(kind, () => this.sendChatEdit(input.channel, input.seq));
     // Saved with the next input; until then a restart only repeats an idempotent write.
@@ -1239,6 +1270,41 @@ export class GameRoom extends Server<Env> {
     await this.afterSave(kind, () => this.botDriver.schedule());
     await this.afterSave(kind, () => this.scheduleTick());
     return null;
+  }
+
+  /**
+   * Everything `act` commits for `input` applied to `before`, without changing anything on `this` (`applyInput`
+   * clones the state, and the stamps and outbox change only that clone). May throw.
+   */
+  private prepare(before: GameState, input: Input, raw: string | undefined, joinAccount: string | undefined, takeover: boolean) {
+    const firstChatId = before.nextChatId;
+    const result = applyInput(before, input);
+    if (!result.ok) return { ok: false as const, error: result.error };
+    // One time for the stamps and the record, so a rebuild stamps the same (rebuildGame).
+    const now = Date.now();
+    const game = stampEntries(result.state, now);
+    // Sealed chat pages are stored beside the snapshot, in the same write (#355, chat.ts `pushChat`).
+    const outbox = takeChatOutbox(game);
+    const starts = this.startsAfter(game);
+    const endedAt = this.endedAt ?? (game.phase === "ended" ? now : null);
+    // The player message the input posted (`chat`, or a reply appended by `shareReport`).
+    const chatId = game.chat.find((m) => m.id >= firstChatId && m.from !== null)?.id;
+    const full = fullViewFor(game, starts);
+    const oldStarts = this.starts;
+    const history = historyStep(this.lastFull, () => fullViewFor(before, oldStarts), full, input.type === "cycle", this.build);
+    const recorded: RecordedInput = { at: now, input, ...(raw !== undefined && { raw }), ...(chatId !== undefined && { chatId }), history };
+    const seq = this.inputs;
+    const entries: Record<string, unknown> = { [inputKey(seq)]: recorded };
+    if (input.type === "join" && joinAccount !== undefined) {
+      // The seat's first account is `account:<seat>` for good; a later one (a takeover, #529) is a `holder:` entry (#531).
+      if (takeover) entries[holderKey(seq)] = { seat: input.seat.id, accountId: joinAccount, at: now };
+      else entries[accountKey(input.seat.id)] = joinAccount;
+    }
+    for (const { channel, page, messages } of outbox.sealed) entries[chatPageKey(channel, page)] = messages;
+    const deletes = outbox.dropped.flatMap(({ channel, pages }) => Array.from({ length: pages }, (_, page) => chatPageKey(channel, page)));
+    // Each bot's memory is taken once, here, and saved with the game (#440).
+    const memories = this.botDriver.memories();
+    return { ok: true as const, game, starts, endedAt, full, seq, entries, deletes, memories };
   }
 
   /**
@@ -1457,7 +1523,7 @@ export class GameRoom extends Server<Env> {
    * (a deleted private channel's pages) are issued in the same turn with no await between, so storage commits them
    * with it.
    */
-  private async persist(entries: Record<string, unknown> = {}, deletes: readonly string[] = []): Promise<void> {
+  private async persist(entries: Record<string, unknown> = {}, deletes: readonly string[] = [], memories: Record<string, unknown> = this.botDriver.memories()): Promise<void> {
     if (!this.game) return;
     const { config: _, ...game } = this.game;
     const stored: StoredRoom = {
@@ -1485,11 +1551,19 @@ export class GameRoom extends Server<Env> {
     // Storage deletes at most 128 keys a call.
     for (let i = 0; i < deletes.length; i += 128) writes.push(this.ctx.storage.delete(deletes.slice(i, i + 128)));
     // Each bot's memory goes in the same put as the game (#440), so the two can't disagree after a crash.
-    writes.push(this.ctx.storage.put({ ...entries, ...this.botDriver.memories(), game: stored }));
+    writes.push(this.ctx.storage.put({ ...entries, ...memories, game: stored }));
     await Promise.all(writes);
   }
 
+  /**
+   * The one place a message goes out. A socket that closed or errored (say mid-await, after the input was saved) throws
+   * on send; that is ignored here, as partyserver does, so the steps after a save always run.
+   */
   private send(connection: Connection, msg: GameServerMessage): void {
-    connection.send(JSON.stringify(msg));
+    try {
+      connection.send(JSON.stringify(msg));
+    } catch {
+      // Closed: it gets nothing more.
+    }
   }
 }
