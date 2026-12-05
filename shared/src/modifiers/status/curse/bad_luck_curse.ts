@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 // Bad Luck (owner, 2026-11-22), a curse from the Mush skill Nightmarish (actions/nightmare.ts): 8-16 cycles (config.ts).
 // Every action's random injury and dirt chances are multiplied by `badLuckCurse.injuryFactor` and `dirtFactor` (4), and

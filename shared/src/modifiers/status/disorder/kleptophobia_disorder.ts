@@ -1,5 +1,5 @@
-import { gainMorale } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
+import { gainMorale } from "../../../adjustStats.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 // Kleptophobia (owner, 2026-11-26): a disorder, so it lasts forever and does nothing to a Mush or while calmed
 // (`modifierIds`). Dropping an item costs `dropAp` AP (its base price, so Agoraphobia's surcharge adds to it), and an

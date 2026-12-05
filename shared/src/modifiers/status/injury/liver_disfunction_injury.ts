@@ -1,8 +1,8 @@
-import { changeAP, updateMaxValues } from "../adjustStats.ts";
-import { foaming, vomit } from "../diseases.ts";
-import { ITEM_TYPES } from "../itemTypes.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { changeAP, updateMaxValues } from "../../../adjustStats.ts";
+import { foaming, vomit } from "../../../diseases.ts";
+import { ITEM_TYPES } from "../../../itemTypes.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Max health lost. */
 const MAX_HP_LOSS = 2;

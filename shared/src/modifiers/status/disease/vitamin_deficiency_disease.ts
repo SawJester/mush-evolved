@@ -1,6 +1,6 @@
-import { weakness } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { weakness } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Success chance kept on any action with a roll: 15% off, relative. */
 const SUCCESS_FACTOR = 0.85;

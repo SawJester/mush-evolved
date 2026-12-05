@@ -1,6 +1,6 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
-import { isShot } from "./shots.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { isShot } from "../shots.ts";
 
 /** Success chance kept on a shot: 40% off, relative, as the shoulder injuries. */
 const SHOT_FACTOR = 0.6;

@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Bodyguard (owner, 2026-11-14 & 2026-11-24):
 // - Guard costs `bodyguard.guardApDiscount` (1) AP less (free), never below 0.

@@ -1,6 +1,6 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { damage } from "../death.ts";
-import type { Modifier } from "../modifiers.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { damage } from "../../../death.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 /** Bleeding: `loss` max health, and `loss` health at each cycle change (death from it is `bled`). */
 const bleeding = (loss: number): Modifier => ({

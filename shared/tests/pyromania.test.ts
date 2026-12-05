@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDisease, disorderCalmed } from "../src/diseases.ts";
 import { actionSuccessRate, type CostContext } from "../src/modifiers.ts";
-import { pyromania_disorder } from "../src/modifiers/pyromania_disorder.ts";
+import { pyromania_disorder } from "../src/modifiers/status/disorder/pyromania_disorder.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState, PlayerState } from "../src/types.ts";
 import { costOf, makeSeats, mustApply, nextCycle, noCharacterModifiers, offered, player, testConfig } from "./support.ts";

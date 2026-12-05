@@ -1,5 +1,5 @@
-import type { Action } from "../types.ts";
-import type { ActionTag } from "../actions/action.ts";
+import type { Action } from "../../types.ts";
+import type { ActionTag } from "../../actions/action.ts";
 
 /**
  * Whether an action is a shot, for effects on every shot's success chance (Pink Eye, Busted Arm Joint): anything tagged

@@ -1,8 +1,8 @@
-import { gainMorale, updateMaxValues } from "../adjustStats.ts";
-import { damage } from "../death.ts";
-//import { logPrivate } from "../log.ts";
-import { diseaseAffects } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
+import { gainMorale, updateMaxValues } from "../../../adjustStats.ts";
+import { damage } from "../../../death.ts";
+//import { logPrivate } from "../../../log.ts";
+import { diseaseAffects } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 export const extreme_tinnitus_disease: Modifier = {
   onShipMovement(next, player) {

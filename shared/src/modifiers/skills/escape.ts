@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Skill "escape" (shown as Elusive/Sneak; owner, 2026-11-06): a punch or a melee-weapon attack aimed at the holder
 // has its success chance multiplied by `escape.meleeSuccessFactor` (0.75, a quarter off, relative). Interrogate is

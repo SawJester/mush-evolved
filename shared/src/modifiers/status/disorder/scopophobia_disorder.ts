@@ -1,6 +1,6 @@
-import { hasCamera } from "../log.ts";
-import type { Modifier } from "../modifiers.ts";
-import type { GameState, PlayerState } from "../types.ts";
+import { hasCamera } from "../../../log.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import type { GameState, PlayerState } from "../../../types.ts";
 
 /** Whether the holder is being watched: a working installed camera or another living player (human or Mush) is in their room. */
 export function watched(state: Readonly<GameState>, player: Readonly<PlayerState>): boolean {

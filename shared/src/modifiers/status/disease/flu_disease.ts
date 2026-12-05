@@ -1,10 +1,10 @@
-import { changeMP, updateMaxValues } from "../adjustStats.ts";
-import { damage } from "../death.ts";
-import { soil } from "../dirt.ts";
-import { canHaveSpecialLogs, diseaseAffects, vomit } from "../diseases.ts";
-import { ITEM_TYPES } from "../itemTypes.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { changeMP, updateMaxValues } from "../../../adjustStats.ts";
+import { damage } from "../../../death.ts";
+import { soil } from "../../../dirt.ts";
+import { canHaveSpecialLogs, diseaseAffects, vomit } from "../../../diseases.ts";
+import { ITEM_TYPES } from "../../../itemTypes.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Chance to lose 1 MP at each cycle change. */
 const CYCLE_MP_CHANCE = 0.33;

@@ -1,10 +1,10 @@
-import { changeAP, changeMP, updateMaxValues } from "../adjustStats.ts";
-import { damage } from "../death.ts";
-import { soil } from "../dirt.ts";
-import { canHaveSpecialLogs, diseaseAffects, vomit } from "../diseases.ts";
-import { ITEM_TYPES } from "../itemTypes.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { changeAP, changeMP, updateMaxValues } from "../../../adjustStats.ts";
+import { damage } from "../../../death.ts";
+import { soil } from "../../../dirt.ts";
+import { canHaveSpecialLogs, diseaseAffects, vomit } from "../../../diseases.ts";
+import { ITEM_TYPES } from "../../../itemTypes.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 import { sickPiloting } from "./sickPiloting.ts";
 
 /** Chance to lose 1 health at each cycle change. */

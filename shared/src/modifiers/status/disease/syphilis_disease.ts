@@ -1,7 +1,7 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { sneeze } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { sneeze } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Chance to sneeze (a public log) on entering a room. */
 const ENTER_SNEEZE_CHANCE = 0.16;

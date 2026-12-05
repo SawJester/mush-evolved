@@ -1,7 +1,7 @@
-import { damage } from "../death.ts";
-import { bite, canHaveSpecialLogs, diseaseAffects, foaming } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { damage } from "../../../death.ts";
+import { bite, canHaveSpecialLogs, diseaseAffects, foaming } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Health lost at each cycle change. */
 const CYCLE_DAMAGE = 2;

@@ -1,7 +1,7 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { addDisease } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { addDisease } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Chance that a Missing Finger brings a Haemorrhage when it appears. */
 const HAEMORRHAGE_CHANCE = 0.2;

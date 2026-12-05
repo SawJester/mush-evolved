@@ -1,6 +1,6 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { damage } from "../death.ts";
-import type { Modifier } from "../modifiers.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { damage } from "../../../death.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 /** Extra AP on every action that already costs AP. */
 const AP_SURCHARGE = 2;

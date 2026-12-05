@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 /** What Depression takes off the AP and morale caps. */
 const MAX_LOSS = 2;

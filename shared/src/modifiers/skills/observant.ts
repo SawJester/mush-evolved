@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Observant (owner, 2026-11-14; eMushpedia Observateur): Search costs `observant.searchApDiscount` AP less, never below 0.
 // Its other half, a chance to reveal covert actions done in the holder's room, is in `logCovert` (log.ts), since it

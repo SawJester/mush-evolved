@@ -1,8 +1,8 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { killPlayer } from "../death.ts";
-import { catchIncidentDisease } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { killPlayer } from "../../../death.ts";
+import { catchIncidentDisease } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Chance to catch one of `config.diseases.incidentDiseases` at each cycle change. */
 const CYCLE_DISEASE_CHANCE = 0.03;

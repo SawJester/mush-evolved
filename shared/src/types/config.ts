@@ -363,11 +363,11 @@ export interface GameConfig {
   agoraphobia: { crowd: number; apSurcharge: number; mpSurcharge: number; moraleLoss: number };
   /** Kleptophobia (owner, 2026-11-26): the holder's drop costs `dropAp` AP (before other surcharges), and an item of theirs lost on an expedition costs them `moraleLoss` morale. */
   kleptophobia: { dropAp: number; moraleLoss: number };
-  pyromania: { maxMoraleLoss: number; extinguishFactor: number; compelChance: number; compelledCycles: number; igniteAp: number; moraleLoss: number; graceCycles: number }; // Pyromania (modifiers/pyromania_disorder.ts, owner 2026-11-27).
-  aquaphobia: { apSurcharge: number; moraleLoss: number }; // Aquaphobia (modifiers/aquaphobia_disorder.ts, owner 2026-11-27).
-  kinesiophobia: { moraleLoss: number }; // Kinesiophobia (modifiers/kinesiophobia_disorder.ts, owner 2026-11-28).
-  scopophobia: { successFactor: number }; // Scopophobia (modifiers/scopophobia_disorder.ts, owner 2026-11-28).
-  sud: { maxMoraleLoss: number; successFactor: number; injuryFactor: number; dirtFactor: number; extraMoraleLoss: number; drugPauseCycles: number }; // Addiction (modifiers/sud_disorder.ts, owner 2026-11-27).
+  pyromania: { maxMoraleLoss: number; extinguishFactor: number; compelChance: number; compelledCycles: number; igniteAp: number; moraleLoss: number; graceCycles: number }; // Pyromania (modifiers/status/disorder/pyromania_disorder.ts, owner 2026-11-27).
+  aquaphobia: { apSurcharge: number; moraleLoss: number }; // Aquaphobia (modifiers/status/disorder/aquaphobia_disorder.ts, owner 2026-11-27).
+  kinesiophobia: { moraleLoss: number }; // Kinesiophobia (modifiers/status/disorder/kinesiophobia_disorder.ts, owner 2026-11-28).
+  scopophobia: { successFactor: number }; // Scopophobia (modifiers/status/disorder/scopophobia_disorder.ts, owner 2026-11-28).
+  sud: { maxMoraleLoss: number; successFactor: number; injuryFactor: number; dirtFactor: number; extraMoraleLoss: number; drugPauseCycles: number }; // Addiction (modifiers/status/disorder/sud_disorder.ts, owner 2026-11-27).
   sanity: {
     start: number; deathLoss: number; witnessLoss: number; killLoss: number; killChanceFactor: number; lowMorale: number;
     /** A disorder can only be gained while sanity is below its threshold (owner, 2026-11-28); one missing here has none. */
@@ -951,7 +951,7 @@ export interface GameConfig {
     shot: { cost: { ap: number }; chance: number; failureMultiplier: number; damage: [number, number]; pilotAccuracyFactor: number };
     cleanChance: number;
     // Owner, 2026-12-03: Slight Nausea and Gastroenteritis each add this many AP to a human's Take off, Land, Land on
-    // planet and Icarus launch (modifiers/sickPiloting.ts); they used to ground the player instead.
+    // planet and Icarus launch (modifiers/status/disease/sickPiloting.ts); they used to ground the player instead.
     sickPilotingApSurcharge: number;
     rough: { hull: [number, number]; armor: number; hp: [number, number] };
     // Collect scrap: pieces per try as weights by count (index = count); while hunters remain, the ship's armor loss and

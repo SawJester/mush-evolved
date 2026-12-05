@@ -1,6 +1,6 @@
-import { addDisease } from "../diseases.ts";
+import { addDisease } from "../../../diseases.ts";
 import { legInjury } from "./legInjury.ts";
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 const base = legInjury({ maxHpLoss: 4, maxMpLoss: 12 });
 

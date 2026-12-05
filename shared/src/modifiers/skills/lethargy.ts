@@ -1,5 +1,5 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
+import { updateMaxValues } from "../../adjustStats.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Skill "lethargy" (owner, 2026-11-01): the AP cap is multiplied by
 // `lethargy.maxApMultiplier` (2). From the `cyclesLying`th cycle change spent lying down on, each one gives

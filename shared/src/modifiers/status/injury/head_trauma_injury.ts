@@ -1,7 +1,7 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { killPlayer } from "../death.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { killPlayer } from "../../../death.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Max health lost. */
 const MAX_HP_LOSS = 3;

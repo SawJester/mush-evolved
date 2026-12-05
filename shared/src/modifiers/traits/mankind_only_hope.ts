@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Chun's Mankind's Only Hope trait (owner, 2026-10-18; a skill in the original, a trait here): while she is
 // alive the whole crew loses `mankindOnlyHope.moraleLossCut` less morale each day, so her death (as human or

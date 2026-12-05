@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 /**
  * A skill that grants care points: `config.heal.effect[key]` at the start of every day (the `carePointsPerDay` fold; picking

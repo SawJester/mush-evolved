@@ -1,5 +1,5 @@
-import { addDisease, diseaseAffects } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
+import { addDisease, diseaseAffects } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 /** What a spore gives a carrier. */
 const ON_SPORE = "quincks_oedema_disease";

@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Skill "botanic" (Botanist), per the owner 2026-10-22: 2 garden points at the start of each day (twice that when picked: `skillPicked`), held up to
 // config.botany.capPoints (the original's +2 a day, max 4). A point pays for watering, treating or sowing a plant in

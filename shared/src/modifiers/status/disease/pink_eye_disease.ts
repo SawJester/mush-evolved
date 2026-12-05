@@ -1,5 +1,5 @@
-import type { Modifier } from "../modifiers.ts";
-import { isShot } from "./shots.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { isShot } from "../shots.ts";
 
 /** Success chance kept on a shot: a quarter off, relative. */
 const SHOT_SUCCESS_FACTOR = 0.75;

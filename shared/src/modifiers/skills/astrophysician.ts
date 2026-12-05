@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Skill "astrophysician" (Astrophysicien), per the owner 2026-10-27 (the original skills.json): Scan for planets costs
 // `config.astrophysicist.scanApDiscount` AP less, and each remote analysis reveals `extraSectors` more. Its NERON project bonus is in

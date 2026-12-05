@@ -24,7 +24,7 @@ function logBed(state: GameState, player: Readonly<PlayerState>, key: string): v
   else logPublic(state, player.room, key, { name: player.character });
 }
 
-/** Stiff Neck keeps you out of bed (owner, 2026-11-20; modifiers/stiff_neck_injury.ts). */
+/** Stiff Neck keeps you out of bed (owner, 2026-11-20; modifiers/status/injury/stiff_neck_injury.ts). */
 function stiffNeck(player: Readonly<PlayerState>): boolean {
   return player.modifiers.includes("stiff_neck_injury");
 }

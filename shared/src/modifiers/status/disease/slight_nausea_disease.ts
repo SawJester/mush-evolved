@@ -1,6 +1,6 @@
-import { vomit } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { vomit } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 import { sickPiloting } from "./sickPiloting.ts";
 
 /** Chance to vomit on entering a room. */

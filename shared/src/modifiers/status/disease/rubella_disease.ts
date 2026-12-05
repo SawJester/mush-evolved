@@ -1,7 +1,7 @@
-import { changeMP, updateMaxValues } from "../adjustStats.ts";
-import { diseaseAffects, itchy } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { changeMP, updateMaxValues } from "../../../adjustStats.ts";
+import { diseaseAffects, itchy } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Chance to lose 1 MP at each cycle change. */
 const CYCLE_MP_CHANCE = 0.5;

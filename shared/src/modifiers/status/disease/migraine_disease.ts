@@ -1,6 +1,6 @@
-import { diseaseAffects } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { diseaseAffects } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Chance, at a cycle change spent lying down, that the bed gives no extra AP. */
 const NO_REST_CHANCE = 0.3;

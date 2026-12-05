@@ -1,5 +1,5 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 /** Max health lost. */
 const MAX_HP_LOSS = 3;

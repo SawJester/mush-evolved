@@ -1,9 +1,9 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { ITEM_TYPES } from "../itemTypes.ts";
-import { itemsIn } from "../items.ts";
-import { logPublic } from "../log.ts";
-import type { Modifier } from "../modifiers.ts";
-import { isShot } from "./shots.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { ITEM_TYPES } from "../../../itemTypes.ts";
+import { itemsIn } from "../../../items.ts";
+import { logPublic } from "../../../log.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { isShot } from "../shots.ts";
 
 // Bruised Shoulder (owner, 2026-11-18): -1 max health, and every shot's success chance (`isShot`, shots.ts) x0.9.
 export const bruised_shoulder_injury: Modifier = {

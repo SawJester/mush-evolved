@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Skill "persistent" (Persevérant), per the owner 2026-10-25: after a miss the chance of the next try grows faster.
 // Every action with odds keeps a failure streak (actions/action.ts `chance`); this multiplier replaces the action's own

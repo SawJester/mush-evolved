@@ -1,6 +1,6 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
-import { isShot } from "./shots.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { isShot } from "../shots.ts";
 
 /** Extra AP on every action that already costs AP. */
 const AP_SURCHARGE = 2;

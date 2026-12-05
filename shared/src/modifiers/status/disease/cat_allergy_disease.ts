@@ -1,8 +1,8 @@
-import { gainMorale } from "../adjustStats.ts";
-import { addDisease, diseaseAffects, sneeze } from "../diseases.ts";
-import { CAT_ITEM } from "../itemIds.ts";
-import type { Modifier } from "../modifiers.ts";
-import type { GameState, PlayerState, RoomId } from "../types.ts";
+import { gainMorale } from "../../../adjustStats.ts";
+import { addDisease, diseaseAffects, sneeze } from "../../../diseases.ts";
+import { CAT_ITEM } from "../../../itemIds.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import type { GameState, PlayerState, RoomId } from "../../../types.ts";
 
 export const CAT_ALLERGY = "cat_allergy_disease";
 /** Morale lost each time the carrier and Schrödinger meet. */

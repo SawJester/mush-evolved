@@ -1,7 +1,7 @@
-import { isInactive } from "../inactivity.ts";
-import { isComatose } from "../statuses.ts";
-import type { Modifier } from "../modifiers.ts";
-import type { GameState, PlayerState } from "../types.ts";
+import { isInactive } from "../../inactivity.ts";
+import { isComatose } from "../../statuses.ts";
+import type { Modifier } from "../../modifiers.ts";
+import type { GameState, PlayerState } from "../../types.ts";
 
 // Terrence's wheelchair (owner, 2026-10-19; updated 2026-11-24 to match eMush while keeping Accommodate):
 // - Solo AP-to-MP conversions yield `wheelchair.conversionMpPenalty` (2) fewer MP (clamped at 0).

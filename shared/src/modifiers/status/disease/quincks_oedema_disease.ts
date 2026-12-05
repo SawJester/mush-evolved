@@ -1,8 +1,8 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { damage } from "../death.ts";
-import { addDisease, diseaseAffects } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollInt } from "../rng.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { damage } from "../../../death.ts";
+import { addDisease, diseaseAffects } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollInt } from "../../../rng.ts";
 
 /** Health lost when the disease is caught. */
 const CONTRACT_DAMAGE = 6;

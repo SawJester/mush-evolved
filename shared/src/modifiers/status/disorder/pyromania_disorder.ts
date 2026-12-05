@@ -1,7 +1,7 @@
-import { gainMorale } from "../adjustStats.ts";
-import { logPrivate } from "../log.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { gainMorale } from "../../../adjustStats.ts";
+import { logPrivate } from "../../../log.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 const EXTINGUISH_ACTIONS: readonly string[] = ["extinguish", "extinguish_manually"];
 

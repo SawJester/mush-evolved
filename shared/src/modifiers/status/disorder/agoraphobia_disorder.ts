@@ -1,6 +1,6 @@
-import { gainMorale } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
-import type { GameState, PlayerState } from "../types.ts";
+import { gainMorale } from "../../../adjustStats.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import type { GameState, PlayerState } from "../../../types.ts";
 
 /**
  * Whether the holder's room is crowded: at least `config.agoraphobia.crowd` living crew members (the holder included,

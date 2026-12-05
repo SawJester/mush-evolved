@@ -1,8 +1,8 @@
-import { damage } from "../death.ts";
-import { soil } from "../dirt.ts";
-import { canHaveSpecialLogs, diseaseAffects, itchy } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { damage } from "../../../death.ts";
+import { soil } from "../../../dirt.ts";
+import { canHaveSpecialLogs, diseaseAffects, itchy } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Chance to scratch (a public log) on entering a room. */
 const ENTER_ITCH_CHANCE = 0.16;

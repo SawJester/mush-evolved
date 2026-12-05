@@ -1,7 +1,7 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { canHaveSpecialLogs } from "../diseases.ts";
-import { soil } from "../dirt.ts";
-import type { Modifier } from "../modifiers.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { canHaveSpecialLogs } from "../../../diseases.ts";
+import { soil } from "../../../dirt.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 export const fungal_infection_disease: Modifier = {
   onCycle(next, player) {

@@ -1,5 +1,5 @@
-import { calmDisorderFor } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
+import { calmDisorderFor } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 // Addiction, `sud_disorder` (owner, 2026-11-27): a disorder, so it lasts forever and does nothing to a Mush or while calmed
 // (`modifierIds`). -`maxMoraleLoss` max morale; every action's success chance x`successFactor` and its injury and dirt

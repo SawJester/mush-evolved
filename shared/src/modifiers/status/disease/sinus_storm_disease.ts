@@ -1,8 +1,8 @@
-import { changeMP } from "../adjustStats.ts";
-import { damage } from "../death.ts";
-import { diseaseAffects, sneeze } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { changeMP } from "../../../adjustStats.ts";
+import { damage } from "../../../death.ts";
+import { diseaseAffects, sneeze } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Chance to lose 1 MP at each cycle change. */
 const CYCLE_MP_CHANCE = 0.3;

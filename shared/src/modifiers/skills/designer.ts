@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Skill "designer" (the original's Conceptor; renamed by the owner, 2026-10-24): 2 Designer points each day (twice that when
 // picked: `skillPicked`), held up to config.designer.capPoints. They pay for NERON projects only (actions/project.ts), unlike the

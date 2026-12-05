@@ -1,6 +1,6 @@
-import type { Action } from "../actions.ts";
-import { diseaseAffects } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
+import type { Action } from "../../../actions.ts";
+import { diseaseAffects } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 /** The piloting actions a sick pilot pays more for (owner, 2026-12-03): flying, not a patrol ship's shot. */
 const PILOTING_ACTIONS: ReadonlySet<Action["type"]> = new Set<Action["type"]>(["takeoff", "land", "land_on_planet", "icarus_takeoff"]);

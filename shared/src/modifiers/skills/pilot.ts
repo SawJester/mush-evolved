@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Skill "pilot" (owner, 2026-10-24, docs/plans/archive/patrol.md): a patrol ship's takeoff and landing are always clean, and a
 // shot from a patrol ship is `patrol.shot.pilotAccuracyFactor` times as likely to hit.

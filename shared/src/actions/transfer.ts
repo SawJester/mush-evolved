@@ -7,7 +7,7 @@ import { preferSpikedInRoom } from "../itemView.ts";
 import { patrolShip } from "../patrol.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { cantCarryHeavy, dropAp } from "../modifiers.ts";
-import { heldCat } from "../modifiers/cat_allergy_disease.ts";
+import { heldCat } from "../modifiers/status/disease/cat_allergy_disease.ts";
 import type { Container, GameState, ItemState, PlayerState } from "../types.ts";
 
 /** Why nothing can be dropped (or hidden) here: you are flying a patrol ship. */

@@ -1,6 +1,6 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
-import type { PlayerState } from "../types.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import type { PlayerState } from "../../../types.ts";
 
 /** Terrence's wheelchair (owner, 2026-11-22): a leg injury's MP cost and max MP loss don't touch him. */
 const inWheelchair = (player: Readonly<PlayerState>): boolean => player.modifiers.includes("wheelchair");

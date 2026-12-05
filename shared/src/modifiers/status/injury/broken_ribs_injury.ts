@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 // Broken Ribs (owner, 2026-11-22; eMushpedia's "Côtes pétées"): an action that already costs AP costs 1 more, with
 // Burnt Hand's scope (free actions and moves unaffected), and every room-to-room move costs 1 MP more.

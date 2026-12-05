@@ -1,5 +1,5 @@
-import { changeAP } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
+import { changeAP } from "../../adjustStats.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Skill "caffeinomaniac", confirmed 2026-10-16: consuming a coffee gives `caffeinomaniac.ap` extra AP on top of the
 // coffee's own, still capped at maxAp. Its NERON project bonus is in PROJECTS (projects.ts).

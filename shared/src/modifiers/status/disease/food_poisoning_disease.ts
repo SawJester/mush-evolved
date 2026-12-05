@@ -1,7 +1,7 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { vomit } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollFloat } from "../rng.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { vomit } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollFloat } from "../../../rng.ts";
 
 /** Chance to vomit on entering a room. */
 const ENTER_VOMIT_CHANCE = 0.16;

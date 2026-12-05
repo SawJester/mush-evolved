@@ -1,4 +1,4 @@
-import type { Modifier } from "../modifiers.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 // Skill "gunman" (Tireur), per the owner 2026-10-25: 2 Shoot points each day (twice that when picked: `skillPicked`), held up to
 // config.gunman.capPoints. A point makes one turret shot free (actions/turret_attack.ts), hit or miss.

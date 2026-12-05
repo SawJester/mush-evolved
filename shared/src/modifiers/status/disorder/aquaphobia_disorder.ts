@@ -1,5 +1,5 @@
-import { gainMorale } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
+import { gainMorale } from "../../../adjustStats.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 // Aquaphobia (owner, 2026-11-27): a disorder, so it lasts forever and does nothing to a Mush or while calmed
 // (`modifierIds`). A shower costs `apSurcharge` more AP (after soap's and Water Resistant's discounts), costs

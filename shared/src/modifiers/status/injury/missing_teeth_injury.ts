@@ -1,5 +1,5 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 /** Max morale lost. */
 const MAX_MORALE_LOSS = 2;

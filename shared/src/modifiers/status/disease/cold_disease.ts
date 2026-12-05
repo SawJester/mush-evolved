@@ -1,9 +1,9 @@
-import { updateMaxValues } from "../adjustStats.ts";
-import { logPrivate } from "../log.ts";
-import type { Modifier } from "../modifiers.ts";
-import { rollInt } from "../rng.ts";
-import { changeMP } from "../adjustStats.ts";
-import { diseaseAffects } from "../diseases.ts";
+import { updateMaxValues } from "../../../adjustStats.ts";
+import { logPrivate } from "../../../log.ts";
+import type { Modifier } from "../../../modifiers.ts";
+import { rollInt } from "../../../rng.ts";
+import { changeMP } from "../../../adjustStats.ts";
+import { diseaseAffects } from "../../../diseases.ts";
 
 export const cold_disease: Modifier = {
   onCycle(next, player) {

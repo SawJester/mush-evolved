@@ -1,5 +1,5 @@
-import { removeContamination } from "../infection.ts";
-import type { Modifier } from "../modifiers.ts";
+import { removeContamination } from "../../infection.ts";
+import type { Modifier } from "../../modifiers.ts";
 
 /**
  * Skill "mycologist" (confirmed 2026-11-14): each heal or bandage by a human Mycologist removes

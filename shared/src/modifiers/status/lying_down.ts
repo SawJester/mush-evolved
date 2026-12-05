@@ -1,7 +1,7 @@
-import { peopleHere } from "../actions/action.ts";
-import { gainMorale } from "../adjustStats.ts";
-import type { Modifier } from "../modifiers.ts";
-import { hasSkill } from "../skills.ts";
+import { peopleHere } from "../../actions/action.ts";
+import { gainMorale } from "../../adjustStats.ts";
+import type { Modifier } from "../../modifiers.ts";
+import { hasSkill } from "../../skills.ts";
 
 // Confirmed 2026-10-11: +1 AP per cycle while in a bed. The lie_down action
 // adds it; get_up, or any other timed action, removes it (performAction).

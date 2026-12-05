@@ -1,7 +1,7 @@
-import { gainMorale } from "../adjustStats.ts";
-import { damage } from "../death.ts";
-import { diseaseAffects } from "../diseases.ts";
-import type { Modifier } from "../modifiers.ts";
+import { gainMorale } from "../../../adjustStats.ts";
+import { damage } from "../../../death.ts";
+import { diseaseAffects } from "../../../diseases.ts";
+import type { Modifier } from "../../../modifiers.ts";
 
 /** Health lost when the disease is caught. */
 const CONTRACT_DAMAGE = 6;
