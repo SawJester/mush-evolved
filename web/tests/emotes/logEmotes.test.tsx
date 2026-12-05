@@ -52,6 +52,10 @@ describe("log line emotes", () => {
     expect(html({ key: "droneRepairedItem", params: { drone: "Robbie", serial: 42, item: "wrench" } })).toBe(
       "<strong>Robbie #42</strong>&#x27;s latest attempt to repair the <strong>Adjustable Wrench</strong> paid off.",
     );
+    // Examine's flavour text (#574) is plain text after the line.
+    expect(html({ key: "examineItem", params: { item: "wrench", flavour: "items.wrench" } })).toBe(
+      "You examine the <strong>Adjustable Wrench</strong>. An adjustable wrench, for repairing valves, turrets and so on. In short, anything that can be repaired.",
+    );
     expect(html({ key: "pickedUp", params: { name: "someone", item: "wrench" } })).toBe(
       "<strong>Someone</strong> picked up the <strong>Adjustable Wrench</strong>.",
     );

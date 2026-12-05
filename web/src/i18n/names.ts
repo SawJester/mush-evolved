@@ -300,7 +300,7 @@ export function useNames() {
     return logPiecesOf(new Intl.ListFormat(i18n.language, { type: "unit" }).format(markers), entries);
   };
 
-  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `item`, `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character. */
+  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `item`, `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death), `flavour` (Examine's flavour text) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character. */
   const logPieces = ({ key, params = {}, maskedActor }: Pick<LogEntry, "key" | "params" | "maskedActor">): LogPiece[] => {
     if (key === DELOGGED_KEY && maskedActor) {
       const { marked, values } = markParams({ name: characterGivenName(maskedActor) });
@@ -329,6 +329,8 @@ export function useNames() {
     if (typeof params.entry === "string") resolved.entry = t(`comms.xyloph.${params.entry}` as never, { defaultValue: params.entry });
     // A cause of death (shared/src/death.ts, #177).
     if (typeof params.cause === "string") resolved.cause = t(`deathCause.${params.cause}` as never, { defaultValue: params.cause });
+    // Examine's flavour text (#574): a path under `examineFlavour`, by type only.
+    if (typeof params.flavour === "string") resolved.flavour = t(`examineFlavour.${params.flavour}` as never, { defaultValue: "" });
     // A glory cause (shared/src/glory.ts, #549).
     if (typeof params.gloryCause === "string") resolved.gloryCause = gloryCause(params.gloryCause);
     // The jukebox's songs (shared/src/jukebox.ts), by the character whose favourite each is.
