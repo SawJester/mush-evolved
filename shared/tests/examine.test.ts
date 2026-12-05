@@ -54,12 +54,12 @@ describe("examine", () => {
 
   it("is free and writes a line only you see", () => {
     let state = mustApply(newGame(), "p0", examine("equipment", "LABORATORY:CRYO_MODULE"));
-    expect(lastLine(state, "p0")).toEqual({ key: "examineEquipment", params: { equipment: "CRYO_MODULE" } });
+    expect(lastLine(state, "p0")).toEqual({ key: "examineEquipment", params: { equipment: "CRYO_MODULE", flavour: "equipment.CRYO_MODULE" } });
     expect(viewFor(state, "p1").log.map((e) => e.key)).not.toContain("examineEquipment");
     expect(state.players[0]!.ap).toBe(DEFAULT_CONFIG.startAp);
 
     state = mustApply(state, "p0", examine("item", "item-1"));
-    expect(lastLine(state, "p0")).toEqual({ key: "examineItem", params: { item: "wrench" } });
+    expect(lastLine(state, "p0")).toEqual({ key: "examineItem", params: { item: "wrench", flavour: "items.wrench" } });
   });
 
   it("rejects characters and things out of sight without changing state", () => {

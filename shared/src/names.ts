@@ -49,3 +49,8 @@ export function itemDescriptionKey(type: string): string {
   if (hybridParents(type) !== null) return "hybrid";
   return type;
 }
+
+/** Examine's flavour line for an item or equipment type (#574), as a path under `examineFlavour` in the client catalogs: it depends only on the type, never on hidden state. */
+export function examineFlavourKey(kind: "item" | "equipment", type: string): string {
+  return kind === "item" ? `items.${itemDescriptionKey(type)}` : `equipment.${type}`;
+}
