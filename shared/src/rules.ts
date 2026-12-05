@@ -13,7 +13,7 @@ import { expirePlans, plansView, strikeSlots } from "./plans.ts";
 import { bindPerformAction } from "./actions/summon.ts";
 import { applyCheats, makeHuman, type Cheat, type RoleCheat } from "./cheats.ts";
 import { ACTIONS, type ActionCost, actionItemType, actionVisibility, type ActionDef } from "./actions.ts";
-import { ARACK_AROUND, AT_CAPACITY, BROKEN, COOLDOWN, DIRTY, EXPLORED, ICARUS_LOST, IN_PRESELECTION, NO_DEBRIS, NO_SPACE, PASIPHAE_INTACT, REACTOR_BROKEN, RING_TAPPED, SPORES_FULL, TRAVEL_UNDERWAY } from "./actions/action.ts";
+import { ARACK_AROUND, AT_CAPACITY, BROKEN, COOLDOWN, CREW_LOCK, DIRTY, EXPLORED, ICARUS_LOST, IN_PRESELECTION, NO_DEBRIS, NO_SPACE, NO_SPACESUIT, PASIPHAE_INTACT, REACTOR_BROKEN, RING_TAPPED, SPORES_FULL, TRAVEL_UNDERWAY, TRAVELING } from "./actions/action.ts";
 import { dragFromBed, getUp } from "./bed.ts";
 import { ANTISOCIAL } from "./actions/bond.ts";
 import { GERMAPHOBE } from "./actions/caress.ts";
@@ -429,6 +429,10 @@ const isUnaffordableReason = (action: Action, refused: string | null): refused i
     (action.type === "remove_spore" && refused === IMMUNE) ||
     (action.type === "compute_eden" && refused === FEW_FRAGMENTS) ||
     (ICARUS_ACTIONS.has(action.type) && (refused === EXPLORED || refused === ICARUS_LOST)) ||
+    // Take off shows disabled under the crew lock, the patrol one while the ship travels, the Icarus one without a spacesuit (owner, 2026-12-05).
+    ((action.type === "takeoff" || action.type === "icarus_takeoff") && refused === CREW_LOCK) ||
+    (action.type === "takeoff" && refused === TRAVELING) ||
+    (action.type === "icarus_takeoff" && refused === NO_SPACESUIT) ||
     (action.type === "print_list" && (refused === MUSH_NOT_SELECTED || refused === LIST_PRINTED || refused === BROKEN)) ||
     (action.type === "summon" && refused === "not_in_plan_room"));
 
@@ -460,6 +464,9 @@ function unaffordableOption(state: GameState, p: PlayerState, def: ActionDef<Act
     ...(refused === EXPLORED ? (["explored"] as const) : []),
     ...(refused === ICARUS_LOST ? (["icarusLost"] as const) : []),
     ...(refused === CHRONIC_VERTIGO ? (["vertigo"] as const) : []),
+    ...(refused === CREW_LOCK ? (["crewLock"] as const) : []),
+    ...(refused === TRAVELING ? (["traveling"] as const) : []),
+    ...(refused === NO_SPACESUIT ? (["spacesuit"] as const) : []),
     ...(refused === MUSH_NOT_SELECTED ? (["mushNotSelected"] as const) : []),
     ...(refused === LIST_PRINTED ? (["listPrinted"] as const) : []),
     ...(refused === BROKEN ? (["broken"] as const) : []),
@@ -1160,9 +1167,12 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     // How many, to everyone; each hunter's hp and every turret's charges, to the living in a turret room (owner, 2026-10-24);
     // the hunters' hp also to a living pilot in flight (owner, 2026-10-28).
     hunters: blind
-      ? { count: 0, list: null, merchants: null, turrets: null }
+      ? { count: 0, targeting: 0, list: null, merchants: null, turrets: null }
       : {
           count: state.hunters.list.length,
+          // How many have picked a target, to everyone (owner, 2026-12-05): whether the ship is in imminent danger. Never
+          // what each one aims at, nor which ones.
+          targeting: state.hunters.list.filter((h) => h.target !== null).length,
           // Each hunter's kind and an asteroid's countdown along with its hp (owner, 2026-11-12, #388).
           list: gunner ? state.hunters.list.map(({ id, type, hp, countdown }) => ({ id, type, hp, countdown })) : null,
           // The merchants in space, as targets, to the same viewers (owner, 2026-11-21): kind, name and hp. Their kind is

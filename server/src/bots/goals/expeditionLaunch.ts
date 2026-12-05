@@ -17,9 +17,9 @@ const openExpeditionPlan = (view: PlayerView) =>
 /** Whether sectors may be left to explore: not known to be all explored (`orbitExplored`, `expeditionsOver`). */
 const hasKnownUnexplored = (view: PlayerView, memory: BotMemory): boolean => orbitExplored(view, memory) !== true && !expeditionsOver(view, memory);
 
-/** Board or Take off as offered, leaving out the ones shown disabled because no expedition can launch (owner, 2026-11-19). */
+/** Board or Take off as offered, leaving out the ones shown disabled because no expedition can launch (owner, 2026-11-19) or this bot can't launch it (grounded, locked out, no spacesuit). */
 const launchOffers = (view: PlayerView, type: "board_icarus" | "icarus_takeoff") =>
-  offered(view, type).filter((o) => !grounded(o) && !o.lacks.some((l) => EXPEDITIONS_OVER_LACKS.includes(l)));
+  offered(view, type).filter((o) => !grounded(o) && !o.lacks.includes("spacesuit") && !o.lacks.some((l) => EXPEDITIONS_OVER_LACKS.includes(l)));
 
 const noTakeoffKey = (view: PlayerView): string => `noTakeoff:${view.navigation.orbitName ?? "orbit"}`;
 

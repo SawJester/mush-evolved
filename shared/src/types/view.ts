@@ -483,7 +483,8 @@ export interface PlayerView {
    * alive in a turret room or flying a ship (owner, 2026-10-28), with its kind and an asteroid's countdown (#388); `turrets` (charges by turret equipment id) only while
    * you are alive in a turret room. Otherwise null.
    */
-  hunters: { count: number; list: HunterView[] | null; merchants: MerchantTargetView[] | null; turrets: Record<string, number> | null };
+  /** `targeting`: how many of `count` have picked a target (public, like the count; owner, 2026-12-05). Asteroids never do. */
+  hunters: { count: number; targeting: number; list: HunterView[] | null; merchants: MerchantTargetView[] | null; turrets: Record<string, number> | null };
   /**
    * Reports of the expeditions you went on, oldest first, while you are alive (owner, 2026-10-31): nobody else's, and
    * without the members' seat ids (the crew is by character).
@@ -595,7 +596,7 @@ export interface ActionOption {
    * Empty when you can do it now; otherwise the points, the inventory space, or the cleanliness ("clean": you are dirty)
    * you lack, or for Collect scrap, "debris" (none out there) or "pasiphae" (a patrol ship can't while the Pasiphae exists), or for Travel and turns, "reactor" (the reactor it needs is broken), or for Travel and Leave orbit, "arack" (an Arack is around), or for Hack, "preselection" (titles aren't assigned yet), or for Board the Icarus and Take off, "explored" (every sector of the planet is explored) or "icarusLost", or for Listen at the jukebox, "notYourSong" or "listenedToday", or for spore actions, "sporesFull" (your own holding limit), or for drawing from a Fairy Ring, "ringTapped" (already drawn today). See `affordable`.
    */
-  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "antisocial" | "germaphobe" | "immune" | "fullBelly" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "sporesFull" | "ringTapped")[];
+  lacks: ("ap" | "mp" | "space" | "cooldown" | "capacity" | "clean" | "debris" | "pasiphae" | "reactor" | "arack" | "preselection" | "explored" | "icarusLost" | "vertigo" | "crewLock" | "traveling" | "spacesuit" | "antisocial" | "germaphobe" | "immune" | "fullBelly" | "mushNotSelected" | "listPrinted" | "broken" | "notYourSong" | "listenedToday" | "fragments" | "travelUnderway" | "notInPlanRoom" | "sporesFull" | "ringTapped")[];
   /** Cycles until it is ready, when `lacks` has "cooldown". */
   cooldown?: number;
 }

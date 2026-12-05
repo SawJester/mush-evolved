@@ -245,6 +245,7 @@ describe("expeditions, phase 1 (instant, as in single player)", () => {
     expect(option(s, "p0", takeoff)?.cost.ap).toBe(expedition.cost.ap);
     expect(offered(s, "p1")).not.toContainEqual(takeoff);
     expect(why(s, "p1", takeoff)).toBe("crew_lock");
+    expect(option(s, "p1", takeoff)?.lacks).toEqual(["crewLock"]);
     expect(applyAction(s, "p1", takeoff).ok).toBe(false);
 
     const hacked = structuredClone(s);
@@ -279,10 +280,10 @@ describe("expeditions, phase 1 (instant, as in single player)", () => {
     for (const sector of done.planets.p5![0]!.sectors) sector.explored = true;
     expect(offered(done, "p0")).not.toContainEqual(takeoff);
     expect(applyAction(done, "p0", takeoff).ok).toBe(false);
-    // Shown disabled with the reason (owner, 2026-11-19), to a pilot only: the locked still see nothing; the grounded
-    // see the grounding first (owner, 2026-11-22).
+    // Shown disabled with the reason (owner, 2026-11-19); the locked see the crew lock first (owner, 2026-12-05), the
+    // grounded the grounding (owner, 2026-11-22).
     expect(option(done, "p0", takeoff)?.lacks).toEqual(["explored"]);
-    expect(option(done, "p1", takeoff)).toBeUndefined();
+    expect(option(done, "p1", takeoff)?.lacks).toEqual(["crewLock"]);
     done.bios.crew_lock = "projects";
     player(done, "p1").modifiers.push("chronic_vertigo");
     expect(option(done, "p1", takeoff)?.lacks).toEqual(["vertigo"]);
@@ -1385,6 +1386,7 @@ describe("expeditions, phase 3, slice C: gear and spacesuits", () => {
     player(s, "p1").skills = ["pilot"];
     expect(offered(s, "p0")).not.toContainEqual(takeoff);
     expect(why(s, "p0", takeoff)).toBe("no_spacesuit");
+    expect(option(s, "p0", takeoff)?.lacks).toEqual(["spacesuit"]);
     const next = must(applyAction(s, "p1", takeoff));
     expect(next.expeditions[0]!.members).toEqual(["p1", "p2", "p3"]);
     expect(player(next, "p0").room).toBe(ICARUS);

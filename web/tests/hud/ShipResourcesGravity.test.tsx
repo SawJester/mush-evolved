@@ -42,17 +42,17 @@ describe("alerts counter with the Gravity Simulator", () => {
 
 describe("the Gravity Simulator's own alert icon", () => {
   it("shows on the bar with its popover trigger while the simulator is broken, and the alerts counter stays muted", () => {
-    const out = renderToStaticMarkup(<AlertBar ship={ship} hunters={0} alerts={alerts(1, "broken")} solLinked />);
+    const out = renderToStaticMarkup(<AlertBar ship={ship} hunters={{ count: 0, targeting: 0 }} alerts={alerts(1, "broken")} solLinked />);
     expect(out).toContain(GRAVITY_ICON);
     expect(out).toContain('aria-label="shipResources.gravityBroken"');
     expect(out).toContain('aria-label="shipResources.alerts: 0"');
   });
   it("shows while it restarts", () => {
-    const out = renderToStaticMarkup(<AlertBar ship={ship} hunters={0} alerts={alerts(0, "restarting")} solLinked />);
+    const out = renderToStaticMarkup(<AlertBar ship={ship} hunters={{ count: 0, targeting: 0 }} alerts={alerts(0, "restarting")} solLinked />);
     expect(out).toContain('aria-label="shipResources.gravityRestarting"');
   });
   it("is left off the bar when gravity is on", () => {
-    const out = renderToStaticMarkup(<AlertBar ship={ship} hunters={0} alerts={alerts(1, null)} solLinked />);
+    const out = renderToStaticMarkup(<AlertBar ship={ship} hunters={{ count: 0, targeting: 0 }} alerts={alerts(1, null)} solLinked />);
     expect(out).not.toContain(GRAVITY_ICON);
   });
 });

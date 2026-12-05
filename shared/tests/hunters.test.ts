@@ -151,6 +151,19 @@ describe("a hunter's turn", () => {
     expect(s.log.some((e) => e.key.startsWith("hunter") && e.key !== "hunterWave")).toBe(false);
   });
 
+  it("everyone sees how many hunters have a target, but never which ones or what they aim at", () => {
+    let s = ship();
+    s.hunters.list.push({ ...s.hunters.list[0]!, id: "hunter-extra" });
+    for (const id of ["p0", "p1", "p2"]) expect(viewFor(s, id).hunters).toMatchObject({ count: 2, targeting: 0 });
+    s = clone(s);
+    s.hunters.list[0]!.target = { kind: "ship" };
+    for (const id of ["p0", "p1", "p2"]) {
+      const hunters = viewFor(s, id).hunters;
+      expect(hunters).toMatchObject({ count: 2, targeting: 1 });
+      expect(JSON.stringify(hunters)).not.toContain("target\"");
+    }
+  });
+
   it("each miss adds 10% to its next shot", () => {
     let s = ship();
     s.hunters.list[0]!.target = { kind: "ship" };
@@ -261,14 +274,15 @@ describe("shooting from a turret", () => {
     s.turrets[TURRET] = 2;
     expect(viewFor(s, "p0").hunters).toEqual({
       count: 1,
+      targeting: 0,
       list: [{ id: "h1", type: "hunter", hp: 6, countdown: null }],
       merchants: [],
       turrets: expect.objectContaining({ [TURRET]: 2, "LASER_TURRET_B_2:TURRET_COMMAND": 4 }),
     });
     expect(Object.keys(viewFor(s, "p0").hunters.turrets!)).toHaveLength(6);
-    expect(viewFor(s, "p2").hunters).toEqual({ count: 1, list: null, merchants: null, turrets: null });
+    expect(viewFor(s, "p2").hunters).toEqual({ count: 1, targeting: 0, list: null, merchants: null, turrets: null });
     player(s, "p1").alive = false;
-    expect(viewFor(s, "p1").hunters).toEqual({ count: 1, list: null, merchants: null, turrets: null });
+    expect(viewFor(s, "p1").hunters).toEqual({ count: 1, targeting: 0, list: null, merchants: null, turrets: null });
   });
 
   it("parses from the wire", () => {

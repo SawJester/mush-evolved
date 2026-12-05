@@ -56,7 +56,14 @@ describe("taking off", () => {
     // Non-pilots are blocked by the piloting lock unless they have freeHacking.
     expect(offered(s, "p1").some((a) => a.type === "takeoff")).toBe(false);
     expect(refusal(s, "p1", takeoff())).toBe("crew_lock");
+    // Shown disabled with the reason, not hidden (owner, 2026-12-05).
+    expect(option(s, "p1", takeoff())?.lacks).toEqual(["crewLock"]);
     expect(applyAction(s, "p1", takeoff())).toEqual({ ok: false, error: "illegal_action" });
+    // A ship still traveling shows it disabled too, to a Pilot.
+    const traveling = structuredClone(s);
+    traveling.navigation.arriving = { planet: null };
+    expect(offered(traveling, "p0").some((a) => a.type === "takeoff")).toBe(false);
+    expect(option(traveling, "p0", takeoff())?.lacks).toEqual(["traveling"]);
     const hacked = structuredClone(s);
     player(hacked, "p1").cheats.push("freeHacking");
     expect(offered(hacked, "p1").filter((a) => a.type === "takeoff")).toEqual([takeoff(LONGANE), takeoff(JUJUBE), takeoff(patrolShip("PATROL_SHIP_A_2")!)]);
@@ -360,8 +367,8 @@ describe("shooting from a patrol ship", () => {
 
   it("the pilot sees each hunter's hp but no turret's charges; nobody on the ground does", () => {
     const s = flying();
-    expect(viewFor(s, "p0").hunters).toEqual({ count: 2, list: [{ id: "h1", type: "hunter", hp: 6, countdown: null }, { id: "h2", type: "hunter", hp: 6, countdown: null }], merchants: [], turrets: null });
-    expect(viewFor(s, "p1").hunters).toEqual({ count: 2, list: null, merchants: null, turrets: null });
+    expect(viewFor(s, "p0").hunters).toEqual({ count: 2, targeting: 0, list: [{ id: "h1", type: "hunter", hp: 6, countdown: null }, { id: "h2", type: "hunter", hp: 6, countdown: null }], merchants: [], turrets: null });
+    expect(viewFor(s, "p1").hunters).toEqual({ count: 2, targeting: 0, list: null, merchants: null, turrets: null });
   });
 
   it("parses from the wire", () => {

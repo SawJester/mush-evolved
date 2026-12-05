@@ -28,8 +28,8 @@ export function ShipOverlay({
   if (!ship) return null;
   // In a coma the top bar hid the alerts; the card keeps that.
   const comatose = view.you.alive && view.statuses.includes("coma") && view.phase !== "ended";
-  const alarm = !comatose && alarmOn(view.hunters.count, view.alerts, view.comms.linked);
-  const total = comatose ? 0 : alertTotal(view.hunters.count, view.alerts, view.comms.linked);
+  const alarm = !comatose && alarmOn(view.hunters, view.alerts, view.comms.linked);
+  const total = comatose ? 0 : alertTotal(view.hunters, view.alerts, view.comms.linked);
   const buttonLabel = total > 0 ? `${label}, ${t("shipResources.alertBar")}: ${total}` : label;
   return (
     <RoomOverlay
@@ -39,8 +39,8 @@ export function ShipOverlay({
       onOpenChange={onOpenChange}
       panel={() => (
         <>
-          <ShipResources ship={ship} hunters={view.hunters.count} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} alertsApart lost={view.lost} alerts={view.alerts} />
-          {!comatose && <AlertRow ship={ship} hunters={view.hunters.count} alerts={view.alerts} solLinked={view.comms.linked} />}
+          <ShipResources ship={ship} hunters={view.hunters} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} alertsApart lost={view.lost} alerts={view.alerts} />
+          {!comatose && <AlertRow ship={ship} hunters={view.hunters} alerts={view.alerts} solLinked={view.comms.linked} />}
         </>
       )}
       controls={(panelId) => (

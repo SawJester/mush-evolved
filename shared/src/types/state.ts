@@ -368,7 +368,8 @@ export const HUNTER_TYPES = ["hunter", "spider", "asteroid", "dice", "trax"] as 
 export type HunterType = (typeof HUNTER_TYPES)[number];
 
 /**
- * A hunter (hunters.ts). `hitChance` (0 to 1) and `target` (null until it picks one) are never sent. `countdown` is an
+ * A hunter (hunters.ts). `hitChance` (0 to 1) and `target` (null until it picks one) are never sent; only how many
+ * hunters have a target is (`PlayerView.hunters.targeting`). `countdown` is an
  * asteroid's cycle changes left before it hits the Daedalus (null for every other kind). Its kind, hp and countdown go
  * to the living in a turret room or flying a patrol ship.
  */

@@ -279,7 +279,7 @@ describe("RFS coma (#489)", () => {
     expect(view.roomOnFire).toBe(false);
     expect(view.burningRooms).toEqual([]);
     expect(view.alerts).toEqual({ fires: 0, broken: 0, doors: 0, reports: [], gravity: null });
-    expect(view.hunters).toEqual({ count: 0, list: null, merchants: null, turrets: null });
+    expect(view.hunters).toEqual({ count: 0, targeting: 0, list: null, merchants: null, turrets: null });
     expect(view.titles).toEqual([]);
     expect(view.lost).toEqual([]);
     expect(view.expedition).toBeNull();

@@ -1,4 +1,4 @@
-import { Action, EXPLORED, ICARUS_LOST, TRAVEL_UNDERWAY } from "./action.ts";
+import { Action, CREW_LOCK, EXPLORED, ICARUS_LOST, NO_SPACESUIT, TRAVEL_UNDERWAY } from "./action.ts";
 import { canLaunchExpedition, hasSpacesuit, hasUnexplored, icarusDocked, needsSpacesuit, orbitedPlanet, runExpedition } from "../expeditions.ts";
 import { CHRONIC_VERTIGO, groundedBy } from "../patrol.ts";
 import type { GameState, PlayerState } from "../types.ts";
@@ -15,8 +15,8 @@ export const ICARUS_EQUIPMENT = "ICARUS_COMMAND";
  * a Pilot or has `freeHacking` (`canLaunchExpedition`, owner 2026-11-21), with a working spacesuit on a planet with no
  * Oxygen sector. Not while another expedition is away. The crew is whoever is aboard (expeditions.ts): the takeoff line
  * is public in the bay, the report goes to the crew only. Never again once the Icarus is lost (`strandExpedition`). On
- * a fully explored planet, once the Icarus is lost or for a grounded launcher it shows disabled with the reason (owner,
- * 2026-11-19, 2026-11-22), not hidden.
+ * a fully explored planet, once the Icarus is lost, for a grounded launcher, under the crew lock or without a spacesuit it
+ * shows disabled with the reason (owner, 2026-11-19, 2026-11-22, 2026-12-05), not hidden.
  */
 export class IcarusTakeoffAction extends Action<IcarusTakeoffActionData> {
   constructor() {
@@ -29,7 +29,7 @@ export class IcarusTakeoffAction extends Action<IcarusTakeoffActionData> {
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): IcarusTakeoffActionData[] {
     const refused = this.validate(state, player);
-    const shown = refused === null || refused === TRAVEL_UNDERWAY || refused === EXPLORED || refused === ICARUS_LOST || refused === CHRONIC_VERTIGO;
+    const shown = refused === null || [TRAVEL_UNDERWAY, EXPLORED, ICARUS_LOST, CHRONIC_VERTIGO, CREW_LOCK, NO_SPACESUIT].includes(refused);
     return shown ? [{ type: "icarus_takeoff" }] : [];
   }
 
@@ -37,14 +37,14 @@ export class IcarusTakeoffAction extends Action<IcarusTakeoffActionData> {
     // Aboard the docked Icarus (#469): boarded, in the bay. Its other refusals (away, lost) come below.
     if (!player.alive || !player.boardedIcarus || player.room !== state.config.expedition.room) return "not_in_icarus";
     if (state.launched !== null) return TRAVEL_UNDERWAY;
-    if (!canLaunchExpedition(state, player)) return groundedBy(player) ?? "crew_lock";
+    if (!canLaunchExpedition(state, player)) return groundedBy(player) ?? CREW_LOCK;
     if (state.icarusLost) return ICARUS_LOST;
     if (state.expedition) return state.expedition.ship === null ? "icarus_away" : "expedition_away";
     if (!icarusDocked(state)) return "icarus_away";
     const planet = orbitedPlanet(state);
     if (!planet) return "not_in_orbit";
     if (!hasUnexplored(planet)) return EXPLORED;
-    if (needsSpacesuit(planet) && !hasSpacesuit(state, player)) return "no_spacesuit";
+    if (needsSpacesuit(planet) && !hasSpacesuit(state, player)) return NO_SPACESUIT;
     return null;
   }
 

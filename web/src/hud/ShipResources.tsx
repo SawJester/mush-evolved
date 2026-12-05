@@ -10,6 +10,8 @@ import { TitleChip, TitlesChip } from "./TitleChip.tsx";
 const SHIP_COUNTERS = ["oxygen", "fuel", "hull", "plasmaShield"] as const;
 const ALERT_COUNTERS = ["hunters", "fires", "alerts", "doors"] as const;
 type CounterId = (typeof SHIP_COUNTERS)[number] | (typeof ALERT_COUNTERS)[number];
+/** How many hunters there are and how many have a target (`view.hunters`, passed whole so it keeps its identity). */
+type Hunters = Pick<PlayerView["hunters"], "count" | "targeting">;
 
 /**
  * The ship card (in the desktop top bar, and ShipOverlay on phones) with the ship's resource counters, how many hunters
@@ -35,7 +37,7 @@ export function ShipResources({
   crew,
 }: {
   ship: NonNullable<PlayerView["ship"]>;
-  hunters: number;
+  hunters: Hunters;
   titles: PlayerView["titles"];
   /** The dead aboard (`deadCharacters`), struck out of the lines of succession. */
   dead?: ReadonlySet<CharacterId>;
@@ -80,7 +82,8 @@ export function ShipResources({
 
 /**
  * Desktop top bar: hunters, fires, alerts, and the Sol link icon (when down) in the original game's alarm bar, left of
- * the actions. It flashes red (the original's animated "on" art) while there are hunters, fires, or no link to Sol;
+ * the actions. It flashes red (the original's animated "on" art) while a hunter has a target, a fire burns, or there is
+ * no link to Sol; hunters with no target yet, or broken equipment alone, leave it calm (owner, 2026-12-05);
  * broken equipment alone leaves it calm. When the link to Sol is up, its icon is tucked away in the alerts popover.
  */
 export function AlertBar({
@@ -90,7 +93,7 @@ export function AlertBar({
   solLinked,
 }: {
   ship: NonNullable<PlayerView["ship"]>;
-  hunters: number;
+  hunters: Hunters;
   alerts: PlayerView["alerts"];
   solLinked: boolean;
 }) {
@@ -114,7 +117,7 @@ export function AlertRow({
   solLinked,
 }: {
   ship: NonNullable<PlayerView["ship"]>;
-  hunters: number;
+  hunters: Hunters;
   alerts: PlayerView["alerts"];
   solLinked: boolean;
 }) {
@@ -130,11 +133,14 @@ export function AlertRow({
  * Phones: the count on the ship button's badge. Every hunter, fire, broken piece of equipment and broken door, plus one
  * each for the Gravity Simulator while it is off and the Sol link while it is down: one per alert the card lists.
  */
-export const alertTotal = (hunters: number, alerts: PlayerView["alerts"], solLinked: boolean): number =>
-  hunters + alerts.fires + alertCount(alerts) + alerts.doors + (alerts.gravity !== null ? 1 : 0) + (solLinked ? 0 : 1);
+export const alertTotal = (hunters: Hunters, alerts: PlayerView["alerts"], solLinked: boolean): number =>
+  hunters.count + alerts.fires + alertCount(alerts) + alerts.doors + (alerts.gravity !== null ? 1 : 0) + (solLinked ? 0 : 1);
 
-/** Whether the alarm is on: hunters, fires, or no link to Sol (broken equipment alone leaves it calm). */
-export const alarmOn = (hunters: number, alerts: PlayerView["alerts"], solLinked: boolean): boolean => hunters > 0 || alerts.fires > 0 || !solLinked;
+/**
+ * Whether the alarm is on: a hunter with a target, a fire, or no link to Sol. Hunters with no target yet and broken
+ * equipment alone leave it calm (owner, 2026-12-05).
+ */
+export const alarmOn = (hunters: Hunters, alerts: PlayerView["alerts"], solLinked: boolean): boolean => hunters.targeting > 0 || alerts.fires > 0 || !solLinked;
 
 /**
  * The alert counters (broken doors only while one is broken), then the Gravity Simulator's icon while gravity is off and
@@ -147,7 +153,7 @@ function AlertItems({
   solLinked,
 }: {
   ship: NonNullable<PlayerView["ship"]>;
-  hunters: number;
+  hunters: Hunters;
   alerts: PlayerView["alerts"];
   solLinked: boolean;
 }) {
@@ -206,7 +212,7 @@ function Counter({
 }: {
   id: CounterId;
   ship: NonNullable<PlayerView["ship"]>;
-  hunters: number;
+  hunters: Hunters;
   alerts: PlayerView["alerts"];
   solUp?: boolean;
 }) {
@@ -220,13 +226,13 @@ function Counter({
         : id === "doors"
           ? String(alerts.doors)
           : id === "hunters"
-            ? String(hunters)
+            ? String(hunters.count)
             : `${ship[id]}/${ship.max[id]}`;
   // No fixed-width slot: one sized for the widest reading left a gap after a short value (55/100). Tabular figures keep
   // a value's width steady until its digit count changes, which is rare.
   // Nothing to report (no hunters, no fires, no alerts) is muted. Values get no warning colour: no thresholds are decided (owner, 2026-11-12).
   const alert = id === "fires" || id === "alerts" || id === "doors" || id === "hunters";
-  const empty = (id === "hunters" && hunters === 0) || (id === "fires" && alerts.fires === 0) || (id === "alerts" && alertCount(alerts) === 0);
+  const empty = (id === "hunters" && hunters.count === 0) || (id === "fires" && alerts.fires === 0) || (id === "alerts" && alertCount(alerts) === 0);
   return (
     <li className={empty ? "empty" : undefined}>
       {/* A popover, not a tooltip, so a tap opens it on phones (touch has no hover). */}
@@ -258,6 +264,7 @@ function Counter({
               {alert ? <strong>{name}</strong> : `${name}: ${value}`}
               {/* Why the alert matters and how to clear it. */}
               {alert && <p className="sub alert-why">{t(`shipResources.${id}Text`)}</p>}
+              {id === "hunters" && hunters.count > 0 && <HunterTargets hunters={hunters} />}
               {id === "fires" && <AlertList kind="fire" total={alerts.fires} reports={alerts.reports} />}
               {id === "alerts" && <BreakdownAlerts alerts={alerts} solUp={solUp} />}
               {id === "doors" && <AlertList kind="door" total={alerts.doors} reports={alerts.reports} />}
@@ -267,6 +274,17 @@ function Counter({
         </Popover.Portal>
       </Popover.Root>
     </li>
+  );
+}
+
+/** The hunters popover's two bullets: how many have a target (the danger now), and how many have none yet. */
+export function HunterTargets({ hunters }: { hunters: Hunters }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="alert-list hunter-targets">
+      <li>{t("shipResources.huntersTargeting", { count: hunters.targeting })}</li>
+      <li>{t("shipResources.huntersIdle", { count: hunters.count - hunters.targeting })}</li>
+    </ul>
   );
 }
 

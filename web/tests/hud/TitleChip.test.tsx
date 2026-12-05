@@ -66,7 +66,7 @@ describe("ShipResources compactTitles", () => {
 
   it("renders a single commander-icon button on desktop when compactTitles is set", () => {
     const out = renderToStaticMarkup(
-      <ShipResources ship={ship} hunters={0} titles={titles} compactTitles orbit={null} expedition={null} lost={[]} alerts={alerts} />,
+      <ShipResources ship={ship} hunters={{ count: 0, targeting: 0 }} titles={titles} compactTitles orbit={null} expedition={null} lost={[]} alerts={alerts} />,
     );
     expect(out.match(/class="ship-title"/g)).toHaveLength(1);
     expect(out).toContain('class="ship-titles-button"');
@@ -76,7 +76,7 @@ describe("ShipResources compactTitles", () => {
 
   it("renders one chip per title when compactTitles is omitted", () => {
     const out = renderToStaticMarkup(
-      <ShipResources ship={ship} hunters={0} titles={titles} orbit={null} expedition={null} lost={[]} alerts={alerts} />,
+      <ShipResources ship={ship} hunters={{ count: 0, targeting: 0 }} titles={titles} orbit={null} expedition={null} lost={[]} alerts={alerts} />,
     );
     expect(out.match(/class="ship-title"/g)).toHaveLength(3);
     expect(out).toContain("jinsu");
@@ -88,7 +88,7 @@ describe("ShipResources compactTitles", () => {
     const out = renderToStaticMarkup(
       <ShipResources
         ship={ship}
-        hunters={0}
+        hunters={{ count: 0, targeting: 0 }}
         titles={titles}
         compactTitles
         lost={[]}

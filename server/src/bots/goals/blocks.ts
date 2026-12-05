@@ -66,8 +66,8 @@ export function offered<T extends Action["type"]>(view: PlayerView, type: T): (A
   return view.actions.filter((o): o is ActionOption & { action: ActionOf<T> } => o.action.type === type);
 }
 
-/** An offer shown disabled because its player can't fly (Chronic Vertigo; patrol.ts, `groundedBy`): never theirs to wait for. */
-export const grounded = (o: Readonly<ActionOption>): boolean => o.lacks.includes("vertigo");
+/** An offer shown disabled because its player can't fly (Chronic Vertigo; patrol.ts, `groundedBy`) or may not (NERON's crew lock): never theirs to wait for. */
+export const grounded = (o: Readonly<ActionOption>): boolean => o.lacks.includes("vertigo") || o.lacks.includes("crewLock");
 
 /** The first affordable action of `type` passing `test`. */
 export function find<T extends Action["type"]>(view: PlayerView, type: T, test: (action: ActionOf<T>) => boolean = () => true): ActionOf<T> | undefined {

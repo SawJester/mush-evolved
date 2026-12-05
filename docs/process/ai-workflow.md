@@ -6981,6 +6981,18 @@ Card text (owner): "Crew essential: don't hoard it. Keep it where others can use
 - **Built:** pure `timeSpan`/`chunkAtTime`/`seqAtTime`/`glideAt` in `web/src/replay/transport.ts` (tested). A `Timeline` component glides the thumb from the current stop's time to the next one's over the playback wait, with rAF state local to itself so only it re-renders. Dragging over an unloaded cycle seeks to its start and then on to the dragged time once that cycle loads. The phone strip gains the timeline as a full-width row (the owner may make it a YouTube-style overlay later).
 - **Tradeoff accepted:** during a burst of actions the thumb barely moves, and it sweeps across idle gaps. The bar shows when things happened, not how far through the viewing you are.
 
+## 2026-12-05: Take off shows disabled reasons instead of hiding
+
+- Owner asked for ship takeoff to show disabled with reasons rather than hide. Patrol/Pasiphae Take off now shows under NERON's piloting crew lock (`crewLock`) and while the ship is traveling (`traveling`); the Icarus's Take off under the crew lock and without a spacesuit (`spacesuit`). Scoped per action in `isUnaffordableReason`, since `crew_lock` is also the refusal for terminals, projects and research, which stay as they were.
+- Needed correction caught in review: bots treated any Take off offer as "wait for it", so a locked-out bot aboard the Icarus would have waited forever. `grounded` (bots) now covers the crew lock, and the launch goal skips `spacesuit` offers.
+- Leak check: the crew lock reason reveals nothing new; a missing button beside docked ships already told a non-Pilot the lock was on.
+- Follow-up (same day): the disabled reason on an action's card is now amber (`--warning`, `.action-reason` in inspect.css), the same color as a secret action that leaked in the room log.
+
+## 2026-12-05: Hunters with a target drive the alarm
+
+- `PlayerView.hunters.targeting` (owner): how many hunters have picked a target, public like the count; never which ones or what they aim at (`Hunter.target` itself still never sent). Set in `viewFor`, tested in `hunters.test.ts`, noted in `leakFields.ts`.
+- The alert bar (desktop) and the phone ship button now flash only while `targeting > 0` (or a fire, or no Sol link); hunters with no target, asteroids included (they never pick one), leave it calm. The hunters popover lists the two counts as two bullets (`HunterTargets`); the phone badge total still counts every hunter.
+- Needed correction: the first fr/es strings hardcoded "1" in the `_one` form, but French uses `_one` for 0 too, and the i18n test requires a `_many` form in fr/es. Also, the old web tests passed `hunters={0}` (a number) without a type error, since test files aren't in the typecheck, so the prop change only surfaced as assertion failures.
 ## 2026-12-05: Rolling Boulder gets an effect
 
 - **Decision (owner):** the Rolling Boulder, an inert alien artifact until now, gives +1 MP per AP-to-MP conversion on even cycles, stacking with other boulders, the scooter and Sprinter. Claude asked two follow-ups; the owner chose "carried only" (like the scooter) and "even cycle of the day" (C2/C4/C6/C8) over the game-wide counter.
