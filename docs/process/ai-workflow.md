@@ -6980,3 +6980,15 @@ Card text (owner): "Crew essential: don't hoard it. Keep it where others can use
 - **Decision (owner):** the replay scrubber shows the game's full span in game time, idle stretches included, while playback keeps jumping event to event with each wait capped at 2 s. The owner asked whether this was easier than the AI's earlier proposal, a playback-time axis. It was: the index already stores each chunk's `from`/`to`, so there were no shared or server changes, no index version bump and no fallback for older indexes.
 - **Built:** pure `timeSpan`/`chunkAtTime`/`seqAtTime`/`glideAt` in `web/src/replay/transport.ts` (tested). A `Timeline` component glides the thumb from the current stop's time to the next one's over the playback wait, with rAF state local to itself so only it re-renders. Dragging over an unloaded cycle seeks to its start and then on to the dragged time once that cycle loads. The phone strip gains the timeline as a full-width row (the owner may make it a YouTube-style overlay later).
 - **Tradeoff accepted:** during a burst of actions the thumb barely moves, and it sweeps across idle gaps. The bar shows when things happened, not how far through the viewing you are.
+
+## 2026-12-05: Rolling Boulder gets an effect
+
+- **Decision (owner):** the Rolling Boulder, an inert alien artifact until now, gives +1 MP per AP-to-MP conversion on even cycles, stacking with other boulders, the scooter and Sprinter. Claude asked two follow-ups; the owner chose "carried only" (like the scooter) and "even cycle of the day" (C2/C4/C6/C8) over the game-wide counter.
+- **What worked:** the bonus is a few lines in `movementRules`, next to the scooter and Energize, with its number in `config.rollingBoulder`; the view already reports `movement.mpPerConversion`, so no view or client change was needed. Tests cover odd/even, day 2 parity, floor vs carried, and stacking with each source.
+- **Needed correction:** an earlier audit of "which items do something" found the item table's comments stale (the tubes, genome disk and Mush sample were called effect-less), so the audit had to go by code references, not comments. The boulder's locale text also claimed it did nothing and was updated in en/fr/es.
+
+## 2026-12-05: Sniper helmet gets an effect
+
+- **Decision (owner):** the sniper helmet (buildable but marked not implemented) gives +10% to turret and patrol ship shots and +33% to shooting players or hostile NPCs. Claude asked four follow-ups; the owner chose multiplicative factors (like the NCC lens), stacking with the lens, every carried helmet applying again (unlike the lens, which applies once), and non-melee weapons only (the lens's scope).
+- **What worked:** spotting that the NCC lens already had the same numbers and scope in `actionSuccessRate`, so the helmet is a sibling block with its own config, and the tests mirror the lens test.
+- **Note:** the 99% cap and Space Rabies' modifier-free attack still apply, as for the lens.
