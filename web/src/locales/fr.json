@@ -1768,7 +1768,9 @@
     "charges_one": "{{count}} charge restante",
     "charges_many": "{{count}} charges restantes",
     "charges_other": "{{count}} charges restantes",
-    "heavyDesc": "Le porter ajoute {{mp}} :mp: au coût de chaque déplacement entre deux pièces, indépendamment du nombre d'objets lourds que vous transportez. La compétence Robuste annule cette pénalité."
+    "heavyDesc": "Le porter ajoute {{mp}} :mp: au coût de chaque déplacement entre deux pièces, indépendamment du nombre d'objets lourds que vous transportez. La compétence Robuste annule cette pénalité.",
+    "critical": "Critique",
+    "criticalDesc": "Indispensable à l'équipage : ne le gardez pas pour vous. Laissez-le là où les autres peuvent s'en servir, et dites à l'équipage où il se trouve."
   },
   "botanyTerminal": {
     "label": "État des plantes hydroponiques",

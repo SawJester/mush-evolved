@@ -1768,7 +1768,9 @@
     "charges_one": "Queda {{count}} carga",
     "charges_many": "Quedan {{count}} cargas",
     "charges_other": "Quedan {{count}} cargas",
-    "heavyDesc": "Transportarlo hace que cada desplazamiento entre salas cueste {{mp}} :mp: adicionales, independientemente de cuántos objetos pesados lleves. La habilidad Robusto anula esta penalización."
+    "heavyDesc": "Transportarlo hace que cada desplazamiento entre salas cueste {{mp}} :mp: adicionales, independientemente de cuántos objetos pesados lleves. La habilidad Robusto anula esta penalización.",
+    "critical": "Crítico",
+    "criticalDesc": "Imprescindible para la tripulación: no lo acapares. Déjalo donde los demás puedan usarlo y di a la tripulación dónde está."
   },
   "botanyTerminal": {
     "label": "Estado de las plantas hidropónicas",

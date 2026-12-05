@@ -1744,7 +1744,9 @@
     "customizedDesc": "Only its creator can fire it. +1 expedition strength.",
     "charges_one": "{{count}} charge left",
     "charges_other": "{{count}} charges left",
-    "heavyDesc": "Carrying it makes every move between rooms cost {{mp}} extra :mp:, regardless of how many heavy objects you are carrying. The Solid skill cancels this."
+    "heavyDesc": "Carrying it makes every move between rooms cost {{mp}} extra :mp:, regardless of how many heavy objects you are carrying. The Solid skill cancels this.",
+    "critical": "Critical",
+    "criticalDesc": "Crew essential: don't hoard it. Keep it where others can use it, and tell the crew where it is."
   },
   "botanyTerminal": {
     "label": "Hydroponics plant status",

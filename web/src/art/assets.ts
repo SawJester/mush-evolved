@@ -522,7 +522,7 @@ export function statusIconIn(id: string, statuses: readonly string[]): string {
   return isTreated(id, statuses) ? TREATED_DISEASE_ICON : statusIcon(id);
 }
 /** Item attribute icons, keyed by attribute (the `itemAttr.*` locale keys). */
-export const ITEM_ATTR_ICONS: Readonly<Record<"heavy", string>> = { heavy: uiIcons["heavy"]! };
+export const ITEM_ATTR_ICONS: Readonly<Record<"heavy" | "critical", string>> = { heavy: uiIcons["heavy"]!, critical: uiIcons["fav"]! };
 export const CHARGES_ICON = uiIcons["charge"]!;
 /** An Alien Holographic TV whose show you have already seen (owner, 2026-11-29: the original's `awake` icon). */
 export const SEEN_ICON = uiIcons["awake"]!;
