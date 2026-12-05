@@ -442,6 +442,10 @@
 .consume-effects {
   margin: 4px 0 0;
 }
+/* A disabled action's reason (DisabledActionButton): the amber of a secret action that leaked (chat.css `.feed li.warning`). */
+.action-reason {
+  color: var(--warning);
+}
 /* An action card's dirt and injury odds: one per line, icon then text. */
 .action-risks {
   list-style: none;

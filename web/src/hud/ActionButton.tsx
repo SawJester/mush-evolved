@@ -209,6 +209,12 @@ export function DisabledActionButton({
       ? t("actions.lacksIcarusLost")
       : lacks[0] === "vertigo"
       ? t("actions.lacksVertigo")
+      : lacks[0] === "crewLock"
+      ? t("actions.lacksCrewLock")
+      : lacks[0] === "traveling"
+      ? t("actions.lacksTraveling")
+      : lacks[0] === "spacesuit"
+      ? t("actions.lacksSpacesuit")
       : lacks[0] === "mushNotSelected"
       ? t("actions.lacksMushNotSelected")
       : lacks[0] === "listPrinted"
@@ -283,7 +289,7 @@ export function DisabledActionButton({
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip resource-card status-card">
-            <ActionDetails view={view} option={blocked} hint={hint} above={<p>{reason}</p>} />
+            <ActionDetails view={view} option={blocked} hint={hint} above={<p className="action-reason">{reason}</p>} />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

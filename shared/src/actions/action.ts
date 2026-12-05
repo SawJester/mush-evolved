@@ -52,6 +52,15 @@ export const ICARUS_LOST = "icarus_lost";
 /** The `validate` code for an action not allowed on a planet (`Action.allowedOnPlanet`). */
 export const ON_EXPEDITION = "on_expedition";
 
+/** The `validate` code for Take off (a patrol ship, the Pasiphae or the Icarus) under NERON's piloting crew lock for a non-Pilot: shown disabled with the reason (owner, 2026-12-05). */
+export const CREW_LOCK = "crew_lock";
+
+/** The `validate` code for an action waiting for the ship to arrive (navigation.ts `isTraveling`); patrol Take off shows disabled with it (owner, 2026-12-05). */
+export const TRAVELING = "traveling";
+
+/** The `validate` code for boarding or launching the Icarus without a working spacesuit for a planet with no Oxygen sector; Icarus Take off shows disabled with it (owner, 2026-12-05). */
+export const NO_SPACESUIT = "no_spacesuit";
+
 /** The `validate` code for actions locked once intergalactic travel is underway (#480, owner 2026-11-22): shown disabled with the reason. */
 export const TRAVEL_UNDERWAY = "travel_underway";
 

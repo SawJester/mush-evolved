@@ -1,4 +1,4 @@
-import { Action, type ActionVisibility, isString, TRAVEL_UNDERWAY } from "./action.ts";
+import { Action, type ActionVisibility, CREW_LOCK, isString, TRAVEL_UNDERWAY, TRAVELING } from "./action.ts";
 import { endPushToLeave } from "./accommodate.ts";
 import { criticalChoiceRefusal, type CriticalChoice, isCriticalChoice, leaveBehind, noticeLeftBehind } from "../critical.ts";
 import { damage, withEndDeferred } from "../death.ts";
@@ -7,7 +7,7 @@ import { destroyPatrolShip, destroyShip } from "../hunters.ts";
 import { logPrivate, logSecret } from "../log.ts";
 import { isTraveling } from "../navigation.ts";
 import { cleanManoeuvreChance } from "../modifiers.ts";
-import { canFly, canTakeoff, dockedHere, groundedBy, interfaceId, PATROL_SHIPS, type PatrolShip } from "../patrol.ts";
+import { canTakeoff, dockedHere, groundedBy, interfaceId, PATROL_SHIPS, type PatrolShip } from "../patrol.ts";
 import { roll, rollFloat } from "../rng.ts";
 import { setRoom } from "../spot.ts";
 import type { GameState, PlayerState, RoomId } from "../types.ts";
@@ -34,15 +34,14 @@ export class TakeoffAction extends Action<TakeoffActionData> {
   }
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): TakeoffActionData[] {
-    // Grounded (Chronic Vertigo, an illness) shows disabled with the reason (owner, 2026-11-22); the crew lock still hides it.
-    if ((!canTakeoff(state, player) && canFly(player)) || isTraveling(state)) return [];
+    // Grounded (Chronic Vertigo; owner, 2026-11-22), the crew lock and a ship still traveling show disabled with the reason (owner, 2026-12-05).
     return dockedHere(state, player).map((ship): TakeoffActionData => ({ type: "takeoff", equipment: interfaceId(ship) }));
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: TakeoffActionData): string | null {
-    if (!canTakeoff(state, player)) return groundedBy(player) ?? "crew_lock";
+    if (!canTakeoff(state, player)) return groundedBy(player) ?? CREW_LOCK;
     if (state.launched !== null) return TRAVEL_UNDERWAY;
-    if (isTraveling(state)) return "traveling";
+    if (isTraveling(state)) return TRAVELING;
     if (!dockedHere(state, player).some((ship) => interfaceId(ship) === target.equipment)) return "no_ship";
     return criticalChoiceRefusal(player, target.critical);
   }
