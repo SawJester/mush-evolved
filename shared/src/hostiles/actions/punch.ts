@@ -9,7 +9,7 @@ import { HostileAction } from "./action.ts";
 import type { ActionTag } from "../../actions/action.ts";
 import { damage } from "../../death.ts";
 import { isInactive } from "../../inactivity.ts";
-import { afterProtection } from "../../armor.ts";
+import { combatDamage } from "../../modifiers.ts";
 import { logPublic } from "../../log.ts";
 import { roll, rollFloat } from "../../rng.ts";
 import type { GameState, PlayerState } from "../../types.ts";
@@ -45,7 +45,7 @@ class PunchAction extends HostileAction<PunchHostileData> {
     const victim = state.players.find((p) => p.id === data.target)!; // a candidate, so it exists
     const crit = rollFloat(state) < state.config.punch.crit.chance;
     const hit = roll(state, crit ? state.config.punch.crit.damage : state.config.punch.effect.damage);
-    const dealt = crit ? hit : afterProtection(state, victim, hit);
+    const dealt = crit ? hit : combatDamage(state, victim, hit, "hit");
     const key = crit ? "hostilePunchCrit" : hit > 0 && dealt === 0 ? "hostilePunchArmor" : "hostilePunched";
     logPublic(state, self.room, key, { hostile: self.kind, target: victim.character });
     damage(state, victim, dealt, "assassinated");

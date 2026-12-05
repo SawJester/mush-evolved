@@ -209,7 +209,8 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   white_flag: {},
   // The white flag's ingredient, with the soap (owner, 2026-11-08). No effect.
   old_shirt: {canBreak: true, isDestroyedWhenBroken: true},
-  plastenite_armor: { dismantle: { metal: 0, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.12 },
+  // Carried and working, takes damage off combat hits, once however many (modifiers/items/plastenite_armor.ts).
+  plastenite_armor: { dismantle: { metal: 0, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.12, modifier: { stacks: false } },
   // Owner, 2026-12-05: carried and working, each helmet multiplies shot accuracy (modifiers/items/sniper_helmet.ts).
   [SNIPER_HELMET_ITEM]: { dismantle: { metal: 1, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25, modifier: { stacks: true } },
   // The Antigrav Scooter: +2 MP per conversion while charged, once (modifiers/items/scooter.ts); charges in charges.ts.

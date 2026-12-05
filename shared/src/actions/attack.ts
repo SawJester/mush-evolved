@@ -6,10 +6,9 @@ import { damage } from "../death.ts";
 import { damageHostile, hostileAttacked, hostileHere, hostilesHere } from "../hostiles.ts";
 import { addDisease } from "../diseases.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
-import { afterProtection } from "../armor.ts";
 import { dropWeapon, itemsIn, removeItem, removeItemIfPresent, isWorking } from "../items.ts";
 import { logPublic } from "../log.ts";
-import { weaponOutcomeWeight } from "../modifiers.ts";
+import { combatDamage, weaponOutcomeWeight } from "../modifiers.ts";
 import { roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "../rng.ts";
 import type { DeepReadonly, WeaponOutcomeEffects, WeaponStats } from "../types/config.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
@@ -177,7 +176,7 @@ function spend(state: GameState, target: AttackActionData): ItemState {
 /** A weapon hit's damage after the target's Plastenite Armor and Hard-boiled, which a critical hit goes through (owner, 2026-11-17, 2026-11-22). */
 function armoredHit(critical: boolean) {
   return (state: Readonly<GameState>, target: Readonly<PlayerState>, amount: number): number =>
-    critical ? amount : afterProtection(state, target, amount);
+    critical ? amount : combatDamage(state, target, amount, "hit");
 }
 
 /** Shifts a `[min, max]` damage range by an outcome's `damageDelta` and `maxDamageDelta`, clamped at 0. */
