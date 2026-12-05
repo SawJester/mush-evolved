@@ -1,4 +1,4 @@
-// A full-width top-bar cancel button shown while you have an action under way or queued, replacing the top bar's
+// A full-width top-bar cancel button shown while you have an action under way or queued, covering the top bar's
 // normal contents so it stays reachable from every mobile tab and desktop view. Shows the current action's progress
 // bar (kit.css's `.kit-progress.counter`, driven by ActionBar) with centered text over a dark backdrop.
 

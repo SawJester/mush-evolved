@@ -42,7 +42,7 @@
   transition: opacity 120ms;
 }
 
-/* ---- The transport (Transport.tsx): a bar under the top bar on desktop, a strip above the nav on a phone ---- */
+/* ---- The transport (Transport.tsx): a bar along the bottom on desktop, a strip above the nav on a phone ---- */
 
 .replay-transport {
   display: flex;

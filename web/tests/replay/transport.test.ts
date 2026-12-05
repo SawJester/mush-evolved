@@ -10,6 +10,7 @@ import {
   nextStop,
   ownsKey,
   parseReplayParams,
+  MAX_STOP_GAP_MS,
   playInterval,
   prevCycle,
   prevStop,
@@ -126,10 +127,16 @@ describe("marksOf", () => {
 
 describe("playback", () => {
   it("waits a second per stop with skip on, a quarter per input raw, divided by the speed", () => {
-    expect(playInterval(1, true)).toBe(1000);
-    expect(playInterval(4, true)).toBe(250);
-    expect(playInterval(1, false)).toBe(250);
-    expect(playInterval(2, false)).toBe(125);
+    // The real gap at 1×, divided by the speed: a 2 s action takes 2 s, 1 s at 2×.
+    expect(playInterval(1, 2000)).toBe(2000);
+    expect(playInterval(2, 2000)).toBe(1000);
+    expect(playInterval(4, 300)).toBe(75);
+    // Long idle gaps are cut to the cap; simultaneous stops don't wait; an unknown gap waits the cap.
+    expect(playInterval(1, 600_000)).toBe(MAX_STOP_GAP_MS);
+    expect(playInterval(2, 600_000)).toBe(MAX_STOP_GAP_MS / 2);
+    expect(playInterval(1, 0)).toBe(0);
+    expect(playInterval(1, -5)).toBe(0);
+    expect(playInterval(1, null)).toBe(MAX_STOP_GAP_MS);
   });
 });
 

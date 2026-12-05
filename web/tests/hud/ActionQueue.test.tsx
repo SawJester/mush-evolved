@@ -123,7 +123,7 @@ describe("ActionQueue", () => {
 describe("TopBar action queue takeover", () => {
   const noop = () => {};
 
-  it("replaces all top-bar elements with the cancel bar while an action is under way on mobile", () => {
+  it("covers the top-bar elements with the cancel bar while an action is under way on mobile", () => {
     mediaState.set({ mobile: true });
     const onClearQueue = vi.fn();
     const view = withQueue(baseView(), { action: { type: "search" }, since: 1000, until: 3000 });
@@ -147,8 +147,11 @@ describe("TopBar action queue takeover", () => {
       </ServerClockContext.Provider>,
     );
     expect(container.querySelector("header.top-bar.top-bar-queue")).not.toBeNull();
-    expect(container.querySelector(".summary-strip")).toBeNull();
-    expect(container.querySelector(".cycle-label")).toBeNull();
+    // The strip stays laid out under the cancel bar (so the bar keeps its height), but inert and hidden.
+    const contents = container.querySelector(".top-bar-contents");
+    expect(contents?.hasAttribute("inert")).toBe(true);
+    expect(contents?.getAttribute("aria-hidden")).toBe("true");
+    expect(contents?.querySelector(".summary-strip")).not.toBeNull();
     const btn = screen.getByRole("button");
     expect(btn.textContent).toContain("Tap to cancel:");
     fireEvent.click(btn);

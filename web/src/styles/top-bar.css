@@ -480,7 +480,7 @@
   padding-top: var(--space-2);
   border-top: 1px solid rgb(255 255 255 / 0.2);
 }
-/* Desktop: your other resources in the ID card (SelfHud; laid out in self-hud.css), as the phone's chips; it opens them all when some don't show. */
+/* Desktop: your other resources in the ID card (SelfHud; laid out in self-hud.css), as the phone's chips; a "…" chip opens them all when some don't show. */
 .resource-stack {
   display: flex;
   flex-direction: column;
@@ -792,6 +792,28 @@
 .alert-why {
   margin: 2px 0 0;
   max-width: min(320px, calc(100vw - 32px));
+}
+
+/* The bar's normal contents, in one box that is no box (the zones stay the header's flex items). While an action is
+   under way they stay laid out but hidden, so the bar keeps its height, and the cancel bar covers them. */
+.top-bar-contents {
+  display: contents;
+}
+.top-bar-queue > .top-bar-contents > * {
+  visibility: hidden;
+}
+.action-queue-overlay {
+  display: flex;
+  align-items: stretch;
+}
+.top-bar-queue > .action-queue-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: var(--space-1) var(--space-3);
+}
+.top-bar-queue .action-queue-bar {
+  min-height: 0;
 }
 
 /* Full-width cancel button in the top bar while an action is under way or queued (ActionQueue).

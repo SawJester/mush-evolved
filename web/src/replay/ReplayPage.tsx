@@ -87,16 +87,25 @@ export default function ReplayPage() {
     setPlaying(!playing);
   }, [index, playing, position, seek]);
 
-  // Playback: one stop per interval. It waits while the frame is stale (its chunk loading) and stops at the end.
+  // The next stop's time in the game, while playing: how long to wait for it, and where action bars fill to.
+  const frozenAt = step?.at ?? 0;
+  const nextAt =
+    playing && !stale && index && targets.stepForward !== null
+      ? (stepAt(index, replay.chunks, targets.stepForward)?.at ?? index.chunks[chunkOf(index, targets.stepForward)]?.from ?? null)
+      : null;
+  const stepMs = playInterval(speed, nextAt === null ? null : nextAt - frozenAt);
+
+  // Playback: one stop per interval, as long as the real gap to it (capped). It waits while the frame is stale (its
+  // chunk loading) and stops at the end.
   useEffect(() => {
     if (!playing || stale || !index) return;
     const timer = setTimeout(() => {
       if (position >= lastSeq(index)) return setPlaying(false);
       const next = targets.stepForward;
       if (next !== null) seek(next);
-    }, playInterval(speed, skip));
+    }, stepMs);
     return () => clearTimeout(timer);
-  }, [playing, stale, index, position, targets, speed, skip, seek]);
+  }, [playing, stale, index, position, targets, stepMs, seek]);
 
   // The keyboard, on the page, unless the focused control uses the key itself.
   const keys = useRef({ targets, playPause, seek });
@@ -122,13 +131,7 @@ export default function ReplayPage() {
   // Back to where the game is listed: the finished games, or the lobby for a single-player game (never in the list).
   const home = replay.summary?.singlePlayer ? "/" : "/games";
   const leave = useCallback(() => navigate(home), [navigate, home]);
-  const frozenAt = step?.at ?? 0;
-  const stepMs = playInterval(speed, skip);
   // While playing, tell action bars when the next stop falls so they fill across the step at playback speed.
-  const nextAt =
-    playing && !stale && index && targets.stepForward !== null
-      ? (stepAt(index, replay.chunks, targets.stepForward)?.at ?? index.chunks[chunkOf(index, targets.stepForward)]?.from ?? null)
-      : null;
   const clock = useMemo<ServerClock>(
     () => (nextAt !== null && nextAt > frozenAt ? { frozen: frozenAt, step: { to: nextAt, durationMs: stepMs } } : { frozen: frozenAt }),
     [frozenAt, nextAt, stepMs],

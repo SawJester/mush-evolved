@@ -132,9 +132,18 @@ export function dayAt(index: Index, pos: number, config: Pick<GameConfig, "cycle
 export const SPEEDS = [1, 2, 4] as const;
 export type Speed = (typeof SPEEDS)[number];
 
-/** Milliseconds between playback steps: a second per stop with skip on, a quarter per raw input, at 1×. */
-export function playInterval(speed: Speed, skip: boolean): number {
-  return (skip ? 1000 : 250) / speed;
+/** The longest wait between two playback stops at 1×: a gap in the game longer than this (nobody acting) is cut to it. */
+export const MAX_STOP_GAP_MS = 2000;
+
+/**
+ * Milliseconds between playback stops: the real time between them in the game (`gapMs`, server ms), divided by the
+ * speed, so an action's bar and its log line take their real time at 1× (owner, 2026-12-04). Each wait is capped at
+ * `MAX_STOP_GAP_MS`, so idle stretches don't stall the replay. An unknown gap (the next stop's chunk not loaded) waits
+ * the cap.
+ */
+export function playInterval(speed: Speed, gapMs: number | null): number {
+  const gap = gapMs === null ? MAX_STOP_GAP_MS : Math.min(Math.max(0, gapMs), MAX_STOP_GAP_MS);
+  return gap / speed;
 }
 
 // ---- URL ------------------------------------------------------------------------

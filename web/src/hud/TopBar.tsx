@@ -136,57 +136,57 @@ export function TopBar({
       onLeaveShip={onLeaveShip}
       preselection={view.preselection && view.you.alive}
       onLeave={onLeave}
-      hideTrigger={mobile || hasQueue}
+      hideTrigger={mobile}
       {...(mobile ? { open: settingsOpen, onOpenChange: setSettingsOpen } : {})}
     />
   );
   return (
     <header className={`top-bar${hasQueue ? " top-bar-queue" : ""}`}>
-      {hasQueue ? (
-        <>
+      {/* While an action is under way the cancel bar covers the bar's normal contents, which stay laid out (hidden and
+          inert) so the bar keeps its height and nothing below it moves. */}
+      {hasQueue && (
+        <div className="action-queue-overlay">
           <ActionQueue view={view} onClear={onClearQueue} />
-          {settingsDialog}
-        </>
-      ) : (
-        <>
-          {/* Desktop zones (UI coherence step 5): time on the left, the ship in the middle, the actions on the right. Phones
-              have one strip: the clock on the left, the crew button and the menu on the right (top-bar.css); the alerts are at the
-              bottom of the ship card (ShipOverlay) and the AI-paused tag is on the ID card in the room view (GameView). */}
-          {strip ? (
-            <div className="summary-strip">
-              {comatose ? <span /> : clock}
-              <span className="summary-strip-end">
-                {!comatose && view.ship && <CrewBar compact {...crewProps(view)} />}
-                {menu}
-              </span>
-            </div>
-          ) : (
-            <div className="cycle">
-              {!comatose && clock}
-              {!comatose && botsPaused && <BotsPausedTag pause={botsPaused} />}
-            </div>
-          )}
-          {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters.count} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} compactTitles alertsApart lost={view.lost} alerts={view.alerts} crew={crewProps(view)} />}
-          <div className="top-bar-actions">
-            {!mobile && (
-              <>
-                {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters.count} alerts={view.alerts} solLinked={view.comms.linked} />}
-                {ended && (
-                  <button type="button" onClick={onResults}>
-                    {t("gameOver.results")}
-                  </button>
-                )}
-                {showReady && (
-                  <button type="button" disabled={!canReady} onClick={onReady}>
-                    {endCycleLabel}
-                  </button>
-                )}
-              </>
-            )}
-            {settingsDialog}
-          </div>
-        </>
+        </div>
       )}
+      <div className="top-bar-contents" inert={hasQueue} aria-hidden={hasQueue || undefined}>
+        {/* Desktop zones (UI coherence step 5): time on the left, the ship in the middle, the actions on the right. Phones
+            have one strip: the clock on the left, the crew button and the menu on the right (top-bar.css); the alerts are at the
+            bottom of the ship card (ShipOverlay) and the AI-paused tag is on the ID card in the room view (GameView). */}
+        {strip ? (
+          <div className="summary-strip">
+            {comatose ? <span /> : clock}
+            <span className="summary-strip-end">
+              {!comatose && view.ship && <CrewBar compact {...crewProps(view)} />}
+              {menu}
+            </span>
+          </div>
+        ) : (
+          <div className="cycle">
+            {!comatose && clock}
+            {!comatose && botsPaused && <BotsPausedTag pause={botsPaused} />}
+          </div>
+        )}
+        {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters.count} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} compactTitles alertsApart lost={view.lost} alerts={view.alerts} crew={crewProps(view)} />}
+        <div className="top-bar-actions">
+          {!mobile && (
+            <>
+              {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters.count} alerts={view.alerts} solLinked={view.comms.linked} />}
+              {ended && (
+                <button type="button" onClick={onResults}>
+                  {t("gameOver.results")}
+                </button>
+              )}
+              {showReady && (
+                <button type="button" disabled={!canReady} onClick={onReady}>
+                  {endCycleLabel}
+                </button>
+              )}
+            </>
+          )}
+          {settingsDialog}
+        </div>
+      </div>
     </header>
   );
 }

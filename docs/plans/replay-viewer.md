@@ -85,7 +85,7 @@ The logic the page needs, kept out of components (architecture rule 3).
   - the skip toggle, on by default;
   - the perspective switcher: "All-seeing" plus every seat, each shown as its character at that step, with a Transfer marked "now in <character> (started as <character>)". The mode is always shown as a badge: "All-seeing · following Kuan Ti" or "Seen by Kuan Ti".
   - Keyboard: ←/→ step, Shift+←/→ event, PageUp/PageDown cycle, Space play. Handled only when focus is on the page or the stage (owner, 2026-11-05), never inside an input, slider, tab list, scroll area or (for Space) a button, which use those keys themselves.
-- **Layout:** `GameView` gets a `transport?: ReactNode` slot. On desktop it is a bar above the stage. Below 1024px it is a compact strip docked above `BottomNav`, outside the panels, so Room, Log, Chat and Crew all keep it. The phone strip holds step back, play, step forward, the cycle and the switcher; the speed and skip toggle go in an overflow menu.
+- **Layout:** `GameView` gets a `transport?: ReactNode` slot. On desktop it is a bar along the bottom, edge to edge (moved from above the stage, 2026-12-04). Below 1024px it is a compact strip docked above `BottomNav`, outside the panels, so Room, Log, Chat and Crew all keep it. The phone strip holds step back, play, step forward, the cycle and the switcher; the speed and skip toggle go in an overflow menu.
 - **Default on open:** all-seeing, following the first seat, at step 0: the launch state before the first input (`frames[0].base` of chunk 0), a step you can land on like any other (owner, 2026-11-05).
 - **i18n:** every new string in en/fr/es.
 - **Decided (owner, 2026-11-08):**

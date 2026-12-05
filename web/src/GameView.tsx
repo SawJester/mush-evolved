@@ -66,7 +66,7 @@ export interface GameViewProps {
   clock?: ServerClock;
   nextCycleAt?: number | null;
   botsPaused?: BotPause | null;
-  /** Playback controls (a replay): under the top bar on desktop, above the bottom nav on a phone, on every tab. */
+  /** Playback controls (a replay): along the bottom on desktop, above the bottom nav on a phone, on every tab. */
   transport?: ReactNode;
   /**
    * Nobody walks into place this render: everyone, you included, jumps there, and leaving a room switches at once.
@@ -299,7 +299,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         onLeaveShip={() => post({ type: "leaveShip" })}
         onClearQueue={readOnly ? undefined : () => post({ type: "clearQueue" })}
       />
-      {!mobile && transport && <div className="game-transport">{transport}</div>}
 
       {comatose ? (
         <div className="coma-screen">
@@ -512,7 +511,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
       </div>
       )}
 
-      {mobile && transport && <div className="game-transport">{transport}</div>}
+      {transport && <div className="game-transport">{transport}</div>}
       {mobile && !comatose && <BottomNav panel={panel} onChange={showPanel} view={view} />}
     </main>
     </BackdropContext>

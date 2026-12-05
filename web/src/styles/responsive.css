@@ -65,6 +65,12 @@
 .game-transport {
   flex: none;
 }
+/* Desktop: edge to edge along the bottom, through the game's side and bottom padding. */
+@media (min-width: 1024px) {
+  main.game > .game-transport {
+    margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-1));
+  }
+}
 
 /* Phone layout bits that exist in the DOM on desktop too. */
 .bottom-nav,
@@ -94,13 +100,10 @@
     gap: 0;
     padding: 0;
   }
-  /* While an action is under way, the cancel bar replaces the strip at the same height and chrome padding. */
-  .top-bar.top-bar-queue {
+  /* While an action is under way, the cancel bar covers the strip with the strip's own padding and fill. */
+  .top-bar-queue > .action-queue-overlay {
     padding: var(--space-1) var(--space-2);
     background: var(--chrome-1);
-  }
-  .action-queue-bar {
-    min-height: 2.5rem;
   }
   .wide-only {
     display: none;
