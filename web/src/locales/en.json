@@ -212,6 +212,7 @@
     "leaveShip": {
       "button": "Leave ship",
       "confirm": "Leave this ship for good? Your character stays aboard, unclaimed, keeping what you've built so far, and the next player to pick them carries on from there. You can then join another ship.",
+      "confirmDead": "Leave this ship for good? You won't be able to come back to read the graveyard. You can then join another ship.",
       "yes": "Leave the ship",
       "no": "Stay"
     }
@@ -1430,7 +1431,8 @@
   "death": {
     "title": "You are dead",
     "body": "You can still read chat, and talk with the dead in the Graveyard.",
-    "bodyMush": "You can still read chat (including Mush), and talk with the dead in the Graveyard."
+    "bodyMush": "You can still read chat (including Mush), and talk with the dead in the Graveyard.",
+    "leave": "You stay aboard (Resume on the main menu brings you back here) until you choose Leave ship in Settings."
   },
   "deathCause": {
     "assassinated": "assassinated",

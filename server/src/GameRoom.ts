@@ -535,9 +535,9 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Resume from another device (#285): a new seat token for the account's seat, if it is still aboard (the game runs
-   * and the body is alive). Otherwise `ok: false`, and the matchmaker closes its `account_ships` row: the ship ended,
-   * was retired, or the player died (dying frees the account), or the row was stale. `unavailable` when this build
+   * Resume from another device (#285): a new seat token for the account's seat, if it is still aboard (the game runs;
+   * the dead stay aboard to read the graveyard until they leave). Otherwise `ok: false`, and the matchmaker closes its
+   * `account_ships` row: the ship ended, was retired, or the player left, or the row was stale. `unavailable` when this build
    * can't read the ship's snapshot (#384): the account stays aboard, and the matchmaker keeps its row.
    */
   async resume(accountId: string, sessionKey: string): Promise<{ ok: true; token: string } | { ok: false; unavailable?: true }> {
@@ -599,8 +599,9 @@ export class GameRoom extends Server<Env> {
 
   /**
    * Leave ship (#529). During pre-selection a player's own choice: the rules leave the body unclaimed (preselection.ts
-   * `leaveShip`). Otherwise only the developer cheat (`ALLOW_CHEATS`), which goes nothing through the rules: the
-   * character stays aboard, unplayed. Either way the account is freed in D1 so the lobby offers other ships, and every
+   * `leaveShip`). After selection, a dead player's choice: they stay aboard (reading the graveyard, resuming from the
+   * lobby) until they leave or the game ends. Otherwise only the developer cheat (`ALLOW_CHEATS`), which goes nothing
+   * through the rules: the character stays aboard, unplayed. Either way the account is freed in D1 so the lobby offers other ships, and every
    * token for the seat goes, closing its sockets (4001 sends the client to the lobby).
    */
   private async leaveShip(seat: PlayerId, by: PlayerId): Promise<string | null> {
@@ -614,7 +615,7 @@ export class GameRoom extends Server<Env> {
       await this.tellMatchmaker();
       return null;
     }
-    if (!this.cheatsAllowed) return "cant_leave_ship";
+    if (!this.cheatsAllowed && this.bodyState(seat)?.alive !== false) return "cant_leave_ship";
     await this.freeSeat(seat);
     return null;
   }
@@ -691,14 +692,17 @@ export class GameRoom extends Server<Env> {
     await this.ctx.storage.put("game", stored);
   }
 
-  /** A seat whose account is still on this ship: the game runs and the seat's body is alive. */
+  /**
+   * A seat whose account is still on this ship: the game runs and the seat has a body. A dead body counts: the dead
+   * stay aboard, to resume and read the graveyard, until they choose Leave ship (`leaveShip`).
+   */
   private stillAboard(seat: PlayerId): boolean {
-    return this.game?.phase === "playing" && !!this.bodyState(seat)?.alive;
+    return this.game?.phase === "playing" && !!this.bodyState(seat);
   }
 
   /**
-   * Frees accounts in D1 once they're no longer aboard: a body died (dying frees the account at once), or the game
-   * ended. Idempotent. A failure is retried after the next input if there is one (a finished game takes none), and the
+   * Frees accounts in D1 once they're no longer aboard: the game ended (or a seat lost its body). The dead stay
+   * aboard until they leave (`leaveShip`). Idempotent. A failure is retried after the next input if there is one (a finished game takes none), and the
    * matchmaker's check on joining (`resume`) and the daily sweep close whatever is left.
    */
   private async releaseAccounts(): Promise<void> {

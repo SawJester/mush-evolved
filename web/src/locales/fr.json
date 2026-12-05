@@ -219,6 +219,7 @@
     "leaveShip": {
       "button": "Quitter le vaisseau",
       "confirm": "Quitter ce vaisseau pour de bon ? Votre personnage reste à bord, inoccupé, avec tout ce que vous avez construit, et le prochain joueur à le choisir reprendra à partir de là. Vous pourrez ensuite rejoindre un autre vaisseau.",
+      "confirmDead": "Quitter ce vaisseau pour de bon ? Vous ne pourrez plus revenir lire le cimetière. Vous pourrez ensuite rejoindre un autre vaisseau.",
       "yes": "Quitter le vaisseau",
       "no": "Rester"
     }
@@ -1449,7 +1450,8 @@
   "death": {
     "title": "Vous avez perdu la vie",
     "body": "Vous pouvez encore lire le chat et parler avec les morts dans le Cimetière.",
-    "bodyMush": "Vous pouvez encore lire le chat (y compris Mush) et parler avec les morts dans le Cimetière."
+    "bodyMush": "Vous pouvez encore lire le chat (y compris Mush) et parler avec les morts dans le Cimetière.",
+    "leave": "Vous restez à bord (Reprendre, au menu principal, vous ramène ici) jusqu'à ce que vous choisissiez Quitter le vaisseau dans les Paramètres."
   },
   "deathCause": {
     "assassinated": "assassiné",

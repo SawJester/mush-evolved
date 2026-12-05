@@ -14,6 +14,7 @@ export function DeathNotice({ view }: { view: PlayerView }) {
       {lying && <div className="death-notice-sprite" style={lying} />}
       <h2>{t("death.title")}</h2>
       <p>{view.readChannels.includes(MUSH_CHANNEL) ? t("death.bodyMush") : t("death.body")}</p>
+      {view.phase !== "ended" && <p className="sub">{t("death.leave")}</p>}
     </section>
   );
 }

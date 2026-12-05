@@ -219,6 +219,7 @@
     "leaveShip": {
       "button": "Abandonar la nave",
       "confirm": "¿Abandonar esta nave para siempre? Tu personaje se queda a bordo, desocupado, con todo lo que has construido, y el próximo jugador que lo elija seguirá desde ahí. Después podrás unirte a otra nave.",
+      "confirmDead": "¿Abandonar la nave para siempre? No podrás volver a leer el cementerio. Después podrás unirte a otra nave.",
       "yes": "Abandonar la nave",
       "no": "Quedarme"
     }
@@ -1449,7 +1450,8 @@
   "death": {
     "title": "Has muerto",
     "body": "Aún puedes leer el chat y hablar con los muertos en el Cementerio.",
-    "bodyMush": "Aún puedes leer el chat (incluido Mush) y hablar con los muertos en el Cementerio."
+    "bodyMush": "Aún puedes leer el chat (incluido Mush) y hablar con los muertos en el Cementerio.",
+    "leave": "Sigues a bordo (Reanudar, en el menú principal, te trae de vuelta aquí) hasta que elijas Abandonar la nave en Ajustes."
   },
   "deathCause": {
     "assassinated": "asesinado",
