@@ -1155,7 +1155,7 @@ export function normalizeMerchantData(raw: Partial<MerchantData>, ctx: Normalize
 
 /** Progress toward Eden (eden.ts, #478). */
 export function normalizeEden(raw: Partial<EdenState>): EdenState {
-  return stripUndefined<EdenState>({ computed: need(raw, "computed", "EdenState") });
+  return stripUndefined<EdenState>({ computed: need(raw, "computed", "EdenState"), computedBy: raw.computedBy });
 }
 
 export function normalizeFeedEntry(raw: Partial<FeedEntry>): FeedEntry {

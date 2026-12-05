@@ -6920,3 +6920,9 @@ Andie has no walk strip in the archive, so she stood still. The owner confirmed 
 ## 2026-12-04: Derek walks from the cast sheet too
 
 Owner asked for Derek to use his cast-sheet row (37) instead of his 192x64 walk strip. His row has art in all 12 walk cells, so `walkSprite` now treats both alternates the same way (`CAST_WALK` offsets, `CAST_ROW[character]`), dropping the special case for his strip's 13px offset. In a full `verify:web` run, an unrelated test (`plans.test.tsx`) failed under load (the test step took 306s). It passed when rerun on its own.
+
+## 2026-12-04: Glory 5, end-of-game settlement (#546)
+
+- **Decision (owner, asked up front in one round):** `MUSH_VICTORY` pays on every Mush win except Sol (last human dead, ship destroyed); the Persecutor's ±8 is decided per curse by the target's role then, sealed; Eden pays every original row whose system exists (adding Eve and Adam, Pluralism, the pregnancy rows and Cartographer to the issue's list); microbes per person as the original, with Medics added to the biologists as eMush.
+- **What worked:** `npm run emush -- spec` on the triumph config, the event service and eMush's Eden functional test gave the exact counting rules (per Mush, per species, which skills), and showed eMush's `MUSH_VICTORY` fires on "killed by NERON" (all humans dead), not on the hull, which is why the question was worth asking.
+- **Needed correction:** the first `endingGlory.ts` imported `itemRoom` from `npcs.ts`, which made an import cycle through `victory.ts` ("Class extends value undefined" in unrelated test files); inlined it. Tests that used `endGame(..., "sol")` only to settle sealed gains now picked up the ending's glory; they use a human `humans_dead` ending, which pays nothing.

@@ -47,6 +47,7 @@ export class ComputeEdenAction extends Action<ComputeEdenActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     state.eden.computed = true;
+    state.eden.computedBy = player.mind;
     logPublic(state, player.room, "edenComputed", { name: player.character });
   }
 

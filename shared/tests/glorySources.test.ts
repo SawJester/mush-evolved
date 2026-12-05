@@ -209,12 +209,13 @@ describe("deaths", () => {
     expect(player(s, "p2").glory).toMatchObject({ score: 0, asHuman: 0, sealed: { MUSHICIDE: { n: 1, points: pts("MUSHICIDE") } } });
   });
 
-  it("the last human's death still pays before the game ends", () => {
+  it("the last human's death still pays before the game ends, with the Mush victory on top (#546)", () => {
     const s = ship(4);
     killPlayer(s, player(s, "p2"), "starvation");
     killPlayer(s, player(s, "p3"), "starvation");
     expect(s.phase).toBe("ended");
-    expect([score(s, "p0"), score(s, "p1")]).toEqual([pts("HUMAN_DEAD"), pts("HUMAN_DEAD")]);
+    const each = pts("HUMAN_DEAD") + pts("MUSH_VICTORY");
+    expect([score(s, "p0"), score(s, "p1")]).toEqual([each, each]);
   });
 });
 
@@ -226,7 +227,7 @@ describe("the serum", () => {
     expect(player(after, "p2").glory).toMatchObject({ score: 0, asHuman: 0, sealed: { MUSH_CURED: { n: 1, points: pts("MUSH_CURED") } } });
     expect(viewFor(after, "p2").you.glory).toEqual({ score: 0, asHuman: 0 });
     endGame(after, "humans", "sol");
-    expect(score(after, "p2")).toBe(pts("MUSH_CURED"));
+    expect(tally(after, "p2", "MUSH_CURED")).toEqual({ n: 1, points: pts("MUSH_CURED"), sealed: pts("MUSH_CURED") });
   });
 
   it("vaccinating a human earns nothing", () => {

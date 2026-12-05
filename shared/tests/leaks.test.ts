@@ -291,7 +291,8 @@ describe("glory once the game has ended", () => {
   for (const [i, p] of state.players.entries()) {
     p.glory = { score: 900_100 + i, asHuman: 900_200 + i, byCause: { CYCLE_HUMAN: { n: 900_300 + i, points: 900_400 + i } }, sealed: { CYCLE_HUMAN: { n: 1, points: 900_500 + i } } };
   }
-  endGame(state, "mush", "humans_dead");
+  // A human win, so the ending pays nothing of its own (#546) and only the settlement shows.
+  endGame(state, "humans", "humans_dead");
   const views = Object.fromEntries(SEATS.map((id) => [id, JSON.stringify(viewFor(state, id))]));
 
   it.each(SEATS)("%s's view has everyone's settled score and breakdown in `crew`, and no one else's human ledger", (id) => {

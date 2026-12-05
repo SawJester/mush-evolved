@@ -4,6 +4,7 @@
 // (checked in death.ts), and Mush win (`ship_destroyed`) if the hull hits 0 (hunters.ts) or every living player is
 // inactive while playing (#484, owner 2026-11-22). There is no game length limit (decided 2026-10-22).
 
+import { endingGlory } from "./endingGlory.ts";
 import { settleGlory } from "./glory.ts";
 import type { Ending, GameState, Winner } from "./types.ts";
 
@@ -30,12 +31,13 @@ export function allLivingInactive(state: Readonly<GameState>): boolean {
 }
 
 /**
- * Ends the game at once with this winner: nothing more happens after it (actions, queues, cycles), and sealed glory
- * is revealed (`settleGlory`). The only place `winner` is set; throws if called on an already-ended game. Mutates a
- * state the caller already cloned.
+ * Ends the game at once with this winner: nothing more happens after it (actions, queues, cycles). The ending's glory
+ * is paid first, to the players still alive (`endingGlory`), then sealed glory is revealed (`settleGlory`). The only
+ * place `winner` is set; throws if called on an already-ended game. Mutates a state the caller already cloned.
  */
 export function endGame(state: GameState, winner: Winner, ending: Ending): void {
   if (state.phase === "ended") throw new Error("endGame called on an already-ended game");
+  endingGlory(state, winner, ending);
   state.phase = "ended";
   state.winner = winner;
   state.ending = ending;

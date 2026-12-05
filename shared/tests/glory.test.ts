@@ -37,6 +37,9 @@ function ship(): GameState {
 
 const pts = (s: GameState, cause: GloryCause) => s.config.glory[cause].points;
 
+/** Ends the game with no glory of the ending's own (#546, gloryEnding.test.ts): a human win can't pay `MUSH_VICTORY`. */
+const endWithoutEndingGlory = (s: GameState) => endGame(s, "humans", "humans_dead");
+
 describe("glory config", () => {
   it("has CYCLE_HUMAN at +1 for both teams", () => {
     expect(DEFAULT_CONFIG.glory.CYCLE_HUMAN).toEqual({ points: 1, team: "both", scope: "all" });
@@ -106,7 +109,7 @@ describe("grantGlory", () => {
     pre.preselection = true;
     grantGlory(pre, BOTH, "all");
     const ended = ship();
-    endGame(ended, "humans", "sol");
+    endWithoutEndingGlory(ended);
     grantGlory(ended, BOTH, "all");
     for (const s of [pre, ended]) for (const p of s.players) expect(p.glory).toEqual(emptyGlory());
   });
@@ -135,7 +138,7 @@ describe("sealed glory", () => {
     grantGlory(s, HUMAN, "p1");
     grantGlory(s, HUMAN, "p1", { sealed: true });
     grantGlory(s, SEALED, "p1");
-    endGame(s, "humans", "sol");
+    endWithoutEndingGlory(s);
     const p1 = player(s, "p1").glory;
     const total = 2 * pts(s, HUMAN) + pts(s, SEALED);
     expect(p1).toEqual({
@@ -208,7 +211,7 @@ describe("glory while comatose (blind)", () => {
     expect(viewFor(s, "p1").you.glory).toBeNull();
     expect(JSON.stringify(viewFor(s, "p1"))).not.toContain(`"asHuman"`);
 
-    endGame(s, "humans", "sol");
+    endWithoutEndingGlory(s);
     expect(viewFor(s, "p1").you.glory).toEqual({ score: pts(s, HUMAN), asHuman: pts(s, HUMAN) });
     expect(viewFor(s, "p1").crew!.find((c) => c.id === "p1")!.glory.score).toBe(pts(s, HUMAN));
   });
@@ -274,7 +277,7 @@ describe("glory gain log lines (#549)", () => {
     grantGlory(s, SEALED, "p1");
     grantGlory(s, HUMAN, "p1", { sealed: true });
     expect(s.log.filter((e) => e.key === "gloryGained")).toEqual([]);
-    endGame(s, "humans", "sol");
+    endWithoutEndingGlory(s);
     expect(s.log.filter((e) => e.key === "gloryGained")).toEqual([]);
   });
 });

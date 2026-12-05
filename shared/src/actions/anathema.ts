@@ -1,4 +1,5 @@
 import { Action, peopleHere, isString } from "./action.ts";
+import { grantGlory } from "../glory.ts";
 import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
 import { refreshTitles } from "../titles.ts";
@@ -44,6 +45,8 @@ export class AnathemaAction extends Action<AnathemaActionData> {
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     for (const o of state.players) if (o.outcastBy === player.id) delete o.outcastBy;
     victim.outcastBy = player.id;
+    // The Persecutor's glory (#546; owner, 2026-12-04): each curse, ±8 by the target's role now, sealed.
+    grantGlory(state, "TR_ANATHEM", player.id, { negate: victim.role !== "mush" });
     logPublic(state, player.room, "anathema", { name: player.character, target: victim.character });
     refreshTitles(state, victim.id);
   }

@@ -20,15 +20,16 @@ export function emptyGlory(): PlayerGlory {
 /**
  * Grants `cause`'s glory (`config.glory[cause]`) to one player or a team, counting only the living and claimed (and
  * the cause's `character`, if it has one). Does nothing outside play or during pre-selection. Sealed causes, or a
- * grant with `sealed`, wait in `sealed` until `settleGlory`. Mutates a state the caller already cloned.
+ * grant with `sealed`, wait in `sealed` until `settleGlory`. `negate` grants the cause's points negated (the
+ * Persecutor's −8). Mutates a state the caller already cloned.
  */
-export function grantGlory(state: GameState, cause: GloryCause, target: PlayerId | GloryTeam, options?: { sealed?: boolean }): void {
+export function grantGlory(state: GameState, cause: GloryCause, target: PlayerId | GloryTeam, options?: { sealed?: boolean; negate?: boolean }): void {
   if (state.phase !== "playing" || state.preselection) return;
   const rule = state.config.glory[cause];
   for (const p of receivers(state, target)) {
     if (rule.character !== undefined && p.character !== rule.character) continue;
     // A `humans` grant reaches a Mush's human ledger only, never their real score.
-    credit(state, p, cause, rule.points, target !== "humans" || p.role === "human", rule.sealed === true || options?.sealed === true, rule.team);
+    credit(state, p, cause, options?.negate === true ? -rule.points : rule.points, target !== "humans" || p.role === "human", rule.sealed === true || options?.sealed === true, rule.team);
   }
 }
 
@@ -75,7 +76,7 @@ export function grantGlorySplit(state: GameState, cause: GloryCause, among: read
   for (const [p, n] of points) if (n > 0) credit(state, p, cause, n, true, rule.sealed === true, rule.team);
 }
 
-/** Adds `points` of `cause` to one player: the real score when `real` and their role earns the cause, and the human ledger for an unsealed human or both cause. Logs a private line for each unsealed real-score gain except `CYCLE_HUMAN` (#549). */
+/** Adds `points` (negative for a loss) of `cause` to one player: the real score when `real` and their role earns the cause, and the human ledger for an unsealed human or both cause. Logs a private line for each unsealed real-score gain or loss except `CYCLE_HUMAN` (#549). */
 function credit(state: GameState, p: PlayerState, cause: GloryCause, points: number, real: boolean, sealed: boolean, team: "human" | "mush" | "both"): void {
   const glory = p.glory;
   if (real && (team === "both" || team === p.role)) {
@@ -83,7 +84,7 @@ function credit(state: GameState, p: PlayerState, cause: GloryCause, points: num
     else {
       glory.score += points;
       add(glory.byCause, cause, points);
-      if (cause !== "CYCLE_HUMAN" && points !== 0) logPrivate(state, p.id, "gloryGained", { gloryCause: cause, points });
+      if (cause !== "CYCLE_HUMAN" && points !== 0) logPrivate(state, p.id, points > 0 ? "gloryGained" : "gloryLost", { gloryCause: cause, points: Math.abs(points) });
     }
   }
   // The human ledger: every unsealed human gain, whatever the role. Sealed gains never reach it.

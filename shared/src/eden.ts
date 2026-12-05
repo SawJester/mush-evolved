@@ -6,11 +6,13 @@
 import { SUPER_CALC_EQUIPMENT } from "./equipment.ts";
 import { isPilgredRepaired } from "./pilgred.ts";
 import { allLaunchKeysIn, hasTitleAccess } from "./titles.ts";
-import type { GameState, PlayerState } from "./types.ts";
+import type { GameState, PlayerId, PlayerState } from "./types.ts";
 
 export interface EdenState {
   /** Whether Eden's coordinates are computed: public, as Compute's success is logged in the room and the Command terminal shows it. */
   computed: boolean;
+  /** The mind (`PlayerState.mind`) whose Compute succeeded, for its `EDEN_COMPUTED` glory at Eden (#546). Never sent. */
+  computedBy?: PlayerId;
 }
 
 /** Super Calculators in the player's room. */
