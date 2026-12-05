@@ -79,6 +79,15 @@ describe("Rolling Boulder", () => {
     expect(mpAfterFirstMove(both) - mpAfterFirstMove(scooterOnly)).toBe(extra);
   });
 
+  it("stacks with the scooter, which spends one charge on the move", () => {
+    const s = ship(2);
+    give(s, "scooter");
+    give(s, ROLLING_BOULDER_ITEM);
+    const act = viewFor(s, "p0").actions.find((a) => a.action.type === "move")!.action;
+    const after = mustApply(s, "p0", act);
+    expect(after.items.find((i) => i.type === "scooter" && i.at.kind === "player" && i.at.id === "p0")!.charges).toBe(base.scooter.charges.start - 1);
+  });
+
   it("stacks with Sprinter", () => {
     const sprinter = ship(2);
     player(sprinter, "p0").skills.push("sprint");

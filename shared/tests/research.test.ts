@@ -405,7 +405,7 @@ describe("research", () => {
   it("completing NCC_LENS spawns 2 pairs of NCC lenses on the lab floor, marks status full, and boosts shooting accuracy", () => {
     expect([DEFAULT_CONFIG.nccLens.spaceAccuracyFactor, DEFAULT_CONFIG.nccLens.crewAccuracyFactor, NCC_LENS_YIELD]).toEqual([1.1, 1.33, 2]);
     expect(RESEARCH_STATUS.NCC_LENS).toBe("full");
-    expect(ITEM_TYPES[NCC_LENS_ITEM]).toEqual({});
+    expect(ITEM_TYPES[NCC_LENS_ITEM]).toEqual({ modifier: { stacks: false } });
 
     const s = game();
     stockLab(s, "LABORATORY", "NCC_LENS");

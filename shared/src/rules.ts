@@ -47,7 +47,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { itemsIn, newItemId, visibleItemsIn } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
-import { actionDone, actionFailed, addPoints, apRefill, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss } from "./modifiers.ts";
+import { actionDone, actionFailed, addPoints, apRefill, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss, withItemsFrozen } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, statusesOf } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
@@ -395,7 +395,7 @@ export function legalActions(state: GameState, playerId: PlayerId): Action[] {
   const p = findPlayer(state, playerId);
   if (!p || !canAct(state, p)) return [];
   const defs: ActionDef<Action>[] = isComatose(state, p) ? [ACTIONS.ready] : (Object.values(ACTIONS) as ActionDef<Action>[]);
-  return defs.flatMap((def) => def.candidates(state, p).filter((a) => def.check(state, p, a) === null));
+  return withItemsFrozen(() => defs.flatMap((def) => def.candidates(state, p).filter((a) => def.check(state, p, a) === null)));
 }
 
 const UNAFFORDABLE_REASONS = new Set<string>([
@@ -919,6 +919,10 @@ export function viewFor(state: GameState, playerId: PlayerId): PlayerView {
  * in `server/src`.
  */
 export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
+  return withItemsFrozen(() => buildSeatView(state, playerId));
+}
+
+function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   const you = findPlayer(state, playerId);
   if (!you) throw new Error(`Unknown player ${playerId}`);
   // Comatose while the game runs (#489): total blindness — room and ship-wide state stripped; end screen still works once ended.
