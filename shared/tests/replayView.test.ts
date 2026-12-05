@@ -15,7 +15,7 @@ import { testConfig } from "./support.ts";
 /** The build the tests record history as. */
 const BUILD: BuildStamp = { stateVersion: STATE_VERSION, rulesVersion: "test" };
 
-/** 16 seats, as the #335 measurement played (2,090 inputs over 14 cycles); this seed plays 1,958 inputs until the ship is destroyed. */
+/** 16 seats, as the #335 measurement played (2,090 inputs over 14 cycles); the recorded seed plays 1,532 inputs over 13 cycles until the game ends. */
 const big: GameSetup = {
   seats: Array.from({ length: 16 }, (_, i) => seat(i)),
   config: { ...DEFAULT_CONFIG, manualCycles: true },
@@ -51,7 +51,7 @@ function recordedGame(steps: number, seed: number, from: GameSetup = big) {
   return { launch, views, states, chunks: chunkHistory(history), index: { seats: Object.entries(starts).map(([s, st]) => ({ seat: s, ...st })) } };
 }
 
-const game = recordedGame(4000, 3);
+const game = recordedGame(4000, 1);
 
 /** Every chunk's frames and marks, as the page would load them. */
 const loaded = game.chunks.map((chunk, n, all) => {

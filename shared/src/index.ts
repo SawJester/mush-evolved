@@ -64,6 +64,7 @@ export * from "./titles.ts";
 export * from "./comms.ts";
 export * from "./signals.ts";
 export * from "./bios.ts";
+export * from "./neronMood.ts";
 export * from "./victory.ts";
 export * from "./preselection.ts";
 export * from "./setups.ts";

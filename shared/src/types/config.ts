@@ -346,6 +346,7 @@ export interface GameConfig {
   bios: {
     astroExtraSectors: number; // Extra sectors revealed by analyze_planet when BIOS CPU priority is astronavigation (owner, 2026-11-21).
     cpuPriorityBonus: number; // Bonus added to tokenBase for NERON projects / lab research when BIOS CPU priority matches (owner, 2026-11-21).
+    crazyChance: number; // Chance (0 to 1) that one of NERON's announcements comes out crazy while its AI inhibitors are on (owner, 2026-12-05, #555).
   };
   bond: {
     cost: { ap: number }; // Confirmed 2026-10-14.

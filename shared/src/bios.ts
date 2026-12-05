@@ -9,7 +9,7 @@ import { hasSkill } from "./skills.ts";
 import { hasTitleAccess } from "./titles.ts";
 import type { Equipment, GameState, PlayerState } from "./types.ts";
 
-export const BIOS_OPTIONS = ["actopi", "death_announcements", "plasma_shield"] as const;
+export const BIOS_OPTIONS = ["actopi", "death_announcements", "plasma_shield", "ai_inhibitors"] as const;
 export type BiosOption = (typeof BIOS_OPTIONS)[number];
 export const isBiosOption = (value: unknown): value is BiosOption => BIOS_OPTIONS.some((o) => o === value);
 
@@ -29,6 +29,8 @@ export const isCrewLock = (value: unknown): value is CrewLock => CREW_LOCKS.some
  * - `plasma_shield`: starts off (owner, 2026-11-23). While off or while the `PLASMA_SHIELD` equipment is broken, the
  *   shield absorbs nothing, doesn't regenerate and shows as 0 (ship.ts, hunters.ts). Toggling it off preserves stored
  *   points; breaking the equipment resets them to 0 (breakage.ts).
+ * - `ai_inhibitors`: starts on (owner, 2026-12-05, #555). While on, NERON is neutral, with a chance of a crazy line per
+ *   announcement; while off, NERON is uninhibited (neronMood.ts). Switching it posts NERON's transition line.
  * - `cpu_priority`: boosts astronavigation, NERON projects, or lab research (owner, 2026-11-21). Visible ship-wide to
  *   living players (`PlayerView.cpuPriority`).
  * - `crew_lock`: restricts piloting, NERON projects, or lab research to qualified crew (owner, 2026-11-21).
@@ -42,11 +44,12 @@ export type BiosState = Record<BiosOption, boolean> & {
   disabledProjects: ProjectId[];
 };
 
-/** Death announcements start on; ACTOPI (until WHOS_WHO research completes; owner, 2026-11-24) and plasma shield (owner, 2026-11-23) start off; CPU priority none, crew lock piloting. */
+/** Death announcements and AI inhibitors start on; ACTOPI (until WHOS_WHO research completes; owner, 2026-11-24) and plasma shield (owner, 2026-11-23) start off; CPU priority none, crew lock piloting. */
 export const newBios = (): BiosState => ({
   actopi: false,
   death_announcements: true,
   plasma_shield: false,
+  ai_inhibitors: true,
   cpu_priority: "none",
   crew_lock: "piloting",
   disabledProjects: [],

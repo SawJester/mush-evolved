@@ -44,7 +44,7 @@ describe("titles", () => {
     killPlayer(s, player(s, "p-jinsu"), "injury");
     expect(s.titles.commander).toBe("p-chao");
     expect(s.titles.neron_admin).toBe("p-janice");
-    expect(systemKeys(s)).toContainEqual({ key: "titlePassed", params: { name: "chao", title: "commander" } });
+    expect(systemKeys(s)).toContainEqual(expect.objectContaining({ key: "titlePassed", params: { name: "chao", title: "commander" } }));
     // Crew chat only, not the room log.
     expect(s.log.some((e) => e.key.startsWith("title"))).toBe(false);
   });

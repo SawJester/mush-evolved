@@ -53,11 +53,13 @@ describe("ship resources", () => {
   });
 
   it("announces oxygen out in global chat, not the room log, so the dead read it too (#579)", () => {
-    let s = game();
+    // Eight seats (one Mush), so the two suffocations can't end the game: once it ends nobody reads chat.
+    let s = createGame(makeSeats(8, "others"), DEFAULT_CONFIG, 7);
     s.ship.oxygen = 1;
     s = cycle(cycle(s));
     const dead = s.players.find((p) => !p.alive)!;
     s = cycle(s);
+    expect(s.phase).toBe("playing");
     const view = viewFor(s, dead.id);
     expect(view.chat.filter((m) => m.system?.key === "oxygenOut").map((m) => m.channel)).toEqual(["announcements", "announcements"]);
     expect(s.log.some((e) => e.key === "oxygenOut")).toBe(false);
