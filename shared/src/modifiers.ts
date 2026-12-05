@@ -10,13 +10,14 @@
 
 import { spreadAtCycle, spreadOnEncounter } from "./diseases.ts";
 import { isBrokenIn } from "./equipment.ts";
-import { carriesHeavy, isWorking, itemsIn } from "./items.ts";
-import { ALIEN_CAN_OPENER_ITEM, INVERTEBRATE_SHELL_ITEM, NCC_LENS_ITEM, ROLLING_BOULDER_ITEM, SNIPER_HELMET_ITEM, WRENCH_ITEM } from "./itemIds.ts";
-import { dayOf } from "./helpers.ts";
+import { carriesHeavy } from "./items.ts";
+import { ITEM_TYPES, type ItemType } from "./itemTypes.ts";
+import type { ItemTypeId } from "./itemIds.ts";
+import { ITEM_MODIFIERS } from "./modifiers/items/index.ts";
 import { gravityBroken, noGravity } from "./gravity.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
-import { hasSkill, skillsOf } from "./skills.ts";
+import { skillsOf } from "./skills.ts";
 import { antic_perfume } from "./modifiers/antic_perfume.ts";
 import { astrophysician } from "./modifiers/astrophysician.ts";
 import { bodyguard } from "./modifiers/bodyguard.ts";
@@ -319,8 +320,10 @@ export interface Modifier extends Partial<FoldHooks> {
 
 export type ModifierRegistry = Readonly<Record<string, Modifier>>;
 
-/** Items and skills will register here too. When a skill gains rules, update its entry in SKILL_STATUS (skills.ts). */
+/** Skills, statuses and items (modifiers/items/). When a skill gains rules, update its entry in SKILL_STATUS (skills.ts). */
 export const MODIFIERS: Record<string, Modifier> = {
+  // Items (modifiers/items/), keyed `<itemType>_item`.
+  ...ITEM_MODIFIERS,
   // Skills
   antic_perfume,
   astrophysician,
@@ -449,6 +452,58 @@ export function modifierIds(player: Readonly<PlayerState>): string[] {
   return player.role === "mush" ? ids.filter((id) => !isDiseaseId(id)) : ids;
 }
 
+/** The registry id of an item type's modifier (modifiers/items/). */
+export const itemModifierId = (type: ItemTypeId): string => `${type}_item`;
+
+/** Item types that declare a modifier; while empty, `itemModifierIds` never scans the items. */
+const MODIFIER_ITEM_TYPES: ReadonlySet<string> = new Set(Object.entries(ITEM_TYPES).filter(([, t]) => t.modifier).map(([id]) => id));
+
+/**
+ * The modifier ids of the working items `player` carries, and of the `where: "floor"` ones on their room's floor, in item order: one per copy for a `stacks` type, else one
+ * per type. `types` is for tests; the hooks always use `ITEM_TYPES`.
+ */
+export function itemModifierIds(state: Readonly<GameState>, player: Readonly<PlayerState>, types: Readonly<Record<string, ItemType>> = ITEM_TYPES): string[] {
+  if (types === ITEM_TYPES && MODIFIER_ITEM_TYPES.size === 0) return [];
+  const ids: string[] = [];
+  for (const item of state.items) {
+    const modifier = types[item.type]?.modifier;
+    if (!modifier || item.broken) continue;
+    const counts = modifier.where === "floor" ? item.at.kind === "room" && item.at.id === player.room : item.at.kind === "player" && item.at.id === player.id;
+    if (!counts) continue;
+    const id = itemModifierId(item.type);
+    if (modifier.stacks || !ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+/** While set, each player's item modifier ids, computed once (`withItemsFrozen`). */
+let frozenItemIds: WeakMap<Readonly<PlayerState>, string[]> | null = null;
+
+/**
+ * Runs `fn`, which must not change the state's items, computing each player's item modifier ids once instead of on
+ * every hook call (a view runs about 2,000). For read-only passes only: `seatViewFor` and `legalActions`.
+ */
+export function withItemsFrozen<T>(fn: () => T): T {
+  if (frozenItemIds) return fn();
+  frozenItemIds = new WeakMap();
+  try {
+    return fn();
+  } finally {
+    frozenItemIds = null;
+  }
+}
+
+/** `modifierIds` plus the carried items' modifiers, after them. Every hook that can see the state runs over these. */
+export function allModifierIds(state: Readonly<GameState>, player: Readonly<PlayerState>): string[] {
+  const own = modifierIds(player);
+  let items = frozenItemIds?.get(player);
+  if (!items) {
+    items = itemModifierIds(state, player);
+    frozenItemIds?.set(player, items);
+  }
+  return items.length === 0 ? own : [...own, ...items];
+}
+
 const isDisorderId = (id: string): boolean => id.endsWith("_disorder");
 const calmed = (player: Readonly<PlayerState>, id: string): boolean => player.diseaseTrackers.some((t) => t.name === id && t.disabledFor !== undefined);
 
@@ -466,8 +521,8 @@ function mushDiseaseIds(player: Readonly<PlayerState>): string[] {
  * `diseaseAffects(player)` (diseases.ts), special logs only when `canHaveSpecialLogs(player)`, spreading always.
  * Fold and cost hooks never reach a Mush's diseases.
  */
-function eventIds(player: Readonly<PlayerState>): string[] {
-  return [...modifierIds(player), ...mushDiseaseIds(player)];
+function eventIds(state: Readonly<GameState>, player: Readonly<PlayerState>): string[] {
+  return [...allModifierIds(state, player), ...mushDiseaseIds(player)];
 }
 
 /**
@@ -483,7 +538,7 @@ function fold(
   trace?: CapSource[],
 ): number {
   let value = base;
-  for (const id of modifierIds(player)) {
+  for (const id of allModifierIds(state, player)) {
     const fn = registry[id]?.[hook];
     if (!fn) continue;
     const before = value;
@@ -500,7 +555,7 @@ function fold(
 export function roomActionCost(cost: ActionCost, ctx: Omit<OthersContext, "holder">, registry: ModifierRegistry = MODIFIERS): ActionCost {
   let result = { ...cost };
   for (const holder of roomHolders(ctx.state, ctx.room)) {
-    for (const id of modifierIds(holder)) {
+    for (const id of allModifierIds(ctx.state, holder)) {
       const hook = registry[id]?.roomActionCost;
       if (hook) result = hook(result, { ...ctx, holder });
     }
@@ -514,7 +569,7 @@ export function targetedSuccessRate(chance: number, ctx: Omit<OthersContext, "ho
   const holder = typeof aimed === "string" ? ctx.state.players.find((o) => o.id === aimed) : undefined;
   if (!holder) return chance;
   let result = chance;
-  for (const id of modifierIds(holder)) {
+  for (const id of allModifierIds(ctx.state, holder)) {
     const hook = registry[id]?.targetedSuccessRate;
     if (hook) result = hook(result, { ...ctx, holder });
   }
@@ -533,7 +588,7 @@ function roomHolders(state: Readonly<GameState>, room: string): readonly Readonl
  */
 export function actionCost(base: ActionCost, ctx: CostContext, registry: ModifierRegistry = MODIFIERS): ActionCost {
   let cost = { ...base };
-  for (const id of modifierIds(ctx.actor)) {
+  for (const id of allModifierIds(ctx.state, ctx.actor)) {
     const hook = registry[id]?.actionCost;
     if (hook) cost = hook(cost, ctx);
   }
@@ -560,20 +615,6 @@ export function actionCost(base: ActionCost, ctx: CostContext, registry: Modifie
   return { ap: Math.max(Math.min(0, base.ap), cost.ap), mp: Math.max(Math.min(0, base.mp), cost.mp), ...(base.paidBy && { paidBy: base.paidBy }) };
 }
 
-/** The actions an Engineer point can pay for (owner, 2026-11-09). Install and uninstall never roll, so only these have odds. */
-const TOOL_ACTIONS: readonly string[] = ["repair", "dismantle", "reinforce", "repair_hull", "renovate"];
-
-/**
- * Carried tools on the actions Engineer points pay for (owner, 2026-11-28): every working wrench or alien bottle opener
- * the actor carries multiplies the odds by `config.repair.wrenchFactor`, stacking with each other and with the
- * Technician factor.
- */
-function toolFactor(ctx: CostContext): number {
-  if (!TOOL_ACTIONS.includes(ctx.action.type)) return 1;
-  const tools = itemsIn(ctx.state, { kind: "player", id: ctx.actor.id }).filter((i) => (i.type === WRENCH_ITEM || i.type === ALIEN_CAN_OPENER_ITEM) && isWorking(i)).length;
-  return ctx.state.config.repair.wrenchFactor ** tools;
-}
-
 /**
  * What an action's success rate is once modifiers have had their say: `base` (the action's own `getSuccessChance`) through the actor's
  * `actionSuccessRate` hooks in list order.
@@ -584,35 +625,15 @@ export function actionSuccessRate(base: number, ctx: CostContext, registry: Modi
   if(chance == 1){
     return 1;
   }
-  for (const id of modifierIds(ctx.actor)) {
+  for (const id of allModifierIds(ctx.state, ctx.actor)) {
     const hook = registry[id]?.actionSucessRate;
     if (hook) chance = hook(chance, ctx);
   }
   // Whoever the action is aimed at gets a say too (Escape).
   chance = targetedSuccessRate(chance, { ...ctx, room: ctx.actor.room }, registry);
-  chance *= toolFactor(ctx);
-  // Carrying the oscilloscope multiplies the odds of the repairing actions (owner, 2026-10-28). Once however many are carried.
-  if ((ctx.action.type === "repair_hull" || ctx.action.type === "renovate") && ctx.state.items.some((i) => i.type === "oscilloscope" && isWorking(i) && i.at.kind === "player" && i.at.id === ctx.actor.id)) {
-    chance *= ctx.state.config.oscilloscope.repairFactor;
-  }
   // Heuristic targeting (owner, 2026-11-14): x1.25 aim on turret and patrol ship shots for everyone on the crew.
   if ((ctx.action.type === "turret_attack" || ctx.action.type === "patrol_attack") && projectActive(ctx.state, "NERON_TARGETING_ASSIST")) {
     chance *= ctx.state.config.project.neronTargetingAssist.accuracyFactor;
-  }
-  // Carrying NCC lenses (owner, 2026-11-24): x1.1 on turret/patrol shots, x1.33 on gun attacks; once however many are carried.
-  const carriesNccLens = () => ctx.state.items.some((i) => i.type === NCC_LENS_ITEM && i.at.kind === "player" && i.at.id === ctx.actor.id);
-  if ((ctx.action.type === "turret_attack" || ctx.action.type === "patrol_attack") && carriesNccLens()) {
-    chance *= ctx.state.config.nccLens.spaceAccuracyFactor;
-  } else if (ctx.action.type === "attack" && !ctx.tags.includes("melee") && carriesNccLens()) {
-    chance *= ctx.state.config.nccLens.crewAccuracyFactor;
-  }
-  // Sniper helmets (owner, 2026-12-05): same shots as the lens, stacking with it and with each other (one factor per working helmet carried).
-  // Counted only for shots: this runs for every action that rolls.
-  const helmets = () => itemsIn(ctx.state, { kind: "player", id: ctx.actor.id }).filter((i) => i.type === SNIPER_HELMET_ITEM && isWorking(i)).length;
-  if (ctx.action.type === "turret_attack" || ctx.action.type === "patrol_attack") {
-    chance *= ctx.state.config.sniperHelmet.spaceAccuracyFactor ** helmets();
-  } else if (ctx.action.type === "attack" && !ctx.tags.includes("melee")) {
-    chance *= ctx.state.config.sniperHelmet.crewAccuracyFactor ** helmets();
   }
   // Hooks can't make a price negative. A move's MP is a net change and can already be negative (a conversion
   // gives more than the move spends), so the floor is 0 or the base, whichever is lower.
@@ -629,7 +650,7 @@ export function actionSuccessRate(base: number, ctx: CostContext, registry: Modi
 
 export function actionInjuryRate(base: number, ctx: CostContext, registry: ModifierRegistry = MODIFIERS): number {
   let chance = base;
-  for (const id of modifierIds(ctx.actor)) {
+  for (const id of allModifierIds(ctx.state, ctx.actor)) {
     const hook = registry[id]?.actionInjuryRate;
     if (hook) chance = hook(chance, ctx);
   }
@@ -644,7 +665,7 @@ export function actionInjuryRate(base: number, ctx: CostContext, registry: Modif
 
 export function actionDirtRate(base: number, ctx: CostContext, registry: ModifierRegistry = MODIFIERS): number {
   let chance = base;
-  for (const id of modifierIds(ctx.actor)) {
+  for (const id of allModifierIds(ctx.state, ctx.actor)) {
     const hook = registry[id]?.actionDirtRate;
     if (hook) chance = hook(chance, ctx);
   }
@@ -660,7 +681,7 @@ export function weaponOutcomeWeight(
   registry: ModifierRegistry = MODIFIERS,
 ): number {
   let weight = base;
-  for (const id of modifierIds(ctx.player)) {
+  for (const id of allModifierIds(ctx.state, ctx.player)) {
     const hook = registry[id]?.weaponOutcomeWeight;
     if (hook) weight = hook(weight, ctx);
   }
@@ -685,7 +706,7 @@ function crewMoraleLoss(state: Readonly<GameState>, registry: ModifierRegistry):
   let loss = state.config.moralePerDay;
   for (const holder of state.players) {
     if (!holder.alive) continue;
-    for (const id of modifierIds(holder)) {
+    for (const id of allModifierIds(state, holder)) {
       const hook = registry[id]?.crewMoraleLoss;
       if (hook) loss = hook(loss, holder, state);
     }
@@ -698,7 +719,7 @@ export function hunterPointsPerCycle(base: number, state: Readonly<GameState>, r
   let points = base;
   for (const holder of state.players) {
     if (!holder.alive) continue;
-    for (const id of modifierIds(holder)) {
+    for (const id of allModifierIds(state, holder)) {
       const hook = registry[id]?.crewHunterPoints;
       if (hook) points = hook(points, holder, state);
     }
@@ -711,7 +732,7 @@ export function followingHuntersShare(base: number, state: Readonly<GameState>, 
   let share = base;
   for (const holder of state.players) {
     if (!holder.alive) continue;
-    for (const id of modifierIds(holder)) {
+    for (const id of allModifierIds(state, holder)) {
       const hook = registry[id]?.crewFollowingHunters;
       if (hook) share = hook(share, holder, state);
     }
@@ -722,28 +743,28 @@ export function followingHuntersShare(base: number, state: Readonly<GameState>, 
 
 /** Runs every onActionDone hook the player has. Mutates a state the caller already cloned. */
 export function actionDone(next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of modifierIds(player)) registry[id]?.onActionDone?.(next, player);
+  for (const id of allModifierIds(next, player)) registry[id]?.onActionDone?.(next, player);
 }
 
 /** Runs every onDirty hook the player has, once they have just become dirty. Mutates a state the caller already cloned. */
 export function becameDirty(next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of modifierIds(player)) registry[id]?.onDirty?.(next, player);
+  for (const id of allModifierIds(next, player)) registry[id]?.onDirty?.(next, player);
 }
 
 /** Runs every onActionFailed hook the player has. Mutates a state the caller already cloned. */
 export function actionFailed(next: GameState, player: PlayerState, apSpent: number, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of modifierIds(player)) registry[id]?.onActionFailed?.(next, player, apSpent);
+  for (const id of allModifierIds(next, player)) registry[id]?.onActionFailed?.(next, player, apSpent);
 }
 
 /** The AP a player gains at this cycle change's refill: `apGain`, each modifier's onApRefill, then a spoiled rest. Mutates `next.rng`. */
 export function apRefill(next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): number {
   let gain = apGain(next, player, registry);
-  for (const id of modifierIds(player)) {
+  for (const id of allModifierIds(next, player)) {
     const hook = registry[id]?.onApRefill;
     if (hook) gain = hook(gain, next, player);
   }
   // Rejuvenation, Migraine, Rubella: the first that spoils the rest takes the bed's bonus, once (owner, 2026-11-18).
-  if (player.alive && player.modifiers.includes("lying_down") && modifierIds(player).some((id) => registry[id]?.spoilsRest?.(next, player))) {
+  if (player.alive && player.modifiers.includes("lying_down") && allModifierIds(next, player).some((id) => registry[id]?.spoilsRest?.(next, player))) {
     gain -= bedBonus(next, player, registry);
   }
   return gain;
@@ -755,11 +776,6 @@ export function bedBonus(state: Readonly<GameState>, player: Readonly<PlayerStat
   return Math.max(0, apGain(state, player, registry) - apGain(state, awake, registry));
 }
 
-/** The first working, charged Antigrav Scooter the player is carrying, if any. */
-export function activeScooter(state: Readonly<GameState>, player: Readonly<PlayerState>): ItemState | undefined {
-  return itemsIn(state, { kind: "player", id: player.id }).find((i) => i.type === "scooter" && isWorking(i) && (i.charges ?? 0) > 0);
-}
-
 /** Base movement rules folded through the player's modifiers, in list order, plus the heavy-item penalty. */
 export function movementRules(
   state: Readonly<GameState>,
@@ -767,17 +783,9 @@ export function movementRules(
   registry: ModifierRegistry = MODIFIERS,
 ): MovementRules {
   let rules = { ...state.config.movement, mpCap: player.maxMp };
-  for (const id of modifierIds(player)) {
+  for (const id of allModifierIds(state, player)) {
     const hook = registry[id]?.movement;
     if (hook) rules = hook(rules, player, state);
-  }
-  if (!hasSkill(player, "sprint") && activeScooter(state, player)) {
-    rules.mpPerConversion += state.config.scooter.extraMpPerConversion;
-  }
-  // Rolling Boulder (owner, 2026-12-05): each carried one adds MP to a conversion on an even cycle of the day; stacks with the scooter and Sprinter.
-  if (dayOf(state).cycleOfDay % 2 === 0) {
-    const boulders = itemsIn(state, { kind: "player", id: player.id }).filter((i) => i.type === ROLLING_BOULDER_ITEM && isWorking(i)).length;
-    rules.mpPerConversion += boulders * state.config.rollingBoulder.extraMpPerConversion;
   }
   if (player.energizeUntil !== undefined && state.cycle < player.energizeUntil) {
     rules.mpPerConversion += state.config.botany.fruits.buffs.energize.extraMpPerConversion;
@@ -914,7 +922,7 @@ export function waveShrinkChance(state: Readonly<GameState>, registry: ModifierR
   let chance = 0;
   for (const holder of state.players) {
     if (!holder.alive) continue;
-    for (const id of modifierIds(holder)) {
+    for (const id of allModifierIds(state, holder)) {
       const hook = registry[id]?.crewWaveShrinkChance;
       if (hook) chance = hook(chance, holder, state);
     }
@@ -1008,14 +1016,11 @@ export const maxHp = (state: Readonly<GameState>, player: Readonly<PlayerState>,
   fold("maxHp", base, state, player, registry);
 
 /**
- * Damage a turret shot does to a hunter: the rolled base folded through the shooter's modifiers (for Gunner; none yet),
- * then multiplied by `config.invertebrateShell.turretDamageFactor` for each Invertebrate Shell on the floor of the
- * turret's room, which is the shooter's (owner, 2026-11-29, eMushpedia: they stack, two shells make 4 damage 16).
+ * Damage a turret shot does to a hunter: the rolled base folded through the shooter's modifiers (Gunner), then the
+ * Invertebrate Shells on the floor of the turret's room, which is the shooter's (modifiers/items/insectoid_shell.ts).
  */
-export function turretDamage(state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS): number {
-  const shells = itemsIn(state, { kind: "room", id: player.room }).filter((i) => i.type === INVERTEBRATE_SHELL_ITEM).length;
-  return fold("turretDamage", base, state, player, registry) * state.config.invertebrateShell.turretDamageFactor ** shells;
-}
+export const turretDamage = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>
+  fold("turretDamage", base, state, player, registry);
 
 /** Hull a successful repair restores: the base folded through the repairer's modifiers (for the Vaguoscope; none yet). */
 export const hullRepairAmount = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>
@@ -1031,17 +1036,17 @@ export const dropAp = (state: Readonly<GameState>, player: Readonly<PlayerState>
 
 /** Runs every onItemLost hook of the player's modifiers. Mutates a state the caller already cloned. */
 export function itemLost(next: GameState, player: PlayerState, item: ItemState, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of modifierIds(player)) registry[id]?.onItemLost?.(next, player, item);
+  for (const id of allModifierIds(next, player)) registry[id]?.onItemLost?.(next, player, item);
 }
 
 /** Runs every onShower hook of the player's modifiers. Mutates a state the caller already cloned. */
 export function showered(next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of modifierIds(player)) registry[id]?.onShower?.(next, player);
+  for (const id of allModifierIds(next, player)) registry[id]?.onShower?.(next, player);
 }
 
 /** Runs every onConvert hook of the player's modifiers, after a move that converted AP into MP. Mutates a state the caller already cloned. */
 export function convertedAp(next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of modifierIds(player)) registry[id]?.onConvert?.(next, player);
+  for (const id of allModifierIds(next, player)) registry[id]?.onConvert?.(next, player);
 }
 
 /**
@@ -1054,17 +1059,17 @@ export function consumedByMush(next: GameState, player: PlayerState, item: ItemS
 
 /** Runs every onDrug hook of the player's modifiers, before the drug's effects (`applyDrug`). Mutates a state the caller already cloned. */
 export function drugTaken(next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of modifierIds(player)) registry[id]?.onDrug?.(next, player);
+  for (const id of allModifierIds(next, player)) registry[id]?.onDrug?.(next, player);
 }
 
 /** Runs every onConsume hook of the player's modifiers. Mutates a state the caller already cloned. */
 export function consumed(next: GameState, player: PlayerState, item: ItemState, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of modifierIds(player)) registry[id]?.onConsume?.(next, player, item);
+  for (const id of allModifierIds(next, player)) registry[id]?.onConsume?.(next, player, item);
 }
 
 /** Runs every onHeal hook of the healer's modifiers. Mutates a state the caller already cloned. */
 export function healed(next: GameState, healer: PlayerState, patient: PlayerState, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of modifierIds(healer)) registry[id]?.onHeal?.(next, healer, patient);
+  for (const id of allModifierIds(next, healer)) registry[id]?.onHeal?.(next, healer, patient);
 }
 
 /** Each daily skill-point hook and the resource it fills. */
@@ -1155,24 +1160,24 @@ export function cycleChanged(next: GameState, registry: ModifierRegistry = MODIF
   for (const player of next.players) {
     if (!player.alive) continue;
     spreadAtCycle(next, player);
-    for (const id of eventIds(player)) registry[id]?.onCycle?.(next, player);
+    for (const id of eventIds(next, player)) registry[id]?.onCycle?.(next, player);
   }
 }
 
 /** Runs every onContaminate hook of the player's modifiers. Mutates a state the caller already cloned. */
 export function contaminated(next: GameState, player: PlayerState, amount: number, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of eventIds(player)) registry[id]?.onContaminate?.(next, player, amount);
+  for (const id of eventIds(next, player)) registry[id]?.onContaminate?.(next, player, amount);
 }
 
 export function shipMoved(next: GameState, registry: ModifierRegistry = MODIFIERS): void {
   for (const player of next.players) {
     if (!player.alive) continue;
-    for (const id of eventIds(player)) registry[id]?.onShipMovement?.(next, player);
+    for (const id of eventIds(next, player)) registry[id]?.onShipMovement?.(next, player);
   }
 }
 /** Runs every onEnterRoom hook of the player's modifiers, once they are in the new room. Mutates a state the caller already cloned. */
 export function enteredRoom(next: GameState, player: PlayerState, tools: EnterRoomTools = NO_TOOLS, registry: ModifierRegistry = MODIFIERS): void {
-  for (const id of eventIds(player)) registry[id]?.onEnterRoom?.(next, player, tools);
+  for (const id of eventIds(next, player)) registry[id]?.onEnterRoom?.(next, player, tools);
   // Carrying Schrödinger in sets off any Cat Allergy already in the room (owner, 2026-11-21).
   catCarriedIn(next, player);
 }
@@ -1186,8 +1191,8 @@ export function enterRoom(state: GameState, player: PlayerState, registry: Modif
   for (const other of roomHolders(state, player.room)) {
     if (other.id === player.id) continue;
     spreadOnEncounter(state, other, player);
-    for (const id of eventIds(other)) registry[id]?.onEncounter?.(state, other, player);
-    for (const id of eventIds(player)) registry[id]?.onEncounter?.(state, player, other);
+    for (const id of eventIds(state, other)) registry[id]?.onEncounter?.(state, other, player);
+    for (const id of eventIds(state, player)) registry[id]?.onEncounter?.(state, player, other);
   }
 }
 
