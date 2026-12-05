@@ -159,6 +159,8 @@ interface Drawn {
   focus?: Focus;
   /** A fade under way (`SceneSprite.fade`): which way, and when it started. A fade in is dropped once done. */
   fade?: { dir: "in" | "out"; start: number };
+  /** The sprite's mask for `SceneSprite.clip`, kept beside it in its layer and moved with it. */
+  clip?: Graphics;
 }
 
 /** How opaque a fading sprite is at `now`: 0 to 1 over `FADE_MS` coming in, 1 to 0 going out. */
@@ -192,7 +194,7 @@ interface SkyLayer {
 }
 
 /** A sprite and, after it, its focus copy if it has one. */
-const withFocus = (d: Drawn): Container[] => (d.focus ? [d.sprite, d.focus.box] : [d.sprite]);
+const withFocus = (d: Drawn): Container[] => [d.sprite, ...(d.clip ? [d.clip] : []), ...(d.focus ? [d.focus.box] : [])];
 
 /** Outlines are kept in the same map as sprites, under their own keys. */
 const OUTLINE = "esp|";
@@ -467,6 +469,7 @@ export class PixiRenderer {
     for (const [key, d] of this.drawn) {
       if (seen.has(key)) continue;
       d.focus?.box.destroy({ children: true });
+      d.clip?.destroy();
       d.sprite.destroy();
       this.drawn.delete(key);
     }
@@ -789,6 +792,7 @@ export class PixiRenderer {
     const x = Math.round(pic.x) + offset.x + (pic.flipX ? pic.width : 0);
     const y = Math.round(pic.y) + offset.y + (pic.flipY ? pic.height : 0);
     sprite.position.set(x, y);
+    d.clip?.position.set(Math.round(pic.x) + offset.x, Math.round(pic.y) + offset.y);
   }
 
   private getCutawayFilter(cut: Cutaway): Filter {
@@ -820,6 +824,7 @@ export class PixiRenderer {
     // An outlined sprite is drawn plain, with its effect on a copy clipped to the outline.
     const focused = filter && s.outline;
     this.setFocus(d, focused ? s.outline : undefined, filter);
+    this.setClip(d, s.clip);
     const next: Filter[] = [];
     if (filter && !focused) next.push(filter);
     if (s.cutaway && this.esp) next.push(this.getCutawayFilter(s.cutaway));
@@ -827,6 +832,20 @@ export class PixiRenderer {
     if (cur.length !== next.length || cur.some((f, i) => f !== next[i])) {
       d.sprite.filters = next;
     }
+  }
+
+  /** Masks the sprite to its clip polygon (`SceneSprite.clip`), or drops the mask. */
+  private setClip(d: Drawn, clip: SceneSprite["clip"]) {
+    if (!clip) {
+      if (!d.clip) return;
+      d.sprite.mask = null;
+      d.clip.destroy();
+      d.clip = undefined;
+      return;
+    }
+    d.clip ??= new Graphics();
+    d.clip.clear().poly(clip.flat()).fill(0xffffff);
+    if (d.sprite.mask !== d.clip) d.sprite.mask = d.clip;
   }
 
   /** Makes, redraws or drops the sprite's focus copy (`Drawn.focus`); `copyFocus` keeps it on the sprite. */

@@ -32,7 +32,7 @@ export function DomScene({ scene, ref }: SceneRendererProps) {
         <div className="iso-layer">
           {scene.sprites.map((s) =>
             s.shadow ? (
-              <div key={s.key} className={classOf(s)} style={box(s)} data-walker={s.walker}>
+              <div key={s.key} className={classOf(s)} style={{ ...box(s), clipPath: clipOf(s) }} data-walker={s.walker}>
                 <Picture picture={{ ...s, x: 0, y: 0 }} className={`iso-pose shadow-${s.shadow}`} />
               </div>
             ) : s.anim ? (
@@ -75,6 +75,9 @@ function classOf(s: SceneSprite): string {
   if (s.fade) names.push(`fade-${s.fade}`);
   return names.join(" ");
 }
+
+/** `SceneSprite.clip` as a CSS clip-path, on the person's unmirrored box. */
+const clipOf = ({ clip }: SceneSprite) => clip && `polygon(${clip.map(([x, y]) => `${x}px ${y}px`).join(", ")})`;
 
 const box = (p: ScenePicture) => ({ left: p.x, top: p.y, width: p.width, height: p.height });
 

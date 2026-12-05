@@ -231,6 +231,24 @@ describe("describeScene", () => {
     expect(only(scene([actor("p1", { width: 50 })], { people, beds: new Map([["p1", { flip: true }]]) }))).toMatchObject({ shadow: "lying", flipX: true, image: { keyed: false } });
   });
 
+  it("draws someone seated down in a turret only above its front rim, but not in turret_alpha or standing there", () => {
+    const turretRoom = (slice: string) =>
+      ({
+        ...layout,
+        rooms: [{ id: HERE, tiles: [{ kind: "entity", slice, frame: 0, x: 3, y: 3 }], equipment: [{ id: "TURRET_COMMAND", tile: slice, chairs: [{ x: 3, y: 3 }] }] }],
+      }) as unknown as ShipLayout;
+    const people = new Map([["p1", person("p1")]]);
+    const seats = new Map([["p1", { facing: "face" as const, flip: false }]]);
+    const turret = (slice: string) => placed({ key: "t0", kind: "entity", slice, left: 0, top: 0, width: 152, height: 68 });
+    // The person's box starts 60 px into the turret and 10 down: the rim's run [66, 82] at row 28 is at x 6-23, y 18.
+    const p1 = actor("p1", { cell: { x: 3, y: 3 }, left: 60, top: 10 });
+    const clip = scene([turret("turret_beta"), p1], { layout: turretRoom("turret_beta"), people, seats }).sprites[1]!.clip!;
+    expect(clip).toContainEqual([6, 18]);
+    expect(clip).toContainEqual([23, 18]);
+    expect(scene([turret("turret_alpha"), p1], { layout: turretRoom("turret_alpha"), people, seats }).sprites[1]!.clip).toBeUndefined();
+    expect(scene([turret("turret_beta"), p1], { layout: turretRoom("turret_beta"), people }).sprites[1]!.clip).toBeUndefined();
+  });
+
   it("fogs people in the rooms around without walking them", () => {
     const people = new Map([["p2", person("p2")]]);
     const s = scene([actor("p2", { room: NEXT, occluded: true })], { people, walkers: new Map([["p2", walker({ moving: true })]]) });

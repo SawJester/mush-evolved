@@ -14,7 +14,7 @@ import type { Bar } from "../scene/ActionBar.tsx";
 import { atlasUrl } from "./shipLayout.ts";
 import { CAMERA_SLICES, LOCKER_HOVER_KEY, isLockerSlice } from "./equipmentTiles.ts";
 import { SLICE_OUTLINES, type OutlinePoint } from "./outlines.ts";
-import { type CellSlot, frameRect, gridToPx, type PlacedSprite, WALL_RUNS, wallRuns } from "./placement.ts";
+import { aboveRim, type CellSlot, frameRect, gridToPx, type PlacedSprite, sunkenSeats, WALL_RUNS, wallRuns } from "./placement.ts";
 import type { Walker } from "./useWalkers.ts";
 
 export interface Occupant {
@@ -283,6 +283,11 @@ export interface SceneSprite extends ScenePicture {
    * effect only inside it. Absent: the whole sprite.
    */
   outline?: readonly OutlinePoint[];
+  /**
+   * Drawn only inside this polygon, in pixels of the sprite's box as it shows on screen (mirroring already applied):
+   * someone seated down in a turret, whose front rim covers their legs (`aboveRim`).
+   */
+  clip?: readonly (readonly [number, number])[];
   /** Only for labelling: you, and a door you can go through. */
   you?: boolean;
   reachable?: boolean;
@@ -607,6 +612,13 @@ export function describeScene(input: SceneInput): Scene {
     });
   };
   const ambientStarts = spreadAmbient(placed, input);
+  // Turret seats you sit down into: whoever is seated there is clipped to the turret's cavity.
+  const roomLayout = layout.rooms.find((r) => r.id === room);
+  const sunken = new Map<string, PlacedSprite>();
+  for (const [cell, tile] of roomLayout ? sunkenSeats(roomLayout) : []) {
+    const turret = placed.find((p) => p.key === `t${tile}`);
+    if (turret) sunken.set(cell, turret);
+  }
   // Where each placed sprite's pictures start in `sprites` (a drone is two), for the fire's places in the paint order.
   const firstSprite: number[] = [];
   for (const s of placed) {
@@ -666,6 +678,8 @@ export function describeScene(input: SceneInput): Scene {
     if (s.kind === "actor") {
       const o = people.get(s.key.slice(2));
       const fade = input.fading?.get(s.key.slice(2));
+      const turret = o && input.seats.has(o.id) ? sunken.get(`${s.cell.x},${s.cell.y}`) : undefined;
+      const clip = turret && aboveRim(turret, s.left, s.top);
       sprites.push({
         ...personPicture(s, input, base),
         role: "person",
@@ -673,6 +687,7 @@ export function describeScene(input: SceneInput): Scene {
         you: o?.you,
         effect: o && isSelected("player", o.id) ? "selected" : undefined,
         ...(fade && { fade }),
+        ...(clip && { clip }),
         kind: s.kind,
         slice: s.slice,
       });

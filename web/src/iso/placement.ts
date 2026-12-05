@@ -925,6 +925,45 @@ export function terminalSpot(
 }
 
 /**
+ * The top edge of each sunken turret's front rim, in the slice's own unmirrored pixels: runs of columns
+ * `[x0, x1, y]` where the rim starts at row `y`, one below the cavity's floor grating (colours 6b8aad and 8aacc5).
+ * Measured from the art by script, not traced by hand. Someone seated in the turret is drawn only above it, so the
+ * rim covers their legs (the original masked them with an ellipse instead, HumanNPC.onTurret). `turret_alpha`, which
+ * you sit on top of, has none; `turret_beta` is measured on frame 2, the one the map uses.
+ */
+export const TURRET_RIMS: Readonly<Record<string, readonly (readonly [x0: number, x1: number, y: number])[]>> = {
+  turret_beta: [[51, 52, 24], [53, 55, 25], [56, 59, 26], [60, 65, 27], [66, 82, 28], [83, 88, 27], [89, 92, 26], [93, 95, 25], [96, 97, 24]],
+  turret_alcove_b_0: [[52, 53, 30], [54, 56, 31], [57, 60, 32], [61, 66, 33], [67, 83, 34], [84, 89, 33], [90, 93, 32], [94, 96, 31], [97, 98, 30]],
+  turret_alcove_b_1: [[51, 52, 24], [53, 55, 25], [56, 59, 26], [60, 65, 27], [66, 82, 28], [83, 88, 27], [89, 92, 26], [93, 95, 25], [96, 97, 24]],
+  turret_alcove_a_2: [[24, 25, 24], [26, 28, 25], [29, 32, 26], [33, 38, 27], [39, 55, 28], [56, 61, 27], [62, 65, 26], [66, 68, 25], [69, 70, 24]],
+};
+
+/** The chair cells ("x,y") of a room's sunken turrets (`TURRET_RIMS`), each with the index of its turret's tile. */
+export function sunkenSeats(room: RoomLayout): Map<string, number> {
+  const seats = new Map<string, number>();
+  for (const e of placedEquipment(room)) {
+    const slice = room.tiles[e.tile]?.slice;
+    if (e.type !== "TURRET_COMMAND" || !slice || !TURRET_RIMS[slice]) continue;
+    for (const c of e.chairs ?? []) seats.set(`${c.x},${c.y}`, e.tile);
+  }
+  return seats;
+}
+
+/**
+ * The part of the picture at (`x`, `y`) that shows over `turret`'s front rim, as a polygon in the picture's own
+ * pixels: everything but the columns over the rim, from its top edge down. Undefined for a slice with no rim.
+ */
+export function aboveRim(turret: Pick<PlacedSprite, "slice" | "left" | "top" | "width" | "flipX">, x: number, y: number): [number, number][] | undefined {
+  const rim = TURRET_RIMS[turret.slice];
+  if (!rim?.length) return undefined;
+  const runs = turret.flipX ? rim.map(([x0, x1, ry]) => [turret.width - 1 - x1, turret.width - 1 - x0, ry] as const).reverse() : rim;
+  const dx = turret.left - x, dy = turret.top - y;
+  const FAR = 10_000;
+  const edge = runs.flatMap(([x0, x1, ry]): [number, number][] => [[x0 + dx, ry + dy], [x1 + 1 + dx, ry + dy]]);
+  return [[-FAR, -FAR], [-FAR, FAR], [edge[0]![0], FAR], ...edge, [edge.at(-1)![0], FAR], [FAR, FAR], [FAR, -FAR]];
+}
+
+/**
  * Where someone lying in the bed drawn by tile `tile` goes, as the original did (HumanNPC.layDown): on the bed tile's
  * cell, shifted by its binding's `ofsx`/`ofsy` pixels, mirrored when the binding says `flipped`. A bed with no such data
  * (a built sofa) has them in the middle of its footprint, mirrored to run along it. Display only.
