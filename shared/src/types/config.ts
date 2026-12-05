@@ -1086,6 +1086,7 @@ export interface GameConfig {
   weapons: {
     cost: { ap: number }; // AP spent per use, any weapon (the original's SHOOT and ATTACK: 1).
     types: Partial<Record<ItemTypeId, WeaponStats>>; // By item type.
+    gunRechargePerCycle: number; // Charges each working gun regains at every cycle change, up to its `charges` (owner, 2026-12-04).
   };
   creative: {
     refundOdds: number; // Chance that the Creative skill refunds 1 AP after a failed action that cost AP (confirmed 2026-10-15).
@@ -1121,7 +1122,7 @@ export interface GameConfig {
     mpPenalty: number; // MP added to each move while carrying a heavy item, however many (confirmed 2026-10-16).
   };
   startSkills: string[]; // Skills every player starts with (none since 2026-10-15; players pick their own).
-  characterModifiers: Record<string, string[]>; // Modifiers a character starts with, by character id (traits: Ian pacifist, owner 2026-10-18; Chun immunity and mankind_only_hope, owner 2026-10-18; Terrence wheelchair, owner 2026-10-19; Chao hyperactive, owner 2026-11-08; Raluca antisocial, owner 2026-11-19; Finola germaphobe, owner 2026-11-21; Eleesha chronic_vertigo, owner 2026-11-22).
+  characterModifiers: Record<string, string[]>; // Modifiers a character starts with, by character id (traits: Ian pacifist, owner 2026-10-18; Chun immunity and mankind_only_hope, owner 2026-10-18; Terrence wheelchair, owner 2026-10-19; Chao hyperactive, owner 2026-11-08; Raluca antisocial, owner 2026-11-19; Finola germaphobe, owner 2026-11-21; Eleesha chronic_vertigo, owner 2026-11-22; Derek first_time, owner 2026-12-04).
   alternateCharacters: Record<string, { replaces: string; chance: number }>; // Alternate characters, by id: when a ship is created, each takes the place of `replaces` with probability `chance`, rolled independently (owner, 2026-12-03: Derek for Chao, Andie for Finola, 50% each).
   mankindOnlyHope: { moraleLossCut: number }; // How much less morale the crew loses each day while a holder (Chun) is alive (owner, 2026-10-18).
   death: {

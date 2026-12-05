@@ -49,6 +49,13 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
       // One line for both partners, naming both (#506); private, unlike eMush's public room log (owner, 2026-11-27).
       for (const who of [player, other]) logPrivate(state, who.id, "dttDone", { name: player.character, target: other.character });
     }
+    // Derek's First Time trait (owner, 2026-12-04): his first STT or DTT, on either side, fills his morale; then it's gone.
+    for (const who of [player, other]) {
+      if (!who.alive || !who.modifiers.includes("first_time")) continue;
+      who.modifiers = who.modifiers.filter((m) => m !== "first_time");
+      who.morale = Math.max(who.morale, who.maxMorale);
+      logPrivate(state, who.id, "firstTime");
+    }
     if (contaminating) contaminate(state, human, 1, [(human === player ? other : player).mind]);
     // Owner, 2026-11-21: on DTT, each living non-pregnant partner rolls independently for pregnancy (everyone eligible).
     if (this.type === "dtt") {

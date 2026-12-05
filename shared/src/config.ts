@@ -784,6 +784,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // accepted). The rocket is aimed at one roommate; its splash outcomes hit the room (owner, 2026-11-17). Charged weapons start full. Not built: crits, injuries, a dropped knife, breaking equipment, NERON's Core Peace.
   weapons: {
     cost: { ap: 1 },
+    // Owner, 2026-12-04: every working gun regains 1 charge per cycle change, never above its max; broken guns don't.
+    gunRechargePerCycle: 1,
     types: {
       knife: { injuryPool: "blade", melee: true, damage: [1, 5], accuracy: 0.6, expoStrength: 1, dirtyChance: 0.25, repairChance: 0.12, ...KNIFE_OUTCOMES },
       blaster: { injuryPool: "bullet", gun: true, damage: [2, 3], accuracy: 0.5, expoStrength: 1, charges: 3, dirtyChance: 0, repairChance: 0.12, ...BLASTER_OUTCOMES },
@@ -802,7 +804,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // Confirmed 2026-10-15: nobody starts with a skill; players pick up to three
   // (SKILL_SLOTS) with the free, permanent pick_skill action.
   startSkills: [],
-  characterModifiers: { ian: ["pacifist"], chun: ["immunity", "mankind_only_hope"], terrence: ["wheelchair"], chao: ["hyperactive"], raluca: ["antisocial"], finola: ["germaphobe"], eleesha: ["chronic_vertigo"] },
+  characterModifiers: { ian: ["pacifist"], chun: ["immunity", "mankind_only_hope"], terrence: ["wheelchair"], chao: ["hyperactive"], raluca: ["antisocial"], finola: ["germaphobe"], eleesha: ["chronic_vertigo"], derek: ["first_time"] },
   alternateCharacters: { derek: { replaces: "chao", chance: 0.5 }, andie: { replaces: "finola", chance: 0.5 } },
   mankindOnlyHope: { moraleLossCut: 1 },
   // Owner, 2026-11-24: every non-traded crewmate death (human or Mush) costs every living player 1 morale, or 2 when
