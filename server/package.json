@@ -11,7 +11,7 @@
     "deploy:production": "wrangler d1 migrations apply DB --remote && wrangler deploy --var RULES_VERSION:$(git describe --always --dirty --abbrev=40)",
     "deploy:staging": "wrangler d1 migrations apply DB --remote --env staging && wrangler deploy --env staging --var RULES_VERSION:$(git describe --always --dirty --abbrev=40)",
     "deploy:test": "wrangler d1 migrations apply DB --remote --env test && wrangler deploy --env test --var RULES_VERSION:$(git describe --always --dirty --abbrev=40)",
-    "test": "vitest run --testTimeout=30000",
+    "test": "vitest run --fsModuleCache --testTimeout=30000",
     "typecheck": "tsc --noEmit",
     "model-trial": "node scripts/run-trial.mjs",
     "survival": "node scripts/run-trial.mjs --trial survival",

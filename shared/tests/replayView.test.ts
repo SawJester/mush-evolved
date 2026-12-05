@@ -67,22 +67,24 @@ describe("stepMarks", () => {
     const byStep = new Map(marks.map((m) => [m.step, m]));
     expect(byStep.size, "one mark per step at most").toBe(marks.length);
     let empty = 0;
+    const frames = loaded.flatMap((l) => l.frames);
+    const wrong: number[] = [];
     game.views.forEach((view, n) => {
       // The oracle: id sets, not the highest id. A restart's base is the view before the input.
-      const frame = loaded.flatMap((l) => l.frames)[n]!;
-      const prev = frame.base ?? (n === 0 ? game.launch : game.views[n - 1]!);
-      const ids = (v: FullView, k: "log" | "chat") => new Set(v[k].map((e) => e.id));
-      const added = (k: "log" | "chat") => [...ids(view, k)].some((id) => !ids(prev, k).has(id));
+      const prev = frames[n]!.base ?? (n === 0 ? game.launch : game.views[n - 1]!);
+      const added = (k: "log" | "chat") => {
+        const before = new Set(prev[k].map((e) => e.id));
+        return view[k].some((e) => !before.has(e.id));
+      };
       const event = added("log") || added("chat") || view.cycle > prev.cycle;
       if (!event) empty++;
-      expect(byStep.has(n), `step ${n}`).toBe(event);
+      if (byStep.has(n) !== event) wrong.push(n);
     });
+    expect(wrong, "steps marked wrongly").toEqual([]);
     expect(empty, "some steps change nothing visible").toBeGreaterThan(100);
     const kinds = new Set(marks.map((m) => m.kind));
     for (const k of ["cycle", "chat", "other"] as const) expect(kinds, k).toContain(k);
-    // A whole recorded game: about 6.6s under full-suite load, past Vitest's 5s default; about three times that since
-    // every AP and MP change logs a line (2026-11-27), as this game runs the default config.
-  }, 45_000);
+  });
 
   it("marks a chunk's first step as its cycle, with or without the chunk before", () => {
     for (const { chunk, frames, before } of loaded.slice(1)) {

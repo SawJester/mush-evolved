@@ -1321,9 +1321,11 @@ describe("expeditions, phase 3, slice C: gear and spacesuits", () => {
   const { gear } = expedition;
   /** How often, over `runs` fixed seeds (so deterministic), `hit` holds on the state after a takeoff. */
   function rate(s: GameState, hit: (next: GameState) => boolean, runs: number): number {
+    // Board once; only the takeoff's draws need a fresh seed.
+    const ready = aboard(s);
     let hits = 0;
     for (let seed = 1; seed <= runs; seed++) {
-      if (hit(go({ ...s, rng: seed * 7919 }))) hits++;
+      if (hit(must(applyAction({ ...ready, rng: seed * 7919 }, "p0", takeoff)))) hits++;
     }
     return hits / runs;
   }
