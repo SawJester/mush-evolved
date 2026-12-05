@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { characterName, CUSTOMIZED_BLASTER_ITEM, isCriticalItem, ITEM_TYPES, type CharacterId, type ItemView } from "@mush2/shared";
 import { BROKEN_ICON, bustIcon, CHARGES_ICON, CONTAMINATED_ICON, HIDDEN_ICON, ITEM_ATTR_ICONS, JELLY_ICON, SEEN_ICON, SHIELD_ICON, SPOIL_ICONS, skillIcon } from "../art/assets.ts";
 import { PlantStateIcon, plantStateIds } from "./PlantStates.tsx";
-import { StatusIcon } from "./StatusIcons.tsx";
+import { markPills, StatusIcon, type PillTag } from "./StatusIcons.tsx";
 
 export interface ThingMarkIcon {
   key: string;
@@ -13,9 +13,10 @@ export interface ThingMarkIcon {
   count: number;
   name: string;
   description: string;
+  tags: PillTag[];
 }
 
-/** Private-visibility marks with a count badge (spores, green jelly, shielding), shared by items and equipment. */
+/** Marks only some players see, with a count badge (spores, green jelly, shielding), shared by items and equipment. */
 export function thingMarkIcons(
   { spores, jelly, shield }: { spores?: number | undefined; jelly?: number | undefined; shield?: number | undefined },
   t: TFunction,
@@ -28,6 +29,7 @@ export function thingMarkIcons(
       count: spores,
       name: t("itemAttr.contaminated", { level: spores }),
       description: t("itemAttr.contaminatedDesc"),
+      tags: markPills("spores"),
     });
   }
   if (jelly !== undefined) {
@@ -37,6 +39,7 @@ export function thingMarkIcons(
       count: jelly,
       name: t("itemAttr.jelly", { count: jelly }),
       description: t("itemAttr.jellyDesc"),
+      tags: markPills("jelly"),
     });
   }
   if (shield !== undefined) {
@@ -46,6 +49,7 @@ export function thingMarkIcons(
       count: shield,
       name: t("itemAttr.shield", { shield }),
       description: t("itemAttr.shieldDesc"),
+      tags: markPills("shield"),
     });
   }
   return marks;
@@ -75,32 +79,33 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
             icon={bustIcon(ownerCharacter)}
             name={t("itemAttr.owner", { name: characterName(ownerCharacter) })}
             description={t("itemAttr.ownerDesc", { name: characterName(ownerCharacter) })}
+            tags={markPills("owner")}
           />
         </li>
       )}
       {broken && (
         <li key="broken">
-          <StatusIcon icon={BROKEN_ICON} name={t("itemAttr.broken")} description={t("itemAttr.brokenDesc")} />
+          <StatusIcon icon={BROKEN_ICON} name={t("itemAttr.broken")} description={t("itemAttr.brokenDesc")} tags={markPills("broken")} />
         </li>
       )}
       {heavy && (
         <li key="heavy">
-          <StatusIcon icon={ITEM_ATTR_ICONS.heavy} name={t("itemAttr.heavy")} description={t("itemAttr.heavyDesc", { mp: mpPenalty })} />
+          <StatusIcon icon={ITEM_ATTR_ICONS.heavy} name={t("itemAttr.heavy")} description={t("itemAttr.heavyDesc", { mp: mpPenalty })} tags={markPills("heavy")} />
         </li>
       )}
       {critical && (
         <li key="critical">
-          <StatusIcon icon={ITEM_ATTR_ICONS.critical} name={t("itemAttr.critical")} description={t("itemAttr.criticalDesc")} />
+          <StatusIcon icon={ITEM_ATTR_ICONS.critical} name={t("itemAttr.critical")} description={t("itemAttr.criticalDesc")} tags={markPills("critical")} />
         </li>
       )}
       {customized && (
         <li key="customized">
-          <StatusIcon icon={skillIcon("infantryman")} name={t("itemAttr.customized")} description={t("itemAttr.customizedDesc")} />
+          <StatusIcon icon={skillIcon("infantryman")} name={t("itemAttr.customized")} description={t("itemAttr.customizedDesc")} tags={markPills("customized")} />
         </li>
       )}
       {hasCharges && (
         <li key="charges" className="status-count">
-          <StatusIcon icon={CHARGES_ICON} name={t("itemAttr.charges", { count: item.charges })}>
+          <StatusIcon icon={CHARGES_ICON} name={t("itemAttr.charges", { count: item.charges })} tags={markPills("charges")}>
             <span aria-hidden="true">{item.charges}</span>
           </StatusIcon>
         </li>
@@ -108,27 +113,27 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
       {item.plant && plantStates.map((state) => <PlantStateIcon key={state} state={state} plant={item.plant!} />)}
       {spoil !== undefined && (
         <li key="spoil">
-          <StatusIcon icon={SPOIL_ICONS[spoil]} name={t(`itemAttr.spoil_${spoil}`)} description={t(`itemAttr.spoil_${spoil}Desc`)} visibility="private" />
+          <StatusIcon icon={SPOIL_ICONS[spoil]} name={t(`itemAttr.spoil_${spoil}`)} description={t(`itemAttr.spoil_${spoil}Desc`)} tags={markPills("spoil")} />
         </li>
       )}
       {mush && (
         <li key="mush">
-          <StatusIcon icon={CONTAMINATED_ICON} name={t("itemAttr.mushCat")} description={t("itemAttr.mushCatDesc")} visibility="private" />
+          <StatusIcon icon={CONTAMINATED_ICON} name={t("itemAttr.mushCat")} description={t("itemAttr.mushCatDesc")} tags={markPills("mush")} />
         </li>
       )}
       {seen && (
         <li key="seen">
-          <StatusIcon icon={SEEN_ICON} name={t("itemAttr.seen")} description={t("itemAttr.seenDesc")} visibility="private" />
+          <StatusIcon icon={SEEN_ICON} name={t("itemAttr.seen")} description={t("itemAttr.seenDesc")} tags={markPills("seen")} />
         </li>
       )}
       {hidden && (
         <li key="hidden">
-          <StatusIcon icon={HIDDEN_ICON} name={t("itemAttr.hidden")} description={t("itemAttr.hiddenDesc")} visibility="private" />
+          <StatusIcon icon={HIDDEN_ICON} name={t("itemAttr.hidden")} description={t("itemAttr.hiddenDesc")} tags={markPills("hidden")} />
         </li>
       )}
       {marks.map((mark) => (
         <li key={mark.key} className="status-count">
-          <StatusIcon icon={mark.icon} name={mark.name} description={mark.description} visibility="private">
+          <StatusIcon icon={mark.icon} name={mark.name} description={mark.description} tags={mark.tags}>
             <span aria-hidden="true">{mark.count}</span>
           </StatusIcon>
         </li>

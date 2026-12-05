@@ -125,9 +125,10 @@
   filter: grayscale(1);
   opacity: 0.5;
 }
-/* Your belly status below a full belly: you can eat again, so it is grayscale (its count stays readable). */
+/* Your belly status below a full belly: you can eat again, so it is grayscale at half brightness (HSV value 50%; its
+   count stays readable). */
 .status-icons .status-gray img {
-  filter: grayscale(1);
+  filter: grayscale(1) brightness(2.5) contrast(2.5);
 }
 /* A status with a number (contamination, Mush-only): the count sits on the icon's corner. */
 .status-icons .status-count {
@@ -394,13 +395,11 @@
 .status-card {
   max-width: min(16rem, calc(100vw - 2rem));
 }
-/* Who can see the status (under the name) and notes like "This can't be removed" (under the description): small italic captions. */
-.status-card .status-visibility,
-.status-card .status-caption {
-  margin: 0;
-  font-size: 0.75rem;
-  font-style: italic;
-  opacity: 0.7;
+/* The pills (primitives.css's .tag-pill) between the name and the description, flush left (not indented like the
+   description's list above). */
+.status-card .tag-pills {
+  margin-top: var(--space-1);
+  padding-left: 0;
 }
 
 /* Equipment sprite: the room's art for it at its own pixel size (`--w`, set by EquipmentSprite), crisp. `--tile` caps

@@ -78,14 +78,23 @@ describe("GameRoom accounts (#285)", () => {
     expect(room.seatAccounts().sort()).toEqual([...ids].sort());
   });
 
-  it("frees a dead player's account at once, and refuses to resume them", async () => {
+  it("keeps a dead player aboard to resume and read the graveyard, until they leave", async () => {
     const { room, store, ids, tokens, game } = await shipWithAccounts();
+    game().preselection = false;
     game().players.find((p) => p.id === "p0")!.alive = false;
-    // The next input releases them.
     const bob = connect(room, tokens[1]!);
     await send(room, bob, { type: "chat", channel: "global", text: "hello" });
+    expect(await store.currentShip(ids[0]!)).toBe("test-room");
+    expect(room.seatAccounts().sort()).toEqual([...ids].sort());
+    const resumed = await room.resume(ids[0]!, "session-phone");
+    if (!resumed.ok) throw new Error("not resumed");
+    const phone = connect(room, resumed.token);
+    expect(lastView(phone)).toMatchObject({ you: { id: "p0", alive: false } });
+    expect(lastView(phone).readChannels).toContain("graveyard");
+    // Leave ship frees them, without cheats.
+    await send(room, phone, { type: "leaveShip" });
+    expect(phone.closed?.code).toBe(4001);
     expect(await store.currentShip(ids[0]!)).toBeNull();
-    expect(await store.currentShip(ids[1]!)).toBe("test-room");
     expect(await room.resume(ids[0]!, "s")).toEqual({ ok: false });
     expect(room.seatAccounts()).toEqual([ids[1]]);
   });

@@ -5,7 +5,7 @@ import type { ItemView, PlayerView } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { PLANT_ICONS } from "../art/assets.ts";
 import { isMushOnlyFruitLore } from "./ConsumeEffects.tsx";
-import { StatusIcon } from "./StatusIcons.tsx";
+import { markPills, StatusIcon } from "./StatusIcons.tsx";
 
 export type PlantState = keyof typeof PLANT_ICONS;
 
@@ -27,13 +27,13 @@ export function PlantStateIcon({ state, plant }: { state: PlantState; plant: Non
   if (left === undefined) {
     return (
       <li>
-        <StatusIcon icon={PLANT_ICONS[state]} name={t(`itemAttr.${state}`)} description={t(`itemAttr.${state}Desc`)} />
+        <StatusIcon icon={PLANT_ICONS[state]} name={t(`itemAttr.${state}`)} description={t(`itemAttr.${state}Desc`)} tags={markPills(state)} />
       </li>
     );
   }
   return (
     <li className="status-count">
-      <StatusIcon icon={PLANT_ICONS[state]} name={t("itemAttr.sickCyclesLeft", { count: left })} description={t(`itemAttr.${state}Desc`)}>
+      <StatusIcon icon={PLANT_ICONS[state]} name={t("itemAttr.sickCyclesLeft", { count: left })} description={t(`itemAttr.${state}Desc`)} tags={markPills(state)}>
         <span aria-hidden="true">{left}</span>
       </StatusIcon>
     </li>

@@ -301,6 +301,7 @@ Instead of swapping a plant for the fruit's species as in eMush, **Graft** creat
 | 🟡 | **Plant Disease Cooldown** | Same incident as eMush, but it can strike **at most once every 8 cycles**. |
 | 🟡 | **Hydroponics Terminal** | New equipment in the **Hydroponic Garden** (not in eMush): starts **broken** at launch; while working, protects plants in the Garden from fire; can break, be sabotaged, and be repaired (12%). |
 | 🟡 | **Spacesuits Starting Location** | The **6 spacesuits** start in the **Icarus Bay** (instead of the ship-wide random pool). |
+| 🟡 | **Cooking Corpses** | A **Chef's Cook** can turn a corpse into **Organic Waste** (+6 AP, +16 satiety, −4 morale; doesn't spoil). |
 | 🟡 | **Hyperfreeze** | **1 AP**: targets **cooked rations and alien steaks only** (never fruits) and **preserves their current spoilage stage** when turning them into non-perishable uncooked rations (eMush freezes fruits with a Frozen status and resets ration spoilage). |
 
 ---

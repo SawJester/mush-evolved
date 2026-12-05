@@ -55,7 +55,7 @@ export type LobbyLanguage = (typeof LOBBY_LANGUAGES)[number];
 // null only for an open ship stored before lineups.
 // `singlePlayer` launches a new single-player game (singlePlayer.ts) instead, for this player alone (`matched`).
 // `resume` takes the signed-in account back to the multiplayer ship it is aboard, in any language (#320): `matched`, or
-// the error `not_aboard` when it isn't on one any more (the game ended, the ship was retired, or it died), or
+// the error `not_aboard` when it isn't on one any more (the game ended, the ship was retired, or it left), or
 // `ship_unavailable` when it is aboard a ship this build can't read (#384; also sent for `queue`, and the game socket
 // closes with code 4002).
 //
@@ -164,8 +164,9 @@ export type GameClientMessage =
   // as `character`, or in every free seat without one, during pre-selection. Handled by the room, never an input.
   | { type: "spawnBot"; character?: CharacterId }
   // Leave the ship (#529): during pre-selection the server turns it into a `leave` input (the body stays, unclaimed)
-  // and frees the sender's account, so the lobby offers other ships; refused afterwards with `cant_leave_ship`, except
-  // as a developer cheat (`ALLOW_CHEATS`), which frees the account without the rules seeing it.
+  // and frees the sender's account, so the lobby offers other ships. Afterwards it frees a dead sender's account (the
+  // dead stay aboard for the graveyard until they leave); refused for the living with `cant_leave_ship`, except as a
+  // developer cheat (`ALLOW_CHEATS`), which frees the account without the rules seeing it.
   | { type: "leaveShip" };
 
 // Every GameClientMessage type is in exactly one of these three groups (checked below), and GameRoom.onMessage

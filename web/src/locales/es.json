@@ -219,6 +219,7 @@
     "leaveShip": {
       "button": "Abandonar la nave",
       "confirm": "¿Abandonar esta nave para siempre? Tu personaje se queda a bordo, desocupado, con todo lo que has construido, y el próximo jugador que lo elija seguirá desde ahí. Después podrás unirte a otra nave.",
+      "confirmDead": "¿Abandonar la nave para siempre? No podrás volver a leer el cementerio. Después podrás unirte a otra nave.",
       "yes": "Abandonar la nave",
       "no": "Quedarme"
     }
@@ -722,6 +723,7 @@
     "coffee": "Nada como un café caliente para seguir adelante. Se estropea con el tiempo.",
     "uncooked_ration": "La comida básica de la tripulación, y se conserva. Se puede comer tal cual, pero cocinarla te ahorra la moral que cuesta cruda.",
     "cooked_ration": "Una Ración cruda, cocinada y lista para comer. Se estropea con el tiempo; un Congelador la vuelve a convertir en una ración que se conserva.",
+    "organic_scraps": "Es asqueroso: apesta a xilófido muerto hace dos meses, enterrado en una cuba de cheddar. Llena mucho, a costa de mucha moral.",
     "alien_steak": "Carne traída de una expedición. Se puede comer cruda, a costa de algo de moral; mejor cocinada. Se estropea con el tiempo.",
     "camera": "Una herramienta de vigilancia muy práctica para vigilar al prójimo. Instalada en una sala, registra lo que pasa en ella, incluso lo que debía pasar desapercibido.",
     "soap": "Un viejo jabón de lavanda. En el espacio, nadie puede oírte ducharte. Ducharte con él en el inventario cuesta 1 :ap: menos, y no se gasta.",
@@ -842,6 +844,7 @@
       "medikit": "Tras las terribles guerras del Mush, los estados mayores decidieron reducir al máximo la exposición a las esporas del Mush para proteger a las tropas. Por eso las unidades de combate llevan siempre un botiquín ultracompleto, con el que cualquier agente de la Federación puede curarse las heridas superficiales.",
       "lunchbox": "El equivalente galáctico de una sopa caliente cuando acecha el cero absoluto.",
       "bandage": "En el espacio, la primera sanguijuela espacial que pase puede hacer mucho daño. ¡Una vendita para el camino!",
+      "organic_scraps": "Es asqueroso, apesta a xilófido muerto hace dos meses, enterrado en una cuba de cheddar una tarde de entierro de diciembre. ¿Hace falta un dibujo?",
       "coffee": "El café, bebida milenaria jamás igualada.",
       "camera": "Cuando una sala tiene cámara, todos los registros se guardan en el historial y aparecen públicamente. La cámara también detecta las acciones discretas y sigilosas. No funciona si está en tu inventario personal.",
       "soap": "Hay quien debería usarlo de verdad.",
@@ -1449,7 +1452,8 @@
   "death": {
     "title": "Has muerto",
     "body": "Aún puedes leer el chat y hablar con los muertos en el Cementerio.",
-    "bodyMush": "Aún puedes leer el chat (incluido Mush) y hablar con los muertos en el Cementerio."
+    "bodyMush": "Aún puedes leer el chat (incluido Mush) y hablar con los muertos en el Cementerio.",
+    "leave": "Sigues a bordo (Reanudar, en el menú principal, te trae de vuelta aquí) hasta que elijas Abandonar la nave en Ajustes."
   },
   "deathCause": {
     "assassinated": "asesinado",
@@ -1624,13 +1628,23 @@
     "toThem": "Creaste un vínculo",
     "fromThem": "Vinculado a ti"
   },
+  "tag": {
+    "label": "Etiquetas",
+    "public": "Público",
+    "private": "Privado",
+    "confidential": "Confidencial · {{group}}",
+    "expertise": "Pericia · {{skill}}",
+    "group": {
+      "mush": "Mush"
+    },
+    "permanent": "Permanente",
+    "disease": "Enfermedad",
+    "disorder": "Trastorno",
+    "injury": "Lesión",
+    "treated": "Tratada",
+    "calmed": "Calmado"
+  },
   "status": {
-    "public": "Público: todos en la sala pueden verlo.",
-    "private": "Privado: solo tú puedes verlo.",
-    "mushOnly": "Solo Mush: la persona maldita no lo sabe.",
-    "permanent": "Esto no se puede quitar.",
-    "calmed": "Calmado por un Psicólogo: sin efecto por ahora.",
-    "treated": "Tratada: esta enfermedad se cura más rápido.",
     "agoraphobia_disorder": "Agorafobia",
     "kleptophobia_disorder": "Cleptofobia",
     "pyromania_disorder": "Piromanía",
@@ -1821,9 +1835,9 @@
       "focused": "Está en un terminal, mirando su pantalla. Termina cuando lo cierra, se aleja o sale de la sala.",
       "contaminated": "Un humano que has contaminado. Al llegar a su capacidad se vuelve Mush.",
       "hopeless": "Con 0 :morale:. Cualquier ganancia de :morale: lo termina. Un humano que siga Sin esperanza al acabar el ciclo muere, salvo que tenga Abnegación: entonces pierde 1 :hp: en su lugar.",
-      "nimble": "Todas tus acciones públicas en una sala (incluido el movimiento) se vuelven secretas. Solo tú puedes ver este estado.",
-      "hidden_symptoms": "Tus enfermedades no muestran síntomas: sin mensajes especiales, sin suciedad y sin ataques con armas. Solo tú puedes ver este estado.",
-      "ninja": "Todas tus acciones son anónimas: los registros de la sala te nombran «Alguien». Solo tú puedes ver este estado.",
+      "nimble": "Todas tus acciones públicas en una sala (incluido el movimiento) se vuelven secretas.",
+      "hidden_symptoms": "Tus enfermedades no muestran síntomas: sin mensajes especiales, sin suciedad y sin ataques con armas.",
+      "ninja": "Todas tus acciones son anónimas: los registros de la sala te nombran «Alguien».",
       "pregnant": "Espera un bebé. Si este tripulante muere, cada miembro vivo de la tripulación pierde 2 :morale:.",
       "coma": "Inconsciente por un suero retrofúngico durante 2 ciclos. No puede ver, actuar, leer registros ni usar el chat.",
       "unclaimed": "Su jugador abandonó la nave antes de que se eligiera a los Mush. Nadie juega este cuerpo, así que sigue inactivo; hasta que se elija a los Mush, el próximo jugador que elija a este personaje lo retoma donde se quedó."
@@ -1834,9 +1848,9 @@
     "broken": "Roto",
     "brokenDesc": "Hay que repararlo antes de poder volver a usarlo.",
     "contaminated": "Contagio: {{level}}",
-    "contaminatedDesc": "Comida fúngica: un humano que la coma se contagia de este número de niveles. Solo los Mush lo ven.",
+    "contaminatedDesc": "Comida fúngica: un humano que la coma se contagia de este número de niveles.",
     "mushCat": "Gato Mush",
-    "mushCatDesc": "Infectado por el Mush: cualquier humano al que arañe Schrödinger (al cogerlo o acariciarlo) se contagia de 1 nivel. Solo los Mush lo ven.",
+    "mushCatDesc": "Infectado por el Mush: cualquier humano al que arañe Schrödinger (al cogerlo o acariciarlo) se contagia de 1 nivel.",
     "jelly_one": "Gelatina verde: avería en {{count}} ciclo",
     "jelly_many": "Gelatina verde: avería en {{count}} ciclos",
     "jelly_other": "Gelatina verde: avería en {{count}} ciclos",
@@ -1846,11 +1860,11 @@
     "hidden": "Escondido",
     "hiddenDesc": "Escondiste este objeto en la sala: solo tú puedes verlo hasta que alguien registre la sala.",
     "spoil_unstable": "Inestable",
-    "spoil_unstableDesc": "Perecedero: ha pasado un cambio de día. Aún se puede comer sin riesgo. Solo los cocineros lo ven.",
+    "spoil_unstableDesc": "Perecedero: ha pasado un cambio de día. Aún se puede comer sin riesgo.",
     "spoil_hazardous": "Averiado",
-    "spoil_hazardousDesc": "Estropeado: 50 % de probabilidad de intoxicación alimentaria al comerlo. Solo los cocineros lo ven.",
+    "spoil_hazardousDesc": "Estropeado: 50 % de probabilidad de intoxicación alimentaria al comerlo.",
     "spoil_decomposing": "Descomposición",
-    "spoil_decomposingDesc": "Podrido: 90 % de probabilidad de intoxicación alimentaria al comerlo. Solo los cocineros lo ven.",
+    "spoil_decomposingDesc": "Podrido: 90 % de probabilidad de intoxicación alimentaria al comerlo.",
     "shield": "Blindaje: {{shield}}",
     "shieldDesc": "Da una probabilidad sobre 100 de librarse de una avería. Con 25 o más no se puede sabotear ni desmontar.",
     "satiety": "Saciedad",

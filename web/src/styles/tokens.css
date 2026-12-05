@@ -41,6 +41,14 @@
   --pick-hover-bg: rgb(255 255 255 / 0.08);
   --pick-on-bg: var(--chrome-2);
   --pick-on-edge: var(--highlight);
+  /* Tag pills (primitives.css's .tag-pill): one hue per tag, tinted behind --text. Redefined in cut-card.css. */
+  --tag-public: #4caf6a;
+  --tag-private: #8a94b8;
+  --tag-confidential: #e04a6a;
+  --tag-expertise: #d9a43a;
+  --tag-permanent: #9a7be6;
+  --tag-kind: #3fb3d9;
+  --tag-state: #e8e8f0;
   /* Panel surface: the flat quote-box fill, plus glow colors for highlights. */
   --surface-top: var(--panel-fill);
   --surface-bottom: var(--panel-fill);

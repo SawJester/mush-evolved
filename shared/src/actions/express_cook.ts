@@ -29,7 +29,7 @@ export class ExpressCookAction extends Action<ExpressCookActionData> {
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): ExpressCookActionData[] {
     if (!chargedMicrowave(state, player)) return [];
-    return state.items.filter((item) => cookable(state, player, item)).map((item) => ({ type: "express_cook", item: item.id }));
+    return state.items.filter((item) => cookable(state, player, item, true)).map((item) => ({ type: "express_cook", item: item.id }));
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: ExpressCookActionData): string | null {
@@ -37,7 +37,7 @@ export class ExpressCookAction extends Action<ExpressCookActionData> {
     if (!chargedMicrowave(state, player)) return "no_microwave";
     const item = state.items.find((i) => i.id === target.item);
     if (!item) return "no_such_item";
-    if (!cookable(state, player, item)) return "cant_cook";
+    if (!cookable(state, player, item, true)) return "cant_cook";
     return null;
   }
 

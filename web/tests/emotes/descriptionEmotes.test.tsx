@@ -50,15 +50,15 @@ describe("emotes in tooltips and descriptions", () => {
     expect(emotesIn(popup!)).toEqual(["eng_ap", "garden_ap", "cook_ap"]);
   });
 
-  it("renders emotes inside StatusIcon for single-line, multi-line, and caption descriptions", async () => {
+  it("renders emotes inside StatusIcon for single-line and multi-line descriptions", async () => {
     await i18n.changeLanguage("en");
     const { getByRole, unmount } = render(
-      <StatusIcon icon="x.png" name="Agoraphobia" description={i18n.t("status.desc.agoraphobia_disorder")} caption="Costs 1 :ap:." />,
+      <StatusIcon icon="x.png" name="Agoraphobia" description={i18n.t("status.desc.agoraphobia_disorder")} />,
     );
     fireEvent.click(getByRole("button", { name: "Agoraphobia" }));
     const multiPopup = document.querySelector(".status-card");
     expect(multiPopup).not.toBeNull();
-    expect(emotesIn(multiPopup!)).toEqual(["morale", "ap", "ap", "mp", "ap"]);
+    expect(emotesIn(multiPopup!)).toEqual(["morale", "ap", "ap", "mp"]);
     unmount();
 
     const single = render(<StatusIcon icon="x.png" name="Hungry" description={i18n.t("status.desc.hungry")} />);

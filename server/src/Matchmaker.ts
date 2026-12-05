@@ -258,7 +258,7 @@ export class Matchmaker extends Server<Env> {
 
   /**
    * The account's seat on the ship D1 says it is aboard, with a new token; null when it has no open row, or the ship
-   * says it isn't aboard after all (the game ended, the ship was retired, it died, or a join half-failed), which closes
+   * says it isn't aboard after all (the game ended, the ship was retired, it left, or a join half-failed), which closes
    * the row so the account is free to board another. `"unavailable"` when the ship's snapshot can't be read by this
    * build (#384): the row stays, so the account resumes once a build that reads it is deployed.
    */

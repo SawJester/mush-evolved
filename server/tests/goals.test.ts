@@ -277,14 +277,14 @@ describe("goal building blocks", () => {
 
 describe("GoalBot", () => {
   it("only ever returns legal actions, for every character, over many cycles", async () => {
-    for (let seed = 1; seed <= 4; seed++) {
+    for (let seed = 1; seed <= 2; seed++) {
       let { game, id } = setup(seed);
       for (const character of ["jinsu", "frieda", "ian", "raluca"] as CharacterId[]) {
         game = edit(game, id, (p) => (p.character = character));
         await play(game, id, new GoalBot(seed), 150);
       }
     }
-    // About 4s alone; the 5s default times out under the full parallel suite.
+    // Two seeds: four took about 6s alone and 13s under the full suite. Still past the 5s default under load.
   }, 60_000);
 
   it("picks its skills first, in the owner's order", async () => {

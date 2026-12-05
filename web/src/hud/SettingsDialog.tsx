@@ -34,7 +34,7 @@ export function SettingsDialog({
   onRoleCheat,
   onCheatRoom,
   onLeaveShip,
-  preselection,
+  leaveShip,
   onLeave,
   open,
   onOpenChange,
@@ -49,11 +49,12 @@ export function SettingsDialog({
   onCheatRoom?: (() => void) | undefined;
   /**
    * Leave ship: the server frees the account and closes the socket, which sends the client to the lobby. During
-   * pre-selection anyone may (#529), behind a confirmation, leaving the body unclaimed; afterwards only as a cheat.
+   * pre-selection anyone may (#529), behind a confirmation, leaving the body unclaimed; afterwards the dead may (they
+   * stay aboard for the graveyard until then), and the living only as a cheat.
    */
   onLeaveShip: () => void;
-  /** The ship is still in pre-selection: the General tab offers Leave ship. */
-  preselection: boolean;
+  /** Whether the General tab offers Leave ship, and which confirmation: in pre-selection, or dead after it. */
+  leaveShip: "preselection" | "dead" | null;
   /** Back to the lobby. The seat stays this account's: the lobby boards it back onto the same ship. */
   onLeave: () => void;
   /** Controlled mode, for opening the dialog from another control (the phone menu). */
@@ -137,7 +138,7 @@ export function SettingsDialog({
           </button>
         </div>
             <button type="button" onClick={onLeave}>{t("topBar.mainMenu")}</button>
-            {preselection && <LeaveShip onLeaveShip={onLeaveShip} />}
+            {leaveShip && <LeaveShip onLeaveShip={onLeaveShip} dead={leaveShip === "dead"} />}
             <Credits as="p" className="settings-credits" />
           </Tabs.Panel>
           <Tabs.Panel className="settings-panel" value="account">
@@ -171,8 +172,8 @@ export function SettingsDialog({
               ))}
             </div>
             {onCheatRoom && <button type="button" onClick={onCheatRoom}>{t("settings.cheats.goToCheatRoom")}</button>}
-            {/* During pre-selection the General tab's Leave ship is the real one. */}
-            {!preselection && <button type="button" onClick={onLeaveShip}>{t("settings.cheats.leaveShip")}</button>}
+            {/* During pre-selection, or once dead, the General tab's Leave ship is the real one. */}
+            {!leaveShip && <button type="button" onClick={onLeaveShip}>{t("settings.cheats.leaveShip")}</button>}
           </fieldset>
             </Tabs.Panel>
           )}
@@ -183,7 +184,7 @@ export function SettingsDialog({
 }
 
 /** Leave ship during pre-selection (#529), with an inline confirmation: the body stays aboard for the next player. */
-function LeaveShip({ onLeaveShip }: { onLeaveShip: () => void }) {
+function LeaveShip({ onLeaveShip, dead }: { onLeaveShip: () => void; dead: boolean }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   if (!confirming) {
@@ -195,7 +196,7 @@ function LeaveShip({ onLeaveShip }: { onLeaveShip: () => void }) {
   }
   return (
     <div className="settings-leave" role="group" aria-label={t("settings.leaveShip.button")}>
-      <p>{t("settings.leaveShip.confirm")}</p>
+      <p>{t(dead ? "settings.leaveShip.confirmDead" : "settings.leaveShip.confirm")}</p>
       <div className="settings-leave-buttons">
         <button type="button" onClick={onLeaveShip}>{t("settings.leaveShip.yes")}</button>
         <button type="button" onClick={() => setConfirming(false)}>{t("settings.leaveShip.no")}</button>
