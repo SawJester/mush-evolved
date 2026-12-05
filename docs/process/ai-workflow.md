@@ -7059,6 +7059,9 @@ Dying used to free the account at once, so the lobby forgot the ship and a dead 
 - **What worked:** moving with a small script that resolved every relative import against the old location and re-relativized it from the new one, instead of sed per path; it caught cross-imports between moved files and outside callers (queue, schrodinger, transfer, move, a test). Checked the registry kept exactly the same 117 ids.
 - **What needed correction:** the request grew in three steps (move skills → add an index → traits/status split); the first pass moved skills without an index and was redone. Verify's remaining failures were test timeouts under load (replay, tips, GoalBot), not the move.
 
+## 2026-12-05: Fruit buffs as modifiers
+
+Moved the alien fruit buffs' effects out of inline checks into modifiers in `shared/src/modifiers/status/buffs/` (`treat_disease`, `energize`, `perception`). The `*Until` timers stay on the player as the state; `activeBuffIds` adds a buff's id to `allModifierIds` while its timer runs, so nothing is pushed into or pruned from `player.modifiers` and views are unchanged. Treat Disease needed a new `diseaseRecovery` hook (folded in `diseaseTrackerCycleChange`) and keeps its inclusive last cycle (`cycle <= treatDiseaseUntil`). Resistance stays as the `immune` status, since it shares `immuneUntil` with Antic Perfume. The existing fruit tests covered all three effects and passed unchanged.
 ## 2026-12-05: Cooking corpses into Organic waste
 
 - **Decision (owner):** Cook turns a corpse into Organic waste, eaten like a ration; the owner asked for the original's stats rather than answering per-number questions. The original's `rations.json` (ORGANIC_SCRAP) and eMush's `organic_waste` agree: +6 AP, +16 satiety, -4 morale. Item id `organic_scraps`, matching the original's existing icon file, so no icon wiring was needed.

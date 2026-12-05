@@ -1,6 +1,6 @@
 import { roll, rollFloat, rollInt } from "./rng.ts";
 import type { CurseId } from "./curses.ts";
-import { skillPicked } from "./modifiers.ts";
+import { diseaseRecovery, skillPicked } from "./modifiers.ts";
 import { addStatus, removeStatus, type StatusId } from "./statuses.ts";
 import type { DiseaseStats, GameState, PlayerId, PlayerState } from "./types.ts";
 import { grantGloryToMind } from "./glory.ts";
@@ -248,13 +248,8 @@ export function diseaseTrackerCycleChange(next: GameState): void {
       }
       tracker.duration -= 1;
       if (player.statuses.includes(treatedStatus(tracker.name))) tracker.duration -= 1;
-      if (
-        player.treatDiseaseUntil !== undefined &&
-        next.cycle <= player.treatDiseaseUntil &&
-        next.config.diseases.allDiseases.includes(tracker.name)
-      ) {
-        tracker.duration -= 1;
-      }
+      // Treat Disease (modifiers/status/buffs/) and any other recovery hook.
+      tracker.duration -= diseaseRecovery(next, player, tracker.name);
       if (tracker.duration <= 0 && !tracker.forever){
         tracker.complete = true;
         removeDisease(next, player, tracker.name);

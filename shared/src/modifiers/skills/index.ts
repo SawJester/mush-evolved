@@ -34,6 +34,7 @@ import { sapper } from "./sapper.ts";
 import { space_tactics } from "./space_tactics.ts";
 import { sprint } from "./sprint.ts";
 import { sturdy } from "./sturdy.ts";
+import { tough } from "./tough.ts";
 import { wrestler } from "./wrestler.ts";
 
 /**
@@ -77,5 +78,6 @@ export const SKILL_MODIFIERS: Record<string, Modifier> = {
   space_tactics,
   sprint,
   sturdy,
+  tough,
   wrestler,
 };
