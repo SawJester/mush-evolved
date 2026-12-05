@@ -3,7 +3,7 @@
 // each id lives in this registry, so state stays plain JSON and rules stay pure.
 //
 // To add one (e.g. a skill that makes conversions yield 4 MP), put a file in
-// modifiers/ exporting a Modifier, register it below, and put its id in the
+// the right modifiers/ subfolder (skills/, traits/, status/...) exporting a Modifier, register it in that folder's index.ts, and put its id in the
 // player's `modifiers`. A skill is a modifier too: its id goes in the player's
 // `skills` instead. A new numeric hook is one line in `FoldHooks` plus a one-line
 // accessor below; `fold` does the looping.
@@ -14,113 +14,16 @@ import { carriesHeavy } from "./items.ts";
 import { ITEM_TYPES, type ItemType } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { ITEM_MODIFIERS } from "./modifiers/items/index.ts";
+import { SKILL_MODIFIERS } from "./modifiers/skills/index.ts";
 import { gravityBroken, noGravity } from "./gravity.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
 import { skillsOf } from "./skills.ts";
-import { antic_perfume } from "./modifiers/antic_perfume.ts";
-import { astrophysician } from "./modifiers/astrophysician.ts";
-import { bodyguard } from "./modifiers/bodyguard.ts";
-import { botanic } from "./modifiers/botanic.ts";
-import { caffeinomaniac } from "./modifiers/caffeinomaniac.ts";
-import { computer } from "./modifiers/computer.ts";
-import { cook } from "./modifiers/cook.ts";
-import { creative } from "./modifiers/creative.ts";
-import { designer } from "./modifiers/designer.ts";
-import { devoted } from "./modifiers/devoted.ts";
-import { engineer } from "./modifiers/engineer.ts";
-import { escape } from "./modifiers/escape.ts";
-import { expert } from "./modifiers/expert.ts";
-import { first_aid } from "./modifiers/first_aid.ts";
-import { frugivore } from "./modifiers/frugivore.ts";
-import { green_thumb } from "./modifiers/green_thumb.ts";
-import { gunman } from "./modifiers/gunman.ts";
-import { gunner } from "./modifiers/gunner.ts";
-import { infantryman } from "./modifiers/infantryman.ts";
-import { lethargy } from "./modifiers/lethargy.ts";
-import { logistics } from "./modifiers/logistics.ts";
-import { maintenance_agent } from "./modifiers/maintenance_agent.ts";
-import { medic } from "./modifiers/medic.ts";
-import { mycologist } from "./modifiers/mycologist.ts";
-import { observant } from "./modifiers/observant.ts";
-import { paranoid } from "./modifiers/paranoid.ts";
-import { persistent } from "./modifiers/persistent.ts";
-import { physicist } from "./modifiers/physicist.ts";
-import { pilot } from "./modifiers/pilot.ts";
-import { polymath } from "./modifiers/polymath.ts";
-import { robotics } from "./modifiers/robotics.ts";
-import { sapper } from "./modifiers/sapper.ts";
-import { space_tactics } from "./modifiers/space_tactics.ts";
-import { sprint } from "./modifiers/sprint.ts";
-import { sturdy } from "./modifiers/sturdy.ts";
-import { wrestler } from "./modifiers/wrestler.ts";
-import { hyperactive } from "./modifiers/hyperactive.ts";
-import { antisocial } from "./modifiers/antisocial.ts";
-import { germaphobe } from "./modifiers/germaphobe.ts";
-import { first_time } from "./modifiers/first_time.ts";
-import { chronic_vertigo } from "./modifiers/chronic_vertigo.ts";
-import { immunity } from "./modifiers/immunity.ts";
-import { mankind_only_hope } from "./modifiers/mankind_only_hope.ts";
-import { pacifist } from "./modifiers/pacifist.ts";
-import { wheelchair, wheelchairHelpers } from "./modifiers/wheelchair.ts";
-import { lying_down } from "./modifiers/lying_down.ts";
-import { cold_disease } from "./modifiers/cold_disease.ts";
-import { extreme_tinnitus_disease } from "./modifiers/extreme_tinnitus_disease.ts";
-import { fungal_infection_disease } from "./modifiers/fungal_infection_disease.ts";
-import { space_rabies_disease } from "./modifiers/space_rabies_disease.ts";
-import { skin_inflammation_disease } from "./modifiers/skin_inflammation_disease.ts";
-import { smallpox_disease } from "./modifiers/smallpox_disease.ts";
-import { rejuvenation_disease } from "./modifiers/rejuvenation_disease.ts";
-import { mush_allergy_disease } from "./modifiers/mush_allergy_disease.ts";
-import { acid_reflux_disease } from "./modifiers/acid_reflux_disease.ts";
-import { tapeworm_disease } from "./modifiers/tapeworm_disease.ts";
-import { pink_eye_disease } from "./modifiers/pink_eye_disease.ts";
-import { gastroenteritis_disease } from "./modifiers/gastroenteritis_disease.ts";
-import { sinus_storm_disease } from "./modifiers/sinus_storm_disease.ts";
-import { migraine_disease } from "./modifiers/migraine_disease.ts";
-import { depression_disorder } from "./modifiers/depression_disorder.ts";
-import { agoraphobia_disorder } from "./modifiers/agoraphobia_disorder.ts";
-import { kleptophobia_disorder } from "./modifiers/kleptophobia_disorder.ts";
-import { sud_disorder } from "./modifiers/sud_disorder.ts";
-import { aquaphobia_disorder } from "./modifiers/aquaphobia_disorder.ts";
-import { pyromania_disorder } from "./modifiers/pyromania_disorder.ts";
-import { kinesiophobia_disorder } from "./modifiers/kinesiophobia_disorder.ts";
-import { scopophobia_disorder } from "./modifiers/scopophobia_disorder.ts";
-import { slight_nausea_disease } from "./modifiers/slight_nausea_disease.ts";
-import { food_poisoning_disease } from "./modifiers/food_poisoning_disease.ts";
-import { vitamin_deficiency_disease } from "./modifiers/vitamin_deficiency_disease.ts";
-import { flu_disease } from "./modifiers/flu_disease.ts";
-import { rubella_disease } from "./modifiers/rubella_disease.ts";
-import { syphilis_disease } from "./modifiers/syphilis_disease.ts";
-import { sepsis_disease } from "./modifiers/sepsis_disease.ts";
-import { bad_luck_curse } from "./modifiers/bad_luck_curse.ts";
+import { TRAIT_MODIFIERS } from "./modifiers/traits/index.ts";
+import { wheelchairHelpers } from "./modifiers/traits/wheelchair.ts";
+import { STATUS_MODIFIERS } from "./modifiers/status/index.ts";
+import { catCarriedIn } from "./modifiers/status/disease/cat_allergy_disease.ts";
 import { isCurseId } from "./curses.ts";
-import { broken_nose_injury } from "./modifiers/broken_nose_injury.ts";
-import { broken_shoulder_injury, bruised_shoulder_injury, shattered_shoulder_injury } from "./modifiers/shoulder_injuries.ts";
-import { mashed_foot_injury } from "./modifiers/mashed_foot_injury.ts";
-import { torn_tongue_injury } from "./modifiers/torn_tongue_injury.ts";
-import { open_air_brain_injury } from "./modifiers/open_air_brain_injury.ts";
-import { head_trauma_injury } from "./modifiers/head_trauma_injury.ts";
-import { critical_haemorrhage_injury, haemorrhage_injury } from "./modifiers/haemorrhage_injury.ts";
-import { busted_arm_joint_injury } from "./modifiers/busted_arm_joint_injury.ts";
-import { punctured_lung_injury } from "./modifiers/punctured_lung_injury.ts";
-import { cat_allergy_disease, catCarriedIn } from "./modifiers/cat_allergy_disease.ts";
-import { black_bite_disease } from "./modifiers/black_bite_disease.ts";
-import { quincks_oedema_disease } from "./modifiers/quincks_oedema_disease.ts";
-import { burned_arm_injury, burnt_hand_injury } from "./modifiers/burnt_hand_injury.ts";
-import { third_degree_50_injury, third_degree_90_injury } from "./modifiers/third_degree_burn_injury.ts";
-import { lodged_bullet_injury } from "./modifiers/lodged_bullet_injury.ts";
-import { broken_foot_injury } from "./modifiers/broken_foot_injury.ts";
-import { broken_leg_injury } from "./modifiers/broken_leg_injury.ts";
-import { unusable_legs_injury } from "./modifiers/unusable_legs_injury.ts";
-import { liver_disfunction_injury } from "./modifiers/liver_disfunction_injury.ts";
-import { broken_ribs_injury } from "./modifiers/broken_ribs_injury.ts";
-import { broken_finger_injury, missing_finger_injury } from "./modifiers/finger_injury.ts";
-import { shattered_arm_injury, shredded_hand_injury } from "./modifiers/hand_arm_injuries.ts";
-import { missing_teeth_injury } from "./modifiers/missing_teeth_injury.ts";
-import { stiff_neck_injury } from "./modifiers/stiff_neck_injury.ts";
-import { damaged_ears_injury } from "./modifiers/damaged_ears_injury.ts";
-import { destroyed_ears_injury } from "./modifiers/destroyed_ears_injury.ts";
 import type { ActionCost } from "./actions.ts";
 import type { ActionTag } from "./actions/action.ts";
 import type { DeepReadonly, WeaponStats } from "./types/config.ts";
@@ -324,121 +227,12 @@ export type ModifierRegistry = Readonly<Record<string, Modifier>>;
 export const MODIFIERS: Record<string, Modifier> = {
   // Items (modifiers/items/), keyed `<itemType>_item`.
   ...ITEM_MODIFIERS,
-  // Skills
-  antic_perfume,
-  astrophysician,
-  botanic,
-  caffeinomaniac,
-  computer,
-  cook,
-  creative,
-  designer,
-  devoted,
-  engineer,
-  escape,
-  expert,
-  first_aid,
-  frugivore,
-  green_thumb,
-  gunman,
-  gunner,
-  infantryman,
-  lethargy,
-  logistics,
-  maintenance_agent,
-  medic,
-  mycologist,
-  observant,
-  paranoid,
-  persistent,
-  physicist,
-  pilot,
-  polymath,
-  robotics,
-  sapper,
-  space_tactics,
-  sprint,
-  sturdy,
-  wrestler,
-  bodyguard,
-  // Character traits
-  hyperactive,
-  antisocial,
-  germaphobe,
-  first_time,
-  chronic_vertigo,
-  immunity,
-  mankind_only_hope,
-  pacifist,
-  wheelchair,
-  // Statuses
-  lying_down,
-  // Diseases
-  cold_disease,
-  extreme_tinnitus_disease,
-  fungal_infection_disease,
-  gastroenteritis_disease,
-  skin_inflammation_disease,
-  space_rabies_disease,
-  smallpox_disease,
-  rejuvenation_disease,
-  mush_allergy_disease,
-  acid_reflux_disease,
-  tapeworm_disease,
-  pink_eye_disease,
-  sinus_storm_disease,
-  migraine_disease,
-  depression_disorder,
-  agoraphobia_disorder,
-  kleptophobia_disorder,
-  sud_disorder,
-  aquaphobia_disorder,
-  pyromania_disorder,
-  kinesiophobia_disorder,
-  scopophobia_disorder,
-  slight_nausea_disease,
-  food_poisoning_disease,
-  vitamin_deficiency_disease,
-  flu_disease,
-  rubella_disease,
-  syphilis_disease,
-  sepsis_disease,
-  // Curses (curses.ts)
-  bad_luck_curse,
-  // Injuries
-  broken_nose_injury,
-  damaged_ears_injury,
-  destroyed_ears_injury,
-  torn_tongue_injury,
-  open_air_brain_injury,
-  head_trauma_injury,
-  haemorrhage_injury,
-  critical_haemorrhage_injury,
-  busted_arm_joint_injury,
-  punctured_lung_injury,
-  bruised_shoulder_injury,
-  mashed_foot_injury,
-  broken_shoulder_injury,
-  shattered_shoulder_injury,
-  burnt_hand_injury,
-  burned_arm_injury,
-  third_degree_50_injury,
-  third_degree_90_injury,
-  lodged_bullet_injury,
-  broken_foot_injury,
-  broken_leg_injury,
-  unusable_legs_injury,
-  liver_disfunction_injury,
-  broken_ribs_injury,
-  broken_finger_injury,
-  missing_finger_injury,
-  shredded_hand_injury,
-  shattered_arm_injury,
-  missing_teeth_injury,
-  stiff_neck_injury,
-  quincks_oedema_disease,
-  black_bite_disease,
-  cat_allergy_disease,
+  // Skills (modifiers/skills/).
+  ...SKILL_MODIFIERS,
+  // Character traits (modifiers/traits/).
+  ...TRAIT_MODIFIERS,
+  // Statuses, diseases, disorders, curses and injuries (modifiers/status/).
+  ...STATUS_MODIFIERS,
 };
 
 /**

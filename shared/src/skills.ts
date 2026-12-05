@@ -12,7 +12,7 @@ import type { PlayerState } from "./types.ts";
  * list on eMushpedia but not retained in the original (the first seven) or new in eMush (the last three, which
  * have no icon, though Maintenance Agent uses the removed Dreamer icon, Bodyguard uses Independent's brick wall
  * icon, Independent uses the removed Daunting icon, and Infantryman uses the removed Crazy Eye icon). Mankind's Only
- * Hope is left out: it is Chun's trait here (owner, 2026-10-18; `modifiers/mankind_only_hope.ts`).
+ * Hope is left out: it is Chun's trait here (owner, 2026-10-18; `modifiers/traits/mankind_only_hope.ts`).
  */
 export const SKILLS = [
   "engineer",
@@ -240,35 +240,35 @@ export type SkillStatus = "full" | "partial" | "none";
 export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillStatus>>> = {
   // At 0 morale a human loses 1 HP per cycle instead of dying, and survives 0 max morale (owner, 2026-12-01, morale.ts, adjustStats.ts).
   abnegation: "full",
-  // Heal bonus, research bonus, reads drug properties, and surgery (anywhere with a medikit, 1.5x odds; owner, 2026-11-17, actions/surgery.ts, modifiers/medic.ts).
+  // Heal bonus, research bonus, reads drug properties, and surgery (anywhere with a medikit, 1.5x odds; owner, 2026-11-17, actions/surgery.ts, modifiers/skills/medic.ts).
   medic: "full",
-  // Each heal or bandage by a human Mycologist removes 1 contamination from a human patient, silently (owner, 2026-11-14, modifiers/mycologist.ts).
+  // Each heal or bandage by a human Mycologist removes 1 contamination from a human patient, silently (owner, 2026-11-14, modifiers/skills/mycologist.ts).
   mycologist: "full",
   // 16 cycles of room log (owner, 2026-11-05, #365, log.ts), crew movement direction and ship takeoff/landing logs (owner, 2026-11-21, 2026-11-22, log.ts, rules.ts), cancels Found dead on expeditions (owner, 2026-11-08, #357, expeditions.ts), and prints THE List (owner, 2026-11-21, #266, actions/print_list.ts).
   hunt: "full",
   // Apprenticeship (owner, 2026-11-05, actions/apprenticeship.ts).
   apprentice: "full",
-  // Flying patrol ships and the Pasiphae, clean takeoffs and landings, doubled patrol-ship shot odds, and expedition piloting (patrol.ts, modifiers/pilot.ts, expeditions.ts).
+  // Flying patrol ships and the Pasiphae, clean takeoffs and landings, doubled patrol-ship shot odds, and expedition piloting (patrol.ts, modifiers/skills/pilot.ts, expeditions.ts).
   pilot: "full",
   // Heavy-item penalty, +1 punch damage, and Throw Out (owner, 2026-10-16, 2026-11-15).
   sturdy: "full",
-  // +2 punch damage, not stacking with Solid (owner, 2026-11-26, modifiers/wrestler.ts) and Throw Out (owner, 2026-11-15, actions/throw_out.ts).
+  // +2 punch damage, not stacking with Solid (owner, 2026-11-26, modifiers/skills/wrestler.ts) and Throw Out (owner, 2026-11-15, actions/throw_out.ts).
   wrestler: "full",
   // Free heal points (2/day) and reads drug properties and gets +1 Drug Dispenser option (owner, 2026-11-13).
   first_aid: "full",
   // Premonition: reveals a crewmate's last action for 1 morale (owner, 2026-11-13, actions/premonition.ts).
   premonition: "full",
-  // Computer points (research, NERON projects, comms, planet analysis, hack) and doubled hack odds (modifiers/computer.ts, actions/hack.ts).
+  // Computer points (research, NERON projects, comms, planet analysis, hack) and doubled hack odds (modifiers/skills/computer.ts, actions/hack.ts).
   computer: "full",
   // Reads drug properties, +2 Drug Dispenser options, and +4 research bonus (drugs.ts, research.ts).
   biologist: "full",
   // PILGRED points and the PILGRED repair bonus (owner, 2026-10-21).
   physicist: "full",
-  // Engineer points, PILGRED repair bonus, doubled repair and renovation odds, Dismantle, and Reinforce (modifiers/engineer.ts, actions/dismantle.ts, actions/reinforce.ts, pilgred.ts).
+  // Engineer points, PILGRED repair bonus, doubled repair and renovation odds, Dismantle, and Reinforce (modifiers/skills/engineer.ts, actions/dismantle.ts, actions/reinforce.ts, pilgred.ts).
   engineer: "full",
   creative: "full",
   lethargy: "full",
-  // Lower melee odds against its holder and moving past Guardians (modifiers/escape.ts, actions/guard.ts).
+  // Lower melee odds against its holder and moving past Guardians (modifiers/skills/escape.ts, actions/guard.ts).
   escape: "full",
   antic_perfume: "full",
   logistics: "full",
@@ -300,7 +300,7 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   rebel: "full",
   // Garden points, seeing plant sickness, fruit lore, grafting, +1 fruit on expedition Harvest events, merchant deal, and NERON project bonuses (botany.ts, fruits.ts, actions/graft.ts, expeditions.ts, merchants.ts, projects.ts).
   botanic: "full",
-  // +3 AP when given a Commander mission, capped at maxAp (owner, 2026-11-23, modifiers/devoted.ts).
+  // +3 AP when given a Commander mission, capped at maxAp (owner, 2026-11-23, modifiers/skills/devoted.ts).
   devoted: "full",
   // Counts as Botanist, Diplomat, and Biologist without their actions or resources: plant sickness (botany.ts), fruit lore (fruits.ts), drug lore / +2 Drug Dispenser options (drugs.ts), +4 research bonus (research.ts), merchant deals (merchants.ts), the Diplomat's expedition Fight replacements + Harvest +1 fruit (expeditions.ts), and NERON project boosts on Botanist and Biologist projects (projects.ts `projectSkillsFor`).
   skilful: "full",
@@ -331,21 +331,21 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   //Increases success rate, injury chance, and dirty chance by 20%
   expert: "full",
   // Free turret shots from Shoot points (owner, 2026-10-25), +1 expedition strength with a working gun (owner,
-  // 2026-11-08, #358), and doubled critical hit / non-fumble miss outcome weights on firearms (modifiers/gunman.ts).
+  // 2026-11-08, #358), and doubled critical hit / non-fumble miss outcome weights on firearms (modifiers/skills/gunman.ts).
   gunman: "full",
   // Scan for planets costs 1 AP less; remote analyses reveal 1 extra sector; +4 on its two NERON projects (owner, 2026-10-27).
   astrophysician: "full",
-  // One extra camera item when picked and free install/uninstall of cameras (owner, 2026-10-27, modifiers/paranoid.ts).
+  // One extra camera item when picked and free install/uninstall of cameras (owner, 2026-10-27, modifiers/skills/paranoid.ts).
   paranoid: "full",
-  // Search 1 AP cheaper (modifiers/observant.ts) and a 25% chance per Observant to reveal a covert action in their room (owner, 2026-11-14, log.ts).
+  // Search 1 AP cheaper (modifiers/skills/observant.ts) and a 25% chance per Observant to reveal a covert action in their room (owner, 2026-11-14, log.ts).
   observant: "full",
   // Two empty hydropots when picked (owner, 2026-11-01) and 25% graft head start (#438, actions/graft.ts).
   green_thumb: "full",
-  // A support drone blueprint when picked and upgrading drones with metal scraps (#411, #412, modifiers/robotics.ts, actions/upgrade_drone.ts).
+  // A support drone blueprint when picked and upgrading drones with metal scraps (#411, #412, modifiers/skills/robotics.ts, actions/upgrade_drone.ts).
   robotics: "full",
   // Doubled turret odds and damage (owner, 2026-10-24).
   gunner: "full",
-  // Saboteur: triples the odds of Sabotage (owner, 2026-11-07, modifiers/sapper.ts) and adds Contaminate to research (actions/contaminate.ts).
+  // Saboteur: triples the odds of Sabotage (owner, 2026-11-07, modifiers/skills/sapper.ts) and adds Contaminate to research (actions/contaminate.ts).
   sapper: "full",
   electro_slime: "full",
   // Hard-boiled: -1 on each non-critical punch or weapon hit, not expeditions, never below 1 (owner, 2026-11-22; items.ts afterProtection).
@@ -377,17 +377,17 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   nightmare: "full",
   // Instantly complete a research, project, or repair (owner, 2026-10-25, actions/become_genius.ts).
   genius: "full",
-  // +4 Cook points a day and 4 when picked (owner, 2026-11-14, modifiers/cook.ts); alien fruit lore (fruits.ts) and FOOD_RETAILER project bonus (projects.ts).
+  // +4 Cook points a day and 4 when picked (owner, 2026-11-14, modifiers/skills/cook.ts); alien fruit lore (fruits.ts) and FOOD_RETAILER project bonus (projects.ts).
   cook: "full",
-  // +1 Engineer, Garden, and Cook point a day and 1 of each when picked (owner, 2026-11-14, modifiers/maintenance_agent.ts).
+  // +1 Engineer, Garden, and Cook point a day and 1 of each when picked (owner, 2026-11-14, modifiers/skills/maintenance_agent.ts).
   maintenance_agent: "full",
   // Expedition: -1 damage per hit, +1 Alien Steak on Provision events, and chosen last on Kill events (expeditions.ts).
   survival: "full",
-  // Protect a crewmate for 1 AP; aggressive actions targeting them in the same room cost +2 AP; Guard costs -1 AP (owner, 2026-11-14 & 2026-11-24, actions/protect.ts, modifiers/bodyguard.ts).
+  // Protect a crewmate for 1 AP; aggressive actions targeting them in the same room cost +2 AP; Guard costs -1 AP (owner, 2026-11-14 & 2026-11-24, actions/protect.ts, modifiers/skills/bodyguard.ts).
   bodyguard: "full",
-  // +1 AP on eating a banana and +2 AP on eating an alien fruit, humans only (owner, 2026-11-14, modifiers/frugivore.ts).
+  // +1 AP on eating a banana and +2 AP on eating an alien fruit, humans only (owner, 2026-11-14, modifiers/skills/frugivore.ts).
   frugivore: "full",
-  // Doubles turret hit chance, +1 Shoot point/day and on pick, and starts with a customized blaster (owner, 2026-11-15, modifiers/infantryman.ts).
+  // Doubles turret hit chance, +1 Shoot point/day and on pick, and starts with a customized blaster (owner, 2026-11-15, modifiers/skills/infantryman.ts).
   infantryman: "full",
   // Mush skill (Demoralizer): 2 AP, covert + aggressive, lowers a living roommate's morale by 2 (owner, 2026-11-14, actions/demoralize.ts).
   disheartening_contact: "full",

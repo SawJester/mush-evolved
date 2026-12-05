@@ -41,7 +41,7 @@ export class IgniteAction extends Action<IgniteActionData> {
     // A Mush's fire earns them glory when it catches, and for each fire it spreads to (fire.ts `startFire`, #545).
     if (player.role === "mush") state.fireBy[player.room] = player.mind;
     else delete state.fireBy[player.room];
-    // A Pyromania compulsion is satisfied: it ends, and the hidden grace starts (modifiers/pyromania_disorder.ts).
+    // A Pyromania compulsion is satisfied: it ends, and the hidden grace starts (modifiers/status/disorder/pyromania_disorder.ts).
     if (compelledToBurn(player)) {
       delete player.compelledCycles;
       player.compulsionGrace = state.config.pyromania.graceCycles;

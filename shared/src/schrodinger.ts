@@ -13,7 +13,7 @@
 // rolls on `state.rng`, like every NPC turn. Each move gets public lines in both rooms, like a drone's.
 
 import { CAT_ITEM } from "./itemIds.ts";
-import { catCameIn } from "./modifiers/cat_allergy_disease.ts";
+import { catCameIn } from "./modifiers/status/disease/cat_allergy_disease.ts";
 import { logPublic } from "./log.ts";
 import type { Npc } from "./npcs.ts";
 import { openDoors } from "./doors.ts";

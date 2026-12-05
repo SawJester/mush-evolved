@@ -129,7 +129,7 @@ export const CHRONIC_VERTIGO = "chronic_vertigo";
 /**
  * Why a player can't fly, or null if they can: Eleesha's Chronic Vertigo trait (`CHRONIC_VERTIGO`, owner 2026-11-22, Mush
  * included). The code doubles as the `validate` reason, shown on a disabled button. Gastroenteritis and Slight Nausea
- * no longer ground anyone; they make flying cost more AP (owner, 2026-12-03; modifiers/sickPiloting.ts).
+ * no longer ground anyone; they make flying cost more AP (owner, 2026-12-03; modifiers/status/disease/sickPiloting.ts).
  */
 export function groundedBy(player: Readonly<PlayerState>): typeof CHRONIC_VERTIGO | null {
   return player.modifiers.includes("chronic_vertigo") ? CHRONIC_VERTIGO : null;
