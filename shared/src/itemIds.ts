@@ -253,6 +253,7 @@ export const PLAIN_ITEM_IDS = [
   "uncooked_ration",
   "cooked_ration",
   "alien_steak",
+  "organic_scraps",
   "fruit_banana",
   // Tools, gear and scrap.
   "medikit",

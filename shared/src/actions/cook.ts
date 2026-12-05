@@ -4,22 +4,31 @@ import { canReachItem } from "../items.ts";
 import { logPublic } from "../log.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
+import { hasSkill } from "../skills.ts";
 
 export type CookActionData = { type: "cook"; item: string };
 
-/** An uncooked item the player can reach (carried or on the floor), for Cook and Express cook. */
-export const cookable = (state: Readonly<GameState>, player: Readonly<PlayerState>, item: Readonly<ItemState>): boolean =>
-  !!ITEM_TYPES[item.type]?.cook && canReachItem(state, player, item);
+/**
+ * An uncooked item the player can reach (carried or on the floor), for Cook and Express cook. A `chefOnly` one (a
+ * corpse, owner 2026-12-05) only for Cook (`express` false) by a Chef.
+ */
+export function cookable(state: Readonly<GameState>, player: Readonly<PlayerState>, item: Readonly<ItemState>, express: boolean): boolean {
+  const cook = ITEM_TYPES[item.type]?.cook;
+  if (!cook || !canReachItem(state, player, item)) return false;
+  return !cook.chefOnly || (!express && hasSkill(player, "cook"));
+}
 
 /** A `cook.rooms` room whose kitchen, if it has one, isn't broken (breakage.ts). */
 const cookRoom = (state: Readonly<GameState>, player: Readonly<PlayerState>): boolean =>
   state.config.cook.rooms.includes(player.room) && !(state.equipment[player.room] ?? []).some((e) => e.type === "KITCHEN" && e.broken);
 
-/** Turns the item into its cooked type in place. Any transformation destroys the spores (Fungal cuisine). */
+/** Turns the item into its cooked type in place. Any transformation destroys the spores (Fungal cuisine). A cooked
+ * corpse (Organic waste) is nobody's body any more. */
 export function cookItem(item: ItemState): void {
   item.type = ITEM_TYPES[item.type]!.cook!.into;
   delete item.spores;
   delete item.sporedBy;
+  delete item.of;
 }
 
 /**
@@ -38,7 +47,7 @@ export class CookAction extends Action<CookActionData> {
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): CookActionData[] {
     if (!cookRoom(state, player)) return [];
-    return state.items.filter((item) => cookable(state, player, item)).map((item) => ({ type: "cook", item: item.id }));
+    return state.items.filter((item) => cookable(state, player, item, false)).map((item) => ({ type: "cook", item: item.id }));
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: CookActionData): string | null {
@@ -46,7 +55,7 @@ export class CookAction extends Action<CookActionData> {
     if (!cookRoom(state, player)) return "cant_cook";
     const item = state.items.find((i) => i.id === target.item);
     if (!item) return "no_such_item";
-    if (!cookable(state, player, item)) return "cant_cook";
+    if (!cookable(state, player, item, false)) return "cant_cook";
     return null;
   }
 

@@ -18,8 +18,8 @@ export interface ItemType {
   fruit?: boolean;
   /** A drug (drugs.ts): consuming it applies the effects drawn for this ship, and full belly does not stop it. */
   drug?: boolean;
-  /** Cooking it (in a cook room) turns it into this item type. */
-  cook?: { into: ItemTypeId };
+  /** Cooking it (in a cook room) turns it into this item type. `chefOnly`: only Cook by a Chef (`cook` skill), never Express cook. */
+  cook?: { into: ItemTypeId; chefOnly?: boolean };
   /** Hyperfreezing it (with a reachable working freezer) turns it into this item type. */
   hyperfreeze?: { into: ItemTypeId };
   /** Carrying one makes every room-to-room move cost `heavyMpPenalty` more MP, once however many you carry (confirmed 2026-10-16). Skills may cancel it. */
@@ -110,6 +110,9 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   cooked_ration: { consume: { ap: 4, satiety: 4 }, hyperfreeze: { into: "uncooked_ration" }, perishable: true, canBreak: true, isDestroyedWhenBroken: true  },
   // Owner, 2026-11-18: expedition loot (formerly uncooked_ration placeholder). Perishable; cooks into cooked_ration, hyperfreezes into uncooked_ration.
   alien_steak: { cook: { into: "cooked_ration" }, hyperfreeze: { into: "uncooked_ration" }, consume: { ap: 4, satiety: 4, morale: -1 }, perishable: true, canBreak: true, isDestroyedWhenBroken: true },
+  // Owner, 2026-12-05: a cooked corpse. The original's and eMush's stats (ORGANIC_SCRAP, organic_waste): +6 AP, +16 satiety,
+  // -4 morale; keeps, destroyed when broken. Not cookable further (the original flags it COOKABLE without saying into what).
+  organic_scraps: { consume: { ap: 6, satiety: 16, morale: -4 }, canBreak: true, isDestroyedWhenBroken: true },
   camera: { canDrop: false, dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   // Showering with soap in your inventory costs 1 less AP (confirmed 2026-10-14). Reusable.
   soap: { critical: true, canBreak: true, isDestroyedWhenBroken: true },
@@ -158,7 +161,8 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // change), can be sabotaged, 12% repair (eMush's tabulatrix). Not heavy (moot), no dismantle.
   [TABULATOR_ITEM]: { canTake: false, canDrop: false, canHide: false, canBreak: true, canBreakOnCycleChange: true, canBeSabotaged: true, repairChance: 0.12 },
   // Decided 2026-10-16: a dead player's body (death.ts). Takes one slot like any item; heavy.
-  [CORPSE_ITEM]: { heavy: true },
+  // Owner, 2026-12-05: a Chef's Cook turns a corpse into Organic waste; Express cook can't.
+  [CORPSE_ITEM]: { heavy: true, cook: { into: "organic_scraps", chefOnly: true } },
   // #411 (owner, 2026-11-11; eMushpedia "Drone de soutien"): 12% repair chance, can't be hidden or sabotaged, never
   // breaks on its own at a cycle change; fire and electrical overload break it on the floor. What it does each cycle
   // is drones.ts. Icon help_drone (web/src/art/assets.ts).
