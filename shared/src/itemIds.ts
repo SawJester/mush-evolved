@@ -151,6 +151,12 @@ export const INVERTEBRATE_SHELL_ITEM = "insectoid_shell";
 /** An alien artifact that works like a wrench for Repair, and stacks with wrenches and other openers. */
 export const ALIEN_CAN_OPENER_ITEM = "alien_can_opener";
 
+/** An alien artifact: carried, +1 MP per AP-to-MP conversion on even cycles of the day (modifiers.ts, `movementRules`). */
+export const ROLLING_BOULDER_ITEM = "rolling_boulder";
+
+/** Carried and working, each one multiplies shot accuracy (modifiers.ts, `actionSuccessRate`). */
+export const SNIPER_HELMET_ITEM = "sniper_helmet";
+
 /** Heals, single use (actions/use_bandage.ts). */
 export const BANDAGE_ITEM = "bandage";
 
@@ -260,7 +266,7 @@ export const PLAIN_ITEM_IDS = [
   // Alien artifacts.
   "water_stick",
   LIQUID_MAP_ITEM,
-  "rolling_boulder",
+  ROLLING_BOULDER_ITEM,
   ALIEN_OIL_ITEM,
   CIRCUIT_JELLY_ITEM,
   HOLO_TV_ITEM,
@@ -277,7 +283,7 @@ export const PLAIN_ITEM_IDS = [
   "white_flag",
   "old_shirt",
   "plastenite_armor",
-  "sniper_helmet",
+  SNIPER_HELMET_ITEM,
   "scooter",
   "space_suit",
   // Not implemented yet.

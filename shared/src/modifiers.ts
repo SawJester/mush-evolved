@@ -11,7 +11,8 @@
 import { spreadAtCycle, spreadOnEncounter } from "./diseases.ts";
 import { isBrokenIn } from "./equipment.ts";
 import { carriesHeavy, isWorking, itemsIn } from "./items.ts";
-import { ALIEN_CAN_OPENER_ITEM, INVERTEBRATE_SHELL_ITEM, NCC_LENS_ITEM, WRENCH_ITEM } from "./itemIds.ts";
+import { ALIEN_CAN_OPENER_ITEM, INVERTEBRATE_SHELL_ITEM, NCC_LENS_ITEM, ROLLING_BOULDER_ITEM, SNIPER_HELMET_ITEM, WRENCH_ITEM } from "./itemIds.ts";
+import { dayOf } from "./helpers.ts";
 import { gravityBroken, noGravity } from "./gravity.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
@@ -605,6 +606,14 @@ export function actionSuccessRate(base: number, ctx: CostContext, registry: Modi
   } else if (ctx.action.type === "attack" && !ctx.tags.includes("melee") && carriesNccLens()) {
     chance *= ctx.state.config.nccLens.crewAccuracyFactor;
   }
+  // Sniper helmets (owner, 2026-12-05): same shots as the lens, stacking with it and with each other (one factor per working helmet carried).
+  // Counted only for shots: this runs for every action that rolls.
+  const helmets = () => itemsIn(ctx.state, { kind: "player", id: ctx.actor.id }).filter((i) => i.type === SNIPER_HELMET_ITEM && isWorking(i)).length;
+  if (ctx.action.type === "turret_attack" || ctx.action.type === "patrol_attack") {
+    chance *= ctx.state.config.sniperHelmet.spaceAccuracyFactor ** helmets();
+  } else if (ctx.action.type === "attack" && !ctx.tags.includes("melee")) {
+    chance *= ctx.state.config.sniperHelmet.crewAccuracyFactor ** helmets();
+  }
   // Hooks can't make a price negative. A move's MP is a net change and can already be negative (a conversion
   // gives more than the move spends), so the floor is 0 or the base, whichever is lower.
   // An Outcast (anathema.ts) loses a fifth of their chance on every action that rolls one (owner, 2026-10-24).
@@ -764,6 +773,11 @@ export function movementRules(
   }
   if (!hasSkill(player, "sprint") && activeScooter(state, player)) {
     rules.mpPerConversion += state.config.scooter.extraMpPerConversion;
+  }
+  // Rolling Boulder (owner, 2026-12-05): each carried one adds MP to a conversion on an even cycle of the day; stacks with the scooter and Sprinter.
+  if (dayOf(state).cycleOfDay % 2 === 0) {
+    const boulders = itemsIn(state, { kind: "player", id: player.id }).filter((i) => i.type === ROLLING_BOULDER_ITEM && isWorking(i)).length;
+    rules.mpPerConversion += boulders * state.config.rollingBoulder.extraMpPerConversion;
   }
   if (player.energizeUntil !== undefined && state.cycle < player.energizeUntil) {
     rules.mpPerConversion += state.config.botany.fruits.buffs.energize.extraMpPerConversion;

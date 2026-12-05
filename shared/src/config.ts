@@ -372,6 +372,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // Owner, 2026-10-24 (eMushpedia): the sprint skill adds 2 MP to each AP-to-MP conversion.
   sprinter: { extraMpPerConversion: 2 },
   // Owner, 2026-11-17: Antigrav Scooter adds 2 MP per AP-to-MP conversion (doesn't stack with Sprinter or itself); 8 charges, 1 spent per conversion, +1 per cycle.
+  // Owner, 2026-12-05: +1 MP per carried boulder per conversion, on even cycles of the day; stacks with everything.
+  rollingBoulder: { extraMpPerConversion: 1 },
   scooter: { extraMpPerConversion: 2, charges: { start: 8, max: 8, perCycle: 1 } },
   // Owner, 2026-11-17 (eMush, eMushpedia): Plastenite Armor absorbs 1 combat damage; not crits, accidents or self-damage.
   plasteniteArmor: { absorb: 1 },
@@ -619,6 +621,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   hullRepair: { cost: { ap: 1 }, chance: 0.25, dirtyChance: 0.25, injuryChance: 0.05, amount: 5 },
   oscilloscope: { repairFactor: 2 },
   nccLens: { spaceAccuracyFactor: 1.1, crewAccuracyFactor: 1.33 },
+  sniperHelmet: { spaceAccuracyFactor: 1.1, crewAccuracyFactor: 1.33 },
   invertebrateShell: { turretDamageFactor: 2 },
   circuitJelly: { room: "NEXUS_ROOM", researchBonus: 3 },
   liquidMap: { room: "COMMAND_CENTER", sectors: [1, 2] },
