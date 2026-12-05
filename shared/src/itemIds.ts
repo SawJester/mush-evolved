@@ -99,7 +99,7 @@ export const STEROIDS_ITEM = "steroids";
 /** Produced by completing the NCC_LENS research (owner, 2026-11-24); carried, boosts shooting accuracy. */
 export const NCC_LENS_ITEM = "ncc_lens";
 
-/** The customized blaster spawned by picking the `infantryman` skill (modifiers/infantryman.ts). */
+/** The customized blaster spawned by picking the `infantryman` skill (modifiers/skills/infantryman.ts). */
 export const CUSTOMIZED_BLASTER_ITEM = "customized_blaster";
 
 /** Hacker kit: lets a player attempt to hack equipment/terminals. */

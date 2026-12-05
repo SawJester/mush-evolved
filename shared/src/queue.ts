@@ -15,7 +15,7 @@
 import { ACTIONS, actionItemType, actionVisibility, type ActionDef } from "./actions.ts";
 import { expeditionStep } from "./expeditions.ts";
 import { endAccommodationToAct, expireOffers } from "./actions/accommodate.ts";
-import { nextWheelchairHelpAt } from "./modifiers/wheelchair.ts";
+import { nextWheelchairHelpAt } from "./modifiers/traits/wheelchair.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { logPrivate } from "./log.ts";
 import { dropped, emptyQueue } from "./queueCore.ts";

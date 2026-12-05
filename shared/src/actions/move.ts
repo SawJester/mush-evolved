@@ -6,7 +6,7 @@ import { attackWithHeldWeapon } from "./attack.ts";
 import { arrive } from "../spot.ts";
 import { isDoorBroken } from "../doors.ts";
 import { convertedAp, enterRoom, enteredRoom, moveCost, movementRules } from "../modifiers.ts";
-import { wheelchairHelpers } from "../modifiers/wheelchair.ts";
+import { wheelchairHelpers } from "../modifiers/traits/wheelchair.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type MoveActionData = { type: "move"; to: string };

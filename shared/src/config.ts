@@ -111,18 +111,18 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   antisocial: { moraleLoss: 1 },
   germaphobe: { moraleLoss: 1 },
   // Owner, 2026-11-25: sanity, its losses on a human's death and the disorder rolls it drives (sanity.ts).
-  // Owner, 2026-11-26: Agoraphobia (modifiers/agoraphobia_disorder.ts): a room is crowded at `crowd` crew and hostiles, the holder included.
+  // Owner, 2026-11-26: Agoraphobia (modifiers/status/disorder/agoraphobia_disorder.ts): a room is crowded at `crowd` crew and hostiles, the holder included.
   agoraphobia: { crowd: 4, apSurcharge: 1, mpSurcharge: 1, moraleLoss: 1 },
-  // Owner, 2026-11-26: Kleptophobia (modifiers/kleptophobia_disorder.ts): a drop costs `dropAp` AP, and an item lost on an expedition costs its holder `moraleLoss` morale.
+  // Owner, 2026-11-26: Kleptophobia (modifiers/status/disorder/kleptophobia_disorder.ts): a drop costs `dropAp` AP, and an item lost on an expedition costs its holder `moraleLoss` morale.
   kleptophobia: { dropAp: 2, moraleLoss: 4 },
-  // Owner, 2026-11-27: Addiction, id sud_disorder (modifiers/sud_disorder.ts): -2 max morale, success x0.75, injury and dirt x1.5, every morale loss +1; a drug calms it for 3 cycles.
-  // Owner, 2026-11-27: Aquaphobia (modifiers/aquaphobia_disorder.ts): a shower costs `apSurcharge` more AP and `moraleLoss` morale, once a day.
-  // Owner, 2026-11-27: Pyromania (modifiers/pyromania_disorder.ts): -2 max morale, extinguishing x0.5, a 10% roll each cycle change to be compelled for 4 cycles (Ignite at 2 AP), -6 morale if it runs out, then a hidden 2-cycle grace.
+  // Owner, 2026-11-27: Addiction, id sud_disorder (modifiers/status/disorder/sud_disorder.ts): -2 max morale, success x0.75, injury and dirt x1.5, every morale loss +1; a drug calms it for 3 cycles.
+  // Owner, 2026-11-27: Aquaphobia (modifiers/status/disorder/aquaphobia_disorder.ts): a shower costs `apSurcharge` more AP and `moraleLoss` morale, once a day.
+  // Owner, 2026-11-27: Pyromania (modifiers/status/disorder/pyromania_disorder.ts): -2 max morale, extinguishing x0.5, a 10% roll each cycle change to be compelled for 4 cycles (Ignite at 2 AP), -6 morale if it runs out, then a hidden 2-cycle grace.
   pyromania: { maxMoraleLoss: 2, extinguishFactor: 0.5, compelChance: 0.1, compelledCycles: 4, igniteAp: 2, moraleLoss: 6, graceCycles: 2 },
   aquaphobia: { apSurcharge: 2, moraleLoss: 3 },
-  // Owner, 2026-11-28: Kinesiophobia (modifiers/kinesiophobia_disorder.ts): each AP-to-MP conversion costs `moraleLoss` morale.
+  // Owner, 2026-11-28: Kinesiophobia (modifiers/status/disorder/kinesiophobia_disorder.ts): each AP-to-MP conversion costs `moraleLoss` morale.
   kinesiophobia: { moraleLoss: 1 },
-  // Owner, 2026-11-28: Scopophobia (modifiers/scopophobia_disorder.ts): success x`successFactor` with a working camera or another living player in the room.
+  // Owner, 2026-11-28: Scopophobia (modifiers/status/disorder/scopophobia_disorder.ts): success x`successFactor` with a working camera or another living player in the room.
   scopophobia: { successFactor: 0.9 },
   sud: { maxMoraleLoss: 2, successFactor: 0.75, injuryFactor: 1.5, dirtFactor: 1.5, extraMoraleLoss: 1, drugPauseCycles: 3 },
   // Owner, 2026-11-28: a disorder can only be gained while sanity is below its threshold (sanity.ts).
