@@ -6987,3 +6987,9 @@ Card text (owner): "Crew essential: don't hoard it. Keep it where others can use
 - Needed correction caught in review: bots treated any Take off offer as "wait for it", so a locked-out bot aboard the Icarus would have waited forever. `grounded` (bots) now covers the crew lock, and the launch goal skips `spacesuit` offers.
 - Leak check: the crew lock reason reveals nothing new; a missing button beside docked ships already told a non-Pilot the lock was on.
 - Follow-up (same day): the disabled reason on an action's card is now amber (`--warning`, `.action-reason` in inspect.css), the same color as a secret action that leaked in the room log.
+
+## 2026-12-05: Hunters with a target drive the alarm
+
+- `PlayerView.hunters.targeting` (owner): how many hunters have picked a target, public like the count; never which ones or what they aim at (`Hunter.target` itself still never sent). Set in `viewFor`, tested in `hunters.test.ts`, noted in `leakFields.ts`.
+- The alert bar (desktop) and the phone ship button now flash only while `targeting > 0` (or a fire, or no Sol link); hunters with no target, asteroids included (they never pick one), leave it calm. The hunters popover lists the two counts as two bullets (`HunterTargets`); the phone badge total still counts every hunter.
+- Needed correction: the first fr/es strings hardcoded "1" in the `_one` form, but French uses `_one` for 0 too, and the i18n test requires a `_many` form in fr/es. Also, the old web tests passed `hunters={0}` (a number) without a type error, since test files aren't in the typecheck, so the prop change only surfaced as assertion failures.

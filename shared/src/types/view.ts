@@ -483,7 +483,8 @@ export interface PlayerView {
    * alive in a turret room or flying a ship (owner, 2026-10-28), with its kind and an asteroid's countdown (#388); `turrets` (charges by turret equipment id) only while
    * you are alive in a turret room. Otherwise null.
    */
-  hunters: { count: number; list: HunterView[] | null; merchants: MerchantTargetView[] | null; turrets: Record<string, number> | null };
+  /** `targeting`: how many of `count` have picked a target (public, like the count; owner, 2026-12-05). Asteroids never do. */
+  hunters: { count: number; targeting: number; list: HunterView[] | null; merchants: MerchantTargetView[] | null; turrets: Record<string, number> | null };
   /**
    * Reports of the expeditions you went on, oldest first, while you are alive (owner, 2026-10-31): nobody else's, and
    * without the members' seat ids (the crew is by character).

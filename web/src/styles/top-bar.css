@@ -706,6 +706,11 @@
 .alert-list li + li {
   margin-top: 2px;
 }
+/* The hunters popover's two bullets: with a target, and without (ShipResources `HunterTargets`). */
+.alert-list.hunter-targets {
+  list-style: disc;
+  padding-left: 1.25em;
+}
 /* A ship resource's popover: how it is gained, lost, and what happens at 0 (ShipResources `ResourceInfo`). */
 .resource-info li + li {
   margin-top: var(--space-1);

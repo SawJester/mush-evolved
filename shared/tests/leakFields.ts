@@ -95,7 +95,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   titles: { reach: "public", test: "titles.test.ts", note: "Holders and lines, by character (owner, 2026-10-20)." },
   launchKeys: { reach: "room", test: "launchKeys.test.ts", note: "Which keys are in, only to the living in a room with a Command terminal, holders included (owner, 2026-11-22, #480)." },
   launched: { reach: "public", test: "launchKeys.test.ts", note: "Intergalactic travel under way (#480): destination and who launched, public to everyone." },
-  hunters: { reach: "room", test: "hunters.test.ts", note: "How many, to everyone; each hunter's id, kind, hp and countdown to the living in a turret room or flying a patrol ship (kind and countdown: hunterTypes.test.ts); `points`, `since`, `nextId`, `hitChance` and `target` never (leaks.test.ts)." },
+  hunters: { reach: "room", test: "hunters.test.ts", note: "How many, and how many have a target, to everyone; each hunter's id, kind, hp and countdown to the living in a turret room or flying a patrol ship (kind and countdown: hunterTypes.test.ts); `points`, `since`, `nextId`, `hitChance` and `target` never (leaks.test.ts)." },
   signals: { reach: "room", test: "signals.test.ts", note: "Every signal and its conversation, only to the living with Comms Officer access at a Com center terminal (`comms.terminal.signals`); `nextId` never. A merchant in space's id, kind, name and hp also go to gunners (`hunters.merchants`, #143)." },
   turrets: { reach: "room", test: "hunters.test.ts", note: "Every turret's charges, to the living in a turret room." },
   incidentPoints: { reach: "never", test: "leaks.test.ts", note: "The incident pool (#189): no one, no skill or role." },

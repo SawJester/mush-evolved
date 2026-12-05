@@ -1163,9 +1163,12 @@ export function seatViewFor(state: GameState, playerId: PlayerId): SeatView {
     // How many, to everyone; each hunter's hp and every turret's charges, to the living in a turret room (owner, 2026-10-24);
     // the hunters' hp also to a living pilot in flight (owner, 2026-10-28).
     hunters: blind
-      ? { count: 0, list: null, merchants: null, turrets: null }
+      ? { count: 0, targeting: 0, list: null, merchants: null, turrets: null }
       : {
           count: state.hunters.list.length,
+          // How many have picked a target, to everyone (owner, 2026-12-05): whether the ship is in imminent danger. Never
+          // what each one aims at, nor which ones.
+          targeting: state.hunters.list.filter((h) => h.target !== null).length,
           // Each hunter's kind and an asteroid's countdown along with its hp (owner, 2026-11-12, #388).
           list: gunner ? state.hunters.list.map(({ id, type, hp, countdown }) => ({ id, type, hp, countdown })) : null,
           // The merchants in space, as targets, to the same viewers (owner, 2026-11-21): kind, name and hp. Their kind is
