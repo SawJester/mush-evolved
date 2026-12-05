@@ -117,7 +117,8 @@ Other packages import from `@mush2/shared` (`shared/src/index.ts`, the barrel). 
 - `resources.ts`: per-player skill point pools.
 - `skills.ts`: the human skills, each character's pickable list (`CHARACTER_SKILLS`), `SKILL_SLOTS`, the Mush skills (`MUSH_SKILLS`, `MUSH_SKILL_SLOTS`), and `skillsOf`/`hasSkill` (picked skills, the book slot, and Mush skills).
 - `titles.ts`: `TITLE_IDS`, each title's line (`SUCCESSION`), `successor` (pure), `assignTitles` (at creation), `setTitleHolder` (every change of holder; switches that title's launch key off), `noLaunchKeys`, `allLaunchKeysIn` (the gate on Sol and Eden), `refreshTitles` (after a death, going inactive or coming back), `bypassesTitles`, `hasHackedEquipment`, and `hasTitleAccess` (holder, bypasses, or active `hackedEquipment` in the current room).
-- `statuses.ts`: stored and derived statuses.
+- `statuses.ts`: stored and derived statuses; `statusVisibility`, `PERMANENT_STATUS_IDS` and `statusKind` for the status card pills (#603).
+- `visibility.ts`: the visibility tags (public, confidential to a group, expertise in a skill, private) and `MARK_VISIBILITY` for item marks and contamination; `tests/visibility.test.ts` checks each against real views.
 - `inactivity.ts`: inactive and super inactive (#145): `isInactive`, `isSuperInactive`, `inactivityOf`, `inactivityCycle` (from `advanceCycle`, given the clock cycle's server time), `markSeen`, and the server's `seen` and `inactivate` inputs.
 - `morale.ts`: `hopelessCycle`, death at 0 morale (Hopeless humans die when a cycle ends; each death costs every living player morale). `isHopeless` is in `statuses.ts`.
 - `adjustStats.ts`: capped morale, AP and MP changes and max-value updates.

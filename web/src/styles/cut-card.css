@@ -36,6 +36,14 @@
   --pick-hover-bg: rgb(23 27 92 / 0.08);
   --pick-on-bg: var(--terminal-header-bg);
   --pick-on-edge: var(--accent);
+  /* Tag pills: deeper hues so the tint and edge show on the light card. */
+  --tag-public: #1f8a3e;
+  --tag-private: #5a6488;
+  --tag-confidential: #b0203f;
+  --tag-expertise: #a86d00;
+  --tag-permanent: #6a45c8;
+  --tag-kind: #0a7ea8;
+  --tag-state: #171b5c;
   background:
     linear-gradient(45deg, var(--corner)) left bottom / calc(var(--c) + 4px) calc(var(--c) + 4px) no-repeat border-box,
     linear-gradient(315deg, var(--corner)) right bottom / calc(var(--c) + 4px) calc(var(--c) + 4px) no-repeat border-box,

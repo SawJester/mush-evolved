@@ -6,7 +6,8 @@
 
 import { CURSE_IDS, isCurseId } from "./curses.ts";
 import { inactivityOf } from "./inactivity.ts";
-import type { GameState, PlayerState } from "./types.ts";
+import type { GameConfig, GameState, PlayerState } from "./types.ts";
+import { MUSH_ONLY, PRIVATE, PUBLIC, type ConfidentialGroup, type Visibility } from "./visibility.ts";
 
 const FIXED_STATUS_PUBLIC = {
   dirty: true,
@@ -81,6 +82,38 @@ export const STATUS_PUBLIC: Readonly<Record<string, boolean>> = FIXED_STATUS_PUB
 
 /** Statuses that are character traits (permanent, innate): public, but shown on Inspect only, never over the head. */
 export const TRAIT_STATUS_IDS: readonly StatusId[] = ["immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair"];
+
+/**
+ * Statuses that can never be removed (#603): the traits but First Time, which goes once used. Pregnant stays on the
+ * body but isn't counted here (owner, 2026-12-05).
+ */
+export const PERMANENT_STATUS_IDS: readonly StatusId[] = TRAIT_STATUS_IDS.filter((id) => id !== "first_time");
+
+/**
+ * Who can see a status on its holder (#603), the one source for the view and the client's pills: curses are Mush-only
+ * (never their holder, `curseStatusesSeenBy`); `STATUS_PUBLIC` ones public; everything else, diseases, disorders and
+ * injuries included, private.
+ */
+export function statusVisibility(id: StatusId): Visibility {
+  if (isCurseId(id)) return MUSH_ONLY;
+  return STATUS_PUBLIC[id] ? PUBLIC : PRIVATE;
+}
+
+const isPublicStatus = (id: StatusId): boolean => statusVisibility(id).some((tag) => tag.kind === "public");
+
+/** Whether `viewer` belongs to a `confidential` visibility group. */
+export function inConfidentialGroup(viewer: Readonly<Pick<PlayerState, "role">>, group: ConfidentialGroup): boolean {
+  return group === "mush" && viewer.role === "mush";
+}
+
+/** A health status's kind (#603), so a player sees which kind of cure applies; undefined for the rest. */
+export function statusKind(config: Readonly<Pick<GameConfig, "diseases">>, id: StatusId): "disease" | "disorder" | "injury" | undefined {
+  const { allDiseases, allDisorders, allInjuries } = config.diseases;
+  if (allDisorders.includes(id)) return "disorder";
+  if (allInjuries.includes(id)) return "injury";
+  if (allDiseases.includes(id)) return "disease";
+  return undefined;
+}
 
 /**
  * Statuses never floated over the head, whatever their visibility (owner, 2026-11-05: full belly is Inspect-only;
@@ -173,7 +206,7 @@ export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | 
 
 /** The statuses anyone may see on this player. */
 export function publicStatusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | "players">>, p: Readonly<PlayerState>): string[] {
-  return statusesOf(state, p).filter((id) => !state.config.diseases.allDiseases.includes(id) && (STATUS_PUBLIC[id] ?? false));
+  return statusesOf(state, p).filter((id) => !state.config.diseases.allDiseases.includes(id) && isPublicStatus(id));
 }
 
 /**
@@ -181,7 +214,8 @@ export function publicStatusesOf(state: Readonly<Pick<GameState, "config" | "cyc
  * human. Nobody ever sees their own (`viewFor` strips them).
  */
 export function curseStatusesSeenBy(viewer: Readonly<PlayerState>, p: Readonly<PlayerState>): string[] {
-  return viewer.role === "mush" && viewer.id !== p.id ? p.statuses.filter(isCurseId) : [];
+  if (viewer.id === p.id) return [];
+  return p.statuses.filter((id) => statusVisibility(id).some((tag) => tag.kind === "confidential" && inConfidentialGroup(viewer, tag.group)));
 }
 
 /** Mutates a state that the caller already cloned. */

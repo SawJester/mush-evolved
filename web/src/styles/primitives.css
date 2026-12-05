@@ -110,3 +110,39 @@ button.list-row:focus-visible {
   outline: 2px solid #171b5c;
   outline-offset: 1px;
 }
+
+/* Tag pills (#603): small rounded labels for facts about a status or item mark (who can see it, Permanent, its kind,
+   Treated or Calmed). Not buttons, so no button art and no tooltip: the word explains itself. Each tag has its own
+   hue (--tag-* tokens, redefined in cut-card.css for the light card), tinted behind --text; a state (Treated,
+   Calmed) is drawn outlined instead. The row wraps. */
+.tag-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tag-pill {
+  --tag: var(--tag-private);
+  display: inline-block;
+  padding: 0 0.45rem;
+  border: 1px solid var(--tag);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tag) 30%, transparent);
+  color: var(--text);
+  font-size: 0.7rem;
+  font-style: normal;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.tag-pill[data-tag="public"] { --tag: var(--tag-public); }
+.tag-pill[data-tag="confidential"] { --tag: var(--tag-confidential); }
+.tag-pill[data-tag="expertise"] { --tag: var(--tag-expertise); }
+.tag-pill[data-tag="permanent"] { --tag: var(--tag-permanent); }
+.tag-pill:is([data-tag="disease"], [data-tag="disorder"], [data-tag="injury"]) { --tag: var(--tag-kind); }
+.tag-pill-outline {
+  --tag: var(--tag-state);
+  background: none;
+  border-style: dashed;
+}

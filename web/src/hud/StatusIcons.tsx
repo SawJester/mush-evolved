@@ -1,9 +1,21 @@
 // A row of status effect icons. Each opens a card with its name and what it does on hover, focus, or tap,
-// the same way skills do. Which statuses to show is decided by the server's view; nothing is computed here.
+// the same way skills do. Which statuses to show is decided by the server's view; the card's pills read the shared
+// visibility tables (`statusVisibility`, `MARK_VISIBILITY`) that the view is tested against (#603).
 
 import { Popover } from "@base-ui/react/popover";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { DEFAULT_CONFIG, STATUS_PUBLIC, TRAIT_STATUS_IDS, isCurseId, statusIdsFor } from "@mush2/shared";
+import {
+  DEFAULT_CONFIG,
+  MARK_VISIBILITY,
+  PERMANENT_STATUS_IDS,
+  statusIdsFor,
+  statusKind,
+  statusVisibility,
+  type MarkId,
+  type Visibility,
+  type VisibilityTag,
+} from "@mush2/shared";
 import { CONTAMINATED_ICON, isTreated, statusIconClass, statusIconIn } from "../art/assets.ts";
 import { RichText } from "../emotes/Emote.tsx";
 
@@ -37,10 +49,7 @@ export function StatusIcons({
   const descriptionFor = (id: string): string | undefined => {
     if (id === "protecting" && protecting) return t("status.desc.protectingTarget", { name: protecting });
     if (id === "protected" && protectedBy) return t("status.desc.protectedBy", { name: protectedBy });
-    const desc = t(`status.desc.${id}`, { defaultValue: "" });
-    if (calmed.includes(id)) return [t("status.calmed"), desc].filter(Boolean).join("\n");
-    if (isTreated(id, statuses)) return [t("status.treated"), desc].filter(Boolean).join("\n");
-    return desc || undefined;
+    return t(`status.desc.${id}`, { defaultValue: "" }) || undefined;
   };
   return (
     <ul className="status-icons" aria-label={t("status.label")}>
@@ -51,7 +60,7 @@ export function StatusIcons({
               icon={statusIconIn(id, statuses)}
               name={t("status.satiety", { level: satiety })}
               description={[t("stat.satietyInfo.fed"), fullBelly ? t("status.desc.full_belly") : t("stat.satietyInfo.canEat")].join("\n")}
-              visibility="private"
+              tags={markPills("satiety")}
             >
               <span aria-hidden="true">{satiety}</span>
             </StatusIcon>
@@ -63,8 +72,7 @@ export function StatusIcons({
             iconClass={statusIconClass(id)}
             name={t(`status.${id}`, { defaultValue: id })}
             description={descriptionFor(id)}
-            visibility={isCurseId(id) ? "mushOnly" : STATUS_PUBLIC[id] ? "public" : "private"}
-            caption={TRAIT_STATUS_IDS.includes(id) ? t("status.permanent") : undefined}
+            tags={statusPills(id, statuses, calmed)}
           />
         </li>
         ),
@@ -75,7 +83,7 @@ export function StatusIcons({
             icon={CONTAMINATED_ICON}
             name={t("status.contaminated", { level: contamination })}
             description={t("status.desc.contaminated")}
-            visibility="private"
+            tags={markPills("contamination")}
           >
             <span aria-hidden="true">{contamination}</span>
           </StatusIcon>
@@ -85,27 +93,95 @@ export function StatusIcons({
   );
 }
 
-/** An icon button that opens a card with its name and, when there is one, a description. */
+/**
+ * A pill on a status card (#603): who can see it (from the shared tables, so it says what the server does), whether
+ * it is permanent, a health status's kind, and its state (treated, calmed; drawn outlined).
+ */
+export type PillTag =
+  | { kind: "visibility"; tag: VisibilityTag }
+  | { kind: "permanent" }
+  | { kind: "health"; health: "disease" | "disorder" | "injury" }
+  | { kind: "state"; state: "treated" | "calmed" };
+
+export const visibilityPills = (vis: Visibility): PillTag[] => vis.map((tag) => ({ kind: "visibility", tag }));
+
+/** An item or player mark's visibility pills, from the shared table the view is tested against. */
+export const markPills = (mark: MarkId): PillTag[] => visibilityPills(MARK_VISIBILITY[mark]);
+
+/** A status's pills: visibility, Permanent, its kind, then Treated or Calmed. */
+export function statusPills(id: string, statuses: readonly string[], calmed: readonly string[] = []): PillTag[] {
+  const health = statusKind(DEFAULT_CONFIG, id);
+  return [
+    ...visibilityPills(statusVisibility(id)),
+    ...(PERMANENT_STATUS_IDS.includes(id) ? [{ kind: "permanent" } as const] : []),
+    ...(health ? [{ kind: "health", health } as const] : []),
+    ...(calmed.includes(id) ? [{ kind: "state", state: "calmed" } as const] : isTreated(id, statuses) ? [{ kind: "state", state: "treated" } as const] : []),
+  ];
+}
+
+function pillKey(tag: PillTag): string {
+  switch (tag.kind) {
+    case "visibility":
+      return tag.tag.kind;
+    case "permanent":
+      return "permanent";
+    case "health":
+      return tag.health;
+    case "state":
+      return tag.state;
+  }
+}
+
+function pillLabel(t: TFunction, tag: PillTag): string {
+  switch (tag.kind) {
+    case "visibility": {
+      const v = tag.tag;
+      if (v.kind === "confidential") return t("tag.confidential", { group: t(`tag.group.${v.group}`) });
+      if (v.kind === "expertise") return t("tag.expertise", { skill: t(`skills.names.${v.skill}`, { defaultValue: v.skill }) });
+      return t(`tag.${v.kind}`);
+    }
+    case "permanent":
+      return t("tag.permanent");
+    case "health":
+      return t(`tag.${tag.health}`);
+    case "state":
+      return t(`tag.${tag.state}`);
+  }
+}
+
+/** A row of pills; each tag gets its colour from `data-tag` (primitives.css), but the word carries the meaning. */
+export function TagPills({ tags }: { tags: readonly PillTag[] }) {
+  const { t } = useTranslation();
+  if (tags.length === 0) return null;
+  return (
+    <ul className="tag-pills" aria-label={t("tag.label")}>
+      {tags.map((tag, i) => (
+        // The list is built fresh from fixed tables, so positions are stable.
+        <li key={i} className={tag.kind === "state" ? "tag-pill tag-pill-outline" : "tag-pill"} data-tag={pillKey(tag)}>
+          {pillLabel(t, tag)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** An icon button that opens a card with its name, its pills and, when there is one, a description. */
 export function StatusIcon({
   icon,
   iconClass,
   name,
   description,
-  visibility,
-  caption,
+  tags = [],
   children,
 }: {
   icon: string;
   /** A class that recolours the icon (`statusIconClass`). */
   iconClass?: string | undefined;
   name: string;
-  description?: string;
-  visibility?: "public" | "private" | "mushOnly";
-  /** A small italic note under the description, such as a trait's "This can't be removed." */
-  caption?: string | undefined;
+  description?: string | undefined;
+  tags?: readonly PillTag[];
   children?: React.ReactNode;
 }) {
-  const { t } = useTranslation();
   // A description with several lines is a list, as a skill's effects are (SkillSlots.tsx); one line stays a paragraph.
   const lines = description?.split("\n").filter(Boolean) ?? [];
   return (
@@ -118,7 +194,7 @@ export function StatusIcon({
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip resource-card status-card">
             <strong>{name}</strong>
-            {visibility && <p className="status-visibility">{t(`status.${visibility}`)}</p>}
+            <TagPills tags={tags} />
             {lines.length === 1 && (
               <p>
                 <RichText text={lines[0]!} />
@@ -132,11 +208,6 @@ export function StatusIcon({
                   </li>
                 ))}
               </ul>
-            )}
-            {caption && (
-              <p className="status-caption">
-                <RichText text={caption} />
-              </p>
             )}
           </Popover.Popup>
         </Popover.Positioner>

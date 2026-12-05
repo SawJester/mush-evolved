@@ -433,7 +433,7 @@ function BlueprintNeeds({ builds }: { builds: string }) {
 /** The sprite the room draws for this equipment, scaled to the column width (like the item face, sized off `--tile`). */
 /**
  * Icons with a count badge and a popover for what only some players see on an item or equipment (the server sends each
- * field only to them): spores on food and green jelly (Mush), shielding (Engineers and Mush). Like the status icons.
+ * field only to them): spores on food and green jelly (Mush), shielding (Technicians and Mush). Like the status icons.
  */
 function ThingMarks({ jelly, shield, spores }: { jelly?: number | undefined; shield?: number | undefined; spores?: number | undefined }) {
   const { t } = useTranslation();
@@ -443,7 +443,7 @@ function ThingMarks({ jelly, shield, spores }: { jelly?: number | undefined; shi
     <ul className="status-icons" aria-label={t("itemAttr.label")}>
       {marks.map((mark) => (
         <li key={mark.key} className="status-count">
-          <StatusIcon icon={mark.icon} name={mark.name} description={mark.description} visibility="private">
+          <StatusIcon icon={mark.icon} name={mark.name} description={mark.description} tags={mark.tags}>
             <span aria-hidden="true">{mark.count}</span>
           </StatusIcon>
         </li>
