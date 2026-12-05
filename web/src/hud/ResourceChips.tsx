@@ -90,37 +90,25 @@ function AllResources({ chips, shown, hover, align, className, children }: { chi
 }
 
 /**
- * Desktop: the first three resources in a row, as the phone's chips. When there are more, "…" follows and the row opens a popover with them
- * all (on hover too; it still opens on tap); when they all show, it is a plain row, as the phone grid is when nothing is cut.
+ * Desktop: the first three resources in a row, as the phone's chips, each opening its own card. When there are more, a "…"
+ * follows that opens them all (on hover too; it still opens on tap), as the phone grid's last cell does when some are cut.
  */
 export function CompactResourceChips({ view }: { view: PlayerView }) {
   const { t, i18n } = useTranslation();
   const chips = useChips(view);
   const shown = chips.slice(0, COMPACT_COUNT);
-  if (chips.length <= COMPACT_COUNT) {
-    const list = new Intl.ListFormat(i18n.language, { type: "unit" }).format(shown.map((c) => t("resources.amount", { name: c.name, count: c.count })));
-    return (
-      <span className="resource-stack" role="group" aria-label={t("resources.otherSummary", { list })}>
-        {shown.map(({ key, ...chip }) => (
-          <ResourceChip key={key} {...chip} className="stat-chip resource-cell" />
-        ))}
-      </span>
-    );
-  }
-  // The whole row opens them all, so its chips are plain (a trigger can't hold other triggers); each has its card in there.
-  const parts = shown.map((chip) => (
-    <span key={chip.key} className="stat-chip resource-cell">
-      <img src={chip.icon} alt="" />
-      {chip.count}
-    </span>
-  ));
+  const list = new Intl.ListFormat(i18n.language, { type: "unit" }).format(shown.map((c) => t("resources.amount", { name: c.name, count: c.count })));
   return (
-    <AllResources chips={chips} shown={shown} hover align="center" className="resource-stack">
-      {parts}
-      <span className="stat-chip resource-cell" aria-hidden="true">
-        …
-      </span>
-    </AllResources>
+    <span className="resource-stack" role="group" aria-label={t("resources.otherSummary", { list })}>
+      {shown.map(({ key, ...chip }) => (
+        <ResourceChip key={key} {...chip} className="stat-chip resource-cell" />
+      ))}
+      {chips.length > COMPACT_COUNT && (
+        <AllResources chips={chips} shown={shown} hover align="center" className="stat-chip resource-cell">
+          …
+        </AllResources>
+      )}
+    </span>
   );
 }
 

@@ -6933,3 +6933,7 @@ Owner asked for Derek to use his cast-sheet row (37) instead of his 192x64 walk 
 
 - Follow-up: "actions complete very fast" turned out to be replay-only. Playback advanced one recorded input per fixed tick (250 ms, or 1 s per stop with skip), so every action's bar and log line took 250 ms. Ruled out the CSS (measured a 2 s fill in headless Chromium against the built stylesheet), the server (the record's wall-clock vs scheduled times show alarms 10-50 ms late) and the view, before the owner's replay link pointed at the cause; asking which screen it happened on first would have saved most of that. Owner chose real-time pacing with each wait capped at 2 s (`playInterval(speed, gapMs)`, `MAX_STOP_GAP_MS`), so actions take their real time at 1× and idle stretches don't stall.
 
+
+## 2026-12-04: Desktop resource chips open their own cards
+
+- Bug: with more than three "other resources", the desktop ID card's whole row was one popover trigger, so hovering any chip opened the all-resources popover instead of that chip's description. Fix (`CompactResourceChips` in `web/src/hud/ResourceChips.tsx`): the row is always a plain group of per-chip cards, and only the "…" chip opens them all, as on the phone grid. Worked first time; no correction needed.

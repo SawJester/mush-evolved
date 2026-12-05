@@ -388,13 +388,9 @@
   font-size: 0.75rem;
   text-shadow: none;
 }
-/* When every resource shows (CompactResourceChips) the row itself opens nothing: each chip opens its own card. */
-.id-points > .resource-stack[role="group"] {
+/* The row itself opens nothing (CompactResourceChips): each chip opens its own card, and the "…" opens them all. */
+.id-points > .resource-stack {
   cursor: default;
-}
-.id-points > .resource-stack:focus-visible {
-  outline: 2px solid var(--id-faction);
-  outline-offset: 2px;
 }
 /* The action queue, in the room view's top-right corner. Only the cards take clicks. */
 .room-top-right {
