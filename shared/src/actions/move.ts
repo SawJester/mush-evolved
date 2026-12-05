@@ -7,8 +7,6 @@ import { arrive } from "../spot.ts";
 import { isDoorBroken } from "../doors.ts";
 import { convertedAp, enterRoom, enteredRoom, moveCost, movementRules } from "../modifiers.ts";
 import { wheelchairHelpers } from "../modifiers/wheelchair.ts";
-import { activeScooter } from "../modifiers.ts";
-import { hasSkill } from "../skills.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type MoveActionData = { type: "move"; to: string };
@@ -48,10 +46,6 @@ export class MoveAction extends Action<MoveActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: MoveActionData, cost?: ActionCost): void {
-    if (cost && cost.ap > 0 && !hasSkill(player, "sprint")) {
-      const scooter = activeScooter(state, player);
-      if (scooter) scooter.charges = scooter.charges! - 1;
-    }
     const from = player.room;
     const helper = wheelchairHelpers(state, player)[0];
     arrive(state, player, target.to, from);

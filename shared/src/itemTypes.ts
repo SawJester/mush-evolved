@@ -1,7 +1,7 @@
 // The item table: every kind of item by id, and the flags each one carries. Behavior lives with the actions and
 // systems that read these flags (actions/*.ts, drugs.ts, botany.ts, ...); containers and inventory are items.ts.
 
-import { ALIEN_FRUIT_ITEMS, CIRCUIT_JELLY_ITEM, LIQUID_MAP_ITEM, INVERTEBRATE_SHELL_ITEM, BOOK_ITEM, CAT_ITEM, CORPSE_ITEM, CUSTOMIZED_BLASTER_ITEM, DRUG_ITEMS, FREEZER_ITEM, FUEL_CAPSULE_ITEM, HACKER_KIT_ITEM, HYBRID_FRUIT_ITEMS, ITRACKIE_ITEM, PHEROMODEM_ITEM, type ItemTypeId, MICROWAVE_ITEM, NCC_LENS_ITEM, OXYGEN_CAPSULE_ITEM, SPACE_CAPSULE_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM, SUPPORT_DRONE_ITEM, TABULATOR_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
+import { ALIEN_FRUIT_ITEMS, CIRCUIT_JELLY_ITEM, LIQUID_MAP_ITEM, INVERTEBRATE_SHELL_ITEM, BOOK_ITEM, CAT_ITEM, CORPSE_ITEM, CUSTOMIZED_BLASTER_ITEM, DRUG_ITEMS, FREEZER_ITEM, FUEL_CAPSULE_ITEM, HACKER_KIT_ITEM, HYBRID_FRUIT_ITEMS, ITRACKIE_ITEM, PHEROMODEM_ITEM, ROLLING_BOULDER_ITEM, SNIPER_HELMET_ITEM, type ItemTypeId, MICROWAVE_ITEM, NCC_LENS_ITEM, OXYGEN_CAPSULE_ITEM, SPACE_CAPSULE_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM, SUPPORT_DRONE_ITEM, TABULATOR_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
 
 export interface ItemType {
   /** Drinking or eating it removes it and does this. */
@@ -53,6 +53,12 @@ export interface ItemType {
   critical?: boolean;
   /** Like `critical`, but everyone leaves it behind on takeoff, Mush included, with no choice (the hacker kit). */
   supercritical?: boolean;
+  /**
+   * A working one runs its modifier, `<type>_item` in modifiers/items/ (`allModifierIds`, modifiers.ts), for the player
+   * who carries it, or with `where: "floor"`, for every player in the room where it lies on the floor (carried ones then
+   * count for nobody). `stacks`: every copy applies it again; otherwise once however many there are.
+   */
+  modifier?: { stacks: boolean; where?: "carried" | "floor" };
   /** True while the item has no gameplay effects yet; the UI shows a "Not implemented" caption. */
   notImplemented?: boolean;
 }
@@ -72,7 +78,8 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   ...familyEntries(DRUG_ITEMS, () => ({ consume: { ap: 0, satiety: 0 }, drug: true, canBreak: true, isDestroyedWhenBroken: true })),
   // Private (owner, 2026-11-18): only its owner sees it, so it can't be hidden and nothing can break it.
   [ITRACKIE_ITEM]: { private: true, canHide: false },
-  wrench: { critical: true },
+  // Each one carried: better repair odds (modifiers/items/repair_tool.ts).
+  wrench: { critical: true, modifier: { stacks: true } },
   // Owner, 2026-10-25, eMushpedia "Extincteur": puts out a fire (actions/extinguish.ts); dismantled for metal scraps.
   extinguisher: { critical: true, dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   // Weapons (owner, 2026-10-22, from the English wiki): their combat numbers are `config.weapons`. Named after their icons.
@@ -157,10 +164,11 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // is drones.ts. Icon help_drone (web/src/art/assets.ts).
   [SUPPORT_DRONE_ITEM]: { canBreak: true, repairChance: 0.12, canHide: false, breaksInOverload: true },
 
-  // Owner, 2026-10-28: eMush's Wavoscope. Carried, it doubles the odds of hull repair and renovation (modifiers.ts, actionSuccessRate); heavy.
+  // Owner, 2026-10-28: eMush's Wavoscope. Carried, it doubles the odds of hull repair and renovation, once (modifiers/items/oscilloscope.ts); heavy.
   // Icon wavoscope (web/src/art/assets.ts).
-  oscilloscope: { heavy: true, dismantle: { metal: 2, plastic: 0, chance: 0.06 }, canBreak: true, canBeSabotaged: true, repairChance: 0.06 },
-  [NCC_LENS_ITEM]: {},
+  oscilloscope: { heavy: true, dismantle: { metal: 2, plastic: 0, chance: 0.06 }, canBreak: true, canBeSabotaged: true, repairChance: 0.06, modifier: { stacks: false } },
+  // Owner, 2026-11-24: carried, better aim, once however many (modifiers/items/ncc_lens.ts).
+  [NCC_LENS_ITEM]: { modifier: { stacks: false } },
   apron: { critical: true, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   protection_gloves: { canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   [HACKER_KIT_ITEM]: { supercritical: true, canBreak: true, canBeSabotaged: true, repairChance: 0.06, breaksInOverload: true },
@@ -178,13 +186,15 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Alien artifacts, found on expeditions (owner, 2026-11-08, #357). Inert for now: their effects are later stories. Named after their icons.
   water_stick: {},
   [LIQUID_MAP_ITEM]: { canBreak: true, repairChance: 0.01 }, // Owner, 2026-11-29: reveals sectors from the Bridge (actions/scan_planet.ts); breaks like the holo TV, repairs at eMushpedia's 1%.
-  rolling_boulder: { critical: true },
+  // Owner, 2026-12-05: carried, +1 MP per AP-to-MP conversion on even cycles of the day, per boulder (modifiers/items/rolling_boulder.ts).
+  [ROLLING_BOULDER_ITEM]: { critical: true, modifier: { stacks: true } },
   alien_oil: {},
   [CIRCUIT_JELLY_ITEM]: {}, // Owner, 2026-11-29: research bonus from the Nexus floor (`researchBonus`, research.ts).
   alien_holographic_tv: { canBreak: true, repairChance: 0.03 }, // owner, 2026-11-29 (eMushpedia's 3%)
   // Owner, 2026-11-29 (eMushpedia): heavy; breaks at cycle change like any breakdown, and any break destroys it in a fire and a grenade's blast (invertebrateShell.ts). Not sabotageable.
-  [INVERTEBRATE_SHELL_ITEM]: { heavy: true, canBreak: true, canBreakOnCycleChange: true, isDestroyedWhenBroken: true },
-  alien_can_opener: { critical: true },
+  [INVERTEBRATE_SHELL_ITEM]: { heavy: true, canBreak: true, canBreakOnCycleChange: true, isDestroyedWhenBroken: true, modifier: { stacks: true, where: "floor" } },
+  // Works like a wrench (modifiers/items/repair_tool.ts).
+  alien_can_opener: { critical: true, modifier: { stacks: true } },
   // A starmap fragment.
   super_map: {},
   //Items added for documenting the dismantle action (owner, 2026-10-22). Named after their icons.
@@ -200,8 +210,10 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // The white flag's ingredient, with the soap (owner, 2026-11-08). No effect.
   old_shirt: {canBreak: true, isDestroyedWhenBroken: true},
   plastenite_armor: { dismantle: { metal: 0, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.12 },
-  sniper_helmet: { dismantle: { metal: 1, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25, notImplemented: true },
-  scooter: { critical: true, dismantle: { metal: 2, plastic: 1, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
+  // Owner, 2026-12-05: carried and working, each helmet multiplies shot accuracy (modifiers/items/sniper_helmet.ts).
+  [SNIPER_HELMET_ITEM]: { dismantle: { metal: 1, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25, modifier: { stacks: true } },
+  // The Antigrav Scooter: +2 MP per conversion while charged, once (modifiers/items/scooter.ts); charges in charges.ts.
+  scooter: { critical: true, dismantle: { metal: 2, plastic: 1, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25, modifier: { stacks: false } },
   space_suit: { dismantle: { metal: 1, plastic: 1, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.06 },
   // Functionless eMush starting items (icon + "Not implemented" caption until their mechanics are built).
   mad_kube: { notImplemented: true },

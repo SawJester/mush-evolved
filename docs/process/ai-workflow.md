@@ -6993,3 +6993,47 @@ Card text (owner): "Crew essential: don't hoard it. Keep it where others can use
 - `PlayerView.hunters.targeting` (owner): how many hunters have picked a target, public like the count; never which ones or what they aim at (`Hunter.target` itself still never sent). Set in `viewFor`, tested in `hunters.test.ts`, noted in `leakFields.ts`.
 - The alert bar (desktop) and the phone ship button now flash only while `targeting > 0` (or a fire, or no Sol link); hunters with no target, asteroids included (they never pick one), leave it calm. The hunters popover lists the two counts as two bullets (`HunterTargets`); the phone badge total still counts every hunter.
 - Needed correction: the first fr/es strings hardcoded "1" in the `_one` form, but French uses `_one` for 0 too, and the i18n test requires a `_many` form in fr/es. Also, the old web tests passed `hunters={0}` (a number) without a type error, since test files aren't in the typecheck, so the prop change only surfaced as assertion failures.
+## 2026-12-05: Rolling Boulder gets an effect
+
+- **Decision (owner):** the Rolling Boulder, an inert alien artifact until now, gives +1 MP per AP-to-MP conversion on even cycles, stacking with other boulders, the scooter and Sprinter. Claude asked two follow-ups; the owner chose "carried only" (like the scooter) and "even cycle of the day" (C2/C4/C6/C8) over the game-wide counter.
+- **What worked:** the bonus is a few lines in `movementRules`, next to the scooter and Energize, with its number in `config.rollingBoulder`; the view already reports `movement.mpPerConversion`, so no view or client change was needed. Tests cover odd/even, day 2 parity, floor vs carried, and stacking with each source.
+- **Needed correction:** an earlier audit of "which items do something" found the item table's comments stale (the tubes, genome disk and Mush sample were called effect-less), so the audit had to go by code references, not comments. The boulder's locale text also claimed it did nothing and was updated in en/fr/es.
+
+## 2026-12-05: Sniper helmet gets an effect
+
+- **Decision (owner):** the sniper helmet (buildable but marked not implemented) gives +10% to turret and patrol ship shots and +33% to shooting players or hostile NPCs. Claude asked four follow-ups; the owner chose multiplicative factors (like the NCC lens), stacking with the lens, every carried helmet applying again (unlike the lens, which applies once), and non-melee weapons only (the lens's scope).
+- **What worked:** spotting that the NCC lens already had the same numbers and scope in `actionSuccessRate`, so the helmet is a sibling block with its own config, and the tests mirror the lens test.
+- **Note:** the 99% cap and Space Rabies' modifier-free attack still apply, as for the lens.
+
+## 2026-12-05: Item modifiers, step 1 (plumbing)
+
+- **Decision (owner):** items should be handled as modifiers rather than hard-coded in `modifiers.ts`; do step 1 of Claude's plan (plumbing only), with item modifiers in their own folder, `shared/src/modifiers/items/`.
+- **What was built:** `ItemType.modifier: { stacks }`; `ITEM_MODIFIERS` (keyed `<itemType>_item`) spread into `MODIFIERS`; `itemModifierIds`/`allModifierIds(state, player)`, now used by every hook site that has the state (30, including the event hooks). No item uses it yet, and the item scan is skipped while none does, so behavior and speed are unchanged.
+- **Tradeoff chosen by Claude:** seven player-only flag checks (`isMute`, `isDeaf`, ...) keep `modifierIds(player)`, since giving them the state would ripple into callers across packages; items can't grant those flags until that's done.
+- **Needed correction:** the sniper helmet first counted carried helmets on every rolled action, which made a replay test ~50% slower; it now counts only for shots. Separately, verify's timeouts this session were machine load (the same test swung from 5.8 s to 10.7 s on identical code), and the owner committed work mid-verify, which made a `git stash` timing comparison silently compare the same code; compare by restoring a file from the parent commit instead.
+
+## 2026-12-05: Item modifiers, step 2 (the rolling boulder moves)
+
+- **Decision (owner):** move the rolling boulder into `modifiers/items/` as the first item modifier.
+- **What worked:** the boulder became a 3-line `movement` hook (`rolling_boulder_item`, `modifier: { stacks: true }`), and its 8 existing tests passed unchanged, which is the evidence the move preserved behavior. Additive bonuses commute, and the gravity penalty and MP cap still apply after the hooks, so hook order didn't matter.
+- **Needed correction:** once one item declared a modifier, the replay test got ~25-45% slower: a view makes ~2,000 hook calls and each now scanned the items. Fixed with `withItemsFrozen`, a memo active only inside `seatViewFor` and `legalActions` (read-only passes), which brought it back to the committed code's time. Measured by alternating runs of the new and committed files, since this machine's timings swing widely.
+
+## 2026-12-05: Item modifiers, step 3 (sniper helmet and NCC lens move)
+
+- **Decision (owner):** move the sniper helmet and the NCC lens into `modifiers/items/` too.
+- **What worked:** both became one-line `actionSucessRate` hooks sharing `modifiers/items/aim.ts` (`aimFactor`), with `stacks: true` for the helmet and `false` for the lens. Before moving them, Claude checked that every success-rate hook and the target's hooks only multiply (the 99% cap still comes last), so running them inside the hook loop instead of after the tool and project factors changes no odds. The helmet tests and the lens research test passed unchanged except the lens's item-table entry, which now declares its modifier.
+
+## 2026-12-05: Item modifiers, step 4 (wrench, alien can opener, oscilloscope move)
+
+- **Decision (owner):** move the wrench, the alien can opener and the oscilloscope into `modifiers/items/`.
+- **What worked:** the wrench and can opener share one hook in `repair_tool.ts` (exported under both registry ids, like `finger_injury.ts`), declared `stacks: true` since every tool multiplies again; the oscilloscope is `stacks: false`. All multiplicative, so moving them into the hook loop changes no odds; the repair-tool and patrol tests passed unchanged. `actionSuccessRate` lost its `toolFactor` and oscilloscope blocks; only the project and status factors remain there.
+
+## 2026-12-05: Item modifiers, step 5 (the scooter moves)
+
+- **Decision (owner):** move the Antigrav Scooter into `modifiers/items/` per Claude's plan, accepting that its charge is now spent after the move arrives instead of before (the only difference: a scooter dropped by a carrier who dies on the way in keeps its charge).
+- **What worked:** a plan first, which mapped the scooter's four pieces (bonus, charge spend, recharge, start charges) and kept the last two in `charges.ts`, since recharge reaches scooters anywhere and a modifier's per-cycle hook would only see carried ones. The bonus became a `movement` hook and the spend an `onConvert` hook, both checking for a charged scooter and Sprinter themselves (`stacks: false`). Item hooks run after the player's own, so the bonus still lands after the wheelchair's clamped penalty. The 8 scooter tests passed unchanged; a new test pins the scooter and the rolling boulder stacking with one charge spent. `activeScooter` is gone from `modifiers.ts` and `move.ts`.
+
+## 2026-12-05: Item modifiers, step 6 (the insectoid shell moves)
+
+- **Decision (owner):** move the Invertebrate Shell into `modifiers/items/` per Claude's plan, which needed a new `ItemType.modifier.where: "floor"` option (Claude recommended it over leaving the shell as a room effect: one optional field, and every item effect then lives in one folder).
+- **What worked:** `itemModifierIds` counts a floor item for each player in the room where it lies (never when carried, matching the shell's rule); the shell became a one-line `turretDamage` fold hook, and `turretDamage` a plain fold. Gunner's hook still runs first, as before. The 8 shell tests passed unchanged; a new test pins the floor rule (own room counts per copy, other rooms, broken and carried don't). Its explosion stays in `invertebrateShell.ts`, since it reacts to breaking rather than changing a player. With this, no item effect is written into `modifiers.ts` any more.

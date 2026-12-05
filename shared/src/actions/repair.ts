@@ -16,7 +16,7 @@ export type RepairActionData =
 
 /**
  * Repair broken equipment in your room (owner, 2026-10-25, eMushpedia "Pannes"): 1 AP, at the equipment type's base
- * chance (`config.repair.chance`), x1.5 for each wrench or alien bottle opener carried (modifiers.ts `toolFactor`) and x2 for a Technician (`engineer`, its modifier). A success
+ * chance (`config.repair.chance`), x1.5 for each wrench or alien bottle opener carried (modifiers/items/repair_tool.ts) and x2 for a Technician (`engineer`, its modifier). A success
  * is public in the room, a failure private (owner, 2026-11-01). A repaired turret gets its old charges back,
  * and a repaired Gravity Simulator restarts (gravity.ts).
  * It also repairs a broken item you can reach, at `ItemType.repairChance` with the same factors (owner, 2026-11-07);
@@ -44,7 +44,7 @@ export class RepairAction extends Action<RepairActionData> {
 
   override getSuccessChance(state: Readonly<GameState>, player: Readonly<PlayerState>, target: RepairActionData): number {
     if (player.statuses.includes("genius")) return 1; // Owner, 2026-11-05: Genius makes the next repair certain.
-    // The wrench and alien bottle opener factors are in modifiers.ts (`toolFactor`).
+    // The wrench and alien bottle opener factors are in modifiers/items/repair_tool.ts.
     return "item" in target
       ? (brokenItems(state, player).find((i) => i.id === target.item) && ITEM_TYPES[state.items.find((i) => i.id === target.item)!.type]?.repairChance) || 0
       : "door" in target

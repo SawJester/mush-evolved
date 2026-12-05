@@ -1,5 +1,5 @@
 // The Invertebrate Shell (owner, 2026-11-29, from eMushpedia), an alien artifact found on expeditions. Its turret bonus
-// is in `turretDamage` (modifiers.ts). Breaking it, whatever breaks it (a cycle-change breakdown, fire, green jelly, a
+// is its item modifier (modifiers/items/insectoid_shell.ts). Breaking it, whatever breaks it (a cycle-change breakdown, fire, green jelly, a
 // grenade's critical), destroys it (`isDestroyedWhenBroken`) and sets it off here: the grenade's full hit outcome
 // table rolled with nobody throwing, then a fire in the room.
 

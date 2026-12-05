@@ -690,6 +690,9 @@ export interface GameConfig {
     extraMpPerConversion: number; // Extra MP the Antigrav Scooter gives on each AP-to-MP conversion (owner, 2026-11-17). Does not stack with `sprint` or another scooter.
     charges: { start: number; max: number; perCycle: number }; // Starts with 8 charges, spends 1 per conversion, recharges 1 per cycle (owner, 2026-11-17).
   };
+  rollingBoulder: {
+    extraMpPerConversion: number; // Extra MP each carried Rolling Boulder gives on each AP-to-MP conversion on an even cycle of the day (C2, C4, ...) (owner, 2026-12-05). Stacks with other boulders, the scooter and `sprint`.
+  };
   plasteniteArmor: {
     absorb: number; // Damage a working Plastenite Armor in the target's inventory takes off each non-critical punch or weapon hit and each expedition fight (owner, 2026-11-17). Never below `combatDamageFloor`; several armors absorb no more than one.
   };
@@ -1013,6 +1016,8 @@ export interface GameConfig {
   oscilloscope: { repairFactor: number };
   // Owner, 2026-11-24: carrying NCC lenses (ncc_lens) multiplies shooting accuracy once: x1.1 on turrets/patrols, x1.33 on gun attacks.
   nccLens: { spaceAccuracyFactor: number; crewAccuracyFactor: number };
+  // Owner, 2026-12-05: each carried working sniper helmet multiplies shooting accuracy (x1.1 turrets/patrols, x1.33 non-melee weapon attacks); stacks with each other and the NCC lens.
+  sniperHelmet: { spaceAccuracyFactor: number; crewAccuracyFactor: number };
   // Owner, 2026-11-29: each Invertebrate Shell on a turret room's floor multiplies the turret's damage (stacking: two shells x4).
   invertebrateShell: { turretDamageFactor: number };
   // Owner, 2026-11-29: each Printed Circuit Jelly on `room`'s floor adds `researchBonus` points to every research contribution's base (stacking).
