@@ -607,11 +607,12 @@ export function actionSuccessRate(base: number, ctx: CostContext, registry: Modi
     chance *= ctx.state.config.nccLens.crewAccuracyFactor;
   }
   // Sniper helmets (owner, 2026-12-05): same shots as the lens, stacking with it and with each other (one factor per working helmet carried).
-  const helmets = itemsIn(ctx.state, { kind: "player", id: ctx.actor.id }).filter((i) => i.type === SNIPER_HELMET_ITEM && isWorking(i)).length;
+  // Counted only for shots: this runs for every action that rolls.
+  const helmets = () => itemsIn(ctx.state, { kind: "player", id: ctx.actor.id }).filter((i) => i.type === SNIPER_HELMET_ITEM && isWorking(i)).length;
   if (ctx.action.type === "turret_attack" || ctx.action.type === "patrol_attack") {
-    chance *= ctx.state.config.sniperHelmet.spaceAccuracyFactor ** helmets;
+    chance *= ctx.state.config.sniperHelmet.spaceAccuracyFactor ** helmets();
   } else if (ctx.action.type === "attack" && !ctx.tags.includes("melee")) {
-    chance *= ctx.state.config.sniperHelmet.crewAccuracyFactor ** helmets;
+    chance *= ctx.state.config.sniperHelmet.crewAccuracyFactor ** helmets();
   }
   // Hooks can't make a price negative. A move's MP is a net change and can already be negative (a conversion
   // gives more than the move spends), so the floor is 0 or the base, whichever is lower.
