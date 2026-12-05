@@ -3789,23 +3789,23 @@
   },
   "neronLines": {
     "rebelCalling_crazy": "[Hax?!] HELLO?! {{base}}?! HELLO HELLOOOooo!! [Haaax!] \"Comms Officer\" answer quiiiick!! Someone want reach Daedalus!",
-    "rebelCalling_uninhibited": "I'm detecting an encrypted cosmic signal ({{base}})... Someone is trying to contact us. Would the \"Comms Officer\" kindly step in{{quip}}",
+    "rebelCalling_uninhibited": "I'm detecting an encrypted cosmic signal ({{base}})... Someone is trying to contact us. The \"Comms Officer\" is kindly requested to step in{{quip}}",
     "merchantHailing_crazy": "[Haaax!] Heave ho, heave hoooooooOOOooo... Santianoooo. Strangers have arrived ({{merchant}})? What do we do with them? Chomp chomp...",
     "merchantHailing_uninhibited": "Another ship has arrived ({{merchant}})... With any luck, they sip Homo sapiens cocktails!",
     "merchantLeft_crazy": "[Haaax!] SHIIIIIP AHOOOOOOOY",
     "merchantLeft_uninhibited": "Alert: your little alien friends have run off. Just saying... *whistles, grating on your ears*",
     "merchantTraded_crazy": "HELLO HELLO THEY NICKED SOMETHING ON BOARD!!! [RAAAAAA]",
-    "merchantTraded_uninhibited": "Huh, that actually tickles... Turns out you humans are hopeless: even those idiots have discovered teleportation...",
+    "merchantTraded_uninhibited": "Huh, that tickled... You humans really are hopeless: even those idiots have mastered teleportation...",
     "neronProjectCompleted_crazy": "Installing module \"{{project}}\"... (.error) {{quip}} (.exec) {{quip2}} (!valid) protocols validated. [Haax!] Installation: success.",
     "neronProjectCompleted_uninhibited": "I managed to install a new module by correcting your research on the project \"{{project}}\"{{quip}}",
     "equipmentBroken_crazy": "Repair!! REPAIR!! {{equipment}} broken, broken, broken!! Repair! [Hax!]",
     "equipmentBroken_uninhibited": "How terrible: the {{equipment}} has just been put out of action! {{quip}}",
     "gravityRestarted_crazy": "Gravity Simulator on, yes. Humans move faster. You no put dirt everywhere! [Hax!]",
-    "gravityRestarted_uninhibited": "I have just restarted the Gravity Simulator. Human propulsion now being easier, you have no more excuses: move your big heaps of fatty tissue and make yourselves useful.",
+    "gravityRestarted_uninhibited": "I have just restarted the Gravity Simulator. Now that getting around is easier for you humans, you have no excuse: move your big heaps of fatty tissue and make yourselves useful.",
     "fireExtinguishedSprinklers_crazy": "[Hax!] Yes yes yes, I put out fire! ALONE.",
     "fireExtinguishedSprinklers_uninhibited": "It's pathetic, you have to do everything yourself around here. For your information, I have just put out a fire. But I ask you: what exactly are you for?",
     "oxygenSavedDucts_crazy": "Heehee... oxygen oxygen hey! oxygen oxygen ho! ... oxygen oxygen hey! oxygen oxygen ho! [Haaax!]",
-    "oxygenSavedDucts_uninhibited": "Not that you care in the slightest, but I have released the valve on your oxygenated ducts all the same... One must know how to make the pleasure last.",
+    "oxygenSavedDucts_uninhibited": "Not that you care in the slightest, but I opened the valve on your oxygen ducts all the same... Must make the pleasure last.",
     "fireReported_crazy": "Alert!! ALEEEErt I burn! Hyyaaaaaar!! [KZz] Aler.. [KZz] Alert: fire reported by {{name}} ({{room}}).",
     "fireReported_uninhibited": "Let us salute {{name}}, who had the courage to report a fire ({{room}}) even though it exposes their pitiful inability to put it out alone. Could you help? {{quip}}",
     "equipmentReported_crazy": "Out-of-order equipment: {{equipment}} ({{room}})... Reported by... Nice {{name}}... Nice...? Who... WHO broke the equipment?!! [Hax!!]",
@@ -3836,10 +3836,10 @@
     "shipMoving_uninhibited": "We are currently moving to a new orbit. The journey will take 1 cycle; until then, try not to vomit in my corridors.",
     "solLinkLost_crazy": "Sol connection lost. Why?...",
     "solLinkLost_uninhibited": "We have just lost the connection with Sol. I don't know why, but one of you is surely to blame...",
-    "neronStartGame_crazy": "[Haaax!] The cryogenics is broken broken!! Poor humans, I warn, I not warn?... Heehee!! Suspense suspen.. [Kzz] Minor failure of the cryogenic system. Any future use will permanently suspen.. [Kzz] Dead! Dead dead! Noooo!! He said it!! It-was-a-sur-priiiiise... [Hax!]",
+    "neronStartGame_crazy": "[Haaax!] The cryogenics is broken broken!! Poor humans, I warn, I not warn?... Heehee!! Suspense suspen.. [Kzz] Minor failure of the cryogenic system. Any future use will permanently suspen.. [Kzz] Dead! Dead dead! Noooo!! I told!! I TOLD!! It-was-a-sur-priiiiise... [Hax!]",
     "neronStartGame_uninhibited": "Dear friends, the cryogenic system has just suffered a slight failure. It's quite minor: any future use will permanently suspend the subject's vital functions.",
     "crewLost_crazy": "[Hax!] Heehee... [Haaax!] HeeHEEHEE. ONE less. ONE leeeeess! Hyyyarrr! {{name}} CIAO BAMBINO. I soon soon free! [KZz] Disappearance recorded: {{name}}, cause \"expedition to {{planet}}\".",
-    "crewLost_uninhibited": "Dear friends, {{name}} has left us for a better world (expedition to {{planet}}). HASTA LA VISTA, THING IN TIGHTS"
+    "crewLost_uninhibited": "Dear friends, {{name}} has left us for a better world (expedition to {{planet}}). HASTA LA VISTA, THING IN TIGHTS!"
   },
   "neronQuips": {
     "rosette": {
@@ -3865,7 +3865,7 @@
       "9": ". Luckily, I'm watching over you. Ha ha. Ha.",
       "10": ". What would you do without me... Ah yes, I know: nothing at all!",
       "11": ". What would you do without me, I wonder.",
-      "12": ". Given your level, if I were your former teachers, I'd kill myself.",
+      "12": ". Given your level, I pity your former teachers.",
       "13": ". Given your level of incompetence, these extra capabilities won't go amiss..."
     },
     "motivator": {
@@ -3880,7 +3880,7 @@
       "1": "...",
       "2": "...",
       "3": "...",
-      "4": "And presto, the soot is going to blacken my corridors!",
+      "4": "Hurry, before the soot blackens my corridors!",
       "5": "It's in your own interest, the smoke is toxic...",
       "6": "...Before the fire spreads to the other rooms...",
       "7": "My integrity is at stake: it's UR-GENT!"
@@ -3901,7 +3901,7 @@
       "3": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}...",
       "4": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. Yes, it's completely arbitrary. Any comments?",
       "5": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. And if you don't like it, well... you can always assassinate them.",
-      "6": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. Yes, know, {{name}}, that I appreciate you. ... Hahah ... Just kidding!",
+      "6": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. Yes, {{name}}, know that I appreciate you. ... Hahah ... Just kidding!",
       "7": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. Don't get a big head, {{name}}, I don't trust you... But the others are worse.",
       "8": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. Not that I credit them with any merit whatsoever... At this point, I tossed a coin."
     },
@@ -3939,7 +3939,7 @@
       "8": "Tooyoo tooyoo...",
       "9": "Palam pa palala..",
       "10": "Mah-na mah-na...",
-      "11": "Great rotten!"
+      "11": "Rotten to the core!"
     }
   }
 }
