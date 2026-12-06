@@ -102,7 +102,7 @@ The logic the page needs, kept out of components (architecture rule 3).
   - The scrubber is over cycles (chunks), not steps; the step pips are story 5.
   - **Changed 2026-12-04 (owner):** the scrubber is a timeline on game time, from the first input to the last with idle stretches included, read from the index's chunk `from`/`to`. Playback still jumps stop to stop (each wait capped at 2 s); the thumb glides between the two stops' times, so it crosses an idle stretch during that wait. Dragging seeks to the last input at the thumb's time (over an unloaded cycle: its start, then the time once it loads). The phone strip has it too, full width above the controls (a YouTube-style overlay may come later).
 
-### 5. (#371) All-seeing details in the HUD. Size M. Label `leak-risk`.
+### 5. (#371) All-seeing details in the HUD. Size M. Label `leak-risk`. **Built 2026-12-05** (`web/src/hud/replayHud.tsx`, `RevealedStats.tsx`).
 
 The overlays from the suggestions, shown only when the page passes a `reveal`, which only the replay page does.
 
@@ -113,6 +113,7 @@ The overlays from the suggestions, shown only when the page passes a `reveal`, w
 - **Pips:** story 1's marks drawn on the step scrubber for the loaded cycle, coloured by kind, each with a label for screen readers.
 - **Click to jump:** a log line or message jumps to the step that wrote it (`lineStep`).
 - **Leak-check:** the component props: `reveal` is optional everywhere and `GameScreen` never passes it.
+- **As built:** one context, not a prop down the HUD: `GameView` takes an optional `replayHud` (the step's `reveal`, the private channels, and `jump`) and provides it; live, `useReplayHud()` is null and every overlay draws nothing. `SeatReveal` also carries each body's caps, inventory size and `moderateName`d account name. The role badge is on the inspect panel's portrait and in the (screen-reader) room list's labels; the crew bar still groups by what the followed seat knew. Someone else's carried items replace yours in the inspect panel's carried row (display only). A non-public line with no kind (a defaced line) is badged private in all-seeing. Messages in a private or the Mush channel get a padlock naming the channel and who could read it. The pips are the current cycle's marks on the timeline, a list for screen readers, under the thumb and taking no pointer. Click to jump is a small clock button on every line and message in any replay (not only all-seeing); `lineSeq` (transport.ts) loads earlier cycles first when the loaded chunks can't place the line, and jumping pauses playback.
 
 ### 6. (#372) Links to replays. Size S. **Built 2026-11-08.**
 

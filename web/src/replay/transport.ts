@@ -8,7 +8,7 @@
 // cycle (a full copy), so it is a stop known from the index alone: when the marks ahead aren't loaded yet, the
 // buttons go there, which loads that chunk. When the position's own chunk isn't loaded, they wait (null).
 
-import { dayOf, type GameConfig, type FullView, type Mark, type MarkKind, type ReplayIndex, stepMarks } from "@mush2/shared";
+import { dayOf, type GameConfig, type FullView, lineStep, type Mark, type MarkKind, type ReplayIndex, stepMarks } from "@mush2/shared";
 import { chunkOf, lastSeq, type LoadedChunk } from "./replayState.ts";
 
 // ---- Marks ---------------------------------------------------------------------
@@ -263,4 +263,36 @@ export function ownsKey(target: Pick<Element, "closest"> | null, key: string): b
   if (!target || typeof target.closest !== "function") return false;
   if (target.closest(OWNS_KEYS)) return true;
   return key === " " && target.closest('button, [role="button"], a[href], summary') !== null;
+}
+
+// ---- Click to jump ---------------------------------------------------------------
+
+/**
+ * Where a log line or message (`kind`, `id`) was written (#371), for click-to-jump: `{ seq }`, the step whose frame
+ * first holds it (shared `lineStep`); or `{ load }`, a chunk to load first, when the loaded chunks can't tell. Lines
+ * on screen are older than the step, so an unknown one is in an earlier chunk: the one its server time `at` falls in,
+ * else the one before the first loaded. A chunk whose very first frame holds it only settles it once the chunk before
+ * is loaded (or it is chunk 0): the line may be older. Null when there is nowhere earlier to look.
+ */
+export function lineSeq(
+  index: Index,
+  chunks: Readonly<Record<number, Pick<LoadedChunk, "frames">>>,
+  kind: "log" | "chat",
+  id: number,
+  at?: number,
+): { seq: number } | { load: number } | null {
+  const loaded = Object.keys(chunks)
+    .map(Number)
+    .sort((a, b) => a - b);
+  for (const n of loaded) {
+    const info = index.chunks[n];
+    if (!info) continue;
+    const seq = lineStep(chunks[n]!.frames, kind, id, info.firstInput);
+    if (seq === null) continue;
+    if (seq > info.firstInput || n === 0 || chunks[n - 1]) return { seq };
+    return { load: n - 1 };
+  }
+  const first = loaded[0] ?? index.chunks.length;
+  const guess = at === undefined ? first - 1 : Math.min(chunkAtTime(index, at), first - 1);
+  return guess >= 0 ? { load: guess } : null;
 }

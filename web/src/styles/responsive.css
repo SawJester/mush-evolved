@@ -351,6 +351,7 @@
   }
   .inspect-target {
     flex: 21;
+    max-height: 100%;
     display: flex;
     flex-direction: column;
     /* Lets the item face size itself to the column's width (100cqw). */
@@ -381,10 +382,13 @@
     --tile: min(6.25rem, 100cqw);
     margin: 0 auto;
   }
-  .inspect-body > .inspect-actions {
+  .inspect-body > .inspect-scroll {
     flex: 30;
     max-height: 100%;
-    /* Beside the target, not under it, so its top lines up with the portrait's. */
+  }
+  /* Beside the target, not under it, so its top lines up with the portrait's. */
+  .inspect-scroll > :first-child,
+  .inspect-info > :first-child {
     margin-top: 0;
   }
 }

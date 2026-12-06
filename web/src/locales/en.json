@@ -49,8 +49,7 @@
     "alertFireDetected": "Fire in {{room}}",
     "alertBroken": "Broken {{equipment}} in {{room}} (reported by {{name}})",
     "alertBrokenDetected": "Broken {{equipment}} in {{room}}",
-    "alertDoor": "{{roomA}} – {{roomB}} (reported by {{name}})",
-    "alertDoorDetected": "{{roomA}} – {{roomB}}",
+    "alertDoor": "{{roomA}} – {{roomB}}",
     "alertsUnreported_one": "1 more unreported",
     "alertsUnreported_other": "{{count}} more unreported",
     "gravityBroken": "No gravity simulator",
@@ -1299,7 +1298,31 @@
     "perspective": "Point of view",
     "seatMoved": "Now in {{character}} (started as {{start}})",
     "followingAll": "All-seeing · following {{character}}",
-    "seenBy": "Seen by {{character}}"
+    "seenBy": "Seen by {{character}}",
+    "role": {
+      "human": "Human",
+      "alpha": "Alpha Mush",
+      "beta": "Beta Mush"
+    },
+    "withRole": "{{name}} ({{role}})",
+    "jumpTo": "Go to the moment this was written",
+    "seenByList": "Seen by: {{names}}",
+    "seenByNobody": "Seen by no one",
+    "channelSeenBy": "{{channel}} · {{seen}}",
+    "spores_one": "{{count}} spore",
+    "spores_other": "{{count}} spores",
+    "contamination_one": "Contamination: {{count}} spore",
+    "contamination_other": "Contamination: {{count}} spores",
+    "pips": "Events this cycle",
+    "pip": "{{kind}} at {{time}}",
+    "mark": {
+      "death": "Death",
+      "conversion": "Conversion",
+      "fire": "Fire",
+      "chat": "Message",
+      "cycle": "New cycle",
+      "other": "Event"
+    }
   },
   "superCalc": {
     "computed": "Eden's coordinates are computed. The Commander can set course from the Command terminal."

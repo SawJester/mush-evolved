@@ -7,6 +7,7 @@ import {
   cycleStart,
   dayAt,
   glideAt,
+  lineSeq,
   marksOf,
   nextCycle,
   nextStop,
@@ -230,5 +231,31 @@ describe("timeline", () => {
     expect(glideAt(100, 300, 2000, 1000)).toBe(200);
     expect(glideAt(100, 300, 2000, 5000)).toBe(300);
     expect(glideAt(100, 300, 0, 0)).toBe(300);
+  });
+});
+
+describe("lineSeq", () => {
+  // Chunk n holds inputs 10n..10n + 9 (makeIndex); log line 10n + i is written by input 10n + i.
+  const frames = (n: number) =>
+    Array.from({ length: 10 }, (_, i): HistoryFrame => {
+      const log = Array.from({ length: n * 10 + i + 1 }, (_, id) => ({ id }));
+      return { view: { cycle: n + 1, log, chat: [] } as unknown as FullView, build: null };
+    });
+  const loaded = (...ns: number[]) => Object.fromEntries(ns.map((n) => [n, { frames: frames(n) }]));
+
+  it("finds the step that wrote a line in a loaded chunk", () => {
+    expect(lineSeq(index, loaded(1, 2), "log", 25)).toEqual({ seq: 25 });
+    expect(lineSeq(index, loaded(0), "log", 3)).toEqual({ seq: 3 });
+  });
+
+  it("loads the chunk before when a chunk's first frame already holds the line", () => {
+    expect(lineSeq(index, loaded(1, 2), "log", 10)).toEqual({ load: 0 });
+    expect(lineSeq(index, loaded(0, 1), "log", 10)).toEqual({ seq: 10 });
+  });
+
+  it("loads an earlier chunk for a line no loaded chunk reaches, by its time when it has one", () => {
+    expect(lineSeq(index, loaded(2), "log", 999)).toEqual({ load: 1 });
+    expect(lineSeq(index, loaded(2), "log", 999, 50)).toEqual({ load: 0 });
+    expect(lineSeq(index, loaded(0), "log", 999)).toBeNull();
   });
 });

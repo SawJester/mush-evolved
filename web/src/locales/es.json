@@ -49,8 +49,7 @@
     "alertFireDetected": "Incendio en {{room}}",
     "alertBroken": "Averiado: {{equipment}} en {{room}} (informado por {{name}})",
     "alertBrokenDetected": "Averiado: {{equipment}} en {{room}}",
-    "alertDoor": "{{roomA}} – {{roomB}} (informado por {{name}})",
-    "alertDoorDetected": "{{roomA}} – {{roomB}}",
+    "alertDoor": "{{roomA}} – {{roomB}}",
     "alertsUnreported_one": "1 más sin informar",
     "alertsUnreported_other": "{{count}} más sin informar",
     "alertsUnreported_many": "{{count}} más sin informar",
@@ -1317,7 +1316,33 @@
     "perspective": "Punto de vista",
     "seatMoved": "Ahora en {{character}} (empezó como {{start}})",
     "followingAll": "Omnisciente · siguiendo a {{character}}",
-    "seenBy": "Visto por {{character}}"
+    "seenBy": "Visto por {{character}}",
+    "role": {
+      "human": "Humano",
+      "alpha": "Mush alfa",
+      "beta": "Mush beta"
+    },
+    "withRole": "{{name}} ({{role}})",
+    "jumpTo": "Ir al momento en que se escribió",
+    "seenByList": "Visto por: {{names}}",
+    "seenByNobody": "No lo vio nadie",
+    "channelSeenBy": "{{channel}} · {{seen}}",
+    "spores_one": "{{count}} espora",
+    "spores_many": "{{count}} esporas",
+    "spores_other": "{{count}} esporas",
+    "contamination_one": "Contaminación: {{count}} espora",
+    "contamination_many": "Contaminación: {{count}} esporas",
+    "contamination_other": "Contaminación: {{count}} esporas",
+    "pips": "Eventos de este ciclo",
+    "pip": "{{kind}} a las {{time}}",
+    "mark": {
+      "death": "Muerte",
+      "conversion": "Conversión",
+      "fire": "Incendio",
+      "chat": "Mensaje",
+      "cycle": "Nuevo ciclo",
+      "other": "Evento"
+    }
   },
   "superCalc": {
     "computed": "Las coordenadas del Edén están calculadas. El Comandante puede fijar el rumbo desde la terminal de mando."

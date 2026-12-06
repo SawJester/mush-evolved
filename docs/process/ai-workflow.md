@@ -7122,3 +7122,42 @@ The client half of chat search (epic #596), on top of the uncommitted server hal
 ## 2026-12-05: Search hits drawn like chat rows (#618)
 
 Search hits drew the sender's sprite above the name instead of to its left: the hit's message sat in a plain `ul`, so the `.feed > li.entry` grid (sprite column on the left) never matched. Giving that list the `feed` class too reuses the chat row layout as is; no new styles beyond trimming its padding and rule.
+### 2026-12-05: Minimap broken equipment styled like broken doors
+
+Owner asked for reported broken equipment on the minimap to glow exactly like broken doors (#ffbf00 fill, full opacity, the same drop-shadow). Dropped the equipment's separate "here" and "burning" tints so it has one look, as doors do. CSS plus one className in `ShipPlanMap.tsx`; `verify:web` passed.
+
+### 2026-12-05: Alarm equipment trips the alarm and glows red on the minimap
+
+Owner: a reported broken oxygen tank or emergency reactor now makes the alarm bar flash (reversing the same day's "broken equipment alone leaves it calm"), and the minimap draws those, the Communications center and the Gravity Simulator in red with the broken-door glow; other broken equipment keeps door gold. `ALARM_EQUIPMENT`/`RED_EQUIPMENT` in `web/src/hud/alarmEquipment.ts`. I first asked whether the owner meant minimap-only or a rule change; they chose the rule change. The alarm reads reports only, since breakdown types are unknown to a player until reported.
+
+## 2026-12-05: Reliable sends 1a, server acks and dedup (#587)
+
+- Built the server half of reliable sends: `parseGameEnvelope` (32 KB cap in UTF-8 bytes, optional `reqId`, refused on never-acked types, stripped by construction since every parser rebuilds its message), one `ack` per `reqId` request, per-seat remembered ids in the snapshot (2 min, 16 per seat), an in-flight map for resends mid-processing, and the fixed ping/pong frame.
+- Worked: the ack hooks reuse #586's `onCommit`/`onSaved` through the sender instead of giving `act()` any idea of connections, so an id is saved in its input's own write and the ack precedes the new view. Multi-act and no-act handlers (`spawnBot`, `note`) remember after the handler; `leaveShip` remembers nothing, since freeing the seat clears its ids.
+- Needed correction: the first tests tripped the general 10-a-second limit and missed that a ping carrying a `reqId` must be malformed rather than acked; `TextEncoder` isn't in `shared`'s libs, so the byte count is a small loop. Leak check found nothing.
+- Review follow-up (#587): a resend arriving during the original's save was acked from the remembered ids before the save was confirmed (Cloudflare's output gate hides it in production, the fakes don't). Fixed by checking `inFlight` before the remembered ids; a test that holds back the storage write fails on the old order. Also: expired ids are dropped on every save, and the pong sends `PONG_FRAME` itself.
+
+### 2026-12-05: Reported broken doors on the minimap; no reporter in door alerts; urgent equipment orange
+
+- The minimap only drew `view.brokenDoors`, which is filled only once Defective piston sensors is done, so a reported door never showed. A new `knownBrokenDoors(view)` in `shared/src/situation.ts` (your room's doors, reported doors, sensor doors) now feeds both the room-view minimap and the Superkube map, and `viewDoorsOpen` (bots, tips) uses the same helper.
+- Door alerts drop the "(reported by …)" suffix (owner: too verbose); `alertDoorDetected` merged into `alertDoor` in en/fr/es. Fire and equipment alerts still name the reporter.
+- Urgent equipment (`RED_EQUIPMENT` renamed `URGENT_EQUIPMENT`) is now orange `#ff7a00` on the minimap, fire rooms a deeper red (`#c81e1e`, `#e82a2a` for your room). A simulated colour-blindness check (Machado matrices, CIELAB ΔE) showed the old alarm red and fire red were indistinguishable for protanopes (ΔE 2); the new orange/fire pair is ΔE 23–40 across all three types. Gold vs orange stays weak for deuteranopes (ΔE 15), so urgent equipment also pulses slowly (2s, opacity 1 to 0.55, CSS only, so no React re-render or Pixi redraw; steady under `prefers-reduced-motion`).
+
+## 2026-12-05: Room off-centre after browser zoom (Pixi world texture)
+
+Changing browser zoom left the room drawn off-centre (down-right zooming in, up-left zooming out), until a reload. Reproduced headless by emulating zoom with CDP `Emulation.setDeviceMetricsOverride` (CSS viewport ÷ factor, deviceScaleFactor × factor); Playwright's own screenshot resets that override, so the shots used CDP `Page.captureScreenshot`. The DOM overlay's camera was right and the canvas and clip followed the panel, so the fault was inside Pixi. The offsets matched old/new canvas width exactly: `worldTexture` was resized in `fit()`, but the `worldView` sprite showing it kept its first size and stretched it, because a Pixi v8 Sprite only listens for updates from a texture created with `dynamic: true`. Fix: one option on `RenderTexture.create`. Worked: measuring the offset against the size ratio before touching code.
+## 2026-12-05: Replay viewer story 5, all-seeing details in the HUD (#371)
+
+- Built in a worktree. The replay's additions reach the HUD through one React context (`hud/replayHud.tsx`) that `GameView` provides only when the replay page passes `replayHud`, rather than an optional `reveal` prop threaded through every panel: fewer touched signatures, and live code paths stay null. Leak-check (forked skill) found nothing: no server change; `SeatReveal` gained caps, inventory size and a `moderateName`d account name.
+- Needed correcting along the way: the HUD's line types (`LogLine`, `ChatLine`) have no `id`, while a replay's `SeatView` lines do, so the id is read at run time (`entryId`). Click-to-jump first resolved only against loaded chunks; a line whose chunk's first frame already held it could have been written earlier, so `lineSeq` loads the chunk before first (tested).
+- Left for the owner: the crew bar still groups by what the followed seat knew; fr/es strings are drafts.
+
+## 2026-12-05: Inspect panel can't overflow into the carried row
+
+The replay's revealed stats (and, before, tall equipment like showers) pushed the inspect target past its box and over the carried-items row, because the target was `flex: none` and only the action list scrolled. The owner suggested making everything below the portrait a scroll port; done that way: `Details` renders in two parts, the art (pinned, may shrink and clip in a too-short window) and the info (stats, descriptions), which now sits with the actions in one `.inspect-scroll` that takes the leftover height with a minimum. On phones the info moves to the right column above the actions. Considered scrolling the whole body instead (portrait scrolls away) and rejected it, since it loses the pinned portrait in normal games with many actions.
+
+## 2026-12-05: Superkube busts and tabs that never overflow
+
+- The Superkube's Crew tab showed the chibi mini portraits; it now shows the 16px pixel busts at 3x. The owner does not want the chibis used; recorded in `web/CLAUDE.md`.
+- Tabs: `.settings-tab` no longer forces `nowrap`; it keeps its one-line width while there is room and shrinks, wrapping its label, only when the line is short, so no tab line can overflow. The Superkube's window grows past 28rem to fit its tabs (`width: max-content` with `contain: inline-size` on the panels so the item grid and map don't drive the width).
+- Worked: one generic rule instead of per-terminal fixes like the Com center's. Not visually checked (the owner runs screenshots on request).

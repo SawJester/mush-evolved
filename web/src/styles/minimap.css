@@ -1,7 +1,8 @@
 /*
  * Minimap: the deck plan in the room view's bottom-left corner. Your room is
  * amber; the rest is dark indigo. Intact doors use the button cyan (brighter
- * when adjacent to your room); broken doors are amber.
+ * when adjacent to your room); broken doors and equipment are gold, urgent
+ * equipment orange, and burning rooms deep red.
  */
 
 .room-view {
@@ -46,12 +47,13 @@
 .minimap-room.here:focus-visible {
   filter: brightness(1.08);
 }
+/* Fire is a deep red, kept apart from the orange alarm equipment and the gold doors (owner, 2026-12-05). */
 .minimap-room.burning {
-  fill: #e54d2e;
+  fill: #c81e1e;
   opacity: 0.9;
 }
 .minimap-room.burning.here {
-  fill: #ff5252;
+  fill: #e82a2a;
   opacity: 1;
 }
 .minimap-room.burning.pointed,
@@ -73,18 +75,30 @@
   opacity: 1;
   filter: drop-shadow(0 0 0.35px #ffbf00);
 }
+/* Reported broken equipment looks exactly like a broken door (owner, 2026-12-05). */
 .minimap-broken-equipment {
-  fill: #ff9c00;
-  opacity: 0.72;
+  fill: #ffbf00;
+  opacity: 1;
+  filter: drop-shadow(0 0 0.35px #ffbf00);
   pointer-events: none;
 }
-.minimap-broken-equipment.here {
-  fill: #d94e00;
-  opacity: 0.78;
+/* Alarm equipment and the Gravity Simulator (URGENT_EQUIPMENT): the same glow in orange (owner, 2026-12-05). */
+.minimap-broken-equipment.alarm {
+  fill: #ff7a00;
+  filter: drop-shadow(0 0 0.35px #ff7a00);
+  /* A slow pulse (opacity only, so it repaints just this path) is the second cue beside the hue: gold and orange are
+     close for deuteranopes. Steady orange under reduced motion. */
+  animation: minimap-urgent-pulse 2s ease-in-out infinite;
 }
-.minimap-broken-equipment.burning {
-  fill: #ffd000;
-  opacity: 0.78;
+@keyframes minimap-urgent-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .minimap-broken-equipment.alarm {
+    animation: none;
+  }
 }
 .minimap-person {
   opacity: 0.55;
