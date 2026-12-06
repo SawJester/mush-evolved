@@ -866,6 +866,29 @@ describe("GameRoom persistence", () => {
       }
     });
 
+    it("filters by the body that posted, echoing the whole filter, with or without text (#619)", async () => {
+      vi.useFakeTimers({ now: 1_000_000 });
+      try {
+        const { room, c0, c1 } = await searchRoom(["needle old", ...filler(2 * CHAT_PAGE, "x"), "needle new"]);
+        const author = lastView(c0).you.id;
+        await send(room, c1, { type: "chatSearch", query: "", author });
+        const all = c1.messages<GameServerMessage>().at(-1) as Search;
+        expect(all).toMatchObject({ type: "chatSearch", query: "", author, more: true });
+        expect(all.hits[0]!.text).toBe("needle new");
+        vi.setSystemTime(Date.now() + 10_001);
+        await send(room, c1, { type: "chatSearch", query: "needle", author });
+        expect((c1.messages<GameServerMessage>().at(-1) as Search).hits.map((h) => h.text)).toEqual(["needle new", "needle old"]);
+        // Someone who said none of it, and an id nobody has: no hits, no error.
+        for (const other of [lastView(c1).you.id, "nobody"]) {
+          vi.setSystemTime(Date.now() + 10_001);
+          await send(room, c1, { type: "chatSearch", query: "needle", author: other });
+          expect(c1.messages<GameServerMessage>().at(-1)).toEqual({ type: "chatSearch", query: "needle", author: other, hits: [], more: false });
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("loses no hit and doubles none when a page seals while storage is read", async () => {
       vi.useFakeTimers({ now: 1_000_000 });
       try {

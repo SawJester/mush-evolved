@@ -1,10 +1,10 @@
-// The iTrackie's Search tab (#618, epic #596): a query sent on Enter, and the server's newest 50 hits across every
+// The iTrackie's Search tab (#618, epic #596): a query and an optional author (#619) sent on Enter, and the server's newest 50 hits across every
 // channel the seat reads, each under the place and cycle it was posted. Picking one goes to the message (the iTrackie
 // opens its channel; chatJump.ts). Mounted while hidden, like every tab, so the rows are memoized.
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ANNOUNCEMENTS_CHANNEL, CHAT_SEARCH_MAX, CHAT_SEARCH_MIN, chatSearchQuery, dayOf, GRAVEYARD_CHANNEL, isRoomChannel, jsonEqual, MUSH_CHANNEL, roomFromChannel, type CharacterId, type ChatLine, type PlayerView } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, CHAT_SEARCH_MAX, CHAT_SEARCH_MIN, characterName, chatSearchFilter, dayOf, GRAVEYARD_CHANNEL, isRoomChannel, jsonEqual, MUSH_CHANNEL, roomFromChannel, type CharacterId, type ChatLine, type PlayerView } from "@mush2/shared";
 import { announce } from "../announce.ts";
 import { useChatSearch } from "../chatSearchClient.tsx";
 import { RichText } from "../emotes/Emote.tsx";
@@ -30,6 +30,8 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
   const names = useNames();
   const search = useChatSearch();
   const [text, setText] = useState("");
+  // The author's body id, or "" for anyone.
+  const [author, setAuthor] = useState("");
   const [tooShort, setTooShort] = useState(false);
   const state = search?.state ?? null;
   const hits = state?.hits ?? null;
@@ -60,6 +62,11 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
     return feature ? t(`itrackie.features.${feature}`) : t("itrackie.tabs.threads");
   };
   const characterOf = (from: string | null) => (from === youId ? youCharacter : players.find((p) => p.id === from)?.character);
+  // Every character in the crew, dead ones and yours included, by name.
+  const authors = useMemo(
+    () => [{ id: youId, character: youCharacter }, ...players].map((p) => ({ id: p.id, name: characterName(p.character) })).sort((a, b) => a.name.localeCompare(b.name)),
+    [youId, youCharacter, players],
+  );
 
   return (
     <div className="thread chat-search">
@@ -68,11 +75,28 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          const query = chatSearchQuery(text);
-          setTooShort(query === null);
-          if (query !== null) search?.search(query);
+          const filter = chatSearchFilter(text, author === "" ? undefined : author);
+          setTooShort(filter === null);
+          if (filter !== null) search?.search(filter);
         }}
       >
+        <label className="chat-search-author">
+          <span className="sub">{t("itrackie.search.author")}</span>
+          <select
+            value={author}
+            onChange={(e) => {
+              setAuthor(e.target.value);
+              setTooShort(false);
+            }}
+          >
+            <option value="">{t("itrackie.search.anyone")}</option>
+            {authors.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <input
           type="search"
           className="chat-search-input"

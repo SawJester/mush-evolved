@@ -23,6 +23,7 @@ import {
   chatPageView,
   chatSearchResults,
   chatSearchScan,
+  type ChatSearchFilter,
   bodyOf,
   baseLineup,
   CHEAT_ROOM,
@@ -1192,7 +1193,7 @@ export class GameRoom extends Server<Env> {
     leaveShip: (_msg, { playerId, by, hooks }) => this.leaveShip(playerId, by, hooks),
     spawnBot: (msg, { playerId }) => this.spawnBots(playerId, msg.character),
     chatPage: (msg, { connection, playerId, by }) => this.sendChatPage(connection, playerId, by, msg.channel, msg.page),
-    chatSearch: (msg, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, msg.query),
+    chatSearch: ({ type: _, ...filter }, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, filter),
     // Read state (#400): stored per seat, never an input, and never answered, so a refusal, a rate limit and a count
     // that is no news look the same. Bot seats keep none.
     chatRead: async (msg, { connection, playerId }) => {
@@ -1588,12 +1589,12 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Answers a `chatSearch` (#617, chatSearch.ts). The scan copies the pages held in the state before the first read,
+   * Answers a `chatSearch` (#617, chatSearch.ts), echoing its whole filter (query and author, #619). The scan copies the pages held in the state before the first read,
    * so a page sealing meanwhile is neither lost nor read twice; stored pages are read in rounds, 128 keys a call. The
    * hits are then checked again for the body the seat plays now (`chatSearchResults`). Not an input: nothing is
    * recorded and no view changes. The only error is the rate limit (a bad query fails to parse).
    */
-  private async sendChatSearch(conn: Connection, seat: PlayerId, by: PlayerId, query: string): Promise<void> {
+  private async sendChatSearch(conn: Connection, seat: PlayerId, by: PlayerId, filter: ChatSearchFilter): Promise<void> {
     if (!this.allow(this.searchLimiter, seat)) {
       this.send(conn, { type: "error", message: "too_many_searches" });
       return;
@@ -1602,7 +1603,7 @@ export class GameRoom extends Server<Env> {
     // No body, no channels: the same empty answer as a search that found nothing.
     let candidates: ChatMessage[] = [];
     if (this.game && body) {
-      const scan = chatSearchScan(this.game, body, query);
+      const scan = chatSearchScan(this.game, body, filter);
       let step = scan.next();
       while (!step.done) {
         const keys = step.value;
@@ -1617,7 +1618,7 @@ export class GameRoom extends Server<Env> {
     // The body again: a Transfer may have moved the seat while storage was read.
     const now = this.body(seat);
     const { hits, more } = this.game && now ? chatSearchResults(this.game, now, candidates) : { hits: [], more: false };
-    this.send(conn, { type: "chatSearch", query, hits, more });
+    this.send(conn, { type: "chatSearch", ...filter, hits, more });
   }
 
   /** A seat's open connections, except `except`. */

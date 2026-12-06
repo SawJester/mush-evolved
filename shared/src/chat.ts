@@ -54,11 +54,36 @@ export const chatPageOf = (seq: number): number => Math.floor(seq / CHAT_PAGE);
 export const CHAT_SEARCH_MIN = 2;
 export const CHAT_SEARCH_MAX = 100;
 
-/** A chat search query from untrusted input, trimmed, or null when it isn't a string of 2 to 100 characters. */
-export function chatSearchQuery(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const query = value.trim();
-  return query.length >= CHAT_SEARCH_MIN && query.length <= CHAT_SEARCH_MAX ? query : null;
+/**
+ * What a chat search asks for (#617, #619): text to find, and optionally the character who posted. The filters only
+ * narrow; later ones (channel, cycles) join this object.
+ */
+export interface ChatSearchFilter {
+  /** Trimmed; 2 to 100 characters, or empty when `author` is set ("everything they said"). */
+  query: string;
+  /** The body that posted (`ChatMessage.from`), never the person playing it. An unknown id just finds nothing. */
+  author?: PlayerId;
+}
+
+/** Longest author id a search takes, so a bad one is bounded before it ever matches nothing. */
+const MAX_AUTHOR_LENGTH = 64;
+
+/**
+ * A chat search filter from untrusted input, `query` trimmed, or null when it's malformed: `query` must be a string of
+ * 2 to 100 characters, or empty when there is an `author`, a non-empty string of at most 64.
+ */
+export function chatSearchFilter(query: unknown, author?: unknown): ChatSearchFilter | null {
+  if (typeof query !== "string") return null;
+  if (author !== undefined && (typeof author !== "string" || author === "" || author.length > MAX_AUTHOR_LENGTH)) return null;
+  const q = query.trim();
+  const sized = q.length >= CHAT_SEARCH_MIN && q.length <= CHAT_SEARCH_MAX;
+  if (!sized && !(q === "" && author !== undefined)) return null;
+  return author === undefined ? { query: q } : { query: q, author: author as PlayerId };
+}
+
+/** Whether two filters ask the same thing: an answer for any other filter than the latest is stale. */
+export function sameChatSearch(a: Readonly<ChatSearchFilter>, b: Readonly<ChatSearchFilter>): boolean {
+  return a.query === b.query && (a.author ?? null) === (b.author ?? null);
 }
 
 /** Where the server stores a sealed page. */

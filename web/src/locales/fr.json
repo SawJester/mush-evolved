@@ -1656,6 +1656,8 @@
       "label": "Rechercher dans les discussions",
       "placeholder": "Rechercher des messages…",
       "go": "Chercher",
+      "author": "Auteur",
+      "anyone": "N'importe qui",
       "tooShort": "Tapez au moins {{min}} caractères.",
       "searching": "Recherche en cours…",
       "none": "Aucun message trouvé.",

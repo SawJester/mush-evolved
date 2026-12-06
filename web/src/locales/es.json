@@ -1656,6 +1656,8 @@
       "label": "Buscar en el chat",
       "placeholder": "Buscar mensajes…",
       "go": "Buscar",
+      "author": "Autor",
+      "anyone": "Cualquiera",
       "tooShort": "Escribe al menos {{min}} caracteres.",
       "searching": "Buscando…",
       "none": "No se encontraron mensajes.",
