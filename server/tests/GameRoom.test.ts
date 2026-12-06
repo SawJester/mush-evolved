@@ -19,6 +19,7 @@ import {
   type GameSetup,
   type RecordedInput,
   type SeatStarts,
+  TOO_MANY_SOCKETS_CLOSE,
 } from "@mush2/shared";
 import { describe, expect, it, vi } from "vitest";
 
@@ -55,7 +56,7 @@ vi.mock("../../shared/src/viewHistory.ts", async (importOriginal) => {
   const mod = await importOriginal<typeof import("../../shared/src/viewHistory.ts")>();
   return { ...mod, historyStep: breakable("historyStep", mod.historyStep) };
 });
-import { FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
+import { FakeConnection, FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
 import {
   GameRoom,
   type Conn,
@@ -212,6 +213,24 @@ describe("GameRoom input handling", () => {
     };
     expect(await slowDowns(CHEATS)).toBe(5);
     expect(await slowDowns(DEV)).toBe(0);
+  });
+
+  it("caps open sockets per address, freeing a place when one closes (#626)", async () => {
+    const { room } = await newRoom();
+    const from = (ip: string, id: string): Conn => {
+      const conn: Conn = new FakeConnection(id);
+      (room as unknown as FakeServer).connections.add(conn as never);
+      void room.onConnect(conn as never, { request: new Request("http://x/parties/game-room/r?token=tok0", { headers: { "CF-Connecting-IP": ip } }) } as never);
+      return conn;
+    };
+    const open = Array.from({ length: 8 }, (_, i) => from("1.2.3.4", `s${i}`));
+    expect(open.every((c) => c.closed === null)).toBe(true);
+    const ninth = from("1.2.3.4", "s8");
+    expect(ninth.closed?.code).toBe(TOO_MANY_SOCKETS_CLOSE);
+    // Another address has its own.
+    expect(from("5.6.7.8", "t0").closed).toBeNull();
+    open[0]!.close(1000, "bye");
+    expect(from("1.2.3.4", "s9").closed).toBeNull();
   });
 
   it("rate limits per seat, so reconnecting or a second device doesn't reset or double it (#285)", async () => {

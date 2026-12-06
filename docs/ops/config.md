@@ -14,6 +14,6 @@ Every variable the server reads. Secrets never go in the repo. Locally they live
 | `CYCLE_SECONDS` | Var | Optional, dev | Overrides the cycle length (`server/src/cycleClock.ts`). |
 | `RULES_VERSION` | Var | `wrangler.jsonc`; deploy scripts set the commit hash | Stored in each game's replay record. |
 
-CI separately needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets on the `test` GitHub environment (`deploy.md`). The rate limit bindings (`AUTH_LIMIT`, `SIGNUP_LIMIT`, `SETUP_POST_LIMIT`) are config in `wrangler.jsonc`, not secrets.
+CI separately needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets on the `test` GitHub environment (`deploy.md`). The rate limit bindings (`AUTH_LIMIT`, `SIGNUP_LIMIT`, `SETUP_POST_LIMIT`, `SOLO_LAUNCH_LIMIT`) are config in `wrangler.jsonc`, not secrets.
 
 Use a separate OAuth app per provider for production; test, staging and local development may share one, since none has real users.

@@ -163,6 +163,8 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
       // The session ended since the page loaded: back to the ship list, which now offers signing in. Or another tab
       // boarded meanwhile: back to the list, which now offers Resume. Or the ship it is aboard can't be loaded (#384).
       if (msg.type === "error" && (msg.message === "sign_in_required" || msg.message === "already_aboard" || msg.message === "ship_unavailable")) backToShips(`errors.${msg.message}`);
+      // Left a ship in pre-selection a moment ago (#627): how many minutes until joining works, rounded up.
+      else if (msg.type === "error" && msg.message === "join_cooldown") setError(t("errors.join_cooldown", { count: Math.max(1, Math.ceil((msg.waitMs ?? 0) / 60_000)) }));
       else if (msg.type === "error") setError(t(`errors.${msg.message}` as never, { defaultValue: msg.message }));
     });
     return () => {

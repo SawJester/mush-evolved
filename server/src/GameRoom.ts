@@ -8,6 +8,7 @@ import {
   applyInput,
   parseGameEnvelope,
   PING_FRAME,
+  TOO_MANY_SOCKETS_CLOSE,
   PONG_FRAME,
   isCheatMessage,
   isSocialMessage,
@@ -91,7 +92,7 @@ import { finishedEntry, gameStoreFor } from "./gameStore.ts";
 import { shipRow, shipStoreFor } from "./shipStore.ts";
 import { clockCycle, clockCycleStart, cycleMs, cycleOfDay } from "./cycleClock.ts";
 import { devModelCredentials, playerModelCredentials } from "./model.ts";
-import { RateLimiter } from "./rateLimit.ts";
+import { clientKey, overSocketCap, RateLimiter } from "./rateLimit.ts";
 import { hasActionText, moderateActionText, moderateSocial } from "./socialModeration.ts";
 import { Backoff } from "./backoff.ts";
 import { copyReplay, verifyReplay } from "./replayStore.ts";
@@ -163,6 +164,8 @@ const NOTE_REFUSED = "note_refused";
 
 /** A dev server (`DEV_SERVER`) allows this many times the usual message rate, so testing and scripted clients don't trip it. */
 export const DEV_RATE_SCALE = 10;
+/** How long an account that left a multiplayer ship during pre-selection must wait to board another (#627, owner 2026-12-05). */
+export const JOIN_COOLDOWN_MS = 5 * 60_000;
 
 /** A finished game whose entry in the list (#155) couldn't be written is tried again after this, doubling up to the max. */
 const LIST_RETRY_MS = 60_000;
@@ -307,6 +310,8 @@ interface SeatState {
   playerId: PlayerId;
   /** The token it connected with, so revoking the token closes it. */
   token: string;
+  /** The client's address as Cloudflare saw it (`clientKey`), for the per-address socket cap (#626). */
+  ip?: string;
 }
 
 export class GameRoom extends Server<Env> {
@@ -697,7 +702,8 @@ export class GameRoom extends Server<Env> {
       if (error) return error;
       // The account goes too: the unclaimed body has no player, and a game that ends now lists nobody for it.
       delete this.accounts[seat];
-      await this.freeSeat(seat);
+      // Leaving the queue starts a cooldown on boarding another multiplayer ship (#627).
+      await this.freeSeat(seat, this.singlePlayer ? undefined : Date.now() + JOIN_COOLDOWN_MS);
       // The open ship has a character free again.
       await this.tellMatchmaker();
       return null;
@@ -711,9 +717,10 @@ export class GameRoom extends Server<Env> {
    * Lets the seat's account off this ship: its tokens and sockets, its per-seat reading state, and its
    * `account_ships` row. Everything in memory goes before the first await: a D1 call lets other requests in, and an
    * unclaimed body can be taken over meanwhile (#529), so the leaver's socket must already be closed by then, and
-   * nothing after it may touch the seat's new holder.
+   * nothing after it may touch the seat's new holder. `cooldownUntil`: the account can't board a multiplayer ship
+   * until then (#627).
    */
-  private async freeSeat(seat: PlayerId): Promise<void> {
+  private async freeSeat(seat: PlayerId, cooldownUntil?: number): Promise<void> {
     const accountId = this.aboard[seat];
     delete this.aboard[seat];
     const dropped = new Set(Object.keys(this.tokens).filter((t) => this.tokens[t] === seat));
@@ -731,7 +738,7 @@ export class GameRoom extends Server<Env> {
     await this.persist();
     if (accountId) {
       try {
-        await accountStoreFor(this.env).leaveShip(accountId, this.name, Date.now());
+        await accountStoreFor(this.env).leaveShip(accountId, this.name, Date.now(), cooldownUntil);
       } catch (e) {
         // Carry on: `resume` finds the account no longer aboard, and the matchmaker then closes its row.
         logWarn("leave_ship_failed", { roomId: this.name, ...failure(e) });
@@ -1043,7 +1050,13 @@ export class GameRoom extends Server<Env> {
       connection.close(4001, "Invalid seat token");
       return;
     }
-    connection.setState({ playerId, token: token! });
+    const ip = clientKey(ctx.request);
+    const others = [...this.getConnections<SeatState>()].filter((c) => c.id !== connection.id);
+    if (overSocketCap(others, (c) => c.state?.ip, ip, this.devServer ? DEV_RATE_SCALE : 1)) {
+      connection.close(TOO_MANY_SOCKETS_CLOSE, "Too many connections");
+      return;
+    }
+    connection.setState({ playerId, token: token!, ip });
     this.send(connection, { type: "build", version: this.env.RULES_VERSION ?? "dev" });
     this.sendView(connection, playerId);
     this.sendChatRead(connection, playerId);

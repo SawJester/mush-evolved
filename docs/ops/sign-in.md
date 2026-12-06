@@ -58,6 +58,8 @@ Secrets: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCO
 - `SIGNUP_LIMIT`, 3 a minute per address, on `/api/signup` (new accounts).
 - `SETUP_POST_LIMIT`, 3 a minute per account, on `POST /api/setups` (#233). A signed-out post isn't counted; the route refuses it.
 
+One more binding is checked by the matchmaker rather than `handleAuth`: `SOLO_LAUNCH_LIMIT`, 3 single-player launches a minute per account when signed in and per address otherwise, across every lobby language (#625). Over it, the lobby shows `too_many_launches`; no room is created. Same dev spreading, same fail-open.
+
 Over the limit, a page navigation (`/auth/<provider>/start`, `/auth/dev`) redirects to `/?auth=rate_limited`, which the lobby shows as a translated message, since a bare 429 would show the browser's own error page. The `/api/*` routes answer 429 with `reason: "rate_limited"` and `Retry-After: 60`. A 429 from `/api/me` keeps the client's last known account state, shows the message, and asks again after `Retry-After`. A failing binding lets the request through. The binding's period is only 10 or 60 seconds, so there is no per-day cap on new accounts yet (#322). On a dev or test server (`DEV_SERVER` or `ALLOW_CHEATS`) requests are spread over 10 keys in turn, making the limits 10 times larger for everyone there; staging is unscaled.
 
 Not built yet: a ban revoking a seat (#76, with inactivity, #145).

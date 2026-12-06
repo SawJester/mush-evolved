@@ -82,7 +82,8 @@ export type MatchmakerServerMessage =
   | { type: "characterTaken" }
   | { type: "matched"; roomId: string; token: string }
   | BuildMessage
-  | { type: "error"; message: string };
+  // `waitMs`: for `join_cooldown` (#627), how long until the account may board a multiplayer ship again.
+  | { type: "error"; message: string; waitMs?: number };
 
 /**
  * Why a game's model bots are waiting, so the cycle (which waits for them) is paused (owner, 2026-10-24, #114):
@@ -274,6 +275,8 @@ export const PING_FRAME = '{"type":"ping"}';
 export const PONG_FRAME = '{"type":"pong"}';
 /** The largest client message the game room reads (#587), in UTF-8 bytes; anything longer is `malformed_message`. */
 export const MAX_MESSAGE_BYTES = 32 * 1024;
+/** Close code for a socket refused because its address already has too many open in that room or lobby (#626). */
+export const TOO_MANY_SOCKETS_CLOSE = 4029;
 /**
  * Message types never acked, so a `reqId` on one is `malformed_message` (#587): a ping is only ever `PING_FRAME`, reads and walks need no answer, and an
  * ack would turn `chatRead`/`logRead` into an oracle (they are never answered on purpose) or let `walk` churn the

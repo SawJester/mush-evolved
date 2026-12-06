@@ -23,6 +23,7 @@ import { FakeR2Bucket, FakeServer, FakeStorage, seats, tokensFor } from "../src/
 import { migratedDatabase } from "./sqliteD1.ts";
 import {
   GameRoom,
+  JOIN_COOLDOWN_MS,
   asRoom,
   newRoom,
   connect,
@@ -97,6 +98,8 @@ describe("GameRoom accounts (#285)", () => {
     expect(await store.currentShip(ids[0]!)).toBeNull();
     expect(await room.resume(ids[0]!, "s")).toEqual({ ok: false });
     expect(room.seatAccounts()).toEqual([ids[1]]);
+    // Leaving after dying starts no join cooldown (#627).
+    expect(await store.joinCooldownUntil(ids[0]!, Date.now())).toBeNull();
   });
 
   it("frees everyone when the game ends", async () => {
@@ -142,7 +145,15 @@ describe("GameRoom accounts (#285)", () => {
     const ann = connect(room, tokens[0]!);
     const phone = connect(room, resumed.token);
     const bob = connect(room, tokens[1]!);
+    const before = Date.now();
     await send(room, ann, { type: "leaveShip" });
+    // Leaving in pre-selection starts the 5-minute join cooldown for that account only (#627).
+    const until = await store.joinCooldownUntil(ids[0]!, before);
+    expect(until).toBeGreaterThanOrEqual(before + JOIN_COOLDOWN_MS);
+    expect(until).toBeLessThanOrEqual(Date.now() + JOIN_COOLDOWN_MS);
+    expect(JOIN_COOLDOWN_MS).toBe(5 * 60_000);
+    expect(await store.joinCooldownUntil(ids[1]!, before)).toBeNull();
+    expect(await store.joinCooldownUntil(ids[0]!, until!)).toBeNull();
     expect(game().players.find((p) => p.id === "p0")).toMatchObject({ unclaimed: true, inactivity: "inactive", alive: true });
     expect(await store.currentShip(ids[0]!)).toBeNull();
     expect(await store.currentShip(ids[1]!)).toBe("test-room");
