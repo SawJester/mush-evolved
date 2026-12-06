@@ -2,7 +2,7 @@
 // tree in `GameTransportScope`, which keeps an outer one and otherwise makes a synchronous stand-in from
 // `GameViewProps.send`, so the replay viewer, the design kit and `<GameView send={spy} />` tests need no socket.
 
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react";
 import type { GameClientMessage } from "@mush2/shared";
 import type { GameTransport, WireMessage } from "./gameTransport.ts";
 import { newReqId } from "./reqId.ts";
@@ -28,7 +28,19 @@ export function sendTransport(send: ((msg: GameClientMessage) => void) | undefin
     send(msg);
     return true;
   };
-  return { send: out, request: (msg, reqId = newReqId()) => out({ ...msg, reqId }), isOpen: () => !!send };
+  return { send: out, request: (msg, reqId = newReqId()) => out({ ...msg, reqId }), isOpen: () => !!send, subscribe: () => () => {} };
+}
+
+const alwaysOpen = () => true;
+const noSubscribe = () => () => {};
+
+/**
+ * Whether the game socket is open now, redrawing when it opens or closes (#609). True outside any transport (the design
+ * kit's bare components), so nothing there reads as disconnected.
+ */
+export function useConnected(): boolean {
+  const transport = useContext(GameTransportContext);
+  return useSyncExternalStore(transport?.subscribe ?? noSubscribe, transport?.isOpen ?? alwaysOpen);
 }
 
 /** Keeps an outer transport, or provides one over `send`. */

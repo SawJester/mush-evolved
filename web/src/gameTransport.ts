@@ -58,6 +58,8 @@ export interface GameTransport {
   request(msg: GameClientMessage, reqId?: string): boolean;
   /** Whether the socket is open now. */
   isOpen(): boolean;
+  /** Calls `fn` whenever the socket opens or closes (#609). Returns the unsubscribe. */
+  subscribe(fn: () => void): () => void;
 }
 
 /** `GameScreen`'s transport, with the hooks only the owner uses. */
@@ -89,6 +91,7 @@ export function createGameTransport(socket: TransportSocket, page: TransportPage
   let pingTimer: ReturnType<typeof setTimeout> | undefined;
 
   const isOpen = () => socket.readyState === OPEN;
+  const listeners = new Set<() => void>();
 
   const reconnect = () => {
     if (isOpen()) socket.reconnect();
@@ -161,6 +164,7 @@ export function createGameTransport(socket: TransportSocket, page: TransportPage
     ackTimer = undefined;
     clearPing();
     scheduleIdle();
+    for (const fn of [...listeners]) fn();
   };
 
   const onMessage = (e: Event) => {
@@ -207,8 +211,13 @@ export function createGameTransport(socket: TransportSocket, page: TransportPage
       return true;
     },
     isOpen,
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
     reconnect,
     dispose() {
+      listeners.clear();
       socket.removeEventListener("open", reset);
       socket.removeEventListener("close", reset);
       socket.removeEventListener("message", onMessage);

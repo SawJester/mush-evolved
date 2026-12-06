@@ -249,6 +249,7 @@
     "ai": "IA",
     "loadingShip": "Chargement du vaisseau…",
     "connecting": "Connexion…",
+    "reconnecting": "Reconnexion…",
     "chair": "Chaise",
     "toilet": "Toilettes"
   },
@@ -3407,6 +3408,13 @@
     "title": "On vous a volé votre corps !",
     "text": "Un Mush s'est glissé dans votre peau. Vous vous réveillez dans la sienne : vous êtes maintenant {{name}}, et toujours humain.",
     "ok": "J'ai compris"
+  },
+  "converted": {
+    "title": "Vous êtes Mush !",
+    "text": "Les spores ont pris le contrôle de votre corps. Vous jouez désormais pour le Mush, et l'équipage ne le sait pas encore.",
+    "channel": "Seuls les Mush peuvent lire le canal Mush : préparez vos plans avec les autres.",
+    "ok": "J'ai compris",
+    "close": "Fermer"
   },
   "expedition": {
     "title": "Expédition sur {{planet}}",

@@ -9,7 +9,7 @@ import { chatPageOf, markedText, type ChannelId, type ChatLine, type GameClientM
 export interface ChatPages {
   /** A fetched page, or undefined while it hasn't arrived. */
   get: (channel: ChannelId, page: number) => readonly ChatLine[] | undefined;
-  /** Ask the server for a page, once: a page already held or on its way is not asked for again. */
+  /** Ask the server for a page, once: a page already held or on its way is not asked for again; one that never arrived is asked for again on reconnect. */
   request: (channel: ChannelId, page: number) => void;
 }
 
@@ -22,29 +22,53 @@ const key = (channel: ChannelId, page: number) => `${channel}:${page}`;
 
 /**
  * The cache and the handler for the server messages that fill it. `handle` returns false for a message it doesn't
- * take, so GameScreen can pass it on.
+ * take, so GameScreen can pass it on. GameScreen calls `opened` and `closed` as the socket opens and closes.
+ *
+ * Level-triggered (#609): what the screen wants is kept apart from what is on its way. A request that didn't go out
+ * (`send` returned false), or went out on a socket that then closed, stays wanted and is asked for again on `opened`,
+ * so a dropped send never leaves a page on "Loading…".
  */
-export function useChatPageCache(send: (msg: GameClientMessage) => void) {
+export function useChatPageCache(send: (msg: GameClientMessage) => boolean) {
   const [pages, setPages] = useState<ReadonlyMap<string, readonly ChatLine[]>>(new Map());
-  // Pages asked for and not yet answered; a ref, so two renders asking at once send one request.
-  const pending = useRef(new Set<string>());
+  // Refs, so two renders asking at once send one request. `wanted`: asked for by the screen and not yet received.
+  // `inFlight`: sent on the current socket and not yet answered.
+  const wanted = useRef(new Map<string, { channel: ChannelId; page: number }>());
+  const inFlight = useRef(new Set<string>());
   const held = useRef(pages);
   held.current = pages;
 
-  const request = useCallback(
+  const ask = useCallback(
     (channel: ChannelId, page: number) => {
       const k = key(channel, page);
-      if (held.current.has(k) || pending.current.has(k)) return;
-      pending.current.add(k);
-      send({ type: "chatPage", channel, page });
+      if (held.current.has(k) || inFlight.current.has(k)) return;
+      if (send({ type: "chatPage", channel, page })) inFlight.current.add(k);
     },
     [send],
   );
 
+  const request = useCallback(
+    (channel: ChannelId, page: number) => {
+      const k = key(channel, page);
+      if (held.current.has(k)) return;
+      wanted.current.set(k, { channel, page });
+      ask(channel, page);
+    },
+    [ask],
+  );
+
+  const opened = useCallback(() => {
+    for (const { channel, page } of wanted.current.values()) ask(channel, page);
+  }, [ask]);
+
+  // Requests sent on a socket that closed are never answered.
+  const closed = useCallback(() => inFlight.current.clear(), []);
+
   const handle = useCallback((msg: GameServerMessage): boolean => {
     if (msg.type === "chatPage") {
-      pending.current.delete(key(msg.channel, msg.page));
-      setPages((old) => new Map(old).set(key(msg.channel, msg.page), msg.messages));
+      const k = key(msg.channel, msg.page);
+      inFlight.current.delete(k);
+      wanted.current.delete(k);
+      setPages((old) => new Map(old).set(k, msg.messages));
       return true;
     }
     if (msg.type === "chatEdit") {
@@ -57,13 +81,17 @@ export function useChatPageCache(send: (msg: GameClientMessage) => void) {
       });
       return true;
     }
-    // Every refusal of a page is this one error, with nothing to say which page: let any page be asked for again.
-    if (msg.type === "error" && msg.message === "chat_page_unavailable") pending.current.clear();
+    // Every refusal of a page is this one error, with nothing to say which page: let any page be asked for again, and
+    // stop wanting the refused ones, so a reconnect doesn't ask for them again unprompted.
+    if (msg.type === "error" && msg.message === "chat_page_unavailable") {
+      inFlight.current.clear();
+      wanted.current.clear();
+    }
     return false;
   }, []);
 
   const value = useMemo<ChatPages>(() => ({ get: (channel, page) => pages.get(key(channel, page)), request }), [pages, request]);
-  return { value, handle };
+  return { value, handle, opened, closed };
 }
 
 /** The pages around `current` worth a button: the first, the last, and the current one with its neighbours. */

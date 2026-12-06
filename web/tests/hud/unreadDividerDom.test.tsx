@@ -53,7 +53,7 @@ let focused: boolean;
 let sent: string[];
 
 beforeEach(() => {
-  store = createChatReadStore({ key: "test", send: () => {}, storage: memoryStorage() });
+  store = createChatReadStore({ key: "test", send: () => true, storage: memoryStorage() });
   focused = true;
   sent = [];
   vi.spyOn(document, "hasFocus").mockImplementation(() => focused);

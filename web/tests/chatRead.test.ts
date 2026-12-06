@@ -40,8 +40,15 @@ const KEY = chatReadKey("room1", "secret-token");
 
 function setup(storage: ReturnType<typeof memoryStorage> | typeof throwing = memoryStorage()) {
   const sent: GameClientMessage[] = [];
-  const store = createChatReadStore({ key: KEY, send: (m) => sent.push(m), storage });
-  return { store, sent, storage };
+  // Whether the socket is open: while it isn't, a send doesn't go out (#609).
+  const link = { open: true };
+  const send = (m: GameClientMessage) => {
+    if (!link.open) return false;
+    sent.push(m);
+    return true;
+  };
+  const store = createChatReadStore({ key: KEY, send, storage });
+  return { store, sent, storage, link };
 }
 
 beforeEach(() => {
@@ -125,6 +132,20 @@ describe("createChatReadStore", () => {
       { type: "chatRead", read: { global: 1 } },
       { type: "chatRead", read: { global: 2 } },
     ]);
+  });
+
+  it("keeps counts pending when a send doesn't go out, and sends them once it can (#609)", () => {
+    const { store, sent, link } = setup();
+    link.open = false;
+    store.markAll({ global: 3 });
+    store.flush();
+    expect(sent).toEqual([]);
+    link.open = true;
+    // The reconnect's flush sends what never went out, at once: no send was counted against the interval.
+    store.flush();
+    expect(sent).toEqual([{ type: "chatRead", read: { global: 3 } }]);
+    store.flush();
+    expect(sent).toHaveLength(1);
   });
 
   it("takes the higher of each count from the server, and sends back the local ones that are higher", () => {

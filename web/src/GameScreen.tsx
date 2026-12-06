@@ -14,6 +14,7 @@ import { gameSocket, type SeatTicket } from "./net.ts";
 import { createGameTransport, type GameTransport, type OwnedGameTransport } from "./gameTransport.ts";
 import { GameTransportProvider } from "./gameTransportContext.tsx";
 import { showError } from "./Toasts.tsx";
+import { ReconnectingPill } from "./ReconnectingPill.tsx";
 import { ChatPagesProvider, useChatPageCache } from "./chatPages.tsx";
 import { ChatSearchProvider, useChatSearchClient } from "./chatSearchClient.tsx";
 import { ChatReadProvider, chatReadKey, createChatReadStore } from "./chatRead.ts";
@@ -33,11 +34,15 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const [nextCycleAt, setNextCycleAt] = useState<number | null>(null);
   const [botsPaused, setBotsPaused] = useState<BotPause | null>(null);
   const transportRef = useRef<OwnedGameTransport | null>(null);
+  /** Who watches the connection (`useConnected`): kept here, since the socket under them changes with the seat. */
+  const connListeners = useRef(new Set<() => void>());
   // Stable, so the page cache's `request` (and everything that depends on it) doesn't change every render. Returns
   // whether the message went out: nothing is queued while the socket is down (#608).
   const send = useCallback((msg: GameClientMessage) => transportRef.current?.send(msg) ?? false, []);
   const chatPages = useChatPageCache(send);
   const handleChatPages = chatPages.handle;
+  const chatPagesOpened = chatPages.opened;
+  const chatPagesClosed = chatPages.closed;
   // The iTrackie's Search tab (#618): its latest query and answer.
   const chatSearch = useChatSearchClient(send);
   const handleChatSearch = chatSearch.handle;
@@ -70,6 +75,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         return transportRef.current?.request(msg, reqId) ?? false;
       },
       isOpen: () => transportRef.current?.isOpen() ?? false,
+      subscribe(fn) {
+        connListeners.current.add(fn);
+        return () => connListeners.current.delete(fn);
+      },
     }),
     [sendFromView, flushBefore],
   );
@@ -82,6 +91,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     // The only caller of `socket.reconnect()`: probes a quiet socket and reconnects a dead one (gameTransport.ts).
     const live = createGameTransport(socket);
     transportRef.current = live;
+    const connectionChanged = () => {
+      for (const fn of [...connListeners.current]) fn();
+    };
+    live.subscribe(connectionChanged);
     const buildGate = createBuildGate(CLIENT_BUILD, live.reconnect);
     socket.addEventListener("message", (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as GameServerMessage;
@@ -113,6 +126,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     // (#384); the lobby's Resume then says so.
     socket.addEventListener("close", (e: CloseEvent) => {
       notes.disconnected();
+      chatPagesClosed();
       if (e.code === 4001 || e.code === 4002) onLeave();
     });
     // Counts read go to the server at most every few seconds; send what's pending when the socket (re)opens and before
@@ -130,6 +144,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     const onOpen = () => {
       buildGate.onOpen();
       flush();
+      // Pages still wanted whose request went nowhere, or died with the old socket (#609).
+      chatPagesOpened();
     };
     socket.addEventListener("open", onOpen);
     document.addEventListener("visibilitychange", onVisibility);
@@ -144,8 +160,9 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       live.dispose();
       if (transportRef.current === live) transportRef.current = null;
       socket.close();
+      connectionChanged();
     };
-  }, [ticket, onLeave, handleChatPages, handleChatSearch, chatRead, logRead, notes]);
+  }, [ticket, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, handleChatSearch, chatRead, logRead, notes]);
 
   if (!view) return <main className="connecting loading">{t("common.connecting")}</main>;
   return (
@@ -169,6 +186,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       replayId={ticket.roomId}
     />
     </RenderWatch>
+    <ReconnectingPill />
     </NotesProvider>
     </LogReadProvider>
     </ChatReadProvider>
