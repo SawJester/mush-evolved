@@ -8,6 +8,7 @@ import { stackItemViews, type PlayerView, type RoomId, type ShipLayout, type Tar
 import { announce } from "../announce.ts";
 import { useNames } from "../i18n/names.ts";
 import { DoublePressButton } from "./DoublePress.tsx";
+import { roleKey, useReplayHud } from "./replayHud.tsx";
 
 export function RoomList({
   view,
@@ -28,6 +29,8 @@ export function RoomList({
 }) {
   const { t } = useTranslation();
   const names = useNames();
+  // A replay's all-seeing mode (#371) says each person's role.
+  const revealed = useReplayHud()?.reveal;
   const here = view.you.room;
   const people = view.players.filter((p) => p.room === here && p.id !== view.you.id);
   const exits = [...new Set(layout?.rooms.find((r) => r.id === here)?.tiles.flatMap((tile) => (tile.door ? [tile.door.target as RoomId] : [])))];
@@ -79,7 +82,10 @@ export function RoomList({
       key: "people",
       entries: people.map((p) => ({
         key: p.id,
-        label: p.lying ? t("roomList.lyingDown", { name: names.character(p.character) }) : names.character(p.character),
+        label: ((name: string) => {
+          const seat = revealed?.seats[p.id];
+          return seat ? t("replay.withRole", { name, role: t(`replay.role.${roleKey(seat)}`) }) : name;
+        })(p.lying ? t("roomList.lyingDown", { name: names.character(p.character) }) : names.character(p.character)),
         onClick: () => onSelect({ kind: "player", id: p.id }),
       })),
     },

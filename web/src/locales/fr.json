@@ -1315,7 +1315,33 @@
     "perspective": "Point de vue",
     "seatMoved": "Maintenant dans {{character}} (au départ {{start}})",
     "followingAll": "Omniscient · en suivant {{character}}",
-    "seenBy": "Vu par {{character}}"
+    "seenBy": "Vu par {{character}}",
+    "role": {
+      "human": "Humain",
+      "alpha": "Mush alpha",
+      "beta": "Mush beta"
+    },
+    "withRole": "{{name}} ({{role}})",
+    "jumpTo": "Aller au moment où ceci a été écrit",
+    "seenByList": "Vu par : {{names}}",
+    "seenByNobody": "Vu par personne",
+    "channelSeenBy": "{{channel}} · {{seen}}",
+    "spores_one": "{{count}} spore",
+    "spores_many": "{{count}} spores",
+    "spores_other": "{{count}} spores",
+    "contamination_one": "Contamination : {{count}} spore",
+    "contamination_many": "Contamination : {{count}} spores",
+    "contamination_other": "Contamination : {{count}} spores",
+    "pips": "Événements de ce cycle",
+    "pip": "{{kind}} à {{time}}",
+    "mark": {
+      "death": "Mort",
+      "conversion": "Conversion",
+      "fire": "Incendie",
+      "chat": "Message",
+      "cycle": "Nouveau cycle",
+      "other": "Événement"
+    }
   },
   "superCalc": {
     "computed": "Les coordonnées d'Éden sont calculées. Le Commandant peut mettre le cap depuis le terminal de Commandement."

@@ -25,6 +25,7 @@ import { BodyTakenDialog } from "./hud/BodyTakenDialog.tsx";
 import { AnnouncementPopup } from "./hud/GeneralAnnouncement.tsx";
 import { LaunchDialog } from "./hud/LaunchDialog.tsx";
 import { SelfHud } from "./hud/SelfHud.tsx";
+import { type ReplayHud, ReplayHudProvider } from "./hud/replayHud.tsx";
 import { TipCard } from "./hud/TipCard.tsx";
 import { useKeyboardOverRoom } from "./hud/useKeyboardOverRoom.ts";
 import { resolveTarget, sameTarget } from "./hud/targets.ts";
@@ -75,6 +76,11 @@ export interface GameViewProps {
   snapWalks?: boolean;
   /** The game's room, for the end screen's "Watch the replay" link (live only). */
   replayId?: string | undefined;
+  /**
+   * A replay's additions to the HUD (#371): jump-to-step on every line and, in all-seeing, the hidden side of
+   * everyone. Only the replay page passes it; `GameScreen` never does, so a live game has no way to show any of it.
+   */
+  replayHud?: ReplayHud | undefined;
 }
 
 const LIVE: ServerClock = { offset: 0 };
@@ -84,7 +90,7 @@ const NO_DOOR_MOVES: ReadonlyMap<string, DoorMove> = new Map();
  * The game screen without a socket: renders a `PlayerView` and turns clicks into intents through `send`. GameScreen
  * feeds it a live game; a replay can feed it recorded views with no `send`.
  */
-export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId }: GameViewProps) {
+export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, replayHud }: GameViewProps) {
   const { t } = useTranslation();
   // Read-only, the view grants nothing: no actions (so no action buttons, Ready or Go) and no channel to post in
   // (so every thread shows as read-only, as it does for the dead). Taking things away is not deciding legality.
@@ -261,6 +267,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
 
   return (
     <ServerClockContext.Provider value={clock}>
+    <ReplayHudProvider value={replayHud ?? null}>
     <BackdropContext value={mobile ? null : backdrop}>
     <main className="game" ref={mainRef}>
       {!mobile && <SpaceBackdrop ref={setBackdrop} ftl={view.launched !== null} />}
@@ -517,6 +524,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
       {mobile && !comatose && <BottomNav panel={panel} onChange={showPanel} view={view} />}
     </main>
     </BackdropContext>
+    </ReplayHudProvider>
     </ServerClockContext.Provider>
   );
 }

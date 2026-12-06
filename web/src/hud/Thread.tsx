@@ -19,6 +19,7 @@ import { Scroller } from "./Scroller.tsx";
 import { useLazyPopup } from "./lazyPopup.ts";
 import { RECENT_ICON, SHIP_RESOURCE_ICONS, TAB_ICONS } from "../art/assets.ts";
 import type { ReactNode } from "react";
+import { entryId, MessageReplayTools } from "./replayHud.tsx";
 
 /** What global chat's messages link to: the thread started from one, or the form to start one. */
 export interface ThreadLinks {
@@ -464,6 +465,13 @@ export function MessageEntry({
 }) {
   const { t } = useTranslation();
   const names = useNames();
+  // A replay's badge and jump button (#371); nothing live, where messages carry no id.
+  const id = entryId(m);
+  const replayTools = id !== undefined && (
+    <span className="replay-tools">
+      <MessageReplayTools id={id} channel={m.channel} at={m.at} />
+    </span>
+  );
   if (m.system) {
     if (isNeronMessage(m.system.key)) {
       return (
@@ -477,6 +485,7 @@ export function MessageEntry({
           unread={unread}
         >
           <LogText entry={m.system} />
+          {replayTools}
         </FeedEntry>
       );
     }
@@ -488,12 +497,14 @@ export function MessageEntry({
           <p className="sub project-share-caption">
             <LogText entry={m.system} />
           </p>
+          {replayTools}
         </FeedEntry>
       );
     }
     return (
       <FeedEntry marker={<InfoMarker />} at={m.at} className={className} seq={seq} pos={pos} unread={unread}>
         <LogText entry={m.system} />
+        {replayTools}
       </FeedEntry>
     );
   }
@@ -509,7 +520,16 @@ export function MessageEntry({
         </>
       }
       at={m.at}
-      tools={tools}
+      tools={
+        replayTools ? (
+          <>
+            {tools}
+            {replayTools}
+          </>
+        ) : (
+          tools
+        )
+      }
       className={announcement ? [className, "entry-announcement"].filter(Boolean).join(" ") : className}
       seq={seq}
       pos={pos}

@@ -22,6 +22,7 @@ import { Scroller } from "./Scroller.tsx";
 import { MessageEntry, senderOf } from "./Thread.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
+import { entryId, JumpButton, useLogSeenBy, useReplayHud } from "./replayHud.tsx";
 
 const CHAT_POS_PREFIX = "chat:";
 const chatRowPos = (seq: number): string => `${CHAT_POS_PREFIX}${seq}`;
@@ -63,11 +64,17 @@ const LogRow = memo(
     roomName?: string | undefined;
   }) {
     const { t } = useTranslation();
-    const neron = !e.kind && e.level !== "warning" && e.level !== "danger" && isNeronMessage(e.key);
+    // A replay (#371): every line jumps to its step; in all-seeing, every line that wasn't public says who saw it,
+    // badged as private when it has no kind of its own (a defaced line, or one recorded before kinds).
+    const id = entryId(e);
+    const seenBy = useLogSeenBy(id);
+    const allSeeing = !!useReplayHud()?.reveal;
+    const kind = e.kind ?? (allSeeing && e.visibleTo !== "all" ? "private" : undefined);
+    const neron = !kind && e.level !== "warning" && e.level !== "danger" && isNeronMessage(e.key);
     const marker = neron ? (
       <NeronAvatar />
-    ) : e.kind ? (
-      <VisibilityBadge kind={e.kind} leaked={e.leaked === true} />
+    ) : kind ? (
+      <VisibilityBadge kind={kind} leaked={e.leaked === true} seenBy={seenBy} />
     ) : e.level === "warning" || e.level === "danger" ? (
       <WarningMarker />
     ) : (
@@ -79,6 +86,7 @@ const LogRow = memo(
         {roomName !== undefined && <span className="log-room">{roomName}</span>}
         {e.defaced && <DefacedBadge />}
         <LogText entry={e} />
+        {id !== undefined && <JumpButton kind="log" id={id} at={e.at} />}
         {canRead && (
           <button type="button" className="expedition-read" onClick={() => onRead(String(e.params?.report))}>
             {t("expedition.read")}

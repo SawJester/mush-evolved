@@ -6,18 +6,22 @@
 // - The cycle countdown shows only for a game whose cycles ran on a clock (`index.realTime`), counting to when the
 //   next cycle actually began.
 // - Walks play on a single step forward; any other move (back, a jump, a seat switch) snaps everyone into place.
-// - Doesn't pass the step's `reveal` to anything yet (story 5).
+// - The HUD's replay additions (#371, `replayHud`): all-seeing's hidden side when following in that mode, and on every
+//   log line and message a button that jumps to the step that wrote it (loading older cycles first when needed).
 
 import type { PlayerId } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { GameView } from "../GameView.tsx";
+import type { ReplayHud } from "../hud/replayHud.tsx";
 import { useMobile } from "../useMobile.ts";
 import { ReplayNotice } from "./ReplayNotice.tsx";
 import { chunkOf, lastSeq, type Step, stepAt } from "./replayState.ts";
 import { type ReplayClock, Transport, type TransportProps } from "./Transport.tsx";
 import {
+  cycleStart,
+  lineSeq,
   marksOf,
   nextCycle,
   nextStop,
@@ -123,6 +127,29 @@ export default function ReplayPage() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  // Click to jump (#371): to the step that wrote a line, once the chunk holding it is loaded. A line older than the
+  // loaded chunks first moves to the start of an earlier cycle, which loads it; the effect runs again as chunks come.
+  const [jumping, setJumping] = useState<{ kind: "log" | "chat"; id: number; at: number | undefined } | null>(null);
+  useEffect(() => {
+    if (!jumping || !index) return;
+    const hit = lineSeq(index, replay.chunks, jumping.kind, jumping.id, jumping.at);
+    if (hit === null || "seq" in hit) {
+      setJumping(null);
+      if (hit) seek(hit.seq);
+      return;
+    }
+    if (chunkOf(index, position) !== hit.load) seek(cycleStart(index, hit.load));
+  }, [jumping, index, replay.chunks, position, seek]);
+  const jump = useCallback((kind: "log" | "chat", id: number, at: number | undefined) => {
+    setPlaying(false);
+    setJumping({ kind, id, at });
+  }, []);
+  const shown = replay.view;
+  const replayHud = useMemo<ReplayHud | undefined>(
+    () => (shown ? { reveal: shown.reveal, channels: shown.view.privateChannels, jump } : undefined),
+    [shown, jump],
+  );
+
   const onPerspective = useCallback((s: PlayerId, all: boolean) => {
     setSeat(s);
     setAllSeeing(all);
@@ -158,6 +185,7 @@ export default function ReplayPage() {
       mobile={mobile}
       clock={clock}
       targets={targets}
+      marks={marks}
       allSeeing={allSeeing}
       onPerspective={onPerspective}
       playing={playing}
@@ -187,6 +215,7 @@ export default function ReplayPage() {
       nextCycleAt={index.realTime ? (index.chunks[step.chunk + 1]?.from ?? null) : null}
       transport={transport}
       snapWalks={walk.snap}
+      replayHud={replayHud}
     />
   );
 }
