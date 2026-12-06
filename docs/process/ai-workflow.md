@@ -7332,3 +7332,7 @@ Owner: the Stun Stick's "+2 damage" critical hit keeps weight 5 (reverting the e
 ## 2026-12-06: Removed the original (Mush art) design kit
 
 - Deleted `web/design-kit.html`, `web/src/designKit/main.ts` and `designKit.css` (the PNG-beside-CSS page) at the owner's request; the mush2 kit at `/design-kit-mush2` stays. Removed its links (site nav, the mush2 kit's "Elsewhere" group) and updated `kit.css`'s header and the code map, whose note on which `kit.css` classes the game uses was out of date. `kit.css` itself stays (the game uses most of it); `.kit-tab`, `.kit-tooltip` and `.kit-popup` are now unused there.
+
+## 2026-12-06: Post-game commentary and upvotes planned (#562, #630 to #634)
+
+The owner described the post-game flow in one long message; Claude read the existing end screen, Leave ship and room-reclaim code first and found that dead players' early leave and the 48-hour room close already existed. That kept the questions to the genuinely new parts (upvote limits, being held on an ended ship, persistence, editing, single player). Decisions went into `rules-design.md` and #562 became the epic for everything post-game that is kept. On storage the owner first suggested an R2 bucket; Claude recommended D1, since the data is tiny and must be queried for finished games and profiles, and the owner agreed (R2 only for commentary was considered and rejected for the extra write path). The owner accepted all the stated assumptions (anonymous upvote counts, character-only identities before the end).
