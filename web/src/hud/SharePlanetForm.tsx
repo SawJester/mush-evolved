@@ -6,6 +6,8 @@
 // slots' count and tags. It takes the planet's place in the terminal window rather than opening a second modal over it
 // (owner, 2026-11-14); Back returns to the planet.
 
+import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { SubmitError } from "./SubmitError.tsx";
 import { MAX_SHARED_PLANET_LENGTH, PLANET_TAG_IDS, type PlanetTag, type PlanetView } from "@mush2/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,8 +17,20 @@ import { SectorIcon, useSectorName } from "./SectorIcon.tsx";
 /** What a slot can be set to: unknown first, then every tag. */
 const CHOICES: readonly (PlanetTag | null)[] = [null, ...PLANET_TAG_IDS];
 
-export function SharePlanetForm({ planet, onPost, onBack }: { planet: PlanetView; onPost: (sectors: (PlanetTag | null)[], text: string) => void; onBack: () => void }) {
+/** Stays, with what was entered, until the server acks the share (#589); `onPosted` then. */
+export function SharePlanetForm({
+  planet,
+  onPost,
+  onPosted,
+  onBack,
+}: {
+  planet: PlanetView;
+  onPost: (sectors: (PlanetTag | null)[], text: string) => Submitted;
+  onPosted: () => void;
+  onBack: () => void;
+}) {
   const { t } = useTranslation();
+  const posting = useSubmitState();
   const headingId = useId();
   const pickerId = useId();
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -41,7 +55,7 @@ export function SharePlanetForm({ planet, onPost, onBack }: { planet: PlanetView
       aria-labelledby={headingId}
       onSubmit={(e) => {
         e.preventDefault();
-        if (text.trim()) onPost(sectors, text);
+        if (text.trim() && !posting.pending) posting.run(onPost(sectors, text), onPosted);
       }}
     >
       <h3 id={headingId}>{t("astro.shareTitle", { name: planet.name })}</h3>
@@ -87,11 +101,12 @@ export function SharePlanetForm({ planet, onPost, onBack }: { planet: PlanetView
       <span className="sub share-planet-count" aria-hidden="true">
         {text.length}/{MAX_SHARED_PLANET_LENGTH}
       </span>
+      <SubmitError failure={posting.failure} />
       <div className="share-planet-buttons">
         <button type="button" onClick={onBack}>
           {t("astro.back")}
         </button>
-        <button type="submit" disabled={!text.trim()}>
+        <button type="submit" disabled={!text.trim() || posting.pending}>
           {t("astro.sharePost")}
         </button>
       </div>

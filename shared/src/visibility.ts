@@ -31,6 +31,7 @@ export const MARK_VISIBILITY = {
   satiety: PRIVATE,
   owner: PUBLIC,
   broken: PUBLIC,
+  installed: PUBLIC,
   heavy: PUBLIC,
   critical: PUBLIC,
   customized: PUBLIC,

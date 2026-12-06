@@ -1,4 +1,4 @@
-import { type CharacterId, PRESELECTION, type MatchmakerServerMessage, type Setup, type SetupKnobs, STANDARD_KNOBS, STANDARD_SETUP_ID } from "@mush2/shared";
+import { type CharacterId, PRESELECTION, TOO_MANY_SOCKETS_CLOSE, type MatchmakerServerMessage, type Setup, type SetupKnobs, STANDARD_KNOBS, STANDARD_SETUP_ID } from "@mush2/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
 import { SetupStore } from "../src/setupStore.ts";
@@ -119,7 +119,9 @@ async function signIn(name: string): Promise<{ accountId: string; cookie: string
 async function connectAs(as: string | null, room: InstanceType<typeof Matchmaker> = mm): Promise<Conn> {
   const conn: Conn = new FakeConnection(`c${n++}`);
   (room as unknown as FakeServer).connections.add(conn as never);
-  const headers = as === null ? {} : { Cookie: (await signIn(as)).cookie };
+  // Each socket its own address, so the per-address cap (#626) doesn't count them together.
+  const headers: Record<string, string> = { "CF-Connecting-IP": `ip-${conn.id}` };
+  if (as !== null) headers.Cookie = (await signIn(as)).cookie;
   await room.onConnect(conn as never, { request: new Request("https://mush.test/parties/matchmaker/en", { headers }) } as never);
   return conn;
 }
@@ -307,6 +309,157 @@ describe("Matchmaker single player", () => {
     await solo(c, "A", "ian");
     await solo(c, "A", "ian");
     expect(solos.size).toBe(1);
+  });
+
+  describe("launch limit (#625)", () => {
+    /** A fake rate-limit binding allowing `max` calls per key; records the keys. */
+    function binding(max: number) {
+      const counts = new Map<string, number>();
+      const keys: string[] = [];
+      return {
+        keys,
+        limit: async ({ key }: { key: string }) => {
+          keys.push(key);
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+          return { success: counts.get(key)! <= max };
+        },
+      };
+    }
+    /** A signed-out socket from `ip`. */
+    async function fromIp(ip: string, as: string | null = null): Promise<Conn> {
+      const conn: Conn = new FakeConnection(`c${n++}`);
+      (mm as unknown as FakeServer).connections.add(conn as never);
+      const headers: Record<string, string> = { "CF-Connecting-IP": ip };
+      if (as !== null) headers.Cookie = (await signIn(as)).cookie;
+      await mm.onConnect(conn as never, { request: new Request("https://mush.test/parties/matchmaker/en", { headers }) } as never);
+      return conn;
+    }
+    const useLimit = (b: ReturnType<typeof binding>) => Object.assign(env, { SOLO_LAUNCH_LIMIT: b });
+
+    it("counts per address across reconnects, and creates nothing once over", async () => {
+      useLimit(binding(1));
+      await solo(await fromIp("1.2.3.4"), "A", "ian");
+      const again = await fromIp("1.2.3.4");
+      await solo(again, "A", "ian");
+      expect(solos.size).toBe(1);
+      expect(last(again, "error")?.message).toBe("too_many_launches");
+      // Freed to try again later on the same socket.
+      expect(again.state?.joined).toBe(false);
+      // Another address has its own count.
+      await solo(await fromIp("5.6.7.8"), "B", "ian");
+      expect(solos.size).toBe(2);
+    });
+
+    it("counts a signed-in player per account, not per address", async () => {
+      const b = binding(1);
+      useLimit(b);
+      await solo(await fromIp("1.2.3.4", "Ann"), "Ann", "ian");
+      await solo(await fromIp("1.2.3.4", "Bob"), "Bob", "ian");
+      expect(solos.size).toBe(2);
+      expect(b.keys.every((k) => k.startsWith("account:"))).toBe(true);
+    });
+
+    it("lets the launch through when the binding fails", async () => {
+      useLimit({ keys: [], limit: async () => Promise.reject(new Error("down")) } as never);
+      await solo(await fromIp("1.2.3.4"), "A", "ian");
+      expect(solos.size).toBe(1);
+    });
+  });
+});
+
+describe("Matchmaker per-client limits (#626)", () => {
+  async function fromIp(ip: string, as: string | null = null): Promise<Conn> {
+    const conn: Conn = new FakeConnection(`c${n++}`);
+    (mm as unknown as FakeServer).connections.add(conn as never);
+    const headers: Record<string, string> = { "CF-Connecting-IP": ip };
+    if (as !== null) headers.Cookie = (await signIn(as)).cookie;
+    await mm.onConnect(conn as never, { request: new Request("https://mush.test/parties/matchmaker/en", { headers }) } as never);
+    return conn;
+  }
+  const errors = (c: Conn) => msgs(c).filter((m) => m.type === "error").length;
+
+  it("caps open sockets per address, freeing a place when one closes", async () => {
+    const open = [];
+    for (let i = 0; i < 8; i++) open.push(await fromIp("1.2.3.4"));
+    expect(open.every((c) => c.closed === null)).toBe(true);
+    expect((await fromIp("1.2.3.4")).closed?.code).toBe(TOO_MANY_SOCKETS_CLOSE);
+    expect((await fromIp("5.6.7.8")).closed).toBeNull();
+    open[0]!.close(1000, "bye");
+    mm.onClose(open[0] as never);
+    expect((await fromIp("1.2.3.4")).closed).toBeNull();
+  });
+
+  it("keeps a signed-out client's message count across a reconnect", async () => {
+    const a = await fromIp("1.2.3.4");
+    for (let i = 0; i < 5; i++) await mm.onMessage(a as never, "x");
+    expect(errors(a)).toBe(5);
+    a.close(1000, "bye");
+    mm.onClose(a as never);
+    const b = await fromIp("1.2.3.4");
+    await mm.onMessage(b as never, "x");
+    expect(errors(b)).toBe(0);
+    // Another address has its own count.
+    const c = await fromIp("5.6.7.8");
+    await mm.onMessage(c as never, "x");
+    expect(errors(c)).toBe(1);
+  });
+
+  it("counts a signed-in client per account, so players sharing an address don't share it", async () => {
+    const ann = await fromIp("1.2.3.4", "Ann");
+    for (let i = 0; i < 5; i++) await mm.onMessage(ann as never, "x");
+    const bob = await fromIp("1.2.3.4", "Bob");
+    await mm.onMessage(bob as never, "x");
+    expect(errors(bob)).toBe(1);
+  });
+});
+
+describe("Matchmaker join cooldown (#627)", () => {
+  /** Ann, who left a ship in pre-selection `ago` ms ago (5 minutes of cooldown from then). */
+  async function annLeft(ago: number): Promise<string> {
+    const { accountId } = await signIn("Ann");
+    const left = Date.now() - ago;
+    await store.leaveShip(accountId, "old-room", left, left + 5 * 60_000);
+    return accountId;
+  }
+
+  it("refuses boarding a multiplayer ship, saying how long is left, and frees the socket to try later", async () => {
+    await annLeft(60_000);
+    const a = await connectAs("Ann");
+    await queue(a, "Ann", "chun");
+    const error = last(a, "error")!;
+    expect(error.message).toBe("join_cooldown");
+    expect(error.waitMs).toBeGreaterThan(3 * 60_000);
+    expect(error.waitMs).toBeLessThanOrEqual(4 * 60_000);
+    expect(matched(a)).toBeUndefined();
+    expect(ships.size).toBe(0);
+    expect(a.state?.joined).toBe(false);
+  });
+
+  it("lets the account board once the cooldown is over", async () => {
+    await annLeft(5 * 60_000 + 1);
+    const a = await connectAs("Ann");
+    await queue(a, "Ann", "chun");
+    expect(matched(a)).toBeDefined();
+  });
+
+  it("doesn't block single player, voting, or another account", async () => {
+    await annLeft(0);
+    const a = await connectAs("Ann");
+    await mm.onMessage(a as never, JSON.stringify({ type: "vote", setupId: STANDARD_SETUP_ID }));
+    expect(last(a, "voteRefused")).toBeUndefined();
+    await mm.onMessage(a as never, JSON.stringify({ type: "singlePlayer", name: "Ann", character: "ian" }));
+    expect(solos.size).toBe(1);
+    const [bob] = await board(1, 1);
+    expect(matched(bob!)).toBeDefined();
+  });
+
+  it("doesn't block resuming the ship the account is aboard", async () => {
+    const id = await annLeft(0);
+    ships.set("current", { crew: [{ name: "Ann", character: "chun", accountId: id }], closed: true });
+    await store.boardShip(id, "current", Date.now());
+    const a = await connectAs("Ann");
+    await mm.onMessage(a as never, JSON.stringify({ type: "resume" }));
+    expect(matched(a)?.roomId).toBe("current");
   });
 });
 

@@ -5,7 +5,7 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
-import { chatSearchQuery, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
+import { chatSearchFilter, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
 import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
@@ -82,7 +82,8 @@ export type MatchmakerServerMessage =
   | { type: "characterTaken" }
   | { type: "matched"; roomId: string; token: string }
   | BuildMessage
-  | { type: "error"; message: string };
+  // `waitMs`: for `join_cooldown` (#627), how long until the account may board a multiplayer ship again.
+  | { type: "error"; message: string; waitMs?: number };
 
 /**
  * Why a game's model bots are waiting, so the cycle (which waits for them) is paused (owner, 2026-10-24, #114):
@@ -105,6 +106,8 @@ export type GameClientMessage =
   | { type: "clearQueue" }
   // Closes the pop-up telling a Transfer's victim who took their body (mind.ts).
   | { type: "acknowledgeTransfer" }
+  // Closes the pop-up telling a converted player their new goal as Mush (mind.ts).
+  | { type: "acknowledgeConversion" }
   // Walk to a cell of your room, sitting if it's a chair (spot.ts). Free; not an action. Pushing a wheelchair, the
   // cell is where it goes, and `behind` where you end up behind it.
   | { type: "walk"; x: number; y: number; sitting: boolean; behind?: { x: number; y: number } }
@@ -115,8 +118,9 @@ export type GameClientMessage =
   // One page of a channel (#355), answered with `chatPage`. Read-only: not an input, never recorded.
   | { type: "chatPage"; channel: ChannelId; page: number }
   // Searches the chat the seat reads now, the whole game's history included (#617, chatSearch.ts), answered with
-  // `chatSearch`. `query` is 2 to 100 characters (`chatSearchQuery`). Read-only: not an input, never recorded.
-  | { type: "chatSearch"; query: string }
+  // `chatSearch`. `query` is 2 to 100 characters, or empty with an `author`: the body that posted (#619,
+  // `chatSearchFilter`). Read-only: not an input, never recorded.
+  | { type: "chatSearch"; query: string; author?: PlayerId }
   // How far the seat has read each channel (#400, chatRead.ts). Never answered: a refusal, a rate limit and a count
   // that is no news all look the same. Not an input, never recorded.
   | { type: "chatRead"; read: ChatRead }
@@ -127,8 +131,9 @@ export type GameClientMessage =
   // stored. Not an input, never recorded.
   | { type: "note"; tab: number; text: string }
   | { type: "createChannel"; name?: string; members?: PlayerId[] }
-  // A thread under global chat, started from the global message whose `seq` is `from`, or on its own.
-  | { type: "createThread"; name: string; from?: number }
+  // A thread under global chat, started from the global message whose `seq` is `from`, or on its own. A non-blank
+  // `text` is its first message, posted in the same input under every chat rule (#589): both or neither.
+  | { type: "createThread"; name: string; from?: number; text?: string }
   // Shares one of your planets in the Astrophysics feature: its sector slots and free text (sharedPlanets.ts).
   | { type: "sharePlanet"; planet: string; sectors: (PlanetTag | null)[]; text: string }
   // Shares the report of an expedition you went on in the Expeditions feature, as free text (sharedReports.ts).
@@ -179,7 +184,7 @@ export type GameClientMessage =
 export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "chatPage", "chatSearch", "chatRead", "logRead", "note", "spawnBot"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
-export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
+export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "acknowledgeConversion", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
 export type DirectInputType = (typeof DIRECT_INPUT_TYPES)[number];
 /** Chat, channels and shares (`GameRoom.social`): the chat rate limit, then moderation of any free text, then an input. */
 export const SOCIAL_TYPES = [
@@ -241,9 +246,9 @@ export type GameServerMessage =
   // `chat_page_unavailable`, so it can't tell a channel you can't read from a page not begun.
   | { type: "chatPage"; channel: ChannelId; page: number; messages: ChatLine[] }
   // The answer to a `chatSearch` (#617): the newest hits across the channels the seat reads now, newest first, as a
-  // view carries chat (no `id`), and whether there were more. `query` is the one asked, so a client can drop an answer
-  // to an older one. A channel the seat can't read just gives no hits: there is no refusal to tell channels apart.
-  | { type: "chatSearch"; query: string; hits: ChatLine[]; more: boolean }
+  // view carries chat (no `id`), and whether there were more. `query` and `author` are the filter asked, so a client can
+  // drop an answer to an older one. A channel the seat can't read just gives no hits: there is no refusal to tell channels apart.
+  | { type: "chatSearch"; query: string; author?: PlayerId; hits: ChatLine[]; more: boolean }
   // The seat's read counts for the channels its body reads now (#400, `chatReadFor`): on connect after the view, and to
   // the seat's other connections when they rise. Only ever to that seat.
   | { type: "chatRead"; read: ChatRead }
@@ -271,6 +276,8 @@ export const PING_FRAME = '{"type":"ping"}';
 export const PONG_FRAME = '{"type":"pong"}';
 /** The largest client message the game room reads (#587), in UTF-8 bytes; anything longer is `malformed_message`. */
 export const MAX_MESSAGE_BYTES = 32 * 1024;
+/** Close code for a socket refused because its address already has too many open in that room or lobby (#626). */
+export const TOO_MANY_SOCKETS_CLOSE = 4029;
 /**
  * Message types never acked, so a `reqId` on one is `malformed_message` (#587): a ping is only ever `PING_FRAME`, reads and walks need no answer, and an
  * ack would turn `chatRead`/`logRead` into an oracle (they are never answered on purpose) or let `walk` churn the
@@ -356,8 +363,8 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     return channel && Number.isSafeInteger(msg.page) && (msg.page as number) >= 0 ? { type: "chatPage", channel, page: msg.page as number } : null;
   }
   if (msg?.type === "chatSearch") {
-    const query = chatSearchQuery(msg.query);
-    return query === null ? null : { type: "chatSearch", query };
+    const filter = chatSearchFilter(msg.query, msg.author);
+    return filter === null ? null : { type: "chatSearch", ...filter };
   }
   if (msg?.type === "chatRead") {
     const read = parseChatRead(msg.read);
@@ -384,8 +391,11 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
   }
   if (msg?.type === "createThread") {
     if (typeof msg.name !== "string" || msg.name.length > nameRawCap(MAX_THREAD_NAME_LENGTH)) return null;
-    if (msg.from === undefined) return { type: "createThread", name: msg.name };
-    return Number.isSafeInteger(msg.from) && (msg.from as number) >= 0 ? { type: "createThread", name: msg.name, from: msg.from as number } : null;
+    // The starter message: as chat's text (#589).
+    if (msg.text !== undefined && (typeof msg.text !== "string" || msg.text.length > MAX_CHAT_LENGTH * 4)) return null;
+    const text = typeof msg.text === "string" ? { text: msg.text } : {};
+    if (msg.from === undefined) return { type: "createThread", name: msg.name, ...text };
+    return Number.isSafeInteger(msg.from) && (msg.from as number) >= 0 ? { type: "createThread", name: msg.name, from: msg.from as number, ...text } : null;
   }
   if (msg?.type === "sharePlanet") {
     // Generous bound here, as for chat; moderation and the rules enforce the real limit.
@@ -458,6 +468,7 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
   if (msg?.type === "clearModel") return { type: "clearModel" };
   if (msg?.type === "clearQueue") return { type: "clearQueue" };
   if (msg?.type === "acknowledgeTransfer") return { type: "acknowledgeTransfer" };
+  if (msg?.type === "acknowledgeConversion") return { type: "acknowledgeConversion" };
   if (msg?.type === "leaveShip") return { type: "leaveShip" };
   if (msg?.type === "walk") {
     const { x, y, sitting, behind } = msg;

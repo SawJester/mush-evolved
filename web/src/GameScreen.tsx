@@ -1,8 +1,8 @@
 // The live game: owns the seat's socket, keeps the newest view and the server's extras from it, and sends the
 // view-only GameView's intents back. Everything on screen is GameView's.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView } from "@mush2/shared";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, TOO_MANY_SOCKETS_CLOSE, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView } from "@mush2/shared";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { GameView } from "./GameView.tsx";
@@ -11,13 +11,15 @@ import { RenderWatch } from "./RenderWatch.tsx";
 import { CLIENT_BUILD, createBuildGate } from "./buildCheck.ts";
 import { shareUnchanged } from "./shareView.ts";
 import { gameSocket, type SeatTicket } from "./net.ts";
-import { createGameTransport, type GameTransport, type OwnedGameTransport } from "./gameTransport.ts";
+import { addAckListener, createGameTransport, type GameTransport, type OwnedGameTransport } from "./gameTransport.ts";
 import { GameTransportProvider } from "./gameTransportContext.tsx";
 import { showError } from "./Toasts.tsx";
+import { ReconnectingPill } from "./ReconnectingPill.tsx";
 import { ChatPagesProvider, useChatPageCache } from "./chatPages.tsx";
 import { ChatSearchProvider, useChatSearchClient } from "./chatSearchClient.tsx";
 import { ChatReadProvider, chatReadKey, createChatReadStore } from "./chatRead.ts";
 import { createNotesStore, NotesProvider } from "./notes.ts";
+import { ChatOutboxContext, createChatOutbox } from "./chatOutbox.ts";
 import { LogReadProvider, createLogReadStore, logReadKey } from "./logRead.ts";
 
 /** How slow-render warnings name this screen (dev console only). */
@@ -33,11 +35,17 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const [nextCycleAt, setNextCycleAt] = useState<number | null>(null);
   const [botsPaused, setBotsPaused] = useState<BotPause | null>(null);
   const transportRef = useRef<OwnedGameTransport | null>(null);
+  /** Who watches the connection (`useConnected`): kept here, since the socket under them changes with the seat. */
+  const connListeners = useRef(new Set<() => void>());
+  /** Who waits for an ack (a form's submission, #589), by `reqId`. */
+  const ackListeners = useRef(new Map<string, Set<(error: string | undefined) => void>>());
   // Stable, so the page cache's `request` (and everything that depends on it) doesn't change every render. Returns
   // whether the message went out: nothing is queued while the socket is down (#608).
   const send = useCallback((msg: GameClientMessage) => transportRef.current?.send(msg) ?? false, []);
   const chatPages = useChatPageCache(send);
   const handleChatPages = chatPages.handle;
+  const chatPagesOpened = chatPages.opened;
+  const chatPagesClosed = chatPages.closed;
   // The iTrackie's Search tab (#618): its latest query and answer.
   const chatSearch = useChatSearchClient(send);
   const handleChatSearch = chatSearch.handle;
@@ -70,9 +78,29 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         return transportRef.current?.request(msg, reqId) ?? false;
       },
       isOpen: () => transportRef.current?.isOpen() ?? false,
+      subscribe(fn) {
+        connListeners.current.add(fn);
+        return () => connListeners.current.delete(fn);
+      },
+      // Kept here, not on the socket's transport, so a form waiting across a reconnect still hears its ack.
+      onAck: (reqId, fn) => addAckListener(ackListeners.current, reqId, fn),
     }),
     [sendFromView, flushBefore],
   );
+  // Chat from Send until acked (#588): one outbox per seat ticket, told when the socket opens or closes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `ticket` is a trigger: a new seat starts a new outbox.
+  const outbox = useMemo(() => createChatOutbox(transport), [ticket, transport]);
+  useEffect(() => {
+    const unsubscribe = transport.subscribe(outbox.connectionChanged);
+    return () => {
+      unsubscribe();
+      outbox.dispose();
+    };
+  }, [transport, outbox]);
+  // Acked chat leaves the outbox only once the view that shows it is committed, and before the browser paints, so a sent
+  // message never vanishes for a frame between its ack and its view (chatOutbox.ts).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `view` is a trigger: each new view may show acked messages.
+  useLayoutEffect(() => outbox.viewArrived(), [view, outbox]);
   // This seat's private notes (#503): one store per seat ticket.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `ticket` is a trigger: a new seat starts a new store.
   const notes = useMemo(() => createNotesStore(send), [ticket, send]);
@@ -82,6 +110,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     // The only caller of `socket.reconnect()`: probes a quiet socket and reconnects a dead one (gameTransport.ts).
     const live = createGameTransport(socket);
     transportRef.current = live;
+    const connectionChanged = () => {
+      for (const fn of [...connListeners.current]) fn();
+    };
+    live.subscribe(connectionChanged);
     const buildGate = createBuildGate(CLIENT_BUILD, live.reconnect);
     socket.addEventListener("message", (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as GameServerMessage;
@@ -97,6 +129,9 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         setClock({ offset: msg.now - Date.now() });
         setNextCycleAt(msg.nextCycleAt);
         setBotsPaused(msg.botsPaused);
+      } else if (msg.type === "ack") {
+        // Chat's acks go to the outbox, which shows a refusal on its message (#588); a form's to its submission (#589).
+        if (!outbox.ack(msg.id, msg.error)) for (const fn of [...(ackListeners.current.get(msg.id) ?? [])]) fn(msg.error);
       } else if (msg.type === "chatRead") {
         chatRead.fromServer(msg.read);
       } else if (msg.type === "logUnread") {
@@ -113,7 +148,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     // (#384); the lobby's Resume then says so.
     socket.addEventListener("close", (e: CloseEvent) => {
       notes.disconnected();
+      chatPagesClosed();
       if (e.code === 4001 || e.code === 4002) onLeave();
+      // Too many sockets from this address (#626): the transport keeps retrying, with backoff, until one closes.
+      else if (e.code === TOO_MANY_SOCKETS_CLOSE) showError(i18n.t("errors.too_many_connections"));
     });
     // Counts read go to the server at most every few seconds; send what's pending when the socket (re)opens and before
     // the page is hidden or closed, so little reading is lost.
@@ -130,6 +168,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     const onOpen = () => {
       buildGate.onOpen();
       flush();
+      // Pages still wanted whose request went nowhere, or died with the old socket (#609).
+      chatPagesOpened();
     };
     socket.addEventListener("open", onOpen);
     document.addEventListener("visibilitychange", onVisibility);
@@ -144,12 +184,14 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       live.dispose();
       if (transportRef.current === live) transportRef.current = null;
       socket.close();
+      connectionChanged();
     };
-  }, [ticket, onLeave, handleChatPages, handleChatSearch, chatRead, logRead, notes]);
+  }, [ticket, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, handleChatSearch, chatRead, logRead, notes, outbox]);
 
   if (!view) return <main className="connecting loading">{t("common.connecting")}</main>;
   return (
     <GameTransportProvider value={transport}>
+    <ChatOutboxContext.Provider value={outbox}>
     <ChatPagesProvider value={chatPages.value}>
     <ChatSearchProvider value={chatSearch.value}>
     <ChatReadProvider value={chatRead}>
@@ -169,11 +211,13 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       replayId={ticket.roomId}
     />
     </RenderWatch>
+    <ReconnectingPill />
     </NotesProvider>
     </LogReadProvider>
     </ChatReadProvider>
     </ChatSearchProvider>
     </ChatPagesProvider>
+    </ChatOutboxContext.Provider>
     </GameTransportProvider>
   );
 }

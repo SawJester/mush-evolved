@@ -14,6 +14,8 @@ import { FeatureRow } from "./FeatureRow.tsx";
 import { CHAT_MIN_HEIGHT, ComposerGrip, insertEmote } from "./ChatInput.tsx";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { RichText } from "../emotes/Emote.tsx";
+import { useSubmitState, type SubmitFailure, type Submitted } from "../reliableSubmit.ts";
+import { SubmitError } from "./SubmitError.tsx";
 
 /** A thread name suggested from a message: its first line, without markdown marks, cut to the limit (an emote counts as one). */
 export function threadNameFrom(text: string): string {
@@ -60,14 +62,14 @@ export function Threads({
   composing: boolean;
   name: string;
   onName: (name: string) => void;
-  /** The new thread's first message, posted in it once the server has made it. Optional. */
+  /** The new thread's first message, posted with it in one request (#589). Optional. */
   message: string;
   onMessage: (text: string) => void;
   /** The global message the new thread will start from, if any. */
   starter: number | null;
-  /** Closes the form and clears it. */
+  /** Closes the form and clears it: on Cancel, and once the server has made the thread. */
   onCancel: () => void;
-  onCreate: (name: string, from?: number) => void;
+  onCreate: (name: string, from: number | undefined, message: string) => Submitted;
   onChat: (channel: ChannelId, text: string, as?: string) => void;
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
 }) {
@@ -103,17 +105,18 @@ export function Threads({
     return t("itrackie.cycleDivider", { day, cycle: cycleOfDay });
   };
 
-  // Open the thread we just asked for once the server's view has it: the first of ours that wasn't there when we sent
-  // the request. Its first message, if the form had one, is posted in it then: the server makes a thread empty.
-  const [awaiting, setAwaiting] = useState<{ before: ReadonlySet<ThreadId>; message: string } | null>(null);
+  // The form stays open with what was typed until the server acks the thread (#589), with its first message if the
+  // form had one: both are one request. Then it closes, and the thread opens once the view has it: the first of ours
+  // that wasn't there when we sent the request (the ack comes just before that view).
+  const creating = useSubmitState();
+  const [awaiting, setAwaiting] = useState<ReadonlySet<ThreadId> | null>(null);
   useEffect(() => {
     if (!awaiting) return;
-    const made = view.threads.find((th) => th.createdBy === view.you.id && !awaiting.before.has(th.id));
+    const made = view.threads.find((th) => th.createdBy === view.you.id && !awaiting.has(th.id));
     if (!made) return;
     setAwaiting(null);
-    if (awaiting.message.trim()) onChat(made.id, awaiting.message);
     onOpen(made.id);
-  }, [awaiting, view.threads, view.you.id, onOpen, onChat]);
+  }, [awaiting, view.threads, view.you.id, onOpen]);
 
   if (!readable) return <p className="sub">{t("itrackie.threads.needITrackie")}</p>;
   return (
@@ -127,10 +130,18 @@ export function Threads({
             onName={onName}
             message={message}
             onMessage={onMessage}
-            onCancel={onCancel}
+            onCancel={() => {
+              creating.clear();
+              onCancel();
+            }}
+            pending={creating.pending}
+            failure={creating.failure}
             onSubmit={() => {
-              setAwaiting({ before: new Set(view.threads.map((th) => th.id)), message });
-              onCreate(name, starterMessage?.seq);
+              const before = new Set(view.threads.map((th) => th.id));
+              creating.run(onCreate(name, starterMessage?.seq, message), () => {
+                setAwaiting(before);
+                onCancel();
+              });
             }}
           />
         )}
@@ -210,6 +221,8 @@ function NewThreadForm({
   onMessage,
   onCancel,
   onSubmit,
+  pending,
+  failure,
 }: {
   view: PlayerView;
   starter: ChatLine | undefined;
@@ -219,6 +232,9 @@ function NewThreadForm({
   onMessage: (text: string) => void;
   onCancel: () => void;
   onSubmit: () => void;
+  /** Sent, waiting for the server: the fields stay, Create waits. */
+  pending: boolean;
+  failure: SubmitFailure | null;
 }) {
   const { t } = useTranslation();
   const [height, setHeight] = useState(CHAT_MIN_HEIGHT);
@@ -227,7 +243,7 @@ function NewThreadForm({
   // Opened from the +, or from "start a thread" under a global message: the name is next.
   useEffect(() => nameRef.current?.focus(), []);
   const submit = () => {
-    if (name.trim()) onSubmit();
+    if (name.trim() && !pending) onSubmit();
   };
   return (
     <form
@@ -271,12 +287,13 @@ function NewThreadForm({
         />
         <ComposerGrip height={height} onHeight={setHeight} grow="down" />
       </div>
+      <SubmitError failure={failure} />
       <div className="thread-create-actions">
         <EmotePicker onPick={(token) => insertEmote(messageRef, message, token, onMessage)} returnFocus={messageRef} triggerClassName="chat-emote-trigger" />
         <button type="button" onClick={onCancel}>
           {t("itrackie.threads.cancel")}
         </button>
-        <button type="submit" disabled={!name.trim()}>
+        <button type="submit" disabled={!name.trim() || pending}>
           {t("itrackie.threads.create")}
         </button>
       </div>

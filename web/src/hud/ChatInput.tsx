@@ -1,7 +1,8 @@
 import { useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_CHAT_LENGTH, type ChannelId, type PlayerId } from "@mush2/shared";
-import { useChatDrafts } from "../chatDrafts.ts";
+import { createDraftStore, useChatDraft, useChatDrafts } from "../chatDrafts.ts";
+import { useConnected } from "../gameTransportContext.tsx";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { insertEmoteToken } from "../emotes/emotes.ts";
 import { Hint } from "./IconButton.tsx";
@@ -12,6 +13,8 @@ const CHAT_LINE_PX = 18;
 export const CHAT_MIN_HEIGHT = CHAT_MIN_LINES * CHAT_LINE_PX + 12;
 /** The markdown preview toggle. TODO(preview): off for now. */
 const CHAT_PREVIEW: boolean = false;
+/** The key of a composer's own draft, when it has no channel in `ChatDraftsContext`. */
+const OWN_DRAFT: ChannelId = "global";
 
 /**
  * Puts an emote picked for `box` at its caret (over any selection) and moves the caret after it, without focusing the
@@ -76,33 +79,39 @@ export function ChatInput({
   placeholder: string;
   /** Shown while disabled; defaults to the iTrackie notice. */
   disabledPlaceholder?: string;
-  /** Channel key in `ChatDraftsContext`: persists draft text and dragged height across remounts. */
+  /**
+   * Channel key in `ChatDraftsContext`, the draft's single source of truth (#588): text and dragged height outlive
+   * remounts, and a new key swaps in that channel's draft without remounting the box. Without one (or outside the
+   * context) the draft is this composer's own.
+   */
   draftKey?: ChannelId;
-  /** Radio Piracy target when posting as someone else: outlines the composer and is saved with non-empty drafts. */
+  /** Radio Piracy target when posting as someone else: outlines the composer. The choice itself is `Thread`'s. */
   postAs?: PlayerId | undefined;
   onSend: (text: string) => void;
 }) {
   const { t } = useTranslation();
-  const drafts = useChatDrafts();
-  const [text, setTextState] = useState(() => (draftKey ? drafts?.get(draftKey)?.text : undefined) ?? "");
-  const [height, setHeightState] = useState(() => (draftKey ? drafts?.get(draftKey)?.height : undefined) ?? CHAT_MIN_HEIGHT);
+  const shared = useChatDrafts();
+  const [own] = useState(createDraftStore);
+  const drafts = draftKey && shared ? shared : own;
+  const key = draftKey ?? OWN_DRAFT;
+  const draft = useChatDraft(drafts, key);
+  const text = draft?.text ?? "";
+  const height = draft?.height ?? CHAT_MIN_HEIGHT;
   // Previewing: the thread area splits, rendered markdown above and the text box below (see .chat-previewing).
   const [previewing, setPreviewing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const previewLabel = previewing ? t("itrackie.composer.edit") : t("itrackie.composer.preview");
-  const setText = (next: string) => {
-    setTextState(next);
-    if (draftKey) drafts?.set(draftKey, { text: next, as: postAs });
-  };
-  const setHeight = (next: number) => {
-    setHeightState(next);
-    if (draftKey) drafts?.set(draftKey, { height: next });
-  };
+  const setText = (next: string) => drafts.set(key, { text: next });
+  const setHeight = (next: number) => drafts.set(key, { height: next });
+  // While the socket is down the box stays enabled, so it keeps focus and the phone's keyboard stays open; only sending
+  // waits for the connection (#609).
+  const connected = useConnected();
+  const canSend = enabled && connected;
   const submit = () => {
-    if (!text.trim()) return;
+    if (!canSend || !text.trim()) return;
+    // Cleared at once: the message itself is held by the outbox until acked, and shown failed if it isn't (#588).
+    drafts.clear(key);
     onSend(text);
-    setTextState("");
-    if (draftKey) drafts?.clear(draftKey);
   };
   const pickEmote = (token: string) => insertEmote(textareaRef, text, token, setText);
   const classes = ["chat-input", "chat-compose"];
@@ -149,7 +158,7 @@ export function ChatInput({
       />
       <div className="chat-side">
         <EmotePicker disabled={!enabled} onPick={pickEmote} returnFocus={textareaRef} triggerClassName="chat-emote-trigger" />
-        <button className="chat-send" type="submit" disabled={!enabled || !text.trim()} aria-label={t("itrackie.send")} />
+        <button className="chat-send" type="submit" disabled={!canSend || !text.trim()} aria-label={t("itrackie.send")} />
       </div>
     </form>
   );

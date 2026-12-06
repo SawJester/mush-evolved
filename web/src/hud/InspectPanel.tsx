@@ -26,6 +26,7 @@ import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
+import type { Submitted } from "../reliableSubmit.ts";
 import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
@@ -59,9 +60,9 @@ export function InspectPanel({
   /** The Superkube's Crew tab; given only on a dev server in pre-selection. */
   onSpawnBot?: SpawnBot | undefined;
   /** Renames an owned item (friendly NPC, plant, or customized blaster). */
-  onRenameItem?: ((item: ItemId, name: string) => void) | undefined;
+  onRenameItem?: ((item: ItemId, name: string) => Submitted) | undefined;
   /** Posts a general announcement (#393, #581), from your iTrackie or Megaphone. Absent in a read-only view (a replay). */
-  onAnnounce?: ((text: string, source: "itrackie" | "megaphone") => void) | undefined;
+  onAnnounce?: ((text: string, source: "itrackie" | "megaphone") => Submitted) | undefined;
   /** Selects a carried item from the inventory row; without it the row is display-only. */
   onSelect?: ((target: Target) => void) | undefined;
 }) {

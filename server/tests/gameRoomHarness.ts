@@ -16,8 +16,8 @@ import {
 import { expect } from "vitest";
 import { FakeConnection, FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
 import { migratedDatabase } from "./sqliteD1.ts";
-import { GameRoom, RECLAIM_DELAY_MS } from "../src/GameRoom.ts";
-export { GameRoom, RECLAIM_DELAY_MS };
+import { GameRoom, JOIN_COOLDOWN_MS, RECLAIM_DELAY_MS } from "../src/GameRoom.ts";
+export { GameRoom, JOIN_COOLDOWN_MS, RECLAIM_DELAY_MS };
 
 export type Conn = FakeConnection<{ playerId: string }>;
 export type Room = InstanceType<typeof GameRoom>;
@@ -38,7 +38,8 @@ export function connect(room: Room, token: string | null, id = `c-${token}`): Co
   const conn: Conn = new FakeConnection(id);
   (room as unknown as FakeServer).connections.add(conn as never);
   const url = `http://x/parties/game-room/r${token ? `?token=${token}` : ""}`;
-  room.onConnect(conn as never, { request: new Request(url) } as never);
+  // Each socket its own address, so the per-address cap (#626) doesn't count them together.
+  room.onConnect(conn as never, { request: new Request(url, { headers: { "CF-Connecting-IP": `ip-${id}` } }) } as never);
   return conn;
 }
 

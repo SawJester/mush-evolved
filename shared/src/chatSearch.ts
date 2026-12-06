@@ -7,7 +7,7 @@
 // (`readableFrom` and its start, `heardBy`), checked when the scan starts and again on the state the answer is built
 // from (`chatSearchResults`), so a Transfer, a channel deleted or a hack ended during the reads can't leak a hit.
 
-import { chatPageKey, chatPageOf, heardBy } from "./chat.ts";
+import { chatPageKey, chatPageOf, heardBy, type ChatSearchFilter } from "./chat.ts";
 import { findPlayer } from "./helpers.ts";
 import { readableFrom } from "./radioPiracy.ts";
 import { messageView } from "./rules.ts";
@@ -77,24 +77,37 @@ export function chatSearchSources(state: Readonly<GameState>, body: Readonly<Pla
   return out;
 }
 
-/** Whether `body` may see `m` as a hit: readable from `from` on, heard, and written by a player. */
-function isHit(body: Readonly<PlayerState>, from: number, m: Readonly<ChatMessage>, needle: string): boolean {
-  return m.seq >= from && !m.system && m.text !== "" && heardBy(body, m) && searchFold(plainText(m.text)).includes(needle);
+/** What a scan matches: the folded text (empty with an author: everything they said), and the author if any. */
+interface Matcher {
+  needle: string;
+  author: PlayerId | undefined;
+}
+
+/**
+ * Whether `body` may see `m` as a hit: readable from `from` on, heard, and written by a player; then, only narrowing,
+ * posted by `author` (the body, as the message shows it) and containing the needle.
+ */
+function isHit(body: Readonly<PlayerState>, from: number, m: Readonly<ChatMessage>, { needle, author }: Matcher): boolean {
+  if (!(m.seq >= from && !m.system && m.text !== "" && heardBy(body, m))) return false;
+  if (author !== undefined && m.from !== author) return false;
+  return needle === "" || searchFold(plainText(m.text)).includes(needle);
 }
 
 /** What the scan asks for between rounds: stored page keys (`chatPageKey`). It is then given what storage holds for them. */
 export type ChatSearchScan = Generator<string[], ChatMessage[], ReadonlyMap<string, readonly ChatMessage[] | undefined>>;
 
 /**
- * Scans `body`'s readable channels for `query`, newest pages first, and returns the candidate hits (full messages,
+ * Scans `body`'s readable channels for `filter` (a query, an author or both), newest pages first, and returns the candidate hits (full messages,
  * `id` included, for the server only). The pages held in the state are copied now, before the first read: a page that
  * seals while storage is read leaves the state, and would otherwise be in neither place. Each round asks for the next
  * stored page of every channel still going; a channel stops once it has more than `CHAT_SEARCH_HITS` hits, since older
  * ones in it can't be among the newest overall. Filter the candidates with `chatSearchResults` before sending.
  */
-export function chatSearchScan(state: Readonly<GameState>, body: Readonly<PlayerState>, query: string): ChatSearchScan {
-  const needle = searchFold(plainText(query));
-  const sources = needle === "" ? [] : chatSearchSources(state, body);
+export function chatSearchScan(state: Readonly<GameState>, body: Readonly<PlayerState>, filter: Readonly<ChatSearchFilter>): ChatSearchScan {
+  const matcher: Matcher = { needle: searchFold(plainText(filter.query)), author: filter.author };
+  // Only an empty query (allowed with an author) matches every message; one of only markers matches none, as without.
+  const empty = matcher.needle === "" && (filter.query !== "" || filter.author === undefined);
+  const sources = empty ? [] : chatSearchSources(state, body);
   const held = state.chat.slice();
   return (function* () {
     const hits: ChatMessage[] = [];
@@ -102,7 +115,7 @@ export function chatSearchScan(state: Readonly<GameState>, body: Readonly<Player
     const cursor = new Map<ChannelId, number>(sources.map((s) => [s.channel, 0]));
     const scan = (source: ChatSearchSource, page: number, messages: readonly ChatMessage[]) => {
       for (const m of messages) {
-        if (m.channel !== source.channel || chatPageOf(m.seq) !== page || !isHit(body, source.from, m, needle)) continue;
+        if (m.channel !== source.channel || chatPageOf(m.seq) !== page || !isHit(body, source.from, m, matcher)) continue;
         hits.push(m);
         found.set(source.channel, (found.get(source.channel) ?? 0) + 1);
       }
@@ -160,10 +173,10 @@ export function chatSearchResults(state: Readonly<GameState>, playerId: PlayerId
 }
 
 /** A whole search at once, reading stored pages with `read`: for tests and a replay's saved chat (#606). */
-export function searchChatNow(state: Readonly<GameState>, playerId: PlayerId, query: string, read: (key: string) => readonly ChatMessage[] | undefined): ChatSearchResults {
+export function searchChatNow(state: Readonly<GameState>, playerId: PlayerId, filter: Readonly<ChatSearchFilter>, read: (key: string) => readonly ChatMessage[] | undefined): ChatSearchResults {
   const body = findPlayer(state, playerId);
   if (!body) return { hits: [], more: false };
-  const scan = chatSearchScan(state, body, query);
+  const scan = chatSearchScan(state, body, filter);
   let step = scan.next();
   while (!step.done) step = scan.next(new Map(step.value.map((key) => [key, read(key)])));
   return chatSearchResults(state, playerId, step.value);

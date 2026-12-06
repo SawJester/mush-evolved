@@ -9,7 +9,7 @@
   flex-direction: column;
   touch-action: manipulation;
 }
-/* Clips the room to the panel. The camera follows you (IsoRoom); no manual panning, no scrollbar. */
+/* Clips the room to the panel. The camera follows you, or a middle-button drag pins it (IsoRoom); no scrollbar. */
 .iso-scroll {
   position: relative;
   flex: 1;

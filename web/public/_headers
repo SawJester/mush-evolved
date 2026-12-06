@@ -1,5 +1,5 @@
 # Security headers for every static response (Cloudflare Workers static assets, copied to web/dist by Vite).
-# /auth/*, /api/* and /parties/* run the Worker first and don't get these. `vite preview` serves the same block
+# /auth/*, /api/*, /admin/* and /parties/* run the Worker first and get theirs from server/src/securityHeaders.ts. `vite preview` serves the same block
 # (web/vite.config.ts), so `npm run preview` shows a CSP break before a deploy does.
 #
 # The CSP allows only this origin. The exceptions, each for something the client does:

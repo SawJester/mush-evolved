@@ -5,7 +5,7 @@
 
 import type { GameClientMessage, RoomMessageType } from "./protocol.ts";
 import { joinShip, leaveShip } from "./preselection.ts";
-import { acknowledgeTransfer } from "./mind.ts";
+import { acknowledgeConversion, acknowledgeTransfer } from "./mind.ts";
 import { postAnnouncement, seeAnnouncement } from "./announcement.ts";
 import { applyKube } from "./kube.ts";
 import { cheatRoomCheat, createGame, newCycle, setCheat, setRoleCheat, type ActionResult } from "./rules.ts";
@@ -113,6 +113,8 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
       return clearQueue(state, input.by);
     case "acknowledgeTransfer":
       return acknowledgeTransfer(state, input.by);
+    case "acknowledgeConversion":
+      return acknowledgeConversion(state, input.by);
     case "seeAnnouncement":
       return seeAnnouncement(state, input.by, input.id);
     case "announce":
@@ -139,7 +141,7 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
     case "createChannel":
       return createChannel(state, input.by, input.name, input.members);
     case "createThread":
-      return createThread(state, input.by, input.name, input.from);
+      return createThread(state, input.by, input.name, input.from, input.text);
     case "sharePlanet":
       return sharePlanet(state, input.by, input.planet, input.sectors, input.text);
     case "shareReport":

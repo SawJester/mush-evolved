@@ -1,11 +1,12 @@
 // Chat search (#617, epic #596): player-written chat across every channel a seat reads now, stored pages included,
 // with the access rules of a chat page, checked at the start and again on the state the answer is built from.
 import { describe, expect, it } from "vitest";
-import { CHAT_PAGE, chatSearchQuery, createChannel, leaveChannel, pushChat, sendChat, takeChatOutbox } from "../src/chat.ts";
+import { CHAT_PAGE, chatSearchFilter, createChannel, leaveChannel, pushChat, sendChat, takeChatOutbox } from "../src/chat.ts";
 import { CHAT_SEARCH_HITS, chatSearchResults, chatSearchScan, plainText, searchChatNow, searchFold } from "../src/chatSearch.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { parseGameMessage } from "../src/protocol.ts";
+import { swapMinds } from "../src/mind.ts";
 import { createGame } from "../src/rules.ts";
 import { GRAVEYARD_CHANNEL, MUSH_CHANNEL, type ChannelId, type ChatMessage, type GameState, type PlayerId } from "../src/types.ts";
 import { clone, makeSeats, must, player } from "./support.ts";
@@ -35,7 +36,9 @@ function game() {
       state = s;
       keep();
     },
-    search: (by: PlayerId, query: string, s: GameState = state) => searchChatNow(s, by, query, (key) => store.get(key)),
+    search: (by: PlayerId, query: string, s: GameState = state) => searchChatNow(s, by, { query }, (key) => store.get(key)),
+    /** A search by author: `query` may be empty. */
+    byAuthor: (by: PlayerId, author: PlayerId, query = "", s: GameState = state) => searchChatNow(s, by, { query, author }, (key) => store.get(key)),
   };
 }
 const texts = (r: { hits: { text: string }[] }) => r.hits.map((h) => h.text);
@@ -59,13 +62,22 @@ describe("chat search matching", () => {
     expect(texts(g.search("p1", "zzz"))).toEqual([]);
   });
 
-  it("only takes queries of 2 to 100 characters, trimmed", () => {
-    expect(chatSearchQuery(" ab ")).toBe("ab");
-    expect(chatSearchQuery("a")).toBeNull();
-    expect(chatSearchQuery("a".repeat(101))).toBeNull();
-    expect(chatSearchQuery(42)).toBeNull();
+  it("only takes queries of 2 to 100 characters, trimmed, or an empty one with an author", () => {
+    expect(chatSearchFilter(" ab ")).toEqual({ query: "ab" });
+    expect(chatSearchFilter("a")).toBeNull();
+    expect(chatSearchFilter("")).toBeNull();
+    expect(chatSearchFilter("a".repeat(101))).toBeNull();
+    expect(chatSearchFilter(42)).toBeNull();
+    expect(chatSearchFilter("  ", "p1")).toEqual({ query: "", author: "p1" });
+    expect(chatSearchFilter("a", "p1")).toBeNull();
+    expect(chatSearchFilter("a".repeat(101), "p1")).toBeNull();
+    expect(chatSearchFilter("ab", "")).toBeNull();
+    expect(chatSearchFilter("ab", 7)).toBeNull();
+    expect(chatSearchFilter("ab", "x".repeat(65))).toBeNull();
     expect(parseGameMessage(JSON.stringify({ type: "chatSearch", query: "  hello " }))).toEqual({ type: "chatSearch", query: "hello" });
     expect(parseGameMessage(JSON.stringify({ type: "chatSearch", query: " x " }))).toBeNull();
+    expect(parseGameMessage(JSON.stringify({ type: "chatSearch", query: "", author: "p3" }))).toEqual({ type: "chatSearch", query: "", author: "p3" });
+    expect(parseGameMessage(JSON.stringify({ type: "chatSearch", query: "", author: ["p3"] }))).toBeNull();
   });
 
   it("never matches a system message, and a query of only markers finds nothing", () => {
@@ -101,7 +113,7 @@ describe("chat search results", () => {
     expect(r.hits[0]!.text).toBe(`hit ${4 * CHAT_PAGE - 1}`);
     expect(r.more).toBe(true);
     // The two held pages give 100 hits: no stored page is read.
-    const scan = chatSearchScan(g.state, player(g.state, "p1"), "hit");
+    const scan = chatSearchScan(g.state, player(g.state, "p1"), { query: "hit" });
     expect(scan.next().done).toBe(true);
   });
 
@@ -112,7 +124,7 @@ describe("chat search results", () => {
     g.say("p0", "botany", "x");
     for (let i = 0; i < 2 * CHAT_PAGE; i++) g.say("p0", "botany", `b ${i}`);
     const before = g.state;
-    const scan = chatSearchScan(before, player(before, "p1"), "needle");
+    const scan = chatSearchScan(before, player(before, "p1"), { query: "needle" });
     const keys = scan.next();
     expect(keys.done).toBe(false);
     // Meanwhile global's page 2, held when the scan began, leaves the state as page 4 begins.
@@ -124,6 +136,63 @@ describe("chat search results", () => {
   });
 });
 
+describe("chat search by author (#619)", () => {
+  it("finds everything an author said with no text, or only what they said that matches", () => {
+    const g = game();
+    g.say("p0", "global", "hello from zero");
+    g.say("p1", "global", "hello from one");
+    g.say("p0", "botany", "plants");
+    expect(texts(g.byAuthor("p2", "p0"))).toEqual(["plants", "hello from zero"]);
+    expect(texts(g.byAuthor("p2", "p0", "hello"))).toEqual(["hello from zero"]);
+    expect(texts(g.byAuthor("p2", "p1", "plants"))).toEqual([]);
+    // Your own messages too.
+    expect(texts(g.byAuthor("p0", "p0", "hello"))).toEqual(["hello from zero"]);
+  });
+
+  it("only narrows: never a system message, and a query of only markers still finds nothing", () => {
+    const g = game();
+    g.say("p0", "global", "words");
+    const s = clone(g.state);
+    pushChat(s, "global", { from: "p0", isBot: false, text: "", system: { key: "joined", params: {} } });
+    expect(texts(g.byAuthor("p1", "p0", "", s))).toEqual(["words"]);
+    expect(g.byAuthor("p1", "p0", "**").hits).toEqual([]);
+  });
+
+  it("gets no hits for an unknown author, the same as one who said nothing", () => {
+    const g = game();
+    g.say("p0", "global", "words");
+    expect(g.byAuthor("p1", "nobody")).toEqual({ hits: [], more: false });
+    expect(g.byAuthor("p1", "p3")).toEqual({ hits: [], more: false });
+  });
+
+  it("never finds an author's words in a channel you can't read, or a whisper you didn't hear", () => {
+    const g = game();
+    g.state = must(createChannel(g.state, "p0", "", ["p1"]));
+    const channel = g.state.channels.at(-1)!.id;
+    g.say("p0", channel, "secret plan");
+    g.say("p0", "global", "word one");
+    g.say("p0", "global", "word two");
+    expect(texts(g.byAuthor("p1", "p0"))).toEqual(["word two", "word one", "secret plan"]);
+    expect(texts(g.byAuthor("p2", "p0"))).toEqual(["word two", "word one"]);
+    const deaf = clone(g.state);
+    player(deaf, "p2").unheard = { global: [[1, 2]] };
+    expect(texts(g.byAuthor("p2", "p0", "", deaf))).toEqual(["word one"]);
+  });
+
+  it("matches the body that posted, not the mind playing it, across a Transfer", () => {
+    const g = game();
+    g.say("p0", "global", "mind A in body p0");
+    g.say("p1", "global", "mind B in body p1");
+    const s = clone(g.state);
+    swapMinds(s, player(s, "p0"), player(s, "p1"));
+    g.state = s;
+    g.say("p1", "global", "mind A in body p1");
+    g.say("p0", "global", "mind B in body p0");
+    expect(texts(g.byAuthor("p2", "p0"))).toEqual(["mind B in body p0", "mind A in body p0"]);
+    expect(texts(g.byAuthor("p2", "p1"))).toEqual(["mind A in body p1", "mind B in body p1"]);
+  });
+});
+
 describe("chat search never leaks", () => {
   it("skips a private channel you aren't in or have left, and one deleted mid-search", () => {
     const g = game();
@@ -132,7 +201,7 @@ describe("chat search never leaks", () => {
     g.say("p0", channel, "secret plan");
     expect(texts(g.search("p1", "secret"))).toEqual(["secret plan"]);
     expect(texts(g.search("p2", "secret"))).toEqual([]);
-    const scan = chatSearchScan(g.state, player(g.state, "p1"), "secret");
+    const scan = chatSearchScan(g.state, player(g.state, "p1"), { query: "secret" });
     const step = scan.next();
     g.state = must(leaveChannel(g.state, "p1", channel));
     expect(texts(g.search("p1", "secret"))).toEqual([]);
@@ -148,7 +217,7 @@ describe("chat search never leaks", () => {
     g.state = must(createChannel(g.state, "p0", "", ["p1"]));
     const channel = g.state.channels.at(-1)!.id;
     g.say("p0", channel, "secret plan");
-    const step = chatSearchScan(g.state, player(g.state, "p1"), "secret").next();
+    const step = chatSearchScan(g.state, player(g.state, "p1"), { query: "secret" }).next();
     expect(texts(chatSearchResults(g.state, "p1", step.value as ChatMessage[]))).toEqual(["secret plan"]);
     // The seat now plays p2, who isn't in the channel.
     expect(texts(chatSearchResults(g.state, "p2", step.value as ChatMessage[]))).toEqual([]);

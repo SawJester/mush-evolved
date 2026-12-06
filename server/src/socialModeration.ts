@@ -75,23 +75,36 @@ export function moderateSocial(msg: SocialMessage, by: PlayerId): ModeratedSocia
     if (!mod.ok) return { ok: false, error: "share_text_invalid", blocked: { type: msg.type, raw: msg.text, reason: mod.reason } };
     return { ok: true, input: { type: "sharePilgred", by, percent: msg.percent, text: mod.text }, raw: mod.text === msg.text ? undefined : msg.text };
   }
-  if (msg.type !== "chat" && msg.type !== "announce" && msg.type !== "createChannel" && msg.type !== "createThread" && msg.type !== "sharePlanet" && msg.type !== "shareReport") {
+  if (msg.type === "createThread") {
+    // The name as any thread name, never with links; a non-blank starter message (#589) as chat, links allowed.
+    const name = moderateChat(msg.name, undefined, undefined, { keepSafeLinks: false });
+    if (!name.ok) return { ok: false, error: name.reason, blocked: { type: msg.type, raw: msg.name, reason: name.reason } };
+    const { text: rawText, ...rest } = msg;
+    if (rawText === undefined || !rawText.trim()) {
+      return { ok: true, input: { ...rest, by, name: name.text }, raw: name.text === msg.name ? undefined : msg.name };
+    }
+    const text = moderateChat(rawText, undefined, undefined, { keepSafeLinks: true });
+    if (!text.ok) return { ok: false, error: text.reason, blocked: { type: msg.type, raw: rawText, reason: text.reason } };
+    const changed = name.text !== msg.name || text.text !== rawText;
+    return { ok: true, input: { ...rest, by, name: name.text, text: text.text }, raw: changed ? `${msg.name}\n---\n${rawText}` : undefined };
+  }
+  if (msg.type !== "chat" && msg.type !== "announce" && msg.type !== "createChannel" && msg.type !== "sharePlanet" && msg.type !== "shareReport") {
     return { ok: true, input: { ...msg, by } };
   }
   // A general announcement (#393) takes chat's limits and moderation.
-  const raw = msg.type === "chat" || msg.type === "announce" || msg.type === "sharePlanet" || msg.type === "shareReport" ? msg.text : (msg.name ?? "");
+  const raw = msg.type === "createChannel" ? (msg.name ?? "") : msg.text;
   // A private channel may be created without a name (it shows its day and cycle instead).
   if (msg.type === "createChannel" && !raw.trim()) return { ok: true, input: { ...msg, by, name: "" } };
   // A shared planet's text is longer than a chat message (owner, 2026-10-31); a shared report's takes the same limits.
   const sharing = msg.type === "sharePlanet" || msg.type === "shareReport";
   // Allowlisted links survive in text (#592), never in a channel or thread name.
-  const keepSafeLinks = msg.type !== "createChannel" && msg.type !== "createThread";
+  const keepSafeLinks = msg.type !== "createChannel";
   const mod = sharing
     ? moderateChat(raw, undefined, { length: MAX_SHARED_PLANET_LENGTH, lines: MAX_SHARED_PLANET_LINES }, { keepSafeLinks })
     : moderateChat(raw, undefined, undefined, { keepSafeLinks });
   // The size errors name chat's limits; a shared planet has its own.
   if (!mod.ok) return { ok: false, error: sharing ? "share_text_invalid" : mod.reason, blocked: { type: msg.type, raw, reason: mod.reason } };
-  const input: Input = msg.type === "createChannel" || msg.type === "createThread" ? { ...msg, by, name: mod.text } : { ...msg, by, text: mod.text };
+  const input: Input = msg.type === "createChannel" ? { ...msg, by, name: mod.text } : { ...msg, by, text: mod.text };
   return { ok: true, input, raw: mod.text === raw ? undefined : raw };
 }
 

@@ -70,7 +70,7 @@ let store: ChatReadStore;
 let focused: boolean;
 
 beforeEach(() => {
-  store = createChatReadStore({ key: "test", send: () => {}, storage: memoryStorage() });
+  store = createChatReadStore({ key: "test", send: () => true, storage: memoryStorage() });
   focused = true;
   vi.spyOn(document, "hasFocus").mockImplementation(() => focused);
   // A box unless something above is `hidden` (the only way these tests hide a feed).

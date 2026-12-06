@@ -5,6 +5,7 @@ import { handleAdmin } from "./adminRoutes.ts";
 import { handleAuth } from "./auth.ts";
 import { gameStoreFor } from "./gameStore.ts";
 import { crossOriginUpgrade } from "./origin.ts";
+import { withSecurityHeaders } from "./securityHeaders.ts";
 import { setupStoreFor } from "./setupStore.ts";
 import { shipStoreFor } from "./shipStore.ts";
 import { sweepRunning, sweepShips } from "./shipSweep.ts";
@@ -14,30 +15,35 @@ export { Matchmaker } from "./Matchmaker.ts";
 
 // /auth/* and /api/* are sign-in, accounts, setups, finished games and their replays (auth.ts, setupRoutes.ts,
 // gameRoutes.ts, replayRoutes.ts). /admin/* is operator tools, only where `ADMIN_TOKEN` is set (adminRoutes.ts). /parties/game-room/:id and /parties/matchmaker/:id go to the Durable Objects.
+async function route(request: Request, env: Env): Promise<Response> {
+  if (crossOriginUpgrade(request)) return new Response("Forbidden", { status: 403 });
+  const store = accountStoreFor(env);
+  // A session that ends leaves its newest ship, even one it died on and still watches.
+  const revokeSeats = async (accountId: string, sessionKey: string) => {
+    const [newest] = await store.ships(accountId);
+    if (newest) await (await getServerByName(env.GameRoom, newest.roomId)).revokeSession(sessionKey);
+  };
+  const admin = await handleAdmin(request, env, () => ({
+    ships: shipStoreFor(env),
+    openRooms: async () =>
+      (await Promise.all(LOBBY_LANGUAGES.map(async (lang) => (await getServerByName(env.Matchmaker, lang)).openRoomId()))).filter(
+        (id): id is string => id !== null,
+      ),
+    retire: async (roomId) => (await getServerByName(env.GameRoom, roomId)).retire(),
+    recheckLobbies: async () => {
+      await Promise.all(LOBBY_LANGUAGES.map(async (lang) => (await getServerByName(env.Matchmaker, lang)).recheckOpen()));
+    },
+  }));
+  if (admin) return admin;
+  const auth = await handleAuth(request, env, { store, setups: setupStoreFor(env), games: gameStoreFor(env), replays: env.REPLAYS, now: Date.now(), revokeSeats });
+  if (auth) return auth;
+  return (await routePartykitRequest(request, env)) ?? new Response("Not found", { status: 404 });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (crossOriginUpgrade(request)) return new Response("Forbidden", { status: 403 });
-    const store = accountStoreFor(env);
-    // A session that ends leaves its newest ship, even one it died on and still watches.
-    const revokeSeats = async (accountId: string, sessionKey: string) => {
-      const [newest] = await store.ships(accountId);
-      if (newest) await (await getServerByName(env.GameRoom, newest.roomId)).revokeSession(sessionKey);
-    };
-    const admin = await handleAdmin(request, env, () => ({
-      ships: shipStoreFor(env),
-      openRooms: async () =>
-        (await Promise.all(LOBBY_LANGUAGES.map(async (lang) => (await getServerByName(env.Matchmaker, lang)).openRoomId()))).filter(
-          (id): id is string => id !== null,
-        ),
-      retire: async (roomId) => (await getServerByName(env.GameRoom, roomId)).retire(),
-      recheckLobbies: async () => {
-        await Promise.all(LOBBY_LANGUAGES.map(async (lang) => (await getServerByName(env.Matchmaker, lang)).recheckOpen()));
-      },
-    }));
-    if (admin) return admin;
-    const auth = await handleAuth(request, env, { store, setups: setupStoreFor(env), games: gameStoreFor(env), replays: env.REPLAYS, now: Date.now(), revokeSeats });
-    if (auth) return auth;
-    return (await routePartykitRequest(request, env)) ?? new Response("Not found", { status: 404 });
+    // Every Worker response gets the security headers (#81); static files get theirs from web/public/_headers.
+    return withSecurityHeaders(await route(request, env));
   },
 
   // The daily cron (triggers.crons in wrangler.jsonc): expired sessions and sign-ups are deleted, and open

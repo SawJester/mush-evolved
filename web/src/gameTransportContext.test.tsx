@@ -34,7 +34,7 @@ describe("GameTransportScope (#608)", () => {
   });
 
   it("keeps GameScreen's live transport when there is one", () => {
-    const live: GameTransport = { send: () => false, request: () => false, isOpen: () => false };
+    const live: GameTransport = { send: () => false, request: () => false, isOpen: () => false, subscribe: () => () => {}, onAck: () => () => {} };
     const spy = vi.fn();
     const t = transportIn((probe) => (
       <GameTransportProvider value={live}>

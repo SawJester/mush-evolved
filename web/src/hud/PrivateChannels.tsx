@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { SubmitError } from "./SubmitError.tsx";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Dialog } from "@base-ui/react/dialog";
@@ -17,11 +19,13 @@ import { Popover } from "@base-ui/react/popover";
 import { Menu } from "@base-ui/react/menu";
 
 export interface ChannelHandlers {
-  onCreate: (name: string, members: PlayerId[]) => void;
+  /** These wait for the server's ack (#589): a form stays open, with what was entered, until it comes. */
+  onCreate: (name: string, members: PlayerId[]) => Submitted;
+  /** No form to keep: a refusal is an error notice (GameView). */
   onInvite: (channel: PrivateChannelId, player: string) => void;
-  onRename: (channel: PrivateChannelId, name: string) => void;
+  onRename: (channel: PrivateChannelId, name: string) => Submitted;
   onLeave: (channel: PrivateChannelId) => void;
-  onPostPlan?: (plan: PlanDraft) => void;
+  onPostPlan?: (plan: PlanDraft) => Submitted;
   onPlanAction?: (action: Action) => void;
 }
 
@@ -95,7 +99,7 @@ export function PrivateChannels({
   const { t } = useTranslation();
   const [creating, setCreating] = useState(false);
   // Channel ids that existed when you last created one, so the new one can be opened once the server's view has it.
-  const pendingPick = useRef<Set<PrivateChannelId> | null>(null);
+  const [pendingPick, setPendingPick] = useState<ReadonlySet<PrivateChannelId> | null>(null);
   // A channel left (or deleted) while open is gone from the view: back to the list.
   const current = view.privateChannels.find((c) => c.id === open);
   // Channels read through a Radio Piracy hack (`tapped`) take no slot and can't be left or invited to.
@@ -107,14 +111,12 @@ export function PrivateChannels({
   const free = Math.max(0, view.channelLimit - mine.length);
 
   useEffect(() => {
-    const before = pendingPick.current;
-    if (!before) return;
-    const made = view.privateChannels.find((c) => c.createdBy === view.you.id && !before.has(c.id));
-    if (made) {
-      onOpen(made.id);
-      pendingPick.current = null;
-    }
-  }, [view.privateChannels, view.you.id, onOpen]);
+    if (!pendingPick) return;
+    const made = view.privateChannels.find((c) => c.createdBy === view.you.id && !pendingPick.has(c.id));
+    if (!made) return;
+    setPendingPick(null);
+    onOpen(made.id);
+  }, [pendingPick, view.privateChannels, view.you.id, onOpen]);
 
   const row = (c: ViewChannel) => (
     <ThreadRow
@@ -181,9 +183,15 @@ export function PrivateChannels({
         candidates={view.players.filter((p) => p.alive).map((p) => p.id)}
         onOpenChange={setCreating}
         onSubmit={(name, members) => {
-          pendingPick.current = new Set(view.privateChannels.map((c) => c.id));
-          onCreate?.(name, members);
-          setCreating(false);
+          // Open the new channel once the view has it; the ack comes just before that view.
+          const before = new Set(view.privateChannels.map((c) => c.id));
+          const submitted = onCreate?.(name, members);
+          if (!submitted) setPendingPick(before);
+          else
+            void submitted.then((outcome) => {
+              if (outcome.ok) setPendingPick(before);
+            });
+          return submitted;
         }}
       />
       {current && onPostPlan && (
@@ -192,10 +200,8 @@ export function PrivateChannels({
           channel={current}
           open={composing}
           onOpenChange={onComposing}
-          onPost={(draft) => {
-            onPostPlan(draft);
-            onPane("plan");
-          }}
+          onPost={onPostPlan}
+          onPosted={() => onPane("plan")}
         />
       )}
     </>
@@ -306,7 +312,6 @@ export function ChannelMenu({
         onOpenChange={setInviting}
         onSubmit={(_, members) => {
           for (const m of members) onInvite?.(channel.id, m);
-          setInviting(false);
         }}
       />
       {rename && (
@@ -314,10 +319,7 @@ export function ChannelMenu({
           open={renaming}
           currentName={channel.name}
           onOpenChange={setRenaming}
-          onSubmit={(name) => {
-            onRename?.(channel.id, name);
-            setRenaming(false);
-          }}
+          onSubmit={(name) => onRename?.(channel.id, name)}
         />
       )}
     </>
@@ -333,14 +335,20 @@ function RenameChannelDialog({
   open: boolean;
   currentName: string;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (name: string) => void;
+  /** Closes the dialog once the server acks it (#589). */
+  onSubmit: (name: string) => Submitted;
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(currentName);
+  const saving = useSubmitState();
+  const { clear } = saving;
 
   useEffect(() => {
-    if (open) setName(currentName);
-  }, [open, currentName]);
+    if (open) {
+      setName(currentName);
+      clear();
+    }
+  }, [open, currentName, clear]);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -349,14 +357,17 @@ function RenameChannelDialog({
           className="channel-create-form"
           onSubmit={(e) => {
             e.preventDefault();
-            onSubmit(name);
+            if (!saving.pending) saving.run(onSubmit(name), () => onOpenChange(false));
           }}
         >
           <label className="field channel-create-name">
             <span className="field-label">{t("channels.renameLabel")}</span>
             <input value={name} onChange={(e) => setName(clipName(e.target.value, MAX_CHANNEL_NAME_LENGTH))} maxLength={nameRawCap(MAX_CHANNEL_NAME_LENGTH)} placeholder={t("channels.namePlaceholder")} autoFocus />
           </label>
-          <button type="submit">{t("channels.renameSubmit")}</button>
+          <SubmitError failure={saving.failure} />
+          <button type="submit" disabled={saving.pending}>
+            {t("channels.renameSubmit")}
+          </button>
         </form>
       </FramedDialog>
     </Dialog.Root>
@@ -381,17 +392,20 @@ function ChannelDialog({
   open: boolean;
   candidates: PlayerId[];
   onOpenChange: (open: boolean) => void;
-  onSubmit: (name: string, members: PlayerId[]) => void;
+  /** Create waits for the server's ack (#589), keeping the form until it comes; invites close at once. */
+  onSubmit: (name: string, members: PlayerId[]) => Submitted;
 }) {
   const { t } = useTranslation();
   const names = useNames();
   const [name, setName] = useState("");
   const [members, setMembers] = useState<PlayerId[]>([]);
+  const submitting = useSubmitState();
   const creating = mode === "create";
   const choices = view.players.filter((p) => candidates.includes(p.id));
   const reset = () => {
     setName("");
     setMembers([]);
+    submitting.clear();
   };
 
   return (
@@ -407,10 +421,12 @@ function ChannelDialog({
           className="channel-create-form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!creating && members.length === 0) return;
+            if ((!creating && members.length === 0) || submitting.pending) return;
             // Drop anyone who died, joined or filled up while the dialog was open.
-            onSubmit(name, members.filter((m) => choices.some((p) => p.id === m && !p.channelsFull)));
-            reset();
+            submitting.run(onSubmit(name, members.filter((m) => choices.some((p) => p.id === m && !p.channelsFull))), () => {
+              reset();
+              onOpenChange(false);
+            });
           }}
         >
           {creating && (
@@ -442,7 +458,8 @@ function ChannelDialog({
               })}
             </div>
           </fieldset>
-          <button type="submit" disabled={!creating && members.length === 0}>
+          <SubmitError failure={submitting.failure} />
+          <button type="submit" disabled={(!creating && members.length === 0) || submitting.pending}>
             {t(creating ? "channels.create" : "channels.invite")}
           </button>
         </form>

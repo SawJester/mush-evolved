@@ -15,6 +15,7 @@ import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { StatusIcon } from "./StatusIcons.tsx";
 import { SharePlanetForm } from "./SharePlanetForm.tsx";
+import type { Submitted } from "../reliableSubmit.ts";
 import "./settings.css";
 
 interface Props {
@@ -23,7 +24,7 @@ interface Props {
   /** The Astro terminal, when shown in its window: adds the tabs, scan and analyse buttons. */
   terminal?: EquipmentView;
   /** Shares a planet in the Astrophysics feature (not an action: free, with free text). Offered in the terminal window only. */
-  onShare?: (planet: string, sectors: (PlanetTag | null)[], text: string) => void;
+  onShare?: (planet: string, sectors: (PlanetTag | null)[], text: string) => Submitted;
 }
 
 const NEW_TAB = "new";
@@ -212,10 +213,8 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
           {sharing === planet.id && onShare ? (
             <SharePlanetForm
               planet={planet}
-              onPost={(sectors, text) => {
-                onShare(planet.id, sectors, text);
-                setSharing(null);
-              }}
+              onPost={(sectors, text) => onShare(planet.id, sectors, text)}
+              onPosted={() => setSharing(null)}
               onBack={() => {
                 refocusShare.current = true;
                 setSharing(null);

@@ -16,7 +16,7 @@ import { MAX_THREAD_NAME_LENGTH } from "./chat.ts";
 import { nameFits, nameRawCap } from "./emoteTokens.ts";
 import { PRESELECTION } from "./config.ts";
 import { isRecord } from "./helpers.ts";
-import { BLOCKED_WORDS, moderateChat } from "./moderation.ts";
+import { moderateChat } from "./moderation.ts";
 import { LOBBY_LANGUAGES, type LobbyLanguage, MAX_NAME_LENGTH, MAX_SETUP_ID_LENGTH } from "./protocol.ts";
 import type { ConfigOverrides } from "./types.ts";
 
@@ -171,7 +171,7 @@ export function knobsDiff(knobs: Readonly<SetupKnobs>): (keyof SetupKnobs)[] {
 // ---- Posting (#233)
 //
 // Each piece of text is moderated as chat is: invisible characters stripped, links removed, and the word list
-// (`BLOCKED_WORDS`, one list for every language) masked in every field whatever its language. A name is folded onto one
+// (slurList.ts, one list for every language) masked in every field whatever its language. A name is folded onto one
 // line. Masking or link removal can lengthen text, so the caps are checked again on the result.
 
 /** Why a setup's text was refused. Error codes, translated by the client. */
@@ -188,11 +188,11 @@ export function moderateSetupTexts(raw: SetupTexts): SetupTextsResult {
   for (const lang of LOBBY_LANGUAGES) {
     const entry = raw[lang];
     if (!entry) continue;
-    const name = moderateChat(entry.name.replace(/\s+/g, " "), BLOCKED_WORDS, { length: nameRawCap(MAX_SETUP_NAME_LENGTH), lines: 1 });
+    const name = moderateChat(entry.name.replace(/\s+/g, " "), undefined, { length: nameRawCap(MAX_SETUP_NAME_LENGTH), lines: 1 });
     if (!name.ok) return { ok: false, reason: name.reason === "empty_message" ? "name_empty" : "name_too_long", lang };
     if (!nameFits(name.text, MAX_SETUP_NAME_LENGTH)) return { ok: false, reason: "name_too_long", lang };
     // No line cap of its own beyond the length: blank lines are already folded to one.
-    const description = moderateChat(entry.description, BLOCKED_WORDS, {
+    const description = moderateChat(entry.description, undefined, {
       length: MAX_SETUP_DESCRIPTION_LENGTH,
       lines: MAX_SETUP_DESCRIPTION_LENGTH,
     });

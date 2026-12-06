@@ -51,3 +51,16 @@ The job reads two secrets from the `test` GitHub environment. Until they are set
 3. Optionally, in the repo's Settings > Environments > test, limit deployment branches to `main`.
 
 Worker secrets (OAuth client IDs and secrets, `docs/ops/sign-in.md`) live on the Worker, not in GitHub, and a deploy keeps them.
+
+## HTTPS on a custom domain (#81, #125)
+
+On `workers.dev` HTTPS is already forced: every `.dev` domain is on the browsers' HSTS preload list, so no browser
+will talk to it over plain HTTP. A custom domain (#125) gets none of that, so when one is added:
+
+- In the Cloudflare dashboard for the zone, turn on **SSL/TLS → Edge Certificates → Always Use HTTPS** (HTTP
+  requests are redirected) and set **Minimum TLS Version** to 1.2.
+- Send `Strict-Transport-Security: max-age=31536000` from both places headers come from: `web/public/_headers`
+  (static files) and `server/src/securityHeaders.ts` (Worker responses). Start without `includeSubDomains` and
+  `preload`: both are hard to undo and affect every subdomain of the zone.
+- Check from outside: `curl -sI http://<domain>/` answers a redirect to `https://`, and
+  `curl -sI https://<domain>/` and `curl -sI https://<domain>/api/me` both show the header.

@@ -12,6 +12,15 @@ in LICENSE for more details.
 The support drones' nicknames (DRONE_NAMES in shared/src/drones.ts) come from
 eMush, licensed AGPL-3.0, less one name.
 
+The chat filter's word list (shared/src/slurList.ts) is adapted from two
+sources. The French and Spanish entries marked "LDNOOBW" come from the List of
+Dirty, Naughty, Obscene, and Otherwise Bad Words
+(https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words),
+licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); they were
+pruned to slurs and rewritten as match patterns. The English entries marked
+"obscenity" are patterns from the English dataset of obscenity
+(https://github.com/jo3-l/obscenity), Copyright (c) 2025 Joseph Liu, licensed MIT.
+
 Exception: everything under Mush/ is not covered by this license. It is Motion
 Twin's work, licensed CC BY-NC-SA 4.0 (see Mush/LICENSE.txt and
 Mush/ATTRIBUTION.md), and stays under those terms: non-commercial only.

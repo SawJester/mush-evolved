@@ -18,6 +18,7 @@ import { ChatInput } from "./ChatInput.tsx";
 import { CycleDivider } from "./CycleDivider.tsx";
 import { dividerRow, windowDividers, type WindowDivider } from "./logWindowDivider.ts";
 import { FeedEntry, InfoMarker, NeronAvatar, NeronName, WarningMarker, isNeronMessage } from "./FeedEntry.tsx";
+import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { MessageEntry, senderOf } from "./Thread.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
@@ -300,6 +301,7 @@ export function RoomLog({
   const isLogRowUnread = (entry: LogLine) => logState.body === view.you.id && isLineUnread(logState, entry);
   const isChatRowUnread = (m: ChatLine) => !!chatStore && m.seq >= chatRead && !chatLocal.includes(m.seq) && (m.system !== undefined || m.from !== view.you.id);
 
+  const unsent = useOutboxCount(channel);
   const feedRef = useRef<HTMLOListElement>(null);
   useLiveChatRead(feedRef, channel, total, readable, unheard);
   useRoomChatJump(channel, readable, liveStartPage, oldestShown, setLoadedFrom, mode === "mine", feedRef);
@@ -322,7 +324,7 @@ export function RoomLog({
   return (
     <div className="thread">
       {view.you.alive && <ModeChips counts={{ room: chipCounts.room + roomChatUnread, mine: chipCounts.mine }} />}
-      <Scroller items={rows.length} scrollKey={`${here}:${mode}`}>
+      <Scroller items={rows.length + unsent} scrollKey={`${here}:${mode}`}>
         {/* aria-live is off here: new entries are spoken by the announcer (announce.ts), so a hidden tab still announces and bursts are batched. */}
         <div role="log" aria-live="off" aria-label={t("itrackie.tabs.room")}>
           {readable && mode !== "mine" && pages && oldestShown > 0 && (
@@ -338,7 +340,7 @@ export function RoomLog({
               {t("itrackie.roomLoadOlder")}
             </button>
           )}
-          {rows.length === 0 ? (
+          {rows.length === 0 && unsent === 0 ? (
             <p className="sub">{t("itrackie.roomEmpty")}</p>
           ) : (
             // The feed is one tab stop; arrow keys move between lines (feedKeys.ts), as in chat.
@@ -371,11 +373,14 @@ export function RoomLog({
                 </Fragment>
               ))}
               {dividersAt(rows.length)}
+              {/* Your unsent room chat (#588): shown in Personal too, since you wrote it, and in an empty room. */}
+              <OutboxRows channel={channel} characterOf={() => view.you.character} />
             </ol>
           )}
         </div>
       </Scroller>
-      {onSend && <ChatInput enabled={canPost} placeholder={t("itrackie.roomPlaceholder")} disabledPlaceholder={t("itrackie.roomReadOnly")} onSend={onSend} />}
+      {/* Keyed by the room's channel, so walking into another room swaps in its draft without remounting the box (#588). */}
+      {onSend && <ChatInput draftKey={channel} enabled={canPost} placeholder={t("itrackie.roomPlaceholder")} disabledPlaceholder={t("itrackie.roomReadOnly")} onSend={onSend} />}
     </div>
   );
 }

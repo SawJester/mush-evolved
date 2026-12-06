@@ -8,7 +8,7 @@
 // - What is open is remembered per device: a feature by name, a thread only if it is the same thread (ids restart
 //   every game).
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isRoomChannel, type PlayerView } from "@mush2/shared";
@@ -27,6 +27,7 @@ vi.hoisted(() => {
 import "../../src/i18n/index.ts";
 import { loadThreadsTab, resolveThread, saveThreadsTab } from "../../src/threadsTab.ts";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
+import type { SubmitOutcome } from "../../src/reliableSubmit.ts";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
 const BASE_VIEW = sampleView(sampleState());
@@ -79,7 +80,7 @@ describe("Threads tab", () => {
     expect(within(list).getByRole("button", { name: /Botany/ }).textContent).toMatch(/Day \d+ · Cycle \d+/);
   });
 
-  it("starts a thread from the + with a first message, posting it once the thread arrives", async () => {
+  it("starts a thread from the + with its first message in one request, opening it once it arrives (#589)", async () => {
     const user = userEvent.setup();
     const onChat = vi.fn();
     const onCreateThread = vi.fn();
@@ -91,16 +92,65 @@ describe("Threads tab", () => {
     await user.type(within(panel()).getByLabelText("Thread name"), "Repairs");
     await user.type(within(panel()).getByLabelText("First message"), "Who has a wrench?");
     await user.click(within(panel()).getByRole("button", { name: "Create thread" }));
-    expect(onCreateThread).toHaveBeenCalledWith("Repairs", undefined);
-    expect(onChat).not.toHaveBeenCalled();
-    // The form closes and clears.
+    expect(onCreateThread).toHaveBeenCalledWith("Repairs", undefined, "Who has a wrench?");
+    // Nothing waits for an ack here (the spy returns nothing): the form closes and clears at once.
     expect(within(panel()).queryByLabelText("Thread name")).toBeNull();
 
     const made: PlayerView = { ...view, threads: [{ id: "th-4", name: "Repairs", createdBy: view.you.id, cycle: 2 }] };
     rerender(itrackie(made, onChat, onCreateThread));
-    expect(onChat).toHaveBeenCalledWith("th-4", "Who has a wrench?");
+    expect(onChat).not.toHaveBeenCalled();
     expect(screen.getByRole("heading", { name: "Repairs" })).toBeTruthy();
     expect(loadThreadsTab()).toEqual({ kind: "thread", id: "th-4", by: view.you.id, cycle: 2 });
+  });
+
+  it("keeps the form, with what was typed, until the server acks the thread (#589)", async () => {
+    const user = userEvent.setup();
+    let answer!: (outcome: SubmitOutcome) => void;
+    const onCreateThread = vi.fn(() => new Promise<SubmitOutcome>((resolve) => (answer = resolve)));
+    const view: PlayerView = { ...BASE_VIEW, threads: [] };
+    render(itrackie(view, vi.fn(), onCreateThread));
+    await user.click(screen.getByRole("tab", { name: /^Threads/ }));
+    await user.click(screen.getByRole("button", { name: "Start a thread" }));
+    await user.type(within(panel()).getByLabelText("Thread name"), "Repairs");
+    await user.type(within(panel()).getByLabelText("First message"), "Who has a wrench?");
+    const create = within(panel()).getByRole("button", { name: "Create thread" });
+    await user.click(create);
+    // Waiting: Create is off, so a second press can't send it twice.
+    expect((create as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => answer({ ok: false, failure: { error: "cant_speak" } }));
+    expect((within(panel()).getByLabelText("Thread name") as HTMLInputElement).value).toBe("Repairs");
+    expect((within(panel()).getByLabelText("First message") as HTMLTextAreaElement).value).toBe("Who has a wrench?");
+    expect(within(panel()).getByRole("alert").textContent).toMatch(/^Not sent\./);
+    await user.click(create);
+    await act(async () => answer({ ok: false, failure: { lost: "timeout" } }));
+    expect(within(panel()).getByRole("alert").textContent).toBe("Not sent. The ship didn't answer.");
+    await user.click(create);
+    expect(within(panel()).queryByRole("alert")).toBeNull();
+    await act(async () => answer({ ok: true }));
+    expect(within(panel()).queryByLabelText("Thread name")).toBeNull();
+    expect(onCreateThread).toHaveBeenCalledTimes(3);
+  });
+
+  it("canceling an in-flight thread creation ignores its late settlement when reopened (#589)", async () => {
+    const user = userEvent.setup();
+    let firstAnswer!: (outcome: SubmitOutcome) => void;
+    const onCreateThread = vi.fn(() => new Promise<SubmitOutcome>((resolve) => (firstAnswer = resolve)));
+    const view: PlayerView = { ...BASE_VIEW, threads: [] };
+    render(itrackie(view, vi.fn(), onCreateThread));
+    await user.click(screen.getByRole("tab", { name: /^Threads/ }));
+    await user.click(screen.getByRole("button", { name: "Start a thread" }));
+    await user.type(within(panel()).getByLabelText("Thread name"), "Repairs");
+    await user.click(within(panel()).getByRole("button", { name: "Create thread" }));
+    expect((within(panel()).getByRole("button", { name: "Create thread" }) as HTMLButtonElement).disabled).toBe(true);
+
+    // Cancel while in flight, then reopen: Create is enabled again, and the stale ack neither closes nor errors it.
+    await user.click(within(panel()).getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Start a thread" }));
+    await user.type(within(panel()).getByLabelText("Thread name"), "Food");
+    expect((within(panel()).getByRole("button", { name: "Create thread" }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => firstAnswer({ ok: true }));
+    expect((within(panel()).getByLabelText("Thread name") as HTMLInputElement).value).toBe("Food");
+    expect(within(panel()).queryByRole("alert")).toBeNull();
   });
 
   it("creates a thread with no first message without posting", async () => {

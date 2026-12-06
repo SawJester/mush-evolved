@@ -36,6 +36,7 @@ import { ProjectTracker } from "./ProjectTracker.tsx";
 import { RebelTracker } from "./RebelTracker.tsx";
 import { ExpeditionReportDialog } from "./ExpeditionReportDialog.tsx";
 import { TAB_ICONS } from "../art/assets.ts";
+import type { Submitted } from "../reliableSubmit.ts";
 
 export type { ChannelHandlers };
 
@@ -100,12 +101,12 @@ export function ITrackie({
   /** Bumped each time the player acts; switches to the Room tab to show the result. */
   roomLogRequest: number;
   onChat: (channel: ChannelId, text: string, as?: string) => void;
-  /** Start a thread under global chat, from global message `from` or on its own. */
-  onCreateThread: (name: string, from?: number) => void;
+  /** Starts a thread under global chat, from global message `from` or on its own, with its first message when `text` isn't blank (#589). */
+  onCreateThread: (name: string, from: number | undefined, text: string) => Submitted;
   /** Tick or untick a checkbox in one of your own messages (`line` is 0-based). */
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
   /** Share one of your expedition reports in the Expeditions feature. Absent in a read-only view (a replay). */
-  onShareReport?: ((report: string, text: string) => void) | undefined;
+  onShareReport?: ((report: string, text: string) => Submitted) | undefined;
   /** Absent in a read-only view (a replay): no leaving, inviting or creating private channels. */
   channels?: ChannelHandlers | undefined;
 }) {
@@ -380,10 +381,7 @@ export function ITrackie({
               onMessage={setThreadMessage}
               starter={starter}
               onCancel={closeComposer}
-              onCreate={(name, from) => {
-                onCreateThread(name, from);
-                closeComposer();
-              }}
+              onCreate={onCreateThread}
               onChat={onChat}
               onToggle={onToggle}
             />

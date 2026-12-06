@@ -41,18 +41,31 @@ describe("useChatSearchClient", () => {
   it("drops an answer to any query but the latest", () => {
     const send = vi.fn();
     const { result } = renderHook(() => useChatSearchClient(send));
-    act(() => result.current.value.search("first"));
-    act(() => result.current.value.search("second"));
+    act(() => result.current.value.search({ query: "first" }));
+    act(() => result.current.value.search({ query: "second" }));
     expect(send).toHaveBeenLastCalledWith({ type: "chatSearch", query: "second" });
     act(() => void result.current.handle({ type: "chatSearch", query: "first", hits: [hit(1)], more: false }));
-    expect(result.current.value.state).toMatchObject({ query: "second", hits: null });
+    expect(result.current.value.state).toMatchObject({ filter: { query: "second" }, hits: null });
     act(() => void result.current.handle({ type: "chatSearch", query: "second", hits: [hit(2)], more: true }));
-    expect(result.current.value.state).toMatchObject({ query: "second", hits: [hit(2)], more: true });
+    expect(result.current.value.state).toMatchObject({ filter: { query: "second" }, hits: [hit(2)], more: true });
+  });
+
+  it("sends the author, and drops an answer for the same text with another author or none (#619)", () => {
+    const send = vi.fn();
+    const { result } = renderHook(() => useChatSearchClient(send));
+    act(() => result.current.value.search({ query: "", author: "p1" }));
+    act(() => result.current.value.search({ query: "", author: "p2" }));
+    expect(send).toHaveBeenLastCalledWith({ type: "chatSearch", query: "", author: "p2" });
+    act(() => void result.current.handle({ type: "chatSearch", query: "", author: "p1", hits: [hit(1)], more: false }));
+    act(() => void result.current.handle({ type: "chatSearch", query: "", hits: [hit(1)], more: false }));
+    expect(result.current.value.state).toMatchObject({ hits: null });
+    act(() => void result.current.handle({ type: "chatSearch", query: "", author: "p2", hits: [hit(2)], more: false }));
+    expect(result.current.value.state).toMatchObject({ filter: { query: "", author: "p2" }, hits: [hit(2)] });
   });
 
   it("stops waiting when the server refuses for searching too often, and passes the error on", () => {
     const { result } = renderHook(() => useChatSearchClient(vi.fn()));
-    act(() => result.current.value.search("first"));
+    act(() => result.current.value.search({ query: "first" }));
     let taken = true;
     act(() => void (taken = result.current.handle({ type: "error", message: "too_many_searches" })));
     expect(taken).toBe(false);
@@ -85,12 +98,33 @@ describe("the Search tab", () => {
     await userEvent.type(box, "ylophone ");
     expect(search).not.toHaveBeenCalled();
     await userEvent.keyboard("{Enter}");
-    expect(search).toHaveBeenCalledExactlyOnceWith("xylophone");
+    expect(search).toHaveBeenCalledExactlyOnceWith({ query: "xylophone" });
+  });
+
+  it("picks an author from the whole crew, yours and the dead included, and needs no text then (#619)", async () => {
+    const search = vi.fn();
+    const state = sampleState();
+    const dead = state.players.find((p) => p.id !== "p0")!;
+    dead.alive = false;
+    renderITrackie({ state: null, search }, state);
+    await userEvent.click(screen.getByRole("tab", { name: "Search" }));
+    const picker = screen.getByRole("combobox", { name: "Author" });
+    const options = within(picker).getAllByRole("option");
+    expect(options[0]!.textContent).toBe("Anyone");
+    expect(options.map((o) => (o as HTMLOptionElement).value).slice(1).sort()).toEqual(state.players.map((p) => p.id).sort());
+    await userEvent.selectOptions(picker, dead.id);
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(search).toHaveBeenCalledExactlyOnceWith({ query: "", author: dead.id });
+    // Back to anyone: text is needed again.
+    await userEvent.selectOptions(picker, "");
+    await userEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(search).toHaveBeenCalledOnce();
+    expect(screen.getByText("Type at least 2 characters.")).toBeTruthy();
   });
 
   it("lists the hits with where and when, and says 50+ when there were more", async () => {
     const hits = Array.from({ length: 50 }, (_, i) => hit(60 - i, `hit ${60 - i}`));
-    renderITrackie({ state: { query: "hit", hits, more: true, answer: 1 }, search: vi.fn() });
+    renderITrackie({ state: { filter: { query: "hit" }, hits, more: true, answer: 1 }, search: vi.fn() });
     await userEvent.click(screen.getByRole("tab", { name: "Search" }));
     expect(screen.getByText("50+ messages found: the newest 50 are shown.")).toBeTruthy();
     const results = screen.getByRole("list", { name: "Search results" });
@@ -104,7 +138,7 @@ describe("the Search tab", () => {
     const all = sampleView(state).chat.filter((m) => m.channel === "global");
     const template = all[0]!;
     const page = (p: number) => Array.from({ length: 50 }, (_, i) => ({ ...template, seq: p * 50 + i, text: `message ${p * 50 + i}` }));
-    renderITrackie({ state: { query: "message 10", hits: [hit(10)], more: false, answer: 1 }, search: vi.fn() }, state, page);
+    renderITrackie({ state: { filter: { query: "message 10" }, hits: [hit(10)], more: false, answer: 1 }, search: vi.fn() }, state, page);
     await userEvent.click(screen.getByRole("tab", { name: "Search" }));
     await userEvent.click(screen.getByRole("button", { name: /^Go to the message in Global chat/ }));
     expect(screen.getByRole("tab", { name: /Global chat/ }).getAttribute("aria-selected")).toBe("true");
@@ -119,7 +153,7 @@ describe("the Search tab", () => {
     const state = say(start, roomChannel(me.room), "over here", "p0");
     const line = sampleView(state).chat.find((m) => m.text === "over here")!;
     setRoomLogMode("mine");
-    renderITrackie({ state: { query: "over", hits: [line], more: false, answer: 1 }, search: vi.fn() }, state);
+    renderITrackie({ state: { filter: { query: "over" }, hits: [line], more: false, answer: 1 }, search: vi.fn() }, state);
     await userEvent.click(screen.getByRole("tab", { name: "Search" }));
     await userEvent.click(screen.getByRole("button", { name: /^Go to the message in / }));
     const panel = screen.getByRole("tabpanel", { name: "Room log" });
@@ -130,7 +164,7 @@ describe("the Search tab", () => {
   it("clicking the message itself goes there too", async () => {
     const state = say(sampleState(), "global", "hello there", "p1");
     const line = sampleView(state).chat.find((m) => m.text === "hello there")!;
-    renderITrackie({ state: { query: "hello", hits: [line], more: false, answer: 1 }, search: vi.fn() }, state);
+    renderITrackie({ state: { filter: { query: "hello" }, hits: [line], more: false, answer: 1 }, search: vi.fn() }, state);
     await userEvent.click(screen.getByRole("tab", { name: "Search" }));
     fireEvent.click(within(screen.getByRole("list", { name: "Search results" })).getByText("hello there"));
     const panel = screen.getByRole("tabpanel", { name: "Global chat" });

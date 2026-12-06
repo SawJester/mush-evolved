@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerView, type RoleCheat, type RoomId, type Spot, type Target } from "@mush2/shared";
+import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId,type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type RoleCheat, type RoomId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
@@ -22,8 +22,7 @@ import { LostPanel } from "./hud/LostPanel.tsx";
 import { PeekBar } from "./hud/PeekBar.tsx";
 import { TerminalDialog } from "./hud/TerminalDialog.tsx";
 import { EndScreen } from "./hud/EndScreen.tsx";
-import { BodyTakenDialog } from "./hud/BodyTakenDialog.tsx";
-import { AnnouncementPopup } from "./hud/GeneralAnnouncement.tsx";
+import { Acknowledgements } from "./hud/Acknowledgements.tsx";
 import { LaunchDialog } from "./hud/LaunchDialog.tsx";
 import { SelfHud } from "./hud/SelfHud.tsx";
 import { type ReplayHud, ReplayHudProvider } from "./hud/replayHud.tsx";
@@ -38,6 +37,7 @@ import { ServerClockContext, serverTime, type ServerClock } from "./hud/serverCl
 import { shipPace, type Corpse, type Drone, type Hostile, type Occupant } from "./iso/scene.ts";
 import { FIRE_ICON, orbitImage, skillIcon } from "./art/assets.ts";
 import { LeavingIsoRoom } from "./iso/LeavingRoom.tsx";
+import type { ScenePoint } from "./iso/IsoRoom.tsx";
 import { type DoorMove, recentDoorMoves } from "./iso/doorMoves.ts";
 import { useCheatRoom, useShipLayout } from "./iso/shipLayout.ts";
 import { useActingOn } from "./iso/useActingOn.ts";
@@ -52,7 +52,9 @@ import { reportedBrokenEquipment } from "./scene/plan.ts";
 import { useMobile } from "./useMobile.ts";
 import { SpaceBackdrop } from "./SpaceBackdrop.tsx";
 import { BackdropContext } from "./iso/backdrop.ts";
-import { GameTransportScope } from "./gameTransportContext.tsx";
+import { GameTransportProvider, useScopedTransport } from "./gameTransportContext.tsx";
+import { noticeFailure, requestReliably, type RequestOptions, type Submitted } from "./reliableSubmit.ts";
+import { useChatOutbox } from "./chatOutbox.ts";
 
 export interface GameViewProps {
   view: PlayerView;
@@ -99,7 +101,18 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const readOnly = !send;
   const view = useMemo(() => (readOnly ? { ...given, actions: [], chatChannels: [] } : given), [given, readOnly]);
   const post = (msg: GameClientMessage) => send?.(msg);
+  // Social intents wait for the server's ack (#589): the form that sent one keeps its fields until then.
+  const gameTransport = useScopedTransport(send);
+  const request = (msg: SocialMessage, options?: RequestOptions): Submitted => (readOnly ? undefined : requestReliably(gameTransport, msg, options));
+  // Chat goes through the live game's outbox, held until acked (#588); elsewhere (tests, the design kit) straight out.
+  const outbox = useChatOutbox();
+  const chat = (channel: ChannelId, text: string, as?: PlayerId) => {
+    if (outbox && send) outbox.submit(channel, text, as);
+    else post({ type: "chat", channel, text, ...(as !== undefined && { as }) });
+  };
   const [zoom, setZoom] = useState(defaultRoomZoom);
+  /** Where a middle-button drag pinned the room's camera, or null while it follows you. Only the recenter button or Escape clears it. */
+  const [pan, setPan] = useState<ScenePoint | null>(null);
   const names = useNames();
   const layout = useCheatRoom(useShipLayout(), view.you.room === CHEAT_ROOM);
   const roomTitleId = useId();
@@ -243,7 +256,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   /** Tapping what is already selected in the room (a person, equipment) deselects it, which shows yourself. Item tiles do the same in InventoryPanel. */
   const toggleSelect = (t: Target | null) => select(t && hasSelection && sameTarget(target, t) ? null : t);
   // Which room view overlay is open (inventory, notes or the minimap), and Escape's back-out order (#582).
-  const { focus, setFocus, openChange, holdEscape } = useRoomFocus({ active: hasSelection, back: () => setSelected(null) });
+  const { focus, setFocus, openChange, holdEscape } = useRoomFocus({ active: hasSelection, back: () => setSelected(null) }, { active: pan !== null, back: () => setPan(null) });
   /** Switches phone tabs, closing the room view's overlay in the same update, so no render shows it on the new tab. */
   const showPanel = (next: MobilePanel) => {
     setPanel(next);
@@ -274,7 +287,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const turret = terminal?.type === "TURRET_COMMAND" && view.hunters.turrets ? terminal : null;
 
   return (
-    <GameTransportScope send={send}>
+    <GameTransportProvider value={gameTransport}>
     <ServerClockContext.Provider value={clock}>
     <ReplayHudProvider value={replayHud ?? null}>
     <BackdropContext value={mobile ? null : backdrop}>
@@ -290,17 +303,15 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onClose={() => setTerminalId(null)}
           selected={target}
           onSelect={select}
-          onSharePlanet={(planet, sectors, text) => post({ type: "sharePlanet", planet, sectors, text })}
-          onSharePlants={(plants, text) => post({ type: "sharePlants", plants, text })}
-          onSharePilgred={(percent, text) => post({ type: "sharePilgred", percent, text })}
-          onShareProjects={() => post({ type: "shareProjects" })}
+          onSharePlanet={(planet, sectors, text) => request({ type: "sharePlanet", planet, sectors, text })}
+          onSharePlants={(plants, text) => request({ type: "sharePlants", plants, text })}
+          onSharePilgred={(percent, text) => request({ type: "sharePilgred", percent, text })}
+          onShareProjects={() => noticeFailure(request({ type: "shareProjects" }))}
         />
       )}
       <EndScreen view={view} open={view.phase === "ended" && !endClosed} onOpenChange={(open) => setEndClosed(!open)} replayId={replayId} />
       <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />
-      {!readOnly && !comatose && <BodyTakenDialog view={view} onAcknowledge={() => post({ type: "acknowledgeTransfer" })} />}
-      {/* After the body-taken pop-up, which is acknowledged first (it is about you). */}
-      {!readOnly && !comatose && view.you.bodyTakenBy === undefined && <AnnouncementPopup view={view} onSeen={(id) => post({ type: "seeAnnouncement", id })} />}
+      {!readOnly && !comatose && <Acknowledgements view={view} />}
       <TopBar
         view={view}
         strip={mobile}
@@ -333,8 +344,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             onDeselect={selected && target === selected ? () => select(null) : undefined}
             onKube={kube}
             onSpawnBot={spawnBot}
-            onRenameItem={(item, name) => post({ type: "renameItem", item, name })}
-            onAnnounce={readOnly ? undefined : (text, source) => post({ type: "announce", text, source })}
+            onRenameItem={(item, name) => request({ type: "renameItem", item, name })}
+            onAnnounce={readOnly ? undefined : (text, source) => request({ type: "announce", text, source })}
             onSelect={select}
           />
         </div>
@@ -348,7 +359,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             ) : turret ? (
               <TurretCockpit terminal={turret} view={view} layout={layout} onAction={act} onLeave={() => setTerminalId(null)} />
             ) : isLostPlace(you.room) ? (
-              <LostPanel view={view} onShareReport={readOnly ? undefined : (report, text) => post({ type: "shareReport", report, text })} />
+              <LostPanel view={view} onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })} />
             ) : inIcarus ? (
               <IcarusPanel
                 view={view}
@@ -358,7 +369,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onAction={act}
                 planet={orbitImage(view.navigation.orbitPicture)}
                 leave={leaveIcarus}
-                onShareReport={readOnly ? undefined : (report, text) => post({ type: "shareReport", report, text })}
+                onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })}
               />
             ) : layout ? (
               <LeavingIsoRoom
@@ -377,6 +388,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 renderer={ROOM_RENDERER}
                 zoom={zoom}
                 onZoomStep={(dir) => setZoom((z) => stepZoom(z, dir) ?? z)}
+                pan={pan}
+                onPan={setPan}
                 equipment={view.roomEquipment}
                 reachable={reachable}
                 brokenDoors={brokenDoors}
@@ -435,6 +448,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onSelect={select}
                 zoom={zoom}
                 onZoom={setZoom}
+                onRecenter={pan ? () => setPan(null) : undefined}
                 open={focus === "inventory"}
                 onOpenChange={openChange.inventory}
               />
@@ -499,8 +513,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onMore={() => showPanel("inspect")}
                 onKube={kube}
                 onSpawnBot={spawnBot}
-                onRenameItem={(item, name) => post({ type: "renameItem", item, name })}
-                onAnnounce={readOnly ? undefined : (text, source) => post({ type: "announce", text, source })}
+                onRenameItem={(item, name) => request({ type: "renameItem", item, name })}
+                onAnnounce={readOnly ? undefined : (text, source) => request({ type: "announce", text, source })}
               />
             )}
           </div>
@@ -510,19 +524,19 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           view={view}
           roomLogRequest={roomLogRequest}
           quiet={readOnly}
-          onChat={(channel, text, as) => post({ type: "chat", channel, text, ...(as !== undefined && { as }) })}
-          onCreateThread={(name, from) => post(from === undefined ? { type: "createThread", name } : { type: "createThread", name, from })}
-          onToggle={(channel, seq, line) => post({ type: "toggleCheckbox", channel, seq, line })}
-          onShareReport={readOnly ? undefined : (report, text) => post({ type: "shareReport", report, text })}
+          onChat={chat}
+          onCreateThread={(name, from, text) => request({ type: "createThread", name, ...(from !== undefined && { from }), ...(text?.trim() && { text }) })}
+          onToggle={(channel, seq, line) => noticeFailure(request({ type: "toggleCheckbox", channel, seq, line }, { reuse: false }))}
+          onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })}
           channels={
             readOnly
               ? undefined
               : {
-                  onCreate: (name, members) => post({ type: "createChannel", name, members }),
-                  onInvite: (channel, player) => post({ type: "invite", channel, player }),
-                  onRename: (channel, name) => post({ type: "renameChannel", channel, name }),
-                  onLeave: (channel) => post({ type: "leaveChannel", channel }),
-                  onPostPlan: (plan) => post({ type: "postPlan", plan }),
+                  onCreate: (name, members) => request({ type: "createChannel", name, members }),
+                  onInvite: (channel, player) => noticeFailure(request({ type: "invite", channel, player })),
+                  onRename: (channel, name) => request({ type: "renameChannel", channel, name }),
+                  onLeave: (channel) => noticeFailure(request({ type: "leaveChannel", channel })),
+                  onPostPlan: (plan) => request({ type: "postPlan", plan }),
                   // Plan actions stay on the Private tab (no room-log switch or character walk-up).
                   onPlanAction: (action) => post({ type: "action", action }),
                 }
@@ -537,6 +551,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     </BackdropContext>
     </ReplayHudProvider>
     </ServerClockContext.Provider>
-    </GameTransportScope>
+    </GameTransportProvider>
   );
 }

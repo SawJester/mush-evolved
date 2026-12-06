@@ -155,7 +155,8 @@ export function createChatReadStore({
 }: {
   /** `chatReadKey(roomId, token)`. */
   key: string;
-  send: (msg: GameClientMessage) => void;
+  /** Whether the message went out (#609). */
+  send: (msg: GameClientMessage) => boolean;
   storage?: StorageLike | undefined;
 }): ChatReadStore {
   let read: ChatRead = {};
@@ -195,9 +196,10 @@ export function createChatReadStore({
     if (dirty.size === 0) return;
     const out: ChatRead = {};
     for (const c of dirty) out[c] = read[c] ?? 0;
+    // A send that didn't go out (socket down, #609) leaves everything dirty: the reconnect's flush sends it.
+    if (!send({ type: "chatRead", read: out })) return;
     dirty.clear();
     lastSent = Date.now();
-    send({ type: "chatRead", read: out });
   };
   const schedule = () => {
     if (timer !== undefined || dirty.size === 0) return;

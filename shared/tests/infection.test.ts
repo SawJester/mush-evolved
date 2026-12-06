@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { sendChat } from "../src/chat.ts";
 import { MODIFIERS } from "../src/modifiers.ts";
+import { cure } from "../src/infection.ts";
+import { acknowledgeConversion } from "../src/mind.ts";
+import { applyInput } from "../src/replay.ts";
+import { parseGameMessage } from "../src/protocol.ts";
 import { createGame, legalIn, viewFor } from "../src/rules.ts";
 import type { Action, GameState, PlayerId, PlayerView } from "../src/types.ts";
 import { makeSeats, player, mustApply, noCharacterModifiers, testConfig } from "./support.ts";
@@ -32,6 +36,19 @@ const spikes = (s: GameState, n: number) => {
 };
 
 describe("conversion", () => {
+  it("leaves the convert a pop-up to acknowledge, in their own view only, until they close it or are cured", () => {
+    const three = spikes(ship(), 3);
+    expect(viewFor(three, "p1").you.convertedNotice).toBe(true);
+    for (const id of ["p0", "p2", "p3"]) expect(JSON.stringify(viewFor(three, id))).not.toContain("convertedNotice");
+    expect(acknowledgeConversion(three, "p2").ok).toBe(false);
+    const done = applyInput(three, { type: "acknowledgeConversion", by: "p1" });
+    expect(done.ok && player(done.state, "p1").convertedNotice).toBeUndefined();
+    expect(parseGameMessage(JSON.stringify({ type: "acknowledgeConversion", extra: 1 }))).toEqual({ type: "acknowledgeConversion" });
+    const cured = structuredClone(three);
+    cure(cured, player(cured, "p1"));
+    expect(player(cured, "p1").convertedNotice).toBeUndefined();
+  });
+
   it("happens at once when contamination reaches capacity, and not before", () => {
     const two = spikes(ship(), 2);
     expect(player(two, "p1").role).toBe("human");

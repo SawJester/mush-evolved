@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
@@ -27,7 +27,8 @@ vi.hoisted(() => {
 
 import "../../src/i18n/index.ts";
 import i18n from "../../src/i18n/index.ts";
-import { ChannelMenu } from "../../src/hud/PrivateChannels.tsx";
+import { ChannelMenu, PrivateChannels } from "../../src/hud/PrivateChannels.tsx";
+import type { SubmitOutcome } from "../../src/reliableSubmit.ts";
 import { sampleState } from "../../src/designKit/sampleView.ts";
 
 afterEach(() => {
@@ -126,5 +127,50 @@ describe("ChannelMenu invite (#515)", () => {
     await user.click(screen.getByRole("button", { name: "Invite" }));
     await waitFor(() => expect(onInvite).toHaveBeenCalledTimes(1));
     expect(onInvite).toHaveBeenCalledWith(channel, "p3");
+  });
+});
+
+describe("PrivateChannels create (#589)", () => {
+  it("opens the newly created channel even when the reconnect view arrives before its ack", async () => {
+    const user = userEvent.setup();
+    const { state } = makeChannelShip();
+    const beforeView = viewFor(state, "p0");
+    const created = createChannel(state, "p0", "Recon");
+    if (!created.ok) throw new Error(created.error);
+    const newId = created.state.channels.at(-1)!.id;
+    const afterView = viewFor(created.state, "p0");
+
+    let answer!: (outcome: SubmitOutcome) => void;
+    const onCreate = vi.fn(() => new Promise<SubmitOutcome>((resolve) => (answer = resolve)));
+    const onOpen = vi.fn();
+
+    const ui = (view: typeof beforeView) => (
+      <I18nextProvider i18n={i18n}>
+        <PrivateChannels
+          view={view}
+          open={null}
+          onOpen={onOpen}
+          pane="messages"
+          onPane={() => {}}
+          composing={false}
+          onComposing={() => {}}
+          onChat={() => {}}
+          onToggle={() => {}}
+          onCreate={onCreate}
+        />
+      </I18nextProvider>
+    );
+
+    const { rerender } = render(ui(beforeView));
+    await user.click(screen.getAllByRole("button", { name: "New channel" })[0]!);
+    await user.type(await screen.findByLabelText("New channel name"), "Recon");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    expect(onCreate).toHaveBeenCalledWith("Recon", []);
+
+    // View with the new channel arrives first (e.g. after reconnect), then the deduplicated ack.
+    rerender(ui(afterView));
+    expect(onOpen).not.toHaveBeenCalled();
+    await act(async () => answer({ ok: true }));
+    await waitFor(() => expect(onOpen).toHaveBeenCalledWith(newId));
   });
 });

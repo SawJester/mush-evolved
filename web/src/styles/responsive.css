@@ -361,9 +361,8 @@
     margin: 0;
   }
   /* The skill slots stay on the portrait's top-right, as on desktop, but
-     closer to the edge and smaller (31px, which still holds the 25px skill icons at 1x) so the four fit the portrait's
-     height (150px at 360px wide). */
-  .skill-slots,
+     smaller (31px, which still holds the 25px skill icons at 1x) so the four fit the portrait's
+     height (150px at 360px wide); status icons move closer to the top edge to match. */
   .inspect-figure-art .status-icons {
     top: 0.3rem;
   }

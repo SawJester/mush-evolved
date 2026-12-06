@@ -45,7 +45,7 @@ describe("Stun Stick", () => {
     expect([stats.expoStrength, stats.dirtyChance, ITEM_TYPES[STICK]!.dismantle, ITEM_TYPES[STICK]!.repairChance]).toEqual([
       1, 0.25, { metal: 1, plastic: 0, chance: 0.5 }, 0.25,
     ]);
-    expect(stats.hitOutcomes.map((o) => [o.weight, o.effects?.damageDelta ?? 0])).toEqual([[75, 0], [10, 1], [3, 2]]);
+    expect(stats.hitOutcomes.map((o) => [o.weight, o.effects?.damageDelta ?? 0])).toEqual([[75, 0], [10, 1], [5, 2]]);
     expect(stats.hitOutcomes.map((o) => o.effects!.injuries!.find((i) => i.injury === STUN)!.chance)).toEqual([0.5, 1, 1]);
     expect(stats.missOutcomes.map((o) => o.weight)).toEqual([75, 3, 3, 2, 3, 1]);
   });

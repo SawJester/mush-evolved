@@ -7,13 +7,14 @@ import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import "./settings.css";
 
-export function BodyTakenDialog({ view, onAcknowledge }: { view: PlayerView; onAcknowledge: () => void }) {
+/** `dismissed`: acknowledged here, though the view may not show it yet (Acknowledgements.tsx). */
+export function BodyTakenDialog({ view, dismissed = false, onAcknowledge }: { view: PlayerView; dismissed?: boolean; onAcknowledge: () => void }) {
   const { t } = useTranslation();
   const names = useNames();
   const taker = view.you.bodyTakenBy;
   // Escape and the backdrop don't close it (onOpenChange ignored): acknowledging is the only way out.
   return (
-    <Dialog.Root open={taker !== undefined} onOpenChange={() => {}}>
+    <Dialog.Root open={taker !== undefined && !dismissed} onOpenChange={() => {}}>
       <Dialog.Portal>
         <Dialog.Backdrop className="settings-backdrop" />
         <Dialog.Popup className="settings-popup body-taken">

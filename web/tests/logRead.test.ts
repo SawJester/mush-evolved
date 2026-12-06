@@ -104,8 +104,15 @@ const KEY = logReadKey("room1", "secret-token");
 
 function setup(storage: ReturnType<typeof memoryStorage> | undefined = memoryStorage()) {
   const sent: GameClientMessage[] = [];
-  const store = createLogReadStore({ key: KEY, send: (m) => sent.push(m), storage });
-  return { store, sent, storage };
+  // Whether the socket is open: while it isn't, a send doesn't go out (#609).
+  const link = { open: true };
+  const send = (m: GameClientMessage) => {
+    if (!link.open) return false;
+    sent.push(m);
+    return true;
+  };
+  const store = createLogReadStore({ key: KEY, send, storage });
+  return { store, sent, storage, link };
 }
 
 beforeEach(() => {
@@ -179,6 +186,22 @@ describe("room log read store (#513)", () => {
     store.fromServer({});
     vi.advanceTimersByTime(SEND_EVERY_MS);
     expect(sent).toEqual([{ type: "logRead", read: { "r:BRIDGE": 1 } }]);
+  });
+
+  it("leaves the server's counts as they were when a send doesn't go out, and sends on reconnect (#609)", () => {
+    const { store, sent, link } = setup();
+    const v = view([line(0, "a"), line(1, "b")]);
+    store.onView(v);
+    store.fromServer({});
+    link.open = false;
+    store.markRead("r:BRIDGE:0");
+    store.flush();
+    expect(sent).toEqual([]);
+    link.open = true;
+    store.flush();
+    expect(sent).toEqual([{ type: "logRead", read: { "r:BRIDGE": 1 } }]);
+    store.flush();
+    expect(sent).toHaveLength(1);
   });
 
   it("resets read state when the body changes (Transfer)", () => {

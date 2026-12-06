@@ -4,6 +4,7 @@ import {
   CHEAT_ROOM,
   CHAT_PAGE,
   chatPageKey,
+  MAX_CHAT_LENGTH,
   type ChannelId,
   type ChatMessage,
   DEFAULT_CONFIG,
@@ -19,8 +20,10 @@ import {
   type GameSetup,
   type RecordedInput,
   type SeatStarts,
+  TOO_MANY_SOCKETS_CLOSE,
 } from "@mush2/shared";
 import { describe, expect, it, vi } from "vitest";
+import { addDisease } from "../../shared/src/diseases.ts";
 
 const { configBump } = vi.hoisted(() => ({ configBump: { maxAp: undefined as number | undefined } }));
 vi.mock("../../shared/src/config.ts", async (importOriginal) => {
@@ -55,7 +58,7 @@ vi.mock("../../shared/src/viewHistory.ts", async (importOriginal) => {
   const mod = await importOriginal<typeof import("../../shared/src/viewHistory.ts")>();
   return { ...mod, historyStep: breakable("historyStep", mod.historyStep) };
 });
-import { FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
+import { FakeConnection, FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
 import {
   GameRoom,
   type Conn,
@@ -214,6 +217,24 @@ describe("GameRoom input handling", () => {
     expect(await slowDowns(DEV)).toBe(0);
   });
 
+  it("caps open sockets per address, freeing a place when one closes (#626)", async () => {
+    const { room } = await newRoom();
+    const from = (ip: string, id: string): Conn => {
+      const conn: Conn = new FakeConnection(id);
+      (room as unknown as FakeServer).connections.add(conn as never);
+      void room.onConnect(conn as never, { request: new Request("http://x/parties/game-room/r?token=tok0", { headers: { "CF-Connecting-IP": ip } }) } as never);
+      return conn;
+    };
+    const open = Array.from({ length: 8 }, (_, i) => from("1.2.3.4", `s${i}`));
+    expect(open.every((c) => c.closed === null)).toBe(true);
+    const ninth = from("1.2.3.4", "s8");
+    expect(ninth.closed?.code).toBe(TOO_MANY_SOCKETS_CLOSE);
+    // Another address has its own.
+    expect(from("5.6.7.8", "t0").closed).toBeNull();
+    open[0]!.close(1000, "bye");
+    expect(from("1.2.3.4", "s9").closed).toBeNull();
+  });
+
   it("rate limits per seat, so reconnecting or a second device doesn't reset or double it (#285)", async () => {
     const { room } = await newRoom();
     const c = connect(room, "tok0", "same-id");
@@ -295,6 +316,73 @@ describe("GameRoom cheats", () => {
 
 describe("GameRoom chat", () => {
   const channel = CHAT_CHANNELS[0]!;
+
+  it("starts a thread and its first message in one input, under chat's rules and hooks (#589)", async () => {
+    const { room, storage } = await newRoom();
+    const a = connect(room, "tok0");
+    const internals = room as unknown as { chatLimiter: object; chatRead: Map<string, object>; botDriver: { wakeBots: (...args: unknown[]) => void } };
+    const proto = Object.getPrototypeOf(room) as { allow: (limiter: object, seat: string) => boolean; raiseChatRead: () => Promise<void> };
+    const allow = vi.spyOn(proto, "allow");
+    const raise = vi.spyOn(proto, "raiseChatRead");
+    const wake = vi.spyOn(internals.botDriver, "wakeBots");
+    try {
+      // Refused starters leave no thread: too long for chat (moderation), then blank after Missing Teeth (the rules).
+      await send(room, a, { type: "createThread", name: "Plans", text: "x".repeat(MAX_CHAT_LENGTH + 1), reqId: "r-long" });
+      expect(lastMsg(a)).toMatchObject({ type: "ack", id: "r-long", error: "message_too_long" });
+      const game = gameOf(room);
+      const healthy = game.players.find((p) => p.id === "p0")!;
+      const teeth = structuredClone(healthy);
+      addDisease(game, teeth, "missing_teeth_injury");
+      game.players = game.players.map((p) => (p.id === "p0" ? teeth : p));
+      await send(room, a, { type: "createThread", name: "Plans", text: "TFVSDL", reqId: "r-teeth" });
+      expect(lastMsg(a)).toMatchObject({ type: "ack", id: "r-teeth", error: "empty_message" });
+      game.players = game.players.map((p) => (p.id === "p0" ? healthy : p));
+      expect(gameOf(room).threads).toEqual([]);
+      expect([...storage.data.keys()].some((k) => k.startsWith("input:"))).toBe(false);
+
+      allow.mockClear();
+      await send(room, a, { type: "createThread", name: "Plans", text: "who has the wrench?", reqId: "r-ok" });
+      expect(a.messages<{ type: string; id?: string }>().filter((m) => m.type === "ack" && m.id === "r-ok")).toEqual([{ type: "ack", id: "r-ok" }]);
+      expect(allow.mock.calls.filter(([limiter]) => limiter === internals.chatLimiter)).toHaveLength(1);
+      const thread = gameOf(room).threads[0]!.id;
+      const message = gameOf(room).chat.at(-1)!;
+      expect(message).toMatchObject({ channel: thread, from: "p0", text: "who has the wrench?" });
+      expect(wake).toHaveBeenCalledWith("p0", thread, 0);
+      expect(raise).toHaveBeenCalledWith("p0", { [thread]: 1 });
+      const record = [...(await storage.list({ prefix: "input:" })).values()] as RecordedInput[];
+      expect(record).toHaveLength(1);
+      expect(record[0]).toMatchObject({ input: { type: "createThread", name: "Plans", text: "who has the wrench?" }, chatId: message.id });
+      const json = <T>(v: unknown) => JSON.parse(JSON.stringify(v)) as T;
+      const setup = json<GameSetup>(await storage.get("setup"));
+      const { game: stored, overrides } = json<{ game: object; overrides: ConfigOverrides }>(await storage.get("game"));
+      expect(rebuildGame(setup, json(record))).toEqual({ ...stored, config: resolveConfig(overrides) });
+    } finally {
+      allow.mockRestore();
+      raise.mockRestore();
+      wake.mockRestore();
+    }
+  });
+
+  it("wakes no bot for an announcement, but marks it read (#589)", async () => {
+    const { room } = await newRoom();
+    const a = connect(room, "tok0");
+    const internals = room as unknown as { botDriver: { wakeBots: (...args: unknown[]) => void } };
+    const raise = vi.spyOn(Object.getPrototypeOf(room) as { raiseChatRead: () => Promise<void> }, "raiseChatRead");
+    const wake = vi.spyOn(internals.botDriver, "wakeBots");
+    try {
+      // A Megaphone lets anyone announce.
+      gameOf(room).items.push({ id: "it-mega", type: "megaphone", at: { kind: "player", id: "p0" } } as never);
+      // Everything before it is read, so posting it raises the poster's read count.
+      (room as unknown as { chatRead: Map<string, object> }).chatRead.set("p0", { announcements: gameOf(room).chatSeq.announcements ?? 0 });
+      await send(room, a, { type: "announce", text: "Meeting at the bridge", source: "megaphone" });
+      expect(gameOf(room).chat.some((m) => m.from === "p0" && m.announcement !== undefined)).toBe(true);
+      expect(raise).toHaveBeenCalled();
+      expect(wake).not.toHaveBeenCalled();
+    } finally {
+      raise.mockRestore();
+      wake.mockRestore();
+    }
+  });
 
   it("refuses blocked text, stores it for moderators only, and never records it as game input", async () => {
     const { room, storage } = await newRoom();
@@ -861,6 +949,29 @@ describe("GameRoom persistence", () => {
         vi.setSystemTime(Date.now() + 10_001);
         await send(room, c1, { type: "chatSearch", query: "n" });
         expect(c1.messages<GameServerMessage>().at(-1)).toEqual({ type: "error", message: "malformed_message" });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("filters by the body that posted, echoing the whole filter, with or without text (#619)", async () => {
+      vi.useFakeTimers({ now: 1_000_000 });
+      try {
+        const { room, c0, c1 } = await searchRoom(["needle old", ...filler(2 * CHAT_PAGE, "x"), "needle new"]);
+        const author = lastView(c0).you.id;
+        await send(room, c1, { type: "chatSearch", query: "", author });
+        const all = c1.messages<GameServerMessage>().at(-1) as Search;
+        expect(all).toMatchObject({ type: "chatSearch", query: "", author, more: true });
+        expect(all.hits[0]!.text).toBe("needle new");
+        vi.setSystemTime(Date.now() + 10_001);
+        await send(room, c1, { type: "chatSearch", query: "needle", author });
+        expect((c1.messages<GameServerMessage>().at(-1) as Search).hits.map((h) => h.text)).toEqual(["needle new", "needle old"]);
+        // Someone who said none of it, and an id nobody has: no hits, no error.
+        for (const other of [lastView(c1).you.id, "nobody"]) {
+          vi.setSystemTime(Date.now() + 10_001);
+          await send(room, c1, { type: "chatSearch", query: "needle", author: other });
+          expect(c1.messages<GameServerMessage>().at(-1)).toEqual({ type: "chatSearch", query: "needle", author: other, hits: [], more: false });
+        }
       } finally {
         vi.useRealTimers();
       }

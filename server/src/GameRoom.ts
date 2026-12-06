@@ -4,10 +4,10 @@
 
 import { Server, getServerByName, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
 import {
-  ANNOUNCEMENTS_CHANNEL,
   applyInput,
   parseGameEnvelope,
   PING_FRAME,
+  TOO_MANY_SOCKETS_CLOSE,
   PONG_FRAME,
   isCheatMessage,
   isSocialMessage,
@@ -23,6 +23,7 @@ import {
   chatPageView,
   chatSearchResults,
   chatSearchScan,
+  type ChatSearchFilter,
   bodyOf,
   baseLineup,
   CHEAT_ROOM,
@@ -90,7 +91,7 @@ import { finishedEntry, gameStoreFor } from "./gameStore.ts";
 import { shipRow, shipStoreFor } from "./shipStore.ts";
 import { clockCycle, clockCycleStart, cycleMs, cycleOfDay } from "./cycleClock.ts";
 import { devModelCredentials, playerModelCredentials } from "./model.ts";
-import { RateLimiter } from "./rateLimit.ts";
+import { clientKey, overSocketCap, RateLimiter } from "./rateLimit.ts";
 import { hasActionText, moderateActionText, moderateSocial } from "./socialModeration.ts";
 import { Backoff } from "./backoff.ts";
 import { copyReplay, verifyReplay } from "./replayStore.ts";
@@ -162,6 +163,8 @@ const NOTE_REFUSED = "note_refused";
 
 /** A dev server (`DEV_SERVER`) allows this many times the usual message rate, so testing and scripted clients don't trip it. */
 export const DEV_RATE_SCALE = 10;
+/** How long an account that left a multiplayer ship during pre-selection must wait to board another (#627, owner 2026-12-05). */
+export const JOIN_COOLDOWN_MS = 5 * 60_000;
 
 /** A finished game whose entry in the list (#155) couldn't be written is tried again after this, doubling up to the max. */
 const LIST_RETRY_MS = 60_000;
@@ -306,6 +309,8 @@ interface SeatState {
   playerId: PlayerId;
   /** The token it connected with, so revoking the token closes it. */
   token: string;
+  /** The client's address as Cloudflare saw it (`clientKey`), for the per-address socket cap (#626). */
+  ip?: string;
 }
 
 export class GameRoom extends Server<Env> {
@@ -696,7 +701,8 @@ export class GameRoom extends Server<Env> {
       if (error) return error;
       // The account goes too: the unclaimed body has no player, and a game that ends now lists nobody for it.
       delete this.accounts[seat];
-      await this.freeSeat(seat);
+      // Leaving the queue starts a cooldown on boarding another multiplayer ship (#627).
+      await this.freeSeat(seat, this.singlePlayer ? undefined : Date.now() + JOIN_COOLDOWN_MS);
       // The open ship has a character free again.
       await this.tellMatchmaker();
       return null;
@@ -710,9 +716,10 @@ export class GameRoom extends Server<Env> {
    * Lets the seat's account off this ship: its tokens and sockets, its per-seat reading state, and its
    * `account_ships` row. Everything in memory goes before the first await: a D1 call lets other requests in, and an
    * unclaimed body can be taken over meanwhile (#529), so the leaver's socket must already be closed by then, and
-   * nothing after it may touch the seat's new holder.
+   * nothing after it may touch the seat's new holder. `cooldownUntil`: the account can't board a multiplayer ship
+   * until then (#627).
    */
-  private async freeSeat(seat: PlayerId): Promise<void> {
+  private async freeSeat(seat: PlayerId, cooldownUntil?: number): Promise<void> {
     const accountId = this.aboard[seat];
     delete this.aboard[seat];
     const dropped = new Set(Object.keys(this.tokens).filter((t) => this.tokens[t] === seat));
@@ -730,7 +737,7 @@ export class GameRoom extends Server<Env> {
     await this.persist();
     if (accountId) {
       try {
-        await accountStoreFor(this.env).leaveShip(accountId, this.name, Date.now());
+        await accountStoreFor(this.env).leaveShip(accountId, this.name, Date.now(), cooldownUntil);
       } catch (e) {
         // Carry on: `resume` finds the account no longer aboard, and the matchmaker then closes its row.
         logWarn("leave_ship_failed", { roomId: this.name, ...failure(e) });
@@ -1042,7 +1049,13 @@ export class GameRoom extends Server<Env> {
       connection.close(4001, "Invalid seat token");
       return;
     }
-    connection.setState({ playerId, token: token! });
+    const ip = clientKey(ctx.request);
+    const others = [...this.getConnections<SeatState>()].filter((c) => c.id !== connection.id);
+    if (overSocketCap(others, (c) => c.state?.ip, ip, this.devServer ? DEV_RATE_SCALE : 1)) {
+      connection.close(TOO_MANY_SOCKETS_CLOSE, "Too many connections");
+      return;
+    }
+    connection.setState({ playerId, token: token!, ip });
     this.send(connection, { type: "build", version: this.env.RULES_VERSION ?? "dev" });
     this.sendView(connection, playerId);
     this.sendChatRead(connection, playerId);
@@ -1192,7 +1205,7 @@ export class GameRoom extends Server<Env> {
     leaveShip: (_msg, { playerId, by, hooks }) => this.leaveShip(playerId, by, hooks),
     spawnBot: (msg, { playerId }) => this.spawnBots(playerId, msg.character),
     chatPage: (msg, { connection, playerId, by }) => this.sendChatPage(connection, playerId, by, msg.channel, msg.page),
-    chatSearch: (msg, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, msg.query),
+    chatSearch: ({ type: _, ...filter }, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, filter),
     // Read state (#400): stored per seat, never an input, and never answered, so a refusal, a rate limit and a count
     // that is no news look the same. Bot seats keep none.
     chatRead: async (msg, { connection, playerId }) => {
@@ -1210,6 +1223,7 @@ export class GameRoom extends Server<Env> {
     walk: (msg, { playerId, by }) => this.act({ ...msg, by }, undefined, this.bodyState(playerId)?.room),
     clearQueue: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     acknowledgeTransfer: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
+    acknowledgeConversion: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     seeAnnouncement: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     cheat: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     roleCheat: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
@@ -1303,26 +1317,25 @@ export class GameRoom extends Server<Env> {
       return moderated.error;
     }
     const { input } = moderated;
-    const error = await this.act(input, moderated.raw, undefined, hooks);
-    // An announcement's entry in the announcements channel (#393, #581) reads like your own chat message; it wakes no bot (bots never answer one).
+    // The sender's own messages this input appended (#589): chat, a thread's starter, a `shareReport` reply, an
+    // announcement's entry. A Radio Piracy spoof (`as`) is posted as its target, so it is never among them.
+    let own: readonly ChatMessage[] = [];
+    const error = await this.act(input, moderated.raw, undefined, { ...hooks, onPosted: (posted) => (own = posted.filter((m) => m.from === by)) });
+    if (error) return error;
     // The message is saved from here on, so these failures are logged, never sent back as unsent (`afterSave`).
-    if (!error && input.type === "announce" && !this.isBotSeat(playerId)) {
-      const count = this.game.chatSeq[ANNOUNCEMENTS_CHANNEL] ?? 0;
-      if ((this.chatRead.get(playerId)?.[ANNOUNCEMENTS_CHANNEL] ?? 0) >= count - 1) await this.afterSave(input.type, () => this.raiseChatRead(playerId, { [ANNOUNCEMENTS_CHANNEL]: count }));
-    }
-    if (!error && input.type === "chat") {
-      // A bots' machine line (machineLines.ts) is for code to parse, not a message to answer: no router call, nobody woken.
-      // A Radio Piracy spoof (`as`) wakes nobody: its target must never learn of it, and no bot routing may hint at it.
-      if (!isMachineLine(input.text) && input.as === undefined) await this.afterSave(input.type, () => this.botDriver.wakeBots(playerId, input.channel, depth));
+    for (const m of own) {
+      // An announcement's entry (#393, #581) wakes no bot (bots never answer one). A bots' machine line
+      // (machineLines.ts) is for code to parse, not a message to answer: no router call, nobody woken.
+      const machine = isMachineLine(m.text) || (input.type === "chat" && isMachineLine(input.text));
+      if (m.announcement === undefined && !machine) await this.afterSave(input.type, () => this.botDriver.wakeBots(playerId, m.channel, depth));
       // Posting reads only your own message (#513): the count moves past it when everything before it was read, and
       // older unread messages stay unread. Otherwise the poster's client keeps it in its local set until the count
       // catches up.
-      const count = this.game.chatSeq[input.channel] ?? 0;
-      if (!this.isBotSeat(playerId) && (this.chatRead.get(playerId)?.[input.channel] ?? 0) >= count - 1) {
-        await this.afterSave(input.type, () => this.raiseChatRead(playerId, { [input.channel]: count }));
+      if (!this.isBotSeat(playerId) && (this.chatRead.get(playerId)?.[m.channel] ?? 0) >= m.seq) {
+        await this.afterSave(input.type, () => this.raiseChatRead(playerId, { [m.channel]: m.seq + 1 }));
       }
     }
-    return error;
+    return null;
   }
 
   /**
@@ -1397,7 +1410,18 @@ export class GameRoom extends Server<Env> {
     input: Input,
     raw?: string,
     room?: string | null,
-    { joinAccount, onCommit, onSaved }: { joinAccount?: string; onCommit?: () => void; onSaved?: () => void } = {},
+    {
+      joinAccount,
+      onCommit,
+      onSaved,
+      onPosted,
+    }: {
+      joinAccount?: string;
+      onCommit?: () => void;
+      onSaved?: () => void;
+      /** In the commit block: the player messages the input appended, in order (none for most inputs). */
+      onPosted?: (posted: readonly ChatMessage[]) => void;
+    } = {},
   ): Promise<string | null> {
     if (!this.game) return "no_game";
     let next;
@@ -1420,6 +1444,7 @@ export class GameRoom extends Server<Env> {
     this.lastFull = next.full;
     this.inputs = next.seq + 1;
     onCommit?.();
+    onPosted?.(next.posted);
     try {
       await this.persist(next.entries, next.deletes, next.memories);
     } catch (e) {
@@ -1458,8 +1483,10 @@ export class GameRoom extends Server<Env> {
     const outbox = takeChatOutbox(game);
     const starts = this.startsAfter(game);
     const endedAt = this.endedAt ?? (game.phase === "ended" ? now : null);
-    // The player message the input posted (`chat`, or a reply appended by `shareReport`).
-    const chatId = game.chat.find((m) => m.id >= firstChatId && m.from !== null)?.id;
+    // The player messages the input appended (`chat`, a thread's starter, a reply appended by `shareReport`). A new
+    // message is always still in `game.chat`: sealing a page only moves out the ones before it.
+    const posted = game.chat.filter((m) => m.id >= firstChatId && m.from !== null);
+    const chatId = posted[0]?.id;
     const full = fullViewFor(game, starts);
     const oldStarts = this.starts;
     const history = historyStep(this.lastFull, () => fullViewFor(before, oldStarts), full, input.type === "cycle", this.build);
@@ -1475,7 +1502,7 @@ export class GameRoom extends Server<Env> {
     const deletes = outbox.dropped.flatMap(({ channel, pages }) => Array.from({ length: pages }, (_, page) => chatPageKey(channel, page)));
     // Each bot's memory is taken once, here, and saved with the game (#440).
     const memories = this.botDriver.memories();
-    return { ok: true as const, game, starts, endedAt, full, seq, entries, deletes, memories };
+    return { ok: true as const, game, starts, endedAt, full, seq, entries, deletes, memories, posted };
   }
 
   /**
@@ -1587,12 +1614,12 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Answers a `chatSearch` (#617, chatSearch.ts). The scan copies the pages held in the state before the first read,
+   * Answers a `chatSearch` (#617, chatSearch.ts), echoing its whole filter (query and author, #619). The scan copies the pages held in the state before the first read,
    * so a page sealing meanwhile is neither lost nor read twice; stored pages are read in rounds, 128 keys a call. The
    * hits are then checked again for the body the seat plays now (`chatSearchResults`). Not an input: nothing is
    * recorded and no view changes. The only error is the rate limit (a bad query fails to parse).
    */
-  private async sendChatSearch(conn: Connection, seat: PlayerId, by: PlayerId, query: string): Promise<void> {
+  private async sendChatSearch(conn: Connection, seat: PlayerId, by: PlayerId, filter: ChatSearchFilter): Promise<void> {
     if (!this.allow(this.searchLimiter, seat)) {
       this.send(conn, { type: "error", message: "too_many_searches" });
       return;
@@ -1601,7 +1628,7 @@ export class GameRoom extends Server<Env> {
     // No body, no channels: the same empty answer as a search that found nothing.
     let candidates: ChatMessage[] = [];
     if (this.game && body) {
-      const scan = chatSearchScan(this.game, body, query);
+      const scan = chatSearchScan(this.game, body, filter);
       let step = scan.next();
       while (!step.done) {
         const keys = step.value;
@@ -1616,7 +1643,7 @@ export class GameRoom extends Server<Env> {
     // The body again: a Transfer may have moved the seat while storage was read.
     const now = this.body(seat);
     const { hits, more } = this.game && now ? chatSearchResults(this.game, now, candidates) : { hits: [], more: false };
-    this.send(conn, { type: "chatSearch", query, hits, more });
+    this.send(conn, { type: "chatSearch", ...filter, hits, more });
   }
 
   /** A seat's open connections, except `except`. */

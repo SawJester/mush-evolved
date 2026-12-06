@@ -29,12 +29,13 @@ import {
   validateSetup,
   type MatchmakerClientMessage,
   type MatchmakerServerMessage,
+  TOO_MANY_SOCKETS_CLOSE,
   type VoteRefusal,
 } from "@mush2/shared";
 import { accountStoreFor, sha256Hex } from "./accountStore.ts";
 import { sessionCookie } from "./auth.ts";
 import { DEV_RATE_SCALE, type JoinResult, type SeatAccount } from "./GameRoom.ts";
-import { RateLimiter } from "./rateLimit.ts";
+import { allowSoloLaunch, clientKey, overSocketCap, RateLimiter } from "./rateLimit.ts";
 import { setupStoreFor } from "./setupStore.ts";
 import { failure, logWarn } from "./log.ts";
 
@@ -87,6 +88,8 @@ export class Matchmaker extends Server<Env> {
    * joins. A promise set at once on connect, so a join arriving before the hash is ready waits for it.
    */
   private sessionKeys = new Map<string, Promise<string | null>>();
+  /** Per connection, the client's address as Cloudflare saw it on connect (`clientKey`), for per-client limits. */
+  private clientIps = new Map<string, string>();
   /** The round's votes: setup id by account ID. Only totals ever leave the server. */
   private votes = new Map<string, string>();
   /** The setup the next ship launched gets: the last round's winner, from the setup store. */
@@ -168,6 +171,13 @@ export class Matchmaker extends Server<Env> {
       return;
     }
     this.send(connection, { type: "build", version: this.env.RULES_VERSION ?? "dev" });
+    const ip = clientKey(ctx.request);
+    const others = [...this.getConnections()].filter((c) => c.id !== connection.id);
+    if (overSocketCap(others, (c) => this.clientIps.get(c.id), ip, this.rateScale)) {
+      connection.close(TOO_MANY_SOCKETS_CLOSE, "Too many connections");
+      return;
+    }
+    this.clientIps.set(connection.id, ip);
     const cookie = sessionCookie(ctx.request, this.env);
     this.sessionKeys.set(connection.id, cookie ? sha256Hex(cookie) : Promise.resolve(null));
     await this.closeIfExpired();
@@ -190,7 +200,7 @@ export class Matchmaker extends Server<Env> {
   }
 
   override async onMessage(connection: Connection<JoinState>, raw: WSMessage): Promise<void> {
-    if (!this.limiter.allow(connection.id, Date.now(), this.env.DEV_SERVER === "true" ? DEV_RATE_SCALE : 1)) return;
+    if (!this.limiter.allow(this.limitKey(connection), Date.now(), this.rateScale)) return;
     const msg = typeof raw === "string" ? parseMatchmakerMessage(raw) : null;
     if (!msg) {
       this.send(connection, { type: "error", message: "malformed_message" });
@@ -306,6 +316,14 @@ export class Matchmaker extends Server<Env> {
       this.send(connection, { type: "matched", ...resumed });
       return;
     }
+    // After resuming, which the cooldown never blocks (#627).
+    const now = Date.now();
+    const until = await store.joinCooldownUntil(boarder.accountId, now);
+    if (until !== null) {
+      connection.setState({ joined: false });
+      this.send(connection, { type: "error", message: "join_cooldown", waitMs: until - now });
+      return;
+    }
     for (let attempt = 0; attempt < 2; attempt++) {
       // A ship past its deadline closes its round first, and a launch waits for any round being counted: the new ship
       // gets the winner.
@@ -365,6 +383,11 @@ export class Matchmaker extends Server<Env> {
       // Signed in or not: an account only means the finished game is recorded for its player (#155, #332), so a D1
       // failure here launches the game without one rather than refusing it.
       const boarder = await this.boarder(connection).catch(() => null);
+      if (!(await allowSoloLaunch(this.env, { accountId: boarder?.accountId ?? null, ip: this.clientIps.get(connection.id) ?? "unknown" }))) {
+        connection.setState({ joined: false });
+        this.send(connection, { type: "error", message: "too_many_launches" });
+        return;
+      }
       const room = await getServerByName(this.env.GameRoom, roomId);
       const token = await room.setupSinglePlayer(msg.name, msg.character, this.name as LobbyLanguage, boarder?.accountId);
       this.send(connection, { type: "matched", roomId, token });
@@ -381,9 +404,25 @@ export class Matchmaker extends Server<Env> {
     else if (this.open) await this.ctx.storage.setAlarm(this.open.closesAt);
   }
 
+  /** Limits multiply by this on a dev server. */
+  private get rateScale(): number {
+    return this.env.DEV_SERVER === "true" ? DEV_RATE_SCALE : 1;
+  }
+
+  /**
+   * Who a message counts against (#626): the account once this socket's is known, otherwise the client's address, so
+   * reconnecting doesn't reset the count. Not the session cookie's hash: a client can send any cookie.
+   */
+  private limitKey(connection: Connection): string {
+    const account = this.connAccounts.get(connection.id);
+    return account ? `account:${account}` : `ip:${this.clientIps.get(connection.id) ?? "unknown"}`;
+  }
+
   override onClose(connection: Connection): void {
-    this.limiter.forget(connection.id);
+    // Not `forget`: other sockets may share the key, and a window ends by itself.
+    this.limiter.prune();
     this.sessionKeys.delete(connection.id);
+    this.clientIps.delete(connection.id);
     this.connAccounts.delete(connection.id);
   }
 

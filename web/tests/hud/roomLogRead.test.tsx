@@ -62,7 +62,7 @@ beforeEach(() => {
     setItem: (k: string, v: string) => void map.set(k, v),
     removeItem: (k: string) => void map.delete(k),
   };
-  store = createLogReadStore({ key: "test", send: () => {}, storage });
+  store = createLogReadStore({ key: "test", send: () => true, storage });
   setRoomLogMode("both");
 });
 

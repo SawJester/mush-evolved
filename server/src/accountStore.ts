@@ -309,12 +309,26 @@ export class AccountStore {
       .run();
   }
 
-  /** Frees one account from a ship (it died, or its seat was revoked). */
-  async leaveShip(accountId: string, roomId: string, now: number): Promise<void> {
-    await this.db
-      .prepare("UPDATE account_ships SET ended_at = ? WHERE account_id = ? AND room_id = ? AND ended_at IS NULL")
-      .bind(now, accountId, roomId)
-      .run();
+  /**
+   * Frees one account from a ship (it left, died, or its seat was revoked). With `cooldownUntil`, it also can't board
+   * a multiplayer ship until then (#627), set in the same batch so a leave never lands without it.
+   */
+  async leaveShip(accountId: string, roomId: string, now: number, cooldownUntil?: number): Promise<void> {
+    const free = this.db.prepare("UPDATE account_ships SET ended_at = ? WHERE account_id = ? AND room_id = ? AND ended_at IS NULL").bind(now, accountId, roomId);
+    if (cooldownUntil === undefined) {
+      await free.run();
+      return;
+    }
+    await this.db.batch([free, this.db.prepare("UPDATE accounts SET join_cooldown_until = ? WHERE id = ?").bind(cooldownUntil, accountId)]);
+  }
+
+  /** When the account may board a multiplayer ship again (#627), or null if it already may. */
+  async joinCooldownUntil(accountId: string, now: number): Promise<number | null> {
+    const row = await this.db
+      .prepare("SELECT join_cooldown_until AS until FROM accounts WHERE id = ? AND join_cooldown_until > ?")
+      .bind(accountId, now)
+      .first<{ until: number }>();
+    return row?.until ?? null;
   }
 
   /** Frees everyone still aboard a ship that ended. Returns how many. */

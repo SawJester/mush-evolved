@@ -19,13 +19,14 @@ const droneView = ({ name, serial, upgrades }: Readonly<DroneState>): NonNullabl
 /** An item as `viewer` sees it; a plant's sickness only for the Botanist role (`plantView`). */
 export function itemView(
   state: Readonly<GameState>,
-  { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, mushBy, sporedBy, watchedBy }: Readonly<ItemState>,
+  { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, mushBy, sporedBy, watchedBy, installed }: Readonly<ItemState>,
   viewer: Readonly<PlayerState>,
 ): ItemView {
   return {
     id,
     type,
     ...(broken && { broken }),
+    ...(installed && { installed }),
     ...(spoil !== undefined && seesSpoil(viewer) && { spoil }),
     ...(jelly !== undefined && viewer.role === "mush" && viewer.alive && { jelly }),
     ...(shield !== undefined && seesShield(viewer) && { shield }),

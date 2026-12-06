@@ -255,7 +255,7 @@ export function destroyPatrolShip(state: GameState, ship: PatrolShip, key: "patr
   for (const p of state.players) if (p.alive && p.room === ship.id) killPlayer(state, p, key === "patrolLost" ? "abandoned" : "space_battle");
   const wreck = { kind: "room", id: ship.id } as const;
   // A private item never floats off for someone else to collect (nothing can be dropped in flight, so this is a guard).
-  for (const { at: _at, hiddenBy: _hiddenBy, privateTo, ...item } of state.items.filter((i) => sameContainer(i.at, wreck))) if (privateTo === undefined) state.space.push(item);
+  for (const { at: _at, hiddenBy: _hiddenBy, privateTo, installed: _installed, ...item } of state.items.filter((i) => sameContainer(i.at, wreck))) if (privateTo === undefined) state.space.push(item);
   state.items = state.items.filter((i) => !sameContainer(i.at, wreck));
 }
 
