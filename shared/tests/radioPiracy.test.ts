@@ -112,10 +112,10 @@ describe("radio piracy", () => {
   it("lets a search find the target's private channel only from the hack on (#617)", () => {
     const { s: open, channel } = privateChannel(ship());
     const s = chat(hack(open), "p2", channel, "after");
-    const found = searchChatNow(s, "p0", "after", () => undefined).hits.map((m) => m.text);
+    const found = searchChatNow(s, "p0", { query: "after" }, () => undefined).hits.map((m) => m.text);
     expect(found).toEqual(["after"]);
-    expect(searchChatNow(s, "p0", "before", () => undefined).hits).toEqual([]);
-    expect(searchChatNow(reset(s), "p0", "after", () => undefined).hits).toEqual([]);
+    expect(searchChatNow(s, "p0", { query: "before" }, () => undefined).hits).toEqual([]);
+    expect(searchChatNow(reset(s), "p0", { query: "after" }, () => undefined).hits).toEqual([]);
   });
 
   it("posts as the target where they can post; everyone but the target sees it, and it is never unread for them", () => {

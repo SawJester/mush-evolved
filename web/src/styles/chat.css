@@ -779,13 +779,25 @@
   opacity: 0.4;
 }
 
-/* The iTrackie's Search tab (#618, ChatSearch.tsx): the query on one line, a status line, then the hits. */
+/* The iTrackie's Search tab (#618, ChatSearch.tsx): the author picker (#619) on one line, the query under it, a
+   status line, then the hits. */
 .chat-search-form {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   padding: var(--space-1) 0;
 }
 .chat-search-input {
+  flex: 1;
+  min-width: 0;
+}
+.chat-search-author {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.chat-search-author select {
   flex: 1;
   min-width: 0;
 }

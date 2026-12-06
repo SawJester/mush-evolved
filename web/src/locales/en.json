@@ -1640,6 +1640,8 @@
       "label": "Search chat",
       "placeholder": "Search messages…",
       "go": "Search",
+      "author": "Author",
+      "anyone": "Anyone",
       "tooShort": "Type at least {{min}} characters.",
       "searching": "Searching…",
       "none": "No messages found.",

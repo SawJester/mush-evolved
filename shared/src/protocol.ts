@@ -5,7 +5,7 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
-import { chatSearchQuery, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
+import { chatSearchFilter, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
 import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
@@ -117,8 +117,9 @@ export type GameClientMessage =
   // One page of a channel (#355), answered with `chatPage`. Read-only: not an input, never recorded.
   | { type: "chatPage"; channel: ChannelId; page: number }
   // Searches the chat the seat reads now, the whole game's history included (#617, chatSearch.ts), answered with
-  // `chatSearch`. `query` is 2 to 100 characters (`chatSearchQuery`). Read-only: not an input, never recorded.
-  | { type: "chatSearch"; query: string }
+  // `chatSearch`. `query` is 2 to 100 characters, or empty with an `author`: the body that posted (#619,
+  // `chatSearchFilter`). Read-only: not an input, never recorded.
+  | { type: "chatSearch"; query: string; author?: PlayerId }
   // How far the seat has read each channel (#400, chatRead.ts). Never answered: a refusal, a rate limit and a count
   // that is no news all look the same. Not an input, never recorded.
   | { type: "chatRead"; read: ChatRead }
@@ -243,9 +244,9 @@ export type GameServerMessage =
   // `chat_page_unavailable`, so it can't tell a channel you can't read from a page not begun.
   | { type: "chatPage"; channel: ChannelId; page: number; messages: ChatLine[] }
   // The answer to a `chatSearch` (#617): the newest hits across the channels the seat reads now, newest first, as a
-  // view carries chat (no `id`), and whether there were more. `query` is the one asked, so a client can drop an answer
-  // to an older one. A channel the seat can't read just gives no hits: there is no refusal to tell channels apart.
-  | { type: "chatSearch"; query: string; hits: ChatLine[]; more: boolean }
+  // view carries chat (no `id`), and whether there were more. `query` and `author` are the filter asked, so a client can
+  // drop an answer to an older one. A channel the seat can't read just gives no hits: there is no refusal to tell channels apart.
+  | { type: "chatSearch"; query: string; author?: PlayerId; hits: ChatLine[]; more: boolean }
   // The seat's read counts for the channels its body reads now (#400, `chatReadFor`): on connect after the view, and to
   // the seat's other connections when they rise. Only ever to that seat.
   | { type: "chatRead"; read: ChatRead }
@@ -358,8 +359,8 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     return channel && Number.isSafeInteger(msg.page) && (msg.page as number) >= 0 ? { type: "chatPage", channel, page: msg.page as number } : null;
   }
   if (msg?.type === "chatSearch") {
-    const query = chatSearchQuery(msg.query);
-    return query === null ? null : { type: "chatSearch", query };
+    const filter = chatSearchFilter(msg.query, msg.author);
+    return filter === null ? null : { type: "chatSearch", ...filter };
   }
   if (msg?.type === "chatRead") {
     const read = parseChatRead(msg.read);

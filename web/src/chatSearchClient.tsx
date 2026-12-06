@@ -3,11 +3,11 @@
 // hides the tab (replay search is #606).
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import type { ChatLine, GameClientMessage, GameServerMessage } from "@mush2/shared";
+import { sameChatSearch, type ChatLine, type ChatSearchFilter, type GameClientMessage, type GameServerMessage } from "@mush2/shared";
 
-/** The latest search: its query, and the answer once it came (`hits` newest first, `more` past the 50 shown). */
+/** The latest search: its filter, and the answer once it came (`hits` newest first, `more` past the 50 shown). */
 export interface ChatSearchState {
-  query: string;
+  filter: ChatSearchFilter;
   /** Null while the answer is on its way. */
   hits: readonly ChatLine[] | null;
   more: boolean;
@@ -17,8 +17,8 @@ export interface ChatSearchState {
 
 export interface ChatSearch {
   state: ChatSearchState | null;
-  /** Sends a query already checked with `chatSearchQuery`. */
-  search: (query: string) => void;
+  /** Sends a filter already checked with `chatSearchFilter`. */
+  search: (filter: ChatSearchFilter) => void;
 }
 
 const ChatSearchContext = createContext<ChatSearch | null>(null);
@@ -32,21 +32,22 @@ export const useChatSearch = (): ChatSearch | null => useContext(ChatSearchConte
  */
 export function useChatSearchClient(send: (msg: GameClientMessage) => void) {
   const [state, setState] = useState<ChatSearchState | null>(null);
-  // The query last sent, read by `handle` without waiting for a render: an answer to any other is stale and dropped.
-  const latest = useRef<string | null>(null);
+  // The filter last sent, read by `handle` without waiting for a render: an answer to any other is stale and dropped.
+  const latest = useRef<ChatSearchFilter | null>(null);
 
   const search = useCallback(
-    (query: string) => {
-      latest.current = query;
-      setState((old) => ({ query, hits: null, more: false, answer: old?.answer ?? 0 }));
-      send({ type: "chatSearch", query });
+    (filter: ChatSearchFilter) => {
+      latest.current = filter;
+      setState((old) => ({ filter, hits: null, more: false, answer: old?.answer ?? 0 }));
+      send({ type: "chatSearch", ...filter });
     },
     [send],
   );
 
   const handle = useCallback((msg: GameServerMessage): boolean => {
     if (msg.type === "chatSearch") {
-      if (msg.query === latest.current) setState((old) => ({ query: msg.query, hits: msg.hits, more: msg.more, answer: (old?.answer ?? 0) + 1 }));
+      const filter = latest.current;
+      if (filter && sameChatSearch(msg, filter)) setState((old) => ({ filter, hits: msg.hits, more: msg.more, answer: (old?.answer ?? 0) + 1 }));
       return true;
     }
     // Refused for searching too often: nothing is coming, so stop waiting. The toast says why.
