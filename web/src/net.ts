@@ -11,8 +11,12 @@ export function matchmakerSocket(language: LobbyLanguage): PartySocket {
   return watchBuild(new PartySocket({ host: PARTY_HOST, party: "matchmaker", room: language }));
 }
 
+/**
+ * The seat's game socket. Nothing is queued while it isn't open (#608): a send goes out now or `send` returns false,
+ * rather than landing minutes later on reconnect. Liveness and reconnects are `GameTransport`'s (gameTransport.ts).
+ */
 export function gameSocket(roomId: string, token: string): PartySocket {
-  return watchBuild(new PartySocket({ host: PARTY_HOST, party: "game-room", room: roomId, query: { token } }));
+  return watchBuild(new PartySocket({ host: PARTY_HOST, party: "game-room", room: roomId, query: { token }, maxEnqueuedMessages: 0 }));
 }
 
 /** Seat stored per tab so a refresh rejoins the same game. */

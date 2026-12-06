@@ -60,7 +60,7 @@ const FUGUNYS = {
 
 /** Each terminal, seen by a Pilot commander standing at it (the Astro terminal with a planet to share). */
 const atTerminals = givePlanet(giveTitle(pickSkills(sampleState(), ["pilot"]), "commander"), FUGUNYS);
-export const TERMINAL_TYPES = ["RESEARCH_LAB", "NERON_CORE", "PILGRED", "ASTRO_MODULE", "PILOT_MODULE", "COM_CENTER", "NERON_BIOS_TERM", "TURRET_COMMAND"] as const;
+export const TERMINAL_TYPES = ["RESEARCH_LAB", "NERON_CORE", "PILGRED", "ASTRO_MODULE", "PILOT_MODULE", "COM_CENTER", "NERON_BIOS_TERM"] as const;
 export const terminalSamples: { view: PlayerView; terminal: EquipmentView }[] = TERMINAL_TYPES.map((type) => {
   const view = sampleView(moveToEquipment(atTerminals, type));
   const terminal = view.roomEquipment.find((e) => e.type === type);
@@ -71,13 +71,16 @@ export const terminalSamples: { view: PlayerView; terminal: EquipmentView }[] = 
 /** Hunters attacking: six, every kind once and a second plain hunter, at full hp and a little less. */
 const HUNTERS = 6;
 
-/** The turret terminal while hunters attack (each hunter's hp and every turret's charges are in the view there). */
-export const turretHuntersSample = (() => {
-  const view = sampleView(addHunters(moveToEquipment(atTerminals, "TURRET_COMMAND"), HUNTERS, true));
+/** At a turret, alone and while hunters attack (each hunter's hp and every turret's charges are in the view there). */
+const atTurret = (hunters: number) => {
+  const s = moveToEquipment(atTerminals, "TURRET_COMMAND");
+  const view = sampleView(hunters ? addHunters(s, hunters, true) : s);
   const terminal = view.roomEquipment.find((e) => e.type === "TURRET_COMMAND");
   if (!terminal) throw new Error("No TURRET_COMMAND in the sample room");
   return { view, terminal };
-})();
+};
+export const turretSample = atTurret(0);
+export const turretHuntersSample = atTurret(HUNTERS);
 
 /** Hua flying a patrol ship out of bay A (a Pilot's takeoff through the rules), alone and with hunters in sight. */
 const inFlight = (() => {
