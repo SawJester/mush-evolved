@@ -1595,6 +1595,14 @@
       "open": "Options du message",
       "report": "Signaler"
     },
+    "outbox": {
+      "sending": "Envoi…",
+      "notSent": "Non envoyé.",
+      "offline": "La connexion a été coupée.",
+      "timeout": "Le vaisseau n'a pas répondu.",
+      "retry": "Réessayer",
+      "edit": "Modifier"
+    },
     "threads": {
       "list": "Fils",
       "start": "Créer un fil",
