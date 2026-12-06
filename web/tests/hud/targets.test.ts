@@ -10,7 +10,7 @@ import type {
 } from "@mush2/shared";
 import { describe, expect, it } from "vitest";
 import { sampleView } from "../../src/designKit/sampleView.ts";
-import { attackWeapon, optionsOn, resolveTarget, sameTarget } from "../../src/hud/targets.ts";
+import { attackWeapon, nextInStack, optionsOn, resolveTarget, sameTarget } from "../../src/hud/targets.ts";
 
 function mockView(overrides: Partial<PlayerView> = {}): PlayerView {
   return {
@@ -363,5 +363,44 @@ describe("hostile NPC targets", () => {
     const view = mockView({ hostiles: [hostile], actions: [punch] });
     expect(optionsOn(view, { kind: "hostile", id: "hostile:1" })).toEqual([punch]);
     expect(optionsOn(view, { kind: "player", id: "hostile:1" })).toEqual([]);
+  });
+});
+
+describe("moving the selection through a stack", () => {
+  const ration = (id: string, extra: Partial<ItemView> = {}): ItemView => ({ id, type: "STANDARD_RATION", ...extra }) as ItemView;
+  const sel: Target = { kind: "item", id: "r1" };
+  const take = (item: string) => ({ type: "take", item }) as Action;
+
+  it("moves to the next item of the stack as soon as the action is sent", () => {
+    const view = mockView({ roomItems: [ration("r1"), ration("r2"), ration("r3")] });
+    expect(nextInStack(view, sel, take("r1"))).toMatchObject({ id: "r2" });
+  });
+
+  it("stays for an action aimed elsewhere, or one you repeat on the same item", () => {
+    const view = mockView({ roomItems: [ration("r1"), ration("r2")] });
+    expect(nextInStack(view, sel, take("r2"))).toBeNull();
+    expect(nextInStack(view, { kind: "player", id: "p0" }, take("r1"))).toBeNull();
+    expect(nextInStack(view, sel, { type: "reinforce", item: "r1" } as Action)).toBeNull();
+  });
+
+  it("only moves to items that look the same, in the same zone", () => {
+    const view = mockView({ roomItems: [ration("r1"), ration("r2", { broken: true })], inventory: [ration("r3")] });
+    expect(nextInStack(view, sel, { type: "cook", item: "r1" } as Action)).toBeNull();
+    const carried = mockView({ inventory: [ration("r1"), ration("r2")], roomItems: [ration("r3")] });
+    expect(nextInStack(carried, sel, { type: "drop", item: "r1" } as Action)).toMatchObject({ id: "r2" });
+  });
+
+  it("skips items an action under way or queued already names, wrapping round the stack", () => {
+    const view = mockView({
+      roomItems: [ration("r1"), ration("r2"), ration("r3"), ration("r4")],
+      you: { ...mockView().you, current: { action: take("r1") }, queue: [take("r4")] } as unknown as YouView,
+    });
+    expect(nextInStack(view, { kind: "item", id: "r3" }, take("r3"))).toMatchObject({ id: "r2" });
+    expect(nextInStack(view, { kind: "item", id: "r2" }, take("r2"))).toMatchObject({ id: "r3" });
+  });
+
+  it("stays when no other item of the stack is free", () => {
+    const view = mockView({ roomItems: [ration("r1"), ration("r2")], you: { ...mockView().you, queue: [take("r2")] } as unknown as YouView });
+    expect(nextInStack(view, sel, take("r1"))).toBeNull();
   });
 });

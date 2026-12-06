@@ -28,7 +28,7 @@ import { SelfHud } from "./hud/SelfHud.tsx";
 import { type ReplayHud, ReplayHudProvider } from "./hud/replayHud.tsx";
 import { TipCard } from "./hud/TipCard.tsx";
 import { useKeyboardOverRoom } from "./hud/useKeyboardOverRoom.ts";
-import { resolveTarget, sameTarget } from "./hud/targets.ts";
+import { nextInStack, resolveTarget, sameTarget } from "./hud/targets.ts";
 import { useRoomFocus } from "./hud/useRoomFocus.ts";
 import { TopBar } from "./hud/TopBar.tsx";
 import { PlayerSummary } from "./hud/PlayerSummary.tsx";
@@ -221,6 +221,9 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     const msg = { type: "action", action } as const;
     const submitted = form ? requestReliably(gameTransport, msg, { resend: false }) : actionSends.send(msg);
     sent(action);
+    // An action on an item of a stack moves the selection to the next one, so pressing again works through the stack.
+    const next = nextInStack(view, selected, action);
+    if (next) select({ kind: "item", id: next.id });
     if (action.type === "access") {
       setTerminalId(action.equipment);
       // A turret takes over the room view, so a phone shows it (it may be accessed from the inspect tab).

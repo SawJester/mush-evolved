@@ -101,3 +101,18 @@ describe("InventoryPanel deselecting (#582)", () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(null);
   });
 });
+
+describe("InventoryPanel taking from a stack again while a take is under way", () => {
+  it("drags or shift-clicks the next ration, not the one already being taken", () => {
+    const state = sampleState({ role: "human" });
+    const you = state.players.find((p) => p.id === SAMPLE_SEAT)!;
+    state.items = ["r-1", "r-2", "r-3"].map((id) => ({ id, type: "uncooked_ration", at: { kind: "room" as const, id: you.room } }));
+    const base = viewFor(state, SAMPLE_SEAT);
+    const take = (item: string) => ({ action: { type: "take" as const, item }, cost: { ap: 0, mp: 0 }, chance: 1, dirt: 0, injury: 0, tags: [], lacks: [] });
+    const view = { ...base, actions: ["r-1", "r-2", "r-3"].map(take), you: { ...base.you, current: { ...take("r-1"), startedAt: 0, endsAt: 1 } as never, queue: [{ type: "take" as const, item: "r-2" }] } };
+    const onAction = vi.fn();
+    const { container } = render(<InventoryPanel view={view} selected={{ kind: "player", id: SAMPLE_SEAT }} onAction={onAction} onSelect={() => {}} />);
+    fireEvent.click(container.querySelector('[data-zone="room"] button.item-tile')!, { shiftKey: true });
+    expect(onAction).toHaveBeenCalledWith({ type: "take", item: "r-3" });
+  });
+});

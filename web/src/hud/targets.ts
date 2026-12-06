@@ -2,7 +2,7 @@
 // No rules here: a target is shown only if the view contains it, and actions
 // come from view.actions.
 
-import { actionInTerminal, namedTarget, type Action, type ActionOption, type DoorView, type EquipmentView, type HostileView, type ItemView, type OtherPlayerView, type PlayerView, type Target, type YouView } from "@mush2/shared";
+import { actionInTerminal, itemViewKey, namedTarget, type Action, type ActionOption, type DoorView, type EquipmentView, type HostileView, type ItemView, type OtherPlayerView, type PlayerView, type Target, type YouView } from "@mush2/shared";
 
 export type Resolved =
   | { kind: "player"; person: YouView | OtherPlayerView }
@@ -40,6 +40,41 @@ export function resolveTarget(view: PlayerView, target: Target): Resolved | null
       return hostile ? { kind: "hostile", hostile } : null;
     }
   }
+}
+
+/**
+ * Actions you repeat on the same item even though each use changes how it looks: reinforcing adds shielding up to
+ * a cap, and a drone takes upgrades one at a time. Every other action on an item moves the selection on.
+ */
+const REPEATED_ON_SAME_ITEM: ReadonlySet<Action["type"]> = new Set(["reinforce", "upgrade_drone"]);
+
+/** The items your action under way or your queued actions name, which a further press shouldn't aim at again. */
+export function busyItems(view: PlayerView): Set<string> {
+  return new Set(
+    [...(view.you.current ? [view.you.current.action] : []), ...view.you.queue].flatMap((a) => {
+      const t = namedTarget(a);
+      return t?.kind === "item" ? [t.id] : [];
+    }),
+  );
+}
+
+/**
+ * Where the selection goes when `action` is sent on the selected item (owner, 2026-12-06): to the next item of its
+ * stack (the items in the same zone, room or hands, that look the same to you: `itemViewKey`), so pressing the same
+ * button again takes, drops, waters or cooks the next one. It skips items your action under way or queued already
+ * names, since an action takes time and a second press would otherwise queue onto the same item. Null (the selection
+ * stays) for actions you repeat on one item, actions aimed elsewhere, and when no other item of the stack is free.
+ */
+export function nextInStack(view: PlayerView, selected: Target | null, action: Action): ItemView | null {
+  if (selected?.kind !== "item" || REPEATED_ON_SAME_ITEM.has(action.type) || !sameTarget(namedTarget(action), selected)) return null;
+  const resolved = resolveTarget(view, selected);
+  if (resolved?.kind !== "item") return null;
+  const key = itemViewKey(resolved.item);
+  const stack = (resolved.carried ? view.inventory : view.roomItems).filter((i) => itemViewKey(i) === key);
+  const at = stack.findIndex((i) => i.id === selected.id);
+  const busy = busyItems(view);
+  // After this item first, then wrapping round, so repeated presses walk the stack in order.
+  return [...stack.slice(at + 1), ...stack.slice(0, at)].find((i) => !busy.has(i.id)) ?? null;
 }
 
 /** Actions aimed at this target: the ones you can do, then the ones you lack the AP or MP for (shown disabled). */

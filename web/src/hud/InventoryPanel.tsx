@@ -16,7 +16,7 @@ import { ItemTooltipLabel } from "./ConsumeEffects.tsx";
 import { ItemAttrIcons } from "./ItemAttrIcons.tsx";
 import { ItemFace } from "./ItemFace.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
-import { sameTarget } from "./targets.ts";
+import { busyItems, sameTarget } from "./targets.ts";
 import { useKeepFocus } from "./useKeepFocus.ts";
 
 type Zone = "room" | "inventory";
@@ -95,6 +95,7 @@ export function InventoryPanel({
   const root = useRef<HTMLDivElement>(null);
   useKeepFocus(root);
   const roomGrid = useOverflowsSpace(sortedRoomStacks.length);
+  const busy = busyItems(view);
 
   const legal = (type: "take" | "drop", item: ItemView) =>
     legalIn(view).some((a) => a.type === type && a.item === item.id);
@@ -256,7 +257,12 @@ export function InventoryPanel({
         ) : (
           <ul className="item-grid" ref={roomGrid.ref} data-compact={roomGrid.compact || undefined}>
             {sortedRoomStacks.map((stack) => {
-              const rep = (selected.kind === "item" ? stack.items.find((i) => i.id === selected.id) : undefined) ?? stack.items[0]!;
+              // The item the tile stands for (what a drag or shift-click takes): the selected one, else the first that no
+              // action of yours under way or queued already names, so taking again takes the next one of the stack.
+              const rep =
+                (selected.kind === "item" ? stack.items.find((i) => i.id === selected.id) : undefined) ??
+                stack.items.find((i) => !busy.has(i.id)) ??
+                stack.items[0]!;
               const count = stack.items.length > 1 ? stack.items.length : undefined;
               const isDragging = dragging !== null && stack.items.some((i) => i.id === dragging.id);
               return tile(rep, "room", stack.key, count, isDragging);
