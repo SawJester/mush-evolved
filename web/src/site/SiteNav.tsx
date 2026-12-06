@@ -6,9 +6,10 @@ import { useMobile } from "../useMobile.ts";
 import "./site-nav.css";
 
 /**
- * The site's navigation: a sidebar on the left on desktop, a drawer from the left behind a menu button on
- * phones. Both run the viewport's full height, flush with its left edge, so only their right edge carries the minimap
- * card's gold outline; the links are drawn like item attributes' dark chips.
+ * The site's navigation, on every page but the game (and its replay), the ship editor and the design kit: a sidebar on
+ * the left on desktop, a drawer from the left behind a menu button on phones. Both run the viewport's full height,
+ * flush with its left edge, in the Inspect panel's look with its rim and glow on the right edge only; the links are
+ * drawn like item attributes' dark chips.
  */
 export function SiteNav() {
   const { t } = useTranslation();

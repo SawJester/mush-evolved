@@ -12,6 +12,7 @@ import { DEAD_ICON, bustIcon } from "../art/assets.ts";
 import { verdictKey } from "../hud/EndScreen.tsx";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { useNames } from "../i18n/names.ts";
+import { SiteNav } from "../site/SiteNav.tsx";
 import "./games.css";
 
 type Load = { status: "loading" } | { status: "error" } | { status: "ok"; page: FinishedGamesResponse };
@@ -53,6 +54,7 @@ export default function GamesPage() {
   const next = load.status === "ok" ? load.page.next : null;
   return (
     <main className="games-page">
+      <SiteNav />
       <header className="games-header">
         <h1>{t("games.title")}</h1>
         <nav className="games-nav">

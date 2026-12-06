@@ -8,6 +8,13 @@
   margin: 0 auto;
 }
 
+/* Desktop: centred in the space right of the site's sidebar (site/site-nav.css), never under it. */
+@media (min-width: 1024px) {
+  .games-page {
+    margin-left: max(var(--site-nav-width), calc(50% + var(--site-nav-width) / 2 - 32rem));
+  }
+}
+
 .games-header {
   display: flex;
   flex-wrap: wrap;
@@ -15,6 +22,12 @@
   justify-content: space-between;
   gap: 0.5rem 1rem;
   margin-bottom: 1rem;
+}
+/* Phones: the title clears the sidebar's menu button in the top-left corner. */
+@media (max-width: 1023px) {
+  .games-header {
+    padding-left: 2.5rem;
+  }
 }
 .games-header h1 {
   margin: 0;

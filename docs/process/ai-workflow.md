@@ -7352,3 +7352,9 @@ The owner described the post-game flow in one long message; Claude read the exis
 ### 2026-12-06 — Slur filter: fancy letters and spaced-out words (#640)
 - **What changed:** Added a single-code-point NFKC folding transformer (`createSimpleTransformer(foldNfkcCodePoint)`) ahead of `resolveConfusablesTransformer` (and in `whitelistMatcherTransformers`) in `shared/src/moderation.ts` so math bold, circled, script, and other compatibility letters match without altering displayed text. Added spaced/punctuated single-letter run matching (3+ standalone single letters separated by punctuation or spaces, mapping collapsed UTF-16 match spans back to original offsets including surrogate pairs and separators).
 - **What worked:** Running a punctuation-only pass before the space-or-punctuation pass prevents a preceding single-letter word (e.g. `"a z.o.r.b.l.a.x.t"`) from merging into a dotted run and breaking whole-word anchors, and checking NFKC-folded `\p{L}` handles circled letters (`ⓩ`, Unicode `So`) in spaced runs too.
+
+## 2026-12-06: Site sidebar on every site page, in the Inspect panel's look
+
+- Asked: the lobby's sidebar on every page except the game, the ship editor and the design kit, restyled as the in-game Inspect panel without chamfers, the glow on the right edge only, and no amber outline.
+- Done: `SiteNav` added to the finished games page (the only other non-game page; the replay is the game view, so it was left out). `site-nav.css` now uses `--panel-fill` with a `--chrome-line` right border and the panel's inner blue glow as one-sided inset shadows (the glow's hole pushed past the other three edges). The games page centres right of the sidebar on desktop and its title clears the menu button on phones.
+- Note: each page mounts `SiteNav` itself rather than through a layout route, because the lobby lives inside `App`'s routes next to `/play`.

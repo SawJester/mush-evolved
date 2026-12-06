@@ -1,6 +1,7 @@
 /*
- * The site's navigation (SiteNav.tsx): the minimap card's night sky with its gold outline on the right edge (iso.css's .room-corner),
- * holding links drawn as item attributes' dark chips (items.css's .status-icon), lettered like the room name.
+ * The site's navigation (SiteNav.tsx): the game screen's panel look (card.css's main.game .panel, as the Inspect panel), square,
+ * with its blue rim and inner glow on the right edge only, since the other three are the viewport's; holding links
+ * drawn as item attributes' dark chips (items.css's .status-icon), lettered like the room name.
  */
 .site-nav {
   box-sizing: border-box;
@@ -8,11 +9,14 @@
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-2);
-  /* Flush with the viewport's left edge, top and bottom: the minimap card's gold outline (edge, gold, edge, 1px each)
-     on the right side only. */
-  background: #09092d; /* starfield.ts's SKY, as the minimap's card */
-  border-right: 1px solid var(--gold-edge);
-  box-shadow: inset -1px 0 0 var(--gold-mid), inset -2px 0 0 var(--gold-edge), 1px 0 4px var(--panel-shadow);
+  /* Flush with the viewport's left edge, top and bottom: the panels' fill, and their rim and glow (card.css) on the
+     right side only. The glow's hole is pushed past the other three edges, so only the right one shows it. */
+  background: var(--panel-fill);
+  border-right: 1px solid var(--chrome-line);
+  box-shadow:
+    inset -1px 0 0 rgb(57 101 251 / 0.6),
+    inset -19px 0 16px -16px rgb(57 101 251 / 0.7),
+    0 0 3px var(--panel-shadow);
   color: #fff;
 }
 .site-nav-links {
