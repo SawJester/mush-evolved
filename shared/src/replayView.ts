@@ -13,6 +13,7 @@
 
 import { roomChannel } from "./chat.ts";
 import type { CharacterId } from "./characters.ts";
+import { moderateName } from "./moderation.ts";
 import { plansView } from "./plans.ts";
 import { perspective, type FullView } from "./fullView.ts";
 import type { ReplayIndex } from "./replayChunks.ts";
@@ -62,6 +63,14 @@ export interface SeatReveal {
   /** Every status, private ones included. */
   statuses: string[];
   inventory: ItemView[];
+  /** Its own caps and inventory size (its `PlayerView`'s), for drawing its bars and slots. */
+  max: { hp: number; morale: number; ap: number; mp: number };
+  inventorySlots: number;
+  /**
+   * The account's name through `moderateName`, as the end screen shows it; null when nothing of it survives. A replay
+   * may show it (owner, 2026-11-05): hiding names matters only while a game runs.
+   */
+  name: string | null;
   /** Hidden from its owner in the live game; 0 for a Mush or a clean human. */
   contamination: number;
 }
@@ -126,7 +135,16 @@ function revealOf(full: Readonly<FullView>, log: readonly LogEntry[], chat: read
   const seats: Record<PlayerId, SeatReveal> = {};
   for (const p of full.players) {
     const own = perspective(full, p.mind);
-    seats[p.id] = { seat: p.mind, you: own.you, statuses: own.statuses, inventory: own.inventory, contamination: full.contamination[p.id] ?? 0 };
+    seats[p.id] = {
+      seat: p.mind,
+      you: own.you,
+      statuses: own.statuses,
+      inventory: own.inventory,
+      max: { hp: own.maxHp, morale: own.maxMorale, ap: own.maxAp, mp: own.maxMp },
+      inventorySlots: own.inventorySlots,
+      name: moderateName(p.name),
+      contamination: full.contamination[p.id] ?? 0,
+    };
   }
   const members = new Map<ChannelId, PlayerId[]>(full.channels.map((c) => [c.id, c.members]));
   members.set(

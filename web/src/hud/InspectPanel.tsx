@@ -30,6 +30,8 @@ import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
+import { RoleBadge, useReplayHud } from "./replayHud.tsx";
+import { RevealedStats } from "./RevealedStats.tsx";
 import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, type Resolved } from "./targets.ts";
 
 export function InspectPanel({
@@ -109,6 +111,9 @@ export function InspectPanel({
   const announce = announceSource && onAnnounce ? (text: string) => onAnnounce(text, announceSource) : undefined;
   const root = useRef<HTMLElement>(null);
   useKeepFocus(root);
+  // In a replay's all-seeing mode (#371), someone else's carried items replace yours in the carried row.
+  const revealed = useReplayHud()?.reveal;
+  const carrying = resolved?.kind === "player" && resolved.person.id !== view.you.id ? revealed?.seats[resolved.person.id] : undefined;
   const targetName =
     resolved?.kind === "player"
       ? names.character(resolved.person.character)
@@ -216,7 +221,11 @@ export function InspectPanel({
       <TellJokeDialog offer={joking} listenerName={targetName ?? ""} onClose={() => setJoking(null)} onAction={onAction} />
       <WritePostItDialog offer={writing} onClose={() => setWriting(null)} onAction={onAction} />
       </div>
-      <CarriedRow view={view} target={target} onSelect={onSelect} />
+      {carrying ? (
+        <CarriedRow view={{ ...view, inventory: carrying.inventory, inventorySlots: carrying.inventorySlots }} target={target} />
+      ) : (
+        <CarriedRow view={view} target={target} onSelect={onSelect} />
+      )}
     </aside>
   );
 }
@@ -224,9 +233,12 @@ export function InspectPanel({
 function Details({ view, layout, resolved, onAction }: { view: PlayerView; layout?: ShipLayout; resolved: Resolved; onAction: (action: Action) => void }) {
   const { t } = useTranslation();
   const names = useNames();
+  const hud = useReplayHud();
   switch (resolved.kind) {
     case "player": {
       const { person } = resolved;
+      // All-seeing (#371): the body's hidden side, as its own player saw it, in the panels a player sees for themselves.
+      const seat = hud?.reveal?.seats[person.id];
       const character = CHARACTERS.find((c) => c.id === person.character);
       const art = characterImage(person.character);
       const isYou = person.id === view.you.id;
@@ -246,22 +258,24 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
             ) : (
               <img className="inspect-portrait" src={portrait(person.character)} alt="" />
             )}
+            {seat && <RoleBadge seat={seat} />}
             <SkillSlots
               view={view}
               skills={person.skills}
               bookSkill={person.bookSkill}
-              mushSkills={isYou ? (view.you.role === "mush" ? view.you.mushSkills : undefined) : person.mushSkills}
+              mushSkills={seat ? (seat.you.role === "mush" ? seat.you.mushSkills : undefined) : isYou ? (view.you.role === "mush" ? view.you.mushSkills : undefined) : person.mushSkills}
               isYou={isYou}
               onAction={onAction}
             />
             <StatusIcons
-              statuses={isYou ? view.statuses : person.statuses}
-              contamination={"contamination" in person ? person.contamination : undefined}
+              statuses={seat ? seat.statuses : isYou ? view.statuses : person.statuses}
+              contamination={seat ? undefined : "contamination" in person ? person.contamination : undefined}
               protecting={protectingName}
               protectedBy={protectedByName}
-              calmed={isYou ? view.you.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) : []}
-              satiety={isYou ? view.you.satiety : undefined}
+              calmed={(seat?.you ?? (isYou ? view.you : undefined))?.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) ?? []}
+              satiety={seat ? seat.you.satiety : isYou ? view.you.satiety : undefined}
             />
+            {seat && <RevealedStats seat={seat} />}
           </div>
         </div>
       );

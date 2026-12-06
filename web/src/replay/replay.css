@@ -210,3 +210,107 @@
 .replay-check {
   width: 1.2em;
 }
+
+/* ---- The HUD's replay additions (#371, hud/replayHud.tsx) ---- */
+
+/* The jump-to-step button on a log line or message: small, at the line's right. */
+.replay-jump .icon-button {
+  min-width: 24px;
+  padding: 0 2px;
+  line-height: 17px;
+}
+
+.entry-body > .replay-jump,
+.entry-body > .replay-tools {
+  float: right;
+  margin-left: var(--space-2);
+}
+
+.replay-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Who saw a line, under its meaning in the badge's popover. */
+.visibility-seen-by {
+  display: block;
+  margin-top: var(--space-1);
+  font-weight: bold;
+}
+
+/* All-seeing's role badge, over the portrait's top-left corner in the inspect panel. */
+.replay-role {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 var(--space-1);
+  border-radius: 3px;
+  background: var(--ink);
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.replay-role.mush {
+  color: var(--mush);
+}
+
+.replay-role.human {
+  color: var(--human);
+}
+
+/* Anyone's hidden stats in the inspect panel (RevealedStats). */
+.replay-revealed {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.replay-revealed .sub {
+  margin: 0;
+}
+
+.replay-infection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The current cycle's marks on the timeline: thin ticks under the thumb, coloured by kind. */
+.replay-pips {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.replay-pip {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  background: var(--muted);
+}
+
+.replay-pip.death {
+  background: var(--danger);
+}
+
+.replay-pip.conversion {
+  background: var(--mush);
+}
+
+.replay-pip.fire {
+  background: var(--warning);
+}
+
+.replay-pip.chat {
+  background: var(--human);
+}
+
+.replay-pip.cycle {
+  background: var(--text);
+}
