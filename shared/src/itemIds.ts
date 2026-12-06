@@ -60,6 +60,12 @@ export const isAlienFruitType = (id: string): boolean => isAlienSpecies(id) || h
 /** A dead player's body (death.ts); `ItemState.of` says whose. */
 export const CORPSE_ITEM = "corpse";
 
+/**
+ * The Soul of the Forgotten (working name; #616): left beside the corpse of a player NERON quarantined after a
+ * moderator's kick (quarantine.ts). Carried like any item; in a merchant deal it pays for one inactive crew member.
+ */
+export const FORGOTTEN_SOUL_ITEM = "forgotten_soul";
+
 /** A support drone (#411): an NPC item that repairs and wanders the ship each cycle change (drones.ts). */
 export const SUPPORT_DRONE_ITEM = "support_drone";
 /** Schrödinger, Raluca's cat (schrodinger.ts). */
@@ -215,6 +221,7 @@ export const PLAIN_ITEM_IDS = [
   ITRACKIE_ITEM,
   BOOK_ITEM,
   CORPSE_ITEM,
+  FORGOTTEN_SOUL_ITEM,
   SUPPORT_DRONE_ITEM,
   CAT_ITEM,
   MICROWAVE_ITEM,

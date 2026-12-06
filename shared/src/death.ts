@@ -11,7 +11,7 @@ import { gainMorale } from "./adjustStats.ts";
 import { shipInvincible } from "./cheats.ts";
 import type { CharacterId } from "./characters.ts";
 import { neronAnnounce, removeFromChannel, pushChat } from "./chat.ts";
-import { CORPSE_ITEM, ITRACKIE_ITEM } from "./itemIds.ts";
+import { CORPSE_ITEM, FORGOTTEN_SOUL_ITEM, ITRACKIE_ITEM } from "./itemIds.ts";
 import { sameContainer, spawnInRoom } from "./items.ts";
 import { isDefaced, logPrivate, logPublic, withoutActor } from "./log.ts";
 import { damageTaken } from "./modifiers.ts";
@@ -53,6 +53,10 @@ export const DEATH_CAUSES = [
   "sepsis",
   // Bleeding out from Haemorrhage or Critical Haemorrhage (owner, 2026-11-18).
   "bled",
+  // Quarantined by NERON after a moderator's kick (quarantine.ts, #616; owner, 2026-12-05): a corpse, the inventory on the
+  // floor and a Soul of the Forgotten beside it, but no room line; NERON always announces it with the role, even with
+  // death announcements off; and, as with a trade, nobody loses morale or sanity and Cold Blooded doesn't trigger.
+  "quarantined",
 ] as const;
 export type DeathCause = (typeof DEATH_CAUSES)[number];
 
@@ -135,7 +139,11 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   state.items = state.items.filter((i) => !((sameContainer(i.at, mine) && i.type === ITRACKIE_ITEM) || i.privateTo === player.id));
   for (const item of state.items) if (sameContainer(item.at, mine)) item.at = { kind: "room", id: player.room };
   const traded = cause === "traded";
+  const quarantined = cause === "quarantined";
+  // A trade and a quarantine spare the crew the death's toll (morale, sanity, Cold Blooded; owner, 2026-12-05, #616).
+  const spared = traded || quarantined;
   if (!traded) spawnInRoom(state, player.room, CORPSE_ITEM, 1, { of: player.id });
+  if (quarantined) spawnInRoom(state, player.room, FORGOTTEN_SOUL_ITEM, 1);
 
   // Bonds and contamination are void. The dead player's plan claims go with their channels (removeFromChannel, below).
   delete state.bonds[player.id];
@@ -159,20 +167,22 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   // The room always gets a line, without the role; NERON's crew-wide announcement reveals it, unless the BIOS has
   // death announcements off (bios.ts). Both give the cause, never the killer (#177).
   loseShipOnPlanet(state, player);
-  if (!traded) withoutActor(() => logPublic(state, player.room, "died", { name: player.character, cause }));
+  if (!spared) withoutActor(() => logPublic(state, player.room, "died", { name: player.character, cause }));
   // NERON doesn't announce a death in a room a Defacer cleared this cycle (eMush; owner, 2026-11-22).
   // A trade has its own line, with the role like any death (owner, 2026-12-01).
-  if (state.bios.death_announcements && !isDefaced(state, player.room)) {
+  // A quarantine is always announced, BIOS or Defacer notwithstanding (owner, 2026-12-05, #616).
+  if (deathAnnounced(state, player, cause)) {
     const mush = player.role === "mush";
-    if (traded) neronAnnounce(state, mush ? "tradedMush" : "tradedHuman", { name: player.character });
+    if (quarantined) neronAnnounce(state, mush ? "quarantinedMush" : "quarantinedHuman", { name: player.character });
+    else if (traded) neronAnnounce(state, mush ? "tradedMush" : "tradedHuman", { name: player.character });
     else neronAnnounce(state, mush ? "diedMush" : "diedHuman", { name: player.character, cause });
   }
   // Cold Blooded (owner, 2026-12-05): a Mush's death gives the holders in its room AP, announced or not.
-  if (!traded && player.role === "mush") coldBloodDeath(state, player.room);
+  if (!spared && player.role === "mush") coldBloodDeath(state, player.room);
   // Owner, 2026-11-24: every non-traded death (human or Mush) costs every living crewmember morale
   // (`death.moraleLoss`, or `death.chunMoraleLoss` when Chun dies). Replaces the old Hopeless-only loss and
   // stacks with the pregnant death loss below.
-  if (!traded && cause !== "daedalus_destroyed") {
+  if (!spared && cause !== "daedalus_destroyed") {
     const loss = player.character === "chun" ? state.config.death.chunMoraleLoss : state.config.death.moraleLoss;
     if (loss > 0) {
       for (const other of state.players) {
@@ -181,14 +191,14 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
     }
   }
   // Owner, 2026-11-21: if a pregnant crewmember dies, every living crewmember (human or Mush) loses morale.
-  if (!traded && player.statuses.includes("pregnant") && state.config.share.pregnancy.deathMoraleLoss > 0) {
+  if (!spared && player.statuses.includes("pregnant") && state.config.share.pregnancy.deathMoraleLoss > 0) {
     for (const other of state.players) {
       if (other.alive) gainMorale(state, other, -state.config.share.pregnancy.deathMoraleLoss, "pregnantDeathMoraleLoss");
     }
   }
   // Owner, 2026-11-25: a human's death costs the living sanity (sanity.ts); someone killing themselves isn't their own killer.
-  if (!traded && cause !== "daedalus_destroyed" && player.role === "human") humanDied(state, player, killer?.id === player.id ? undefined : killer);
-  deathGlory(state, player, killer);
+  if (!spared && cause !== "daedalus_destroyed" && player.role === "human") humanDied(state, player, killer?.id === player.id ? undefined : killer);
+  deathGlory(state, player, cause, killer);
   refreshTitles(state);
   if (endDeferred) return;
   if (mushWinOnDeath(state)) endGame(state, "mush", "humans_dead");
@@ -200,16 +210,21 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
  * `HUMAN_DEAD` among the living Mush, and Chun's splits `CHUN_DEAD` on top; a human's killing blow on a Mush earns
  * them `MUSHICIDE`, sealed unless NERON announced the death. Runs before the ending check, so the death that wins the game still pays.
  */
-function deathGlory(state: GameState, dead: Readonly<PlayerState>, killer: Readonly<PlayerState> | undefined): void {
+function deathGlory(state: GameState, dead: Readonly<PlayerState>, cause: DeathCause, killer: Readonly<PlayerState> | undefined): void {
   const mush = state.players.filter((p) => p.role === "mush");
   if (dead.role === "human") grantGlorySplit(state, "HUMAN_DEAD", mush);
   if (dead.character === "chun") grantGlorySplit(state, "CHUN_DEAD", mush);
   // Sealed when NERON didn't announce the death with its role (BIOS off, or a Defacer's room), or it would reveal it.
-  const announced = state.bios.death_announcements && !isDefaced(state, dead.room);
+  const announced = deathAnnounced(state, dead, cause);
   if (dead.role === "mush" && killer?.role === "human") grantGlory(state, "MUSHICIDE", killer.id, { sealed: !announced });
   // #548: Gioele's per Mush death (sealed the same way), Chao's per killing blow on anyone else.
   if (dead.role === "mush") grantGlory(state, "MUSH_FEAR", "all", { sealed: !announced });
   if (killer && killer.id !== dead.id) grantGlory(state, "PSYCHOPAT", killer.id);
+}
+
+/** Whether NERON announces this death with the role: unless the BIOS has death announcements off or a Defacer cleared the room, and a quarantine always (#616). */
+function deathAnnounced(state: Readonly<GameState>, dead: Readonly<PlayerState>, cause: DeathCause): boolean {
+  return cause === "quarantined" || (state.bios.death_announcements && !isDefaced(state, dead.room));
 }
 
 /**

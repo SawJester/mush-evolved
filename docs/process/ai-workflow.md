@@ -7332,3 +7332,11 @@ Owner: the Stun Stick's "+2 damage" critical hit keeps weight 5 (reverting the e
 ## 2026-12-06: Removed the original (Mush art) design kit
 
 - Deleted `web/design-kit.html`, `web/src/designKit/main.ts` and `designKit.css` (the PNG-beside-CSS page) at the owner's request; the mush2 kit at `/design-kit-mush2` stays. Removed its links (site nav, the mush2 kit's "Elsewhere" group) and updated `kit.css`'s header and the code map, whose note on which `kit.css` classes the game uses was out of date. `kit.css` itself stays (the game uses most of it); `.kit-tab`, `.kit-tooltip` and `.kit-popup` are now unused there.
+
+## 2026-12-06: Quarantine for a kicked player (#616)
+
+- **Decision (owner):** built the `quarantine` server input from #69's moderation design. Owner answers for the gaps: a Soul of the Forgotten counts for a merchant's crew payment anywhere aboard, is used before any inactive player, never pays the Ian deal, counts toward PILGREDISSIM's 3; a quarantine skips what a trade skips (morale, sanity, Cold Blooded, pregnant-death loss) and keeps glory; fr *Âme oubliée*, es *Alma olvidada*; icon `voodoo_doll.jpg` (owner's pick, mid-task).
+- **What worked:** reusing `leaveShip` for a pre-selection kick, and a `spared` flag beside `traded` in `killPlayer` kept the death path to one function.
+- **Needed correction:** generating `quarantine` in the random replay driver (as the rule skill suggests for new inputs) either never fired in 2,000 steps or, at a usable rate, reshaped every seeded game that `replayView`, `normalizeState` and `storedRooms` tests measure. Dropped it from `randomInput` and covered the input with a direct record/replay test instead.
+
+**2026-12-06, #616 follow-up: no invented flavour text.** The session had written an examine lore line for the Soul of the Forgotten ("a little doll stitched from someone's old uniform…") and a narrative item description. The owner rejected both: Claude may write only mechanical descriptions, never lore. Dropped the lore line in en/fr/es (Examine falls back to "You examine the {item}.", listed among the i18n test's types with no flavour), rewrote the description as mechanics only, and added a "Do not write creative text" rule to CLAUDE.md. What needed correction: flagging the invented line as an open question was right, but it should not have been written in the first place.

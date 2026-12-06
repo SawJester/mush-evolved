@@ -22,6 +22,7 @@ import { postPlan } from "./plans.ts";
 import { renameItem } from "./rename.ts";
 import { pruneReports } from "./reports.ts";
 import { inactivate, seen } from "./inactivity.ts";
+import { quarantine } from "./quarantine.ts";
 import type { ConfigOverrides, GameConfig, GameState, PlayerId, Role, Seat } from "./types.ts";
 import type { CharacterId } from "./characters.ts";
 import type { HistoryStep } from "./viewHistory.ts";
@@ -91,6 +92,8 @@ export type Input =
   | { type: "seen"; players: PlayerId[]; at: number }
   // The server: this body's player goes inactive at once (a banned account, #23). Nothing sends it until bans exist.
   | { type: "inactivate"; player: PlayerId }
+  // The server: a moderator kicked this body's player (#616). Nothing sends it until the kick tooling exists (#77).
+  | { type: "quarantine"; player: PlayerId }
   // The server: a restart dropped every action under way and queued (#384), as the load did.
   | { type: "dropQueues" };
 
@@ -131,6 +134,8 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
       return seen(state, input.players, input.at);
     case "inactivate":
       return inactivate(state, input.player);
+    case "quarantine":
+      return quarantine(state, input.player);
     case "dropQueues":
       return dropQueues(state);
     case "chat":

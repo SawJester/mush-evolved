@@ -7,7 +7,8 @@
 // (actions/contact_signal.ts), then closes one deal (actions/close_deal.ts) or says No thank you
 // (actions/refuse_signal.ts). For a deal the ship pays from the storage rooms' floors, the tanks, or its inactive crew
 // (from anywhere), and the goods appear on the Front Storage floor. A traded player dies with no corpse (death.ts,
-// cause `traded`).
+// cause `traded`). A Soul of the Forgotten (quarantine.ts, #616) anywhere aboard counts as one inactive crew member, and
+// a deal uses Souls up before it takes any player (owner, 2026-12-06).
 //
 // NERON announces each arrival ship-wide in crew chat (kind only; owner, 2026-11-16). Shooting (owner, 2026-11-21): a
 // merchant in space is a target at the turrets and for patrol ships, after the hunters. A hit closes its conversation
@@ -21,7 +22,7 @@ import { isInactive } from "./inactivity.ts";
 import { spawnInRoom } from "./items.ts";
 import { type HasRng, roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
 import type { CharacterId } from "./characters.ts";
-import type { ItemTypeId } from "./itemIds.ts";
+import { FORGOTTEN_SOUL_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { isPilgredRepaired, PILGRED_COMPLETE, pilgredGlory } from "./pilgred.ts";
 import { completeProject, loseProject, tradableProjects } from "./projectEffects.ts";
 import { availableProjects, type ProjectId } from "./projects.ts";
@@ -114,7 +115,7 @@ export const merchantsInOrbit = (state: Readonly<GameState>): Signal[] => state.
  * (eMush).
  */
 const EVENT_OPEN: Readonly<Record<string, (state: Readonly<GameState>) => boolean>> = {
-  PILGREDISSIM: (state) => !isPilgredRepaired(state) && tradableCrew(state).length >= 3,
+  PILGREDISSIM: (state) => !isPilgredRepaired(state) && tradableCrewCount(state) >= 3,
   GOOD_PROJECTIONS: (state) => availableProjects(state).length > 0,
   TECHNO_REWRITE: (state) => availableProjects(state).length > 0,
 };
@@ -228,6 +229,12 @@ export function refuseMerchant(state: GameState, signal: Signal, officer: Readon
 /** Living inactive players: the crew a merchant can take (owner, 2026-10-14 and 2026-11-15: inactive only, from anywhere). */
 export const tradableCrew = (state: Readonly<GameState>): PlayerState[] => state.players.filter((p) => p.alive && isInactive(p)) as PlayerState[];
 
+/** Every Soul of the Forgotten aboard (#616), carried, hidden or lying anywhere (owner, 2026-12-06), in state order. */
+export const forgottenSouls = (state: Readonly<GameState>): ItemState[] => state.items.filter((i) => i.type === FORGOTTEN_SOUL_ITEM) as ItemState[];
+
+/** How many crew members a `crew` payment can count on: each Soul of the Forgotten, then each living inactive player. */
+export const tradableCrewCount = (state: Readonly<GameState>): number => forgottenSouls(state).length + tradableCrew(state).length;
+
 const storageRooms = (state: Readonly<GameState>): readonly RoomId[] => state.config.merchants.storageRooms;
 
 /**
@@ -270,7 +277,7 @@ export function dealBlock(state: Readonly<GameState>, officer: Readonly<PlayerSt
   for (const asset of deal.give) {
     switch (asset.kind) {
       case "crew":
-        if (tradableCrew(state).length < asset.count) return "crew";
+        if (tradableCrewCount(state) < asset.count) return "crew";
         break;
       case "character":
         if (!tradableCharacter(state, asset.character)) return "character";
@@ -305,12 +312,16 @@ export function closeDeal(state: GameState, officer: Readonly<PlayerState>, sign
   const traded: PlayerState[] = [];
   for (const asset of deal.give) {
     switch (asset.kind) {
-      case "crew":
-        for (const p of withDice(state, (dice) => rollShuffle(dice, tradableCrew(state))).slice(0, asset.count)) {
+      case "crew": {
+        // Souls of the Forgotten pay first, each for one crew member (#616); random inactive players make up the rest.
+        const souls = new Set(forgottenSouls(state).slice(0, asset.count).map((i) => i.id));
+        state.items = state.items.filter((i) => !souls.has(i.id));
+        for (const p of withDice(state, (dice) => rollShuffle(dice, tradableCrew(state))).slice(0, asset.count - souls.size)) {
           killPlayer(state, p, "traded");
           traded.push(p);
         }
         break;
+      }
       case "character": {
         const p = tradableCharacter(state, asset.character);
         if (p) {

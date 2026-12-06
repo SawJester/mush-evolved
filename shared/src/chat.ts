@@ -151,6 +151,8 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   "diedMush",
   "tradedHuman",
   "tradedMush",
+  "quarantinedHuman",
+  "quarantinedMush",
   "titlePassed",
   "titleVacant",
   "pilgredDoneCrew",

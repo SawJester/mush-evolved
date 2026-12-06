@@ -3,8 +3,8 @@ import { createGame, DEFAULT_CONFIG, isNeronMessage, MUSH_CHANNEL, NERON_MESSAGE
 import { makeSeats, must, player } from "./support.ts";
 
 describe("NERON announcements (#176)", () => {
-  it("lists all 46 NERON keys (13 ship-wide events since #579, 2 inhibitor transitions since #555) and excludes plain info keys", () => {
-    expect(NERON_MESSAGE_KEYS.size).toBe(46);
+  it("lists all 48 NERON keys (13 ship-wide events since #579, 2 inhibitor transitions since #555, 2 quarantines since #616) and excludes plain info keys", () => {
+    expect(NERON_MESSAGE_KEYS.size).toBe(48);
     for (const key of [
       "diedHuman",
       "diedMush",

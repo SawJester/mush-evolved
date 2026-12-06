@@ -260,7 +260,7 @@ describe("catalogs in web/src/locales and shared/src/locales", () => {
     // Types the original has no flavour line for: their Examine line has none (owner, 2026-12-04).
     const noOriginal = new Set([
       ...["uncooked_ration", "cooked_ration", "alien_steak", "steroids", "pheromodem", "fruit_banana", "alien_fruit", "hybrid", "drug"],
-      ...["input_tube", "output_tube", "master_blueprint", "corpse", "megaphone", "customized_blaster"],
+      ...["input_tube", "output_tube", "master_blueprint", "corpse", "megaphone", "customized_blaster", "forgotten_soul"],
     ].map((t) => examineFlavourKey("item", t)));
     for (const t of ["SUPERKUBE", "NEROX_MACHINE", "PLASMA_SHIELD", "PLANT_CONTROLLER", "SUPER_CALC"]) noOriginal.add(examineFlavourKey("equipment", t));
     const all = new Set([
