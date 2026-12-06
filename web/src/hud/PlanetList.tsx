@@ -136,6 +136,7 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
               <ConfirmPanel
                 open={confirmDelete === planet.id}
                 onOpenChange={(o) => !o && setConfirmDelete(null)}
+                heading={t("astro.deleteTitle")}
                 message={t("astro.deleteConfirm", { name: planet.name })}
                 yesLabel={t("astro.deleteYes")}
                 backLabel={t("astro.back")}

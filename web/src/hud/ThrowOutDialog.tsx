@@ -41,6 +41,7 @@ export function ThrowOutDialog({
     <ConfirmPanel
       open={open && options.length > 0}
       onOpenChange={(isOpen) => !isOpen && onClose()}
+      heading={t("throwOut.title")}
       message={t("throwOut.confirm", { name: targetName })}
       backLabel={t("throwOut.back")}
       actions={options.map((o) =>

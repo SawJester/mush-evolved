@@ -1107,14 +1107,36 @@ li.signal-next {
   bottom: 0;
   border-image: url("../../../Mush/www/img/design/popbottom.png") 0 30 fill / 0 30px stretch;
 }
-/* A Dialog.Title (an h2), so undo the small-caps section heading in base.css. */
-.confirm-message {
+/* PopPanel's title: a few words in the display font (Days One). A Dialog.Title (an h2), so it also undoes the
+   small-caps section heading in base.css. The conversion notice puts an icon either side. */
+.confirm-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
-  font-size: 1rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
   font-weight: normal;
   text-transform: none;
   letter-spacing: normal;
   color: inherit;
+}
+.confirm-message {
+  margin: 0;
+  font-size: 1rem;
+}
+/* The buttons take the chat log's size, a step up from the global button's, so a bold label reads easily. */
+.confirm-popup button {
+  font-size: var(--chat-font-size);
+}
+.confirm-heading-icon {
+  width: 16px;
+  height: 16px;
+  zoom: var(--ui-zoom);
+  image-rendering: pixelated;
+}
+.confirm-popup p {
+  margin: 0;
 }
 
 /* Expedition report (ExpeditionReportDialog.tsx), in the terminal frame: one compact row per step, the sector's 40x40

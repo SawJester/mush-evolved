@@ -53,6 +53,22 @@ button.action-disabled {
 button.action-disabled .action-label {
   text-decoration: line-through;
 }
+/* Warning and danger buttons (owner, 2026-12-06): the usual sprite and white label, with a glow round the label in
+   the step's colour. Warning (the minimap's urgent orange) for a step to think twice about, like travel; danger (the
+   Mush pink of the iTrackie's Mush tab) for Mush moments: keeping critical items, being made Mush, losing your body. */
+button.warning,
+button.danger {
+  text-shadow:
+    0 0 2px var(--glow),
+    0 0 4px var(--glow),
+    0 1px 1px rgb(0 0 30 / 0.6);
+}
+button.warning {
+  --glow: var(--urgent);
+}
+button.danger {
+  --glow: var(--mush);
+}
 /* The larger 40px variant (35px bevelled caps), for the lobby's main call to action. */
 button.big {
   --btn-left: url("../../../Mush/www/img/design/but2left.png");

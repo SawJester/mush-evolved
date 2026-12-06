@@ -1369,7 +1369,8 @@
     "desc": "Après tout ce temps, peut-être serait-il temps de voir ce qu'il se passe sur Sol.",
     "confirm": "Cette action est lourde de conséquences. Êtes-vous sûr de vouloir continuer ?",
     "confirmYes": "Rentrer sur Sol",
-    "back": "Retour"
+    "back": "Retour",
+    "title": "Rentrer sur Sol ?"
   },
   "channels": {
     "empty": "Aucun canal privé pour l'instant.",
@@ -2625,11 +2626,13 @@
     "leave": "Les laisser et décoller",
     "keep": "Les garder et décoller",
     "cancel": "Annuler",
-    "superNote": "Quoi que vous choisissiez, ceci reste à bord : {{items}}."
+    "superNote": "Quoi que vous choisissiez, ceci reste à bord : {{items}}.",
+    "title": "Objets critiques"
   },
   "throwOut": {
     "confirm": "Dans quelle salle jeter {{name}} ?",
-    "back": "Retour"
+    "back": "Retour",
+    "title": "Mettre à la porte"
   },
   "issueMission": {
     "title": "Donner une mission",
@@ -3080,7 +3083,8 @@
       "FRUIT_TREES": "Présence d'arbres fruitiers.",
       "CRISTAL_FIELD": "Zone à concentration élevée de cristalites.",
       "LOST": "Présence de membres de l'équipage du Daedalus."
-    }
+    },
+    "deleteTitle": "Supprimer la planète ?"
   },
   "projects": {
     "discarded": "Abandonnés",
@@ -3367,7 +3371,8 @@
     "basicsPlanets": "Cherchez des planètes au Terminal Astro. Chaque planète se trouve dans une direction (nord, est, sud ou ouest), à une distance mesurée en fuel.",
     "basicsFuel": "Prenez des capsules de fuel dans un réservoir et chargez-les dans la Chambre de Combustion de la Salle des moteurs, jusqu'à 9. Un voyage brûle tout le fuel chargé et le vaisseau parcourt exactement cette distance : chargez donc exactement la distance de la planète. Chambre vide, le vaisseau ne bouge pas.",
     "basicsSteer": "Seul le Commandant peut piloter. Tournez à gauche ou à droite jusqu'à ce que le cap corresponde à la direction de la planète, puis voyagez. Si le cap ou le fuel ne correspond pas, le vaisseau saute dans le vide. Dans les deux cas, toutes les autres planètes trouvées par l'équipage sont perdues.",
-    "basicsArrive": "Le vaisseau arrive au prochain changement de cycle, et environ la moitié des hunters le suivent. Pour repartir depuis une orbite, quittez d'abord l'orbite, ce qui brûle 1 fuel. Un Réacteur d'urgence cassé empêche de voyager ; un Réacteur Latéral cassé empêche de tourner de son côté."
+    "basicsArrive": "Le vaisseau arrive au prochain changement de cycle, et environ la moitié des hunters le suivent. Pour repartir depuis une orbite, quittez d'abord l'orbite, ce qui brûle 1 fuel. Un Réacteur d'urgence cassé empêche de voyager ; un Réacteur Latéral cassé empêche de tourner de son côté.",
+    "edenTitle": "Voyager vers Éden ?"
   },
   "navigation": {
     "title": "Navigation",
@@ -3382,7 +3387,8 @@
     "jumpBack": "Retour",
     "unavailableCommanderOnly": "Seul le Commandant peut diriger le vaisseau.",
     "unavailableTraveling": "Le vaisseau est en route.",
-    "unavailable": "Indisponible pour le moment."
+    "unavailable": "Indisponible pour le moment.",
+    "jumpTitle": "Déplacer le vaisseau ?"
   },
   "turret": {
     "label": "Hunters à portée",
@@ -3404,7 +3410,8 @@
     "charges": "Charges restantes : {{charges}}",
     "merchantConfirm": "Tirer sur {{name}} ? Un tir réussi met fin à tout échange et le fait fuir.",
     "merchantConfirmYes": "Tirer",
-    "merchantConfirmBack": "Cessez le feu"
+    "merchantConfirmBack": "Cessez le feu",
+    "merchantTitle": "Tirer sur un marchand ?"
   },
   "document": {
     "read": "Lire",
@@ -3471,8 +3478,7 @@
     "convertedTitle": "Vous êtes Mush !",
     "convertedText": "Les spores ont pris le contrôle de votre corps. Vous jouez désormais pour le Mush, et l'équipage ne le sait pas encore.",
     "channel": "Seuls les Mush peuvent lire le canal Mush : préparez vos plans avec les autres.",
-    "ok": "J'ai compris",
-    "close": "Fermer"
+    "ok": "J'ai compris et j'obéis..."
   },
   "expedition": {
     "title": "Expédition sur {{planet}}",

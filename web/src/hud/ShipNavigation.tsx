@@ -103,9 +103,11 @@ export function ShipNavigation({ terminal, view, onAction }: Props) {
       <ConfirmPanel
         open={confirming !== null}
         onOpenChange={(open) => !open && setConfirming(null)}
+        heading={t("navigation.jumpTitle")}
         message={t("navigation.jumpConfirm")}
         yesLabel={confirming?.type === "leave_orbit" ? t("navigation.leaveOrbit") : t("navigation.travel")}
         backLabel={t("navigation.jumpBack")}
+        yesStyle="warning"
         onYes={() => {
           if (confirming) onAction(confirming);
           setConfirming(null);

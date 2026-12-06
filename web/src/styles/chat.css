@@ -31,7 +31,7 @@
   list-style: none;
   padding: 0 var(--space-2) 0 0;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--chat-font-size);
 }
 .feed > li {
   padding: var(--space-1) 0;

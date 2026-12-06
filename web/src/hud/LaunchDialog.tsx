@@ -29,13 +29,14 @@ export function LaunchDialog({ action, view, onSend, onCancel }: Props) {
     <ConfirmPanel
       open={action !== null}
       onOpenChange={(open) => !open && onCancel()}
+      heading={t("criticalItems.title")}
       message={t("criticalItems.message", { items: list(carried) })}
       backLabel={t("criticalItems.cancel")}
       yesLabel={t("criticalItems.leave")}
       onYes={() => send("leave")}
       actions={
         canKeep && (
-          <button type="button" onClick={() => send("keep")}>
+          <button type="button" className="danger" onClick={() => send("keep")}>
             {t("criticalItems.keep")}
           </button>
         )

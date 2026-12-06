@@ -156,6 +156,7 @@ function ReturnToSol({ terminal, view, onAction }: Props) {
         <ConfirmPanel
           open={confirming}
           onOpenChange={setConfirming}
+          heading={t("returnToSol.title")}
           message={t("returnToSol.confirm")}
           yesLabel={t("returnToSol.confirmYes")}
           backLabel={t("returnToSol.back")}
@@ -194,6 +195,7 @@ function TravelToEden({ terminal, view, onAction }: Props) {
       <ConfirmPanel
         open={confirming}
         onOpenChange={setConfirming}
+        heading={t("command.edenTitle")}
         message={t("command.edenConfirm")}
         yesLabel={t("actions.travelToEden")}
         backLabel={t("returnToSol.back")}

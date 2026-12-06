@@ -84,8 +84,8 @@
 }
 /* Alarm equipment and the Gravity Simulator (URGENT_EQUIPMENT): the same glow in orange (owner, 2026-12-05). */
 .minimap-broken-equipment.alarm {
-  fill: #ff7a00;
-  filter: drop-shadow(0 0 0.35px #ff7a00);
+  fill: var(--urgent);
+  filter: drop-shadow(0 0 0.35px var(--urgent));
   /* A slow pulse (opacity only, so it repaints just this path) is the second cue beside the hue: gold and orange are
      close for deuteranopes. Steady orange under reduced motion. */
   animation: minimap-urgent-pulse 2s ease-in-out infinite;

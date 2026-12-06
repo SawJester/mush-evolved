@@ -1295,7 +1295,6 @@ button.blurred-vision {
   box-shadow: inset 3px 0 0 #d9384a;
   padding-left: var(--space-2);
 }
-/* Also the conversion pop-up (hud/ConvertedDialog.tsx), which shares the layout. */
 .announcement-dialog {
   width: min(32rem, calc(100vw - 2rem));
 }

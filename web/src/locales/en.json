@@ -1348,7 +1348,8 @@
     "desc": "After all this time, maybe it's time to see what's happening on Sol.",
     "confirm": "This action has heavy consequences. Are you sure you want to continue?",
     "confirmYes": "Return to Sol",
-    "back": "Back"
+    "back": "Back",
+    "title": "Return to Sol?"
   },
   "channels": {
     "empty": "No private channels yet.",
@@ -2518,11 +2519,13 @@
     "leave": "Leave them behind and launch",
     "keep": "Keep them and launch",
     "cancel": "Cancel",
-    "superNote": "Kept or not, these stay behind: {{items}}."
+    "superNote": "Kept or not, these stay behind: {{items}}.",
+    "title": "Critical items"
   },
   "throwOut": {
     "confirm": "Throw {{name}} out into which room?",
-    "back": "Back"
+    "back": "Back",
+    "title": "Throw out"
   },
   "issueMission": {
     "title": "Issue mission",
@@ -3067,7 +3070,8 @@
       "FRUIT_TREES": "Fruit trees.",
       "CRISTAL_FIELD": "An area with a high concentration of crystallite.",
       "LOST": "Members of the Daedalus crew are here."
-    }
+    },
+    "deleteTitle": "Delete planet?"
   },
   "projects": {
     "discarded": "Discarded",
@@ -3351,7 +3355,8 @@
     "basicsPlanets": "Scan for planets at the Astro terminal. Each planet lies in one direction (north, east, south or west) at a distance measured in fuel.",
     "basicsFuel": "Take fuel capsules from a fuel tank and load them into the combustion chamber in the Engine room, up to 9. Travel burns everything loaded and the ship goes exactly that far, so load exactly the planet's distance. With the chamber empty, the ship doesn't move.",
     "basicsSteer": "Only the Commander can steer. Turn left or right until the heading matches the planet's direction, then travel. If the heading or the fuel is wrong, the ship jumps into empty space. Either way, every other planet the crew has found is lost.",
-    "basicsArrive": "The ship arrives at the next cycle change, and about half the hunters follow it. To travel again from orbit, first leave orbit, which burns 1 fuel. A broken Emergency reactor stops travel; a broken Lateral reactor stops turning to its side."
+    "basicsArrive": "The ship arrives at the next cycle change, and about half the hunters follow it. To travel again from orbit, first leave orbit, which burns 1 fuel. A broken Emergency reactor stops travel; a broken Lateral reactor stops turning to its side.",
+    "edenTitle": "Travel to Eden?"
   },
   "navigation": {
     "title": "Navigation",
@@ -3366,7 +3371,8 @@
     "jumpBack": "Back",
     "unavailableCommanderOnly": "Only the Commander can steer the ship.",
     "unavailableTraveling": "The ship is traveling.",
-    "unavailable": "Unavailable right now."
+    "unavailable": "Unavailable right now.",
+    "jumpTitle": "Move the ship?"
   },
   "turret": {
     "label": "Hunters in range",
@@ -3387,7 +3393,8 @@
     "charges": "Charges left: {{charges}}",
     "merchantConfirm": "Fire on {{name}}? A hit ends any deal with it and makes it flee.",
     "merchantConfirmYes": "Fire",
-    "merchantConfirmBack": "Hold fire"
+    "merchantConfirmBack": "Hold fire",
+    "merchantTitle": "Fire on a merchant?"
   },
   "document": {
     "read": "Read",
@@ -3454,8 +3461,7 @@
     "convertedTitle": "You are Mush now!",
     "convertedText": "The spores have taken over your body. You now play for the Mush, and the crew doesn't know it yet.",
     "channel": "Only the Mush can read the Mush channel: plan there with the others.",
-    "ok": "I understand",
-    "close": "Close"
+    "ok": "I understand and obey..."
   },
   "expedition": {
     "title": "Expedition to {{planet}}",

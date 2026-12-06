@@ -20,7 +20,7 @@ export function BodyTakenDialog({ view, dismissed = false, onAcknowledge }: { vi
         <Dialog.Popup className="settings-popup body-taken">
           <Dialog.Title className="settings-title">{t("bodyTaken.title")}</Dialog.Title>
           {taker && <Dialog.Description>{t("bodyTaken.text", { name: names.character(taker) })}</Dialog.Description>}
-          <button type="button" onClick={onAcknowledge}>
+          <button type="button" className="danger" onClick={onAcknowledge}>
             {t("bodyTaken.ok")}
           </button>
         </Dialog.Popup>

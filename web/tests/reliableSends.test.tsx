@@ -184,7 +184,7 @@ describe("pop-up dismissals (#609)", () => {
     expect(screen.queryByText("You are Mush now!")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "I understand" }));
     await waitFor(() => expect(screen.getByText("You are Mush now!")).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "I understand" }));
+    fireEvent.click(screen.getByRole("button", { name: "I understand and obey..." }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sent).toMatchObject([{ type: "acknowledgeTransfer" }, { type: "acknowledgeConversion" }]);
     // Both applied on the server: nothing more is sent.

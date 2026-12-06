@@ -12,7 +12,10 @@
   --human: #7cc8ff;
   --danger: #ff6b81;
   --warning: #ffb74d;
+  /* Urgent orange: alarm equipment on the minimap (minimap.css) and warning buttons (buttons.css's .warning). */
+  --urgent: #ff7a00;
   /* Typography */
+  --chat-font-size: 0.85rem; /* the chat and log feeds (chat.css), and the pop-up box's buttons (settings.css) */
   --font-body: "Kanit", system-ui, sans-serif;
   --font-display: "Days One", "Kanit", system-ui, sans-serif;
   --font-pixel: "Pixel Square", monospace;

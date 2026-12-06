@@ -245,6 +245,7 @@ function MerchantShotConfirm({ open, onOpenChange, name, onYes }: { open: boolea
     <ConfirmPanel
       open={open}
       onOpenChange={onOpenChange}
+      heading={t("turret.merchantTitle")}
       message={t("turret.merchantConfirm", { name })}
       yesLabel={t("turret.merchantConfirmYes")}
       backLabel={t("turret.merchantConfirmBack")}
