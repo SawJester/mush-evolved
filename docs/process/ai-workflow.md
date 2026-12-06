@@ -7288,3 +7288,7 @@ Chat search now takes a filter object, `ChatSearchFilter` (`query`, optional `au
 
 - **Decided (owner):** `input_tube` and `output_tube` use `Mush/derived/items/pneumatic_tube_input.png` and `pneumatic_tube_output.png`. Pneumatic tubes must be installed (`install`: 2 AP or 1 Engineer point, from inventory or room floor, same dirt/injury chances as cameras, Paranoid stays cameras-only, at most one input and one output per room, not off-ship) and remain visible on the room floor with the new public `installed` item attribute (`pa_eng.png`). Installed tubes cannot be taken or hidden (can still be dismantled) and are uninstalled directly from the item (`uninstall`, 1 AP or 1 Engineer point, into inventory or floor if full), with public `tubeInstalled` / `tubeUninstalled` logs. Only installed tubes work for `tube_transfer`, and `tube_transfer` shows disabled (`noOutputTube`) when no output tube is installed.
 - **What worked:** Reusing `DismantleAction`'s union target pattern (`{ equipment } | { item }`) on `UninstallAction` let `namedTarget`, `optionsOn`, and phone/desktop inspect panels work automatically without extra UI wiring, and `visibility.test.ts` + `leakFields.ts` verified the new `ItemState.installed` field cleanly.
+
+## 2026-12-06: Stun Stick +2 damage crit weight
+
+- **Decision (owner):** the Stun Stick's "+2 damage, Stunned, random injury" critical hit outcome weighs 2 instead of 5. Config, its pinned test and the rule docs updated.
