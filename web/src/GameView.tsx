@@ -52,6 +52,7 @@ import { reportedBrokenEquipment } from "./scene/plan.ts";
 import { useMobile } from "./useMobile.ts";
 import { SpaceBackdrop } from "./SpaceBackdrop.tsx";
 import { BackdropContext } from "./iso/backdrop.ts";
+import { GameTransportScope } from "./gameTransportContext.tsx";
 
 export interface GameViewProps {
   view: PlayerView;
@@ -273,6 +274,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const turret = terminal?.type === "TURRET_COMMAND" && view.hunters.turrets ? terminal : null;
 
   return (
+    <GameTransportScope send={send}>
     <ServerClockContext.Provider value={clock}>
     <ReplayHudProvider value={replayHud ?? null}>
     <BackdropContext value={mobile ? null : backdrop}>
@@ -535,5 +537,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     </BackdropContext>
     </ReplayHudProvider>
     </ServerClockContext.Provider>
+    </GameTransportScope>
   );
 }

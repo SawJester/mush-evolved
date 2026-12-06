@@ -1,0 +1,39 @@
+// How components reach the game socket's transport (#608). `GameScreen` provides its live one; `GameView` wraps its
+// tree in `GameTransportScope`, which keeps an outer one and otherwise makes a synchronous stand-in from
+// `GameViewProps.send`, so the replay viewer, the design kit and `<GameView send={spy} />` tests need no socket.
+
+import { createContext, type ReactNode, useContext, useMemo } from "react";
+import type { GameClientMessage } from "@mush2/shared";
+import type { GameTransport, WireMessage } from "./gameTransport.ts";
+import { newReqId } from "./reqId.ts";
+
+const GameTransportContext = createContext<GameTransport | null>(null);
+
+export const GameTransportProvider = GameTransportContext.Provider;
+
+/** The game's transport. Inside `GameView` there always is one. */
+export function useGameTransport(): GameTransport {
+  const transport = useContext(GameTransportContext);
+  if (!transport) throw new Error("useGameTransport outside GameView"); // i18n-ignore: programmer error
+  return transport;
+}
+
+/**
+ * A transport over a plain `send`: every send "goes out" at once (none when there is no `send`, a read-only view), and
+ * a request carries its `reqId` to `send`. Nothing is ever acked, which is fine where nothing waits for acks.
+ */
+export function sendTransport(send: ((msg: GameClientMessage) => void) | undefined): GameTransport {
+  const out = (msg: WireMessage) => {
+    if (!send) return false;
+    send(msg);
+    return true;
+  };
+  return { send: out, request: (msg, reqId = newReqId()) => out({ ...msg, reqId }), isOpen: () => !!send };
+}
+
+/** Keeps an outer transport, or provides one over `send`. */
+export function GameTransportScope({ send, children }: { send: ((msg: GameClientMessage) => void) | undefined; children: ReactNode }) {
+  const outer = useContext(GameTransportContext);
+  const fallback = useMemo(() => (outer ? null : sendTransport(send)), [outer, send]);
+  return <GameTransportProvider value={outer ?? fallback}>{children}</GameTransportProvider>;
+}

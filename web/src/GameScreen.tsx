@@ -2,7 +2,6 @@
 // view-only GameView's intents back. Everything on screen is GameView's.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type PartySocket from "partysocket";
 import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView } from "@mush2/shared";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
@@ -12,6 +11,8 @@ import { RenderWatch } from "./RenderWatch.tsx";
 import { CLIENT_BUILD, createBuildGate } from "./buildCheck.ts";
 import { shareUnchanged } from "./shareView.ts";
 import { gameSocket, type SeatTicket } from "./net.ts";
+import { createGameTransport, type GameTransport, type OwnedGameTransport } from "./gameTransport.ts";
+import { GameTransportProvider } from "./gameTransportContext.tsx";
 import { showError } from "./Toasts.tsx";
 import { ChatPagesProvider, useChatPageCache } from "./chatPages.tsx";
 import { ChatSearchProvider, useChatSearchClient } from "./chatSearchClient.tsx";
@@ -21,8 +22,6 @@ import { LogReadProvider, createLogReadStore, logReadKey } from "./logRead.ts";
 
 /** How slow-render warnings name this screen (dev console only). */
 const WATCH_ID = "GameView"; // i18n-ignore: dev console only
-/** Hidden at least this long, the tab reconnects when shown again, in case the connection died unnoticed meanwhile. */
-const RECONNECT_AFTER_HIDDEN_MS = 10_000;
 
 export default function GameScreen({ ticket, onLeave, waking = false }: { ticket: SeatTicket; onLeave: () => void; waking?: boolean }) {
   const { t } = useTranslation();
@@ -33,9 +32,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const [clock, setClock] = useState<ServerClock>({ offset: 0 });
   const [nextCycleAt, setNextCycleAt] = useState<number | null>(null);
   const [botsPaused, setBotsPaused] = useState<BotPause | null>(null);
-  const socketRef = useRef<PartySocket | null>(null);
-  // Stable, so the page cache's `request` (and everything that depends on it) doesn't change every render.
-  const send = useCallback((msg: GameClientMessage) => socketRef.current?.send(JSON.stringify(msg)), []);
+  const transportRef = useRef<OwnedGameTransport | null>(null);
+  // Stable, so the page cache's `request` (and everything that depends on it) doesn't change every render. Returns
+  // whether the message went out: nothing is queued while the socket is down (#608).
+  const send = useCallback((msg: GameClientMessage) => transportRef.current?.send(msg) ?? false, []);
   const chatPages = useChatPageCache(send);
   const handleChatPages = chatPages.handle;
   // The iTrackie's Search tab (#618): its latest query and answer.
@@ -47,12 +47,31 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const logRead = useMemo(() => createLogReadStore({ key: logReadKey(ticket.roomId, ticket.token), send }), [ticket, send]);
   // Flush room log read counts before any action or cheat so the server receives them before a room change (move,
   // patrol takeoff/landing, expedition launch, accommodate, move cheats). No-op when nothing is pending.
-  const sendFromView = useCallback(
+  const flushBefore = useCallback(
     (msg: GameClientMessage) => {
       if (msg.type === "action" || msg.type === "kube" || msg.type === "cheat" || msg.type === "cheatRoom") logRead.flush();
-      send(msg);
     },
-    [send, logRead],
+    [logRead],
+  );
+  const sendFromView = useCallback(
+    (msg: GameClientMessage) => {
+      flushBefore(msg);
+      return send(msg);
+    },
+    [send, flushBefore],
+  );
+  // What components reach through context (gameTransportContext.tsx): stable per seat, over whichever socket is
+  // current, and flushing as `sendFromView` does, so an action sent through it never loses the flush.
+  const transport = useMemo<GameTransport>(
+    () => ({
+      send: sendFromView,
+      request(msg, reqId) {
+        flushBefore(msg);
+        return transportRef.current?.request(msg, reqId) ?? false;
+      },
+      isOpen: () => transportRef.current?.isOpen() ?? false,
+    }),
+    [sendFromView, flushBefore],
   );
   // This seat's private notes (#503): one store per seat ticket.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `ticket` is a trigger: a new seat starts a new store.
@@ -60,8 +79,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
 
   useEffect(() => {
     const socket = gameSocket(ticket.roomId, ticket.token);
-    socketRef.current = socket;
-    const buildGate = createBuildGate(CLIENT_BUILD, () => socket.reconnect());
+    // The only caller of `socket.reconnect()`: probes a quiet socket and reconnects a dead one (gameTransport.ts).
+    const live = createGameTransport(socket);
+    transportRef.current = live;
+    const buildGate = createBuildGate(CLIENT_BUILD, live.reconnect);
     socket.addEventListener("message", (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as GameServerMessage;
       if (msg.type === "build") {
@@ -101,42 +122,34 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       logRead.flush();
       notes.flush();
     };
-    // A phone that locks or backgrounds the tab can drop the connection without either end hearing of it, so the
-    // socket still looks open and the screen goes on showing what it last got (you still standing, after lying down on
-    // your computer). Coming back after a while, connect again: the server sends the current view on every connect.
-    let hiddenAt: number | null = null;
+    // A dropped connection the tab never heard of (a phone locked, a network change) is the transport's: it probes on
+    // becoming visible and on "online", and the server sends the current view on every reconnect.
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        hiddenAt = Date.now();
-        flush();
-      } else if (hiddenAt !== null && Date.now() - hiddenAt >= RECONNECT_AFTER_HIDDEN_MS) {
-        hiddenAt = null;
-        socket.reconnect();
-      } else hiddenAt = null;
+      if (document.visibilityState === "hidden") flush();
     };
     const onOpen = () => {
       buildGate.onOpen();
       flush();
     };
-    const onOnline = () => socket.reconnect();
     socket.addEventListener("open", onOpen);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", flush);
-    window.addEventListener("online", onOnline);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", flush);
-      window.removeEventListener("online", onOnline);
       buildGate.dispose();
       chatRead.dispose();
       logRead.dispose();
       notes.dispose();
+      live.dispose();
+      if (transportRef.current === live) transportRef.current = null;
       socket.close();
     };
   }, [ticket, onLeave, handleChatPages, handleChatSearch, chatRead, logRead, notes]);
 
   if (!view) return <main className="connecting loading">{t("common.connecting")}</main>;
   return (
+    <GameTransportProvider value={transport}>
     <ChatPagesProvider value={chatPages.value}>
     <ChatSearchProvider value={chatSearch.value}>
     <ChatReadProvider value={chatRead}>
@@ -161,5 +174,6 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     </ChatReadProvider>
     </ChatSearchProvider>
     </ChatPagesProvider>
+    </GameTransportProvider>
   );
 }
