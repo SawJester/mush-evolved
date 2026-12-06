@@ -7,7 +7,7 @@ import planJson from "@mush2/assets/derived/ship-plan.json";
 import { doorId, type DoorId, type OtherPlayerView, type RoomId, type ShipPlan } from "@mush2/shared";
 import { FIRE_ICON, MUSH_ICON, bustIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
-import { RED_EQUIPMENT } from "../hud/alarmEquipment.ts";
+import { URGENT_EQUIPMENT } from "../hud/alarmEquipment.ts";
 import { cellsPath, equipmentRuns, iconSpots, runsPath, type MinimapBrokenEquipment } from "./plan.ts";
 
 export const SHIP_PLAN = planJson as ShipPlan;
@@ -146,7 +146,7 @@ export function ShipPlanSvg({
         return (
           <path
             key={b.id}
-            className={`minimap-broken-equipment${RED_EQUIPMENT.has(b.equipment) ? " alarm" : ""}`}
+            className={`minimap-broken-equipment${URGENT_EQUIPMENT.has(b.equipment) ? " alarm" : ""}`}
             d={runsPath(runs)}
           />
         );

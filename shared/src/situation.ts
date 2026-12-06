@@ -8,16 +8,21 @@ import { shortestPath } from "./paths.ts";
 import type { DoorId, PlayerView, RoomId } from "./types.ts";
 
 /**
- * The door test a walk planned from one player's view uses (#330): every broken door the viewer knows of — in their
- * own room (`doors`), reported on the alert bar (`alerts.reports`), or from Defective piston sensors (`brokenDoors`) —
- * is shut; every other door is taken as working.
+ * Every broken door the viewer knows of (#330): in their own room (`doors`), reported on the alert bar
+ * (`alerts.reports`), or from Defective piston sensors (`brokenDoors`). The walk planner and the minimap both read it.
  */
-export function viewDoorsOpen(
-  view: Pick<PlayerView, "doors" | "brokenDoors" | "alerts">,
-): (from: RoomId, to: RoomId) => boolean {
+export function knownBrokenDoors(view: Pick<PlayerView, "doors" | "brokenDoors" | "alerts">): Set<DoorId> {
   const shut = new Set<DoorId>(view.brokenDoors);
   for (const d of view.doors) if (d.broken) shut.add(d.id);
   for (const r of view.alerts.reports) if (r.kind === "door") shut.add(r.door);
+  return shut;
+}
+
+/** The door test a walk planned from one player's view uses: every known broken door (`knownBrokenDoors`) is shut. */
+export function viewDoorsOpen(
+  view: Pick<PlayerView, "doors" | "brokenDoors" | "alerts">,
+): (from: RoomId, to: RoomId) => boolean {
+  const shut = knownBrokenDoors(view);
   return (from, to) => !shut.has(doorId(from, to));
 }
 

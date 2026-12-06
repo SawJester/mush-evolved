@@ -6,7 +6,7 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
-import { CHARACTERS, DEFAULT_CONFIG, KUBE_OPS, characterGivenName, type CharacterId, doorRooms, isItemTypeId, kubeChoices, type KubeChoiceSource, type KubeGroup, type KubeOpId, type PlayerView, type RoomId } from "@mush2/shared";
+import { CHARACTERS, DEFAULT_CONFIG, KUBE_OPS, characterGivenName, type CharacterId, doorRooms, isItemTypeId, kubeChoices, knownBrokenDoors, type KubeChoiceSource, type KubeGroup, type KubeOpId, type PlayerView, type RoomId } from "@mush2/shared";
 import { useId, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { EMPTY_SLOT_ICON, itemIcon, portrait } from "../art/assets.ts";
@@ -229,7 +229,7 @@ function KubeTravelMap({ op, view, onKube }: { op: KubeOpId; view: PlayerView; o
         unidentified={view.unidentified}
         reachable={reachable}
         burningRooms={view.burningRooms}
-        brokenDoors={view.brokenDoors}
+        brokenDoors={[...knownBrokenDoors(view)]}
         brokenEquipment={brokenEquipment}
         pointed={pointed}
         interactive

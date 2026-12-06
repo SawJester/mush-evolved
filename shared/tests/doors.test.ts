@@ -13,7 +13,7 @@ import { shortestPath } from "../src/paths.ts";
 import { PROJECT_COMPLETE } from "../src/projects.ts";
 import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
-import { doorCount, viewPath } from "../src/situation.ts";
+import { doorCount, knownBrokenDoors, viewPath } from "../src/situation.ts";
 import type { GameState, ItemState } from "../src/types.ts";
 import { CAMERA_EQUIPMENT } from "../src/equipment.ts";
 import { clone, costOf, makeSeats, mustApply, nextCycle, nextDay, offered, option, player, testConfig } from "./support.ts";
@@ -125,6 +125,18 @@ describe("a broken door blocks movement", () => {
     const detected = clone(s);
     detected.projects.DOOR_SENSOR = PROJECT_COMPLETE;
     expect(viewPath(viewFor(detected, "p3"), "REFECTORY", "LABORATORY")).toEqual(["CORRIDOR_B", "CORRIDOR_A", "SICK_BAY", "LABORATORY"]);
+  });
+
+  it("knows a broken door (the minimap's list) from your own room, a report, or the piston sensors", () => {
+    const s = ship();
+    breakDoor(s, LAB_DOOR);
+    expect([...knownBrokenDoors(viewFor(s, "p0"))]).toEqual([LAB_DOOR]);
+    expect([...knownBrokenDoors(viewFor(s, "p3"))]).toEqual([]);
+    const reported = mustApply(s, "p0", { type: "report_door", door: LAB_DOOR });
+    expect([...knownBrokenDoors(viewFor(reported, "p3"))]).toEqual([LAB_DOOR]);
+    const detected = clone(s);
+    detected.projects.DOOR_SENSOR = PROJECT_COMPLETE;
+    expect([...knownBrokenDoors(viewFor(detected, "p3"))]).toEqual([LAB_DOOR]);
   });
 });
 

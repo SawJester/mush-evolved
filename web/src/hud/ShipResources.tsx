@@ -393,7 +393,8 @@ function AlertList({
           text = t(detected ? "shipResources.alertBrokenDetected" : "shipResources.alertBroken", params);
         } else {
           const [a, b] = doorRooms(r.door);
-          text = t(detected ? "shipResources.alertDoorDetected" : "shipResources.alertDoor", { roomA: names.room(a), roomB: names.room(b), ...reporter });
+          // No reporter for doors: the list stays short (owner, 2026-12-05).
+          text = t("shipResources.alertDoor", { roomA: names.room(a), roomB: names.room(b) });
         }
         // By position: two broken pieces of one type in one room share a room and a type. The list is short and rebuilt whole.
         return <li key={i}>{text}</li>;

@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, legalIn, type Action, type BotPause, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerView, type RoleCheat, type RoomId, type Spot, type Target } from "@mush2/shared";
+import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerView, type RoleCheat, type RoomId, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
@@ -241,6 +241,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const brokenDoors = useMemo(() => new Set(view.doors.filter((d) => d.broken).map((d) => d.to)), [view.doors]);
   // Keyed by the ids themselves, so the set (and the room's scene) only changes when a report comes or goes.
   const brokenEquipment = useMemo(() => reportedBrokenEquipment(view.alerts), [view.alerts]);
+  // The minimap shows every broken door you know of: your room's, reported ones and the piston sensors' (#330).
+  const mapBrokenDoors = [...knownBrokenDoors(view)];
   const reportedKey = view.alerts.reports.flatMap((r) => (r.kind === "equipment" ? [r.id] : [])).join(",");
   const reportedBroken = useMemo(() => new Set(reportedKey ? reportedKey.split(",") : []), [reportedKey]);
   const burningKey = view.burningRooms.join(",");
@@ -459,7 +461,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   unidentified={view.unidentified}
                   reachable={reachable}
                   burningRooms={view.burningRooms}
-                  brokenDoors={view.brokenDoors}
+                  brokenDoors={mapBrokenDoors}
                   brokenEquipment={brokenEquipment}
                   open={focus === "map"}
                   onOpenChange={openChange.map}
