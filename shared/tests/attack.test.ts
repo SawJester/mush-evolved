@@ -510,10 +510,11 @@ describe("combat outcomes", () => {
 });
 
 describe("weapon injury pools", () => {
-  it("maps each weapon to its kind of wound; blunt has no weapon yet", () => {
+  it("maps each weapon to its kind of wound", () => {
     const pools = Object.fromEntries(Object.entries(W).map(([type, w]) => [type, w.injuryPool]));
     expect(pools).toEqual({
       knife: "blade",
+      stun_stick: "blunt",
       blaster: "bullet",
       customized_blaster: "bullet",
       natamy_riffle: "bullet",
@@ -527,7 +528,7 @@ describe("weapon injury pools", () => {
 
   it("draws a random injury from the weapon's pool", () => {
     const d = base.diseases;
-    for (const [weapon, pool] of [["knife", d.bladeInjuries], ["blaster", d.bulletInjuries]] as const) {
+    for (const [weapon, pool] of [["knife", d.bladeInjuries], ["blaster", d.bulletInjuries], ["stun_stick", d.bluntInjuries]] as const) {
       const cfg = tuned(weapon, {
         accuracy: 1,
         hitOutcomes: [{ weight: 1, log: "BLASTER_TARGET_RANDOM_INJURY", effects: { injuries: [{ who: "target", injury: "random", chance: 1 }] } }],

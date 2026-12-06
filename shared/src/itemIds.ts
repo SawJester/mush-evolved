@@ -242,6 +242,7 @@ export const PLAIN_ITEM_IDS = [
   MUSH_SAMPLE_ITEM,
   // Weapons (config.weapons).
   "knife",
+  "stun_stick",
   "blaster",
   "natamy_riffle",
   "sniper_riffle",

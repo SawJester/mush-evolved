@@ -11,6 +11,7 @@ import { designer } from "./designer.ts";
 import { devoted } from "./devoted.ts";
 import { engineer } from "./engineer.ts";
 import { escape } from "./escape.ts";
+import { cold_blood } from "./cold_blood.ts";
 import { expert } from "./expert.ts";
 import { first_aid } from "./first_aid.ts";
 import { frugivore } from "./frugivore.ts";
@@ -55,6 +56,7 @@ export const SKILL_MODIFIERS: Record<string, Modifier> = {
   devoted,
   engineer,
   escape,
+  cold_blood,
   expert,
   first_aid,
   frugivore,

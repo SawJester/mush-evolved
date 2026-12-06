@@ -1,5 +1,6 @@
 import { Action, IN_PRESELECTION, peopleHere, type ActionTag, isString } from "./action.ts";
 import { damage } from "../death.ts";
+import { coldBloodAttacked, coldBloodHit } from "../modifiers/skills/cold_blood.ts";
 import { damageHostile, hostileAttacked, hostileHere, hostilesHere } from "../hostiles.ts";
 import { isInactive } from "../inactivity.ts";
 import { logPublic } from "../log.ts";
@@ -43,6 +44,7 @@ export class PunchAction extends Action<PunchActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: PunchActionData): void {
+    coldBloodAttacked(player);
     const crit = rollFloat(state) < state.config.punch.crit.chance;
     const amount = roll(state, crit ? state.config.punch.crit.damage : state.config.punch.effect.damage);
     const hit = punchDamage(state, player, amount);
@@ -58,6 +60,7 @@ export class PunchAction extends Action<PunchActionData> {
     const key = crit ? "punchCrit" : hit > 0 && dealt === 0 ? "punchArmor" : "punched";
     logPublic(state, player.room, key, { name: player.character, target: victim.character });
     damage(state, victim, dealt, "assassinated", player);
+    coldBloodHit(victim, dealt);
   }
 
   override fail(state: GameState, player: PlayerState, target: PunchActionData): void {

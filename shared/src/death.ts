@@ -15,6 +15,7 @@ import { CORPSE_ITEM, ITRACKIE_ITEM } from "./itemIds.ts";
 import { sameContainer, spawnInRoom } from "./items.ts";
 import { isDefaced, logPrivate, logPublic, withoutActor } from "./log.ts";
 import { damageTaken } from "./modifiers.ts";
+import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { PATROL_SHIPS } from "./patrol.ts";
 import { removeStatus } from "./statuses.ts";
 import { strikeSlots } from "./plans.ts";
@@ -166,6 +167,8 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
     if (traded) neronAnnounce(state, mush ? "tradedMush" : "tradedHuman", { name: player.character });
     else neronAnnounce(state, mush ? "diedMush" : "diedHuman", { name: player.character, cause });
   }
+  // Cold Blooded (owner, 2026-12-05): a Mush's death gives the holders in its room AP, announced or not.
+  if (!traded && player.role === "mush") coldBloodDeath(state, player.room);
   // Owner, 2026-11-24: every non-traded death (human or Mush) costs every living crewmember morale
   // (`death.moraleLoss`, or `death.chunMoraleLoss` when Chun dies). Replaces the old Hopeless-only loss and
   // stacks with the pregnant death loss below.

@@ -4,6 +4,7 @@
 // and the views' crew lists never count them. For now only tests and the Superkube make one (no natural spawn).
 
 import { logPublic, withoutActor } from "./log.ts";
+import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { HOSTILE_ID_PREFIX, type HostileNpc, type HostileState } from "./hostiles/hostile.ts";
 import { INTRUDER, Intruder } from "./hostiles/intruder.ts";
 import type { GameState, PlayerState, RoomId } from "./types.ts";
@@ -46,6 +47,7 @@ export function damageHostile(state: GameState, hostile: HostileState, amount: n
   if (hostile.hp > 0) return;
   state.hostiles = state.hostiles.filter((h) => h !== hostile);
   logPublic(state, hostile.room, "hostileDied", { hostile: hostile.kind });
+  coldBloodDeath(state, hostile.room);
   HOSTILE_KINDS[hostile.kind]?.onDeath(state, hostile);
 }
 

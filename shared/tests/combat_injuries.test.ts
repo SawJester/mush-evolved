@@ -9,6 +9,7 @@ import {
   MISSILE_LAUNCHER_OUTCOMES,
   NATAMY_RIFLE_OUTCOMES,
   OLD_FAITHFUL_OUTCOMES,
+  STUN_STICK_OUTCOMES,
 } from "../src/configHitOutcomes.ts";
 import { addDisease, INJURY_UPGRADES } from "../src/diseases.ts";
 import { dropWeapon, removeItemIfPresent } from "../src/items.ts";
@@ -83,6 +84,7 @@ describe("combat injuries", () => {
       MISSILE_LAUNCHER_OUTCOMES,
       GRENADE_OUTCOMES,
       BARE_HANDS_OUTCOMES,
+      STUN_STICK_OUTCOMES,
     ];
     const outcomeInjuries = new Set<string>();
     for (const table of tables) {

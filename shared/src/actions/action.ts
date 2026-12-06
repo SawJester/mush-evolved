@@ -1,6 +1,7 @@
 import { actionCost, actionSuccessRate, actionDirtRate, actionInjuryRate, failureStreakMultiplier, isMute, type CostContext } from "../modifiers.ts";
 import { isBrokenIn } from "../equipment.ts";
 import { awayOnPlanet } from "../patrol.ts";
+import { isStunned } from "../modifiers/status/injury/stunned_injury.ts";
 import type { Action as AnyAction, GameState, PlayerState, ResourceId } from "../types.ts";
 
 /** Others you could bond with, share with or hit: living, in your room, not yourself. */
@@ -259,7 +260,7 @@ export class Action<T extends { type: string }> {
    * no action can skip the cost check (a modifier can put a price on a free action).
    */
   check(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): string | null {
-    return this.refusedOnPlanet(state, player) ?? this.refusedBroken(state, player, target) ?? this.refusedCeasefire(state, player, target) ?? this.refusedMute(state, player, target) ?? this.refusedInBed(player) ?? this.validate(state, player, target) ?? this.canAfford(state, player, target);
+    return this.refusedOnPlanet(state, player) ?? this.refusedBroken(state, player, target) ?? this.refusedCeasefire(state, player, target) ?? this.refusedMute(state, player, target) ?? this.refusedStunned(state, player, target) ?? this.refusedInBed(player) ?? this.validate(state, player, target) ?? this.canAfford(state, player, target);
   }
 
   /**
@@ -275,6 +276,11 @@ export class Action<T extends { type: string }> {
   private refusedCeasefire(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): string | null {
     if ((state.ceasefires[player.room] ?? 0) > 0 && this.tagsFor(state, target).includes("aggressive")) return "ceasefire";
     return null;
+  }
+
+  /** A stunned player (Stun Stick) can't do any `aggressive`-tagged action until the cycle change (owner, 2026-12-05). */
+  private refusedStunned(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): string | null {
+    return isStunned(player) && this.tagsFor(state, target).includes("aggressive") ? "stunned" : null;
   }
 
   /** No terminal can be used lying in bed (owner, 2026-12-02); accessing one (not a `terminal` action) gets you up. */

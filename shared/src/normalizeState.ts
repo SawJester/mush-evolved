@@ -542,6 +542,7 @@ export function normalizeHostile(raw: Partial<HostileState>): HostileState {
     maxAp: need(raw, "maxAp", t),
     mp: need(raw, "mp", t),
     maxMp: need(raw, "maxMp", t),
+    stunned: raw.stunned,
     enteredFrom: raw.enteredFrom,
   } satisfies AllKeys<HostileState>);
 }
@@ -701,6 +702,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     maxAp: need(raw, "maxAp", t),
     lyingIn: raw.lyingIn,
     lyingSince: raw.lyingSince,
+    coldBloodStacks: raw.coldBloodStacks,
     boardedIcarus: raw.boardedIcarus,
     keepsCritical: raw.keepsCritical,
     pushedBy: raw.pushedBy,

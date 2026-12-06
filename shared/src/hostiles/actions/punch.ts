@@ -8,6 +8,7 @@
 import { HostileAction } from "./action.ts";
 import type { ActionTag } from "../../actions/action.ts";
 import { damage } from "../../death.ts";
+import { coldBloodHit } from "../../modifiers/skills/cold_blood.ts";
 import { isInactive } from "../../inactivity.ts";
 import { combatDamage } from "../../modifiers.ts";
 import { logPublic } from "../../log.ts";
@@ -49,6 +50,7 @@ class PunchAction extends HostileAction<PunchHostileData> {
     const key = crit ? "hostilePunchCrit" : hit > 0 && dealt === 0 ? "hostilePunchArmor" : "hostilePunched";
     logPublic(state, self.room, key, { hostile: self.kind, target: victim.character });
     damage(state, victim, dealt, "assassinated");
+    coldBloodHit(victim, dealt);
   }
 
   override fail(state: GameState, self: HostileState, data: PunchHostileData): void {

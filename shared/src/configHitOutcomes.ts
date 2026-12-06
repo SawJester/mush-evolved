@@ -73,6 +73,31 @@ export const KNIFE_OUTCOMES: WeaponOutcomes = {
   ],
 };
 
+/**
+ * Stun Stick (owner, 2026-12-05). A hit deals 1; `ifCharged` effects need the stick to have held a charge when swung.
+ * The fumbles' self-stun and bruised shoulder go to the attacker.
+ */
+export const STUN_STICK_OUTCOMES: WeaponOutcomes = {
+  hitOutcomes: [
+    { weight: 75, log: "STUN_STICK_SUCCESSFUL_HIT", effects: { injuries: [{ who: "target", injury: "stunned_injury", chance: 0.5, ifCharged: true }] } },
+    { weight: 10, critical: true, log: "STUN_STICK_PLUS_1_DAMAGE_STUN", effects: { damageDelta: 1, injuries: [{ who: "target", injury: "stunned_injury", chance: 1, ifCharged: true }] } },
+    {
+      weight: 3,
+      critical: true,
+      log: "STUN_STICK_PLUS_2_DAMAGE_STUN_RANDOM_INJURY",
+      effects: { damageDelta: 2, injuries: [{ who: "target", injury: "stunned_injury", chance: 1, ifCharged: true }, { who: "target", injury: "random", chance: 1 }] },
+    },
+  ],
+  missOutcomes: [
+    { weight: 75, log: "STUN_STICK_FAILED_HIT" },
+    { weight: 3, fumble: true, log: "STUN_STICK_BREAK_WEAPON", effects: { weaponEffect: "break" } },
+    { weight: 3, fumble: true, log: "STUN_STICK_BREAK_WEAPON_SHOOTER_STUN", effects: { weaponEffect: "break", injuries: [{ who: "attacker", injury: "stunned_injury", chance: 1, ifCharged: true }] } },
+    { weight: 2, fumble: true, log: "STUN_STICK_SHOOTER_BRUISED_SHOULDER", effects: { injuries: [{ who: "attacker", injury: "bruised_shoulder_injury", chance: 1 }] } },
+    { weight: 3, fumble: true, log: "STUN_STICK_SHOOTER_DROP_WEAPON", effects: { weaponEffect: "drop" } },
+    { weight: 1, fumble: true, log: "STUN_STICK_SHOOTER_DROP_WEAPON_SHOOTER_STUN", effects: { weaponEffect: "drop", injuries: [{ who: "attacker", injury: "stunned_injury", chance: 1, ifCharged: true }] } },
+  ],
+};
+
 /** Heavy-gun hit/miss outcome tables shared by Natamy rifle, Old Faithful, and Lizaro Jungle in eMush. */
 function heavyGunOutcomes(prefix: string, mushMultiplier?: number): WeaponOutcomes {
   const mush = mushMultiplier !== undefined ? { mushMultiplier } : {};

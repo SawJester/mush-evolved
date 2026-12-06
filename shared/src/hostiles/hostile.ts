@@ -11,6 +11,7 @@ import type { HostileAction, HostileOption } from "./actions/action.ts";
 import { HOSTILE_MOVE } from "./actions/move.ts";
 import { HOSTILE_PUNCH } from "./actions/punch.ts";
 import { dragFromBed } from "../bed.ts";
+import { logPublic } from "../log.ts";
 import { roomActionCost, targetedSuccessRate } from "../modifiers.ts";
 import { rollFloat, rollInt } from "../rng.ts";
 import type { Action, DeepReadonly, GameState, HostileStats, PlayerState, RoomId } from "../types.ts";
@@ -27,6 +28,8 @@ export interface HostileState {
   maxAp: number;
   mp: number;
   maxMp: number;
+  /** Actions it has yet to lose to Stun Stick stuns (owner, 2026-12-05): each cancels its next action, one per stun. Unset: none. */
+  stunned?: number;
   /** The room it came in from by a door (its own Move, or being thrown out); unset if it came another way. A guardian reads it (actions/move.ts). */
   enteredFrom?: RoomId;
 }
@@ -130,6 +133,12 @@ export abstract class HostileNpc {
 
   /** Pays for an option and does it: one roll against its `chance`, then `apply` or `fail`. The caller checked it is affordable. */
   perform(state: GameState, self: HostileState, option: HostileOption): void {
+    if (self.stunned) {
+      // Stunned (owner, 2026-12-05): this action is cancelled, unpaid, and the stun is used up. A counter-punch counts.
+      if (--self.stunned <= 0) delete self.stunned;
+      logPublic(state, self.room, "hostileStunned", { hostile: self.kind });
+      return;
+    }
     const cost = this.price(state, self, option);
     self.ap -= cost.ap;
     self.mp -= cost.mp;
