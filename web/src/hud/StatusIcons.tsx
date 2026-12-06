@@ -23,7 +23,7 @@ import { RichText } from "../emotes/Emote.tsx";
  * `contamination` is set only when the server sent one (a Mush looking at a contaminated human). `calmed` lists your
  * own disorders a Shrink's Comfort has calmed for now, drawn grayed out. `satiety` is set only for your own character:
  * above 0 it shows as one belly status with the count on its corner, in place of Full belly, grayscale while you can
- * still eat (no `full_belly` in the view's statuses).
+ * still eat (no `full_belly` in the view's statuses). `stacks` puts a count on a status's corner (Cold Blooded's buff, yours only).
  */
 export function StatusIcons({
   statuses,
@@ -32,6 +32,7 @@ export function StatusIcons({
   protectedBy,
   calmed = [],
   satiety,
+  stacks = {},
 }: {
   statuses: readonly string[];
   calmed?: readonly string[];
@@ -39,6 +40,7 @@ export function StatusIcons({
   protecting?: string | undefined;
   protectedBy?: string | undefined;
   satiety?: number | undefined;
+  stacks?: Readonly<Record<string, number | undefined>>;
 }) {
   const { t } = useTranslation();
   const fullBelly = statuses.includes("full_belly");
@@ -66,14 +68,20 @@ export function StatusIcons({
             </StatusIcon>
           </li>
         ) : (
-        <li key={id} className={calmed.includes(id) ? "status-calmed" : undefined}>
+        <li key={id} className={calmed.includes(id) ? "status-calmed" : stacks[id] !== undefined ? "status-count" : undefined}>
           <StatusIcon
             icon={statusIconIn(id, statuses)}
             iconClass={statusIconClass(id)}
-            name={t(`status.${id}`, { defaultValue: id })}
+            name={
+              stacks[id] !== undefined
+                ? t("status.withStacks", { name: t(`status.${id}`, { defaultValue: id }), count: stacks[id] })
+                : t(`status.${id}`, { defaultValue: id })
+            }
             description={descriptionFor(id)}
             tags={statusPills(id, statuses, calmed)}
-          />
+          >
+            {stacks[id] !== undefined && <span aria-hidden="true">{stacks[id]}</span>}
+          </StatusIcon>
         </li>
         ),
       )}

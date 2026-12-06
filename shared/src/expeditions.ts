@@ -913,9 +913,11 @@ function kill(ctx: Ctx, event: ExpeditionEvent, members: PlayerState[]): void {
   }
 }
 
-/** A weapon counts in a fight when it needs no charges or has one left. */
-const usable = (state: Readonly<GameState>, item: Readonly<ItemState>): boolean =>
-  state.config.weapons.types[item.type]!.charges === undefined || (item.charges ?? 0) > 0;
+/** A weapon counts in a fight when it needs no charges (none, or `chargeOptional`) or has one left. */
+const usable = (state: Readonly<GameState>, item: Readonly<ItemState>): boolean => {
+  const stats = state.config.weapons.types[item.type]!;
+  return stats.charges === undefined || !!stats.chargeOptional || (item.charges ?? 0) > 0;
+};
 
 /**
  * Damage to members, each taking theirs as one hit, less `survivalReduction` with the Survival skill and, in a fight,

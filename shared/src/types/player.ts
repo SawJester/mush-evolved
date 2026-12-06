@@ -127,6 +127,8 @@ export interface PlayerState extends Seat {
   lyingIn?: string;
   /** The cycle the player lay down in, while lying down (Lethargy counts from it). Never sent. */
   lyingSince?: number;
+  /** Cold Blooded's stacks while the `cold_blooded` status is on (modifiers/skills/cold_blood.ts). Yours only. */
+  coldBloodStacks?: number;
   /**
    * Aboard the docked Icarus (actions/board_icarus.ts, #469): you stay in the Icarus Bay until takeoff moves the crew
    * into the craft. Public to your room (`OtherPlayerView.boarded`).

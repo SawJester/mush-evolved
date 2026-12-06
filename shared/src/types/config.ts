@@ -95,6 +95,8 @@ export interface WeaponInjuryEffect {
   chance: number;
   /** Number of rolls (default 1). */
   count?: number;
+  /** Only when the weapon held a charge as it was used (Stun Stick, `WeaponStats.chargeOptional`). */
+  ifCharged?: true;
 }
 
 export interface WeaponOutcomeEffects {
@@ -134,6 +136,8 @@ export interface WeaponStats {
   accuracy: number; // Chance to hit, 0 to 1.
   expoStrength: number; // Strength in an expedition fight (expeditions.ts).
   charges?: number; // Charges it holds and starts with; each use spends one, and it can't be used at 0. Absent: unlimited.
+  chargeOptional?: true; // Usable at 0 charges; a use spends one only if it has one (Stun Stick).
+  rechargePerCycle?: true; // Not a gun, but regains charges each cycle as guns do (`rechargeGuns`, Stun Stick).
   area?: true; // No target: the damage roll hits every other living person in the room (grenade).
   selfDamage?: [min: number, max: number]; // HP the attacker loses on a hit (rocket launcher, grenade).
   injuryPool?: InjuryPool; // Which pool its "random injury" outcomes draw from; absent: `diseases.combatInjuries`.
@@ -1099,6 +1103,10 @@ export interface GameConfig {
   };
   anticPerfume: {
     immuneCycles: number; // Cycles of infection immunity the antic_perfume skill grants after each shower (confirmed 2026-10-16); a new shower resets it, no stacking.
+  };
+  coldBlood: {
+    ap: number; // AP a Cold Blooded holder gains when a Mush or hostile NPC dies in their room, capped at max (owner, 2026-12-05).
+    successFactor: number; // The `cold_blooded` buff's multiplier on the next Attack or Punch (owner, 2026-12-05).
   };
   strongSkin: {
     resistOdds: number; // Chance a human Hygienist resists a Mush contamination or physical disease (owner, 2026-11-14).

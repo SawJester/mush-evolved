@@ -3,7 +3,9 @@ import { changeAP } from "../adjustStats.ts";
 import { dragFromBed } from "../bed.ts";
 import { breakItem } from "../breakage.ts";
 import { damage } from "../death.ts";
-import { damageHostile, hostileAttacked, hostileHere, hostilesHere } from "../hostiles.ts";
+import { damageHostile, hostileAttacked, hostileHere, hostilesHere, type HostileState } from "../hostiles.ts";
+import { coldBloodAttacked, coldBloodHit } from "../modifiers/skills/cold_blood.ts";
+import { isStunned, STUNNED } from "../modifiers/status/injury/stunned_injury.ts";
 import { addDisease } from "../diseases.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import { dropWeapon, itemsIn, removeItem, removeItemIfPresent, isWorking } from "../items.ts";
@@ -30,6 +32,7 @@ export type AttackActionData = { type: "attack"; weapon: string; target: string 
  * outcome's other effects on the target (injuries, AP loss) don't apply to it, while those on the attacker and the
  * splash do. Its hits and misses log with the hostile's kind instead of the outcome's own line. Hit or miss, once the
  * attack and all its effects are done, it may answer (`hostileAttacked`: the intruder punches back at a melee weapon).
+ * A Stun Stick's stun does reach it: each one cancels its next action (`HostileState.stunned`), a counter-punch included.
  */
 export class AttackAction extends Action<AttackActionData> {
   override tags: readonly ActionTag[] = ["aggressive"];
@@ -83,7 +86,8 @@ export class AttackAction extends Action<AttackActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: AttackActionData): void {
-    const weapon = spend(state, target);
+    coldBloodAttacked(player);
+    const { weapon, charged } = spend(state, target);
     const { type } = weapon;
     const stats = state.config.weapons.types[type]!;
     const weights = stats.hitOutcomes.map((o) =>
@@ -100,7 +104,11 @@ export class AttackAction extends Action<AttackActionData> {
       logPublic(state, player.room, outcome.log, { name: player.character, item: type });
       const range = adjustedDamageRange(stats.damage, effects);
       const hostiles = hostilesHere(state, player);
-      for (const v of splash) damage(state, v, armored(state, v, roll(state, range)), "assassinated", player);
+      for (const v of splash) {
+        const dealt = armored(state, v, roll(state, range));
+        damage(state, v, dealt, "assassinated", player);
+        coldBloodHit(v, dealt);
+      }
       for (const h of hostiles) damageHostile(state, h, roll(state, range));
     } else if (hostile) {
       logPublic(state, player.room, "attackedHostile", { name: player.character, hostile: hostile.kind, item: type });
@@ -117,15 +125,16 @@ export class AttackAction extends Action<AttackActionData> {
         const dealt = armored(state, victim, hit);
         logPublic(state, player.room, hit > 0 && dealt === 0 ? "attackArmor" : outcome.log, params);
         damage(state, victim, dealt, "assassinated", player);
+        coldBloodHit(victim, dealt);
       }
     }
     if (stats.selfDamage) damage(state, player, roll(state, stats.selfDamage), "assassinated");
-    applyOutcomeEffects(state, player, weapon, { target: victim, splash }, effects);
+    applyOutcomeEffects(state, player, weapon, charged, { target: victim, hostile, splash }, effects);
     if (hostile && player.alive) hostileAttacked(state, hostile.id, player, !!stats.melee);
   }
 
   override fail(state: GameState, player: PlayerState, target: AttackActionData): void {
-    const weapon = spend(state, target);
+    const { weapon, charged } = spend(state, target);
     const { type } = weapon;
     const stats = state.config.weapons.types[type]!;
     const weights = stats.missOutcomes.map((o) =>
@@ -145,17 +154,17 @@ export class AttackAction extends Action<AttackActionData> {
     } else {
       logPublic(state, player.room, outcome.log, { name: player.character, item: type });
     }
-    applyOutcomeEffects(state, player, weapon, { target: victim, splash }, outcome.effects);
+    applyOutcomeEffects(state, player, weapon, charged, { target: victim, splash }, outcome.effects);
     if (hostile && player.alive) hostileAttacked(state, hostile.id, player, !!stats.melee);
   }
 }
 
-/** Carried weapons that can be used now: with a charge left, if they use charges. */
+/** Carried weapons that can be used now: with a charge left, if they need charges (not a `chargeOptional` one). */
 function usableWeapons(state: Readonly<GameState>, player: Readonly<PlayerState>): ItemState[] {
   return itemsIn(state, { kind: "player", id: player.id }).filter((i) => {
     if (i.owner !== undefined && i.owner !== player.id) return false;
     const stats = state.config.weapons.types[i.type];
-    return stats && isWorking(i) && (stats.charges === undefined || (i.charges ?? 0) > 0);
+    return stats && isWorking(i) && (stats.charges === undefined || stats.chargeOptional || (i.charges ?? 0) > 0);
   });
 }
 
@@ -164,13 +173,17 @@ function statsOf(state: Readonly<GameState>, target: AttackActionData): DeepRead
   return weapon && state.config.weapons.types[weapon.type];
 }
 
-/** Spends a use of the weapon: a charge, or the whole weapon if it is used up. Returns it. */
-function spend(state: GameState, target: AttackActionData): ItemState {
+/**
+ * Spends a use of the weapon: a charge if it has one (a `chargeOptional` weapon can swing at 0), or the whole weapon if
+ * it is used up. Returns it, and whether it held a charge as it was used (`WeaponInjuryEffect.ifCharged`).
+ */
+function spend(state: GameState, target: AttackActionData): { weapon: ItemState; charged: boolean } {
   const weapon = state.items.find((i) => i.id === target.weapon)!;
   const stats = state.config.weapons.types[weapon.type]!;
-  if (stats.charges !== undefined) weapon.charges = weapon.charges! - 1;
+  const charged = stats.charges !== undefined && (weapon.charges ?? 0) > 0;
+  if (charged) weapon.charges = weapon.charges! - 1;
   if (stats.consumed) removeItem(state, weapon.id);
-  return weapon;
+  return { weapon, charged };
 }
 
 /** A weapon hit's damage after the target's Plastenite Armor and Hard-boiled, which a critical hit goes through (owner, 2026-11-17, 2026-11-22). */
@@ -201,7 +214,8 @@ function applyOutcomeEffects(
   state: GameState,
   attacker: PlayerState,
   weapon: ItemState,
-  hit: { target?: PlayerState; splash: readonly PlayerState[] },
+  charged: boolean,
+  hit: { target?: PlayerState; hostile?: HostileState; splash: readonly PlayerState[] },
   effects: DeepReadonly<WeaponOutcomeEffects> | undefined,
 ): void {
   if (!effects) return;
@@ -210,7 +224,10 @@ function applyOutcomeEffects(
     who === "attacker" ? [attacker] : who === "splash" ? hit.splash : targets;
   if (effects.instantKill === "attacker") damage(state, attacker, attacker.hp, "assassinated");
   if (effects.splashDamage && rollFloat(state) < (effects.splashDamage.chance ?? 1)) {
-    for (const v of hit.splash) damage(state, v, effects.splashDamage.amount, "assassinated", attacker);
+    for (const v of hit.splash) {
+      damage(state, v, effects.splashDamage.amount, "assassinated", attacker);
+      coldBloodHit(v, effects.splashDamage.amount);
+    }
   }
   if (effects.apLoss) {
     for (const p of group(effects.apLoss.who)) changeAP(state, p, -effects.apLoss.amount);
@@ -218,7 +235,13 @@ function applyOutcomeEffects(
   if (effects.injuries) {
     const injuryPool = weaponInjuryPool(state, weapon);
     for (const inj of effects.injuries) {
+      if (inj.ifCharged && !charged) continue;
       const count = inj.count ?? 1;
+      // A stun aimed at a hostile cancels one of its next actions per stun (owner, 2026-12-05); its other injuries skip it.
+      const stunnedHostile = inj.who === "target" && inj.injury === STUNNED && hit.hostile;
+      if (stunnedHostile && state.hostiles.includes(stunnedHostile)) {
+        for (let i = 0; i < count; i++) if (rollFloat(state) < inj.chance) stunnedHostile.stunned = (stunnedHostile.stunned ?? 0) + 1;
+      }
       for (const recipient of group(inj.who)) {
         if (!recipient.alive) continue;
         for (let i = 0; i < count; i++) {
@@ -246,6 +269,7 @@ function applyOutcomeEffects(
  * to hit. An area weapon (the grenade) has no target and hits the whole room.
  */
 export function attackWithHeldWeapon(state: GameState, attacker: PlayerState): void {
+  if (isStunned(attacker)) return; // Owner, 2026-12-05: stunned, no forced attack either.
   const weapons = usableWeapons(state, attacker);
   const others = peopleHere(state, attacker);
   if (weapons.length === 0 || others.length === 0) return;

@@ -19,6 +19,7 @@ import { open_air_brain_injury } from "./open_air_brain_injury.ts";
 import { punctured_lung_injury } from "./punctured_lung_injury.ts";
 import { bruised_shoulder_injury, broken_shoulder_injury, shattered_shoulder_injury } from "./shoulder_injuries.ts";
 import { stiff_neck_injury } from "./stiff_neck_injury.ts";
+import { stunned_injury } from "./stunned_injury.ts";
 import { third_degree_50_injury, third_degree_90_injury } from "./third_degree_burn_injury.ts";
 import { torn_tongue_injury } from "./torn_tongue_injury.ts";
 import { unusable_legs_injury } from "./unusable_legs_injury.ts";
@@ -54,6 +55,7 @@ export const INJURY_MODIFIERS: Record<string, Modifier> = {
   shattered_shoulder_injury,
   shredded_hand_injury,
   stiff_neck_injury,
+  stunned_injury,
   third_degree_50_injury,
   third_degree_90_injury,
   torn_tongue_injury,
