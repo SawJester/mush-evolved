@@ -15,7 +15,7 @@ export type HideActionData = { type: "hide"; item: string };
 function hideable(state: Readonly<GameState>, player: Readonly<PlayerState>) {
   return state.items.filter(
     (i) =>
-      (i.at.kind === "player" ? i.at.id === player.id : i.at.id === player.room && i.hiddenBy === undefined && seesItem(i, player)) &&
+      (i.at.kind === "player" ? i.at.id === player.id : i.at.id === player.room && i.hiddenBy === undefined && !i.installed && seesItem(i, player)) &&
       ITEM_TYPES[i.type]?.canDrop !== false &&
       ITEM_TYPES[i.type]?.canHide !== false,
   );

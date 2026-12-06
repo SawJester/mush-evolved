@@ -150,6 +150,8 @@ export interface ItemState {
   mushBy?: PlayerId;
   /** For the Alien Holographic TV (actions/public_projection.ts): who has gained morale from its show. Never sent; each viewer gets only their own `ItemView.seen`. */
   watchedBy?: PlayerId[];
+  /** Installed in its room (pneumatic tubes, actions/install.ts): stays visible on the room floor, works there, and cannot be taken or hidden until uninstalled. Public to whoever can see the item. */
+  installed?: true;
 }
 
 /** One line of a printed document: a character (a body) and whether it is marked "negative" (not Mush). */

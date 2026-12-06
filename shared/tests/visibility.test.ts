@@ -102,6 +102,7 @@ describe("status visibility tags match the view (#603)", () => {
 const ITEM_MARKS: Record<Exclude<MarkId, "contamination" | "satiety">, { item: Partial<ItemState>; shows: (v: ItemView) => boolean }> = {
   owner: { item: { type: "blaster", owner: HOLDER }, shows: (v) => v.owner === HOLDER },
   broken: { item: { type: "blaster", broken: true }, shows: (v) => v.broken === true },
+  installed: { item: { type: "input_tube", installed: true }, shows: (v) => v.installed === true },
   // Heavy, critical and customized come from the type, which every view carries.
   heavy: { item: { type: "blaster" }, shows: (v) => v.type === "blaster" },
   critical: { item: { type: "blaster" }, shows: (v) => v.type === "blaster" },

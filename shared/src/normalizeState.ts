@@ -557,7 +557,7 @@ export function normalizeItem(raw: Partial<ItemState>): ItemState {
   const at = normalizeContainer(need(raw, "at", t));
   // Private items (2026-11-18): an iTrackie stored before them belongs to whoever carries it; one on a floor stays public.
   const privateTo = raw.privateTo !== undefined ? raw.privateTo : need(raw, "type", t) === ITRACKIE_ITEM && at.kind === "player" ? at.id : undefined;
-  return stripUndefined<ItemState>({ ...itemFields(raw, t), at, hiddenBy: raw.hiddenBy, privateTo });
+  return stripUndefined<ItemState>({ ...itemFields(raw, t), at, hiddenBy: raw.hiddenBy, privateTo, installed: raw.installed });
 }
 
 export function normalizeDrug(raw: Partial<DrugEffect>): DrugEffect {

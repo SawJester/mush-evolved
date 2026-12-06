@@ -800,7 +800,7 @@ describe("actions from a client", () => {
     build: [{ type: "build", item: "i1" }],
     jettison: [{ type: "jettison", item: "i1" }],
     install: [{ type: "install", item: "i1" }],
-    uninstall: [{ type: "uninstall", equipment: "e1" }],
+    uninstall: [{ type: "uninstall", equipment: "e1" }, { type: "uninstall", item: "i1" }],
     examine: [{ type: "examine", target: { kind: "equipment", id: "e1" } }, { type: "examine", target: { kind: "item", id: "i1" } }],
     bond: [{ type: "bond", target: "p1" }],
     dtt: [{ type: "dtt", target: "p1" }],

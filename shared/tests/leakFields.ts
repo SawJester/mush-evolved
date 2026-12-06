@@ -240,6 +240,7 @@ export const ITEM_STATE_FIELDS: Record<string, FieldRule> = {
   spoil: { reach: "filtered", test: "spoilage.test.ts", note: "Living Chefs only: how far perishable food has spoiled." },
   shield: { reach: "filtered", test: "reinforce.test.ts", note: "Living Engineers and Mush only: the shielding on the item." },
   broken: { reach: "filtered", test: "broken_items.test.ts", note: "Goes with the item to whoever can see it, like its type." },
+  installed: { reach: "filtered", test: "install.test.ts", note: "Pneumatic tube installed in its room: goes with the item to whoever can see it." },
   document: { reach: "filtered", test: "lostAnalysis.test.ts", note: "A printed document's rows (characters and marks), to whoever can see the item (#394)." },
   drone: { reach: "filtered", test: "drones.test.ts", note: "Name, serial and upgrades go with the item to whoever can see it; the failure counts never leave the server (#411)." },
   owner: { reach: "filtered", test: "ownership.test.ts", note: "The player who owns this friendly NPC, plant, or customized blaster; goes with the item to whoever can see it." },

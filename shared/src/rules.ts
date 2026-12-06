@@ -22,6 +22,7 @@ import { IMMUNE } from "./actions/remove_spore.ts";
 import { FEW_FRAGMENTS } from "./actions/compute_eden.ts";
 import { LIST_PRINTED, MUSH_NOT_SELECTED } from "./actions/print_list.ts";
 import { LISTENED_TODAY, NOT_YOUR_SONG } from "./actions/listen_jukebox.ts";
+import { NO_OUTPUT_TUBE } from "./actions/tube_transfer.ts";
 import { isNimble } from "./actions/nimble.ts";
 import { isNinja } from "./actions/ninja.ts";
 import { researchNeedsView } from "./actions/research.ts";
@@ -435,7 +436,8 @@ const isUnaffordableReason = (action: Action, refused: string | null): refused i
     (action.type === "takeoff" && refused === TRAVELING) ||
     (action.type === "icarus_takeoff" && refused === NO_SPACESUIT) ||
     (action.type === "print_list" && (refused === MUSH_NOT_SELECTED || refused === LIST_PRINTED || refused === BROKEN)) ||
-    (action.type === "summon" && refused === "not_in_plan_room"));
+    (action.type === "summon" && refused === "not_in_plan_room") ||
+    (action.type === "tube_transfer" && refused === NO_OUTPUT_TUBE));
 
 /** The player as they know themselves: without their curses, which only their odds would otherwise show. */
 const unaware = (p: PlayerState): PlayerState => (p.modifiers.some(isCurseId) ? { ...p, modifiers: withoutCurses(p.modifiers) } : p);
@@ -486,6 +488,7 @@ function unaffordableOption(state: GameState, p: PlayerState, def: ActionDef<Act
     ...(refused === AT_CAPACITY ? (["capacity"] as const) : []),
     ...(refused === SPORES_FULL ? (["sporesFull"] as const) : []),
     ...(refused === RING_TAPPED ? (["ringTapped"] as const) : []),
+    ...(refused === NO_OUTPUT_TUBE ? (["noOutputTube"] as const) : []),
     ...(p.ap < cost.ap ? (["ap"] as const) : []),
     ...(p.mp < cost.mp ? (["mp"] as const) : []),
   ];

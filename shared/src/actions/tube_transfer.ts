@@ -8,9 +8,16 @@ import { INPUT_TUBE_ITEM, OUTPUT_TUBE_ITEM } from "../itemIds.ts";
 
 export type TubeTransferActionData = { type: "tube_transfer"; item: string };
 
-/** Whether an input tube lies on the floor of this room. A carried tube does nothing. */
+/** Why sending through the tube is disabled: no installed output tube exists aboard. */
+export const NO_OUTPUT_TUBE = "no_output_tube";
+
+/** Whether an installed, working input tube is in this room. Uninstalled or carried tubes do nothing. */
 const hasInputTube = (state: Readonly<GameState>, room: string): boolean =>
-  state.items.some((i) => i.type === INPUT_TUBE_ITEM && isWorking(i) && i.at.kind === "room" && i.at.id === room);
+  state.items.some((i) => i.type === INPUT_TUBE_ITEM && i.installed === true && isWorking(i) && i.at.kind === "room" && i.at.id === room);
+
+/** Whether at least one installed, working output tube exists in a room. */
+const hasOutputTube = (state: Readonly<GameState>): boolean =>
+  state.items.some((i) => i.type === OUTPUT_TUBE_ITEM && i.installed === true && isWorking(i) && i.at.kind === "room");
 
 /** What the tube accepts: anything the player can reach (floor or own inventory) except the tubes, and except what can't be dropped or taken. */
 function sendable(state: Readonly<GameState>, player: Readonly<PlayerState>, item: Readonly<ItemState>): boolean {
@@ -44,13 +51,15 @@ export class TubeTransferAction extends Action<TubeTransferActionData> {
     const item = state.items.find((i) => i.id === target.item);
     if (!item) return "no_such_item";
     if (!hasInputTube(state, player.room)) return "no_input_tube";
-    return sendable(state, player, item) ? null : "cant_transfer";
+    if (!sendable(state, player, item)) return "cant_transfer";
+    if (!hasOutputTube(state)) return NO_OUTPUT_TUBE;
+    return null;
   }
 
   override apply(state: GameState, player: PlayerState, target: TubeTransferActionData): void {
     const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
     logPublic(state, player.room, "tubeSent", { name: player.character, item: item.type });
-    const outputs = state.items.filter((i) => i.type === OUTPUT_TUBE_ITEM && i.at.kind === "room");
+    const outputs = state.items.filter((i) => i.type === OUTPUT_TUBE_ITEM && i.installed === true && isWorking(i) && i.at.kind === "room");
     if (outputs.length === 0) return;
     const room = outputs[outputs.length === 1 ? 0 : rollInt(state, outputs.length)]!.at.id;
     state.items.splice(state.items.indexOf(item), 1);

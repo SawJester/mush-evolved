@@ -55,11 +55,12 @@ export function thingMarkIcons(
   return marks;
 }
 
-export type ItemAttrSource = Pick<ItemView, "type" | "broken" | "charges" | "plant" | "spores" | "jelly" | "shield" | "spoil" | "mush" | "seen" | "hidden">;
+export type ItemAttrSource = Pick<ItemView, "type" | "broken" | "installed" | "charges" | "plant" | "spores" | "jelly" | "shield" | "spoil" | "mush" | "seen" | "hidden">;
 
 export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemAttrSource; mpPenalty: number; ownerCharacter?: CharacterId | undefined }) {
   const { t } = useTranslation();
   const broken = item.broken === true;
+  const installed = item.installed === true;
   const heavy = ITEM_TYPES[item.type]?.heavy === true;
   const critical = isCriticalItem(item);
   const customized = item.type === CUSTOMIZED_BLASTER_ITEM;
@@ -70,7 +71,7 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
   const mush = item.mush === true;
   const seen = item.seen === true;
   const hidden = item.hidden === true;
-  if (!ownerCharacter && !broken && !heavy && !critical && !customized && !hasCharges && plantStates.length === 0 && spoil === undefined && !mush && !seen && !hidden && marks.length === 0) return null;
+  if (!ownerCharacter && !broken && !installed && !heavy && !critical && !customized && !hasCharges && plantStates.length === 0 && spoil === undefined && !mush && !seen && !hidden && marks.length === 0) return null;
   return (
     <ul className="status-icons" aria-label={t("itemAttr.label")}>
       {ownerCharacter && (
@@ -86,6 +87,11 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
       {broken && (
         <li key="broken">
           <StatusIcon icon={BROKEN_ICON} name={t("itemAttr.broken")} description={t("itemAttr.brokenDesc")} tags={markPills("broken")} />
+        </li>
+      )}
+      {installed && (
+        <li key="installed">
+          <StatusIcon icon={ITEM_ATTR_ICONS.installed} name={t("itemAttr.installed")} description={t("itemAttr.installedDesc")} tags={markPills("installed")} />
         </li>
       )}
       {heavy && (

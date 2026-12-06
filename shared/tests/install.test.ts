@@ -188,3 +188,109 @@ describe("dismantling a camera", () => {
     });
   });
 });
+
+describe("pneumatic tubes install and uninstall", () => {
+  function tubeShip(): { s: GameState; inputId: string; outputId: string } {
+    const { s } = ship();
+    s.preselection = false;
+    s.items = s.items.filter((i) => i.type !== "camera");
+    const inputId = `item-${s.nextItemId++}`;
+    const outputId = `item-${s.nextItemId++}`;
+    s.items.push({ id: inputId, type: "input_tube", at: { kind: "player", id: "p0" } });
+    s.items.push({ id: outputId, type: "output_tube", at: { kind: "room", id: "REFECTORY" } });
+    return { s, inputId, outputId };
+  }
+
+  it("installs from inventory or room floor, keeps the tube visible with installed=true, and logs publicly", () => {
+    const { s, inputId, outputId } = tubeShip();
+    expect(offered(s, "p0")).toContainEqual({ type: "install", item: inputId });
+    expect(offered(s, "p0")).toContainEqual({ type: "install", item: outputId });
+
+    const afterIn = must(applyAction(s, "p0", { type: "install", item: inputId }));
+    expect(player(afterIn, "p0").ap).toBe(player(s, "p0").ap - s.config.install.cost.ap);
+    expect(afterIn.items.find((i) => i.id === inputId)).toEqual({ id: inputId, type: "input_tube", at: { kind: "room", id: "REFECTORY" }, installed: true });
+    expect(viewFor(afterIn, "p1").roomItems).toContainEqual({ id: inputId, type: "input_tube", installed: true });
+    expect(viewFor(afterIn, "p1").log.some((e) => e.key === "tubeInstalled")).toBe(true);
+    // Other room learns nothing.
+    expect(viewFor(afterIn, "p2").roomItems.some((i) => i.id === inputId)).toBe(false);
+    expect(viewFor(afterIn, "p2").log.some((e) => e.key === "tubeInstalled")).toBe(false);
+
+    // Output tube can also be installed in the same room, from the floor.
+    const afterBoth = must(applyAction(afterIn, "p0", { type: "install", item: outputId }));
+    expect(afterBoth.items.find((i) => i.id === outputId)).toEqual({ id: outputId, type: "output_tube", at: { kind: "room", id: "REFECTORY" }, installed: true });
+  });
+
+  it("allows at most one installed input and one installed output per room, and refuses off-ship", () => {
+    const { s, inputId } = tubeShip();
+    const secondInput = `item-${s.nextItemId++}`;
+    s.items.push({ id: secondInput, type: "input_tube", at: { kind: "room", id: "REFECTORY" } });
+    const after = must(applyAction(s, "p0", { type: "install", item: inputId }));
+    expect(offered(after, "p0")).not.toContainEqual({ type: "install", item: secondInput });
+    const before = JSON.stringify(after);
+    expect(applyAction(after, "p0", { type: "install", item: secondInput }).ok).toBe(false);
+    expect(JSON.stringify(after)).toBe(before);
+
+    // Off-ship (patrol ship) refuses install.
+    const patrol = tubeShip();
+    player(patrol.s, "p0").room = "PATROL_SHIP_A_0";
+    expect(offered(patrol.s, "p0").some((a) => a.type === "install")).toBe(false);
+    expect(applyAction(patrol.s, "p0", { type: "install", item: patrol.inputId }).ok).toBe(false);
+  });
+
+  it("cannot be taken or hidden while installed, but can still be dismantled", () => {
+    const { s, inputId } = tubeShip();
+    player(s, "p0").skills = ["engineer"];
+    const installed = must(applyAction(s, "p0", { type: "install", item: inputId }));
+    expect(offered(installed, "p0")).not.toContainEqual({ type: "take", item: inputId });
+    expect(offered(installed, "p0")).not.toContainEqual({ type: "hide", item: inputId });
+    expect(applyAction(installed, "p0", { type: "take", item: inputId }).ok).toBe(false);
+    expect(applyAction(installed, "p0", { type: "hide", item: inputId }).ok).toBe(false);
+
+    expect(offered(installed, "p0")).toContainEqual({ type: "dismantle", item: inputId });
+    const dismantled = must(applyAction(installed, "p0", { type: "dismantle", item: inputId }));
+    expect(dismantled.items.some((i) => i.id === inputId)).toBe(false);
+  });
+
+  it("uninstalls from the item itself into inventory (or floor if full), with a public log, and parses from the wire", () => {
+    const { s, inputId } = tubeShip();
+    const installed = must(applyAction(s, "p0", { type: "install", item: inputId }));
+    const uninstall: Action = { type: "uninstall", item: inputId };
+    expect(offered(installed, "p0")).toContainEqual(uninstall);
+
+    const after = must(applyAction(installed, "p0", uninstall));
+    expect(player(after, "p0").ap).toBe(player(installed, "p0").ap - s.config.uninstall.cost.ap);
+    expect(after.items.find((i) => i.id === inputId)).toEqual({ id: inputId, type: "input_tube", at: { kind: "player", id: "p0" } });
+    expect(viewFor(after, "p1").log.some((e) => e.key === "tubeUninstalled")).toBe(true);
+    expect(viewFor(after, "p2").log.some((e) => e.key === "tubeUninstalled")).toBe(false);
+
+    // Full inventory: falls to the room floor uninstalled.
+    const full = structuredClone(installed);
+    for (let i = 0; i < full.config.inventorySlots; i++) full.items.push({ id: `junk-${i}`, type: "wrench", at: { kind: "player", id: "p0" } });
+    const afterFull = must(applyAction(full, "p0", uninstall));
+    expect(afterFull.items.find((i) => i.id === inputId)).toEqual({ id: inputId, type: "input_tube", at: { kind: "room", id: "REFECTORY" } });
+
+    expect(parseGameMessage(JSON.stringify({ type: "action", action: { type: "uninstall", item: "item-5" } }))).toEqual({
+      type: "action",
+      action: { type: "uninstall", item: "item-5" },
+    });
+  });
+
+  it("uses Engineer points for tubes, while Paranoid stays cameras-only", () => {
+    const { s, inputId } = tubeShip();
+    player(s, "p0").skills = ["paranoid"];
+    const afterInstall = must(applyAction(s, "p0", { type: "install", item: inputId }));
+    expect(player(afterInstall, "p0").ap).toBe(player(s, "p0").ap - s.config.install.cost.ap);
+    const afterUninstall = must(applyAction(afterInstall, "p0", { type: "uninstall", item: inputId }));
+    expect(player(afterUninstall, "p0").ap).toBe(player(afterInstall, "p0").ap - s.config.uninstall.cost.ap);
+
+    // Engineer points pay for both install and uninstall.
+    const eng = tubeShip();
+    player(eng.s, "p0").resources.eng = 2;
+    const engInstalled = must(applyAction(eng.s, "p0", { type: "install", item: eng.inputId }));
+    expect(player(engInstalled, "p0").ap).toBe(player(eng.s, "p0").ap);
+    expect(player(engInstalled, "p0").resources.eng).toBe(1);
+    const engUninstalled = must(applyAction(engInstalled, "p0", { type: "uninstall", item: eng.inputId }));
+    expect(player(engUninstalled, "p0").ap).toBe(player(engInstalled, "p0").ap);
+    expect(player(engUninstalled, "p0").resources.eng).toBe(0);
+  });
+});

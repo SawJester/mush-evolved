@@ -243,6 +243,8 @@ export function DisabledActionButton({
       ? t("actions.lacksSporesFull")
       : lacks[0] === "ringTapped"
       ? t("actions.lacksRingTapped")
+      : lacks[0] === "noOutputTube"
+      ? t("actions.lacksNoOutputTube")
       : lacks[0] === "clean"
       ? t("actions.lacksClean")
       : lacks[0] === "capacity"
