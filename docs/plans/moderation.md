@@ -86,7 +86,7 @@ Instead of the chat restriction in [#296](https://github.com/nearbear/mush-evolv
 
 The database ties each Google or Discord login to exactly one account; the key on `identities` is `(provider, provider_user_id)`. So signing in again with the same login always reaches the same banned account. To evade a ban, a person needs a new Google or Discord account, which is [#78](https://github.com/nearbear/mush-evolved/issues/78) and [#291](https://github.com/nearbear/mush-evolved/issues/291)'s problem.
 
-A banned account may still unlink a login or delete itself ([#310](https://github.com/nearbear/mush-evolved/issues/310)), for GDPR reasons. Either one frees that login to make a new account. That is accepted for now.
+A banned account may still unlink a login or delete itself ([#310](https://github.com/nearbear/mush-evolved/issues/310)), for GDPR reasons. Unlinking frees that login to make a new account; that is accepted for now. Deleting does not wipe the slate: violations, sanctions and the logins behind them are kept until forgiven, and a new account made with a retained login inherits them, including an active ban (owner, 2026-12-06, `docs/rules/rules-design.md` "Account deletion").
 
 ## Staff
 
