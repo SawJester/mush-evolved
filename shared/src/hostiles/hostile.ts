@@ -1,7 +1,7 @@
 // The base hostile NPC (owner, 2026-11-22). A hostile is a creature aboard with HP, AP and MP like a player's, kept in
 // `GameState.hostiles` (never `players`, so nothing that counts the crew counts it). Its state is plain JSON; what it
 // does lives in a class: `HostileNpc` is the base, and each kind (intruder.ts, ...) extends it and is registered by
-// `kind` in `HOSTILE_KINDS` (hostiles.ts), as actions are in `ACTIONS`. Players hit it with Punch, Attack and Throw Out.
+// `kind` in `hostileKinds()` (hostiles.ts), as actions are in `ACTIONS`. Players hit it with Punch, Attack and Throw Out.
 //
 // Its turn comes at each cycle change: it regains AP and MP like a player, then spends AP on its own actions
 // (`HostileAction`, actions/) until none is affordable or it has taken `actionsPerTurn`. Its actions so far are Move
@@ -9,6 +9,7 @@
 
 import type { HostileAction, HostileOption } from "./actions/action.ts";
 import { HOSTILE_MOVE } from "./actions/move.ts";
+import { hostileAimFactor } from "./gear.ts";
 import { HOSTILE_PUNCH } from "./actions/punch.ts";
 import { dragFromBed } from "../bed.ts";
 import { logPublic } from "../log.ts";
@@ -16,11 +17,13 @@ import { roomActionCost, targetedSuccessRate } from "../modifiers.ts";
 import { rollFloat, rollInt } from "../rng.ts";
 import type { Action, DeepReadonly, GameState, HostileStats, PlayerState, RoomId } from "../types.ts";
 
-/** A hostile NPC as stored. `kind` names its class in `HOSTILE_KINDS` and its stats in `config.hostiles.kinds`. */
+/** A hostile NPC as stored. `kind` names its class in `hostileKinds()` and its stats in `config.hostiles.kinds`. */
 export interface HostileState {
   /** `hostile:<n>`: never a player's id, so an action's `target` says which it is (`isHostileId`). */
   id: string;
   kind: string;
+  /** Its own name, for a kind with `HostileStats.names` (the pirate, owner 2026-12-06): "Pirate (Steve)" in logs. */
+  name?: string;
   room: RoomId;
   hp: number;
   maxHp: number;
@@ -37,6 +40,16 @@ export interface HostileState {
 export const HOSTILE_ID_PREFIX = "hostile:";
 
 export const isHostileId = (id: string): boolean => id.startsWith(HOSTILE_ID_PREFIX);
+
+/**
+ * Who a hostile is in a log line's params: `hostile`, its kind, and `hostileName`, its own name if it has one (the
+ * client writes "Pirate (Steve)" from both). Every log line that names a hostile spreads this.
+ */
+export const hostileWho = (h: Readonly<HostileState>): { hostile: string; hostileName?: string } =>
+  h.name === undefined ? { hostile: h.kind } : { hostile: h.kind, hostileName: h.name };
+
+/** The highest odds a roll can have, as for a player's action (`actionSuccessRate`). */
+const MAX_CHANCE = 0.99;
 
 /** A turn never runs more actions than this, so a kind with a free action can't loop forever. */
 const MAX_ACTIONS_PER_TURN = 50;
@@ -55,10 +68,25 @@ export abstract class HostileNpc {
     return stats;
   }
 
-  /** A new one of this kind in `room`, with its starting stats. */
-  create(state: Readonly<GameState>, id: string, room: RoomId): HostileState {
+  /**
+   * A new one of this kind in `room`, with its starting stats, and a name if its kind has `names` (owner, 2026-12-06):
+   * a seeded pick among those no living one of its kind has, or among all of them once every name is taken.
+   */
+  create(state: GameState, id: string, room: RoomId): HostileState {
     const s = this.stats(state);
-    return { id, kind: this.kind, room, hp: s.hp, maxHp: s.hp, ap: s.startAp, maxAp: s.maxAp, mp: s.startMp, maxMp: s.maxMp };
+    const hostile: HostileState = { id, kind: this.kind, room, hp: s.hp, maxHp: s.hp, ap: s.startAp, maxAp: s.maxAp, mp: s.startMp, maxMp: s.maxMp };
+    if (s.names && s.names.length > 0) {
+      const taken = new Set(state.hostiles.filter((h) => h.kind === this.kind).map((h) => h.name));
+      const free = s.names.filter((n) => !taken.has(n));
+      const pool = free.length > 0 ? free : s.names;
+      hostile.name = pool[rollInt(state, pool.length)]!;
+    }
+    return hostile;
+  }
+
+  /** How many items it can hold (owner, 2026-12-06): its kind's `inventorySlots`, from config. */
+  inventorySlots(state: Readonly<GameState>): number {
+    return this.stats(state).inventorySlots;
   }
 
   /** How many actions it may take in one turn; AP permitting. The base has no limit but `MAX_ACTIONS_PER_TURN`. */
@@ -90,23 +118,28 @@ export abstract class HostileNpc {
     return { ap: Math.max(0, cost.ap), mp: Math.max(0, cost.mp) };
   }
 
-  /** Its odds once the target has had its say (Elusive), as a player's; a sure thing stays sure. */
+  /**
+   * Its odds once its own gear (a Sniper Helmet's and an NCC Lens's aim, gear.ts) and then the target (Elusive) have had
+   * their say, as a player's, capped at 99% as a player's; a sure thing stays sure.
+   */
   chance(state: Readonly<GameState>, self: Readonly<HostileState>, { action, data }: HostileOption): number {
     const base = action.successChance(state, self, data);
-    return base >= 1 ? 1 : targetedSuccessRate(base, this.context(state, self, { action, data }));
+    if (base >= 1) return 1;
+    const aimed = base * hostileAimFactor(state, self, data as Action, action.tagsFor(state, data));
+    return Math.min(MAX_CHANCE, targetedSuccessRate(aimed, this.context(state, self, { action, data })));
   }
 
   /** What room and target hooks see of a hostile's action: no player actor, its room, and its data (a player action's shape). */
   private context(state: Readonly<GameState>, self: Readonly<HostileState>, { action, data }: HostileOption) {
-    return { state, actor: null, room: self.room, action: data as Action, tags: action.tags };
+    return { state, actor: null, room: self.room, action: data as Action, tags: action.tagsFor(state, data) };
   }
 
   /** Every option it can afford now, from each of its actions' candidates. No aggressive one while a Ceasefire holds its room. */
   options(state: Readonly<GameState>, self: Readonly<HostileState>): HostileOption[] {
     const ceasefire = (state.ceasefires[self.room] ?? 0) > 0;
     return this.actions()
-      .filter((action) => !(ceasefire && action.tags.includes("aggressive")))
       .flatMap((action) => action.candidates(state, self).map((data) => ({ action, data })))
+      .filter((option) => !(ceasefire && option.action.tagsFor(state, option.data).includes("aggressive")))
       .filter((option) => {
         const cost = this.price(state, self, option);
         return cost.ap <= self.ap && cost.mp <= self.mp;
@@ -136,7 +169,7 @@ export abstract class HostileNpc {
     if (self.stunned) {
       // Stunned (owner, 2026-12-05): this action is cancelled, unpaid, and the stun is used up. A counter-punch counts.
       if (--self.stunned <= 0) delete self.stunned;
-      logPublic(state, self.room, "hostileStunned", { hostile: self.kind });
+      logPublic(state, self.room, "hostileStunned", hostileWho(self));
       return;
     }
     const cost = this.price(state, self, option);
@@ -145,7 +178,7 @@ export abstract class HostileNpc {
     const chance = this.chance(state, self, option);
     if (chance >= 1 || rollFloat(state) < chance) option.action.apply(state, self, option.data);
     else option.action.fail(state, self, option.data);
-    if (option.action.tags.includes("aggressive")) {
+    if (option.action.tagsFor(state, option.data).includes("aggressive")) {
       const target = (option.data as { target?: unknown }).target;
       const victim = typeof target === "string" ? state.players.find((p) => p.id === target) : undefined;
       if (victim) dragFromBed(state, victim);
@@ -157,6 +190,9 @@ export abstract class HostileNpc {
    * `melee` is a blow in person (Punch, a melee weapon). Nothing for the base; a kind may answer.
    */
   onAttacked(_state: GameState, _self: HostileState, _attacker: Readonly<PlayerState>, _melee: boolean): void {}
+
+  /** What happens once it is spawned and stored (`spawnHostile`): nothing for the base; a kind may hand it its starting gear. */
+  onSpawn(_state: GameState, _self: HostileState): void {}
 
   /** What else happens when it dies, after it is removed and its death is logged. Nothing for the base. */
   onDeath(_state: GameState, _self: Readonly<HostileState>): void {}

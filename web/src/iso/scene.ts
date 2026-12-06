@@ -50,6 +50,8 @@ export interface Drone {
 export interface Hostile {
   id: string;
   kind: string;
+  /** Its own name, for a named kind (the pirate): its hover title says "Pirate (Steve)". */
+  name?: string;
 }
 
 /** Actor ids for hostile NPCs get this prefix, so they can't collide with player ids. */

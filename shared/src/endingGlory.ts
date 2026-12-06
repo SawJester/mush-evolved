@@ -8,6 +8,7 @@ import { CAT_ITEM, isAlienFruitType } from "./itemIds.ts";
 import { offShip } from "./patrol.ts";
 import { RESEARCH_COMPLETE, RESEARCH_GLORY, type ResearchId } from "./research.ts";
 import { hasSkill } from "./skills.ts";
+import { containerRoom } from "./containerRoom.ts";
 import type { Ending, GameState, GloryCause, ItemState, PlayerState, RoomId, Winner } from "./types.ts";
 
 /** The Eden rows paid by skill (owner, 2026-12-04: Medics too, as eMush). */
@@ -88,9 +89,5 @@ function edenGlory(state: GameState): void {
 /** Aboard the Daedalus: not in a craft or lost on a planet. */
 const onShip = (room: RoomId | null): boolean => room !== null && !offShip(room);
 
-/** `itemRoom` (npcs.ts) inlined: importing npcs.ts here would pull the actions into an import cycle through victory.ts. */
-function itemRoom(state: Readonly<GameState>, item: Readonly<ItemState>): RoomId | null {
-  if (item.at.kind === "room") return item.at.id;
-  const id = item.at.id;
-  return state.players.find((p) => p.id === id)?.room ?? null;
-}
+/** `itemRoom` (npcs.ts) by its leaf helper: importing npcs.ts here would pull the actions into an import cycle through victory.ts. */
+const itemRoom = (state: Readonly<GameState>, item: Readonly<ItemState>): RoomId | null => containerRoom(state, item.at);

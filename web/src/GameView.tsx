@@ -273,7 +273,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // Support drones on the floor here (#411), floating over their shadows.
   const drones: Drone[] = view.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id }));
   // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
-  const hostiles: Hostile[] = view.hostiles.map(({ id, kind }) => ({ id, kind }));
+  const hostiles: Hostile[] = view.hostiles.map(({ id, kind, name }) => ({ id, kind, ...(name !== undefined && { name }) }));
   const move = (to: string) => act({ type: "move", to });
   const select = (t: Target | null) => {
     markSelected();

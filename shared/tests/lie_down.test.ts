@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOSTILE_KINDS, INTRUDER, spawnHostile } from "../src/hostiles.ts";
+import { hostileKinds, INTRUDER, spawnHostile } from "../src/hostiles.ts";
 import { produceItem } from "../src/items.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { queueAction } from "../src/queue.ts";
@@ -186,7 +186,7 @@ describe("dragged from bed on assault", () => {
     const s = ship();
     const lying = mustApply(s, "p1", { type: "lie_down", equipment: bed(s) });
     const h = spawnHostile(lying, INTRUDER, "BEDROOM_A");
-    const intruder = HOSTILE_KINDS[INTRUDER]!;
+    const intruder = hostileKinds()[INTRUDER]!;
     const punch = intruder.options(lying, h).find((o) => o.data.type === "punch" && o.data.target === "p1")!;
     const before = lying.log.length;
     intruder.perform(lying, h, punch);

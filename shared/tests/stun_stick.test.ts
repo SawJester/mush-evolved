@@ -63,13 +63,13 @@ describe("Stun Stick", () => {
     expect(stuns).toBeLessThan(130);
   });
 
-  it("a charged critical adds damage and always stuns; the bigger one adds a random blunt injury", () => {
+  it("a charged critical adds damage and always stuns, with no other injury", () => {
     const crit = must(applyAction(ship(2, onHit(CRIT_STUN)), "p0", swing("p1")));
     expect([player(crit, "p1").hp, stunned(crit, "p1")]).toEqual([base.startHp - 2, true]);
 
     const big = must(applyAction(ship(2, onHit(CRIT_INJURY)), "p0", swing("p1")));
-    expect(stunned(big, "p1")).toBe(true);
-    expect(player(big, "p1").statuses.some((m) => base.diseases.bluntInjuries.includes(m))).toBe(true);
+    expect([player(big, "p1").hp, stunned(big, "p1")]).toEqual([base.startHp - 3, true]);
+    expect(player(big, "p1").statuses.some((m) => base.diseases.bluntInjuries.includes(m))).toBe(false);
   });
 
   it("without a charge it can still be swung: same damage, never a stun", () => {
@@ -77,7 +77,7 @@ describe("Stun Stick", () => {
     expect(offered(empty, "p0")).toContainEqual(swing("p1"));
     const s = must(applyAction(empty, "p0", swing("p1")));
     expect(stunned(s, "p1")).toBe(false);
-    expect(player(s, "p1").statuses.some((m) => base.diseases.bluntInjuries.includes(m))).toBe(true);
+    expect(player(s, "p1").statuses.some((m) => m.endsWith("_injury"))).toBe(false);
     expect(chargesOf(s)).toBe(0);
     expect(player(must(applyAction(ship(0, onHit(CRIT_STUN)), "p0", swing("p1"))), "p1").hp).toBe(base.startHp - 2);
   });

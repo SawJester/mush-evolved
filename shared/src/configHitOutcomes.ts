@@ -82,10 +82,11 @@ export const STUN_STICK_OUTCOMES: WeaponOutcomes = {
     { weight: 75, log: "STUN_STICK_SUCCESSFUL_HIT", effects: { injuries: [{ who: "target", injury: "stunned_injury", chance: 0.5, ifCharged: true }] } },
     { weight: 10, critical: true, log: "STUN_STICK_PLUS_1_DAMAGE_STUN", effects: { damageDelta: 1, injuries: [{ who: "target", injury: "stunned_injury", chance: 1, ifCharged: true }] } },
     {
+      // Owner, 2026-12-06: weight 5, no random injury (the log id keeps its old name: log keys are permanent).
       weight: 5,
       critical: true,
       log: "STUN_STICK_PLUS_2_DAMAGE_STUN_RANDOM_INJURY",
-      effects: { damageDelta: 2, injuries: [{ who: "target", injury: "stunned_injury", chance: 1, ifCharged: true }, { who: "target", injury: "random", chance: 1 }] },
+      effects: { damageDelta: 2, injuries: [{ who: "target", injury: "stunned_injury", chance: 1, ifCharged: true }] },
     },
   ],
   missOutcomes: [

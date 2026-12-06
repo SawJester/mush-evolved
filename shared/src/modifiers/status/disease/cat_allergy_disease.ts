@@ -2,6 +2,7 @@ import { gainMorale } from "../../../adjustStats.ts";
 import { addDisease, diseaseAffects, sneeze } from "../../../diseases.ts";
 import { CAT_ITEM } from "../../../itemIds.ts";
 import type { Modifier } from "../../../modifiers.ts";
+import { containerRoom } from "../../../containerRoom.ts";
 import type { GameState, PlayerState, RoomId } from "../../../types.ts";
 
 export const CAT_ALLERGY = "cat_allergy_disease";
@@ -22,9 +23,7 @@ const ON_HOLD = "quincks_oedema_disease";
 function catIn(state: Readonly<GameState>, room: RoomId): boolean {
   return state.items.some((i) => {
     if (i.type !== CAT_ITEM) return false;
-    if (i.at.kind === "room") return i.at.id === room;
-    const id = i.at.id;
-    return state.players.some((p) => p.id === id && p.room === room);
+    return containerRoom(state, i.at) === room;
   });
 }
 

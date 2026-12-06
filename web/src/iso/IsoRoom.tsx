@@ -884,7 +884,7 @@ export function IsoRoom({
     const drone = droneOf(s, drones);
     if (drone) return { kind: "item" as const, item: drone.id, title: names.item(SUPPORT_DRONE_ITEM) };
     const hostile = hostileOf(s, hostiles);
-    if (hostile) return { kind: "hostile" as const, hostile: hostile.id, title: names.hostileName(hostile.kind) };
+    if (hostile) return { kind: "hostile" as const, hostile: hostile.id, title: names.hostileName(hostile.kind, hostile.name) };
     if (s.kind === "actor") {
       const o = byId.get(s.key.slice(2));
       return o ? { kind: "person" as const, person: o, title: o.name } : null;

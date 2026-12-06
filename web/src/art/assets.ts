@@ -109,9 +109,10 @@ const CAST_ROW: Record<CharacterId, number> = {
 
 /**
  * The cast-sheet row each hostile NPC kind (shared/src/hostiles.ts) is drawn with. The intruder uses row 16, the
- * unnamed woman in a maroon dress just below Terrence (owner, 2026-11-23). Not a crew character, so not in `CAST_ROW`.
+ * unnamed woman in a maroon dress just below Terrence (owner, 2026-11-23); the pirate row 17, the one below it (owner,
+ * 2026-12-06). Not crew characters, so not in `CAST_ROW`.
  */
-const HOSTILE_ROW: Record<string, number> = { intruder: 16 };
+const HOSTILE_ROW: Record<string, number> = { intruder: 16, pirate: 17 };
 
 /** A hostile NPC standing, facing the camera or away, as a 32x48 pixel frame of the cast sheet; undefined for a kind with no art. */
 export function hostileFrame(kind: string, facing: "face" | "back" = "face") {

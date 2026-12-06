@@ -13,11 +13,11 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import { itemsIn } from "./items.ts";
 import { logPublic } from "./log.ts";
 import { roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
+import { containerRoom } from "./containerRoom.ts";
 import type { GameState, ItemState, RoomId } from "./types.ts";
 
 /** Where an item is: its room, or its holder's. */
-const roomOf = (state: Readonly<GameState>, item: Readonly<ItemState>): RoomId | undefined =>
-  item.at.kind === "room" ? item.at.id : state.players.find((p) => p.id === item.at.id)?.room;
+const roomOf = (state: Readonly<GameState>, item: Readonly<ItemState>): RoomId | undefined => containerRoom(state, item.at) ?? undefined;
 
 /**
  * Called by `breakItem` once a shell is broken (and so already removed). Mutates a state the caller already cloned.

@@ -1225,6 +1225,8 @@
     "character_taken": "Ce personnage est déjà pris.",
     "already_has": "Vous l'avez déjà.",
     "cannot_contaminate": "Vous ne pouvez pas être contaminé.",
+    "no_hostile": "Il n'y a aucun hostile à bord.",
+    "hostile_full": "Cet hostile ne peut plus rien porter.",
     "plan_forbidden": "Vous ne pouvez pas publier de plan dans ce canal.",
     "plan_exists": "Ce canal a déjà un plan ouvert.",
     "plan_room_invalid": "Choisissez une pièce du Daedalus.",
@@ -2600,6 +2602,13 @@
     "hostilePunchCrit": "{{hostile}} a placé un magistral uppercut à {{target}}.",
     "hostilePunchArmor": "{{hostile}} a tenté de frapper {{target}} mais n'a trouvé que ses protections.",
     "hostilePunchMissed": "{{hostile}} tente de frapper {{target}} mais rate lamentablement.",
+    "hostileAttackHit": "{{hostile}} attaque {{target}} avec : {{item}}.",
+    "hostileAttackArmor": "{{hostile}} frappe {{target}} avec : {{item}}, mais ne trouve que ses protections.",
+    "hostileAttackMissed": "{{hostile}} tente d'attaquer {{target}} avec : {{item}}, mais rate.",
+    "hostileAttackArea": "{{hostile}} déchaîne {{item}} sur toute la pièce !",
+    "hostileAttackAreaMissed": "{{hostile}} utilise {{item}}, mais personne n'est touché.",
+    "hostileTook": "{{hostile}} ramasse : {{item}}.",
+    "hostileDropped": "{{hostile}} lâche : {{item}}.",
     "hostileDied": "{{hostile}} est mort.",
     "toldJoke": "{{name}} a raconté une blague à {{target}}.",
     "retoldJoke": "{{name}} a répété une blague à {{target}}.",
@@ -3427,6 +3436,7 @@
       "crew": "Équipage",
       "health": "Santé",
       "items": "Objets",
+      "hostiles": "Hostiles",
       "travel": "Voyage",
       "destinations": "Destinations"
     },
@@ -3440,6 +3450,8 @@
       "dirty": "Se salir",
       "contaminate": "Ajouter une contamination",
       "spawnHostile": "Faire apparaître un intrus",
+      "spawnPirate": "Faire apparaître un pirate",
+      "armHostile": "Donner un objet au dernier hostile apparu",
       "spawn": "Faire apparaître un objet",
       "teleport": "Se téléporter dans une pièce",
       "breakDoor": "Casser une porte",
@@ -3818,11 +3830,14 @@
   },
   "hostiles": {
     "kinds": {
-      "intruder": "l'intrus"
+      "intruder": "l'intrus",
+      "pirate": "le pirate"
     },
     "names": {
-      "intruder": "Intrus"
+      "intruder": "Intrus",
+      "pirate": "Pirate"
     },
+    "named": "{{kind}} ({{name}})",
     "sub": "Hostile",
     "hp": "{{hp}}/{{max}} PV"
   },

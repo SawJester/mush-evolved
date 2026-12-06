@@ -269,6 +269,8 @@ export interface MerchantTargetView {
 export interface HostileView {
   id: string;
   kind: string;
+  /** Its own name, if its kind has names (the pirate): public, as its log lines show it. */
+  name?: string;
   hp: number;
   maxHp: number;
 }

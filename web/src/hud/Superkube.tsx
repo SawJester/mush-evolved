@@ -15,7 +15,7 @@ import { RoomCaption, SHIP_PLAN, ShipPlanSvg } from "../scene/ShipPlanMap.tsx";
 import { reportedBrokenEquipment } from "../scene/plan.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
 
-const GROUPS: readonly KubeGroup[] = ["health", "items", "travel", "destinations"];
+const GROUPS: readonly KubeGroup[] = ["health", "items", "hostiles", "travel", "destinations"];
 const OPS = Object.keys(KUBE_OPS) as KubeOpId[];
 
 export type SendKube = (op: KubeOpId, arg?: string | number) => void;

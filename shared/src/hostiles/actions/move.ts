@@ -5,7 +5,7 @@ import { isGuardian } from "../../actions/guard.ts";
 import { isDoorBroken } from "../../doors.ts";
 import { logPublic } from "../../log.ts";
 import type { GameState } from "../../types.ts";
-import type { HostileState } from "../hostile.ts";
+import { hostileWho, type HostileState } from "../hostile.ts";
 
 export type MoveHostileData = { type: "move"; to: string };
 
@@ -34,8 +34,8 @@ class MoveAction extends HostileAction<MoveHostileData> {
     const from = self.room;
     self.room = data.to;
     self.enteredFrom = from;
-    logPublic(state, from, "hostileLeft", { hostile: self.kind, room: data.to });
-    logPublic(state, data.to, "hostileArrived", { hostile: self.kind, room: from });
+    logPublic(state, from, "hostileLeft", { ...hostileWho(self), room: data.to });
+    logPublic(state, data.to, "hostileArrived", { ...hostileWho(self), room: from });
   }
 }
 

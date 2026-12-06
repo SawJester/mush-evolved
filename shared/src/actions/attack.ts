@@ -3,7 +3,7 @@ import { changeAP } from "../adjustStats.ts";
 import { dragFromBed } from "../bed.ts";
 import { breakItem } from "../breakage.ts";
 import { damage } from "../death.ts";
-import { damageHostile, hostileAttacked, hostileHere, hostilesHere, type HostileState } from "../hostiles.ts";
+import { damageHostile, hostileAttacked, hostileCombatDamage, hostileHere, hostilesHere, hostileWho, type HostileState } from "../hostiles.ts";
 import { coldBloodAttacked, coldBloodHit } from "../modifiers/skills/cold_blood.ts";
 import { isStunned, STUNNED } from "../modifiers/status/injury/stunned_injury.ts";
 import { addDisease } from "../diseases.ts";
@@ -109,10 +109,18 @@ export class AttackAction extends Action<AttackActionData> {
         damage(state, v, dealt, "assassinated", player);
         coldBloodHit(v, dealt);
       }
-      for (const h of hostiles) damageHostile(state, h, roll(state, range));
+      for (const h of hostiles) {
+        const hit = roll(state, range);
+        damageHostile(state, h, outcome.critical ? hit : hostileCombatDamage(state, h, hit));
+      }
     } else if (hostile) {
-      logPublic(state, player.room, "attackedHostile", { name: player.character, hostile: hostile.kind, item: type });
-      damageHostile(state, hostile, effects?.instantKill === "target" ? hostile.hp : roll(state, adjustedDamageRange(stats.damage, effects)));
+      logPublic(state, player.room, "attackedHostile", { name: player.character, ...hostileWho(hostile), item: type });
+      if (effects?.instantKill === "target") damageHostile(state, hostile, hostile.hp);
+      else {
+        // Its Plastenite Armor takes some off, but not off a critical hit, as for a player.
+        const hit = roll(state, adjustedDamageRange(stats.damage, effects));
+        damageHostile(state, hostile, outcome.critical ? hit : hostileCombatDamage(state, hostile, hit));
+      }
     } else {
       victim = state.players.find((o) => o.id === (target as { target: string }).target)!; // checked, so it exists
       const params = { name: player.character, target: victim.character, item: type };
@@ -129,7 +137,7 @@ export class AttackAction extends Action<AttackActionData> {
       }
     }
     if (stats.selfDamage) damage(state, player, roll(state, stats.selfDamage), "assassinated");
-    applyOutcomeEffects(state, player, weapon, charged, { target: victim, hostile, splash }, effects);
+    applyOutcomeEffects(state, { player }, weapon, charged, { target: victim, hostile, splash }, effects);
     if (hostile && player.alive) hostileAttacked(state, hostile.id, player, !!stats.melee);
   }
 
@@ -146,7 +154,7 @@ export class AttackAction extends Action<AttackActionData> {
     const hostile = "target" in target ? hostileHere(state, player, target.target) : undefined;
     const victim = "target" in target && !hostile ? state.players.find((o) => o.id === target.target)! : undefined;
     if (hostile) {
-      logPublic(state, player.room, "attackMissedHostile", { name: player.character, hostile: hostile.kind, item: type });
+      logPublic(state, player.room, "attackMissedHostile", { name: player.character, ...hostileWho(hostile), item: type });
       if (outcome.effects?.instantKill === "target") damageHostile(state, hostile, hostile.hp);
     } else if (victim) {
       logPublic(state, player.room, outcome.log, { name: player.character, target: victim.character, item: type });
@@ -154,7 +162,7 @@ export class AttackAction extends Action<AttackActionData> {
     } else {
       logPublic(state, player.room, outcome.log, { name: player.character, item: type });
     }
-    applyOutcomeEffects(state, player, weapon, charged, { target: victim, splash }, outcome.effects);
+    applyOutcomeEffects(state, { player }, weapon, charged, { target: victim, splash }, outcome.effects);
     if (hostile && player.alive) hostileAttacked(state, hostile.id, player, !!stats.melee);
   }
 }
@@ -177,7 +185,7 @@ function statsOf(state: Readonly<GameState>, target: AttackActionData): DeepRead
  * Spends a use of the weapon: a charge if it has one (a `chargeOptional` weapon can swing at 0), or the whole weapon if
  * it is used up. Returns it, and whether it held a charge as it was used (`WeaponInjuryEffect.ifCharged`).
  */
-function spend(state: GameState, target: AttackActionData): { weapon: ItemState; charged: boolean } {
+export function spend(state: GameState, target: { weapon: string }): { weapon: ItemState; charged: boolean } {
   const weapon = state.items.find((i) => i.id === target.weapon)!;
   const stats = state.config.weapons.types[weapon.type]!;
   const charged = stats.charges !== undefined && (weapon.charges ?? 0) > 0;
@@ -187,13 +195,13 @@ function spend(state: GameState, target: AttackActionData): { weapon: ItemState;
 }
 
 /** A weapon hit's damage after the target's Plastenite Armor and Hard-boiled, which a critical hit goes through (owner, 2026-11-17, 2026-11-22). */
-function armoredHit(critical: boolean) {
+export function armoredHit(critical: boolean) {
   return (state: Readonly<GameState>, target: Readonly<PlayerState>, amount: number): number =>
     critical ? amount : combatDamage(state, target, amount, "hit");
 }
 
 /** Shifts a `[min, max]` damage range by an outcome's `damageDelta` and `maxDamageDelta`, clamped at 0. */
-function adjustedDamageRange(
+export function adjustedDamageRange(
   base: readonly [number, number],
   effects: DeepReadonly<WeaponOutcomeEffects> | undefined,
 ): [number, number] {
@@ -209,28 +217,43 @@ export function weaponInjuryPool(state: Readonly<GameState>, weapon: Readonly<It
   return kind ? d[`${kind}Injuries` as const] : d.combatInjuries;
 }
 
-/** Applies secondary combat outcome effects to the target, the splash or the attacker (backfire kill, splash damage, AP loss, injuries, weapon drop/break/destroy, room item breakage). */
-function applyOutcomeEffects(
+/** Who used the weapon: a player, or a hostile NPC (the pirate, owner 2026-12-06). */
+export type Attacker = { player: PlayerState } | { hostile: HostileState };
+
+/**
+ * Applies secondary combat outcome effects to the target, the splash or the attacker (backfire kill, splash damage, AP
+ * loss, injuries, weapon drop/break/destroy, room item breakage). A hostile attacker (owner, 2026-12-06) takes every
+ * effect aimed at the attacker but injuries, which it can't have: a backfire kills it, AP loss comes off its AP, and a
+ * dropped weapon lands on its room's floor.
+ */
+export function applyOutcomeEffects(
   state: GameState,
-  attacker: PlayerState,
+  attacker: Attacker,
   weapon: ItemState,
   charged: boolean,
   hit: { target?: PlayerState; hostile?: HostileState; splash: readonly PlayerState[] },
   effects: DeepReadonly<WeaponOutcomeEffects> | undefined,
 ): void {
   if (!effects) return;
+  const player = "player" in attacker ? attacker.player : undefined;
+  const self = "hostile" in attacker ? attacker.hostile : undefined;
+  const room = player ? player.room : self!.room;
   const targets = hit.target ? [hit.target] : [];
   const group = (who: "target" | "attacker" | "splash"): readonly PlayerState[] =>
-    who === "attacker" ? [attacker] : who === "splash" ? hit.splash : targets;
-  if (effects.instantKill === "attacker") damage(state, attacker, attacker.hp, "assassinated");
+    who === "attacker" ? (player ? [player] : []) : who === "splash" ? hit.splash : targets;
+  if (effects.instantKill === "attacker") {
+    if (player) damage(state, player, player.hp, "assassinated");
+    else damageHostile(state, self!, self!.hp);
+  }
   if (effects.splashDamage && rollFloat(state) < (effects.splashDamage.chance ?? 1)) {
     for (const v of hit.splash) {
-      damage(state, v, effects.splashDamage.amount, "assassinated", attacker);
+      damage(state, v, effects.splashDamage.amount, "assassinated", player);
       coldBloodHit(v, effects.splashDamage.amount);
     }
   }
   if (effects.apLoss) {
     for (const p of group(effects.apLoss.who)) changeAP(state, p, -effects.apLoss.amount);
+    if (self && effects.apLoss.who === "attacker") self.ap = Math.max(0, self.ap - effects.apLoss.amount);
   }
   if (effects.injuries) {
     const injuryPool = weaponInjuryPool(state, weapon);
@@ -253,11 +276,14 @@ function applyOutcomeEffects(
       }
     }
   }
-  if (effects.weaponEffect === "drop") dropWeapon(state, attacker, weapon, { bypassCanDrop: true });
+  if (effects.weaponEffect === "drop") {
+    if (player) dropWeapon(state, player, weapon, { bypassCanDrop: true });
+    else if (weapon.at.kind === "hostile") weapon.at = { kind: "room", id: room };
+  }
   else if (effects.weaponEffect === "break") breakItem(state, weapon);
   else if (effects.weaponEffect === "destroy") removeItemIfPresent(state, weapon.id);
   if (effects.breakRandomItems && effects.breakRandomItems > 0) {
-    const breakable = itemsIn(state, { kind: "room", id: attacker.room }).filter((i) => !i.broken && ITEM_TYPES[i.type]?.canBreak);
+    const breakable = itemsIn(state, { kind: "room", id: room }).filter((i) => !i.broken && ITEM_TYPES[i.type]?.canBreak);
     for (const item of rollShuffle(state, breakable).slice(0, effects.breakRandomItems)) breakItem(state, item);
   }
 }
