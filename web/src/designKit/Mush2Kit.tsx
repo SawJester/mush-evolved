@@ -1,4 +1,4 @@
-// Dev-only design kit for mush2's own components (/design-kit-mush2), next to the Mush art kit (design-kit.html).
+// Dev-only design kit for mush2's own components (/design-kit-mush2).
 // One page per component (/design-kit-mush2/<id>), each rendering a real component from web/src with sample props, so
 // it can be checked in isolation. A side nav lists the pages; on phones it is a drawer behind the menu button.
 // Sample text is English only: this page never ships.
@@ -93,14 +93,6 @@ function KitNav({ onNavigate }: { onNavigate?: () => void }) {
           </ul>
         </div>
       ))}
-      <div className="m2k-nav-group">
-        <h2>Elsewhere</h2>
-        <ul>
-          <li>
-            <a href="/design-kit.html">Mush art kit</a>
-          </li>
-        </ul>
-      </div>
     </nav>
   );
 }

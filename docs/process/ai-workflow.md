@@ -7326,3 +7326,7 @@ Owner: the Stun Stick's "+2 damage" critical hit keeps weight 5 (reverting the e
 
 - Owner asked that repeating an action on a stack (take, drop, water, treat, cook…) work through the stack instead of following the item it was done to. Implemented client-side only (`web/src/hud/targets.ts` `stackSpotFor`/`nextInStack`, wired in `GameView`): when an action names the selected item, remember its zone and `itemViewKey`; once the item is no longer in that zone with that look, select the next item that is. If none is left, the selection keeps following the item as before.
 - Chose "has the item left its stack" over a per-action allowlist: it covers every action that changes or moves the item without listing them, and an action that leaves the item looking the same changes nothing the viewer could tell apart. Exceptions (stay on the same item) are only actions you repeat on one item while it changes: `reinforce` and `upgrade_drone`.
+
+## 2026-12-06: Removed the original (Mush art) design kit
+
+- Deleted `web/design-kit.html`, `web/src/designKit/main.ts` and `designKit.css` (the PNG-beside-CSS page) at the owner's request; the mush2 kit at `/design-kit-mush2` stays. Removed its links (site nav, the mush2 kit's "Elsewhere" group) and updated `kit.css`'s header and the code map, whose note on which `kit.css` classes the game uses was out of date. `kit.css` itself stays (the game uses most of it); `.kit-tab`, `.kit-tooltip` and `.kit-popup` are now unused there.

@@ -60,13 +60,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             </Link>
           </li>
           <li>
-            <a className="site-nav-link" href="/design-kit.html">
-              Design kit {/* i18n-ignore: dev servers only */}
-            </a>
-          </li>
-          <li>
             <Link className="site-nav-link" to="/design-kit-mush2" onClick={onNavigate}>
-              Design kit (mush2) {/* i18n-ignore: dev servers only */}
+              Design kit {/* i18n-ignore: dev servers only */}
             </Link>
           </li>
         </ul>
