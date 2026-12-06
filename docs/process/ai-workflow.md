@@ -7106,3 +7106,11 @@ Retired `armor.ts`: a new `combatAbsorb` hook (with a `"hit" | "expedition"` sou
 ## 2026-12-05: Suicide-joke sweep of player-visible text
 
 Owner asked for a review of log lines for suicide jokes, and to be asked what counts as distasteful before getting a long list. Claude found no direct suicide jokes, but flagged where they arise by combination: the 0-morale death cause "fatal depression" paired with NERON's random death quips ("Do you envy them? I can arrange that…"), and the chat emote `:suicidal:`. Asked first, the owner limited the wider sweep to self-harm jokes, and wanted to see the madness/"crazy" lines before judging. Owner's decisions: the death cause becomes "hopelessness" (fr "désespoir", es "desesperanza", matching the Hopeless status); NERON's death quips stay; the `suicidal` emote is removed (consistent with leaving its icon off Hopeless on 2026-11-11). What worked: asking which categories mattered kept the list short; reporting combinations (cause + quip) rather than only lines that are jokes on their own.
+
+### 2026-12-05: Minimap broken equipment styled like broken doors
+
+Owner asked for reported broken equipment on the minimap to glow exactly like broken doors (#ffbf00 fill, full opacity, the same drop-shadow). Dropped the equipment's separate "here" and "burning" tints so it has one look, as doors do. CSS plus one className in `ShipPlanMap.tsx`; `verify:web` passed.
+
+### 2026-12-05: Alarm equipment trips the alarm and glows red on the minimap
+
+Owner: a reported broken oxygen tank or emergency reactor now makes the alarm bar flash (reversing the same day's "broken equipment alone leaves it calm"), and the minimap draws those, the Communications center and the Gravity Simulator in red with the broken-door glow; other broken equipment keeps door gold. `ALARM_EQUIPMENT`/`RED_EQUIPMENT` in `web/src/hud/alarmEquipment.ts`. I first asked whether the owner meant minimap-only or a rule change; they chose the rule change. The alarm reads reports only, since breakdown types are unknown to a player until reported.

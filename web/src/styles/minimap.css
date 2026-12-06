@@ -73,18 +73,17 @@
   opacity: 1;
   filter: drop-shadow(0 0 0.35px #ffbf00);
 }
+/* Reported broken equipment looks exactly like a broken door (owner, 2026-12-05). */
 .minimap-broken-equipment {
-  fill: #ff9c00;
-  opacity: 0.72;
+  fill: #ffbf00;
+  opacity: 1;
+  filter: drop-shadow(0 0 0.35px #ffbf00);
   pointer-events: none;
 }
-.minimap-broken-equipment.here {
-  fill: #d94e00;
-  opacity: 0.78;
-}
-.minimap-broken-equipment.burning {
-  fill: #ffd000;
-  opacity: 0.78;
+/* Alarm equipment and the Gravity Simulator (RED_EQUIPMENT): the same glow in red. */
+.minimap-broken-equipment.alarm {
+  fill: #ff2a2a;
+  filter: drop-shadow(0 0 0.35px #ff2a2a);
 }
 .minimap-person {
   opacity: 0.55;
