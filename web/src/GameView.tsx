@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId,type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type RoleCheat, type RoomId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
+import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
@@ -83,6 +83,10 @@ export interface GameViewProps {
   snapWalks?: boolean;
   /** The game's room, for the end screen's "Watch the replay" link (live only). */
   replayId?: string | undefined;
+  /** Post-game standing (#630): multiplayer only, sent once dead or ended; null in single player, replays, or while alive. */
+  postGame?: PostGameView | null | undefined;
+  /** LocalStorage key for this seat's post-game draft (#633); live games only. */
+  postGameDraftKey?: string | undefined;
   /**
    * A replay's additions to the HUD (#371): jump-to-step on every line and, in all-seeing, the hidden side of
    * everyone. Only the replay page passes it; `GameScreen` never does, so a live game has no way to show any of it.
@@ -103,7 +107,7 @@ const NO_DOOR_MOVES: ReadonlyMap<string, DoorMove> = new Map();
  * The game screen without a socket: renders a `PlayerView` and turns clicks into intents through `send`. GameScreen
  * feeds it a live game; a replay can feed it recorded views with no `send`.
  */
-export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, replayHud }: GameViewProps) {
+export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, postGame = null, postGameDraftKey, replayHud }: GameViewProps) {
   const { t } = useTranslation();
   // Read-only, the view grants nothing: no actions (so no action buttons, Ready or Go) and no channel to post in
   // (so every thread shows as read-only, as it does for the dead). Taking things away is not deciding legality.
@@ -157,6 +161,9 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // A replay stepping back from the end reopens it for the next time the end comes (the derived-state pattern).
   const [endClosed, setEndClosed] = useState(false);
   if (endClosed && view.phase !== "ended") setEndClosed(false);
+  // Early post-game page (#632): opened from Settings' Leave ship button while dead in multiplayer.
+  const [postGameOpen, setPostGameOpen] = useState(false);
+  if (postGameOpen && (view.phase === "ended" || view.you.alive || postGame === null)) setPostGameOpen(false);
   // A door's id is the same from both sides, so arriving in a new room clears any selected door instead of
   // keeping "Door to <the room you left>" selected.
   const [lastRoom, setLastRoom] = useState(view.you.room);
@@ -342,7 +349,18 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onShareProjects={() => noticeFailure(request({ type: "shareProjects" }))}
         />
       )}
-      <EndScreen view={view} open={view.phase === "ended" && !endClosed} onOpenChange={(open) => setEndClosed(!open)} replayId={replayId} />
+      <EndScreen
+        view={view}
+        postGame={postGame}
+        draftKey={postGameDraftKey}
+        open={view.phase === "ended" ? !endClosed : postGameOpen && postGame !== null}
+        onOpenChange={(open) => {
+          if (view.phase === "ended") setEndClosed(!open);
+          else setPostGameOpen(open);
+        }}
+        onSubmitPostGame={readOnly ? undefined : (commentary, upvotes) => requestReliably(gameTransport, { type: "postGame", commentary, upvotes })}
+        replayId={replayId}
+      />
       <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />
       {!readOnly && !comatose && <Acknowledgements view={view} />}
       <TopBar
@@ -359,6 +377,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         onRoleCheat={(role: RoleCheat) => tactical({ type: "roleCheat", role })}
         onCheatRoom={Object.hasOwn(view.rooms, CHEAT_ROOM) && view.you.room !== CHEAT_ROOM ? () => tactical({ type: "cheatRoom" }) : undefined}
         onLeaveShip={() => tactical({ type: "leaveShip" })}
+        onOpenPostGame={!readOnly && postGame !== null && !view.you.alive && view.phase !== "ended" ? () => setPostGameOpen(true) : undefined}
         onClearQueue={readOnly ? undefined : () => tactical({ type: "clearQueue" })}
       />
 

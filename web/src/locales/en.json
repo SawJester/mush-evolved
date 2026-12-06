@@ -1224,7 +1224,11 @@
     "no_joke": "You can't retell that joke.",
     "heard_joke": "They have already heard that joke.",
     "cant_leave_ship": "You can only leave the ship before the Mush are chosen.",
-    "cant_announce": "You need an iTrackie, and the Comms Officer's access or a Megaphone, to make an announcement."
+    "cant_announce": "You need an iTrackie, and the Comms Officer's access or a Megaphone, to make an announcement.",
+    "not_multiplayer": "Post-game commentary and upvotes are only available in multiplayer.",
+    "cant_submit_post_game": "You can only submit post-game commentary and upvotes once you are dead or the game has ended.",
+    "already_submitted": "You have already submitted your post-game commentary and upvotes.",
+    "invalid_upvote": "One of the selected upvotes is not valid."
   },
   "terminal": {
     "close": "Close",
@@ -1262,6 +1266,29 @@
     "nameHidden": "Name hidden",
     "results": "Results",
     "watchReplay": "Watch the replay"
+  },
+  "postGame": {
+    "title": "Post-game",
+    "stillRunning": "The game is still running. Names, roles, glory and upvote counts will be revealed once it ends.",
+    "formLabel": "Post-game commentary and upvotes",
+    "commentaryLabel": "Final commentary (optional)",
+    "commentaryPlaceholder": "Write a final note for the crew…",
+    "commentaryCount": "{{used}} / {{max}}",
+    "upvote": "Upvote",
+    "upvoted": "Upvoted",
+    "upvoteFor": "Upvote {{character}}",
+    "removeUpvoteFor": "Remove upvote for {{character}}",
+    "upvotesReceived_one": "{{count}} upvote",
+    "upvotesReceived_other": "{{count}} upvotes",
+    "upvotesLeft_one": "{{count}} upvote left",
+    "upvotesLeft_other": "{{count}} upvotes left",
+    "leaveShip": "Leave ship",
+    "submitting": "Leaving…",
+    "unusedUpvotesHeading": "Unused upvotes",
+    "unusedUpvotesMessage_one": "You still have {{count}} upvote left to hand out. Submitting is final and you won't be able to return to this ship.",
+    "unusedUpvotesMessage_other": "You still have {{count}} upvotes left to hand out. Submitting is final and you won't be able to return to this ship.",
+    "goBack": "Go back",
+    "leaveAnyway": "Leave anyway"
   },
   "shipCard": {
     "triumph": "Triumph",

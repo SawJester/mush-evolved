@@ -1,7 +1,9 @@
-/* The end screen (EndScreen.tsx). Layout and colors come from settings.css's .settings-popup; this widens it for the
-   banner and lays out the crew list. */
+/* The post-game pedestal page (EndScreen.tsx, #632, #633). Layout and colors come from settings.css's .settings-popup;
+   this widens it for the banner and lays out the crew pedestals and post-game submission form. */
 .end-screen {
-  width: min(49rem, calc(100vw - 2rem));
+  width: min(64rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
 }
 
 /* 785x294 art: shown at its own size when it fits, scaled down to the popup's width on narrower screens. */
@@ -27,56 +29,85 @@
   color: var(--human);
 }
 
-.end-replay {
-  margin: 0.75rem 0 0;
+.end-still-running {
+  margin: 0;
   text-align: center;
+  color: var(--muted);
 }
 
 .end-crew {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 0.25rem 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(12.5rem, 100%), 1fr));
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.end-crew-row {
+.end-pedestal {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--panel-radius);
-}
-.end-crew-row.you {
-  background: rgb(255 255 255 / 0.08);
-}
-.end-crew-row[data-alive="false"] .end-crew-bust {
-  opacity: 0.5;
-}
-
-.end-crew-bust {
-  flex: none;
-  image-rendering: pixelated;
-}
-
-.end-crew-names {
-  display: flex;
-  flex: 1;
   flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.75rem 0.6rem 0.65rem;
+  border: 1px solid var(--panel-rim);
+  border-radius: var(--panel-radius);
+  background: rgb(255 255 255 / 0.04);
+  text-align: center;
+}
+.end-pedestal.you {
+  background: rgb(255 255 255 / 0.09);
+  border-color: rgb(160 215 255 / 0.45);
+}
+.end-pedestal[data-upvoted="true"] {
+  border-color: var(--urgent);
+  box-shadow: inset 0 0 0 1px rgb(255 180 60 / 0.35);
+}
+
+.end-pedestal-stage {
+  --figure-zoom: 2;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-top: 0.25rem;
+}
+.end-pedestal[data-alive="false"] .pod-sprite {
+  opacity: 0.55;
+}
+
+.end-pedestal-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
   min-width: 0;
 }
+
 .end-crew-character {
   font-weight: bold;
+  overflow-wrap: anywhere;
 }
+
 .end-crew-player {
+  font-size: 0.85rem;
   overflow-wrap: anywhere;
   color: var(--muted);
 }
 
+.end-pedestal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+}
+
 .end-crew-dead {
   flex: none;
+  image-rendering: pixelated;
 }
 
 .end-crew-role {
@@ -88,4 +119,96 @@
 }
 .end-crew-role.human {
   color: var(--human);
+}
+
+.end-crew-glory,
+.end-crew-upvotes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-weight: bold;
+}
+.end-crew-glory img,
+.end-crew-upvotes img {
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.end-crew-commentary {
+  margin: 0.25rem 0 0;
+  padding: 0.35rem 0.5rem;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: var(--panel-radius);
+  background: rgb(0 0 0 / 0.25);
+  font-size: 0.85rem;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Uses the global Mush button sprite (buttons.css): layout only. */
+.end-upvote-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+.end-upvote-icon {
+  flex: none;
+  image-rendering: pixelated;
+}
+.end-upvote-icon.off {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+/* ---- Submission form (#633) ---- */
+.end-submit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--panel-rim);
+}
+
+.end-upvotes-left {
+  margin: 0;
+  font-weight: bold;
+  text-align: center;
+}
+
+.end-commentary-field {
+  width: 100%;
+}
+
+.end-commentary-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 4.5rem;
+  resize: vertical;
+  font: inherit;
+}
+
+.end-commentary-counter {
+  align-self: flex-end;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.end-submit-error {
+  margin: 0;
+  color: var(--mush);
+  font-weight: bold;
+}
+
+.end-submit-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.end-replay {
+  margin: 0.5rem 0 0;
+  text-align: center;
 }

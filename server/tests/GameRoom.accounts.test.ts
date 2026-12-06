@@ -18,7 +18,7 @@ import { AccountStore } from "../src/accountStore.ts";
 import { GameStore } from "../src/gameStore.ts";
 import { ShipStore } from "../src/shipStore.ts";
 import { holderAt } from "../src/seatHolders.ts";
-import { sweepRunning } from "../src/shipSweep.ts";
+import { SWEEP_GRACE_MS, sweepRunning, sweepShips } from "../src/shipSweep.ts";
 import { FakeR2Bucket, FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
 import { migratedDatabase } from "./sqliteD1.ts";
 import {
@@ -27,6 +27,7 @@ import {
   asRoom,
   newRoom,
   connect,
+  gameOf,
   send,
   lastMsg,
   lastView,
@@ -79,7 +80,7 @@ describe("GameRoom accounts (#285)", () => {
     expect(room.seatAccounts().sort()).toEqual([...ids].sort());
   });
 
-  it("keeps a dead player aboard to resume and read the graveyard, until they leave", async () => {
+  it("keeps a dead player aboard to resume and read the graveyard, until they submit post-game (#630)", async () => {
     const { room, store, ids, tokens, game } = await shipWithAccounts();
     game().preselection = false;
     game().players.find((p) => p.id === "p0")!.alive = false;
@@ -92,8 +93,11 @@ describe("GameRoom accounts (#285)", () => {
     const phone = connect(room, resumed.token);
     expect(lastView(phone)).toMatchObject({ you: { id: "p0", alive: false } });
     expect(lastView(phone).readChannels).toContain("graveyard");
-    // Leave ship frees them, without cheats.
+    // Leave ship is refused for the dead after selection; submitting post-game frees them (#630).
     await send(room, phone, { type: "leaveShip" });
+    expect(lastMsg(phone)).toEqual({ type: "error", message: "cant_leave_ship" });
+    expect(phone.closed).toBeNull();
+    await send(room, phone, { type: "postGame", commentary: "Good game!", upvotes: ["p1"] });
     expect(phone.closed?.code).toBe(4001);
     expect(await store.currentShip(ids[0]!)).toBeNull();
     expect(await room.resume(ids[0]!, "s")).toEqual({ ok: false });
@@ -102,12 +106,115 @@ describe("GameRoom accounts (#285)", () => {
     expect(await store.joinCooldownUntil(ids[0]!, Date.now())).toBeNull();
   });
 
-  it("frees everyone when the game ends", async () => {
-    const { room, store, ids, game } = await shipWithAccounts();
+  it("lets a dead player leave a single-player ship with Leave ship, which has no post-game (#630)", async () => {
+    const room = asRoom(new FakeStorage());
+    const token = await room.setupSinglePlayer("Ann", "chao");
+    gameOf(room).preselection = false;
+    gameOf(room).players[0]!.alive = false;
+    const c = connect(room, token);
+    await send(room, c, { type: "leaveShip" });
+    expect(c.closed?.code).toBe(4001);
+  });
+
+  it("holds multiplayer players aboard an ended ship until they submit post-game, and frees each on submit (#631)", async () => {
+    const { room, store, ids, tokens, game } = await shipWithAccounts();
+    game().preselection = false;
     game().phase = "ended";
+    game().winner = "humans";
+    game().ending = "sol";
     await (room as unknown as { releaseAccounts(): Promise<void> }).releaseAccounts();
+
+    // Both players stay held after the end, can resume to the post-game page, and the daily sweep keeps their rows.
+    expect(await store.currentShip(ids[0]!)).toBe("test-room");
+    expect(await store.currentShip(ids[1]!)).toBe("test-room");
+    expect(room.seatAccounts().sort()).toEqual([...ids].sort());
+    expect(await sweepShips(store, async () => room.seatAccounts(), Date.now() + SWEEP_GRACE_MS + 1)).toBe(0);
+
+    const resumedAnn = await room.resume(ids[0]!, "session-phone");
+    if (!resumedAnn.ok) throw new Error("Ann not resumed on ended ship");
+    const ann = connect(room, resumedAnn.token);
+    expect(lastView(ann).phase).toBe("ended");
+    expect(ann.messages().some((m) => (m as { type: string }).type === "postGame")).toBe(true);
+    const bob = connect(room, tokens[1]!);
+
+    // An empty submission frees Ann at once (4001 close, D1 row closed, no cooldown), while Bob stays held.
+    await send(room, ann, { type: "postGame", commentary: "", upvotes: [] });
+    expect(ann.closed?.code).toBe(4001);
     expect(await store.currentShip(ids[0]!)).toBeNull();
+    expect(await room.resume(ids[0]!, "session-other")).toEqual({ ok: false });
+    expect(await store.joinCooldownUntil(ids[0]!, Date.now())).toBeNull();
+    expect(await store.boardShip(ids[0]!, "other-ship", Date.now())).not.toBe("already_aboard");
+
+    expect(await store.currentShip(ids[1]!)).toBe("test-room");
+    expect(room.seatAccounts()).toEqual([ids[1]]);
+    expect(bob.closed).toBeNull();
+
+    // Submitting frees Bob too.
+    await send(room, bob, { type: "postGame", commentary: "gg", upvotes: ["p0"] });
+    expect(bob.closed?.code).toBe(4001);
     expect(await store.currentShip(ids[1]!)).toBeNull();
+    expect(room.seatAccounts()).toEqual([]);
+  });
+
+  it("48-hour reclaim frees anyone still held on an ended multiplayer ship (#631)", async () => {
+    const { room, store, storage, ids, tokens, game } = await shipWithAccounts();
+    const inner = room as unknown as {
+      env: Record<string, unknown>;
+      listed: boolean;
+      replayReady: boolean;
+      reclaim: { dueAt: number | null };
+      recordFinished(): Promise<void>;
+      copyReplay(): Promise<void>;
+      reclaimStorage(): Promise<void>;
+    };
+    inner.env.REPLAYS = new FakeR2Bucket();
+    game().preselection = false;
+    game().phase = "ended";
+    game().winner = "humans";
+    game().ending = "sol";
+    await inner.recordFinished();
+    await inner.copyReplay();
+    expect(inner.listed).toBe(true);
+    expect(inner.replayReady).toBe(true);
+
+    // Ann submits, Bob never comes back.
+    await send(room, connect(room, tokens[0]!), { type: "postGame", commentary: "", upvotes: [] });
+    const bob = connect(room, tokens[1]!);
+    expect(await store.currentShip(ids[1]!)).toBe("test-room");
+
+    // If D1 fails during reclaim, storage is kept and reclaim retries.
+    const spy = vi.spyOn(AccountStore.prototype, "endShip").mockRejectedValueOnce(new Error("D1 down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await inner.reclaimStorage();
+      expect(storage.data.has("game")).toBe(true);
+      expect(await store.currentShip(ids[1]!)).toBe("test-room");
+      expect(bob.closed).toBeNull();
+    } finally {
+      spy.mockRestore();
+      warn.mockRestore();
+    }
+
+    // Once D1 recovers, reclaim frees Bob, closes his socket, and wipes storage.
+    await inner.reclaimStorage();
+    expect(await store.currentShip(ids[1]!)).toBeNull();
+    expect(bob.closed?.code).toBe(4001);
+    expect([...storage.data.keys()]).toEqual(["reclaimed"]);
+  });
+
+  it("frees single-player accounts at once when the game ends (#631)", async () => {
+    const db = migratedDatabase();
+    const store = new AccountStore(db);
+    const created = await store.createAccount("Solo", "dev", "Solo", Date.now());
+    if (!created.ok) throw new Error(created.reason);
+    const room = new GameRoom({ storage: new FakeStorage() } as never, { RULES_VERSION: "test", DB: db } as never);
+    await room.setupSinglePlayer("Solo", "chao", "en", created.account.id);
+    // Even if a row/aboard entry existed, ending single player releases it at once (no post-game hold).
+    await store.boardShip(created.account.id, "test-room", Date.now());
+    (room as unknown as { aboard: Record<string, string> }).aboard.p0 = created.account.id;
+    gameOf(room).phase = "ended";
+    await (room as unknown as { releaseAccounts(): Promise<void> }).releaseAccounts();
+    expect(await store.currentShip(created.account.id)).toBeNull();
     expect(room.seatAccounts()).toEqual([]);
   });
 

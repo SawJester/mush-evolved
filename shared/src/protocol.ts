@@ -10,6 +10,7 @@ import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
+import { MAX_POST_GAME_COMMENTARY_LENGTH, MAX_POST_GAME_UPVOTES, type PostGameEntry, type PostGameSubmissionView } from "./postGame.ts";
 import { isRecord } from "./helpers.ts";
 import { parsePlanDraft } from "./plans.ts";
 import { PLANET_TAGS, type PlanetTag } from "./planets.ts";
@@ -172,16 +173,20 @@ export type GameClientMessage =
   // as `character`, or in every free seat without one, during pre-selection. Handled by the room, never an input.
   | { type: "spawnBot"; character?: CharacterId }
   // Leave the ship (#529): during pre-selection the server turns it into a `leave` input (the body stays, unclaimed)
-  // and frees the sender's account, so the lobby offers other ships. Afterwards it frees a dead sender's account (the
-  // dead stay aboard for the graveyard until they leave); refused for the living with `cant_leave_ship`, except as a
-  // developer cheat (`ALLOW_CHEATS`), which frees the account without the rules seeing it.
-  | { type: "leaveShip" };
+  // and frees the sender's account, so the lobby offers other ships. Afterwards it frees a dead sender in single player
+  // (which has no post-game); in multiplayer the dead leave by submitting `postGame` (#630). Otherwise refused with
+  // `cant_leave_ship`, except as a developer cheat (`ALLOW_CHEATS`), which frees the account without the rules seeing it.
+  | { type: "leaveShip" }
+  // Post-game commentary and upvotes (#630): multiplayer only, once per player and final. Allowed for dead players
+  // while the game runs (which also leaves the ship) and for any player once the game has ended. Handled by the room,
+  // never an input.
+  | { type: "postGame"; commentary: string; upvotes: PlayerId[] };
 
 // Every GameClientMessage type is in exactly one of these three groups (checked below), and GameRoom.onMessage
 // dispatches by group. Add a new message type to one of them.
 
-/** Handled by the room itself and never an input (so never recorded): reads, private notes, the model key, Leave ship, bot spawning. */
-export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "chatPage", "chatSearch", "chatRead", "logRead", "note", "spawnBot"] as const;
+/** Handled by the room itself and never an input (so never recorded): reads, private notes, post-game, the model key, Leave ship, bot spawning. */
+export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatRead", "logRead", "note", "spawnBot"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
 export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "acknowledgeConversion", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
@@ -258,6 +263,10 @@ export type GameServerMessage =
   // The seat's private notes (#503): on connect after the view, and to the seat's other connections when one changes.
   // Only ever to that seat.
   | { type: "notes"; notes: Note[] }
+  // Post-game commentary and upvote counts (#630): multiplayer only, sent only to dead seats while playing and to
+  // every seat once ended, never to a living seat while the game runs. Upvote counts are null until the game has ended.
+  // Nobody sees who upvoted whom except `mine`.
+  | { type: "postGame"; entries: PostGameEntry[]; mine: PostGameSubmissionView | null }
   // The answer to a client message sent with a `reqId` (#587, `parseGameEnvelope`), on the connection that sent it
   // only: `error` is the refusal's code, absent when the message was applied. Exactly one per request, even when the
   // client resends it; replaces `error` for that message.
@@ -472,6 +481,14 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
   if (msg?.type === "acknowledgeTransfer") return { type: "acknowledgeTransfer" };
   if (msg?.type === "acknowledgeConversion") return { type: "acknowledgeConversion" };
   if (msg?.type === "leaveShip") return { type: "leaveShip" };
+  if (msg?.type === "postGame") {
+    const { commentary, upvotes } = msg;
+    if (typeof commentary !== "string" || commentary.length > MAX_POST_GAME_COMMENTARY_LENGTH) return null;
+    if (!Array.isArray(upvotes) || upvotes.length > MAX_POST_GAME_UPVOTES) return null;
+    if (!upvotes.every((u) => typeof u === "string" && u.length > 0 && u.length <= 64)) return null;
+    if (new Set(upvotes).size !== upvotes.length) return null;
+    return { type: "postGame", commentary, upvotes: [...upvotes] };
+  }
   if (msg?.type === "walk") {
     const { x, y, sitting, behind } = msg;
     if (!isSpotCell(x, y) || typeof sitting !== "boolean") return null;

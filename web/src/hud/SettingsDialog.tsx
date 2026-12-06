@@ -34,6 +34,7 @@ export function SettingsDialog({
   onRoleCheat,
   onCheatRoom,
   onLeaveShip,
+  onOpenPostGame,
   leaveShip,
   onLeave,
   open,
@@ -53,6 +54,11 @@ export function SettingsDialog({
    * stay aboard for the graveyard until then), and the living only as a cheat.
    */
   onLeaveShip: () => void;
+  /**
+   * Opens the early post-game page (#632) when dead in multiplayer, replacing the inline Leave ship confirmation.
+   * Single player omits this and keeps the inline confirmation.
+   */
+  onOpenPostGame?: (() => void) | undefined;
   /** Whether the General tab offers Leave ship, and which confirmation: in pre-selection, or dead after it. */
   leaveShip: "preselection" | "dead" | null;
   /** Back to the lobby. The seat stays this account's: the lobby boards it back onto the same ship. */
@@ -138,7 +144,13 @@ export function SettingsDialog({
           </button>
         </div>
             <button type="button" onClick={onLeave}>{t("topBar.mainMenu")}</button>
-            {leaveShip && <LeaveShip onLeaveShip={onLeaveShip} dead={leaveShip === "dead"} />}
+            {leaveShip === "dead" && onOpenPostGame ? (
+              <Dialog.Close render={<button type="button" />} onClick={onOpenPostGame}>
+                {t("settings.leaveShip.button")}
+              </Dialog.Close>
+            ) : (
+              leaveShip && <LeaveShip onLeaveShip={onLeaveShip} dead={leaveShip === "dead"} />
+            )}
             <Credits as="p" className="settings-credits" />
           </Tabs.Panel>
           <Tabs.Panel className="settings-panel" value="account">

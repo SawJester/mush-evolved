@@ -7378,3 +7378,25 @@ The owner described the post-game flow in one long message; Claude read the exis
 - Done: `SiteNav` is mounted once in `main.tsx` and returns nothing on the `NO_NAV` paths; a desktop rule (`body:has(.site-nav-sidebar) #root`) replaces the pod's and games page's own spacing. `useMe` became a context (`MeProvider` in `account/api.ts`) so the nav's account button and the lobby share one `/api/me` answer: a rename or sign-out from the nav reaches the lobby. Each `useMe` still asks on mount (the in-game Account tab relied on that), with an in-flight request shared. The account button left the lobby toolbar for the nav, and the phone drawer dropped below the dialogs' z-index so the account dialog opens over it.
 - Worked: waiting for the staff work (#352) to land before restructuring, since it edited the same files; asked the owner rather than editing under another session.
 - Tradeoff: the account button now shows on every lobby step, not only the ship list, and on phones it is inside the menu drawer instead of on the page.
+## 2026-12-06 — Post-game commentary and upvotes (#630)
+
+- Implemented room-held post-game submissions (`postGame:<seat>` in Durable Object storage, outside `GameState` and the input record) in `shared/src/postGame.ts`, `shared/src/protocol.ts`, and `server/src/GameRoom.ts`.
+- Keyed storage and upvote targets by `PlayerState.mind` so commentary and upvotes follow a player across a Transfer, while sending body ids (`PlayerState.id`) in the `postGame` server message so `mind` is never exposed on the wire.
+- Replaced post-selection dead-player `leaveShip` with submitting `postGame` (calling `freeSeat` after saving while `phase === "playing"`, and keeping players connected on the end screen once `phase === "ended"`).
+- Ran `leak-check` across all outbound paths and verified with `npm run verify` (5,887 tests passing).
+
+### 2026-12-06 — Post-game review: Transfer leak and single-player leaving (#630)
+- **What needed correction:** A review found that upvote counts, kept per mind, moved between bodies on a Transfer, and a rebroadcast to the dead right after each Transfer revealed it while the game ran; the leak-check pass and a test both treated it as correct. The owner chose the simplest fix: no upvote counts (`upvotesReceived: null`) until the game has ended, and no rebroadcast on a Transfer. Recorded in `rules-design.md`.
+- **Also fixed:** restricting `leaveShip` to cheats after selection left dead single-player humans with no way off the ship (single player has no post-game), so the dead keep Leave ship there.
+- **Process:** the work was moved from the main checkout into a worktree (`git apply -R` of the exact patch, so other sessions' edits were untouched) because the client still offers Leave ship to the dead in multiplayer; the client stories (#632, #633) follow in that worktree before landing.
+
+- **2026-12-06 — Post-game 2: held aboard an ended ship (#631, in worktree `postgame-630`).**
+  - Updated `GameRoom.stillAboard` to keep multiplayer seats with a real body aboard after `phase === "ended"` until they submit `postGame` (single player remains freed immediately).
+  - Updated `GameRoom.releaseAccounts(force = false)` so ended multiplayer ships free only unheld seats (calling `endShip` only when nobody is held or when `force` is set), and `reclaimStorage()` calls `releaseAccounts(true)` so the 48-hour close frees anyone still held and retries if D1 fails.
+  - Updated `submitPostGame` to broadcast to other eligible seats and call `freeSeat(seat)` on ended ships as well as playing ones, closing the socket with 4001 and freeing the `account_ships` row immediately on submit (including empty submissions).
+  - Verified `Matchmaker.resume` and `shipSweep.ts` (`sweepShips`) already respect `stillAboard` on ended rooms; added tests in `GameRoom.accounts.test.ts` and updated `GameRoom.postGame.test.ts`.
+
+### 2026-12-06: Pedestal post-game page and submission (#632, #633)
+- **What:** Wired server `postGame` messages into `GameScreen`/`GameView`, added per-viewer `localStorage` drafts (`web/src/postGameDrafts.ts`), reworked `web/src/hud/EndScreen.tsx` into the pedestal post-game page (reusing `Podium`) with early (dead, playing: characters + commentary only) and ended states, added commentary/upvote toggles, unused-upvote confirmation via `ConfirmPanel`, reliable submission via `requestReliably`, Settings dead-leave routing in multiplayer, design-kit entries, and en/fr/es strings.
+- **Worked:** Checking `GameRoom.freeSeat` caught that a successful `postGame` closes the socket with `4001` before an ack can arrive, so clearing the `localStorage` draft both on ack and on `4001` close prevents stale drafts.
+- **Verification:** Added 7 tests in `web/tests/hud/EndScreen.test.tsx` and passed `npm run verify` and `npm run build`.

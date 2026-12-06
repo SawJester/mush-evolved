@@ -612,6 +612,38 @@ describe("Leave ship (a cheat)", () => {
   });
 });
 
+describe("postGame (#630)", () => {
+  it("parses commentary and up to 4 unique upvotes, dropping extra fields", () => {
+    expect(parse({ type: "postGame", commentary: "", upvotes: [], seat: "p1" })).toEqual({
+      type: "postGame",
+      commentary: "",
+      upvotes: [],
+    });
+    expect(parse({ type: "postGame", commentary: "a".repeat(500), upvotes: ["p1", "p2", "p3", "p4"] })).toEqual({
+      type: "postGame",
+      commentary: "a".repeat(500),
+      upvotes: ["p1", "p2", "p3", "p4"],
+    });
+  });
+
+  it("refuses commentary over 500 chars, more than 4 upvotes, duplicates, or bad shapes", () => {
+    for (const bad of [
+      { commentary: "a".repeat(501), upvotes: [] },
+      { commentary: 123, upvotes: [] },
+      { commentary: null, upvotes: [] },
+      { commentary: "ok", upvotes: ["p1", "p2", "p3", "p4", "p5"] },
+      { commentary: "ok", upvotes: ["p1", "p1"] },
+      { commentary: "ok", upvotes: [""] },
+      { commentary: "ok", upvotes: ["a".repeat(65)] },
+      { commentary: "ok", upvotes: [1] },
+      { commentary: "ok", upvotes: "p1" },
+      { commentary: "ok" },
+    ]) {
+      expect(parse({ type: "postGame", ...bad })).toBeNull();
+    }
+  });
+});
+
 describe("chatPage (#355)", () => {
   it("parses a channel and a page, dropping anything extra", () => {
     expect(parse({ type: "chatPage", channel: "global", page: 3, seat: "p1" })).toEqual({ type: "chatPage", channel: "global", page: 3 });

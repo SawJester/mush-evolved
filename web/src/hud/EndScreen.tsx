@@ -1,55 +1,245 @@
-// The end screen: once the game has ended, the ending's art, who won, and every seat with its player's name, character
-// and role (`view.crew`, revealed by viewFor only then). It opens by itself, again after a reload or reconnect, and can
-// be closed to look around; the top bar's Results button reopens it. Live, it links to the game's replay (`replayId`);
-// a replay shows it at its last step without the link.
+// The post-game pedestal page (#632, #633): stands every seat's character on a podium (hud/Podium.tsx), with what the
+// view reveals under each pedestal.
+//
+// Two states:
+// - Early (multiplayer, dead while the game is still running): characters and commentary only (no upvote counts while
+//   playing — owner, 2026-12-06 — and no names, roles, glory, verdict or ending art), plus a "still running" notice.
+//   Opened from Settings' Leave ship button.
+// - Ended: ending art, verdict, replay link (live only), and pedestals with name, role, dead marker, glory, commentary
+//   and upvote counts when present. Single player and replays omit commentary, upvotes and the submit form.
+//
+// In multiplayer, a player allowed to submit (dead, or game ended, and `postGame.mine === null`) can write a commentary
+// (up to 500 characters), toggle up to 4 upvotes on other players, and submit + leave the ship in one step (confirming
+// first if upvotes remain unused). Drafts persist in localStorage until submitted.
 
 import { Dialog } from "@base-ui/react/dialog";
-import type { CrewReveal, Ending, PlayerView, Winner } from "@mush2/shared";
+import {
+  MAX_POST_GAME_COMMENTARY_LENGTH,
+  MAX_POST_GAME_UPVOTES,
+  type CharacterId,
+  type CrewReveal,
+  type Ending,
+  type PlayerId,
+  type PlayerView,
+  type PostGameEntry,
+  type PostGameView,
+  type Winner,
+} from "@mush2/shared";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { DEAD_ICON, ENDING_ART, bustIcon } from "../art/assets.ts";
+import { DEAD_ICON, ENDING_ART, STAR_ICON, TRIUMPH_ICONS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
+import { clearPostGameDraft, EMPTY_POST_GAME_DRAFT, loadPostGameDraft, savePostGameDraft, type PostGameDraft } from "../postGameDrafts.ts";
+import { failureText, useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { DialogHeader } from "./DialogHeader.tsx";
+import { Podium } from "./Podium.tsx";
 import "./settings.css";
+import "../styles/podium.css";
 import "./endScreen.css";
 
 export function EndScreen({
   view,
+  postGame = null,
+  draftKey,
   open,
   onOpenChange,
+  onSubmitPostGame,
   replayId,
 }: {
   view: PlayerView;
+  /** Multiplayer post-game standing (#630); null in single player, replays, or while alive. */
+  postGame?: PostGameView | null | undefined;
+  /** LocalStorage key for this seat's draft (#633); absent in replays and the design kit. */
+  draftKey?: string | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Sends the final `postGame` submission reliably (#633); absent in read-only views (replays). */
+  onSubmitPostGame?: ((commentary: string, upvotes: PlayerId[]) => Submitted) | undefined;
   /** The game's room, for the "Watch the replay" link; the replay page passes none. */
   replayId?: string | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { winner, ending, crew } = view;
-  if (!winner || !ending || !crew) return null;
+  const ended = view.phase === "ended" && winner !== null && ending !== null && crew !== null;
+  const early = !ended && postGame !== null;
+
+  const [lastDraftKey, setLastDraftKey] = useState(draftKey);
+  const [draft, setDraft] = useState<PostGameDraft>(() => loadPostGameDraft(draftKey));
+  if (draftKey !== lastDraftKey) {
+    setLastDraftKey(draftKey);
+    setDraft(loadPostGameDraft(draftKey));
+  }
+
+  const submit = useSubmitState();
+  const [confirming, setConfirming] = useState(false);
+
+  const fmt = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
+
+  if (!ended && !early) return null;
+
+  const entryById = new Map<PlayerId, PostGameEntry>();
+  if (postGame) {
+    for (const entry of postGame.entries) entryById.set(entry.id, entry);
+  }
+
+  const canSubmit = postGame !== null && postGame.mine === null && onSubmitPostGame !== undefined;
+  const eligibleIds = new Set<PlayerId>();
+  if (canSubmit && postGame) {
+    for (const entry of postGame.entries) {
+      if (entry.id !== view.you.id) eligibleIds.add(entry.id);
+    }
+  }
+  const activeUpvotes = draft.upvotes.filter((id) => eligibleIds.has(id)).slice(0, MAX_POST_GAME_UPVOTES);
+  const activeUpvoteSet = new Set(activeUpvotes);
+  const maxUpvotes = Math.min(MAX_POST_GAME_UPVOTES, eligibleIds.size);
+  const upvotesLeft = Math.max(0, maxUpvotes - activeUpvotes.length);
+
+  const updateDraft = (next: PostGameDraft) => {
+    setDraft(next);
+    savePostGameDraft(draftKey, next);
+    if (submit.failure) submit.clear();
+  };
+
+  const setCommentary = (commentary: string) => {
+    updateDraft({ commentary: commentary.slice(0, MAX_POST_GAME_COMMENTARY_LENGTH), upvotes: activeUpvotes });
+  };
+
+  const toggleUpvote = (id: PlayerId) => {
+    if (!eligibleIds.has(id)) return;
+    if (activeUpvoteSet.has(id)) {
+      updateDraft({ commentary: draft.commentary, upvotes: activeUpvotes.filter((u) => u !== id) });
+    } else if (activeUpvotes.length < MAX_POST_GAME_UPVOTES) {
+      updateDraft({ commentary: draft.commentary, upvotes: [...activeUpvotes, id] });
+    }
+  };
+
+  const doSubmit = () => {
+    if (!onSubmitPostGame) return;
+    setConfirming(false);
+    submit.run(onSubmitPostGame(draft.commentary, activeUpvotes), () => {
+      clearPostGameDraft(draftKey);
+      setDraft(EMPTY_POST_GAME_DRAFT);
+    });
+  };
+
+  const handleLeaveClick = () => {
+    if (upvotesLeft > 0) setConfirming(true);
+    else doSubmit();
+  };
+
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="settings-backdrop" />
-        <Dialog.Popup className="settings-popup end-screen">
-          <DialogHeader heading={t("gameOver.title")} closeLabel={t("terminal.close")} />
-          <img className="end-banner" src={ENDING_ART[ending]} alt="" />
-          <Dialog.Description className={`end-verdict ${winner}`}>{t(verdictKey(ending, winner))}</Dialog.Description>
-          <ul className="end-crew" aria-label={t("gameOver.crew")}>
-            {crew.map((c) => (
-              <CrewRow key={c.id} member={c} you={c.id === view.you.id} />
-            ))}
-          </ul>
-          {replayId && (
-            <p className="end-replay">
-              {/* A copy not yet confirmed shows the replay page's "Preparing replay…" until it is. */}
-              <Link to={`/replay/${encodeURIComponent(replayId)}`}>{t("gameOver.watchReplay")}</Link>
-            </p>
-          )}
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <>
+      <Dialog.Root open={open} onOpenChange={onOpenChange}>
+        <Dialog.Portal>
+          <Dialog.Backdrop className="settings-backdrop" />
+          <Dialog.Popup className="settings-popup end-screen">
+            <DialogHeader heading={t(ended ? "gameOver.title" : "postGame.title")} closeLabel={t("terminal.close")} />
+            {ended ? (
+              <>
+                <img className="end-banner" src={ENDING_ART[ending]} alt="" />
+                <Dialog.Description className={`end-verdict ${winner}`}>{t(verdictKey(ending, winner))}</Dialog.Description>
+              </>
+            ) : (
+              <Dialog.Description className="end-still-running">{t("postGame.stillRunning")}</Dialog.Description>
+            )}
+
+            <ul className="end-crew" aria-label={t("gameOver.crew")}>
+              {ended
+                ? crew.map((member) => {
+                    const entry = entryById.get(member.id);
+                    const you = member.id === view.you.id;
+                    const canUpvote = canSubmit && entry !== undefined && !you;
+                    return (
+                      <PedestalCard
+                        key={member.id}
+                        character={member.character}
+                        you={you}
+                        member={member}
+                        entry={entry}
+                        fmt={fmt}
+                        canUpvote={canUpvote}
+                        upvoted={activeUpvoteSet.has(member.id)}
+                        upvoteDisabled={submit.pending || (!activeUpvoteSet.has(member.id) && upvotesLeft <= 0)}
+                        onToggleUpvote={() => toggleUpvote(member.id)}
+                      />
+                    );
+                  })
+                : postGame!.entries.map((entry) => {
+                    const you = entry.id === view.you.id;
+                    const canUpvote = canSubmit && !you;
+                    return (
+                      <PedestalCard
+                        key={entry.id}
+                        character={entry.character}
+                        you={you}
+                        entry={entry}
+                        fmt={fmt}
+                        canUpvote={canUpvote}
+                        upvoted={activeUpvoteSet.has(entry.id)}
+                        upvoteDisabled={submit.pending || (!activeUpvoteSet.has(entry.id) && upvotesLeft <= 0)}
+                        onToggleUpvote={() => toggleUpvote(entry.id)}
+                      />
+                    );
+                  })}
+            </ul>
+
+            {canSubmit && (
+              <section className="end-submit" aria-label={t("postGame.formLabel")}>
+                {maxUpvotes > 0 && <p className="end-upvotes-left">{t("postGame.upvotesLeft", { count: upvotesLeft })}</p>}
+                <label className="field end-commentary-field">
+                  <span className="field-label">{t("postGame.commentaryLabel")}</span>
+                  <textarea
+                    className="end-commentary-input"
+                    value={draft.commentary}
+                    maxLength={MAX_POST_GAME_COMMENTARY_LENGTH}
+                    rows={3}
+                    disabled={submit.pending}
+                    placeholder={t("postGame.commentaryPlaceholder")}
+                    onChange={(e) => setCommentary(e.target.value)}
+                  />
+                  <span className="end-commentary-counter">
+                    {t("postGame.commentaryCount", {
+                      used: fmt.format(draft.commentary.length),
+                      max: fmt.format(MAX_POST_GAME_COMMENTARY_LENGTH),
+                    })}
+                  </span>
+                </label>
+                {submit.failure && (
+                  <p className="end-submit-error" role="alert">
+                    {failureText(submit.failure)}
+                  </p>
+                )}
+                <div className="end-submit-actions">
+                  <button type="button" className="big warning end-leave-button" disabled={submit.pending} onClick={handleLeaveClick}>
+                    {t(submit.pending ? "postGame.submitting" : "postGame.leaveShip")}
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {ended && replayId && (
+              <p className="end-replay">
+                {/* A copy not yet confirmed shows the replay page's "Preparing replay…" until it is. */}
+                <Link to={`/replay/${encodeURIComponent(replayId)}`}>{t("gameOver.watchReplay")}</Link>
+              </p>
+            )}
+          </Dialog.Popup>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <ConfirmPanel
+        open={confirming}
+        onOpenChange={setConfirming}
+        heading={t("postGame.unusedUpvotesHeading")}
+        message={t("postGame.unusedUpvotesMessage", { count: upvotesLeft })}
+        backLabel={t("postGame.goBack")}
+        yesLabel={t("postGame.leaveAnyway")}
+        yesStyle="warning"
+        onYes={doSubmit}
+      />
+    </>
   );
 }
 
@@ -61,23 +251,100 @@ export function verdictKey(ending: Ending, winner: Winner) {
   return winner === "mush" ? "gameOver.solMush" : "gameOver.solHumans";
 }
 
-function CrewRow({ member, you }: { member: CrewReveal; you: boolean }) {
+function PedestalCard({
+  character,
+  you,
+  member,
+  entry,
+  fmt,
+  canUpvote,
+  upvoted,
+  upvoteDisabled,
+  onToggleUpvote,
+}: {
+  character: CharacterId;
+  you: boolean;
+  /** Present only once the game has ended (`view.crew`). */
+  member?: CrewReveal | undefined;
+  /** Present only in multiplayer post-game (`postGame.entries`). */
+  entry?: PostGameEntry | undefined;
+  fmt: Intl.NumberFormat;
+  canUpvote: boolean;
+  upvoted: boolean;
+  upvoteDisabled: boolean;
+  onToggleUpvote: () => void;
+}) {
   const { t } = useTranslation();
   const names = useNames();
+  const characterName = names.character(character);
+  const score = member?.glory !== undefined ? fmt.format(member.glory.score) : null;
+  const upvotesReceived = entry?.upvotesReceived ?? null;
+
+  const upvoteLabel = upvoted
+    ? t("postGame.removeUpvoteFor", { character: characterName })
+    : t("postGame.upvoteFor", { character: characterName });
+
   return (
-    <li className={you ? "end-crew-row you" : "end-crew-row"} data-alive={member.alive}>
-      <img className="end-crew-bust" src={bustIcon(member.character)} alt="" />
-      <span className="end-crew-names">
-        <span className="end-crew-character">{names.character(member.character)}</span>
-        <span className="end-crew-player">
-          {/* Player names are never translated. */}
-          {member.name ?? t("gameOver.nameHidden")}
-          {member.isBot && <span className="end-crew-ai"> · {t("common.ai")}</span>}
-          {you && <span className="end-crew-you"> · {t("gameOver.you")}</span>}
+    <li
+      className={you ? "end-pedestal you" : "end-pedestal"}
+      data-alive={member ? String(member.alive) : undefined}
+      data-upvoted={upvoted ? "true" : undefined}
+    >
+      <div className="end-pedestal-stage">
+        <Podium character={character} />
+      </div>
+      <div className="end-pedestal-info">
+        <span className="end-crew-character">
+          {characterName}
+          {!member && you && <span className="end-crew-you"> · {t("gameOver.you")}</span>}
         </span>
-      </span>
-      {!member.alive && <img className="end-crew-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />}
-      <span className={`end-crew-role ${member.role}`}>{member.role === "mush" ? t("gameOver.roleMush") : t("gameOver.roleHuman")}</span>
+        {member && (
+          <span className="end-crew-player">
+            {/* Player names are never translated. */}
+            {member.name ?? t("gameOver.nameHidden")}
+            {member.isBot && <span className="end-crew-ai"> · {t("common.ai")}</span>}
+            {you && <span className="end-crew-you"> · {t("gameOver.you")}</span>}
+          </span>
+        )}
+        {(member || upvotesReceived !== null) && (
+          <div className="end-pedestal-meta">
+            {member && !member.alive && <img className="end-crew-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />}
+            {member && (
+              <span className={`end-crew-role ${member.role}`}>
+                {member.role === "mush" ? t("gameOver.roleMush") : t("gameOver.roleHuman")}
+              </span>
+            )}
+            {member && score !== null && (
+              <span className="end-crew-glory">
+                <img src={TRIUMPH_ICONS[member.role === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
+                <span aria-hidden="true">{score}</span>
+                <span className="sr-only">{t("glory.aria", { score })}</span>
+              </span>
+            )}
+            {upvotesReceived !== null && (
+              <span className="end-crew-upvotes">
+                <img src={STAR_ICON} alt="" />
+                <span aria-hidden="true">{fmt.format(upvotesReceived)}</span>
+                <span className="sr-only">{t("postGame.upvotesReceived", { count: upvotesReceived })}</span>
+              </span>
+            )}
+          </div>
+        )}
+        {entry?.commentary && <p className="end-crew-commentary">{entry.commentary}</p>}
+        {canUpvote && (
+          <button
+            type="button"
+            className="end-upvote-toggle"
+            aria-pressed={upvoted}
+            aria-label={upvoteLabel}
+            disabled={upvoteDisabled}
+            onClick={onToggleUpvote}
+          >
+            <img className={upvoted ? "end-upvote-icon" : "end-upvote-icon off"} src={STAR_ICON} alt="" />
+            <span>{upvoted ? t("postGame.upvoted") : t("postGame.upvote")}</span>
+          </button>
+        )}
+      </div>
     </li>
   );
 }

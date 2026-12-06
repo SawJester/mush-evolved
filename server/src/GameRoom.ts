@@ -53,6 +53,13 @@ import {
   applyNoteEdit,
   cleanNotes,
   type Note,
+  cleanPostGameSubmission,
+  MAX_POST_GAME_COMMENTARY_LENGTH,
+  MAX_POST_GAME_COMMENTARY_LINES,
+  MAX_POST_GAME_UPVOTES,
+  moderateChat,
+  postGameViewFor,
+  type PostGameSubmission,
   type ChannelId,
   type ChatRead,
   type ChatMessage,
@@ -158,6 +165,9 @@ const logReadKey = (seat: PlayerId) => `${LOG_READ_PREFIX}${seat}`;
 /** Where a seat's private notes are kept (#503): the same storage, outside the snapshot, the record and every view. */
 const NOTES_PREFIX = "notes:";
 const notesKey = (seat: PlayerId) => `${NOTES_PREFIX}${seat}`;
+/** Where a seat's post-game commentary and upvotes are kept (#630): outside the snapshot, the record and `viewFor`. */
+const POST_GAME_PREFIX = "postGame:";
+const postGameKey = (seat: PlayerId) => `${POST_GAME_PREFIX}${seat}`;
 /** The one refusal for a `note` the rules of notes.ts don't allow (a gap, a 17th tab). */
 const NOTE_REFUSED = "note_refused";
 
@@ -220,7 +230,7 @@ interface StoredRoom {
   singlePlayer?: boolean;
   /** Seat -> the account that took it (#285). Its name at the time is the seat's `name`. Never in a view. */
   accounts: Record<PlayerId, string>;
-  /** The seats in `accounts` whose `account_ships` row is still open; freed when the body dies or the game ends. */
+  /** The seats in `accounts` whose `account_ships` row is still open; freed on leave, post-game submit, single-player end, or reclaim. */
   aboard: Record<PlayerId, string>;
   /** Seat token -> the hash of the session it was handed to, so ending that session (logout, or another account signing in) revokes them. */
   tokenSessions: Record<string, string>;
@@ -410,6 +420,12 @@ export class GameRoom extends Server<Env> {
    */
   private notes = new Map<PlayerId, Note[]>();
   /**
+   * Each seat's post-game submission (#630), all loaded in `onStart` and saved under `postGameKey` once submitted.
+   * Keyed by seat (the mind), so commentary and upvotes follow a Transfer. Not game state: never in the snapshot, the
+   * record or `viewFor`.
+   */
+  private postGame = new Map<PlayerId, PostGameSubmission>();
+  /**
    * Runs the bots (botDriver.ts). It reaches the room only through this host, and a bot gets only `viewFor` of the body
    * its own seat plays.
    */
@@ -450,6 +466,11 @@ export class GameRoom extends Server<Env> {
     for (const [key, read] of await this.ctx.storage.list<LogRead>({ prefix: LOG_READ_PREFIX })) this.logRead.set(key.slice(LOG_READ_PREFIX.length), read);
     // Every seat's notes (#503): at most 16 × 4,000 characters per seat, so loaded whole too.
     for (const [key, notes] of await this.ctx.storage.list({ prefix: NOTES_PREFIX })) this.notes.set(key.slice(NOTES_PREFIX.length), cleanNotes(notes));
+    // Every seat's post-game submission (#630): at most one small entry per seat, so loaded whole too.
+    for (const [key, raw] of await this.ctx.storage.list({ prefix: POST_GAME_PREFIX })) {
+      const cleaned = cleanPostGameSubmission(raw);
+      if (cleaned) this.postGame.set(key.slice(POST_GAME_PREFIX.length), cleaned);
+    }
     if (!stored || version < MIN_STATE_VERSION) {
       // Only the snapshot goes; the record ("setup", "input:*", "blocked:*", "account:*") is kept for the replay (#167).
       if (stored) await this.ctx.storage.delete("game");
@@ -625,9 +646,10 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Resume from another device (#285): a new seat token for the account's seat, if it is still aboard (the game runs;
-   * the dead stay aboard to read the graveyard until they leave). Otherwise `ok: false`, and the matchmaker closes its
-   * `account_ships` row: the ship ended, was retired, or the player left, or the row was stale. `unavailable` when this build
+   * Resume from another device (#285): a new seat token for the account's seat, if it is still aboard (the game runs,
+   * including dead players reading the graveyard, or it ended in multiplayer and the player hasn't submitted post-game
+   * yet, #631). Otherwise `ok: false`, and the matchmaker closes its `account_ships` row: the ship ended in single
+   * player, was retired or reclaimed, the player left or submitted, or the row was stale. `unavailable` when this build
    * can't read the ship's snapshot (#384): the account stays aboard, and the matchmaker keeps its row.
    */
   async resume(accountId: string, sessionKey: string): Promise<{ ok: true; token: string } | { ok: false; unavailable?: true }> {
@@ -682,6 +704,7 @@ export class GameRoom extends Server<Env> {
     this.aboard = {};
     this.tokenSessions = {};
     this.ackedIds = {};
+    this.postGame.clear();
     this.stopRetries();
     await this.scheduleTick();
     for (const conn of this.getConnections<SeatState>()) conn.close(4001, "Ship retired");
@@ -690,10 +713,11 @@ export class GameRoom extends Server<Env> {
 
   /**
    * Leave ship (#529). During pre-selection a player's own choice: the rules leave the body unclaimed (preselection.ts
-   * `leaveShip`). After selection, a dead player's choice: they stay aboard (reading the graveyard, resuming from the
-   * lobby) until they leave or the game ends. Otherwise only the developer cheat (`ALLOW_CHEATS`), which goes nothing
-   * through the rules: the character stays aboard, unplayed. Either way the account is freed in D1 so the lobby offers other ships, and every
-   * token for the seat goes, closing its sockets (4001 sends the client to the lobby).
+   * `leaveShip`). Afterwards a dead player's choice in single player, which has no post-game (#630); in multiplayer the
+   * dead leave by submitting `postGame`. Otherwise only the developer cheat (`ALLOW_CHEATS`), which sends nothing
+   * through the rules: the character stays aboard, unplayed. Either way the account is
+   * freed in D1 so the lobby offers other ships, and every token for the seat goes, closing its sockets (4001 sends
+   * the client to the lobby).
    */
   private async leaveShip(seat: PlayerId, by: PlayerId, hooks: ActHooks): Promise<string | null> {
     if (this.game?.preselection) {
@@ -707,7 +731,8 @@ export class GameRoom extends Server<Env> {
       await this.tellMatchmaker();
       return null;
     }
-    if (!this.cheatsAllowed && this.bodyState(seat)?.alive !== false) return "cant_leave_ship";
+    const deadInSinglePlayer = this.singlePlayer && this.bodyState(seat)?.alive === false;
+    if (!this.cheatsAllowed && !deadInSinglePlayer) return "cant_leave_ship";
     await this.freeSeat(seat);
     return null;
   }
@@ -788,25 +813,32 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * A seat whose account is still on this ship: the game runs and the seat has a body. A dead body counts: the dead
-   * stay aboard, to resume and read the graveyard, until they choose Leave ship (`leaveShip`).
+   * A seat whose account is still on this ship: while playing, any seat with a body (the dead stay aboard to read the
+   * graveyard until they submit post-game, or Leave ship in single player); once ended in multiplayer, any real player
+   * who hasn't submitted post-game yet (#631). Single player frees accounts at once when the game ends.
    */
   private stillAboard(seat: PlayerId): boolean {
-    return this.game?.phase === "playing" && !!this.bodyState(seat);
+    const body = this.bodyState(seat);
+    if (!this.game || !body) return false;
+    if (this.game.phase === "playing") return true;
+    return this.game.phase === "ended" && !this.singlePlayer && !body.isBot && !body.unclaimed && !this.postGame.has(seat);
   }
 
   /**
-   * Frees accounts in D1 once they're no longer aboard: the game ended (or a seat lost its body). The dead stay
-   * aboard until they leave (`leaveShip`). Idempotent. A failure is retried after the next input if there is one (a finished game takes none), and the
-   * matchmaker's check on joining (`resume`) and the daily sweep close whatever is left.
+   * Frees accounts in D1 once they're no longer aboard: single-player end, a seat losing its body, or `force` at the
+   * 48-hour reclaim (#631). In multiplayer, ended seats without a post-game submission stay held until they submit (or
+   * reclaim). Calls `endShip` only when nobody is held (or `force`); otherwise frees seats one at a time. Idempotent.
+   * A failure is retried after the next input if there is one (a finished game takes none), and the matchmaker's check
+   * on joining (`resume`) and the daily sweep close whatever is left.
    */
-  private async releaseAccounts(): Promise<void> {
-    const leaving = Object.keys(this.aboard).filter((s) => !this.stillAboard(s));
+  private async releaseAccounts(force = false): Promise<void> {
+    const all = Object.keys(this.aboard);
+    const leaving = force ? all : all.filter((s) => !this.stillAboard(s));
     if (leaving.length === 0) return;
     const store = accountStoreFor(this.env);
     const now = Date.now();
     try {
-      if (this.game?.phase !== "playing") {
+      if (force || (this.game?.phase !== "playing" && leaving.length === all.length)) {
         await store.endShip(this.name, now);
         this.aboard = {};
         return;
@@ -941,15 +973,15 @@ export class GameRoom extends Server<Env> {
 
   /**
    * Reclaims all Durable Object storage 48 hours after a finished game is both listed and copied to R2 (#339).
-   * Verifies every R2 object (`index.json`, chunks, `moderation.json`) before deleting; on failure, keeps storage and
-   * retries with backoff from the alarm.
+   * Frees every account still held for post-game first (#631) and verifies every R2 object (`index.json`, chunks,
+   * `moderation.json`) before deleting; on failure, keeps storage and retries with backoff from the alarm.
    */
   private async reclaimStorage(): Promise<void> {
     if (this.game?.phase !== "ended" || !this.listed || !this.replayReady) {
       this.reclaim.succeed();
       return;
     }
-    await this.releaseAccounts();
+    await this.releaseAccounts(true);
     try {
       if (Object.keys(this.aboard).length > 0) throw new Error("accounts still aboard");
       if (!this.singlePlayer || this.accounts[SINGLE_PLAYER_HUMAN] !== undefined) {
@@ -971,6 +1003,7 @@ export class GameRoom extends Server<Env> {
       this.chatRead.clear();
       this.logRead.clear();
       this.notes.clear();
+      this.postGame.clear();
       for (const conn of this.getConnections<SeatState>()) conn.close(4001, "Invalid seat token");
     } catch (e) {
       logWarn("reclaim_failed", { roomId: this.name, ...failure(e) });
@@ -1061,6 +1094,7 @@ export class GameRoom extends Server<Env> {
     this.sendChatRead(connection, playerId);
     this.sendLogRead(connection, playerId);
     if (!this.isBotSeat(playerId)) this.send(connection, { type: "notes", notes: this.notes.get(playerId) ?? [] });
+    this.sendPostGame(connection, playerId);
     // Connecting is what counts as activity (inactivity.ts, #145).
     await this.markSeen([playerId], true);
   }
@@ -1203,6 +1237,7 @@ export class GameRoom extends Server<Env> {
    */
   private readonly handlers: MessageHandlers = {
     leaveShip: (_msg, { playerId, by, hooks }) => this.leaveShip(playerId, by, hooks),
+    postGame: (msg, { playerId, hooks }) => this.submitPostGame(playerId, msg, hooks),
     spawnBot: (msg, { playerId }) => this.spawnBots(playerId, msg.character),
     chatPage: (msg, { connection, playerId, by }) => this.sendChatPage(connection, playerId, by, msg.channel, msg.page),
     chatSearch: ({ type: _, ...filter }, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, filter),
@@ -1435,6 +1470,10 @@ export class GameRoom extends Server<Env> {
       return "server_error";
     }
     if (!next.ok) return next.error;
+    const beforePhase = this.game.phase;
+    const beforePostGame = this.singlePlayer
+      ? null
+      : new Set([...this.getConnections<SeatState>()].map((c) => c.state?.playerId).filter((s): s is PlayerId => s !== undefined && this.canSeePostGame(s)));
     // Commit: synchronous, and nothing on `this` changed before it.
     this.game = next.game;
     // The clock's cycle moves with the cycle input, never apart from it (#607).
@@ -1458,6 +1497,7 @@ export class GameRoom extends Server<Env> {
     const kind = input.type;
     if (onSaved) await this.afterSave(kind, onSaved);
     if (room !== null) await this.afterSave(kind, () => this.broadcastViews(room));
+    if (beforePostGame) await this.afterSave(kind, () => this.notifyPostGameAfterAct(beforePhase, beforePostGame));
     if (input.type === "toggleCheckbox") await this.afterSave(kind, () => this.sendChatEdit(input.channel, input.seq));
     // Saved with the next input; until then a restart only repeats an idempotent write.
     await this.afterSave(kind, () => this.releaseAccounts());
@@ -1730,6 +1770,97 @@ export class GameRoom extends Server<Env> {
     const msg: GameServerMessage = { type: "notes", notes };
     this.sendToSeat(seat, msg, from);
     await this.ctx.storage.put(notesKey(seat), notes);
+    return null;
+  }
+
+  /**
+   * Whether `seat` may see post-game commentary and upvote counts (#630): multiplayer only, non-bot and non-unclaimed,
+   * dead while playing (after pre-selection) or anyone once the game has ended. Never a living seat while playing.
+   */
+  private canSeePostGame(seat: PlayerId): boolean {
+    if (this.singlePlayer || !this.game) return false;
+    const body = this.bodyState(seat);
+    if (!body || body.isBot || body.unclaimed) return false;
+    return this.game.phase === "ended" || (!this.game.preselection && !body.alive);
+  }
+
+  /** Sends the post-game standing to one connection if its seat is allowed to see it (#630). */
+  private sendPostGame(conn: Connection, seat: PlayerId): void {
+    if (!this.game || !this.canSeePostGame(seat)) return;
+    this.send(conn, { type: "postGame", ...postGameViewFor(this.game, seat, this.postGame) });
+  }
+
+  /** Sends the post-game standing to every connected eligible seat, except `exceptSeat` if given. */
+  private broadcastPostGame(exceptSeat?: PlayerId): void {
+    if (this.singlePlayer || !this.game) return;
+    for (const conn of this.getConnections<SeatState>()) {
+      const seat = conn.state?.playerId;
+      if (seat && seat !== exceptSeat && this.canSeePostGame(seat)) this.sendPostGame(conn, seat);
+    }
+  }
+
+  /**
+   * After an input commits, sends `postGame` to seats that just became eligible (died, or the game ended). Never on a
+   * Transfer while playing: a message right after one would reveal it to the dead.
+   */
+  private notifyPostGameAfterAct(beforePhase: GameState["phase"], beforeEligible: ReadonlySet<PlayerId>): void {
+    if (this.singlePlayer || !this.game) return;
+    if (beforePhase !== "ended" && this.game.phase === "ended") {
+      this.broadcastPostGame();
+      return;
+    }
+    for (const conn of this.getConnections<SeatState>()) {
+      const seat = conn.state?.playerId;
+      if (seat && !beforeEligible.has(seat) && this.canSeePostGame(seat)) this.sendPostGame(conn, seat);
+    }
+  }
+
+  /**
+   * One final post-game submission per player (#630, #631): multiplayer only, for dead players while the game runs
+   * (replacing `leaveShip` for the dead) or for anyone once the game has ended. Submitting always frees the seat's
+   * account and closes its sockets with 4001 so the player returns to the lobby. Commentary is moderated like chat;
+   * upvotes target other seats with a player (stored by mind, so they follow a Transfer).
+   */
+  private async submitPostGame(seat: PlayerId, msg: Extract<GameClientMessage, { type: "postGame" }>, hooks: ActHooks): Promise<string | null> {
+    if (!this.game) return "no_game";
+    if (this.singlePlayer) return "not_multiplayer";
+    const body = this.bodyState(seat);
+    if (!body || body.isBot || body.unclaimed) return "cant_submit_post_game";
+    if (this.game.phase === "playing" && (this.game.preselection || body.alive)) return "cant_submit_post_game";
+    if (this.postGame.has(seat)) return "already_submitted";
+    if (msg.upvotes.length > MAX_POST_GAME_UPVOTES) return "invalid_upvote";
+    const upvoteMinds: PlayerId[] = [];
+    for (const targetId of msg.upvotes) {
+      const target = this.game.players.find((p) => p.id === targetId);
+      if (!target || target.isBot || target.unclaimed || target.mind === seat) return "invalid_upvote";
+      if (upvoteMinds.includes(target.mind)) return "invalid_upvote";
+      upvoteMinds.push(target.mind);
+    }
+    let commentary: string | null = null;
+    if (msg.commentary.trim() !== "") {
+      const mod = moderateChat(
+        msg.commentary,
+        undefined,
+        { length: MAX_POST_GAME_COMMENTARY_LENGTH, lines: MAX_POST_GAME_COMMENTARY_LINES },
+        { keepSafeLinks: true },
+      );
+      if (!mod.ok) {
+        await this.recordBlocked(seat, "postGame", msg.commentary, mod.reason);
+        return mod.reason;
+      }
+      commentary = mod.text;
+    }
+    const submission: PostGameSubmission = { commentary, upvotes: upvoteMinds };
+    this.postGame.set(seat, submission);
+    try {
+      await this.ctx.storage.put(postGameKey(seat), submission);
+    } catch (e) {
+      this.postGame.delete(seat);
+      throw e;
+    }
+    hooks.onSaved?.();
+    this.broadcastPostGame(seat);
+    await this.freeSeat(seat);
     return null;
   }
 

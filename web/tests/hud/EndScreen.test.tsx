@@ -1,0 +1,289 @@
+// @vitest-environment jsdom
+//
+// The pedestal post-game page (#632) and commentary/upvote submission (#633).
+
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CharacterId, CrewReveal, PlayerView, PostGameView } from "@mush2/shared";
+
+vi.hoisted(() => {
+  Element.prototype.getAnimations = () => [];
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+});
+
+import "../../src/i18n/index.ts";
+import { deadView, edenView } from "../../src/designKit/samples.ts";
+import { EndScreen } from "../../src/hud/EndScreen.tsx";
+import { SettingsDialog } from "../../src/hud/SettingsDialog.tsx";
+import { loadPostGameDraft, postGameDraftKey } from "../../src/postGameDrafts.ts";
+import type { SubmitOutcome } from "../../src/reliableSubmit.ts";
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+const CHARACTERS_SIX: CharacterId[] = ["jin_su", "frieda", "kuanti", "janice", "roland", "hua"];
+
+function makePostGame(ids: { id: string; character: CharacterId }[], ended: boolean): PostGameView {
+  return {
+    entries: ids.map((p, i) => ({
+      id: p.id,
+      character: p.character,
+      commentary: i === 1 ? "Great teamwork on day 2!" : null,
+      upvotesReceived: ended ? (i === 1 ? 3 : 0) : null,
+    })),
+    mine: null,
+  };
+}
+
+function makeEndedViewWithSix(): { view: PlayerView; postGame: PostGameView } {
+  const crew: CrewReveal[] = CHARACTERS_SIX.map((character, i) => ({
+    id: `p${i}`,
+    name: `Player${i}`,
+    isBot: false,
+    character,
+    role: i === 1 ? "mush" : "human",
+    alive: i !== 2,
+    glory: { score: (i + 1) * 10, byCause: {} },
+  }));
+  const view: PlayerView = {
+    ...edenView,
+    you: { ...edenView.you, id: "p0", character: "jin_su" },
+    crew,
+  };
+  const postGame = makePostGame(
+    crew.map((c) => ({ id: c.id, character: c.character })),
+    true,
+  );
+  return { view, postGame };
+}
+
+function makeEarlyViewWithSix(): { view: PlayerView; postGame: PostGameView } {
+  const view: PlayerView = {
+    ...deadView,
+    phase: "playing",
+    winner: null,
+    ending: null,
+    crew: null,
+    you: { ...deadView.you, id: "p0", character: "jin_su", alive: false },
+  };
+  const postGame = makePostGame(
+    CHARACTERS_SIX.map((character, i) => ({ id: `p${i}`, character })),
+    false,
+  );
+  return { view, postGame };
+}
+
+describe("EndScreen pedestal post-game page (#632, #633)", () => {
+  it("early state shows characters and commentary only, with no names, roles, glory, counts, verdict or art", () => {
+    const { view, postGame } = makeEarlyViewWithSix();
+    render(
+      <MemoryRouter>
+        <EndScreen view={view} postGame={postGame} open onOpenChange={() => {}} onSubmitPostGame={() => undefined} replayId="room-1" />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/game is still running/i)).toBeTruthy();
+    expect(screen.getByText("Great teamwork on day 2!")).toBeTruthy();
+    // No player names, roles, glory, upvote counts, or replay link in early state.
+    expect(screen.queryByText("Player1")).toBeNull();
+    expect(screen.queryByText("Mush")).toBeNull();
+    expect(screen.queryByText("Human")).toBeNull();
+    expect(screen.queryByText(/Glory:/i)).toBeNull();
+    expect(screen.queryByText(/^\d+ upvotes?$/i)).toBeNull();
+    expect(screen.queryByText("Watch the replay")).toBeNull();
+    // Never an upvote button for yourself (p0 = Kim Jin Su).
+    expect(screen.queryByRole("button", { name: /Upvote Kim Jin Su/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /Upvote Frieda Bergmann/i })).toBeTruthy();
+  });
+
+  it("ended multiplayer state shows verdict, pedestals with names, roles, dead marker, glory, counts, commentary and replay link", () => {
+    const { view, postGame } = makeEndedViewWithSix();
+    render(
+      <MemoryRouter>
+        <EndScreen view={view} postGame={postGame} open onOpenChange={() => {}} onSubmitPostGame={() => undefined} replayId="room-42" />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/reached Eden/i)).toBeTruthy();
+    expect(screen.getByText("Player1")).toBeTruthy();
+    expect(screen.getByText("Mush")).toBeTruthy();
+    expect(screen.getByAltText("Dead")).toBeTruthy();
+    expect(screen.getByText("Glory: 20")).toBeTruthy();
+    expect(screen.getByText("3 upvotes")).toBeTruthy();
+    expect(screen.getByText("Great teamwork on day 2!")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Watch the replay" }).getAttribute("href")).toBe("/replay/room-42");
+  });
+
+  it("single player and replay omit commentary, upvotes and submission controls", () => {
+    const { view } = makeEndedViewWithSix();
+    render(
+      <MemoryRouter>
+        <EndScreen view={view} postGame={null} open onOpenChange={() => {}} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("Player1")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Leave ship" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Upvote/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Watch the replay" })).toBeNull();
+  });
+
+  it("enforces max 4 upvotes, disables remaining toggles, and persists draft across reopen", async () => {
+    const user = userEvent.setup();
+    const { view, postGame } = makeEndedViewWithSix();
+    const draftKey = postGameDraftKey("room-1", "tok-1");
+    const { rerender } = render(
+      <MemoryRouter>
+        <EndScreen view={view} postGame={postGame} draftKey={draftKey} open onOpenChange={() => {}} onSubmitPostGame={() => undefined} />
+      </MemoryRouter>,
+    );
+
+    const textarea = screen.getByLabelText(/Final commentary/i);
+    await user.type(textarea, "Well played!");
+    expect(screen.getByText("12 / 500")).toBeTruthy();
+    expect(screen.getByText("4 upvotes left")).toBeTruthy();
+
+    const toggles = screen.getAllByRole("button", { name: /^Upvote /i });
+    expect(toggles).toHaveLength(5);
+    await user.click(toggles[0]!);
+    await user.click(toggles[1]!);
+    await user.click(toggles[2]!);
+    await user.click(toggles[3]!);
+
+    expect(screen.getByText("0 upvotes left")).toBeTruthy();
+    // The 5th (unselected) toggle is now disabled; already-selected ones stay enabled.
+    expect((toggles[4] as HTMLButtonElement).disabled).toBe(true);
+    expect((toggles[0] as HTMLButtonElement).disabled).toBe(false);
+
+    // Close and reopen: draft is preserved.
+    rerender(
+      <MemoryRouter>
+        <EndScreen view={view} postGame={postGame} draftKey={draftKey} open={false} onOpenChange={() => {}} onSubmitPostGame={() => undefined} />
+      </MemoryRouter>,
+    );
+    rerender(
+      <MemoryRouter>
+        <EndScreen view={view} postGame={postGame} draftKey={draftKey} open onOpenChange={() => {}} onSubmitPostGame={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect((screen.getByLabelText(/Final commentary/i) as HTMLTextAreaElement).value).toBe("Well played!");
+    expect(screen.getByText("0 upvotes left")).toBeTruthy();
+    expect(loadPostGameDraft(draftKey)).toEqual({ commentary: "Well played!", upvotes: ["p1", "p2", "p3", "p4"] });
+  });
+
+  it("confirms when upvotes remain unused, keeps draft on refusal, and clears draft on success", async () => {
+    const user = userEvent.setup();
+    const { view, postGame } = makeEndedViewWithSix();
+    const draftKey = postGameDraftKey("room-2", "tok-2");
+    let answer!: (outcome: SubmitOutcome) => void;
+    const onSubmit = vi.fn(() => new Promise<SubmitOutcome>((resolve) => (answer = resolve)));
+
+    render(
+      <MemoryRouter>
+        <EndScreen view={view} postGame={postGame} draftKey={draftKey} open onOpenChange={() => {}} onSubmitPostGame={onSubmit} />
+      </MemoryRouter>,
+    );
+
+    await user.type(screen.getByLabelText(/Final commentary/i), "GG!");
+    await user.click(screen.getByRole("button", { name: /Upvote Frieda Bergmann/i }));
+
+    // 3 upvotes left -> clicking Leave ship opens confirmation.
+    await user.click(screen.getByRole("button", { name: "Leave ship" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText(/3 upvotes left to hand out/i)).toBeTruthy();
+
+    // Go back cancels without submitting.
+    await user.click(screen.getByRole("button", { name: "Go back" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    // Leave anyway submits.
+    await user.click(screen.getByRole("button", { name: "Leave ship" }));
+    await user.click(screen.getByRole("button", { name: "Leave anyway" }));
+    expect(onSubmit).toHaveBeenCalledWith("GG!", ["p1"]);
+
+    // Moderation refusal keeps draft and shows error.
+    await act(async () => answer({ ok: false, failure: { error: "invalid_upvote" } }));
+    expect(screen.getByRole("alert").textContent).toMatch(/not valid/i);
+    expect((screen.getByLabelText(/Final commentary/i) as HTMLTextAreaElement).value).toBe("GG!");
+    expect(loadPostGameDraft(draftKey).commentary).toBe("GG!");
+
+    // Retry and succeed -> clears draft.
+    await user.click(screen.getByRole("button", { name: "Leave ship" }));
+    await user.click(screen.getByRole("button", { name: "Leave anyway" }));
+    await act(async () => answer({ ok: true }));
+    expect(loadPostGameDraft(draftKey)).toEqual({ commentary: "", upvotes: [] });
+  });
+
+  it("submits directly without confirmation when all 4 upvotes are used", async () => {
+    const user = userEvent.setup();
+    const { view, postGame } = makeEndedViewWithSix();
+    const onSubmit = vi.fn(() => Promise.resolve<SubmitOutcome>({ ok: true }));
+
+    render(
+      <MemoryRouter>
+        <EndScreen view={view} postGame={postGame} open onOpenChange={() => {}} onSubmitPostGame={onSubmit} />
+      </MemoryRouter>,
+    );
+
+    const toggles = screen.getAllByRole("button", { name: /^Upvote /i });
+    for (let i = 0; i < 4; i++) await user.click(toggles[i]!);
+    await user.click(screen.getByRole("button", { name: "Leave ship" }));
+    expect(onSubmit).toHaveBeenCalledWith("", ["p1", "p2", "p3", "p4"]);
+  });
+
+  it("Settings dead-leave opens post-game in multiplayer, and keeps inline confirm in single player", async () => {
+    const user = userEvent.setup();
+    const onLeaveShip = vi.fn();
+    const onOpenPostGame = vi.fn();
+
+    const { rerender } = render(
+      <SettingsDialog
+        cheatsAllowed={false}
+        activeCheats={[]}
+        onCheat={() => {}}
+        onRoleCheat={() => {}}
+        onLeaveShip={onLeaveShip}
+        onOpenPostGame={onOpenPostGame}
+        leaveShip="dead"
+        onLeave={() => {}}
+        open
+        onOpenChange={() => {}}
+        hideTrigger
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Leave ship" }));
+    expect(onOpenPostGame).toHaveBeenCalledTimes(1);
+    expect(onLeaveShip).not.toHaveBeenCalled();
+
+    // Single player: no onOpenPostGame -> inline confirmation.
+    rerender(
+      <SettingsDialog
+        cheatsAllowed={false}
+        activeCheats={[]}
+        onCheat={() => {}}
+        onRoleCheat={() => {}}
+        onLeaveShip={onLeaveShip}
+        leaveShip="dead"
+        onLeave={() => {}}
+        open
+        onOpenChange={() => {}}
+        hideTrigger
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Leave ship" }));
+    const group = screen.getByRole("group", { name: "Leave ship" });
+    await user.click(within(group).getByRole("button", { name: "Leave the ship" }));
+    expect(onLeaveShip).toHaveBeenCalledTimes(1);
+  });
+});

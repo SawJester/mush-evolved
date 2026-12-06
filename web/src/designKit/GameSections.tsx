@@ -19,7 +19,7 @@ import { TerminalFrame } from "../hud/TerminalFrame.tsx";
 import { terminalLogin } from "../hud/terminalUsername.ts";
 import { useNames } from "../i18n/names.ts";
 import { useShipLayout } from "../iso/shipLayout.ts";
-import type { EquipmentView, PlayerView } from "@mush2/shared";
+import type { EquipmentView, PlayerView, PostGameView } from "@mush2/shared";
 import { GameFrame } from "./GameFrame.tsx";
 import { Figure, noop, Section } from "./KitSection.tsx";
 import { bodyTakenView, chatView, chosenMushView, convertedView, expeditionSamples, deadMushView, deadView, edenView, mushChatView, mushWinView, patrolHuntersView, patrolView, signalsNoAccessSample, signalsSample, terminalSamples, turretHuntersSample, turretSample } from "./samples.ts";
@@ -253,8 +253,28 @@ function Opener({ label, children }: { label: string; children: (close: () => vo
   );
 }
 
-function SampleEnd({ view, label }: { view: PlayerView; label: string }) {
-  return <Opener label={label}>{(close) => <EndScreen view={view} open onOpenChange={(o) => !o && close()} />}</Opener>;
+function samplePostGame(view: PlayerView, ended: boolean): PostGameView {
+  const people = [view.you, ...view.players];
+  return {
+    entries: people.map((p, i) => ({
+      id: p.id,
+      character: p.character,
+      commentary: i === 1 ? "Good game everyone, close call on day 3!" : i === 2 ? "Thanks for the repairs." : null, // i18n-ignore: design kit sample
+      upvotesReceived: ended ? (i === 1 ? 3 : i === 2 ? 1 : 0) : null,
+    })),
+    mine: null,
+  };
+}
+
+const earlyPostGame = samplePostGame(deadView, false);
+const endedPostGame = samplePostGame(edenView, true);
+
+function SampleEnd({ view, postGame, label }: { view: PlayerView; postGame?: PostGameView; label: string }) {
+  return (
+    <Opener label={label}>
+      {(close) => <EndScreen view={view} postGame={postGame ?? null} open onOpenChange={(o) => !o && close()} onSubmitPostGame={postGame ? () => close() : undefined} />}
+    </Opener>
+  );
 }
 
 export function EndingsSection() {
@@ -282,7 +302,9 @@ export function EndingsSection() {
           <Opener label="Body taken">{(close) => <BodyTakenDialog view={bodyTakenView} onAcknowledge={close} />}</Opener>
           <Opener label="Chosen Mush">{(close) => <ConvertedDialog view={chosenMushView} onAcknowledge={close} />}</Opener>
           <Opener label="Converted">{(close) => <ConvertedDialog view={convertedView} onAcknowledge={close} />}</Opener>
-          <SampleEnd view={edenView} label="End: Eden" />
+          <SampleEnd view={deadView} postGame={earlyPostGame} label="Post-game: early (dead)" />
+          <SampleEnd view={edenView} postGame={endedPostGame} label="Post-game: ended" />
+          <SampleEnd view={edenView} label="End: Eden (single player)" />
           <SampleEnd view={mushWinView} label="End: humans dead" />
         </div>
       </Figure>

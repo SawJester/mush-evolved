@@ -2,7 +2,7 @@
 // view-only GameView's intents back. Everything on screen is GameView's.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { TOO_MANY_SOCKETS_CLOSE, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView } from "@mush2/shared";
+import { TOO_MANY_SOCKETS_CLOSE, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView, type PostGameView } from "@mush2/shared";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { GameView } from "./GameView.tsx";
@@ -22,6 +22,7 @@ import { ChatReadProvider, chatReadKey, createChatReadStore } from "./chatRead.t
 import { createNotesStore, NotesProvider } from "./notes.ts";
 import { ChatOutboxContext, createChatOutbox } from "./chatOutbox.ts";
 import { LogReadProvider, createLogReadStore, logReadKey } from "./logRead.ts";
+import { clearPostGameDraft, postGameDraftKey } from "./postGameDrafts.ts";
 
 /** How slow-render warnings name this screen (dev console only). */
 const WATCH_ID = "GameView"; // i18n-ignore: dev console only
@@ -35,6 +36,9 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const [clock, setClock] = useState<ServerClock>({ offset: 0 });
   const [nextCycleAt, setNextCycleAt] = useState<number | null>(null);
   const [botsPaused, setBotsPaused] = useState<BotPause | null>(null);
+  /** Post-game standing (#630): multiplayer only, sent once dead or ended; null otherwise. */
+  const [postGame, setPostGame] = useState<PostGameView | null>(null);
+  const draftKey = useMemo(() => postGameDraftKey(ticket.roomId, ticket.token), [ticket]);
   const transportRef = useRef<OwnedGameTransport | null>(null);
   /** Who watches the connection (`useConnected`): kept here, since the socket under them changes with the seat. */
   const connListeners = useRef(new Set<() => void>());
@@ -107,6 +111,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const notes = useMemo(() => createNotesStore(send), [ticket, send]);
 
   useEffect(() => {
+    setPostGame(null);
     const socket = gameSocket(ticket.roomId, ticket.token);
     // The only caller of `socket.reconnect()`: probes a quiet socket and reconnects a dead one (gameTransport.ts).
     const live = createGameTransport(socket);
@@ -139,6 +144,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         logRead.fromServer(msg.read);
       } else if (msg.type === "notes") {
         notes.fromServer(msg.notes);
+      } else if (msg.type === "postGame") {
+        setPostGame({ entries: msg.entries, mine: msg.mine });
       } else if (handleChatPages(msg)) {
         // A fetched page, or ticks on one (chatPages.tsx).
       } else if (handleChatSearch(msg)) {
@@ -150,6 +157,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     socket.addEventListener("close", (e: CloseEvent) => {
       notes.disconnected();
       chatPagesClosed();
+      if (e.code === 4001) clearPostGameDraft(draftKey);
       if (e.code === 4001 || e.code === 4002) onLeave();
       // Too many sockets from this address (#626): the transport keeps retrying, with backoff, until one closes.
       else if (e.code === TOO_MANY_SOCKETS_CLOSE) showError(i18n.t("errors.too_many_connections"));
@@ -187,7 +195,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       socket.close();
       connectionChanged();
     };
-  }, [ticket, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, handleChatSearch, chatRead, logRead, notes, outbox]);
+  }, [ticket, draftKey, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, handleChatSearch, chatRead, logRead, notes, outbox]);
 
   if (!view) return <main className="connecting loading">{t("common.connecting")}</main>;
   return (
@@ -209,6 +217,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       clock={clock}
       nextCycleAt={nextCycleAt}
       botsPaused={botsPaused}
+      postGame={postGame}
+      postGameDraftKey={draftKey}
       replayId={ticket.roomId}
     />
     </RenderWatch>

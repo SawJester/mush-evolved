@@ -14,6 +14,7 @@ export * from "./chatSearch.ts";
 export * from "./emoteTokens.ts";
 export * from "./logRead.ts";
 export * from "./notes.ts";
+export * from "./postGame.ts";
 export * from "./actions.ts";
 export * from "./actionTarget.ts";
 export * from "./log.ts";

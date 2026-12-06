@@ -1242,7 +1242,11 @@
     "no_joke": "Vous ne pouvez pas répéter cette blague.",
     "heard_joke": "Cette personne a déjà entendu cette blague.",
     "cant_leave_ship": "Vous ne pouvez quitter le vaisseau qu'avant le choix des Mush.",
-    "cant_announce": "Il faut un iTrackie, et l'accès du Responsable de Communications ou un Mégaphone, pour faire une annonce."
+    "cant_announce": "Il faut un iTrackie, et l'accès du Responsable de Communications ou un Mégaphone, pour faire une annonce.",
+    "not_multiplayer": "Le commentaire et les votes de fin de partie ne sont disponibles qu'en multijoueur.",
+    "cant_submit_post_game": "Vous ne pouvez envoyer votre commentaire et vos votes qu'une fois mort ou la partie terminée.",
+    "already_submitted": "Vous avez déjà envoyé votre commentaire et vos votes de fin de partie.",
+    "invalid_upvote": "L'un des votes sélectionnés n'est pas valide."
   },
   "terminal": {
     "close": "Fermer",
@@ -1280,6 +1284,32 @@
     "nameHidden": "Nom masqué",
     "results": "Résultats",
     "watchReplay": "Voir le replay"
+  },
+  "postGame": {
+    "title": "Fin de partie",
+    "stillRunning": "La partie est toujours en cours. Les noms, rôles, points de gloire et votes seront révélés à la fin.",
+    "formLabel": "Commentaire et votes de fin de partie",
+    "commentaryLabel": "Commentaire final (facultatif)",
+    "commentaryPlaceholder": "Écrire un dernier mot pour l'équipage…",
+    "commentaryCount": "{{used}} / {{max}}",
+    "upvote": "Voter",
+    "upvoted": "Voté",
+    "upvoteFor": "Voter pour {{character}}",
+    "removeUpvoteFor": "Retirer le vote pour {{character}}",
+    "upvotesReceived_one": "{{count}} vote",
+    "upvotesReceived_many": "{{count}} votes",
+    "upvotesReceived_other": "{{count}} votes",
+    "upvotesLeft_one": "{{count}} vote restant",
+    "upvotesLeft_many": "{{count}} votes restants",
+    "upvotesLeft_other": "{{count}} votes restants",
+    "leaveShip": "Quitter le vaisseau",
+    "submitting": "Départ…",
+    "unusedUpvotesHeading": "Votes restants",
+    "unusedUpvotesMessage_one": "Il vous reste {{count}} vote à attribuer. L'envoi est définitif et vous ne pourrez plus revenir sur ce vaisseau.",
+    "unusedUpvotesMessage_many": "Il vous reste {{count}} votes à attribuer. L'envoi est définitif et vous ne pourrez plus revenir sur ce vaisseau.",
+    "unusedUpvotesMessage_other": "Il vous reste {{count}} votes à attribuer. L'envoi est définitif et vous ne pourrez plus revenir sur ce vaisseau.",
+    "goBack": "Retour",
+    "leaveAnyway": "Quitter quand même"
   },
   "shipCard": {
     "triumph": "Triomphe",
