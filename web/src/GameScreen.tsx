@@ -1,8 +1,8 @@
 // The live game: owns the seat's socket, keeps the newest view and the server's extras from it, and sends the
 // view-only GameView's intents back. Everything on screen is GameView's.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView } from "@mush2/shared";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, TOO_MANY_SOCKETS_CLOSE, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView } from "@mush2/shared";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { GameView } from "./GameView.tsx";
@@ -93,6 +93,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       outbox.dispose();
     };
   }, [transport, outbox]);
+  // Acked chat leaves the outbox only once the view that shows it is committed, and before the browser paints, so a sent
+  // message never vanishes for a frame between its ack and its view (chatOutbox.ts).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `view` is a trigger: each new view may show acked messages.
+  useLayoutEffect(() => outbox.viewArrived(), [view, outbox]);
   // This seat's private notes (#503): one store per seat ticket.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `ticket` is a trigger: a new seat starts a new store.
   const notes = useMemo(() => createNotesStore(send), [ticket, send]);
@@ -142,6 +146,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       notes.disconnected();
       chatPagesClosed();
       if (e.code === 4001 || e.code === 4002) onLeave();
+      // Too many sockets from this address (#626): the transport keeps retrying, with backoff, until one closes.
+      else if (e.code === TOO_MANY_SOCKETS_CLOSE) showError(i18n.t("errors.too_many_connections"));
     });
     // Counts read go to the server at most every few seconds; send what's pending when the socket (re)opens and before
     // the page is hidden or closed, so little reading is lost.

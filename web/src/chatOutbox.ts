@@ -12,8 +12,10 @@
 // - Retry sends the failed message again with its own `reqId`: a message that landed with only its ack lost is acked
 //   again, never posted twice, and a refused one is checked again (refusals aren't remembered).
 // - Edit takes the message out; the composer sends the edited text as a new message with a fresh `reqId`.
-// An ack without an error removes a message even after it failed: it landed after all (the ack comes just before the
-// view that shows it).
+// An ack without an error removes a message even after it failed: it landed after all. Not at once: the ack comes just
+// before the view that shows the message, as a separate socket message, so removing it then would leave a frame with
+// neither. It stays (as pending) until `GameScreen` has committed the next view (`viewArrived`, from a layout effect,
+// so both change before the browser paints), or `DELIVERED_MS` passes with no view (a repeated ack brings none).
 
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 import { isRoomChannel, type ChannelId, type PlayerId } from "@mush2/shared";
@@ -24,6 +26,8 @@ import { newReqId } from "./reqId.ts";
 export const ROOM_ACK_MS = 5_000;
 /** How long after Send (or Retry) iTrackie chat keeps being resent before it fails. */
 export const ITRACKIE_DEADLINE_MS = 15_000;
+/** How long an acked message waits for the view that shows it before it is removed anyway. */
+export const DELIVERED_MS = 1_000;
 
 /** Why a message wasn't sent: the server's refusal code, or the client's own `offline` (the socket closed) or `timeout`. */
 export type OutboxFailure = { error: string } | { lost: "offline" | "timeout" };
@@ -51,6 +55,8 @@ export interface ChatOutbox {
   subscribe(channel: ChannelId, fn: () => void): () => void;
   /** An ack from the server; whether it was one of ours. */
   ack(id: string, error?: string): boolean;
+  /** Call once a new view is on screen (before paint): removes the acked messages it now shows. */
+  viewArrived(): void;
   /** Call whenever the socket opens or closes (the transport's `subscribe`). */
   connectionChanged(): void;
   /** Stops every timer. */
@@ -62,6 +68,8 @@ const EMPTY: readonly OutboxItem[] = [];
 interface Entry {
   item: OutboxItem;
   timer?: ReturnType<typeof setTimeout> | undefined;
+  /** Acked: waiting only for the view that shows it (`viewArrived`). */
+  delivered?: boolean;
 }
 
 export function createChatOutbox(transport: Pick<GameTransport, "request" | "isOpen">): ChatOutbox {
@@ -87,6 +95,13 @@ export function createChatOutbox(transport: Pick<GameTransport, "request" | "isO
     clearTimeout(e.timer);
     e.timer = undefined;
     update(e, { status: "failed", failure });
+  };
+
+  const remove = (e: Entry) => {
+    clearTimeout(e.timer);
+    if (entries.get(e.item.id) !== e) return;
+    entries.delete(e.item.id);
+    changed(e.item.channel);
   };
 
   /** Sends a pending message if the socket is open; whether it went out. */
@@ -143,21 +158,34 @@ export function createChatOutbox(transport: Pick<GameTransport, "request" | "isO
     ack(id, error) {
       const e = entries.get(id);
       if (!e) return false;
+      if (e.delivered) return true;
       if (error !== undefined) {
         fail(e, { error });
         return true;
       }
       clearTimeout(e.timer);
-      entries.delete(id);
-      changed(e.item.channel);
+      e.delivered = true;
+      e.timer = setTimeout(() => remove(e), DELIVERED_MS);
+      // A late ack on a failed message: no more "Not sent" (or Retry) while it waits for its view.
+      if (e.item.status === "failed") update(e, { status: "pending", failure: undefined });
       return true;
+    },
+    viewArrived() {
+      const touched = new Set<ChannelId>();
+      for (const e of [...entries.values()]) {
+        if (!e.delivered) continue;
+        clearTimeout(e.timer);
+        entries.delete(e.item.id);
+        touched.add(e.item.channel);
+      }
+      for (const channel of touched) changed(channel);
     },
     connectionChanged() {
       const open = transport.isOpen();
       if (open === wasOpen) return;
       wasOpen = open;
       for (const e of [...entries.values()]) {
-        if (e.item.status !== "pending") continue;
+        if (e.item.status !== "pending" || e.delivered) continue;
         if (isRoomChannel(e.item.channel)) {
           if (!open) fail(e, { lost: "offline" });
         } else if (open) send(e);

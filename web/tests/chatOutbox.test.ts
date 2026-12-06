@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { roomChannel, type GameClientMessage } from "@mush2/shared";
-import { createChatOutbox, ITRACKIE_DEADLINE_MS, ROOM_ACK_MS } from "../src/chatOutbox.ts";
+import { createChatOutbox, DELIVERED_MS, ITRACKIE_DEADLINE_MS, ROOM_ACK_MS } from "../src/chatOutbox.ts";
 
 type Sent = GameClientMessage & { reqId?: string };
 
@@ -36,6 +36,31 @@ describe("chat outbox", () => {
     const [item] = outbox.items("global");
     expect(item).toMatchObject({ text: "hello", as: "p2", status: "pending", id: sent[0]?.reqId });
     expect(outbox.ack(item?.id ?? "")).toBe(true);
+    outbox.viewArrived();
+    expect(outbox.items("global")).toEqual([]);
+  });
+
+  it("keeps an acked message until the next view, so it never vanishes for a frame before its view shows it", () => {
+    const { outbox, sent, setOpen } = setup();
+    outbox.submit(roomChannel("bridge"), "psst");
+    outbox.ack(sent[0]?.reqId ?? "");
+    const kept = outbox.items(roomChannel("bridge"));
+    expect(kept).toMatchObject([{ text: "psst", status: "pending" }]);
+    // Delivered: a disconnect no longer fails it.
+    setOpen(false);
+    vi.advanceTimersByTime(DELIVERED_MS - 1);
+    expect(outbox.items(roomChannel("bridge"))).toBe(kept);
+    outbox.viewArrived();
+    expect(outbox.items(roomChannel("bridge"))).toEqual([]);
+  });
+
+  it("removes an acked message anyway when no view follows its ack", () => {
+    const { outbox, sent } = setup();
+    outbox.submit("global", "hi");
+    outbox.ack(sent[0]?.reqId ?? "");
+    vi.advanceTimersByTime(DELIVERED_MS - 1);
+    expect(outbox.items("global")).toHaveLength(1);
+    vi.advanceTimersByTime(1);
     expect(outbox.items("global")).toEqual([]);
   });
 
@@ -127,6 +152,9 @@ describe("chat outbox", () => {
     outbox.submit(roomChannel("bridge"), "psst");
     vi.advanceTimersByTime(ROOM_ACK_MS);
     outbox.ack(sent[0]?.reqId ?? "");
+    // No "Not sent" while it waits for the view that shows it.
+    expect(outbox.items(roomChannel("bridge"))).toMatchObject([{ status: "pending", failure: undefined }]);
+    outbox.viewArrived();
     expect(outbox.items(roomChannel("bridge"))).toEqual([]);
   });
 
