@@ -3468,7 +3468,7 @@
     }
   },
   "bodyTaken": {
-    "title": "On vous a volé votre corps !",
+    "title": "On a volé votre corps !",
     "text": "Un Mush s'est glissé dans votre peau. Vous vous réveillez dans la sienne : vous êtes maintenant {{name}}, et toujours humain.",
     "ok": "J'ai compris"
   },

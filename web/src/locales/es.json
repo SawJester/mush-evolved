@@ -3425,7 +3425,7 @@
     }
   },
   "bodyTaken": {
-    "title": "¡Te han robado el cuerpo!",
+    "title": "¡Te robaron el cuerpo!",
     "text": "Un Mush se ha metido en tu piel. Despiertas en la suya: ahora eres {{name}}, y sigues siendo humano.",
     "ok": "Entendido"
   },
