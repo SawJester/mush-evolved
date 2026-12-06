@@ -5,7 +5,7 @@ import { MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH } from "../src/chat.ts";
 import { nameRawCap } from "../src/emoteTokens.ts";
 import { CHEATS, ROLE_CHEATS } from "../src/cheats.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS } from "../src/notes.ts";
-import { MAX_NAME_LENGTH, MAX_SETUP_ID_LENGTH, parseGameMessage, parseMatchmakerMessage } from "../src/protocol.ts";
+import { MAX_MESSAGE_BYTES, MAX_NAME_LENGTH, MAX_SETUP_ID_LENGTH, NEVER_ACKED_TYPES, parseGameEnvelope, parseGameMessage, parseMatchmakerMessage, PING_FRAME } from "../src/protocol.ts";
 import { MAX_SHARED_PLANET_LENGTH } from "../src/sharedPlanets.ts";
 import { MUSH_SKILLS, SKILLS } from "../src/skills.ts";
 import { MAX_SPOT_CELL } from "../src/spot.ts";
@@ -1008,5 +1008,34 @@ describe("logRead (#513)", () => {
     for (const read of [null, undefined, 3, [], { bad: 1 }, { "r:BRIDGE": -1 }, { ship: 1.5 }, { private: "3" }]) {
       expect(parse({ type: "logRead", read })).toBeNull();
     }
+  });
+});
+
+describe("parseGameEnvelope (#587)", () => {
+  it("strips a valid reqId from the message and returns it beside", () => {
+    const env = parseGameEnvelope(JSON.stringify({ type: "chat", channel: "global", text: "hi", reqId: "abc-1_2" }));
+    expect(env).toEqual({ msg: { type: "chat", channel: "global", text: "hi" }, reqId: "abc-1_2" });
+    expect(parseGameEnvelope(JSON.stringify({ type: "clearQueue" }))).toEqual({ msg: { type: "clearQueue" } });
+  });
+
+  it("refuses a bad reqId, or one on a never-acked type, without returning it", () => {
+    for (const reqId of ["", "a b", "x".repeat(65), 1, null, {}]) expect(parseGameEnvelope(JSON.stringify({ type: "clearQueue", reqId }))).toEqual({ msg: null });
+    for (const type of NEVER_ACKED_TYPES) expect(parseGameEnvelope(JSON.stringify({ type, reqId: "r" }))).toEqual({ msg: null });
+  });
+
+  it("keeps the reqId of a valid envelope around a malformed message, so it can be acked", () => {
+    expect(parseGameEnvelope(JSON.stringify({ type: "nope", reqId: "r" }))).toEqual({ msg: null, reqId: "r" });
+  });
+
+  it("refuses frames over MAX_MESSAGE_BYTES in UTF-8, however few characters", () => {
+    const text = (n: number, ch: string) => JSON.stringify({ type: "note", tab: 0, text: ch.repeat(n) });
+    expect(parseGameEnvelope(text(3000, "€")).msg).not.toBeNull();
+    expect(parseGameEnvelope(text(MAX_MESSAGE_BYTES / 3, "€"))).toEqual({ msg: null });
+    expect(parseGameEnvelope("x".repeat(MAX_MESSAGE_BYTES + 1))).toEqual({ msg: null });
+  });
+
+  it("is never a ping: that is only the fixed frame, which the room answers itself", () => {
+    expect(PING_FRAME).toBe('{"type":"ping"}');
+    expect(parseGameEnvelope(PING_FRAME)).toEqual({ msg: null });
   });
 });
