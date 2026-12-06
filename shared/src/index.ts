@@ -21,7 +21,6 @@ export * from "./itemIds.ts";
 export * from "./itemTypes.ts";
 export * from "./critical.ts";
 export * from "./charges.ts";
-export * from "./armor.ts";
 export * from "./itemView.ts";
 export * from "./rename.ts";
 export * from "./fruits.ts";

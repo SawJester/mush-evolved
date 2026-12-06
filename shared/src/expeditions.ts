@@ -49,7 +49,6 @@ import { rebelContacted } from "./comms.ts";
 import { contaminate } from "./infection.ts";
 import { addDisease } from "./diseases.ts";
 import { CORPSE_ITEM, type ItemTypeId } from "./itemIds.ts";
-import { afterArmor } from "./armor.ts";
 import { isWorking, itemsIn, removeItem, sameContainer, spawnInRoom } from "./items.ts";
 import { grantGlory } from "./glory.ts";
 import { logPrivate, logPublic } from "./log.ts";
@@ -61,7 +60,7 @@ import { canFly, canTakeoff, expeditionCraft, isLostPlace, lostPlace, onExpediti
 export { awayOnPlanet, expeditionCraft, onExpedition, withCrew } from "./patrol.ts";
 import { PLANET_TAGS, type PlanetTag } from "./planets.ts";
 import { projectActive, projectDone } from "./projects.ts";
-import { itemLost } from "./modifiers.ts";
+import { combatDamage, itemLost } from "./modifiers.ts";
 import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import { shipMax } from "./ship.ts";
 import { hasSkill } from "./skills.ts";
@@ -929,7 +928,7 @@ function hurt(ctx: Ctx, event: ExpeditionEvent, amounts: Map<PlayerState, number
   const rules = state.config.expedition;
   for (const [p, amount] of amounts) {
     const survived = Math.max(0, amount - (hasSkill(p, "survival") ? rules.survivalReduction : 0));
-    const hp = cause === "exploration_combat" ? afterArmor(state, p, survived) : survived;
+    const hp = cause === "exploration_combat" ? combatDamage(state, p, survived, "expedition") : survived;
     (event.hurt ??= []).push({ name: p.character, hp });
     damage(state, p, hp, cause);
     if (!p.alive) died(ctx, event, p);

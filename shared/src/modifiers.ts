@@ -22,6 +22,7 @@ import { skillsOf } from "./skills.ts";
 import { TRAIT_MODIFIERS } from "./modifiers/traits/index.ts";
 import { wheelchairHelpers } from "./modifiers/traits/wheelchair.ts";
 import { STATUS_MODIFIERS } from "./modifiers/status/index.ts";
+import { activeBuffIds } from "./modifiers/status/buffs/index.ts";
 import { catCarriedIn } from "./modifiers/status/disease/cat_allergy_disease.ts";
 import { isCurseId } from "./curses.ts";
 import type { ActionCost } from "./actions.ts";
@@ -75,6 +76,9 @@ type FoldHooks = Record<
 
 /** The actions a broken Stellar antenna makes dearer: contacting Sol, decoding a rebel base, contacting Xyloph and updating NERON. */
 const COMMS_ACTIONS: readonly string[] = ["contact_sol", "decode_rebel", "contact_xyloph", "update_neron"];
+
+/** What kind of combat damage `combatDamage` is reducing. */
+export type CombatSource = "hit" | "expedition";
 
 /** What is being priced, for cost hooks. */
 export interface CostContext {
@@ -213,6 +217,16 @@ export interface Modifier extends Partial<FoldHooks> {
   oneShowerADay?: boolean;
   /** Broken Shoulder: can't take a heavy item (TransferAction), and drops any held when it starts. */
   noHeavy?: boolean;
+  /**
+   * Extra cycles taken off one of the holder's disease trackers (`diseaseId`, any kind) at a cycle change, beyond the
+   * usual one (Treat Disease). Runs once per tracker per cycle change (`diseaseRecovery`). Must be pure.
+   */
+  diseaseRecovery?: (extra: number, next: Readonly<GameState>, player: Readonly<PlayerState>, diseaseId: string) => number;
+  /**
+   * Adds to the damage the holder's protection takes off a combat hit (`combatDamage`): `source` is "hit" for a
+   * non-critical punch or weapon hit, "expedition" for an expedition fight. Must be pure.
+   */
+  combatAbsorb?: (absorb: number, state: Readonly<GameState>, player: Readonly<PlayerState>, source: CombatSource) => number;
   /** Runs whenever the ship moves */
   onShipMovement?: (next: GameState, player: PlayerState) => void;
   /** Runs after the holder moves into a room, whoever is there (a move action). Mutates a state the caller already cloned. */
@@ -290,6 +304,9 @@ export function withItemsFrozen<T>(fn: () => T): T {
 /** `modifierIds` plus the carried items' modifiers, after them. Every hook that can see the state runs over these. */
 export function allModifierIds(state: Readonly<GameState>, player: Readonly<PlayerState>): string[] {
   const own = modifierIds(player);
+  // Alien fruit buffs (modifiers/status/buffs/) while their timers run, after the player's own modifiers.
+  const buffs = activeBuffIds(state, player);
+  if (buffs.length > 0) own.push(...buffs);
   let items = frozenItemIds?.get(player);
   if (!items) {
     items = itemModifierIds(state, player);
@@ -433,9 +450,6 @@ export function actionSuccessRate(base: number, ctx: CostContext, registry: Modi
   // gives more than the move spends), so the floor is 0 or the base, whichever is lower.
   // An Outcast (anathema.ts) loses a fifth of their chance on every action that rolls one (owner, 2026-10-24).
   if (ctx.actor.outcastBy !== undefined) chance *= ctx.state.config.anathema.successFactor;
-  if (ctx.actor.perceptionUntil !== undefined && ctx.state.cycle < ctx.actor.perceptionUntil) {
-    chance *= ctx.state.config.botany.fruits.buffs.perception.factor;
-  }
   if(chance > 0.99){
     chance = 0.99;
   }
@@ -581,15 +595,22 @@ export function movementRules(
     const hook = registry[id]?.movement;
     if (hook) rules = hook(rules, player, state);
   }
-  if (player.energizeUntil !== undefined && state.cycle < player.energizeUntil) {
-    rules.mpPerConversion += state.config.botany.fruits.buffs.energize.extraMpPerConversion;
-  }
   // Broken or restarting (gravity.ts): conversions give less, and a heavy item weighs nothing (owner, 2026-11-22, eMush's Burdened).
   if (noGravity(state)) rules.mpPerConversion = Math.max(0, rules.mpPerConversion - state.config.gravitySimulator.brokenMpPenalty);
   else if (carriesHeavy(state, player)) rules.mpPerMove += fold("heavyMpPenalty", state.config.heavy.mpPenalty, state, player, registry);
   // Terrence's wheelchair (owner, 2026-11-24): leaving a room with a qualifying helper is free (0 MP), waiving heavy/injury MP costs too.
   if (wheelchairHelpers(state, player).length > 0) rules.mpPerMove = 0;
   return rules;
+}
+
+/** Extra cycles a disease tracker loses at a cycle change, beyond the usual one: 0 folded through the player's `diseaseRecovery` hooks. */
+export function diseaseRecovery(next: Readonly<GameState>, player: Readonly<PlayerState>, diseaseId: string, registry: ModifierRegistry = MODIFIERS): number {
+  let extra = 0;
+  for (const id of allModifierIds(next, player)) {
+    const hook = registry[id]?.diseaseRecovery;
+    if (hook) extra = hook(extra, next, player, diseaseId);
+  }
+  return extra;
 }
 
 /** AP gained at the start of a cycle: the base gain folded through the player's modifiers. */
@@ -804,6 +825,28 @@ export function capBreakdown(
 /** HP damage the player is about to take (Space Rabies adds 1); `damage` (death.ts) applies it to every loss. */
 export const damageTaken = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>
   fold("damageTaken", base, state, player, registry);
+
+/**
+ * Combat damage after the target's protection (Plastenite Armor, Hard-boiled): `amount` less the sum of their
+ * `combatAbsorb` hooks, never below `combatDamageFloor` (1; owner, 2026-11-22) and never raised by it. The callers
+ * leave out crits, instant kills, self-damage and every non-combat damage.
+ */
+export function combatDamage(
+  state: Readonly<GameState>,
+  target: Readonly<PlayerState>,
+  amount: number,
+  source: CombatSource,
+  registry: ModifierRegistry = MODIFIERS,
+): number {
+  if (amount <= 0) return amount;
+  let absorb = 0;
+  for (const id of allModifierIds(state, target)) {
+    const hook = registry[id]?.combatAbsorb;
+    if (hook) absorb = hook(absorb, state, target, source);
+  }
+  if (absorb <= 0) return amount;
+  return Math.max(Math.min(amount, state.config.combatDamageFloor), amount - absorb);
+}
 
 /** Max Hp */
 export const maxHp = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>

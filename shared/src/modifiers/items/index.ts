@@ -1,4 +1,5 @@
 import type { Modifier } from "../../modifiers.ts";
+import { plastenite_armor_item } from "./plastenite_armor.ts";
 import { insectoid_shell_item } from "./insectoid_shell.ts";
 import { ncc_lens_item } from "./ncc_lens.ts";
 import { oscilloscope_item } from "./oscilloscope.ts";
@@ -19,6 +20,7 @@ export const ITEM_MODIFIERS: Record<string, Modifier> = {
   insectoid_shell_item,
   ncc_lens_item,
   oscilloscope_item,
+  plastenite_armor_item,
   rolling_boulder_item,
   scooter_item,
   sniper_helmet_item,

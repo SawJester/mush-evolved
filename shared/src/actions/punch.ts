@@ -3,8 +3,7 @@ import { damage } from "../death.ts";
 import { damageHostile, hostileAttacked, hostileHere, hostilesHere } from "../hostiles.ts";
 import { isInactive } from "../inactivity.ts";
 import { logPublic } from "../log.ts";
-import { afterProtection } from "../armor.ts";
-import { punchDamage } from "../modifiers.ts";
+import { combatDamage, punchDamage } from "../modifiers.ts";
 import { roll, rollFloat } from "../rng.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
@@ -55,7 +54,7 @@ export class PunchAction extends Action<PunchActionData> {
       return;
     }
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
-    const dealt = crit ? hit : afterProtection(state, victim, hit); // neither Plastenite Armor nor Hard-boiled stops a crit
+    const dealt = crit ? hit : combatDamage(state, victim, hit, "hit"); // neither Plastenite Armor nor Hard-boiled stops a crit
     const key = crit ? "punchCrit" : hit > 0 && dealt === 0 ? "punchArmor" : "punched";
     logPublic(state, player.room, key, { name: player.character, target: victim.character });
     damage(state, victim, dealt, "assassinated", player);
