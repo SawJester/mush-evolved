@@ -133,3 +133,57 @@ describe("moderateChat allowlisted links (#592)", () => {
     expect(moderateName("me https://youtu.be/x")).toBe("me [link removed]");
   });
 });
+
+describe("fancy letters and spaced-out words (#640)", () => {
+  const mask = (s: string) => SLUR_FILTER.mask(s);
+  const stars = (n: number) => "*".repeat(n);
+
+  it("masks math bold letters", () => {
+    expect(mask("hey 𝐳𝐨𝐫𝐛𝐥𝐚𝐱𝐭!")).toBe(`hey ${stars(8)}!`);
+  });
+
+  it("masks circled letters", () => {
+    expect(mask("ⓩⓞⓡⓑⓛⓐⓧⓣ")).toBe(stars(8));
+    expect(mask("ⓏⓄⓇⒷⓁⒶⓍⓉ")).toBe(stars(8));
+  });
+
+  it("masks script letters", () => {
+    expect(mask("𝓏ℴ𝓇𝒷𝓁𝒶𝓍𝓉")).toBe(stars(8));
+  });
+
+  it("masks spaced-out letters including the spaces between them", () => {
+    expect(mask("z o r b l a x t")).toBe(stars(15));
+    expect(mask("hey z o r b l a x t bye")).toBe(`hey ${stars(15)} bye`);
+  });
+
+  it("masks dotted and punctuated letters including the separators between them", () => {
+    expect(mask("z.o.r.b.l.a.x.t")).toBe(stars(15));
+    expect(mask("you z.o.r.b.l.a.x.t.")).toBe(`you ${stars(15)}.`);
+    expect(mask("a z.o.r.b.l.a.x.t")).toBe(`a ${stars(15)}`);
+    expect(mask("z-o-r-b-l-a-x-t")).toBe(stars(15));
+  });
+
+  it("masks fancy letters when also spaced or dotted", () => {
+    expect(mask("𝐳 𝐨 𝐫 𝐛 𝐥 𝐚 𝐱 𝐭")).toBe(stars(15));
+    expect(mask("ⓩ.ⓞ.ⓡ.ⓑ.ⓛ.ⓐ.ⓧ.ⓣ")).toBe(stars(15));
+  });
+
+  it("leaves unlisted fancy letters, superscripts and ligatures unchanged", () => {
+    const text = "𝐱² + 1ˢᵗ ﬁnd ⓗⓔⓛⓛⓞ 𝓏ℴ𝓇𝒷";
+    expect(mask(text)).toBe(text);
+    expect(moderateChat(text)).toEqual({ ok: true, text });
+  });
+
+  it("leaves ordinary sentences with single-letter words alone", () => {
+    for (const s of ["I a m", "a b c d", "I a m a player", "a.b.c.d", "x + y = z"]) {
+      expect(mask(s), s).toBe(s);
+    }
+  });
+
+  it("applies in moderateChat and moderateName", () => {
+    expect(moderateChat("𝐳𝐨𝐫𝐛𝐥𝐚𝐱𝐭")).toEqual({ ok: true, text: stars(8) });
+    expect(moderateChat("z o r b l a x t")).toEqual({ ok: true, text: stars(15) });
+    expect(moderateName("ⓩⓞⓡⓑⓛⓐⓧⓣ")).toBe(stars(8));
+    expect(moderateName("z.o.r.b.l.a.x.t")).toBe(stars(15));
+  });
+});
