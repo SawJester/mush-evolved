@@ -5,7 +5,7 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
-import { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
+import { chatSearchQuery, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
 import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
@@ -114,6 +114,9 @@ export type GameClientMessage =
   | { type: "toggleCheckbox"; channel: ChannelId; seq: number; line: number }
   // One page of a channel (#355), answered with `chatPage`. Read-only: not an input, never recorded.
   | { type: "chatPage"; channel: ChannelId; page: number }
+  // Searches the chat the seat reads now, the whole game's history included (#617, chatSearch.ts), answered with
+  // `chatSearch`. `query` is 2 to 100 characters (`chatSearchQuery`). Read-only: not an input, never recorded.
+  | { type: "chatSearch"; query: string }
   // How far the seat has read each channel (#400, chatRead.ts). Never answered: a refusal, a rate limit and a count
   // that is no news all look the same. Not an input, never recorded.
   | { type: "chatRead"; read: ChatRead }
@@ -173,7 +176,7 @@ export type GameClientMessage =
 // dispatches by group. Add a new message type to one of them.
 
 /** Handled by the room itself and never an input (so never recorded): reads, private notes, the model key, Leave ship, bot spawning. */
-export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "chatPage", "chatRead", "logRead", "note", "spawnBot"] as const;
+export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "chatPage", "chatSearch", "chatRead", "logRead", "note", "spawnBot"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
 export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
@@ -237,6 +240,10 @@ export type GameServerMessage =
   // The page a `chatPage` asked for, as a view carries chat (ticks drawn in, no `id`). Every refusal is the one error
   // `chat_page_unavailable`, so it can't tell a channel you can't read from a page not begun.
   | { type: "chatPage"; channel: ChannelId; page: number; messages: ChatLine[] }
+  // The answer to a `chatSearch` (#617): the newest hits across the channels the seat reads now, newest first, as a
+  // view carries chat (no `id`), and whether there were more. `query` is the one asked, so a client can drop an answer
+  // to an older one. A channel the seat can't read just gives no hits: there is no refusal to tell channels apart.
+  | { type: "chatSearch"; query: string; hits: ChatLine[]; more: boolean }
   // The seat's read counts for the channels its body reads now (#400, `chatReadFor`): on connect after the view, and to
   // the seat's other connections when they rise. Only ever to that seat.
   | { type: "chatRead"; read: ChatRead }
@@ -286,6 +293,10 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
   if (msg?.type === "chatPage") {
     const channel = channelId(msg.channel);
     return channel && Number.isSafeInteger(msg.page) && (msg.page as number) >= 0 ? { type: "chatPage", channel, page: msg.page as number } : null;
+  }
+  if (msg?.type === "chatSearch") {
+    const query = chatSearchQuery(msg.query);
+    return query === null ? null : { type: "chatSearch", query };
   }
   if (msg?.type === "chatRead") {
     const read = parseChatRead(msg.read);

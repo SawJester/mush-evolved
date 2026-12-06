@@ -50,6 +50,17 @@ export const CHAT_PAGE = 50;
 /** The page a message with this `seq` is on. */
 export const chatPageOf = (seq: number): number => Math.floor(seq / CHAT_PAGE);
 
+/** Shortest and longest chat search query (#617, chatSearch.ts), in characters after trimming. */
+export const CHAT_SEARCH_MIN = 2;
+export const CHAT_SEARCH_MAX = 100;
+
+/** A chat search query from untrusted input, trimmed, or null when it isn't a string of 2 to 100 characters. */
+export function chatSearchQuery(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const query = value.trim();
+  return query.length >= CHAT_SEARCH_MIN && query.length <= CHAT_SEARCH_MAX ? query : null;
+}
+
 /** Where the server stores a sealed page. */
 export const chatPageKey = (channel: ChannelId, page: number): string => `chat:${channel}:${page}`;
 

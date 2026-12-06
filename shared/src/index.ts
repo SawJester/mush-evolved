@@ -9,6 +9,7 @@ export * from "./equipment.ts";
 export * from "./rules.ts";
 export * from "./chat.ts";
 export * from "./chatRead.ts";
+export * from "./chatSearch.ts";
 export * from "./emoteTokens.ts";
 export * from "./logRead.ts";
 export * from "./notes.ts";

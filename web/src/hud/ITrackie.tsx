@@ -1,17 +1,20 @@
 // Right panel: the iTrackie. Tabs for the current room's log, global chat, the
 // Threads tab (the feature threads, then the threads under global chat, Discord-style;
-// one open at a time, picked from its list), plus a collapsible for private channels. Chat input stays in the DOM regardless of
-// renderer (CLAUDE.md).
+// one open at a time, picked from its list), plus a collapsible for private channels, and Search (#618). Chat input stays
+// in the DOM regardless of renderer (CLAUDE.md).
 
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { ANNOUNCEMENTS_CHANNEL, blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
-import { readAllInFeature, readAllOn, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
+import { featureOf, readAllInFeature, readAllOn, tabOf, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
+import { useChatSearch } from "../chatSearchClient.tsx";
+import { ChatJumpContext, type ChatJump, type JumpTarget } from "./chatJump.ts";
+import { ChatSearchPanel } from "./ChatSearch.tsx";
 import { useAnnouncements } from "./useAnnouncements.ts";
 import { loadThreadsTab, openThreadItem, resolveThread, saveThreadsTab, type OpenItem } from "../threadsTab.ts";
 import { Hint, IconTab } from "./IconButton.tsx";
@@ -39,7 +42,11 @@ export type { ChannelHandlers };
 
 const NO_UNREAD: Record<TabId, number> = { room: 0, announcements: 0, global: 0, threads: 0, private: 0, mush: 0, graveyard: 0 };
 
+/** The chat tabs, plus Search (#618), which holds no channel of its own. */
+type ITrackieTab = TabId | "search";
+
 const TAB_TITLES = {
+  search: "itrackie.tabs.search",
   room: "itrackie.tabs.room",
   announcements: "itrackie.tabs.announcements",
   global: "itrackie.tabs.global",
@@ -104,7 +111,9 @@ export function ITrackie({
 }) {
   const { t } = useTranslation();
   const names = useNames();
-  const [tab, setTab] = useState<TabId>("room");
+  const [tab, setTab] = useState<ITrackieTab>("room");
+  // Search needs the socket: a replay has none, so no tab (replay search is #606).
+  const searchable = useChatSearch() !== null;
   // Per-channel drafts live as long as the game's iTrackie stays mounted (not a module singleton, never localStorage).
   const [drafts] = useState(createDraftStore);
   useEffect(() => {
@@ -137,8 +146,8 @@ export function ITrackie({
   // The dead have no room log and no private channels (#45): those tabs go, and they land on Announcements (their first tab, #581).
   const alive = view.you.alive;
   const fallbackTab: TabId = alive ? "room" : "announcements";
-  const activeTab: TabId =
-    (!alive && (tab === "room" || tab === "private")) || (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard)
+  const activeTab: ITrackieTab =
+    (!alive && (tab === "room" || tab === "private")) || (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard) || (tab === "search" && !searchable)
       ? fallbackTab
       : tab;
   const { tabs: chatUnread, features: featureUnread } = useUnread(view);
@@ -206,11 +215,41 @@ export function ITrackie({
       : 0
     : activeTab === "room"
       ? (logMode === "mine" ? 0 : roomChips.room + chatUnread.room) + (logMode === "room" ? 0 : roomChips.mine)
-      : unread[activeTab];
+      : activeTab === "search"
+        ? 0
+        : unread[activeTab];
   const markAllRead = () => {
+    if (activeTab === "search") return;
     if (activeTab === "room") logStore?.markAll(logMode);
     if (activeTab !== "room" || logMode !== "mine") readStore?.markAll(openRead ?? readAllOn(view, activeTab));
   };
+  // A search hit goes to its message (#618): open the tab and the thread, feature entry or channel it is in, then the
+  // feed showing that channel turns to its page and scrolls to it (chatJump.ts). Through a ref, so the callback the
+  // memoized results get is stable.
+  const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null);
+  const jumpIds = useRef(0);
+  const openHitRef = useRef<(hit: ChatLine, focus: boolean) => void>(() => {});
+  openHitRef.current = (hit, focus) => {
+    const c = hit.channel;
+    const to = tabOf(c);
+    if (to === "threads") {
+      const f = featureOf(c);
+      if (f === null) setOpenThread(c as ThreadId);
+      else {
+        setFeature(f);
+        if (f === "astrophysics") {
+          setSharedPlanet(c === f ? null : (c as SharedPlanetId));
+          if (view.sharedPlanets.some((e) => e.id === c && e.stale)) setShowStale(true);
+        }
+        if (f === "expeditions") setSharedReport(c === f ? null : (c as SharedReportId));
+      }
+    }
+    if (to === "private") setOpenChannel(c as PrivateChannelId);
+    setTab(to);
+    setJumpTarget({ channel: c, seq: hit.seq, focus, id: ++jumpIds.current });
+  };
+  const [openHit] = useState(() => (hit: ChatLine, focus: boolean) => openHitRef.current(hit, focus));
+  const jump = useMemo<ChatJump>(() => ({ target: jumpTarget, done: (id) => setJumpTarget((cur) => (cur?.id === id ? null : cur)) }), [jumpTarget]);
   const threadLinks: ThreadLinks = {
     open: (id) => {
       setOpenThread(id);
@@ -238,9 +277,10 @@ export function ITrackie({
 
   return (
     <ChatDraftsContext.Provider value={drafts}>
+    <ChatJumpContext.Provider value={jump}>
     <div className={blurredVision(view) ? "hud-card itrackie blurred-vision" : "hud-card itrackie"}>
       <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} canShare={view.canShareReports} onShare={onShareReport} />
-      <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as TabId)}>
+      <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as ITrackieTab)}>
         <Tabs.List className="itrackie-tabs">
           {alive && <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} badgeAlert={roomAlert} />}
           <IconTab value="announcements" src={TAB_ICONS.announcements} label={tabLabel("announcements", t("itrackie.tabs.announcements"))} badge={unread.announcements} />
@@ -257,6 +297,7 @@ export function ITrackie({
             />
           )}
           {graveyard && <IconTab value="graveyard" src={TAB_ICONS.graveyard} label={tabLabel("graveyard", t("itrackie.tabs.graveyard"))} badge={unread.graveyard} />}
+          {searchable && <IconTab value="search" src={TAB_ICONS.search} label={t("itrackie.tabs.search")} />}
         </Tabs.List>
         <div className="cut-card itrackie-card">
           {/* An open thread or private channel is titled by its own name (the tab already says which), with the way back to
@@ -383,10 +424,26 @@ export function ITrackie({
           <Tabs.Panel className="itrackie-panel" value="private" aria-label={t(TAB_TITLES.private)} keepMounted>
             <PrivateChannels view={view} active={activeTab === "private"} open={shownChannel?.id ?? null} onOpen={setOpenChannel} pane={channelPane} onPane={setChannelPane} composing={composingPlan} onComposing={setComposingPlan} onChat={onChat} onToggle={onToggle} {...channels} />
           </Tabs.Panel>
+
+          {searchable && (
+            <Tabs.Panel className="itrackie-panel" value="search" aria-label={t(TAB_TITLES.search)} keepMounted>
+              <ChatSearchPanel
+                threads={view.threads}
+                privateChannels={view.privateChannels}
+                players={view.players}
+                youId={view.you.id}
+                youCharacter={view.you.character}
+                cyclesPerDay={view.config.cyclesPerDay}
+                quiet={quiet}
+                onOpen={openHit}
+              />
+            </Tabs.Panel>
+          )}
         </div>
         <TabOutline />
       </Tabs.Root>
     </div>
+    </ChatJumpContext.Provider>
     </ChatDraftsContext.Provider>
   );
 }

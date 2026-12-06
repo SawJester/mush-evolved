@@ -1175,6 +1175,7 @@
     "slow_down": "Más despacio.",
     "note_refused": "No se pudo guardar esa nota.",
     "too_many_messages": "Estás enviando mensajes demasiado rápido.",
+    "too_many_searches": "Espera unos segundos antes de volver a buscar.",
     "malformed_message": "No se entendió esa petición.",
     "server_error": "Hubo un problema en el servidor: puede que no se haya enviado. Compruébalo antes de volver a intentarlo.",
     "no_game": "No hay ninguna partida en curso.",
@@ -1530,7 +1531,8 @@
       "global": "Chat global",
       "threads": "Hilos",
       "mush": "Canal Mush",
-      "graveyard": "Cementerio"
+      "graveyard": "Cementerio",
+      "search": "Búsqueda"
     },
     "roomEmpty": "Todavía no hay eventos.",
     "roomPlaceholder": "Hablar en la sala…",
@@ -1621,6 +1623,20 @@
       "isShared": "Compartido",
       "list": "Hilos de las expediciones",
       "placeholder": "Comentar esta expedición…"
+    },
+    "search": {
+      "label": "Buscar en el chat",
+      "placeholder": "Buscar mensajes…",
+      "go": "Buscar",
+      "tooShort": "Escribe al menos {{min}} caracteres.",
+      "searching": "Buscando…",
+      "none": "No se encontraron mensajes.",
+      "count_one": "{{count}} mensaje encontrado",
+      "count_many": "{{count}} mensajes encontrados",
+      "count_other": "{{count}} mensajes encontrados",
+      "countMore": "{{shown}}+ mensajes encontrados: se muestran los {{shown}} más recientes.",
+      "results": "Resultados de la búsqueda",
+      "goTo": "Ir al mensaje en {{place}}, {{when}}"
     }
   },
   "bond": {

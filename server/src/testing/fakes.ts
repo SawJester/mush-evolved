@@ -10,8 +10,13 @@ export class FakeStorage {
   alarm: number | null = null;
 
   // Copies in and out, as Durable Object storage does (structured clone), so a stored value never shares objects with the room.
-  async get<T>(key: string): Promise<T | undefined> {
-    return structuredClone(this.data.get(key)) as T | undefined;
+  // Several keys at once give a Map of the ones found (at most 128 keys, as Durable Object storage allows).
+  async get<T>(key: string): Promise<T | undefined>;
+  async get<T>(keys: string[]): Promise<Map<string, T>>;
+  async get<T>(keys: string | string[]): Promise<T | undefined | Map<string, T>> {
+    if (typeof keys === "string") return structuredClone(this.data.get(keys)) as T | undefined;
+    if (keys.length > 128) throw new Error("storage.get takes at most 128 keys");
+    return new Map(keys.filter((k) => this.data.has(k)).map((k) => [k, structuredClone(this.data.get(k)) as T]));
   }
   async put(keyOrEntries: string | Record<string, unknown>, value?: unknown): Promise<void> {
     if (typeof keyOrEntries === "string") this.data.set(keyOrEntries, structuredClone(value));

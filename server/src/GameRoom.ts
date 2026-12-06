@@ -19,6 +19,8 @@ import {
   chatMarkKey,
   chatPageSource,
   chatPageView,
+  chatSearchResults,
+  chatSearchScan,
   bodyOf,
   baseLineup,
   CHEAT_ROOM,
@@ -329,6 +331,8 @@ export class GameRoom extends Server<Env> {
   private chatLimiter = new RateLimiter(5, 10_000);
   /** Per seat, chat pages asked for (#355): chat's numbers, but apart from it, so reading back never stops you posting. */
   private pageLimiter = new RateLimiter(5, 10_000);
+  /** Per seat, chat searches (#617): one per 10 s, since one may read every stored page of the game. */
+  private searchLimiter = new RateLimiter(1, 10_000);
   /**
    * Per seat, read updates: chat's counts (#400) and the room log's point (#513). The client sends each at most once
    * every 5 s per tab, so this is room for a few tabs.
@@ -1058,6 +1062,7 @@ export class GameRoom extends Server<Env> {
     leaveShip: (_msg, { playerId, by }) => this.leaveShip(playerId, by),
     spawnBot: (msg, { playerId }) => this.spawnBots(playerId, msg.character),
     chatPage: (msg, { connection, playerId, by }) => this.sendChatPage(connection, playerId, by, msg.channel, msg.page),
+    chatSearch: (msg, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, msg.query),
     // Read state (#400): stored per seat, never an input, and never answered, so a refusal, a rate limit and a count
     // that is no news look the same. Bot seats keep none.
     chatRead: async (msg, { connection, playerId }) => {
@@ -1445,6 +1450,39 @@ export class GameRoom extends Server<Env> {
     const body = this.body(seat);
     const messages = this.game && body ? chatPageView(this.game, body, channel, page, stored) : null;
     this.send(conn, messages ? { type: "chatPage", channel, page, messages } : { type: "error", message: CHAT_PAGE_UNAVAILABLE });
+  }
+
+  /**
+   * Answers a `chatSearch` (#617, chatSearch.ts). The scan copies the pages held in the state before the first read,
+   * so a page sealing meanwhile is neither lost nor read twice; stored pages are read in rounds, 128 keys a call. The
+   * hits are then checked again for the body the seat plays now (`chatSearchResults`). Not an input: nothing is
+   * recorded and no view changes. The only error is the rate limit (a bad query fails to parse).
+   */
+  private async sendChatSearch(conn: Connection, seat: PlayerId, by: PlayerId, query: string): Promise<void> {
+    if (!this.allow(this.searchLimiter, seat)) {
+      this.send(conn, { type: "error", message: "too_many_searches" });
+      return;
+    }
+    const body = this.game?.players.find((p) => p.id === by);
+    // No body, no channels: the same empty answer as a search that found nothing.
+    let candidates: ChatMessage[] = [];
+    if (this.game && body) {
+      const scan = chatSearchScan(this.game, body, query);
+      let step = scan.next();
+      while (!step.done) {
+        const keys = step.value;
+        const got = new Map<string, ChatMessage[]>();
+        for (let i = 0; i < keys.length; i += 128) {
+          for (const [key, page] of await this.ctx.storage.get<ChatMessage[]>(keys.slice(i, i + 128))) got.set(key, page);
+        }
+        step = scan.next(got);
+      }
+      candidates = step.value;
+    }
+    // The body again: a Transfer may have moved the seat while storage was read.
+    const now = this.body(seat);
+    const { hits, more } = this.game && now ? chatSearchResults(this.game, now, candidates) : { hits: [], more: false };
+    this.send(conn, { type: "chatSearch", query, hits, more });
   }
 
   /** A seat's open connections, except `except`. */

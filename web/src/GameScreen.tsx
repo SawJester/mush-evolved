@@ -14,6 +14,7 @@ import { shareUnchanged } from "./shareView.ts";
 import { gameSocket, type SeatTicket } from "./net.ts";
 import { showError } from "./Toasts.tsx";
 import { ChatPagesProvider, useChatPageCache } from "./chatPages.tsx";
+import { ChatSearchProvider, useChatSearchClient } from "./chatSearchClient.tsx";
 import { ChatReadProvider, chatReadKey, createChatReadStore } from "./chatRead.ts";
 import { createNotesStore, NotesProvider } from "./notes.ts";
 import { LogReadProvider, createLogReadStore, logReadKey } from "./logRead.ts";
@@ -37,6 +38,9 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const send = useCallback((msg: GameClientMessage) => socketRef.current?.send(JSON.stringify(msg)), []);
   const chatPages = useChatPageCache(send);
   const handleChatPages = chatPages.handle;
+  // The iTrackie's Search tab (#618): its latest query and answer.
+  const chatSearch = useChatSearchClient(send);
+  const handleChatSearch = chatSearch.handle;
   // How far this seat has read each channel (#400): one store per seat ticket.
   const chatRead = useMemo(() => createChatReadStore({ key: chatReadKey(ticket.roomId, ticket.token), send }), [ticket, send]);
   // How far this seat has read the room log (#513): one store per seat ticket.
@@ -80,6 +84,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         notes.fromServer(msg.notes);
       } else if (handleChatPages(msg)) {
         // A fetched page, or ticks on one (chatPages.tsx).
+      } else if (handleChatSearch(msg)) {
+        // A search's answer (chatSearchClient.tsx); a refusal falls through to the toast.
       } else if (msg.type === "error") showError(i18n.t(`errors.${msg.message}` as never, { defaultValue: msg.message, max: MAX_CHAT_LENGTH, lines: MAX_CHAT_LINES }));
     });
     // 4001 = invalid seat token (e.g. the local server was restarted). 4002 = the ship can't be loaded by this build
@@ -127,11 +133,12 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       notes.dispose();
       socket.close();
     };
-  }, [ticket, onLeave, handleChatPages, chatRead, logRead, notes]);
+  }, [ticket, onLeave, handleChatPages, handleChatSearch, chatRead, logRead, notes]);
 
   if (!view) return <main className="connecting loading">{t("common.connecting")}</main>;
   return (
     <ChatPagesProvider value={chatPages.value}>
+    <ChatSearchProvider value={chatSearch.value}>
     <ChatReadProvider value={chatRead}>
     <LogReadProvider value={logRead}>
     <NotesProvider value={notes}>
@@ -152,6 +159,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     </NotesProvider>
     </LogReadProvider>
     </ChatReadProvider>
+    </ChatSearchProvider>
     </ChatPagesProvider>
   );
 }

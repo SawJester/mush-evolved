@@ -1,0 +1,190 @@
+// Chat search (#617, epic #596): player-written chat across every channel a seat reads now, stored pages included,
+// with the access rules of a chat page, checked at the start and again on the state the answer is built from.
+import { describe, expect, it } from "vitest";
+import { CHAT_PAGE, chatSearchQuery, createChannel, leaveChannel, pushChat, sendChat, takeChatOutbox } from "../src/chat.ts";
+import { CHAT_SEARCH_HITS, chatSearchResults, chatSearchScan, plainText, searchChatNow, searchFold } from "../src/chatSearch.ts";
+import { DEFAULT_CONFIG } from "../src/config.ts";
+import { ITRACKIE_ITEM } from "../src/itemIds.ts";
+import { parseGameMessage } from "../src/protocol.ts";
+import { createGame } from "../src/rules.ts";
+import { GRAVEYARD_CHANNEL, MUSH_CHANNEL, type ChannelId, type ChatMessage, type GameState, type PlayerId } from "../src/types.ts";
+import { clone, makeSeats, must, player } from "./support.ts";
+
+const seats = makeSeats(4, "others");
+/** Default config without the opening hunter wave, so global chat starts empty at seq 0. */
+const CONFIG = { ...DEFAULT_CONFIG, hunters: { ...DEFAULT_CONFIG.hunters, openingWave: 0 } };
+
+/** A game and a store that keeps every sealed page, as the server does after each input. */
+function game() {
+  const store = new Map<string, ChatMessage[]>();
+  let state = createGame(seats, CONFIG, 1);
+  const keep = () => {
+    for (const { channel, page, messages } of takeChatOutbox(state).sealed) store.set(`chat:${channel}:${page}`, messages);
+  };
+  const say = (by: PlayerId, channel: ChannelId, text: string) => {
+    state = must(sendChat(state, by, channel, text));
+    keep();
+  };
+  return {
+    store,
+    say,
+    get state() {
+      return state;
+    },
+    set state(s: GameState) {
+      state = s;
+      keep();
+    },
+    search: (by: PlayerId, query: string, s: GameState = state) => searchChatNow(s, by, query, (key) => store.get(key)),
+  };
+}
+const texts = (r: { hits: { text: string }[] }) => r.hits.map((h) => h.text);
+
+describe("chat search matching", () => {
+  it("strips Markdown line syntax and escapes, keeping the words", () => {
+    expect(plainText("> quoted\n# Title\n- [x] done\n1. first\n***\n\\*not em\\*")).toBe("quoted\nTitle\ndone\nfirst\n\n*not em*");
+  });
+
+  it("folds case, accents, ligatures, emphasis and whitespace", () => {
+    expect(searchFold("Œuvre  ÉTÉ\næther **bold** _it_ `code` ~~gone~~")).toBe("oeuvre ete aether bold it code gone");
+    expect(searchFold("ñandú")).toBe("nandu");
+  });
+
+  it("finds a message whatever its case, accents or Markdown", () => {
+    const g = game();
+    g.say("p0", "global", "Le **Mush** est à l'_infirmerie_");
+    g.say("p0", "global", "rien");
+    expect(texts(g.search("p1", "mush est a"))).toEqual(["Le **Mush** est à l'_infirmerie_"]);
+    expect(texts(g.search("p1", "L'INFIRMERIE"))).toHaveLength(1);
+    expect(texts(g.search("p1", "zzz"))).toEqual([]);
+  });
+
+  it("only takes queries of 2 to 100 characters, trimmed", () => {
+    expect(chatSearchQuery(" ab ")).toBe("ab");
+    expect(chatSearchQuery("a")).toBeNull();
+    expect(chatSearchQuery("a".repeat(101))).toBeNull();
+    expect(chatSearchQuery(42)).toBeNull();
+    expect(parseGameMessage(JSON.stringify({ type: "chatSearch", query: "  hello " }))).toEqual({ type: "chatSearch", query: "hello" });
+    expect(parseGameMessage(JSON.stringify({ type: "chatSearch", query: " x " }))).toBeNull();
+  });
+
+  it("never matches a system message, and a query of only markers finds nothing", () => {
+    const g = game();
+    g.say("p0", "global", "joined the crew");
+    const s = clone(g.state);
+    pushChat(s, "global", { from: null, isBot: false, text: "", system: { key: "joined", params: {} } });
+    expect(texts(g.search("p1", "joined", s))).toEqual(["joined the crew"]);
+    expect(g.search("p1", "**").hits).toEqual([]);
+  });
+});
+
+describe("chat search results", () => {
+  it("cover every page of the game, newest first across channels, without ids", () => {
+    const g = game();
+    g.say("p0", "global", "needle first");
+    for (let i = 0; i < 3 * CHAT_PAGE; i++) g.say("p0", "global", `filler ${i}`);
+    g.say("p0", "botany", "needle botany");
+    g.say("p0", "global", "needle last");
+    expect(g.store.has("chat:global:0")).toBe(true);
+    expect(g.state.chat.some((m) => m.text === "needle first")).toBe(false);
+    const r = g.search("p1", "needle");
+    expect(texts(r)).toEqual(["needle last", "needle botany", "needle first"]);
+    expect(r.more).toBe(false);
+    for (const h of r.hits) expect(h).not.toHaveProperty("id");
+  });
+
+  it("keep the newest 50, say there were more, and stop reading a channel once it has enough", () => {
+    const g = game();
+    for (let i = 0; i < 4 * CHAT_PAGE; i++) g.say("p0", "global", `hit ${i}`);
+    const r = g.search("p1", "hit");
+    expect(r.hits).toHaveLength(CHAT_SEARCH_HITS);
+    expect(r.hits[0]!.text).toBe(`hit ${4 * CHAT_PAGE - 1}`);
+    expect(r.more).toBe(true);
+    // The two held pages give 100 hits: no stored page is read.
+    const scan = chatSearchScan(g.state, player(g.state, "p1"), "hit");
+    expect(scan.next().done).toBe(true);
+  });
+
+  it("read a page that seals mid-search from the copy taken at the start: none lost, none twice", () => {
+    const g = game();
+    for (let i = 0; i < 2 * CHAT_PAGE; i++) g.say("p0", "global", i === 0 ? "needle oldest" : `filler ${i}`);
+    g.say("p0", "global", "needle a");
+    g.say("p0", "botany", "x");
+    for (let i = 0; i < 2 * CHAT_PAGE; i++) g.say("p0", "botany", `b ${i}`);
+    const before = g.state;
+    const scan = chatSearchScan(before, player(before, "p1"), "needle");
+    const keys = scan.next();
+    expect(keys.done).toBe(false);
+    // Meanwhile global's page 2, held when the scan began, leaves the state as page 4 begins.
+    for (let i = 0; i < 2 * CHAT_PAGE; i++) g.say("p0", "global", `more ${i}`);
+    expect(g.state.chat.some((m) => m.text === "needle a")).toBe(false);
+    let step = scan.next(new Map((keys.value as string[]).map((k) => [k, g.store.get(k)])));
+    while (!step.done) step = scan.next(new Map(step.value.map((k) => [k, g.store.get(k)])));
+    expect(texts(chatSearchResults(g.state, "p1", step.value))).toEqual(["needle a", "needle oldest"]);
+  });
+});
+
+describe("chat search never leaks", () => {
+  it("skips a private channel you aren't in or have left, and one deleted mid-search", () => {
+    const g = game();
+    g.state = must(createChannel(g.state, "p0", "", ["p1"]));
+    const channel = g.state.channels.at(-1)!.id;
+    g.say("p0", channel, "secret plan");
+    expect(texts(g.search("p1", "secret"))).toEqual(["secret plan"]);
+    expect(texts(g.search("p2", "secret"))).toEqual([]);
+    const scan = chatSearchScan(g.state, player(g.state, "p1"), "secret");
+    const step = scan.next();
+    g.state = must(leaveChannel(g.state, "p1", channel));
+    expect(texts(g.search("p1", "secret"))).toEqual([]);
+    // Every member gone: the channel is deleted, and a search begun before that finds nothing either.
+    g.state = must(leaveChannel(g.state, "p0", channel));
+    expect(step.done).toBe(true);
+    expect(texts(chatSearchResults(g.state, "p1", step.value as ChatMessage[]))).toEqual([]);
+    expect(texts(chatSearchResults(g.state, "p0", step.value as ChatMessage[]))).toEqual([]);
+  });
+
+  it("checks the body playing the seat at the end: a Transfer mid-search drops what the new body can't read", () => {
+    const g = game();
+    g.state = must(createChannel(g.state, "p0", "", ["p1"]));
+    const channel = g.state.channels.at(-1)!.id;
+    g.say("p0", channel, "secret plan");
+    const step = chatSearchScan(g.state, player(g.state, "p1"), "secret").next();
+    expect(texts(chatSearchResults(g.state, "p1", step.value as ChatMessage[]))).toEqual(["secret plan"]);
+    // The seat now plays p2, who isn't in the channel.
+    expect(texts(chatSearchResults(g.state, "p2", step.value as ChatMessage[]))).toEqual([]);
+  });
+
+  it("skips whispers you didn't hear", () => {
+    const g = game();
+    g.say("p0", "global", "word one");
+    g.say("p0", "global", "word two");
+    const deaf = clone(g.state);
+    player(deaf, "p1").unheard = { global: [[1, 2]] };
+    expect(texts(g.search("p1", "word", deaf))).toEqual(["word one"]);
+  });
+
+  it("keeps the Mush channel from humans and the Graveyard from the living", () => {
+    const g = game();
+    const mush = g.state.players.find((p) => p.role === "mush")!;
+    const human = g.state.players.find((p) => p.role !== "mush" && !p.modifiers.includes("immunity"))!;
+    g.say(mush.id, MUSH_CHANNEL, "spores tonight");
+    expect(texts(g.search(mush.id, "spores"))).toEqual(["spores tonight"]);
+    expect(texts(g.search(human.id, "spores"))).toEqual([]);
+
+    const s = clone(g.state);
+    player(s, human.id).alive = false;
+    s.chatSeq[GRAVEYARD_CHANNEL] = 0;
+    pushChat(s, GRAVEYARD_CHANNEL, { from: human.id, isBot: false, text: "ghost words" });
+    expect(texts(g.search(human.id, "ghost", s))).toEqual(["ghost words"]);
+    const living = s.players.find((p) => p.alive && p.id !== mush.id)!;
+    expect(texts(g.search(living.id, "ghost", s))).toEqual([]);
+  });
+
+  it("skips every channel but the room's without an iTrackie", () => {
+    const g = game();
+    g.say("p0", "global", "word global");
+    const bare = clone(g.state);
+    bare.items = bare.items.filter((i) => !(i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p2"));
+    expect(texts(g.search("p2", "word", bare))).toEqual([]);
+  });
+});

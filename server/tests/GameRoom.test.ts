@@ -810,6 +810,101 @@ describe("GameRoom persistence", () => {
     }
   });
 
+  describe("chatSearch (#617)", () => {
+    type Search = Extract<GameServerMessage, { type: "chatSearch" }>;
+    /** c0 and c1 share a private channel; c2 isn't in it. c0 posts `texts` there, past the chat rate limit. */
+    async function searchRoom(texts: string[]) {
+      const { room, storage } = await newRoom(3);
+      const [c0, c1, c2] = ["tok0", "tok1", "tok2"].map((t) => connect(room, t)) as [Conn, Conn, Conn];
+      await send(room, c0, { type: "createChannel", name: "crew", members: [lastView(c1).you.id] });
+      const channel = lastView(c0).privateChannels[0]!.id;
+      const say = async (text: string) => {
+        vi.setSystemTime(Date.now() + 2_001);
+        await send(room, c0, { type: "chat", channel, text });
+      };
+      for (const text of texts) await say(text);
+      return { room, storage, c0, c1, c2, channel, say };
+    }
+    /** Holds every multi-key storage read until `release`, so the test can act while a search waits on storage. */
+    function holdReads(storage: { get: (keys: never) => Promise<unknown> }) {
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      const real = storage.get.bind(storage);
+      const get = vi.spyOn(storage, "get").mockImplementation((async (keys: string | string[]) => {
+        if (Array.isArray(keys)) await gate;
+        return real(keys as never);
+      }) as never);
+      return { get, release };
+    }
+    const settle = async () => {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    };
+    const filler = (n: number, tag: string) => Array.from({ length: n }, (_, i) => `${tag} ${i}`);
+
+    it("finds stored and held messages newest first, without ids, for members only; not recorded; rate-limited", async () => {
+      vi.useFakeTimers({ now: 1_000_000 });
+      try {
+        const { room, storage, c1, c2 } = await searchRoom(["needle old", ...filler(2 * CHAT_PAGE, "x"), "needle new"]);
+        await send(room, c1, { type: "chatSearch", query: "NEEDLE" });
+        const answer = c1.messages<GameServerMessage>().at(-1) as Search;
+        expect(answer).toMatchObject({ type: "chatSearch", query: "NEEDLE", more: false });
+        expect(answer.hits.map((h) => h.text)).toEqual(["needle new", "needle old"]);
+        for (const h of answer.hits) expect(h).not.toHaveProperty("id");
+        // Not a member: the same answer as nothing found, no error.
+        await send(room, c2, { type: "chatSearch", query: "needle" });
+        expect(c2.messages<GameServerMessage>().at(-1)).toEqual({ type: "chatSearch", query: "needle", hits: [], more: false });
+        const record = [...(await storage.list({ prefix: "input:" })).values()] as RecordedInput[];
+        expect(record.some((r) => (r.input.type as string) === "chatSearch")).toBe(false);
+        // One search per 10 s per seat; a bad query doesn't parse.
+        await send(room, c1, { type: "chatSearch", query: "needle" });
+        expect(c1.messages<GameServerMessage>().at(-1)).toEqual({ type: "error", message: "too_many_searches" });
+        vi.setSystemTime(Date.now() + 10_001);
+        await send(room, c1, { type: "chatSearch", query: "n" });
+        expect(c1.messages<GameServerMessage>().at(-1)).toEqual({ type: "error", message: "malformed_message" });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("loses no hit and doubles none when a page seals while storage is read", async () => {
+      vi.useFakeTimers({ now: 1_000_000 });
+      try {
+        // Seq 0 is c1's join line, so "needle a" (seq 100) opens page 2, which is held in the state.
+        const { room, storage, c1, say } = await searchRoom(["needle old", ...filler(2 * CHAT_PAGE - 2, "x"), "needle a"]);
+        const { get, release } = holdReads(storage);
+        const pending = send(room, c1, { type: "chatSearch", query: "needle" });
+        await settle();
+        expect(get).toHaveBeenCalled();
+        // Page 2 leaves the state (stored) as page 4 begins.
+        for (const text of filler(2 * CHAT_PAGE, "y")) await say(text);
+        release();
+        await pending;
+        const answer = c1.messages<GameServerMessage>().at(-1) as Search;
+        expect(answer.hits.map((h) => h.text)).toEqual(["needle a", "needle old"]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("drops the hits of a channel deleted while storage is read", async () => {
+      vi.useFakeTimers({ now: 1_000_000 });
+      try {
+        const { room, storage, c0, c1, channel } = await searchRoom(["needle old", ...filler(2 * CHAT_PAGE, "x"), "needle new"]);
+        const { release } = holdReads(storage);
+        const pending = send(room, c1, { type: "chatSearch", query: "needle" });
+        await settle();
+        await send(room, c1, { type: "leaveChannel", channel });
+        await send(room, c0, { type: "leaveChannel", channel });
+        expect(storage.data.has(chatPageKey(channel, 0))).toBe(false);
+        release();
+        await pending;
+        expect(c1.messages<GameServerMessage>().at(-1)).toEqual({ type: "chatSearch", query: "needle", hits: [], more: false });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   it("stores each sealed chat page beside the snapshot, and deletes a private channel's pages with it (#355)", async () => {
     vi.useFakeTimers({ now: 1_000_000 });
     try {

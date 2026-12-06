@@ -18,6 +18,7 @@ import { ChatInput } from "./ChatInput.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { useLazyPopup } from "./lazyPopup.ts";
 import { RECENT_ICON, SHIP_RESOURCE_ICONS, TAB_ICONS } from "../art/assets.ts";
+import { revealJumped, useJumpTarget } from "./chatJump.ts";
 import type { ReactNode } from "react";
 
 /** What global chat's messages link to: the thread started from one, or the form to start one. */
@@ -102,6 +103,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   const marking = useReadMarking(channel, total, paging.latest, readable, live, unheard, unread);
   // After `useReadMarking`: its effect marks arrivals in view first, so this one sees them as read.
   const unreadBar = useUnreadBar(channel, total, active && readable, live, view.you.id, paging, unheard, marking.feed);
+  useJump(channel, readable, paging, marking.feed);
   const rows = readable && messages.length > 0;
   return (
     <div className="thread">
@@ -354,6 +356,35 @@ function useUnreadBar(
       } else if (el.current) reveal(el.current, focus);
     },
   };
+}
+
+/**
+ * Going to a message from outside (#618, chatJump.ts): turns to its page (the cache fetches a stored one), then, once
+ * that page is shown, scrolls to the message and highlights it. Like the unread bar's jump, the scroll runs after
+ * `Scroller`'s own (a child's effects run first). A message not found on its page (no longer readable) is given up on.
+ */
+function useJump(channel: ChannelId, readable: boolean, paging: Paging, feed: React.RefObject<HTMLOListElement | null>) {
+  const { target, done } = useJumpTarget(channel);
+  const started = useRef<number | null>(null);
+  const waiting = useRef<{ id: number; seq: number; focus: boolean } | null>(null);
+  useEffect(() => {
+    if (!target || started.current === target.id) return;
+    started.current = target.id;
+    if (!readable) {
+      done(target.id);
+      return;
+    }
+    waiting.current = target;
+    paging.go(chatPageOf(target.seq));
+  });
+  useEffect(() => {
+    const w = waiting.current;
+    if (!w || paging.loading || paging.page !== chatPageOf(w.seq)) return;
+    waiting.current = null;
+    done(w.id);
+    const row = feed.current?.querySelector<HTMLElement>(`li[data-seq="${w.seq}"]`);
+    if (row) revealJumped(row, w.focus);
+  });
 }
 
 /**

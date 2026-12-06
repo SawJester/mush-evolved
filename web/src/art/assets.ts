@@ -620,7 +620,7 @@ export const TAB_ICONS = {
   pilgred: uiIcons["pa_pilgred"]!,
   health: uiIcons["pa_heal"]!,
   private: uiIcons["private"]!,
-  items: uiIcons["search"]!,
+  search: uiIcons["search"]!,
   mushChat: uiIcons["spore"]!,
   graveyard: uiIcons["dead"]!,
   announcements: uiIcons["tip"]!,

@@ -1175,6 +1175,7 @@
     "slow_down": "Doucement.",
     "note_refused": "Cette note n'a pas pu être enregistrée.",
     "too_many_messages": "Vous envoyez des messages trop vite.",
+    "too_many_searches": "Attendez quelques secondes avant de chercher à nouveau.",
     "malformed_message": "Cette requête n'a pas été comprise.",
     "server_error": "Un problème est survenu sur le serveur : l'envoi n'a peut-être pas abouti. Vérifiez avant de réessayer.",
     "no_game": "Aucune partie en cours.",
@@ -1530,7 +1531,8 @@
       "global": "Chat général",
       "threads": "Fils",
       "mush": "Canal Mush",
-      "graveyard": "Cimetière"
+      "graveyard": "Cimetière",
+      "search": "Recherche"
     },
     "roomEmpty": "Aucun événement pour l'instant.",
     "roomPlaceholder": "Parler à la salle…",
@@ -1621,6 +1623,20 @@
       "isShared": "Partagé",
       "list": "Fils des expéditions",
       "placeholder": "Discuter de cette expédition…"
+    },
+    "search": {
+      "label": "Rechercher dans les discussions",
+      "placeholder": "Rechercher des messages…",
+      "go": "Chercher",
+      "tooShort": "Tapez au moins {{min}} caractères.",
+      "searching": "Recherche en cours…",
+      "none": "Aucun message trouvé.",
+      "count_one": "{{count}} message trouvé",
+      "count_many": "{{count}} messages trouvés",
+      "count_other": "{{count}} messages trouvés",
+      "countMore": "{{shown}}+ messages trouvés : les {{shown}} plus récents sont affichés.",
+      "results": "Résultats de la recherche",
+      "goTo": "Aller au message dans {{place}}, {{when}}"
     }
   },
   "bond": {

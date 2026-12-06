@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
 import { createChannel, sendChat } from "../src/chat.ts";
+import { searchChatNow } from "../src/chatSearch.ts";
 import { killPlayer } from "../src/death.ts";
 import { addDisease } from "../src/diseases.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
@@ -106,6 +107,15 @@ describe("radio piracy", () => {
     const later = must(createChannel(s, "p2", "", ["p1"]));
     const second = later.channels.at(-1)!.id;
     expect(texts(chat(later, "p2", second, "hi"), "p0", second)).toEqual(["hi"]);
+  });
+
+  it("lets a search find the target's private channel only from the hack on (#617)", () => {
+    const { s: open, channel } = privateChannel(ship());
+    const s = chat(hack(open), "p2", channel, "after");
+    const found = searchChatNow(s, "p0", "after", () => undefined).hits.map((m) => m.text);
+    expect(found).toEqual(["after"]);
+    expect(searchChatNow(s, "p0", "before", () => undefined).hits).toEqual([]);
+    expect(searchChatNow(reset(s), "p0", "after", () => undefined).hits).toEqual([]);
   });
 
   it("posts as the target where they can post; everyone but the target sees it, and it is never unread for them", () => {

@@ -1158,6 +1158,7 @@
     "slow_down": "Slow down.",
     "note_refused": "That note couldn't be saved.",
     "too_many_messages": "You're sending messages too quickly.",
+    "too_many_searches": "Wait a few seconds before searching again.",
     "malformed_message": "That request wasn't understood.",
     "server_error": "Something went wrong on the server, so that may not have gone through. Check before sending it again.",
     "no_game": "There is no game running.",
@@ -1510,7 +1511,8 @@
       "global": "Global chat",
       "threads": "Threads",
       "mush": "Mush channel",
-      "graveyard": "Graveyard"
+      "graveyard": "Graveyard",
+      "search": "Search"
     },
     "roomEmpty": "No events yet.",
     "roomPlaceholder": "Say something to the room…",
@@ -1598,6 +1600,19 @@
       "isShared": "Shared",
       "list": "Expedition threads",
       "placeholder": "Discuss this expedition…"
+    },
+    "search": {
+      "label": "Search chat",
+      "placeholder": "Search messages…",
+      "go": "Search",
+      "tooShort": "Type at least {{min}} characters.",
+      "searching": "Searching…",
+      "none": "No messages found.",
+      "count_one": "{{count}} message found",
+      "count_other": "{{count}} messages found",
+      "countMore": "{{shown}}+ messages found: the newest {{shown}} are shown.",
+      "results": "Search results",
+      "goTo": "Go to the message in {{place}}, {{when}}"
     }
   },
   "bond": {
