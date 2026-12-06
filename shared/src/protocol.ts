@@ -284,6 +284,8 @@ export const TOO_MANY_SOCKETS_CLOSE = 4029;
  * remembered ids. The model key is held in memory only, so a resend is harmless.
  */
 export const NEVER_ACKED_TYPES = ["ping", "walk", "chatRead", "logRead", "chatPage", "setModel", "clearModel"] as const satisfies readonly (GameClientMessage["type"] | "ping")[];
+/** A client message the server acks, so one that may carry a `reqId` (#590: never a `walk`). */
+export type AckedClientMessage = Exclude<GameClientMessage, { type: (typeof NEVER_ACKED_TYPES)[number] }>;
 /** A request id: what a client sends as `reqId` and gets back in its `ack`. */
 const REQ_ID = /^[\w-]{1,64}$/;
 

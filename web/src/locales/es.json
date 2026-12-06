@@ -1061,6 +1061,8 @@
     "missionIssuedToday": "Ya se ha dado una misión hoy. El límite se reinicia al día siguiente.",
     "pheromodemUsedToday": "El Feromódem ya se ha consultado hoy. Se podrá consultar de nuevo al día siguiente.",
     "cpuPriorityChangedToday": "Ya has cambiado la prioridad de la CPU hoy. El límite se reinicia al día siguiente.",
+    "offline": "Reconectando con la nave: las acciones esperan a que vuelva la conexión.",
+    "mayNotHaveGoneThrough": "Puede que esa acción no se haya realizado. Revisa la sala antes de volver a intentarlo.",
     "lacksAp": "No tienes suficientes PA: cuesta {{need}} y tienes {{have}}.",
     "onCooldown_one": "Lista de nuevo en {{count}} ciclo.",
     "onCooldown_other": "Lista de nuevo en {{count}} ciclos.",

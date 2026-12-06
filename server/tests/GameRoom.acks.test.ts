@@ -1,8 +1,8 @@
 // Request ids, acks, dedup and ping/pong on the game socket (#587).
-import { CHAT_CHANNELS, MAX_MESSAGE_BYTES, PING_FRAME, type GameServerMessage, type GameState } from "@mush2/shared";
+import { CHAT_CHANNELS, legalIn, MAX_MESSAGE_BYTES, PING_FRAME, type GameServerMessage, type GameState } from "@mush2/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeServer, FakeStorage } from "../src/testing/fakes.ts";
-import { asRoom, CHEATS, connect, DEV, gameOf, lastMsg, newRoom, send, type Conn, type Room } from "./gameRoomHarness.ts";
+import { asRoom, CHEATS, connect, DEV, gameOf, lastMsg, lastView, newRoom, send, type Conn, type Room } from "./gameRoomHarness.ts";
 
 // Mocked before the harness imports GameRoom, so the room extends the fake server.
 vi.mock("partyserver", () => ({ Server: FakeServer }));
@@ -37,6 +37,21 @@ describe("GameRoom acks and dedup (#587)", () => {
     // The chat limit (5 per 10 s) saw one message.
     for (let i = 0; i < 4; i++) await send(room, a, chat(`more ${i}`, `r-more-${i}`));
     expect(acks(a).slice(-4)).toEqual([0, 1, 2, 3].map((i) => ({ type: "ack", id: `r-more-${i}` })));
+  });
+
+  it("applies a repeated action reqId once and acks both copies (#590)", async () => {
+    const { room, storage } = await newRoom();
+    const a = connect(room, "tok0");
+    const move = legalIn(lastView(a)).find((x) => x.type === "move")!;
+    const msg = { type: "action", action: move, reqId: "r-move" };
+    await send(room, a, msg);
+    await send(room, a, msg);
+    expect(acks(a)).toEqual([
+      { type: "ack", id: "r-move" },
+      { type: "ack", id: "r-move" },
+    ]);
+    expect(errors(a)).toEqual([]);
+    expect([...storage.data.keys()].filter((k) => k.startsWith("input:"))).toHaveLength(1);
   });
 
   it("sends the ack before the new view", async () => {

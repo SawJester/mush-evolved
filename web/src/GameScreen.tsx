@@ -2,7 +2,7 @@
 // view-only GameView's intents back. Everything on screen is GameView's.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, TOO_MANY_SOCKETS_CLOSE, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView } from "@mush2/shared";
+import { TOO_MANY_SOCKETS_CLOSE, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView } from "@mush2/shared";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { GameView } from "./GameView.tsx";
@@ -14,6 +14,7 @@ import { gameSocket, type SeatTicket } from "./net.ts";
 import { addAckListener, createGameTransport, type GameTransport, type OwnedGameTransport } from "./gameTransport.ts";
 import { GameTransportProvider } from "./gameTransportContext.tsx";
 import { showError } from "./Toasts.tsx";
+import { refusalText } from "./reliableSubmit.ts";
 import { ReconnectingPill } from "./ReconnectingPill.tsx";
 import { ChatPagesProvider, useChatPageCache } from "./chatPages.tsx";
 import { ChatSearchProvider, useChatSearchClient } from "./chatSearchClient.tsx";
@@ -142,7 +143,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         // A fetched page, or ticks on one (chatPages.tsx).
       } else if (handleChatSearch(msg)) {
         // A search's answer (chatSearchClient.tsx); a refusal falls through to the toast.
-      } else if (msg.type === "error") showError(i18n.t(`errors.${msg.message}` as never, { defaultValue: msg.message, max: MAX_CHAT_LENGTH, lines: MAX_CHAT_LINES }));
+      } else if (msg.type === "error") showError(refusalText(msg.message));
     });
     // 4001 = invalid seat token (e.g. the local server was restarted). 4002 = the ship can't be loaded by this build
     // (#384); the lobby's Resume then says so.

@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId,type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type RoleCheat, type RoomId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
+import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId,type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type RoleCheat, type RoomId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
@@ -53,7 +53,10 @@ import { useMobile } from "./useMobile.ts";
 import { SpaceBackdrop } from "./SpaceBackdrop.tsx";
 import { BackdropContext } from "./iso/backdrop.ts";
 import { GameTransportProvider, useScopedTransport } from "./gameTransportContext.tsx";
-import { noticeFailure, requestReliably, type RequestOptions, type Submitted } from "./reliableSubmit.ts";
+import i18n from "i18next";
+import { noticeFailure, refusalText, requestReliably, type RequestOptions, type SubmitOutcome, type Submitted } from "./reliableSubmit.ts";
+import { createActionSends } from "./actionSends.ts";
+import { showError } from "./Toasts.tsx";
 import { useChatOutbox } from "./chatOutbox.ts";
 
 export interface GameViewProps {
@@ -88,6 +91,12 @@ export interface GameViewProps {
 }
 
 const LIVE: ServerClock = { offset: 0 };
+/**
+ * Actions written in a free-text dialog (#590): their dialog waits for the ack and keeps the draft on a refusal or a
+ * lost answer, so they skip the tactical notices (actionSends.ts).
+ */
+const FORM_ACTIONS: ReadonlySet<Action["type"]> = new Set(["tell_joke", "write_post_it"]);
+const OFFLINE: SubmitOutcome = { ok: false, failure: { lost: "offline" } };
 const NO_DOOR_MOVES: ReadonlyMap<string, DoorMove> = new Map();
 
 /**
@@ -104,6 +113,21 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // Social intents wait for the server's ack (#589): the form that sent one keeps its fields until then.
   const gameTransport = useScopedTransport(send);
   const request = (msg: SocialMessage, options?: RequestOptions): Submitted => (readOnly ? undefined : requestReliably(gameTransport, msg, options));
+  // Tactical and world intents (#590): sent once with a `reqId`, never again after a reconnect; a refusal or a lost
+  // answer is an error notice, one for however many were lost together.
+  const actionSends = useMemo(
+    () => createActionSends(gameTransport, { refused: (code) => showError(refusalText(code)), uncertain: () => showError(i18n.t("actions.mayNotHaveGoneThrough")) }),
+    [gameTransport],
+  );
+  /** Whether the socket is open; when it isn't, says so instead of sending, so nothing plays for a send that didn't go out. */
+  const online = () => {
+    if (gameTransport.isOpen()) return true;
+    showError(i18n.t("actions.offline"));
+    return false;
+  };
+  const tactical = (msg: AckedClientMessage) => {
+    if (!readOnly && online()) void actionSends.send(msg);
+  };
   // Chat goes through the live game's outbox, held until acked (#588); elsewhere (tests, the design kit) straight out.
   const outbox = useChatOutbox();
   const chat = (channel: ChannelId, text: string, as?: PlayerId) => {
@@ -183,14 +207,19 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // Acting shows its result in the iTrackie's Room log tab; the phone's bottom nav stays where it is.
   // A launch while carrying critical items waits for the launch dialog's choice (#517).
   const [pendingLaunch, setPendingLaunch] = useState<Action | null>(null);
-  const act = (action: Action) => {
+  /** Does an action; a free-text dialog's action returns its answer to come (FORM_ACTIONS). */
+  const act = (action: Action): Submitted => {
     if (readOnly) return;
     if (needsLaunchChoice(action, view.inventory)) {
       setPendingLaunch(action);
       return;
     }
+    const form = FORM_ACTIONS.has(action.type);
+    // Offline, nothing goes out and nothing plays (no walk-up, no terminal); a dialog keeps its draft.
+    if (form ? !gameTransport.isOpen() : !online()) return Promise.resolve(OFFLINE);
     setPendingLaunch(null);
-    post({ type: "action", action });
+    const msg = { type: "action", action } as const;
+    const submitted = form ? requestReliably(gameTransport, msg, { resend: false }) : actionSends.send(msg);
     sent(action);
     if (action.type === "access") {
       setTerminalId(action.equipment);
@@ -198,6 +227,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
       if (mobile && view.roomEquipment.some((e) => e.id === action.equipment && e.type === "TURRET_COMMAND")) showPanel("room");
     }
     setRoomLogRequest((n) => n + 1);
+    return submitted;
   };
 
   const bubbles = useSpeechBubbles(view.chat, view.you.room);
@@ -274,9 +304,9 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const burningRooms = useMemo(() => new Set(burningKey ? (burningKey.split(",") as RoomId[]) : []), [burningKey]);
 
   // The Superkube's options (#170): a cheat input, so only while cheats are allowed, and never in a replay.
-  const kube = cheatsAllowed && !readOnly ? (op: KubeOpId, arg?: string | number) => post(arg === undefined ? { type: "kube", op } : { type: "kube", op, arg }) : undefined;
+  const kube = cheatsAllowed && !readOnly ? (op: KubeOpId, arg?: string | number) => tactical(arg === undefined ? { type: "kube", op } : { type: "kube", op, arg }) : undefined;
   // Its Crew tab: seats a bot as one character, or without one, in every free seat (dev servers, pre-selection only).
-  const spawnBot = kube && botSpawning && view.preselection ? (character?: CharacterId) => post(character ? { type: "spawnBot", character } : { type: "spawnBot" }) : undefined;
+  const spawnBot = kube && botSpawning && view.preselection ? (character?: CharacterId) => tactical(character ? { type: "spawnBot", character } : { type: "spawnBot" }) : undefined;
 
   // Lying in bed closes it: no terminal can be used from a bed (owner, 2026-12-02).
   const terminal =
@@ -322,11 +352,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         onLeave={onLeave}
         onResults={() => setEndClosed(false)}
         cheatsAllowed={cheatsAllowed && !readOnly}
-        onCheat={(cheat: Cheat, on: boolean) => post({ type: "cheat", cheat, on })}
-        onRoleCheat={(role: RoleCheat) => post({ type: "roleCheat", role })}
-        onCheatRoom={Object.hasOwn(view.rooms, CHEAT_ROOM) && view.you.room !== CHEAT_ROOM ? () => post({ type: "cheatRoom" }) : undefined}
-        onLeaveShip={() => post({ type: "leaveShip" })}
-        onClearQueue={readOnly ? undefined : () => post({ type: "clearQueue" })}
+        onCheat={(cheat: Cheat, on: boolean) => tactical({ type: "cheat", cheat, on })}
+        onRoleCheat={(role: RoleCheat) => tactical({ type: "roleCheat", role })}
+        onCheatRoom={Object.hasOwn(view.rooms, CHEAT_ROOM) && view.you.room !== CHEAT_ROOM ? () => tactical({ type: "cheatRoom" }) : undefined}
+        onLeaveShip={() => tactical({ type: "leaveShip" })}
+        onClearQueue={readOnly ? undefined : () => tactical({ type: "clearQueue" })}
       />
 
       {comatose ? (
@@ -538,7 +568,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   onLeave: (channel) => noticeFailure(request({ type: "leaveChannel", channel })),
                   onPostPlan: (plan) => request({ type: "postPlan", plan }),
                   // Plan actions stay on the Private tab (no room-log switch or character walk-up).
-                  onPlanAction: (action) => post({ type: "action", action }),
+                  onPlanAction: (action) => tactical({ type: "action", action }),
                 }
           }
         />

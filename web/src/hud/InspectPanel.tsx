@@ -52,7 +52,8 @@ export function InspectPanel({
   layout?: ShipLayout;
   /** Already resolved against the view by the caller. */
   target: Target;
-  onAction: (action: Action) => void;
+  /** Does an action; a free-text dialog's returns its answer to come (#590). */
+  onAction: (action: Action) => Submitted;
   /** Clears the selection; given only while something other than yourself is selected. */
   onDeselect?: () => void;
   /** Sends a Superkube option (#170); given only while cheats are allowed, so only then does the Superkube open. */

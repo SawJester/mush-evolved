@@ -9,6 +9,7 @@ import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { HP_ICON, MUSH_ICON, STATUS_ICONS } from "../art/assets.ts";
 import { RichText } from "../emotes/Emote.tsx";
 import { SINGLE_PRESS_ACTIONS, useDoublePress } from "./DoublePress.tsx";
+import { useConnected } from "../gameTransportContext.tsx";
 import { affordable, blurredVision, type Action, type ActionOption, type ItemTypeId, type PlayerView } from "@mush2/shared";
 
 /** A button that does the action on a double press (useDoublePress; one press for SINGLE_PRESS_ACTIONS or `singlePress`), or the disabled one with the reason when you lack the points. */
@@ -26,9 +27,11 @@ export function ActionButton(props: {
   const { view, option, children, hint, switchProps, radioProps } = props;
   // Pink Eye blurs the buttons' text (blurredVision); the card that opens from one stays readable.
   const className = blurredVision(view) ? [props.className, "blurred-vision"].filter(Boolean).join(" ") : props.className;
-  if (!affordable(option)) {
+  // While the game socket is down nothing can go out, so every action waits, saying why (#590).
+  const connected = useConnected();
+  if (!affordable(option) || !connected) {
     return (
-      <DisabledActionButton view={view} blocked={option} className={className} hint={hint} switchProps={switchProps} radioProps={radioProps}>
+      <DisabledActionButton view={view} blocked={option} offline={!connected} className={className} hint={hint} switchProps={switchProps} radioProps={radioProps}>
         {children}
       </DisabledActionButton>
     );
@@ -176,6 +179,7 @@ function consumedType(view: PlayerView, option: ActionOption): ItemTypeId | unde
 export function DisabledActionButton({
   view,
   blocked,
+  offline = false,
   children,
   className,
   hint,
@@ -184,6 +188,8 @@ export function DisabledActionButton({
 }: {
   view: PlayerView;
   blocked: ActionOption;
+  /** The game socket is down: that is the reason shown, whatever else the action lacks. */
+  offline?: boolean;
   children?: ReactNode;
   className?: string;
   hint?: string | undefined;
@@ -192,8 +198,9 @@ export function DisabledActionButton({
 }) {
   const { t } = useTranslation();
   const { cost, lacks } = blocked;
-  const reason =
-    lacks[0] === "preselection"
+  const reason = offline
+    ? t("actions.offline")
+    : lacks[0] === "preselection"
       ? t(blocked.action.type === "take_oxygen" ? "actions.lacksPreselectionOxygen" : "actions.lacksPreselection")
       : lacks[0] === "debris"
       ? t("patrol.noDebris")

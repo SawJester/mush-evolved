@@ -15,7 +15,7 @@
 // `reconnect()` would abort its handshake. The client never relies on the server rate-limiting pings (#476 may answer
 // them without waking the room), and never pings while hidden, so an idle background tab lets the room hibernate.
 
-import { type GameClientMessage, PING_FRAME } from "@mush2/shared";
+import { type AckedClientMessage, type GameClientMessage, PING_FRAME } from "@mush2/shared";
 import { newReqId } from "./reqId.ts";
 
 /** How long an acked request may go unanswered before the socket is probed. */
@@ -53,9 +53,9 @@ export interface GameTransport {
   send(msg: GameClientMessage): boolean;
   /**
    * Sends `msg` with a request id, so the server acks it (#587), and watches for the ack; whether it went out. A resend
-   * passes the same `reqId` (the server applies it at most once).
+   * passes the same `reqId` (the server applies it at most once). Only acked types: a `walk` or a read never carries one.
    */
-  request(msg: GameClientMessage, reqId?: string): boolean;
+  request(msg: AckedClientMessage, reqId?: string): boolean;
   /** Whether the socket is open now. */
   isOpen(): boolean;
   /** Calls `fn` whenever the socket opens or closes (#609). Returns the unsubscribe. */

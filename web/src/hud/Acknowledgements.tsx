@@ -9,7 +9,7 @@
 //   Transfer or a new announcement still shows.
 
 import { useEffect, useRef, useState } from "react";
-import type { GameClientMessage, PlayerView } from "@mush2/shared";
+import type { AckedClientMessage, PlayerView } from "@mush2/shared";
 import { useGameTransport } from "../gameTransportContext.tsx";
 import { newReqId } from "../reqId.ts";
 import { BodyTakenDialog } from "./BodyTakenDialog.tsx";
@@ -20,14 +20,14 @@ interface Dismissal {
   /** What was dismissed, as `pending` named it then. */
   key: string;
   reqId: string;
-  msg: GameClientMessage;
+  msg: AckedClientMessage;
 }
 
 /**
  * A pop-up that `view` shows while `pending` isn't null (its value names which one), closed locally by `dismiss`, which
  * sends `msg`. Returns whether it shows.
  */
-export function useDismissal(view: PlayerView, pending: string | null): { shown: boolean; dismiss: (msg: GameClientMessage) => void } {
+export function useDismissal(view: PlayerView, pending: string | null): { shown: boolean; dismiss: (msg: AckedClientMessage) => void } {
   const transport = useGameTransport();
   const [dismissed, setDismissed] = useState<Dismissal | null>(null);
   // Read by the view effect without making it run again when the dismissal changes.

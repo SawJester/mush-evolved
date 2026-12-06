@@ -1061,6 +1061,8 @@
     "missionIssuedToday": "Une mission a déjà été donnée aujourd'hui. La limite se réinitialise au jour suivant.",
     "pheromodemUsedToday": "Le Pheromodem a déjà été interrogé aujourd'hui. Il pourra l'être à nouveau le jour suivant.",
     "cpuPriorityChangedToday": "Vous avez déjà changé la priorité CPU aujourd'hui. La limite se réinitialise au jour suivant.",
+    "offline": "Reconnexion au vaisseau : les actions attendent le retour de la connexion.",
+    "mayNotHaveGoneThrough": "Cette action n'a peut-être pas abouti. Vérifiez la pièce avant de réessayer.",
     "lacksAp": "Pas assez de PA : cela coûte {{need}}, vous en avez {{have}}.",
     "onCooldown_one": "De nouveau prête dans {{count}} cycle.",
     "onCooldown_other": "De nouveau prête dans {{count}} cycles.",

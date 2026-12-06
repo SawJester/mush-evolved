@@ -1,4 +1,4 @@
-import { PING_FRAME, PONG_FRAME } from "@mush2/shared";
+import { NEVER_ACKED_TYPES, PING_FRAME, PONG_FRAME, type AckedClientMessage, type GameClientMessage } from "@mush2/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACK_TIMEOUT_MS, createGameTransport, IDLE_MS, IDLE_PROBE_MS, SHORT_PROBE_MS, type TransportPage, type TransportSocket } from "./gameTransport.ts";
 import { newReqId } from "./reqId.ts";
@@ -224,5 +224,14 @@ describe("newReqId", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("what may carry a reqId (#590)", () => {
+  it("never a walk: `request` takes only acked types, so the compiler refuses one", () => {
+    const walk: GameClientMessage = { type: "walk", x: 1, y: 2, sitting: false };
+    // @ts-expect-error a walk is never acked, so it can't be a request (the server refuses one with a reqId, #587)
+    const asRequest: AckedClientMessage = walk;
+    expect(NEVER_ACKED_TYPES).toContain(asRequest.type);
   });
 });

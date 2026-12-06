@@ -37,7 +37,8 @@ export function PeekBar({
   /** Already resolved by the caller; yourself when nothing else is selected, so the bar never goes away. */
   target: Target;
   reachable: Set<RoomId>;
-  onAction: (action: Action) => void;
+  /** Does an action; a free-text dialog's returns its answer to come (#590). */
+  onAction: (action: Action) => Submitted;
   onMove: (to: RoomId) => void;
   onMore: () => void;
   /** Sends a Superkube option (#170); given only while cheats are allowed. */

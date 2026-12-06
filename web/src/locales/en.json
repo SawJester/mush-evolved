@@ -1045,6 +1045,8 @@
     "missionIssuedToday": "A mission has already been issued today. The limit resets with the next day.",
     "pheromodemUsedToday": "The Pheromodem has already been queried today. It can be queried again the next day.",
     "cpuPriorityChangedToday": "You have already changed CPU priority today. The limit resets with the next day.",
+    "offline": "Reconnecting to the ship: actions wait until the connection is back.",
+    "mayNotHaveGoneThrough": "That action may not have gone through. Check the room before trying again.",
     "lacksAp": "Not enough AP: it costs {{need}}, you have {{have}}.",
     "onCooldown_one": "Ready again in {{count}} cycle.",
     "onCooldown_other": "Ready again in {{count}} cycles.",

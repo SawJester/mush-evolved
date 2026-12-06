@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import i18n from "i18next";
-import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, type GameClientMessage } from "@mush2/shared";
+import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, type AckedClientMessage } from "@mush2/shared";
 import type { GameTransport } from "./gameTransport.ts";
 import { useGameTransport } from "./gameTransportContext.tsx";
 import { newReqId } from "./reqId.ts";
@@ -45,7 +45,7 @@ export interface RequestOptions {
 /** Unanswered messages' ids, by message, per transport. */
 const reusable = new WeakMap<GameTransport, Map<string, { reqId: string; at: number }>>();
 
-export function requestReliably(transport: GameTransport, msg: GameClientMessage, { resend = true, reuse = true }: RequestOptions = {}, now: () => number = Date.now): Promise<SubmitOutcome> {
+export function requestReliably(transport: GameTransport, msg: AckedClientMessage, { resend = true, reuse = true }: RequestOptions = {}, now: () => number = Date.now): Promise<SubmitOutcome> {
   let ids = reuse ? reusable.get(transport) : undefined;
   if (reuse && !ids) reusable.set(transport, (ids = new Map()));
   const key = reuse ? JSON.stringify(msg) : "";
@@ -144,23 +144,24 @@ export function useSubmitState(): SubmitState {
 }
 
 /** `useSubmitState` for a component that sends its own message over the game's transport. */
-export function useReliableSubmit(options: RequestOptions = {}): SubmitState & { submit(msg: GameClientMessage, onSuccess?: () => void): void } {
+export function useReliableSubmit(options: RequestOptions = {}): SubmitState & { submit(msg: AckedClientMessage, onSuccess?: () => void): void } {
   const transport = useGameTransport();
   const state = useSubmitState();
   const { run } = state;
   const resend = options.resend ?? true;
   const reuse = options.reuse ?? true;
-  const submit = useCallback((msg: GameClientMessage, onSuccess?: () => void) => run(requestReliably(transport, msg, { resend, reuse }), onSuccess), [run, transport, resend, reuse]);
+  const submit = useCallback((msg: AckedClientMessage, onSuccess?: () => void) => run(requestReliably(transport, msg, { resend, reuse }), onSuccess), [run, transport, resend, reuse]);
   return { ...state, submit };
+}
+
+/** A server refusal code as a sentence, as the `error` toast shows it (GameScreen.tsx). */
+export function refusalText(code: string): string {
+  return i18n.t(`errors.${code}` as never, { defaultValue: code, max: MAX_CHAT_LENGTH, lines: MAX_CHAT_LINES });
 }
 
 /** Why a submission failed, as a sentence: "Not sent." and the reason. */
 export function failureText(failure: SubmitFailure): string {
-  const reason =
-    "error" in failure
-      ? // A server refusal code, translated as the toast translates `error` (GameScreen.tsx).
-        i18n.t(`errors.${failure.error}` as never, { defaultValue: failure.error, max: MAX_CHAT_LENGTH, lines: MAX_CHAT_LINES })
-      : i18n.t(failure.lost === "offline" ? "itrackie.outbox.offline" : "itrackie.outbox.timeout");
+  const reason = "error" in failure ? refusalText(failure.error) : i18n.t(failure.lost === "offline" ? "itrackie.outbox.offline" : "itrackie.outbox.timeout");
   return `${i18n.t("itrackie.outbox.notSent")} ${reason}`;
 }
 
