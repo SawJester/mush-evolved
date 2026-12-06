@@ -240,6 +240,7 @@
     "ai": "AI",
     "loadingShip": "Loading ship…",
     "connecting": "Connecting…",
+    "reconnecting": "Reconnecting…",
     "chair": "Chair",
     "toilet": "Toilet"
   },
@@ -3408,6 +3409,15 @@
     "title": "Your body has been taken!",
     "text": "A Mush has slipped into your body. You wake up in theirs: you are now {{name}}, and still human.",
     "ok": "I understand"
+  },
+  "converted": {
+    "chosenTitle": "You are Mush!",
+    "chosenText": "You were chosen as one of the Mush. The crew doesn't know who you are: keep it that way.",
+    "convertedTitle": "You are Mush now!",
+    "convertedText": "The spores have taken over your body. You now play for the Mush, and the crew doesn't know it yet.",
+    "channel": "Only the Mush can read the Mush channel: plan there with the others.",
+    "ok": "I understand",
+    "close": "Close"
   },
   "expedition": {
     "title": "Expedition to {{planet}}",

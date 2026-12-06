@@ -18,6 +18,7 @@ import {
   moveTo,
   moveToEquipment,
   pickSkills,
+  SAMPLE_SEAT,
   queue,
   sampleState,
   sampleView,
@@ -134,6 +135,13 @@ export const mushChatView = (() => {
 export const deadView = sampleView(kill(sampleState()));
 export const deadMushView = sampleView(kill(sampleState({ role: "mush", character: "kuanti" })));
 export const bodyTakenView = sampleView(bodyTaken(sampleState({ character: "eleesha" }), "kuanti"));
+/** A Mush from the start carries the pop-up already (`createGame`); a convert is the same without `alpha`. */
+export const chosenMushView = sampleView(sampleState({ role: "mush", character: "kuanti" }));
+export const convertedView = (() => {
+  const s = sampleState({ role: "mush", character: "kuanti" });
+  s.players.find((p) => p.id === SAMPLE_SEAT)!.alpha = false;
+  return sampleView(s);
+})();
 export const edenView = sampleView(ended(sampleState(), "humans", "eden"));
 export const mushWinView = sampleView(ended(sampleState({ role: "mush", character: "kuanti" }), "mush", "humans_dead"));
 

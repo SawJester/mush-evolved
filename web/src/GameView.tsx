@@ -22,8 +22,7 @@ import { LostPanel } from "./hud/LostPanel.tsx";
 import { PeekBar } from "./hud/PeekBar.tsx";
 import { TerminalDialog } from "./hud/TerminalDialog.tsx";
 import { EndScreen } from "./hud/EndScreen.tsx";
-import { BodyTakenDialog } from "./hud/BodyTakenDialog.tsx";
-import { AnnouncementPopup } from "./hud/GeneralAnnouncement.tsx";
+import { Acknowledgements } from "./hud/Acknowledgements.tsx";
 import { LaunchDialog } from "./hud/LaunchDialog.tsx";
 import { SelfHud } from "./hud/SelfHud.tsx";
 import { type ReplayHud, ReplayHudProvider } from "./hud/replayHud.tsx";
@@ -298,9 +297,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
       )}
       <EndScreen view={view} open={view.phase === "ended" && !endClosed} onOpenChange={(open) => setEndClosed(!open)} replayId={replayId} />
       <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />
-      {!readOnly && !comatose && <BodyTakenDialog view={view} onAcknowledge={() => post({ type: "acknowledgeTransfer" })} />}
-      {/* After the body-taken pop-up, which is acknowledged first (it is about you). */}
-      {!readOnly && !comatose && view.you.bodyTakenBy === undefined && <AnnouncementPopup view={view} onSeen={(id) => post({ type: "seeAnnouncement", id })} />}
+      {!readOnly && !comatose && <Acknowledgements view={view} />}
       <TopBar
         view={view}
         strip={mobile}

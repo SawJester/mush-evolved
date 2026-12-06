@@ -1210,6 +1210,7 @@ export class GameRoom extends Server<Env> {
     walk: (msg, { playerId, by }) => this.act({ ...msg, by }, undefined, this.bodyState(playerId)?.room),
     clearQueue: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     acknowledgeTransfer: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
+    acknowledgeConversion: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     seeAnnouncement: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     cheat: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     roleCheat: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),

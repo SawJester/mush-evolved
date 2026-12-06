@@ -252,7 +252,8 @@ export function createLogReadStore({
 }: {
   /** `logReadKey(roomId, token)`. */
   key: string;
-  send: (msg: GameClientMessage) => void;
+  /** Whether the message went out (#609). */
+  send: (msg: GameClientMessage) => boolean;
   storage?: StorageLike | undefined;
 }): LogReadStore {
   let state = load(storage, key);
@@ -291,9 +292,10 @@ export function createLogReadStore({
     timer = undefined;
     const diff = pendingDiff();
     if (!diff) return;
+    // A send that didn't go out (socket down, #609) leaves the server's counts as they were: the reconnect's flush sends it.
+    if (!send({ type: "logRead", read: diff })) return;
     serverRead = { ...serverRead, ...diff };
     lastSent = Date.now();
-    send({ type: "logRead", read: diff });
   };
   const schedule = () => {
     if (timer !== undefined || !pendingDiff()) return;

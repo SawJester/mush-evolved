@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BodyTakenDialog } from "../hud/BodyTakenDialog.tsx";
+import { ConvertedDialog } from "../hud/ConvertedDialog.tsx";
 import { CommsCenter } from "../hud/CommsCenter.tsx";
 import { DeathNotice } from "../hud/DeathNotice.tsx";
 import { EndScreen } from "../hud/EndScreen.tsx";
@@ -21,7 +22,7 @@ import { useShipLayout } from "../iso/shipLayout.ts";
 import type { EquipmentView, PlayerView } from "@mush2/shared";
 import { GameFrame } from "./GameFrame.tsx";
 import { Figure, noop, Section } from "./KitSection.tsx";
-import { bodyTakenView, chatView, expeditionSamples, deadMushView, deadView, edenView, mushChatView, mushWinView, patrolHuntersView, patrolView, signalsNoAccessSample, signalsSample, terminalSamples, turretHuntersSample, turretSample } from "./samples.ts";
+import { bodyTakenView, chatView, chosenMushView, convertedView, expeditionSamples, deadMushView, deadView, edenView, mushChatView, mushWinView, patrolHuntersView, patrolView, signalsNoAccessSample, signalsSample, terminalSamples, turretHuntersSample, turretSample } from "./samples.ts";
 
 function TerminalFigure({ view, terminal, note }: { view: PlayerView; terminal: EquipmentView; note?: string }) {
   const names = useNames();
@@ -264,7 +265,7 @@ export function EndingsSection() {
       about={
         <>
           <code>hud/DeathNotice.tsx</code> replaces the room view once you die (the Mush version mentions the Mush channel).{" "}
-          <code>hud/BodyTakenDialog.tsx</code> is the pop-up a Transfer victim must acknowledge; <code>hud/EndScreen.tsx</code>{" "}
+          <code>hud/BodyTakenDialog.tsx</code> is the pop-up a Transfer victim must acknowledge, <code>hud/ConvertedDialog.tsx</code> the one telling a new Mush (chosen or converted) their goal; <code>hud/EndScreen.tsx</code>{" "}
           shows the ending and every seat&apos;s role. The dialogs open from the buttons.
         </>
       }
@@ -279,6 +280,8 @@ export function EndingsSection() {
       <Figure caption="Dialogs">
         <div className="m2k-buttons">
           <Opener label="Body taken">{(close) => <BodyTakenDialog view={bodyTakenView} onAcknowledge={close} />}</Opener>
+          <Opener label="Chosen Mush">{(close) => <ConvertedDialog view={chosenMushView} onAcknowledge={close} />}</Opener>
+          <Opener label="Converted">{(close) => <ConvertedDialog view={convertedView} onAcknowledge={close} />}</Opener>
           <SampleEnd view={edenView} label="End: Eden" />
           <SampleEnd view={mushWinView} label="End: humans dead" />
         </div>

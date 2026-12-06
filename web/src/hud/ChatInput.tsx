@@ -2,6 +2,7 @@ import { useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_CHAT_LENGTH, type ChannelId, type PlayerId } from "@mush2/shared";
 import { useChatDrafts } from "../chatDrafts.ts";
+import { useConnected } from "../gameTransportContext.tsx";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { insertEmoteToken } from "../emotes/emotes.ts";
 import { Hint } from "./IconButton.tsx";
@@ -98,8 +99,12 @@ export function ChatInput({
     setHeightState(next);
     if (draftKey) drafts?.set(draftKey, { height: next });
   };
+  // While the socket is down the box stays enabled, so it keeps focus and the phone's keyboard stays open; only sending
+  // waits for the connection (#609).
+  const connected = useConnected();
+  const canSend = enabled && connected;
   const submit = () => {
-    if (!text.trim()) return;
+    if (!canSend || !text.trim()) return;
     onSend(text);
     setTextState("");
     if (draftKey) drafts?.clear(draftKey);
@@ -149,7 +154,7 @@ export function ChatInput({
       />
       <div className="chat-side">
         <EmotePicker disabled={!enabled} onPick={pickEmote} returnFocus={textareaRef} triggerClassName="chat-emote-trigger" />
-        <button className="chat-send" type="submit" disabled={!enabled || !text.trim()} aria-label={t("itrackie.send")} />
+        <button className="chat-send" type="submit" disabled={!canSend || !text.trim()} aria-label={t("itrackie.send")} />
       </div>
     </form>
   );

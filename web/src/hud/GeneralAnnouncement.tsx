@@ -1,6 +1,7 @@
 // General announcements (#393, #581; shared/src/announcement.ts). Three pieces, all in the terminal frame:
 // - `AnnouncementPopup`: the current announcement (`view.announcement`), once per announcement: it opens while
-//   `you.announcementSeen` isn't its id, and closing it sends `seeAnnouncement`, so it stays closed on every device.
+//   `you.announcementSeen` isn't its id, and closing it sends `seeAnnouncement`, so it stays closed on every device
+//   (closed here at once, and sent until the view shows it seen: `Acknowledgements.tsx`).
 // - `AnnounceButton`: on your iTrackie (Comms Officer access, above Factory reset) and/or your carried Megaphone
 //   (no iTrackie needed), in the Inspect panel and the phone's peek bar, driven by `view.announceFrom`. No reopen
 //   button: the Announcements tab entry is the record.
@@ -16,10 +17,13 @@ import { CrewAvatar } from "./FeedEntry.tsx";
 import { FramedDialog } from "./FramedDialog.tsx";
 import { Markdown } from "./Markdown.tsx";
 
-/** The pop-up of an announcement you haven't seen. Absent in a read-only view (a replay). */
-export function AnnouncementPopup({ view, onSeen }: { view: PlayerView; onSeen: (id: number) => void }) {
+/**
+ * The pop-up of an announcement you haven't seen. Absent in a read-only view (a replay). `dismissed`: closed here, though
+ * the view may not show it seen yet (Acknowledgements.tsx).
+ */
+export function AnnouncementPopup({ view, dismissed = false, onSeen }: { view: PlayerView; dismissed?: boolean; onSeen: (id: number) => void }) {
   const a = view.announcement;
-  const open = a !== null && view.you.announcementSeen !== a.id;
+  const open = a !== null && view.you.announcementSeen !== a.id && !dismissed;
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && a && onSeen(a.id)}>
       {open && <AnnouncementFrame announcement={a} />}

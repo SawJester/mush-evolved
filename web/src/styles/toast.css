@@ -49,3 +49,35 @@
 .toast-action {
   flex: none;
 }
+/*
+ * "Reconnecting…" (ReconnectingPill.tsx): fixed under the top bar, out of the flow, so showing it never moves a panel
+ * or resizes the room canvas; below the toasts, and never in the way of a tap.
+ */
+.reconnecting-region {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 3rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  pointer-events: none;
+}
+.reconnecting-pill {
+  display: block;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--warning, #d9a441);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--warning, #d9a441);
+  white-space: nowrap;
+  animation: reconnecting-pulse 1.6s ease-in-out infinite;
+}
+@keyframes reconnecting-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reconnecting-pill {
+    animation: none;
+  }
+}

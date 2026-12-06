@@ -107,6 +107,12 @@ export interface PlayerState extends Seat {
    */
   bodyTakenBy?: CharacterId;
   /**
+   * Set when this mind becomes Mush, chosen at the start (`selectMush`, or `createGame` without pre-selection) or
+   * converted (`convert`), for the pop-up explaining its goal, until acknowledged
+   * (`acknowledgeConversion`) or cured. Your own view only.
+   */
+  convertedNotice?: true;
+  /**
    * The last general announcement (`Announcement.id`) this mind saw the pop-up of, or posted (announcement.ts, #393).
    * Follows the mind on a Transfer. Your own view only.
    */

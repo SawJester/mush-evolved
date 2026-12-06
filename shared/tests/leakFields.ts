@@ -136,6 +136,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   massMoulderingUsed: { reach: "never", test: "leaks.test.ts" },
   fairyRingUsed: { reach: "never", test: "leaks.test.ts" },
   bodyTakenBy: { reach: "own", test: "body_transfer.test.ts", note: "The victim's pop-up; never to anyone else." },
+  convertedNotice: { reach: "own", test: "infection.test.ts", note: "The new Mush's pop-up; never to anyone else." },
   announcementSeen: { reach: "own", test: "announcement.test.ts", note: "Which announcement pop-up you closed (#393); never to anyone else." },
   role: { reach: "own", test: "leaks.test.ts", note: "Death announces it crew-wide (death.test.ts); everyone's once the game has ended (victory.test.ts)." },
   alpha: { reach: "own", test: "leaks.test.ts", note: "Living alpha Mush are counted in `PlayerView.livingAlphaMush`; all dead Mush carry `OtherPlayerView.mush` for all viewers (owner, 2026-12-03, rules.test.ts)." },

@@ -107,6 +107,7 @@ export function convert(state: GameState, player: PlayerState): void {
   player.satietyZeroSince = state.cycle; // shown on the satiety card; Mush never get hungry
   delete state.contamination[player.id];
   updateMaxValues(state, player);
+  player.convertedNotice = true; // the pop-up with their new goal (web hud/ConvertedDialog.tsx)
   logPrivate(state, player.id, "converted");
 }
 
@@ -121,6 +122,7 @@ export function cure(state: GameState, player: PlayerState): boolean {
     player.alpha = false;
     player.spores = 0;
     player.mushSkills = [];
+    delete player.convertedNotice; // its goal no longer holds
     pruneFairyRings(state); // a cured creator's Fairy Ring vanishes (owner, 2026-11-25)
     player.satiety = 0;
     player.satietyZeroSince = state.cycle;
