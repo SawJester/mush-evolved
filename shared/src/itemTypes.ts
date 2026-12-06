@@ -183,6 +183,8 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Owner, 2026-10-21: Xyloph rewards (comms.ts), dropped on the bridge. No effect yet. Named after their icons.
   mush_floppy_disk: { critical: true },
   mush_sample: {},
+  // Owner, 2026-12-05 (#616): a quarantined player's Soul of the Forgotten, which pays a merchant for one inactive player (merchants.ts).
+  forgotten_soul: {},
   // Owner, 2026-11-13 (#394): a printed document carrying `ItemState.document` (Finola's lost analysis; THE List later).
   // Read on the client; Tear destroys it (actions/tear.ts). Named after its icon.
   document: {canBreak: true, isDestroyedWhenBroken: true},

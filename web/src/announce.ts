@@ -140,6 +140,8 @@ export const URGENT_LOG_KEYS: ReadonlySet<string> = new Set([
   "diedMush",
   "tradedHuman",
   "tradedMush",
+  "quarantinedHuman",
+  "quarantinedMush",
   "mycoAlarmRang",
   "hunterWave_one",
   "hunterWave_other",

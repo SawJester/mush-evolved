@@ -767,6 +767,7 @@
     "book": "Los libros: un medio antiguo, pero práctico. Leerlo te enseña su habilidad para siempre, y lo destruye. Solo puedes aprender de un libro.",
     "mush_floppy_disk": "¡El mundo del Mush al descubierto en un solo disquete! Varias investigaciones del Laboratorio lo necesitan.",
     "mush_sample": "¡Esta muestra puede hacer avanzar la ciencia! Varias investigaciones del Laboratorio la necesitan.",
+    "forgotten_soul": "Queda cuando NERON pone a un tripulante en cuarentena. Una nave mercante la acepta en lugar de un tripulante inactivo, y se la queda.",
     "document": "Los documentos se pueden leer. ¿Quién sabe qué contendrá este? También se puede romper.",
     "body_cat": "Un gato algo gruñón pero muy sedoso. Mimarlo te sube la moral, una vez por partida; puede arañar.",
     "water_stick": "Mantiene la hidratación en cualquier circunstancia, pero nadie se decide a averiguar dónde hay que meterlo. Algunas investigaciones del Laboratorio lo necesitan.",
@@ -1518,7 +1519,8 @@
     "daedalus_destroyed": "Daedalus destruido",
     "traded": "vendido a una nave mercante",
     "sepsis": "sepsis",
-    "bled": "pérdida de sangre"
+    "bled": "pérdida de sangre",
+    "quarantined": "cuarentena"
   },
   "itrackie": {
     "visibility": {
@@ -2334,6 +2336,8 @@
     "diedMush": "Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un Mush.",
     "tradedHuman": "Expediente de tripulación cerrado: {{name}} fue entregado a una nave mercante. Era un ser humano.",
     "tradedMush": "Expediente de tripulación cerrado: {{name}} fue entregado a una nave mercante. Era un Mush.",
+    "quarantinedHuman": "Expediente de tripulación cerrado: {{name}} fue puesto en cuarentena por NERON. Fallecimiento registrado, causa «cuarentena». Era un ser humano.",
+    "quarantinedMush": "Expediente de tripulación cerrado: {{name}} fue puesto en cuarentena por NERON. Fallecimiento registrado, causa «cuarentena». Era un Mush.",
     "leftThisWorld": "{{name}} ha dejado este mundo, y este chat.",
     "researched": "{{name}} trabajó en {{research}} ({{percent}} %).",
     "researchCompleted": "La Investigación ha avanzado. El artículo «{{research}}» se ha publicado y sus aplicaciones inmediatas están listas.",

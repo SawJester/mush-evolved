@@ -52,6 +52,8 @@ Reference for AI assistants and contributors. Describes what is in `Mush/` (repo
 
 **iTrackie art (2026-10-13):** the user chose `www/img/icons/items/super_talky.jpg` (a green tablet) as the iTrackie item icon; the item type is `super_talky`. Not to be confused with `talky_walky.jpg` (a walkie-talkie) or `tracker.jpg` (a separate item; the original client shows the minimap while you carry `TRACKER` or `SUPER_TALKY`, `clients/iso/src/Main.hx:291`). `www/img/icons/ui/slot_itrakie.png` is unused iTrackie UI art.
 
+**Soul of the Forgotten art (2026-12-06, #616):** the owner chose `www/img/icons/items/voodoo_doll.jpg` as the icon of the `forgotten_soul` item (mapped in `ICON_FILE`, `web/src/art/assets.ts`).
+
 ## Character sprites
 
 - Isometric pixel art. Walk strips are **192 x 48 px = 6 frames of 32 x 48** (`derek_*` is 192 x 64; `spacesuit_*` is 200 x 40). One strip faces toward the camera (`_face`), one away (`_back`). Other directions are presumably mirrored (`char_flipped.png` exists).

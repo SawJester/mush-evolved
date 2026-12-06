@@ -767,6 +767,7 @@
     "book": "Les livres : un média antique mais pratique. Le lire vous apprend sa compétence pour de bon, et le détruit. Vous ne pouvez apprendre que d'un seul livre.",
     "mush_floppy_disk": "Le monde du Mush enfin percé à jour en une seule disquette ! Plusieurs recherches du Laboratoire en ont besoin.",
     "mush_sample": "Cet échantillon peut servir à faire progresser la science ! Plusieurs recherches du Laboratoire en ont besoin.",
+    "forgotten_soul": "Laissée quand NERON met un membre d'équipage en quarantaine. Un vaisseau marchand la prend à la place d'un membre d'équipage inactif, et la garde.",
     "document": "Les documents peuvent être lus. Qui sait ce que celui-ci peut contenir ? On peut aussi le déchirer.",
     "body_cat": "Un chat un peu grincheux mais tout à fait soyeux. Le câliner remonte le moral, une fois par partie ; il peut griffer.",
     "water_stick": "Il permet de rester hydraté en toute circonstance, mais personne n'est décidé à rechercher où il doit être inséré pour cela. Certaines recherches du Laboratoire en ont besoin.",
@@ -1518,7 +1519,8 @@
     "daedalus_destroyed": "Daedalus détruit",
     "traded": "vendu à un vaisseau marchand",
     "sepsis": "septicémie",
-    "bled": "hémorragie"
+    "bled": "hémorragie",
+    "quarantined": "quarantaine"
   },
   "itrackie": {
     "visibility": {
@@ -2377,6 +2379,8 @@
     "diedMush": "Décès enregistré : {{name}}, cause « {{cause}} ». C'était un Mush.",
     "tradedHuman": "Dossier d'équipage clos : {{name}} a été cédé à un vaisseau marchand. C'était un être humain.",
     "tradedMush": "Dossier d'équipage clos : {{name}} a été cédé à un vaisseau marchand. C'était un Mush.",
+    "quarantinedHuman": "Dossier d'équipage clos : {{name}} a été placé en quarantaine par NERON. Décès enregistré, cause « quarantaine ». C'était un être humain.",
+    "quarantinedMush": "Dossier d'équipage clos : {{name}} a été placé en quarantaine par NERON. Décès enregistré, cause « quarantaine ». C'était un Mush.",
     "leftThisWorld": "{{name}} a quitté ce monde, et cette discussion.",
     "researched": "{{name}} a travaillé sur {{research}} ({{percent}} %).",
     "researchCompleted": "La Recherche a progressé. L'article « {{research}} » a été publié et ses applications immédiates sont prêtes.",

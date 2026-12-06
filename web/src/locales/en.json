@@ -751,6 +751,7 @@
     "book": "Books: an ancient medium, but a handy one. Reading it teaches you its skill for good, and destroys it. You can learn from only one book.",
     "mush_floppy_disk": "The world of the Mush laid bare on a single floppy disk! Several researches in the Laboratory need it.",
     "mush_sample": "This sample could help science move forward! Several researches in the Laboratory need it.",
+    "forgotten_soul": "Left when NERON quarantines a crew member. A merchant ship takes it in place of one inactive crew member, and keeps it.",
     "document": "Documents can be read. Who knows what this one holds? It can also be torn up.",
     "body_cat": "A somewhat grumpy but perfectly silky cat. Cuddling him lifts your morale, once per game; he may scratch.",
     "water_stick": "Keeps you hydrated in all circumstances, but nobody is keen to find out where it goes. Some researches in the Laboratory need it.",
@@ -1496,7 +1497,8 @@
     "daedalus_destroyed": "Daedalus destroyed",
     "traded": "traded away",
     "sepsis": "sepsis",
-    "bled": "blood loss"
+    "bled": "blood loss",
+    "quarantined": "quarantine"
   },
   "itrackie": {
     "visibility": {
@@ -2279,6 +2281,8 @@
     "diedMush": "Death recorded: {{name}}, cause \"{{cause}}\". They were Mush.",
     "tradedHuman": "Crew record closed: {{name}} was traded away to a merchant ship. They were human.",
     "tradedMush": "Crew record closed: {{name}} was traded away to a merchant ship. They were Mush.",
+    "quarantinedHuman": "Crew record closed: {{name}} has been placed in quarantine by NERON. Death recorded, cause \"quarantine\". They were human.",
+    "quarantinedMush": "Crew record closed: {{name}} has been placed in quarantine by NERON. Death recorded, cause \"quarantine\". They were Mush.",
     "leftThisWorld": "{{name}} has left this world, and this chat.",
     "researched": "{{name}} worked on {{research}} ({{percent}}%).",
     "researchCompleted": "Research has moved forward. The paper \"{{research}}\" has been published and its immediate applications are ready.",
