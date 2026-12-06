@@ -6,11 +6,11 @@ afterEach(() => vi.restoreAllMocks());
 describe("log", () => {
   it("writes one JSON line with level and event", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    logWarn("tick_failed", { roomId: "abc", code: "game_over" });
+    logWarn("clock_failed", { roomId: "abc", code: "game_over" });
     expect(warn).toHaveBeenCalledTimes(1);
     const [text] = warn.mock.calls[0] as [string];
     expect(text).not.toContain("\n");
-    expect(JSON.parse(text)).toEqual({ level: "warn", event: "tick_failed", roomId: "abc", code: "game_over" });
+    expect(JSON.parse(text)).toEqual({ level: "warn", event: "clock_failed", roomId: "abc", code: "game_over" });
   });
 
   it("logs errors at error level", () => {

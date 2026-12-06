@@ -82,7 +82,8 @@ export type Input =
   | (Exclude<GameClientMessage, { type: "action" | RoomMessageType }> & { by: PlayerId })
   | (Extract<GameClientMessage, { type: "action" }> & { by: PlayerId; at: number })
   | { type: "tick"; at: number }
-  | { type: "cycle"; at: number }
+  // `seen`: the bodies connected as the cycle ends (#607), marked seen at `at` before it ends, in the same input.
+  | { type: "cycle"; at: number; seen?: PlayerId[] }
   | { type: "join"; seat: Seat }
   // The server: this seat's player leaves the ship during pre-selection, leaving the body unclaimed (#529).
   | { type: "leave"; player: PlayerId }
@@ -119,7 +120,7 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
     case "tick":
       return tick(state, input.at);
     case "cycle":
-      return newCycle(state, input.at);
+      return newCycle(state, input.at, input.seen);
     case "join":
       return joinShip(state, input.seat);
     case "leave":

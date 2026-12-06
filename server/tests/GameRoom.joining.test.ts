@@ -65,9 +65,10 @@ describe("GameRoom cycle clock", () => {
     vi.setSystemTime(Date.UTC(2026, 9, 19, 15));
     await room.onAlarm();
     expect(lastView(c)).toMatchObject({ day: 1, cycleOfDay: 6 });
-    // The connected seat is reported as seen (#145), then the cycle, at the boundary.
-    expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "seen", players: ["p0"] } });
-    expect(storage.data.get("input:000000001")).toMatchObject({ input: { type: "cycle", at: Date.UTC(2026, 9, 19, 15) } });
+    // One input: the cycle at the boundary, with the connected seat seen then (#145, #607).
+    expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "cycle", at: Date.UTC(2026, 9, 19, 15), seen: ["p0"] } });
+    expect(storage.data.has("input:000000001")).toBe(false);
+    expect(gameOf(room).players[0]!.lastSeenAt).toBe(Date.UTC(2026, 9, 19, 15));
     expect(storage.alarm).toBe(Date.UTC(2026, 9, 19, 18));
   });
 
@@ -130,8 +131,8 @@ describe("GameRoom cycle clock", () => {
     vi.setSystemTime(Date.UTC(2026, 9, 19, 15, 0, 5));
     await room.onAlarm();
     const inputs = [...storage.data].filter(([k]) => k.startsWith("input:")).map(([, v]) => (v as { input: { type: string } }).input.type);
-    // The connected seat is reported as seen just before the cycle change (#145).
-    expect(inputs).toEqual(["action", "seen", "cycle", "tick"]);
+    // The connected seat is seen with the cycle change, in the same input (#145, #607).
+    expect(inputs).toEqual(["action", "cycle", "tick"]);
     expect(lastView(c)).toMatchObject({ cycleOfDay: 6, you: { room: move.to } });
     expect(views(c).length).toBeGreaterThan(1);
   });

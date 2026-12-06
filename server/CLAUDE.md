@@ -13,4 +13,5 @@ Loaded when working in `server/`.
 - **`this` mutates only in one synchronous commit block**, right before `persist()`. Callers that change room fields along with an input do it in the `onCommit` hook (as `join()` does for tokens and accounts), never before calling `act()`.
 - **Only a `persist()` failure aborts the room** (`ctx.abort("persist_failed")`): memory may then be ahead of storage, and nothing after it runs (no `onSaved`, no views). Steps after a successful save each fail on their own (`afterSave`).
 - **Seat picks are serialized:** `join()` and `spawnBots()` pick a seat and join it inside `serialJoin`, so concurrent joins never share a seat.
+- **The clock's cycle moves with its input:** `clockCycle` advances only in the commit block, for a `cycle` input, which carries the connected seats' `seen` (#607). A clock input that fails to prepare (or is refused) backs off (`clockRetry`) instead of throwing out of `onAlarm()`. A failed save still throws (the abort): Cloudflare's alarm retry and the reload from storage cover it, not `clockRetry`.
 - **`send()` never throws**: a closed socket is ignored there, so post-save steps always run.

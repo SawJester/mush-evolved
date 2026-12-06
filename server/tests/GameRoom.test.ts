@@ -979,3 +979,144 @@ describe("GameRoom act() commits atomically (#586)", () => {
     }
   });
 });
+
+describe("GameRoom clock backoff (#607)", () => {
+  type Inner = { clockCycle: number; shipRetry: { dueAt: number | null }; recordShip: () => Promise<void> };
+  const inner = (room: Room) => room as unknown as Inner;
+  const START = 1_000_000;
+  const BOUNDARY = 3 * HOUR;
+  /** The recorded inputs' types, oldest first. */
+  const recorded = (storage: FakeStorage) =>
+    [...storage.data].filter(([k]) => k.startsWith("input:")).map(([, v]) => (v as RecordedInput).input.type);
+  const storedClock = (storage: FakeStorage) => (storage.data.get("game") as { clockCycle: number; inputs: number });
+  const errorLines = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((c) => JSON.parse(c[0] as string) as Record<string, unknown>);
+
+  it("backs off a cycle that fails to prepare, still runs the retries, and applies it once fixed", async () => {
+    vi.useFakeTimers({ now: START });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { room, storage } = await newRoom(3);
+      const c = connect(room, "tok0");
+      const cycle = lastView(c).cycle;
+      const clock = inner(room).clockCycle;
+      const before = recorded(storage);
+      const stored = storedClock(storage);
+      // A running-ships row due again (the housekeeping the alarm also does), written this time.
+      const recordShip = vi.spyOn(inner(room), "recordShip").mockImplementation(async () => {
+        inner(room).shipRetry.dueAt = null;
+      });
+      breaks.fn = "applyInput";
+      vi.setSystemTime(BOUNDARY);
+      inner(room).shipRetry.dueAt = BOUNDARY;
+      await room.onAlarm();
+      expect(recordShip, "the housekeeping retries still run").toHaveBeenCalledOnce();
+      expect(storage.alarm).toBe(BOUNDARY + 2_000);
+      // Early fires (a retry's alarm, a re-run handler) don't try it again; a due one fails again and waits twice as long.
+      vi.setSystemTime(BOUNDARY + 1_000);
+      await room.onAlarm();
+      expect(storage.alarm).toBe(BOUNDARY + 2_000);
+      vi.setSystemTime(BOUNDARY + 2_000);
+      await room.onAlarm();
+      expect(storage.alarm).toBe(BOUNDARY + 6_000);
+      expect(inner(room).clockCycle).toBe(clock);
+      expect(recorded(storage), "no seen inputs pile up").toEqual(before);
+      expect(storedClock(storage)).toEqual(stored);
+      expect(errorLines(errors).filter((l) => l.event === "clock_failed")).toEqual([
+        expect.objectContaining({ level: "error", kind: "cycle" }),
+        expect.objectContaining({ level: "error", kind: "cycle" }),
+      ]);
+      // tok1, inactive, connects after the boundary while the cycle waits: news, so seen then.
+      breaks.fn = null;
+      gameOf(room).players[1]!.inactivity = "inactive";
+      vi.setSystemTime(BOUNDARY + 3_000);
+      connect(room, "tok1");
+      await vi.waitFor(() => expect(gameOf(room).players[1]!.lastSeenAt).toBe(BOUNDARY + 3_000));
+      const seenInputs = recorded(storage).length;
+      // The hotfix: the next due try applies the cycle, as one input with the connected seats seen at the boundary.
+      vi.setSystemTime(BOUNDARY + 6_000);
+      await room.onAlarm();
+      expect(lastView(c).cycle).toBe(cycle + 1);
+      expect(inner(room).clockCycle).toBe(clock + 1);
+      expect(storedClock(storage).clockCycle).toBe(clock + 1);
+      expect(storage.data.get(`input:${String(seenInputs).padStart(9, "0")}`)).toMatchObject({ input: { type: "cycle", at: BOUNDARY, seen: ["p0", "p1"] } });
+      // Seen only ever moves forward: tok1's later connection isn't set back to the boundary.
+      expect(gameOf(room).players.slice(0, 2).map((p) => p.lastSeenAt)).toEqual([BOUNDARY, BOUNDARY + 3_000]);
+      expect(storage.alarm).toBe(2 * BOUNDARY);
+    } finally {
+      breaks.fn = null;
+      errors.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("lets a cycle's failed save throw out of the alarm, and the room reloaded from storage applies it once", async () => {
+    vi.useFakeTimers({ now: START });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { room, storage } = await newRoom(3);
+      connect(room, "tok0");
+      const clock = inner(room).clockCycle;
+      const before = recorded(storage);
+      const stored = storedClock(storage);
+      vi.setSystemTime(BOUNDARY);
+      const put = vi.spyOn(storage, "put").mockRejectedValueOnce(new Error("storage down"));
+      try {
+        // The abort's error leaves the handler, so Cloudflare retries the alarm; nothing after it runs.
+        await expect(room.onAlarm()).rejects.toThrow("storage down");
+      } finally {
+        put.mockRestore();
+      }
+      expect((room as unknown as FakeServer).aborted).toBe("persist_failed");
+      expect(errorLines(errors).map((l) => l.event)).toEqual(["persist_failed"]);
+      expect(recorded(storage)).toEqual(before);
+      expect(storedClock(storage)).toEqual(stored);
+      // The abort resets the room: it reloads what was saved, and the retried alarm applies the cycle once.
+      vi.setSystemTime(BOUNDARY + 2_000);
+      const revived = asRoom(storage);
+      await revived.onStart();
+      expect(inner(revived).clockCycle).toBe(clock);
+      await revived.onAlarm();
+      expect(inner(revived).clockCycle).toBe(clock + 1);
+      expect(recorded(storage).filter((t) => t === "cycle" || t === "seen")).toEqual(["cycle"]);
+      expect(storage.alarm).toBe(2 * BOUNDARY);
+    } finally {
+      errors.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("backs off a tick that fails instead of setting a past-due alarm, and says once that the alarm is stuck", async () => {
+    vi.useFakeTimers({ now: START });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { room, storage } = await newRoom(3);
+      const c = connect(room, "tok0");
+      const move = legalIn(lastView(c)).find((x) => x.type === "move")! as { to: string };
+      await send(room, c, { type: "action", action: move });
+      const before = recorded(storage);
+      const due = START + DEFAULT_CONFIG.action.durationMs;
+      breaks.fn = "applyInput";
+      let now = due;
+      let wait = 2_000;
+      for (let i = 0; i < 8; i++) {
+        vi.setSystemTime(now);
+        await room.onAlarm();
+        expect(storage.alarm).toBe(now + wait);
+        now += wait;
+        wait *= 2;
+      }
+      expect(recorded(storage)).toEqual(before);
+      const lines = errorLines(errors);
+      expect(lines.filter((l) => l.event === "clock_failed")).toHaveLength(8);
+      expect(lines.filter((l) => l.event === "alarm_stuck")).toEqual([expect.objectContaining({ level: "error", attempt: 6 })]);
+      breaks.fn = null;
+      vi.setSystemTime(now);
+      await room.onAlarm();
+      expect(lastView(c).you.room).toBe(move.to);
+    } finally {
+      breaks.fn = null;
+      errors.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+});

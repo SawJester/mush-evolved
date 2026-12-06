@@ -144,6 +144,11 @@ export const RECLAIM_DELAY_MS = 48 * 60 * 60_000;
 /** A finished game whose room storage couldn't be deleted is tried again after this, doubling up to the max. */
 const RECLAIM_RETRY_MS = 60_000;
 const RECLAIM_RETRY_MAX_MS = 60 * 60_000;
+/** A failed clock input (`tick`, `cycle`) is tried again after 2 s, doubling up to 5 minutes (#607). */
+const CLOCK_RETRY_MS = 2_000;
+const CLOCK_RETRY_MAX_MS = 5 * 60_000;
+/** Clock failures in a row before `alarm_stuck` is logged: about two minutes of backoff. */
+const CLOCK_STUCK_AFTER = 6;
 /** The tombstone a reclaimed room keeps (#339): marks it retired, so a stale join can't overwrite its R2 replay. */
 const RECLAIMED_KEY = "reclaimed";
 
@@ -297,6 +302,14 @@ export class GameRoom extends Server<Env> {
   private copying: Promise<void> | null = null;
   /** When to delete room storage after archiving (#339): 48 hours out, then backing off after a failure. */
   private reclaim = new Backoff(RECLAIM_RETRY_MS, RECLAIM_RETRY_MAX_MS);
+  /**
+   * A clock input (`tick` or `cycle`) that failed waits this long before the alarm tries it again (#607), so a rules or
+   * view bug neither spins the alarm nor stops the clock for good: a hotfix deploy is picked up on the next try.
+   * In memory only: a restart tries at once.
+   */
+  private clockRetry = new Backoff(CLOCK_RETRY_MS, CLOCK_RETRY_MAX_MS);
+  /** Clock inputs failed in a row; `alarm_stuck` is logged once when this reaches `CLOCK_STUCK_AFTER`. */
+  private clockFailures = 0;
   private inputs = 0;
   private rateLimited: RateLimitCount[] = [];
   private clockCycle = 0;
@@ -1079,26 +1092,28 @@ export class GameRoom extends Server<Env> {
   override async onAlarm(): Promise<void> {
     while (this.game?.phase === "playing") {
       const now = Date.now();
+      // A clock input failed: nothing more until its backoff is up (#607).
+      if (this.clockRetry.dueAt !== null && this.clockRetry.dueAt > now) break;
       const due = nextDue(this.game);
       const boundary = this.nextCycleAt() ?? Number.POSITIVE_INFINITY;
       const bar = due !== null && due <= boundary;
       if ((bar ? due : boundary) > now) break;
-      if (bar) {
-        const error = await this.act({ type: "tick", at: due });
-        if (error) {
-          logWarn("tick_failed", { roomId: this.name, code: error });
-          break;
-        }
-      } else {
-        this.clockCycle++;
-        // Whoever is connected as the cycle ends was there for all of it.
-        await this.markSeen([...this.getConnections<SeatState>()].flatMap((c) => (c.state ? [c.state.playerId] : [])));
-        const error = await this.act({ type: "cycle", at: boundary });
-        if (error) {
-          logWarn("cycle_failed", { roomId: this.name, code: error });
-          await this.persist();
-        }
+      // One input for the whole boundary (#607): whoever is connected as the cycle ends was there for all of it, so
+      // they are marked seen with it, and `clockCycle` moves on only when it commits.
+      const seen = bar ? [] : this.connectedBodies();
+      const input: Input = bar ? { type: "tick", at: due } : { type: "cycle", at: boundary, ...(seen.length > 0 && { seen }) };
+      // A failed save throws out of act() after it has aborted the room, and nothing here runs after it: the room
+      // resets, Cloudflare retries the failed alarm handler (a few times, with its own backoff), and the room reloaded
+      // from storage applies the input then. If saves keep failing past those retries, the clock waits for the next
+      // start (a connection), whose `scheduleTick` sets the alarm again. The backoff below is for prepare failures.
+      const error = await this.act(input);
+      if (error) {
+        logError("clock_failed", { roomId: this.name, kind: input.type, code: error });
+        this.clockFailed();
+        break;
       }
+      this.clockRetry.succeed();
+      this.clockFailures = 0;
     }
     if (this.shipRetry.due()) await this.recordShip();
     if (this.listRetry.due()) await this.recordFinished();
@@ -1107,6 +1122,21 @@ export class GameRoom extends Server<Env> {
     // Always set, never compared: inside the handler getAlarm may still return the alarm now firing, which the runtime
     // deletes once the handler returns, so an early fire that did nothing would otherwise leave no alarm at all.
     await this.scheduleTick(true);
+  }
+
+  /** A clock input failed: back off, and say so once when it keeps failing. */
+  private clockFailed(): void {
+    this.clockRetry.fail();
+    if (++this.clockFailures === CLOCK_STUCK_AFTER) logError("alarm_stuck", { roomId: this.name, attempt: this.clockFailures });
+  }
+
+  /** The bodies of everyone connected (a Transfer moves a seat's player into another body). */
+  private connectedBodies(): PlayerId[] {
+    const bodies = [...this.getConnections<SeatState>()].flatMap((c) => {
+      const body = c.state ? this.body(c.state.playerId) : undefined;
+      return body ? [body] : [];
+    });
+    return [...new Set(bodies)];
   }
 
   /** When the next cycle begins (server ms), or null in single player, where the clock doesn't change cycles. */
@@ -1244,6 +1274,8 @@ export class GameRoom extends Server<Env> {
     if (!next.ok) return next.error;
     // Commit: synchronous, and nothing on `this` changed before it.
     this.game = next.game;
+    // The clock's cycle moves with the cycle input, never apart from it (#607).
+    if (input.type === "cycle") this.clockCycle++;
     this.starts = next.starts;
     this.endedAt = next.endedAt;
     this.lastFull = next.full;
@@ -1341,17 +1373,19 @@ export class GameRoom extends Server<Env> {
 
   /** The room is retired or reclaimed: nothing is retried. */
   private stopRetries(): void {
-    for (const r of this.retries()) r.succeed();
+    for (const r of [...this.retries(), this.clockRetry]) r.succeed();
+    this.clockFailures = 0;
   }
 
   /** One alarm, for the earliest action bar to run out, the next cycle, or post-game retries/cleanup. An alarm survives the room being evicted from memory. */
   private async scheduleTick(force = false): Promise<void> {
+    const earliest = (times: (number | null)[]) =>
+      times.reduce<number | null>((a, b) => (a === null ? b : b === null ? a : Math.min(a, b)), null);
     const bar = this.game ? nextDue(this.game) : null;
     const cycle = this.game?.phase === "playing" ? this.nextCycleAt() : null;
-    const due = [bar, cycle, ...this.retries().map((r) => r.dueAt)].reduce<number | null>(
-      (a, b) => (a === null ? b : b === null ? a : Math.min(a, b)),
-      null,
-    );
+    // A failed clock input waits out its backoff (#607); nothing on the clock once the game is over.
+    const clock = earliest([bar, cycle]);
+    const due = earliest([clock === null ? null : Math.max(clock, this.clockRetry.dueAt ?? 0), ...this.retries().map((r) => r.dueAt)]);
     if (due === null) await this.ctx.storage.deleteAlarm();
     else if (force || (await this.ctx.storage.getAlarm()) !== due) await this.ctx.storage.setAlarm(due);
   }

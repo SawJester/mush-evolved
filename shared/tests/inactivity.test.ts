@@ -116,6 +116,23 @@ describe("inactivity", () => {
     expect(seen(s, h(superAfterHours * 2), "p0")).toEqual({ ok: false, error: "unchanged" });
   });
 
+  it("marks the seats a cycle carries as seen at its time, as a seen just before it would (#607)", () => {
+    // p0 and an inactive p1 are connected as the cycle ends 30 hours on; p2 and p3 aren't.
+    const before = cycleAt(must(seen(ship(), h(inactiveAfterHours), "p3")), h(inactiveAfterHours));
+    expect(status(before, "p1")).toBe("inactive");
+    const at = h(30);
+    for (const p of before.players) p.ap = before.config.maxAp;
+    const one = must(applyInput(before, { type: "cycle", at, seen: ["p0", "p1"] }));
+    const two = must(applyInput(must(seen(before, at, "p0", "p1")), { type: "cycle", at }));
+    expect(one).toEqual(two);
+    expect([player(one, "p0").lastSeenAt, status(one, "p1"), status(one, "p2")]).toEqual([at, null, "inactive"]);
+    // Seen only moves forward: someone seen after the boundary (a cycle retried late) keeps that time.
+    const late = must(applyInput(must(seen(before, at + 60_000, "p0")), { type: "cycle", at, seen: ["p0"] }));
+    expect(player(late, "p0").lastSeenAt).toBe(at + 60_000);
+    // A cycle that carries nobody is the plain cycle of older records.
+    expect(applyInput(before, { type: "cycle", at, seen: [] })).toEqual(applyInput(before, { type: "cycle", at }));
+  });
+
   it("makes a banned player's seat inactive at once, without the thresholds", () => {
     const s = must(applyInput(ship(), { type: "inactivate", player: "p0" }));
     expect(status(s, "p0")).toBe("inactive");
