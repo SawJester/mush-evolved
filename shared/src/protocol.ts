@@ -105,6 +105,8 @@ export type GameClientMessage =
   | { type: "clearQueue" }
   // Closes the pop-up telling a Transfer's victim who took their body (mind.ts).
   | { type: "acknowledgeTransfer" }
+  // Closes the pop-up telling a converted player their new goal as Mush (mind.ts).
+  | { type: "acknowledgeConversion" }
   // Walk to a cell of your room, sitting if it's a chair (spot.ts). Free; not an action. Pushing a wheelchair, the
   // cell is where it goes, and `behind` where you end up behind it.
   | { type: "walk"; x: number; y: number; sitting: boolean; behind?: { x: number; y: number } }
@@ -179,7 +181,7 @@ export type GameClientMessage =
 export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "chatPage", "chatSearch", "chatRead", "logRead", "note", "spawnBot"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
-export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
+export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "acknowledgeConversion", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
 export type DirectInputType = (typeof DIRECT_INPUT_TYPES)[number];
 /** Chat, channels and shares (`GameRoom.social`): the chat rate limit, then moderation of any free text, then an input. */
 export const SOCIAL_TYPES = [
@@ -458,6 +460,7 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
   if (msg?.type === "clearModel") return { type: "clearModel" };
   if (msg?.type === "clearQueue") return { type: "clearQueue" };
   if (msg?.type === "acknowledgeTransfer") return { type: "acknowledgeTransfer" };
+  if (msg?.type === "acknowledgeConversion") return { type: "acknowledgeConversion" };
   if (msg?.type === "leaveShip") return { type: "leaveShip" };
   if (msg?.type === "walk") {
     const { x, y, sitting, behind } = msg;

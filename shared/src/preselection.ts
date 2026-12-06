@@ -160,6 +160,7 @@ export function selectMush(state: GameState): void {
     p.satiety = 0;
     p.satietyZeroSince = state.cycle;
     updateMaxValues(state, p); // the folds now skip their diseases (#267)
+    p.convertedNotice = true; // the pop-up with their goal (web hud/ConvertedDialog.tsx)
     logPrivate(state, p.id, "chosenMush");
   }
   // Its own stream, derived from the current one without moving it, so later rolls stay where they were.

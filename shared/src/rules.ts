@@ -274,6 +274,7 @@ export function createGame(
   }
   // Mush selection: the first rebel base calls now (owner, 2026-10-21); in pre-selection, `selectMush` does it.
   if (!preselection) {
+    for (const p of state.players) if (p.role === "mush") p.convertedNotice = true; // their goal's pop-up, as `selectMush` gives
     contaminateAtSelection(state, { rng: streamFor(seed, "starting-contamination") });
     callNextRebel(state);
     rollAtSelection(state);

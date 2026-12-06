@@ -90,6 +90,7 @@ describe("Mush selection", () => {
     for (const p of s.players) {
       const view = viewFor(s, p.id);
       expect(view.log.some((e) => e.key === "chosenMush")).toBe(p.id === m);
+      expect(view.you.convertedNotice === true).toBe(p.id === m); // the pop-up with their goal
       expect(view.chat.filter((c) => c.system?.key === "mushChosen").map((c) => c.system)).toEqual([{ key: "mushChosen" }]);
       expect(view.chat.filter((c) => c.channel === "announcements" && c.system?.key === "neronStartGame").map((c) => c.system)).toEqual([{ key: "neronStartGame" }]);
       expect(view.chat.some((c) => c.channel === "mush" && c.system?.key === "neronStartGame")).toBe(false);

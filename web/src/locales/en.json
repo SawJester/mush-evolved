@@ -3394,8 +3394,10 @@
     "ok": "I understand"
   },
   "converted": {
-    "title": "You are Mush now!",
-    "text": "The spores have taken over your body. You now play for the Mush, and the crew doesn't know it yet.",
+    "chosenTitle": "You are Mush!",
+    "chosenText": "You were chosen as one of the Mush. The crew doesn't know who you are: keep it that way.",
+    "convertedTitle": "You are Mush now!",
+    "convertedText": "The spores have taken over your body. You now play for the Mush, and the crew doesn't know it yet.",
     "channel": "Only the Mush can read the Mush channel: plan there with the others.",
     "ok": "I understand",
     "close": "Close"

@@ -689,6 +689,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     ceasefireUsed: raw.ceasefireUsed,
     caressedCat: raw.caressedCat,
     bodyTakenBy: raw.bodyTakenBy,
+    convertedNotice: raw.convertedNotice,
     announcementSeen: raw.announcementSeen,
     role: need(raw, "role", t),
     alpha: need(raw, "alpha", t),

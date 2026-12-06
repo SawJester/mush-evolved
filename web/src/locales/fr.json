@@ -3410,8 +3410,10 @@
     "ok": "J'ai compris"
   },
   "converted": {
-    "title": "Vous êtes Mush !",
-    "text": "Les spores ont pris le contrôle de votre corps. Vous jouez désormais pour le Mush, et l'équipage ne le sait pas encore.",
+    "chosenTitle": "Vous êtes Mush !",
+    "chosenText": "Vous avez été choisi parmi les Mush. L'équipage ne sait pas qui vous êtes : qu'il ne l'apprenne pas.",
+    "convertedTitle": "Vous êtes Mush !",
+    "convertedText": "Les spores ont pris le contrôle de votre corps. Vous jouez désormais pour le Mush, et l'équipage ne le sait pas encore.",
     "channel": "Seuls les Mush peuvent lire le canal Mush : préparez vos plans avec les autres.",
     "ok": "J'ai compris",
     "close": "Fermer"

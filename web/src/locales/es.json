@@ -3367,8 +3367,10 @@
     "ok": "Entendido"
   },
   "converted": {
-    "title": "¡Ahora eres Mush!",
-    "text": "Las esporas se han apoderado de tu cuerpo. Ahora juegas para el Mush, y la tripulación aún no lo sabe.",
+    "chosenTitle": "¡Eres Mush!",
+    "chosenText": "Has sido elegido como uno de los Mush. La tripulación no sabe quién eres: que siga sin saberlo.",
+    "convertedTitle": "¡Ahora eres Mush!",
+    "convertedText": "Las esporas se han apoderado de tu cuerpo. Ahora juegas para el Mush, y la tripulación aún no lo sabe.",
     "channel": "Solo los Mush pueden leer el canal Mush: planead allí con los demás.",
     "ok": "Entendido",
     "close": "Cerrar"

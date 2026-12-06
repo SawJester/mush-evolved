@@ -67,6 +67,7 @@ function handFilled() {
     apprenticeUsed: true,
     geniusUsed: true,
     bodyTakenBy: b.character,
+    convertedNotice: true,
     announcementSeen: 3,
     spot: { kind: "door", door: "BRIDGE" },
     enteredFrom: "BRIDGE",
