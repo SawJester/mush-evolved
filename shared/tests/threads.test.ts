@@ -3,6 +3,7 @@ import { CHAT_PAGE, createThread, MAX_THREAD_NAME_LENGTH, sendChat, toggleCheckb
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { parseGameMessage } from "../src/protocol.ts";
+import { addDisease } from "../src/diseases.ts";
 import { applyInput } from "../src/replay.ts";
 import { applyAction, createGame, viewFor, type ActionResult } from "../src/rules.ts";
 import type { GameState, ThreadId } from "../src/types.ts";
@@ -111,9 +112,31 @@ describe("threads", () => {
     expect(viewFor(must(toggleCheckbox(state, "p0", id, message.seq, 0)), "p1").chat.at(-1)!.text).toBe("- [x] fix the hull");
   });
 
+  it("post a starter message with the thread, both or neither (#589)", () => {
+    const base = createGame(seats, DEFAULT_CONFIG, 42);
+    const state = must(createThread(base, "p0", "Plans", undefined, "  who has the wrench?  "));
+    const id = state.threads[0]!.id;
+    expect(state.chat.at(-1)).toMatchObject({ channel: id, seq: 0, from: "p0", text: "who has the wrench?" });
+    expect(viewFor(state, "p1").chat.find((m) => m.channel === id)?.text).toBe("who has the wrench?");
+    // A blank starter is no starter: an empty thread, as without one.
+    expect(must(createThread(base, "p0", "Plans", undefined, "   ")).chat).toEqual(base.chat);
+    // Whatever chat refuses in the starter refuses the thread too.
+    const muted = clone(base);
+    addDisease(muted, player(muted, "p0"), "punctured_lung_injury");
+    expect(error(createThread(muted, "p0", "Plans", undefined, "hello"))).toBe("cant_speak");
+    expect(createThread(muted, "p0", "Plans").ok).toBe(true);
+    const toothless = clone(base);
+    addDisease(toothless, player(toothless, "p0"), "missing_teeth_injury");
+    expect(error(createThread(toothless, "p0", "Plans", undefined, "TFVSDL"))).toBe("empty_message");
+    expect(error(createThread(base, "p0", "Plans", undefined, "x".repeat(10_000)))).toBe("message_too_long");
+  });
+
   it("are replayed from the createThread input", () => {
     const state = createGame(seats, DEFAULT_CONFIG, 42);
     expect(must(applyInput(state, { type: "createThread", name: "Plans", by: "p0" })).threads).toHaveLength(1);
+    const started = must(applyInput(state, { type: "createThread", name: "Plans", by: "p0", text: "hi" }));
+    expect(started).toEqual(must(createThread(state, "p0", "Plans", undefined, "hi")));
+    expect(started.chat.at(-1)).toMatchObject({ channel: started.threads[0]!.id, text: "hi" });
   });
 
   it("parse thread messages from clients", () => {
@@ -121,6 +144,9 @@ describe("threads", () => {
     expect(parse({ type: "createThread", name: "x" })).toEqual({ type: "createThread", name: "x" });
     expect(parse({ type: "createThread", name: "x", from: 4 })).toEqual({ type: "createThread", name: "x", from: 4 });
     expect(parse({ type: "createThread", name: "x", from: "4" })).toBeNull();
+    expect(parse({ type: "createThread", name: "x", text: "hi", extra: 1 })).toEqual({ type: "createThread", name: "x", text: "hi" });
+    expect(parse({ type: "createThread", name: "x", from: 4, text: "hi" })).toEqual({ type: "createThread", name: "x", from: 4, text: "hi" });
+    expect(parse({ type: "createThread", name: "x", text: 3 })).toBeNull();
     expect(parse({ type: "createThread", name: 3 })).toBeNull();
     expect(parse({ type: "chat", channel: "th-3", text: "hi" })).toEqual({ type: "chat", channel: "th-3", text: "hi" });
     for (const bad of ["th-", "th-x", "th-1; drop"]) expect(parse({ type: "chat", channel: bad, text: "hi" })).toBeNull();

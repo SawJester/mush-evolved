@@ -4,7 +4,6 @@
 
 import { Server, getServerByName, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
 import {
-  ANNOUNCEMENTS_CHANNEL,
   applyInput,
   parseGameEnvelope,
   PING_FRAME,
@@ -1318,26 +1317,25 @@ export class GameRoom extends Server<Env> {
       return moderated.error;
     }
     const { input } = moderated;
-    const error = await this.act(input, moderated.raw, undefined, hooks);
-    // An announcement's entry in the announcements channel (#393, #581) reads like your own chat message; it wakes no bot (bots never answer one).
+    // The sender's own messages this input appended (#589): chat, a thread's starter, a `shareReport` reply, an
+    // announcement's entry. A Radio Piracy spoof (`as`) is posted as its target, so it is never among them.
+    let own: readonly ChatMessage[] = [];
+    const error = await this.act(input, moderated.raw, undefined, { ...hooks, onPosted: (posted) => (own = posted.filter((m) => m.from === by)) });
+    if (error) return error;
     // The message is saved from here on, so these failures are logged, never sent back as unsent (`afterSave`).
-    if (!error && input.type === "announce" && !this.isBotSeat(playerId)) {
-      const count = this.game.chatSeq[ANNOUNCEMENTS_CHANNEL] ?? 0;
-      if ((this.chatRead.get(playerId)?.[ANNOUNCEMENTS_CHANNEL] ?? 0) >= count - 1) await this.afterSave(input.type, () => this.raiseChatRead(playerId, { [ANNOUNCEMENTS_CHANNEL]: count }));
-    }
-    if (!error && input.type === "chat") {
-      // A bots' machine line (machineLines.ts) is for code to parse, not a message to answer: no router call, nobody woken.
-      // A Radio Piracy spoof (`as`) wakes nobody: its target must never learn of it, and no bot routing may hint at it.
-      if (!isMachineLine(input.text) && input.as === undefined) await this.afterSave(input.type, () => this.botDriver.wakeBots(playerId, input.channel, depth));
+    for (const m of own) {
+      // An announcement's entry (#393, #581) wakes no bot (bots never answer one). A bots' machine line
+      // (machineLines.ts) is for code to parse, not a message to answer: no router call, nobody woken.
+      const machine = isMachineLine(m.text) || (input.type === "chat" && isMachineLine(input.text));
+      if (m.announcement === undefined && !machine) await this.afterSave(input.type, () => this.botDriver.wakeBots(playerId, m.channel, depth));
       // Posting reads only your own message (#513): the count moves past it when everything before it was read, and
       // older unread messages stay unread. Otherwise the poster's client keeps it in its local set until the count
       // catches up.
-      const count = this.game.chatSeq[input.channel] ?? 0;
-      if (!this.isBotSeat(playerId) && (this.chatRead.get(playerId)?.[input.channel] ?? 0) >= count - 1) {
-        await this.afterSave(input.type, () => this.raiseChatRead(playerId, { [input.channel]: count }));
+      if (!this.isBotSeat(playerId) && (this.chatRead.get(playerId)?.[m.channel] ?? 0) >= m.seq) {
+        await this.afterSave(input.type, () => this.raiseChatRead(playerId, { [m.channel]: m.seq + 1 }));
       }
     }
-    return error;
+    return null;
   }
 
   /**
@@ -1412,7 +1410,18 @@ export class GameRoom extends Server<Env> {
     input: Input,
     raw?: string,
     room?: string | null,
-    { joinAccount, onCommit, onSaved }: { joinAccount?: string; onCommit?: () => void; onSaved?: () => void } = {},
+    {
+      joinAccount,
+      onCommit,
+      onSaved,
+      onPosted,
+    }: {
+      joinAccount?: string;
+      onCommit?: () => void;
+      onSaved?: () => void;
+      /** In the commit block: the player messages the input appended, in order (none for most inputs). */
+      onPosted?: (posted: readonly ChatMessage[]) => void;
+    } = {},
   ): Promise<string | null> {
     if (!this.game) return "no_game";
     let next;
@@ -1435,6 +1444,7 @@ export class GameRoom extends Server<Env> {
     this.lastFull = next.full;
     this.inputs = next.seq + 1;
     onCommit?.();
+    onPosted?.(next.posted);
     try {
       await this.persist(next.entries, next.deletes, next.memories);
     } catch (e) {
@@ -1473,8 +1483,10 @@ export class GameRoom extends Server<Env> {
     const outbox = takeChatOutbox(game);
     const starts = this.startsAfter(game);
     const endedAt = this.endedAt ?? (game.phase === "ended" ? now : null);
-    // The player message the input posted (`chat`, or a reply appended by `shareReport`).
-    const chatId = game.chat.find((m) => m.id >= firstChatId && m.from !== null)?.id;
+    // The player messages the input appended (`chat`, a thread's starter, a reply appended by `shareReport`). A new
+    // message is always still in `game.chat`: sealing a page only moves out the ones before it.
+    const posted = game.chat.filter((m) => m.id >= firstChatId && m.from !== null);
+    const chatId = posted[0]?.id;
     const full = fullViewFor(game, starts);
     const oldStarts = this.starts;
     const history = historyStep(this.lastFull, () => fullViewFor(before, oldStarts), full, input.type === "cycle", this.build);
@@ -1490,7 +1502,7 @@ export class GameRoom extends Server<Env> {
     const deletes = outbox.dropped.flatMap(({ channel, pages }) => Array.from({ length: pages }, (_, page) => chatPageKey(channel, page)));
     // Each bot's memory is taken once, here, and saved with the game (#440).
     const memories = this.botDriver.memories();
-    return { ok: true as const, game, starts, endedAt, full, seq, entries, deletes, memories };
+    return { ok: true as const, game, starts, endedAt, full, seq, entries, deletes, memories, posted };
   }
 
   /**

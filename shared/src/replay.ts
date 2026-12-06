@@ -141,7 +141,7 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
     case "createChannel":
       return createChannel(state, input.by, input.name, input.members);
     case "createThread":
-      return createThread(state, input.by, input.name, input.from);
+      return createThread(state, input.by, input.name, input.from, input.text);
     case "sharePlanet":
       return sharePlanet(state, input.by, input.planet, input.sectors, input.text);
     case "shareReport":

@@ -391,8 +391,12 @@ export function toggleCheckbox(state: GameState, playerId: PlayerId, channel: Ch
 /** A known emote counts as one character (`nameLength`, #526). */
 export const MAX_THREAD_NAME_LENGTH = 40;
 
-/** `fromMessage` is a global message's `seq`. Global messages are never deleted, so any `seq` below the count exists. */
-export function createThread(state: GameState, playerId: PlayerId, rawName: string, fromMessage?: number): ActionResult {
+/**
+ * `fromMessage` is a global message's `seq`. Global messages are never deleted, so any `seq` below the count exists.
+ * A non-blank `text` is the thread's first message (#589), posted by `sendChat` under every chat rule: if it is
+ * refused, so is the thread.
+ */
+export function createThread(state: GameState, playerId: PlayerId, rawName: string, fromMessage?: number, text?: string): ActionResult {
   const p = findPlayer(state, playerId);
   if (!p || !chatChannels(state, p).includes("global")) return fail("thread_forbidden");
   // A name is one line.
@@ -406,7 +410,8 @@ export function createThread(state: GameState, playerId: PlayerId, rawName: stri
   const next = cloneState(state);
   const id: ThreadId = `th-${next.nextThreadId++}`;
   next.threads.push({ id, name, ...(fromMessage !== undefined && { from: fromMessage }), createdBy: playerId, cycle: next.cycle });
-  return { ok: true, state: next };
+  if (text === undefined || !text.trim()) return { ok: true, state: next };
+  return sendChat(next, playerId, id, text);
 }
 
 // ---- Private channels ------------------------------------------------------

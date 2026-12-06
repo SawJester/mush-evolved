@@ -9,6 +9,7 @@
 // The panel has the room view to itself: no ID card, minimap or mobile peek bar over it, the iso view's star field and
 // orbited planet behind, and the seats resting on the bar. The floor's items are in the inventory panel as in any room.
 
+import type { Submitted } from "../reliableSubmit.ts";
 import { actionVisibility, type Action, type CharacterId, type PlayerView, type Target } from "@mush2/shared";
 import { useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,7 +36,7 @@ interface Props {
   /** Leave the Icarus, while docked, as `view.actions` offers it. */
   leave?: PlayerView["actions"][number] | undefined;
   /** Absent in a read-only view (a replay). */
-  onShareReport?: ((report: string, text: string) => void) | undefined;
+  onShareReport?: ((report: string, text: string) => Submitted) | undefined;
 }
 
 export function IcarusPanel({ view, expedition, selected, onSelect, onAction, planet, leave, onShareReport }: Props) {

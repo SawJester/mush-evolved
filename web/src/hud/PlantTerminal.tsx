@@ -1,6 +1,8 @@
 // The Hydroponics center (`PLANT_CONTROLLER`) terminal window (owner, 2026-11-21): displays planted hydropots on the
 // greenhouse floor as a list of `PlantStatusRow`s, and lets a living player with an iTrackie share an editable status snapshot to the Botany feature tab.
 
+import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { SubmitError } from "./SubmitError.tsx";
 import {
   DEFAULT_CONFIG,
   isAlienFruitType,
@@ -40,7 +42,7 @@ const DEATH_CYCLES = DEFAULT_CONFIG.botany.diseaseDeathCycles;
 interface Props {
   terminal: EquipmentView;
   view: PlayerView;
-  onShare?: (plants: SharedPlantRow[], text: string) => void;
+  onShare?: (plants: SharedPlantRow[], text: string) => Submitted;
 }
 
 /** Effects of a plant's fruit as plain localized lines (one per line), used to prefill the Share form. */
@@ -103,10 +105,8 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
     return (
       <SharePlantsForm
         initialRows={initialRows}
-        onPost={(rows, text) => {
-          onShare(rows, text);
-          setSharing(false);
-        }}
+        onPost={onShare}
+        onPosted={() => setSharing(false)}
         onBack={() => {
           refocusShare.current = true;
           setSharing(false);
@@ -168,13 +168,17 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
 function SharePlantsForm({
   initialRows,
   onPost,
+  onPosted,
   onBack,
 }: {
   initialRows: SharedPlantRow[];
-  onPost: (rows: SharedPlantRow[], text: string) => void;
+  /** Stays, with what was entered, until the server acks the share (#589); `onPosted` then. */
+  onPost: (rows: SharedPlantRow[], text: string) => Submitted;
+  onPosted: () => void;
   onBack: () => void;
 }) {
   const { t } = useTranslation();
+  const posting = useSubmitState();
   const names = useNames();
   const headingId = useId();
   const [rows, setRows] = useState<SharedPlantRow[]>(() => initialRows.map((r) => ({ ...r })));
@@ -195,7 +199,7 @@ function SharePlantsForm({
       aria-labelledby={headingId}
       onSubmit={(e) => {
         e.preventDefault();
-        onPost(rows, text);
+        if (!posting.pending) posting.run(onPost(rows, text), onPosted);
       }}
     >
       <h3 id={headingId}>{t("botanyTerminal.shareTitle")}</h3>
@@ -296,11 +300,14 @@ function SharePlantsForm({
       <span className="sub share-planet-count" aria-hidden="true">
         {text.length}/{MAX_SHARED_PLANT_TEXT_LENGTH}
       </span>
+      <SubmitError failure={posting.failure} />
       <div className="share-planet-buttons">
         <button type="button" onClick={onBack}>
           {t("astro.back")}
         </button>
-        <button type="submit">{t("botanyTerminal.sharePost")}</button>
+        <button type="submit" disabled={posting.pending}>
+          {t("botanyTerminal.sharePost")}
+        </button>
       </div>
     </form>
   );

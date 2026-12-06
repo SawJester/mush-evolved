@@ -11,7 +11,7 @@ import { RenderWatch } from "./RenderWatch.tsx";
 import { CLIENT_BUILD, createBuildGate } from "./buildCheck.ts";
 import { shareUnchanged } from "./shareView.ts";
 import { gameSocket, type SeatTicket } from "./net.ts";
-import { createGameTransport, type GameTransport, type OwnedGameTransport } from "./gameTransport.ts";
+import { addAckListener, createGameTransport, type GameTransport, type OwnedGameTransport } from "./gameTransport.ts";
 import { GameTransportProvider } from "./gameTransportContext.tsx";
 import { showError } from "./Toasts.tsx";
 import { ReconnectingPill } from "./ReconnectingPill.tsx";
@@ -37,6 +37,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const transportRef = useRef<OwnedGameTransport | null>(null);
   /** Who watches the connection (`useConnected`): kept here, since the socket under them changes with the seat. */
   const connListeners = useRef(new Set<() => void>());
+  /** Who waits for an ack (a form's submission, #589), by `reqId`. */
+  const ackListeners = useRef(new Map<string, Set<(error: string | undefined) => void>>());
   // Stable, so the page cache's `request` (and everything that depends on it) doesn't change every render. Returns
   // whether the message went out: nothing is queued while the socket is down (#608).
   const send = useCallback((msg: GameClientMessage) => transportRef.current?.send(msg) ?? false, []);
@@ -80,6 +82,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         connListeners.current.add(fn);
         return () => connListeners.current.delete(fn);
       },
+      // Kept here, not on the socket's transport, so a form waiting across a reconnect still hears its ack.
+      onAck: (reqId, fn) => addAckListener(ackListeners.current, reqId, fn),
     }),
     [sendFromView, flushBefore],
   );
@@ -126,8 +130,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         setNextCycleAt(msg.nextCycleAt);
         setBotsPaused(msg.botsPaused);
       } else if (msg.type === "ack") {
-        // Chat's acks go to the outbox, which shows a refusal on its message (#588); other acks need nothing here.
-        outbox.ack(msg.id, msg.error);
+        // Chat's acks go to the outbox, which shows a refusal on its message (#588); a form's to its submission (#589).
+        if (!outbox.ack(msg.id, msg.error)) for (const fn of [...(ackListeners.current.get(msg.id) ?? [])]) fn(msg.error);
       } else if (msg.type === "chatRead") {
         chatRead.fromServer(msg.read);
       } else if (msg.type === "logUnread") {

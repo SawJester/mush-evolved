@@ -60,6 +60,8 @@ export interface GameTransport {
   isOpen(): boolean;
   /** Calls `fn` whenever the socket opens or closes (#609). Returns the unsubscribe. */
   subscribe(fn: () => void): () => void;
+  /** Calls `fn` with the server's answer to the request `reqId`: its refusal code, or undefined (#589). Returns the unsubscribe. */
+  onAck(reqId: string, fn: (error: string | undefined) => void): () => void;
 }
 
 /** `GameScreen`'s transport, with the hooks only the owner uses. */
@@ -92,6 +94,7 @@ export function createGameTransport(socket: TransportSocket, page: TransportPage
 
   const isOpen = () => socket.readyState === OPEN;
   const listeners = new Set<() => void>();
+  const ackListeners = new Map<string, Set<(error: string | undefined) => void>>();
 
   const reconnect = () => {
     if (isOpen()) socket.reconnect();
@@ -173,11 +176,12 @@ export function createGameTransport(socket: TransportSocket, page: TransportPage
     const data = (e as MessageEvent<unknown>).data;
     // Only acks need reading here; GameScreen parses every frame for itself.
     if (typeof data === "string" && data.startsWith('{"type":"ack"')) {
-      const id = (JSON.parse(data) as { id?: unknown }).id;
+      const { id, error } = JSON.parse(data) as { id?: unknown; error?: unknown };
       if (typeof id === "string" && unacked.delete(id)) {
         timedOut.delete(id);
         scheduleAck();
       }
+      if (typeof id === "string") for (const fn of [...(ackListeners.get(id) ?? [])]) fn(typeof error === "string" ? error : undefined);
     }
     scheduleIdle();
   };
@@ -215,9 +219,11 @@ export function createGameTransport(socket: TransportSocket, page: TransportPage
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
+    onAck: (reqId, fn) => addAckListener(ackListeners, reqId, fn),
     reconnect,
     dispose() {
       listeners.clear();
+      ackListeners.clear();
       socket.removeEventListener("open", reset);
       socket.removeEventListener("close", reset);
       socket.removeEventListener("message", onMessage);
@@ -227,5 +233,16 @@ export function createGameTransport(socket: TransportSocket, page: TransportPage
       clearTimeout(idleTimer);
       clearPing();
     },
+  };
+}
+
+/** Adds `fn` to `reqId`'s ack listeners in `map`; returns its removal. */
+export function addAckListener(map: Map<string, Set<(error: string | undefined) => void>>, reqId: string, fn: (error: string | undefined) => void): () => void {
+  let set = map.get(reqId);
+  if (!set) map.set(reqId, (set = new Set()));
+  set.add(fn);
+  return () => {
+    set.delete(fn);
+    if (set.size === 0 && map.get(reqId) === set) map.delete(reqId);
   };
 }

@@ -5,6 +5,8 @@
 // A turret opens no window: it takes over the room view (TurretCockpit.tsx).
 // Open/closed is UI state held by GameView; the server only validates the access action.
 
+import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { SubmitError } from "./SubmitError.tsx";
 import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { Tabs } from "@base-ui/react/tabs";
@@ -71,11 +73,11 @@ interface Props {
   selected?: Target;
   onSelect?: (target: Target | null) => void;
   /** Shares a planet in the Astrophysics feature, from the Astro terminal. */
-  onSharePlanet?: (planet: string, sectors: (PlanetTag | null)[], text: string) => void;
+  onSharePlanet?: (planet: string, sectors: (PlanetTag | null)[], text: string) => Submitted;
   /** Shares the greenhouse plant status in the Botany feature, from the Hydroponics center. */
-  onSharePlants?: (plants: SharedPlantRow[], text: string) => void;
+  onSharePlants?: (plants: SharedPlantRow[], text: string) => Submitted;
   /** Shares PILGRED's repair progress in the PILGRED feature, from the PILGRED terminal. */
-  onSharePilgred?: (percent: number, text: string) => void;
+  onSharePilgred?: (percent: number, text: string) => Submitted;
   /** Posts the offered NERON projects' progress to the NERON feature, from NERON's core. */
   onShareProjects?: () => void;
 }
@@ -409,10 +411,8 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
     return (
       <SharePilgredForm
         initialPercent={percent}
-        onPost={(sharedPercent, text) => {
-          onSharePilgred(sharedPercent, text);
-          setSharing(false);
-        }}
+        onPost={onSharePilgred}
+        onPosted={() => setSharing(false)}
         onBack={() => {
           refocusShare.current = true;
           setSharing(false);
@@ -468,13 +468,17 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
 function SharePilgredForm({
   initialPercent,
   onPost,
+  onPosted,
   onBack,
 }: {
   initialPercent: number;
-  onPost: (percent: number, text: string) => void;
+  /** Stays, with what was entered, until the server acks the share (#589); `onPosted` then. */
+  onPost: (percent: number, text: string) => Submitted;
+  onPosted: () => void;
   onBack: () => void;
 }) {
   const { t } = useTranslation();
+  const posting = useSubmitState();
   const headingId = useId();
   const [percent, setPercent] = useState(initialPercent);
   const [text, setText] = useState("");
@@ -487,7 +491,7 @@ function SharePilgredForm({
       aria-labelledby={headingId}
       onSubmit={(e) => {
         e.preventDefault();
-        onPost(percent, text);
+        if (!posting.pending) posting.run(onPost(percent, text), onPosted);
       }}
     >
       <h3 id={headingId}>{t("pilgred.shareTitle")}</h3>
@@ -531,11 +535,14 @@ function SharePilgredForm({
       <span className="sub share-planet-count" aria-hidden="true">
         {text.length}/{MAX_SHARED_PILGRED_TEXT_LENGTH}
       </span>
+      <SubmitError failure={posting.failure} />
       <div className="share-planet-buttons">
         <button type="button" onClick={onBack}>
           {t("astro.back")}
         </button>
-        <button type="submit">{t("pilgred.sharePost")}</button>
+        <button type="submit" disabled={posting.pending}>
+          {t("pilgred.sharePost")}
+        </button>
       </div>
     </form>
   );

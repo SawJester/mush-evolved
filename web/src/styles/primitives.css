@@ -146,3 +146,10 @@ button.list-row:focus-visible {
   background: none;
   border-style: dashed;
 }
+
+/* A form's inline error (#589, `SubmitError`): why it wasn't sent. `--danger` is set for both surfaces. */
+.form-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+}

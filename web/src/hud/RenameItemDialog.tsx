@@ -1,10 +1,13 @@
 // Modal dialog for renaming an owned item (friendly NPC, plant, or customized blaster).
-// Submitting an empty name restores the item's default name.
+// Submitting an empty name restores the item's default name. The dialog stays open with the draft until the server
+// acks the rename (#589), and says why if it wasn't saved.
 
 import { Dialog } from "@base-ui/react/dialog";
 import { MAX_ITEM_NAME_LENGTH } from "@mush2/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { SubmitError } from "./SubmitError.tsx";
 import "./settings.css";
 
 export function RenameItemDialog({
@@ -18,21 +21,24 @@ export function RenameItemDialog({
   itemName: string;
   currentName?: string | undefined;
   onClose: () => void;
-  onRename: (name: string) => void;
+  onRename: (name: string) => Submitted;
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(currentName ?? "");
+  const saving = useSubmitState();
+  const { clear } = saving;
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
       setDraft(currentName ?? "");
+      clear();
       queueMicrotask(() => {
         inputRef.current?.focus();
         inputRef.current?.select();
       });
     }
-  }, [open, currentName]);
+  }, [open, currentName, clear]);
 
   return (
     <Dialog.Root open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -44,8 +50,7 @@ export function RenameItemDialog({
             className="rename-form"
             onSubmit={(e) => {
               e.preventDefault();
-              onRename(draft);
-              onClose();
+              if (!saving.pending) saving.run(onRename(draft), onClose);
             }}
           >
             <input
@@ -59,11 +64,14 @@ export function RenameItemDialog({
               onChange={(e) => setDraft(e.target.value)}
             />
             <p className="sub rename-hint">{t("rename.hint")}</p>
+            <SubmitError failure={saving.failure} />
             <div className="skill-confirm-buttons">
               <button type="button" onClick={onClose}>
                 {t("rename.cancel")}
               </button>
-              <button type="submit">{t("rename.save")}</button>
+              <button type="submit" disabled={saving.pending}>
+                {t("rename.save")}
+              </button>
             </div>
           </form>
         </Dialog.Popup>

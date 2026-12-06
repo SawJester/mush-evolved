@@ -131,8 +131,9 @@ export type GameClientMessage =
   // stored. Not an input, never recorded.
   | { type: "note"; tab: number; text: string }
   | { type: "createChannel"; name?: string; members?: PlayerId[] }
-  // A thread under global chat, started from the global message whose `seq` is `from`, or on its own.
-  | { type: "createThread"; name: string; from?: number }
+  // A thread under global chat, started from the global message whose `seq` is `from`, or on its own. A non-blank
+  // `text` is its first message, posted in the same input under every chat rule (#589): both or neither.
+  | { type: "createThread"; name: string; from?: number; text?: string }
   // Shares one of your planets in the Astrophysics feature: its sector slots and free text (sharedPlanets.ts).
   | { type: "sharePlanet"; planet: string; sectors: (PlanetTag | null)[]; text: string }
   // Shares the report of an expedition you went on in the Expeditions feature, as free text (sharedReports.ts).
@@ -390,8 +391,11 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
   }
   if (msg?.type === "createThread") {
     if (typeof msg.name !== "string" || msg.name.length > nameRawCap(MAX_THREAD_NAME_LENGTH)) return null;
-    if (msg.from === undefined) return { type: "createThread", name: msg.name };
-    return Number.isSafeInteger(msg.from) && (msg.from as number) >= 0 ? { type: "createThread", name: msg.name, from: msg.from as number } : null;
+    // The starter message: as chat's text (#589).
+    if (msg.text !== undefined && (typeof msg.text !== "string" || msg.text.length > MAX_CHAT_LENGTH * 4)) return null;
+    const text = typeof msg.text === "string" ? { text: msg.text } : {};
+    if (msg.from === undefined) return { type: "createThread", name: msg.name, ...text };
+    return Number.isSafeInteger(msg.from) && (msg.from as number) >= 0 ? { type: "createThread", name: msg.name, from: msg.from as number, ...text } : null;
   }
   if (msg?.type === "sharePlanet") {
     // Generous bound here, as for chat; moderation and the rules enforce the real limit.

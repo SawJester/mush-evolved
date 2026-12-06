@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId,type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type RoleCheat, type RoomId, type Spot, type Target } from "@mush2/shared";
+import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId,type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type RoleCheat, type RoomId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
@@ -52,7 +52,8 @@ import { reportedBrokenEquipment } from "./scene/plan.ts";
 import { useMobile } from "./useMobile.ts";
 import { SpaceBackdrop } from "./SpaceBackdrop.tsx";
 import { BackdropContext } from "./iso/backdrop.ts";
-import { GameTransportScope } from "./gameTransportContext.tsx";
+import { GameTransportProvider, useScopedTransport } from "./gameTransportContext.tsx";
+import { noticeFailure, requestReliably, type RequestOptions, type Submitted } from "./reliableSubmit.ts";
 import { useChatOutbox } from "./chatOutbox.ts";
 
 export interface GameViewProps {
@@ -100,6 +101,9 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const readOnly = !send;
   const view = useMemo(() => (readOnly ? { ...given, actions: [], chatChannels: [] } : given), [given, readOnly]);
   const post = (msg: GameClientMessage) => send?.(msg);
+  // Social intents wait for the server's ack (#589): the form that sent one keeps its fields until then.
+  const gameTransport = useScopedTransport(send);
+  const request = (msg: SocialMessage, options?: RequestOptions): Submitted => (readOnly ? undefined : requestReliably(gameTransport, msg, options));
   // Chat goes through the live game's outbox, held until acked (#588); elsewhere (tests, the design kit) straight out.
   const outbox = useChatOutbox();
   const chat = (channel: ChannelId, text: string, as?: PlayerId) => {
@@ -283,7 +287,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const turret = terminal?.type === "TURRET_COMMAND" && view.hunters.turrets ? terminal : null;
 
   return (
-    <GameTransportScope send={send}>
+    <GameTransportProvider value={gameTransport}>
     <ServerClockContext.Provider value={clock}>
     <ReplayHudProvider value={replayHud ?? null}>
     <BackdropContext value={mobile ? null : backdrop}>
@@ -299,10 +303,10 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onClose={() => setTerminalId(null)}
           selected={target}
           onSelect={select}
-          onSharePlanet={(planet, sectors, text) => post({ type: "sharePlanet", planet, sectors, text })}
-          onSharePlants={(plants, text) => post({ type: "sharePlants", plants, text })}
-          onSharePilgred={(percent, text) => post({ type: "sharePilgred", percent, text })}
-          onShareProjects={() => post({ type: "shareProjects" })}
+          onSharePlanet={(planet, sectors, text) => request({ type: "sharePlanet", planet, sectors, text })}
+          onSharePlants={(plants, text) => request({ type: "sharePlants", plants, text })}
+          onSharePilgred={(percent, text) => request({ type: "sharePilgred", percent, text })}
+          onShareProjects={() => noticeFailure(request({ type: "shareProjects" }))}
         />
       )}
       <EndScreen view={view} open={view.phase === "ended" && !endClosed} onOpenChange={(open) => setEndClosed(!open)} replayId={replayId} />
@@ -340,8 +344,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             onDeselect={selected && target === selected ? () => select(null) : undefined}
             onKube={kube}
             onSpawnBot={spawnBot}
-            onRenameItem={(item, name) => post({ type: "renameItem", item, name })}
-            onAnnounce={readOnly ? undefined : (text, source) => post({ type: "announce", text, source })}
+            onRenameItem={(item, name) => request({ type: "renameItem", item, name })}
+            onAnnounce={readOnly ? undefined : (text, source) => request({ type: "announce", text, source })}
             onSelect={select}
           />
         </div>
@@ -355,7 +359,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             ) : turret ? (
               <TurretCockpit terminal={turret} view={view} layout={layout} onAction={act} onLeave={() => setTerminalId(null)} />
             ) : isLostPlace(you.room) ? (
-              <LostPanel view={view} onShareReport={readOnly ? undefined : (report, text) => post({ type: "shareReport", report, text })} />
+              <LostPanel view={view} onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })} />
             ) : inIcarus ? (
               <IcarusPanel
                 view={view}
@@ -365,7 +369,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onAction={act}
                 planet={orbitImage(view.navigation.orbitPicture)}
                 leave={leaveIcarus}
-                onShareReport={readOnly ? undefined : (report, text) => post({ type: "shareReport", report, text })}
+                onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })}
               />
             ) : layout ? (
               <LeavingIsoRoom
@@ -509,8 +513,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onMore={() => showPanel("inspect")}
                 onKube={kube}
                 onSpawnBot={spawnBot}
-                onRenameItem={(item, name) => post({ type: "renameItem", item, name })}
-                onAnnounce={readOnly ? undefined : (text, source) => post({ type: "announce", text, source })}
+                onRenameItem={(item, name) => request({ type: "renameItem", item, name })}
+                onAnnounce={readOnly ? undefined : (text, source) => request({ type: "announce", text, source })}
               />
             )}
           </div>
@@ -521,18 +525,18 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           roomLogRequest={roomLogRequest}
           quiet={readOnly}
           onChat={chat}
-          onCreateThread={(name, from) => post(from === undefined ? { type: "createThread", name } : { type: "createThread", name, from })}
-          onToggle={(channel, seq, line) => post({ type: "toggleCheckbox", channel, seq, line })}
-          onShareReport={readOnly ? undefined : (report, text) => post({ type: "shareReport", report, text })}
+          onCreateThread={(name, from, text) => request({ type: "createThread", name, ...(from !== undefined && { from }), ...(text?.trim() && { text }) })}
+          onToggle={(channel, seq, line) => noticeFailure(request({ type: "toggleCheckbox", channel, seq, line }, { reuse: false }))}
+          onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })}
           channels={
             readOnly
               ? undefined
               : {
-                  onCreate: (name, members) => post({ type: "createChannel", name, members }),
-                  onInvite: (channel, player) => post({ type: "invite", channel, player }),
-                  onRename: (channel, name) => post({ type: "renameChannel", channel, name }),
-                  onLeave: (channel) => post({ type: "leaveChannel", channel }),
-                  onPostPlan: (plan) => post({ type: "postPlan", plan }),
+                  onCreate: (name, members) => request({ type: "createChannel", name, members }),
+                  onInvite: (channel, player) => noticeFailure(request({ type: "invite", channel, player })),
+                  onRename: (channel, name) => request({ type: "renameChannel", channel, name }),
+                  onLeave: (channel) => noticeFailure(request({ type: "leaveChannel", channel })),
+                  onPostPlan: (plan) => request({ type: "postPlan", plan }),
                   // Plan actions stay on the Private tab (no room-log switch or character walk-up).
                   onPlanAction: (action) => post({ type: "action", action }),
                 }
@@ -547,6 +551,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     </BackdropContext>
     </ReplayHudProvider>
     </ServerClockContext.Provider>
-    </GameTransportScope>
+    </GameTransportProvider>
   );
 }

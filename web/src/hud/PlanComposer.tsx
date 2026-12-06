@@ -2,6 +2,8 @@
 // phones. Everything it offers comes from the view; it never computes legality (refusals come back from the server as
 // a toast while keeping the draft intact).
 
+import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { SubmitError } from "./SubmitError.tsx";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog } from "@base-ui/react/dialog";
@@ -43,14 +45,18 @@ export function PlanComposer({
   open,
   onOpenChange,
   onPost,
+  onPosted,
 }: {
   view: PlayerView;
   channel: PrivateChannel;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onPost: (plan: PlanDraft) => void;
+  onPost: (plan: PlanDraft) => Submitted;
+  /** The server acked the plan (#589). */
+  onPosted?: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const posting = useSubmitState();
   const names = useNames();
 
   const validRooms = useMemo<RoomId[]>(
@@ -93,10 +99,11 @@ export function PlanComposer({
     setRoom(validRooms.includes(view.you.room) ? view.you.room : (validRooms[0] ?? ""));
     setPurpose("expedition");
     setSlots([]);
+    posting.clear();
   };
 
   // Close and reset once the server's view reflects an open plan for this channel (or planning closed).
-  // If the server refused `postPlan`, no open plan arrives and the draft stays open for editing.
+  // If the server refused `postPlan`, no open plan arrives and the draft stays open for editing, with why (#589).
   const hasOpenPlan = view.plans.some((p) => p.channel === channel.id && p.status === "open");
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset/onOpenChange are tied to the open plan arriving from the server.
   useEffect(() => {
@@ -169,8 +176,8 @@ export function PlanComposer({
           className="plan-composer-form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (disabledReason !== null || !room) return;
-            onPost({ channel: channel.id, room, purpose, slots });
+            if (disabledReason !== null || !room || posting.pending) return;
+            posting.run(onPost({ channel: channel.id, room, purpose, slots }), onPosted);
           }}
         >
           <div className="plan-composer-basics">
@@ -345,7 +352,8 @@ export function PlanComposer({
 
           <div className="plan-composer-footer">
             {disabledReason !== null && <p className="sub plan-composer-reason">{disabledReason}</p>}
-            <button type="submit" disabled={disabledReason !== null || !room}>
+            <SubmitError failure={posting.failure} />
+            <button type="submit" disabled={disabledReason !== null || !room || posting.pending}>
               {t("plans.composer.post")}
             </button>
           </div>

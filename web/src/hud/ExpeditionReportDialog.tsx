@@ -10,6 +10,8 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { MAX_SHARED_PLANET_LENGTH, patrolShip, type ExpeditionEvent, type ExpeditionReportView } from "@mush2/shared";
 import { useState } from "react";
+import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
+import { SubmitError } from "./SubmitError.tsx";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
@@ -26,7 +28,7 @@ export function ExpeditionReportDialog({
   /** Whether you may share it now (`view.canShareReports`); the Share button shows only then, and only with `onShare`. */
   canShare?: boolean;
   /** Absent in a read-only view (a replay). */
-  onShare?: ((report: string, text: string) => void) | undefined;
+  onShare?: ((report: string, text: string) => Submitted) | undefined;
 }) {
   return (
     <Dialog.Root open={report !== undefined} onOpenChange={(open) => !open && onClose()}>
@@ -36,7 +38,7 @@ export function ExpeditionReportDialog({
 }
 
 /** The frame and its body. The popup unmounts when closed, so each opening starts on the report, not the share form. */
-function ReportFrame({ report, share }: { report: ExpeditionReportView; share: ((text: string) => void) | undefined }) {
+function ReportFrame({ report, share }: { report: ExpeditionReportView; share: ((text: string) => Submitted) | undefined }) {
   const { t, i18n } = useTranslation();
   const [sharing, setSharing] = useState(false);
   const [posted, setPosted] = useState(false);
@@ -56,8 +58,8 @@ function ReportFrame({ report, share }: { report: ExpeditionReportView; share: (
         <ShareForm
           initial={toText(report)}
           again={report.shared !== undefined}
-          onPost={(text) => {
-            share(text);
+          onPost={share}
+          onPosted={() => {
             setSharing(false);
             setPosted(true);
           }}
@@ -87,16 +89,18 @@ function ReportFrame({ report, share }: { report: ExpeditionReportView; share: (
 /**
  * The share form (owner, 2026-11-07): the report as text, which you may change in any way (lies included) before
  * posting it to the Expeditions feature. The text is never parsed; the server only moderates it and checks its length.
+ * It stays, with the text, until the server acks the share (#589); `onPosted` then.
  */
-function ShareForm({ initial, again, onPost }: { initial: string; again: boolean; onPost: (text: string) => void }) {
+function ShareForm({ initial, again, onPost, onPosted }: { initial: string; again: boolean; onPost: (text: string) => Submitted; onPosted: () => void }) {
   const { t } = useTranslation();
   const [text, setText] = useState(() => initial.slice(0, MAX_SHARED_PLANET_LENGTH));
+  const posting = useSubmitState();
   return (
     <form
       className="share-planet-form"
       onSubmit={(e) => {
         e.preventDefault();
-        if (text.trim()) onPost(text);
+        if (text.trim() && !posting.pending) posting.run(onPost(text), onPosted);
       }}
     >
       <p className="sub">{t(again ? "expedition.shareAgainHint" : "expedition.shareHint")}</p>
@@ -107,7 +111,8 @@ function ShareForm({ initial, again, onPost }: { initial: string; again: boolean
       <span className="sub share-planet-count" aria-hidden="true">
         {text.length}/{MAX_SHARED_PLANET_LENGTH}
       </span>
-      <button type="submit" disabled={!text.trim()}>
+      <SubmitError failure={posting.failure} />
+      <button type="submit" disabled={!text.trim() || posting.pending}>
         {t("expedition.sharePost")}
       </button>
     </form>

@@ -52,6 +52,21 @@ describe("moderateSocial", () => {
     expect(moderateSocial({ type: "createThread", name: "" }, "p1")).toMatchObject({ ok: false, blocked: { type: "createThread" } });
   });
 
+  it("moderates a thread's starter message as chat, links allowed, and refuses the thread with it (#589)", () => {
+    expect(moderateSocial({ type: "createThread", name: "Plans", text: "oh  zorblaxt" }, "p1")).toEqual({
+      ok: true,
+      input: { type: "createThread", name: "Plans", text: "oh ********", by: "p1" },
+      raw: "Plans\n---\noh  zorblaxt",
+    });
+    // A blank starter is dropped: the thread starts empty.
+    expect(moderateSocial({ type: "createThread", name: "Plans", text: "  " }, "p1")).toEqual({ ok: true, input: { type: "createThread", name: "Plans", by: "p1" } });
+    expect(moderateSocial({ type: "createThread", name: "Plans", text: "x".repeat(5000) }, "p1")).toMatchObject({
+      ok: false,
+      error: "message_too_long",
+      blocked: { type: "createThread", raw: "x".repeat(5000) },
+    });
+  });
+
   it("moderates every plant row and blocks on the first bad one", () => {
     const ok = moderateSocial({ type: "sharePlants", plants: [row(""), row("heals  zorblaxt")], text: "" }, "p1");
     expect(ok).toEqual({
