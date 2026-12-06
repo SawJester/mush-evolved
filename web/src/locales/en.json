@@ -3666,6 +3666,8 @@
     "renameNextShip": "This ship keeps the name you boarded with. The new name applies from your next ship.",
     "logoutInGame": "Logging out takes you back to the main menu. Your character stays aboard: sign in again, on this device or another, to resume your ship.",
     "signedOutInGame": "You're not signed in.",
+    "signIn": "Sign in",
+    "signInWith": "Sign in with {{provider}}",
     "loading": "Loading…"
   },
   "tips": {

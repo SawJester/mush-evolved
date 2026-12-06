@@ -4,7 +4,7 @@
 // Calls go through Hono's typed client (#324): `api` knows every route's path, body and responses from the server's
 // own route types, so a server change that breaks a call here fails `npm run typecheck`.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, createElement, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { AuthOutcome, AuthProvider, MeResponse, RenameResponse, SignupResponse } from "@mush2/shared";
 // Types only, from declarations emitted by `npm run api-types -w server` (web's typecheck runs it first).
 import type { ApiType } from "@mush2/server/api";
@@ -46,40 +46,66 @@ function retryAfterMs(response: { headers: Headers }): number {
   return Number.isFinite(seconds) && seconds >= 1 ? seconds * 1000 : 60_000;
 }
 
+type MeState = { me: MeResponse | null; rateLimited: boolean; refresh: () => Promise<void> };
+type MeStore = MeState & { /** Asks `/api/me` unless a request is already on its way. */ load: () => Promise<void> };
+
+const MeContext = createContext<MeStore | null>(null);
+
 /**
- * `me` is `null` until the first answer. A server that can't be reached counts as signed out. Over the rate limit
- * (#305, a 429) says nothing about the session, so `me` keeps what was last known, `rateLimited` is set (for a
- * message), and it asks again once the server allows.
+ * Holds the one `/api/me` answer every page shares (the site nav's account button, the lobby, the staff page, the
+ * in-game Account tab), so a rename, sign-out or sign-in in one shows in all. Wraps the app in main.tsx.
  */
-export function useMe(): { me: MeResponse | null; rateLimited: boolean; refresh: () => Promise<void> } {
+export function MeProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [rateLimited, setRateLimited] = useState(false);
   const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const inFlight = useRef<Promise<void> | null>(null);
   const mounted = useRef(true);
-  const refresh = useCallback(async () => {
+  const refresh = useCallback((): Promise<void> => {
     clearTimeout(retry.current);
-    try {
-      const response = await api.api.me.$get();
-      if (isRateLimited(response)) {
-        setRateLimited(true);
-        if (mounted.current) retry.current = setTimeout(() => void refresh(), retryAfterMs(response));
-        return;
+    const request = (async () => {
+      try {
+        const response = await api.api.me.$get();
+        if (isRateLimited(response)) {
+          setRateLimited(true);
+          if (mounted.current) retry.current = setTimeout(() => void refresh(), retryAfterMs(response));
+          return;
+        }
+        setRateLimited(false);
+        setMe(response.ok ? await response.json() : { status: "signed_out", singlePlayer: false });
+      } catch {
+        setRateLimited(false);
+        setMe({ status: "signed_out", singlePlayer: false });
       }
-      setRateLimited(false);
-      setMe(response.ok ? await response.json() : { status: "signed_out", singlePlayer: false });
-    } catch {
-      setRateLimited(false);
-      setMe({ status: "signed_out", singlePlayer: false });
-    }
+    })().finally(() => {
+      if (inFlight.current === request) inFlight.current = null;
+    });
+    inFlight.current = request;
+    return request;
   }, []);
+  const load = useCallback(() => inFlight.current ?? refresh(), [refresh]);
   useEffect(() => {
     mounted.current = true;
-    void refresh();
     return () => {
       mounted.current = false;
       clearTimeout(retry.current);
     };
-  }, [refresh]);
+  }, []);
+  const value = useMemo(() => ({ me, rateLimited, refresh, load }), [me, rateLimited, refresh, load]);
+  return createElement(MeContext.Provider, { value }, children);
+}
+
+/**
+ * The shared account state (`MeProvider`). `me` is `null` until the first answer. A server that can't be reached
+ * counts as signed out. Over the rate limit (#305, a 429) says nothing about the session, so `me` keeps what was last
+ * known, `rateLimited` is set (for a message), and it asks again once the server allows. Each component using it asks
+ * again when it mounts (components mounting together share one request); `refresh` always asks.
+ */
+export function useMe(): MeState {
+  const store = useContext(MeContext);
+  if (!store) throw new Error("useMe needs a MeProvider"); // i18n-ignore: developer error
+  const { me, rateLimited, refresh, load } = store;
+  useEffect(() => void load(), [load]);
   return { me, rateLimited, refresh };
 }
 

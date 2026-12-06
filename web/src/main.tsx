@@ -2,10 +2,12 @@ import { CSPProvider } from "@base-ui/react/csp-provider";
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
+import { MeProvider } from "./account/api.ts";
 import { App } from "./App.tsx";
 import { EmoteLayer } from "./emotes/Emote.tsx";
 import { ToastProvider } from "./Toasts.tsx";
 import "./i18n/index.ts";
+import { SiteNav } from "./site/SiteNav.tsx";
 import "./styles.css";
 import "./uiScale.ts";
 
@@ -29,17 +31,21 @@ createRoot(document.getElementById("root")!).render(
     <CSPProvider disableStyleElements>
       <BrowserRouter>
         <ToastProvider>
-          <Suspense fallback={null}>
-            <Routes>
-              <Route path="/games" element={<GamesPage />} />
-              <Route path="/replay/:id" element={<ReplayPage />} />
-              <Route path="/staff" element={<StaffPage />} />
-              {ShipEditor && <Route path="/editor" element={<ShipEditor />} />}
-              {Mush2Kit && <Route path="/design-kit-mush2/*" element={<Mush2Kit />} />}
-              {/* Everything else: the lobby at / and the game at /play (App has its own routes), and unknown paths. */}
-              <Route path="*" element={<App />} />
-            </Routes>
-          </Suspense>
+          {/* The account (/api/me) every page shares, and the site nav, which hides itself on the game and the dev tools. */}
+          <MeProvider>
+            <SiteNav />
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/games" element={<GamesPage />} />
+                <Route path="/replay/:id" element={<ReplayPage />} />
+                <Route path="/staff" element={<StaffPage />} />
+                {ShipEditor && <Route path="/editor" element={<ShipEditor />} />}
+                {Mush2Kit && <Route path="/design-kit-mush2/*" element={<Mush2Kit />} />}
+                {/* Everything else: the lobby at / and the game at /play (App has its own routes), and unknown paths. */}
+                <Route path="*" element={<App />} />
+              </Routes>
+            </Suspense>
+          </MeProvider>
           <EmoteLayer />
         </ToastProvider>
       </BrowserRouter>

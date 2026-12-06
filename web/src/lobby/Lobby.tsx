@@ -1,7 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AUTH_PROVIDERS, LOBBY_LANGUAGES, type CharacterId, type LobbyLanguage, type MatchmakerServerMessage } from "@mush2/shared";
-import { AccountButton } from "../account/AccountButton.tsx";
 import { PROVIDER_NAMES, signup, startSignIn, takeAuthOutcome, logout, useMe } from "../account/api.ts";
 import { NameForm } from "../account/NameForm.tsx";
 import { CharacterPicker } from "./CharacterPicker.tsx";
@@ -13,7 +12,6 @@ import "./lobby.css";
 import { hasWebGL2 } from "./webgl.ts";
 import type { Intro } from "../WakeUp.tsx";
 import { showSuccess, showWarning } from "../Toasts.tsx";
-import { SiteNav } from "../site/SiteNav.tsx";
 
 /** One row per language, each its own matchmaker queue. Ship names are the language's own name and are not translated. */
 const SHIPS: readonly { name: string; language: LobbyLanguage }[] = [
@@ -206,9 +204,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
 
   return (
     <main className={sleeping ? "pod pod-sleeping" : "pod"}>
-      <SiteNav staff={(account?.staffRoles.length ?? 0) > 0} />
       <div className="pod-toolbar">
-        {account && step === "ship" && <AccountButton account={account} onChange={refresh} />}
         <LanguageSwitcher inline />
       </div>
       {webgl && (

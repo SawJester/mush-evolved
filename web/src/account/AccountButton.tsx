@@ -1,37 +1,53 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_NAME_LENGTH } from "@mush2/shared";
+import { AUTH_PROVIDERS, MAX_NAME_LENGTH } from "@mush2/shared";
 import { DialogHeader } from "../hud/DialogHeader.tsx";
 import { type Account, AccountDetails } from "./AccountDetails.tsx";
+import { PROVIDER_NAMES, startSignIn } from "./api.ts";
 import "../hud/settings.css";
 import "./account.css";
 
 /**
  * The lobby's account button (#66): the signed-in player's display name, opening a dialog with `AccountDetails`.
+ * Signed out (`account` null) it reads "Sign in" and the dialog offers each provider's sign-in instead.
  * `onChange` reloads the account after a rename or logout.
  */
-export function AccountButton({ account, onChange }: { account: Account; onChange: () => Promise<void> }) {
+export function AccountButton({ account, onChange }: { account: Account | null; onChange: () => Promise<void> }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="account-button" aria-label={t("account.button", { name: account.displayName })}>
-        <span className="account-button-name">{account.displayName}</span>
+      <Dialog.Trigger className="account-button" aria-label={account ? t("account.button", { name: account.displayName }) : undefined}>
+        <span className="account-button-name">{account ? account.displayName : t("account.signIn")}</span>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="settings-backdrop" />
         <Dialog.Popup className="account-popup">
           <DialogHeader heading={t("account.title")} closeLabel={t("account.close")} />
-          <AccountDetails
-            account={account}
-            onChange={onChange}
-            onLoggedOut={async () => {
-              setOpen(false);
-              await onChange();
-            }}
-          />
+          {account ? (
+            <AccountDetails
+              account={account}
+              onChange={onChange}
+              onLoggedOut={async () => {
+                setOpen(false);
+                await onChange();
+              }}
+            />
+          ) : (
+            <section className="account-section">
+              <ul className="account-methods">
+                {AUTH_PROVIDERS.map((provider) => (
+                  <li key={provider}>
+                    <button type="button" onClick={() => startSignIn(provider)}>
+                      {t("account.signInWith", { provider: PROVIDER_NAMES[provider] })}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {import.meta.env.DEV && (
             // Dev sign-in (#287), dev servers only: a plain GET form to /auth/dev, which signs in as that name and
             // redirects back to the lobby. English only, so no translations.

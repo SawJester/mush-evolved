@@ -1,21 +1,44 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { AccountButton } from "../account/AccountButton.tsx";
+import { useMe } from "../account/api.ts";
 import { useMobile } from "../useMobile.ts";
 import "./site-nav.css";
 
+/** Pages without the site nav: the game, a replay (the game view again), and the dev-only ship editor and design kit. */
+const NO_NAV = [/^\/play(\/|$)/, /^\/replay(\/|$)/, /^\/editor(\/|$)/, /^\/design-kit-mush2(\/|$)/];
+
 /**
- * The site's navigation, on every page but the game (and its replay), the ship editor and the design kit: a sidebar on
- * the left on desktop, a drawer from the left behind a menu button on phones. Both run the viewport's full height,
- * flush with its left edge, in the Inspect panel's look with its rim and glow on the right edge only; the links are
- * drawn like item attributes' dark chips.
+ * The site's navigation, mounted once in main.tsx for every page but those in `NO_NAV`, so a new page gets it without
+ * doing anything. A sidebar on the left on desktop (the page moves right of it: site-nav.css), a drawer from the left
+ * behind a menu button on phones. Both run the viewport's full height, flush with its left edge, in the Inspect panel's
+ * look with its rim and glow on the right edge only; the links are drawn like item attributes' dark chips. The account
+ * button (or "Sign in") heads it.
  */
-export function SiteNav({ staff = false }: { /** Show the staff page's link (#352): the account has a staff role. */ staff?: boolean }) {
+export function SiteNav() {
+  const { pathname } = useLocation();
+  // A separate component, so the hidden pages don't ask the server for the account.
+  return NO_NAV.some((path) => path.test(pathname)) ? null : <SiteNavShown />;
+}
+
+function SiteNavShown() {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [open, setOpen] = useState(false);
-  if (!mobile) return <nav className="site-nav site-nav-sidebar" aria-label={t("siteNav.label")}><NavLinks staff={staff} /></nav>;
+  const { me, refresh } = useMe();
+  const account = me?.status === "signed_in" ? me.account : null;
+  // Once /api/me has answered; not while signing up (the lobby's name step), when there is no account to show yet.
+  const accountButton = me && me.status !== "signup" && <AccountButton account={account} onChange={refresh} />;
+  const staff = (account?.staffRoles.length ?? 0) > 0;
+  if (!mobile)
+    return (
+      <nav className="site-nav site-nav-sidebar" aria-label={t("siteNav.label")}>
+        {accountButton}
+        <NavLinks staff={staff} />
+      </nav>
+    );
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger className="site-nav-trigger" aria-label={t("menu.open")}>
@@ -32,6 +55,7 @@ export function SiteNav({ staff = false }: { /** Show the staff page's link (#35
               ×
             </Dialog.Close>
           </div>
+          {accountButton}
           <nav aria-label={t("siteNav.label")}>
             <NavLinks staff={staff} onNavigate={() => setOpen(false)} />
           </nav>

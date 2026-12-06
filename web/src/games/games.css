@@ -8,13 +8,6 @@
   margin: 0 auto;
 }
 
-/* Desktop: centred in the space right of the site's sidebar (site/site-nav.css), never under it. */
-@media (min-width: 1024px) {
-  .games-page {
-    margin-left: max(var(--site-nav-width), calc(50% + var(--site-nav-width) / 2 - 32rem));
-  }
-}
-
 .games-header {
   display: flex;
   flex-wrap: wrap;

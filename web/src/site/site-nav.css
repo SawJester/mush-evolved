@@ -68,6 +68,15 @@
 :root {
   --site-nav-width: 11rem;
 }
+/* Desktop: every page with the sidebar starts right of it, so no page needs its own rule (phones have no sidebar). */
+body:has(.site-nav-sidebar) #root {
+  padding-left: var(--site-nav-width);
+}
+/* The account button heads the nav, as wide as it. Layout only; the global button rule draws it. */
+.site-nav .account-button {
+  max-width: none;
+  width: 100%;
+}
 
 /* Phones: the menu button in the top-left corner opens the drawer. Layout only; the global button rule draws it. */
 .site-nav-trigger {
@@ -78,10 +87,12 @@
   margin: 0;
   padding: 0 var(--space-2);
 }
+/* Above the pages (their fixed toolbars are 10) but under the dialogs (settings.css's backdrop, 20), so the account
+   dialog opened from the drawer draws over it. */
 .site-nav-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 18;
   background: rgb(0 0 0 / 0.5);
   transition: opacity 0.2s ease-out;
 }
@@ -94,7 +105,7 @@
   top: 0;
   bottom: 0;
   left: 0;
-  z-index: 31;
+  z-index: 19;
   width: min(16rem, 85vw);
   padding-top: max(var(--space-2), env(safe-area-inset-top));
   padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));

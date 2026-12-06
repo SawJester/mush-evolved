@@ -57,6 +57,9 @@ export function AccountSection() {
       <Figure caption="Both linked, rename allowed">
         <AccountButton account={FRESH_ACCOUNT} onChange={reload} />
       </Figure>
+      <Figure caption="Signed out">
+        <AccountButton account={null} onChange={reload} />
+      </Figure>
     </Section>
   );
 }

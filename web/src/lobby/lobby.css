@@ -25,13 +25,6 @@ body:has(.pod) {
   background: #02060c;
 }
 
-/* Desktop: the window centres in the space right of the site's sidebar (site/site-nav.css). */
-@media (min-width: 1024px) {
-  .pod {
-    padding-left: calc(var(--site-nav-width) + 1rem);
-  }
-}
-
 /* The canvas the pod is drawn on, filling the page behind the window. Fades in once drawn. */
 .pod-backdrop {
   position: absolute;

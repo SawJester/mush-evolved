@@ -3694,6 +3694,8 @@
     "renameNextShip": "Ce vaisseau garde le nom sous lequel vous avez embarqué. Le nouveau nom s'appliquera à partir de votre prochain vaisseau.",
     "logoutInGame": "Vous déconnecter vous ramène au menu principal. Votre personnage reste à bord : reconnectez-vous, sur cet appareil ou un autre, pour reprendre votre vaisseau.",
     "signedOutInGame": "Vous n'êtes pas connecté.",
+    "signIn": "Se connecter",
+    "signInWith": "Se connecter avec {{provider}}",
     "loading": "Chargement…"
   },
   "tips": {

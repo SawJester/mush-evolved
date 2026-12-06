@@ -16,6 +16,12 @@
   gap: 0.5rem 1rem;
   margin-bottom: 1rem;
 }
+/* Phones: the title clears the site nav's menu button in the top-left corner. */
+@media (max-width: 1023px) {
+  .staff-header {
+    padding-left: 2.5rem;
+  }
+}
 .staff-header h1 {
   margin: 0;
   font-size: 1.4rem;

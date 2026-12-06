@@ -7367,3 +7367,14 @@ The owner described the post-game flow in one long message; Claude read the exis
 - Chosen by Claude without asking, flagged for the owner: moderators get only `view_staff` for now; votes never expire and can't be withdrawn; the operator can't revoke the last admin either; every command that passes its permission check is audited (refusals and list views included), a failed check writes nothing.
 - What worked: making the audit ticket the only way into the store (`asStaff` is its only source for an account) so a command can't skip the audit; writing the audit row in the same D1 batch as the change, with the same last-admin guard on both.
 - Needed correction: the i18n wire ratchet flagged the routes' error codes (`"invalid"`, `"forbidden"`) as English text; they are codes like the other routes', so the baseline was updated. The work spanned two sessions with a handoff note, while another session edited the same checkout.
+
+## 2026-12-06: Account button shown signed out
+
+- The lobby's account button now shows when signed out too, labelled "Sign in"; its dialog offers each provider's sign-in and, on dev servers, the dev sign-in (which used to be unreachable while signed out). `AccountButton` takes `account: Account | null`; new keys `account.signIn` and `account.signInWith` (en/fr/es). The design kit shows the signed-out state.
+
+## 2026-12-06: One shared site nav, with the account button in it
+
+- Asked: make the site nav shared so pages don't add it themselves (option B: one nav that hides itself on the game, replays, the editor and the design kit), and put the new signed-out-capable account button in it.
+- Done: `SiteNav` is mounted once in `main.tsx` and returns nothing on the `NO_NAV` paths; a desktop rule (`body:has(.site-nav-sidebar) #root`) replaces the pod's and games page's own spacing. `useMe` became a context (`MeProvider` in `account/api.ts`) so the nav's account button and the lobby share one `/api/me` answer: a rename or sign-out from the nav reaches the lobby. Each `useMe` still asks on mount (the in-game Account tab relied on that), with an in-flight request shared. The account button left the lobby toolbar for the nav, and the phone drawer dropped below the dialogs' z-index so the account dialog opens over it.
+- Worked: waiting for the staff work (#352) to land before restructuring, since it edited the same files; asked the owner rather than editing under another session.
+- Tradeoff: the account button now shows on every lobby step, not only the ship list, and on phones it is inside the menu drawer instead of on the page.
