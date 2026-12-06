@@ -37,6 +37,7 @@ export function InventoryOverlay({
   onSelect,
   zoom,
   onZoom,
+  onRecenter,
   open,
   onOpenChange,
 }: {
@@ -46,6 +47,8 @@ export function InventoryOverlay({
   onSelect: (target: Target | null) => void;
   zoom: number;
   onZoom: (zoom: number) => void;
+  /** Lets the camera follow you again; set only while a middle-button drag has it pinned, so the button shows only then. */
+  onRecenter?: (() => void) | undefined;
   /** Controlled by the room view's focus (useRoomFocus): at most one overlay is open. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -73,6 +76,14 @@ export function InventoryOverlay({
                 </Hint>
               );
             })}
+            {onRecenter && (
+              <Hint label={t("zoom.recenter")}>
+                {/* Free and undone by panning again, so one press, like the zoom buttons. */}
+                <button type="button" className="zoom-button" aria-label={t("zoom.recenter")} onClick={onRecenter}>
+                  ⌖
+                </button>
+              </Hint>
+            )}
           </div>
           <InventoryToggle view={view} open={open} glow={!open && selected.kind === "item"} controls={panelId} onClick={() => onOpenChange(!open)} />
         </>

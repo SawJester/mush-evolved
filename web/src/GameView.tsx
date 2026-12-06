@@ -37,6 +37,7 @@ import { ServerClockContext, serverTime, type ServerClock } from "./hud/serverCl
 import { shipPace, type Corpse, type Drone, type Hostile, type Occupant } from "./iso/scene.ts";
 import { FIRE_ICON, orbitImage, skillIcon } from "./art/assets.ts";
 import { LeavingIsoRoom } from "./iso/LeavingRoom.tsx";
+import type { ScenePoint } from "./iso/IsoRoom.tsx";
 import { type DoorMove, recentDoorMoves } from "./iso/doorMoves.ts";
 import { useCheatRoom, useShipLayout } from "./iso/shipLayout.ts";
 import { useActingOn } from "./iso/useActingOn.ts";
@@ -99,6 +100,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const view = useMemo(() => (readOnly ? { ...given, actions: [], chatChannels: [] } : given), [given, readOnly]);
   const post = (msg: GameClientMessage) => send?.(msg);
   const [zoom, setZoom] = useState(defaultRoomZoom);
+  /** Where a middle-button drag pinned the room's camera, or null while it follows you. Only the recenter button or Escape clears it. */
+  const [pan, setPan] = useState<ScenePoint | null>(null);
   const names = useNames();
   const layout = useCheatRoom(useShipLayout(), view.you.room === CHEAT_ROOM);
   const roomTitleId = useId();
@@ -242,7 +245,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   /** Tapping what is already selected in the room (a person, equipment) deselects it, which shows yourself. Item tiles do the same in InventoryPanel. */
   const toggleSelect = (t: Target | null) => select(t && hasSelection && sameTarget(target, t) ? null : t);
   // Which room view overlay is open (inventory, notes or the minimap), and Escape's back-out order (#582).
-  const { focus, setFocus, openChange, holdEscape } = useRoomFocus({ active: hasSelection, back: () => setSelected(null) });
+  const { focus, setFocus, openChange, holdEscape } = useRoomFocus({ active: hasSelection, back: () => setSelected(null) }, { active: pan !== null, back: () => setPan(null) });
   /** Switches phone tabs, closing the room view's overlay in the same update, so no render shows it on the new tab. */
   const showPanel = (next: MobilePanel) => {
     setPanel(next);
@@ -374,6 +377,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 renderer={ROOM_RENDERER}
                 zoom={zoom}
                 onZoomStep={(dir) => setZoom((z) => stepZoom(z, dir) ?? z)}
+                pan={pan}
+                onPan={setPan}
                 equipment={view.roomEquipment}
                 reachable={reachable}
                 brokenDoors={brokenDoors}
@@ -432,6 +437,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onSelect={select}
                 zoom={zoom}
                 onZoom={setZoom}
+                onRecenter={pan ? () => setPan(null) : undefined}
                 open={focus === "inventory"}
                 onOpenChange={openChange.inventory}
               />

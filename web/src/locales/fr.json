@@ -333,7 +333,8 @@
   },
   "zoom": {
     "in": "Zoom avant",
-    "out": "Zoom arrière"
+    "out": "Zoom arrière",
+    "recenter": "Recentrer sur vous"
   },
   "notes": {
     "button": "Notes",

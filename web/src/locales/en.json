@@ -323,7 +323,8 @@
   },
   "zoom": {
     "in": "Zoom in",
-    "out": "Zoom out"
+    "out": "Zoom out",
+    "recenter": "Recenter on you"
   },
   "notes": {
     "button": "Notes",

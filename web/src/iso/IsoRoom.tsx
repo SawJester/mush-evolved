@@ -179,6 +179,19 @@ export function roomLooks(
 const lastInDoorway = (steps: readonly DoorStep[]) => steps.reduce((last, s, i) => (s.door ? i : last), -1);
 
 /** Someone who just went out of your room: by the door to `to`, or with no door to show, fading out at `cell`. */
+/** A point in the room's scene, in room pixels from its top-left corner. */
+export type ScenePoint = { x: number; y: number };
+
+/**
+ * How far from the room's middle a pan can pin the camera, in half-widths (and half-heights) of the room's art: 1 would
+ * stop at its edges; 2.5 goes 150% further (owner, 2026-12-05), out over the neighbours.
+ */
+const PAN_REACH = 2.5;
+
+/** Scroll wheel zoom: how much scrolling (in pixels) makes one step, and the pause after a step so one flick moves one. */
+const WHEEL_STEP = 100;
+const WHEEL_PAUSE_MS = 200;
+
 type Leaver = { visit: number; person: Occupant; to?: RoomId; cell?: { x: number; y: number } };
 
 export function IsoRoom({
@@ -216,6 +229,8 @@ export function IsoRoom({
   bubbles,
   zoom,
   onZoomStep,
+  pan = null,
+  onPan,
   pilgredRepaired,
   humanTankFull,
   projects,
@@ -239,6 +254,10 @@ export function IsoRoom({
   zoom: number;
   /** One zoom step in (1) or out (-1), from the + and - keys while the room view has focus. */
   onZoomStep: (dir: 1 | -1) => void;
+  /** Where a middle-button drag pinned the camera (the scene point at the panel's centre), or null to follow you. */
+  pan?: ScenePoint | null;
+  /** A middle-button drag ended here. Without it, the room can't be panned. */
+  onPan?: (pan: ScenePoint) => void;
   /** Corpses on this room's floor (items, drawn lying down). A carried corpse isn't on the floor, so isn't here. */
   corpses: Corpse[];
   /** Support drones on this room's floor (items, #411). A carried one isn't on the floor, so isn't here. */
@@ -621,9 +640,11 @@ export function IsoRoom({
   }, [prepared, spots, walkersKey, occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, hasCamera, dynarcadeDone, flownKey, leavers, onFire, burningNeighbors]);
 
   // Sprites draw at exactly one screen pixel per source pixel, so art stays crisp.
-  // The camera always keeps you centred, even near a room's edges (the neighbours fill the space
-  // around it, so a door in a far corner is never pinned to the panel's edge). There is no manual
-  // panning. It moves the world with a transform rather than scrolling, so it can go past the edges.
+  // The camera keeps you centred, even near a room's edges (the neighbours fill the space around it,
+  // so a door in a far corner is never pinned to the panel's edge). A middle-button drag (desktop only)
+  // pins it on a point of the scene instead, until the recenter button (or Escape) lets it follow you
+  // again; GameView owns the pin, so it stays through room changes and zoom steps. It moves the world
+  // with a transform rather than scrolling, so it can go past the edges.
   const youSprite = sprites.find((s) => s.kind === "actor" && occupants.some((o) => o.you && o.id === s.key.slice(2)));
   const youX = youSprite ? youSprite.left - box.minX + youSprite.width / 2 : box.width / 2;
   const youY = youSprite ? youSprite.top - box.minY + youSprite.height / 2 : box.height / 2;
@@ -638,10 +659,43 @@ export function IsoRoom({
     resize.observe(el);
     return () => resize.disconnect();
   }, [roomLayout]);
+  // The scroll wheel steps the zoom like the + and - buttons (up zooms in). A native listener, since React's wheel
+  // handler is passive and couldn't stop the page from scrolling. Ctrl+wheel (and a trackpad pinch) stays the browser's.
+  const zoomStep = useRef(onZoomStep);
+  zoomStep.current = onZoomStep;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: roomLayout is a trigger: the viewport only exists once the room has a layout.
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    let scrolled = 0;
+    let pausedUntil = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || !e.deltaY) return;
+      e.preventDefault();
+      if (e.timeStamp < pausedUntil) return;
+      // Firefox may count in lines or pages rather than pixels.
+      scrolled += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1);
+      if (Math.abs(scrolled) < WHEEL_STEP) return;
+      zoomStep.current(scrolled < 0 ? 1 : -1);
+      scrolled = 0;
+      pausedUntil = e.timeStamp + WHEEL_PAUSE_MS;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [roomLayout]);
   const camX = Math.round(panel.width / zoom / 2 - youX);
   const camY = Math.round(panel.height / zoom / 2 - youY);
-  /** Where the camera puts the world now: as rendered, shifted with you while you walk. */
+  /** A pinned point kept within PAN_REACH of this room's middle, so a drag (or a pin from another room) never strays far. */
+  const clampPan = (p: ScenePoint): ScenePoint => {
+    const clamp = (v: number, size: number) => Math.round(Math.min(Math.max(v, size / 2 - (size / 2) * PAN_REACH), size / 2 + (size / 2) * PAN_REACH));
+    return { x: clamp(p.x, box.width), y: clamp(p.y, box.height) };
+  };
+  // The pin being dragged, before it is handed to onPan on release: read by every frame, never a React update per move.
+  const drag = useRef<{ pointer: number; x: number; y: number; from: ScenePoint; at: ScenePoint } | null>(null);
+  /** Where the camera puts the world now: as rendered, shifted with you while you walk, or on the pinned point. */
   const cameraNow = () => {
+    const pinned = drag.current?.at ?? (pan && clampPan(pan));
+    if (pinned) return { x: Math.round(panel.width / zoom / 2 - pinned.x), y: Math.round(panel.height / zoom / 2 - pinned.y) };
     const o = me ? offsetOf(me.id) : { x: 0, y: 0 };
     return { x: camX - o.x, y: camY - o.y };
   };
@@ -930,8 +984,31 @@ export function IsoRoom({
     const hit = pick(e);
     if (hit?.kind === "door" && reachable.has(hit.to)) onMove(hit.to);
   };
+  // Panning: a middle-button drag pins the camera. Mouse only; a two-finger pan for touch is a later story.
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 1 || e.pointerType !== "mouse" || !onPan) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const cam = cameraNow();
+    const from = { x: panel.width / zoom / 2 - cam.x, y: panel.height / zoom / 2 - cam.y };
+    drag.current = { pointer: e.pointerId, x: e.clientX, y: e.clientY, from, at: clampPan(from) };
+    setHoverKey(null);
+  };
+  const endDrag = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.pointer !== e.pointerId) return;
+    drag.current = null;
+    onPan?.(d.at);
+  };
   // Hover feedback only for real pointers; touch has no hover.
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (d && d.pointer === e.pointerId) {
+      // Dragging right moves the world right: the pinned point moves left.
+      d.at = clampPan({ x: d.from.x - (e.clientX - d.x) / zoom, y: d.from.y - (e.clientY - d.y) / zoom });
+      paint.current?.(offsetOf);
+      return;
+    }
     if (e.pointerType === "touch") return;
     const key = pick(e)?.key ?? null;
     if (key !== hoverKey) {
@@ -970,7 +1047,13 @@ export function IsoRoom({
           className={`iso-viewport${hoverTitle ? " pointing" : ""}`}
           onClick={onClick}
           onDoubleClick={onDoubleClick}
+          onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          // A middle press would start the browser's autoscroll, and its click would open links.
+          onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+          onAuxClick={(e) => e.button === 1 && e.preventDefault()}
           onPointerLeave={() => setHoverKey(null)}
         >
           {/* A mouse-only label; the same name is in the Inspect panel once the thing is selected. */}
