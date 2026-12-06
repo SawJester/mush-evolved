@@ -7140,3 +7140,9 @@ Changing browser zoom left the room drawn off-centre (down-right zooming in, up-
 ## 2026-12-05: Inspect panel can't overflow into the carried row
 
 The replay's revealed stats (and, before, tall equipment like showers) pushed the inspect target past its box and over the carried-items row, because the target was `flex: none` and only the action list scrolled. The owner suggested making everything below the portrait a scroll port; done that way: `Details` renders in two parts, the art (pinned, may shrink and clip in a too-short window) and the info (stats, descriptions), which now sits with the actions in one `.inspect-scroll` that takes the leftover height with a minimum. On phones the info moves to the right column above the actions. Considered scrolling the whole body instead (portrait scrolls away) and rejected it, since it loses the pinned portrait in normal games with many actions.
+
+## 2026-12-05: Superkube busts and tabs that never overflow
+
+- The Superkube's Crew tab showed the chibi mini portraits; it now shows the 16px pixel busts at 3x. The owner does not want the chibis used; recorded in `web/CLAUDE.md`.
+- Tabs: `.settings-tab` no longer forces `nowrap`; it keeps its one-line width while there is room and shrinks, wrapping its label, only when the line is short, so no tab line can overflow. The Superkube's window grows past 28rem to fit its tabs (`width: max-content` with `contain: inline-size` on the panels so the item grid and map don't drive the width).
+- Worked: one generic rule instead of per-terminal fixes like the Com center's. Not visually checked (the owner runs screenshots on request).
