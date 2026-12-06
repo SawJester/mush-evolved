@@ -14,6 +14,7 @@ import {
   type CpuPriority,
   type CrewLock,
 } from "../bios.ts";
+import { neronAnnounce } from "../chat.ts";
 import { logPrivate } from "../log.ts";
 import { isToggleableProject, toggleableProjects } from "../projectEffects.ts";
 import { PROJECT_IDS, projectActive, projectDone, type ProjectId } from "../projects.ts";
@@ -124,6 +125,8 @@ export class SetBiosAction extends Action<SetBiosActionData> {
     }
     state.bios[target.option] = target.value;
     logPrivate(state, player.id, LOG_KEYS[target.option][target.value ? "on" : "off"]);
+    // NERON reacts to its AI inhibitors in the announcements (NERON_TRANSITION, #555), without naming who did it.
+    if (target.option === "ai_inhibitors") neronAnnounce(state, target.value ? "neronInhibited" : "neronUninhibited");
   }
 }
 
@@ -132,6 +135,7 @@ const LOG_KEYS: Record<BiosOption, { on: string; off: string }> = {
   actopi: { on: "biosActopiOn", off: "biosActopiOff" },
   death_announcements: { on: "biosDeathsOn", off: "biosDeathsOff" },
   plasma_shield: { on: "biosShieldOn", off: "biosShieldOff" },
+  ai_inhibitors: { on: "biosInhibitorsOn", off: "biosInhibitorsOff" },
 };
 
 const CPU_PRIORITY_LOG_KEYS: Record<CpuPriority, string> = {

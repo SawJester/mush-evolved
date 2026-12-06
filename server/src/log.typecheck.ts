@@ -8,7 +8,7 @@ export function logTypeChecks(): void {
   // @ts-expect-error: not a known event.
   logWarn("anything");
   // @ts-expect-error: chat and names are not loggable fields.
-  logWarn("tick_failed", { text: "x" });
+  logWarn("clock_failed", { text: "x" });
   // @ts-expect-error: no account IDs.
   logWarn("seat_revoke_failed", { accountId: "acc" });
   // @ts-expect-error: no tokens.

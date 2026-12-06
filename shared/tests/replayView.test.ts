@@ -3,6 +3,7 @@ import { baseLineup } from "../src/lineup.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { fullViewFor, perspective, seatStarts, type FullView, type SeatStarts } from "../src/fullView.ts";
 import { swapMinds } from "../src/mind.ts";
+import { moderateName } from "../src/moderation.ts";
 import { applyInput, stampEntries, startGame, type GameSetup } from "../src/replay.ts";
 import { chunkHistory, type ReplayIndex } from "../src/replayChunks.ts";
 import { lineStep, mergeStreams, revealFor, seatsAt, stepMarks, streamsOf, type Mark } from "../src/replayView.ts";
@@ -15,7 +16,7 @@ import { testConfig } from "./support.ts";
 /** The build the tests record history as. */
 const BUILD: BuildStamp = { stateVersion: STATE_VERSION, rulesVersion: "test" };
 
-/** 16 seats, as the #335 measurement played (2,090 inputs over 14 cycles); this seed plays 1,958 inputs until the ship is destroyed. */
+/** 16 seats, as the #335 measurement played (2,090 inputs over 14 cycles); the recorded seed plays 1,532 inputs over 13 cycles until the game ends. */
 const big: GameSetup = {
   seats: Array.from({ length: 16 }, (_, i) => seat(i)),
   config: { ...DEFAULT_CONFIG, manualCycles: true },
@@ -51,7 +52,7 @@ function recordedGame(steps: number, seed: number, from: GameSetup = big) {
   return { launch, views, states, chunks: chunkHistory(history), index: { seats: Object.entries(starts).map(([s, st]) => ({ seat: s, ...st })) } };
 }
 
-const game = recordedGame(4000, 3);
+const game = recordedGame(4000, 1);
 
 /** Every chunk's frames and marks, as the page would load them. */
 const loaded = game.chunks.map((chunk, n, all) => {
@@ -236,7 +237,11 @@ describe("revealFor", () => {
       expect(r.you.role).toBe(p.role);
       expect(r.you.hp).toBe(p.hp);
       expect(r.contamination).toBe(full.contamination[p.id] ?? 0);
-      expect(r.inventory).toEqual(perspective(full, p.mind).inventory);
+      const own = perspective(full, p.mind);
+      expect(r.inventory).toEqual(own.inventory);
+      expect(r.max).toEqual({ hp: own.maxHp, morale: own.maxMorale, ap: own.maxAp, mp: own.maxMp });
+      expect(r.inventorySlots).toBe(own.inventorySlots);
+      expect(r.name).toBe(moderateName(p.name));
     }
     const mush = full.players.filter((p) => p.role === "mush").map((p) => p.id);
     for (const m of full.chat.filter((c) => c.channel === "mush")) expect(reveal.seenBy.chat[m.id]).toEqual(mush);

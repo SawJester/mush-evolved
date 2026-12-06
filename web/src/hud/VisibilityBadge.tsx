@@ -15,8 +15,11 @@ const MEANING = {
   covert: { kept: "itrackie.visibility.covert", leaked: "itrackie.visibility.covertLeaked" },
 } as const satisfies Record<LogKind, { kept: string; leaked: string }>;
 
-/** `text` replaces the popover's line-log meaning, for a badge on something other than a log line. */
-export function VisibilityBadge({ kind, leaked, text }: { kind: LogKind; leaked: boolean; text?: string }) {
+/**
+ * `text` replaces the popover's line-log meaning, for a badge on something other than a log line. `seenBy` is a second
+ * line under it (a replay's all-seeing, #371: who saw the line).
+ */
+export function VisibilityBadge({ kind, leaked, text, seenBy }: { kind: LogKind; leaked: boolean; text?: string; seenBy?: string | undefined }) {
   const { t } = useTranslation();
   const label = t(`actions.visibility.${kind}`);
   return (
@@ -26,7 +29,10 @@ export function VisibilityBadge({ kind, leaked, text }: { kind: LogKind; leaked:
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
-          <Popover.Popup className="tooltip">{text ?? t(MEANING[kind][leaked ? "leaked" : "kept"])}</Popover.Popup>
+          <Popover.Popup className="tooltip">
+            {text ?? t(MEANING[kind][leaked ? "leaked" : "kept"])}
+            {seenBy !== undefined && <span className="visibility-seen-by">{seenBy}</span>}
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

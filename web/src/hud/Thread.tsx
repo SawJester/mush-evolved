@@ -18,7 +18,9 @@ import { ChatInput } from "./ChatInput.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { useLazyPopup } from "./lazyPopup.ts";
 import { RECENT_ICON, SHIP_RESOURCE_ICONS, TAB_ICONS } from "../art/assets.ts";
+import { revealJumped, useJumpTarget } from "./chatJump.ts";
 import type { ReactNode } from "react";
+import { entryId, MessageReplayTools } from "./replayHud.tsx";
 
 /** What global chat's messages link to: the thread started from one, or the form to start one. */
 export interface ThreadLinks {
@@ -102,6 +104,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   const marking = useReadMarking(channel, total, paging.latest, readable, live, unheard, unread);
   // After `useReadMarking`: its effect marks arrivals in view first, so this one sees them as read.
   const unreadBar = useUnreadBar(channel, total, active && readable, live, view.you.id, paging, unheard, marking.feed);
+  useJump(channel, readable, paging, marking.feed);
   const rows = readable && messages.length > 0;
   return (
     <div className="thread">
@@ -357,6 +360,35 @@ function useUnreadBar(
 }
 
 /**
+ * Going to a message from outside (#618, chatJump.ts): turns to its page (the cache fetches a stored one), then, once
+ * that page is shown, scrolls to the message and highlights it. Like the unread bar's jump, the scroll runs after
+ * `Scroller`'s own (a child's effects run first). A message not found on its page (no longer readable) is given up on.
+ */
+function useJump(channel: ChannelId, readable: boolean, paging: Paging, feed: React.RefObject<HTMLOListElement | null>) {
+  const { target, done } = useJumpTarget(channel);
+  const started = useRef<number | null>(null);
+  const waiting = useRef<{ id: number; seq: number; focus: boolean } | null>(null);
+  useEffect(() => {
+    if (!target || started.current === target.id) return;
+    started.current = target.id;
+    if (!readable) {
+      done(target.id);
+      return;
+    }
+    waiting.current = target;
+    paging.go(chatPageOf(target.seq));
+  });
+  useEffect(() => {
+    const w = waiting.current;
+    if (!w || paging.loading || paging.page !== chatPageOf(w.seq)) return;
+    waiting.current = null;
+    done(w.id);
+    const row = feed.current?.querySelector<HTMLElement>(`li[data-seq="${w.seq}"]`);
+    if (row) revealJumped(row, w.focus);
+  });
+}
+
+/**
  * Scrolls the feed so the oldest unread row is at its top, without scrolling anything outside the feed. With `focus`,
  * that row takes focus, which marks it read like any focus.
  */
@@ -464,6 +496,13 @@ export function MessageEntry({
 }) {
   const { t } = useTranslation();
   const names = useNames();
+  // A replay's badge and jump button (#371); nothing live, where messages carry no id.
+  const id = entryId(m);
+  const replayTools = id !== undefined && (
+    <span className="replay-tools">
+      <MessageReplayTools id={id} channel={m.channel} at={m.at} />
+    </span>
+  );
   if (m.system) {
     if (isNeronMessage(m.system.key)) {
       return (
@@ -477,6 +516,7 @@ export function MessageEntry({
           unread={unread}
         >
           <LogText entry={m.system} />
+          {replayTools}
         </FeedEntry>
       );
     }
@@ -488,12 +528,14 @@ export function MessageEntry({
           <p className="sub project-share-caption">
             <LogText entry={m.system} />
           </p>
+          {replayTools}
         </FeedEntry>
       );
     }
     return (
       <FeedEntry marker={<InfoMarker />} at={m.at} className={className} seq={seq} pos={pos} unread={unread}>
         <LogText entry={m.system} />
+        {replayTools}
       </FeedEntry>
     );
   }
@@ -509,7 +551,16 @@ export function MessageEntry({
         </>
       }
       at={m.at}
-      tools={tools}
+      tools={
+        replayTools ? (
+          <>
+            {tools}
+            {replayTools}
+          </>
+        ) : (
+          tools
+        )
+      }
       className={announcement ? [className, "entry-announcement"].filter(Boolean).join(" ") : className}
       seq={seq}
       pos={pos}

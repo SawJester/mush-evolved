@@ -808,7 +808,13 @@ export function normalizeLogEntry(raw: Partial<LogEntry>): LogEntry {
 type SystemMessage = NonNullable<ChatMessage["system"]>;
 
 export function normalizeSystemMessage(raw: Partial<SystemMessage>): SystemMessage {
-  return stripUndefined<SystemMessage>({ key: need(raw, "key", "ChatMessage.system"), params: opt(raw.params, dict) });
+  return stripUndefined<SystemMessage>({
+    key: need(raw, "key", "ChatMessage.system"),
+    params: opt(raw.params, dict),
+    mood: raw.mood,
+    line: raw.line,
+    quips: opt(raw.quips, copy),
+  });
 }
 
 export function normalizeChatMessage(raw: Partial<ChatMessage>): ChatMessage {
@@ -1408,6 +1414,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
       actopi: need(bios, "actopi", `${t}.bios`),
       death_announcements: need(bios, "death_announcements", `${t}.bios`),
       plasma_shield: need(bios, "plasma_shield", `${t}.bios`),
+      ai_inhibitors: added(bios, "ai_inhibitors", true),
       cpu_priority: added(bios, "cpu_priority", "none"),
       crew_lock: added(bios, "crew_lock", "piloting"),
       disabledProjects: copy(added(bios, "disabledProjects", [])),

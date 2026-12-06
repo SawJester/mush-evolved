@@ -3,7 +3,7 @@
 // helpers turn ids into the player's language. Call `useNames()` in a
 // component so it re-renders when the language changes.
 
-import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, tokenize, characterGivenName, characterName, hybridParents, itemDescriptionKey, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
+import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, tokenize, characterGivenName, characterName, hybridParents, itemDescriptionKey, neronLinePools, type SystemMessage, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
 import { spokenPieces } from "../emotes/spoken.ts";
@@ -11,6 +11,8 @@ import { logGenderContext } from "./logContext.ts";
 
 /** One piece of a rendered log line: plain or bold text, or an emote token. */
 export type LogPiece = { text: string; bold?: true } | { token: string };
+/** What a log line or system message carries for its text: a NERON announcement may also have a mood line and quips (#555). */
+export type LogLike = Pick<LogEntry, "key" | "params" | "maskedActor"> & Pick<SystemMessage, "line" | "quips">;
 
 /** Log params that hold a player or item name and render bold in log lines. */
 const BOLD_LOG_PARAMS = new Set(["name", "target", "body", "item", "plant", "cat", "drone"]);
@@ -301,7 +303,7 @@ export function useNames() {
   };
 
   /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `item`, `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character; `flavour` (Examine's flavour text, #574) is appended after the line. */
-  const logPieces = ({ key, params = {}, maskedActor }: Pick<LogEntry, "key" | "params" | "maskedActor">): LogPiece[] => {
+  const logPieces = ({ key, params = {}, maskedActor, line: moodLine, quips = [] }: LogLike): LogPiece[] => {
     if (key === DELOGGED_KEY && maskedActor) {
       const { marked, values } = markParams({ name: characterGivenName(maskedActor) });
       return logPiecesOf(t("logEvent.deloggedRevealed", marked), values);
@@ -341,8 +343,18 @@ export function useNames() {
     // An assay's "chun:3,paola:1" lists (shared/src/actions/research.ts): "Chun ×3, Paola ×1".
     for (const list of ["tested", "spoiledBy"] as const) if (typeof params[list] === "string") resolved[list] = sampleCounts(params[list]);
     // Gendered wording (#505): `<key>_female` / `<key>_male` before the plain, gender-free key.
+    // A NERON announcement's mood line (#555): `neronLines.<line>` instead of the neutral text, each quip (`quip`,
+    // `quip2`, ...) the stored entry of its pool. A line missing from the locale falls back to the neutral text.
+    const moodKey = moodLine !== undefined && i18n.exists(`neronLines.${moodLine}`) ? `neronLines.${moodLine}` : undefined;
+    if (moodKey) {
+      // A quip may name the line's own params (the title quips: `{{title}}`, `{{name}}`), as plain text.
+      const plainParams = Object.fromEntries(Object.entries(resolved).filter((e): e is [string, string | number] => typeof e[1] !== "object"));
+      neronLinePools(moodLine!).forEach((pool, i) => {
+        resolved[i === 0 ? "quip" : `quip${i + 1}`] = t(`neronQuips.${pool}.${quips[i] ?? 0}` as never, { ...plainParams, defaultValue: "" });
+      });
+    }
     const { marked, values } = markParams(resolved);
-    const line: string = t(`logEvent.${key}` as never, { ...marked, context: logGenderContext(key, params), defaultValue: key });
+    const line: string = t((moodKey ?? `logEvent.${key}`) as never, { ...marked, context: logGenderContext(key, params), defaultValue: key });
     const pieces = logPiecesOf(line, values);
     // Examine's flavour text (#574; a path under `examineFlavour`, by type only) follows the line when the type has one.
     const flavour = typeof params.flavour === "string" ? t(`examineFlavour.${params.flavour}` as never, { defaultValue: "" }) : "";
@@ -354,7 +366,7 @@ export function useNames() {
     return pieces;
   };
   /** A log line as plain text, for the screen-reader announcer: each emote is read as its name. */
-  const logLine = (entry: Pick<LogEntry, "key" | "params" | "maskedActor">): string =>
+  const logLine = (entry: LogLike): string =>
     spokenPieces(logPieces(entry), t);
 
   return { room, equipment, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, gloryCause, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };

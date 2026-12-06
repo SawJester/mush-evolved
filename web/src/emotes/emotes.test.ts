@@ -19,7 +19,7 @@ describe("emote list", () => {
   it("has every category the issue lists", () => {
     const count = (c: string) => EMOTES.filter((e) => e.category === c).length;
     expect(count("characters")).toBe(18); // the 16 crew plus the alternates Derek and Andie (lineup.ts)
-    expect(count("statuses")).toBe(37);
+    expect(count("statuses")).toBe(36); // the 37 status icons minus `suicidal`, left out on purpose
     expect(count("triumph")).toBe(5);
     expect(count("symbols")).toBe(26);
     expect(count("sectors")).toBe(26);

@@ -21,10 +21,56 @@ import { FeedEntry, InfoMarker, NeronAvatar, NeronName, WarningMarker, isNeronMe
 import { Scroller } from "./Scroller.tsx";
 import { MessageEntry, senderOf } from "./Thread.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
+import { revealJumped, useJumpTarget, type JumpTarget } from "./chatJump.ts";
 import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
+import { entryId, JumpButton, useLogSeenBy, useReplayHud } from "./replayHud.tsx";
 
 const CHAT_POS_PREFIX = "chat:";
 const chatRowPos = (seq: number): string => `${CHAT_POS_PREFIX}${seq}`;
+
+/**
+ * Going to a room chat message from outside (#618, chatJump.ts). Personal alone hides room chat, so it switches to
+ * both; an older page is loaded with every page after it (the feed shows them in one run, as Load older builds it).
+ * Once the message's page is held, it scrolls there and highlights it; a message not found is given up on.
+ */
+function useRoomChatJump(
+  channel: ChannelId,
+  readable: boolean,
+  liveStartPage: number,
+  oldestShown: number,
+  setLoadedFrom: (page: number) => void,
+  personalOnly: boolean,
+  feed: React.RefObject<HTMLOListElement | null>,
+) {
+  const pages = useChatPages();
+  const { target, done } = useJumpTarget(channel);
+  const started = useRef<number | null>(null);
+  const waiting = useRef<JumpTarget | null>(null);
+  useEffect(() => {
+    if (!target || started.current === target.id) return;
+    started.current = target.id;
+    if (!readable) {
+      done(target.id);
+      return;
+    }
+    if (personalOnly) setRoomLogMode("both");
+    const page = chatPageOf(target.seq);
+    if (pages && page < oldestShown) {
+      for (let p = page; p < oldestShown; p++) pages.request(channel, p);
+      setLoadedFrom(page);
+    }
+    waiting.current = target;
+  });
+  useEffect(() => {
+    const w = waiting.current;
+    const page = w && chatPageOf(w.seq);
+    if (!w || page === null || personalOnly || (page < liveStartPage && !pages?.get(channel, page))) return;
+    waiting.current = null;
+    done(w.id);
+    const row = feed.current?.querySelector<HTMLElement>(`li[data-pos="${chatRowPos(w.seq)}"]`);
+    if (row) revealJumped(row, w.focus);
+  });
+}
 
 type RoomFeedRow =
   | { kind: "log"; entry: LogLine; pos: string; cycle: number; at: number; order: number }
@@ -63,11 +109,17 @@ const LogRow = memo(
     roomName?: string | undefined;
   }) {
     const { t } = useTranslation();
-    const neron = !e.kind && e.level !== "warning" && e.level !== "danger" && isNeronMessage(e.key);
+    // A replay (#371): every line jumps to its step; in all-seeing, every line that wasn't public says who saw it,
+    // badged as private when it has no kind of its own (a defaced line, or one recorded before kinds).
+    const id = entryId(e);
+    const seenBy = useLogSeenBy(id);
+    const allSeeing = !!useReplayHud()?.reveal;
+    const kind = e.kind ?? (allSeeing && e.visibleTo !== "all" ? "private" : undefined);
+    const neron = !kind && e.level !== "warning" && e.level !== "danger" && isNeronMessage(e.key);
     const marker = neron ? (
       <NeronAvatar />
-    ) : e.kind ? (
-      <VisibilityBadge kind={e.kind} leaked={e.leaked === true} />
+    ) : kind ? (
+      <VisibilityBadge kind={kind} leaked={e.leaked === true} seenBy={seenBy} />
     ) : e.level === "warning" || e.level === "danger" ? (
       <WarningMarker />
     ) : (
@@ -79,6 +131,7 @@ const LogRow = memo(
         {roomName !== undefined && <span className="log-room">{roomName}</span>}
         {e.defaced && <DefacedBadge />}
         <LogText entry={e} />
+        {id !== undefined && <JumpButton kind="log" id={id} at={e.at} />}
         {canRead && (
           <button type="button" className="expedition-read" onClick={() => onRead(String(e.params?.report))}>
             {t("expedition.read")}
@@ -249,6 +302,7 @@ export function RoomLog({
 
   const feedRef = useRef<HTMLOListElement>(null);
   useLiveChatRead(feedRef, channel, total, readable, unheard);
+  useRoomChatJump(channel, readable, liveStartPage, oldestShown, setLoadedFrom, mode === "mine", feedRef);
   const marking = useHoverTapFocus(rows, channel, total, unheard, isChatRowUnread);
   const chipCounts = unreadByChip(view, logState);
   const dividers = windowDividers(view.cycle, view.logWindows, mode).map((d) => ({ divider: d, at: dividerRow(rows, d.start) }));

@@ -65,9 +65,10 @@ describe("GameRoom cycle clock", () => {
     vi.setSystemTime(Date.UTC(2026, 9, 19, 15));
     await room.onAlarm();
     expect(lastView(c)).toMatchObject({ day: 1, cycleOfDay: 6 });
-    // The connected seat is reported as seen (#145), then the cycle, at the boundary.
-    expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "seen", players: ["p0"] } });
-    expect(storage.data.get("input:000000001")).toMatchObject({ input: { type: "cycle", at: Date.UTC(2026, 9, 19, 15) } });
+    // One input: the cycle at the boundary, with the connected seat seen then (#145, #607).
+    expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "cycle", at: Date.UTC(2026, 9, 19, 15), seen: ["p0"] } });
+    expect(storage.data.has("input:000000001")).toBe(false);
+    expect(gameOf(room).players[0]!.lastSeenAt).toBe(Date.UTC(2026, 9, 19, 15));
     expect(storage.alarm).toBe(Date.UTC(2026, 9, 19, 18));
   });
 
@@ -130,8 +131,8 @@ describe("GameRoom cycle clock", () => {
     vi.setSystemTime(Date.UTC(2026, 9, 19, 15, 0, 5));
     await room.onAlarm();
     const inputs = [...storage.data].filter(([k]) => k.startsWith("input:")).map(([, v]) => (v as { input: { type: string } }).input.type);
-    // The connected seat is reported as seen just before the cycle change (#145).
-    expect(inputs).toEqual(["action", "seen", "cycle", "tick"]);
+    // The connected seat is seen with the cycle change, in the same input (#145, #607).
+    expect(inputs).toEqual(["action", "cycle", "tick"]);
     expect(lastView(c)).toMatchObject({ cycleOfDay: 6, you: { room: move.to } });
     expect(views(c).length).toBeGreaterThan(1);
   });
@@ -366,5 +367,87 @@ describe("GameRoom joining (pre-selection)", () => {
       expect(lastMsg(conn)).toEqual({ type: "error", message: error });
       expect(lastView(conn).players).toEqual([]);
     }
+  });
+
+  describe("one at a time (#586)", () => {
+    type Inner = { tokens: Record<string, string>; accounts: Record<string, string>; aboard: Record<string, string>; tokenSessions: Record<string, string> };
+    const seatOf = (room: Room, character: CharacterId) => gameOf(room).players.find((p) => p.character === character && !p.unclaimed)?.id;
+    const as = (id: string) => ({ accountId: id, sessionKey: `session-${id}` });
+
+    it("gives joins that arrive together distinct seats, each saved with its own account", async () => {
+      const storage = new FakeStorage();
+      const room = asRoom(storage);
+      const joined = await Promise.all([
+        room.join("Ann", "chao", STANDARD_SETUP, as("ann")),
+        room.join("Bob", "chun", STANDARD_SETUP, as("bob")),
+        room.join("Cat", "frieda", STANDARD_SETUP, as("cat")),
+      ]);
+      expect(joined.every((j) => j.ok)).toBe(true);
+      const ids = (["chao", "chun", "frieda"] as const).map((c) => seatOf(room, c));
+      expect(new Set(ids).size).toBe(3);
+      expect(ids.map((id) => storage.data.get(`account:${id}`))).toEqual(["ann", "bob", "cat"]);
+      // One launch: one setup, and one join input per player.
+      expect([...(await storage.list({ prefix: "input:" })).values()]).toHaveLength(3);
+    });
+
+    it("records a takeover's holder and new seats' accounts when they arrive together", async () => {
+      const storage = new FakeStorage();
+      const room = asRoom(storage);
+      const ann = await room.join("Ann", "chao", STANDARD_SETUP, as("ann"));
+      if (!ann.ok) throw new Error(ann.error);
+      // Ann leaves, so her body is unclaimed (#529) and can be taken over.
+      await send(room, connect(room, ann.token), { type: "leaveShip" });
+      const joined = await Promise.all([
+        room.join("Dan", "chun", STANDARD_SETUP, as("dan")),
+        room.join("Cat", "chao", STANDARD_SETUP, as("cat")),
+        room.join("Eve", "frieda", STANDARD_SETUP, as("eve")),
+      ]);
+      expect(joined.every((j) => j.ok)).toBe(true);
+      expect(seatOf(room, "chao")).toBe("p0");
+      expect(new Set(gameOf(room).players.map((p) => p.id)).size).toBe(3);
+      expect(storage.data.get("account:p0")).toBe("ann");
+      expect([storage.data.get(`account:${seatOf(room, "chun")}`), storage.data.get(`account:${seatOf(room, "frieda")}`)]).toEqual(["dan", "eve"]);
+      const holders = [...storage.data].filter(([k]) => k.startsWith("holder:")).map(([, h]) => h);
+      expect(holders).toEqual([{ seat: "p0", accountId: "cat", at: expect.any(Number) }]);
+    });
+
+    it("gives a player joining while the Superkube seats bots a seat of their own", async () => {
+      const storage = new FakeStorage();
+      const room = asRoom(storage, DEV);
+      const { conn } = await inCheatRoom(room);
+      const [, bea, cy] = await Promise.all([
+        send(room, conn, { type: "spawnBot", character: "frieda" }),
+        room.join("Bea", "chun", STANDARD_SETUP, as("bea")),
+        room.join("Cy", "eleesha", STANDARD_SETUP, as("cy")),
+      ]);
+      expect([bea.ok, cy.ok]).toEqual([true, true]);
+      const ids = gameOf(room).players.map((p) => p.id);
+      expect(ids).toHaveLength(4);
+      expect(new Set(ids).size).toBe(4);
+      expect([storage.data.get(`account:${seatOf(room, "chun")}`), storage.data.get(`account:${seatOf(room, "eleesha")}`)]).toEqual(["bea", "cy"]);
+      expect(gameOf(room).players.find((p) => p.character === "frieda")).toMatchObject({ isBot: true });
+    });
+
+    it("leaves tokens and accounts untouched when a join fails to prepare", async () => {
+      const room = asRoom(new FakeStorage());
+      await joinOk(room, "Ann", "chao");
+      const inner = room as unknown as Inner & { botDriver: { memories: () => Record<string, unknown> } };
+      const before = structuredClone({ tokens: inner.tokens, accounts: inner.accounts, aboard: inner.aboard, tokenSessions: inner.tokenSessions });
+      const memories = vi.spyOn(inner.botDriver, "memories").mockImplementation(() => {
+        throw new Error("snapshot broke");
+      });
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        // Thrown, not refused: the matchmaker answers `join_failed` instead of taking the ship for closed.
+        await expect(room.join("Bob", "chun", STANDARD_SETUP, as("bob"))).rejects.toThrow("Join failed to prepare");
+      } finally {
+        memories.mockRestore();
+        errors.mockRestore();
+      }
+      expect({ tokens: inner.tokens, accounts: inner.accounts, aboard: inner.aboard, tokenSessions: inner.tokenSessions }).toEqual(before);
+      expect(gameOf(room).players).toHaveLength(1);
+      // The queue carries on.
+      expect(await room.join("Bob", "chun", STANDARD_SETUP, as("bob"))).toMatchObject({ ok: true });
+    });
   });
 });

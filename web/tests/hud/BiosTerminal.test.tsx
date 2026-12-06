@@ -63,7 +63,7 @@ describe("BiosTerminal", () => {
     });
 
     // Multi-choice options render as radio groups with "None" hidden from CPU priority.
-    expect(screen.getAllByRole("switch")).toHaveLength(3);
+    expect(screen.getAllByRole("switch")).toHaveLength(4);
     expect(screen.getAllByRole("radiogroup")).toHaveLength(2);
     expect(screen.queryByRole("radio", { name: "None" })).toBeNull();
     const astro = screen.getByRole("radio", { name: "Astronavigation" });

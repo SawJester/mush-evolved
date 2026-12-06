@@ -76,6 +76,13 @@ describe("alarmOn (the ship button's red glow)", () => {
     expect(alarmOn(calm, { ...quietAlerts, fires: 1 }, true)).toBe(true);
     expect(alarmOn(calm, quietAlerts, false)).toBe(true);
   });
+
+  it("is on for a reported broken oxygen tank or emergency reactor, and off for other reported breakdowns", () => {
+    const reported = (equipment: string) => ({ ...quietAlerts, broken: 1, reports: [{ kind: "equipment" as const, room: "FRONT_STORAGE" as const, equipment, id: `x:${equipment}`, by: "EQUIPMENT_SENSOR" as const }] });
+    expect(alarmOn(calm, reported("OXYGEN_TANK"), true)).toBe(true);
+    expect(alarmOn(calm, reported("EMERGENCY_REACTOR"), true)).toBe(true);
+    expect(alarmOn(calm, reported("SHOWER"), true)).toBe(false);
+  });
 });
 
 describe("the hunters popover", () => {

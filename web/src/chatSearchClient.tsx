@@ -1,0 +1,66 @@
+// Chat search on the client (#618, epic #596): what the Search tab last asked and the answer it got. GameScreen owns
+// it (it owns the socket), as it does the page cache; a view with no socket (a replay) gets none, so the iTrackie
+// hides the tab (replay search is #606).
+
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import type { ChatLine, GameClientMessage, GameServerMessage } from "@mush2/shared";
+
+/** The latest search: its query, and the answer once it came (`hits` newest first, `more` past the 50 shown). */
+export interface ChatSearchState {
+  query: string;
+  /** Null while the answer is on its way. */
+  hits: readonly ChatLine[] | null;
+  more: boolean;
+  /** Bumped by each answer shown, so a repeated search with the same hits still reads its count out. */
+  answer: number;
+}
+
+export interface ChatSearch {
+  state: ChatSearchState | null;
+  /** Sends a query already checked with `chatSearchQuery`. */
+  search: (query: string) => void;
+}
+
+const ChatSearchContext = createContext<ChatSearch | null>(null);
+
+/** The search, or null in a view with no socket. */
+export const useChatSearch = (): ChatSearch | null => useContext(ChatSearchContext);
+
+/**
+ * The search state and the handler for the server's answers. `handle` returns false for a message it doesn't take, so
+ * GameScreen can pass it on (an error is passed on even when taken, so it still shows as a toast).
+ */
+export function useChatSearchClient(send: (msg: GameClientMessage) => void) {
+  const [state, setState] = useState<ChatSearchState | null>(null);
+  // The query last sent, read by `handle` without waiting for a render: an answer to any other is stale and dropped.
+  const latest = useRef<string | null>(null);
+
+  const search = useCallback(
+    (query: string) => {
+      latest.current = query;
+      setState((old) => ({ query, hits: null, more: false, answer: old?.answer ?? 0 }));
+      send({ type: "chatSearch", query });
+    },
+    [send],
+  );
+
+  const handle = useCallback((msg: GameServerMessage): boolean => {
+    if (msg.type === "chatSearch") {
+      if (msg.query === latest.current) setState((old) => ({ query: msg.query, hits: msg.hits, more: msg.more, answer: (old?.answer ?? 0) + 1 }));
+      return true;
+    }
+    // Refused for searching too often: nothing is coming, so stop waiting. The toast says why.
+    if (msg.type === "error" && msg.message === "too_many_searches") {
+      latest.current = null;
+      setState(null);
+    }
+    return false;
+  }, []);
+
+  const value = useMemo<ChatSearch>(() => ({ state, search }), [state, search]);
+  return { value, handle };
+}
+
+export function ChatSearchProvider({ value, children }: { value: ChatSearch; children: ReactNode }) {
+  return <ChatSearchContext.Provider value={value}>{children}</ChatSearchContext.Provider>;
+}

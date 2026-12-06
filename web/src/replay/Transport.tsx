@@ -12,7 +12,7 @@ import { verdictKey } from "../hud/EndScreen.tsx";
 import { chunkOf } from "./replayState.ts";
 import type { ServerClock } from "../hud/serverClock.ts";
 import { OlderBuildBadge } from "./ReplayNotice.tsx";
-import { chunkAtTime, cycleStart, dayAt, glideAt, seqAtTime, type Speed, SPEEDS, timeSpan, type TransportKey } from "./transport.ts";
+import { type ChunkMarks, chunkAtTime, cycleStart, dayAt, glideAt, seqAtTime, type Speed, SPEEDS, timeSpan, type TransportKey } from "./transport.ts";
 import type { Replay } from "./useReplay.ts";
 
 /** A replay's frozen clock: the step's time, and the next stop's while playing. */
@@ -28,6 +28,8 @@ export interface TransportProps {
   clock: ReplayClock;
   /** Where each control goes now; null disables it. */
   targets: Record<Exclude<TransportKey, "playPause">, number | null>;
+  /** The loaded chunks' marks: the current cycle's are drawn as pips on the timeline. */
+  marks: ChunkMarks;
   allSeeing: boolean;
   onPerspective: (seat: PlayerId, allSeeing: boolean) => void;
   playing: boolean;
@@ -41,7 +43,9 @@ export interface TransportProps {
 export function Transport(props: TransportProps) {
   const { t } = useTranslation();
   const { replay, index, cyclesPerDay, mobile, targets, playing, onPlayPause } = props;
-  const timeline = <Timeline index={index} chunks={replay.chunks} position={replay.position} clock={props.clock} cyclesPerDay={cyclesPerDay} seek={replay.seek} />;
+  const timeline = (
+    <Timeline index={index} chunks={replay.chunks} marks={props.marks} position={replay.position} clock={props.clock} cyclesPerDay={cyclesPerDay} seek={replay.seek} />
+  );
   const day = dayAt(index, replay.position, { cyclesPerDay });
   const label = day ? t("replay.dayCycle", { day: day.day, cycle: day.cycleOfDay }) : "";
   const go = (key: Exclude<TransportKey, "playPause">) => () => {
@@ -151,6 +155,7 @@ function CycleSelect({ index, position, cyclesPerDay, seek }: CycleProps) {
 interface TimelineProps {
   index: ReplayIndex;
   chunks: Replay["chunks"];
+  marks: ChunkMarks;
   position: number;
   /** The step on screen's time, and while playing the glide to the next stop's (`ReplayPage`'s frozen clock). */
   clock: ReplayClock;
@@ -181,7 +186,7 @@ function useGlide({ frozen, step }: ReplayClock): number {
  * state (the glide, a drag) re-renders only itself. Dragging seeks to the last input at the thumb's time; over a cycle
  * not loaded yet it seeks to the cycle's start (the page dims the stage) and, once that loads, on to the time.
  */
-function Timeline({ index, chunks, position, clock, cyclesPerDay, seek }: TimelineProps) {
+function Timeline({ index, chunks, marks, position, clock, cyclesPerDay, seek }: TimelineProps) {
   const { t } = useTranslation();
   const chunkLabel = useChunkLabel(index, cyclesPerDay);
   const shown = useGlide(clock);
@@ -223,6 +228,7 @@ function Timeline({ index, chunks, position, clock, cyclesPerDay, seek }: Timeli
       <Slider.Control className="replay-scrubber-control">
         <Slider.Track className="replay-scrubber-track">
           <Slider.Indicator className="replay-scrubber-fill" />
+          <Pips index={index} chunks={chunks} marks={marks} chunk={chunkOf(index, position)} start={span.start} length={length} />
           <Slider.Thumb
             className="replay-scrubber-thumb"
             aria-label={t("replay.timeline")}
@@ -231,6 +237,31 @@ function Timeline({ index, chunks, position, clock, cyclesPerDay, seek }: Timeli
         </Slider.Track>
       </Slider.Control>
     </Slider.Root>
+  );
+}
+
+/**
+ * The current cycle's marks (#371) as pips on the timeline, at their inputs' times and coloured by kind. They are
+ * drawn under the thumb and take no pointer, so dragging works through them; a screen reader reads them as a list.
+ */
+function Pips({ index, chunks, marks, chunk, start, length }: { index: ReplayIndex; chunks: Replay["chunks"]; marks: ChunkMarks; chunk: number; start: number; length: number }) {
+  const { t, i18n } = useTranslation();
+  const list = marks[chunk];
+  const loaded = chunks[chunk];
+  const info = index.chunks[chunk];
+  if (!list?.length || !loaded || !info || length <= 0) return null;
+  const time = new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return (
+    <ul className="replay-pips" aria-label={t("replay.pips")}>
+      {list.map((m) => {
+        const at = loaded.at[m.step - info.firstInput] ?? info.from;
+        return (
+          <li key={m.step} className={`replay-pip ${m.kind}`} style={{ left: `${(100 * (at - start)) / length}%` }}>
+            <span className="sr-only">{t("replay.pip", { kind: t(`replay.mark.${m.kind}`), time: time.format(at) })}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

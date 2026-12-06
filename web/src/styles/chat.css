@@ -765,3 +765,63 @@
   border-top: 1px solid currentColor;
   opacity: 0.4;
 }
+
+/* The iTrackie's Search tab (#618, ChatSearch.tsx): the query on one line, a status line, then the hits. */
+.chat-search-form {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+}
+.chat-search-input {
+  flex: 1;
+  min-width: 0;
+}
+.chat-search-status {
+  margin: 0 0 var(--space-1);
+}
+/* Each hit is a .list-row naming where and when, over the message as chat draws it. */
+.feed > li.chat-search-hit {
+  display: block;
+  padding: var(--space-1) 0;
+  cursor: pointer;
+}
+.chat-search-place {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 2rem;
+}
+.chat-search-where {
+  font-weight: bold;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chat-search-body {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  list-style: none;
+}
+/* The message's list is a .feed too, so the hit lays out like the chat row it points at (sprite on the left). */
+.chat-search-body > li {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+/* A message reached from a search hit (chatJump.ts): flashes in the highlight colour, then fades. */
+.feed > li[data-jumped] {
+  animation: jumped-flash 2s ease-out;
+}
+@keyframes jumped-flash {
+  from {
+    background-color: color-mix(in srgb, var(--highlight) 55%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feed > li[data-jumped] {
+    animation: none;
+    outline: 2px solid var(--highlight);
+    outline-offset: -2px;
+  }
+}

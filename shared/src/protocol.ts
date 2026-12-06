@@ -5,7 +5,7 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
-import { MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
+import { chatSearchQuery, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
 import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
@@ -114,6 +114,9 @@ export type GameClientMessage =
   | { type: "toggleCheckbox"; channel: ChannelId; seq: number; line: number }
   // One page of a channel (#355), answered with `chatPage`. Read-only: not an input, never recorded.
   | { type: "chatPage"; channel: ChannelId; page: number }
+  // Searches the chat the seat reads now, the whole game's history included (#617, chatSearch.ts), answered with
+  // `chatSearch`. `query` is 2 to 100 characters (`chatSearchQuery`). Read-only: not an input, never recorded.
+  | { type: "chatSearch"; query: string }
   // How far the seat has read each channel (#400, chatRead.ts). Never answered: a refusal, a rate limit and a count
   // that is no news all look the same. Not an input, never recorded.
   | { type: "chatRead"; read: ChatRead }
@@ -173,7 +176,7 @@ export type GameClientMessage =
 // dispatches by group. Add a new message type to one of them.
 
 /** Handled by the room itself and never an input (so never recorded): reads, private notes, the model key, Leave ship, bot spawning. */
-export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "chatPage", "chatRead", "logRead", "note", "spawnBot"] as const;
+export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "chatPage", "chatSearch", "chatRead", "logRead", "note", "spawnBot"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
 export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
@@ -237,6 +240,10 @@ export type GameServerMessage =
   // The page a `chatPage` asked for, as a view carries chat (ticks drawn in, no `id`). Every refusal is the one error
   // `chat_page_unavailable`, so it can't tell a channel you can't read from a page not begun.
   | { type: "chatPage"; channel: ChannelId; page: number; messages: ChatLine[] }
+  // The answer to a `chatSearch` (#617): the newest hits across the channels the seat reads now, newest first, as a
+  // view carries chat (no `id`), and whether there were more. `query` is the one asked, so a client can drop an answer
+  // to an older one. A channel the seat can't read just gives no hits: there is no refusal to tell channels apart.
+  | { type: "chatSearch"; query: string; hits: ChatLine[]; more: boolean }
   // The seat's read counts for the channels its body reads now (#400, `chatReadFor`): on connect after the view, and to
   // the seat's other connections when they rise. Only ever to that seat.
   | { type: "chatRead"; read: ChatRead }
@@ -246,8 +253,64 @@ export type GameServerMessage =
   // The seat's private notes (#503): on connect after the view, and to the seat's other connections when one changes.
   // Only ever to that seat.
   | { type: "notes"; notes: Note[] }
+  // The answer to a client message sent with a `reqId` (#587, `parseGameEnvelope`), on the connection that sent it
+  // only: `error` is the refusal's code, absent when the message was applied. Exactly one per request, even when the
+  // client resends it; replaces `error` for that message.
+  | { type: "ack"; id: string; error?: string }
+  // The answer to `PING_FRAME`, always exactly `PONG_FRAME`.
+  | { type: "pong" }
   | BuildMessage
   | { type: "error"; message: string };
+
+/**
+ * A liveness ping (#587): exactly this string, nothing else (no `reqId`, no spaces), answered by exactly `PONG_FRAME`,
+ * so the runtime can one day answer it without waking the room (`setWebSocketAutoResponse`, #476). Not a
+ * `GameClientMessage`: it never reaches the handlers. Any other spelling is `malformed_message`.
+ */
+export const PING_FRAME = '{"type":"ping"}';
+export const PONG_FRAME = '{"type":"pong"}';
+/** The largest client message the game room reads (#587), in UTF-8 bytes; anything longer is `malformed_message`. */
+export const MAX_MESSAGE_BYTES = 32 * 1024;
+/**
+ * Message types never acked, so a `reqId` on one is `malformed_message` (#587): a ping is only ever `PING_FRAME`, reads and walks need no answer, and an
+ * ack would turn `chatRead`/`logRead` into an oracle (they are never answered on purpose) or let `walk` churn the
+ * remembered ids. The model key is held in memory only, so a resend is harmless.
+ */
+export const NEVER_ACKED_TYPES = ["ping", "walk", "chatRead", "logRead", "chatPage", "setModel", "clearModel"] as const satisfies readonly (GameClientMessage["type"] | "ping")[];
+/** A request id: what a client sends as `reqId` and gets back in its `ack`. */
+const REQ_ID = /^[\w-]{1,64}$/;
+
+/**
+ * A game room message with its optional request id (#587). `msg` is null when it is malformed: too long, not JSON, an
+ * unknown or invalid message, a `reqId` that isn't one, or a `reqId` on a `NEVER_ACKED_TYPES` type. `reqId` is set only
+ * when it is valid and the type is acked, so a malformed message with one is answered with an ack. The `reqId` never
+ * reaches `msg`: every parser builds its message from the fields it knows.
+ */
+export interface GameEnvelope {
+  msg: GameClientMessage | null;
+  reqId?: string;
+}
+
+export function parseGameEnvelope(raw: string): GameEnvelope {
+  // Bytes are at most 3 per UTF-16 unit, and at least 1: only a borderline length needs counting.
+  if (raw.length > MAX_MESSAGE_BYTES || (raw.length * 3 > MAX_MESSAGE_BYTES && utf8Length(raw) > MAX_MESSAGE_BYTES)) return { msg: null };
+  const obj = parseJson(raw);
+  if (!obj) return { msg: null };
+  if (!Object.hasOwn(obj, "reqId")) return { msg: parseGameObject(obj) };
+  const reqId = obj.reqId;
+  if (typeof reqId !== "string" || !REQ_ID.test(reqId) || (typeof obj.type === "string" && includes(NEVER_ACKED_TYPES, obj.type))) return { msg: null };
+  return { msg: parseGameObject(obj), reqId };
+}
+
+/** A string's length in UTF-8 bytes (a lone surrogate counts 3, as its replacement character would). */
+function utf8Length(text: string): number {
+  let bytes = 0;
+  for (const ch of text) {
+    const code = ch.codePointAt(0)!;
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
 
 export function parseMatchmakerMessage(raw: string): MatchmakerClientMessage | null {
   const msg = parseJson(raw);
@@ -267,8 +330,13 @@ function channelId(value: unknown): ChannelId | null {
   return (value === MUSH_CHANNEL ? MUSH_CHANNEL : value === GRAVEYARD_CHANNEL ? GRAVEYARD_CHANNEL : value === ANNOUNCEMENTS_CHANNEL ? ANNOUNCEMENTS_CHANNEL : undefined) ?? CHAT_CHANNELS.find((c) => c === value) ?? privateChannelId(value) ?? threadId(value) ?? sharedPlanetId(value) ?? sharedReportId(value) ?? roomChannelId(value);
 }
 
+/** A game room message without its envelope (no length cap, any `reqId` ignored). Kept for existing callers. */
 export function parseGameMessage(raw: string): GameClientMessage | null {
-  const msg = parseJson(raw);
+  return parseGameObject(parseJson(raw));
+}
+
+/** One message from a parsed JSON object. Builds a new message from the fields it knows, so nothing else gets through. */
+function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage | null {
   if (msg?.type === "chat") {
     // Generous bound here; moderation and the rules enforce the real limit.
     const channel = channelId(msg.channel);
@@ -286,6 +354,10 @@ export function parseGameMessage(raw: string): GameClientMessage | null {
   if (msg?.type === "chatPage") {
     const channel = channelId(msg.channel);
     return channel && Number.isSafeInteger(msg.page) && (msg.page as number) >= 0 ? { type: "chatPage", channel, page: msg.page as number } : null;
+  }
+  if (msg?.type === "chatSearch") {
+    const query = chatSearchQuery(msg.query);
+    return query === null ? null : { type: "chatSearch", query };
   }
   if (msg?.type === "chatRead") {
     const read = parseChatRead(msg.read);

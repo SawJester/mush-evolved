@@ -30,6 +30,8 @@ import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
+import { RoleBadge, useReplayHud } from "./replayHud.tsx";
+import { RevealedStats } from "./RevealedStats.tsx";
 import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, type Resolved } from "./targets.ts";
 
 export function InspectPanel({
@@ -109,6 +111,9 @@ export function InspectPanel({
   const announce = announceSource && onAnnounce ? (text: string) => onAnnounce(text, announceSource) : undefined;
   const root = useRef<HTMLElement>(null);
   useKeepFocus(root);
+  // In a replay's all-seeing mode (#371), someone else's carried items replace yours in the carried row.
+  const revealed = useReplayHud()?.reveal;
+  const carrying = resolved?.kind === "player" && resolved.person.id !== view.you.id ? revealed?.seats[resolved.person.id] : undefined;
   const targetName =
     resolved?.kind === "player"
       ? names.character(resolved.person.character)
@@ -150,10 +155,18 @@ export function InspectPanel({
           onClick={onDeselect}
         />
       </div>
+      {/* The target's art stays put; everything under it (or beside it, on phones) is one scroll port that takes the
+          height left over, so a tall target or a long list can never push into the carried row. */}
       <div className="inspect-body">
       {resolved && (
         <div className="inspect-target">
-          <Details view={view} layout={layout} resolved={resolved} onAction={onAction} />
+          <Details part="art" view={view} layout={layout} resolved={resolved} onAction={onAction} />
+        </div>
+      )}
+      <div className="inspect-scroll">
+      {resolved && (
+        <div className="inspect-info">
+          <Details part="info" view={view} layout={layout} resolved={resolved} onAction={onAction} />
         </div>
       )}
       {(options.length > 0 || doc || kube || canRename || announce) && (
@@ -188,6 +201,7 @@ export function InspectPanel({
           ))}
         </div>
       )}
+      </div>
       {targetName && (
         <ThrowOutDialog
           open={throwingOut}
@@ -216,17 +230,25 @@ export function InspectPanel({
       <TellJokeDialog offer={joking} listenerName={targetName ?? ""} onClose={() => setJoking(null)} onAction={onAction} />
       <WritePostItDialog offer={writing} onClose={() => setWriting(null)} onAction={onAction} />
       </div>
-      <CarriedRow view={view} target={target} onSelect={onSelect} />
+      {carrying ? (
+        <CarriedRow view={{ ...view, inventory: carrying.inventory, inventorySlots: carrying.inventorySlots }} target={target} />
+      ) : (
+        <CarriedRow view={view} target={target} onSelect={onSelect} />
+      )}
     </aside>
   );
 }
 
-function Details({ view, layout, resolved, onAction }: { view: PlayerView; layout?: ShipLayout; resolved: Resolved; onAction: (action: Action) => void }) {
+/** One half of the target: its art (portrait, sprite, item face), pinned at the top, or the text and stats that go in the scroll port. */
+function Details({ part, view, layout, resolved, onAction }: { part: "art" | "info"; view: PlayerView; layout?: ShipLayout; resolved: Resolved; onAction: (action: Action) => void }) {
   const { t } = useTranslation();
   const names = useNames();
+  const hud = useReplayHud();
   switch (resolved.kind) {
     case "player": {
       const { person } = resolved;
+      // All-seeing (#371): the body's hidden side, as its own player saw it, in the panels a player sees for themselves.
+      const seat = hud?.reveal?.seats[person.id];
       const character = CHARACTERS.find((c) => c.id === person.character);
       const art = characterImage(person.character);
       const isYou = person.id === view.you.id;
@@ -238,6 +260,7 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
       };
       const protectingName = whoName(isYou ? view.you.protecting : person.protecting);
       const protectedByName = whoName(isYou ? view.you.protectedBy : person.protectedBy);
+      if (part === "info") return seat ? <RevealedStats seat={seat} /> : null;
       return (
         <div className="inspect-figure">
           <div className="inspect-figure-art">
@@ -246,32 +269,33 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
             ) : (
               <img className="inspect-portrait" src={portrait(person.character)} alt="" />
             )}
+            {seat && <RoleBadge seat={seat} />}
             <SkillSlots
               view={view}
               skills={person.skills}
               bookSkill={person.bookSkill}
-              mushSkills={isYou ? (view.you.role === "mush" ? view.you.mushSkills : undefined) : person.mushSkills}
+              mushSkills={seat ? (seat.you.role === "mush" ? seat.you.mushSkills : undefined) : isYou ? (view.you.role === "mush" ? view.you.mushSkills : undefined) : person.mushSkills}
               isYou={isYou}
               onAction={onAction}
             />
             <StatusIcons
-              statuses={isYou ? view.statuses : person.statuses}
-              contamination={"contamination" in person ? person.contamination : undefined}
+              statuses={seat ? seat.statuses : isYou ? view.statuses : person.statuses}
+              contamination={seat ? undefined : "contamination" in person ? person.contamination : undefined}
               protecting={protectingName}
               protectedBy={protectedByName}
-              calmed={isYou ? view.you.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) : []}
-              satiety={isYou ? view.you.satiety : undefined}
-              stacks={isYou && view.statuses.includes(COLD_BLOODED) ? { [COLD_BLOODED]: view.you.coldBloodStacks ?? 1 } : undefined}
+              calmed={(seat?.you ?? (isYou ? view.you : undefined))?.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) ?? []}
+              satiety={seat ? seat.you.satiety : isYou ? view.you.satiety : undefined}
+              stacks={seat ? (seat.statuses.includes(COLD_BLOODED) ? { [COLD_BLOODED]: seat.you.coldBloodStacks ?? 1 } : undefined) : isYou && view.statuses.includes(COLD_BLOODED) ? { [COLD_BLOODED]: view.you.coldBloodStacks ?? 1 } : undefined}
             />
           </div>
         </div>
       );
     }
     case "equipment": {
+      if (part === "art") return <EquipmentSprite view={view} layout={layout} equipment={resolved.equipment} />;
       const description = names.equipmentDescription(resolved.equipment.type);
       return (
         <>
-          <EquipmentSprite view={view} layout={layout} equipment={resolved.equipment} />
           <div className="inspect-name">
             {description && (
               <p className="sub inspect-description">
@@ -299,15 +323,18 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
           : ownerId === view.you.id
             ? view.you.character
             : view.players.find((p) => p.id === ownerId)?.character;
-      const description = names.itemDescription(resolved.item.type);
-      return (
-        <>
+      if (part === "art")
+        return (
           <div className="inspect-item">
             <ItemFace label={names.itemLabel(resolved.item)}>
               <ItemIcon className="item-icon" item={resolved.item} view={view} />
             </ItemFace>
             <ItemAttrIcons item={resolved.item} mpPenalty={view.config.heavyMpPenalty} ownerCharacter={ownerCharacter} />
           </div>
+        );
+      const description = names.itemDescription(resolved.item.type);
+      return (
+        <>
           {ITEM_TYPES[resolved.item.type]?.notImplemented && <div className="sub inspect-item-name">{t("itemAttr.notImplemented")}</div>}
           {description && (
             <p className="sub inspect-description">
@@ -330,17 +357,18 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
     }
     case "hostile": {
       const { hostile } = resolved;
-      const sprite = hostileSprite(hostile.kind, 3);
+      if (part === "art") {
+        const sprite = hostileSprite(hostile.kind, 3);
+        return sprite ? <span className="inspect-hostile" style={sprite} aria-hidden="true" /> : null;
+      }
       return (
-        <>
-          {sprite && <span className="inspect-hostile" style={sprite} aria-hidden="true" />}
-          <div className="inspect-name">
-            <div className="sub">{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
-          </div>
-        </>
+        <div className="inspect-name">
+          <div className="sub">{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
+        </div>
       );
     }
     case "door":
+      if (part === "art") return null;
       return (
         <>
           {resolved.door.broken && (

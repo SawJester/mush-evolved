@@ -52,7 +52,7 @@ import { contaminateAtSelection, contaminationSeenBy, convert } from "./infectio
 import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, statusesOf } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
 import { coupCycle } from "./coup.ts";
-import { inactivityCycle, isInactive } from "./inactivity.ts";
+import { inactivityCycle, isInactive, markSeen } from "./inactivity.ts";
 import { emptyResources } from "./resources.ts";
 import { hasSkill } from "./skills.ts";
 import { soil } from "./dirt.ts";
@@ -696,11 +696,16 @@ export function cheatRoomCheat(state: GameState, playerId: PlayerId): ActionResu
 
 /**
  * The server's clock passed a cycle boundary (00:00, 03:00, … GMT) at server time `at`: the cycle ends for everyone,
- * ready or not. Without `at` (tests) the inactivity check is skipped.
+ * ready or not. Without `at` (tests) the inactivity check is skipped. `seen` are the bodies connected as it ends: they
+ * were there for all of it, so they are marked seen at `at` first (#607).
  */
-export function newCycle(state: GameState, at?: number): ActionResult {
+export function newCycle(state: GameState, at?: number, seen?: readonly PlayerId[]): ActionResult {
   if (state.phase !== "playing") return fail("game_over");
   const next = cloneState(state);
+  // Only forward: someone who connected after the boundary (a cycle retried after a failure) keeps that later time.
+  if (seen !== undefined && at !== undefined) {
+    markSeen(next, seen.filter((id) => (findPlayer(next, id)?.lastSeenAt ?? -Infinity) < at), at);
+  }
   advanceCycle(next, at);
   return { ok: true, state: next };
 }

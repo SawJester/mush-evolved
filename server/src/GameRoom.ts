@@ -6,7 +6,9 @@ import { Server, getServerByName, type Connection, type ConnectionContext, type 
 import {
   ANNOUNCEMENTS_CHANNEL,
   applyInput,
-  parseGameMessage,
+  parseGameEnvelope,
+  PING_FRAME,
+  PONG_FRAME,
   isCheatMessage,
   isSocialMessage,
   type SocialMessage,
@@ -19,6 +21,8 @@ import {
   chatMarkKey,
   chatPageSource,
   chatPageView,
+  chatSearchResults,
+  chatSearchScan,
   bodyOf,
   baseLineup,
   CHEAT_ROOM,
@@ -110,7 +114,33 @@ interface Sender {
   connection: Connection<SeatState>;
   playerId: PlayerId;
   by: PlayerId;
+  /**
+   * For a message with a `reqId` (#587): a handler that applies it with one `act()` passes these to that call, so the
+   * id is remembered in the input's own commit and the ack goes out before the new views. Empty otherwise.
+   */
+  hooks: ActHooks;
 }
+/** What `act()` runs in its commit block (`onCommit`) and once the input is saved, before any view (`onSaved`). */
+interface ActHooks {
+  onCommit?: () => void;
+  onSaved?: () => void;
+}
+
+/**
+ * How long a seat's accepted `reqId`s are remembered (#587): a resend comes within the client's ~15 s, so two minutes
+ * is ample, and keeps them a few bytes of the snapshot written on every input.
+ */
+const ACK_MEMORY_MS = 2 * 60 * 1000;
+/** At most this many remembered ids per seat, newest kept: a backstop under the time limit. */
+const ACK_MEMORY_PER_SEAT = 16;
+/** Pings a connection may send, one per this many ms; extra ones get no pong. */
+const PING_INTERVAL_MS = 1000;
+/**
+ * Acked types that succeed without exactly one `act()`, so their `reqId` is remembered once the handler returns
+ * (persisted with the next write): `note` (stored on its own, and idempotent anyway) and `spawnBot` (several joins).
+ * `leaveShip` isn't here: it frees the seat, whose remembered ids go with it, and closes the sender's sockets.
+ */
+const REMEMBER_AFTER: ReadonlySet<GameClientMessage["type"]> = new Set(["note", "spawnBot"]);
 /** One handler per message type that isn't social; each returns an error code for the sender, or nothing. */
 type MessageHandlers = {
   [T in RoomMessageType | DirectInputType]: (msg: Extract<GameClientMessage, { type: T }>, sender: Sender) => Promise<string | null | void>;
@@ -144,6 +174,11 @@ export const RECLAIM_DELAY_MS = 48 * 60 * 60_000;
 /** A finished game whose room storage couldn't be deleted is tried again after this, doubling up to the max. */
 const RECLAIM_RETRY_MS = 60_000;
 const RECLAIM_RETRY_MAX_MS = 60 * 60_000;
+/** A failed clock input (`tick`, `cycle`) is tried again after 2 s, doubling up to 5 minutes (#607). */
+const CLOCK_RETRY_MS = 2_000;
+const CLOCK_RETRY_MAX_MS = 5 * 60_000;
+/** Clock failures in a row before `alarm_stuck` is logged: about two minutes of backoff. */
+const CLOCK_STUCK_AFTER = 6;
 /** The tombstone a reclaimed room keeps (#339): marks it retired, so a stale join can't overwrite its R2 replay. */
 const RECLAIMED_KEY = "reclaimed";
 
@@ -203,6 +238,17 @@ interface StoredRoom {
   replayReady: boolean;
   /** When the ended game's room storage may be deleted (48 hours after both `listed` and `replayReady` are set, #339). */
   reclaimAt?: number;
+  /**
+   * Per seat (the mind, so a Transfer keeps them apart), the `reqId`s of its accepted messages and when (#587), for
+   * `ACK_MEMORY_MS` (expired ones are dropped on every save): a resend is acked again, never applied twice. Missing on older games. Never in a view or the record.
+   */
+  ackedIds?: Record<PlayerId, AckedId[]>;
+}
+
+/** One remembered `reqId` (#587). */
+interface AckedId {
+  id: string;
+  at: number;
 }
 
 // The game's record, beside the snapshot in this room's storage:
@@ -297,6 +343,14 @@ export class GameRoom extends Server<Env> {
   private copying: Promise<void> | null = null;
   /** When to delete room storage after archiving (#339): 48 hours out, then backing off after a failure. */
   private reclaim = new Backoff(RECLAIM_RETRY_MS, RECLAIM_RETRY_MAX_MS);
+  /**
+   * A clock input (`tick` or `cycle`) that failed waits this long before the alarm tries it again (#607), so a rules or
+   * view bug neither spins the alarm nor stops the clock for good: a hotfix deploy is picked up on the next try.
+   * In memory only: a restart tries at once.
+   */
+  private clockRetry = new Backoff(CLOCK_RETRY_MS, CLOCK_RETRY_MAX_MS);
+  /** Clock inputs failed in a row; `alarm_stuck` is logged once when this reaches `CLOCK_STUCK_AFTER`. */
+  private clockFailures = 0;
   private inputs = 0;
   private rateLimited: RateLimitCount[] = [];
   private clockCycle = 0;
@@ -305,14 +359,28 @@ export class GameRoom extends Server<Env> {
   private singlePlayer = false;
   /** How this game's config differs from `DEFAULT_CONFIG` (`resolveConfig`). */
   private overrides: ConfigOverrides = {};
-  /** The pre-selection launch `join` started, so a second join waits for it instead of launching again. */
-  private launching: Promise<void> | null = null;
+  /**
+   * Every path that picks a seat and joins it (`join`, `spawnBots`) runs through this chain, one at a time, so two
+   * joins never pick the same seat (`seatIdFor`) and the first one's launch is the only one. Never rejects.
+   */
+  private joining: Promise<unknown> = Promise.resolve();
   /** Per seat, so a second device on the seat doesn't double it. */
   private limiter = new RateLimiter(10, 1000);
+  /** Accepted `reqId`s per seat (#587, `StoredRoom.ackedIds`): saved with the snapshot, written in the input's commit. */
+  private ackedIds: Record<PlayerId, AckedId[]> = {};
+  /**
+   * Requests being handled, by "seat:reqId", each settling with the error code it was acked with (null when applied):
+   * a resend meanwhile waits for it and gets the same ack on its own connection (#587). In memory only.
+   */
+  private inFlight = new Map<string, Promise<string | null>>();
+  /** When each connection (by id) was last answered a pong. In memory only: hibernation may reset it (#476). */
+  private lastPingAt = new Map<string, number>();
   /** Per seat, not per connection, so reconnecting doesn't reset it. */
   private chatLimiter = new RateLimiter(5, 10_000);
   /** Per seat, chat pages asked for (#355): chat's numbers, but apart from it, so reading back never stops you posting. */
   private pageLimiter = new RateLimiter(5, 10_000);
+  /** Per seat, chat searches (#617): one per 10 s, since one may read every stored page of the game. */
+  private searchLimiter = new RateLimiter(1, 10_000);
   /**
    * Per seat, read updates: chat's counts (#400) and the room log's point (#513). The client sends each at most once
    * every 5 s per tab, so this is room for a few tabs.
@@ -349,7 +417,7 @@ export class GameRoom extends Server<Env> {
     body: (seat) => this.body(seat),
     viewFor: (body) => viewFor(this.game!, body),
     act: (input) => this.act(input),
-    social: (seat, by, msg, depth) => this.social(seat, by, msg, depth),
+    social: (seat, by, msg, depth) => this.social(seat, by, msg, depth ?? 0, {}),
     broadcastViews: () => this.broadcastViews(),
   });
 
@@ -418,6 +486,7 @@ export class GameRoom extends Server<Env> {
     this.listed = stored.listed;
     this.endedAt = stored.endedAt ?? null;
     this.shipRecorded = stored.shipRecorded ?? false;
+    this.ackedIds = stored.ackedIds ?? {};
     // A running ship whose row wasn't written (or saved as written): try at once. Idempotent.
     if (this.game.phase === "playing" && !this.shipRecorded) this.shipRetry.dueAt = Date.now();
     // A finished game whose entry wasn't written yet: try at once.
@@ -469,32 +538,41 @@ export class GameRoom extends Server<Env> {
   async join(name: string, character: CharacterId, setup: Setup = STANDARD_SETUP, account?: SeatAccount, language?: LobbyLanguage, lineup?: CharacterId[]): Promise<JoinResult> {
     // The matchmaker launches a new ship elsewhere.
     if (this.retired || this.unavailable) return { ok: false, error: "ship_closed" };
-    if (!this.game && !this.launching) this.language = language ?? null;
-    // One launch even if two joins arrive together.
-    // A launch takes the lineup the lobby drew and showed (lineup.ts); without one (tests), the base crew.
-    this.launching ??= this.game ? Promise.resolve() : this.launch([], {}, shipOverrides(setup), undefined, lineup ?? baseLineup(DEFAULT_CONFIG));
-    await this.launching;
-    const seat: Seat = { id: this.seatIdFor(character), name, isBot: false, character };
-    const token = crypto.randomUUID();
-    // A takeover (#529) replaces the seat's account only if the join succeeds.
-    const previous = this.accounts[seat.id];
-    // Saved with the join itself, so the seat never exists without its token or account.
-    this.tokens[token] = seat.id;
-    if (account) {
-      this.accounts[seat.id] = account.accountId;
-      this.aboard[seat.id] = account.accountId;
-      this.tokenSessions[token] = account.sessionKey;
-    }
-    const error = await this.act({ type: "join", seat });
-    if (error) {
-      delete this.tokens[token];
-      if (previous !== undefined) this.accounts[seat.id] = previous;
-      else delete this.accounts[seat.id];
-      delete this.aboard[seat.id];
-      delete this.tokenSessions[token];
-      return { ok: false, error };
-    }
-    return { ok: true, token, ...this.status() };
+    return this.serialJoin(async (): Promise<JoinResult> => {
+      if (this.retired || this.unavailable) return { ok: false, error: "ship_closed" };
+      // One launch even if two joins arrive together: the second runs after the first's.
+      // A launch takes the lineup the lobby drew and showed (lineup.ts); without one (tests), the base crew.
+      if (!this.game) {
+        this.language = language ?? null;
+        await this.launch([], {}, shipOverrides(setup), undefined, lineup ?? baseLineup(DEFAULT_CONFIG));
+      }
+      const seat: Seat = { id: this.seatIdFor(character), name, isBot: false, character };
+      const token = crypto.randomUUID();
+      // Set in the join's commit, saved with it: the seat never exists without its token or account, and a refused
+      // join (or one that failed to prepare) changes none of them. A takeover (#529) replaces the seat's account.
+      const error = await this.act({ type: "join", seat }, undefined, undefined, {
+        joinAccount: account?.accountId,
+        onCommit: () => {
+          this.tokens[token] = seat.id;
+          if (!account) return;
+          this.accounts[seat.id] = account.accountId;
+          this.aboard[seat.id] = account.accountId;
+          this.tokenSessions[token] = account.sessionKey;
+        },
+      });
+      // A join that failed to prepare (logged by `act`) is no refusal: the matchmaker would take it for a closed ship.
+      // Thrown, it answers `join_failed` and the player can try again.
+      if (error === "server_error") throw new Error("Join failed to prepare");
+      if (error) return { ok: false, error };
+      return { ok: true, token, ...this.status() };
+    });
+  }
+
+  /** Runs `task` after every seat pick and join queued before it (`joining`). */
+  private serialJoin<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.joining.then(task);
+    this.joining = run.catch(() => {});
+    return run;
   }
 
   /**
@@ -511,15 +589,22 @@ export class GameRoom extends Server<Env> {
     // Characters are cosmetic, so Math.random is fine for the shuffle.
     const picks = character ? [character] : this.game.lineup.filter((id) => !taken.includes(id)).sort(() => Math.random() - 0.5);
     let error: string | null = null;
+    let closed = false;
     for (const pick of picks) {
-      // Full, or the Mush are chosen.
-      if (!this.game?.preselection) break;
-      const number = this.game.players.filter((p) => p.isBot && !p.unclaimed).length + 1;
-      // Bots are always labeled as AI to players.
-      // i18n-ignore: a player name; the client marks bots as AI from isBot
-      const seat: Seat = { id: this.seatIdFor(pick), name: `Bot ${number} (AI)`, isBot: true, botKind: "logParrot", character: pick };
-      error = await this.act({ type: "join", seat });
-      if (error) break;
+      // Each bot's seat pick and join in the join queue, so a human joining meanwhile never gets the same seat.
+      error = await this.serialJoin(async () => {
+        // Full, or the Mush are chosen.
+        if (!this.game?.preselection) {
+          closed = true;
+          return null;
+        }
+        const number = this.game.players.filter((p) => p.isBot && !p.unclaimed).length + 1;
+        // Bots are always labeled as AI to players.
+        // i18n-ignore: a player name; the client marks bots as AI from isBot
+        const seat: Seat = { id: this.seatIdFor(pick), name: `Bot ${number} (AI)`, isBot: true, botKind: "logParrot", character: pick };
+        return this.act({ type: "join", seat });
+      });
+      if (error || closed) break;
     }
     this.botDriver.init();
     this.botDriver.schedule();
@@ -591,6 +676,7 @@ export class GameRoom extends Server<Env> {
     this.tokens = {};
     this.aboard = {};
     this.tokenSessions = {};
+    this.ackedIds = {};
     this.stopRetries();
     await this.scheduleTick();
     for (const conn of this.getConnections<SeatState>()) conn.close(4001, "Ship retired");
@@ -604,9 +690,9 @@ export class GameRoom extends Server<Env> {
    * through the rules: the character stays aboard, unplayed. Either way the account is freed in D1 so the lobby offers other ships, and every
    * token for the seat goes, closing its sockets (4001 sends the client to the lobby).
    */
-  private async leaveShip(seat: PlayerId, by: PlayerId): Promise<string | null> {
+  private async leaveShip(seat: PlayerId, by: PlayerId, hooks: ActHooks): Promise<string | null> {
     if (this.game?.preselection) {
-      const error = await this.act({ type: "leave", player: by });
+      const error = await this.act({ type: "leave", player: by }, undefined, undefined, hooks);
       if (error) return error;
       // The account goes too: the unclaimed body has no player, and a game that ends now lists nobody for it.
       delete this.accounts[seat];
@@ -637,6 +723,8 @@ export class GameRoom extends Server<Env> {
     this.chatRead.delete(seat);
     this.logRead.delete(seat);
     this.notes.delete(seat);
+    // Whoever takes the body over next (#529) starts with none.
+    delete this.ackedIds[seat];
     for (const conn of this.seatConnections(seat)) conn.close(4001, "Left the ship");
     await this.ctx.storage.delete([chatReadKey(seat), logReadKey(seat), notesKey(seat)]);
     await this.persist();
@@ -726,13 +814,12 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Remembers each seat's role and character the moment the Mush are chosen (at launch when there is no
-   * pre-selection), for the list of finished games: alpha Mush are the ones Mush then (#155). Saved with the input.
+   * Each seat's role and character as of `game`: the ones noted already, or the moment the Mush are chosen (at launch
+   * when there is no pre-selection), for the list of finished games: alpha Mush are the ones Mush then (#155). Saved
+   * with the input. Null before then.
    */
-  private noteStarts(): void {
-    const game = this.game;
-    if (this.starts !== null || !game || game.preselection) return;
-    this.starts = seatStarts(game);
+  private startsAfter(game: GameState): Record<PlayerId, SeatStart> | null {
+    return this.starts ?? (game.preselection ? null : seatStarts(game));
   }
 
   /**
@@ -872,6 +959,7 @@ export class GameRoom extends Server<Env> {
       this.accounts = {};
       this.aboard = {};
       this.tokenSessions = {};
+      this.ackedIds = {};
       this.stopRetries();
       this.chatRead.clear();
       this.logRead.clear();
@@ -931,7 +1019,7 @@ export class GameRoom extends Server<Env> {
     this.game = stampEntries(startGame(setup), now);
     this.tokens = tokens;
     this.listed = false;
-    this.noteStarts();
+    this.starts = this.startsAfter(this.game);
     await this.ctx.storage.put("setup", setup);
     await this.persist();
     this.botDriver.init();
@@ -988,35 +1076,112 @@ export class GameRoom extends Server<Env> {
 
   override async onMessage(connection: Connection<SeatState>, raw: WSMessage): Promise<void> {
     const playerId = connection.state?.playerId;
+    // A ping (#587) is one fixed frame, answered before the rate limit, as the runtime will answer it once it moves to
+    // `setWebSocketAutoResponse` (#476). The gate below is temporary: clients mustn't rely on it.
+    if (raw === PING_FRAME) {
+      if (playerId) this.pong(connection);
+      return;
+    }
     const by = playerId && this.body(playerId);
     if (!playerId || !by || !this.game) return;
-    if (!this.allow(this.limiter, playerId)) {
-      this.send(connection, { type: "error", message: "slow_down" });
-      return;
+    const { msg, reqId } = typeof raw === "string" ? parseGameEnvelope(raw) : { msg: null };
+    const reply = (error: string | null) => this.reply(connection, reqId, error);
+    // Malformed messages count too, so junk can't flood the room.
+    if (!this.allow(this.limiter, playerId)) return reply("slow_down");
+    if (!msg) return reply("malformed_message");
+    if (isCheatMessage(msg) && !this.cheatsAllowed) return reply(CHEATS_DISABLED);
+    if (reqId === undefined) return reply(await this.handle(msg, { connection, playerId, by, hooks: {} }));
+    // Checked before anything a handler does (the chat limit, moderation). In flight first: the original's id is
+    // remembered in its commit, before its save is confirmed, so a resend meanwhile waits for the real outcome.
+    const key = `${playerId}:${reqId}`;
+    const pending = this.inFlight.get(key);
+    if (pending !== undefined) return reply(await pending);
+    // A resend of an applied message is only acked.
+    if (this.isRemembered(playerId, reqId)) return reply(null);
+    // Set before the first await, so a resend arriving meanwhile finds it.
+    let settle!: (error: string | null) => void;
+    this.inFlight.set(key, new Promise((resolve) => (settle = resolve)));
+    let answered = false;
+    // The first answer is the one: a resend waiting on this request gets the same.
+    const answer = (error: string | null) => {
+      if (answered) return;
+      answered = true;
+      reply(error);
+      settle(error);
+    };
+    try {
+      const hooks: ActHooks = { onCommit: () => this.remember(playerId, reqId), onSaved: () => answer(null) };
+      const error = await this.handle(msg, { connection, playerId, by, hooks });
+      if (!error && REMEMBER_AFTER.has(msg.type)) this.remember(playerId, reqId);
+      answer(error);
+    } finally {
+      answer("server_error");
+      this.inFlight.delete(key);
     }
-    const msg = typeof raw === "string" ? parseGameMessage(raw) : null;
-    if (!msg) {
-      this.send(connection, { type: "error", message: "malformed_message" });
-      return;
-    }
-    if (isCheatMessage(msg) && !this.cheatsAllowed) {
-      this.send(connection, { type: "error", message: CHEATS_DISABLED });
-      return;
-    }
-    const sender: Sender = { connection, playerId, by };
-    let error: string | null | void;
+  }
+
+  /** Runs one message's handler. Returns its error code, or null; never throws. */
+  private async handle(msg: GameClientMessage, sender: Sender): Promise<string | null> {
+    const { playerId, by, hooks } = sender;
     try {
       // The handler map is keyed by type, but TypeScript can't correlate `handlers[msg.type]` with `msg`'s own type.
-      error = isSocialMessage(msg)
-        ? await this.social(playerId, by, msg)
+      const error = isSocialMessage(msg)
+        ? await this.social(playerId, by, msg, 0, hooks)
         : await (this.handlers[msg.type] as (msg: GameClientMessage, sender: Sender) => Promise<string | null | void>)(msg, sender);
+      return error || null;
     } catch (e) {
       // Never silent: a chat message that failed here would otherwise just vanish from the sender's screen. The throw
       // may come after the input was saved (a handler's D1 or matchmaker call), hence "may not have gone through".
       logError("message_failed", { roomId: this.name, seat: playerId, kind: msg.type, ...snapshotFailure(e) });
-      error = "server_error";
+      return "server_error";
     }
-    if (error) this.send(connection, { type: "error", message: error });
+  }
+
+  /**
+   * Answers a message on its own connection only, never another (#587): with a `reqId`, one ack (`error` when refused);
+   * without one, only a refusal, as an `error`.
+   */
+  private reply(connection: Connection, reqId: string | undefined, error: string | null): void {
+    if (reqId !== undefined) this.send(connection, { type: "ack", id: reqId, ...(error && { error }) });
+    else if (error) this.send(connection, { type: "error", message: error });
+  }
+
+  /** Answers a ping, at most once per `PING_INTERVAL_MS` per connection; extra pings are dropped silently. */
+  private pong(connection: Connection): void {
+    const now = Date.now();
+    if (now - (this.lastPingAt.get(connection.id) ?? Number.NEGATIVE_INFINITY) < PING_INTERVAL_MS) return;
+    this.lastPingAt.set(connection.id, now);
+    try {
+      connection.send(PONG_FRAME);
+    } catch {
+      // Closed, as in `send`.
+    }
+  }
+
+  /** The remembered ids not yet expired, as saved: a quiet room doesn't keep old ones in its snapshot. */
+  private liveAckedIds(): Record<PlayerId, AckedId[]> {
+    const since = Date.now() - ACK_MEMORY_MS;
+    const live: Record<PlayerId, AckedId[]> = {};
+    for (const [seat, ids] of Object.entries(this.ackedIds)) {
+      const kept = ids.filter((a) => a.at > since);
+      if (kept.length > 0) live[seat] = kept;
+    }
+    return live;
+  }
+
+  /** Whether `seat` sent an accepted message with this `reqId` within `ACK_MEMORY_MS`. */
+  private isRemembered(seat: PlayerId, reqId: string): boolean {
+    const since = Date.now() - ACK_MEMORY_MS;
+    return this.ackedIds[seat]?.some((a) => a.id === reqId && a.at > since) ?? false;
+  }
+
+  /**
+   * Remembers an accepted `reqId` (#587), dropping every seat's expired ones. Called in an input's commit block, so it
+   * is saved with that input; or, for `REMEMBER_AFTER` types, saved with the next write.
+   */
+  private remember(seat: PlayerId, reqId: string): void {
+    this.ackedIds = this.liveAckedIds();
+    this.ackedIds[seat] = [...(this.ackedIds[seat] ?? []), { id: reqId, at: Date.now() }].slice(-ACK_MEMORY_PER_SEAT);
   }
 
   /**
@@ -1024,9 +1189,10 @@ export class GameRoom extends Server<Env> {
    * error code for the sender, or nothing.
    */
   private readonly handlers: MessageHandlers = {
-    leaveShip: (_msg, { playerId, by }) => this.leaveShip(playerId, by),
+    leaveShip: (_msg, { playerId, by, hooks }) => this.leaveShip(playerId, by, hooks),
     spawnBot: (msg, { playerId }) => this.spawnBots(playerId, msg.character),
     chatPage: (msg, { connection, playerId, by }) => this.sendChatPage(connection, playerId, by, msg.channel, msg.page),
+    chatSearch: (msg, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, msg.query),
     // Read state (#400): stored per seat, never an input, and never answered, so a refusal, a rate limit and a count
     // that is no news look the same. Bot seats keep none.
     chatRead: async (msg, { connection, playerId }) => {
@@ -1039,17 +1205,18 @@ export class GameRoom extends Server<Env> {
     note: (msg, { connection, playerId }) => this.writeNote(playerId, msg.tab, msg.text, connection),
     setModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     clearModel: async (msg, { playerId }) => this.setModel(playerId, msg),
-    action: (msg, { playerId, by }) => this.queueAction(playerId, by, msg),
+    action: (msg, { playerId, by, hooks }) => this.queueAction(playerId, by, msg, hooks),
+    // Never acked, so no hooks.
     walk: (msg, { playerId, by }) => this.act({ ...msg, by }, undefined, this.bodyState(playerId)?.room),
-    clearQueue: (msg, { by }) => this.act({ ...msg, by }),
-    acknowledgeTransfer: (msg, { by }) => this.act({ ...msg, by }),
-    seeAnnouncement: (msg, { by }) => this.act({ ...msg, by }),
-    cheat: (msg, { by }) => this.act({ ...msg, by }),
-    roleCheat: (msg, { by }) => this.act({ ...msg, by }),
-    cheatRoom: (msg, { by }) => this.act({ ...msg, by }),
+    clearQueue: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
+    acknowledgeTransfer: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
+    seeAnnouncement: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
+    cheat: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
+    roleCheat: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
+    cheatRoom: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     // The Superkube (#170): a human's, from the cheat room only. applyKube checks both again.
-    kube: async (msg, { playerId, by }) =>
-      this.isBotSeat(playerId) || this.bodyState(playerId)?.room !== CHEAT_ROOM ? "not_in_cheat_room" : this.act({ ...msg, by }),
+    kube: async (msg, { playerId, by, hooks }) =>
+      this.isBotSeat(playerId) || this.bodyState(playerId)?.room !== CHEAT_ROOM ? "not_in_cheat_room" : this.act({ ...msg, by }, undefined, undefined, hooks),
   };
 
   /**
@@ -1061,26 +1228,28 @@ export class GameRoom extends Server<Env> {
   override async onAlarm(): Promise<void> {
     while (this.game?.phase === "playing") {
       const now = Date.now();
+      // A clock input failed: nothing more until its backoff is up (#607).
+      if (this.clockRetry.dueAt !== null && this.clockRetry.dueAt > now) break;
       const due = nextDue(this.game);
       const boundary = this.nextCycleAt() ?? Number.POSITIVE_INFINITY;
       const bar = due !== null && due <= boundary;
       if ((bar ? due : boundary) > now) break;
-      if (bar) {
-        const error = await this.act({ type: "tick", at: due });
-        if (error) {
-          logWarn("tick_failed", { roomId: this.name, code: error });
-          break;
-        }
-      } else {
-        this.clockCycle++;
-        // Whoever is connected as the cycle ends was there for all of it.
-        await this.markSeen([...this.getConnections<SeatState>()].flatMap((c) => (c.state ? [c.state.playerId] : [])));
-        const error = await this.act({ type: "cycle", at: boundary });
-        if (error) {
-          logWarn("cycle_failed", { roomId: this.name, code: error });
-          await this.persist();
-        }
+      // One input for the whole boundary (#607): whoever is connected as the cycle ends was there for all of it, so
+      // they are marked seen with it, and `clockCycle` moves on only when it commits.
+      const seen = bar ? [] : this.connectedBodies();
+      const input: Input = bar ? { type: "tick", at: due } : { type: "cycle", at: boundary, ...(seen.length > 0 && { seen }) };
+      // A failed save throws out of act() after it has aborted the room, and nothing here runs after it: the room
+      // resets, Cloudflare retries the failed alarm handler (a few times, with its own backoff), and the room reloaded
+      // from storage applies the input then. If saves keep failing past those retries, the clock waits for the next
+      // start (a connection), whose `scheduleTick` sets the alarm again. The backoff below is for prepare failures.
+      const error = await this.act(input);
+      if (error) {
+        logError("clock_failed", { roomId: this.name, kind: input.type, code: error });
+        this.clockFailed();
+        break;
       }
+      this.clockRetry.succeed();
+      this.clockFailures = 0;
     }
     if (this.shipRetry.due()) await this.recordShip();
     if (this.listRetry.due()) await this.recordFinished();
@@ -1089,6 +1258,21 @@ export class GameRoom extends Server<Env> {
     // Always set, never compared: inside the handler getAlarm may still return the alarm now firing, which the runtime
     // deletes once the handler returns, so an early fire that did nothing would otherwise leave no alarm at all.
     await this.scheduleTick(true);
+  }
+
+  /** A clock input failed: back off, and say so once when it keeps failing. */
+  private clockFailed(): void {
+    this.clockRetry.fail();
+    if (++this.clockFailures === CLOCK_STUCK_AFTER) logError("alarm_stuck", { roomId: this.name, attempt: this.clockFailures });
+  }
+
+  /** The bodies of everyone connected (a Transfer moves a seat's player into another body). */
+  private connectedBodies(): PlayerId[] {
+    const bodies = [...this.getConnections<SeatState>()].flatMap((c) => {
+      const body = c.state ? this.body(c.state.playerId) : undefined;
+      return body ? [body] : [];
+    });
+    return [...new Set(bodies)];
   }
 
   /** When the next cycle begins (server ms), or null in single player, where the clock doesn't change cycles. */
@@ -1105,7 +1289,9 @@ export class GameRoom extends Server<Env> {
     by: PlayerId,
     msg: SocialMessage,
     /** A chat message's reply depth (`BOT_CHAT_CHAIN_DEPTH`): 0 unless a bot is replying to chat. */
-    depth = 0,
+    depth: number,
+    /** The sender's `act()` hooks (#587); empty for bots. */
+    hooks: ActHooks,
   ): Promise<string | null> {
     if (!this.game) return "no_game";
     if (!this.allow(this.chatLimiter, playerId)) {
@@ -1117,7 +1303,7 @@ export class GameRoom extends Server<Env> {
       return moderated.error;
     }
     const { input } = moderated;
-    const error = await this.act(input, moderated.raw);
+    const error = await this.act(input, moderated.raw, undefined, hooks);
     // An announcement's entry in the announcements channel (#393, #581) reads like your own chat message; it wakes no bot (bots never answer one).
     // The message is saved from here on, so these failures are logged, never sent back as unsent (`afterSave`).
     if (!error && input.type === "announce" && !this.isBotSeat(playerId)) {
@@ -1143,15 +1329,15 @@ export class GameRoom extends Server<Env> {
    * An action from a client. One with free text (a joke, `hasActionText`) is untrusted like chat: the chat rate limit,
    * then moderation (socialModeration.ts), then the rules; what moderation changed or refused is kept for moderators.
    */
-  private async queueAction(playerId: PlayerId, by: PlayerId, msg: Extract<GameClientMessage, { type: "action" }>): Promise<string | null> {
-    if (!hasActionText(msg.action)) return this.act({ ...msg, by, at: Date.now() });
+  private async queueAction(playerId: PlayerId, by: PlayerId, msg: Extract<GameClientMessage, { type: "action" }>, hooks: ActHooks): Promise<string | null> {
+    if (!hasActionText(msg.action)) return this.act({ ...msg, by, at: Date.now() }, undefined, undefined, hooks);
     if (!this.allow(this.chatLimiter, playerId)) return "too_many_messages";
     const moderated = moderateActionText(msg.action);
     if (!moderated.ok) {
       await this.recordBlocked(playerId, moderated.blocked.type, moderated.blocked.raw, moderated.blocked.reason);
       return moderated.error;
     }
-    return this.act({ type: "action", action: moderated.action, by, at: Date.now() }, moderated.raw);
+    return this.act({ type: "action", action: moderated.action, by, at: Date.now() }, moderated.raw, undefined, hooks);
   }
 
   /**
@@ -1182,6 +1368,7 @@ export class GameRoom extends Server<Env> {
   }
 
   override async onClose(connection: Connection<SeatState>): Promise<void> {
+    this.lastPingAt.delete(connection.id);
     const playerId = connection.state?.playerId;
     if (!playerId) return;
     if (this.seatConnections(playerId, connection).length > 0) return;
@@ -1190,46 +1377,61 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * The only place the game changes. Applies the input, then records it with
-   * the new snapshot. Returns an error message, or null on success. With `room`, only the views of people in that
-   * room are sent again (a walk changes no one else's); with null, none are.
+   * The only place the game changes. Applies the input, then records it with the new snapshot. Returns an error code,
+   * or null on success. With `room`, only the views of people in that room are sent again (a walk changes no one
+   * else's); with null, none are.
+   *
+   * Invariants (server/CLAUDE.md, "`act()` invariants"):
+   * - No await between reading `this.game` and committing: anything async (a join's `account:` read) comes first, or
+   *   two interleaved calls would build on the same game and one would be lost.
+   * - Prepare has no side effects: the next state, its stamps, chat outbox, starts, `endedAt`, full view, history step,
+   *   record entries and bot memories are all computed before anything on `this` changes. A throw there is local: it
+   *   logs `act_prepare_failed` and returns `server_error`, and no socket, queue or storage is touched.
+   * - `this` changes only in one synchronous commit block (with `onCommit`), right before `persist()`.
+   * - Only a `persist()` failure aborts the room (`ctx.abort`), since memory may then be ahead of storage; nothing after
+   *   it runs. `onSaved` runs once the input is saved, before any view is sent.
+   *
+   * `joinAccount` is the account taking the seat of a `join` (passed in, never read from uncommitted `accounts`).
    */
-  private async act(input: Input, raw?: string, room?: string | null): Promise<string | null> {
+  private async act(
+    input: Input,
+    raw?: string,
+    room?: string | null,
+    { joinAccount, onCommit, onSaved }: { joinAccount?: string; onCommit?: () => void; onSaved?: () => void } = {},
+  ): Promise<string | null> {
     if (!this.game) return "no_game";
-    // Read before the game changes, so nothing awaits between applying the input and saving it.
-    const account = input.type === "join" ? this.accounts[input.seat.id] : undefined;
-    const takeover = input.type === "join" && account !== undefined && (await this.ctx.storage.get(accountKey(input.seat.id))) !== undefined;
-    if (!this.game) return "no_game";
-    const firstChatId = this.game.nextChatId;
-    const before = this.game;
-    const starts = this.starts;
-    const result = applyInput(this.game, input);
-    if (!result.ok) return result.error;
-    // One time for the stamps and the record, so a rebuild stamps the same (rebuildGame).
-    const now = Date.now();
-    this.game = stampEntries(result.state, now);
-    // Sealed chat pages are stored beside the snapshot, in the same write (#355, chat.ts `pushChat`).
-    const outbox = takeChatOutbox(this.game);
-    this.noteStarts();
-    if (this.game.phase === "ended") this.endedAt ??= now;
-    // The player message the input posted (`chat`, or a reply appended by `shareReport`).
-    const chatId = this.game.chat.find((m) => m.id >= firstChatId && m.from !== null)?.id;
-    const full = fullViewFor(this.game, this.starts);
-    const history = historyStep(this.lastFull, () => fullViewFor(before, starts), full, input.type === "cycle", this.build);
-    this.lastFull = full;
-    const recorded: RecordedInput = { at: now, input, ...(raw !== undefined && { raw }), ...(chatId !== undefined && { chatId }), history };
-    const seq = this.inputs++;
-    const entries: Record<string, unknown> = { [inputKey(seq)]: recorded };
-    if (input.type === "join" && account !== undefined) {
-      // The seat's first account is `account:<seat>` for good; a later one (a takeover, #529) is a `holder:` entry (#531).
-      if (takeover) entries[holderKey(seq)] = { seat: input.seat.id, accountId: account, at: now };
-      else entries[accountKey(input.seat.id)] = account;
+    let next;
+    try {
+      // The one await, before the game is read: whether the seat already has a first account (a takeover, #531).
+      const takeover = input.type === "join" && joinAccount !== undefined && (await this.ctx.storage.get(accountKey(input.seat.id))) !== undefined;
+      if (!this.game) return "no_game";
+      next = this.prepare(this.game, input, raw, joinAccount, takeover);
+    } catch (e) {
+      logError("act_prepare_failed", { roomId: this.name, kind: input.type, ...snapshotFailure(e) });
+      return "server_error";
     }
-    for (const { channel, page, messages } of outbox.sealed) entries[chatPageKey(channel, page)] = messages;
-    await this.persist(entries, outbox.dropped.flatMap(({ channel, pages }) => Array.from({ length: pages }, (_, page) => chatPageKey(channel, page))));
+    if (!next.ok) return next.error;
+    // Commit: synchronous, and nothing on `this` changed before it.
+    this.game = next.game;
+    // The clock's cycle moves with the cycle input, never apart from it (#607).
+    if (input.type === "cycle") this.clockCycle++;
+    this.starts = next.starts;
+    this.endedAt = next.endedAt;
+    this.lastFull = next.full;
+    this.inputs = next.seq + 1;
+    onCommit?.();
+    try {
+      await this.persist(next.entries, next.deletes, next.memories);
+    } catch (e) {
+      // Memory is ahead of storage: reset the room, so it reloads what was saved. Nothing after this runs.
+      logError("persist_failed", { roomId: this.name, kind: input.type, ...snapshotFailure(e) });
+      this.ctx.abort("persist_failed");
+      throw e;
+    }
     // The input is saved, so it happened: each step from here on fails on its own (logged), so one failure can't skip
     // the bots or the alarm after it.
     const kind = input.type;
+    if (onSaved) await this.afterSave(kind, onSaved);
     if (room !== null) await this.afterSave(kind, () => this.broadcastViews(room));
     if (input.type === "toggleCheckbox") await this.afterSave(kind, () => this.sendChatEdit(input.channel, input.seq));
     // Saved with the next input; until then a restart only repeats an idempotent write.
@@ -1239,6 +1441,41 @@ export class GameRoom extends Server<Env> {
     await this.afterSave(kind, () => this.botDriver.schedule());
     await this.afterSave(kind, () => this.scheduleTick());
     return null;
+  }
+
+  /**
+   * Everything `act` commits for `input` applied to `before`, without changing anything on `this` (`applyInput`
+   * clones the state, and the stamps and outbox change only that clone). May throw.
+   */
+  private prepare(before: GameState, input: Input, raw: string | undefined, joinAccount: string | undefined, takeover: boolean) {
+    const firstChatId = before.nextChatId;
+    const result = applyInput(before, input);
+    if (!result.ok) return { ok: false as const, error: result.error };
+    // One time for the stamps and the record, so a rebuild stamps the same (rebuildGame).
+    const now = Date.now();
+    const game = stampEntries(result.state, now);
+    // Sealed chat pages are stored beside the snapshot, in the same write (#355, chat.ts `pushChat`).
+    const outbox = takeChatOutbox(game);
+    const starts = this.startsAfter(game);
+    const endedAt = this.endedAt ?? (game.phase === "ended" ? now : null);
+    // The player message the input posted (`chat`, or a reply appended by `shareReport`).
+    const chatId = game.chat.find((m) => m.id >= firstChatId && m.from !== null)?.id;
+    const full = fullViewFor(game, starts);
+    const oldStarts = this.starts;
+    const history = historyStep(this.lastFull, () => fullViewFor(before, oldStarts), full, input.type === "cycle", this.build);
+    const recorded: RecordedInput = { at: now, input, ...(raw !== undefined && { raw }), ...(chatId !== undefined && { chatId }), history };
+    const seq = this.inputs;
+    const entries: Record<string, unknown> = { [inputKey(seq)]: recorded };
+    if (input.type === "join" && joinAccount !== undefined) {
+      // The seat's first account is `account:<seat>` for good; a later one (a takeover, #529) is a `holder:` entry (#531).
+      if (takeover) entries[holderKey(seq)] = { seat: input.seat.id, accountId: joinAccount, at: now };
+      else entries[accountKey(input.seat.id)] = joinAccount;
+    }
+    for (const { channel, page, messages } of outbox.sealed) entries[chatPageKey(channel, page)] = messages;
+    const deletes = outbox.dropped.flatMap(({ channel, pages }) => Array.from({ length: pages }, (_, page) => chatPageKey(channel, page)));
+    // Each bot's memory is taken once, here, and saved with the game (#440).
+    const memories = this.botDriver.memories();
+    return { ok: true as const, game, starts, endedAt, full, seq, entries, deletes, memories };
   }
 
   /**
@@ -1275,17 +1512,19 @@ export class GameRoom extends Server<Env> {
 
   /** The room is retired or reclaimed: nothing is retried. */
   private stopRetries(): void {
-    for (const r of this.retries()) r.succeed();
+    for (const r of [...this.retries(), this.clockRetry]) r.succeed();
+    this.clockFailures = 0;
   }
 
   /** One alarm, for the earliest action bar to run out, the next cycle, or post-game retries/cleanup. An alarm survives the room being evicted from memory. */
   private async scheduleTick(force = false): Promise<void> {
+    const earliest = (times: (number | null)[]) =>
+      times.reduce<number | null>((a, b) => (a === null ? b : b === null ? a : Math.min(a, b)), null);
     const bar = this.game ? nextDue(this.game) : null;
     const cycle = this.game?.phase === "playing" ? this.nextCycleAt() : null;
-    const due = [bar, cycle, ...this.retries().map((r) => r.dueAt)].reduce<number | null>(
-      (a, b) => (a === null ? b : b === null ? a : Math.min(a, b)),
-      null,
-    );
+    // A failed clock input waits out its backoff (#607); nothing on the clock once the game is over.
+    const clock = earliest([bar, cycle]);
+    const due = earliest([clock === null ? null : Math.max(clock, this.clockRetry.dueAt ?? 0), ...this.retries().map((r) => r.dueAt)]);
     if (due === null) await this.ctx.storage.deleteAlarm();
     else if (force || (await this.ctx.storage.getAlarm()) !== due) await this.ctx.storage.setAlarm(due);
   }
@@ -1345,6 +1584,39 @@ export class GameRoom extends Server<Env> {
     const body = this.body(seat);
     const messages = this.game && body ? chatPageView(this.game, body, channel, page, stored) : null;
     this.send(conn, messages ? { type: "chatPage", channel, page, messages } : { type: "error", message: CHAT_PAGE_UNAVAILABLE });
+  }
+
+  /**
+   * Answers a `chatSearch` (#617, chatSearch.ts). The scan copies the pages held in the state before the first read,
+   * so a page sealing meanwhile is neither lost nor read twice; stored pages are read in rounds, 128 keys a call. The
+   * hits are then checked again for the body the seat plays now (`chatSearchResults`). Not an input: nothing is
+   * recorded and no view changes. The only error is the rate limit (a bad query fails to parse).
+   */
+  private async sendChatSearch(conn: Connection, seat: PlayerId, by: PlayerId, query: string): Promise<void> {
+    if (!this.allow(this.searchLimiter, seat)) {
+      this.send(conn, { type: "error", message: "too_many_searches" });
+      return;
+    }
+    const body = this.game?.players.find((p) => p.id === by);
+    // No body, no channels: the same empty answer as a search that found nothing.
+    let candidates: ChatMessage[] = [];
+    if (this.game && body) {
+      const scan = chatSearchScan(this.game, body, query);
+      let step = scan.next();
+      while (!step.done) {
+        const keys = step.value;
+        const got = new Map<string, ChatMessage[]>();
+        for (let i = 0; i < keys.length; i += 128) {
+          for (const [key, page] of await this.ctx.storage.get<ChatMessage[]>(keys.slice(i, i + 128))) got.set(key, page);
+        }
+        step = scan.next(got);
+      }
+      candidates = step.value;
+    }
+    // The body again: a Transfer may have moved the seat while storage was read.
+    const now = this.body(seat);
+    const { hits, more } = this.game && now ? chatSearchResults(this.game, now, candidates) : { hits: [], more: false };
+    this.send(conn, { type: "chatSearch", query, hits, more });
   }
 
   /** A seat's open connections, except `except`. */
@@ -1457,7 +1729,7 @@ export class GameRoom extends Server<Env> {
    * (a deleted private channel's pages) are issued in the same turn with no await between, so storage commits them
    * with it.
    */
-  private async persist(entries: Record<string, unknown> = {}, deletes: readonly string[] = []): Promise<void> {
+  private async persist(entries: Record<string, unknown> = {}, deletes: readonly string[] = [], memories: Record<string, unknown> = this.botDriver.memories()): Promise<void> {
     if (!this.game) return;
     const { config: _, ...game } = this.game;
     const stored: StoredRoom = {
@@ -1480,16 +1752,25 @@ export class GameRoom extends Server<Env> {
       ...(this.endedAt !== null && { endedAt: this.endedAt }),
       replayReady: this.replayReady,
       ...(this.reclaim.dueAt !== null && { reclaimAt: this.reclaim.dueAt }),
+      ackedIds: this.liveAckedIds(),
     };
     const writes: Promise<unknown>[] = [];
     // Storage deletes at most 128 keys a call.
     for (let i = 0; i < deletes.length; i += 128) writes.push(this.ctx.storage.delete(deletes.slice(i, i + 128)));
     // Each bot's memory goes in the same put as the game (#440), so the two can't disagree after a crash.
-    writes.push(this.ctx.storage.put({ ...entries, ...this.botDriver.memories(), game: stored }));
+    writes.push(this.ctx.storage.put({ ...entries, ...memories, game: stored }));
     await Promise.all(writes);
   }
 
+  /**
+   * The one place a message goes out. A socket that closed or errored (say mid-await, after the input was saved) throws
+   * on send; that is ignored here, as partyserver does, so the steps after a save always run.
+   */
   private send(connection: Connection, msg: GameServerMessage): void {
-    connection.send(JSON.stringify(msg));
+    try {
+      connection.send(JSON.stringify(msg));
+    } catch {
+      // Closed: it gets nothing more.
+    }
   }
 }

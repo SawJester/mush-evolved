@@ -33,6 +33,28 @@ vi.mock("../../shared/src/config.ts", async (importOriginal) => {
     },
   };
 });
+// A rules call `act` makes while preparing an input, made to throw when named in `breaks.fn` (#586).
+const { breaks, breakable } = vi.hoisted(() => {
+  const breaks = { fn: null as string | null };
+  const breakable = <F extends (...args: never[]) => unknown>(name: string, real: F): F =>
+    ((...args: Parameters<F>) => {
+      if (breaks.fn === name) throw new Error(`${name} broke`);
+      return real(...args);
+    }) as F;
+  return { breaks, breakable };
+});
+vi.mock("../../shared/src/replay.ts", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("../../shared/src/replay.ts")>();
+  return { ...mod, applyInput: breakable("applyInput", mod.applyInput) };
+});
+vi.mock("../../shared/src/fullView.ts", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("../../shared/src/fullView.ts")>();
+  return { ...mod, fullViewFor: breakable("fullViewFor", mod.fullViewFor) };
+});
+vi.mock("../../shared/src/viewHistory.ts", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("../../shared/src/viewHistory.ts")>();
+  return { ...mod, historyStep: breakable("historyStep", mod.historyStep) };
+});
 import { FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
 import {
   GameRoom,
@@ -788,6 +810,101 @@ describe("GameRoom persistence", () => {
     }
   });
 
+  describe("chatSearch (#617)", () => {
+    type Search = Extract<GameServerMessage, { type: "chatSearch" }>;
+    /** c0 and c1 share a private channel; c2 isn't in it. c0 posts `texts` there, past the chat rate limit. */
+    async function searchRoom(texts: string[]) {
+      const { room, storage } = await newRoom(3);
+      const [c0, c1, c2] = ["tok0", "tok1", "tok2"].map((t) => connect(room, t)) as [Conn, Conn, Conn];
+      await send(room, c0, { type: "createChannel", name: "crew", members: [lastView(c1).you.id] });
+      const channel = lastView(c0).privateChannels[0]!.id;
+      const say = async (text: string) => {
+        vi.setSystemTime(Date.now() + 2_001);
+        await send(room, c0, { type: "chat", channel, text });
+      };
+      for (const text of texts) await say(text);
+      return { room, storage, c0, c1, c2, channel, say };
+    }
+    /** Holds every multi-key storage read until `release`, so the test can act while a search waits on storage. */
+    function holdReads(storage: { get: (keys: never) => Promise<unknown> }) {
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      const real = storage.get.bind(storage);
+      const get = vi.spyOn(storage, "get").mockImplementation((async (keys: string | string[]) => {
+        if (Array.isArray(keys)) await gate;
+        return real(keys as never);
+      }) as never);
+      return { get, release };
+    }
+    const settle = async () => {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+    };
+    const filler = (n: number, tag: string) => Array.from({ length: n }, (_, i) => `${tag} ${i}`);
+
+    it("finds stored and held messages newest first, without ids, for members only; not recorded; rate-limited", async () => {
+      vi.useFakeTimers({ now: 1_000_000 });
+      try {
+        const { room, storage, c1, c2 } = await searchRoom(["needle old", ...filler(2 * CHAT_PAGE, "x"), "needle new"]);
+        await send(room, c1, { type: "chatSearch", query: "NEEDLE" });
+        const answer = c1.messages<GameServerMessage>().at(-1) as Search;
+        expect(answer).toMatchObject({ type: "chatSearch", query: "NEEDLE", more: false });
+        expect(answer.hits.map((h) => h.text)).toEqual(["needle new", "needle old"]);
+        for (const h of answer.hits) expect(h).not.toHaveProperty("id");
+        // Not a member: the same answer as nothing found, no error.
+        await send(room, c2, { type: "chatSearch", query: "needle" });
+        expect(c2.messages<GameServerMessage>().at(-1)).toEqual({ type: "chatSearch", query: "needle", hits: [], more: false });
+        const record = [...(await storage.list({ prefix: "input:" })).values()] as RecordedInput[];
+        expect(record.some((r) => (r.input.type as string) === "chatSearch")).toBe(false);
+        // One search per 10 s per seat; a bad query doesn't parse.
+        await send(room, c1, { type: "chatSearch", query: "needle" });
+        expect(c1.messages<GameServerMessage>().at(-1)).toEqual({ type: "error", message: "too_many_searches" });
+        vi.setSystemTime(Date.now() + 10_001);
+        await send(room, c1, { type: "chatSearch", query: "n" });
+        expect(c1.messages<GameServerMessage>().at(-1)).toEqual({ type: "error", message: "malformed_message" });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("loses no hit and doubles none when a page seals while storage is read", async () => {
+      vi.useFakeTimers({ now: 1_000_000 });
+      try {
+        // Seq 0 is c1's join line, so "needle a" (seq 100) opens page 2, which is held in the state.
+        const { room, storage, c1, say } = await searchRoom(["needle old", ...filler(2 * CHAT_PAGE - 2, "x"), "needle a"]);
+        const { get, release } = holdReads(storage);
+        const pending = send(room, c1, { type: "chatSearch", query: "needle" });
+        await settle();
+        expect(get).toHaveBeenCalled();
+        // Page 2 leaves the state (stored) as page 4 begins.
+        for (const text of filler(2 * CHAT_PAGE, "y")) await say(text);
+        release();
+        await pending;
+        const answer = c1.messages<GameServerMessage>().at(-1) as Search;
+        expect(answer.hits.map((h) => h.text)).toEqual(["needle a", "needle old"]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("drops the hits of a channel deleted while storage is read", async () => {
+      vi.useFakeTimers({ now: 1_000_000 });
+      try {
+        const { room, storage, c0, c1, channel } = await searchRoom(["needle old", ...filler(2 * CHAT_PAGE, "x"), "needle new"]);
+        const { release } = holdReads(storage);
+        const pending = send(room, c1, { type: "chatSearch", query: "needle" });
+        await settle();
+        await send(room, c1, { type: "leaveChannel", channel });
+        await send(room, c0, { type: "leaveChannel", channel });
+        expect(storage.data.has(chatPageKey(channel, 0))).toBe(false);
+        release();
+        await pending;
+        expect(c1.messages<GameServerMessage>().at(-1)).toEqual({ type: "chatSearch", query: "needle", hits: [], more: false });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   it("stores each sealed chat page beside the snapshot, and deletes a private channel's pages with it (#355)", async () => {
     vi.useFakeTimers({ now: 1_000_000 });
     try {
@@ -858,5 +975,243 @@ describe("GameRoom persistence", () => {
     const { game: stored, overrides } = json<{ game: object; overrides: ConfigOverrides }>(await storage.get("game"));
     expect(stored).not.toHaveProperty("config");
     expect(rebuildGame(json<GameSetup>(await storage.get("setup")), record)).toEqual({ ...stored, config: resolveConfig(overrides) });
+  });
+});
+
+describe("GameRoom act() commits atomically (#586)", () => {
+  const channel = CHAT_CHANNELS[0]!;
+  type Inner = {
+    act: (input: unknown, raw?: string, room?: string | null, hooks?: { onCommit?: () => void; onSaved?: () => void }) => Promise<string | null>;
+    send: (conn: unknown, msg: GameServerMessage) => void;
+    botDriver: { memories: () => Record<string, unknown> };
+  };
+  const inner = (room: Room) => room as unknown as Inner;
+  const fake = (room: Room) => room as unknown as FakeServer;
+  const stored = (storage: FakeStorage) => JSON.stringify([...storage.data]);
+  const errorLines = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((c) => JSON.parse(c[0] as string) as Record<string, unknown>);
+
+  for (const fn of ["applyInput", "fullViewFor", "historyStep", "bot.snapshot"]) {
+    it(`keeps a ${fn} throw local: server_error to the sender, nothing saved, aborted or sent`, async () => {
+      const { room, storage } = await newRoom();
+      const a = connect(room, "tok0");
+      const b = connect(room, "tok1");
+      const before = stored(storage);
+      const game = gameOf(room);
+      const seenByB = b.sent.length;
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      let lines: Record<string, unknown>[] = [];
+      const memories = fn === "bot.snapshot" ? vi.spyOn(inner(room).botDriver, "memories").mockImplementation(() => {
+        throw new Error("snapshot broke");
+      }) : null;
+      breaks.fn = fn;
+      try {
+        await send(room, a, { type: "chat", channel, text: "hello there" });
+      } finally {
+        breaks.fn = null;
+        memories?.mockRestore();
+        lines = errorLines(errors);
+        errors.mockRestore();
+      }
+      expect(lastMsg(a)).toEqual({ type: "error", message: "server_error" });
+      expect(lines).toEqual([expect.objectContaining({ event: "act_prepare_failed", kind: "chat" })]);
+      expect(fake(room).aborted).toBeNull();
+      expect([a.closed, b.closed]).toEqual([null, null]);
+      expect(b.sent.length).toBe(seenByB);
+      expect(stored(storage)).toBe(before);
+      expect(gameOf(room)).toBe(game);
+      // The room carries on: the same message goes through once nothing breaks.
+      await send(room, a, { type: "chat", channel, text: "hello again" });
+      expect(storage.data.get("input:000000000")).toMatchObject({ input: { type: "chat", text: "hello again" } });
+    });
+  }
+
+  it("aborts the room when the save fails, without the saved hook or any view", async () => {
+    const { room, storage } = await newRoom();
+    const b = connect(room, "tok1");
+    const seenByB = b.sent.length;
+    const put = vi.spyOn(storage, "put").mockRejectedValueOnce(new Error("storage down"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onCommit = vi.fn();
+    const onSaved = vi.fn();
+    let lines: Record<string, unknown>[] = [];
+    try {
+      await expect(inner(room).act({ type: "seen", players: ["p1"], at: Date.now() }, undefined, undefined, { onCommit, onSaved })).rejects.toThrow("storage down");
+    } finally {
+      put.mockRestore();
+      lines = errorLines(errors);
+      errors.mockRestore();
+    }
+    expect(lines).toEqual([expect.objectContaining({ event: "persist_failed", kind: "seen" })]);
+    expect(fake(room).aborted).toBe("persist_failed");
+    expect(onCommit).toHaveBeenCalledOnce();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(b.sent.length).toBe(seenByB);
+    expect(storage.data.has("input:000000000")).toBe(false);
+  });
+
+  it("runs every step after the save when the saved hook sends to a closed socket", async () => {
+    const { room } = await newRoom();
+    const a = connect(room, "tok0");
+    const b = connect(room, "tok1");
+    a.send = () => {
+      throw new Error("WebSocket is closed");
+    };
+    const proto = Object.getPrototypeOf(room) as { scheduleTick: () => Promise<void> };
+    const tick = vi.spyOn(proto, "scheduleTick");
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const seenByB = b.sent.length;
+    try {
+      const error = await inner(room).act({ type: "seen", players: ["p1"], at: Date.now() }, undefined, undefined, {
+        onSaved: () => inner(room).send(a, { type: "error", message: "server_error" }),
+      });
+      expect(error).toBeNull();
+      expect(tick).toHaveBeenCalled();
+      expect(b.sent.length).toBeGreaterThan(seenByB);
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      tick.mockRestore();
+      errors.mockRestore();
+    }
+  });
+});
+
+describe("GameRoom clock backoff (#607)", () => {
+  type Inner = { clockCycle: number; shipRetry: { dueAt: number | null }; recordShip: () => Promise<void> };
+  const inner = (room: Room) => room as unknown as Inner;
+  const START = 1_000_000;
+  const BOUNDARY = 3 * HOUR;
+  /** The recorded inputs' types, oldest first. */
+  const recorded = (storage: FakeStorage) =>
+    [...storage.data].filter(([k]) => k.startsWith("input:")).map(([, v]) => (v as RecordedInput).input.type);
+  const storedClock = (storage: FakeStorage) => (storage.data.get("game") as { clockCycle: number; inputs: number });
+  const errorLines = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((c) => JSON.parse(c[0] as string) as Record<string, unknown>);
+
+  it("backs off a cycle that fails to prepare, still runs the retries, and applies it once fixed", async () => {
+    vi.useFakeTimers({ now: START });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { room, storage } = await newRoom(3);
+      const c = connect(room, "tok0");
+      const cycle = lastView(c).cycle;
+      const clock = inner(room).clockCycle;
+      const before = recorded(storage);
+      const stored = storedClock(storage);
+      // A running-ships row due again (the housekeeping the alarm also does), written this time.
+      const recordShip = vi.spyOn(inner(room), "recordShip").mockImplementation(async () => {
+        inner(room).shipRetry.dueAt = null;
+      });
+      breaks.fn = "applyInput";
+      vi.setSystemTime(BOUNDARY);
+      inner(room).shipRetry.dueAt = BOUNDARY;
+      await room.onAlarm();
+      expect(recordShip, "the housekeeping retries still run").toHaveBeenCalledOnce();
+      expect(storage.alarm).toBe(BOUNDARY + 2_000);
+      // Early fires (a retry's alarm, a re-run handler) don't try it again; a due one fails again and waits twice as long.
+      vi.setSystemTime(BOUNDARY + 1_000);
+      await room.onAlarm();
+      expect(storage.alarm).toBe(BOUNDARY + 2_000);
+      vi.setSystemTime(BOUNDARY + 2_000);
+      await room.onAlarm();
+      expect(storage.alarm).toBe(BOUNDARY + 6_000);
+      expect(inner(room).clockCycle).toBe(clock);
+      expect(recorded(storage), "no seen inputs pile up").toEqual(before);
+      expect(storedClock(storage)).toEqual(stored);
+      expect(errorLines(errors).filter((l) => l.event === "clock_failed")).toEqual([
+        expect.objectContaining({ level: "error", kind: "cycle" }),
+        expect.objectContaining({ level: "error", kind: "cycle" }),
+      ]);
+      // tok1, inactive, connects after the boundary while the cycle waits: news, so seen then.
+      breaks.fn = null;
+      gameOf(room).players[1]!.inactivity = "inactive";
+      vi.setSystemTime(BOUNDARY + 3_000);
+      connect(room, "tok1");
+      await vi.waitFor(() => expect(gameOf(room).players[1]!.lastSeenAt).toBe(BOUNDARY + 3_000));
+      const seenInputs = recorded(storage).length;
+      // The hotfix: the next due try applies the cycle, as one input with the connected seats seen at the boundary.
+      vi.setSystemTime(BOUNDARY + 6_000);
+      await room.onAlarm();
+      expect(lastView(c).cycle).toBe(cycle + 1);
+      expect(inner(room).clockCycle).toBe(clock + 1);
+      expect(storedClock(storage).clockCycle).toBe(clock + 1);
+      expect(storage.data.get(`input:${String(seenInputs).padStart(9, "0")}`)).toMatchObject({ input: { type: "cycle", at: BOUNDARY, seen: ["p0", "p1"] } });
+      // Seen only ever moves forward: tok1's later connection isn't set back to the boundary.
+      expect(gameOf(room).players.slice(0, 2).map((p) => p.lastSeenAt)).toEqual([BOUNDARY, BOUNDARY + 3_000]);
+      expect(storage.alarm).toBe(2 * BOUNDARY);
+    } finally {
+      breaks.fn = null;
+      errors.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("lets a cycle's failed save throw out of the alarm, and the room reloaded from storage applies it once", async () => {
+    vi.useFakeTimers({ now: START });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { room, storage } = await newRoom(3);
+      connect(room, "tok0");
+      const clock = inner(room).clockCycle;
+      const before = recorded(storage);
+      const stored = storedClock(storage);
+      vi.setSystemTime(BOUNDARY);
+      const put = vi.spyOn(storage, "put").mockRejectedValueOnce(new Error("storage down"));
+      try {
+        // The abort's error leaves the handler, so Cloudflare retries the alarm; nothing after it runs.
+        await expect(room.onAlarm()).rejects.toThrow("storage down");
+      } finally {
+        put.mockRestore();
+      }
+      expect((room as unknown as FakeServer).aborted).toBe("persist_failed");
+      expect(errorLines(errors).map((l) => l.event)).toEqual(["persist_failed"]);
+      expect(recorded(storage)).toEqual(before);
+      expect(storedClock(storage)).toEqual(stored);
+      // The abort resets the room: it reloads what was saved, and the retried alarm applies the cycle once.
+      vi.setSystemTime(BOUNDARY + 2_000);
+      const revived = asRoom(storage);
+      await revived.onStart();
+      expect(inner(revived).clockCycle).toBe(clock);
+      await revived.onAlarm();
+      expect(inner(revived).clockCycle).toBe(clock + 1);
+      expect(recorded(storage).filter((t) => t === "cycle" || t === "seen")).toEqual(["cycle"]);
+      expect(storage.alarm).toBe(2 * BOUNDARY);
+    } finally {
+      errors.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("backs off a tick that fails instead of setting a past-due alarm, and says once that the alarm is stuck", async () => {
+    vi.useFakeTimers({ now: START });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { room, storage } = await newRoom(3);
+      const c = connect(room, "tok0");
+      const move = legalIn(lastView(c)).find((x) => x.type === "move")! as { to: string };
+      await send(room, c, { type: "action", action: move });
+      const before = recorded(storage);
+      const due = START + DEFAULT_CONFIG.action.durationMs;
+      breaks.fn = "applyInput";
+      let now = due;
+      let wait = 2_000;
+      for (let i = 0; i < 8; i++) {
+        vi.setSystemTime(now);
+        await room.onAlarm();
+        expect(storage.alarm).toBe(now + wait);
+        now += wait;
+        wait *= 2;
+      }
+      expect(recorded(storage)).toEqual(before);
+      const lines = errorLines(errors);
+      expect(lines.filter((l) => l.event === "clock_failed")).toHaveLength(8);
+      expect(lines.filter((l) => l.event === "alarm_stuck")).toEqual([expect.objectContaining({ level: "error", attempt: 6 })]);
+      breaks.fn = null;
+      vi.setSystemTime(now);
+      await room.onAlarm();
+      expect(lastView(c).you.room).toBe(move.to);
+    } finally {
+      breaks.fn = null;
+      errors.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

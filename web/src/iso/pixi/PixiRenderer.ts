@@ -348,6 +348,9 @@ export class PixiRenderer {
       resolution: this.app.renderer.resolution,
       scaleMode: "nearest",
       antialias: false,
+      // Resized with the canvas in fit(): only a dynamic texture tells worldView, which would otherwise keep its first
+      // size and stretch the world off the camera (browser zoom).
+      dynamic: true,
     });
     this.worldView.texture = this.worldTexture;
     this.app.stage.addChild(...this.sky.map((l) => l.sprite), this.orbitStars, this.planet, this.worldView);

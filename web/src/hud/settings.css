@@ -671,8 +671,15 @@ button.research-need-skill:focus-visible {
   font: inherit;
   background: none;
   border: 0;
-  white-space: nowrap;
   cursor: pointer;
+}
+/* Tabs never overflow their line: each keeps its one-line width while there is room, and only when the line is too
+   short do they shrink, their labels wrapping inside the tab (mid-word if one word is still too long). */
+.settings-tab-list > .settings-tab {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 .settings-tab::before {
   content: "";
@@ -1218,10 +1225,22 @@ li.signal-next {
   border-radius: 4px;
 }
 
-/* The Crew tab (dev servers in pre-selection): character portraits are 40x40, drawn at 1x. */
+/* The Crew tab (dev servers in pre-selection): the 16px pixel busts (never the chibi portraits), drawn at 3x. */
 .kube-item.kube-crew > img {
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+
+/* The Superkube's window is as wide as its tabs need (at least the usual 28rem, at most the screen less its margins).
+   The panels are sized by the window, not the other way round, so only the tab line and title bar set its width. */
+.settings-popup.kube-popup {
+  width: max-content;
+  min-width: min(28rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+}
+.kube-popup .settings-panel {
+  contain: inline-size;
 }
 
 /* The Travel tab's minimap: fills the dialog width and highlights rooms on hover. */

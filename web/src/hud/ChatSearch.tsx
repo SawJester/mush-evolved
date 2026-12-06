@@ -1,0 +1,159 @@
+// The iTrackie's Search tab (#618, epic #596): a query sent on Enter, and the server's newest 50 hits across every
+// channel the seat reads, each under the place and cycle it was posted. Picking one goes to the message (the iTrackie
+// opens its channel; chatJump.ts). Mounted while hidden, like every tab, so the rows are memoized.
+
+import { memo, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ANNOUNCEMENTS_CHANNEL, CHAT_SEARCH_MAX, CHAT_SEARCH_MIN, chatSearchQuery, dayOf, GRAVEYARD_CHANNEL, isRoomChannel, jsonEqual, MUSH_CHANNEL, roomFromChannel, type CharacterId, type ChatLine, type PlayerView } from "@mush2/shared";
+import { announce } from "../announce.ts";
+import { useChatSearch } from "../chatSearchClient.tsx";
+import { RichText } from "../emotes/Emote.tsx";
+import { spokenText } from "../emotes/spoken.ts";
+import { useNames } from "../i18n/names.ts";
+import { featureOf } from "./chatTabs.ts";
+import { channelLabel } from "./PrivateChannels.tsx";
+import { Scroller } from "./Scroller.tsx";
+import { MessageEntry } from "./Thread.tsx";
+
+type SearchViewProps = Pick<PlayerView, "threads" | "privateChannels" | "players"> & {
+  youId: string;
+  youCharacter: CharacterId;
+  cyclesPerDay: number;
+  /** Nothing is read out (kept for symmetry with the other tabs; a replay has no Search tab). */
+  quiet: boolean;
+  /** Go to a hit. Must be stable. `focus`: picked from the keyboard. */
+  onOpen: (hit: ChatLine, focus: boolean) => void;
+};
+
+export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateChannels, players, youId, youCharacter, cyclesPerDay, quiet, onOpen }: SearchViewProps) {
+  const { t } = useTranslation();
+  const names = useNames();
+  const search = useChatSearch();
+  const [text, setText] = useState("");
+  const [tooShort, setTooShort] = useState(false);
+  const state = search?.state ?? null;
+  const hits = state?.hits ?? null;
+  const count = !hits ? null : hits.length === 0 ? t("itrackie.search.none") : state?.more ? t("itrackie.search.countMore", { shown: hits.length }) : t("itrackie.search.count", { count: hits.length });
+
+  // The count is read out once per answer (the announcer's live region; nothing in quiet mode).
+  const spoken = useRef(0);
+  useEffect(() => {
+    if (!state || state.answer === spoken.current || state.hits === null) return;
+    spoken.current = state.answer;
+    if (!quiet && count) announce(count);
+  }, [state, count, quiet]);
+
+  const place = (m: ChatLine): string => {
+    const c = m.channel;
+    if (isRoomChannel(c)) return names.room(roomFromChannel(c));
+    if (c === ANNOUNCEMENTS_CHANNEL) return t("itrackie.tabs.announcements");
+    if (c === "global") return t("itrackie.tabs.global");
+    if (c === MUSH_CHANNEL) return t("itrackie.tabs.mush");
+    if (c === GRAVEYARD_CHANNEL) return t("itrackie.tabs.graveyard");
+    if (c.startsWith("pc-")) {
+      const channel = privateChannels.find((p) => p.id === c);
+      return channel ? channelLabel(t, channel) : t("channels.tab");
+    }
+    const thread = threads.find((th) => th.id === c);
+    if (thread) return thread.name;
+    const feature = featureOf(c);
+    return feature ? t(`itrackie.features.${feature}`) : t("itrackie.tabs.threads");
+  };
+  const characterOf = (from: string | null) => (from === youId ? youCharacter : players.find((p) => p.id === from)?.character);
+
+  return (
+    <div className="thread chat-search">
+      <form
+        className="chat-search-form"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const query = chatSearchQuery(text);
+          setTooShort(query === null);
+          if (query !== null) search?.search(query);
+        }}
+      >
+        <input
+          type="search"
+          className="chat-search-input"
+          aria-label={t("itrackie.search.label")}
+          placeholder={t("itrackie.search.placeholder")}
+          maxLength={CHAT_SEARCH_MAX}
+          enterKeyHint="search"
+          value={text}
+          aria-invalid={tooShort || undefined}
+          aria-describedby={tooShort ? "chat-search-short" : undefined}
+          onChange={(e) => {
+            setText(e.target.value);
+            setTooShort(false);
+          }}
+        />
+        <button type="submit">{t("itrackie.search.go")}</button>
+      </form>
+      {tooShort && (
+        <p id="chat-search-short" className="sub chat-search-status">
+          {t("itrackie.search.tooShort", { min: CHAT_SEARCH_MIN })}
+        </p>
+      )}
+      {state && !tooShort && (
+        <p className="sub chat-search-status">
+          {count ?? t("itrackie.search.searching")}
+        </p>
+      )}
+      <Scroller items={hits?.length ?? 0} scrollKey={state?.answer ?? 0} top>
+        <ol className="feed chat-search-hits" aria-label={t("itrackie.search.results")}>
+          {hits?.map((m) => (
+            <SearchHit
+              key={`${m.channel}:${m.seq}`}
+              message={m}
+              place={place(m)}
+              when={t("itrackie.cycleDivider", dayOfCycle(m.cycle, cyclesPerDay))}
+              character={characterOf(m.from)}
+              mine={m.from === youId}
+              onOpen={onOpen}
+            />
+          ))}
+        </ol>
+      </Scroller>
+    </div>
+  );
+});
+
+function dayOfCycle(cycle: number, cyclesPerDay: number): { day: number; cycle: number } {
+  const { day, cycleOfDay } = dayOf({ cycle, config: { cyclesPerDay } });
+  return { day, cycle: cycleOfDay };
+}
+
+interface SearchHitProps {
+  message: ChatLine;
+  place: string;
+  when: string;
+  character: CharacterId | undefined;
+  mine: boolean;
+  onOpen: (hit: ChatLine, focus: boolean) => void;
+}
+
+/**
+ * One hit: a row naming where and when it was posted, which goes to the message, then the message as chat draws it.
+ * Clicking the message goes there too; the row is the keyboard's way.
+ */
+const SearchHit = memo(
+  function SearchHit({ message: m, place, when, character, mine, onOpen }: SearchHitProps) {
+    const { t } = useTranslation();
+    return (
+      // biome-ignore lint/a11y/useKeyWithClickEvents: a mouse shortcut; the row's button is the keyboard's way.
+      <li className="chat-search-hit" onClick={(e) => onOpen(m, e.detail === 0)}>
+        <button type="button" className="list-row chat-search-place" aria-label={t("itrackie.search.goTo", { place: spokenText(place, t), when })}>
+          <span className="chat-search-where">
+            <RichText text={place} />
+          </span>
+          <span className="sub">{when}</span>
+        </button>
+        <ul className="feed chat-search-body">
+          <MessageEntry character={character} mine={mine} message={m} />
+        </ul>
+      </li>
+    );
+  },
+  (a, b) => a.place === b.place && a.when === b.when && a.character === b.character && a.mine === b.mine && a.onOpen === b.onOpen && jsonEqual(a.message, b.message),
+);

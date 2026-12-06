@@ -8,7 +8,7 @@ Workers Logs is on for production, staging and test (`"observability"` in `serve
 
 - **Query strings are redacted** (`redact_query_string: true`). This is required: the game socket's URL carries the seat token (`?token=`, read in `GameRoom.onConnect`). Never turn it off. Confirmed on staging (2026-11-14): a game socket's invocation entry shows the URL without its query string.
 - **Every line comes from `server/src/log.ts`**: `logWarn(event, fields)` and `logError(event, fields)` write one JSON object per line, `{ "level", "event", ...fields }`, which the dashboard stores as fields. Biome's `noConsole` rejects any other `console.*` in `server/src/`.
-- **`event` is a fixed list** (`LogEvent` in `log.ts`): a name per failure, such as `tick_failed`, `replay_copy_failed` or `model_call_failed`. The comments in `log.ts` group them by module. `UNAVAILABLE` (level `error`) is a ship whose snapshot this build can't read (`deploy.md`).
+- **`event` is a fixed list** (`LogEvent` in `log.ts`): a name per failure, such as `clock_failed`, `replay_copy_failed` or `model_call_failed`. The comments in `log.ts` group them by module. `UNAVAILABLE` (level `error`) is a ship whose snapshot this build can't read (`deploy.md`).
 - **`fields` takes only known safe keys** (`LogFields`): `roomId`, `language`, `seat`, `status`, `attempt`, `page`, `stateVersion`, `storedVersion`, `code`, `kind`, `errorName`, `message`. Anything else doesn't compile (`server/src/log.typecheck.ts`).
 
 ### What must never be logged

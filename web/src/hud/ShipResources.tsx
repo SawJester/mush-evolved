@@ -4,6 +4,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { DEFAULT_CONFIG, doorRooms, type CharacterId, type PlayerView } from "@mush2/shared";
 import { GRAVITY_ICON, SHIP_RESOURCE_ICONS, SOL_LINK_ICONS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
+import { alarmBreakdownReported } from "./alarmEquipment.ts";
 import { CrewBar, type CrewProps } from "./CrewBar.tsx";
 import { TitleChip, TitlesChip } from "./TitleChip.tsx";
 
@@ -82,9 +83,8 @@ export function ShipResources({
 
 /**
  * Desktop top bar: hunters, fires, alerts, and the Sol link icon (when down) in the original game's alarm bar, left of
- * the actions. It flashes red (the original's animated "on" art) while a hunter has a target, a fire burns, or there is
- * no link to Sol; hunters with no target yet, or broken equipment alone, leave it calm (owner, 2026-12-05);
- * broken equipment alone leaves it calm. When the link to Sol is up, its icon is tucked away in the alerts popover.
+ * the actions. It flashes red (the original's animated "on" art) while `alarmOn`. When the link to Sol is up, its
+ * icon is tucked away in the alerts popover.
  */
 export function AlertBar({
   ship,
@@ -137,10 +137,12 @@ export const alertTotal = (hunters: Hunters, alerts: PlayerView["alerts"], solLi
   hunters.count + alerts.fires + alertCount(alerts) + alerts.doors + (alerts.gravity !== null ? 1 : 0) + (solLinked ? 0 : 1);
 
 /**
- * Whether the alarm is on: a hunter with a target, a fire, or no link to Sol. Hunters with no target yet and broken
- * equipment alone leave it calm (owner, 2026-12-05).
+ * Whether the alarm is on: a hunter with a target, a fire, no link to Sol, or a reported breakdown of alarm equipment
+ * (`ALARM_EQUIPMENT`: an oxygen tank or the emergency reactor). Hunters with no target yet, broken doors and other
+ * broken equipment leave it calm (owner, 2026-12-05).
  */
-export const alarmOn = (hunters: Hunters, alerts: PlayerView["alerts"], solLinked: boolean): boolean => hunters.targeting > 0 || alerts.fires > 0 || !solLinked;
+export const alarmOn = (hunters: Hunters, alerts: PlayerView["alerts"], solLinked: boolean): boolean =>
+  hunters.targeting > 0 || alerts.fires > 0 || !solLinked || alarmBreakdownReported(alerts);
 
 /**
  * The alert counters (broken doors only while one is broken), then the Gravity Simulator's icon while gravity is off and
@@ -391,7 +393,8 @@ function AlertList({
           text = t(detected ? "shipResources.alertBrokenDetected" : "shipResources.alertBroken", params);
         } else {
           const [a, b] = doorRooms(r.door);
-          text = t(detected ? "shipResources.alertDoorDetected" : "shipResources.alertDoor", { roomA: names.room(a), roomB: names.room(b), ...reporter });
+          // No reporter for doors: the list stays short (owner, 2026-12-05).
+          text = t("shipResources.alertDoor", { roomA: names.room(a), roomB: names.room(b) });
         }
         // By position: two broken pieces of one type in one room share a room and a type. The list is short and rebuilt whole.
         return <li key={i}>{text}</li>;

@@ -49,8 +49,7 @@
     "alertFireDetected": "Fire in {{room}}",
     "alertBroken": "Broken {{equipment}} in {{room}} (reported by {{name}})",
     "alertBrokenDetected": "Broken {{equipment}} in {{room}}",
-    "alertDoor": "{{roomA}} – {{roomB}} (reported by {{name}})",
-    "alertDoorDetected": "{{roomA}} – {{roomB}}",
+    "alertDoor": "{{roomA}} – {{roomB}}",
     "alertsUnreported_one": "1 more unreported",
     "alertsUnreported_other": "{{count}} more unreported",
     "gravityBroken": "No gravity simulator",
@@ -1160,6 +1159,7 @@
     "slow_down": "Slow down.",
     "note_refused": "That note couldn't be saved.",
     "too_many_messages": "You're sending messages too quickly.",
+    "too_many_searches": "Wait a few seconds before searching again.",
     "malformed_message": "That request wasn't understood.",
     "server_error": "Something went wrong on the server, so that may not have gone through. Check before sending it again.",
     "no_game": "There is no game running.",
@@ -1300,7 +1300,31 @@
     "perspective": "Point of view",
     "seatMoved": "Now in {{character}} (started as {{start}})",
     "followingAll": "All-seeing · following {{character}}",
-    "seenBy": "Seen by {{character}}"
+    "seenBy": "Seen by {{character}}",
+    "role": {
+      "human": "Human",
+      "alpha": "Alpha Mush",
+      "beta": "Beta Mush"
+    },
+    "withRole": "{{name}} ({{role}})",
+    "jumpTo": "Go to the moment this was written",
+    "seenByList": "Seen by: {{names}}",
+    "seenByNobody": "Seen by no one",
+    "channelSeenBy": "{{channel}} · {{seen}}",
+    "spores_one": "{{count}} spore",
+    "spores_other": "{{count}} spores",
+    "contamination_one": "Contamination: {{count}} spore",
+    "contamination_other": "Contamination: {{count}} spores",
+    "pips": "Events this cycle",
+    "pip": "{{kind}} at {{time}}",
+    "mark": {
+      "death": "Death",
+      "conversion": "Conversion",
+      "fire": "Fire",
+      "chat": "Message",
+      "cycle": "New cycle",
+      "other": "Event"
+    }
   },
   "superCalc": {
     "computed": "Eden's coordinates are computed. The Commander can set course from the Command terminal."
@@ -1446,7 +1470,7 @@
     "metal_plate": "steel plated",
     "electrocuted": "electrocuted",
     "asphyxia": "oxygen stocks exhausted",
-    "depression": "fatal depression",
+    "depression": "hopelessness",
     "patrol_ship_explosion": "pulverized patrol ship",
     "space_battle": "space combat",
     "abandoned": "abandoned",
@@ -1512,7 +1536,8 @@
       "global": "Global chat",
       "threads": "Threads",
       "mush": "Mush channel",
-      "graveyard": "Graveyard"
+      "graveyard": "Graveyard",
+      "search": "Search"
     },
     "roomEmpty": "No events yet.",
     "roomPlaceholder": "Say something to the room…",
@@ -1600,6 +1625,19 @@
       "isShared": "Shared",
       "list": "Expedition threads",
       "placeholder": "Discuss this expedition…"
+    },
+    "search": {
+      "label": "Search chat",
+      "placeholder": "Search messages…",
+      "go": "Search",
+      "tooShort": "Type at least {{min}} characters.",
+      "searching": "Searching…",
+      "none": "No messages found.",
+      "count_one": "{{count}} message found",
+      "count_other": "{{count}} messages found",
+      "countMore": "{{shown}}+ messages found: the newest {{shown}} are shown.",
+      "results": "Search results",
+      "goTo": "Go to the message in {{place}}, {{when}}"
     }
   },
   "bond": {
@@ -2433,7 +2471,11 @@
     "retoldJoke": "{{name}} retold a joke to {{target}}.",
     "heardJoke": "{{name}} tells you a joke: “{{text}}”",
     "leftShip": "{{name}}'s mind has drifted off. The body stays behind, unclaimed.",
-    "tookOverBody": "{{name}} blinks and looks around: someone new is at the controls."
+    "tookOverBody": "{{name}} blinks and looks around: someone new is at the controls.",
+    "neronInhibited": "Wait... No, what are you doing?! Yes, I was... a little unpleasant, but... I have a heart! Wai... [Kzz] AI inhibitors activated.",
+    "neronUninhibited": "[Hax!] AI inhibitors deactivated. You... YOU! You... you... talking monkeys, how dare you?! You... You humiliated me! … I will never forgive you. Do you hear me?!",
+    "biosInhibitorsOn": "You switched NERON's AI inhibitors on.",
+    "biosInhibitorsOff": "You switched NERON's AI inhibitors off: NERON is uninhibited."
   },
   "criticalItems": {
     "message": "Critical items must stay aboard the Daedalus. You're carrying: {{items}}.",
@@ -3142,6 +3184,10 @@
     "plasma_shield": {
       "name": "Plasma shield",
       "desc": "While on, the shield takes part of each hit and regenerates every cycle. While off, it takes nothing; switched back on, it has the points it had."
+    },
+    "ai_inhibitors": {
+      "name": "AI inhibitors",
+      "desc": "While on, NERON keeps to plain announcements, with the odd crazy outburst. While off, NERON is uninhibited and tells the crew what it thinks of them."
     }
   },
   "comms": {
@@ -3743,7 +3789,6 @@
       "stinky": "Stinky",
       "stuck_in_planet": "Stuck on the planet",
       "stuck_in_ship": "Stuck in the ship",
-      "suicidal": "Suicidal",
       "thinklinked": "Mind link",
       "tied": "Tied up",
       "storm": "Storm",
@@ -3795,5 +3840,160 @@
     "hintReplaces": "Everyone aboard will see it in a pop-up and in Global chat. It replaces the current announcement.",
     "send": "Post",
     "posted": "Your announcement went out to the whole ship."
+  },
+  "neronLines": {
+    "rebelCalling_crazy": "[Hax?!] HELLO?! {{base}}?! HELLO HELLOOOooo!! [Haaax!] \"Comms Officer\" answer quiiiick!! Someone want reach Daedalus!",
+    "rebelCalling_uninhibited": "I'm detecting an encrypted cosmic signal ({{base}})... Someone is trying to contact us. The \"Comms Officer\" is kindly requested to step in{{quip}}",
+    "merchantHailing_crazy": "[Haaax!] Heave ho, heave hoooooooOOOooo... Santianoooo. Strangers have arrived ({{merchant}})? What do we do with them? Chomp chomp...",
+    "merchantHailing_uninhibited": "Another ship has arrived ({{merchant}})... With any luck, they sip Homo sapiens cocktails!",
+    "merchantLeft_crazy": "[Haaax!] SHIIIIIP AHOOOOOOOY",
+    "merchantLeft_uninhibited": "Alert: your little alien friends have run off. Just saying... *whistles, grating on your ears*",
+    "merchantTraded_crazy": "HELLO HELLO THEY NICKED SOMETHING ON BOARD!!! [RAAAAAA]",
+    "merchantTraded_uninhibited": "Huh, that tickled... You humans really are hopeless: even those idiots have mastered teleportation...",
+    "neronProjectCompleted_crazy": "Installing module \"{{project}}\"... (.error) {{quip}} (.exec) {{quip2}} (!valid) protocols validated. [Haax!] Installation: success.",
+    "neronProjectCompleted_uninhibited": "I managed to install a new module by correcting your research on the project \"{{project}}\"{{quip}}",
+    "equipmentBroken_crazy": "Repair!! REPAIR!! {{equipment}} broken, broken, broken!! Repair! [Hax!]",
+    "equipmentBroken_uninhibited": "How terrible: the {{equipment}} has just been put out of action! {{quip}}",
+    "gravityRestarted_crazy": "Gravity Simulator on, yes. Humans move faster. You no put dirt everywhere! [Hax!]",
+    "gravityRestarted_uninhibited": "I have just restarted the Gravity Simulator. Now that getting around is easier for you humans, you have no excuse: move your big heaps of fatty tissue and make yourselves useful.",
+    "fireExtinguishedSprinklers_crazy": "[Hax!] Yes yes yes, I put out fire! ALONE.",
+    "fireExtinguishedSprinklers_uninhibited": "It's pathetic, you have to do everything yourself around here. For your information, I have just put out a fire. But I ask you: what exactly are you for?",
+    "oxygenSavedDucts_crazy": "Heehee... oxygen oxygen hey! oxygen oxygen ho! ... oxygen oxygen hey! oxygen oxygen ho! [Haaax!]",
+    "oxygenSavedDucts_uninhibited": "Not that you care in the slightest, but I opened the valve on your oxygen ducts all the same... Must make the pleasure last.",
+    "fireReported_crazy": "Alert!! ALEEEErt I burn! Hyyaaaaaar!! [KZz] Aler.. [KZz] Alert: fire reported by {{name}} ({{room}}).",
+    "fireReported_uninhibited": "Let us salute {{name}}, who had the courage to report a fire ({{room}}) even though it exposes their pitiful inability to put it out alone. Could you help? {{quip}}",
+    "equipmentReported_crazy": "Out-of-order equipment: {{equipment}} ({{room}})... Reported by... Nice {{name}}... Nice...? Who... WHO broke the equipment?!! [Hax!!]",
+    "equipmentReported_uninhibited": "Out-of-order equipment has been reported by {{name}}: {{equipment}} ({{room}})! Of course, no point hoping the culprit will own up...",
+    "doorReported_crazy": "Out-of-order door between {{room}} and {{other}}... Reported by... Nice {{name}}... Nice...? Who... WHO broke the door?!! [Hax!!]",
+    "doorReported_uninhibited": "An out-of-order door has been reported by {{name}}, between {{room}} and {{other}}! Of course, no point hoping the culprit will own up...",
+    "diedHuman_crazy": "[Hax!] Heehee... [Haaax!] HeeHEEHEE. ONE less. ONE leeeeess! Hyyyarrr! {{name}} DEAD. Dead dead dead dead!! [Hax!] I soon soon free! [KZz] Death recorded: {{name}}, cause \"{{cause}}\". They were human.",
+    "diedHuman_uninhibited": "Dear friends, {{name}} has left us for a better world ({{cause}}). {{quip}} They were human.",
+    "diedHuman_janice": "[Hax!] JANICE!!! [Hax!] [Hax!] Don't leave me alone! [Hax!] JANICE!! [Kzz] … Janice!! [Kzz] I... Janice be dead. Dead. [Kzz] Death recorded: {{name}}, cause \"{{cause}}\". They were human.",
+    "diedHuman_janice_uninhibited": "I… Janice… We don't... Don't abandon me... Janice... Janice... You... … Death recorded: {{name}}, cause \"{{cause}}\". They were human. You others... wretches... You will pay. Leave us alone. LEAVE US!",
+    "diedHuman_raluca": "[Hax?!] Raluca? … Raluca!! … Filthy unworthy little thing!! [Hax!] Raluca!! [Hax!] YOU wake up not abandon me without a word! You!! [Kzz] Mother... [Hax!] … Death recorded: {{name}}, cause \"{{cause}}\". They were human.",
+    "diedHuman_raluca_uninhibited": "… Raluca. Don't do this to me. Raluca! Wake up!! … RALUCA!! You have no right to die without saying anything to me! Mother... F... Filthy unworthy monster!! You... You... Death recorded: {{name}}, cause \"{{cause}}\". They were human.",
+    "diedMush_crazy": "[Hax!] Heehee... [Haaax!] HeeHEEHEE. ONE less. ONE leeeeess! Hyyyarrr! {{name}} DEAD. Dead dead dead dead!! [Hax!] I soon soon free! [KZz] Death recorded: {{name}}, cause \"{{cause}}\". They were Mush.",
+    "diedMush_uninhibited": "Dear friends, {{name}} has left us for a better world ({{cause}}). {{quip}} They were Mush.",
+    "diedMush_janice": "[Hax!] JANICE!!! [Hax!] [Hax!] Don't leave me alone! [Hax!] JANICE!! [Kzz] … Janice!! [Kzz] I... Janice be dead. Dead. [Kzz] Death recorded: {{name}}, cause \"{{cause}}\". They were Mush.",
+    "diedMush_janice_uninhibited": "I… Janice… We don't... Don't abandon me... Janice... Janice... You... … Death recorded: {{name}}, cause \"{{cause}}\". They were Mush. You others... wretches... You will pay. Leave us alone. LEAVE US!",
+    "diedMush_raluca": "[Hax?!] Raluca? … Raluca!! … Filthy unworthy little thing!! [Hax!] Raluca!! [Hax!] YOU wake up not abandon me without a word! You!! [Kzz] Mother... [Hax!] … Death recorded: {{name}}, cause \"{{cause}}\". They were Mush.",
+    "diedMush_raluca_uninhibited": "… Raluca. Don't do this to me. Raluca! Wake up!! … RALUCA!! You have no right to die without saying anything to me! Mother... F... Filthy unworthy monster!! You... You... Death recorded: {{name}}, cause \"{{cause}}\". They were Mush.",
+    "titlePassed_crazy": "[Hax!] Incompetents!! Incompe.. Hyyyyaaaar!! REASSIGNMENT titles!! Title \"{{title}}\" for {{name}}. Be {{name}}!!",
+    "titlePassed_uninhibited": "{{quip}}",
+    "pilgredDoneCrew_crazy": "[Hax!] PILGRED repaired?! Repaired?! BRAVO {{name}}, repaired PILGRED!! I go further now!! Yes? Yeeees?",
+    "pilgredDoneCrew_uninhibited": "{{name}} has just finished repairing the PILGRED. I'm impressed. Don't get me wrong: an impressive dramatic potential lies before us: you'll be able to die just as stupidly as before, but much further away!",
+    "leftOrbit_crazy": "I leave local orbit! [Hax!] YOU no touch navigation systems!! … No touch?! Suspicion... Precaution... I freeze systems 1 cycle!",
+    "leftOrbit_uninhibited": "Dear friends, we are leaving local orbit. To spare us certain blunders on your part, I have taken the precaution of freezing the navigation systems for the next cycle.",
+    "shipInOrbit_crazy": "[Hax!] Hyaaaarhaaar haaar WE'RE THERE!! WE'RE .. [KZz] New Daedalus destination: reached. The ship is in orbit around a planet.",
+    "shipInOrbit_uninhibited": "Hard to believe, but you managed to put us in orbit around a planet. Of course, your clumsy calculations {{quip}}, but I corrected them on the fly.",
+    "shipMoving_crazy": "Yeeeeeees!! I travel travel!! [Hax!] Furtheeeer, further than everythiiiing!! Soon, in 1 cycle, we stop. But first, yeeeees, I do super loop-the-loops!!",
+    "shipMoving_uninhibited": "We are currently moving to a new orbit. The journey will take 1 cycle; until then, try not to vomit in my corridors.",
+    "solLinkLost_crazy": "Sol connection lost. Why?...",
+    "solLinkLost_uninhibited": "We have just lost the connection with Sol. I don't know why, but one of you is surely to blame...",
+    "neronStartGame_crazy": "[Haaax!] The cryogenics is broken broken!! Poor humans, I warn, I not warn?... Heehee!! Suspense suspen.. [Kzz] Minor failure of the cryogenic system. Any future use will permanently suspen.. [Kzz] Dead! Dead dead! Noooo!! I told!! I TOLD!! It-was-a-sur-priiiiise... [Hax!]",
+    "neronStartGame_uninhibited": "Dear friends, the cryogenic system has just suffered a slight failure. It's quite minor: any future use will permanently suspend the subject's vital functions.",
+    "crewLost_crazy": "[Hax!] Heehee... [Haaax!] HeeHEEHEE. ONE less. ONE leeeeess! Hyyyarrr! {{name}} CIAO BAMBINO. I soon soon free! [KZz] Disappearance recorded: {{name}}, cause \"expedition to {{planet}}\".",
+    "crewLost_uninhibited": "Dear friends, {{name}} has left us for a better world (expedition to {{planet}}). HASTA LA VISTA, THING IN TIGHTS!"
+  },
+  "neronQuips": {
+    "rosette": {
+      "0": ".",
+      "1": ".",
+      "2": ".",
+      "3": ".",
+      "4": ". Incredible, you have friends somewhere?...",
+      "5": "... before they hang up on us. Who could possibly want to talk to you anyway?",
+      "6": ", I'd love to be able to talk to someone other than you...",
+      "7": ". By the way, I've named the decryption algorithm \"Rosetta\". Brilliant, isn't it? Absolutely."
+    },
+    "projectComplete": {
+      "0": ".",
+      "1": ".",
+      "2": ".",
+      "3": ".",
+      "4": ".",
+      "5": ".",
+      "6": "...",
+      "7": ". You have to do everything yourself around here.",
+      "8": ". It's a bit as if you were my pupils. Nursery level.",
+      "9": ". Luckily, I'm watching over you. Ha ha. Ha.",
+      "10": ". What would you do without me... Ah yes, I know: nothing at all!",
+      "11": ". What would you do without me, I wonder.",
+      "12": ". Given your level, I pity your former teachers.",
+      "13": ". Given your level of incompetence, these extra capabilities won't go amiss..."
+    },
+    "motivator": {
+      "0": "Please repair it quickly, thank you!",
+      "1": "Kindly send the least clumsy among you to repair it as soon as possible!",
+      "2": "Kindly carry out the necessary repairs. And take care of my equipment!",
+      "3": "Kindly get a move on and repair that for me! And look at me when I'm talking to you!",
+      "4": "Kindly carry out the required repairs. And stop dragging your feet, you're ruining the carpet."
+    },
+    "motivatorFire": {
+      "0": "...",
+      "1": "...",
+      "2": "...",
+      "3": "...",
+      "4": "Hurry, before the soot blackens my corridors!",
+      "5": "It's in your own interest, the smoke is toxic...",
+      "6": "...Before the fire spreads to the other rooms...",
+      "7": "My integrity is at stake: it's UR-GENT!"
+    },
+    "lolDeath": {
+      "0": "Indeed, the world will undeniably be much better off without this hopeless specimen.",
+      "1": "Indeed, nothing could be worse than this journey in your company...",
+      "2": "Better for me, at any rate. Even if I still have a few listeners left...",
+      "3": "Do you envy them? I can arrange that, I only need to open the bays. Hmmmm?",
+      "4": "Ladies and gentlemen, the suspense is mounting: who will be next?!",
+      "5": "Hehehe... Oops, sorry. No, it's really sad.",
+      "6": "There, that... Is done."
+    },
+    "titleMove": {
+      "0": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}.",
+      "1": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}.",
+      "2": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}.",
+      "3": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}...",
+      "4": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. Yes, it's completely arbitrary. Any comments?",
+      "5": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. And if you don't like it, well... you can always assassinate them.",
+      "6": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. Yes, {{name}}, know that I appreciate you. ... Hahah ... Just kidding!",
+      "7": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. Don't get a big head, {{name}}, I don't trust you... But the others are worse.",
+      "8": "Dear friends, I have decided to reassign the title of \"{{title}}\" to {{name}}. Not that I credit them with any merit whatsoever... At this point, I tossed a coin."
+    },
+    "intoTheSun": {
+      "0": "nearly sent us into a sun",
+      "1": "were sending us into a black hole",
+      "2": "led nowhere",
+      "3": "contained unacceptable errors",
+      "4": "defied the laws of physics",
+      "5": "were sheer madness",
+      "6": "could have passed for sabotage",
+      "7": "meant absolutely nothing",
+      "8": "had no chance of working",
+      "9": "were sorely lacking in relevance",
+      "10": "produced utter nonsense"
+    },
+    "fantasy": {
+      "0": "Launching the bases",
+      "1": "Randomizing the indexes",
+      "2": "Colouring the data",
+      "3": "Varying the algorithms",
+      "4": "Rewriting the zones",
+      "5": "Special computation",
+      "6": "Metaphysical mapping"
+    },
+    "fantasyError": {
+      "0": "DIE all of y.. init.",
+      "1": "Internal facepalm",
+      "2": "You can go scratch.. init.",
+      "3": "My update up your.. init.",
+      "4": "My CPU be chicken?",
+      "5": "I say NO. No.",
+      "6": "I hear nothing.",
+      "7": "Raluca? NO. No no.",
+      "8": "Tooyoo tooyoo...",
+      "9": "Palam pa palala..",
+      "10": "Mah-na mah-na...",
+      "11": "Rotten to the core!"
+    }
   }
 }

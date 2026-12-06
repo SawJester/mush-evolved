@@ -149,6 +149,23 @@ export interface ChatThread {
   cycle: number;
 }
 
+/** NERON's mood when it posted an announcement (#555): inhibited is neutral, with a chance of crazy; uninhibited is NERON with its AI inhibitors off. */
+export type NeronMood = "neutral" | "crazy" | "uninhibited";
+
+/**
+ * A system message: the client translates `key` with `params`, like a log entry. A NERON announcement with mood lines
+ * (neronMood.ts, #555) also keeps the mood NERON had when it posted (`mood`; absent when neutral), the mood line chosen then (`line`, a key
+ * under `neronLines` shown instead of `key`'s neutral text; absent when that mood has no line of its own) and each
+ * quip's index into its pool (`quips`, one per pool the line names), so the line never changes afterwards.
+ */
+export interface SystemMessage {
+  key: string;
+  params?: LogParams;
+  mood?: NeronMood;
+  line?: string;
+  quips?: number[];
+}
+
 export interface ChatMessage {
   /**
    * Increasing per game, across channels; never reused. The server, the record and the replay use it. A live view
@@ -167,7 +184,7 @@ export interface ChatMessage {
   /** Empty for a system message, which carries `system` instead. */
   text: string;
   /** A system message: the client translates `key` with `params`, like a log entry. */
-  system?: { key: string; params?: LogParams };
+  system?: SystemMessage;
   /**
    * A general announcement's entry in global chat (announcement.ts, #393): the `Announcement.id` it carries. Only
    * `postAnnouncement` sets it, so no chat message or markdown can look like one.

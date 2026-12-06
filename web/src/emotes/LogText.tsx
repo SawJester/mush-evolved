@@ -1,12 +1,11 @@
 // A log line with its template's emotes drawn (#521). `names.logPieces` decides what is an emote: only `:tokens:` in
 // the translation string, never in a param, so a custom item or cat name always shows as typed.
 
-import type { LogEntry } from "@mush2/shared";
 import { Fragment } from "react";
-import { useNames } from "../i18n/names.ts";
+import { type LogLike, useNames } from "../i18n/names.ts";
 import { Emote } from "./Emote.tsx";
 
-export function LogText({ entry }: { entry: Pick<LogEntry, "key" | "params" | "maskedActor"> }) {
+export function LogText({ entry }: { entry: LogLike }) {
   const names = useNames();
   return (
     <>
