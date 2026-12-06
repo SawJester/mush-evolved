@@ -16,6 +16,7 @@ export * from "./actions.ts";
 export * from "./actionTarget.ts";
 export * from "./log.ts";
 export * from "./modifiers.ts";
+export { COLD_BLOODED } from "./modifiers/skills/cold_blood.ts";
 export * from "./items.ts";
 export * from "./itemIds.ts";
 export * from "./itemTypes.ts";

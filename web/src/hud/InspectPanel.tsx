@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
-import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
+import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
 import { BROKEN_ICON, characterImage, hostileSprite, portrait } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { equipmentByTileKey, roomAsBuilt } from "../iso/equipmentTiles.ts";
@@ -261,6 +261,7 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
               protectedBy={protectedByName}
               calmed={isYou ? view.you.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) : []}
               satiety={isYou ? view.you.satiety : undefined}
+              stacks={isYou && view.statuses.includes(COLD_BLOODED) ? { [COLD_BLOODED]: view.you.coldBloodStacks ?? 1 } : undefined}
             />
           </div>
         </div>

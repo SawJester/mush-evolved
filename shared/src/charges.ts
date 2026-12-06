@@ -24,13 +24,14 @@ export function rechargeScooters(state: GameState): void {
 }
 
 /**
- * Each working gun (a weapon with `gun` and `charges`) regains `weapons.gunRechargePerCycle`, up to its `charges`
+ * Each working gun (a weapon with `gun` and `charges`, or with `rechargePerCycle`: the Stun Stick) regains `weapons.gunRechargePerCycle`, up to its `charges`
  * (owner, 2026-12-04). Broken guns don't recharge. Mutates a state the caller already cloned.
  */
 export function rechargeGuns(state: GameState): void {
   const { types, gunRechargePerCycle } = state.config.weapons;
   for (const item of state.items) {
-    const max = types[item.type]?.gun ? types[item.type]?.charges : undefined;
+    const stats = types[item.type];
+    const max = stats?.gun || stats?.rechargePerCycle ? stats.charges : undefined;
     if (max === undefined || item.broken) continue;
     item.charges = Math.min(max, (item.charges ?? 0) + gunRechargePerCycle);
   }

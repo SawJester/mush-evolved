@@ -10,6 +10,7 @@ import {
   BLASTER_OUTCOMES,
   GRENADE_OUTCOMES,
   KNIFE_OUTCOMES,
+  STUN_STICK_OUTCOMES,
   LIZARO_JUNGLE_OUTCOMES,
   MISSILE_LAUNCHER_OUTCOMES,
   NATAMY_RIFLE_OUTCOMES,
@@ -791,6 +792,9 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     gunRechargePerCycle: 1,
     types: {
       knife: { injuryPool: "blade", melee: true, damage: [1, 5], accuracy: 0.6, expoStrength: 1, dirtyChance: 0.25, repairChance: 0.12, ...KNIFE_OUTCOMES },
+      // Owner, 2026-12-05: a blunt club, 1 damage, 60%, 2 charges (+1 per cycle like guns) it can be swung without;
+      // a charge, when it has one, is spent on every swing and makes the stun outcomes possible. Not spawned yet.
+      stun_stick: { injuryPool: "blunt", melee: true, damage: [1, 1], accuracy: 0.6, expoStrength: 1, charges: 2, chargeOptional: true, rechargePerCycle: true, dirtyChance: 0.25, repairChance: 0.12, ...STUN_STICK_OUTCOMES },
       blaster: { injuryPool: "bullet", gun: true, damage: [2, 3], accuracy: 0.5, expoStrength: 1, charges: 3, dirtyChance: 0, repairChance: 0.12, ...BLASTER_OUTCOMES },
       customized_blaster: { injuryPool: "bullet", gun: true, damage: [2, 3], accuracy: 0.5, expoStrength: 2, charges: 3, dirtyChance: 0, repairChance: 0.12, ...BLASTER_OUTCOMES },
       natamy_riffle: { injuryPool: "bullet", gun: true, damage: [2, 4], mushDamage: [6, 13], accuracy: 0.5, expoStrength: 1, charges: 3, dirtyChance: 0, repairChance: 0.12, ...NATAMY_RIFLE_OUTCOMES },
@@ -816,6 +820,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   creative: { refundOdds: 0.5 },
   anticPerfume: { immuneCycles: 2 },
   strongSkin: { resistOdds: 0.5 },
+  // Owner, 2026-12-05: Cold Blooded gains 3 AP per Mush or hostile death in the room; a combat hit gives x1.25 on the next attack.
+  coldBlood: { ap: 3, successFactor: 1.25 },
   // Owner, 2026-10-31 (#145): real time, not cycles.
   inactivity: { inactiveAfterHours: 24, superAfterHours: 48 },
   logistics: { ap: 1 },
@@ -965,6 +971,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
       "third_degree_90_injury",
       "lodged_bullet_injury",
       "stiff_neck_injury",
+      "stunned_injury",
     ],
     // What a "random injury" combat outcome draws from (attack.ts). Owner, 2026-11-20: never Stiff Neck.
     combatInjuries: [
@@ -995,7 +1002,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
       "third_degree_90_injury",
     ],
     // Owner, 2026-11-21: the pool a weapon's random injury draws from, by its `injuryPool`. Placeholder contents
-    // (Claude's pick, by kind of wound); no weapon uses blunt yet.
+    // (Claude's pick, by kind of wound); blunt is the Stun Stick's.
     bladeInjuries: ["haemorrhage_injury", "critical_haemorrhage_injury", "busted_arm_joint_injury", "torn_tongue_injury", "punctured_lung_injury", "liver_disfunction_injury", "missing_finger_injury", "shredded_hand_injury"],
     bulletInjuries: ["haemorrhage_injury", "punctured_lung_injury", "broken_shoulder_injury", "mashed_foot_injury", "damaged_ears_injury", "lodged_bullet_injury", "shattered_arm_injury"],
     explosiveInjuries: ["burnt_hand_injury", "third_degree_50_injury", "damaged_ears_injury", "destroyed_ears_injury", "mashed_foot_injury", "head_trauma_injury", "shredded_hand_injury", "shattered_arm_injury"],
@@ -1038,6 +1045,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
       // Owner, 2026-11-21: 12-20 cycles.
       {label: "cat_allergy_disease", type: "disease", durationMin: 12, durationMax: 20},
       ...["broken_nose_injury", "damaged_ears_injury", "destroyed_ears_injury", "torn_tongue_injury", "open_air_brain_injury", "head_trauma_injury", "haemorrhage_injury", "critical_haemorrhage_injury", "busted_arm_joint_injury", "punctured_lung_injury", "bruised_shoulder_injury", "mashed_foot_injury", "broken_shoulder_injury", "burnt_hand_injury", "burned_arm_injury", "third_degree_50_injury", "third_degree_90_injury", "lodged_bullet_injury", "broken_foot_injury", "broken_leg_injury", "unusable_legs_injury", "liver_disfunction_injury", "broken_ribs_injury", "broken_finger_injury", "missing_finger_injury", "shattered_shoulder_injury", "shredded_hand_injury", "shattered_arm_injury", "missing_teeth_injury"].map((label) => ({ label, type: "injury" })),
+      // Owner, 2026-12-05: from a charged Stun Stick; wears off at the next cycle change.
+      {label: "stunned_injury", type: "injury", durationMin: 1, durationMax: 1},
       // Owner, 2026-11-20: unlike the other injuries, Stiff Neck wears off after 4 cycles.
       {label: "stiff_neck_injury", type: "injury", durationMin: 4, durationMax: 4}],
     allDisorderStats: [{type: "disorder", resistance: 8}],
