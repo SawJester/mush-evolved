@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { moderateChat, moderateName } from "../src/moderation.ts";
+import { moderateChat, moderateName, SLUR_FILTER, wordFilter } from "../src/moderation.ts";
+import { SLURS, TEST_WORD } from "../src/slurList.ts";
 import { MAX_CHAT_LENGTH, MAX_CHAT_LINES } from "../src/chat.ts";
 
 describe("moderateChat", () => {
@@ -31,17 +32,85 @@ describe("moderateChat", () => {
     });
   });
 
-  it("masks blocked words case-insensitively, whole words only", () => {
-    expect(moderateChat("Darn it, DARN", ["darn"])).toEqual({ ok: true, text: "**** it, ****" });
-    expect(moderateChat("darned", ["darn"])).toEqual({ ok: true, text: "darned" });
+  it("masks words passed in case-insensitively, whole words only", () => {
+    const darn = wordFilter(["darn"]);
+    expect(moderateChat("Darn it, DARN", darn)).toEqual({ ok: true, text: "**** it, ****" });
+    expect(moderateChat("darned", darn)).toEqual({ ok: true, text: "darned" });
   });
 
-  // Known gap for French and Spanish (i18n): `\b` treats é and ñ as non-word characters, so a
-  // blocked word that starts or ends with an accented letter is never masked. Fix moderation.ts
-  // (e.g. Unicode-aware boundaries with the `u` flag), then change `it.fails` to `it`.
-  it.fails("masks blocked words that start or end with an accented letter", () => {
-    expect(moderateChat("un café ici", ["café"])).toEqual({ ok: true, text: "un **** ici" });
-    expect(moderateChat("une étoile", ["étoile"])).toEqual({ ok: true, text: "une ******" });
+  it("masks words that start or end with an accented letter, with or without the accent", () => {
+    const words = wordFilter(["café", "étoile"]);
+    expect(moderateChat("un café ici", words)).toEqual({ ok: true, text: "un **** ici" });
+    expect(moderateChat("une étoile", words)).toEqual({ ok: true, text: "une ******" });
+    expect(moderateChat("ÉTOILE! (cafe)", words)).toEqual({ ok: true, text: "******! (****)" });
+    expect(moderateChat("décafé", words)).toEqual({ ok: true, text: "décafé" });
+  });
+
+  it("masks the made-up test word by default", () => {
+    expect(moderateChat(`oh ${TEST_WORD}`)).toEqual({ ok: true, text: `oh ${"*".repeat(TEST_WORD.length)}` });
+  });
+});
+
+// The list's own words come from slurList.ts, so this file doesn't spell them out.
+describe("the slur list (#325)", () => {
+  const masked = (s: string) => "*".repeat(s.length);
+  const mask = (s: string) => SLUR_FILTER.mask(s);
+  const LEET: Record<string, string> = { a: "4", e: "3", i: "1", o: "0" };
+  // Letters that collapse to one when repeated (slurList.ts), so tripling one still matches.
+  const COLLAPSES_TO_ONE = /[^begolst\P{L}]/u;
+
+  it("masks every listed word in any case, inside a sentence", () => {
+    for (const { word } of SLURS) {
+      expect(mask(`you ${word}.`), word).toBe(`you ${masked(word)}.`);
+      expect(mask(word.toUpperCase()), word).toBe(masked(word));
+    }
+  });
+
+  it("masks plural, leetspeak and repeated-letter forms", () => {
+    for (const { word } of SLURS) {
+      expect(mask(`${word}s`).startsWith(masked(word)), `${word}s`).toBe(true);
+      const leet = word.replace(/[aeio]/, (c) => LEET[c]!);
+      expect(mask(leet), leet).toBe(masked(leet));
+      const i = word.search(COLLAPSES_TO_ONE);
+      const repeated = word.slice(0, i) + word[i]!.repeat(3) + word.slice(i + 1);
+      expect(mask(repeated), repeated).toBe(masked(repeated));
+    }
+  });
+
+  it("masks listed words written without their accents", () => {
+    for (const { word } of SLURS.filter((e) => /[^\p{ASCII}]/u.test(e.word))) {
+      const bare = word.normalize("NFD").replace(/\p{M}/gu, "");
+      expect(mask(bare), bare).toBe(masked(bare));
+    }
+  });
+
+  it.each(SLURS.flatMap((e) => e.whitelist ?? []))("leaves the whitelisted innocent word %j alone", (term) => {
+    expect(mask(`a ${term} b`)).toBe(`a ${term} b`);
+  });
+
+  it("leaves swearing alone", () => {
+    for (const s of ["shit, fuck this", "merde, putain", "mierda, joder", "bastard", "salope", "puta"]) expect(mask(s)).toBe(s);
+  });
+
+  it("leaves innocent words in en/fr/es alone, including near-misses of listed words", () => {
+    const innocent = [
+      "je suis en retard", // late
+      "un retardateur", // a timer
+      "el gato negro", // black
+      "Kike y Paco",
+      "un tapete rojo", // a rug
+      "youpi !",
+      "un fagot de bois",
+      "el pedal del freno",
+      "la trisomie 21",
+      "le Níger",
+      "elle est folle",
+      "Scunthorpe",
+      "my abonnement",
+      "Ninja, niggle, Nigeria",
+      "spasm, transit, mongoose",
+    ];
+    for (const s of innocent) expect(mask(s)).toBe(s);
   });
 });
 

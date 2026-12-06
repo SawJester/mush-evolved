@@ -7,7 +7,8 @@
   "main": "src/index.ts",
   "types": "src/index.ts",
   "dependencies": {
-    "@mush2/assets": "*"
+    "@mush2/assets": "*",
+    "obscenity": "^0.4.6"
   },
   "scripts": {
     "test": "vitest run --fsModuleCache --testTimeout=30000",

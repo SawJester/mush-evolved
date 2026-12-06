@@ -2,7 +2,7 @@
 // server checks every name with `checkDisplayName`; the client may call it too,
 // for feedback before sending.
 
-import { moderateName } from "./moderation.ts";
+import { moderateName, SLUR_FILTER, type WordFilter } from "./moderation.ts";
 import { MAX_NAME_LENGTH } from "./protocol.ts";
 
 /** Why a display name was refused. Error codes, translated by the client. */
@@ -11,13 +11,16 @@ export type DisplayNameError = "name_empty" | "name_too_long" | "name_rejected";
 /**
  * A display name as it would be stored: whitespace runs folded to one space,
  * trimmed, at most MAX_NAME_LENGTH characters, and unchanged by name
- * moderation (a name with a link or a blocked word is refused, not masked).
+ * moderation (a name with a link or a slur is refused, not masked; swearing is allowed).
  */
-export function checkDisplayName(raw: string): { ok: true; name: string } | { ok: false; reason: DisplayNameError } {
+export function checkDisplayName(
+  raw: string,
+  filter: WordFilter = SLUR_FILTER,
+): { ok: true; name: string } | { ok: false; reason: DisplayNameError } {
   const name = raw.replace(/\s+/g, " ").trim();
   if (!name) return { ok: false, reason: "name_empty" };
   if (name.length > MAX_NAME_LENGTH) return { ok: false, reason: "name_too_long" };
-  if (moderateName(name) !== name) return { ok: false, reason: "name_rejected" };
+  if (moderateName(name, filter) !== name) return { ok: false, reason: "name_rejected" };
   return { ok: true, name };
 }
 

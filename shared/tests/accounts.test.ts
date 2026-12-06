@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkDisplayName } from "../src/accounts.ts";
+import { wordFilter } from "../src/moderation.ts";
+import { SLURS } from "../src/slurList.ts";
 import { MAX_NAME_LENGTH } from "../src/protocol.ts";
 
 describe("checkDisplayName", () => {
@@ -22,8 +24,13 @@ describe("checkDisplayName", () => {
   });
 
   it("refuses rather than masks a name moderation would change", () => {
-    expect(checkDisplayName("zorblaxt happens")).toEqual({ ok: false, reason: "name_rejected" });
+    expect(checkDisplayName("blorp happens", wordFilter(["blorp"]))).toEqual({ ok: false, reason: "name_rejected" });
     expect(checkDisplayName("www.spam.test")).toEqual({ ok: false, reason: "name_rejected" });
     expect(checkDisplayName("Chun​")).toEqual({ ok: false, reason: "name_rejected" });
+  });
+
+  it("refuses a name with a listed slur, and allows swearing (#325)", () => {
+    expect(checkDisplayName(`Captain ${SLURS[0]!.word}`)).toEqual({ ok: false, reason: "name_rejected" });
+    expect(checkDisplayName("Shit Happens")).toEqual({ ok: true, name: "Shit Happens" });
   });
 });
