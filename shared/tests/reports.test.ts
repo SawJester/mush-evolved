@@ -49,7 +49,7 @@ describe("reporting a fire", () => {
     const after = mustApply(s, "p0", { type: "report_fire" });
     expect(player(after, "p0").ap).toBe(ap);
     expect(after.reports).toEqual([{ kind: "fire", room: HERE, by: "p0" }]);
-    expect(globalSystem(after).at(-1)).toEqual({ key: "fireReported", params: { name: player(s, "p0").character, room: HERE } });
+    expect(globalSystem(after).at(-1)).toMatchObject({ key: "fireReported", params: { name: player(s, "p0").character, room: HERE } });
     // Reported once: nobody can report it again.
     expect(offered(after, "p1")).not.toContainEqual({ type: "report_fire" });
   });
@@ -116,7 +116,7 @@ describe("reporting a broken door", () => {
     breakDoor(s, ELSEWHERE_DOOR);
     expect(offered(s, "p0").filter((a) => a.type === "report_door")).toEqual([{ type: "report_door", door: HERE_DOOR }]);
     const after = mustApply(s, "p0", { type: "report_door", door: HERE_DOOR });
-    expect(globalSystem(after).at(-1)).toEqual({
+    expect(globalSystem(after).at(-1)).toMatchObject({
       key: "doorReported",
       params: { name: player(s, "p0").character, room: HERE, other: HERE_TO },
     });

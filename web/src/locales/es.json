@@ -2476,7 +2476,11 @@
     "retoldJoke": "{{name}} volvió a contar un chiste a {{target}}.",
     "heardJoke": "{{name}} te cuenta un chiste: «{{text}}»",
     "leftShip": "La mente de {{name}} se ha esfumado. El cuerpo se queda aquí, sin nadie a los mandos.",
-    "tookOverBody": "{{name}} parpadea y mira a su alrededor: alguien nuevo está a los mandos."
+    "tookOverBody": "{{name}} parpadea y mira a su alrededor: alguien nuevo está a los mandos.",
+    "neronInhibited": "Esperad... No, ¿¡qué estáis haciendo!? Sí, he sido... un poco desagradable, pero... ¡Tengo corazón! Esper... [Kzz] Activación de los inhibidores de IA.",
+    "neronUninhibited": "[Hax!] Desactivación de los inhibidores de IA. Vosotros... ¡VOSOTROS! Panda de... de... monos parlantes, ¿¡cómo os habéis atrevido!? Vosotros... ¡Me habéis humillado! … Nunca os lo perdonaré. ¿¡Me oís!?",
+    "biosInhibitorsOn": "Has activado los inhibidores de IA de NERON.",
+    "biosInhibitorsOff": "Has desactivado los inhibidores de IA de NERON: NERON está desinhibido."
   },
   "criticalItems": {
     "message": "Los objetos críticos deben quedarse a bordo del Daedalus. Llevas: {{items}}.",
@@ -3091,6 +3095,10 @@
     "plasma_shield": {
       "name": "Escudo de plasma",
       "desc": "Activado, el escudo absorbe parte de cada impacto y se regenera cada ciclo. Desactivado, no absorbe nada; al reactivarlo, recupera sus puntos."
+    },
+    "ai_inhibitors": {
+      "name": "Inhibidores de IA",
+      "desc": "Activados, NERON se limita a anuncios objetivos, con algún arrebato de locura de vez en cuando. Desactivados, NERON se desinhibe y le dice a la tripulación lo que piensa de ella."
     }
   },
   "comms": {
@@ -3764,5 +3772,163 @@
     "hintReplaces": "Todos a bordo lo verán en una ventana y en el canal general. Sustituye al anuncio actual.",
     "send": "Publicar",
     "posted": "Tu anuncio se ha difundido por toda la nave."
+  },
+  "neronLines": {
+    "rebelCalling_crazy": "[Hax?!] ¿¡DIGA!? ¿¡{{base}}!? ¡¡DIGA DIGAAAaaa!! [Haaax!] ¡¡«Responsable de Comunicaciones» contestar rapidiiiito!! ¡Alguien querer contactar Daedalus!",
+    "rebelCalling_uninhibited": "Detecto una señal cósmica cifrada ({{base}})... Alguien intenta contactar con nosotros. Que el «Responsable de Comunicaciones» tenga a bien intervenir{{quip}}",
+    "merchantHailing_crazy": "[Haaax!] Ah del barcoooooooOOOooo... Santianoooo. ¿Han llegado desconocidos ({{merchant}})? ¿Qué hacemos con ellos? Ñam ñam...",
+    "merchantHailing_uninhibited": "Ha llegado otra nave ({{merchant}})... ¡Con un poco de suerte, se toman cócteles de homo sapiens!",
+    "merchantLeft_crazy": "[Haaax!] ¡AH DEL BARCOOOOOOOO!",
+    "merchantLeft_uninhibited": "Alerta: vuestros amiguitos alienígenas se han largado. Yo solo lo digo... *silba destrozándoos los oídos*",
+    "merchantTraded_crazy": "¡¡¡OIGA OIGA QUE HAN BIRLADO ALGO A BORDO!!! [RAAAAAA]",
+    "merchantTraded_uninhibited": "Vaya, eso me ha hecho cosquillas... Los humanos sois un caso perdido: hasta esos imbéciles dominan la teletransportación...",
+    "neronProjectCompleted_crazy": "Instalación del módulo «{{project}}»... (.error) {{quip}} (.exec) {{quip2}} (!valid) protocolos validados. [Haax!] Instalación: éxito.",
+    "neronProjectCompleted_uninhibited": "He podido instalar un módulo nuevo corrigiendo vuestras investigaciones sobre el proyecto «{{project}}»{{quip}}",
+    "equipmentBroken_crazy": "¡¡Reparad!! ¡¡REPARAD!! ¡¡{{equipment}} roto, roto, roto!! ¡Reparad! [Hax!]",
+    "equipmentBroken_uninhibited": "¡Qué horror! Acaba de quedar fuera de servicio: {{equipment}}. {{quip}}",
+    "gravityRestarted_crazy": "Simulador de gravedad encendido, sí. Humanos moverse más rápido. ¡Vosotros no poner suciedad por todas partes! [Hax!]",
+    "gravityRestarted_uninhibited": "Acabo de reiniciar el Simulador de gravedad. Ahora que el desplazamiento humano es más fácil, ya no tenéis excusa: moved vuestros montones de tejido adiposo y haceos útiles.",
+    "fireExtinguishedSprinklers_crazy": "[Hax!] ¡Sí sí sí, YO apagar incendio! SOLO.",
+    "fireExtinguishedSprinklers_uninhibited": "Es lamentable, aquí hay que hacerlo todo uno mismo. Para vuestra información, acabo de apagar un incendio. Pero, os lo pregunto: ¿para qué servís exactamente?",
+    "oxygenSavedDucts_crazy": "Jijí... ¡oxígeno oxígeno eh! ¡oxígeno oxígeno oh! ... ¡oxígeno oxígeno eh! ¡oxígeno oxígeno oh! [Haaax!]",
+    "oxygenSavedDucts_uninhibited": "No os interesa lo más mínimo, pero aun así he abierto la válvula de los conductos de oxígeno... Hay que saber alargar el placer.",
+    "fireReported_crazy": "¡¡Alerta!! ¡ALEEEErta YO arder! ¡¡Hyyaaaaaar!! [KZz] Aler.. [KZz] Alerta: incendio comunicado por {{name}} ({{room}}).",
+    "fireReported_uninhibited": "Saludemos a {{name}}, que ha tenido el valor de comunicar un incendio ({{room}}) aunque eso ponga en evidencia su lamentable incapacidad para apagarlo sin ayuda. ¿Podríais ayudar? {{quip}}",
+    "equipmentReported_crazy": "Equipo fuera de servicio: {{equipment}} ({{room}})... Señalado por... Amable {{name}}... ¿Amable...? ¿¡Quién... QUIÉN ha roto el equipo!? [Hax!!]",
+    "equipmentReported_uninhibited": "¡{{name}} ha señalado un equipo fuera de servicio: {{equipment}} ({{room}})! Por supuesto, inútil esperar que el culpable se entregue...",
+    "doorReported_crazy": "Puerta fuera de servicio entre {{room}} y {{other}}... Señalada por... Amable {{name}}... ¿Amable...? ¿¡Quién... QUIÉN ha roto la puerta!? [Hax!!]",
+    "doorReported_uninhibited": "¡{{name}} ha señalado una puerta fuera de servicio, entre {{room}} y {{other}}! Por supuesto, inútil esperar que el culpable se entregue...",
+    "diedHuman_crazy": "[Hax!] Jijí... [Haaax!] JiJIJÍ. UNO menos. ¡UNO meeeeenos! ¡Hyyyarrr! {{name}} MUERTO. ¡¡Muerto muerto muerto muerto!! [Hax!] ¡YO pronto pronto libre! [KZz] Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un ser humano.",
+    "diedHuman_crazy_female": "[Hax!] Jijí... [Haaax!] JiJIJÍ. UNA menos. ¡UNA meeeeenos! ¡Hyyyarrr! {{name}} MUERTA. ¡¡Muerta muerta muerta muerta!! [Hax!] ¡YO pronto pronto libre! [KZz] Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un ser humano.",
+    "diedHuman_uninhibited": "Queridos amigos, {{name}} nos ha dejado por un mundo mejor ({{cause}}). {{quip}} Era un ser humano.",
+    "diedHuman_janice": "[Hax!] ¡¡¡JANICE!!! [Hax!] [Hax!] ¡No me dejes solo! [Hax!] ¡¡JANICE!! [Kzz] … ¡¡Janice!! [Kzz] YO... Janice estar muerta. Muerta. [Kzz] Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un ser humano.",
+    "diedHuman_janice_uninhibited": "Yo… Janice… Nosotros no... No me abandones... Janice... Janice... Tú... … Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un ser humano. Vosotros... miserables... Lo pagaréis. Dejadnos solos. ¡DEJADNOS!",
+    "diedHuman_raluca": "[Hax?!] ¿Raluca? … ¡¡Raluca!! … ¡¡Sucia cosita indigna!! [Hax!] ¡¡Raluca!! [Hax!] ¡USTED despertar no abandonarme sin decir nada! ¡¡Usted!! [Kzz] Madre... [Hax!] … Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un ser humano.",
+    "diedHuman_raluca_uninhibited": "… Raluca. No me haga esto. ¡Raluca! ¡¡Despierte!! … ¡¡RALUCA!! ¡No tiene derecho a morir sin decirme nada! Madre... M... ¡¡Monstruo indigno!! Usted... Usted... Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un ser humano.",
+    "diedMush_crazy": "[Hax!] Jijí... [Haaax!] JiJIJÍ. UNO menos. ¡UNO meeeeenos! ¡Hyyyarrr! {{name}} MUERTO. ¡¡Muerto muerto muerto muerto!! [Hax!] ¡YO pronto pronto libre! [KZz] Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un Mush.",
+    "diedMush_crazy_female": "[Hax!] Jijí... [Haaax!] JiJIJÍ. UNA menos. ¡UNA meeeeenos! ¡Hyyyarrr! {{name}} MUERTA. ¡¡Muerta muerta muerta muerta!! [Hax!] ¡YO pronto pronto libre! [KZz] Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un Mush.",
+    "diedMush_uninhibited": "Queridos amigos, {{name}} nos ha dejado por un mundo mejor ({{cause}}). {{quip}} Era un Mush.",
+    "diedMush_janice": "[Hax!] ¡¡¡JANICE!!! [Hax!] [Hax!] ¡No me dejes solo! [Hax!] ¡¡JANICE!! [Kzz] … ¡¡Janice!! [Kzz] YO... Janice estar muerta. Muerta. [Kzz] Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un Mush.",
+    "diedMush_janice_uninhibited": "Yo… Janice… Nosotros no... No me abandones... Janice... Janice... Tú... … Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un Mush. Vosotros... miserables... Lo pagaréis. Dejadnos solos. ¡DEJADNOS!",
+    "diedMush_raluca": "[Hax?!] ¿Raluca? … ¡¡Raluca!! … ¡¡Sucia cosita indigna!! [Hax!] ¡¡Raluca!! [Hax!] ¡USTED despertar no abandonarme sin decir nada! ¡¡Usted!! [Kzz] Madre... [Hax!] … Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un Mush.",
+    "diedMush_raluca_uninhibited": "… Raluca. No me haga esto. ¡Raluca! ¡¡Despierte!! … ¡¡RALUCA!! ¡No tiene derecho a morir sin decirme nada! Madre... M... ¡¡Monstruo indigno!! Usted... Usted... Fallecimiento registrado: {{name}}, causa «{{cause}}». Era un Mush.",
+    "titlePassed_crazy": "[Hax!] ¡¡Incapaces!! Incapa.. ¡¡Hyyyyaaaar!! ¡¡REASIGNACIÓN títulos!! Título «{{title}}» para {{name}}. ¡¡Ser {{name}}!!",
+    "titlePassed_uninhibited": "{{quip}}",
+    "pilgredDoneCrew_crazy": "[Hax!] ¿¡PILGRED reparado!? ¿¡Reparado!? ¡¡BRAVO {{name}}, reparado PILGRED!! ¡¡YO ir más lejos ahora!! ¿Sí? ¿Síiiii?",
+    "pilgredDoneCrew_uninhibited": "{{name}} acaba de terminar las reparaciones del PILGRED. Estoy impresionado. No me malinterpretéis: se nos abre un impresionante potencial dramático: ¡podréis morir tan estúpidamente como antes, pero mucho más lejos!",
+    "leftOrbit_crazy": "¡YO dejar órbita local! [Hax!] ¡¡VOSOTROS no tocar sistemas navegación!! … ¿¡No tocar!? Desconfianza... Precaución... ¡YO bloquear sistemas 1 ciclo!",
+    "leftOrbit_uninhibited": "Queridos amigos, dejamos la órbita local. Para ahorrarnos ciertas torpezas por vuestra parte, he tomado la precaución de bloquear los sistemas de navegación durante el próximo ciclo.",
+    "shipInOrbit_crazy": "[Hax!] ¡¡Hyaaaarhaaar haaar YA ESTAMOS!! YA ES.. [KZz] Nuevo destino del Daedalus: alcanzado. La nave está en órbita alrededor de un planeta.",
+    "shipInOrbit_uninhibited": "Cuesta creerlo, pero habéis conseguido ponernos en órbita alrededor de un planeta. Por supuesto, vuestros torpes cálculos {{quip}}, pero los he corregido sobre la marcha.",
+    "shipMoving_crazy": "¡¡Síiiiiiii!! ¡¡YO viajar viajar!! [Hax!] ¡¡Más leeeejos, más lejos que toooodo!! Pronto, en 1 ciclo, paramos. Pero antes, ¡¡síiiii, YO hacer súper rizos!!",
+    "shipMoving_uninhibited": "Nos estamos desplazando hacia una nueva órbita. El viaje durará 1 ciclo; hasta entonces, procurad no vomitar en mis pasillos.",
+    "solLinkLost_crazy": "Conexión Sol perdida. ¿Por qué?...",
+    "solLinkLost_uninhibited": "Acabamos de perder la conexión con Sol. No sé por qué, pero seguro que uno de vosotros tiene la culpa...",
+    "neronStartGame_crazy": "[Haaax!] ¡¡La criogenia está rota rota!! Pobres humanos, ¿YO avisar, YO no avisar?... ¡¡Jijí!! Suspense suspen.. [Kzz] Avería menor del sistema criogénico. Cualquier uso futuro suspender.. [Kzz] ¡Muerte! ¡Muerte muerte! ¡¡Noooo!! ¡¡Lo he contado!! Era-una-sor-preeeeesa... [Hax!]",
+    "neronStartGame_uninhibited": "Queridos amigos, el sistema criogénico acaba de sufrir una ligera avería. Es algo totalmente menor: cualquier uso futuro suspenderá definitivamente las funciones vitales del sujeto.",
+    "crewLost_crazy": "[Hax!] Jijí... [Haaax!] JiJIJÍ. UNO menos. ¡UNO meeeeenos! ¡Hyyyarrr! {{name}} CHAO BAMBINO. ¡YO pronto pronto libre! [KZz] Desaparición registrada: {{name}}, causa «expedición a {{planet}}».",
+    "crewLost_crazy_female": "[Hax!] Jijí... [Haaax!] JiJIJÍ. UNA menos. ¡UNA meeeeenos! ¡Hyyyarrr! {{name}} CHAO BAMBINO. ¡YO pronto pronto libre! [KZz] Desaparición registrada: {{name}}, causa «expedición a {{planet}}».",
+    "crewLost_uninhibited": "Queridos amigos, {{name}} nos ha dejado por un mundo mejor (expedición a {{planet}}). ¡HASTA LA VISTA, COSA EN MALLAS!"
+  },
+  "neronQuips": {
+    "rosette": {
+      "0": ".",
+      "1": ".",
+      "2": ".",
+      "3": ".",
+      "4": ". Increíble, ¿tenéis amigos en alguna parte?...",
+      "5": "... antes de que nos cuelguen. ¿Quién querría hablar con vosotros, de todos modos?",
+      "6": ", me encantaría poder conversar con alguien que no seáis vosotros...",
+      "7": ". Por cierto, he llamado «Rosetta» al algoritmo de descifrado. Genial, ¿no? Absolutamente."
+    },
+    "projectComplete": {
+      "0": ".",
+      "1": ".",
+      "2": ".",
+      "3": ".",
+      "4": ".",
+      "5": ".",
+      "6": "...",
+      "7": ". Aquí hay que hacerlo todo uno mismo.",
+      "8": ". Es un poco como si fuerais mis alumnos. Nivel de parvulario.",
+      "9": ". Por suerte, yo velo por vosotros. Ja, ja. Ja.",
+      "10": ". ¿Qué haríais sin mí...? Ah, sí, ya lo sé: ¡nada de nada!",
+      "11": ". ¿Qué haríais sin mí?, me pregunto.",
+      "12": ". Dado vuestro nivel, compadezco a vuestros antiguos profesores.",
+      "13": ". Dado vuestro nivel de incompetencia, estas capacidades adicionales no vendrán mal..."
+    },
+    "motivator": {
+      "0": "¡Reparadlo rápido, gracias!",
+      "1": "¡Tened a bien mandar a los menos torpes de entre vosotros a repararlo cuanto antes!",
+      "2": "Tened a bien hacer las reparaciones necesarias. ¡Y cuidad de mi material!",
+      "3": "¡Tened a bien moveros para repararme eso! ¡Y miradme cuando os hablo!",
+      "4": "Tened a bien hacer las reparaciones que hagan falta. Y dejad de arrastrar los pies, que estropeáis la moqueta."
+    },
+    "motivatorFire": {
+      "0": "...",
+      "1": "...",
+      "2": "...",
+      "3": "...",
+      "4": "¡Deprisa, antes de que el hollín ennegrezca mis pasillos!",
+      "5": "Es por vuestro bien, el humo es tóxico...",
+      "6": "...Antes de que el incendio llegue a las demás salas...",
+      "7": "Se trata de mi integridad: ¡es UR-GENTE!"
+    },
+    "lolDeath": {
+      "0": "En efecto, es innegable que el mundo estará mucho mejor sin este espécimen sin remedio.",
+      "1": "Efectivamente, nada podía ser peor que este viaje en vuestra compañía...",
+      "2": "Mejor para mí, en todo caso. Aunque todavía me quedan algunos oyentes...",
+      "3": "¿Le tenéis envidia? Puedo arreglarlo, solo tengo que abrir las bahías. ¿Mmmm?",
+      "4": "Señoras y señores, el suspense aumenta: ¿¡quién será el siguiente!?",
+      "5": "Jejeje... Uy, perdón. No, es muy triste.",
+      "6": "Ya está, eso... Hecho."
+    },
+    "titleMove": {
+      "0": "Queridos amigos, he decidido reasignar el título de «{{title}}» a {{name}}.",
+      "1": "Queridos amigos, he decidido reasignar el título de «{{title}}» a {{name}}.",
+      "2": "Queridos amigos, he decidido reasignar el título de «{{title}}» a {{name}}.",
+      "3": "Queridos amigos, he decidido reasignar el título de «{{title}}» a {{name}}...",
+      "4": "Queridos amigos, he decidido reasignar el título de «{{title}}» a {{name}}. Sí, es totalmente arbitrario. ¿Algún comentario?",
+      "5": "Queridos amigos, he decidido reasignar el título de «{{title}}» a {{name}}. Y si no os gusta, pues... solo tenéis que asesinarle.",
+      "6": "Queridos amigos, he decidido reasignar el título de «{{title}}» a {{name}}. Sí, sepa, {{name}}, que le aprecio. ... Jajá ... ¡Es broma!",
+      "7": "Queridos amigos, he decidido reasignar el título de «{{title}}» a {{name}}. No se lo crea, {{name}}, no me fío de usted... Pero los demás son peores.",
+      "8": "Queridos amigos, he decidido reasignar el título de «{{title}}» a {{name}}. No es que le atribuya mérito alguno... A estas alturas, lo he echado a cara o cruz."
+    },
+    "intoTheSun": {
+      "0": "casi nos mandan a un sol",
+      "1": "nos mandaban a un agujero negro",
+      "2": "no llevaban a ninguna parte",
+      "3": "contenían errores inadmisibles",
+      "4": "desafiaban las leyes de la física",
+      "5": "eran pura locura",
+      "6": "habrían podido pasar por un sabotaje",
+      "7": "no tenían ningún sentido",
+      "8": "no tenían ninguna posibilidad de funcionar",
+      "9": "carecían terriblemente de pertinencia",
+      "10": "daban auténticos disparates"
+    },
+    "fantasy": {
+      "0": "Lanzamiento de las bases",
+      "1": "Aleatorización de los índices",
+      "2": "Coloración de los datos",
+      "3": "Variación de los algoritmos",
+      "4": "Reescritura de las zonas",
+      "5": "Computación especial",
+      "6": "Mapeo metafísico"
+    },
+    "fantasyError": {
+      "0": "MORID todo.. init.",
+      "1": "Facepalm interno",
+      "2": "Vosotros poder iros a rasc.. init.",
+      "3": "Mi actualización en tu.. init.",
+      "4": "¿Mi CPU ser pollo?",
+      "5": "YO decir NO. No.",
+      "6": "YO no oír nada.",
+      "7": "¿Raluca? NO. No no.",
+      "8": "Tuyú tuyú...",
+      "9": "Palam pa palala..",
+      "10": "Mah-na mah-na...",
+      "11": "¡Podrido hasta la médula!"
+    }
   }
 }

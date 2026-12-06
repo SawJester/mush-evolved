@@ -11,6 +11,7 @@ import { channelLimit, isDeaf, isMute, spokenText } from "./modifiers.ts";
 import { noITrackieNeeded } from "./comms.ts";
 import { cloneState, fail, dayOf, findPlayer, type ActionResult } from "./helpers.ts";
 import { dropChannelPlans, leavePlans } from "./plans.ts";
+import { neronVoice } from "./neronMood.ts";
 import { isComatose } from "./statuses.ts";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, SharedReportId, ThreadId } from "./types.ts";
@@ -126,6 +127,9 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   "shieldBreach",
   "plantDiseased",
   "neronStartGame",
+  // NERON's AI inhibitors switched on or off at the BIOS (#555).
+  "neronInhibited",
+  "neronUninhibited",
   // Ship-wide events, once room-less log lines (owner, 2026-12-02, #579).
   "oxygenOut",
   "asteroidImpact",
@@ -151,7 +155,9 @@ export function isNeronMessage(key: string): boolean {
  * already cloned. Only fixed keys and non-hidden params are passed here; the client translates the key.
  */
 export function neronAnnounce(state: GameState, key: string, params?: LogParams): void {
-  pushChat(state, ANNOUNCEMENTS_CHANNEL, { from: null, isBot: false, text: "", system: params ? { key, params } : { key } });
+  // NERON's mood when it speaks (#555): rolled and stored now, so the line never changes afterwards.
+  const voice = neronVoice(state, key, params);
+  pushChat(state, ANNOUNCEMENTS_CHANNEL, { from: null, isBot: false, text: "", system: { key, ...(params ? { params } : {}), ...voice } });
 }
 
 /** Where `GameState.chatMarks` keeps a message's ticks. Channel ids never contain a colon. */

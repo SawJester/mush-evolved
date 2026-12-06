@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkCatalog, flatten, pluralCategories, usedKeys, type Catalog } from "../../src/i18n/catalog.ts";
 import { findHardcodedUi, findHardcodedWire, stripComments } from "../../src/i18n/hardcoded.ts";
-import { ACTIONS, DEFAULT_CONFIG, EQUIPMENT_TYPES, ITEM_TYPES, examineFlavourKey, itemDescriptionKey } from "@mush2/shared";
+import { ACTIONS, DEFAULT_CONFIG, EQUIPMENT_TYPES, ITEM_TYPES, NERON_LINE_KEYS, QUIP_POOLS, examineFlavourKey, itemDescriptionKey } from "@mush2/shared";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const BASELINE_FILE = resolve(import.meta.dirname, "../../src/i18n/baseline.json");
@@ -273,6 +273,15 @@ describe("catalogs in web/src/locales and shared/src/locales", () => {
       extra: written.filter((k) => !all.has(k) || noOriginal.has(k)),
       staleExceptions: [...noOriginal].filter((k) => !all.has(k)),
     }).toEqual({ missing: [], extra: [], staleExceptions: [] });
+  });
+
+  // NERON's mood lines and quip pools (#555): the rules roll a quip index against QUIP_POOLS, so each pool must have
+  // exactly that many entries; fr and es follow from the check above.
+  it("every NERON mood line is written, and each quip pool has as many entries as the rules roll from", () => {
+    const written = Object.keys((en["neronLines"] ?? {}) as Catalog).filter((k) => !/_(female|male)$/.test(k)).sort();
+    expect({ missing: NERON_LINE_KEYS.filter((k) => !written.includes(k)), extra: written.filter((k) => !NERON_LINE_KEYS.includes(k)) }).toEqual({ missing: [], extra: [] });
+    const quips = (en["neronQuips"] ?? {}) as Record<string, Catalog>;
+    expect(Object.fromEntries(Object.keys(quips).map((pool) => [pool, Object.keys(quips[pool]!).length]))).toEqual(QUIP_POOLS);
   });
 
   // Private glory gain lines and the endgame breakdown name every glory cause (#549); fr and es follow from the check above.
