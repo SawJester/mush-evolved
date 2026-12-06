@@ -11,6 +11,7 @@ import { IcarusPanel } from "../hud/IcarusPanel.tsx";
 import { ITrackie } from "../hud/ITrackie.tsx";
 import { LostPanel } from "../hud/LostPanel.tsx";
 import { PatrolCockpit } from "../hud/PatrolCockpit.tsx";
+import { TurretCockpit } from "../hud/TurretCockpit.tsx";
 import { signalStrength, solDb, Spectrogram } from "../hud/Spectrogram.tsx";
 import { TerminalBody } from "../hud/TerminalDialog.tsx";
 import { TerminalFrame } from "../hud/TerminalFrame.tsx";
@@ -20,7 +21,7 @@ import { useShipLayout } from "../iso/shipLayout.ts";
 import type { EquipmentView, PlayerView } from "@mush2/shared";
 import { GameFrame } from "./GameFrame.tsx";
 import { Figure, noop, Section } from "./KitSection.tsx";
-import { bodyTakenView, chatView, expeditionSamples, deadMushView, deadView, edenView, mushChatView, mushWinView, patrolHuntersView, patrolView, signalsNoAccessSample, signalsSample, terminalSamples, turretHuntersSample } from "./samples.ts";
+import { bodyTakenView, chatView, expeditionSamples, deadMushView, deadView, edenView, mushChatView, mushWinView, patrolHuntersView, patrolView, signalsNoAccessSample, signalsSample, terminalSamples, turretHuntersSample, turretSample } from "./samples.ts";
 
 function TerminalFigure({ view, terminal, note }: { view: PlayerView; terminal: EquipmentView; note?: string }) {
   const names = useNames();
@@ -47,15 +48,13 @@ export function TerminalBodiesSection() {
           <code>TerminalFrame</code>, seen by a Pilot commander at a fresh ship&apos;s terminals (with one planet found). Inside:
           the research and project lists, PILGRED, <code>PlanetList</code> (its Share button swaps the planet for{" "}
           <code>SharePlanetForm</code>), <code>CommandTerminal</code> (<code>ShipNavigation</code>,{" "}
-          <code>UnavailableButton</code>), <code>CommsCenter</code>, <code>BiosTerminal</code> and <code>TurretPanel</code>{" "}
-          (<code>HunterList</code>), the turret once more with hunters in sight.
+          <code>UnavailableButton</code>), <code>CommsCenter</code>, and <code>BiosTerminal</code>. The turrets open no window (see the cockpits).
         </>
       }
     >
       {terminalSamples.map((sample) => (
         <TerminalFigure key={sample.terminal.id} {...sample} />
       ))}
-      <TerminalFigure {...turretHuntersSample} note="with hunters attacking" />
     </Section>
   );
 }
@@ -146,11 +145,12 @@ export function PatrolSection() {
   return (
     <Section
       id="patrol"
-      heading="Patrol cockpit"
+      heading="Patrol cockpit and turret"
       about={
         <>
           <code>hud/PatrolCockpit.tsx</code>: what the room view shows while you fly a patrol ship (the space scene: the ship,
-          the hunters to aim at, one Shoot button, and the ship&apos;s other actions), in the game screen&apos;s room view.
+          the hunters to aim at, one Shoot button, and the ship&apos;s other actions), in the game screen&apos;s room view.{" "}
+          <code>hud/TurretCockpit.tsx</code>: the same scene mirrored, while a turret&apos;s window is open.
         </>
       }
       row="m2k-stack"
@@ -165,6 +165,12 @@ export function PatrolSection() {
           <GameFrame panel="room" room={<PatrolCockpit view={patrolHuntersView} ship={huntedShip} layout={layout} onAction={noop} />} />
         </Figure>
       )}
+      <Figure caption="At a turret, no hunters">
+        <GameFrame panel="room" room={<TurretCockpit {...turretSample} layout={layout} onAction={noop} onLeave={noop} />} />
+      </Figure>
+      <Figure caption="At a turret, hunters in sight">
+        <GameFrame panel="room" room={<TurretCockpit {...turretHuntersSample} layout={layout} onAction={noop} onLeave={noop} />} />
+      </Figure>
     </Section>
   );
 }

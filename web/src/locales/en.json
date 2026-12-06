@@ -3317,6 +3317,8 @@
   },
   "turret": {
     "label": "Hunters in range",
+    "manning": "At the turret",
+    "leave": "Leave the turret",
     "none": "No hunters in sight.",
     "hunter": "{{kind}} {{index}}",
     "kinds": {

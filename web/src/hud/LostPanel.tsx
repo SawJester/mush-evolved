@@ -24,7 +24,7 @@ export function LostPanel({ view, onShareReport }: Props) {
   // The latest report is the one you got lost on.
   const report = view.expeditions.at(-1);
   return (
-    <section className="iso-room patrol-cockpit lost-panel" aria-label={names.room(view.you.room)}>
+    <section className="iso-room space-cockpit patrol-cockpit lost-panel" aria-label={names.room(view.you.room)}>
       <h2>{t("expedition.lost.heading", { planet })}</h2>
       <p>{t("expedition.lost.text")}</p>
       {report && <ExpeditionTimeline expedition={null} report={report} />}
