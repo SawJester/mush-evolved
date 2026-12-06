@@ -283,6 +283,8 @@ export interface HostileStats {
   startMp: number;
   maxMp: number;
   mpPerCycle: number;
+  names?: string[]; // Names it may spawn with, picked at spawn (owner, 2026-12-06: the pirate); absent: it has none.
+  inventorySlots: number; // Items it can hold (owner, 2026-12-06); dropped to its room's floor when it dies.
   move: { cost: { ap: number } }; // Walking through an unbroken door to an adjacent room.
 }
 

@@ -13,7 +13,7 @@ import { addDisease, removeDisease } from "./diseases.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { allDoors, breakDoor } from "./doors.ts";
 import { revealHybrid } from "./fruits.ts";
-import { INTRUDER, spawnHostile } from "./hostiles.ts";
+import { INTRUDER, PIRATE, giveHostileItem, spawnHostile } from "./hostiles.ts";
 import { contaminate } from "./infection.ts";
 import { ITEM_TYPES, isItemTypeId } from "./itemTypes.ts";
 import { newItemId } from "./items.ts";
@@ -30,7 +30,7 @@ import type { DeepReadonly, DoorId, GameConfig, GameState, PlayerId, PlayerState
 export type KubeArgKind = "none" | "number" | "ailment" | "item" | "room" | "door" | "sector";
 
 /** The window's tabs. */
-export type KubeGroup = "health" | "items" | "travel" | "destinations";
+export type KubeGroup = "health" | "items" | "hostiles" | "travel" | "destinations";
 
 interface KubeOp {
   group: KubeGroup;
@@ -62,7 +62,7 @@ const arriveAt = (ending: "sol" | "eden", logKey: "returnedToSol" | "returnedToE
   },
 });
 
-/** Where the Superkube's `spawnHostile` puts the intruder. */
+/** Where the Superkube's `spawnHostile` and `spawnPirate` put the hostile. */
 export const HOSTILE_SPAWN_ROOM: RoomId = "SPACESHIP_BAY_A";
 
 export const KUBE_OPS = {
@@ -119,12 +119,38 @@ export const KUBE_OPS = {
   },
   // One item of the type, on the room's floor, with its start charges.
   // A hostile NPC (hostiles.ts) in Alpha Bay (owner, 2026-11-23), where it has doors to wander through (the cheat
-  // room has none): the intruder, the only kind so far.
+  // room has none): the intruder.
   spawnHostile: {
-    group: "items",
+    group: "hostiles",
     arg: "none",
     apply: (state) => {
       spawnHostile(state, INTRUDER, HOSTILE_SPAWN_ROOM);
+      return null;
+    },
+  },
+  // A pirate (owner, 2026-12-06), in Alpha Bay as the intruder, with a name and empty hands: arm it with `armHostile`.
+  spawnPirate: {
+    group: "hostiles",
+    arg: "none",
+    apply: (state) => {
+      spawnHostile(state, PIRATE, HOSTILE_SPAWN_ROOM);
+      return null;
+    },
+  },
+  // One item of the type, with its start charges, into the newest hostile's inventory (owner, 2026-12-06), to test
+  // what it drops on death. Refused with no hostile aboard or when its slots are full.
+  armHostile: {
+    group: "hostiles",
+    arg: "item",
+    apply: (state, _me, arg) => {
+      if (typeof arg !== "string" || !isItemTypeId(arg)) return "bad_argument";
+      const hostile = state.hostiles.at(-1);
+      if (!hostile) return "no_hostile";
+      const charges = startCharges(state.config, arg);
+      const item = { ...cheatItem(arg, hostile.room), id: newItemId(state), ...(charges !== undefined && { charges }) };
+      if (!giveHostileItem(state, hostile, item)) return "hostile_full";
+      state.items.push(item);
+      revealHybrid(state, arg);
       return null;
     },
   },

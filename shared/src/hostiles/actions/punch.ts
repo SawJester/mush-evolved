@@ -14,7 +14,7 @@ import { combatDamage } from "../../modifiers.ts";
 import { logPublic } from "../../log.ts";
 import { roll, rollFloat } from "../../rng.ts";
 import type { GameState, PlayerState } from "../../types.ts";
-import type { HostileState } from "../hostile.ts";
+import { hostileWho, type HostileState } from "../hostile.ts";
 
 export type PunchHostileData = { type: "punch"; target: string };
 
@@ -48,14 +48,14 @@ class PunchAction extends HostileAction<PunchHostileData> {
     const hit = roll(state, crit ? state.config.punch.crit.damage : state.config.punch.effect.damage);
     const dealt = crit ? hit : combatDamage(state, victim, hit, "hit");
     const key = crit ? "hostilePunchCrit" : hit > 0 && dealt === 0 ? "hostilePunchArmor" : "hostilePunched";
-    logPublic(state, self.room, key, { hostile: self.kind, target: victim.character });
+    logPublic(state, self.room, key, { ...hostileWho(self), target: victim.character });
     damage(state, victim, dealt, "assassinated");
     coldBloodHit(victim, dealt);
   }
 
   override fail(state: GameState, self: HostileState, data: PunchHostileData): void {
     const victim = state.players.find((p) => p.id === data.target)!;
-    logPublic(state, self.room, "hostilePunchMissed", { hostile: self.kind, target: victim.character });
+    logPublic(state, self.room, "hostilePunchMissed", { ...hostileWho(self), target: victim.character });
   }
 }
 

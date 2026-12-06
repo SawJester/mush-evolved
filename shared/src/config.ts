@@ -225,6 +225,22 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
         startMp: 12,
         maxMp: 12,
         mpPerCycle: 1,
+        // Owner, 2026-12-06: 3 slots, as a player's (a placeholder too). Filled only by tests and the Superkube so far.
+        inventorySlots: 3,
+        move: { cost: { ap: 1 } },
+      },
+      // Owner, 2026-12-06: the pirate acts like the intruder but fights with the weapons it holds. Its numbers copy the
+      // intruder's (placeholders); its names are a placeholder list.
+      pirate: {
+        hp: 14,
+        startAp: 8,
+        maxAp: 12,
+        apPerCycle: 1,
+        startMp: 12,
+        maxMp: 12,
+        mpPerCycle: 1,
+        names: ["Steve", "Bob", "Jack", "Butch", "Xor", "G"],
+        inventorySlots: 3,
         move: { cost: { ap: 1 } },
       },
     },

@@ -1,16 +1,18 @@
 // The base of a hostile NPC's own actions (../hostile.ts), one file each in this folder, like the players' in
-// shared/src/actions/. Move (move.ts) and Punch (punch.ts) so far. Like a player's `Action` but with the hostile as the actor: player actions take a whole
+// shared/src/actions/. Move (move.ts), Punch (punch.ts), Attack (attack.ts, a held weapon) and Take (take.ts) so far. Like a player's `Action` but with the hostile as the actor: player actions take a whole
 // `PlayerState`, which a hostile isn't. Each one offers candidates, prices them from config, and applies; the base
 // `HostileNpc.turn` checks the price, pays it and rolls `successChance`, as `applyAction` does for players.
 
 import type { ActionTag } from "../../actions/action.ts";
 import type { GameState } from "../../types.ts";
 import type { HostileState } from "../hostile.ts";
+import type { AttackHostileData } from "./attack.ts";
 import type { MoveHostileData } from "./move.ts";
 import type { PunchHostileData } from "./punch.ts";
+import type { TakeHostileData } from "./take.ts";
 
 /** Each hostile action's data, tagged by `type`: one member per action file. */
-export type HostileActionData = MoveHostileData | PunchHostileData;
+export type HostileActionData = MoveHostileData | PunchHostileData | AttackHostileData | TakeHostileData;
 
 /** One action and the data it would be done with. */
 export interface HostileOption {
@@ -23,6 +25,11 @@ export abstract class HostileAction<D extends HostileActionData = HostileActionD
 
   /** As a player action's: what the rules and modifiers that read tags see (an aggressive one is priced by Pacifist, stopped by a Ceasefire). */
   readonly tags: readonly ActionTag[] = [];
+
+  /** The tags of one candidate: `tags`, unless they depend on the data (a melee weapon's attack is `melee`). */
+  tagsFor(_state: Readonly<GameState>, _data: D): readonly ActionTag[] {
+    return this.tags;
+  }
 
   /** What it could do this with now. */
   abstract candidates(state: Readonly<GameState>, self: Readonly<HostileState>): D[];

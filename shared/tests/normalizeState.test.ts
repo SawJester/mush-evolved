@@ -385,6 +385,7 @@ describe("union normalizers", () => {
   const containers: { [K in Container["kind"]]: Extract<Container, { kind: K }> } = {
     player: { kind: "player", id: "p1" },
     room: { kind: "room", id: "BRIDGE" },
+    hostile: { kind: "hostile", id: "hostile:1" },
   };
   const spots: { [K in Spot["kind"]]: Extract<Spot, { kind: K }>[] } = {
     cell: [{ kind: "cell", x: 1, y: 2 }, { kind: "cell", x: 0, y: 0, sitting: false }],

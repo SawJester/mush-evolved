@@ -278,10 +278,14 @@ export function useNames() {
   const droneUpgrade = (id: string) => t(`drones.upgrades.${id}` as never, { defaultValue: id });
   /** A character's favourite song on the jukebox (#477): "Night Flowers by Rob Vivan". */
   const jukeboxSong = (character: string) => t(`jukebox.songs.${character}` as never, { defaultValue: character });
-  /** A hostile NPC's kind (shared/src/hostiles.ts), with its article, lowercase: "the intruder". */
-  const hostile = (kind: string) => t(`hostiles.kinds.${kind}` as never, { defaultValue: kind });
-  /** A hostile NPC's kind as a name on its own, for a heading: "Intruder". */
-  const hostileName = (kind: string) => t(`hostiles.names.${kind}` as never, { defaultValue: kind });
+  /** A hostile NPC's kind as a name on its own, for a heading: "Intruder"; with its own name, if it has one: "Pirate (Steve)". */
+  const hostileName = (kind: string, name?: string): string => {
+    const kindName = t(`hostiles.names.${kind}` as never, { defaultValue: kind });
+    return name === undefined ? kindName : t("hostiles.named", { kind: kindName, name });
+  };
+  /** A hostile NPC (shared/src/hostiles.ts) in a sentence: its kind with its article, lowercase ("the intruder"), or "Pirate (Steve)" for a named one (owner, 2026-12-06). */
+  const hostile = (kind: string, name?: string): string =>
+    name === undefined ? t(`hostiles.kinds.${kind}` as never, { defaultValue: kind }) : hostileName(kind, name);
   const research = (id: string): string => t(`research.names.${id}` as never, { defaultValue: id });
   const project = (id: string): string => t(`projects.names.${id}` as never, { defaultValue: id });
   const title = (id: string) => t(`titles.names.${id}` as never, { defaultValue: id });
@@ -327,7 +331,7 @@ export function useNames() {
     // Schrödinger's name defaults to the localized item name unless renamed (`params.cat`).
     if (typeof params.cat !== "string") resolved.cat = lookup("items", "body_cat");
     // A hostile NPC's kind (shared/src/hostiles.ts), with its article: "the intruder".
-    if (typeof params.hostile === "string") resolved.hostile = hostile(params.hostile);
+    if (typeof params.hostile === "string") resolved.hostile = hostile(params.hostile, typeof params.hostileName === "string" ? params.hostileName : undefined);
     if (typeof params.entry === "string") resolved.entry = t(`comms.xyloph.${params.entry}` as never, { defaultValue: params.entry });
     // A cause of death (shared/src/death.ts, #177).
     if (typeof params.cause === "string") resolved.cause = t(`deathCause.${params.cause}` as never, { defaultValue: params.cause });

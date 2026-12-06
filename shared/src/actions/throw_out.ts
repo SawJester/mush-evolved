@@ -2,7 +2,7 @@ import { Action, IN_PRESELECTION, isString, peopleHere, type ActionTag } from ".
 import { attackWithHeldWeapon } from "./attack.ts";
 import { pushing } from "../accommodation.ts";
 import { isDoorBroken } from "../doors.ts";
-import { hostileHere, hostilesHere } from "../hostiles.ts";
+import { hostileHere, hostilesHere, hostileWho } from "../hostiles.ts";
 import { isInactive } from "../inactivity.ts";
 import { logPublic } from "../log.ts";
 import { enterRoom, enteredRoom } from "../modifiers.ts";
@@ -59,8 +59,8 @@ export class ThrowOutAction extends Action<ThrowOutActionData> {
     if (hostile) {
       hostile.room = target.to;
       hostile.enteredFrom = player.room;
-      logPublic(state, player.room, "threwOutHostile", { name: player.character, hostile: hostile.kind, room: target.to });
-      logPublic(state, target.to, "hostileThrownIn", { hostile: hostile.kind, room: player.room });
+      logPublic(state, player.room, "threwOutHostile", { name: player.character, ...hostileWho(hostile), room: target.to });
+      logPublic(state, target.to, "hostileThrownIn", { ...hostileWho(hostile), room: player.room });
       return;
     }
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists

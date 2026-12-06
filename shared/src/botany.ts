@@ -10,6 +10,7 @@ import { logPublic } from "./log.ts";
 import { projectActive } from "./projects.ts";
 import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
+import { containerRoom } from "./containerRoom.ts";
 import type { GameState, ItemState, ItemView, PlantState, PlayerState, RoomId } from "./types.ts";
 
 export type PlantedPot = ItemState & { plant: PlantState };
@@ -32,9 +33,7 @@ export const isFruit = (item: Readonly<ItemState>): boolean => !!ITEM_TYPES[item
 
 /** The room a pot is in: its own, or its carrier's. */
 export function potRoom(state: Readonly<GameState>, pot: Readonly<ItemState>): RoomId {
-  if (pot.at.kind === "room") return pot.at.id;
-  const carrier = state.players.find((p) => p.id === pot.at.id);
-  return carrier!.room;
+  return containerRoom(state, pot.at)!;
 }
 
 /** Garden points pay for a botany action only on a plant in the garden (owner, 2026-10-22), when the actor has one. */
@@ -155,5 +154,5 @@ function produceFruit(state: GameState, pot: PlantedPot): void {
     produceItem(state, carrier, species);
     return;
   }
-  spawnInRoom(state, pot.at.id, species);
+  spawnInRoom(state, potRoom(state, pot), species);
 }

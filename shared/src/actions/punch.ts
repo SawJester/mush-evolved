@@ -1,7 +1,7 @@
 import { Action, IN_PRESELECTION, peopleHere, type ActionTag, isString } from "./action.ts";
 import { damage } from "../death.ts";
 import { coldBloodAttacked, coldBloodHit } from "../modifiers/skills/cold_blood.ts";
-import { damageHostile, hostileAttacked, hostileHere, hostilesHere } from "../hostiles.ts";
+import { damageHostile, hostileAttacked, hostileCombatDamage, hostileHere, hostilesHere, hostileWho } from "../hostiles.ts";
 import { isInactive } from "../inactivity.ts";
 import { logPublic } from "../log.ts";
 import { combatDamage, punchDamage } from "../modifiers.ts";
@@ -50,8 +50,8 @@ export class PunchAction extends Action<PunchActionData> {
     const hit = punchDamage(state, player, amount);
     const hostile = hostileHere(state, player, target.target);
     if (hostile) {
-      logPublic(state, player.room, crit ? "punchCritHostile" : "punchedHostile", { name: player.character, hostile: hostile.kind });
-      damageHostile(state, hostile, hit);
+      logPublic(state, player.room, crit ? "punchCritHostile" : "punchedHostile", { name: player.character, ...hostileWho(hostile) });
+      damageHostile(state, hostile, crit ? hit : hostileCombatDamage(state, hostile, hit)); // its Plastenite Armor, but not on a crit
       hostileAttacked(state, hostile.id, player, true);
       return;
     }
@@ -66,7 +66,7 @@ export class PunchAction extends Action<PunchActionData> {
   override fail(state: GameState, player: PlayerState, target: PunchActionData): void {
     const hostile = hostileHere(state, player, target.target);
     if (hostile) {
-      logPublic(state, player.room, "punchMissedHostile", { name: player.character, hostile: hostile.kind });
+      logPublic(state, player.room, "punchMissedHostile", { name: player.character, ...hostileWho(hostile) });
       hostileAttacked(state, hostile.id, player, true);
       return;
     }

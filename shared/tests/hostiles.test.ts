@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOSTILE_KINDS, HostileNpc, INTRUDER, spawnHostile, type HostileAction } from "../src/hostiles.ts";
+import { hostileKinds, HostileNpc, INTRUDER, damageHostile, giveHostileItem, hostileItems, spawnHostile, type HostileAction } from "../src/hostiles.ts";
 import { endsAccommodation, namedTarget } from "../src/actionTarget.ts";
 import { breakDoor, doorId } from "../src/doors.ts";
 import { normalizeGame } from "../src/normalizeState.ts";
@@ -31,6 +31,7 @@ describe("hostile NPCs", () => {
     const k = base.hostiles.kinds[INTRUDER]!;
     expect([k.hp, k.startAp, k.maxAp, k.apPerCycle, k.startMp, k.maxMp, k.mpPerCycle]).toEqual([14, 8, 12, 1, 12, 12, 1]);
     expect(k.move.cost.ap).toBe(1);
+    expect(k.inventorySlots).toBe(3);
   });
 
   it("spawns with its kind's stats, apart from the crew", () => {
@@ -141,7 +142,7 @@ describe("hostile NPCs", () => {
   });
 
   describe("the room's and the target's effects weigh on its actions as on a player's", () => {
-    const intruder = HOSTILE_KINDS[INTRUDER]!;
+    const intruder = hostileKinds()[INTRUDER]!;
     const punchOf = (s: GameState, id: string, target: string) => intruder.options(s, hostile(s, id)!).find((o) => o.data.type === "punch" && o.data.target === target)!;
 
     it("Pacifist: its punch costs more in a Pacifist's room", () => {
@@ -274,7 +275,82 @@ describe("hostile NPCs", () => {
     new Statue().turn(s, id);
     expect(hostile(s, id)!.ap).toBe(hostile(before, id)!.ap + base.hostiles.kinds[INTRUDER]!.apPerCycle);
     expect(s.log).toEqual(before.log);
-    expect(HOSTILE_KINDS[INTRUDER]).toBeInstanceOf(HostileNpc);
+    expect(hostileKinds()[INTRUDER]).toBeInstanceOf(HostileNpc);
+  });
+
+  describe("its inventory (owner, 2026-12-06)", () => {
+    const slots = base.hostiles.kinds[INTRUDER]!.inventorySlots;
+    /** `n` knives on ROOM's floor, ids knife0.. */
+    const knives = (s: GameState, n: number) => {
+      for (let i = 0; i < n; i++) s.items.push({ id: `knife${i}`, type: "knife", at: { kind: "room", id: ROOM } });
+      return s.items.filter((i) => i.type === "knife");
+    };
+
+    it("holds up to its kind's slots, and no more", () => {
+      const { s, id } = ship();
+      const [extra, ...held] = knives(s, slots + 1);
+      for (const item of held) expect(giveHostileItem(s, hostile(s, id)!, item)).toBe(true);
+      expect(hostileItems(s, hostile(s, id)!)).toHaveLength(slots);
+      expect(giveHostileItem(s, hostile(s, id)!, extra!)).toBe(false);
+      expect(extra!.at).toEqual({ kind: "room", id: ROOM });
+    });
+
+    it("takes its slot count from its kind's config", () => {
+      const { s, id } = ship({ hostiles: { kinds: { intruder: { inventorySlots: 1 } } } });
+      const [a, b] = knives(s, 2);
+      expect([giveHostileItem(s, hostile(s, id)!, a!), giveHostileItem(s, hostile(s, id)!, b!)]).toEqual([true, false]);
+    });
+
+    it("is never shown to anyone, in its room or not", () => {
+      const { s, id } = ship();
+      const [knife] = knives(s, 1);
+      giveHostileItem(s, hostile(s, id)!, knife!);
+      for (const p of ["p0", "p1", "p2"]) {
+        const view = viewFor(s, p);
+        expect([...view.roomItems, ...view.inventory].some((i) => i.id === knife!.id)).toBe(false);
+        expect(JSON.stringify(view)).not.toContain(knife!.id);
+      }
+    });
+
+    it("moves with it", () => {
+      const { s, id } = ship();
+      const [knife] = knives(s, 1);
+      giveHostileItem(s, hostile(s, id)!, knife!);
+      player(s, "p0").room = player(s, "p1").room = ELSEWHERE;
+      const next = nextCycle(s);
+      expect(hostile(next, id)!.room).not.toBe(ROOM);
+      expect(next.items.find((i) => i.id === knife!.id)!.at).toEqual({ kind: "hostile", id });
+    });
+
+    it("drops to its room's floor when it dies, with no log line but its death", () => {
+      const { s, id } = ship(sure);
+      const held = knives(s, slots);
+      for (const item of held) giveHostileItem(s, hostile(s, id)!, item);
+      hostile(s, id)!.hp = 1;
+      const before = s.log.length;
+      const dead = mustApply(s, "p0", { type: "punch", target: id });
+      expect(dead.items.filter((i) => i.type === "knife").map((i) => i.at)).toEqual(held.map(() => ({ kind: "room", id: ROOM })));
+      expect(viewFor(dead, "p2").roomItems.some((i) => i.type === "knife")).toBe(false);
+      expect(viewFor(dead, "p0").roomItems.filter((i) => i.type === "knife")).toHaveLength(slots);
+      expect(dead.log.slice(before).map((e) => e.key).filter((k) => k !== "punchedHostile")).toEqual(["hostileDied"]);
+    });
+
+    it("drops where it died, after it moved", () => {
+      const { s, id } = ship();
+      const [knife] = knives(s, 1);
+      giveHostileItem(s, hostile(s, id)!, knife!);
+      hostile(s, id)!.room = ELSEWHERE;
+      damageHostile(s, hostile(s, id)!, 999);
+      expect(knife!.at).toEqual({ kind: "room", id: ELSEWHERE });
+    });
+
+    it("survives a reload", () => {
+      const { s, id } = ship();
+      const [knife] = knives(s, 1);
+      giveHostileItem(s, hostile(s, id)!, knife!);
+      const { config: _config, ...stored } = clone(s);
+      expect(normalizeGame(stored, {}).items.find((i) => i.id === knife!.id)!.at).toEqual({ kind: "hostile", id });
+    });
   });
 
   it("survives a reload, and a game stored before hostiles gets none", () => {
