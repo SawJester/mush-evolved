@@ -7292,3 +7292,7 @@ Chat search now takes a filter object, `ChatSearchFilter` (`query`, optional `au
 ## 2026-12-06: Stun Stick +2 damage crit weight
 
 - **Decision (owner):** the Stun Stick's "+2 damage, Stunned, random injury" critical hit outcome weighs 2 instead of 5. Config, its pinned test and the rule docs updated.
+
+### 2026-12-06: Stun Stick big critical drops its random injury
+
+Owner: the Stun Stick's "+2 damage" critical hit keeps weight 5 (reverting the earlier change to 2) and no longer applies a random blunt injury; it still adds 2 damage and stuns when charged. The log key `STUN_STICK_PLUS_2_DAMAGE_STUN_RANDOM_INJURY` keeps its name (log keys are permanent ids; its en/fr/es text never mentioned an injury). Tests updated; not run, because `shared` can't load until the merged `obscenity` dependency is installed.
