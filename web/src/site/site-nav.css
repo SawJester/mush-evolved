@@ -1,0 +1,125 @@
+/*
+ * The site's navigation (SiteNav.tsx): the minimap card's night sky with its gold outline on the right edge (iso.css's .room-corner),
+ * holding links drawn as item attributes' dark chips (items.css's .status-icon), lettered like the room name.
+ */
+.site-nav {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  /* Flush with the viewport's left edge, top and bottom: the minimap card's gold outline (edge, gold, edge, 1px each)
+     on the right side only. */
+  background: #09092d; /* starfield.ts's SKY, as the minimap's card */
+  border-right: 1px solid var(--gold-edge);
+  box-shadow: inset -1px 0 0 var(--gold-mid), inset -2px 0 0 var(--gold-edge), 1px 0 4px var(--panel-shadow);
+  color: #fff;
+}
+.site-nav-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Dev links under a divider, so they read as apart from the site's own. */
+.site-nav-dev {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid rgb(232 194 14 / 0.35); /* --gold-mid, faded */
+}
+/* A link, not a button: the dark chip of an item attribute, in the room name's lettering (base.css's h2). */
+.site-nav-link {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.65);
+  color: #fff;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.site-nav-link:hover,
+.site-nav-link:focus-visible {
+  color: var(--gold-mid);
+  box-shadow: inset 0 0 0 1px var(--gold-mid);
+  outline: none;
+}
+.site-nav-link[aria-current="page"] {
+  color: var(--gold-mid);
+}
+/* Desktop: a full-height column on the page's left edge; the page leaves room for it (--site-nav-width). */
+.site-nav-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  width: var(--site-nav-width);
+  overflow-y: auto;
+}
+:root {
+  --site-nav-width: 11rem;
+}
+
+/* Phones: the menu button in the top-left corner opens the drawer. Layout only; the global button rule draws it. */
+.site-nav-trigger {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 10;
+  margin: 0;
+  padding: 0 var(--space-2);
+}
+.site-nav-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgb(0 0 0 / 0.5);
+  transition: opacity 0.2s ease-out;
+}
+.site-nav-backdrop[data-starting-style],
+.site-nav-backdrop[data-ending-style] {
+  opacity: 0;
+}
+.site-nav-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 31;
+  width: min(16rem, 85vw);
+  padding-top: max(var(--space-2), env(safe-area-inset-top));
+  padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  padding-left: max(var(--space-2), env(safe-area-inset-left));
+  overflow-y: auto;
+  transition: transform 0.2s ease-out;
+}
+.site-nav-drawer[data-starting-style],
+.site-nav-drawer[data-ending-style] {
+  transform: translateX(-100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-nav-drawer,
+  .site-nav-backdrop {
+    transition: none;
+  }
+}
+.site-nav-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* The room name's lettering (base.css's h2), as on the minimap's card. */
+.site-nav-title {
+  flex: 1;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.site-nav-close {
+  margin: 0;
+  padding: 0 var(--space-2);
+}

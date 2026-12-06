@@ -29,6 +29,10 @@
   "menu": {
     "open": "Menu"
   },
+  "siteNav": {
+    "label": "Navigation du site",
+    "close": "Fermer le menu"
+  },
   "shipResources": {
     "button": "Vaisseau",
     "title": "Ressources du vaisseau",

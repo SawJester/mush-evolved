@@ -97,3 +97,19 @@
 .name-form-buttons button {
   margin: 0;
 }
+
+/* Dev sign-in (dev servers only): a name and a button on one row, wrapping on narrow phones. */
+.account-devsignin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.account-devsignin input {
+  width: 10rem;
+  font: inherit;
+}
+.account-devsignin button {
+  margin: 0;
+  white-space: nowrap; /* English only (dev servers), so it can't grow in translation */
+}

@@ -29,6 +29,10 @@
   "menu": {
     "open": "Menu"
   },
+  "siteNav": {
+    "label": "Site navigation",
+    "close": "Close menu"
+  },
   "shipResources": {
     "button": "Ship",
     "title": "Ship resources",

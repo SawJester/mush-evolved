@@ -25,6 +25,13 @@ body:has(.pod) {
   background: #02060c;
 }
 
+/* Desktop: the window centres in the space right of the site's sidebar (site/site-nav.css). */
+@media (min-width: 1024px) {
+  .pod {
+    padding-left: calc(var(--site-nav-width) + 1rem);
+  }
+}
+
 /* The canvas the pod is drawn on, filling the page behind the window. Fades in once drawn. */
 .pod-backdrop {
   position: absolute;
@@ -576,28 +583,6 @@ button.pod-skill:focus-visible {
   gap: 0.5rem;
 }
 
-/* Under the ships: the finished games list (#155). */
-.pod-games-link {
-  display: block;
-  margin-top: 0.75rem;
-  text-align: center;
-}
-
-/* Dev servers only: links to the ship map editor and the design kit. */
-.pod-devlinks {
-  position: fixed;
-  top: 0.5rem;
-  left: 0.5rem;
-  z-index: 10;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.75rem;
-  /* Wraps before it reaches the toolbar in the opposite corner on a phone. */
-  max-width: 55vw;
-  font-size: 0.8rem;
-}
-
 /* Under the window, over the backdrop: the credits, and on desktop the maker's sticker to their right. */
 .pod-footer {
   position: absolute;
@@ -642,27 +627,6 @@ button.pod-skill:focus-visible {
 .pod-state .name-form-buttons {
   justify-content: center;
 }
-/* Dev sign-in (dev servers only): a name and a button, after the dev links. */
-.pod-devsignin {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-.pod-devsignin input {
-  width: 6rem;
-  font: inherit;
-}
-.pod-devsignin button {
-  margin: 0;
-  white-space: nowrap; /* English only (dev servers), so it can't grow in translation */
-}
-/* Not on phones: there is no room for it beside the dev links. */
-@media (max-width: 1023px) {
-  .pod-devsignin {
-    display: none;
-  }
-}
-
 /* Room in the footer for the maker's sticker, which the pod's canvas draws over it (podArt.ts). */
 .pod-sticker-slot {
   grid-column: 3;
