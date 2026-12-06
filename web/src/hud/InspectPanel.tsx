@@ -122,7 +122,7 @@ export function InspectPanel({
         : resolved?.kind === "door"
           ? t("peek.doorTo", { room: names.room(resolved.door.to) })
           : resolved?.kind === "hostile"
-            ? names.hostileName(resolved.hostile.kind)
+            ? names.hostileName(resolved.hostile.kind, resolved.hostile.name)
             : resolved
             ? names.itemOf(resolved.item)
             : undefined;

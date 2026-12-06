@@ -419,6 +419,8 @@ export function normalizeContainer(raw: Partial<Container>): Container {
       return stripUndefined<Container>({ kind: "player", id: need(raw, "id", t) });
     case "room":
       return stripUndefined<Container>({ kind: "room", id: need(raw, "id", t) });
+    case "hostile":
+      return stripUndefined<Container>({ kind: "hostile", id: need(raw, "id", t) });
     default:
       throw unknownVariant(t, "kind", raw.kind satisfies undefined);
   }
@@ -535,6 +537,7 @@ export function normalizeHostile(raw: Partial<HostileState>): HostileState {
   return stripUndefined<HostileState>({
     id: need(raw, "id", t),
     kind: need(raw, "kind", t),
+    name: raw.name,
     room: need(raw, "room", t),
     hp: need(raw, "hp", t),
     maxHp: need(raw, "maxHp", t),

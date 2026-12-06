@@ -102,7 +102,7 @@ export function PeekBar({
       : resolved.kind === "equipment"
         ? names.equipment(resolved.equipment.type)
         : resolved.kind === "hostile"
-          ? names.hostileName(resolved.hostile.kind)
+          ? names.hostileName(resolved.hostile.kind, resolved.hostile.name)
           : names.itemOf(resolved.item);
   const isBot = resolved.kind === "player" && resolved.person.isBot;
   const { options: afterThrowOut, throwOut } = collapseThrowOut(

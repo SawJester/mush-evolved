@@ -10,10 +10,11 @@ import { shortestPath } from "../src/paths.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { applyInput, replayGame } from "../src/replay.ts";
 import { ICARUS_CRAFT } from "../src/patrol.ts";
-import { INTRUDER } from "../src/hostiles.ts";
+import { INTRUDER, PIRATE } from "../src/hostiles.ts";
 import { HOSTILE_SPAWN_ROOM, KUBE_OPS, kubeChoices, type KubeOpId } from "../src/kube.ts";
 import { CHEAT_PLANET_SECTORS } from "../src/actions/warp_to_planet.ts";
 import { PLANET_TAG_IDS } from "../src/planets.ts";
+import { startCharges } from "../src/charges.ts";
 import { makeSeats } from "./support.ts";
 
 const devShip = () => createGame(makeSeats(3), { ...resolveConfig({ cheatRoom: true }), mushCount: 1 }, 7);
@@ -130,6 +131,24 @@ describe("cheat room", () => {
       const next = ok(kube(s, p, "spawnHostile"));
       expect(HOSTILE_SPAWN_ROOM).toBe("SPACESHIP_BAY_A");
       expect(next.hostiles.map((h) => [h.kind, h.room])).toEqual([[INTRUDER, HOSTILE_SPAWN_ROOM]]);
+    });
+
+    it("spawns a named pirate in Alpha Bay", () => {
+      const { s, p } = inRoom();
+      const [pirate] = ok(kube(s, p, "spawnPirate")).hostiles;
+      expect([pirate!.kind, pirate!.room]).toEqual([PIRATE, HOSTILE_SPAWN_ROOM]);
+      expect(pirate!.name).toEqual(expect.any(String));
+    });
+
+    it("gives the newest hostile an item, up to its slots; refused with none aboard", () => {
+      const { s, p } = inRoom();
+      expect(kube(s, p, "armHostile", "blaster")).toMatchObject({ ok: false, error: "no_hostile" });
+      let next = ok(kube(s, p, "spawnHostile"));
+      const id = next.hostiles[0]!.id;
+      for (let i = 0; i < next.config.hostiles.kinds[INTRUDER]!.inventorySlots; i++) next = ok(kube(next, p, "armHostile", "blaster"));
+      expect(next.items.filter((i) => i.at.kind === "hostile" && i.at.id === id).map((i) => i.type)).toEqual(["blaster", "blaster", "blaster"]);
+      expect(next.items.find((i) => i.at.kind === "hostile")!.charges).toBe(startCharges(next.config, "blaster"));
+      expect(kube(next, p, "armHostile", "blaster")).toMatchObject({ ok: false, error: "hostile_full" });
     });
 
     it("is refused on a ship without the room, from outside it, from a bot, and with a bad argument", () => {

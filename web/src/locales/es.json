@@ -1211,6 +1211,8 @@
     "character_taken": "Ese personaje ya está cogido.",
     "already_has": "Ya lo tienes.",
     "cannot_contaminate": "No puedes ser contaminado.",
+    "no_hostile": "No hay ningún hostil a bordo.",
+    "hostile_full": "Ese hostil no puede llevar nada más.",
     "plan_forbidden": "No puedes publicar un plan en este canal.",
     "plan_exists": "Este canal ya tiene un plan abierto.",
     "plan_room_invalid": "Elige una sala del Daedalus.",
@@ -2529,6 +2531,13 @@
     "hostilePunchCrit": "{{hostile}} le asestó un magnífico puñetazo a {{target}}.",
     "hostilePunchArmor": "{{hostile}} intentó golpear a {{target}}, pero solo encontró sus protecciones.",
     "hostilePunchMissed": "{{hostile}} intenta golpear a {{target}} pero falla lamentablemente.",
+    "hostileAttackHit": "{{hostile}} ataca a {{target}} con: {{item}}.",
+    "hostileAttackArmor": "{{hostile}} golpea a {{target}} con: {{item}}, pero solo encuentra sus protecciones.",
+    "hostileAttackMissed": "{{hostile}} intenta atacar a {{target}} con: {{item}}, pero falla.",
+    "hostileAttackArea": "¡{{hostile}} desata {{item}} sobre toda la sala!",
+    "hostileAttackAreaMissed": "{{hostile}} usa {{item}}, pero nadie resulta herido.",
+    "hostileTook": "{{hostile}} recoge: {{item}}.",
+    "hostileDropped": "{{hostile}} suelta: {{item}}.",
     "hostileDied": "{{hostile}} ha muerto.",
     "toldJoke": "{{name}} le contó un chiste a {{target}}.",
     "retoldJoke": "{{name}} volvió a contar un chiste a {{target}}.",
@@ -3356,6 +3365,7 @@
       "crew": "Tripulación",
       "health": "Salud",
       "items": "Objetos",
+      "hostiles": "Hostiles",
       "travel": "Viaje",
       "destinations": "Destinos"
     },
@@ -3369,6 +3379,8 @@
       "dirty": "Ensuciarse",
       "contaminate": "Añadir contaminación",
       "spawnHostile": "Hacer aparecer un intruso",
+      "spawnPirate": "Hacer aparecer un pirata",
+      "armHostile": "Dar un objeto al último hostil aparecido",
       "spawn": "Hacer aparecer un objeto",
       "teleport": "Teletransportarse a una sala",
       "breakDoor": "Romper una puerta",
@@ -3738,11 +3750,14 @@
   },
   "hostiles": {
     "kinds": {
-      "intruder": "el intruso"
+      "intruder": "el intruso",
+      "pirate": "el pirata"
     },
     "names": {
-      "intruder": "Intruso"
+      "intruder": "Intruso",
+      "pirate": "Pirata"
     },
+    "named": "{{kind}} ({{name}})",
     "sub": "Hostil",
     "hp": "{{hp}}/{{max}} PV"
   },

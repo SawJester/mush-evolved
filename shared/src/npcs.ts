@@ -12,6 +12,7 @@ import { supportDrone } from "./drones.ts";
 import { CAT_ITEM, SUPPORT_DRONE_ITEM } from "./itemIds.ts";
 import { schrodinger } from "./schrodinger.ts";
 import { type RngState, streamFor } from "./rng.ts";
+import { containerRoom } from "./containerRoom.ts";
 import type { GameState, ItemState, RoomId } from "./types.ts";
 
 /** The NPCs' own stream and queues. Server-only, not in the full view: the queue lists names not yet given. */
@@ -36,11 +37,9 @@ export const NPCS: Readonly<Record<string, Npc>> = { [SUPPORT_DRONE_ITEM]: suppo
 
 export const isNpc = (item: Readonly<ItemState>): boolean => Object.hasOwn(NPCS, item.type);
 
-/** Where an item is: the room it lies in, or the room of whoever carries it (the dead carry nothing, death.ts). */
+/** Where an item is: the room it lies in, or the room of whoever carries it, player or hostile (the dead carry nothing, death.ts). */
 export function itemRoom(state: Readonly<GameState>, item: Readonly<ItemState>): RoomId | null {
-  if (item.at.kind === "room") return item.at.id;
-  const id = item.at.id;
-  return state.players.find((p) => p.id === id)?.room ?? null;
+  return containerRoom(state, item.at);
 }
 
 /** Sets up a new item's NPC state, if its type is an NPC. Every place that makes an item that may be an NPC calls it. */

@@ -99,8 +99,11 @@ export type ItemId = string;
 /** How far a perishable food has spoiled (spoilage.ts), one stage per day change: unstable, then hazardous, then decomposing. */
 export type SpoilStage = "unstable" | "hazardous" | "decomposing";
 
-/** Where an item is: a player's inventory or a room's (unlimited) storage. */
-export type Container = { kind: "player"; id: PlayerId } | { kind: "room"; id: RoomId };
+/**
+ * Where an item is: a player's inventory, a room's (unlimited) storage, or a hostile NPC's inventory (hostiles.ts; its
+ * `id` is the hostile's, up to its kind's `inventorySlots`, never sent to anyone, dropped to its room when it dies).
+ */
+export type Container = { kind: "player"; id: PlayerId } | { kind: "room"; id: RoomId } | { kind: "hostile"; id: string };
 
 export interface ItemState {
   id: ItemId;

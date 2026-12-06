@@ -1194,6 +1194,8 @@
     "character_taken": "That character is already taken.",
     "already_has": "You already have that.",
     "cannot_contaminate": "You can't be contaminated.",
+    "no_hostile": "There's no hostile aboard.",
+    "hostile_full": "That hostile can't carry any more.",
     "plan_forbidden": "You can't post a plan in this channel.",
     "plan_exists": "This channel already has an open plan.",
     "plan_room_invalid": "Pick a room on the Daedalus.",
@@ -2466,6 +2468,13 @@
     "hostilePunchCrit": "{{hostile}} landed a magnificent punch on {{target}}.",
     "hostilePunchArmor": "{{hostile}} tried to hit {{target}} but only found their protections.",
     "hostilePunchMissed": "{{hostile}} tries to hit {{target}} but misses pathetically.",
+    "hostileAttackHit": "{{hostile}} attacks {{target}} with the {{item}}.",
+    "hostileAttackArmor": "{{hostile}} hits {{target}} with the {{item}}, but only finds their protections.",
+    "hostileAttackMissed": "{{hostile}} tries to attack {{target}} with the {{item}}, but misses.",
+    "hostileAttackArea": "{{hostile}} unleashes the {{item}} on the whole room!",
+    "hostileAttackAreaMissed": "{{hostile}} uses the {{item}}, but nobody is hit.",
+    "hostileTook": "{{hostile}} picks up the {{item}}.",
+    "hostileDropped": "{{hostile}} drops the {{item}}.",
     "hostileDied": "{{hostile}} is dead.",
     "toldJoke": "{{name}} told {{target}} a joke.",
     "retoldJoke": "{{name}} retold a joke to {{target}}.",
@@ -3383,6 +3392,7 @@
       "crew": "Crew",
       "health": "Health",
       "items": "Items",
+      "hostiles": "Hostiles",
       "travel": "Travel",
       "destinations": "Destinations"
     },
@@ -3396,6 +3406,8 @@
       "dirty": "Make yourself dirty",
       "contaminate": "Add contamination",
       "spawnHostile": "Spawn an intruder",
+      "spawnPirate": "Spawn a pirate",
+      "armHostile": "Give the newest hostile an item",
       "spawn": "Spawn an item",
       "teleport": "Teleport to a room",
       "breakDoor": "Break a door",
@@ -3749,11 +3761,14 @@
   },
   "hostiles": {
     "kinds": {
-      "intruder": "the intruder"
+      "intruder": "the intruder",
+      "pirate": "the pirate"
     },
     "names": {
-      "intruder": "Intruder"
+      "intruder": "Intruder",
+      "pirate": "Pirate"
     },
+    "named": "{{kind}} ({{name}})",
     "sub": "Hostile",
     "hp": "{{hp}}/{{max}} HP"
   },

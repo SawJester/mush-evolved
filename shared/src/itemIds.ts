@@ -201,6 +201,12 @@ export const PHEROMODEM_ITEM = "pheromodem";
 export const GENOME_DISK_ITEM = "mush_floppy_disk";
 export const MUSH_SAMPLE_ITEM = "mush_sample";
 
+/** Plastenite Armor (modifiers/items/plastenite_armor.ts); hostiles' gear reads it too (hostiles/gear.ts). */
+export const PLASTENITE_ARMOR_ITEM = "plastenite_armor";
+
+/** The Mad Kube (not built); pirates never take it (hostiles/pirate.ts). */
+export const MAD_KUBE_ITEM = "mad_kube";
+
 /**
  * Every item id that is not one of the generated families (drugs, alien fruits, hybrids). With them it makes
  * `ItemTypeId`, which `ITEM_TYPES` (itemTypes.ts) must cover exactly, so a new id goes here and gets its entry there.
@@ -284,12 +290,12 @@ export const PLAIN_ITEM_IDS = [
   "trad_module",
   "white_flag",
   "old_shirt",
-  "plastenite_armor",
+  PLASTENITE_ARMOR_ITEM,
   SNIPER_HELMET_ITEM,
   "scooter",
   "space_suit",
   // Not implemented yet.
-  "mad_kube",
+  MAD_KUBE_ITEM,
   "duct_tape",
   // Owner, 2026-11-28: its announcements wait for player announcements.
   "megaphone",
