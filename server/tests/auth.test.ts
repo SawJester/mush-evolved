@@ -1,6 +1,7 @@
 import { type MeResponse, STANDARD_KNOBS } from "@mush2/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountStore, sha256Hex } from "../src/accountStore.ts";
+import { StaffStore } from "../src/staffStore.ts";
 import {
   LogoutResponseSchema,
   MeResponseSchema,
@@ -28,6 +29,7 @@ const ENV = {
 
 let store: AccountStore;
 let setups: SetupStore;
+let staff: StaffStore;
 let now: number;
 /** The provider's answers: the profile its userinfo endpoint returns. */
 let profiles: Record<string, Record<string, unknown>>;
@@ -49,7 +51,7 @@ class Browser {
   async request(path: string, init: RequestInit = {}): Promise<Response> {
     const headers = new Headers(init.headers);
     if (this.cookies.size) headers.set("Cookie", [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "));
-    const response = await handleAuth(new Request(`${this.origin}${path}`, { ...init, headers }), this.env, { store, setups, now, fetcher, revokeSeats });
+    const response = await handleAuth(new Request(`${this.origin}${path}`, { ...init, headers }), this.env, { store, setups, staff, now, fetcher, revokeSeats });
     if (!response) throw new Error(`not an auth route: ${path}`);
     for (const cookie of response.headers.getSetCookie()) {
       const [pair = ""] = cookie.split(";");
@@ -96,6 +98,7 @@ beforeEach(() => {
   const db = migratedDatabase();
   store = new AccountStore(db);
   setups = new SetupStore(db);
+  staff = new StaffStore(db);
   now = T0;
   profiles = {};
   revoked = [];
@@ -206,7 +209,7 @@ describe("sign-up", () => {
     const me = await browser.me();
     expect(me).toEqual({
       status: "signed_in",
-      account: { id: expect.any(String), displayName: "Chun Lee", providers: ["google"], renameAllowedAt: null, aboard: false },
+      account: { id: expect.any(String), displayName: "Chun Lee", providers: ["google"], renameAllowedAt: null, aboard: false, staffRoles: [] },
       singlePlayer: false,
     });
     expect([...browser.cookies.keys()]).toEqual(["__Host-mush2_session"]);

@@ -11,37 +11,19 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { devPorts } from "../dev/ports.ts";
-
-const SERVER_DIR = resolve(import.meta.dirname, "../../../server");
-const DEV_VARS = join(SERVER_DIR, ".dev.vars");
-const TOKEN_DIR = join(homedir(), ".config", "mush2");
-const ENVS = ["production", "staging", "test", "dev"] as const;
-type Target = (typeof ENVS)[number];
-
-const URLS: Record<Exclude<Target, "dev">, string> = {
-  production: "https://mush2-server.nearbearnearbear.workers.dev",
-  staging: "https://mush2-server-staging.nearbearnearbear.workers.dev",
-  test: "https://mush2-server-test.nearbearnearbear.workers.dev",
-};
+import { adminFetch, DEV_VARS, devVarsToken, ENVS, isTarget, NOT_FOUND_HINT, type Target, requireAdminToken, SERVER_DIR, TOKEN_DIR, tokenFile as tokenFileOf } from "./adminClient.ts";
 
 const { values } = parseArgs({ options: { env: { type: "string" }, init: { type: "boolean" }, yes: { type: "boolean" } } });
-const env = values.env as Target | undefined;
-if (!env || !ENVS.includes(env)) {
+const envArg = values.env;
+if (!isTarget(envArg)) {
   console.error(`Usage: npm run retire-ships -- --env <${ENVS.join("|")}> [--init] [--yes]`);
   process.exit(1);
 }
+const env: Target = envArg;
 
-const tokenFile = join(TOKEN_DIR, `admin-token-${env}`);
-
-function devVarsToken(): string | undefined {
-  if (!existsSync(DEV_VARS)) return undefined;
-  return readFileSync(DEV_VARS, "utf8").match(/^ADMIN_TOKEN\s*=\s*"?([^"\n]+)"?\s*$/m)?.[1];
-}
+const tokenFile = tokenFileOf(env);
 
 function init(): void {
   const token = randomBytes(32).toString("base64url");
@@ -55,7 +37,7 @@ function init(): void {
     return;
   }
   // Production is wrangler.jsonc's top level; staging and test are named environments.
-  const args = ["wrangler", "secret", "put", "ADMIN_TOKEN", ...(env === "production" ? [] : ["--env", env!])];
+  const args = ["wrangler", "secret", "put", "ADMIN_TOKEN", ...(env === "production" ? [] : ["--env", env])];
   const run = spawnSync("npx", args, { cwd: SERVER_DIR, input: token, stdio: ["pipe", "inherit", "inherit"] });
   if (run.status !== 0) process.exit(run.status ?? 1);
   mkdirSync(TOKEN_DIR, { recursive: true, mode: 0o700 });
@@ -65,11 +47,7 @@ function init(): void {
 }
 
 async function retire(): Promise<void> {
-  const token = env === "dev" ? devVarsToken() : existsSync(tokenFile) ? readFileSync(tokenFile, "utf8").trim() : undefined;
-  if (!token) {
-    console.error(`No admin token for ${env}. Run: npm run retire-ships -- --env ${env} --init`);
-    process.exit(1);
-  }
+  requireAdminToken(env);
   if (!values.yes) {
     const rl = createInterface({ input: process.stdin, output: process.stdout });
     const answer = await rl.question(`Retire every running ship on ${env}? Players aboard go back to the lobby. [y/N] `);
@@ -79,10 +57,9 @@ async function retire(): Promise<void> {
       return;
     }
   }
-  const base = env === "dev" ? `http://localhost:${devPorts().server}` : URLS[env!];
-  const res = await fetch(`${base}/admin/retire-ships`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+  const res = await adminFetch(env, "/admin/retire-ships", { method: "POST" });
   if (!res.ok) {
-    const hint = res.status === 404 ? " (no ADMIN_TOKEN on the server, or it predates this route: deploy, then --init)" : "";
+    const hint = res.status === 404 ? NOT_FOUND_HINT : "";
     console.error(`${env}: HTTP ${res.status}${hint}`);
     process.exit(1);
   }

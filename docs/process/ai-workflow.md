@@ -7358,3 +7358,12 @@ The owner described the post-game flow in one long message; Claude read the exis
 - Asked: the lobby's sidebar on every page except the game, the ship editor and the design kit, restyled as the in-game Inspect panel without chamfers, the glow on the right edge only, and no amber outline.
 - Done: `SiteNav` added to the finished games page (the only other non-game page; the replay is the game view, so it was left out). `site-nav.css` now uses `--panel-fill` with a `--chrome-line` right border and the panel's inner blue glow as one-sided inset shadows (the glow's hole pushed past the other three edges). The games page centres right of the sidebar on desktop and its title clears the menu button on phones.
 - Note: each page mounts `SiteNav` itself rather than through a layout route, because the lobby lives inside `App`'s routes next to `/play`.
+
+## 2026-12-06: Staff roles and permissions (#352)
+
+- Asked: admin and moderator roles checked by permission through one role table, grants stored in D1 with history, every staff command audited, the first admin made from the operator CLI, and a minimal /staff page.
+- Done: `ROLE_TABLE` in `shared/src/staff.ts`; migration `0007_staff.sql` (`grants`, `revoke_votes`, `staff_audit`); `staffStore.ts`, `staff.ts` and `staffRoutes.ts` (`/api/staff`, grant, revoke; `/api/me` carries `staffRoles`); operator routes `/admin/staff*` and `npm run staff` (token code shared with `retire-ships` in `adminClient.ts`); the `/staff` page and a staff-only link in `SiteNav`, in en/fr/es.
+- Decided by the owner: admins grant moderators only; admins come only from the operator; an admin is revoked from the site by 2 other current admins' votes.
+- Chosen by Claude without asking, flagged for the owner: moderators get only `view_staff` for now; votes never expire and can't be withdrawn; the operator can't revoke the last admin either; every command that passes its permission check is audited (refusals and list views included), a failed check writes nothing.
+- What worked: making the audit ticket the only way into the store (`asStaff` is its only source for an account) so a command can't skip the audit; writing the audit row in the same D1 batch as the change, with the same last-admin guard on both.
+- Needed correction: the i18n wire ratchet flagged the routes' error codes (`"invalid"`, `"forbidden"`) as English text; they are codes like the other routes', so the baseline was updated. The work spanned two sessions with a handoff note, while another session edited the same checkout.

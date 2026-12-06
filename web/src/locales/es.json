@@ -4051,5 +4051,48 @@
       "10": "Mah-na mah-na...",
       "11": "¡Podrido hasta la médula!"
     }
+  },
+  "staff": {
+    "title": "Equipo",
+    "navLink": "Equipo",
+    "back": "Volver a las naves",
+    "loading": "Cargando el equipo…",
+    "error": "No se pudo cargar la lista del equipo. Inténtalo más tarde.",
+    "retry": "Reintentar",
+    "notStaff": "Esta página es solo para el equipo.",
+    "roles": {
+      "admin": "Admin",
+      "moderator": "Moderador"
+    },
+    "grantedBy": "Concedido el {{date}} por {{name}}",
+    "grantedByOperator": "Concedido el {{date}} por el operador",
+    "votes": "Votos para retirar: {{names}}",
+    "grantTitle": "Añadir un moderador",
+    "name": "Nombre del jugador",
+    "reason": "Motivo",
+    "reasonOptional": "Motivo (opcional)",
+    "grant": "Nombrar moderador",
+    "revoke": "Retirar",
+    "voteRevoke": "Votar para retirar",
+    "cancel": "Cancelar",
+    "voteHint_one": "Un admin se retira cuando {{count}} otro admin vota a favor.",
+    "voteHint_many": "Un admin se retira cuando {{count}} otros admins votan a favor.",
+    "voteHint_other": "Un admin se retira cuando {{count}} otros admins votan a favor.",
+    "granted": "{{name}} ahora es moderador.",
+    "revoked": "Se retiró el rol de {{name}}.",
+    "voted": "Voto registrado: {{votes}} de {{needed}}.",
+    "errors": {
+      "signed_out": "Inicia sesión primero.",
+      "forbidden": "No puedes hacer eso.",
+      "invalid": "Rellena todos los campos.",
+      "no_account": "Ningún jugador tiene ese nombre.",
+      "self": "No puedes cambiar tu propio rol.",
+      "already_granted": "Ese jugador ya tiene este rol.",
+      "not_found": "Ese rol ya se retiró.",
+      "last_admin": "No se puede retirar al último admin.",
+      "already_voted": "Ya has votado.",
+      "rate_limited": "Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
+      "network": "No se pudo contactar con el servidor. Inténtalo de nuevo."
+    }
   }
 }

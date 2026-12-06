@@ -29,7 +29,8 @@
     "contact-sheet": "node src/contactSheet/contactSheet.ts",
     "sim-readings": "node src/sims/readings.ts",
     "ships": "node src/ops/ships.ts",
-    "retire-ships": "node src/ops/retireShips.ts"
+    "retire-ships": "node src/ops/retireShips.ts",
+    "staff": "node src/ops/staff.ts"
   },
   "dependencies": {
     "@mush2/shared": "*"

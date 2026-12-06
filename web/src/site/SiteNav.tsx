@@ -11,11 +11,11 @@ import "./site-nav.css";
  * flush with its left edge, in the Inspect panel's look with its rim and glow on the right edge only; the links are
  * drawn like item attributes' dark chips.
  */
-export function SiteNav() {
+export function SiteNav({ staff = false }: { /** Show the staff page's link (#352): the account has a staff role. */ staff?: boolean }) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [open, setOpen] = useState(false);
-  if (!mobile) return <nav className="site-nav site-nav-sidebar" aria-label={t("siteNav.label")}><NavLinks /></nav>;
+  if (!mobile) return <nav className="site-nav site-nav-sidebar" aria-label={t("siteNav.label")}><NavLinks staff={staff} /></nav>;
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger className="site-nav-trigger" aria-label={t("menu.open")}>
@@ -33,7 +33,7 @@ export function SiteNav() {
             </Dialog.Close>
           </div>
           <nav aria-label={t("siteNav.label")}>
-            <NavLinks onNavigate={() => setOpen(false)} />
+            <NavLinks staff={staff} onNavigate={() => setOpen(false)} />
           </nav>
         </Dialog.Popup>
       </Dialog.Portal>
@@ -41,7 +41,7 @@ export function SiteNav() {
   );
 }
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks({ staff, onNavigate }: { staff: boolean; onNavigate?: () => void }) {
   const { t } = useTranslation();
   return (
     <>
@@ -51,6 +51,13 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             {t("games.lobbyLink")}
           </Link>
         </li>
+        {staff && (
+          <li>
+            <Link className="site-nav-link" to="/staff" onClick={onNavigate}>
+              {t("staff.navLink")}
+            </Link>
+          </li>
+        )}
       </ul>
       {import.meta.env.DEV && (
         // Dev servers only: never in a production bundle's pages. English only, so no translations.

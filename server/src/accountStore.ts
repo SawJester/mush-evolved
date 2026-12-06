@@ -132,6 +132,11 @@ export class AccountStore {
     return this.db.prepare(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE id = ?`).bind(id).first<Account>();
   }
 
+  /** The account with this display name, ignoring case. */
+  findAccountByName(displayName: string): Promise<Account | null> {
+    return this.db.prepare(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE name_key = ?`).bind(nameKey(displayName)).first<Account>();
+  }
+
   findAccountByIdentity(provider: string, providerUserId: string): Promise<Account | null> {
     return this.db
       .prepare(

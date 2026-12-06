@@ -31,6 +31,7 @@ export * from "./protocol.ts";
 export * from "./moderation.ts";
 export * from "./safeLinks.ts";
 export * from "./accounts.ts";
+export * from "./staff.ts";
 export * from "./replay.ts";
 export * from "./queue.ts";
 export * from "./cheats.ts";

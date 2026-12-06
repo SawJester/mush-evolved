@@ -10,6 +10,7 @@
 // describes the same shape for the document.
 
 import {
+  ADMIN_REVOKE_VOTES,
   AUTH_PROVIDERS,
   CHARACTERS,
   type CharacterId,
@@ -24,6 +25,7 @@ import {
   MAX_SETUP_DESCRIPTION_LENGTH,
   MAX_SETUP_ID_LENGTH,
   MAX_SETUP_NAME_LENGTH,
+  MAX_STAFF_REASON_LENGTH,
   nameRawCap,
   type MeResponse,
   MIN_PRESELECTION_DAYS,
@@ -37,6 +39,12 @@ import {
   type SetupListResponse,
   type SetupLookupResponse,
   type SignupResponse,
+  STAFF_ROLES,
+  type StaffGrantRequest,
+  type StaffGrantResponse,
+  type StaffListResponse,
+  type StaffRevokeRequest,
+  type StaffRevokeResponse,
 } from "@mush2/shared";
 import * as z from "zod";
 
@@ -71,6 +79,8 @@ const DISPLAY_NAME_ERRORS = ["name_empty", "name_too_long", "name_rejected"] as 
 
 const AuthProviderSchema = named("AuthProvider", "A sign-in provider.", z.enum(AUTH_PROVIDERS));
 
+const StaffRoleSchema = named("StaffRole", "A staff role. Admins outrank moderators.", z.enum(STAFF_ROLES));
+
 export const MeResponseSchema = named(
   "MeResponse",
   "This browser's account. `signup`: back from a first sign-in with the name not confirmed yet (POST /api/signup); `suggestedName` is the provider's name when it is valid and free.",
@@ -85,6 +95,7 @@ export const MeResponseSchema = named(
         providers: z.array(AuthProviderSchema).meta({ description: "Sign-in methods linked to the account, at most one per provider." }),
         renameAllowedAt: z.int().nullable().meta({ description: "When the next rename is allowed (Unix ms); null if allowed now." }),
         aboard: z.boolean().meta({ description: "Whether the account is aboard a multiplayer ship (the ship itself isn't named). It may have ended since." }),
+        staffRoles: z.array(StaffRoleSchema).meta({ description: "The account's staff roles (#352); empty for a player. The server checks each staff command itself." }),
       }),
     }),
   ]).and(
@@ -114,6 +125,86 @@ export const RenameResponseSchema = named(
 );
 
 export const LogoutResponseSchema = named("LogoutResponse", "Always ok, signed in or not.", z.object({ ok: z.literal(true) }));
+
+// ---- Staff (shared/src/staff.ts, #352)
+
+const staffReason = z.string().max(MAX_STAFF_REASON_LENGTH * 2);
+
+export const StaffGrantRequestSchema = named(
+  "StaffGrantRequest",
+  "Grant a role to the account with this display name (ignoring case). Admins are granted only by the operator.",
+  z.object({
+    name: z.string().max(MAX_NAME_LENGTH * 2),
+    role: StaffRoleSchema,
+    reason: staffReason.optional().meta({ description: `Kept with the grant, staff only; whitespace folded, cut to ${MAX_STAFF_REASON_LENGTH} characters.` }),
+  }),
+);
+export type StaffGrantRequestBody = z.infer<typeof StaffGrantRequestSchema>;
+
+export const StaffRevokeRequestSchema = named(
+  "StaffRevokeRequest",
+  `Revoke a grant (by its \`grantId\` from GET /api/staff). An admin takes ${ADMIN_REVOKE_VOTES} votes from other admins: this is one.`,
+  z.object({
+    grantId: z.int().min(1),
+    reason: staffReason.meta({ description: `Required. Kept with the revocation, staff only; cut to ${MAX_STAFF_REASON_LENGTH} characters.` }),
+  }),
+);
+export type StaffRevokeRequestBody = z.infer<typeof StaffRevokeRequestSchema>;
+
+/** The body, or null when it isn't one. */
+export function parseStaffGrant(value: unknown): StaffGrantRequestBody | null {
+  const result = StaffGrantRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+export function parseStaffRevoke(value: unknown): StaffRevokeRequestBody | null {
+  const result = StaffRevokeRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+const StaffGrantSchema = named(
+  "StaffGrant",
+  "An active staff grant. `grantedBy` is null when the operator granted it; `revokeVotes` names who has voted to revoke it.",
+  z.object({
+    grantId: z.int(),
+    role: StaffRoleSchema,
+    accountId: z.string(),
+    displayName: z.string(),
+    grantedAt: z.int(),
+    grantedBy: z.string().nullable(),
+    revokeVotes: z.array(z.string()),
+  }),
+);
+
+export const StaffListResponseSchema = named(
+  "StaffListResponse",
+  "Every active staff grant, highest role first. Staff only.",
+  z.union([
+    z.object({ ok: z.literal(true), grants: z.array(StaffGrantSchema) }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "rate_limited"]) }),
+  ]),
+);
+
+export const StaffGrantResponseSchema = named(
+  "StaffGrantResponse",
+  "`forbidden`: this account may not grant the role. `no_account`: no account has that name. `self`: nobody grants themselves. `already_granted`: it holds the role.",
+  z.union([
+    z.object({ ok: z.literal(true) }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "no_account", "self", "already_granted", "rate_limited"]) }),
+  ]),
+);
+
+export const StaffRevokeResponseSchema = named(
+  "StaffRevokeResponse",
+  "`revoked: false`: a vote was recorded, `votes` of `needed`. `self`: nobody revokes their own grant. `last_admin`: the last admin stays. `already_voted`: this account voted already.",
+  z.union([
+    z.object({ ok: z.literal(true), revoked: z.literal(true) }),
+    z.object({ ok: z.literal(true), revoked: z.literal(false), votes: z.int(), needed: z.int() }),
+    z.object({
+      ok: z.literal(false),
+      reason: z.enum(["signed_out", "forbidden", "invalid", "not_found", "self", "last_admin", "already_voted", "rate_limited"]),
+    }),
+  ]),
+);
 
 // ---- Setups (shared/src/setups.ts)
 
@@ -326,4 +417,9 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof FinishedGameSchema>, FinishedGame>>,
   Expect<Same<z.infer<typeof FinishedGamesResponseSchema>, FinishedGamesResponse>>,
   Expect<Same<z.infer<typeof ReplayIndexSchema>, ReplayIndex>>,
+  Expect<Same<z.infer<typeof StaffGrantRequestSchema>, StaffGrantRequest>>,
+  Expect<Same<z.infer<typeof StaffRevokeRequestSchema>, StaffRevokeRequest>>,
+  Expect<Same<z.infer<typeof StaffListResponseSchema>, StaffListResponse>>,
+  Expect<Same<z.infer<typeof StaffGrantResponseSchema>, StaffGrantResponse>>,
+  Expect<Same<z.infer<typeof StaffRevokeResponseSchema>, StaffRevokeResponse>>,
 ];

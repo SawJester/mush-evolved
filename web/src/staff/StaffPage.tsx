@@ -1,0 +1,230 @@
+// The staff page (#352), at /staff: every active staff grant, and for admins the forms to add a moderator and to
+// revoke one, or to vote to revoke another admin. Admins are made only by the operator (`npm run staff`), so there is
+// no form for that. Which controls show comes from the account's roles in /api/me through shared's role table; that
+// is only for the layout: the server checks the permission on every call (server/src/staff.ts) and audits it.
+
+import {
+  hasPermission,
+  type MeResponse,
+  ROLE_TABLE,
+  type StaffGrant,
+  type StaffGrantResponse,
+  type StaffRevokeResponse,
+  type StaffRole,
+} from "@mush2/shared";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
+import { api, useMe } from "../account/api.ts";
+import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
+import { SiteNav } from "../site/SiteNav.tsx";
+import "./staff.css";
+
+type Load = { status: "loading" } | { status: "error" } | { status: "forbidden" } | { status: "ok"; grants: StaffGrant[] };
+type Failure = Extract<StaffGrantResponse | StaffRevokeResponse, { ok: false }>["reason"];
+
+/** A 429 from the rate limit isn't in the routes' types (it comes from middleware), so it is read from the status. */
+const RATE_LIMITED = 429;
+
+async function fetchStaff(): Promise<Load> {
+  const response = await api.api.staff.$get();
+  if (response.status === 401 || response.status === 403) return { status: "forbidden" };
+  if (!response.ok) return { status: "error" };
+  const body = await response.json();
+  return body.ok ? { status: "ok", grants: body.grants } : { status: "forbidden" };
+}
+
+async function postGrant(name: string, reason: string): Promise<StaffGrantResponse> {
+  const response = await api.api.staff.grant.$post({ json: { name, role: "moderator", ...(reason && { reason }) } });
+  if ((response.status as number) === RATE_LIMITED) return { ok: false, reason: "rate_limited" };
+  return response.json();
+}
+
+async function postRevoke(grantId: number, reason: string): Promise<StaffRevokeResponse> {
+  const response = await api.api.staff.revoke.$post({ json: { grantId, reason } });
+  if ((response.status as number) === RATE_LIMITED) return { ok: false, reason: "rate_limited" };
+  return response.json();
+}
+
+const rolesOf = (me: MeResponse | null): StaffRole[] => (me?.status === "signed_in" ? me.account.staffRoles : []);
+
+export default function StaffPage() {
+  const { t } = useTranslation();
+  const { me } = useMe();
+  const [load, setLoad] = useState<Load>({ status: "loading" });
+  const [notice, setNotice] = useState<string | null>(null);
+  const roles = rolesOf(me);
+  const myId = me?.status === "signed_in" ? me.account.id : null;
+
+  const reload = useCallback(() => {
+    setLoad({ status: "loading" });
+    fetchStaff().then(setLoad, () => setLoad({ status: "error" }));
+  }, []);
+  useEffect(reload, [reload]);
+
+  const failed = useCallback((reason: Failure | "network") => setNotice(t(`staff.errors.${reason}`)), [t]);
+
+  return (
+    <main className="staff-page">
+      <SiteNav staff={roles.length > 0} />
+      <header className="staff-header">
+        <h1>{t("staff.title")}</h1>
+        <nav className="staff-nav">
+          <Link to="/">{t("staff.back")}</Link>
+          <LanguageSwitcher inline />
+        </nav>
+      </header>
+      {notice && (
+        <p className="staff-notice" role="status">
+          {notice}
+        </p>
+      )}
+      {load.status === "loading" && <p className="sub loading">{t("staff.loading")}</p>}
+      {load.status === "forbidden" && <p className="sub">{t("staff.notStaff")}</p>}
+      {load.status === "error" && (
+        <p className="sub" role="alert">
+          {t("staff.error")}{" "}
+          <button type="button" onClick={reload}>
+            {t("staff.retry")}
+          </button>
+        </p>
+      )}
+      {load.status === "ok" && (
+        <>
+          {hasPermission(roles, "grant_moderator") && (
+            <GrantForm
+              onDone={(name) => {
+                setNotice(t("staff.granted", { name }));
+                reload();
+              }}
+              onFailed={failed}
+            />
+          )}
+          <ul className="staff-list">
+            {load.grants.map((grant) => (
+              <GrantRow
+                key={grant.grantId}
+                grant={grant}
+                canRevoke={grant.accountId !== myId && hasPermission(roles, ROLE_TABLE[grant.role].revokedWith.permission)}
+                onDone={(result) => {
+                  setNotice(result.revoked ? t("staff.revoked", { name: grant.displayName }) : t("staff.voted", { votes: result.votes, needed: result.needed }));
+                  reload();
+                }}
+                onFailed={failed}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+    </main>
+  );
+}
+
+function GrantForm({ onDone, onFailed }: { onDone: (name: string) => void; onFailed: (reason: Failure | "network") => void }) {
+  const { t } = useTranslation();
+  const [name, setName] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    postGrant(name.trim(), reason.trim())
+      .then(
+        (result) => {
+          if (!result.ok) return onFailed(result.reason);
+          setName("");
+          setReason("");
+          onDone(name.trim());
+        },
+        () => onFailed("network"),
+      )
+      .finally(() => setBusy(false));
+  };
+  return (
+    <form className="staff-card staff-grant" onSubmit={submit}>
+      <h2>{t("staff.grantTitle")}</h2>
+      <label className="field">
+        <span className="field-label">{t("staff.name")}</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required />
+      </label>
+      <label className="field">
+        <span className="field-label">{t("staff.reasonOptional")}</span>
+        <input value={reason} onChange={(e) => setReason(e.target.value)} autoComplete="off" />
+      </label>
+      <button type="submit" disabled={busy || !name.trim()}>
+        {t("staff.grant")}
+      </button>
+    </form>
+  );
+}
+
+function GrantRow({
+  grant,
+  canRevoke,
+  onDone,
+  onFailed,
+}: {
+  grant: StaffGrant;
+  canRevoke: boolean;
+  onDone: (result: Extract<StaffRevokeResponse, { ok: true }>) => void;
+  onFailed: (reason: Failure | "network") => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const byVote = ROLE_TABLE[grant.role].revokedWith.votes > 1;
+  const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "medium" }).format(grant.grantedAt);
+  const voters = new Intl.ListFormat(i18n.resolvedLanguage, { type: "conjunction" }).format(grant.revokeVotes);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!reason.trim() || busy) return;
+    setBusy(true);
+    postRevoke(grant.grantId, reason.trim())
+      .then(
+        (result) => {
+          if (!result.ok) return onFailed(result.reason);
+          setOpen(false);
+          setReason("");
+          onDone(result);
+        },
+        () => onFailed("network"),
+      )
+      .finally(() => setBusy(false));
+  };
+  return (
+    <li className="staff-card staff-row">
+      <div className="staff-who">
+        <strong>{grant.displayName}</strong>
+        <span className="staff-role">{t(`staff.roles.${grant.role}`)}</span>
+      </div>
+      <p className="sub">
+        {grant.grantedBy === null ? t("staff.grantedByOperator", { date }) : t("staff.grantedBy", { date, name: grant.grantedBy })}
+      </p>
+      {grant.revokeVotes.length > 0 && <p className="sub">{t("staff.votes", { names: voters })}</p>}
+      {canRevoke && !open && (
+        <button type="button" className="warning staff-revoke" onClick={() => setOpen(true)}>
+          {byVote ? t("staff.voteRevoke") : t("staff.revoke")}
+        </button>
+      )}
+      {canRevoke && open && (
+        <form className="staff-revoke-form" onSubmit={submit}>
+          {byVote && <p className="sub">{t("staff.voteHint", { count: ROLE_TABLE[grant.role].revokedWith.votes })}</p>}
+          <label className="field">
+            <span className="field-label">{t("staff.reason")}</span>
+            <input value={reason} onChange={(e) => setReason(e.target.value)} autoComplete="off" required />
+          </label>
+          <div className="staff-buttons">
+            <button type="submit" className="warning" disabled={busy || !reason.trim()}>
+              {byVote ? t("staff.voteRevoke") : t("staff.revoke")}
+            </button>
+            <button type="button" onClick={() => setOpen(false)}>
+              {t("staff.cancel")}
+            </button>
+          </div>
+        </form>
+      )}
+    </li>
+  );
+}

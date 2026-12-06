@@ -4058,5 +4058,47 @@
       "10": "Mah-na mah-na...",
       "11": "Rotten to the core!"
     }
+  },
+  "staff": {
+    "title": "Staff",
+    "navLink": "Staff",
+    "back": "Back to the ships",
+    "loading": "Loading staff…",
+    "error": "The staff list couldn't be loaded. Try again later.",
+    "retry": "Try again",
+    "notStaff": "This page is for staff only.",
+    "roles": {
+      "admin": "Admin",
+      "moderator": "Moderator"
+    },
+    "grantedBy": "Granted on {{date}} by {{name}}",
+    "grantedByOperator": "Granted on {{date}} by the operator",
+    "votes": "Votes to revoke: {{names}}",
+    "grantTitle": "Add a moderator",
+    "name": "Player name",
+    "reason": "Reason",
+    "reasonOptional": "Reason (optional)",
+    "grant": "Make moderator",
+    "revoke": "Revoke",
+    "voteRevoke": "Vote to revoke",
+    "cancel": "Cancel",
+    "voteHint_one": "An admin is revoked when {{count}} other admin votes for it.",
+    "voteHint_other": "An admin is revoked when {{count}} other admins vote for it.",
+    "granted": "{{name}} is now a moderator.",
+    "revoked": "{{name}}'s role was revoked.",
+    "voted": "Vote recorded: {{votes}} of {{needed}}.",
+    "errors": {
+      "signed_out": "Sign in first.",
+      "forbidden": "You can't do that.",
+      "invalid": "Fill in every field.",
+      "no_account": "No player has that name.",
+      "self": "You can't change your own role.",
+      "already_granted": "That player already has this role.",
+      "not_found": "That role was already revoked.",
+      "last_admin": "The last admin can't be revoked.",
+      "already_voted": "You've already voted on this.",
+      "rate_limited": "Too many requests. Wait a moment and try again.",
+      "network": "The server couldn't be reached. Try again."
+    }
   }
 }

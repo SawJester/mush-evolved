@@ -8,6 +8,7 @@ import { crossOriginUpgrade } from "./origin.ts";
 import { withSecurityHeaders } from "./securityHeaders.ts";
 import { setupStoreFor } from "./setupStore.ts";
 import { shipStoreFor } from "./shipStore.ts";
+import { staffStoreFor } from "./staffStore.ts";
 import { sweepRunning, sweepShips } from "./shipSweep.ts";
 
 export { GameRoom } from "./GameRoom.ts";
@@ -33,9 +34,10 @@ async function route(request: Request, env: Env): Promise<Response> {
     recheckLobbies: async () => {
       await Promise.all(LOBBY_LANGUAGES.map(async (lang) => (await getServerByName(env.Matchmaker, lang)).recheckOpen()));
     },
+    staff: { accounts: store, staff: staffStoreFor(env), now: Date.now() },
   }));
   if (admin) return admin;
-  const auth = await handleAuth(request, env, { store, setups: setupStoreFor(env), games: gameStoreFor(env), replays: env.REPLAYS, now: Date.now(), revokeSeats });
+  const auth = await handleAuth(request, env, { store, setups: setupStoreFor(env), games: gameStoreFor(env), replays: env.REPLAYS, staff: staffStoreFor(env), now: Date.now(), revokeSeats });
   if (auth) return auth;
   return (await routePartykitRequest(request, env)) ?? new Response("Not found", { status: 404 });
 }

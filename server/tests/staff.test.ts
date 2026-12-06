@@ -1,0 +1,249 @@
+import { ADMIN_REVOKE_VOTES, mayGrant, ROLE_TABLE, STAFF_PERMISSIONS, STAFF_ROLES, type StaffRole } from "@mush2/shared";
+import { beforeEach, describe, expect, it } from "vitest";
+import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
+import { type AdminDeps, handleAdmin } from "../src/adminRoutes.ts";
+import { handleAuth } from "../src/auth.ts";
+import { asOperator, asStaff, grantRole, revokeRole, type StaffDeps } from "../src/staff.ts";
+import { StaffStore } from "../src/staffStore.ts";
+import { migratedDatabase } from "./sqliteD1.ts";
+
+let db: SqlDatabase;
+let deps: StaffDeps;
+let ids: Record<string, string>;
+
+async function account(name: string): Promise<string> {
+  const result = await deps.accounts.createAccount(name, "google", name, 1);
+  if (!result.ok) throw new Error(result.reason);
+  ids[name] = result.account.id;
+  return result.account.id;
+}
+
+/** The operator grants `role` to the account named `name`. */
+async function operatorGrant(name: string, role: StaffRole): Promise<void> {
+  expect(await grantRole(deps, asOperator(deps, "grant"), role, name, null)).toBe("granted");
+}
+
+async function staffAs(name: string, permission: (typeof STAFF_PERMISSIONS)[number]) {
+  const actor = await asStaff(deps, ids[name]!, permission);
+  if (!actor) throw new Error(`${name} lacks ${permission}`);
+  return actor;
+}
+
+const grantIdOf = async (name: string, role: StaffRole) => (await deps.staff.findActive(ids[name]!, role))!.id;
+
+const auditRows = async () =>
+  (await db.prepare("SELECT actor_id AS actor, action, target_account AS target, outcome FROM staff_audit ORDER BY id").all<Record<string, unknown>>())
+    .results;
+
+beforeEach(async () => {
+  db = migratedDatabase();
+  deps = { accounts: new AccountStore(db), staff: new StaffStore(db), now: 1000 };
+  ids = {};
+  for (const name of ["Ann", "Bob", "Cat", "Dan", "Eve"]) await account(name);
+});
+
+describe("the role table", () => {
+  it("gives admins every permission a moderator has, and outranks them", () => {
+    for (const p of ROLE_TABLE.moderator.permissions) expect(ROLE_TABLE.admin.permissions).toContain(p);
+    expect(ROLE_TABLE.admin.rank).toBeGreaterThan(ROLE_TABLE.moderator.rank);
+  });
+
+  it("lets admins grant moderators, and nobody grant admins from the site", () => {
+    expect(mayGrant(["admin"], "moderator")).toBe(true);
+    expect(mayGrant(["admin"], "admin")).toBe(false);
+    expect(mayGrant(["moderator"], "moderator")).toBe(false);
+    expect(mayGrant([], "moderator")).toBe(false);
+  });
+
+  it("names a real permission for every role's grant and revoke", () => {
+    for (const role of STAFF_ROLES) {
+      const { grantedWith, revokedWith } = ROLE_TABLE[role];
+      if (grantedWith) expect(STAFF_PERMISSIONS).toContain(grantedWith);
+      expect(STAFF_PERMISSIONS).toContain(revokedWith.permission);
+    }
+  });
+});
+
+describe("granting", () => {
+  it("makes the first admin only through the operator", async () => {
+    expect(await deps.staff.roles(ids.Ann!)).toEqual([]);
+    expect(await asStaff(deps, ids.Ann!, "view_staff")).toBeNull();
+    await operatorGrant("ann", "admin");
+    expect(await deps.staff.roles(ids.Ann!)).toEqual(["admin"]);
+    expect(await asStaff(deps, ids.Ann!, "grant_moderator")).not.toBeNull();
+  });
+
+  it("lets an admin grant a moderator, who can't grant anyone", async () => {
+    await operatorGrant("Ann", "admin");
+    expect(await grantRole(deps, await staffAs("Ann", "grant_moderator"), "moderator", "Bob", "helps in chat")).toBe("granted");
+    expect(await deps.staff.roles(ids.Bob!)).toEqual(["moderator"]);
+    expect(await asStaff(deps, ids.Bob!, "grant_moderator")).toBeNull();
+    expect(await asStaff(deps, ids.Bob!, "view_staff")).not.toBeNull();
+  });
+
+  it("never lets an admin grant admin", async () => {
+    await operatorGrant("Ann", "admin");
+    expect(await grantRole(deps, await staffAs("Ann", "grant_moderator"), "admin", "Bob", null)).toBe("forbidden");
+    expect(await deps.staff.roles(ids.Bob!)).toEqual([]);
+  });
+
+  it("refuses granting yourself, an unknown name, or a role held already", async () => {
+    await operatorGrant("Ann", "admin");
+    const ann = await staffAs("Ann", "grant_moderator");
+    expect(await grantRole(deps, ann, "moderator", "Ann", null)).toBe("self");
+    expect(await grantRole(deps, ann, "moderator", "Nobody", null)).toBe("no_account");
+    expect(await grantRole(deps, ann, "moderator", "Bob", null)).toBe("granted");
+    expect(await grantRole(deps, ann, "moderator", "Bob", null)).toBe("already_granted");
+  });
+});
+
+describe("revoking", () => {
+  beforeEach(async () => {
+    await operatorGrant("Ann", "admin");
+    await grantRole(deps, await staffAs("Ann", "grant_moderator"), "moderator", "Bob", null);
+  });
+
+  it("revokes a moderator at once, and the revocation holds on the next command", async () => {
+    expect(await asStaff(deps, ids.Bob!, "view_staff")).not.toBeNull();
+    expect(await revokeRole(deps, await staffAs("Ann", "revoke_moderator"), await grantIdOf("Bob", "moderator"), "inactive")).toEqual({ revoked: true });
+    expect(await deps.staff.roles(ids.Bob!)).toEqual([]);
+    expect(await asStaff(deps, ids.Bob!, "view_staff")).toBeNull();
+  });
+
+  it("keeps the revoked grant's row, and allows granting again", async () => {
+    const ann = await staffAs("Ann", "revoke_moderator");
+    await revokeRole(deps, ann, await grantIdOf("Bob", "moderator"), "break");
+    const row = await db.prepare("SELECT revoked_by AS by, revoke_reason AS reason FROM grants WHERE account_id = ?").bind(ids.Bob!).first();
+    expect(row).toEqual({ by: ids.Ann, reason: "break" });
+    expect(await grantRole(deps, await staffAs("Ann", "grant_moderator"), "moderator", "Bob", null)).toBe("granted");
+  });
+
+  it("doesn't let a moderator revoke, or anyone revoke their own grant", async () => {
+    expect(await asStaff(deps, ids.Bob!, "revoke_moderator")).toBeNull();
+    await operatorGrant("Cat", "admin");
+    await operatorGrant("Dan", "admin");
+    const ann = await staffAs("Ann", "vote_revoke_admin");
+    expect(await revokeRole(deps, ann, await grantIdOf("Ann", "admin"), "me")).toEqual({ refused: "self" });
+  });
+
+  it("refuses a revoke under the wrong permission", async () => {
+    await operatorGrant("Cat", "admin");
+    const ann = await staffAs("Ann", "revoke_moderator");
+    expect(await revokeRole(deps, ann, await grantIdOf("Cat", "admin"), "x")).toEqual({ refused: "forbidden" });
+  });
+
+  it(`revokes an admin when ${ADMIN_REVOKE_VOTES} other admins vote for it`, async () => {
+    await operatorGrant("Cat", "admin");
+    await operatorGrant("Dan", "admin");
+    const dan = await grantIdOf("Dan", "admin");
+    const ann = await staffAs("Ann", "vote_revoke_admin");
+    expect(await revokeRole(deps, ann, dan, "abuse")).toEqual({ revoked: false, votes: 1, needed: ADMIN_REVOKE_VOTES });
+    expect(await revokeRole(deps, ann, dan, "abuse")).toEqual({ refused: "already_voted" });
+    expect(await revokeRole(deps, await staffAs("Dan", "vote_revoke_admin"), dan, "no")).toEqual({ refused: "self" });
+    expect(await deps.staff.roles(ids.Dan!)).toEqual(["admin"]);
+    expect(await revokeRole(deps, await staffAs("Cat", "vote_revoke_admin"), dan, "agreed")).toEqual({ revoked: true });
+    expect(await deps.staff.roles(ids.Dan!)).toEqual([]);
+  });
+
+  it("doesn't count a vote from an admin who has since lost the role", async () => {
+    await operatorGrant("Cat", "admin");
+    await operatorGrant("Dan", "admin");
+    await operatorGrant("Eve", "admin");
+    const dan = await grantIdOf("Dan", "admin");
+    await revokeRole(deps, await staffAs("Cat", "vote_revoke_admin"), dan, "x");
+    expect(await revokeRole(deps, asOperator(deps, "revoke"), await grantIdOf("Cat", "admin"), "gone")).toEqual({ revoked: true });
+    expect(await revokeRole(deps, await staffAs("Ann", "vote_revoke_admin"), dan, "x")).toEqual({ revoked: false, votes: 1, needed: 2 });
+    expect(await revokeRole(deps, await staffAs("Eve", "vote_revoke_admin"), dan, "x")).toEqual({ revoked: true });
+  });
+
+  it("never revokes the last admin, even for the operator", async () => {
+    expect(await revokeRole(deps, asOperator(deps, "revoke"), await grantIdOf("Ann", "admin"), "x")).toEqual({ refused: "last_admin" });
+    expect(await deps.staff.roles(ids.Ann!)).toEqual(["admin"]);
+    await operatorGrant("Cat", "admin");
+    expect(await revokeRole(deps, asOperator(deps, "revoke"), await grantIdOf("Ann", "admin"), "x")).toEqual({ revoked: true });
+    expect(await revokeRole(deps, asOperator(deps, "revoke"), await grantIdOf("Cat", "admin"), "x")).toEqual({ refused: "last_admin" });
+  });
+});
+
+describe("the audit log", () => {
+  it("has a row for every command that passed the check, refused or not, and none for one that didn't", async () => {
+    await operatorGrant("Ann", "admin");
+    expect(await asStaff(deps, ids.Bob!, "grant_moderator")).toBeNull();
+    const ann = await staffAs("Ann", "grant_moderator");
+    await grantRole(deps, ann, "moderator", "Bob", "why");
+    await grantRole(deps, ann, "moderator", "Ann", null);
+    await deps.staff.list((await staffAs("Ann", "view_staff")).ticket);
+    expect(await auditRows()).toEqual([
+      { actor: null, action: "operator:grant", target: ids.Ann, outcome: "granted" },
+      { actor: ids.Ann, action: "grant_moderator", target: ids.Bob, outcome: "granted" },
+      { actor: ids.Ann, action: "grant_moderator", target: ids.Ann, outcome: "self" },
+      { actor: ids.Ann, action: "view_staff", target: null, outcome: "listed" },
+    ]);
+  });
+});
+
+describe("the staff routes", () => {
+  const ORIGIN = "https://mush.test";
+
+  async function as(name: string): Promise<Record<string, string>> {
+    const session = await deps.accounts.createSession(ids[name]!, 10_000_000);
+    return { Cookie: `__Host-mush2_session=${session}` };
+  }
+
+  async function call(path: string, headers: Record<string, string> = {}, body?: unknown): Promise<{ status: number; json: unknown }> {
+    const init: RequestInit = body === undefined ? { headers } : { method: "POST", headers: { ...headers, "Content-Type": "application/json", "Content-Length": String(JSON.stringify(body).length) }, body: JSON.stringify(body) };
+    const response = await handleAuth(new Request(`${ORIGIN}${path}`, init), {} as Env, { store: deps.accounts, staff: deps.staff, now: deps.now } as never);
+    return { status: response!.status, json: await response!.json() };
+  }
+
+  it("lists staff only to staff", async () => {
+    await operatorGrant("Ann", "admin");
+    expect(await call("/api/staff")).toEqual({ status: 401, json: { ok: false, reason: "signed_out" } });
+    expect(await call("/api/staff", await as("Bob"))).toEqual({ status: 403, json: { ok: false, reason: "forbidden" } });
+    const { status, json } = await call("/api/staff", await as("Ann"));
+    expect(status).toBe(200);
+    expect(json).toEqual({
+      ok: true,
+      grants: [{ grantId: expect.any(Number), role: "admin", accountId: ids.Ann, displayName: "Ann", grantedAt: 1000, grantedBy: null, revokeVotes: [] }],
+    });
+  });
+
+  it("grants and revokes through the routes, and /api/me shows the roles", async () => {
+    await operatorGrant("Ann", "admin");
+    const ann = await as("Ann");
+    expect(await call("/api/staff/grant", ann, { name: "bob", role: "moderator" })).toEqual({ status: 200, json: { ok: true } });
+    expect(await call("/api/staff/grant", ann, { name: "Cat", role: "admin" })).toEqual({ status: 403, json: { ok: false, reason: "forbidden" } });
+    expect(await call("/api/staff/grant", await as("Bob"), { name: "Cat", role: "moderator" })).toEqual({ status: 403, json: { ok: false, reason: "forbidden" } });
+    expect(await call("/api/staff/grant", ann, { name: "Cat", role: "janitor" })).toEqual({ status: 400, json: { ok: false, reason: "invalid" } });
+    const me = (await call("/api/me", await as("Bob"))).json as { account: { staffRoles: string[] } };
+    expect(me.account.staffRoles).toEqual(["moderator"]);
+    const grantId = await grantIdOf("Bob", "moderator");
+    expect(await call("/api/staff/revoke", ann, { grantId, reason: "  " })).toEqual({ status: 400, json: { ok: false, reason: "invalid" } });
+    expect(await call("/api/staff/revoke", await as("Cat"), { grantId: 999, reason: "x" })).toEqual({ status: 403, json: { ok: false, reason: "forbidden" } });
+    expect(await call("/api/staff/revoke", ann, { grantId, reason: "done" })).toEqual({ status: 200, json: { ok: true, revoked: true } });
+  });
+});
+
+describe("the operator routes", () => {
+  const TOKEN = "t0ken";
+  const admin = (path: string, body?: unknown) =>
+    handleAdmin(
+      new Request(`https://x${path}`, {
+        method: body === undefined ? "GET" : "POST",
+        headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json", ...(body !== undefined && { "Content-Length": String(JSON.stringify(body).length) }) },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      }),
+      { ADMIN_TOKEN: TOKEN },
+      () => ({ staff: deps }) as AdminDeps,
+    );
+
+  it("grants, lists and revokes admins", async () => {
+    expect((await (await admin("/admin/staff/grant", { name: "Ann", role: "admin" }))!.json())).toEqual({ outcome: "granted" });
+    expect((await admin("/admin/staff/revoke", { name: "Ann", role: "admin", reason: "x" }))!.status).toBe(400);
+    await admin("/admin/staff/grant", { name: "Bob", role: "admin", reason: "co-owner" });
+    const { grants } = (await (await admin("/admin/staff"))!.json()) as { grants: { displayName: string }[] };
+    expect(grants.map((g) => g.displayName)).toEqual(["Ann", "Bob"]);
+    expect(await (await admin("/admin/staff/revoke", { name: "Ann", role: "admin", reason: "x" }))!.json()).toEqual({ outcome: "revoked" });
+    expect((await admin("/admin/staff/revoke", { name: "Ann", role: "admin" }))!.status).toBe(400);
+  });
+});

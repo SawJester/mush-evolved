@@ -9,6 +9,7 @@
 //   POST /api/rename  { name }             at most once a day
 //   GET  /auth/dev?name=<name>             dev sign-in for tooling (#287): `npm run dev` on localhost only
 //   GET  /api/setups, /api/setups/<id>     and POST /api/setups: posted setups (#233), in setupRoutes.ts
+//   GET  /api/staff, POST /api/staff/grant, /api/staff/revoke   staff roles (#352), in staffRoutes.ts
 //   GET  /api/games?before=&limit=         finished multiplayer games (#155), in gameRoutes.ts
 //   GET  /api/games/<id>                   one finished game's summary (#368), in replayRoutes.ts
 //   GET  /api/games/<id>/replay[/<n>]      a finished game's replay index and chunks (#337), in replayRoutes.ts
@@ -40,6 +41,9 @@ import type { GameStore } from "./gameStore.ts";
 import { allowAuthRequest } from "./rateLimit.ts";
 import { gameSummaryRoute, replayChunkRoute, replayIndexRoute, type ReplayReader, type ReplayRouteDeps } from "./replayRoutes.ts";
 import type { SetupStore } from "./setupStore.ts";
+import type { StaffStore } from "./staffStore.ts";
+import { type StaffRouteDeps, staffGrantRoute, staffListRoute, staffRevokeRoute } from "./staffRoutes.ts";
+import { parseStaffGrant, parseStaffRevoke } from "./apiSchemas.ts";
 import { listSetups, lookupSetup, MAX_SETUP_BODY, postSetup, type SetupRouteDeps } from "./setupRoutes.ts";
 import { failure, logWarn } from "./log.ts";
 
@@ -63,6 +67,8 @@ export interface AuthDeps {
   games: GameStore;
   /** The replays' R2 bucket (#336), read under /api/games/<id>/replay (#337). */
   replays: ReplayReader;
+  /** Staff grants and their audit log (#352), under /api/staff. */
+  staff: StaffStore;
   now: number;
   /** For the provider requests; tests replace it. */
   fetcher?: typeof fetch;
@@ -264,6 +270,14 @@ const replayDeps = (request: Request, { env, deps }: ApiBindings): ReplayRouteDe
   account: () => sessionAccount(request, env, deps),
 });
 
+/** The staff routes' view of a request (staffRoutes.ts). */
+const staffDeps = (request: Request, { env, deps }: ApiBindings): StaffRouteDeps => ({
+  accounts: deps.store,
+  staff: deps.staff,
+  now: deps.now,
+  session: () => currentSession(request, env, deps.store, deps.now),
+});
+
 /** OAuth routes are browser redirects only, so a wrong method is 405 and an unknown provider 404. */
 const oauthRoute =
   (handler: typeof start) =>
@@ -305,6 +319,12 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/signup", methodNotAllowed)
   .post("/api/rename", jsonBody(MAX_BODY, parseNameRequest), (c) => rename(c.req.raw, c.env.env, c.env.deps, c.req.valid("json").body))
   .all("/api/rename", methodNotAllowed)
+  .get("/api/staff", (c) => staffListRoute(staffDeps(c.req.raw, c.env)))
+  .all("/api/staff", methodNotAllowed)
+  .post("/api/staff/grant", jsonBody(MAX_BODY, parseStaffGrant), (c) => staffGrantRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))
+  .all("/api/staff/grant", methodNotAllowed)
+  .post("/api/staff/revoke", jsonBody(MAX_BODY, parseStaffRevoke), (c) => staffRevokeRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))
+  .all("/api/staff/revoke", methodNotAllowed)
   .get("/api/setups", (c) => listSetups(setupDeps(c.req.raw, c.env)))
   .post("/api/setups", jsonBody(MAX_SETUP_BODY, parsePostSetup), (c) => postSetup(c.req.valid("json").body, setupDeps(c.req.raw, c.env)))
   .all("/api/setups", methodNotAllowed)
@@ -457,6 +477,7 @@ async function me(request: Request, env: Env, deps: AuthDeps): Promise<JsonRespo
         renameAllowedAt: allowedAt !== null && allowedAt > deps.now ? allowedAt : null,
         // The player's own information; the room ID stays server-side (#320).
         aboard: (await deps.store.currentShip(account.id)) !== null,
+        staffRoles: await deps.staff.roles(account.id),
       },
       singlePlayer,
     };

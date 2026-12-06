@@ -206,7 +206,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
 
   return (
     <main className={sleeping ? "pod pod-sleeping" : "pod"}>
-      <SiteNav />
+      <SiteNav staff={(account?.staffRoles.length ?? 0) > 0} />
       <div className="pod-toolbar">
         {account && step === "ship" && <AccountButton account={account} onChange={refresh} />}
         <LanguageSwitcher inline />

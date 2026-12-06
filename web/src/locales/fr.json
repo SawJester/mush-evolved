@@ -4094,5 +4094,48 @@
       "10": "Mah-na mah-na...",
       "11": "Génial pourri !"
     }
+  },
+  "staff": {
+    "title": "Équipe",
+    "navLink": "Équipe",
+    "back": "Retour aux vaisseaux",
+    "loading": "Chargement de l'équipe…",
+    "error": "La liste de l'équipe n'a pas pu être chargée. Réessayez plus tard.",
+    "retry": "Réessayer",
+    "notStaff": "Cette page est réservée à l'équipe.",
+    "roles": {
+      "admin": "Admin",
+      "moderator": "Modérateur"
+    },
+    "grantedBy": "Accordé le {{date}} par {{name}}",
+    "grantedByOperator": "Accordé le {{date}} par l'opérateur",
+    "votes": "Votes pour retirer : {{names}}",
+    "grantTitle": "Ajouter un modérateur",
+    "name": "Nom du joueur",
+    "reason": "Motif",
+    "reasonOptional": "Motif (facultatif)",
+    "grant": "Nommer modérateur",
+    "revoke": "Retirer",
+    "voteRevoke": "Voter pour retirer",
+    "cancel": "Annuler",
+    "voteHint_one": "Un admin est retiré quand {{count}} autre admin vote pour.",
+    "voteHint_many": "Un admin est retiré quand {{count}} autres admins votent pour.",
+    "voteHint_other": "Un admin est retiré quand {{count}} autres admins votent pour.",
+    "granted": "{{name}} est maintenant modérateur.",
+    "revoked": "Le rôle de {{name}} a été retiré.",
+    "voted": "Vote enregistré : {{votes}} sur {{needed}}.",
+    "errors": {
+      "signed_out": "Connectez-vous d'abord.",
+      "forbidden": "Vous ne pouvez pas faire ça.",
+      "invalid": "Remplissez tous les champs.",
+      "no_account": "Aucun joueur ne porte ce nom.",
+      "self": "Vous ne pouvez pas changer votre propre rôle.",
+      "already_granted": "Ce joueur a déjà ce rôle.",
+      "not_found": "Ce rôle a déjà été retiré.",
+      "last_admin": "Le dernier admin ne peut pas être retiré.",
+      "already_voted": "Vous avez déjà voté.",
+      "rate_limited": "Trop de requêtes. Attendez un instant et réessayez.",
+      "network": "Le serveur est injoignable. Réessayez."
+    }
   }
 }

@@ -4,6 +4,7 @@
 
 import { moderateName, SLUR_FILTER, type WordFilter } from "./moderation.ts";
 import { MAX_NAME_LENGTH } from "./protocol.ts";
+import type { StaffRole } from "./staff.ts";
 
 /** Why a display name was refused. Error codes, translated by the client. */
 export type DisplayNameError = "name_empty" | "name_too_long" | "name_rejected";
@@ -55,6 +56,8 @@ export type MeResponse = (
          * the matchmaker's `resume` answers with `notAboard`.
          */
         aboard: boolean;
+        /** The account's staff roles (#352), for showing the staff page. The server checks every staff command itself. */
+        staffRoles: StaffRole[];
       };
     }
 ) & {

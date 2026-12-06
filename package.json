@@ -17,6 +17,7 @@
     "dev-state": "npm run dev-state -s -w tools --",
     "ships": "npm run ships -s -w tools --",
     "retire-ships": "npm run retire-ships -s -w tools --",
+    "staff": "npm run staff -s -w tools --",
     "test": "npm run test -w shared -w tools -w web -w server",
     "test:browser": "npm run test:browser -w tools",
     "test:slow": "npm run test:slow -w shared",

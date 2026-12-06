@@ -1,11 +1,20 @@
-// Operator routes under /admin/, called by tools in tools/src/ops/ (docs/ops/config.md, `ADMIN_TOKEN`). Today only
-// `POST /admin/retire-ships`, which `npm run retire-ships` calls: it retires every running ship in the deployment
-// (`GameRoom.retire`) without a deploy or a STATE_VERSION bump.
+// Operator routes under /admin/, called by tools in tools/src/ops/ (docs/ops/config.md, `ADMIN_TOKEN`):
+//
+//   POST /admin/retire-ships                        `npm run retire-ships`: retires every running ship in the deployment
+//                                                   (`GameRoom.retire`) without a deploy or a STATE_VERSION bump
+//   GET  /admin/staff                               `npm run staff`: every active staff grant (#352)
+//   POST /admin/staff/grant  { name, role, reason? }  grants a role; the only way an admin is made
+//   POST /admin/staff/revoke { name, role, reason }   revokes one at once, with no vote (never the last admin)
+//
+// The staff routes run the same commands as the staff page (staff.ts), as the operator: audited with a null actor.
 //
 // A deployment without the `ADMIN_TOKEN` secret has no /admin/ routes at all (404), so setting it is what turns them
 // on. The response carries room IDs and counts only: no account, name or game state.
 
+import { isStaffRole } from "@mush2/shared";
+import { readJsonBody } from "./http.ts";
 import type { ShipStore } from "./shipStore.ts";
+import { asOperator, cleanReason, grantRole, listStaff, revokeRole, type StaffDeps } from "./staff.ts";
 import { failure, logWarn } from "./log.ts";
 
 declare global {
@@ -30,6 +39,7 @@ export interface AdminDeps {
   retire: (roomId: string) => Promise<boolean>;
   /** Lets each lobby forget a retired open ship at once. */
   recheckLobbies: () => Promise<void>;
+  staff: StaffDeps;
 }
 
 /** Retires every running ship: those with a running-ships row and each lobby's open ship. */
@@ -66,8 +76,38 @@ export async function handleAdmin(request: Request, env: Pick<Env, "ADMIN_TOKEN"
   if (!expected) return new Response("Not found", { status: 404 });
   const given = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];
   if (!given || !(await sameToken(given, expected))) return new Response("Unauthorized", { status: 401 });
-  if (pathname !== "/admin/retire-ships") return new Response("Not found", { status: 404 });
-  if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
-  const result = await retireShips(deps());
-  return new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  const reply = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  const route = ADMIN_ROUTES[pathname];
+  if (!route) return new Response("Not found", { status: 404 });
+  if (request.method !== route) return new Response("Method not allowed", { status: 405, headers: { Allow: route } });
+  if (pathname === "/admin/retire-ships") return reply(await retireShips(deps()));
+  return staffRoute(pathname, request, deps().staff, reply);
+}
+
+const ADMIN_ROUTES: Record<string, "GET" | "POST"> = {
+  "/admin/retire-ships": "POST",
+  "/admin/staff": "GET",
+  "/admin/staff/grant": "POST",
+  "/admin/staff/revoke": "POST",
+};
+
+/** The operator's staff commands. The body is `{ name, role, reason }`; answers carry display names and outcomes. */
+async function staffRoute(pathname: string, request: Request, deps: StaffDeps, reply: (body: unknown, status?: number) => Response): Promise<Response> {
+  if (pathname === "/admin/staff") return reply({ grants: await listStaff(deps, asOperator(deps, "list")) });
+  const body = (await readJsonBody(request, 2048)) as { name?: unknown; role?: unknown; reason?: unknown } | undefined;
+  const name = typeof body?.name === "string" ? body.name : null;
+  const role = body?.role;
+  if (!name || !isStaffRole(role)) return reply({ error: "invalid" }, 400);
+  if (pathname === "/admin/staff/grant") {
+    const outcome = await grantRole(deps, asOperator(deps, "grant"), role, name, cleanReason(body?.reason));
+    return reply({ outcome }, outcome === "granted" ? 200 : 400);
+  }
+  const reason = cleanReason(body?.reason);
+  if (!reason) return reply({ error: "invalid" }, 400);
+  const account = await deps.accounts.findAccountByName(name);
+  const grant = account && (await deps.staff.findActive(account.id, role));
+  if (!grant) return reply({ outcome: "not_found" }, 400);
+  const outcome = await revokeRole(deps, asOperator(deps, "revoke"), grant.id, reason);
+  return "refused" in outcome ? reply({ outcome: outcome.refused }, 400) : reply({ outcome: "revoked" });
 }

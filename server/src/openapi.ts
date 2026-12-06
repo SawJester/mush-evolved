@@ -32,6 +32,11 @@ import {
   SetupListResponseSchema,
   SetupLookupResponseSchema,
   SignupResponseSchema,
+  StaffGrantRequestSchema,
+  StaffGrantResponseSchema,
+  StaffListResponseSchema,
+  StaffRevokeRequestSchema,
+  StaffRevokeResponseSchema,
 } from "./apiSchemas.ts";
 import { json } from "./http.ts";
 
@@ -167,6 +172,46 @@ export function apiDocument(version: string, maxBodies: { name: number; setup: n
           responses: {
             "200": jsonResponse("Renamed.", RenameResponseSchema),
             "400": jsonResponse("Refused; see `reason`.", RenameResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff": {
+        get: {
+          summary: "List staff",
+          description: "Every active staff grant. Staff only (view_staff); each call is audited.",
+          responses: {
+            "200": jsonResponse("The grants.", StaffListResponseSchema),
+            "401": jsonResponse("Signed out.", StaffListResponseSchema),
+            "403": jsonResponse("Not staff.", StaffListResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/grant": {
+        post: {
+          summary: "Grant a staff role",
+          description: "Needs the role's granting permission and a higher role than it, so only the operator grants admin. Audited.",
+          requestBody: requestBody(StaffGrantRequestSchema, maxBodies.name),
+          responses: {
+            "200": jsonResponse("Granted.", StaffGrantResponseSchema),
+            "400": jsonResponse("Refused; see `reason`.", StaffGrantResponseSchema),
+            "401": jsonResponse("Signed out.", StaffGrantResponseSchema),
+            "403": jsonResponse("Not allowed.", StaffGrantResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/revoke": {
+        post: {
+          summary: "Revoke a staff role",
+          description: "A moderator is revoked at once by an admin; an admin needs votes from other admins, and the last admin stays. Audited.",
+          requestBody: requestBody(StaffRevokeRequestSchema, maxBodies.name),
+          responses: {
+            "200": jsonResponse("Revoked, or the vote recorded.", StaffRevokeResponseSchema),
+            "400": jsonResponse("Refused; see `reason`.", StaffRevokeResponseSchema),
+            "401": jsonResponse("Signed out.", StaffRevokeResponseSchema),
+            "403": jsonResponse("Not allowed.", StaffRevokeResponseSchema),
             ...rateLimited,
           },
         },

@@ -1,0 +1,74 @@
+// The staff page's routes (#352), in the /api chain (auth.ts). Staff act as their signed-in account: each route reads
+// the session, then `asStaff` (staff.ts) checks the permission against the account's current grants in D1 and hands
+// out the ticket every staff write needs, so the audit row is never skipped.
+//
+//   GET  /api/staff                         every active staff grant (view_staff)
+//   POST /api/staff/grant   { name, role, reason? }   grant a role (the role's `grantedWith` permission)
+//   POST /api/staff/revoke  { grantId, reason }       revoke one, or vote to (the role's `revokedWith`)
+//
+// A refusal before the check (signed out, no permission) writes no audit row; everything after it does.
+
+import {
+  ROLE_TABLE,
+  type StaffGrantResponse,
+  type StaffListResponse,
+  type StaffPermission,
+  type StaffRevokeResponse,
+  type StaffRole,
+} from "@mush2/shared";
+import type { StaffGrantRequestBody, StaffRevokeRequestBody } from "./apiSchemas.ts";
+import type { CurrentSession } from "./auth.ts";
+import { json, type JsonResponse } from "./http.ts";
+import { asStaff, cleanReason, grantRole, listStaff, revokeRole, type StaffDeps } from "./staff.ts";
+
+export interface StaffRouteDeps extends StaffDeps {
+  session: () => Promise<CurrentSession | null>;
+}
+
+const cookiesOf = (session: CurrentSession | null) => (session?.renewedCookie ? [session.renewedCookie] : []);
+
+export async function staffListRoute(deps: StaffRouteDeps): Promise<JsonResponse<StaffListResponse, 200 | 401 | 403>> {
+  const session = await deps.session();
+  if (!session) return json({ ok: false, reason: "signed_out" } satisfies StaffListResponse, 401);
+  const actor = await asStaff(deps, session.accountId, "view_staff");
+  if (!actor) return json({ ok: false, reason: "forbidden" } satisfies StaffListResponse, 403, cookiesOf(session));
+  return json({ ok: true, grants: await listStaff(deps, actor) } satisfies StaffListResponse, 200, cookiesOf(session));
+}
+
+export async function staffGrantRoute(
+  body: StaffGrantRequestBody | null,
+  deps: StaffRouteDeps,
+): Promise<JsonResponse<StaffGrantResponse, 200 | 400 | 401 | 403>> {
+  const session = await deps.session();
+  const reply = (r: StaffGrantResponse, status: 200 | 400 | 401 | 403) => json(r, status, cookiesOf(session));
+  if (!session) return reply({ ok: false, reason: "signed_out" }, 401);
+  if (!body) return reply({ ok: false, reason: "invalid" }, 400);
+  const role: StaffRole = body.role;
+  const permission = ROLE_TABLE[role].grantedWith;
+  const actor = permission && (await asStaff(deps, session.accountId, permission));
+  if (!actor) return reply({ ok: false, reason: "forbidden" }, 403);
+  const outcome = await grantRole(deps, actor, role, body.name, cleanReason(body.reason));
+  if (outcome === "granted") return reply({ ok: true }, 200);
+  return reply({ ok: false, reason: outcome }, outcome === "forbidden" ? 403 : 400);
+}
+
+export async function staffRevokeRoute(
+  body: StaffRevokeRequestBody | null,
+  deps: StaffRouteDeps,
+): Promise<JsonResponse<StaffRevokeResponse, 200 | 400 | 401 | 403>> {
+  const session = await deps.session();
+  const reply = (r: StaffRevokeResponse, status: 200 | 400 | 401 | 403) => json(r, status, cookiesOf(session));
+  if (!session) return reply({ ok: false, reason: "signed_out" }, 401);
+  const reason = cleanReason(body?.reason);
+  if (!body || !reason) return reply({ ok: false, reason: "invalid" }, 400);
+  // The permission depends on the grant's role. A grant that isn't there is checked against view_staff, so someone who
+  // isn't staff learns nothing about which grant IDs exist.
+  const grant = await deps.staff.findGrant(body.grantId);
+  const entry = grant ? ROLE_TABLE[grant.kind as StaffRole] : undefined;
+  const permission: StaffPermission = entry ? entry.revokedWith.permission : "view_staff";
+  const actor = await asStaff(deps, session.accountId, permission);
+  if (!actor) return reply({ ok: false, reason: "forbidden" }, 403);
+  const outcome = await revokeRole(deps, actor, body.grantId, reason);
+  if ("refused" in outcome) return reply({ ok: false, reason: outcome.refused }, outcome.refused === "forbidden" ? 403 : 400);
+  return reply({ ok: true, ...outcome }, 200);
+}

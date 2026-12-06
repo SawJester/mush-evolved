@@ -21,6 +21,7 @@ function fakeDeps(rows: string[], open: string[], retire: (id: string) => Promis
     openRooms: async () => open,
     retire,
     recheckLobbies: rechecked,
+    staff: {} as AdminDeps["staff"],
   };
   return { deps, rechecked };
 }

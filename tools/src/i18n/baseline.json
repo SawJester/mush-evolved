@@ -1,12 +1,14 @@
 {
   "ui": {},
   "wire": {
+    "server/src/adminRoutes.ts": 2,
     "server/src/bots/goals/blocks.ts": 1,
     "server/src/bots/goals/explore.ts": 1,
     "server/src/bots/goals/index.ts": 1,
     "server/src/bots/goals/pickSkill.ts": 1,
     "server/src/bots/goals/returnToSol.ts": 1,
     "server/src/bots/goals/shower.ts": 1,
+    "server/src/staffRoutes.ts": 5,
     "server/src/testing/survival.ts": 1
   }
 }

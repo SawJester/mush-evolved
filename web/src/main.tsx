@@ -20,6 +20,8 @@ const Mush2Kit = import.meta.env.DEV ? lazy(() => import("./designKit/Mush2Kit.t
 const GamesPage = lazy(() => import("./games/GamesPage.tsx"));
 // A finished game's replay (#370), at /replay/<id>: also loaded only when first visited.
 const ReplayPage = lazy(() => import("./replay/ReplayPage.tsx"));
+// The staff page (#352), at /staff: also loaded only when first visited. The server checks every staff call.
+const StaffPage = lazy(() => import("./staff/StaffPage.tsx"));
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -31,6 +33,7 @@ createRoot(document.getElementById("root")!).render(
             <Routes>
               <Route path="/games" element={<GamesPage />} />
               <Route path="/replay/:id" element={<ReplayPage />} />
+              <Route path="/staff" element={<StaffPage />} />
               {ShipEditor && <Route path="/editor" element={<ShipEditor />} />}
               {Mush2Kit && <Route path="/design-kit-mush2/*" element={<Mush2Kit />} />}
               {/* Everything else: the lobby at / and the game at /play (App has its own routes), and unknown paths. */}
