@@ -62,7 +62,7 @@ const triumph = specs("triumph", [
   ["other_triumph", "emotes.names.other_triumph"],
 ]);
 
-/** The 37 status icons, by the icon's file name; a status the game already names reuses that name. */
+/** The status icons (all but `suicidal`, left out on purpose), by the icon's file name; a status the game already names reuses that name. */
 const statuses = specs("statuses", [
   ["belly_full", "status.full_belly", ["full_belly"]],
   ["berzerk", "emotes.names.berzerk", ["berserk"]],
@@ -98,7 +98,6 @@ const statuses = specs("statuses", [
   ["stinky", "emotes.names.stinky"],
   ["stuck_in_planet", "emotes.names.stuck_in_planet"],
   ["stuck_in_ship", "emotes.names.stuck_in_ship"],
-  ["suicidal", "emotes.names.suicidal"],
   ["thinklinked", "emotes.names.thinklinked"],
   ["tied", "emotes.names.tied"],
   ["unsociable", "status.antisocial", ["antisocial"]],
