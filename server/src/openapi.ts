@@ -6,7 +6,8 @@
 //
 // The bodies come from apiSchemas.ts through zod's own JSON Schema output (OpenAPI 3.1 schemas are JSON Schema). The
 // paths are written out here; a test checks that they are exactly auth.ts's routes. The page is Scalar's, which
-// loads its script from a CDN (pinned below); a Content-Security-Policy, if one is added, needs an exception for it.
+// loads its script from a CDN (pinned below), so securityHeaders.ts gives HTML answers only `frame-ancestors`, no
+// script policy.
 
 import { AUTH_PROVIDERS } from "@mush2/shared";
 import { Scalar } from "@scalar/hono-api-reference";
