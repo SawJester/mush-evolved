@@ -1,22 +1,22 @@
 /* The patrol cockpit's space scene (hud/PatrolCockpit.tsx): a streaming star field, your ship in the upper right, the
    hunter you aim at ahead of its nose, the rest of the pack in the lower left, and the controls in a bar under it. Art
-   at 1x, but for the aimed hunter at 2x. */
-.iso-room.patrol-cockpit {
+   at 1x, but for the aimed hunter at 2x. The turret (hud/TurretCockpit.tsx) is the same scene mirrored, at the end. */
+.iso-room.space-cockpit {
   padding: 0;
   overflow: hidden;
   background: #09092d; /* starfield.ts's SKY, before the sky tiles are ready */
 }
-.patrol-cockpit p {
+.space-cockpit p {
   margin: 0;
 }
-/* The ship's rooms are out of reach in flight, and nothing here zooms. */
-.room-view:has(> .patrol-cockpit) .room-corner,
-.room-view:has(> .patrol-cockpit) .zoom-controls {
+/* The ship's rooms are out of reach in flight, the turret stands where the room's card was, and nothing here zooms. */
+.room-view:has(> .space-cockpit) .room-corner,
+.room-view:has(> .space-cockpit) .zoom-controls {
   display: none;
 }
 /* Phones: the ship button stands on the sack (where the zoom buttons were) instead of beside it, so the bar keeps the
    width. */
-.room-view:has(> .patrol-cockpit) .ship-controls {
+.room-view:has(> .space-cockpit) .ship-controls {
   right: 0.5rem;
   bottom: calc(0.5rem + 36px + 0.5rem + var(--peek-clear, 0px));
 }
@@ -286,10 +286,48 @@ button.space-hunter:focus-visible {
     margin: 0 3.5rem var(--space-2) var(--space-2);
   }
 }
+/* The turret: the patrol scene mirrored. The turret in the lower left, just above the bar and aiming up and to the
+   right, the pack in the upper right, and the stars streaming down and to the left (the overhang flips with them). */
+.turret-cockpit .space-ship {
+  top: auto;
+  right: auto;
+  bottom: 0;
+  left: 0.5rem;
+}
+.turret-cockpit .space-pack {
+  top: 0.5rem;
+  right: 0.5rem;
+  bottom: auto;
+  left: auto;
+  max-width: calc(100% - 1rem);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.turret-cockpit .space-sky {
+  top: -512px;
+  right: -1024px;
+  bottom: 0;
+  left: 0;
+  animation-name: space-drift-back;
+}
+@keyframes space-drift-back {
+  to {
+    transform: translate(-1024px, 512px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .space-sky,
   .space-sway,
   .space-reticle .hit {
     animation: none;
   }
+}
+/* The turret, its chair and you on it (TurretCockpit's TurretSeat), laid out as in Center Alpha's turret room. */
+.turret-seat {
+  position: relative;
+  display: block;
+}
+.turret-seat > .fx-sprite {
+  position: absolute;
 }

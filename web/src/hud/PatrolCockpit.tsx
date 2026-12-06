@@ -1,4 +1,5 @@
-// What the room view shows while you fly a patrol ship (docs/plans/archive/patrol.md; owner, 2026-11-10): a space scene. Your
+// What the room view shows while you fly a patrol ship (docs/plans/archive/patrol.md; owner, 2026-11-10): a space scene.
+// The scene itself (`SpaceScene`) is shared with the turret, which shows it mirrored (TurretCockpit.tsx). Your
 // ship, drawn with its docked sprite, sits in the upper right with its nose to the lower left; the star field streams
 // the other way to show the speed. The hunter you aim at is drawn large just ahead of the ship's nose, inside a reticle;
 // the rest wait in the lower left as one small sprite per kind with a count (so 99 hunters take the room of one), and
@@ -11,8 +12,8 @@
 // The merchants in space are targets too, after the hunters (`view.hunters.merchants`; owner, 2026-11-21), drawn with the
 // original's trading ship sprites and named as in the Signals tab; firing at one asks for confirmation first.
 
-import { HUNTER_TYPES, PROJECT_COMPLETE, actionVisibility, patrolShip, type Action, type HunterView, type MerchantTargetView, type PlayerView, type ShipLayout } from "@mush2/shared";
-import { useState, type CSSProperties, type KeyboardEvent } from "react";
+import { HUNTER_TYPES, PROJECT_COMPLETE, actionVisibility, patrolShip, type Action, type ActionOption, type HunterView, type MerchantTargetView, type PlayerView, type ShipLayout } from "@mush2/shared";
+import { Children, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FX_CHARGE, FX_SHIELD, HUNTER_SPRITES, HUNTER_SPRITES_SMALL, MERCHANT_SPRITES, MERCHANT_SPRITES_SMALL } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
@@ -20,7 +21,7 @@ import { atlasUrl } from "../iso/shipLayout.ts";
 import { ActionButton } from "./ActionButton.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { FxSprite } from "./FxSprite.tsx";
-import { MerchantShotConfirm } from "./HunterList.tsx";
+import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { NO_FORMATION, aimedSlot, hunterIn, nextOfKind, stepAim, track } from "./hunterSlots.ts";
 import { spaceSky } from "./spaceSky.ts";
 import { useSignalName } from "./Signals.tsx";
@@ -54,8 +55,64 @@ const aimSize = (type: SpaceTarget["type"]): CSSProperties => {
 };
 
 export function PatrolCockpit({ view, ship, layout, onAction }: Props) {
-  const { t } = useTranslation();
   const names = useNames();
+  const { t } = useTranslation();
+  const extraAmmo = (view.projects.PATROLSHIP_EXTRA_AMMO ?? 0) >= PROJECT_COMPLETE;
+  const blasterGun = (view.projects.PATROLSHIP_BLASTER_GUN ?? 0) >= PROJECT_COMPLETE;
+  const shipOptions = view.roomEquipment
+    .flatMap((e) => optionsOn(view, { kind: "equipment", id: e.id }))
+    .filter((o) => o.action.type !== "patrol_attack" && o.action.type !== "examine");
+  return (
+    <SpaceScene
+      view={view}
+      className="patrol-cockpit"
+      label={t("patrol.flying", { ship: names.room(ship.id) })}
+      craft={
+        <>
+          <span className="space-sway">
+            <ShipSprite layout={layout} ship={ship.id} extraAmmo={extraAmmo} blasterGun={blasterGun} />
+          </span>
+          <CraftReadout name={names.room(ship.id)} hp={ship.armor} />
+        </>
+      }
+      charges={ship.charges}
+      shootFor={(id) => view.actions.find(({ action: a }) => a.type === "patrol_attack" && a.hunter === id)}
+      onAction={onAction}
+    >
+      {shipOptions.map((option) => (
+        <ActionButton
+          key={JSON.stringify(option.action)}
+          view={view}
+          option={option}
+          onAction={onAction}
+          hint={option.action.type === "collect_scrap" && ship.debris ? t("patrol.debris", { count: ship.debris }) : undefined}
+        >
+          <ActionLabel text={names.action(option.action.type)} cost={option.cost} chance={option.chance} visibility={actionVisibility(option.action.type, view)} />
+        </ActionButton>
+      ))}
+    </SpaceScene>
+  );
+}
+
+interface SceneProps {
+  view: PlayerView;
+  /** `patrol-cockpit` or `turret-cockpit`: which corner your craft and the pack take (space.css). */
+  className: string;
+  label: string;
+  /** Your craft, in its corner: the patrol ship and its readout, or the turret. */
+  craft: ReactNode;
+  charges: number | null;
+  /** The Shoot option on a target, if the view offers one. */
+  shootFor: (target: string) => ActionOption | undefined;
+  onAction: (action: Action) => void;
+  /** The craft's other buttons, under Shoot. */
+  children?: ReactNode;
+  onKeyDown?: (e: KeyboardEvent) => void;
+}
+
+/** The space scene shared by the patrol cockpit and the turret (TurretCockpit.tsx): the targets, the pack and the bar. */
+export function SpaceScene({ view, className, label, craft, charges, shootFor, onAction, children, onKeyDown: onSceneKeyDown }: SceneProps) {
+  const { t } = useTranslation();
   const kindName = (type: SpaceTarget["type"]): string =>
     (HUNTER_TYPES as readonly string[]).includes(type) ? t(`turret.kinds.${type as HunterView["type"]}`) : t(`comms.merchants.kinds.${type as MerchantTargetView["kind"]}`);
   const list = spaceTargets(view);
@@ -70,10 +127,7 @@ export function PatrolCockpit({ view, ship, layout, onAction }: Props) {
   const slot = aimedSlot(formation, aim);
   const targetId = hunterIn(formation, slot);
   const target = list.find((h) => h.id === targetId);
-  const shoot = target && view.actions.find(({ action: a }) => a.type === "patrol_attack" && a.hunter === target.id);
-  const shipOptions = view.roomEquipment
-    .flatMap((e) => optionsOn(view, { kind: "equipment", id: e.id }))
-    .filter((o) => o.action.type !== "patrol_attack" && o.action.type !== "examine");
+  const shoot = target && shootFor(target.id);
 
   // The hit flash plays only for hits landed while the hunter is the target: the count it had when you aimed at it is
   // the baseline, so stepping to a hunter someone else already hit does not flash.
@@ -91,26 +145,20 @@ export function PatrolCockpit({ view, ship, layout, onAction }: Props) {
   };
 
   const [sky] = useState(spaceSky);
-  const extraAmmo = (view.projects.PATROLSHIP_EXTRA_AMMO ?? 0) >= PROJECT_COMPLETE;
-  const blasterGun = (view.projects.PATROLSHIP_BLASTER_GUN ?? 0) >= PROJECT_COMPLETE;
   // The pack: how many of each kind are not the target, in `HUNTER_TYPES` order.
   const pack = KINDS.map((type) => ({ type, count: list.filter((h) => h.type === type && h !== target).length })).filter((k) => k.count > 0);
 
   return (
     <section
-      className="iso-room patrol-cockpit"
-      aria-label={t("patrol.flying", { ship: names.room(ship.id) })}
+      className={`iso-room space-cockpit ${className}`}
+      aria-label={label}
+      onKeyDown={onSceneKeyDown}
       style={sky ? ({ "--sky": `url(${sky.sky})`, "--stars": `url(${sky.stars})` } as CSSProperties) : undefined}
     >
       <div className="space-sky" aria-hidden="true" />
       <div className="space-sky space-stars" aria-hidden="true" />
       <div className="space-scene">
-        <div className="space-ship">
-          <span className="space-sway">
-            <ShipSprite layout={layout} ship={ship.id} extraAmmo={extraAmmo} blasterGun={blasterGun} />
-          </span>
-          <CraftReadout name={names.room(ship.id)} hp={ship.armor} />
-        </div>
+        <div className="space-ship">{craft}</div>
         {target && slot !== undefined && (
           <div className="space-aim" aria-live="polite">
             <div className="space-sway" aria-hidden="true">
@@ -151,12 +199,12 @@ export function PatrolCockpit({ view, ship, layout, onAction }: Props) {
       </div>
 
       <TechnoBox className="space-bar">
-        {ship.charges !== null && (
+        {charges !== null && (
           <div className="space-charges">
-            <ChargeRow count={Math.ceil(ship.charges / 2)} />
-            <span aria-hidden="true">{ship.charges}</span>
-            <ChargeRow count={Math.floor(ship.charges / 2)} />
-            <span className="sr-only">{t("turret.charges", { charges: ship.charges })}</span>
+            <ChargeRow count={Math.ceil(charges / 2)} />
+            <span aria-hidden="true">{charges}</span>
+            <ChargeRow count={Math.floor(charges / 2)} />
+            <span className="sr-only">{t("turret.charges", { charges })}</span>
           </div>
         )}
         {target && slot !== undefined ? (
@@ -179,21 +227,7 @@ export function PatrolCockpit({ view, ship, layout, onAction }: Props) {
         ) : (
           <p>{t("turret.none")}</p>
         )}
-        {shipOptions.length > 0 && (
-          <div className="space-actions">
-            {shipOptions.map((option) => (
-              <ActionButton
-                key={JSON.stringify(option.action)}
-                view={view}
-                option={option}
-                onAction={onAction}
-                hint={option.action.type === "collect_scrap" && ship.debris ? t("patrol.debris", { count: ship.debris }) : undefined}
-              >
-                <ActionLabel text={names.action(option.action.type)} cost={option.cost} chance={option.chance} visibility={actionVisibility(option.action.type, view)} />
-              </ActionButton>
-            ))}
-          </div>
-        )}
+        {Children.count(children) > 0 && <div className="space-actions">{children}</div>}
       </TechnoBox>
     </section>
   );
@@ -202,6 +236,24 @@ export function PatrolCockpit({ view, ship, layout, onAction }: Props) {
 /** A merchant's name as in the Signals tab ("Transport 2") and its hp. */
 function MerchantReadout({ merchant }: { merchant: MerchantTargetView }) {
   return <CraftReadout name={useSignalName(merchant)} hp={merchant.hp} />;
+}
+
+/** Asks before firing at a merchant (owner, 2026-11-21): a hit ends any deal with it and makes it flee. */
+function MerchantShotConfirm({ open, onOpenChange, name, onYes }: { open: boolean; onOpenChange: (open: boolean) => void; name: string; onYes: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <ConfirmPanel
+      open={open}
+      onOpenChange={onOpenChange}
+      message={t("turret.merchantConfirm", { name })}
+      yesLabel={t("turret.merchantConfirmYes")}
+      backLabel={t("turret.merchantConfirmBack")}
+      onYes={() => {
+        onYes();
+        onOpenChange(false);
+      }}
+    />
+  );
 }
 
 function MerchantConfirm({ merchant, ...props }: { merchant: MerchantTargetView; open: boolean; onOpenChange: (open: boolean) => void; onYes: () => void }) {

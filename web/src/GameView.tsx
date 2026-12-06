@@ -16,6 +16,7 @@ import { ShipOverlay } from "./hud/ShipOverlay.tsx";
 import { Announcer } from "./hud/Announcer.tsx";
 import { ITrackie } from "./hud/ITrackie.tsx";
 import { PatrolCockpit } from "./hud/PatrolCockpit.tsx";
+import { TurretCockpit } from "./hud/TurretCockpit.tsx";
 import { IcarusPanel } from "./hud/IcarusPanel.tsx";
 import { LostPanel } from "./hud/LostPanel.tsx";
 import { PeekBar } from "./hud/PeekBar.tsx";
@@ -51,6 +52,7 @@ import { reportedBrokenEquipment } from "./scene/plan.ts";
 import { useMobile } from "./useMobile.ts";
 import { SpaceBackdrop } from "./SpaceBackdrop.tsx";
 import { BackdropContext } from "./iso/backdrop.ts";
+import { GameTransportScope } from "./gameTransportContext.tsx";
 
 export interface GameViewProps {
   view: PlayerView;
@@ -177,7 +179,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     setPendingLaunch(null);
     post({ type: "action", action });
     sent(action);
-    if (action.type === "access") setTerminalId(action.equipment);
+    if (action.type === "access") {
+      setTerminalId(action.equipment);
+      // A turret takes over the room view, so a phone shows it (it may be accessed from the inspect tab).
+      if (mobile && view.roomEquipment.some((e) => e.id === action.equipment && e.type === "TURRET_COMMAND")) showPanel("room");
+    }
     setRoomLogRequest((n) => n + 1);
   };
 
@@ -264,8 +270,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     terminalId && you.lyingIn === undefined && view.actions.some((o) => o.action.type === "access" && o.action.equipment === terminalId)
       ? view.roomEquipment.find((e) => e.id === terminalId) ?? null
       : null;
+  /** At a turret: it takes over the room view (TurretCockpit.tsx) instead of opening a window. */
+  const turret = terminal?.type === "TURRET_COMMAND" && view.hunters.turrets ? terminal : null;
 
   return (
+    <GameTransportScope send={send}>
     <ServerClockContext.Provider value={clock}>
     <ReplayHudProvider value={replayHud ?? null}>
     <BackdropContext value={mobile ? null : backdrop}>
@@ -275,7 +284,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
       {!comatose && <WakeUpAnnouncement waking={waking} text={t("wake.ready", { day: view.day, cycle: view.cycleOfDay, room: names.room(you.room) })} />}
       {!comatose && (
         <TerminalDialog
-          terminal={terminal}
+          terminal={turret ? null : terminal}
           view={view}
           onAction={act}
           onClose={() => setTerminalId(null)}
@@ -336,6 +345,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
               <DeathNotice view={view} />
             ) : view.patrolShip && inCockpit ? (
               <PatrolCockpit view={view} ship={view.patrolShip} layout={layout} onAction={act} />
+            ) : turret ? (
+              <TurretCockpit terminal={turret} view={view} layout={layout} onAction={act} onLeave={() => setTerminalId(null)} />
             ) : isLostPlace(you.room) ? (
               <LostPanel view={view} onShareReport={readOnly ? undefined : (report, text) => post({ type: "shareReport", report, text })} />
             ) : inIcarus ? (
@@ -478,7 +489,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             )}
             {/* Phones: over the bottom of the room view; the corners' overlays sit above it (--peek-clear, responsive.css).
                 Hidden in the Icarus, while lost, and in a patrol ship's cockpit (it would cover the land button). */}
-            {mobile && panel === "room" && you.alive && !inExpeditionScreen && !inCockpit && (
+            {mobile && panel === "room" && you.alive && !inExpeditionScreen && !inCockpit && !turret && (
               <PeekBar
                 view={view}
                 target={target}
@@ -526,5 +537,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     </BackdropContext>
     </ReplayHudProvider>
     </ServerClockContext.Provider>
+    </GameTransportScope>
   );
 }

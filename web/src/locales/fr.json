@@ -3349,6 +3349,8 @@
   },
   "turret": {
     "label": "Hunters à portée",
+    "manning": "Aux commandes de la tourelle",
+    "leave": "Quitter la tourelle",
     "none": "Aucun hunter en vue.",
     "hunter": "{{kind}} {{index}}",
     "kinds": {

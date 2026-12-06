@@ -3306,6 +3306,8 @@
   },
   "turret": {
     "label": "Hunters a tiro",
+    "manning": "Al mando de la torreta",
+    "leave": "Salir de la torreta",
     "none": "Ningún hunter a la vista.",
     "hunter": "{{kind}} {{index}}",
     "kinds": {
