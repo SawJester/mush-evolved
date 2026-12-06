@@ -155,10 +155,18 @@ export function InspectPanel({
           onClick={onDeselect}
         />
       </div>
+      {/* The target's art stays put; everything under it (or beside it, on phones) is one scroll port that takes the
+          height left over, so a tall target or a long list can never push into the carried row. */}
       <div className="inspect-body">
       {resolved && (
         <div className="inspect-target">
-          <Details view={view} layout={layout} resolved={resolved} onAction={onAction} />
+          <Details part="art" view={view} layout={layout} resolved={resolved} onAction={onAction} />
+        </div>
+      )}
+      <div className="inspect-scroll">
+      {resolved && (
+        <div className="inspect-info">
+          <Details part="info" view={view} layout={layout} resolved={resolved} onAction={onAction} />
         </div>
       )}
       {(options.length > 0 || doc || kube || canRename || announce) && (
@@ -193,6 +201,7 @@ export function InspectPanel({
           ))}
         </div>
       )}
+      </div>
       {targetName && (
         <ThrowOutDialog
           open={throwingOut}
@@ -230,7 +239,8 @@ export function InspectPanel({
   );
 }
 
-function Details({ view, layout, resolved, onAction }: { view: PlayerView; layout?: ShipLayout; resolved: Resolved; onAction: (action: Action) => void }) {
+/** One half of the target: its art (portrait, sprite, item face), pinned at the top, or the text and stats that go in the scroll port. */
+function Details({ part, view, layout, resolved, onAction }: { part: "art" | "info"; view: PlayerView; layout?: ShipLayout; resolved: Resolved; onAction: (action: Action) => void }) {
   const { t } = useTranslation();
   const names = useNames();
   const hud = useReplayHud();
@@ -250,6 +260,7 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
       };
       const protectingName = whoName(isYou ? view.you.protecting : person.protecting);
       const protectedByName = whoName(isYou ? view.you.protectedBy : person.protectedBy);
+      if (part === "info") return seat ? <RevealedStats seat={seat} /> : null;
       return (
         <div className="inspect-figure">
           <div className="inspect-figure-art">
@@ -275,16 +286,15 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
               calmed={(seat?.you ?? (isYou ? view.you : undefined))?.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) ?? []}
               satiety={seat ? seat.you.satiety : isYou ? view.you.satiety : undefined}
             />
-            {seat && <RevealedStats seat={seat} />}
           </div>
         </div>
       );
     }
     case "equipment": {
+      if (part === "art") return <EquipmentSprite view={view} layout={layout} equipment={resolved.equipment} />;
       const description = names.equipmentDescription(resolved.equipment.type);
       return (
         <>
-          <EquipmentSprite view={view} layout={layout} equipment={resolved.equipment} />
           <div className="inspect-name">
             {description && (
               <p className="sub inspect-description">
@@ -312,15 +322,18 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
           : ownerId === view.you.id
             ? view.you.character
             : view.players.find((p) => p.id === ownerId)?.character;
-      const description = names.itemDescription(resolved.item.type);
-      return (
-        <>
+      if (part === "art")
+        return (
           <div className="inspect-item">
             <ItemFace label={names.itemLabel(resolved.item)}>
               <ItemIcon className="item-icon" item={resolved.item} view={view} />
             </ItemFace>
             <ItemAttrIcons item={resolved.item} mpPenalty={view.config.heavyMpPenalty} ownerCharacter={ownerCharacter} />
           </div>
+        );
+      const description = names.itemDescription(resolved.item.type);
+      return (
+        <>
           {ITEM_TYPES[resolved.item.type]?.notImplemented && <div className="sub inspect-item-name">{t("itemAttr.notImplemented")}</div>}
           {description && (
             <p className="sub inspect-description">
@@ -343,17 +356,18 @@ function Details({ view, layout, resolved, onAction }: { view: PlayerView; layou
     }
     case "hostile": {
       const { hostile } = resolved;
-      const sprite = hostileSprite(hostile.kind, 3);
+      if (part === "art") {
+        const sprite = hostileSprite(hostile.kind, 3);
+        return sprite ? <span className="inspect-hostile" style={sprite} aria-hidden="true" /> : null;
+      }
       return (
-        <>
-          {sprite && <span className="inspect-hostile" style={sprite} aria-hidden="true" />}
-          <div className="inspect-name">
-            <div className="sub">{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
-          </div>
-        </>
+        <div className="inspect-name">
+          <div className="sub">{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
+        </div>
       );
     }
     case "door":
+      if (part === "art") return null;
       return (
         <>
           {resolved.door.broken && (

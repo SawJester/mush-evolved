@@ -499,7 +499,11 @@
   clip-path: inset(50%);
 }
 
-/* Only the action list scrolls: the panel and the target (portrait, item, equipment) never do. */
+/* The panel never scrolls. The target's art (portrait, sprite, item face) is pinned; everything else (stats,
+   descriptions, actions) is one scroll port that takes whatever height is left, so nothing can ever push into the
+   carried row. In a window too short for both, the art gives way (clipped from the bottom) before the scroll port
+   drops below its minimum. The 3px padding cancelled by a negative margin lets the clip box hold the portrait's gold
+   outline and the buttons' focus rings. */
 .inspect {
   display: flex;
   flex-direction: column;
@@ -511,12 +515,24 @@
   display: flex;
   flex-direction: column;
 }
-.inspect-target {
-  flex: none;
+.inspect-target,
+.inspect-scroll {
+  padding: 3px;
+  margin: -3px;
 }
-.inspect-actions {
+.inspect-target {
+  flex: 0 1 auto;
   min-height: 0;
+  overflow: hidden;
+}
+.inspect-scroll {
+  flex: 1 1 0;
+  min-height: 4.5rem;
   overflow-y: auto;
+}
+.inspect-target:empty,
+.inspect-info:empty {
+  display: none;
 }
 /* Phones only: the target's name in bold on the left, the terminals' close (×) on the right, which deselects. */
 .inspect-head {
