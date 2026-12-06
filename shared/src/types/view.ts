@@ -240,6 +240,7 @@ export type YouView = Omit<
   | "missedLogs"
   | "privateLogSeq"
   | "radioHack"
+  | "chatMentions"
   | "glory"
 > & {
   current: ActionInProgress | null;
@@ -247,6 +248,8 @@ export type YouView = Omit<
   protecting?: PlayerId;
   /** Your glory and your human ledger, sealed gains left out; null while blind, and never the breakdown by cause while playing (glory.ts). */
   glory: Pick<PlayerGlory, "score" | "asHuman"> | null;
+  /** Recent message positions (`seq`) that mentioned you, by channel, for channels you can read now and from where you can read them (#636). */
+  mentions: Partial<Record<ChannelId, number[]>>;
 };
 
 /** A hunter as a turret or a patrol ship's cockpit shows it: its kind, hp, and an asteroid's cycle changes to impact (null otherwise). */

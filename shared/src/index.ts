@@ -8,6 +8,7 @@ export * from "./blueprints.ts";
 export * from "./equipment.ts";
 export * from "./rules.ts";
 export * from "./chat.ts";
+export * from "./mentions.ts";
 export * from "./chatRead.ts";
 export * from "./chatSearch.ts";
 export * from "./emoteTokens.ts";

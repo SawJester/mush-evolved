@@ -180,6 +180,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   doormanToday: { reach: "own", test: "doors.test.ts", note: "Only gates Doorman's free daily door sabotage; roommates never see it." },
   boringToday: { reach: "own", test: "speech.test.ts", note: "Only gates the Boring speech; roommates never see it." },
   unheard: { reach: "own", test: "damaged_ears.test.ts", note: "Damaged/Destroyed Ears' unheard messages; the owner gets their readable channels' as `chatUnheard`." },
+  chatMentions: { reach: "own", test: "mentions.test.ts", note: "Recent `@username` mention positions per channel (#636); filtered by `readableFrom` and sent only to the owner as `you.mentions`." },
   chitchatToday: { reach: "own", test: "history.test.ts", note: "Only gates Chitchat; roommates never see it." },
   jokeToldToday: { reach: "own", test: "jokes.test.ts", note: "Only gates Tell joke; roommates never see it." },
   compelledCycles: { reach: "own", test: "pyromania.test.ts", note: "Pyromania's compulsion countdown; the owner is told when it starts. Roommates never see it." },

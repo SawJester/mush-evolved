@@ -732,6 +732,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     cpuPriorityChangedToday: added(raw, "cpuPriorityChangedToday", false),
     hackedEquipment: opt(raw.hackedEquipment, copy),
     unheard: opt(raw.unheard, dict),
+    chatMentions: opt(raw.chatMentions, dict),
     radioHack: opt(raw.radioHack, normalizeRadioHack),
     radioHackToday: raw.radioHackToday,
     history: copy(need(raw, "history", t)),

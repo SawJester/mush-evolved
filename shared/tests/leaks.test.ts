@@ -60,6 +60,10 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
     p.history = [str(`history-${p.id}`, [])];
     // A hack's counts at placement are never sent, not even to the hacker (the view carries only `radioHack`).
     p.radioHack = { target: "p1", chatSeq: { global: num(`radioHack-${p.id}`, []) } };
+    p.chatMentions = {
+      global: [num(`chatMentions-global-${p.id}`, own)],
+      "pc-1": [num(`chatMentions-private-${p.id}`, p.id === "p1" || p.id === "p3" ? own : [])],
+    };
     p.bodyTakenBy = str(`bodyTakenBy-${p.id}`, own) as typeof p.character;
     p.ap = num(`ap-${p.id}`, own);
     p.mp = num(`mp-${p.id}`, own);

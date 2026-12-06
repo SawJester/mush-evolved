@@ -10,8 +10,10 @@ import { itemsIn, isWorking } from "./items.ts";
 import { channelLimit, isDeaf, isMute, spokenText } from "./modifiers.ts";
 import { noITrackieNeeded } from "./comms.ts";
 import { cloneState, fail, dayOf, findPlayer, type ActionResult } from "./helpers.ts";
+import { MAX_MENTIONS, mentionsIn, playerUsernames } from "./mentions.ts";
 import { dropChannelPlans, leavePlans } from "./plans.ts";
 import { neronVoice } from "./neronMood.ts";
+import { readableFrom } from "./radioPiracy.ts";
 import { isComatose } from "./statuses.ts";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, SharedReportId, ThreadId } from "./types.ts";
@@ -124,6 +126,18 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
   if (tasks.length > 0) {
     state.chatMarks[chatMarkKey(channel, seq)] = { from: message.from, tasks: tasks.map((t) => t.line), checked: tasks.filter((t) => t.ticked).map((t) => t.line) };
   }
+  // Record `@username` mentions (#636) for anyone who can read and hear this message (never the sender).
+  const mentioned = mentionsIn(message.text, playerUsernames(state.players));
+  for (const id of mentioned) {
+    if (id === message.from) continue;
+    const target = findPlayer(state, id);
+    if (!target) continue;
+    const from = readableFrom(state, target).get(channel);
+    if (from === undefined || from > seq || !heardBy(target, { channel, seq })) continue;
+    const chatMentions = (target.chatMentions ??= {});
+    const prev = chatMentions[channel] ?? [];
+    chatMentions[channel] = prev.length >= MAX_MENTIONS ? [...prev.slice(prev.length - MAX_MENTIONS + 1), seq] : [...prev, seq];
+  }
 }
 
 /**
@@ -227,6 +241,11 @@ export function removeFromChannel(state: GameState, channelId: PrivateChannelId,
   delete state.chatSeq[channelId];
   state.chatOutbox.sealed = state.chatOutbox.sealed.filter((p) => p.channel !== channelId);
   if (count > CHAT_PAGE) state.chatOutbox.dropped.push({ channel: channelId, pages: chatPageOf(count - 1) });
+  for (const p of state.players) {
+    if (!p.chatMentions || !(channelId in p.chatMentions)) continue;
+    delete p.chatMentions[channelId];
+    if (Object.keys(p.chatMentions).length === 0) delete p.chatMentions;
+  }
   dropChannelPlans(state, channelId);
   return false;
 }
@@ -316,9 +335,7 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
 
   const next: GameState = {
     ...state,
-    players: state.players.some((pl) => isDeaf(pl) || isComatose(state, pl))
-      ? state.players.map((pl) => (isDeaf(pl) || isComatose(state, pl) ? { ...pl, ...(pl.unheard && { unheard: { ...pl.unheard } }) } : pl))
-      : state.players,
+    players: clonePlayersForChat(state, body),
     chat: state.chat.map((m) => (m.at === undefined ? { ...m } : m)),
     chatSeq: { ...state.chatSeq },
     chatMarks: { ...state.chatMarks },
@@ -329,6 +346,21 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
   };
   pushChat(next, channel, { from: p.id, isBot: p.isBot, text: body });
   return { ok: true, state: next };
+}
+
+/** Clones only the players `pushChat` may mutate (`unheard` for deaf/comatose, `chatMentions` when `body` has `@`). */
+function clonePlayersForChat(state: GameState, body: string): PlayerState[] {
+  const hasMentions = body.includes("@");
+  const needsClone = (pl: PlayerState) => hasMentions || isDeaf(pl) || isComatose(state, pl);
+  if (!state.players.some(needsClone)) return state.players;
+  return state.players.map((pl) => {
+    if (!needsClone(pl)) return pl;
+    return {
+      ...pl,
+      ...(pl.unheard && { unheard: { ...pl.unheard } }),
+      ...(pl.chatMentions && { chatMentions: { ...pl.chatMentions } }),
+    };
+  });
 }
 
 /** A markdown task-list line: optional quote marks and indent, a list marker, then `[ ]` or `[x]`. */

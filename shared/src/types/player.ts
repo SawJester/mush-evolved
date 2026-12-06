@@ -203,6 +203,12 @@ export interface PlayerState extends Seat {
    */
   unheard?: Partial<Record<ChannelId, SeqRange[]>>;
   /**
+   * Positions (`seq`) of the last `MAX_MENTIONS` messages in each channel that mentioned this character (`@username`,
+   * mentions.ts, #636) while they could read and hear the message. Belongs to the body (stays on Transfer). Filtered by
+   * `readableFrom` and sent only to the owner as `you.mentions`.
+   */
+  chatMentions?: Partial<Record<ChannelId, number[]>>;
+  /**
    * This hacker's Radio Piracy hack (radioPiracy.ts; owner, 2026-11-18): whose iTrackie it sits on, and each channel's
    * message count when it was placed (`GameState.chatSeq` then), so the hacker reads only what came after. Ended by the
    * target's factory reset, the next hack, either one's death, or the hacker's Transfer. Stays with the body (the

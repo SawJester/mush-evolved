@@ -60,6 +60,7 @@ import { soil } from "./dirt.ts";
 import { type HasRng, rollFloat, rollInt, rollWeighted, shuffle, streamFor } from "./rng.ts";
 import { SHIP_ROOMS } from "./config.ts";
 import { channelsFull, chatChannels, chatMarkKey, chatPageOf, heardBy, markedText, readChannels } from "./chat.ts";
+import { mentionsView } from "./mentions.ts";
 import { activeHack, readableFrom } from "./radioPiracy.ts";
 import { moderateName } from "./moderation.ts";
 import { clone, cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
@@ -989,6 +990,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     missedLogs: _missedLogs,
     privateLogSeq: _privateLogSeq,
     unheard: _unheard,
+    chatMentions: _chatMentions, // filtered by readable channels and sent as `you.mentions`
     radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
     glory: _glory, // only its totals go out (below); the breakdown and sealed gains wait for the end
@@ -1007,6 +1009,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
       current: you.current && { action: you.current.action, since: you.current.since, until: you.current.until },
       queue: you.queue.map((q) => q.action),
       glory: blind ? null : { score: you.glory.score, asHuman: you.glory.asHuman },
+      mentions: mentionsView(you, readable),
     },
     statuses: withoutCurses(statusesOf(state, you)),
     drugEffects: blind ? null : drugEffectsSeenBy(state, you),
