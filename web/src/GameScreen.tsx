@@ -19,6 +19,7 @@ import { ChatPagesProvider, useChatPageCache } from "./chatPages.tsx";
 import { ChatSearchProvider, useChatSearchClient } from "./chatSearchClient.tsx";
 import { ChatReadProvider, chatReadKey, createChatReadStore } from "./chatRead.ts";
 import { createNotesStore, NotesProvider } from "./notes.ts";
+import { ChatOutboxContext, createChatOutbox } from "./chatOutbox.ts";
 import { LogReadProvider, createLogReadStore, logReadKey } from "./logRead.ts";
 
 /** How slow-render warnings name this screen (dev console only). */
@@ -82,6 +83,16 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     }),
     [sendFromView, flushBefore],
   );
+  // Chat from Send until acked (#588): one outbox per seat ticket, told when the socket opens or closes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `ticket` is a trigger: a new seat starts a new outbox.
+  const outbox = useMemo(() => createChatOutbox(transport), [ticket, transport]);
+  useEffect(() => {
+    const unsubscribe = transport.subscribe(outbox.connectionChanged);
+    return () => {
+      unsubscribe();
+      outbox.dispose();
+    };
+  }, [transport, outbox]);
   // This seat's private notes (#503): one store per seat ticket.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `ticket` is a trigger: a new seat starts a new store.
   const notes = useMemo(() => createNotesStore(send), [ticket, send]);
@@ -110,6 +121,9 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         setClock({ offset: msg.now - Date.now() });
         setNextCycleAt(msg.nextCycleAt);
         setBotsPaused(msg.botsPaused);
+      } else if (msg.type === "ack") {
+        // Chat's acks go to the outbox, which shows a refusal on its message (#588); other acks need nothing here.
+        outbox.ack(msg.id, msg.error);
       } else if (msg.type === "chatRead") {
         chatRead.fromServer(msg.read);
       } else if (msg.type === "logUnread") {
@@ -162,11 +176,12 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       socket.close();
       connectionChanged();
     };
-  }, [ticket, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, handleChatSearch, chatRead, logRead, notes]);
+  }, [ticket, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, handleChatSearch, chatRead, logRead, notes, outbox]);
 
   if (!view) return <main className="connecting loading">{t("common.connecting")}</main>;
   return (
     <GameTransportProvider value={transport}>
+    <ChatOutboxContext.Provider value={outbox}>
     <ChatPagesProvider value={chatPages.value}>
     <ChatSearchProvider value={chatSearch.value}>
     <ChatReadProvider value={chatRead}>
@@ -192,6 +207,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     </ChatReadProvider>
     </ChatSearchProvider>
     </ChatPagesProvider>
+    </ChatOutboxContext.Provider>
     </GameTransportProvider>
   );
 }

@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerView, type RoleCheat, type RoomId, type Spot, type Target } from "@mush2/shared";
+import { CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId,type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type RoleCheat, type RoomId, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
@@ -53,6 +53,7 @@ import { useMobile } from "./useMobile.ts";
 import { SpaceBackdrop } from "./SpaceBackdrop.tsx";
 import { BackdropContext } from "./iso/backdrop.ts";
 import { GameTransportScope } from "./gameTransportContext.tsx";
+import { useChatOutbox } from "./chatOutbox.ts";
 
 export interface GameViewProps {
   view: PlayerView;
@@ -99,6 +100,12 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const readOnly = !send;
   const view = useMemo(() => (readOnly ? { ...given, actions: [], chatChannels: [] } : given), [given, readOnly]);
   const post = (msg: GameClientMessage) => send?.(msg);
+  // Chat goes through the live game's outbox, held until acked (#588); elsewhere (tests, the design kit) straight out.
+  const outbox = useChatOutbox();
+  const chat = (channel: ChannelId, text: string, as?: PlayerId) => {
+    if (outbox && send) outbox.submit(channel, text, as);
+    else post({ type: "chat", channel, text, ...(as !== undefined && { as }) });
+  };
   const [zoom, setZoom] = useState(defaultRoomZoom);
   /** Where a middle-button drag pinned the room's camera, or null while it follows you. Only the recenter button or Escape clears it. */
   const [pan, setPan] = useState<ScenePoint | null>(null);
@@ -513,7 +520,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           view={view}
           roomLogRequest={roomLogRequest}
           quiet={readOnly}
-          onChat={(channel, text, as) => post({ type: "chat", channel, text, ...(as !== undefined && { as }) })}
+          onChat={chat}
           onCreateThread={(name, from) => post(from === undefined ? { type: "createThread", name } : { type: "createThread", name, from })}
           onToggle={(channel, seq, line) => post({ type: "toggleCheckbox", channel, seq, line })}
           onShareReport={readOnly ? undefined : (report, text) => post({ type: "shareReport", report, text })}

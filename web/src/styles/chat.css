@@ -483,9 +483,22 @@
     opacity: 0;
   }
   .entry:hover .message-menu-button,
-  .entry:focus-within .message-menu-button {
+  .entry:focus-within .message-menu-button,
+  .entry-failed .message-menu-button {
     opacity: 1;
   }
+}
+
+/* Chat not yet acked (#588, OutboxRows.tsx): dimmed while sending; a failed one says so in the danger colour, its
+   "⋯" (Retry, Edit) always showing. */
+.entry-pending .entry-body > :not(.outbox-status) {
+  opacity: 0.6;
+}
+.outbox-status:empty {
+  display: none;
+}
+.entry-failed .outbox-status {
+  color: var(--danger);
 }
 .message-menu-positioner {
   z-index: 50;

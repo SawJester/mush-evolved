@@ -1,9 +1,8 @@
 import { Fragment, memo, useLayoutEffect, useRef, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
-import { Menu } from "@base-ui/react/menu";
 import { chatPageOf, jsonEqual, type CharacterId, type ChannelId, type ChatLine, type PlayerId, type PlayerView, type SeqRange, type ThreadId } from "@mush2/shared";
-import { useChatDrafts } from "../chatDrafts.ts";
+import { useChatDraft, useChatDrafts } from "../chatDrafts.ts";
 import { pageItems, useChatPages } from "../chatPages.tsx";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
@@ -16,8 +15,9 @@ import { CycleDivider } from "./CycleDivider.tsx";
 import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessage } from "./FeedEntry.tsx";
 import { ChatInput } from "./ChatInput.tsx";
 import { Scroller } from "./Scroller.tsx";
-import { useLazyPopup } from "./lazyPopup.ts";
-import { RECENT_ICON, SHIP_RESOURCE_ICONS, TAB_ICONS } from "../art/assets.ts";
+import { MessageMenu } from "./MessageMenu.tsx";
+import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
+import { RECENT_ICON, TAB_ICONS } from "../art/assets.ts";
 import { revealJumped, useJumpTarget } from "./chatJump.ts";
 import type { ReactNode } from "react";
 import { entryId, MessageReplayTools } from "./replayHud.tsx";
@@ -84,13 +84,21 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   const readable = view.readChannels.includes(channel);
   const own = view.chatChannels.includes(channel);
   // Radio Piracy: where your target can post, you may post as them; in their private channels you aren't in, only as them.
+  // The switch is the channel's draft's (#588), so Edit on a spoofed message that failed turns it back on.
   const drafts = useChatDrafts();
+  const draft = useChatDraft(drafts, channel);
+  const [ownAs, setOwnAs] = useState(false);
   const hackTarget = view.radioHack?.channels.includes(channel) ? view.radioHack.target : undefined;
-  const [asTarget, setAsTargetState] = useState(() => hackTarget !== undefined && drafts?.get(channel)?.as === hackTarget);
+  const asTarget = hackTarget !== undefined && (drafts ? draft?.as === hackTarget : ownAs);
   const setAsTarget = (next: boolean) => {
-    setAsTargetState(next);
-    drafts?.set(channel, { as: next ? hackTarget : undefined });
+    if (drafts) drafts.set(channel, { as: next ? hackTarget : undefined });
+    else setOwnAs(next);
   };
+  // Post as outlives a switch only with text to post (#535): opening a channel whose draft is empty starts as yourself.
+  useLayoutEffect(() => {
+    if (drafts && !drafts.get(channel)?.text.trim()) drafts.set(channel, { as: undefined });
+  }, [drafts, channel]);
+  const outboxCount = useOutboxCount(channel);
   const postAs = hackTarget !== undefined && (asTarget || !own) ? hackTarget : undefined;
   const enabled = own || hackTarget !== undefined;
   const live = view.chat.filter((m) => m.channel === channel);
@@ -105,7 +113,9 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   // After `useReadMarking`: its effect marks arrivals in view first, so this one sees them as read.
   const unreadBar = useUnreadBar(channel, total, active && readable, live, view.you.id, paging, unheard, marking.feed);
   useJump(channel, readable, paging, marking.feed);
-  const rows = readable && messages.length > 0;
+  // Unsent messages sit at the tail of the latest page, where they'll land (#588).
+  const unsent = readable && paging.latest && outboxCount > 0;
+  const rows = readable && (messages.length > 0 || unsent);
   return (
     <div className="thread">
       {/* Ruled off from the feed (chat.css); hidden while empty. */}
@@ -113,7 +123,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
         {readable && <PageBar paging={paging} />}
         {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
       </div>
-      <Scroller items={messages.length} scrollKey={paging.page} top={paging.fromTop}>
+      <Scroller items={messages.length + (unsent ? outboxCount : 0)} scrollKey={paging.page} top={paging.fromTop}>
         {/* One tab stop per feed; arrow keys move between messages (owner, 2026-11-08). The rows' own controls stay tabbable. */}
         <ol
           ref={marking.feed}
@@ -127,7 +137,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           {readable && head}
           {!readable && <li className="sub">{t("itrackie.needITrackieRead")}</li>}
           {readable && paging.loading && <li className="sub">{t("itrackie.pages.loading")}</li>}
-          {readable && !paging.loading && messages.length === 0 && <li className="sub">{t("itrackie.noMessages")}</li>}
+          {readable && !paging.loading && messages.length === 0 && !unsent && <li className="sub">{t("itrackie.noMessages")}</li>}
           {messages.map((m, i) => {
             const thread = threadLinks && !m.system ? view.threads.find((th) => th.from === m.seq) : undefined;
             const mine = m.from === view.you.id;
@@ -150,6 +160,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
               </Fragment>
             );
           })}
+          {unsent && <OutboxRows channel={channel} characterOf={(as) => (as === undefined ? view.you.character : view.players.find((p) => p.id === as)?.character)} />}
         </ol>
       </Scroller>
       {onSend && hackTarget !== undefined && <PostAs view={view} target={hackTarget} own={own} asTarget={postAs !== undefined} onChange={setAsTarget} />}
@@ -673,50 +684,6 @@ const ChatRow = memo(
   },
   (a, b) => (Object.keys(a) as (keyof ChatRowProps)[]).every((k) => (k === "message" ? jsonEqual(a.message, b.message) : a[k] === b[k])),
 );
-
-/**
- * A message's "⋯" menu: start a thread (global chat), report. Shown on hover or
- * focus where there is a mouse, always on touch screens (styles/chat.css).
- * Renders nothing when it would be empty. Every message has one, so the menu is
- * mounted on first use (lazyPopup.ts).
- */
-function MessageMenu({ onStartThread, report }: { onStartThread: (() => void) | undefined; report: boolean }) {
-  const { t } = useTranslation();
-  const lazy = useLazyPopup();
-  if (!onStartThread && !report) return null;
-  if (!lazy.armed)
-    return (
-      <button type="button" className="message-menu-button" aria-label={t("itrackie.messageMenu.open")} aria-haspopup="menu" {...lazy.standIn}>
-        ⋯
-      </button>
-    );
-  return (
-    <Menu.Root>
-      <Menu.Trigger ref={lazy.triggerRef} className="message-menu-button" aria-label={t("itrackie.messageMenu.open")}>
-        ⋯
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner sideOffset={4} align="end" className="message-menu-positioner">
-          <Menu.Popup className="menu-popup">
-            {onStartThread && (
-              <Menu.Item nativeButton render={<button type="button" />} onClick={onStartThread}>
-                <img className="menu-item-icon" src={TAB_ICONS.threads} alt="" />
-                {t("itrackie.threads.start")}
-              </Menu.Item>
-            )}
-            {/* TODO(report): a placeholder; reporting isn't built yet, so it does nothing. */}
-            {report && (
-              <Menu.Item nativeButton render={<button type="button" />}>
-                <img className="menu-item-icon" src={SHIP_RESOURCE_ICONS.alerts} alt="" />
-                {t("itrackie.messageMenu.report")}
-              </Menu.Item>
-            )}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
-  );
-}
 
 /** Messages per thread, for the "3 messages" counts: every message ever posted, older pages included. */
 export function messageCounts(view: PlayerView): Map<ChannelId, number> {

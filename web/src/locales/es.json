@@ -1596,6 +1596,14 @@
       "open": "Opciones del mensaje",
       "report": "Denunciar"
     },
+    "outbox": {
+      "sending": "Enviando…",
+      "notSent": "No enviado.",
+      "offline": "Se cortó la conexión.",
+      "timeout": "La nave no respondió.",
+      "retry": "Reintentar",
+      "edit": "Editar"
+    },
     "threads": {
       "list": "Hilos",
       "start": "Crear un hilo",

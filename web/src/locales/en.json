@@ -1574,6 +1574,14 @@
       "open": "Message options",
       "report": "Report"
     },
+    "outbox": {
+      "sending": "Sending…",
+      "notSent": "Not sent.",
+      "offline": "The connection dropped.",
+      "timeout": "The ship didn't answer.",
+      "retry": "Retry",
+      "edit": "Edit"
+    },
     "threads": {
       "list": "Threads",
       "start": "Start a thread",
