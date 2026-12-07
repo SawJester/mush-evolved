@@ -49,6 +49,7 @@ import type {
   ChatMark,
   GloryTally,
   PlayerGlory,
+  DeathCutoff,
   RadioHack,
   ChatMessage,
   ChatOutbox,
@@ -640,6 +641,11 @@ export function normalizeRadioHack(raw: Partial<RadioHack>): RadioHack {
   return stripUndefined<RadioHack>({ target: need(raw, "target", t), chatSeq: dict(need(raw, "chatSeq", t)) });
 }
 
+export function normalizeDeathCutoff(raw: Partial<DeathCutoff>): DeathCutoff {
+  const t = "DeathCutoff";
+  return stripUndefined<DeathCutoff>({ room: need(raw, "room", t), log: need(raw, "log", t), chat: need(raw, "chat", t) });
+}
+
 export function normalizeGlory(raw: Partial<PlayerGlory>): PlayerGlory {
   const t = "PlayerGlory";
   return stripUndefined<PlayerGlory>({
@@ -734,6 +740,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     unheard: opt(raw.unheard, dict),
     chatMentions: opt(raw.chatMentions, dict),
     radioHack: opt(raw.radioHack, normalizeRadioHack),
+    deathCutoff: opt(raw.deathCutoff, normalizeDeathCutoff),
     radioHackToday: raw.radioHackToday,
     history: copy(need(raw, "history", t)),
     logSeen: need(raw, "logSeen", t),

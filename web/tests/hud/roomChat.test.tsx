@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
-import { roomChannel, type ChatLine } from "@mush2/shared";
+import { killPlayer, logPrivate, logPublic, roomChannel, sendChat, viewFor, type ChatLine } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -101,5 +101,42 @@ describe("room chat UI", () => {
     const newRef: ChatLine = { seq: 1, cycle: 1, channel: refCh, from: "p2", isBot: false, text: "welcome!" };
     rerender({ chat: [oldRef, newRef], room: "REFECTORY" });
     expect(result.current.get("p2")?.map((b) => b.text)).toEqual(["welcome!"]);
+
+    // When dead (`alive: false`), frozen room messages never trigger speech bubbles.
+    const { result: deadResult, rerender: deadRerender } = renderHook(
+      ({ chat, room, alive }: { chat: ChatLine[]; room: string; alive: boolean }) => useSpeechBubbles(chat, room, alive),
+      { initialProps: { chat: [oldRef], room: "REFECTORY", alive: false } },
+    );
+    expect(deadResult.current.size).toBe(0);
+    deadRerender({ chat: [oldRef, newRef], room: "REFECTORY", alive: false });
+    expect(deadResult.current.size).toBe(0);
+  });
+
+  it("shows the frozen death room log, chat, and mode chips read-only for a dead player (#605)", () => {
+    const s = sampleState();
+    const room = s.players[0]!.room;
+    s.players[1]!.room = room;
+    const ch = roomChannel(room);
+    logPublic(s, room, "washed");
+    logPrivate(s, "p0", "loseHp", { amount: 2 });
+    const posted = sendChat(s, "p1", ch, "last words before death");
+    if (!posted.ok) throw new Error(posted.error);
+    killPlayer(posted.state, posted.state.players[0]!, "injury");
+    const after = sendChat(posted.state, "p1", ch, "spoken after death");
+    if (!after.ok) throw new Error(after.error);
+
+    const view = viewFor(after.state, "p0");
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />
+      </I18nextProvider>,
+    );
+
+    // Mode chips are visible for dead players, and the frozen chat is shown read-only (never post-death chat).
+    expect(screen.getByRole("button", { name: "Room" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Personal" })).toBeTruthy();
+    expect(screen.getByText("last words before death")).toBeTruthy();
+    expect(screen.queryByText("spoken after death")).toBeNull();
+    expect(screen.queryByPlaceholderText("Say something to the room…")).toBeNull();
   });
 });

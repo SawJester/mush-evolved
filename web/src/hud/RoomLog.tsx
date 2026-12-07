@@ -283,7 +283,27 @@ export function RoomLog({
     }
   }
   // Room chat is the room's: Personal alone leaves it out.
-  const liveChat = readable && mode !== "mine" ? view.chat.filter((m) => m.channel === channel) : [];
+  const viewLiveChat = readable && mode !== "mine" ? view.chat.filter((m) => m.channel === channel) : [];
+  // For a dead player whose frozen death-room page was later sealed and evicted from `state.chat` (#605), fetch the
+  // missing live-window pages from storage on demand.
+  const viewLivePages = new Set(viewLiveChat.map((m) => chatPageOf(m.seq)));
+  useEffect(() => {
+    if (view.you.alive || !readable || mode === "mine" || !pages || total === 0) return;
+    for (let p = liveStartPage; p <= lastPage; p++) {
+      if (!viewLivePages.has(p)) pages.request(channel, p);
+    }
+  });
+  const liveChat: ChatLine[] = [];
+  if (readable && mode !== "mine") {
+    for (let p = liveStartPage; p <= lastPage; p++) {
+      if (viewLivePages.has(p)) {
+        for (const m of viewLiveChat) if (chatPageOf(m.seq) === p) liveChat.push(m);
+      } else if (!view.you.alive && pages) {
+        const fetched = pages.get(channel, p);
+        if (fetched) liveChat.push(...fetched);
+      }
+    }
+  }
   const roomChat = mode !== "mine" && olderChat.length > 0 ? [...olderChat, ...liveChat] : liveChat;
 
   const logState = useLogRead();
@@ -323,7 +343,7 @@ export function RoomLog({
 
   return (
     <div className="thread">
-      {view.you.alive && <ModeChips counts={{ room: chipCounts.room + roomChatUnread, mine: chipCounts.mine }} />}
+      <ModeChips counts={{ room: chipCounts.room + roomChatUnread, mine: chipCounts.mine }} />
       <Scroller items={rows.length + unsent} scrollKey={`${here}:${mode}`}>
         {/* aria-live is off here: new entries are spoken by the announcer (announce.ts), so a hidden tab still announces and bursts are batched. */}
         <div role="log" aria-live="off" aria-label={t("itrackie.tabs.room")}>

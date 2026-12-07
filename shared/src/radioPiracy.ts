@@ -12,7 +12,7 @@
 // Torn Tongue refuses it, their Missing Teeth drops letters); the gaps a spoof leaves in the target's message numbers
 // are accepted for now (only visible in network data, as for a deaf player).
 
-import { chatChannels, inRanges, isRoomChannel, MAX_CHAT_LENGTH, pushChat, readChannels, withSeq } from "./chat.ts";
+import { chatChannels, inRanges, isRoomChannel, MAX_CHAT_LENGTH, pushChat, readChannels, roomChannel, withSeq } from "./chat.ts";
 import { cloneState, fail, type ActionResult } from "./helpers.ts";
 import { logPrivate } from "./log.ts";
 import { isMute, spokenText } from "./modifiers.ts";
@@ -48,14 +48,35 @@ export function activeHackOn(state: Readonly<GameState>, hackerId: PlayerId, tar
   return !!hacker && activeHack(state, hacker)?.target.id === targetId;
 }
 
+/** The message positions (`seq`) a player may read in a channel: `[from, to)`, with `to` absent when unbounded. */
+export interface ReadableBounds {
+  from: number;
+  /** Exclusive upper bound (`seq < to`), set on a dead player's frozen death-room channel (#605). */
+  to?: number;
+}
+
+/** Whether `seq` falls inside `bounds`. */
+export const inReadableBounds = (bounds: ReadableBounds | undefined, seq: number): boolean =>
+  bounds !== undefined && seq >= bounds.from && (bounds.to === undefined || seq < bounds.to);
+
+/** Visible message count in `channel` under `bounds` (`min(chatSeq, bounds.to)`). */
+export const readableCount = (state: Readonly<GameState>, channel: ChannelId, bounds: ReadableBounds): number => {
+  const seq = state.chatSeq[channel] ?? 0;
+  return bounds.to === undefined ? seq : Math.min(seq, bounds.to);
+};
+
 /**
- * Every channel `player` reads now and the first message (`seq`) they may read in each: 0 for their own channels
- * (`readChannels`), and for a channel they read only through a hack, its count when the hack was placed.
+ * Every channel `player` reads now and the range of messages (`seq`) they may read in each: `[0, ∞)` for their own
+ * live channels (`readChannels`), `[0, deathCutoff.chat)` for a dead player's frozen death room (#605), and for a
+ * channel they read only through a hack, `[hack.chatSeq, ∞)`.
  */
-export function readableFrom(state: Readonly<GameState>, player: Readonly<PlayerState>): Map<ChannelId, number> {
-  const out = new Map<ChannelId, number>(readChannels(state, player).map((c) => [c, 0]));
+export function readableFrom(state: Readonly<GameState>, player: Readonly<PlayerState>): Map<ChannelId, ReadableBounds> {
+  const deathCh = !player.alive && player.deathCutoff ? roomChannel(player.deathCutoff.room) : null;
+  const out = new Map<ChannelId, ReadableBounds>(
+    readChannels(state, player).map((c) => [c, c === deathCh ? { from: 0, to: player.deathCutoff!.chat } : { from: 0 }]),
+  );
   const hack = activeHack(state, player);
-  if (hack) for (const c of hack.channels) if (!out.has(c)) out.set(c, player.radioHack!.chatSeq[c] ?? 0);
+  if (hack) for (const c of hack.channels) if (!out.has(c)) out.set(c, { from: player.radioHack!.chatSeq[c] ?? 0 });
   return out;
 }
 

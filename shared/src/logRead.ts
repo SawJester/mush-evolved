@@ -57,8 +57,28 @@ export function isLogScope(value: string): value is LogScope {
 /** The max valid read count for `scope` visible to `body` right now, or null if `body` cannot read that scope. */
 function maxForScope(state: Readonly<GameState>, body: Readonly<PlayerState>, scope: LogScope): number | null {
   if (isComatose(state, body)) return null;
-  if (!body.alive && scope !== "ship") return null;
   if (scope === "ship") return state.logSeq.ship ?? 0;
+  if (!body.alive) {
+    const cutoff = body.deathCutoff;
+    if (!cutoff) return null;
+    if (scope === "private") {
+      let max = 0;
+      for (const e of state.log) {
+        if (e.id >= cutoff.log || e.visibleTo === "all") continue;
+        const seq = e.privateSeq?.[body.id];
+        if (seq !== undefined && seq + 1 > max) max = seq + 1;
+      }
+      return max;
+    }
+    const room = scope.slice(2);
+    if (room !== cutoff.room) return null;
+    let max = 0;
+    for (const e of state.log) {
+      if (e.id >= cutoff.log || e.visibleTo !== "all" || e.room !== cutoff.room) continue;
+      if (e.seq + 1 > max) max = e.seq + 1;
+    }
+    return max;
+  }
   if (scope === "private") return body.privateLogSeq;
   const room = scope.slice(2);
   if (room !== body.room) return null;

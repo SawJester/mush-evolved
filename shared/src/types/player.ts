@@ -78,6 +78,17 @@ export type Spot =
   | { kind: "door"; door: RoomId }
   | { kind: "occupancy"; equipment: string; chair?: number; stand?: number };
 
+/**
+ * Where a dead player's view of their death room froze (`killPlayer` in death.ts; owner, 2026-12-05, #605):
+ * the room they died in, the next log id right after the death line (`id < log`), and the death room's chat count
+ * at death (`seq < chat`). Never sent, not even to the owner.
+ */
+export interface DeathCutoff {
+  room: RoomId;
+  log: number;
+  chat: number;
+}
+
 export interface PlayerState extends Seat {
   /**
    * The seat (the player: account, seat token, bot) playing this body, by the id of the body it started in. Equal to
@@ -215,6 +226,8 @@ export interface PlayerState extends Seat {
    * Transfer that would move it ends it). Never sent, not even to its owner: the view carries `radioHack` instead.
    */
   radioHack?: RadioHack;
+  /** Frozen cutoff for the room this player died in (death.ts, #605). Never sent, not even to the owner. */
+  deathCutoff?: DeathCutoff;
   /** True once this hacker has placed a Radio Piracy hack today; cleared at day start; moves with the mind. Sent to the owner only. */
   radioHackToday?: boolean;
   /** Equipment ids in the current room hacked with a hacker kit (actions/hack.ts); cleared on leaving the room. Sent to the owner only. */

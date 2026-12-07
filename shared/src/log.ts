@@ -90,16 +90,21 @@ export function endDefacing(state: GameState): void {
 
 /**
  * Whether `you` see `e` at all, window aside: the room's public history while you are in it, every line private to
- * you, and the ship-wide lines. The dead keep only ship-wide public lines (decided 2026-10-16, #45); every room line,
- * their own private ones included, goes.
+ * you, and the ship-wide lines. The dead keep ship-wide public lines plus their death room's public lines and their
+ * own private lines up to the moment of death (`deathCutoff`, owner 2026-12-05, #605).
  */
 export function seesLine(
   state: Readonly<Pick<GameState, "cycle">>,
   e: Readonly<LogEntry>,
-  you: Readonly<Pick<PlayerState, "id" | "alive" | "room" | "comaUntil" | "missedLogs">>,
+  you: Readonly<Pick<PlayerState, "id" | "alive" | "room" | "comaUntil" | "missedLogs" | "deathCutoff">>,
 ): boolean {
   if (isComatose(state, you) || inRanges(you.missedLogs, e.id)) return false;
-  if (!you.alive) return e.room === undefined && e.visibleTo === "all";
+  if (!you.alive) {
+    if (e.room === undefined && e.visibleTo === "all") return true;
+    const cutoff = you.deathCutoff;
+    if (!cutoff || e.id >= cutoff.log) return false;
+    return e.visibleTo === "all" ? e.room === cutoff.room : e.visibleTo.includes(you.id);
+  }
   return e.visibleTo === "all" ? e.room === undefined || e.room === you.room : e.visibleTo.includes(you.id);
 }
 

@@ -240,6 +240,7 @@ export type YouView = Omit<
   | "missedLogs"
   | "privateLogSeq"
   | "radioHack"
+  | "deathCutoff"
   | "chatMentions"
   | "glory"
 > & {
