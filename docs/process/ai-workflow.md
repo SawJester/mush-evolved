@@ -7483,3 +7483,9 @@ The owner described the post-game flow in one long message; Claude read the exis
 - My call, flagged to the owner: a player guardian isn't blocked by a pirate either, matching the existing rule that nobody holds back a guardian.
 - Verify: typecheck and lint ok; the only failure was the recurring `replay.test.ts` timeout, not rerun.
 - Follow-up (owner, same day): pirates block player guardians too. Changed `isBlocked` so a guarding hostile is checked before the guardian exemption; Escape still gets through.
+
+## 2026-12-07: Radio Expert on the Bridge grants the Rebel effect
+
+- **Decision (owner):** while any living Radio Expert (any state, Mush included, the decoder counts) is on the Bridge, whoever decodes a rebel base gets the Rebel skill's +100%, once however many Radio Experts are there, stacking additively with Rebel and Kivanç. Config knobs `comms.rebel.radioExpertBonus`/`radioExpertRoom`; one check in `rollRebelGain`; skill description updated in en/fr/es.
+- **What worked:** asking about who gains (title holder vs any decoder), stacking, and who counts before coding. The owner's answer pointed out that the Com center is itself on the Bridge, which made the "self counts" question moot: Claude had asked it without checking where `COM_CENTER` sits.
+- **Follow-up (same day, owner):** each Radio Expert on the Bridge adds its own +100% (not counted once). Claude had offered "counted once" as a stated assumption inside a question rather than as its own option, so the owner corrected it afterwards: put an assumption like that up as a choice.

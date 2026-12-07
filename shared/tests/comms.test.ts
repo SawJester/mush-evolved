@@ -248,6 +248,34 @@ describe("communication center", () => {
       }
     });
 
+    it("each living Radio Expert on the Bridge adds +100%, stacking with Rebel", () => {
+      expect([cfg.rebel.radioExpertBonus, cfg.rebel.radioExpertRoom]).toEqual([1, "COMMAND_CENTER"]);
+      for (let seed = 1; seed < 50; seed++) {
+        const s = ship(true);
+        s.rng = seed;
+        for (const p of s.players) p.skills = [];
+        const gain = rollRebelGain(clone(s), player(s, "p0"));
+        const expert = player(s, "p1");
+        expert.skills.push("radio_expert");
+        expert.room = "REFECTORY";
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain); // not on the Bridge
+        expert.room = cfg.rebel.radioExpertRoom;
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + cfg.rebel.radioExpertBonus));
+        player(s, "p2").skills.push("radio_expert"); // a second one on the Bridge adds its own
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + 2 * cfg.rebel.radioExpertBonus));
+        player(s, "p0").skills.push("rebel");
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + cfg.rebel.rebelBonus + 2 * cfg.rebel.radioExpertBonus));
+        player(s, "p0").skills.push("radio_expert"); // the decoder counts too
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + cfg.rebel.rebelBonus + 3 * cfg.rebel.radioExpertBonus));
+        player(s, "p0").skills = ["radio_expert"];
+        expert.alive = false;
+        player(s, "p2").alive = false;
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + cfg.rebel.radioExpertBonus));
+        player(s, "p0").skills = []; // only dead Radio Experts on the Bridge
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain);
+      }
+    });
+
     it("a Computer point pays for a decode", () => {
       const s = ship(true);
       player(s, "p0").resources.comp = 1;

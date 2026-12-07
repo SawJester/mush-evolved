@@ -204,15 +204,21 @@ export function decodeRebel(state: GameState, call: Signal, officer: Readonly<Pl
 
 /**
  * One decode's progress: the average of two draws in [1, gainMax], rounded down (the original), or the higher of the
- * two once Spatial wave radar (`RADAR_TRANS_VOID`) is complete, plus +100% each for the Rebel skill and for having
- * contacted Kivanç Terzi (additive: both make it x3; owner, 2026-10-21, 2026-11-16).
+ * two once Spatial wave radar (`RADAR_TRANS_VOID`) is complete, plus +100% each for the Rebel skill, for each living
+ * Radio Expert (any state, the decoder included) on the Bridge, and for having contacted Kivanç Terzi
+ * (additive: two make it x3; owner, 2026-10-21, 2026-11-16, 2026-12-07).
  */
 export function rollRebelGain(state: GameState, player: Readonly<PlayerState>): number {
-  const { gainMax, rebelBonus, kivancBonus } = state.config.comms.rebel;
+  const { gainMax, rebelBonus, radioExpertBonus, radioExpertRoom, kivancBonus } = state.config.comms.rebel;
   const a = rollInt(state, gainMax) + 1;
   const b = rollInt(state, gainMax) + 1;
   const base = projectActive(state, "RADAR_TRANS_VOID") ? Math.max(a, b) : Math.floor((a + b) / 2);
-  const factor = 1 + (hasSkill(player, "rebel") ? rebelBonus : 0) + (xylophFound(state, "KIVANC_TERZI_CONTACT") ? kivancBonus : 0);
+  const radioExperts = state.players.filter((o) => o.alive && o.room === radioExpertRoom && hasSkill(o, "radio_expert")).length;
+  const factor =
+    1 +
+    (hasSkill(player, "rebel") ? rebelBonus : 0) +
+    radioExperts * radioExpertBonus +
+    (xylophFound(state, "KIVANC_TERZI_CONTACT") ? kivancBonus : 0);
   return base * factor;
 }
 

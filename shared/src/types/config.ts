@@ -862,6 +862,8 @@ export interface GameConfig {
       windowMin: number; // A rebel call stays open between windowMin and windowMax cycles, rolled per base (owner, 2026-10-21).
       windowMax: number;
       rebelBonus: number; // The Rebel skill adds this many times the base gain (owner, 2026-10-21: +100%).
+      radioExpertBonus: number; // Each living Radio Expert in radioExpertRoom (the decoder included) adds this many times the base gain, stacking with Rebel (owner, 2026-12-07: +100% each).
+      radioExpertRoom: string; // Where that Radio Expert must be (owner, 2026-12-07: the Bridge).
       kivancBonus: number; // Having contacted Kivanç Terzi adds this many times the base gain (owner, 2026-10-21: +100%).
       kaladaanMorale: number; // Morale every living player gains when Kaladaan is reached (the original, 6).
       cygniMorale: number; // Morale every living player gains when Cygni is reached (the original, 3).
