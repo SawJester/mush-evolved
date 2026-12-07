@@ -24,7 +24,8 @@ import { MessageEntry, senderOf } from "./Thread.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { revealJumped, useJumpTarget, type JumpTarget } from "./chatJump.ts";
 import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
-import { entryId, JumpButton, useLogSeenBy, useReplayHud } from "./replayHud.tsx";
+import { MessageMenu } from "./MessageMenu.tsx";
+import { entryId, useLogSeenBy, useReplayHud } from "./replayHud.tsx";
 
 const CHAT_POS_PREFIX = "chat:";
 const chatRowPos = (seq: number): string => `${CHAT_POS_PREFIX}${seq}`;
@@ -37,8 +38,10 @@ const chatRowPos = (seq: number): string => `${CHAT_POS_PREFIX}${seq}`;
 function useRoomChatJump(
   channel: ChannelId,
   readable: boolean,
+  alive: boolean,
   liveStartPage: number,
   oldestShown: number,
+  viewLivePages: ReadonlySet<number>,
   setLoadedFrom: (page: number) => void,
   personalOnly: boolean,
   feed: React.RefObject<HTMLOListElement | null>,
@@ -65,7 +68,7 @@ function useRoomChatJump(
   useEffect(() => {
     const w = waiting.current;
     const page = w && chatPageOf(w.seq);
-    if (!w || page === null || personalOnly || (page < liveStartPage && !pages?.get(channel, page))) return;
+    if (!w || page === null || personalOnly || (!viewLivePages.has(page) && (page < liveStartPage || !alive) && !pages?.get(channel, page))) return;
     waiting.current = null;
     done(w.id);
     const row = feed.current?.querySelector<HTMLElement>(`li[data-pos="${chatRowPos(w.seq)}"]`);
@@ -110,7 +113,7 @@ const LogRow = memo(
     roomName?: string | undefined;
   }) {
     const { t } = useTranslation();
-    // A replay (#371): every line jumps to its step; in all-seeing, every line that wasn't public says who saw it,
+    // A replay (#371): every line's ⋯ menu jumps to its step; in all-seeing, every line that wasn't public says who saw it,
     // badged as private when it has no kind of its own (a defaced line, or one recorded before kinds).
     const id = entryId(e);
     const seenBy = useLogSeenBy(id);
@@ -132,7 +135,11 @@ const LogRow = memo(
         {roomName !== undefined && <span className="log-room">{roomName}</span>}
         {e.defaced && <DefacedBadge />}
         <LogText entry={e} />
-        {id !== undefined && <JumpButton kind="log" id={id} at={e.at} />}
+        {id !== undefined && (
+          <span className="replay-tools">
+            <MessageMenu jump={{ kind: "log", id, at: e.at }} />
+          </span>
+        )}
         {canRead && (
           <button type="button" className="expedition-read" onClick={() => onRead(String(e.params?.report))}>
             {t("expedition.read")}
@@ -287,12 +294,17 @@ export function RoomLog({
   // For a dead player whose frozen death-room page was later sealed and evicted from `state.chat` (#605), fetch the
   // missing live-window pages from storage on demand.
   const viewLivePages = new Set(viewLiveChat.map((m) => chatPageOf(m.seq)));
-  useEffect(() => {
-    if (view.you.alive || !readable || mode === "mine" || !pages || total === 0) return;
+  const missingLivePages: number[] = [];
+  if (!view.you.alive && readable && mode !== "mine" && total > 0) {
     for (let p = liveStartPage; p <= lastPage; p++) {
-      if (!viewLivePages.has(p)) pages.request(channel, p);
+      if (!viewLivePages.has(p)) missingLivePages.push(p);
     }
-  });
+  }
+  const missingLiveKey = missingLivePages.join(",");
+  useEffect(() => {
+    if (!pages || !missingLiveKey) return;
+    for (const p of missingLiveKey.split(",")) pages.request(channel, Number(p));
+  }, [pages, channel, missingLiveKey]);
   const liveChat: ChatLine[] = [];
   if (readable && mode !== "mine") {
     for (let p = liveStartPage; p <= lastPage; p++) {
@@ -324,7 +336,7 @@ export function RoomLog({
   const unsent = useOutboxCount(channel);
   const feedRef = useRef<HTMLOListElement>(null);
   useLiveChatRead(feedRef, channel, total, readable, unheard);
-  useRoomChatJump(channel, readable, liveStartPage, oldestShown, setLoadedFrom, mode === "mine", feedRef);
+  useRoomChatJump(channel, readable, view.you.alive, liveStartPage, oldestShown, viewLivePages, setLoadedFrom, mode === "mine", feedRef);
   const marking = useHoverTapFocus(rows, channel, total, unheard, isChatRowUnread);
   const chipCounts = unreadByChip(view, logState);
   const dividers = windowDividers(view.cycle, view.logWindows, mode).map((d) => ({ divider: d, at: dividerRow(rows, d.start) }));

@@ -146,10 +146,9 @@ export function ITrackie({
   const graveyard = view.readChannels.includes(GRAVEYARD_CHANNEL);
   // The dead lose private channels (#45) but keep the Room tab frozen at death (#605, owner 2026-12-05).
   const alive = view.you.alive;
-  const fallbackTab: TabId = alive ? "room" : "announcements";
   const activeTab: ITrackieTab =
     (!alive && tab === "private") || (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard) || (tab === "search" && !searchable)
-      ? fallbackTab
+      ? "room"
       : tab;
   const { tabs: chatUnread, features: featureUnread } = useUnread(view);
   useOwnMessagesRead(view);

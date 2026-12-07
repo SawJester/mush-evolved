@@ -17,7 +17,10 @@ vi.hoisted(() => {
 
 import "../../src/i18n/index.ts";
 import i18n from "../../src/i18n/index.ts";
+import { ChatPagesProvider } from "../../src/chatPages.tsx";
+import { ChatJumpContext } from "../../src/hud/chatJump.ts";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
+import { RoomLog } from "../../src/hud/RoomLog.tsx";
 import { tabOf } from "../../src/hud/chatTabs.ts";
 import { useSpeechBubbles } from "../../src/scene/useSpeechBubbles.ts";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
@@ -138,5 +141,48 @@ describe("room chat UI", () => {
     expect(screen.getByText("last words before death")).toBeTruthy();
     expect(screen.queryByText("spoken after death")).toBeNull();
     expect(screen.queryByPlaceholderText("Say something to the room…")).toBeNull();
+  });
+
+  it("waits for an evicted death-room live-window page before resolving a chat jump (#605)", () => {
+    const s = sampleState();
+    const room = s.players[0]!.room;
+    const ch = roomChannel(room);
+    killPlayer(s, s.players[0]!, "injury");
+    const base = viewFor(s, "p0");
+    // Simulate a dead player whose single pre-death room message on page 0 was later evicted from `state.chat`.
+    const view = { ...base, chat: [], chatCounts: { ...base.chatCounts, [ch]: 1 } };
+    const evictedMsg: ChatLine = { seq: 0, cycle: 1, channel: ch, from: "p1", isBot: false, text: "evicted pre-death line" };
+    const requested: [string, number][] = [];
+    const done = vi.fn();
+    const jump = { target: { channel: ch, seq: 0, focus: false, id: 1 }, done };
+
+    const { rerender } = render(
+      <I18nextProvider i18n={i18n}>
+        <ChatPagesProvider value={{ get: () => undefined, request: (c, p) => requested.push([c, p]) }}>
+          <ChatJumpContext.Provider value={jump}>
+            <RoomLog view={view} onRead={() => {}} />
+          </ChatJumpContext.Provider>
+        </ChatPagesProvider>
+      </I18nextProvider>,
+    );
+
+    // Page 0 was requested and the jump is still waiting (not given up on).
+    expect(requested).toEqual([[ch, 0]]);
+    expect(done).not.toHaveBeenCalled();
+
+    // Once page 0 arrives in the cache, the row renders, gets highlighted, and `done` is called.
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <ChatPagesProvider value={{ get: (c, p) => (c === ch && p === 0 ? [evictedMsg] : undefined), request: (c, p) => requested.push([c, p]) }}>
+          <ChatJumpContext.Provider value={jump}>
+            <RoomLog view={view} onRead={() => {}} />
+          </ChatJumpContext.Provider>
+        </ChatPagesProvider>
+      </I18nextProvider>,
+    );
+
+    expect(done).toHaveBeenCalledWith(1);
+    const row = screen.getByText("evicted pre-death line").closest("li");
+    expect(row?.hasAttribute("data-jumped")).toBe(true);
   });
 });
