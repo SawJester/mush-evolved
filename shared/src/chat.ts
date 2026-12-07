@@ -185,6 +185,8 @@ export const NERON_MESSAGE_KEYS: ReadonlySet<string> = new Set([
   // Ship-wide events, once room-less log lines (owner, 2026-12-02, #579).
   "oxygenOut",
   "asteroidImpact",
+  "pirateShipLeft",
+  "piratesBoarded",
   "patrolDestroyed",
   "patrolLost",
   "patrolLeftOnPlanet",

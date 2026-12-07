@@ -1,4 +1,5 @@
 // The other hunter kinds (owner, 2026-11-12, #388; eMush's numbers): the Arack, the asteroid, the D1000 and the Trax.
+// The pirate ship (owner, 2026-12-06): no eMush counterpart.
 
 import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
@@ -49,6 +50,7 @@ describe("hunter kinds", () => {
       [20, [0, 0], 1, 0, 0, 25, 1, 5, 2, "never", 6],
       [30, [3, 6], 0.6, 3, 1, 30, 1, 10, 1, "never", null],
       [10, [2, 3], 0.5, 1, 0, 20, 2, 5, 2, "all", null],
+      [6, [0, 0], 1, 0, 0, 0, 0, 1, null, "never", 2],
     ]);
   });
 });
@@ -62,6 +64,7 @@ describe("debris by kind (owner, 2026-11-21, #422)", () => {
       { count: [0, 2, 1, 1], types: { metal_scraps: 2, space_capsule: 1 } },
       { count: [0, 2, 1, 1, 1], types: { metal_scraps: 2, space_capsule: 2, plastic_scraps: 1 } },
       { count: [0, 2, 1, 1], types: { metal_scraps: 2, space_capsule: 1, plastic_scraps: 1 } },
+      { count: [0, 2, 1], types: { metal_scraps: 2, space_capsule: 1, plastic_scraps: 1 } },
     ]);
   });
 
@@ -125,8 +128,8 @@ describe("a wave's kinds", () => {
     expect(found).toBe(true);
   });
 
-  it("each arrives at its kind's hp and aim; only the asteroid has a countdown", () => {
-    const s = ship(["hunter", "spider", "asteroid", "dice", "trax"]);
+  it("each arrives at its kind's hp, aim and countdown", () => {
+    const s = ship([...HUNTER_TYPES]);
     const { types } = s.config.hunters;
     expect(s.hunters.list.map((h) => [h.type, h.hp, h.hitChance, h.countdown])).toEqual(HUNTER_TYPES.map((t) => [t, types[t].hp, types[t].hitChance, types[t].countdown]));
   });
@@ -238,5 +241,55 @@ describe("the Trax", () => {
     expect(count(next, "trax")).toBe(2);
     expect(count(next, "hunter")).toBe(1);
     for (const h of next.hunters.list.filter((h) => h.type === "trax")) expect(h).toMatchObject({ target: null, hitChance: s.config.hunters.types.trax.hitChance });
+  });
+});
+
+describe("the pirate ship (owner, 2026-12-06)", () => {
+  const BAYS = ["SPACESHIP_BAY_A", "SPACESHIP_BAY_AA", "SPACESHIP_BAY_B", "ICARUS"];
+
+  it("6 hp, never shoots, and boards 2 pirates in one of the four bays after 2 cycle changes; no wave draws it", () => {
+    const k = DEFAULT_CONFIG.hunters.types.pirate_ship;
+    expect([k.hp, k.actions, k.weight, k.countdown, k.boarding]).toEqual([6, 0, 0, 2, { hostile: "pirate", count: 2, rooms: BAYS }]);
+  });
+
+  it("counts down without aiming or shooting, seen as a boarding countdown in a turret room", () => {
+    const s = ship(["pirate_ship"]);
+    const { hull } = s.ship;
+    huntersCycle(s, 5);
+    expect(s.hunters.list[0]).toMatchObject({ target: null, countdown: 1 });
+    expect([s.ship.hull, s.hostiles]).toEqual([hull, []]);
+    expect(viewFor(s, "p1").hunters.list).toEqual([{ id: s.hunters.list[0]!.id, type: "pirate_ship", hp: 6, countdown: 1 }]);
+  });
+
+  it("when the countdown runs out, its pirates appear together in one bay and it stays without a countdown, never boarding again", () => {
+    const rooms = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = createGame(makeSeats(3), testConfig(), seed);
+      s.hunters.list.push(newHunter(s, "pirate_ship"));
+      const { hull } = s.ship;
+      huntersCycle(s, 5);
+      huntersCycle(s, 5);
+      expect(s.hostiles.map((h) => h.kind)).toEqual(["pirate", "pirate"]);
+      expect(s.hostiles[0]!.room).toBe(s.hostiles[1]!.room);
+      expect(BAYS).toContain(s.hostiles[0]!.room);
+      rooms.add(s.hostiles[0]!.room);
+      expect(s.hunters.list).toMatchObject([{ type: "pirate_ship", hp: 6, countdown: null }]);
+      expect(s.ship.hull).toBe(hull);
+      // NERON tells everyone, without saying where (owner, 2026-12-06).
+      expect(s.chat.filter((m) => m.channel === "announcements" && m.system?.key === "piratesBoarded").map((m) => m.system?.params ?? {})).toEqual([{}]);
+      huntersCycle(s, 5);
+      huntersCycle(s, 5);
+      expect(s.hostiles.filter((h) => h.kind === "pirate")).toHaveLength(2);
+    }
+    expect([...rooms].sort()).toEqual([...BAYS].sort());
+  });
+
+  it("shot down before its countdown runs out, it boards nobody", () => {
+    const s = ship(["pirate_ship"]);
+    huntersCycle(s, 5);
+    damageHunter(s, s.hunters.list[0]!.id, 100);
+    huntersCycle(s, 5);
+    huntersCycle(s, 5);
+    expect([s.hunters.list, s.hostiles]).toEqual([[], []]);
   });
 });

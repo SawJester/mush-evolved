@@ -19,8 +19,20 @@ export interface HunterTypeConfig {
   fromDay: number; // The first day a wave can draw it.
   maxPerWave: number | null; // At most this many in one wave; null: no cap.
   follows: "share" | "all" | "never"; // On a jump: part of the `followShare` draw, always, or never.
-  countdown: number | null; // Cycle changes before it hits the Daedalus for its hp and is gone (the asteroid); null: never.
+  countdown: number | null; // Cycle changes before it hits the Daedalus for its hp and is gone (the asteroid), or before it boards (`boarding`); null: never.
+  boarding: HunterBoarding | null; // What it sends aboard when its countdown runs out, instead of hitting the Daedalus (the pirate ship); null: nothing.
   debris: DebrisTable; // What it leaves in space when destroyed, or when an asteroid hits.
+}
+
+/**
+ * A hunter kind's boarding party (owner, 2026-12-06: the pirate ship). When its countdown runs out it puts `count`
+ * hostiles of `hostile` kind (hostiles.ts) together in one room drawn from `rooms`, then stays in the fight, never
+ * boarding again.
+ */
+export interface HunterBoarding {
+  hostile: string;
+  count: number;
+  rooms: RoomId[];
 }
 
 /** Wreckage left in space: weights by piece count (index = count), and by item type for each piece. */
@@ -286,6 +298,7 @@ export interface HostileStats {
   names?: string[]; // Names it may spawn with, picked at spawn (owner, 2026-12-06: the pirate); absent: it has none.
   inventorySlots: number; // Items it can hold (owner, 2026-12-06); dropped to its room's floor when it dies.
   move: { cost: { ap: number } }; // Walking through an unbroken door to an adjacent room.
+  depart?: { cost: { ap: number } }; // Leaving aboard a pirate ship (hostiles/actions/depart.ts; owner, 2026-12-06: the pirate); absent: it never departs.
 }
 
 /**

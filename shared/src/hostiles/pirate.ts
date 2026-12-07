@@ -13,9 +13,13 @@
 // Armor, Sniper Helmet, NCC Lens, other items, scraps, consumables; never the Hacker Kit, the Mad Kube, Schrodinger, a
 // support drone or a corpse. Full, it drops its lowest item to take a weapon, armor, helmet or lens, but never drops one of those four
 // for anything. It moves on once there's nothing it wants. Its armor, helmets and lens work for it (gear.ts).
+//
+// Full, in a bay, with a pirate ship among the hunters, it departs with its loot for 2 AP before doing anything else
+// (owner, 2026-12-06; actions/depart.ts).
 
 import type { HostileOption } from "./actions/action.ts";
 import { HOSTILE_ATTACK } from "./actions/attack.ts";
+import { HOSTILE_DEPART } from "./actions/depart.ts";
 import { HOSTILE_MOVE } from "./actions/move.ts";
 import { HOSTILE_PUNCH } from "./actions/punch.ts";
 import { HOSTILE_TAKE } from "./actions/take.ts";
@@ -108,7 +112,7 @@ export class Pirate extends HostileNpc {
   override readonly actionsPerTurn = 1;
 
   override actions() {
-    return [HOSTILE_ATTACK, HOSTILE_PUNCH, HOSTILE_TAKE, HOSTILE_MOVE];
+    return [HOSTILE_DEPART, HOSTILE_ATTACK, HOSTILE_PUNCH, HOSTILE_TAKE, HOSTILE_MOVE];
   }
 
   /** It spawns holding a Stun Stick, charged. */
@@ -118,8 +122,13 @@ export class Pirate extends HostileNpc {
     state.items.push(item);
   }
 
-  /** Its best weapon (or fist) at a random player here; else, alone, the item it wants most; otherwise a random move. */
+  /**
+   * Departing first, when it can (full, in a bay, a pirate ship out there; owner, 2026-12-06); else its best weapon (or
+   * fist) at a random player here; else, alone, the item it wants most; otherwise a random move.
+   */
   override choose(state: GameState, self: Readonly<HostileState>, options: readonly HostileOption[]): HostileOption | null {
+    const depart = options.find((o) => o.data.type === "depart");
+    if (depart) return depart;
     const fights = best(state, self, options);
     if (fights.length > 0) return super.choose(state, self, fights);
     const takes = bestTakes(state, options);

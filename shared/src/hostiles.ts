@@ -15,6 +15,7 @@ export { HostileAction, type HostileActionData, type HostileOption } from "./hos
 export { HOSTILE_MOVE } from "./hostiles/actions/move.ts";
 export { HOSTILE_PUNCH } from "./hostiles/actions/punch.ts";
 export { HOSTILE_ATTACK, hostileWeapons } from "./hostiles/actions/attack.ts";
+export { HOSTILE_DEPART } from "./hostiles/actions/depart.ts";
 export { hostileAimFactor, hostileCombatDamage } from "./hostiles/gear.ts";
 export { INTRUDER } from "./hostiles/intruder.ts";
 export { PIRATE } from "./hostiles/pirate.ts";

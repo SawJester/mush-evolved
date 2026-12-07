@@ -1179,7 +1179,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     // How many, to everyone; each hunter's hp and every turret's charges, to the living in a turret room (owner, 2026-10-24);
     // the hunters' hp also to a living pilot in flight (owner, 2026-10-28).
     hunters: blind
-      ? { count: 0, targeting: 0, list: null, merchants: null, turrets: null }
+      ? { count: 0, targeting: 0, list: null, merchants: null, turrets: null, hostilesAboard: 0 }
       : {
           count: state.hunters.list.length,
           // How many have picked a target, to everyone (owner, 2026-12-05): whether the ship is in imminent danger. Never
@@ -1191,6 +1191,8 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
           // public already (NERON announces each arrival); nothing of their hail or deals.
           merchants: gunner ? merchantsInSpace(state).map((m) => ({ id: m.id, kind: m.merchant!.kind, name: signalName(m), hp: m.merchant!.hp })) : null,
           turrets: you.alive && turretsHere(state, you).length > 0 ? Object.fromEntries(allTurrets(state).map((t) => [t.id, turretCharges(state, t.id)])) : null,
+          // How many hostile NPCs are aboard, to everyone like the hunter count (owner, 2026-12-06); never where they are.
+          hostilesAboard: state.hostiles.length,
         },
     ...(blind
       ? { research: {}, projects: {}, discardedProjects: [], pilgred: null, relay: { research: {}, projects: {}, pilgred: null }, yourTokens: { research: {}, pilgred: 0 } }

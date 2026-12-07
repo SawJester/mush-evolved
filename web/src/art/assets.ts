@@ -373,7 +373,7 @@ export const MORALE_ICON = statIcons["moral"]!;
 // Tab icons (16x16-ish pixel art). Keys are the names the user chose; see docs/assets/tab-icons.md.
 const uiIcons = urls(
   import.meta.glob<string>(
-    "../../../Mush/www/img/icons/ui/{mush,mush_progressive,starter,o2,fuel,plasma,alert,p_alive,survival,awake,comm,learned,stock,microsc,neron,info,infoalert,local,planet,casio,conceptor,talkie,shield,basicplus,goldplus,notebook,pa_cook,pa_garden,plant_youngling,plant_thirsty,plant_dry,plant_diseased,sat,pa_pilgred,pam,pa_heal,pa_eng,pa_exp,pa_comp,pa_core,pa_shoot,hunter,private,search,spore,talk,wall,fav,triumph,heavy,charge,dead,check,uncheck,rebellion,food_unstable,food_hazardous,food_decaying,less,more,vertigo,recent,invite,hidden,blitz,venerian,tip,door}.{png,gif}",
+    "../../../Mush/www/img/icons/ui/{mush,mush_progressive,starter,o2,fuel,plasma,alert,p_alive,survival,awake,comm,learned,stock,microsc,neron,info,infoalert,local,planet,casio,conceptor,talkie,shield,basicplus,goldplus,notebook,pa_cook,pa_garden,plant_youngling,plant_thirsty,plant_dry,plant_diseased,sat,pa_pilgred,pam,pa_heal,pa_eng,pa_exp,pa_comp,pa_core,pa_shoot,hunter,in_game,private,search,spore,talk,wall,fav,triumph,heavy,charge,dead,check,uncheck,rebellion,food_unstable,food_hazardous,food_decaying,less,more,vertigo,recent,invite,hidden,blitz,venerian,tip,door}.{png,gif}",
     { eager: true, query: "?url", import: "default" },
   ),
 );
@@ -382,12 +382,14 @@ const uiIcons = urls(
 export const SATIETY_ICON = uiIcons["sat"]!;
 
 /** Ship resource icons (14-16px pixel art) for the top bar's resources card; the hull reuses the gold `shield` icon. */
-export const SHIP_RESOURCE_ICONS: Readonly<Record<"oxygen" | "fuel" | "hull" | "plasmaShield" | "hunters" | "fires" | "alerts" | "doors", string>> = {
+export const SHIP_RESOURCE_ICONS: Readonly<Record<"oxygen" | "fuel" | "hull" | "plasmaShield" | "hunters" | "hostiles" | "fires" | "alerts" | "doors", string>> = {
   oxygen: uiIcons["o2"]!,
   fuel: uiIcons["fuel"]!,
   hull: uiIcons["shield"]!,
   plasmaShield: uiIcons["plasma"]!,
   hunters: uiIcons["hunter"]!,
+  // Hostile NPCs aboard (owner, 2026-12-06).
+  hostiles: uiIcons["in_game"]!,
   fires: FIRE_ICON,
   alerts: uiIcons["alert"]!,
   doors: uiIcons["door"]!,
@@ -654,13 +656,15 @@ export const FX_SHEET = urls(
   import.meta.glob<string>("../../../Mush/derived/webp/fx.webp", { eager: true, query: "?url", import: "default" }),
 )["fx"]!;
 /** Each hunter kind's battle-view slice in `FX_SHEET` (x, y, w, h), from the `FX_SPC_*` slices in tiles.xml. Keyed by
-    `HunterType` (spider is the Arack, dice the D1000). They range from 48x26 (hunter) to 84x92 (D1000). */
+    `HunterType` (spider is the Arack, dice the D1000). They range from 48x26 (hunter) to 93x104 (the pirate ship, which
+    is the original's fourth trading ship, `FX_TRANSPORT_3`; owner, 2026-12-06). */
 export const HUNTER_SPRITES = {
   hunter: [378, 80, 48, 26],
   trax: [480, 49, 66, 46],
   spider: [547, 34, 76, 70],
   asteroid: [373, 330, 81, 72],
   dice: [492, 309, 84, 92],
+  pirate_ship: [447, 417, 93, 104],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 /** The same kinds' small slices (`FX_SPC_SMALL_*`, all 36x26), for lists where rows should stay even. */
 export const HUNTER_SPRITES_SMALL = {
@@ -669,6 +673,7 @@ export const HUNTER_SPRITES_SMALL = {
   spider: [562, 57, 36, 26],
   asteroid: [396, 345, 36, 26],
   dice: [489, 321, 36, 26],
+  pirate_ship: [464, 464, 36, 26],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 /**
  * Each merchant kind's battle-view slices in `FX_SHEET` (owner, 2026-11-21): the original's trading ships
