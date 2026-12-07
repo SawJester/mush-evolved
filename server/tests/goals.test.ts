@@ -100,11 +100,11 @@ const isLegal = (view: PlayerView, action: Action) => legalIn(view).some((a) => 
  * Plays one bot for `turns` turns: each action it returns must be legal and is applied; `ready` or null starts a new
  * cycle. Returns the final state and every action taken.
  */
-async function play(game: GameState, id: string, bot: GoalBot, turns: number): Promise<{ game: GameState; taken: Action[] }> {
+async function play(game: GameState, id: string, bot: GoalBot, turns: number, stop?: (game: GameState) => boolean): Promise<{ game: GameState; taken: Action[] }> {
   const taken: Action[] = [];
   for (let t = 0; t < turns; t++) {
     const me = game.players.find((p) => p.id === id)!;
-    if (game.phase !== "playing" || !me.alive) break;
+    if (game.phase !== "playing" || !me.alive || stop?.(game)) break;
     const view = viewFor(game, id);
     const action = await bot.decideAction(view);
     const social = bot.takeSocial();
@@ -1909,7 +1909,7 @@ describe("travel: the Commander (#417)", () => {
   it("asks for the fuel, turns, and after FUEL_WAIT_CYCLES without a report loads exactly the distance itself and travels", async () => {
     const { game, id } = commander([planet("pl-1", "Kaxor", "east", 3)]);
     const fuel = game.ship.fuel;
-    const { game: after, taken } = await play(game, id, new GoalBot(1, 2, [travel]), 80);
+    const { game: after, taken } = await play(game, id, new GoalBot(1, 2, [travel]), 80, (g) => g.navigation.orbit !== null);
     expect(after.chat.filter((m) => m.from === id && m.text.startsWith("Fuel:")).map((m) => m.text)[0]).toBe(formatFuelNeed(3)); // then "Fuel: need 1" in orbit
     // Nothing from the tanks in the cycles it waits.
     let waiting = game;
@@ -1929,6 +1929,7 @@ describe("travel: the Commander (#417)", () => {
     expect(after.ship.fuel).toBe(fuel - 3);
     expect(after.ship.combustion).toBe(0);
     expect(after.navigation.orbit ?? after.navigation.arriving?.planet).toBe("pl-1");
+    expect(after.phase).toBe("playing");
     expect(combustionReading(viewFor(after, id), memory())).toBeNull();
   });
 
@@ -1944,7 +1945,7 @@ describe("travel: the Commander (#417)", () => {
   it("fetches fuel from the other tank when the nearest one is broken", async () => {
     const { game, id } = commander([planet("pl-1", "Kaxor", "north", 2)]);
     game.equipment.STORAGE_A_1 = game.equipment.STORAGE_A_1!.map((e) => (e.type === "FUEL_TANK" ? { ...e, broken: true } : e));
-    const { game: after, taken } = await play(game, id, new GoalBot(1, 2, [travel]), 80);
+    const { game: after, taken } = await play(game, id, new GoalBot(1, 2, [travel]), 80, (g) => g.navigation.orbit !== null);
     expect(taken.filter((a) => a.type === "take_fuel").map((a) => (a as { equipment: string }).equipment)).toEqual(["STORAGE_B_1:FUEL_TANK", "STORAGE_B_1:FUEL_TANK"]);
     expect(after.navigation.orbit ?? after.navigation.arriving?.planet).toBe("pl-1");
   });
