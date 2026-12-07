@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+//
+// Mobile top-bar menu (#361): every Menu.Item rendered as a native <button> passes `nativeButton` so Base UI
+// logs no console errors when the menu opens.
+
+import { createGame, DEFAULT_CONFIG, viewFor } from "@mush2/shared";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MeProvider } from "../../src/account/api.ts";
+import "../../src/i18n/index.ts";
+import { TopBar } from "../../src/hud/TopBar.tsx";
+
+vi.hoisted(() => {
+  Element.prototype.getAnimations = () => [];
+});
+
+vi.mock("../../src/useMobile.ts", () => ({ useMobile: () => true }));
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const state = createGame(
+  [
+    { id: "p0", name: "Alice", character: "jinsu", isBot: false },
+    { id: "p1", name: "Bob", character: "chun", isBot: false },
+    { id: "p2", name: "Carol", character: "hua", isBot: false },
+    { id: "p3", name: "Dan", character: "ian", isBot: false },
+  ],
+  { ...DEFAULT_CONFIG, mushCount: 1 },
+  1,
+);
+const baseView = viewFor(state, "p0");
+const noop = () => {};
+
+describe("TopBar mobile menu", () => {
+  it("opens all menu items without Base UI nativeButton console errors", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(noop);
+    const endedView = { ...baseView, phase: "ended" as const };
+
+    render(
+      <MeProvider>
+        <TopBar
+          view={endedView}
+          strip
+          canReady
+          onReady={noop}
+          nextCycleAt={null}
+          botsPaused={null}
+          onLeave={noop}
+          onResults={noop}
+          cheatsAllowed={false}
+          onCheat={noop}
+          onRoleCheat={noop}
+          onLeaveShip={noop}
+        />
+      </MeProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("menuitem", { name: "Results" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "End cycle" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "Settings" })).toBeTruthy();
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+});
