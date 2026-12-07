@@ -31,7 +31,8 @@
   },
   "siteNav": {
     "label": "Navigation du site",
-    "close": "Fermer le menu"
+    "close": "Fermer le menu",
+    "lobby": "Accueil"
   },
   "shipResources": {
     "button": "Vaisseau",

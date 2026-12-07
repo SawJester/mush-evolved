@@ -10,6 +10,9 @@ export const LOCALE_KEY = "mush2.locale";
 /** Each language's name in that language. These are never translated. */
 export const LOCALE_NAMES: Record<Locale, string> = { en: "English", fr: "Français", es: "Español" }; // i18n-ignore
 
+/** Flag emoji for each locale's option label. */
+export const LOCALE_FLAGS: Record<Locale, string> = { en: "🇬🇧", fr: "🇫🇷", es: "🇪🇸" };
+
 /** "fr", "fr-CA" and "FR_ca" all give "fr"; anything we don't ship gives null. */
 export function matchLocale(tag: string | null | undefined): Locale | null {
   const primary = tag?.toLowerCase().split(/[-_]/)[0];

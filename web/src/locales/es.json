@@ -31,7 +31,8 @@
   },
   "siteNav": {
     "label": "Navegación del sitio",
-    "close": "Cerrar el menú"
+    "close": "Cerrar el menú",
+    "lobby": "Inicio"
   },
   "shipResources": {
     "button": "Nave",

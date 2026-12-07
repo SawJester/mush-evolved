@@ -31,7 +31,8 @@
   },
   "siteNav": {
     "label": "Site navigation",
-    "close": "Close menu"
+    "close": "Close menu",
+    "lobby": "Lobby"
   },
   "shipResources": {
     "button": "Ship",

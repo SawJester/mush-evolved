@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { LOCALES, LOCALE_NAMES, matchLocale } from "./locale.ts";
+import { LOCALE_FLAGS, LOCALE_NAMES, LOCALES, matchLocale } from "./locale.ts";
 import "./languageSwitcher.css";
 
 /**
@@ -19,7 +19,7 @@ export function LanguageSwitcher({ inline = false }: { inline?: boolean }) {
       {LOCALES.map((locale) => (
         // `lang` lets screen readers pronounce each name correctly.
         <option key={locale} value={locale} lang={locale}>
-          {LOCALE_NAMES[locale]}
+          {LOCALE_FLAGS[locale]} {LOCALE_NAMES[locale]}
         </option>
       ))}
     </select>

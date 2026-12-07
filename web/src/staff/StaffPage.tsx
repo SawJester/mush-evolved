@@ -17,7 +17,6 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api, useMe } from "../account/api.ts";
-import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import "./staff.css";
 
 type Load = { status: "loading" } | { status: "error" } | { status: "forbidden" } | { status: "ok"; grants: StaffGrant[] };
@@ -70,7 +69,6 @@ export default function StaffPage() {
         <h1>{t("staff.title")}</h1>
         <nav className="staff-nav">
           <Link to="/">{t("staff.back")}</Link>
-          <LanguageSwitcher inline />
         </nav>
       </header>
       {notice && (

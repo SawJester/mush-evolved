@@ -566,16 +566,6 @@ button.pod-skill:focus-visible {
   }
 }
 
-/* Testing role picker and language switcher, side by side in the top-right corner. */
-.pod-toolbar {
-  position: fixed;
-  top: 0.5rem;
-  right: 0.5rem;
-  z-index: 10;
-  display: flex;
-  gap: 0.5rem;
-}
-
 /* Under the window, over the backdrop: the credits, and on desktop the maker's sticker to their right. */
 .pod-footer {
   position: absolute;
