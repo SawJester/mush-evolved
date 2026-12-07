@@ -7468,3 +7468,18 @@ The owner described the post-game flow in one long message; Claude read the exis
 - **Decision (owner):** a new gun, `stun_gun`: 1 damage, 50%, 2 charges (every-gun recharge); hit 75 stuns, crit 3 adds 1 damage and stuns; miss 75 nothing, 2 breaks, 2 drops. The Blaster's other numbers without the Centauri bonus (already blaster-only by item type). Icon: the original's archived blaster art (`icons/items/archive/blaster.jpg`), added to the item icon map by hand since the glob only reads the top-level folder. Not spawned yet.
 - **What worked:** asking the four open numbers (crit stun, accuracy, spawning, unlisted stats) up front; the owner's free-text answer ("Blaster's, no rebel base bonus") was already true by construction.
 - **Needed correction:** two existing tests pin the full weapon list (`attack.test.ts` injury pools, `expeditions.test.ts` gun list); the feature's own tests didn't catch them, the full run did. Being a gun also makes it count for the expedition Shooter bonus.
+
+## 2026-12-07: Pirate starting weapon drawn by weight
+
+- Owner: a pirate's starting weapon is drawn by weight, Stun Stick 70, Stun Gun 30, and the Knife 5 only from day 5, with the same `day >= fromDay` gate as the special hunters.
+- Built as `HostileStats.startWeapons` (config only, no state change) and `pirateStartWeapon` (seeded `rollWeighted`, filtered by `dayOf`). It replaced the `PIRATE_START_WEAPON` constant.
+- Tests pin the weights, check the day gate on each side of day 5 and check the proportions over 2000 spawns.
+- Verify: typecheck and lint ok. Only the two `replay.test.ts` timeouts, which recur, failed; they were not rerun.
+
+## 2026-12-07: Pirates always guard
+
+- Owner: pirates are always guarding. They block only players' movement, and Elusive (the `escape` skill) still ignores them.
+- Built as `HostileStats.guards` (pirate: true), read in `isBlocked` (actions/guard.ts). A pirate needs no status, action or log line, and a hostile's own Move never looked at it, so other hostiles are unaffected.
+- My call, flagged to the owner: a player guardian isn't blocked by a pirate either, matching the existing rule that nobody holds back a guardian.
+- Verify: typecheck and lint ok; the only failure was the recurring `replay.test.ts` timeout, not rerun.
+- Follow-up (owner, same day): pirates block player guardians too. Changed `isBlocked` so a guarding hostile is checked before the guardian exemption; Escape still gets through.

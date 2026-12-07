@@ -8,7 +8,8 @@
 //   5. a punch.
 // Within a step it picks at random among the weapons and targets. Its numbers copy the intruder's (placeholders).
 //
-// It spawns holding a Stun Stick (owner, 2026-12-06). With nobody in its room it picks up one item from the floor a turn
+// It spawns holding one weapon drawn from its kind's `startWeapons`: Stun Stick 70, Stun Gun 30, and from day 5 the Knife 5
+// (owner, 2026-12-07; `pirateStartWeapon`). With nobody in its room it picks up one item from the floor a turn
 // (`HOSTILE_TAKE`; its turn's action, before moving on), the one it wants most, by `PICKUP_ORDER`: weapons, Plastenite
 // Armor, Sniper Helmet, NCC Lens, other items, scraps, consumables; never the Hacker Kit, the Mad Kube, Schrodinger, a
 // support drone or a corpse. Full, it drops its lowest item to take a weapon, armor, helmet or lens, but never drops one of those four
@@ -28,13 +29,19 @@ import { startCharges } from "../charges.ts";
 import { CAT_ITEM, CORPSE_ITEM, HACKER_KIT_ITEM, MAD_KUBE_ITEM, NCC_LENS_ITEM, PLASTENITE_ARMOR_ITEM, SNIPER_HELMET_ITEM, SUPPORT_DRONE_ITEM } from "../itemIds.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import { newItemId } from "../items.ts";
+import { dayOf } from "../helpers.ts";
+import { rollWeighted } from "../rng.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
 export const PIRATE = "pirate";
 
-/** What it spawns holding. */
-export const PIRATE_START_WEAPON: ItemTypeId = "stun_stick";
+/** The weapon a pirate spawning now starts with: one of its kind's `startWeapons` whose `fromDay` has come, drawn by weight. */
+export function pirateStartWeapon(state: GameState, kind: string): ItemTypeId | null {
+  const { day } = dayOf(state);
+  const pool = (state.config.hostiles.kinds[kind]?.startWeapons ?? []).filter((w) => w.weight > 0 && day >= w.fromDay);
+  return pool.length === 0 ? null : pool[rollWeighted(state, pool.map((w) => w.weight))]!.item;
+}
 
 /** Items it never takes (owner, 2026-12-06). */
 const NEVER_TAKES: ReadonlySet<string> = new Set([HACKER_KIT_ITEM, MAD_KUBE_ITEM, CAT_ITEM, SUPPORT_DRONE_ITEM, CORPSE_ITEM]);
@@ -115,10 +122,12 @@ export class Pirate extends HostileNpc {
     return [HOSTILE_DEPART, HOSTILE_ATTACK, HOSTILE_PUNCH, HOSTILE_TAKE, HOSTILE_MOVE];
   }
 
-  /** It spawns holding a Stun Stick, charged. */
+  /** It spawns holding its drawn starting weapon, charged. */
   override onSpawn(state: GameState, self: HostileState): void {
-    const charges = startCharges(state.config, PIRATE_START_WEAPON);
-    const item: ItemState = { id: newItemId(state), type: PIRATE_START_WEAPON, at: { kind: "hostile", id: self.id }, ...(charges !== undefined && { charges }) };
+    const type = pirateStartWeapon(state, self.kind);
+    if (!type) return;
+    const charges = startCharges(state.config, type);
+    const item: ItemState = { id: newItemId(state), type, at: { kind: "hostile", id: self.id }, ...(charges !== undefined && { charges }) };
     state.items.push(item);
   }
 

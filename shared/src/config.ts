@@ -243,6 +243,14 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
         names: ["Steve", "Bob", "Jack", "Butch", "Xor", "G"],
         inventorySlots: 3,
         move: { cost: { ap: 1 } },
+        // Owner, 2026-12-07: always guarding, for players only; Elusive still slips past (actions/guard.ts).
+        guards: true,
+        // Owner, 2026-12-07: its starting weapon, drawn by weight; the Knife only from day 5, like the special hunters.
+        startWeapons: [
+          { item: "stun_stick", weight: 70, fromDay: 1 },
+          { item: "stun_gun", weight: 30, fromDay: 1 },
+          { item: "knife", weight: 5, fromDay: 5 },
+        ],
         // Owner, 2026-12-06: a full pirate in a bay leaves aboard a pirate ship for 2 AP (hostiles/actions/depart.ts).
         depart: { cost: { ap: 2 } },
       },

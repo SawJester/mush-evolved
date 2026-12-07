@@ -31,7 +31,7 @@ function ship(overrides: DeepPartial<GameConfig> = {}, alone = false): { s: Game
   player(s, "p2").room = ELSEWHERE;
   for (const p of s.players) p.hp = p.maxHp = 99;
   const id = spawnHostile(s, PIRATE, ROOM).id;
-  // Empty-handed, so each test arms it as it needs (its starting Stun Stick has its own test).
+  // Empty-handed, so each test arms it as it needs (its starting weapon has its own tests).
   s.items = s.items.filter((i) => i.at.kind !== "hostile");
   return { s, id };
 }
@@ -68,7 +68,7 @@ function answer(s: GameState, id: string): { key: string; item: unknown } | unde
 
 describe("pirates", () => {
   it("pins its placeholder numbers and names: the intruder's, with names", () => {
-    const { names, depart, ...stats } = base.hostiles.kinds[PIRATE]!;
+    const { names, depart, startWeapons: _startWeapons, guards: _guards, ...stats } = base.hostiles.kinds[PIRATE]!;
     expect(names).toEqual(NAMES);
     expect(depart).toEqual({ cost: { ap: 2 } });
     expect(stats).toEqual(base.hostiles.kinds[INTRUDER]);
@@ -207,11 +207,56 @@ describe("pirates", () => {
     expect(turn(s).key).toBe("hostileLeft");
   });
 
-  it("spawns holding a charged Stun Stick", () => {
-    const s = createGame(makeSeats(3), testConfig(), 7);
-    const pirate = spawnHostile(s, PIRATE, ROOM);
-    expect(hostileItems(s, pirate).map((i) => [i.type, i.charges])).toEqual([["stun_stick", s.config.weapons.types.stun_stick!.charges]]);
-    expect(hostileItems(s, spawnHostile(s, INTRUDER, ROOM))).toEqual([]);
+  describe("its starting weapon (owner, 2026-12-07)", () => {
+    /** A ship on `day` whose pirates draw only from `weapons` (all of them when omitted). */
+    function onDay(day: number, weapons?: NonNullable<GameConfig["hostiles"]["kinds"][string]["startWeapons"]>, seed = 7) {
+      const cfg = testConfig();
+      const stats = cfg.hostiles.kinds[PIRATE]!;
+      const config = weapons ? { ...cfg, hostiles: { kinds: { ...cfg.hostiles.kinds, [PIRATE]: { ...stats, startWeapons: weapons } } } } : cfg;
+      const s = createGame(makeSeats(3), config, seed);
+      s.cycle = (day - 1) * config.cyclesPerDay + 1;
+      return s;
+    }
+    const drawn = (s: GameState) => hostileItems(s, spawnHostile(s, PIRATE, ROOM)).map((i) => [i.type, i.charges]);
+
+    it("pins the owner's weights: Stun Stick 70, Stun Gun 30, Knife 5 from day 5", () => {
+      expect(base.hostiles.kinds[PIRATE]!.startWeapons).toEqual([
+        { item: "stun_stick", weight: 70, fromDay: 1 },
+        { item: "stun_gun", weight: 30, fromDay: 1 },
+        { item: "knife", weight: 5, fromDay: 5 },
+      ]);
+    });
+
+    it("spawns holding exactly one, charged as a fresh one would be; an intruder spawns with none", () => {
+      const s = onDay(1);
+      expect([["stun_stick", s.config.weapons.types.stun_stick!.charges], ["stun_gun", s.config.weapons.types.stun_gun!.charges]]).toContainEqual(drawn(s)[0]);
+      expect(drawn(onDay(1, [{ item: "stun_gun", weight: 1, fromDay: 1 }]))).toEqual([["stun_gun", base.weapons.types.stun_gun!.charges]]);
+      expect(hostileItems(s, spawnHostile(s, INTRUDER, ROOM))).toEqual([]);
+    });
+
+    it("draws the Knife only once its day has come", () => {
+      const knifeFirst = [{ item: "knife" as const, weight: 1, fromDay: 5 }, { item: "stun_stick" as const, weight: 0.000001, fromDay: 1 }];
+      expect(drawn(onDay(4, knifeFirst))[0]![0]).toBe("stun_stick");
+      expect(drawn(onDay(5, knifeFirst))[0]![0]).toBe("knife");
+    });
+
+    it("draws all three in proportion over many spawns from day 5, none of them the Knife before", () => {
+      const count = (day: number) => {
+        const s = onDay(day);
+        const tally: Record<string, number> = {};
+        for (let i = 0; i < 2000; i++) {
+          const type = drawn(s)[0]![0] as string;
+          tally[type] = (tally[type] ?? 0) + 1;
+        }
+        return tally;
+      };
+      const early = count(4);
+      expect(early.knife).toBeUndefined();
+      expect(early.stun_stick! / 2000).toBeCloseTo(0.7, 1);
+      const late = count(5);
+      expect(late.knife! / 2000).toBeCloseTo(5 / 105, 1);
+      expect(late.stun_gun! / 2000).toBeCloseTo(30 / 105, 1);
+    });
   });
 
   describe("picks up items when nobody is in its room", () => {

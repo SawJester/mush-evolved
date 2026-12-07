@@ -298,6 +298,8 @@ export interface HostileStats {
   names?: string[]; // Names it may spawn with, picked at spawn (owner, 2026-12-06: the pirate); absent: it has none.
   inventorySlots: number; // Items it can hold (owner, 2026-12-06); dropped to its room's floor when it dies.
   move: { cost: { ap: number } }; // Walking through an unbroken door to an adjacent room.
+  guards?: boolean; // Always a guardian for players in its room (actions/guard.ts `isBlocked`; owner, 2026-12-07: the pirate); absent: it never holds anyone back.
+  startWeapons?: { item: ItemTypeId; weight: number; fromDay: number }[]; // One drawn by weight at spawn among those whose `fromDay` has come (owner, 2026-12-07: the pirate); absent: it spawns empty-handed.
   depart?: { cost: { ap: number } }; // Leaving aboard a pirate ship (hostiles/actions/depart.ts; owner, 2026-12-06: the pirate); absent: it never departs.
 }
 

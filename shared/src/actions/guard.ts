@@ -67,8 +67,12 @@ export class StopGuardingAction extends Action<StopGuardingActionData> {
 
 /**
  * Whether a living guardian other than `player` is in their room, so `player` may only leave by the door they came in by.
- * A guardian is never blocked, nor is someone with the Escape (Sneak) skill (owner, 2026-11-06).
+ * A guardian is never blocked, nor is someone with the Escape (Sneak) skill (owner, 2026-11-06). A hostile whose kind
+ * `guards` (the pirate; owner, 2026-12-07) is always a guardian, but only for players (not other hostiles); it
+ * holds back a player guardian too (owner, 2026-12-07); Escape still slips past it.
  */
 export function isBlocked(state: Readonly<GameState>, player: Readonly<PlayerState>): boolean {
-  return !isGuardian(player) && !hasSkill(player, "escape") && state.players.some((o) => o.alive && o.id !== player.id && o.room === player.room && isGuardian(o));
+  if (hasSkill(player, "escape")) return false;
+  if (state.hostiles.some((h) => h.room === player.room && state.config.hostiles.kinds[h.kind]?.guards === true)) return true;
+  return !isGuardian(player) && state.players.some((o) => o.alive && o.id !== player.id && o.room === player.room && isGuardian(o));
 }
