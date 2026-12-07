@@ -5,9 +5,13 @@
 // Until the server's copy arrives on (re)connect, edits wait: the server's `notes` comes first on every connect, so an
 // edit sent before it would be overwritten by that older copy. When it comes, tabs edited here and not yet sent win
 // over it and are sent; the rest take the server's text (last write wins across a seat's devices).
+//
+// A delete shows at once and is sent at once when connected; otherwise it waits, and on reconnect it is applied to the
+// server's copy first (so the indexes of tabs edited meanwhile, which count from after the delete, still match) and
+// sent before those edits.
 
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
-import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, type GameClientMessage, type Note } from "@mush2/shared";
+import { applyNoteDelete, MAX_NOTE_LENGTH, MAX_NOTE_TABS, type GameClientMessage, type Note } from "@mush2/shared";
 
 /** How long after the last keystroke a tab is saved. */
 export const SAVE_AFTER_MS = 1_000;
@@ -25,6 +29,10 @@ export interface NotesStore {
   subscribe: (fn: () => void) => () => void;
   /** Sets tab `tab`'s text (clamped to MAX_NOTE_LENGTH). `tab` one past the last adds a tab, up to MAX_NOTE_TABS. */
   edit: (tab: number, text: string) => void;
+  /** Sets tab `tab`'s icon (an emote id), or clears it with undefined. Only for a tab that exists. */
+  setIcon: (tab: number, icon: string | undefined) => void;
+  /** Deletes tab `tab`; the later tabs move up one. Deleting the only tab leaves one empty tab. */
+  remove: (tab: number) => void;
   /** The server's copy: on connect, and when another device of this seat saves. */
   fromServer: (notes: readonly Note[]) => void;
   /** The socket closed: hold edits until the server's copy arrives again. */
@@ -47,6 +55,8 @@ export function createNotesStore(send: (msg: GameClientMessage) => void): NotesS
   let connected = false;
   /** How many tabs the server is known to have, so a new tab's earlier ones are sent with it (it refuses a gap). */
   let serverLength = 0;
+  /** Deletes made while disconnected, in order, sent before the dirty tabs (whose indexes count from after them). */
+  let deletes: number[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
 
@@ -57,13 +67,25 @@ export function createNotesStore(send: (msg: GameClientMessage) => void): NotesS
   const flush = () => {
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
-    if (!connected || dirty.size === 0) return;
+    if (!connected) return;
+    for (const tab of deletes) send({ type: "noteDelete", tab });
+    deletes = [];
     // In order, so a new tab's earlier tabs reach the server first (it refuses a gap).
     for (const tab of [...dirty].sort((a, b) => a - b)) {
-      send({ type: "note", tab, text: state.notes[tab]?.text ?? "" });
+      const note = state.notes[tab];
+      send({ type: "note", tab, text: note?.text ?? "", ...(note?.icon !== undefined && { icon: note.icon }) });
       serverLength = Math.max(serverLength, tab + 1);
     }
     dirty.clear();
+  };
+  /** Sets tab `tab` (one past the last adds it) to `note`, marking it and any tabs the server lacks before it unsent. */
+  const write = (tab: number, note: Note) => {
+    const notes = state.notes.map((n, i) => (i === tab ? note : n));
+    if (tab === notes.length) notes.push(note);
+    // The server may not have the tabs before it yet (the first tab is shown before anything is written in it).
+    for (let i = Math.min(serverLength, tab); i <= tab; i++) dirty.add(i);
+    set({ ...state, notes });
+    schedule();
   };
   const schedule = () => {
     if (timer !== undefined) clearTimeout(timer);
@@ -80,15 +102,34 @@ export function createNotesStore(send: (msg: GameClientMessage) => void): NotesS
       if (!Number.isSafeInteger(tab) || tab < 0 || tab >= MAX_NOTE_TABS || tab > state.notes.length) return;
       const clamped = text.slice(0, MAX_NOTE_LENGTH);
       if (state.notes[tab]?.text === clamped) return;
-      const notes = state.notes.map((n, i) => (i === tab ? { ...n, text: clamped } : n));
-      if (tab === notes.length) notes.push({ text: clamped });
-      // The server may not have the tabs before it yet (the first tab is shown before anything is written in it).
-      for (let i = Math.min(serverLength, tab); i <= tab; i++) dirty.add(i);
-      set({ ...state, notes });
-      schedule();
+      write(tab, { ...state.notes[tab], text: clamped });
     },
-    fromServer: (server) => {
+    setIcon: (tab, icon) => {
+      const note = state.notes[tab];
+      if (!state.loaded || !note || note.icon === icon) return;
+      const { icon: _, ...rest } = note;
+      write(tab, icon === undefined ? rest : { ...rest, icon });
+      flush();
+    },
+    remove: (tab) => {
+      if (!state.loaded || !Number.isSafeInteger(tab) || tab < 0 || tab >= state.notes.length) return;
+      // Unsent edits go first, at their indexes from before the delete.
+      flush();
+      if (tab < serverLength) {
+        // A tab the server has: tell it. One it never got (only shown here) just goes.
+        deletes.push(tab);
+        serverLength--;
+      }
+      const shifted = [...dirty].filter((i) => i !== tab).map((i) => (i > tab ? i - 1 : i));
+      dirty.clear();
+      for (const i of shifted) dirty.add(i);
+      set({ ...state, notes: atLeastOne(state.notes.filter((_, i) => i !== tab)) });
+      flush();
+    },
+    fromServer: (copy) => {
       connected = true;
+      // Deletes made while away apply to this copy first, as the server will apply them when they arrive.
+      const server = deletes.reduce<readonly Note[]>((notes, tab) => applyNoteDelete(notes, tab) ?? notes, copy);
       serverLength = server.length;
       if (!state.loaded) {
         // Nothing could be edited before the first copy (the editor waits for it).

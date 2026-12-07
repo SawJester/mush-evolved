@@ -353,7 +353,14 @@
     "preview": "Vista previa",
     "empty": "Aún no hay nada escrito.",
     "placeholder": "Notas privadas, solo tú puedes verlas. Funciona el Markdown: **negrita**, - [ ] listas de tareas…",
-    "count": "{{length}} / {{max}}"
+    "count": "{{length}} / {{max}}",
+    "delete": "Eliminar esta pestaña de notas",
+    "deleteHeading": "¿Eliminar la nota?",
+    "deleteMessage": "Se eliminará la nota {{n}} y todo lo escrito en ella. No se puede deshacer.",
+    "deleteYes": "Eliminar",
+    "deleteBack": "Cancelar",
+    "icon": "Icono de la pestaña",
+    "noIcon": "Sin icono"
   },
   "inventory": {
     "inRoom": "En esta sala",

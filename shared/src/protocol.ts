@@ -9,7 +9,7 @@ import { chatSearchFilter, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_
 import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
-import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
+import { isNoteIcon, MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
 import { MAX_POST_GAME_COMMENTARY_LENGTH, MAX_POST_GAME_UPVOTES, type PostGameEntry, type PostGameSubmissionView } from "./postGame.ts";
 import { isRecord } from "./helpers.ts";
 import { parsePlanDraft } from "./plans.ts";
@@ -128,9 +128,11 @@ export type GameClientMessage =
   // How far the seat has read each room log scope (#513, logRead.ts). Never answered, like `chatRead`.
   // Not an input, never recorded.
   | { type: "logRead"; read: LogReadMap }
-  // Sets one tab of the seat's private notes (#503, notes.ts); `tab` one past the last adds a tab. Not answered when
-  // stored. Not an input, never recorded.
-  | { type: "note"; tab: number; text: string }
+  // Sets one tab of the seat's private notes (#503, notes.ts), its text and icon (an emote id; none when absent);
+  // `tab` one past the last adds a tab. Not answered when stored. Not an input, never recorded.
+  | { type: "note"; tab: number; text: string; icon?: string }
+  // Deletes one tab of the seat's private notes; the later tabs move up one. Not answered when done. Not an input.
+  | { type: "noteDelete"; tab: number }
   | { type: "createChannel"; name?: string; members?: PlayerId[] }
   // A thread under global chat, started from the global message whose `seq` is `from`, or on its own. A non-blank
   // `text` is its first message, posted in the same input under every chat rule (#589): both or neither.
@@ -186,7 +188,7 @@ export type GameClientMessage =
 // dispatches by group. Add a new message type to one of them.
 
 /** Handled by the room itself and never an input (so never recorded): reads, private notes, post-game, the model key, Leave ship, bot spawning. */
-export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatRead", "logRead", "note", "spawnBot"] as const;
+export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatRead", "logRead", "note", "noteDelete", "spawnBot"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
 export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "acknowledgeConversion", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
@@ -386,10 +388,15 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     return read && { type: "logRead", read };
   }
   if (msg?.type === "note") {
-    const { tab, text } = msg;
+    const { tab, text, icon } = msg;
+    if (icon !== undefined && !isNoteIcon(icon)) return null;
     return Number.isSafeInteger(tab) && (tab as number) >= 0 && (tab as number) < MAX_NOTE_TABS && typeof text === "string" && text.length <= MAX_NOTE_LENGTH
-      ? { type: "note", tab: tab as number, text }
+      ? { type: "note", tab: tab as number, text, ...(icon !== undefined && { icon }) }
       : null;
+  }
+  if (msg?.type === "noteDelete") {
+    const { tab } = msg;
+    return Number.isSafeInteger(tab) && (tab as number) >= 0 && (tab as number) < MAX_NOTE_TABS ? { type: "noteDelete", tab: tab as number } : null;
   }
   if (msg?.type === "createChannel") {
     if (msg.name !== undefined && (typeof msg.name !== "string" || msg.name.length > nameRawCap(MAX_CHANNEL_NAME_LENGTH))) return null;

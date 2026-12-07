@@ -323,8 +323,31 @@ button.notes-tab {
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
-.notes-count {
+/* Under the text: the bin and the tab icon picker in the bottom-left corner, the character count on the right. */
+.notes-foot {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+/* The 16px art drawn at exactly 2x (32x32), in a button as tall as the room view's sack and notes buttons. */
+button.notes-icon-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+}
+.notes-icon-button img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+.notes-count {
+  flex: 1;
   margin: 0;
   text-align: right;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { createChannel, inviteToChannel, roomChannel, sendChat, toggleCheckbox } from "../src/chat.ts";
 import { damage, hasMushDied, heal, killPlayer } from "../src/death.ts";
-import { hopelessCycle } from "../src/morale.ts";
+import { hopelessAtCycleEnd, hopelessCycle } from "../src/morale.ts";
 import { burnOxygen } from "../src/ship.ts";
 import { CORPSE_ITEM, ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
@@ -305,7 +305,7 @@ describe("cause of death", () => {
   it("dying Hopeless is depression", () => {
     const s = ship();
     player(s, "p2").morale = 0;
-    hopelessCycle(s);
+    hopelessCycle(s, hopelessAtCycleEnd(s));
     expect(causes(s, player(s, "p2").character)).toEqual(["depression", "depression"]);
   });
 });

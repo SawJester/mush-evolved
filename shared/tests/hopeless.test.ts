@@ -78,6 +78,25 @@ describe("Hopeless", () => {
     expect(isHopeless(player(s, "p2"))).toBe(true);
   });
 
+  it("runs after the cycle change: a Shrink by the bed saves a human at 0, even when the day's loss follows", () => {
+    for (const dayEnd of [false, true]) {
+      const s0 = ship();
+      if (dayEnd) s0.cycle = s0.config.cyclesPerDay;
+      player(s0, "p1").skills.push("shrink");
+      player(s0, "p0").modifiers.push("lying_down");
+      player(s0, "p0").morale = 0;
+      const s1 = nextCycle(s0);
+      expect(player(s1, "p0").alive).toBe(true);
+    }
+  });
+
+  it("logs the Hopeless death in the new cycle, after the cycle change's other steps", () => {
+    const s0 = ship();
+    player(s0, "p0").morale = 0;
+    const s = nextCycle(s0);
+    expect(s.chat.find((m) => m.system?.key === "diedHuman")?.cycle).toBe(s.cycle);
+  });
+
   it("gives a full cycle to anyone a cycle change takes to 0", () => {
     const s0 = ship();
     s0.cycle = s0.config.cyclesPerDay; // the day's last cycle: the next change is a day end

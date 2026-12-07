@@ -343,7 +343,14 @@
     "preview": "Preview",
     "empty": "Nothing written yet.",
     "placeholder": "Private notes, only you can see them. Markdown works: **bold**, - [ ] checklists…",
-    "count": "{{length}} / {{max}}"
+    "count": "{{length}} / {{max}}",
+    "delete": "Delete this note tab",
+    "deleteHeading": "Delete note?",
+    "deleteMessage": "Note {{n}} and everything written in it will be deleted. This can't be undone.",
+    "deleteYes": "Delete",
+    "deleteBack": "Cancel",
+    "icon": "Tab icon",
+    "noIcon": "No icon"
   },
   "inventory": {
     "inRoom": "In this room",

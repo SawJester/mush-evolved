@@ -111,16 +111,16 @@ export function TopBar({
         <Menu.Positioner sideOffset={6} align="end" className="menu-positioner">
           <Menu.Popup className="menu-popup">
             {ended && (
-              <Menu.Item render={<button type="button" />} onClick={onResults}>
+              <Menu.Item nativeButton render={<button type="button" />} onClick={onResults}>
                 {t("gameOver.results")}
               </Menu.Item>
             )}
             {showReady && (
-              <Menu.Item render={<button type="button" />} disabled={!canReady} onClick={onReady}>
+              <Menu.Item nativeButton render={<button type="button" />} disabled={!canReady} onClick={onReady}>
                 {endCycleLabel}
               </Menu.Item>
             )}
-            <Menu.Item render={<button type="button" />} onClick={() => setSettingsOpen(true)}>
+            <Menu.Item nativeButton render={<button type="button" />} onClick={() => setSettingsOpen(true)}>
               <img className="menu-item-icon" src={SETTINGS_ICON} alt="" />
               {t("settings.title")}
             </Menu.Item>

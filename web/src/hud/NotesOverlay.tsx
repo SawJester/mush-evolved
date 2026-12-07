@@ -2,15 +2,17 @@
 // button on phones) that opens your notepad in the inventory popover's band, between your ID card and the minimap.
 // Up to 16 numbered tabs of free text with a Raw / Preview switch; the preview is chat's markdown, its checkboxes
 // clickable. Saved by the store (notes.ts) a second after typing stops, and on switching tabs, closing or hiding the
-// page. Readable and editable while dead. Closes on the button, Escape, or a press elsewhere in the room view; GameView
+// page. Readable and editable while dead. The bottom-left corner holds a bin that deletes the open tab (asking first
+// unless it is empty) and a label button that picks an emote to show on the tab in place of its number. Closes on the button, Escape, or a press elsewhere in the room view; GameView
 // owns whether it is open (useRoomFocus).
 
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, toggleNoteTask } from "@mush2/shared";
-import { TAB_ICONS } from "../art/assets.ts";
+import { BIN_ICON, MUSH_ICON, TAB_ICONS } from "../art/assets.ts";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
-import { insertEmoteToken } from "../emotes/emotes.ts";
+import { emoteFor, insertEmoteToken } from "../emotes/emotes.ts";
+import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { useNotes, useNotesStore } from "../notes.ts";
 import { Hint } from "./IconButton.tsx";
 import { Markdown } from "./Markdown.tsx";
@@ -32,9 +34,11 @@ export function NotesOverlay({
   const { notes, loaded } = useNotes(store);
   const [picked, setPicked] = useState(0);
   const [preview, setPreview] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const tab = Math.min(picked, notes.length - 1);
   const text = notes[tab]?.text ?? "";
+  const icon = notes[tab]?.icon;
 
   // However it closes (the button, Escape, another overlay opening, a tab switch), save what was typed. An emote picker
   // open inside it unmounts with it, so it no longer holds Escape.
@@ -55,6 +59,9 @@ export function NotesOverlay({
     }
   }, [holdEscape]);
 
+  // Stable while the tab and its icon are, so the picker isn't handed a new object on every keystroke.
+  const clearIcon = useMemo(() => (icon === undefined ? undefined : { label: t("notes.noIcon"), onClear: () => store?.setIcon(tab, undefined) }), [icon, tab, store, t]);
+
   // No socket (a replay, the design kit): no notes.
   if (!store) return null;
   const label = t("notes.button");
@@ -63,6 +70,16 @@ export function NotesOverlay({
     setPicked(i);
   };
   const edit = (next: string) => store.edit(tab, next);
+  const remove = () => {
+    setConfirmDelete(false);
+    store.remove(tab);
+  };
+  // The emote a token picked in the label picker names (a reader-language alias like `pa` maps back to its id).
+  const pickIcon = (token: string) => {
+    const emote = emoteFor(token);
+    if (emote) store.setIcon(tab, emote.id);
+  };
+  const iconUrl = (id: string | undefined) => (id === undefined ? undefined : emoteFor(id)?.url);
   const pickEmote = (token: string) => {
     const el = textareaRef.current;
     const start = el?.selectionStart ?? text.length;
@@ -85,14 +102,17 @@ export function NotesOverlay({
         <>
           <div className="notes-bar">
             <ul className="notes-tabs" aria-label={t("notes.tabs")}>
-              {notes.map((_, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: tabs are only ever added at the end, never moved or removed.
-                <li key={i}>
-                  <button type="button" className="notes-tab" aria-pressed={i === tab} aria-label={t("notes.tab", { n: i + 1 })} onClick={() => pick(i)}>
-                    {i + 1}
-                  </button>
-                </li>
-              ))}
+              {notes.map((note, i) => {
+                const url = iconUrl(note.icon);
+                return (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: a tab is its position; deleting one renumbers the rest.
+                  <li key={i}>
+                    <button type="button" className="notes-tab" aria-pressed={i === tab} aria-label={t("notes.tab", { n: i + 1 })} onClick={() => pick(i)}>
+                      {url ? <img className="emote" src={url} alt="" draggable={false} /> : i + 1}
+                    </button>
+                  </li>
+                );
+              })}
               {notes.length < MAX_NOTE_TABS && (
                 <li>
                   <button
@@ -137,9 +157,41 @@ export function NotesOverlay({
               onBlur={() => store.flush()}
             />
           )}
-          <p className="sub notes-count" aria-live="off">
-            {t("notes.count", { length: text.length, max: MAX_NOTE_LENGTH })}
-          </p>
+          <div className="notes-foot">
+            <Hint label={t("notes.delete")}>
+              <button
+                type="button"
+                className="notes-icon-button"
+                aria-label={t("notes.delete")}
+                disabled={!loaded}
+                onClick={() => (text.trim() ? setConfirmDelete(true) : remove())}
+              >
+                <img src={BIN_ICON} alt="" draggable={false} />
+              </button>
+            </Hint>
+            <EmotePicker
+              disabled={!loaded}
+              onPick={pickIcon}
+              onOpenChange={handlePickerOpenChange}
+              triggerClassName="notes-icon-button"
+              trigger={{ icon: MUSH_ICON, label: t("notes.icon") }}
+              closeOnPick
+              clear={clearIcon}
+            />
+            <p className="sub notes-count" aria-live="off">
+              {t("notes.count", { length: text.length, max: MAX_NOTE_LENGTH })}
+            </p>
+          </div>
+          <ConfirmPanel
+            open={confirmDelete}
+            onOpenChange={setConfirmDelete}
+            heading={t("notes.deleteHeading")}
+            message={t("notes.deleteMessage", { n: tab + 1 })}
+            backLabel={t("notes.deleteBack")}
+            yesLabel={t("notes.deleteYes")}
+            yesStyle="warning"
+            onYes={remove}
+          />
         </>
       )}
       controls={(panelId) => (

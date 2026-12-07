@@ -88,6 +88,62 @@ describe("notes store", () => {
     expect(store.snapshot().notes).toEqual([{ text: "theirs" }, { text: "added" }]);
   });
 
+  it("sends a tab's icon with its text at once, and clears it", () => {
+    const { store, sent } = setup();
+    store.fromServer([{ text: "a" }]);
+    store.setIcon(0, "fire");
+    expect(store.snapshot().notes).toEqual([{ text: "a", icon: "fire" }]);
+    expect(sent).toEqual([{ type: "note", tab: 0, text: "a", icon: "fire" }]);
+    store.edit(0, "ab");
+    store.flush();
+    expect(sent.at(-1)).toEqual({ type: "note", tab: 0, text: "ab", icon: "fire" });
+    store.setIcon(0, undefined);
+    expect(sent.at(-1)).toEqual({ type: "note", tab: 0, text: "ab" });
+  });
+
+  it("deletes a tab after sending unsent edits, and leaves one empty tab when the last goes", () => {
+    const { store, sent } = setup();
+    store.fromServer([{ text: "a" }, { text: "b" }, { text: "c" }]);
+    store.edit(2, "c2");
+    store.remove(1);
+    expect(sent).toEqual([
+      { type: "note", tab: 2, text: "c2" },
+      { type: "noteDelete", tab: 1 },
+    ]);
+    expect(store.snapshot().notes).toEqual([{ text: "a" }, { text: "c2" }]);
+    store.remove(1);
+    store.remove(0);
+    expect(store.snapshot().notes).toEqual([{ text: "" }]);
+    expect(sent.slice(-2)).toEqual([
+      { type: "noteDelete", tab: 1 },
+      { type: "noteDelete", tab: 0 },
+    ]);
+  });
+
+  it("doesn't tell the server of deleting a tab it never got", () => {
+    const { store, sent } = setup();
+    store.fromServer([]);
+    store.remove(0);
+    store.flush();
+    expect(sent).toEqual([]);
+  });
+
+  it("holds a delete while disconnected, applies it to the server's copy, then sends it before later edits", () => {
+    const { store, sent } = setup();
+    store.fromServer([{ text: "a" }, { text: "b" }, { text: "c" }]);
+    store.disconnected();
+    store.remove(0);
+    store.edit(1, "c2");
+    expect(store.snapshot().notes).toEqual([{ text: "b" }, { text: "c2" }]);
+    expect(sent).toEqual([]);
+    store.fromServer([{ text: "a" }, { text: "b elsewhere" }, { text: "c" }]);
+    expect(store.snapshot().notes).toEqual([{ text: "b elsewhere" }, { text: "c2" }]);
+    expect(sent).toEqual([
+      { type: "noteDelete", tab: 0 },
+      { type: "note", tab: 1, text: "c2" },
+    ]);
+  });
+
   it("tells subscribers of a change, and keeps the snapshot's identity otherwise", () => {
     const { store } = setup();
     store.fromServer([]);
