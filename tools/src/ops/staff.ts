@@ -33,7 +33,14 @@ async function call(path: string, method: "GET" | "POST", body?: unknown): Promi
     console.error(`${env}: HTTP ${res.status}${res.status === 404 ? NOT_FOUND_HINT : " (wrong token)"}`);
     process.exit(1);
   }
-  const json = (await res.json()) as unknown;
+  const text = await res.text();
+  let json: unknown;
+  try {
+    json = JSON.parse(text) as unknown;
+  } catch {
+    console.error(`${env}: HTTP ${res.status}: ${text.slice(0, 200)}`);
+    process.exit(1);
+  }
   if (!res.ok) {
     console.error(`${env}: refused: ${JSON.stringify(json)}`);
     process.exit(1);
