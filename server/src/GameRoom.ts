@@ -41,7 +41,9 @@ import {
   seatStarts,
   fullViewFor,
   historyStep,
-  readChannels,
+  inReadableBounds,
+  isRoomChannel,
+  readableFrom,
   isComatose,
   chatReadFor,
   mergeChatRead,
@@ -1714,7 +1716,7 @@ export class GameRoom extends Server<Env> {
     for (const conn of this.getConnections<SeatState>()) {
       const seat = conn.state?.playerId;
       const body = seat && this.bodyState(seat);
-      if (body && readChannels(game, body).includes(channel)) this.send(conn, msg);
+      if (body && (body.alive || !isRoomChannel(channel)) && inReadableBounds(readableFrom(game, body).get(channel), seq)) this.send(conn, msg);
     }
   }
 

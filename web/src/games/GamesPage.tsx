@@ -10,7 +10,6 @@ import { Link } from "react-router";
 import { api } from "../account/api.ts";
 import { DEAD_ICON, STAR_ICON, bustIcon } from "../art/assets.ts";
 import { verdictKey } from "../hud/EndScreen.tsx";
-import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { useNames } from "../i18n/names.ts";
 import "./games.css";
 
@@ -57,7 +56,6 @@ export default function GamesPage() {
         <h1>{t("games.title")}</h1>
         <nav className="games-nav">
           <Link to="/">{t("games.back")}</Link>
-          <LanguageSwitcher inline />
         </nav>
       </header>
       {load.status === "loading" && <p className="games-status loading">{t("games.loading")}</p>}

@@ -9,7 +9,7 @@
 //   POST /api/rename  { name }             at most once a day
 //   GET  /auth/dev?name=<name>             dev sign-in for tooling (#287): `npm run dev` on localhost only
 //   GET  /api/setups, /api/setups/<id>     and POST /api/setups: posted setups (#233), in setupRoutes.ts
-//   GET  /api/staff, POST /api/staff/grant, /api/staff/revoke   staff roles (#352), in staffRoutes.ts
+//   GET  /api/staff, /api/staff/audit, POST /api/staff/grant, /api/staff/revoke   staff roles & audit log (#352, #77), in staffRoutes.ts
 //   GET  /api/games?before=&limit=         finished multiplayer games (#155), in gameRoutes.ts
 //   GET  /api/games/<id>                   one finished game's summary (#368), in replayRoutes.ts
 //   GET  /api/games/<id>/replay[/<n>]      a finished game's replay index and chunks (#337), in replayRoutes.ts
@@ -42,7 +42,7 @@ import { allowAuthRequest } from "./rateLimit.ts";
 import { gameSummaryRoute, replayChunkRoute, replayIndexRoute, type ReplayReader, type ReplayRouteDeps } from "./replayRoutes.ts";
 import type { SetupStore } from "./setupStore.ts";
 import type { StaffStore } from "./staffStore.ts";
-import { type StaffRouteDeps, staffGrantRoute, staffListRoute, staffRevokeRoute } from "./staffRoutes.ts";
+import { type StaffRouteDeps, staffAuditRoute, staffGrantRoute, staffListRoute, staffRevokeRoute } from "./staffRoutes.ts";
 import { parseStaffGrant, parseStaffRevoke } from "./apiSchemas.ts";
 import { listSetups, lookupSetup, MAX_SETUP_BODY, postSetup, type SetupRouteDeps } from "./setupRoutes.ts";
 import { failure, logWarn } from "./log.ts";
@@ -323,6 +323,21 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/rename", methodNotAllowed)
   .get("/api/staff", (c) => staffListRoute(staffDeps(c.req.raw, c.env)))
   .all("/api/staff", methodNotAllowed)
+  .get("/api/staff/audit", (c) =>
+    staffAuditRoute(
+      {
+        before: c.req.query("before"),
+        limit: c.req.query("limit"),
+        actor: c.req.query("actor"),
+        target: c.req.query("target"),
+        room: c.req.query("room"),
+        action: c.req.query("action"),
+        includeListed: c.req.query("includeListed"),
+      },
+      staffDeps(c.req.raw, c.env),
+    ),
+  )
+  .all("/api/staff/audit", methodNotAllowed)
   .post("/api/staff/grant", jsonBody(MAX_STAFF_BODY, parseStaffGrant), (c) => staffGrantRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))
   .all("/api/staff/grant", methodNotAllowed)
   .post("/api/staff/revoke", jsonBody(MAX_STAFF_BODY, parseStaffRevoke), (c) => staffRevokeRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))

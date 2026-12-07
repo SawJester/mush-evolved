@@ -15,12 +15,12 @@ import { CycleDivider } from "./CycleDivider.tsx";
 import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessage } from "./FeedEntry.tsx";
 import { ChatInput } from "./ChatInput.tsx";
 import { Scroller } from "./Scroller.tsx";
-import { MessageMenu } from "./MessageMenu.tsx";
+import { MessageMenu, type MessageMenuProps } from "./MessageMenu.tsx";
 import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
 import { RECENT_ICON, TAB_ICONS } from "../art/assets.ts";
 import { revealJumped, useJumpTarget } from "./chatJump.ts";
 import type { ReactNode } from "react";
-import { entryId, MessageReplayTools } from "./replayHud.tsx";
+import { entryId, MessageReplayBadge } from "./replayHud.tsx";
 
 /** What global chat's messages link to: the thread started from one, or the form to start one. */
 export interface ThreadLinks {
@@ -482,7 +482,7 @@ export function MessageEntry({
   mine,
   message: m,
   onToggle,
-  tools,
+  menu,
   className,
   seq,
   pos,
@@ -495,7 +495,8 @@ export function MessageEntry({
   mine: boolean;
   message: ChatLine;
   onToggle?: ((line: number) => void) | undefined;
-  tools?: ReactNode;
+  /** Its ⋯ menu's items; in a replay the menu also jumps to the step that wrote it. */
+  menu?: MessageMenuProps;
   className?: string;
   /** Set on a feed's rows: hovering, tapping or focusing the row marks it read (`useReadMarking`). */
   seq?: number | undefined;
@@ -507,11 +508,14 @@ export function MessageEntry({
 }) {
   const { t } = useTranslation();
   const names = useNames();
-  // A replay's badge and jump button (#371); nothing live, where messages carry no id.
+  // A replay's badge and the menu's jump (#371); nothing live, where messages carry no id.
   const id = entryId(m);
+  const jump = id !== undefined ? { kind: "chat" as const, id, at: m.at } : undefined;
+  const badge = id !== undefined && <MessageReplayBadge id={id} channel={m.channel} />;
   const replayTools = id !== undefined && (
     <span className="replay-tools">
-      <MessageReplayTools id={id} channel={m.channel} at={m.at} />
+      {badge}
+      <MessageMenu jump={jump} />
     </span>
   );
   if (m.system) {
@@ -563,14 +567,10 @@ export function MessageEntry({
       }
       at={m.at}
       tools={
-        replayTools ? (
-          <>
-            {tools}
-            {replayTools}
-          </>
-        ) : (
-          tools
-        )
+        <>
+          {badge}
+          <MessageMenu {...menu} jump={jump} />
+        </>
       }
       className={announcement ? [className, "entry-announcement"].filter(Boolean).join(" ") : className}
       seq={seq}
@@ -670,7 +670,7 @@ const ChatRow = memo(
         seq={m.seq}
         unread={unread}
         onToggle={canToggle ? (line) => actions.toggle(m, line) : undefined}
-        tools={<MessageMenu onStartThread={canStartThread ? () => actions.start(m) : undefined} report={report} />}
+        menu={{ onStartThread: canStartThread ? () => actions.start(m) : undefined, report }}
       >
         {threadId !== undefined && (
           <button type="button" className="thread-link" onClick={() => actions.open(threadId)}>

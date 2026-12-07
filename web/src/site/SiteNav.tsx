@@ -1,9 +1,10 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import { AccountButton } from "../account/AccountButton.tsx";
 import { useMe } from "../account/api.ts";
+import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { useMobile } from "../useMobile.ts";
 import "./site-nav.css";
 
@@ -37,6 +38,7 @@ function SiteNavShown() {
       <nav className="site-nav site-nav-sidebar" aria-label={t("siteNav.label")}>
         {accountButton}
         <NavLinks staff={staff} />
+        <LanguageSwitcher inline />
       </nav>
     );
   return (
@@ -59,6 +61,7 @@ function SiteNavShown() {
           <nav aria-label={t("siteNav.label")}>
             <NavLinks staff={staff} onNavigate={() => setOpen(false)} />
           </nav>
+          <LanguageSwitcher inline />
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
@@ -71,15 +74,20 @@ function NavLinks({ staff, onNavigate }: { staff: boolean; onNavigate?: () => vo
     <>
       <ul className="site-nav-links">
         <li>
-          <Link className="site-nav-link" to="/games" onClick={onNavigate}>
+          <NavLink className="site-nav-link" to="/" end onClick={onNavigate}>
+            {t("siteNav.lobby")}
+          </NavLink>
+        </li>
+        <li>
+          <NavLink className="site-nav-link" to="/games" onClick={onNavigate}>
             {t("games.lobbyLink")}
-          </Link>
+          </NavLink>
         </li>
         {staff && (
           <li>
-            <Link className="site-nav-link" to="/staff" onClick={onNavigate}>
+            <NavLink className="site-nav-link" to="/staff" onClick={onNavigate}>
               {t("staff.navLink")}
-            </Link>
+            </NavLink>
           </li>
         )}
       </ul>

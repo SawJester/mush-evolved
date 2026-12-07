@@ -144,12 +144,11 @@ export function ITrackie({
   const mush = view.readChannels.includes(MUSH_CHANNEL);
   // The Graveyard tab is for the dead alone; the server sends the channel to no one else.
   const graveyard = view.readChannels.includes(GRAVEYARD_CHANNEL);
-  // The dead have no room log and no private channels (#45): those tabs go, and they land on Announcements (their first tab, #581).
+  // The dead lose private channels (#45) but keep the Room tab frozen at death (#605, owner 2026-12-05).
   const alive = view.you.alive;
-  const fallbackTab: TabId = alive ? "room" : "announcements";
   const activeTab: ITrackieTab =
-    (!alive && (tab === "room" || tab === "private")) || (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard) || (tab === "search" && !searchable)
-      ? fallbackTab
+    (!alive && tab === "private") || (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard) || (tab === "search" && !searchable)
+      ? "room"
       : tab;
   const { tabs: chatUnread, features: featureUnread } = useUnread(view);
   useOwnMessagesRead(view);
@@ -283,7 +282,7 @@ export function ITrackie({
       <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} canShare={view.canShareReports} onShare={onShareReport} />
       <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as ITrackieTab)}>
         <Tabs.List className="itrackie-tabs">
-          {alive && <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} badgeAlert={roomAlert} />}
+          <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} badgeAlert={roomAlert} />
           <IconTab value="announcements" src={TAB_ICONS.announcements} label={tabLabel("announcements", t("itrackie.tabs.announcements"))} badge={unread.announcements} />
           <IconTab value="global" src={TAB_ICONS.global} label={tabLabel("global", t("itrackie.tabs.global"))} badge={unread.global} />
           <IconTab value="threads" src={TAB_ICONS.threads} label={tabLabel("threads", t("itrackie.tabs.threads"))} badge={unread.threads} />

@@ -5,7 +5,6 @@ import { PROVIDER_NAMES, signup, startSignIn, takeAuthOutcome, logout, useMe } f
 import { NameForm } from "../account/NameForm.tsx";
 import { CharacterPicker } from "./CharacterPicker.tsx";
 import { Credits } from "../hud/Credits.tsx";
-import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { matchmakerSocket, type SeatTicket } from "../net.ts";
 import logoUrl from "../../../Mush/www/img/design/logo_welcome.png?url";
 import "./lobby.css";
@@ -204,9 +203,6 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
 
   return (
     <main className={sleeping ? "pod pod-sleeping" : "pod"}>
-      <div className="pod-toolbar">
-        <LanguageSwitcher inline />
-      </div>
       {webgl && (
         <Suspense fallback={null}>
           <PodBackdrop pod={pod} sticker={sticker} />

@@ -19,7 +19,7 @@ const isBubbleChannel = (channel: ChannelId): boolean => channel === "global" ||
  * BUBBLE_MS. History already in the first view (or in a room you just walked into) never pops up; pass undefined
  * until the first view has arrived, so history that loads after mount isn't mistaken for new messages.
  */
-export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, room?: RoomId): ReadonlyMap<string, Bubble[]> {
+export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, room?: RoomId, alive = true): ReadonlyMap<string, Bubble[]> {
   const [bubbles, setBubbles] = useState<ReadonlyMap<string, Bubble[]>>(new Map());
   /** Highest `seq` seen per bubble channel. A channel missing from the map is seeded on first sight (no history pop). */
   const seen = useRef<Map<ChannelId, number> | null>(null);
@@ -33,6 +33,11 @@ export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, room?: R
     for (const c of chat) {
       if (!isBubbleChannel(c.channel)) continue;
       maxByChannel.set(c.channel, Math.max(maxByChannel.get(c.channel) ?? -1, c.seq));
+    }
+    if (!alive) {
+      seen.current = maxByChannel;
+      setBubbles((prev) => (prev.size === 0 ? prev : new Map()));
+      return;
     }
     if (seen.current === null) {
       seen.current = maxByChannel;
@@ -75,7 +80,7 @@ export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, room?: R
       }, BUBBLE_MS);
       timers.current.add(t);
     }
-  }, [chat, room]);
+  }, [chat, room, alive]);
 
   useEffect(() => {
     const set = timers.current;

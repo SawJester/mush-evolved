@@ -7,7 +7,7 @@
 // docs/plans/archive/chat-pages.md, "Read state (#400)".
 
 import { countInRanges, inRanges } from "./chat.ts";
-import { readableFrom } from "./radioPiracy.ts";
+import { readableCount, readableFrom } from "./radioPiracy.ts";
 import type { ChannelId, GameState, PlayerState, SeqRange } from "./types.ts";
 
 /** Messages read per channel: the count read, so 3 means `seq` 0 to 2. Missing means none. */
@@ -32,12 +32,13 @@ const entriesOf = (read: Readonly<ChatRead>) => Object.entries(read) as [Channel
  * mustn't make all of global chat unread again. `raised` holds the entries that went up (empty when nothing did).
  */
 export function mergeChatRead(state: Readonly<GameState>, body: Readonly<PlayerState>, stored: Readonly<ChatRead>, incoming: Readonly<ChatRead>): { read: ChatRead; raised: ChatRead } {
-  const readable = new Set(readableFrom(state, body).keys());
+  const readable = readableFrom(state, body);
   const read: ChatRead = { ...stored };
   const raised: ChatRead = {};
   for (const [channel, count] of entriesOf(incoming)) {
-    if (!readable.has(channel)) continue;
-    const next = Math.min(count, state.chatSeq[channel] ?? 0);
+    const bounds = readable.get(channel);
+    if (!bounds) continue;
+    const next = Math.min(count, readableCount(state, channel, bounds));
     if (next <= (read[channel] ?? 0)) continue;
     read[channel] = next;
     raised[channel] = next;
@@ -48,8 +49,8 @@ export function mergeChatRead(state: Readonly<GameState>, body: Readonly<PlayerS
 /** What the seat in `body` is sent: its counts for the channels `body` reads now, clamped, without zeros. */
 export function chatReadFor(state: Readonly<GameState>, body: Readonly<PlayerState>, read: Readonly<ChatRead>): ChatRead {
   const sent: ChatRead = {};
-  for (const channel of readableFrom(state, body).keys()) {
-    const count = Math.min(read[channel] ?? 0, state.chatSeq[channel] ?? 0);
+  for (const [channel, bounds] of readableFrom(state, body)) {
+    const count = Math.min(read[channel] ?? 0, readableCount(state, channel, bounds));
     if (count > 0) sent[channel] = count;
   }
   return sent;

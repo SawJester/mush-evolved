@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
-import { createChannel, inviteToChannel, sendChat, toggleCheckbox } from "../src/chat.ts";
+import { createChannel, inviteToChannel, roomChannel, sendChat, toggleCheckbox } from "../src/chat.ts";
 import { damage, hasMushDied, heal, killPlayer } from "../src/death.ts";
 import { hopelessCycle } from "../src/morale.ts";
 import { burnOxygen } from "../src/ship.ts";
@@ -143,7 +143,7 @@ describe("the dead player's view (#45)", () => {
     s = punchToDeath(s);
     const v = viewFor(s, "p1");
     expect(v.inventory).toEqual([]);
-    expect(v.readChannels).toEqual([...CHAT_CHANNELS, ANNOUNCEMENTS_CHANNEL, GRAVEYARD_CHANNEL]);
+    expect(v.readChannels).toEqual([roomChannel(v.you.room), ...CHAT_CHANNELS, ANNOUNCEMENTS_CHANNEL, GRAVEYARD_CHANNEL]);
     expect(v.chatChannels).toEqual([GRAVEYARD_CHANNEL]);
     expect(v.chat.some((m) => m.system?.key === "diedHuman")).toBe(true);
     for (const channel of [...CHAT_CHANNELS, ANNOUNCEMENTS_CHANNEL]) expect(sendChat(s, "p1", channel, "boo").ok).toBe(false);
@@ -185,7 +185,8 @@ describe("the dead player's view (#45)", () => {
     expect(v.roomItems).toEqual([]);
     expect(v.roomEquipment).toEqual([]);
     expect(v.unidentified).toEqual([]);
-    expect(v.log.every((e) => e.room === undefined && e.visibleTo === "all")).toBe(true);
+    // Dead players keep their death room's log and own private lines up to death (#605), but nothing from other rooms or live room contents.
+    expect(v.log.every((e) => e.visibleTo !== "all" || e.room === undefined || e.room === v.you.room)).toBe(true);
     for (const o of v.players) {
       expect(o.room).toBeUndefined();
       expect(o.statuses).toEqual([]);

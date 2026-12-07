@@ -9,7 +9,7 @@
 
 import { chatPageKey, chatPageOf, heardBy, type ChatSearchFilter } from "./chat.ts";
 import { findPlayer } from "./helpers.ts";
-import { readableFrom } from "./radioPiracy.ts";
+import { inReadableBounds, readableCount, readableFrom, type ReadableBounds } from "./radioPiracy.ts";
 import { messageView } from "./rules.ts";
 import type { ChannelId, ChatLine, ChatMessage, GameState, PlayerId, PlayerState } from "./types.ts";
 
@@ -52,27 +52,28 @@ export function searchFold(text: string): string {
     .trim();
 }
 
-/** One channel a search reads: its first readable message, and its pages newest first, each in the state or stored. */
+/** One channel a search reads: its readable bounds, and its pages newest first, each in the state or stored. */
 export interface ChatSearchSource {
   channel: ChannelId;
-  from: number;
+  bounds: ReadableBounds;
   pages: { page: number; stored: boolean }[];
 }
 
 /**
- * The channels `body` reads now (`readableFrom`) with messages from its start, and where each page is, newest first:
+ * The channels `body` reads now (`readableFrom`) with messages inside its bounds, and where each page is, newest first:
  * the last two in the state, the rest stored (as `chatPageSource` says). A channel read only before a Transfer, or a
  * private channel left, isn't here.
  */
 export function chatSearchSources(state: Readonly<GameState>, body: Readonly<PlayerState>): ChatSearchSource[] {
   const out: ChatSearchSource[] = [];
-  for (const [channel, from] of readableFrom(state, body)) {
-    const count = state.chatSeq[channel] ?? 0;
-    if (count <= from) continue;
-    const last = chatPageOf(count - 1);
+  for (const [channel, bounds] of readableFrom(state, body)) {
+    const visible = readableCount(state, channel, bounds);
+    if (visible <= bounds.from) continue;
+    const lastVisible = chatPageOf(visible - 1);
+    const lastInState = chatPageOf((state.chatSeq[channel] ?? 0) - 1);
     const pages: ChatSearchSource["pages"] = [];
-    for (let page = last; page >= chatPageOf(from); page--) pages.push({ page, stored: page < last - 1 });
-    out.push({ channel, from, pages });
+    for (let page = lastVisible; page >= chatPageOf(bounds.from); page--) pages.push({ page, stored: page < lastInState - 1 });
+    out.push({ channel, bounds, pages });
   }
   return out;
 }
@@ -87,8 +88,8 @@ interface Matcher {
  * Whether `body` may see `m` as a hit: readable from `from` on, heard, and written by a player; then, only narrowing,
  * posted by `author` (the body, as the message shows it) and containing the needle.
  */
-function isHit(body: Readonly<PlayerState>, from: number, m: Readonly<ChatMessage>, { needle, author }: Matcher): boolean {
-  if (!(m.seq >= from && !m.system && m.text !== "" && heardBy(body, m))) return false;
+function isHit(body: Readonly<PlayerState>, bounds: ReadableBounds, m: Readonly<ChatMessage>, { needle, author }: Matcher): boolean {
+  if (!(inReadableBounds(bounds, m.seq) && !m.system && m.text !== "" && heardBy(body, m))) return false;
   if (author !== undefined && m.from !== author) return false;
   return needle === "" || searchFold(plainText(m.text)).includes(needle);
 }
@@ -115,7 +116,7 @@ export function chatSearchScan(state: Readonly<GameState>, body: Readonly<Player
     const cursor = new Map<ChannelId, number>(sources.map((s) => [s.channel, 0]));
     const scan = (source: ChatSearchSource, page: number, messages: readonly ChatMessage[]) => {
       for (const m of messages) {
-        if (m.channel !== source.channel || chatPageOf(m.seq) !== page || !isHit(body, source.from, m, matcher)) continue;
+        if (m.channel !== source.channel || chatPageOf(m.seq) !== page || !isHit(body, source.bounds, m, matcher)) continue;
         hits.push(m);
         found.set(source.channel, (found.get(source.channel) ?? 0) + 1);
       }
@@ -161,8 +162,7 @@ export function chatSearchResults(state: Readonly<GameState>, playerId: PlayerId
   const readable = readableFrom(state, you);
   const unique = new Map<number, ChatMessage>();
   for (const m of candidates) {
-    const from = readable.get(m.channel);
-    if (from !== undefined && m.seq >= from && heardBy(you, m)) unique.set(m.id, m);
+    if (inReadableBounds(readable.get(m.channel), m.seq) && heardBy(you, m)) unique.set(m.id, m);
   }
   const sorted = [...unique.values()].sort((a, b) => b.id - a.id);
   const hits = sorted.slice(0, CHAT_SEARCH_HITS).map((m) => {

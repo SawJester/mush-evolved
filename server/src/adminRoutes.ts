@@ -3,6 +3,7 @@
 //   POST /admin/retire-ships                        `npm run retire-ships`: retires every running ship in the deployment
 //                                                   (`GameRoom.retire`) without a deploy or a STATE_VERSION bump
 //   GET  /admin/staff                               `npm run staff`: every active staff grant (#352)
+//   GET  /admin/staff/audit                         `npm run staff audit`: staff audit log (#77; writes no audit row)
 //   POST /admin/staff/grant  { name, role, reason? }  grants a role; the only way an admin is made
 //   POST /admin/staff/revoke { name, role, reason }   revokes one at once, with no vote (never the last admin)
 //
@@ -14,7 +15,7 @@
 import { isStaffRole } from "@mush2/shared";
 import { readJsonBody } from "./http.ts";
 import type { ShipStore } from "./shipStore.ts";
-import { asOperator, cleanReason, grantRole, listStaff, revokeRole, type StaffDeps } from "./staff.ts";
+import { asOperator, cleanReason, grantRole, listAudit, listStaff, parseAuditQuery, revokeRole, type StaffDeps } from "./staff.ts";
 import { failure, logWarn } from "./log.ts";
 
 declare global {
@@ -88,6 +89,7 @@ export async function handleAdmin(request: Request, env: Pick<Env, "ADMIN_TOKEN"
 const ADMIN_ROUTES: Record<string, "GET" | "POST"> = {
   "/admin/retire-ships": "POST",
   "/admin/staff": "GET",
+  "/admin/staff/audit": "GET",
   "/admin/staff/grant": "POST",
   "/admin/staff/revoke": "POST",
 };
@@ -95,6 +97,20 @@ const ADMIN_ROUTES: Record<string, "GET" | "POST"> = {
 /** The operator's staff commands. The body is `{ name, role, reason }`; answers carry display names and outcomes. */
 async function staffRoute(pathname: string, request: Request, deps: StaffDeps, reply: (body: unknown, status?: number) => Response): Promise<Response> {
   if (pathname === "/admin/staff") return reply({ grants: await listStaff(deps, asOperator(deps, "list")) });
+  if (pathname === "/admin/staff/audit") {
+    const params = new URL(request.url).searchParams;
+    const query = parseAuditQuery({
+      before: params.get("before") ?? undefined,
+      limit: params.get("limit") ?? undefined,
+      actor: params.get("actor") ?? undefined,
+      target: params.get("target") ?? undefined,
+      room: params.get("room") ?? undefined,
+      action: params.get("action") ?? undefined,
+      includeListed: params.get("includeListed") ?? undefined,
+    });
+    if (!query) return reply({ error: "invalid_cursor" }, 400);
+    return reply(await listAudit(deps, asOperator(deps, "audit"), query));
+  }
   const body = (await readJsonBody(request, 2048)) as { name?: unknown; role?: unknown; reason?: unknown } | undefined;
   const name = typeof body?.name === "string" ? body.name : null;
   const role = body?.role;

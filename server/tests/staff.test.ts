@@ -1,4 +1,4 @@
-import { ADMIN_REVOKE_VOTES, mayGrant, ROLE_TABLE, STAFF_PERMISSIONS, STAFF_ROLES, type StaffRole } from "@mush2/shared";
+import { ADMIN_REVOKE_VOTES, mayGrant, ROLE_TABLE, STAFF_PERMISSIONS, STAFF_ROLES, type StaffAuditEntry, type StaffRole } from "@mush2/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
 import { type AdminDeps, handleAdmin } from "../src/adminRoutes.ts";
@@ -184,6 +184,42 @@ describe("the audit log", () => {
       { actor: ids.Ann, action: "view_staff", target: null, outcome: "listed" },
     ]);
   });
+
+  it("stores targetRoom and paginates newest-first with stable (at, id) cursors without writing audit rows", async () => {
+    await operatorGrant("Ann", "admin");
+    // Multiple rows at the same timestamp (1000) and a newer timestamp (2000), including a room-scoped entry and a listed entry.
+    const annGrant = await staffAs("Ann", "grant_moderator");
+    await grantRole(deps, annGrant, "moderator", "Bob", "first");
+    await deps.staff.list((await staffAs("Ann", "view_staff")).ticket);
+    await deps.staff.audit(annGrant.ticket, { outcome: "opened", targetAccount: ids.Cat, targetRoom: "room-42", detail: "check" });
+    deps.now = 2000;
+    await deps.staff.audit((await staffAs("Bob", "view_audit")).ticket, { outcome: "forced", targetRoom: "room-99", detail: "stuck" });
+
+    const beforeCount = (await auditRows()).length;
+    const annAudit = await staffAs("Ann", "view_audit");
+
+    // Default hides `listed` entries and returns newest-first.
+    const page1 = await deps.staff.listAudit(annAudit.ticket, { limit: 2 });
+    expect(page1.entries.map((e) => [e.at, e.outcome, e.targetRoom])).toEqual([
+      [2000, "forced", "room-99"],
+      [1000, "opened", "room-42"],
+    ]);
+    expect(page1.next).not.toBeNull();
+
+    const page2 = await deps.staff.listAudit(annAudit.ticket, { limit: 2, before: page1.next! });
+    expect(page2.entries.map((e) => [e.at, e.outcome, e.targetAccountName])).toEqual([
+      [1000, "granted", "Bob"],
+      [1000, "granted", "Ann"],
+    ]);
+    expect(page2.next).toBeNull();
+
+    // Including read-only `listed` entries surfaces the `view_staff` row.
+    const withListed = await deps.staff.listAudit(annAudit.ticket, { includeListed: true });
+    expect(withListed.entries.some((e) => e.outcome === "listed")).toBe(true);
+
+    // Viewing and paging wrote zero new audit rows.
+    expect((await auditRows()).length).toBe(beforeCount);
+  });
 });
 
 describe("the staff routes", () => {
@@ -234,6 +270,78 @@ describe("the staff routes", () => {
     // A full-length non-ASCII reason exceeds 1 KB in UTF-8 and still fits within the staff body cap.
     expect(await call("/api/staff/revoke", ann, { grantId, reason: "é".repeat(200) + "—".repeat(250) })).toEqual({ status: 200, json: { ok: true, revoked: true } });
   });
+
+  it("serves GET /api/staff/audit only to staff with view_audit, with filters, pagination, and no audit write", async () => {
+    await operatorGrant("Ann", "admin");
+    await grantRole(deps, await staffAs("Ann", "grant_moderator"), "moderator", "Bob", "helps");
+    await deps.staff.list((await staffAs("Ann", "view_staff")).ticket);
+    await deps.staff.audit((await staffAs("Ann", "view_staff")).ticket, {
+      outcome: "opened",
+      targetAccount: ids.Cat,
+      targetRoom: "ship-7",
+      detail: "inspect",
+    });
+
+    const rowsBefore = (await auditRows()).length;
+
+    // Signed out and non-staff get 401/403 even with a bad cursor, learning nothing.
+    expect(await call("/api/staff/audit?before=bad")).toEqual({ status: 401, json: { ok: false, reason: "signed_out" } });
+    expect(await call("/api/staff/audit?before=bad", await as("Cat"))).toEqual({ status: 403, json: { ok: false, reason: "forbidden" } });
+
+    // Both admin and moderator have view_audit.
+    const modRes = await call("/api/staff/audit", await as("Bob"));
+    expect(modRes.status).toBe(200);
+    const modBody = modRes.json as { ok: true; entries: StaffAuditEntry[]; next: string | null };
+    expect(modBody.entries.map((e) => e.outcome)).toEqual(["opened", "granted", "granted"]);
+
+    // Invalid cursor returns 400 for authorized staff.
+    expect(await call("/api/staff/audit?before=not-a-cursor", await as("Ann"))).toEqual({
+      status: 400,
+      json: { ok: false, reason: "invalid_cursor" },
+    });
+
+    // Filters: actor=operator, actor=ann, target by name & by ID, room, action, includeListed.
+    const opOnly = (await call("/api/staff/audit?actor=operator", await as("Ann"))).json as { ok: true; entries: StaffAuditEntry[] };
+    expect(opOnly.entries.map((e) => e.action)).toEqual(["operator:grant"]);
+
+    const byActor = (await call("/api/staff/audit?actor=ann", await as("Ann"))).json as { ok: true; entries: StaffAuditEntry[] };
+    expect(byActor.entries.map((e) => e.outcome)).toEqual(["opened", "granted"]);
+
+    const unknownActor = (await call("/api/staff/audit?actor=Nobody", await as("Ann"))).json as { ok: true; entries: StaffAuditEntry[] };
+    expect(unknownActor.entries).toEqual([]);
+
+    const byTargetName = (await call("/api/staff/audit?target=bob", await as("Ann"))).json as { ok: true; entries: StaffAuditEntry[] };
+    expect(byTargetName.entries.map((e) => e.targetAccountName)).toEqual(["Bob"]);
+
+    const byTargetId = (await call(`/api/staff/audit?target=${ids.Cat}`, await as("Ann"))).json as { ok: true; entries: StaffAuditEntry[] };
+    expect(byTargetId.entries.map((e) => e.targetRoom)).toEqual(["ship-7"]);
+
+    const byRoom = (await call("/api/staff/audit?room=ship-7", await as("Ann"))).json as { ok: true; entries: StaffAuditEntry[] };
+    expect(byRoom.entries).toHaveLength(1);
+    expect(byRoom.entries[0]!.targetAccountName).toBe("Cat");
+
+    const byAction = (await call("/api/staff/audit?action=grant_moderator", await as("Ann"))).json as { ok: true; entries: StaffAuditEntry[] };
+    expect(byAction.entries).toHaveLength(1);
+    expect(byAction.entries[0]!.targetAccountName).toBe("Bob");
+
+    const withListed = (await call("/api/staff/audit?includeListed=1", await as("Ann"))).json as { ok: true; entries: StaffAuditEntry[] };
+    expect(withListed.entries.some((e) => e.outcome === "listed")).toBe(true);
+
+    // Keyset pagination over HTTP.
+    const p1 = (await call("/api/staff/audit?limit=2", await as("Ann"))).json as { ok: true; entries: StaffAuditEntry[]; next: string | null };
+    expect(p1.entries).toHaveLength(2);
+    expect(p1.next).not.toBeNull();
+    const p2 = (await call(`/api/staff/audit?limit=2&before=${encodeURIComponent(p1.next!)}`, await as("Ann"))).json as {
+      ok: true;
+      entries: StaffAuditEntry[];
+      next: string | null;
+    };
+    expect(p2.entries).toHaveLength(1);
+    expect(p2.next).toBeNull();
+
+    // None of those reads wrote an audit row.
+    expect((await auditRows()).length).toBe(rowsBefore);
+  });
 });
 
 describe("the operator routes", () => {
@@ -260,5 +368,15 @@ describe("the operator routes", () => {
     // Revoking an account/grant that isn't active is refused and audited.
     expect(await (await admin("/admin/staff/revoke", { name: "Ann", role: "admin", reason: "again" }))!.json()).toEqual({ outcome: "not_found" });
     expect((await auditRows()).at(-1)).toEqual({ actor: null, action: "operator:revoke", target: ids.Ann, outcome: "not_found" });
+
+    // Operator can query /admin/staff/audit without writing an audit row.
+    const rowsBefore = (await auditRows()).length;
+    const auditRes = await admin("/admin/staff/audit?actor=operator&limit=2");
+    expect(auditRes!.status).toBe(200);
+    const auditBody = (await auditRes!.json()) as { entries: StaffAuditEntry[]; next: string | null };
+    expect(auditBody.entries).toHaveLength(2);
+    expect(auditBody.next).not.toBeNull();
+    expect((await admin("/admin/staff/audit?before=bad"))!.status).toBe(400);
+    expect((await auditRows()).length).toBe(rowsBefore);
   });
 });

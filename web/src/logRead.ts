@@ -88,11 +88,11 @@ export function isLineUnread(state: LogReadState, line: Pick<LogLine, "room" | "
   return line.seq >= from && !(state.local[scope] ?? NO_SEQS).includes(line.seq);
 }
 
-const counting = (view: LogViewPart, state: LogReadState): boolean => state.read !== null && view.you.alive && state.body === view.you.id;
+const counting = (view: LogViewPart, state: LogReadState): boolean => state.read !== null && state.body === view.you.id;
 
 /**
  * The unread lines the Room tab counts, as `logLineKey` strings, oldest first: the room's lines and your private lines
- * from every room (#578). The dead have no Room tab, so none.
+ * from every room (#578, and frozen at death for the dead, #605).
  */
 export function unreadKeys(view: LogViewPart, state: LogReadState): string[] {
   if (!counting(view, state)) return [];

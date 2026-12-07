@@ -4,6 +4,7 @@
 // player's mentions for their view.
 
 import { characterUsername } from "./characters.ts";
+import { inReadableBounds, type ReadableBounds } from "./radioPiracy.ts";
 import type { ChannelId, PlayerId, PlayerState } from "./types.ts";
 
 /** How many recent mention positions (`seq`) are kept per character and channel. */
@@ -122,14 +123,14 @@ export function mentionsIn(text: string, usernames: ReadonlyMap<string, PlayerId
  * you can read each (`readable`). Never includes channels you cannot read or
  * positions before a Radio Piracy hack's start.
  */
-export function mentionsView(you: Readonly<PlayerState>, readable: ReadonlyMap<ChannelId, number>): Partial<Record<ChannelId, number[]>> {
+export function mentionsView(you: Readonly<PlayerState>, readable: ReadonlyMap<ChannelId, ReadableBounds>): Partial<Record<ChannelId, number[]>> {
   const raw = you.chatMentions;
   if (!raw) return {};
   const out: Partial<Record<ChannelId, number[]>> = {};
-  for (const [channel, from] of readable) {
+  for (const [channel, bounds] of readable) {
     const seqs = raw[channel];
     if (!seqs || seqs.length === 0) continue;
-    const visible = from > 0 ? seqs.filter((seq) => seq >= from) : [...seqs];
+    const visible = seqs.filter((seq) => inReadableBounds(bounds, seq));
     if (visible.length > 0) out[channel] = visible;
   }
   return out;
