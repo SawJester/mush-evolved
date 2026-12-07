@@ -10,6 +10,7 @@ import {
   BLASTER_OUTCOMES,
   GRENADE_OUTCOMES,
   KNIFE_OUTCOMES,
+  STUN_GUN_OUTCOMES,
   STUN_STICK_OUTCOMES,
   LIZARO_JUNGLE_OUTCOMES,
   MISSILE_LAUNCHER_OUTCOMES,
@@ -242,6 +243,14 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
         names: ["Steve", "Bob", "Jack", "Butch", "Xor", "G"],
         inventorySlots: 3,
         move: { cost: { ap: 1 } },
+        // Owner, 2026-12-07: always guarding, for players only; Elusive still slips past (actions/guard.ts).
+        guards: true,
+        // Owner, 2026-12-07: its starting weapon, drawn by weight; the Knife only from day 5, like the special hunters.
+        startWeapons: [
+          { item: "stun_stick", weight: 70, fromDay: 1 },
+          { item: "stun_gun", weight: 30, fromDay: 1 },
+          { item: "knife", weight: 5, fromDay: 5 },
+        ],
         // Owner, 2026-12-06: a full pirate in a bay leaves aboard a pirate ship for 2 AP (hostiles/actions/depart.ts).
         depart: { cost: { ap: 2 } },
       },
@@ -564,7 +573,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   theList: { startNames: 8, cost: { ap: 0 } },
   comms: {
     sol: { cost: { ap: 2 }, startChance: 4, chancePerFail: 4, radioExpertFactor: 2, radioExpertRoomFactor: 1.5, firstLinkMorale: 3 },
-    rebel: { cost: { ap: 2 }, gainMax: 40, windowMin: 8, windowMax: 16, rebelBonus: 1, kivancBonus: 1, kaladaanMorale: 6, cygniMorale: 3, cygniPatrolDamage: 1, siriusRationAp: 1 },
+    rebel: { cost: { ap: 2 }, gainMax: 40, windowMin: 8, windowMax: 16, radioExpertBonus: 1, radioExpertRoom: "COMMAND_CENTER", kivancBonus: 1, kaladaanMorale: 6, cygniMorale: 3, cygniPatrolDamage: 1, siriusRationAp: 1 },
     xyloph: { cost: { ap: 2 }, qualityLoss: 20, neronBoostPercent: 25, lostAnalysisPerMush: 2.5, schoolBooks: 2, workshopBlueprints: 3 },
     neron: { cost: { ap: 2 }, rollMax: 100 },
   },
@@ -806,6 +815,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     sprinterSectors: 1,
     centauri: { item: "blaster", bonus: 1 },
     uTurn: { cost: { ap: 2 } },
+    // Owner, 2026-12-07: the Rebel skill's Divert.
+    divert: { cost: { ap: 2 } },
   },
   // Owner, 2026-10-22, from the English wiki: 1 AP to use any weapon, carried. Repair and dismantle chances the wiki
   // gives as "??" are 12%. Blaster 2-3 as listed; the rocket's "?-8" is 1-8 and its self-damage 1-4 (Claude's guess,
@@ -819,8 +830,14 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
       // Owner, 2026-12-05: a blunt club, 1 damage, 60%, 2 charges (+1 per cycle like guns) it can be swung without;
       // a charge, when it has one, is spent on every swing and makes the stun outcomes possible. Not spawned yet.
       stun_stick: { injuryPool: "blunt", melee: true, damage: [1, 1], accuracy: 0.6, expoStrength: 1, charges: 2, chargeOptional: true, rechargePerCycle: true, dirtyChance: 0.25, repairChance: 0.12, ...STUN_STICK_OUTCOMES },
+      // Owner, 2026-12-06: a gun, 1 damage that stuns, 50%, 2 charges (+1 per cycle like every gun); otherwise the
+      // Blaster's numbers, but no Centauri bonus (`expedition.centauri` counts blasters only). Not spawned yet.
+      stun_gun: { injuryPool: "bullet", gun: true, damage: [1, 1], accuracy: 0.5, expoStrength: 1, charges: 2, dirtyChance: 0, repairChance: 0.12, ...STUN_GUN_OUTCOMES },
       blaster: { injuryPool: "bullet", gun: true, damage: [2, 3], accuracy: 0.5, expoStrength: 1, charges: 3, dirtyChance: 0, repairChance: 0.12, ...BLASTER_OUTCOMES },
       customized_blaster: { injuryPool: "bullet", gun: true, damage: [2, 3], accuracy: 0.5, expoStrength: 2, charges: 3, dirtyChance: 0, repairChance: 0.12, ...BLASTER_OUTCOMES },
+      // Owner, 2026-12-07: the Rebel skill's blaster. The Blaster's numbers, only its owner fires it, +1 on expeditions, and
+      // it counts for the Centauri bonus (expeditions.ts `fight`).
+      rebel_blaster: { injuryPool: "bullet", gun: true, damage: [2, 3], accuracy: 0.5, expoStrength: 1, charges: 3, dirtyChance: 0, repairChance: 0.12, ...BLASTER_OUTCOMES },
       natamy_riffle: { injuryPool: "bullet", gun: true, damage: [2, 4], mushDamage: [6, 13], accuracy: 0.5, expoStrength: 1, charges: 3, dirtyChance: 0, repairChance: 0.12, ...NATAMY_RIFLE_OUTCOMES },
       // Lizaro Jungle.
       sniper_riffle: { injuryPool: "bullet", gun: true, damage: [3, 5], accuracy: 0.99, expoStrength: 1, charges: 1, dirtyChance: 0, repairChance: 0.12, ...LIZARO_JUNGLE_OUTCOMES },

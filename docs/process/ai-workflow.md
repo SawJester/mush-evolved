@@ -7462,3 +7462,38 @@ The owner described the post-game flow in one long message; Claude read the exis
 - **Decision (owner):** a departing pirate boards the oldest pirate ship and its items become that ship's loot (plants as empty hydropots); shot down, the ship leaves the loot in space with its usual debris, for scrapping. NERON announces a boarding without naming the bay. A Hostiles counter (`in_game.png`) beside the hunter count shows every hostile NPC aboard, public to everyone like the hunter count, and lights the alarm.
 - **Needed correction:** importing `hostiles.ts` from `hunters.ts` (to spawn the boarders) made an import cycle that broke unrelated suites by load order (`botany`, `accommodate`: "isGardenProtected is not a function", "Class extends value undefined"); typecheck and the pirate tests stayed green, so only the full run caught it. Fixed by moving the boarding step to `boardingCycle` in hostiles.ts, called from rules.ts after `huntersCycle`. Also missed the NERON key count pinned in `neronAnnouncements.test.ts`, and a drone test's typeless hunter literal that the new ship-leaves check tripped over. Lesson: a new import between core rule modules needs the full suite, not just the feature's tests.
 - **Also:** a `pkill -f vitest` killed its own shell (its command line matched); don't pkill by a pattern the command itself contains.
+
+## 2026-12-06: Stun Gun
+
+- **Decision (owner):** a new gun, `stun_gun`: 1 damage, 50%, 2 charges (every-gun recharge); hit 75 stuns, crit 3 adds 1 damage and stuns; miss 75 nothing, 2 breaks, 2 drops. The Blaster's other numbers without the Centauri bonus (already blaster-only by item type). Icon: the original's archived blaster art (`icons/items/archive/blaster.jpg`), added to the item icon map by hand since the glob only reads the top-level folder. Not spawned yet.
+- **What worked:** asking the four open numbers (crit stun, accuracy, spawning, unlisted stats) up front; the owner's free-text answer ("Blaster's, no rebel base bonus") was already true by construction.
+- **Needed correction:** two existing tests pin the full weapon list (`attack.test.ts` injury pools, `expeditions.test.ts` gun list); the feature's own tests didn't catch them, the full run did. Being a gun also makes it count for the expedition Shooter bonus.
+
+## 2026-12-07: Pirate starting weapon drawn by weight
+
+- Owner: a pirate's starting weapon is drawn by weight, Stun Stick 70, Stun Gun 30, and the Knife 5 only from day 5, with the same `day >= fromDay` gate as the special hunters.
+- Built as `HostileStats.startWeapons` (config only, no state change) and `pirateStartWeapon` (seeded `rollWeighted`, filtered by `dayOf`). It replaced the `PIRATE_START_WEAPON` constant.
+- Tests pin the weights, check the day gate on each side of day 5 and check the proportions over 2000 spawns.
+- Verify: typecheck and lint ok. Only the two `replay.test.ts` timeouts, which recur, failed; they were not rerun.
+
+## 2026-12-07: Pirates always guard
+
+- Owner: pirates are always guarding. They block only players' movement, and Elusive (the `escape` skill) still ignores them.
+- Built as `HostileStats.guards` (pirate: true), read in `isBlocked` (actions/guard.ts). A pirate needs no status, action or log line, and a hostile's own Move never looked at it, so other hostiles are unaffected.
+- My call, flagged to the owner: a player guardian isn't blocked by a pirate either, matching the existing rule that nobody holds back a guardian.
+- Verify: typecheck and lint ok; the only failure was the recurring `replay.test.ts` timeout, not rerun.
+- Follow-up (owner, same day): pirates block player guardians too. Changed `isBlocked` so a guarding hostile is checked before the guardian exemption; Escape still gets through.
+
+## 2026-12-07: Radio Expert on the Bridge grants the Rebel effect
+
+- **Decision (owner):** while any living Radio Expert (any state, Mush included, the decoder counts) is on the Bridge, whoever decodes a rebel base gets the Rebel skill's +100%, once however many Radio Experts are there, stacking additively with Rebel and Kivanç. Config knobs `comms.rebel.radioExpertBonus`/`radioExpertRoom`; one check in `rollRebelGain`; skill description updated in en/fr/es.
+- **What worked:** asking about who gains (title holder vs any decoder), stacking, and who counts before coding. The owner's answer pointed out that the Com center is itself on the Bridge, which made the "self counts" question moot: Claude had asked it without checking where `COM_CENTER` sits.
+- **Follow-up (same day, owner):** each Radio Expert on the Bridge adds its own +100% (not counted once). Claude had offered "counted once" as a stated assumption inside a question rather than as its own option, so the owner corrected it afterwards: put an assumption like that up as a choice.
+
+## 2026-12-07: Rebel skill rework (Rebel Blaster, Divert)
+
+- **Decision (owner):** Rebel no longer boosts rebel decoding. On pick it gives an owned Rebel Blaster: the Blaster's numbers, only the owner fires it, +1 expedition strength, counts for Centauri. While working, whoever carries it has everything an iTrackie gives. On expeditions the Rebel sees the next sector and has Divert (2 AP, once per sector): the next sector becomes a weighted draw from the other unexplored sectors. If the drawn one was later on the route, its slot is redrawn the same way (the diverted sector eligible). Silent, except for a private line to members who see the next sector. The blaster carries a Rebel-icon badge: "Only its owner can fire it. Has a built in radio."
+- **What worked:** the rule skill's up-front questions surfaced four open points (weapon parts, chat reach, broken blaster, Divert pool). A second short round settled the route-collision and visibility cases before any code. The iTrackie check sits in one place (`chatChannels`), so the "brain sync" effect was a one-line change.
+- **Needed correction:** Claude's first options for the blaster offered no expedition strength. The owner wanted +1 plus Centauri, and described the Divert pool and its route-collision rule in their own words, not as either option offered. The badge text was rewritten by the owner after Claude's first draft.
+- **Follow-up (owner, same day):** Divert and the Traitor's expedition Sabotage are now kept in the action history, so Interrogate (Torturer) reveals them. Chitchat reads the same history, so it reveals them too. Sabotage was previously kept out on purpose ("nothing records it anywhere").
+- **Follow-up 2 (owner, same day):** "and the other action history viewing things": Interrogate, Chitchat and Premonition all read the same history (`revealHistory`), so the change covers all three with no extra code. Only the docs named Premonition.

@@ -30,6 +30,7 @@ import { persistent } from "./persistent.ts";
 import { physicist } from "./physicist.ts";
 import { pilot } from "./pilot.ts";
 import { polymath } from "./polymath.ts";
+import { rebel } from "./rebel.ts";
 import { robotics } from "./robotics.ts";
 import { sapper } from "./sapper.ts";
 import { space_tactics } from "./space_tactics.ts";
@@ -75,6 +76,7 @@ export const SKILL_MODIFIERS: Record<string, Modifier> = {
   physicist,
   pilot,
   polymath,
+  rebel,
   robotics,
   sapper,
   space_tactics,

@@ -186,6 +186,9 @@ const itemIcons = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/items/*.jpg", { eager: true, query: "?url", import: "default" }),
 );
 
+// The Stun Gun (owner, 2026-12-06) uses the original's archived blaster art (icons/items/archive/blaster.jpg).
+itemIcons["stun_gun"] = urls(import.meta.glob<string>("../../../Mush/www/img/icons/items/archive/blaster.jpg", { eager: true, query: "?url", import: "default" }))["blaster"]!;
+
 // Hand-made icons (Mush/derived/items/, adaptations of the originals). A name shared with an original replaces it.
 Object.assign(
   itemIcons,
@@ -196,7 +199,7 @@ Object.assign(
 export const ITEM_ICONS: Readonly<Record<string, string>> = itemIcons;
 
 /** Item types whose icon file has a different name. ration_0 is the plain unopened box; ration_1 is the cooked one; ration_7 is a cup of coffee. */
-const ICON_FILE: Readonly<Partial<Record<ItemTypeId, string>>> = { input_tube: "pneumatic_tube_input", output_tube: "pneumatic_tube_output", uncooked_ration: "ration_0", alien_steak: "ration_5", coffee: "ration_7", oscilloscope: "wavoscope", steroids: "ration_6", drill: "driller", thermosensor: "heat_seeker", support_drone: "help_drone", customized_blaster: "blaster", duct_tape: "duck_tape", megaphone: "speaker", block_of_post_it: "postit_bloc", scooter: "antigrav_scooter", sniper_helmet: "aiming_helmet", tabulator: "printer", master_blueprint: "blueprint", pheromodem: "PHEROMODEM", forgotten_soul: "voodoo_doll" };
+const ICON_FILE: Readonly<Partial<Record<ItemTypeId, string>>> = { input_tube: "pneumatic_tube_input", output_tube: "pneumatic_tube_output", uncooked_ration: "ration_0", alien_steak: "ration_5", coffee: "ration_7", oscilloscope: "wavoscope", steroids: "ration_6", drill: "driller", thermosensor: "heat_seeker", support_drone: "help_drone", customized_blaster: "blaster", rebel_blaster: "blaster", duct_tape: "duck_tape", megaphone: "speaker", block_of_post_it: "postit_bloc", scooter: "antigrav_scooter", sniper_helmet: "aiming_helmet", tabulator: "printer", master_blueprint: "blueprint", pheromodem: "PHEROMODEM", forgotten_soul: "voodoo_doll" };
 
 /** Icon for an item type. Item type ids are named after their icon files unless ICON_FILE says otherwise; undefined if there's none. */
 export function itemIcon(type: ItemTypeId): string | undefined {

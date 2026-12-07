@@ -108,6 +108,9 @@ export const NCC_LENS_ITEM = "ncc_lens";
 /** The customized blaster spawned by picking the `infantryman` skill (modifiers/skills/infantryman.ts). */
 export const CUSTOMIZED_BLASTER_ITEM = "customized_blaster";
 
+/** The Rebel Blaster spawned by picking the `rebel` skill (modifiers/skills/rebel.ts); carried and working, it stands in for an iTrackie (chat.ts). */
+export const REBEL_BLASTER_ITEM = "rebel_blaster";
+
 /** Hacker kit: lets a player attempt to hack equipment/terminals. */
 export const HACKER_KIT_ITEM = "hacker_kit";
 
@@ -237,6 +240,7 @@ export const PLAIN_ITEM_IDS = [
   STEROIDS_ITEM,
   NCC_LENS_ITEM,
   CUSTOMIZED_BLASTER_ITEM,
+  REBEL_BLASTER_ITEM,
   HACKER_KIT_ITEM,
   WRENCH_ITEM,
   BANDAGE_ITEM,
@@ -256,6 +260,7 @@ export const PLAIN_ITEM_IDS = [
   // Weapons (config.weapons).
   "knife",
   "stun_stick",
+  "stun_gun",
   "blaster",
   "natamy_riffle",
   "sniper_riffle",

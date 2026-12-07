@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { killPlayer } from "../src/death.ts";
+import { HOSTILE_MOVE, INTRUDER, PIRATE, spawnHostile } from "../src/hostiles.ts";
 import type { GameState } from "../src/types.ts";
 import { makeSeats, mustApply, option, player, testConfig } from "./support.ts";
 
@@ -79,5 +80,48 @@ describe("guard", () => {
   it("never sends where someone came in from", () => {
     const view = viewFor(ship(), "p0");
     expect(JSON.stringify(view)).not.toContain("enteredFrom");
+  });
+
+  describe("a pirate is always a guardian (owner, 2026-12-07)", () => {
+    const pirateHere = (s: GameState) => spawnHostile(s, PIRATE, ROOM);
+
+    it("is configured to guard; the intruder isn't", () => {
+      expect([base.hostiles.kinds[PIRATE]!.guards, base.hostiles.kinds[INTRUDER]!.guards]).toEqual([true, undefined]);
+    });
+
+    it("leaves players only the door they came in by, with no status or action of its own", () => {
+      const s = ship();
+      pirateHere(s);
+      expect(moves(s, "p1")).toEqual([DOOR_A]);
+      expect(applyAction(s, "p1", { type: "move", to: DOOR_B! }).ok).toBe(false);
+      delete player(s, "p0").enteredFrom;
+      expect(moves(s, "p0")).toEqual([]);
+    });
+
+    it("holds nobody in another room, and stops once it is gone", () => {
+      const s = ship();
+      const h = pirateHere(s);
+      h.room = DOOR_B!;
+      expect(moves(s, "p1").length).toBe(base.rooms[ROOM]!.length);
+      s.hostiles = [];
+      expect(moves(s, "p1").length).toBe(base.rooms[ROOM]!.length);
+    });
+
+    it("doesn't hold back the Escape (Sneak) skill, but does hold back a guardian", () => {
+      const s = ship();
+      pirateHere(s);
+      player(s, "p1").skills = ["escape"];
+      delete player(s, "p1").enteredFrom;
+      expect(moves(s, "p1").length).toBe(base.rooms[ROOM]!.length);
+      expect(moves(mustApply(s, "p0", { type: "guard" }), "p0")).toEqual([DOOR_A]);
+    });
+
+    it("doesn't hold back other hostiles", () => {
+      const s = ship();
+      pirateHere(s);
+      const other = pirateHere(s);
+      delete other.enteredFrom;
+      expect(HOSTILE_MOVE.candidates(s, other).length).toBe(base.rooms[ROOM]!.length);
+    });
   });
 });

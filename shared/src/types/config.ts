@@ -298,6 +298,8 @@ export interface HostileStats {
   names?: string[]; // Names it may spawn with, picked at spawn (owner, 2026-12-06: the pirate); absent: it has none.
   inventorySlots: number; // Items it can hold (owner, 2026-12-06); dropped to its room's floor when it dies.
   move: { cost: { ap: number } }; // Walking through an unbroken door to an adjacent room.
+  guards?: boolean; // Always a guardian for players in its room (actions/guard.ts `isBlocked`; owner, 2026-12-07: the pirate); absent: it never holds anyone back.
+  startWeapons?: { item: ItemTypeId; weight: number; fromDay: number }[]; // One drawn by weight at spawn among those whose `fromDay` has come (owner, 2026-12-07: the pirate); absent: it spawns empty-handed.
   depart?: { cost: { ap: number } }; // Leaving aboard a pirate ship (hostiles/actions/depart.ts; owner, 2026-12-06: the pirate); absent: it never departs.
 }
 
@@ -859,7 +861,8 @@ export interface GameConfig {
       gainMax: number; // A decode gains the average of two draws in [1, gainMax] percent (the original, 40).
       windowMin: number; // A rebel call stays open between windowMin and windowMax cycles, rolled per base (owner, 2026-10-21).
       windowMax: number;
-      rebelBonus: number; // The Rebel skill adds this many times the base gain (owner, 2026-10-21: +100%).
+      radioExpertBonus: number; // Each living Radio Expert in radioExpertRoom (the decoder included) adds this many times the base gain, stacking with Rebel (owner, 2026-12-07: +100% each).
+      radioExpertRoom: string; // Where that Radio Expert must be (owner, 2026-12-07: the Bridge).
       kivancBonus: number; // Having contacted Kivanç Terzi adds this many times the base gain (owner, 2026-10-21: +100%).
       kaladaanMorale: number; // Morale every living player gains when Kaladaan is reached (the original, 6).
       cygniMorale: number; // Morale every living player gains when Cygni is reached (the original, 3).
@@ -1106,6 +1109,7 @@ export interface GameConfig {
     sprinterSectors: number; // Extra sectors per Sprinter who explores, counted at takeoff.
     centauri: { item: ItemTypeId; bonus: number }; // With the Centauri rebel base contacted, each working copy adds `bonus` strength.
     uTurn: { cost: { ap: number } }; // The U-turn skill's action: end the expedition at once.
+    divert: { cost: { ap: number } }; // The Rebel skill's action: swap the next sector for another unexplored one, once per sector.
   };
   // Weapons (owner, 2026-10-22, from the English wiki). Using one is the `attack` action.
   weapons: {

@@ -1335,6 +1335,8 @@ export function normalizeActiveExpedition(raw: Partial<ActiveExpedition>): Activ
     sabotaged: added(raw, "sabotaged", false),
     // 2026-11-17: before it, a Sabotage covered every sector after it; the one under way keeps covering the next.
     sabotageNext: added(raw, "sabotageNext", raw.sabotaged === true),
+    // 2026-12-07: nobody could Divert before it.
+    diverted: added(raw, "diverted", false),
     // 2026-12-02: a sabotage before it spares nobody.
     saboteur: raw.saboteur,
     // Expedition UI slice 1 (2026-11-19): an expedition under way before it shows no HP until its next step.

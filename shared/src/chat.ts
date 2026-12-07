@@ -5,7 +5,7 @@
 // rate limits) is the server's job before these run.
 
 import { nameFits } from "./emoteTokens.ts";
-import { ITRACKIE_ITEM } from "./itemIds.ts";
+import { ITRACKIE_ITEM, REBEL_BLASTER_ITEM } from "./itemIds.ts";
 import { itemsIn, isWorking } from "./items.ts";
 import { channelLimit, isDeaf, isMute, spokenText } from "./modifiers.ts";
 import { noITrackieNeeded } from "./comms.ts";
@@ -309,7 +309,7 @@ const threadIds = (state: Readonly<GameState>): (ThreadId | SharedPlanetId | Sha
 
 /**
  * Channels a player may post to (and so read). The dead post only in the graveyard. Global chat and every feature thread
- * need an iTrackie in your inventory (confirmed 2026-10-13); drop it and you
+ * need an iTrackie (or a working Rebel Blaster) in your inventory (confirmed 2026-10-13); drop it and you
  * lose them, pick one up and you see the whole history.
  */
 export function chatChannels(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
@@ -320,7 +320,8 @@ export function chatChannels(state: Readonly<GameState>, player: Readonly<Player
   const mush: ChannelId[] = player.role === "mush" ? [MUSH_CHANNEL] : [];
   // Room chat is verbal communication in your current room: no iTrackie needed, living only (owner, 2026-11-28).
   const room: ChannelId = roomChannel(player.room);
-  const hasITrackie = itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM && isWorking(i));
+  // A working Rebel Blaster carried stands in for it too, whoever carries it (owner, 2026-12-07).
+  const hasITrackie = itemsIn(state, { kind: "player", id: player.id }).some((i) => (i.type === ITRACKIE_ITEM || i.type === REBEL_BLASTER_ITEM) && isWorking(i));
   // Luyten-Ceti's brain probes stand in for the iTrackie once that rebel base is reached (owner, 2026-10-21).
   if (!hasITrackie && !noITrackieNeeded(state)) return [room, ...mush];
   return [room, ...CHAT_CHANNELS, ...threadIds(state), ...mush, ...state.channels.filter((c) => c.members.includes(player.id)).map((c) => c.id)];

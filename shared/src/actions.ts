@@ -67,6 +67,7 @@ import { BoardIcarusAction } from "./actions/board_icarus.ts";
 import { LeaveIcarusAction } from "./actions/leave_icarus.ts";
 import { LandOnPlanetAction } from "./actions/land_on_planet.ts";
 import { UTurnAction } from "./actions/u_turn.ts";
+import { DivertAction } from "./actions/divert.ts";
 import { SabotageExpeditionAction } from "./actions/sabotage_expedition.ts";
 import { LandAction } from "./actions/land.ts";
 import { CollectScrapAction } from "./actions/collect_scrap.ts";
@@ -249,6 +250,7 @@ const REGISTRY = {
   icarus_takeoff: new IcarusTakeoffAction(),
   land_on_planet: new LandOnPlanetAction(),
   u_turn: new UTurnAction(),
+  divert: new DivertAction(),
   sabotage_expedition: new SabotageExpeditionAction(),
   land: new LandAction(),
   collect_scrap: new CollectScrapAction(),

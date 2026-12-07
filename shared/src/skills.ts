@@ -298,7 +298,8 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   shrink: "full",
   // Doubled odds of the link with Sol, x1.5 for roommates (owner, 2026-10-21, comms.ts).
   radio_expert: "full",
-  // +100% rebel decoding (owner, 2026-10-21, comms.ts).
+  // A Rebel Blaster when picked (an iTrackie for whoever carries it, chat.ts); sees the next expedition sector and
+  // Divert (owner, 2026-12-07, modifiers/skills/rebel.ts, actions/divert.ts). No decoding bonus any more.
   rebel: "full",
   // Garden points, seeing plant sickness, fruit lore, grafting, +1 fruit on expedition Harvest events, merchant deal, and NERON project bonuses (botany.ts, fruits.ts, actions/graft.ts, expeditions.ts, merchants.ts, projects.ts).
   botanic: "full",

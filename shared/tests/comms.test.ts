@@ -234,7 +234,7 @@ describe("communication center", () => {
       expect(JSON.stringify(viewFor(s, "p2").comms)).not.toContain("progress");
     });
 
-    it("a decode gains the average of two 1..40 draws; Rebel and Kivanç add +100% each", () => {
+    it("a decode gains the average of two 1..40 draws; Kivanç adds +100%, the Rebel skill nothing (owner, 2026-12-07)", () => {
       for (let seed = 1; seed < 200; seed++) {
         const s = ship(true);
         s.rng = seed;
@@ -242,9 +242,35 @@ describe("communication center", () => {
         expect(gain).toBeGreaterThanOrEqual(1);
         expect(gain).toBeLessThanOrEqual(cfg.rebel.gainMax);
         player(s, "p0").skills.push("rebel");
-        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + cfg.rebel.rebelBonus));
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain);
         s.comms.xyloph.push("KIVANC_TERZI_CONTACT");
-        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + cfg.rebel.rebelBonus + cfg.rebel.kivancBonus));
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + cfg.rebel.kivancBonus));
+      }
+    });
+
+    it("each living Radio Expert on the Bridge adds +100%", () => {
+      expect([cfg.rebel.radioExpertBonus, cfg.rebel.radioExpertRoom]).toEqual([1, "COMMAND_CENTER"]);
+      for (let seed = 1; seed < 50; seed++) {
+        const s = ship(true);
+        s.rng = seed;
+        for (const p of s.players) p.skills = [];
+        const gain = rollRebelGain(clone(s), player(s, "p0"));
+        const expert = player(s, "p1");
+        expert.skills.push("radio_expert");
+        expert.room = "REFECTORY";
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain); // not on the Bridge
+        expert.room = cfg.rebel.radioExpertRoom;
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + cfg.rebel.radioExpertBonus));
+        player(s, "p2").skills.push("radio_expert"); // a second one on the Bridge adds its own
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + 2 * cfg.rebel.radioExpertBonus));
+        player(s, "p0").skills.push("radio_expert"); // the decoder counts too
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + 3 * cfg.rebel.radioExpertBonus));
+        player(s, "p0").skills = ["radio_expert"];
+        expert.alive = false;
+        player(s, "p2").alive = false;
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain * (1 + cfg.rebel.radioExpertBonus));
+        player(s, "p0").skills = []; // only dead Radio Experts on the Bridge
+        expect(rollRebelGain(clone(s), player(s, "p0"))).toBe(gain);
       }
     });
 

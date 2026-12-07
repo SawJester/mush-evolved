@@ -35,6 +35,7 @@ export const MARK_VISIBILITY = {
   heavy: PUBLIC,
   critical: PUBLIC,
   customized: PUBLIC,
+  rebelBlaster: PUBLIC,
   charges: PUBLIC,
   young: PUBLIC,
   thirsty: PUBLIC,

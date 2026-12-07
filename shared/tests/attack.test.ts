@@ -59,6 +59,7 @@ describe("weapon stats", () => {
     const totals = (t: string) => [sum(W[t]!.hitOutcomes), sum(W[t]!.missOutcomes)];
     expect(totals("blaster")).toEqual([84, 83]);
     expect(totals("customized_blaster")).toEqual([84, 83]);
+    expect(totals("rebel_blaster")).toEqual([84, 83]);
     expect(totals("knife")).toEqual([94, 87]);
     expect(totals("natamy_riffle")).toEqual([90, 79]);
     expect(totals("sniper_riffle")).toEqual([90, 79]);
@@ -515,8 +516,10 @@ describe("weapon injury pools", () => {
     expect(pools).toEqual({
       knife: "blade",
       stun_stick: "blunt",
+      stun_gun: "bullet",
       blaster: "bullet",
       customized_blaster: "bullet",
+      rebel_blaster: "bullet",
       natamy_riffle: "bullet",
       sniper_riffle: "bullet",
       machine_gun: "bullet",
