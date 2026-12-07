@@ -42,7 +42,7 @@ import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { teleport, teleportBlocked } from "./kube.ts";
 import { newLostAnalysis, rollAtSelection } from "./lostAnalysis.ts";
 import { newTheList, recordSelection } from "./theList.ts";
-import { hopelessCycle } from "./morale.ts";
+import { hopelessAtCycleEnd, hopelessCycle } from "./morale.ts";
 import { relayView } from "./relayView.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
@@ -731,8 +731,8 @@ function advanceCycle(state: GameState, at?: number): void {
     endGame(state, winner, state.launched.destination);
     return;
   }
-  // The ending cycle's Hopeless humans die first, so anyone this cycle change takes to 0 gets a full cycle (morale.ts).
-  hopelessCycle(state);
+  // The ending cycle's Hopeless humans; those still Hopeless once the cycle change is done die at its end (morale.ts).
+  let hopeless = hopelessAtCycleEnd(state);
   state.cycle += 1;
   endDefacing(state);
   pruneLog(state);
@@ -768,6 +768,8 @@ function advanceCycle(state: GameState, at?: number): void {
   botanyCycle(state);
   rechargeScooters(state);
   rechargeGuns(state);
+  // Gains above (a Shrink by your bed) end Hopeless before the day's loss could put it back (owner, 2026-12-06).
+  hopeless = hopeless.filter((id) => findPlayer(state, id)?.morale === 0);
   const { cyclesPerDay } = state.config;
   const newDay = (state.cycle - 1) % cyclesPerDay === 0;
   if (state.config.drugDispenser.resetCycles.includes(((state.cycle - 1) % cyclesPerDay) + 1) && hasDrugDispenser(state)) resetDrugDispenser(state);
@@ -832,6 +834,7 @@ function advanceCycle(state: GameState, at?: number): void {
   hostileCycle(state);
   preselectionCycle(state);
   strikeSlots(state);
+  hopelessCycle(state, hopeless);
   // After hunters and incidents, so a new day's first cycle change still weighs the whole day before (#241, as eMush).
   if (newDay) state.apSpentToday = 0;
 }
