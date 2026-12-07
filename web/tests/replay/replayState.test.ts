@@ -167,6 +167,31 @@ describe("chunks", () => {
   });
 });
 
+describe("an empty ship's launch", () => {
+  // Chunk 0 of a new ship: nobody aboard at launch or input 0, someone from input 1 on.
+  const crew = (label: string, players: number) => ({ label, players: Array.from({ length: players }, () => ({})) }) as unknown as FullView;
+  function emptyLaunch(): LoadedChunk {
+    const chunk = makeChunk(0);
+    const frames = chunk.frames.map((f, i) => ({ ...f, view: crew(`0:${i}`, i === 0 ? 0 : 1) }));
+    frames[0] = { ...frames[0]!, base: crew("launch", 0) };
+    return { ...chunk, frames };
+  }
+
+  it("starts at the first frame with anyone aboard, and never goes before it", () => {
+    let state = run(ready(), { type: "chunk", n: 0, chunk: emptyLaunch() });
+    expect([state.start, state.position, label(state)]).toEqual([1, 1, "0:1"]);
+    state = run(state, { type: "seek", seq: 5 }, { type: "seek", seq: -1 });
+    expect([state.position, label(state)]).toEqual([1, "0:1"]);
+  });
+
+  it("keeps the launch state when someone is aboard at launch", () => {
+    const chunk = emptyLaunch();
+    const frames = [{ ...chunk.frames[0]!, base: crew("launch", 1) }, ...chunk.frames.slice(1)];
+    const state = run(ready(), { type: "chunk", n: 0, chunk: { ...chunk, frames } });
+    expect([state.start, state.position, label(state)]).toEqual([-1, -1, "launch"]);
+  });
+});
+
 describe("older builds", () => {
   it("badges a frame from another build, or one with no stamp", () => {
     expect(olderBuild(BUILD, "abc")).toBe(false);
