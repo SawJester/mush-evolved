@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api } from "../account/api.ts";
-import { DEAD_ICON, bustIcon } from "../art/assets.ts";
+import { DEAD_ICON, STAR_ICON, bustIcon } from "../art/assets.ts";
 import { verdictKey } from "../hud/EndScreen.tsx";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { useNames } from "../i18n/names.ts";
@@ -103,6 +103,7 @@ function languageName(language: LobbyLanguage): string {
 export function GameCard({ game, replay = false }: { game: FinishedGame; replay?: boolean }) {
   const { t, i18n } = useTranslation();
   const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "medium", timeStyle: "short" }).format(game.endedAt);
+  const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
   return (
     <li className="games-card">
       <article aria-label={t("games.game", { date })}>
@@ -119,7 +120,7 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
         </div>
         <ul className="games-crew">
           {game.crew.map((member) => (
-            <CrewMember key={member.seat} member={member} />
+            <CrewMember key={member.seat} member={member} fmt={fmt} />
           ))}
         </ul>
       </article>
@@ -133,23 +134,33 @@ const ROLE_KEYS = {
   human: "faction.human.name",
 } as const;
 
-function CrewMember({ member }: { member: FinishedCrewMember }) {
+function CrewMember({ member, fmt }: { member: FinishedCrewMember; fmt: Intl.NumberFormat }) {
   const { t } = useTranslation();
   const names = useNames();
   const role = crewRoleLabel(member);
   return (
     <li className="games-member" data-alive={member.alive}>
-      <img className="games-bust" src={bustIcon(member.endCharacter)} alt="" />
-      <span className="games-names">
-        <span className="games-character">{names.character(member.endCharacter)}</span>
-        <span className="games-player">
-          {/* Player names are never translated. */}
-          {member.name ?? t("gameOver.nameHidden")}
-          {member.isBot && <span className="games-ai"> · {t("common.ai")}</span>}
+      <div className="games-member-row">
+        <img className="games-bust" src={bustIcon(member.endCharacter)} alt="" />
+        <span className="games-names">
+          <span className="games-character">{names.character(member.endCharacter)}</span>
+          <span className="games-player">
+            {/* Player names are never translated. */}
+            {member.name ?? t("gameOver.nameHidden")}
+            {member.isBot && <span className="games-ai"> · {t("common.ai")}</span>}
+          </span>
         </span>
-      </span>
-      {!member.alive && <img className="games-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />}
-      <span className={`games-role ${role === "human" ? "human" : "mush"}`}>{t(ROLE_KEYS[role])}</span>
+        {member.upvotes > 0 && (
+          <span className="games-upvotes">
+            <img src={STAR_ICON} alt="" />
+            <span aria-hidden="true">{fmt.format(member.upvotes)}</span>
+            <span className="sr-only">{t("postGame.upvotesReceived", { count: member.upvotes })}</span>
+          </span>
+        )}
+        {!member.alive && <img className="games-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />}
+        <span className={`games-role ${role === "human" ? "human" : "mush"}`}>{t(ROLE_KEYS[role])}</span>
+      </div>
+      {member.commentary && <p className="games-commentary">{member.commentary}</p>}
     </li>
   );
 }

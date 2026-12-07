@@ -18,16 +18,23 @@ import {
   MAX_GAMES_PAGE,
   moderateName,
   type PlayerId,
+  type PostGameSubmission,
   type SeatStart,
   type Role,
   SINGLE_PLAYER_HUMAN,
   type Winner,
 } from "@mush2/shared";
-import type { SqlDatabase } from "./accountStore.ts";
+import type { SqlDatabase, SqlStatement } from "./accountStore.ts";
 import { endShipStatement } from "./shipStore.ts";
 
+/** One post-game upvote as written (`game_upvotes`, #634). Public routes only send counts, never who upvoted whom. */
+export interface FinishedUpvote {
+  fromSeat: PlayerId;
+  toSeat: PlayerId;
+}
+
 /** A seat as it is written: the name as it was, moderated only when read (`listFinished`). */
-export interface FinishedPlayerRow extends Omit<FinishedCrewMember, "name"> {
+export interface FinishedPlayerRow extends Omit<FinishedCrewMember, "name" | "upvotes"> {
   name: string;
   accountId: string | null;
 }
@@ -37,6 +44,8 @@ export interface FinishedRecord extends Omit<FinishedGame, "crew"> {
   setupId: string | null;
   rulesVersion: string;
   crew: FinishedPlayerRow[];
+  /** Post-game upvotes already submitted when the game is listed (#634). Always empty in single player. */
+  upvotes: FinishedUpvote[];
 }
 
 /** What the room knows beside the game itself. */
@@ -51,16 +60,24 @@ export interface FinishedContext {
   starts: Record<PlayerId, SeatStart>;
   /** Seat -> the account that took it. */
   accounts: Record<PlayerId, string>;
+  /** Post-game submissions already made when the game is listed (#634); ignored in single player. */
+  postGame?: ReadonlyMap<PlayerId, PostGameSubmission>;
+}
+
+/** Whether a game has what its `games` row needs: it ended, with a winner and an ending. */
+export function hasFinishedRow(game: Readonly<GameState>): game is Readonly<GameState> & { winner: Winner; ending: Ending } {
+  return game.phase === "ended" && !!game.winner && !!game.ending;
 }
 
 /**
  * The rows for a finished game, or null when there is nothing to write: the game hasn't ended (so it can't be
- * listed), or it is single player and its player had no account (nobody could ever see it, #332).
+ * listed, `hasFinishedRow`), or it is single player and its player had no account (nobody could ever see it, #332).
  */
 export function finishedEntry(game: Readonly<GameState>, ctx: FinishedContext): FinishedRecord | null {
-  if (game.phase !== "ended" || !game.winner || !game.ending) return null;
+  if (!hasFinishedRow(game)) return null;
   if (ctx.singlePlayer && ctx.accounts[SINGLE_PLAYER_HUMAN] === undefined) return null;
   // Each body plays one seat (its `mind`); the seat started in the body whose id is the seat's.
+  const postGame = ctx.singlePlayer ? undefined : ctx.postGame;
   const crew = game.players.map((body): FinishedPlayerRow => {
     const seat = body.mind;
     const start = ctx.starts[seat] ?? { role: "human", character: game.players.find((b) => b.id === seat)?.character ?? body.character };
@@ -74,8 +91,17 @@ export function finishedEntry(game: Readonly<GameState>, ctx: FinishedContext): 
       startRole: start.role,
       endRole: body.role,
       alive: body.alive,
+      commentary: postGame?.get(seat)?.commentary ?? null,
     };
   });
+  const upvotes: FinishedUpvote[] = [];
+  if (postGame) {
+    for (const [fromSeat, sub] of postGame) {
+      for (const toSeat of sub.upvotes) {
+        if (toSeat !== fromSeat) upvotes.push({ fromSeat, toSeat });
+      }
+    }
+  }
   return {
     id: ctx.roomId,
     language: ctx.language,
@@ -88,6 +114,7 @@ export function finishedEntry(game: Readonly<GameState>, ctx: FinishedContext): 
     setupId: game.config.setupId ?? null,
     rulesVersion: ctx.rulesVersion,
     crew,
+    upvotes,
   };
 }
 
@@ -132,6 +159,13 @@ interface PlayerRow {
   startRole: string;
   endRole: string;
   alive: number;
+  commentary: string | null;
+}
+
+interface UpvoteCountRow {
+  roomId: string;
+  seat: string;
+  count: number;
 }
 
 /** A game row and its crew as the API sends them. */
@@ -181,13 +215,57 @@ export class GameStore {
       ...record.crew.map((p) =>
         this.db
           .prepare(
-            `INSERT OR IGNORE INTO game_players (room_id, seat, account_id, name, is_bot, start_character, end_character, start_role, end_role, alive)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT OR IGNORE INTO game_players (room_id, seat, account_id, name, is_bot, start_character, end_character, start_role, end_role, alive, commentary)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
-          .bind(record.id, p.seat, p.accountId, p.name, p.isBot ? 1 : 0, p.startCharacter, p.endCharacter, p.startRole, p.endRole, p.alive ? 1 : 0),
+          .bind(
+            record.id,
+            p.seat,
+            p.accountId,
+            p.name,
+            p.isBot ? 1 : 0,
+            p.startCharacter,
+            p.endCharacter,
+            p.startRole,
+            p.endRole,
+            p.alive ? 1 : 0,
+            record.singlePlayer ? null : p.commentary,
+          ),
       ),
+      ...(record.singlePlayer
+        ? []
+        : record.upvotes.map((u) =>
+            this.db
+              .prepare("INSERT OR IGNORE INTO game_upvotes (room_id, from_seat, to_seat) VALUES (?, ?, ?)")
+              .bind(record.id, u.fromSeat, u.toSeat),
+          )),
       endShipStatement(this.db, record.id),
     ]);
+  }
+
+  /**
+   * Writes one seat's post-game commentary and upvotes after the game is already listed (#634). Idempotent: a repeat
+   * write changes nothing, and an empty submission writes nothing.
+   */
+  async recordPostGame(roomId: string, seat: PlayerId, submission: PostGameSubmission): Promise<void> {
+    const statements: SqlStatement[] = [];
+    if (submission.commentary !== null) {
+      statements.push(
+        this.db
+          .prepare("UPDATE game_players SET commentary = ? WHERE room_id = ? AND seat = ? AND commentary IS NULL")
+          .bind(submission.commentary, roomId, seat),
+      );
+    }
+    for (const toSeat of submission.upvotes) {
+      if (toSeat === seat) continue;
+      statements.push(
+        this.db
+          .prepare("INSERT OR IGNORE INTO game_upvotes (room_id, from_seat, to_seat) VALUES (?, ?, ?)")
+          .bind(roomId, seat, toSeat),
+      );
+    }
+    if (statements.length === 0) return;
+    await this.db.batch(statements);
   }
 
   /**
@@ -243,18 +321,31 @@ export class GameStore {
     return { singlePlayer: true, accounts: results.map((r) => r.accountId) };
   }
 
-  /** The seats of these games, in seat order, without account IDs. */
+  /** The seats of these games, in seat order, without account IDs or who upvoted whom. */
   private async crews(roomIds: string[]): Promise<Map<string, FinishedCrewMember[]>> {
     const crews = new Map<string, FinishedCrewMember[]>();
     if (roomIds.length === 0) return crews;
-    const { results } = await this.db
-      .prepare(
-        `SELECT room_id AS roomId, seat, name, is_bot AS isBot, start_character AS startCharacter, end_character AS endCharacter,
-           start_role AS startRole, end_role AS endRole, alive
-         FROM game_players WHERE room_id IN (${roomIds.map(() => "?").join(", ")})`,
-      )
-      .bind(...roomIds)
-      .all<PlayerRow>();
+    const placeholders = roomIds.map(() => "?").join(", ");
+    const [{ results }, { results: upvoteRows }] = await Promise.all([
+      this.db
+        .prepare(
+          `SELECT room_id AS roomId, seat, name, is_bot AS isBot, start_character AS startCharacter, end_character AS endCharacter,
+             start_role AS startRole, end_role AS endRole, alive, commentary
+           FROM game_players WHERE room_id IN (${placeholders})`,
+        )
+        .bind(...roomIds)
+        .all<PlayerRow>(),
+      this.db
+        .prepare(
+          `SELECT room_id AS roomId, to_seat AS seat, COUNT(*) AS count
+           FROM game_upvotes WHERE room_id IN (${placeholders})
+           GROUP BY room_id, to_seat`,
+        )
+        .bind(...roomIds)
+        .all<UpvoteCountRow>(),
+    ]);
+    const upvoteCounts = new Map<string, number>();
+    for (const row of upvoteRows) upvoteCounts.set(`${row.roomId}:${row.seat}`, Number(row.count));
     results.sort((a, b) => seatNumber(a.seat) - seatNumber(b.seat));
     for (const row of results) {
       const crew = crews.get(row.roomId) ?? [];
@@ -267,6 +358,8 @@ export class GameStore {
         startRole: row.startRole as Role,
         endRole: row.endRole as Role,
         alive: row.alive === 1,
+        commentary: row.commentary ?? null,
+        upvotes: upvoteCounts.get(`${row.roomId}:${row.seat}`) ?? 0,
       });
       crews.set(row.roomId, crew);
     }

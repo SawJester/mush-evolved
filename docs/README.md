@@ -16,6 +16,7 @@ Feature designs in `plans/`, one per file. Decided rules are in `rules/rules-des
 - `plans/balance.md`: balance goals, design pillars, targets, AP economy and tuning (draft).
 - `plans/balance-review.md`: review of the balance plan: diagnosis, design tests, the order to decide things in.
 - `plans/bot-goals.md`: single-player bot goals, chat coordination, and the survival harness direction for reaching Eden (partly built).
+- `plans/discord-rules.md`: draft rules for the Mush: Evolved Discord server.
 - `plans/inventory-notes.md`: shared manual item notes for the crew (draft).
 - `plans/moderation.md`: what is moderated, sanctions, disqualification, appeals and staff tools ([#69](https://github.com/nearbear/mush-evolved/issues/69), not built).
 - `plans/merchants.md`: merchant ships: transport (built), mercenaries, tech, archeologists, scrappers, librarians ([#143](https://github.com/nearbear/mush2/issues/143), partly built).

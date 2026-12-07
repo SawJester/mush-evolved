@@ -1,8 +1,10 @@
 // ---- Post-game commentary and upvotes (#630) --------------------------------
 // Multiplayer only: dead players (while playing) and everyone (once ended) may leave one final commentary and up to 4
-// upvotes. Not game state: the server keeps each seat's submission in its own storage (like notes, notes.ts), outside
-// the snapshot, the input log, replays and `viewFor`, and sends the combined standing only to dead seats while playing
-// and to every seat once ended. Keyed by seat (the mind), so commentary and upvotes follow a Transfer. Upvote counts
+// upvotes. Not game state: while the room runs, the server keeps each seat's submission in its own storage (like notes,
+// notes.ts), outside the snapshot, the input log, replays and `viewFor`, and sends the combined standing only to dead
+// seats while playing and to every seat once ended. Once the game is listed they are also kept for good in D1 (#634,
+// `gameStore.ts`) and shown to anyone on the finished game's page: each player's commentary and upvote count, never who
+// upvoted whom. Single player keeps none. Keyed by seat (the mind), so commentary and upvotes follow a Transfer. Upvote counts
 // stay hidden until the game has ended (owner, 2026-12-06): counted by mind while it runs, they would move between
 // bodies on a Transfer and reveal it to the dead.
 

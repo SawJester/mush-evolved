@@ -125,8 +125,8 @@ it("runs every game and ship store statement on D1", async () => {
   const created = await accounts.createAccount("Finisher", "google", "g-games", 1000);
   if (!created.ok) throw new Error(created.reason);
   const crew = [
-    { seat: "p0", accountId: created.account.id, name: "Finisher", isBot: false, startCharacter: "chun", endCharacter: "chun", startRole: "mush", endRole: "mush", alive: true },
-    { seat: "p1", accountId: null, name: "Bot", isBot: true, startCharacter: "chao", endCharacter: "chao", startRole: "human", endRole: "human", alive: false },
+    { seat: "p0", accountId: created.account.id, name: "Finisher", isBot: false, startCharacter: "chun", endCharacter: "chun", startRole: "mush", endRole: "mush", alive: true, commentary: "Good game!" },
+    { seat: "p1", accountId: null, name: "Bot", isBot: true, startCharacter: "chao", endCharacter: "chao", startRole: "human", endRole: "human", alive: false, commentary: null },
   ] as const;
   const record = (id: string, endedAt: number) => ({
     id,
@@ -140,6 +140,7 @@ it("runs every game and ship store statement on D1", async () => {
     setupId: null,
     rulesVersion: "dev",
     crew: crew.map((c) => ({ ...c })),
+    upvotes: [{ fromSeat: "p0", toSeat: "p1" }],
   });
   // The running-ships row (#431) goes in the same batch as the games row.
   const ships = new ShipStore(proxy.env.DB);
