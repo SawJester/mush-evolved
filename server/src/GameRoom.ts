@@ -56,6 +56,7 @@ import {
   cleanNotes,
   type Note,
   cleanPostGameSubmission,
+  applyNoteDelete,
   MAX_POST_GAME_COMMENTARY_LENGTH,
   MAX_POST_GAME_COMMENTARY_LINES,
   MAX_POST_GAME_UPVOTES,
@@ -147,10 +148,11 @@ const ACK_MEMORY_PER_SEAT = 16;
 const PING_INTERVAL_MS = 1000;
 /**
  * Acked types that succeed without exactly one `act()`, so their `reqId` is remembered once the handler returns
- * (persisted with the next write): `note` (stored on its own, and idempotent anyway) and `spawnBot` (several joins).
+ * (persisted with the next write): `note` (stored on its own, and idempotent anyway), `noteDelete` (stored on its own)
+ * and `spawnBot` (several joins).
  * `leaveShip` isn't here: it frees the seat, whose remembered ids go with it, and closes the sender's sockets.
  */
-const REMEMBER_AFTER: ReadonlySet<GameClientMessage["type"]> = new Set(["note", "spawnBot"]);
+const REMEMBER_AFTER: ReadonlySet<GameClientMessage["type"]> = new Set(["note", "noteDelete", "spawnBot"]);
 /** One handler per message type that isn't social; each returns an error code for the sender, or nothing. */
 type MessageHandlers = {
   [T in RoomMessageType | DirectInputType]: (msg: Extract<GameClientMessage, { type: T }>, sender: Sender) => Promise<string | null | void>;
@@ -1336,7 +1338,8 @@ export class GameRoom extends Server<Env> {
     logRead: async (msg, { connection, playerId }) => {
       if (this.allow(this.readLimiter, playerId) && !this.isBotSeat(playerId)) await this.raiseLogRead(playerId, msg.read, connection);
     },
-    note: (msg, { connection, playerId }) => this.writeNote(playerId, msg.tab, msg.text, connection),
+    note: (msg, { connection, playerId }) => this.writeNote(playerId, (notes) => applyNoteEdit(notes, msg.tab, msg.text, msg.icon), connection),
+    noteDelete: (msg, { connection, playerId }) => this.writeNote(playerId, (notes) => applyNoteDelete(notes, msg.tab), connection),
     setModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     clearModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     action: (msg, { playerId, by, hooks }) => this.queueAction(playerId, by, msg, hooks),
@@ -1842,16 +1845,17 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Sets one tab of a seat's private notes (#503, `applyNoteEdit`), saves them and sends them to the seat's other
-   * connections, never the sender's (it has them) and never another seat. Bot seats keep none. No moderation: only the
-   * writer ever sees them. Last write wins across a seat's devices. Returns an error code, or null when stored.
+   * Changes a seat's private notes (#503: `applyNoteEdit` sets a tab, `applyNoteDelete` removes one), saves them and
+   * sends them to the seat's other connections, never the sender's (it has them) and never another seat. Bot seats keep
+   * none. No moderation: only the writer ever sees them. Last write wins across a seat's devices. Returns an error
+   * code, or null when stored.
    */
-  private async writeNote(seat: PlayerId, tab: number, text: string, from: Connection): Promise<string | null> {
+  private async writeNote(seat: PlayerId, change: (notes: readonly Note[]) => Note[] | null, from: Connection): Promise<string | null> {
     if (this.isBotSeat(seat)) return NOTE_REFUSED;
     if (!this.allow(this.noteLimiter, seat)) {
       return "slow_down";
     }
-    const notes = applyNoteEdit(this.notes.get(seat) ?? [], tab, text);
+    const notes = change(this.notes.get(seat) ?? []);
     if (!notes) return NOTE_REFUSED;
     this.notes.set(seat, notes);
     const msg: GameServerMessage = { type: "notes", notes };

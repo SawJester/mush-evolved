@@ -533,6 +533,20 @@ describe("GameRoom private notes (#503)", () => {
     expect(storage.data.get("notes:p0")).toHaveLength(16);
   });
 
+  it("stores a tab's icon and deletes a tab, telling the seat's other connections", async () => {
+    const { room, storage } = await newRoom();
+    const [a, a2] = [connect(room, "tok0", "a"), connect(room, "tok0", "a2")];
+    await send(room, a, { type: "note", tab: 0, text: "one", icon: "fire" });
+    await send(room, a, { type: "note", tab: 1, text: "two" });
+    expect(storage.data.get("notes:p0")).toEqual([{ text: "one", icon: "fire" }, { text: "two" }]);
+    await send(room, a, { type: "noteDelete", tab: 0 });
+    expect(storage.data.get("notes:p0")).toEqual([{ text: "two" }]);
+    expect(notesOf(a2).at(-1)).toEqual({ type: "notes", notes: [{ text: "two" }] });
+    await send(room, a, { type: "noteDelete", tab: 1 });
+    expect(errors(a).at(-1)).toEqual({ type: "error", message: "note_refused" });
+    expect(storage.data.get("notes:p0")).toEqual([{ text: "two" }]);
+  });
+
   it("keeps nothing for a bot seat", async () => {
     const { room, storage } = await newRoom();
     gameOf(room).players[1]!.isBot = true;

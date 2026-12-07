@@ -7436,3 +7436,9 @@ The owner described the post-game flow in one long message; Claude read the exis
 
 - Asked: move the replay's per-line jump button into the ⋯ menu; make All-seeing a checkbox button like the room log's Room and Personal chips.
 - Done: `MessageMenu` takes `jump` and, in a replay only (`useReplayHud`), lists "Go to the moment this was written" first. `MessageEntry` now takes `menu` (the menu's props) instead of a `tools` node, so it merges the caller's items with the jump into one ⋯; game messages and room log lines get a ⋯ holding only the jump. `JumpButton` is gone; `MessageReplayTools` is now `MessageReplayBadge` (the all-seeing padlock alone). All-seeing draws the check/uncheck icon (`log-chip-box`) in the plain sprite button instead of an outline when on.
+
+## 2026-12-06: Delete and icon buttons for note tabs (#503 follow-up)
+
+- **Decision:** a note tab can be deleted (the later tabs move up one) and can carry an emote as its icon, shown in place of its number. `Note` gained an optional `icon` (an emote id, checked against `EMOTE_SPECS` by `isNoteIcon`); the `note` message now sends the whole tab (text and icon), and a new `noteDelete` message removes one (`applyNoteDelete`). The bin and a label button (the emote picker with `closeOnPick` and a "No icon" choice) sit in the panel's bottom-left corner beside the character count. Deleting a tab with text asks first (`ConfirmPanel`); an empty one goes at once.
+- **Worked:** reusing `writeNote` with a change function for both messages, and the existing emote picker for the icon instead of a new picker.
+- **Needed care:** deletes shift tab indexes, so the client store sends unsent edits before a delete, and a delete made while disconnected is applied to the server's copy on reconnect and sent before the edits made after it. A test edit inserted into three `describe` blocks because its anchor text wasn't unique; verify caught it.

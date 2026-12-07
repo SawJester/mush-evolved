@@ -1,6 +1,6 @@
-// Private notes (#503, notes.ts): up to 16 tabs of at most 4,000 characters, which only grow.
+// Private notes (#503, notes.ts): up to 16 tabs of at most 4,000 characters, each with an optional emote icon.
 import { describe, expect, it } from "vitest";
-import { applyNoteEdit, cleanNotes, MAX_NOTE_LENGTH, MAX_NOTE_TABS, toggleNoteTask, type Note } from "../src/notes.ts";
+import { applyNoteDelete, applyNoteEdit, cleanNotes, MAX_NOTE_LENGTH, MAX_NOTE_TABS, toggleNoteTask, type Note } from "../src/notes.ts";
 
 const tabs = (n: number): Note[] => Array.from({ length: n }, (_, i) => ({ text: `tab ${i}` }));
 
@@ -51,5 +51,24 @@ describe("cleanNotes", () => {
     expect(cleanNotes([null, { text: 3 }, { text: "ok" }])).toEqual([{ text: "" }, { text: "" }, { text: "ok" }]);
     expect(cleanNotes(tabs(MAX_NOTE_TABS + 3))).toHaveLength(MAX_NOTE_TABS);
     expect(cleanNotes([{ text: "a".repeat(MAX_NOTE_LENGTH + 5) }])[0]!.text).toHaveLength(MAX_NOTE_LENGTH);
+  });
+});
+
+describe("note icons and deletes", () => {
+  it("sets an emote id as a tab's icon, clears it when absent, and refuses anything else", () => {
+    expect(applyNoteEdit(tabs(1), 0, "x", "fire")).toEqual([{ text: "x", icon: "fire" }]);
+    expect(applyNoteEdit([{ text: "x", icon: "fire" }], 0, "x")).toEqual([{ text: "x" }]);
+    expect(applyNoteEdit(tabs(1), 0, "x", "not_an_emote")).toBeNull();
+  });
+
+  it("deletes a tab, moving the later ones up, and refuses one that doesn't exist", () => {
+    expect(applyNoteDelete(tabs(3), 1)).toEqual([{ text: "tab 0" }, { text: "tab 2" }]);
+    expect(applyNoteDelete(tabs(1), 0)).toEqual([]);
+    expect(applyNoteDelete(tabs(1), 1)).toBeNull();
+    expect(applyNoteDelete(tabs(1), -1)).toBeNull();
+  });
+
+  it("keeps a stored emote icon and drops one that is no longer an emote", () => {
+    expect(cleanNotes([{ text: "a", icon: "fire" }, { text: "b", icon: "gone" }])).toEqual([{ text: "a", icon: "fire" }, { text: "b" }]);
   });
 });

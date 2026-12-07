@@ -25,6 +25,12 @@ export interface EmotePickerProps {
   triggerClassName?: string;
   /** Where focus goes when the picker closes after a pick (the text box the emotes went into); the trigger otherwise. */
   returnFocus?: React.RefObject<HTMLElement | null>;
+  /** The trigger's picture and name, in place of the Mush icon and "Emotes" (a note tab's icon picker). */
+  trigger?: { icon: string; label: string };
+  /** Close after one pick, for choosing one emote rather than typing several. */
+  closeOnPick?: boolean;
+  /** Offers a "none" button above the emotes, which calls this and closes (clearing a note tab's icon). */
+  clear?: { label: string; onClear: () => void };
 }
 
 /** Each category tab's icon (#523), from the original's art; the category name is its aria-label and tooltip. */
@@ -39,7 +45,7 @@ const CATEGORY_ICONS: Readonly<Record<EmoteCategory, string>> = {
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName, returnFocus }: EmotePickerProps) {
+export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName, returnFocus, trigger, closeOnPick = false, clear }: EmotePickerProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [open, setOpen] = useState(false);
@@ -57,21 +63,33 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
 
   const handlePick = useCallback(
     (emote: Emote, token: string) => {
-      // The picker stays open, so several emotes can go in one after another; Escape, the close button or a click
-      // outside closes it.
+      // Unless `closeOnPick`, the picker stays open, so several emotes can go in one after another; Escape, the close
+      // button or a click outside closes it.
       pickedRef.current = true;
       recordRecentEmote(emote.id);
       onPick(token);
+      if (closeOnPick) handleOpenChange(false);
     },
-    [onPick],
+    [onPick, closeOnPick, handleOpenChange],
+  );
+  const handleClear = useMemo(
+    () =>
+      clear && {
+        label: clear.label,
+        onClear: () => {
+          clear.onClear();
+          handleOpenChange(false);
+        },
+      },
+    [clear, handleOpenChange],
   );
 
   // After a pick, back to the box the emotes went into, so typing carries on there.
   const finalFocus = useCallback(() => (pickedRef.current && returnFocus?.current) || true, [returnFocus]);
 
   const triggerClass = triggerClassName ? `emote-trigger ${triggerClassName}` : "emote-trigger";
-  const triggerLabel = t("emotes.picker.open");
-  const triggerIcon = <img className="emote-trigger-icon" src={MUSH_ICON} alt="" draggable={false} />;
+  const triggerLabel = trigger?.label ?? t("emotes.picker.open");
+  const triggerIcon = <img className="emote-trigger-icon" src={trigger?.icon ?? MUSH_ICON} alt="" draggable={false} />;
 
   if (mobile) {
     return (
@@ -92,7 +110,7 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
                 <Dialog.Title className="emote-sheet-title">{t("emotes.picker.title")}</Dialog.Title>
                 <Dialog.Close className="dialog-header-close" aria-label={t("emotes.picker.close")} />
               </div>
-              <EmotePickerBody searchRef={searchRef} onPick={handlePick} />
+              <EmotePickerBody searchRef={searchRef} onPick={handlePick} clear={handleClear} />
             </Dialog.Popup>
           </Dialog.Portal>
         )}
@@ -119,7 +137,7 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
               initialFocus={searchRef}
               finalFocus={finalFocus}
             >
-              <EmotePickerBody searchRef={searchRef} onPick={handlePick} />
+              <EmotePickerBody searchRef={searchRef} onPick={handlePick} clear={handleClear} />
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>
@@ -131,9 +149,11 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
 function EmotePickerBody({
   searchRef,
   onPick,
+  clear,
 }: {
   searchRef: React.RefObject<HTMLInputElement | null>;
   onPick: (emote: Emote, token: string) => void;
+  clear?: { label: string; onClear: () => void } | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const recent = useRecentEmotes();
@@ -170,6 +190,11 @@ function EmotePickerBody({
           placeholder={t("emotes.picker.search")}
           aria-label={t("emotes.picker.search")}
         />
+        {clear && (
+          <button type="button" className="emote-picker-clear" onClick={clear.onClear}>
+            {clear.label}
+          </button>
+        )}
       </div>
 
       {matches !== null ? (

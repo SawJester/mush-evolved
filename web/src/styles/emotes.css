@@ -129,6 +129,17 @@
 
 .emote-picker-search-wrap {
   flex: none;
+  display: flex;
+  gap: var(--space-1);
+}
+.emote-picker-search-wrap .emote-picker-search {
+  flex: 1;
+  min-width: 0;
+}
+/* "No icon" beside the search box, when the picker chooses one emote (a note tab's icon). */
+button.emote-picker-clear {
+  flex: none;
+  margin: 0;
 }
 
 .emote-picker-search {
