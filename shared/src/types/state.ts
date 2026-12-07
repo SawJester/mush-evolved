@@ -364,13 +364,14 @@ export type HunterTarget = { kind: "ship" } | { kind: "patrol"; id: RoomId } | {
  * The kinds of hunter (owner, 2026-11-12, #388; eMush's `HunterEnum`). Permanent ids: what players see is in the
  * locales (`spider` is the Arack, `dice` the D1000).
  */
-export const HUNTER_TYPES = ["hunter", "spider", "asteroid", "dice", "trax"] as const;
+export const HUNTER_TYPES = ["hunter", "spider", "asteroid", "dice", "trax", "pirate_ship"] as const;
 export type HunterType = (typeof HUNTER_TYPES)[number];
 
 /**
  * A hunter (hunters.ts). `hitChance` (0 to 1) and `target` (null until it picks one) are never sent; only how many
- * hunters have a target is (`PlayerView.hunters.targeting`). `countdown` is an
- * asteroid's cycle changes left before it hits the Daedalus (null for every other kind). Its kind, hp and countdown go
+ * hunters have a target is (`PlayerView.hunters.targeting`). `countdown` is the cycle changes left before an
+ * asteroid hits the Daedalus or a pirate ship sends its boarders (null for every other kind, and for a pirate ship
+ * once it has). Its kind, hp and countdown go
  * to the living in a turret room or flying a patrol ship.
  */
 export interface Hunter {
@@ -380,6 +381,11 @@ export interface Hunter {
   hitChance: number;
   target: HunterTarget | null;
   countdown: number | null;
+  /**
+   * What departed pirates left aboard it (a pirate ship; owner, 2026-12-06, hostiles/actions/depart.ts), as it will float
+   * in space if it is shot down; absent when it holds nothing. Never sent.
+   */
+  loot?: SpaceDebris[];
 }
 
 /** A shared planet's entry, with the id of the finder's planet it came from (never sent: it ties entries to planets). */

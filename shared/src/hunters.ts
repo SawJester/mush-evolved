@@ -9,7 +9,8 @@
 // Other kinds (owner, 2026-11-12, #388; eMush's numbers in `config.hunters.types`): a wave draws its kinds by weight; the
 // Arack stops the ship from jumping (actions/travel.ts, leave_orbit.ts), the D1000 acts three times a cycle and its
 // armor takes 1 off each hit it receives, every Trax follows a jump, and the asteroid doesn't shoot but hits the
-// Daedalus for its hp once its countdown runs out.
+// Daedalus for its hp once its countdown runs out. The pirate ship (owner, 2026-12-06) doesn't shoot either: once its
+// countdown runs out it puts pirates aboard in a bay (`boardingCycle`, hostiles.ts) and stays until no pirates are left aboard (`crewGone`).
 
 import { neronAnnounce } from "./chat.ts";
 import { killPlayer } from "./death.ts";
@@ -80,7 +81,7 @@ export const shootingHunters = (state: Readonly<GameState>): number => state.hun
 
 /**
  * Takes `amount`, less the hunter's armor (the D1000's 1), off its hp; at 0 it is destroyed (removed) and leaves debris
- * in space. Returns whether it was. Mutates a state the caller already cloned.
+ * in space, with any loot it holds (a pirate ship's). Returns whether it was. Mutates a state the caller already cloned.
  */
 export function damageHunter(state: GameState, id: string, amount: number): boolean {
   const hunter = state.hunters.list.find((h) => h.id === id);
@@ -89,6 +90,8 @@ export function damageHunter(state: GameState, id: string, amount: number): bool
   if (hunter.hp > 0) return false;
   state.hunters.list = state.hunters.list.filter((h) => h.id !== id);
   dropDebris(state, state.config.hunters.types[hunter.type].debris);
+  // A pirate ship's loot floats free too, for patrol ships to scrap (owner, 2026-12-06).
+  if (hunter.loot) state.space.push(...hunter.loot);
   return true;
 }
 
@@ -141,15 +144,24 @@ export function huntersCycle(state: GameState, day: number): void {
 
 /**
  * Each hunter's actions, as many as its kind has (the D1000's 3): pick a target, or shoot at it. An asteroid instead
- * counts down, and at 0 hits the Daedalus (`asteroidImpact`).
+ * counts down, and at 0 hits the Daedalus (`asteroidImpact`); a pirate ship counts down, and at 0 boards
+ * (`boardingCycle` in hostiles.ts, run right after: importing hostiles.ts here would make an import cycle).
+ * A pirate ship that has boarded leaves once no pirates are left aboard (`crewGone`), with a NERON announcement and no
+ * debris.
  */
 function huntersAct(state: GameState): void {
   for (const hunter of [...state.hunters.list]) {
     if (state.ship.hull === 0 || state.phase !== "playing") return;
     if (!state.hunters.list.some((h) => h.id === hunter.id)) continue;
+    if (crewGone(state, hunter)) {
+      state.hunters.list = state.hunters.list.filter((h) => h.id !== hunter.id);
+      neronAnnounce(state, "pirateShipLeft");
+      continue;
+    }
     if (hunter.countdown !== null) {
       hunter.countdown = Math.max(0, hunter.countdown - 1);
-      if (hunter.countdown === 0) asteroidImpact(state, hunter);
+      // A boarding kind waits at 0 for `boardingCycle` (hostiles.ts) to put its party aboard.
+      if (hunter.countdown === 0 && !state.config.hunters.types[hunter.type].boarding) asteroidImpact(state, hunter);
       continue;
     }
     for (let i = 0; i < state.config.hunters.types[hunter.type].actions; i++) {
@@ -210,6 +222,15 @@ function asteroidImpact(state: GameState, asteroid: Hunter): void {
   damageShip(state, asteroid.hp);
   dropDebris(state, state.config.hunters.types.asteroid.debris);
   neronAnnounce(state, "asteroidImpact");
+}
+
+/**
+ * Whether a hunter that boards has done so and no hostile of its boarding kind is left aboard (owner, 2026-12-06): any
+ * pirate counts, not only the ones it brought. Dead and departed pirates are gone from `state.hostiles` alike.
+ */
+function crewGone(state: Readonly<GameState>, hunter: Readonly<Hunter>): boolean {
+  const boarding = state.config.hunters.types[hunter.type].boarding;
+  return boarding !== null && hunter.countdown === null && !state.hostiles.some((h) => h.kind === boarding.hostile);
 }
 
 /**

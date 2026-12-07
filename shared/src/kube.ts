@@ -14,6 +14,7 @@ import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { allDoors, breakDoor } from "./doors.ts";
 import { revealHybrid } from "./fruits.ts";
 import { INTRUDER, PIRATE, giveHostileItem, spawnHostile } from "./hostiles.ts";
+import { newHunter } from "./hunters.ts";
 import { contaminate } from "./infection.ts";
 import { ITEM_TYPES, isItemTypeId } from "./itemTypes.ts";
 import { newItemId } from "./items.ts";
@@ -134,6 +135,15 @@ export const KUBE_OPS = {
     arg: "none",
     apply: (state) => {
       spawnHostile(state, PIRATE, HOSTILE_SPAWN_ROOM);
+      return null;
+    },
+  },
+  // A pirate ship among the hunters (owner, 2026-12-06), which no wave draws yet: it boards pirates 2 cycle changes on.
+  spawnPirateShip: {
+    group: "hostiles",
+    arg: "none",
+    apply: (state) => {
+      state.hunters.list.push(newHunter(state, "pirate_ship"));
       return null;
     },
   },

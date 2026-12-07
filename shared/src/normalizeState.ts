@@ -1113,6 +1113,7 @@ export function normalizeHunter(raw: Partial<Hunter>): Hunter {
     hitChance: need(raw, "hitChance", t),
     target: orNull(need(raw, "target", t), normalizeHunterTarget),
     countdown: added(raw, "countdown", null),
+    loot: opt(raw.loot, (loot) => loot.map(normalizeDebris)),
   });
 }
 

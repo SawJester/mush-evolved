@@ -4,6 +4,7 @@ import { ACTIONS } from "../src/actions.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { DRONE_UPGRADES, droneChance } from "../src/drones.ts";
 import { startFire } from "../src/fire.ts";
+import { newHunter } from "../src/hunters.ts";
 import { MICROWAVE_ITEM, SUPPORT_DRONE_ITEM } from "../src/itemIds.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { GameConfig, GameState, ItemState } from "../src/types.ts";
@@ -311,7 +312,7 @@ describe("drone upgrades: Sensor", () => {
     const rooms = new Set<string>();
     for (let seed = 1; seed <= 20; seed++) {
       const s = ship(quiet(), seed);
-      s.hunters.list.push({ id: "h1", hp: 5, target: null, misses: 0 });
+      s.hunters.list.push({ ...newHunter(s, "hunter"), hp: 5 });
       const drone = addDrone(s, "CORRIDOR_A", { upgrades: ["sensor"] });
       rooms.add(stepOf(s, drone.id));
     }

@@ -278,11 +278,12 @@ describe("shooting from a turret", () => {
       list: [{ id: "h1", type: "hunter", hp: 6, countdown: null }],
       merchants: [],
       turrets: expect.objectContaining({ [TURRET]: 2, "LASER_TURRET_B_2:TURRET_COMMAND": 4 }),
+      hostilesAboard: 0,
     });
     expect(Object.keys(viewFor(s, "p0").hunters.turrets!)).toHaveLength(6);
-    expect(viewFor(s, "p2").hunters).toEqual({ count: 1, targeting: 0, list: null, merchants: null, turrets: null });
+    expect(viewFor(s, "p2").hunters).toEqual({ count: 1, targeting: 0, list: null, merchants: null, turrets: null, hostilesAboard: 0 });
     player(s, "p1").alive = false;
-    expect(viewFor(s, "p1").hunters).toEqual({ count: 1, targeting: 0, list: null, merchants: null, turrets: null });
+    expect(viewFor(s, "p1").hunters).toEqual({ count: 1, targeting: 0, list: null, merchants: null, turrets: null, hostilesAboard: 0 });
   });
 
   it("parses from the wire", () => {

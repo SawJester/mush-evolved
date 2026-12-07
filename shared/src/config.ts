@@ -242,6 +242,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
         names: ["Steve", "Bob", "Jack", "Butch", "Xor", "G"],
         inventorySlots: 3,
         move: { cost: { ap: 1 } },
+        // Owner, 2026-12-06: a full pirate in a bay leaves aboard a pirate ship for 2 AP (hostiles/actions/depart.ts).
+        depart: { cost: { ap: 2 } },
       },
     },
   },
@@ -607,11 +609,16 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     // doesn't shoot: 6 cycle changes after it arrives it hits the Daedalus for its hp, through the shield.
     // Debris (owner, 2026-11-21, #422): eMush's table per kind, weights by piece count (index = count) and by item.
     types: {
-      hunter: { hp: 6, damage: [2, 4], hitChance: 0.8, actions: 1, armor: 0, cost: 10, weight: 10, fromDay: 1, maxPerWave: null, follows: "share", countdown: null, debris: { count: [0, 2, 1], types: { metal_scraps: 2, space_capsule: 1, plastic_scraps: 1 } } },
-      spider: { hp: 6, damage: [1, 3], hitChance: 0.4, actions: 1, armor: 0, cost: 20, weight: 1, fromDay: 5, maxPerWave: 2, follows: "share", countdown: null, debris: { count: [0, 2, 1], types: { metal_scraps: 2, space_capsule: 2, plastic_scraps: 1 } } },
-      asteroid: { hp: 20, damage: [0, 0], hitChance: 1, actions: 0, armor: 0, cost: 25, weight: 1, fromDay: 5, maxPerWave: 2, follows: "never", countdown: 6, debris: { count: [0, 2, 1, 1], types: { metal_scraps: 2, space_capsule: 1 } } },
-      dice: { hp: 30, damage: [3, 6], hitChance: 0.6, actions: 3, armor: 1, cost: 30, weight: 1, fromDay: 10, maxPerWave: 1, follows: "never", countdown: null, debris: { count: [0, 2, 1, 1, 1], types: { metal_scraps: 2, space_capsule: 2, plastic_scraps: 1 } } },
-      trax: { hp: 10, damage: [2, 3], hitChance: 0.5, actions: 1, armor: 0, cost: 20, weight: 2, fromDay: 5, maxPerWave: 2, follows: "all", countdown: null, debris: { count: [0, 2, 1, 1], types: { metal_scraps: 2, space_capsule: 1, plastic_scraps: 1 } } },
+      hunter: { hp: 6, damage: [2, 4], hitChance: 0.8, actions: 1, armor: 0, cost: 10, weight: 10, fromDay: 1, maxPerWave: null, follows: "share", countdown: null, boarding: null, debris: { count: [0, 2, 1], types: { metal_scraps: 2, space_capsule: 1, plastic_scraps: 1 } } },
+      spider: { hp: 6, damage: [1, 3], hitChance: 0.4, actions: 1, armor: 0, cost: 20, weight: 1, fromDay: 5, maxPerWave: 2, follows: "share", countdown: null, boarding: null, debris: { count: [0, 2, 1], types: { metal_scraps: 2, space_capsule: 2, plastic_scraps: 1 } } },
+      asteroid: { hp: 20, damage: [0, 0], hitChance: 1, actions: 0, armor: 0, cost: 25, weight: 1, fromDay: 5, maxPerWave: 2, follows: "never", countdown: 6, boarding: null, debris: { count: [0, 2, 1, 1], types: { metal_scraps: 2, space_capsule: 1 } } },
+      dice: { hp: 30, damage: [3, 6], hitChance: 0.6, actions: 3, armor: 1, cost: 30, weight: 1, fromDay: 10, maxPerWave: 1, follows: "never", countdown: null, boarding: null, debris: { count: [0, 2, 1, 1, 1], types: { metal_scraps: 2, space_capsule: 2, plastic_scraps: 1 } } },
+      trax: { hp: 10, damage: [2, 3], hitChance: 0.5, actions: 1, armor: 0, cost: 20, weight: 2, fromDay: 5, maxPerWave: 2, follows: "all", countdown: null, boarding: null, debris: { count: [0, 2, 1, 1], types: { metal_scraps: 2, space_capsule: 1, plastic_scraps: 1 } } },
+      // Pirate ship (owner, 2026-12-06): 6 hp, never shoots; 2 cycle changes after it arrives it puts 2 pirates aboard
+      // together in one of the four bays, then stays in the fight without boarding again. Not drawn in waves yet
+      // (weight 0): only tests and the Superkube's `spawnPirateShip` make one. Its follows and debris are Claude's
+      // placeholders (the asteroid's "never", the basic hunter's debris), not decided.
+      pirate_ship: { hp: 6, damage: [0, 0], hitChance: 1, actions: 0, armor: 0, cost: 0, weight: 0, fromDay: 1, maxPerWave: null, follows: "never", countdown: 2, boarding: { hostile: "pirate", count: 2, rooms: ["SPACESHIP_BAY_A", "SPACESHIP_BAY_AA", "SPACESHIP_BAY_B", "ICARUS"] }, debris: { count: [0, 2, 1], types: { metal_scraps: 2, space_capsule: 1, plastic_scraps: 1 } } },
     },
   },
   turrets: { cost: { ap: 1 }, chance: 0.3, failureMultiplier: 1.25, damage: [2, 4], charges: 4, rechargePerCycle: 1 },

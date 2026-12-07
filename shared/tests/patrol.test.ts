@@ -367,8 +367,8 @@ describe("shooting from a patrol ship", () => {
 
   it("the pilot sees each hunter's hp but no turret's charges; nobody on the ground does", () => {
     const s = flying();
-    expect(viewFor(s, "p0").hunters).toEqual({ count: 2, targeting: 0, list: [{ id: "h1", type: "hunter", hp: 6, countdown: null }, { id: "h2", type: "hunter", hp: 6, countdown: null }], merchants: [], turrets: null });
-    expect(viewFor(s, "p1").hunters).toEqual({ count: 2, targeting: 0, list: null, merchants: null, turrets: null });
+    expect(viewFor(s, "p0").hunters).toEqual({ count: 2, targeting: 0, list: [{ id: "h1", type: "hunter", hp: 6, countdown: null }, { id: "h2", type: "hunter", hp: 6, countdown: null }], merchants: [], turrets: null, hostilesAboard: 0 });
+    expect(viewFor(s, "p1").hunters).toEqual({ count: 2, targeting: 0, list: null, merchants: null, turrets: null, hostilesAboard: 0 });
   });
 
   it("parses from the wire", () => {
