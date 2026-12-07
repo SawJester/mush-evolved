@@ -36,7 +36,7 @@ import { fireCycle, ignitePending, isGardenProtected, isOnFire } from "./fire.ts
 import { alertsFor, brokenDoors, doorsDetected, fireReported } from "./reports.ts";
 import { incidentsCycle } from "./incidents.ts";
 import { initNpc, newNpcState, npcCycle } from "./npcs.ts";
-import { hostileCycle, hostilesHere } from "./hostiles.ts";
+import { boardingCycle, hostileCycle, hostilesHere } from "./hostiles.ts";
 import { catArrival } from "./schrodinger.ts";
 import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { teleport, teleportBlocked } from "./kube.ts";
@@ -819,6 +819,7 @@ function advanceCycle(state: GameState, at?: number): void {
   const { day } = dayOf(state);
   arriveShip(state);
   huntersCycle(state, day);
+  boardingCycle(state);
   merchantsCycle(state);
   // A fire acts in the cycle it starts.
   neronParticipationCycle(state);

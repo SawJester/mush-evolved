@@ -10,12 +10,11 @@
 // Arack stops the ship from jumping (actions/travel.ts, leave_orbit.ts), the D1000 acts three times a cycle and its
 // armor takes 1 off each hit it receives, every Trax follows a jump, and the asteroid doesn't shoot but hits the
 // Daedalus for its hp once its countdown runs out. The pirate ship (owner, 2026-12-06) doesn't shoot either: once its
-// countdown runs out it puts pirates aboard in a bay (`board`) and stays until no pirates are left aboard (`crewGone`).
+// countdown runs out it puts pirates aboard in a bay (`boardingCycle`, hostiles.ts) and stays until no pirates are left aboard (`crewGone`).
 
 import { neronAnnounce } from "./chat.ts";
 import { killPlayer } from "./death.ts";
 import { scaleByActivity } from "./difficulty.ts";
-import { spawnHostile } from "./hostiles.ts";
 import { newItemId, sameContainer } from "./items.ts";
 import { isItemTypeId } from "./itemTypes.ts";
 import { logPublic } from "./log.ts";
@@ -145,7 +144,8 @@ export function huntersCycle(state: GameState, day: number): void {
 
 /**
  * Each hunter's actions, as many as its kind has (the D1000's 3): pick a target, or shoot at it. An asteroid instead
- * counts down, and at 0 hits the Daedalus (`asteroidImpact`); a pirate ship counts down, and at 0 boards (`board`).
+ * counts down, and at 0 hits the Daedalus (`asteroidImpact`); a pirate ship counts down, and at 0 boards
+ * (`boardingCycle` in hostiles.ts, run right after: importing hostiles.ts here would make an import cycle).
  * A pirate ship that has boarded leaves once no pirates are left aboard (`crewGone`), with a NERON announcement and no
  * debris.
  */
@@ -160,10 +160,8 @@ function huntersAct(state: GameState): void {
     }
     if (hunter.countdown !== null) {
       hunter.countdown = Math.max(0, hunter.countdown - 1);
-      if (hunter.countdown === 0) {
-        if (state.config.hunters.types[hunter.type].boarding) board(state, hunter);
-        else asteroidImpact(state, hunter);
-      }
+      // A boarding kind waits at 0 for `boardingCycle` (hostiles.ts) to put its party aboard.
+      if (hunter.countdown === 0 && !state.config.hunters.types[hunter.type].boarding) asteroidImpact(state, hunter);
       continue;
     }
     for (let i = 0; i < state.config.hunters.types[hunter.type].actions; i++) {
@@ -224,19 +222,6 @@ function asteroidImpact(state: GameState, asteroid: Hunter): void {
   damageShip(state, asteroid.hp);
   dropDebris(state, state.config.hunters.types.asteroid.debris);
   neronAnnounce(state, "asteroidImpact");
-}
-
-/**
- * A pirate ship's countdown ran out (owner, 2026-12-06): its kind's boarders appear together in one room drawn from
- * its `boarding.rooms`, and it stays in the fight with no countdown, never boarding again. NERON tells the whole crew,
- * without saying where (owner, 2026-12-06).
- */
-function board(state: GameState, ship: Hunter): void {
-  const boarding = state.config.hunters.types[ship.type].boarding!;
-  const room = boarding.rooms[rollInt(state, boarding.rooms.length)]!;
-  for (let i = 0; i < boarding.count; i++) spawnHostile(state, boarding.hostile, room);
-  ship.countdown = null;
-  neronAnnounce(state, "piratesBoarded");
 }
 
 /**

@@ -3,7 +3,9 @@
 // and its numbers in `config.hostiles.kinds`. They are kept apart from `players`, so victory, crew-size scaling, morale
 // and the views' crew lists never count them. For now only tests and the Superkube make one (no natural spawn).
 
+import { neronAnnounce } from "./chat.ts";
 import { logPublic, withoutActor } from "./log.ts";
+import { rollInt } from "./rng.ts";
 import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { HOSTILE_ID_PREFIX, hostileWho, type HostileNpc, type HostileState } from "./hostiles/hostile.ts";
 import { INTRUDER, Intruder } from "./hostiles/intruder.ts";
@@ -30,6 +32,24 @@ let kinds: Readonly<Record<string, HostileNpc>> | undefined;
 export const hostileKinds = (): Readonly<Record<string, HostileNpc>> => (kinds ??= { [INTRUDER]: new Intruder(), [PIRATE]: new Pirate() });
 
 export const isHostileKind = (kind: string): boolean => Object.hasOwn(hostileKinds(), kind);
+
+/**
+ * At each cycle change, right after the hunters act (rules.ts): every hunter whose countdown has run out and that has a
+ * `boarding` party (the pirate ship; owner, 2026-12-06) puts it aboard, all together in one room drawn from its
+ * `boarding.rooms`, and stays in the fight with no countdown, never boarding again. NERON tells the whole crew, without
+ * saying where. Here rather than in hunters.ts, which can't import this module without an import cycle. Mutates a
+ * state the caller already cloned.
+ */
+export function boardingCycle(state: GameState): void {
+  for (const ship of state.hunters.list) {
+    const boarding = state.config.hunters.types[ship.type].boarding;
+    if (!boarding || ship.countdown !== 0) continue;
+    const room = boarding.rooms[rollInt(state, boarding.rooms.length)]!;
+    for (let i = 0; i < boarding.count; i++) spawnHostile(state, boarding.hostile, room);
+    ship.countdown = null;
+    neronAnnounce(state, "piratesBoarded");
+  }
+}
 
 /** Makes a hostile of `kind` in `room` and returns it. Mutates a state the caller already cloned. */
 export function spawnHostile(state: GameState, kind: string, room: RoomId): HostileState {

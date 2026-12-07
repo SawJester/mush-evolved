@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
 import { ARACK_AROUND } from "../src/actions/action.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
+import { boardingCycle } from "../src/hostiles.ts";
 import { damageHunter, huntersCycle, newHunter } from "../src/hunters.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { type Action, type GameConfig, type GameState, HUNTER_TYPES, type HunterType } from "../src/types.ts";
@@ -246,6 +247,11 @@ describe("the Trax", () => {
 
 describe("the pirate ship (owner, 2026-12-06)", () => {
   const BAYS = ["SPACESHIP_BAY_A", "SPACESHIP_BAY_AA", "SPACESHIP_BAY_B", "ICARUS"];
+  /** The hunters act, then boarding parties go aboard, as at a cycle change (rules.ts). */
+  const cycle = (s: GameState) => {
+    huntersCycle(s, 5);
+    boardingCycle(s);
+  };
 
   it("6 hp, never shoots, and boards 2 pirates in one of the four bays after 2 cycle changes; no wave draws it", () => {
     const k = DEFAULT_CONFIG.hunters.types.pirate_ship;
@@ -255,7 +261,7 @@ describe("the pirate ship (owner, 2026-12-06)", () => {
   it("counts down without aiming or shooting, seen as a boarding countdown in a turret room", () => {
     const s = ship(["pirate_ship"]);
     const { hull } = s.ship;
-    huntersCycle(s, 5);
+    cycle(s);
     expect(s.hunters.list[0]).toMatchObject({ target: null, countdown: 1 });
     expect([s.ship.hull, s.hostiles]).toEqual([hull, []]);
     expect(viewFor(s, "p1").hunters.list).toEqual([{ id: s.hunters.list[0]!.id, type: "pirate_ship", hp: 6, countdown: 1 }]);
@@ -267,8 +273,8 @@ describe("the pirate ship (owner, 2026-12-06)", () => {
       const s = createGame(makeSeats(3), testConfig(), seed);
       s.hunters.list.push(newHunter(s, "pirate_ship"));
       const { hull } = s.ship;
-      huntersCycle(s, 5);
-      huntersCycle(s, 5);
+      cycle(s);
+      cycle(s);
       expect(s.hostiles.map((h) => h.kind)).toEqual(["pirate", "pirate"]);
       expect(s.hostiles[0]!.room).toBe(s.hostiles[1]!.room);
       expect(BAYS).toContain(s.hostiles[0]!.room);
@@ -277,8 +283,8 @@ describe("the pirate ship (owner, 2026-12-06)", () => {
       expect(s.ship.hull).toBe(hull);
       // NERON tells everyone, without saying where (owner, 2026-12-06).
       expect(s.chat.filter((m) => m.channel === "announcements" && m.system?.key === "piratesBoarded").map((m) => m.system?.params ?? {})).toEqual([{}]);
-      huntersCycle(s, 5);
-      huntersCycle(s, 5);
+      cycle(s);
+      cycle(s);
       expect(s.hostiles.filter((h) => h.kind === "pirate")).toHaveLength(2);
     }
     expect([...rooms].sort()).toEqual([...BAYS].sort());
@@ -286,10 +292,10 @@ describe("the pirate ship (owner, 2026-12-06)", () => {
 
   it("shot down before its countdown runs out, it boards nobody", () => {
     const s = ship(["pirate_ship"]);
-    huntersCycle(s, 5);
+    cycle(s);
     damageHunter(s, s.hunters.list[0]!.id, 100);
-    huntersCycle(s, 5);
-    huntersCycle(s, 5);
+    cycle(s);
+    cycle(s);
     expect([s.hunters.list, s.hostiles]).toEqual([[], []]);
   });
 });
