@@ -492,7 +492,15 @@ export interface PlayerView {
    * you are alive in a turret room. Otherwise null.
    */
   /** `targeting`: how many of `count` have picked a target (public, like the count; owner, 2026-12-05). Asteroids never do. */
-  hunters: { count: number; targeting: number; list: HunterView[] | null; merchants: MerchantTargetView[] | null; turrets: Record<string, number> | null };
+  hunters: {
+    count: number;
+    targeting: number;
+    list: HunterView[] | null;
+    merchants: MerchantTargetView[] | null;
+    turrets: Record<string, number> | null;
+    /** How many hostile NPCs (hostiles.ts) are aboard, every kind, to everyone like `count` (owner, 2026-12-06). Never where. */
+    hostilesAboard: number;
+  };
   /**
    * Reports of the expeditions you went on, oldest first, while you are alive (owner, 2026-10-31): nobody else's, and
    * without the members' seat ids (the crew is by character).

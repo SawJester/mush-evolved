@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { HOSTILE_ATTACK, INTRUDER, PIRATE, giveHostileItem, hostileItems, hostileKinds, spawnHostile } from "../src/hostiles.ts";
+import { damageHunter, newHunter } from "../src/hunters.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import type { GameConfig, GameState, ItemState } from "../src/types.ts";
 import type { DeepPartial } from "./support.ts";
@@ -67,8 +68,9 @@ function answer(s: GameState, id: string): { key: string; item: unknown } | unde
 
 describe("pirates", () => {
   it("pins its placeholder numbers and names: the intruder's, with names", () => {
-    const { names, ...stats } = base.hostiles.kinds[PIRATE]!;
+    const { names, depart, ...stats } = base.hostiles.kinds[PIRATE]!;
     expect(names).toEqual(NAMES);
+    expect(depart).toEqual({ cost: { ap: 2 } });
     expect(stats).toEqual(base.hostiles.kinds[INTRUDER]);
   });
 
@@ -315,5 +317,104 @@ describe("pirates", () => {
       arm(s, id, "ncc_lens");
       expect(odds(gun)).toBeCloseTo(Math.min(0.99, base * s.config.sniperHelmet.crewAccuracyFactor * s.config.nccLens.crewAccuracyFactor));
     });
+  });
+});
+
+describe("departing aboard a pirate ship (owner, 2026-12-06)", () => {
+  const BAY = "SPACESHIP_BAY_B";
+
+  /** A pirate in Bravo Bay with p0 beside it, holding `items` items (3 fills it), and a pirate ship out there unless `noShip`. */
+  function bay(items: number, noShip = false): { s: GameState; id: string } {
+    const { s, id } = ship();
+    pirate(s, id)!.room = BAY;
+    player(s, "p0").room = BAY;
+    for (let i = 0; i < items; i++) arm(s, id, "knife");
+    if (!noShip) s.hunters.list.push(newHunter(s, "pirate_ship"));
+    return { s, id };
+  }
+
+  it("full, in a bay, with a pirate ship out there, it leaves with what it holds for 2 AP, before fighting anyone", () => {
+    const { s, id } = bay(3);
+    const held = hostileItems(s, pirate(s, id)!).map((i) => i.id);
+    const from = s.log.length;
+    const next = nextCycle(s);
+    expect(pirate(next, id)).toBeUndefined();
+    expect(next.items.filter((i) => held.includes(i.id))).toEqual([]);
+    expect(next.log.slice(from).filter((e) => e.params?.hostile === PIRATE).map((e) => [e.key, e.room])).toEqual([["hostileDeparted", BAY]]);
+    expect(player(next, "p0").hp).toBe(99);
+  });
+
+  it("stays without a full inventory, a pirate ship, a bay or 2 AP", () => {
+    const cases: Array<(s: GameState, id: string) => void> = [
+      (s, id) => void s.items.splice(s.items.findIndex((i) => i.at.kind === "hostile" && i.at.id === id), 1),
+      (s) => void (s.hunters.list = []),
+      (s, id) => void (pirate(s, id)!.room = ROOM),
+      // It gets back 1 AP at the cycle change: short of the 2.
+      (s, id) => void (pirate(s, id)!.ap = 0),
+    ];
+    for (const change of cases) {
+      const { s, id } = bay(3);
+      change(s, id);
+      expect(pirate(nextCycle(s), id)).toBeDefined();
+    }
+  });
+
+  it("any pirate ship will do, also one still counting down", () => {
+    const { s, id } = bay(3);
+    expect(s.hunters.list[0]!.countdown).toBe(2);
+    expect(pirate(nextCycle(s), id)).toBeUndefined();
+  });
+
+  it("its loot goes aboard the oldest pirate ship, a growing plant as an empty hydropot, and nobody is sent it", () => {
+    const { s, id } = bay(2);
+    const pot: ItemState = { id: `tree_pot-${s.nextItemId++}`, type: "tree_pot", at: { kind: "room", id: BAY }, plant: { species: "fruit_banana", age: null, thirst: 0, sick: false } };
+    s.items.push(pot);
+    expect(giveHostileItem(s, pirate(s, id)!, pot)).toBe(true);
+    s.hunters.list.push(newHunter(s, "pirate_ship"));
+    const [oldest, newest] = s.hunters.list.map((h) => h.id);
+    const next = nextCycle(s);
+    const ship = (hid: string) => next.hunters.list.find((h) => h.id === hid)!;
+    expect(ship(oldest!).loot!.map((i) => i.type).sort()).toEqual(["knife", "knife", "tree_pot"]);
+    expect(ship(oldest!).loot!.find((i) => i.type === "tree_pot")).toEqual({ id: pot.id, type: "tree_pot" });
+    expect(ship(newest!).loot).toBeUndefined();
+    for (const p of ["p0", "p1", "p2"]) expect(JSON.stringify(viewFor(next, p))).not.toContain(pot.id);
+  });
+
+  it("shot down, a pirate ship leaves its loot in space with its usual debris, for scrapping", () => {
+    const { s } = bay(3);
+    const next = nextCycle(s);
+    const ship = next.hunters.list[0]!;
+    const loot = ship.loot!;
+    expect(loot).toHaveLength(3);
+    expect(damageHunter(next, ship.id, 100)).toBe(true);
+    expect(next.space.slice(-3)).toEqual(loot);
+    const debris = Object.keys(next.config.hunters.types.pirate_ship.debris.types);
+    for (const d of next.space.slice(0, -3)) expect(debris).toContain(d.type);
+  });
+
+  it("a pirate ship that has boarded leaves at the cycle change once no pirate is aboard, and NERON says so", () => {
+    const { s, id } = bay(0);
+    s.hunters.list[0]!.countdown = null;
+    let next = nextCycle(s);
+    expect(next.hunters.list.map((h) => h.type)).toEqual(["pirate_ship"]);
+    next.hostiles = next.hostiles.filter((h) => h.id !== id);
+    next = nextCycle(next);
+    expect(next.hunters.list).toEqual([]);
+    expect(next.space).toEqual([]);
+    expect(next.chat.filter((m) => m.channel === "announcements" && m.system?.key === "pirateShipLeft")).toHaveLength(1);
+  });
+
+  it("how many hostiles are aboard goes to everyone, the dead included; never where", () => {
+    const { s, id } = bay(0);
+    spawnHostile(s, INTRUDER, ROOM);
+    player(s, "p2").alive = false;
+    for (const p of ["p0", "p1", "p2"]) expect(viewFor(s, p).hunters.hostilesAboard).toBe(2);
+    expect(viewFor(s, "p1").hostiles.map((h) => h.id)).not.toContain(id);
+  });
+
+  it("a pirate ship still counting down doesn't leave, though no pirate is aboard yet", () => {
+    const { s, id } = bay(0);
+    s.hostiles = s.hostiles.filter((h) => h.id !== id);
+    expect(nextCycle(s).hunters.list.map((h) => [h.type, h.countdown])).toEqual([["pirate_ship", 1]]);
   });
 });

@@ -140,6 +140,12 @@ describe("cheat room", () => {
       expect(pirate!.name).toEqual(expect.any(String));
     });
 
+    it("spawns a pirate ship among the hunters, with its boarding countdown", () => {
+      const { s, p } = inRoom();
+      const next = ok(kube(s, p, "spawnPirateShip"));
+      expect(next.hunters.list.slice(-1)).toMatchObject([{ type: "pirate_ship", hp: 6, countdown: 2 }]);
+    });
+
     it("gives the newest hostile an item, up to its slots; refused with none aboard", () => {
       const { s, p } = inRoom();
       expect(kube(s, p, "armHostile", "blaster")).toMatchObject({ ok: false, error: "no_hostile" });

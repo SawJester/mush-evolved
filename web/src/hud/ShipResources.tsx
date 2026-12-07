@@ -9,10 +9,10 @@ import { CrewBar, type CrewProps } from "./CrewBar.tsx";
 import { TitleChip, TitlesChip } from "./TitleChip.tsx";
 
 const SHIP_COUNTERS = ["oxygen", "fuel", "hull", "plasmaShield"] as const;
-const ALERT_COUNTERS = ["hunters", "fires", "alerts", "doors"] as const;
+const ALERT_COUNTERS = ["hunters", "hostiles", "fires", "alerts", "doors"] as const;
 type CounterId = (typeof SHIP_COUNTERS)[number] | (typeof ALERT_COUNTERS)[number];
-/** How many hunters there are and how many have a target (`view.hunters`, passed whole so it keeps its identity). */
-type Hunters = Pick<PlayerView["hunters"], "count" | "targeting">;
+/** How many hunters there are, how many have a target, and how many hostiles are aboard (`view.hunters`, passed whole so it keeps its identity). */
+type Hunters = Pick<PlayerView["hunters"], "count" | "targeting" | "hostilesAboard">;
 
 /**
  * The ship card (in the desktop top bar, and ShipOverlay on phones) with the ship's resource counters, how many hunters
@@ -23,7 +23,8 @@ type Hunters = Pick<PlayerView["hunters"], "count" | "targeting">;
  * reported ones (owner, 2026-11-14, #444). The Gravity Simulator has its own alert icon, like the Sol link, while gravity
  * is down (`alerts.gravity`, eMush's `no_gravity` and `gravity_reboot`; owner, 2026-11-22). Broken doors are a section of
  * their own (`door.png`), shown only while a door is broken (owner, 2026-12-03). A report never names the project that
- * detected it (owner, 2026-12-03: too verbose).
+ * detected it (owner, 2026-12-03: too verbose). Hostiles count the hostile NPCs aboard, every kind, never where
+ * (`hunters.hostilesAboard`, `in_game.png`; owner, 2026-12-06).
  */
 export function ShipResources({
   ship,
@@ -130,19 +131,19 @@ export function AlertRow({
 }
 
 /**
- * Phones: the count on the ship button's badge. Every hunter, fire, broken piece of equipment and broken door, plus one
+ * Phones: the count on the ship button's badge. Every hunter, hostile aboard, fire, broken piece of equipment and broken door, plus one
  * each for the Gravity Simulator while it is off and the Sol link while it is down: one per alert the card lists.
  */
 export const alertTotal = (hunters: Hunters, alerts: PlayerView["alerts"], solLinked: boolean): number =>
-  hunters.count + alerts.fires + alertCount(alerts) + alerts.doors + (alerts.gravity !== null ? 1 : 0) + (solLinked ? 0 : 1);
+  hunters.count + hunters.hostilesAboard + alerts.fires + alertCount(alerts) + alerts.doors + (alerts.gravity !== null ? 1 : 0) + (solLinked ? 0 : 1);
 
 /**
- * Whether the alarm is on: a hunter with a target, a fire, no link to Sol, or a reported breakdown of alarm equipment
+ * Whether the alarm is on: a hunter with a target, a hostile aboard (owner, 2026-12-06), a fire, no link to Sol, or a reported breakdown of alarm equipment
  * (`ALARM_EQUIPMENT`: an oxygen tank or the emergency reactor). Hunters with no target yet, broken doors and other
  * broken equipment leave it calm (owner, 2026-12-05).
  */
 export const alarmOn = (hunters: Hunters, alerts: PlayerView["alerts"], solLinked: boolean): boolean =>
-  hunters.targeting > 0 || alerts.fires > 0 || !solLinked || alarmBreakdownReported(alerts);
+  hunters.targeting > 0 || hunters.hostilesAboard > 0 || alerts.fires > 0 || !solLinked || alarmBreakdownReported(alerts);
 
 /**
  * The alert counters (broken doors only while one is broken), then the Gravity Simulator's icon while gravity is off and
@@ -229,12 +230,14 @@ function Counter({
           ? String(alerts.doors)
           : id === "hunters"
             ? String(hunters.count)
-            : `${ship[id]}/${ship.max[id]}`;
+            : id === "hostiles"
+              ? String(hunters.hostilesAboard)
+              : `${ship[id]}/${ship.max[id]}`;
   // No fixed-width slot: one sized for the widest reading left a gap after a short value (55/100). Tabular figures keep
   // a value's width steady until its digit count changes, which is rare.
   // Nothing to report (no hunters, no fires, no alerts) is muted. Values get no warning colour: no thresholds are decided (owner, 2026-11-12).
-  const alert = id === "fires" || id === "alerts" || id === "doors" || id === "hunters";
-  const empty = (id === "hunters" && hunters.count === 0) || (id === "fires" && alerts.fires === 0) || (id === "alerts" && alertCount(alerts) === 0);
+  const alert = id === "fires" || id === "alerts" || id === "doors" || id === "hunters" || id === "hostiles";
+  const empty = (id === "hunters" && hunters.count === 0) || (id === "hostiles" && hunters.hostilesAboard === 0) || (id === "fires" && alerts.fires === 0) || (id === "alerts" && alertCount(alerts) === 0);
   return (
     <li className={empty ? "empty" : undefined}>
       {/* A popover, not a tooltip, so a tap opens it on phones (touch has no hover). */}

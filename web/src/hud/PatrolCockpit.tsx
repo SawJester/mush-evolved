@@ -3,7 +3,7 @@
 // ship, drawn with its docked sprite, sits in the upper right with its nose to the lower left; the star field streams
 // the other way to show the speed. The hunter you aim at is drawn large just ahead of the ship's nose, inside a reticle;
 // the rest wait in the lower left as one small sprite per kind with a count (so 99 hunters take the room of one), and
-// pressing a kind's sprite aims at the next hunter of that kind. An asteroid's readout adds its impact countdown. Both your ship and the targeted hunter show their name, a stack of shield icons and
+// pressing a kind's sprite aims at the next hunter of that kind. An asteroid's readout adds its impact countdown, a pirate ship's its boarding countdown. Both your ship and the targeted hunter show their name, a stack of shield icons and
 // their hp underneath the sprite. The ship and the hunters each weave on their own beat, the ship a moment behind, so it
 // reads as a chase. The bar under the scene (a TechnoBox) has the ship's charges at the top (the number centred, the charges alternating left and right of it), Shoot flanked
 // by the two target-cycling arrow buttons (a patrol ship only; the Pasiphae can't shoot), and the ship's other actions
@@ -177,7 +177,7 @@ export function SpaceScene({ view, className, label, craft, charges, shootFor, o
             ) : (
               <CraftReadout name={t("turret.hunter", { kind: t(`turret.kinds.${target.type as HunterView["type"]}`), index: formation.numbers[target.id] ?? 1 })} hp={target.hp} />
             )}
-            {target.countdown !== null && <span>{t("turret.countdown", { count: target.countdown })}</span>}
+            {target.countdown !== null && <span>{t(target.type === "pirate_ship" ? "turret.boarding" : "turret.countdown", { count: target.countdown })}</span>}
           </div>
         )}
         {pack.length > 0 && (
