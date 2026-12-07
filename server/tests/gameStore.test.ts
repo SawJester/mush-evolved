@@ -156,6 +156,94 @@ describe("GameStore", () => {
     expect(page.games).toHaveLength(MAX_GAMES_PAGE);
     expect(page.next).not.toBeNull();
   });
+
+  it("stores commentary and upvotes from listing and later submissions, joinable to accounts, without leaking them publicly (#634)", async () => {
+    const ann = await account("Ann");
+    const bob = await account("Bob");
+    const g = game();
+    endGame(g, "humans", "sol");
+    const preListing = new Map([["p0", { commentary: "Early gg", upvotes: ["p1"] }]]);
+    const entry = finishedEntry(g, context(g, { roomId: "pg-1", accounts: { p0: ann, p1: bob }, postGame: preListing }))!;
+    await store.recordFinished(entry);
+    // Repeat listing write is idempotent.
+    await store.recordFinished(entry);
+
+    // Later post-end submission from p1, plus an idempotent retry and an empty submission.
+    await store.recordPostGame("pg-1", "p1", { commentary: "Great teamwork!", upvotes: ["p0"] });
+    await store.recordPostGame("pg-1", "p1", { commentary: "Should not overwrite", upvotes: ["p0"] });
+    await store.recordPostGame("pg-1", "p2", { commentary: null, upvotes: [] });
+
+    const listed = (await store.listFinished()).games[0]!;
+    const single = (await store.finished("pg-1"))!;
+    for (const view of [listed, single]) {
+      const bySeat = Object.fromEntries(view.crew.map((c) => [c.seat, c]));
+      expect(bySeat.p0).toMatchObject({ commentary: "Early gg", upvotes: 1 });
+      expect(bySeat.p1).toMatchObject({ commentary: "Great teamwork!", upvotes: 1 });
+      expect(bySeat.p2).toMatchObject({ commentary: null, upvotes: 0 });
+      // Public responses never expose account IDs or who upvoted whom.
+      const serialized = JSON.stringify(view);
+      expect(serialized).not.toContain(ann);
+      expect(serialized).not.toContain(bob);
+      expect(serialized).not.toContain("fromSeat");
+    }
+
+    // Who upvoted whom is stored in D1 and joinable to accounts for future profiles.
+    const { results: receivedByAccount } = await db
+      .prepare(
+        `SELECT gp.account_id AS accountId, COUNT(*) AS received
+         FROM game_upvotes gu
+         JOIN game_players gp ON gp.room_id = gu.room_id AND gp.seat = gu.to_seat
+         WHERE gp.account_id IS NOT NULL
+         GROUP BY gp.account_id`,
+      )
+      .all<{ accountId: string; received: number }>();
+    expect(receivedByAccount.sort((a, b) => a.accountId.localeCompare(b.accountId))).toEqual(
+      [
+        { accountId: ann, received: 1 },
+        { accountId: bob, received: 1 },
+      ].sort((a, b) => a.accountId.localeCompare(b.accountId)),
+    );
+  });
+
+  it("credits commentary and upvotes to the player, in the body they ended in, after a Transfer (#634)", async () => {
+    const g = game();
+    const [body0, body1] = [g.players.find((p) => p.id === "p0")!, g.players.find((p) => p.id === "p1")!];
+    // Submissions are keyed by seat (the mind): p0 upvotes the player p1, wherever they end up.
+    const postGame = new Map([
+      ["p0", { commentary: "From p0", upvotes: ["p1"] }],
+      ["p1", { commentary: "From p1", upvotes: [] }],
+    ]);
+    swapMinds(g, body0, body1);
+    endGame(g, "humans", "sol");
+    await store.recordFinished(finishedEntry(g, context(g, { roomId: "pg-transfer", postGame }))!);
+
+    const bySeat = Object.fromEntries((await store.finished("pg-transfer"))!.crew.map((c) => [c.seat, c]));
+    // Seat p1 ended in body p0, and the upvote and its commentary went with it.
+    expect(bySeat.p1).toMatchObject({ endCharacter: body0.character, commentary: "From p1", upvotes: 1 });
+    expect(bySeat.p0).toMatchObject({ endCharacter: body1.character, commentary: "From p0", upvotes: 0 });
+  });
+
+  it("never stores commentary or upvotes for single-player games (#634)", async () => {
+    const ann = await account("Ann");
+    const g = game();
+    endGame(g, "humans", "sol");
+    const entry = finishedEntry(
+      g,
+      context(g, {
+        roomId: "solo-pg",
+        singlePlayer: true,
+        accounts: { p0: ann },
+        postGame: new Map([["p0", { commentary: "Should not be kept", upvotes: ["p1"] }]]),
+      }),
+    )!;
+    expect(entry.upvotes).toEqual([]);
+    expect(entry.crew.every((c) => c.commentary === null)).toBe(true);
+    await store.recordFinished(entry);
+    const saved = (await store.finished("solo-pg"))!;
+    expect(saved.crew.every((c) => c.commentary === null && c.upvotes === 0)).toBe(true);
+    const { results } = await db.prepare("SELECT * FROM game_upvotes WHERE room_id = ?").bind("solo-pg").all();
+    expect(results).toEqual([]);
+  });
 });
 
 describe("cursors", () => {

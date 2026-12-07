@@ -78,7 +78,7 @@ const param = (where: "path" | "query", key: string, options: { required?: boole
 const providerParam = param("path", "provider", { values: AUTH_PROVIDERS });
 
 /** The document. `version` is the server's RULES_VERSION. `maxBodies` are the routes' body caps. */
-export function apiDocument(version: string, maxBodies: { name: number; setup: number }): Record<string, unknown> {
+export function apiDocument(version: string, maxBodies: { name: number; staff: number; setup: number }): Record<string, unknown> {
   const { schemas } = z.toJSONSchema(apiSchemas, {
     target: "draft-2020-12",
     // A request may carry fields a `z.object` ignores; input mode doesn't forbid them.
@@ -192,7 +192,7 @@ export function apiDocument(version: string, maxBodies: { name: number; setup: n
         post: {
           summary: "Grant a staff role",
           description: "Needs the role's granting permission and a higher role than it, so only the operator grants admin. Audited.",
-          requestBody: requestBody(StaffGrantRequestSchema, maxBodies.name),
+          requestBody: requestBody(StaffGrantRequestSchema, maxBodies.staff),
           responses: {
             "200": jsonResponse("Granted.", StaffGrantResponseSchema),
             "400": jsonResponse("Refused; see `reason`.", StaffGrantResponseSchema),
@@ -206,7 +206,7 @@ export function apiDocument(version: string, maxBodies: { name: number; setup: n
         post: {
           summary: "Revoke a staff role",
           description: "A moderator is revoked at once by an admin; an admin needs votes from other admins, and the last admin stays. Audited.",
-          requestBody: requestBody(StaffRevokeRequestSchema, maxBodies.name),
+          requestBody: requestBody(StaffRevokeRequestSchema, maxBodies.staff),
           responses: {
             "200": jsonResponse("Revoked, or the vote recorded.", StaffRevokeResponseSchema),
             "400": jsonResponse("Refused; see `reason`.", StaffRevokeResponseSchema),
@@ -264,7 +264,7 @@ export function apiDocument(version: string, maxBodies: { name: number; setup: n
         get: {
           summary: "One finished game",
           description:
-            "The game's entry, as the list shows it: who won, how it ended, the cycles and the crew. Answers whether or not the replay is ready. Same privacy as the replay: a multiplayer game is public (cacheable for an hour), a single-player one only for the account that played it.",
+            "The game's entry, as the list shows it: who won, how it ended, the cycles and the crew (including post-game commentary and upvotes). Answers whether or not the replay is ready. Same privacy as the replay: a multiplayer game is public (cacheable for an hour), a single-player one only for the account that played it.",
           parameters: [param("path", "id", { description: "The game's `id` from the list." })],
           responses: {
             "200": jsonResponse("The game.", FinishedGameSchema),
@@ -308,7 +308,7 @@ export function apiDocument(version: string, maxBodies: { name: number; setup: n
 
 // ---- The routes (auth.ts). Plain `Response`s, so the typed client in `web` doesn't list them.
 
-export function documentRoute(env: Env, maxBodies: { name: number; setup: number }): Response {
+export function documentRoute(env: Env, maxBodies: { name: number; staff: number; setup: number }): Response {
   return docsEnabled(env) ? json(apiDocument(env.RULES_VERSION ?? "dev", maxBodies)) : notFound();
 }
 

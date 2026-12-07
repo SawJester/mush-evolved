@@ -1,6 +1,6 @@
 # D1: migrations and restores
 
-Account storage (#282) lives in Cloudflare D1, one database per environment, bound as `DB` in `server/wrangler.jsonc`: `mush2-production`, `mush2-staging`, `mush2-test`. The schema is in `server/migrations/`; `server/src/accountStore.ts`, `server/src/setupStore.ts` (posted setups, #233), `server/src/gameStore.ts` (finished games, #155) `server/src/shipStore.ts` (running ships, #431) and `server/src/staffStore.ts` (staff grants and audit, #352) are the only code with SQL.
+Account storage (#282) lives in Cloudflare D1, one database per environment, bound as `DB` in `server/wrangler.jsonc`: `mush2-production`, `mush2-staging`, `mush2-test`. The schema is in `server/migrations/`; `server/src/accountStore.ts`, `server/src/setupStore.ts` (posted setups, #233), `server/src/gameStore.ts` (finished games, #155), `server/src/shipStore.ts` (running ships, #431) and `server/src/staffStore.ts` (staff grants and audit, #352) are the only code with SQL.
 
 ## Migrations
 

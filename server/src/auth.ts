@@ -58,6 +58,8 @@ const OAUTH_STATE_MS = 10 * 60 * 1000;
 export const SIGNUP_MS = 60 * 60 * 1000;
 /** Largest JSON body accepted by /api/*. */
 const MAX_BODY = 1024;
+/** Largest JSON body accepted by /api/staff/* (carries a staff reason, up to 2 KB like /admin/staff/*). */
+const MAX_STAFF_BODY = 2048;
 
 export interface AuthDeps {
   store: AccountStore;
@@ -321,9 +323,9 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/rename", methodNotAllowed)
   .get("/api/staff", (c) => staffListRoute(staffDeps(c.req.raw, c.env)))
   .all("/api/staff", methodNotAllowed)
-  .post("/api/staff/grant", jsonBody(MAX_BODY, parseStaffGrant), (c) => staffGrantRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))
+  .post("/api/staff/grant", jsonBody(MAX_STAFF_BODY, parseStaffGrant), (c) => staffGrantRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))
   .all("/api/staff/grant", methodNotAllowed)
-  .post("/api/staff/revoke", jsonBody(MAX_BODY, parseStaffRevoke), (c) => staffRevokeRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))
+  .post("/api/staff/revoke", jsonBody(MAX_STAFF_BODY, parseStaffRevoke), (c) => staffRevokeRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))
   .all("/api/staff/revoke", methodNotAllowed)
   .get("/api/setups", (c) => listSetups(setupDeps(c.req.raw, c.env)))
   .post("/api/setups", jsonBody(MAX_SETUP_BODY, parsePostSetup), (c) => postSetup(c.req.valid("json").body, setupDeps(c.req.raw, c.env)))
@@ -342,7 +344,7 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   )
   .all("/api/games/:id/replay/:n", methodNotAllowed)
   // The OpenAPI document and its docs page (openapi.ts): where cheats are on, else 404 like any unknown path, whatever the method.
-  .get(DOCUMENT_PATH, (c) => documentRoute(c.env.env, { name: MAX_BODY, setup: MAX_SETUP_BODY }))
+  .get(DOCUMENT_PATH, (c) => documentRoute(c.env.env, { name: MAX_BODY, staff: MAX_STAFF_BODY, setup: MAX_SETUP_BODY }))
   .all(DOCUMENT_PATH, (c) => docsWrongMethodRoute(c.env.env))
   .get("/api/docs", (c) => docsPageRoute(c.env.env, c))
   .all("/api/docs", (c) => docsWrongMethodRoute(c.env.env))

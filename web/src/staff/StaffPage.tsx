@@ -5,6 +5,7 @@
 
 import {
   hasPermission,
+  MAX_STAFF_REASON_LENGTH,
   type MeResponse,
   ROLE_TABLE,
   type StaffGrant,
@@ -148,7 +149,7 @@ function GrantForm({ onDone, onFailed }: { onDone: (name: string) => void; onFai
       </label>
       <label className="field">
         <span className="field-label">{t("staff.reasonOptional")}</span>
-        <input value={reason} onChange={(e) => setReason(e.target.value)} autoComplete="off" />
+        <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={MAX_STAFF_REASON_LENGTH} autoComplete="off" />
       </label>
       <button type="submit" disabled={busy || !name.trim()}>
         {t("staff.grant")}
@@ -211,7 +212,7 @@ function GrantRow({
           {byVote && <p className="sub">{t("staff.voteHint", { count: ROLE_TABLE[grant.role].revokedWith.votes })}</p>}
           <label className="field">
             <span className="field-label">{t("staff.reason")}</span>
-            <input value={reason} onChange={(e) => setReason(e.target.value)} autoComplete="off" required />
+            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={MAX_STAFF_REASON_LENGTH} autoComplete="off" required />
           </label>
           <div className="staff-buttons">
             <button type="submit" className="warning" disabled={busy || !reason.trim()}>

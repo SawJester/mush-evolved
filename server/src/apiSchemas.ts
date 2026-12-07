@@ -328,6 +328,8 @@ export const FinishedGameSchema = named(
         startRole: RoleSchema.meta({ description: "When the Mush were chosen: `mush` is an alpha Mush." }),
         endRole: RoleSchema.meta({ description: "At the end: `mush` after a `human` start is a beta Mush." }),
         alive: z.boolean(),
+        commentary: z.string().nullable().meta({ description: "The player's final post-game commentary, or null if none (always null in single player)." }),
+        upvotes: z.int().min(0).meta({ description: "Upvotes received in post-game; 0 when none (always 0 in single player)." }),
       }),
     ),
     singlePlayer: z.boolean().meta({ description: "A single-player game. Only `GET /api/games/<id>` can return one (to its player); the list never does." }),

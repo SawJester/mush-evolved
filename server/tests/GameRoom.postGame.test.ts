@@ -4,7 +4,9 @@ import {
   type GameServerMessage,
 } from "@mush2/shared";
 import { describe, expect, it, vi } from "vitest";
-import { FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
+import type { SqlDatabase } from "../src/accountStore.ts";
+import { GameStore } from "../src/gameStore.ts";
+import { FakeR2Bucket, FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
 import {
   asRoom,
   CHEATS,
@@ -13,9 +15,11 @@ import {
   HOUR,
   lastMsg,
   newRoom,
+  RECLAIM_DELAY_MS,
   send,
   type Conn,
 } from "./gameRoomHarness.ts";
+import { migratedDatabase } from "./sqliteD1.ts";
 
 vi.mock("partyserver", () => ({ Server: FakeServer }));
 
@@ -322,5 +326,148 @@ describe("GameRoom post-game commentary and upvotes (#630)", () => {
       upvotesReceived: 1,
     });
     expect(latest.mine).toBeNull();
+  });
+});
+
+describe("GameRoom post-game permanence in D1 (#634)", () => {
+  type Archiving = {
+    recordFinished(): Promise<void>;
+    copyReplay(): Promise<void>;
+    persist(): Promise<void>;
+  };
+
+  async function endAndArchive(room: ReturnType<typeof asRoom>) {
+    const game = gameOf(room);
+    game.phase = "ended";
+    game.winner = "humans";
+    game.ending = "sol";
+    const inner = room as unknown as Archiving;
+    await inner.persist();
+    await inner.recordFinished();
+    await inner.copyReplay();
+  }
+
+  it("saves early and post-end commentary and upvotes to D1 and keeps them after the room is reclaimed 48 hours later", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(Date.UTC(2026, 11, 6, 12));
+      const db = migratedDatabase();
+      const bucket = new FakeR2Bucket();
+      const storage = new FakeStorage();
+      const room = asRoom(storage, { DB: db, REPLAYS: bucket });
+      await room.setup(seats(3), tokensFor(3), { p0: "mush" });
+
+      // p2 dies during the game and submits early commentary + upvote.
+      gameOf(room).players[2]!.alive = false;
+      const p2 = connect(room, "tok2");
+      await send(room, p2, { type: "postGame", commentary: "Died early, good luck!", upvotes: ["p0"] });
+      expect(p2.closed?.code).toBe(4001);
+
+      // Game ends and is listed + copied to R2: p2's early submission lands with the listing batch.
+      await endAndArchive(room);
+      const store = new GameStore(db);
+      const atListing = (await store.finished(room.name))!;
+      expect(atListing.crew.find((c) => c.seat === "p2")?.commentary).toBe("Died early, good luck!");
+      expect(atListing.crew.find((c) => c.seat === "p0")?.upvotes).toBe(1);
+
+      // p0 submits after the game ended: written immediately to D1.
+      const p0 = connect(room, "tok0");
+      await send(room, p0, { type: "postGame", commentary: "Close one!", upvotes: ["p1", "p2"] });
+      expect(p0.closed?.code).toBe(4001);
+
+      // 48 hours later, storage is reclaimed.
+      vi.advanceTimersByTime(RECLAIM_DELAY_MS + 1000);
+      await room.onAlarm();
+      expect(storage.data.get("reclaimed")).toBe(true);
+      expect(storage.data.get("game")).toBeUndefined();
+
+      // Commentary and upvotes survive permanently in D1.
+      const afterReclaim = (await store.finished(room.name))!;
+      const bySeat = Object.fromEntries(afterReclaim.crew.map((c) => [c.seat, c]));
+      expect(bySeat.p0).toMatchObject({ commentary: "Close one!", upvotes: 1 });
+      expect(bySeat.p1).toMatchObject({ commentary: null, upvotes: 1 });
+      expect(bySeat.p2).toMatchObject({ commentary: "Died early, good luck!", upvotes: 1 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("doesn't hold storage for submissions when the game has no finished-games row to attach them to", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(Date.UTC(2026, 11, 6, 12));
+      const db = migratedDatabase();
+      const storage = new FakeStorage();
+      const room = asRoom(storage, { DB: db, REPLAYS: new FakeR2Bucket() });
+      await room.setup(seats(3), tokensFor(3), { p0: "mush" });
+      const game = gameOf(room);
+      game.phase = "ended"; // no winner or ending: `finishedEntry` writes no row
+      const inner = room as unknown as Archiving;
+      await inner.persist();
+      await inner.recordFinished();
+      await inner.copyReplay();
+
+      const p0 = connect(room, "tok0");
+      await send(room, p0, { type: "postGame", commentary: "No row", upvotes: ["p1"] });
+      expect(p0.closed?.code).toBe(4001);
+
+      vi.advanceTimersByTime(RECLAIM_DELAY_MS + 1000);
+      await room.onAlarm();
+      expect(storage.data.get("reclaimed")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("retries a failed D1 post-game save across eviction and holds off storage reclaim until it succeeds", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      vi.setSystemTime(Date.UTC(2026, 11, 6, 12));
+      const realDb = migratedDatabase();
+      let failD1 = false;
+      const flakyDb: SqlDatabase = {
+        prepare: (q) => realDb.prepare(q),
+        batch: async (stmts) => {
+          if (failD1) throw new Error("D1 unavailable");
+          return realDb.batch(stmts);
+        },
+      };
+      const bucket = new FakeR2Bucket();
+      const storage = new FakeStorage();
+      const room = asRoom(storage, { DB: flakyDb, REPLAYS: bucket });
+      await room.setup(seats(3), tokensFor(3), { p0: "mush" });
+      await endAndArchive(room);
+
+      // D1 goes down just before p0 submits.
+      failD1 = true;
+      const p0 = connect(room, "tok0");
+      await send(room, p0, { type: "postGame", commentary: "Saved on retry", upvotes: ["p1"] });
+      // Player still leaves cleanly despite D1 outage.
+      expect(p0.closed?.code).toBe(4001);
+
+      // Room is evicted and restarted; onStart sees the pending submission.
+      const reloaded = asRoom(storage, { DB: flakyDb, REPLAYS: bucket });
+      await reloaded.onStart();
+
+      // Reclaim time arrives while D1 is still down: room refuses to delete storage.
+      vi.advanceTimersByTime(RECLAIM_DELAY_MS + 1000);
+      await reloaded.onAlarm();
+      expect(storage.data.get("reclaimed")).toBeUndefined();
+      expect(storage.data.get("game")).toBeDefined();
+
+      // D1 recovers: the next retry saves the submission, and reclaim can then proceed.
+      failD1 = false;
+      vi.advanceTimersByTime(HOUR);
+      await reloaded.onAlarm();
+      const store = new GameStore(realDb);
+      const saved = (await store.finished(reloaded.name))!;
+      expect(saved.crew.find((c) => c.seat === "p0")?.commentary).toBe("Saved on retry");
+      expect(saved.crew.find((c) => c.seat === "p1")?.upvotes).toBe(1);
+      expect(storage.data.get("reclaimed")).toBe(true);
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

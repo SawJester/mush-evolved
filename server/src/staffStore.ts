@@ -5,7 +5,7 @@
 // its audit row itself, in the same batch as its own writes. So no command can act without the check, or without the
 // row. `roles` is the exception: it is the check.
 
-import { isStaffRole, ROLE_TABLE, STAFF_ROLES, type StaffGrant, type StaffPermission, type StaffRole } from "@mush2/shared";
+import { hasPermission, isStaffRole, ROLE_TABLE, STAFF_ROLES, type StaffGrant, type StaffPermission, type StaffRole } from "@mush2/shared";
 import type { SqlDatabase, SqlStatement } from "./accountStore.ts";
 
 declare const auditBrand: unique symbol;
@@ -84,14 +84,26 @@ export class StaffStore {
       .all<Omit<StaffGrant, "revokeVotes">>();
     const { results: votes } = await this.db
       .prepare(
-        `SELECT v.grant_id AS grantId, a.display_name AS name FROM revoke_votes v
+        `SELECT v.grant_id AS grantId, v.voter_id AS voterId, a.display_name AS name FROM revoke_votes v
          JOIN grants g ON g.id = v.grant_id JOIN accounts a ON a.id = v.voter_id
          WHERE g.revoked_at IS NULL ORDER BY v.at`,
       )
-      .all<{ grantId: number; name: string }>();
-    return results
-      .filter((g) => isStaffRole(g.role))
-      .map((g) => ({ ...g, revokeVotes: votes.filter((v) => v.grantId === g.grantId).map((v) => v.name) }))
+      .all<{ grantId: number; voterId: string; name: string }>();
+    const active = results.filter((g) => isStaffRole(g.role));
+    const rolesByAccount = new Map<string, StaffRole[]>();
+    for (const g of active) {
+      const list = rolesByAccount.get(g.accountId);
+      if (list) list.push(g.role);
+      else rolesByAccount.set(g.accountId, [g.role]);
+    }
+    return active
+      .map((g) => {
+        const permission = ROLE_TABLE[g.role].revokedWith.permission;
+        const revokeVotes = votes
+          .filter((v) => v.grantId === g.grantId && v.voterId !== g.accountId && hasPermission(rolesByAccount.get(v.voterId) ?? [], permission))
+          .map((v) => v.name);
+        return { ...g, revokeVotes };
+      })
       .sort((a, b) => ROLE_TABLE[b.role].rank - ROLE_TABLE[a.role].rank);
   }
 

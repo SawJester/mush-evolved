@@ -9,7 +9,7 @@
 // The staff routes run the same commands as the staff page (staff.ts), as the operator: audited with a null actor.
 //
 // A deployment without the `ADMIN_TOKEN` secret has no /admin/ routes at all (404), so setting it is what turns them
-// on. The response carries room IDs and counts only: no account, name or game state.
+// on. `/admin/retire-ships` answers room IDs and counts only; `/admin/staff*` answers staff grants and outcomes.
 
 import { isStaffRole } from "@mush2/shared";
 import { readJsonBody } from "./http.ts";
@@ -107,7 +107,11 @@ async function staffRoute(pathname: string, request: Request, deps: StaffDeps, r
   if (!reason) return reply({ error: "invalid" }, 400);
   const account = await deps.accounts.findAccountByName(name);
   const grant = account && (await deps.staff.findActive(account.id, role));
-  if (!grant) return reply({ outcome: "not_found" }, 400);
-  const outcome = await revokeRole(deps, asOperator(deps, "revoke"), grant.id, reason);
+  const actor = asOperator(deps, "revoke");
+  if (!grant) {
+    await deps.staff.audit(actor.ticket, { outcome: "not_found", targetAccount: account?.id ?? null, detail: `${role}: ${reason}` });
+    return reply({ outcome: "not_found" }, 400);
+  }
+  const outcome = await revokeRole(deps, actor, grant.id, reason);
   return "refused" in outcome ? reply({ outcome: outcome.refused }, 400) : reply({ outcome: "revoked" });
 }

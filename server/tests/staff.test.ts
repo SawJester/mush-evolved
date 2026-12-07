@@ -145,14 +145,18 @@ describe("revoking", () => {
     expect(await deps.staff.roles(ids.Dan!)).toEqual([]);
   });
 
-  it("doesn't count a vote from an admin who has since lost the role", async () => {
+  it("doesn't count or list a vote from an admin who has since lost the role", async () => {
     await operatorGrant("Cat", "admin");
     await operatorGrant("Dan", "admin");
     await operatorGrant("Eve", "admin");
     const dan = await grantIdOf("Dan", "admin");
     await revokeRole(deps, await staffAs("Cat", "vote_revoke_admin"), dan, "x");
     expect(await revokeRole(deps, asOperator(deps, "revoke"), await grantIdOf("Cat", "admin"), "gone")).toEqual({ revoked: true });
+    const listedBefore = await deps.staff.list((await staffAs("Ann", "view_staff")).ticket);
+    expect(listedBefore.find((g) => g.grantId === dan)?.revokeVotes).toEqual([]);
     expect(await revokeRole(deps, await staffAs("Ann", "vote_revoke_admin"), dan, "x")).toEqual({ revoked: false, votes: 1, needed: 2 });
+    const listedAfter = await deps.staff.list((await staffAs("Ann", "view_staff")).ticket);
+    expect(listedAfter.find((g) => g.grantId === dan)?.revokeVotes).toEqual(["Ann"]);
     expect(await revokeRole(deps, await staffAs("Eve", "vote_revoke_admin"), dan, "x")).toEqual({ revoked: true });
   });
 
@@ -191,7 +195,14 @@ describe("the staff routes", () => {
   }
 
   async function call(path: string, headers: Record<string, string> = {}, body?: unknown): Promise<{ status: number; json: unknown }> {
-    const init: RequestInit = body === undefined ? { headers } : { method: "POST", headers: { ...headers, "Content-Type": "application/json", "Content-Length": String(JSON.stringify(body).length) }, body: JSON.stringify(body) };
+    const init: RequestInit =
+      body === undefined
+        ? { headers }
+        : {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json", "Content-Length": String(new TextEncoder().encode(JSON.stringify(body)).length) },
+            body: JSON.stringify(body),
+          };
     const response = await handleAuth(new Request(`${ORIGIN}${path}`, init), {} as Env, { store: deps.accounts, staff: deps.staff, now: deps.now } as never);
     return { status: response!.status, json: await response!.json() };
   }
@@ -220,7 +231,8 @@ describe("the staff routes", () => {
     const grantId = await grantIdOf("Bob", "moderator");
     expect(await call("/api/staff/revoke", ann, { grantId, reason: "  " })).toEqual({ status: 400, json: { ok: false, reason: "invalid" } });
     expect(await call("/api/staff/revoke", await as("Cat"), { grantId: 999, reason: "x" })).toEqual({ status: 403, json: { ok: false, reason: "forbidden" } });
-    expect(await call("/api/staff/revoke", ann, { grantId, reason: "done" })).toEqual({ status: 200, json: { ok: true, revoked: true } });
+    // A full-length non-ASCII reason exceeds 1 KB in UTF-8 and still fits within the staff body cap.
+    expect(await call("/api/staff/revoke", ann, { grantId, reason: "é".repeat(200) + "—".repeat(250) })).toEqual({ status: 200, json: { ok: true, revoked: true } });
   });
 });
 
@@ -245,5 +257,8 @@ describe("the operator routes", () => {
     expect(grants.map((g) => g.displayName)).toEqual(["Ann", "Bob"]);
     expect(await (await admin("/admin/staff/revoke", { name: "Ann", role: "admin", reason: "x" }))!.json()).toEqual({ outcome: "revoked" });
     expect((await admin("/admin/staff/revoke", { name: "Ann", role: "admin" }))!.status).toBe(400);
+    // Revoking an account/grant that isn't active is refused and audited.
+    expect(await (await admin("/admin/staff/revoke", { name: "Ann", role: "admin", reason: "again" }))!.json()).toEqual({ outcome: "not_found" });
+    expect((await auditRows()).at(-1)).toEqual({ actor: null, action: "operator:revoke", target: ids.Ann, outcome: "not_found" });
   });
 });

@@ -29,6 +29,10 @@ export interface FinishedCrewMember {
   startRole: Role;
   endRole: Role;
   alive: boolean;
+  /** The player's final post-game commentary (#634), or null if none (always null in single player). */
+  commentary: string | null;
+  /** Post-game upvotes received (#634); 0 when none (always 0 in single player). */
+  upvotes: number;
 }
 
 export interface FinishedGame {
