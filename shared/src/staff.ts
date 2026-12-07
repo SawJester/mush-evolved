@@ -22,7 +22,7 @@ export function isStaffRole(value: unknown): value is StaffRole {
 }
 
 /** Everything a staff command can be allowed to do. Each is checked, and audited, by the server's `asStaff`. */
-export const STAFF_PERMISSIONS = ["view_staff", "grant_moderator", "revoke_moderator", "vote_revoke_admin"] as const;
+export const STAFF_PERMISSIONS = ["view_staff", "view_audit", "grant_moderator", "revoke_moderator", "vote_revoke_admin"] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
 /** Other admins who must agree to revoke an admin from the site (owner, 2026-12-06). The operator needs no vote. */
@@ -41,13 +41,13 @@ export interface RoleEntry {
 export const ROLE_TABLE: Record<StaffRole, RoleEntry> = {
   admin: {
     rank: 2,
-    permissions: ["view_staff", "grant_moderator", "revoke_moderator", "vote_revoke_admin"],
+    permissions: ["view_staff", "view_audit", "grant_moderator", "revoke_moderator", "vote_revoke_admin"],
     grantedWith: null,
     revokedWith: { permission: "vote_revoke_admin", votes: ADMIN_REVOKE_VOTES },
   },
   moderator: {
     rank: 1,
-    permissions: ["view_staff"],
+    permissions: ["view_staff", "view_audit"],
     grantedWith: "grant_moderator",
     revokedWith: { permission: "revoke_moderator", votes: 1 },
   },
@@ -75,6 +75,12 @@ export function mayGrant(roles: readonly StaffRole[], role: StaffRole): boolean 
 
 /** Longest reason a grant or revocation may carry. Staff-only text, never shown to players. */
 export const MAX_STAFF_REASON_LENGTH = 300;
+
+/** Default and maximum entries returned by one page of the staff audit log (#77). */
+export const DEFAULT_AUDIT_PAGE = 50;
+export const MAX_AUDIT_PAGE = 100;
+/** Longest valid audit keyset cursor (`<at>:<id>`). */
+export const MAX_AUDIT_CURSOR_LENGTH = 40;
 
 // ---- The staff API (server/src/staffRoutes.ts)
 
@@ -129,3 +135,31 @@ export type StaffRevokeResponse =
       ok: false;
       reason: "signed_out" | "forbidden" | "invalid" | "not_found" | "self" | "last_admin" | "already_voted" | "rate_limited";
     };
+
+/** One row of the staff audit log (#77). Never sent in a PlayerView or public route. */
+export interface StaffAuditEntry {
+  id: number;
+  /** Actor account ID, or null when the operator acted. */
+  actorId: string | null;
+  /** Actor's current display name, or null for the operator. */
+  actorName: string | null;
+  /** The permission checked (e.g. `grant_moderator`), or `operator:<command>`. */
+  action: string;
+  /** Target account ID, if any. */
+  targetAccount: string | null;
+  /** Target account's current display name, if any. */
+  targetAccountName: string | null;
+  /** Target room ID, if any. */
+  targetRoom: string | null;
+  /** Related grant ID, if any. */
+  grantId: number | null;
+  outcome: string;
+  detail: string | null;
+  /** Unix ms. */
+  at: number;
+}
+
+/** `GET /api/staff/audit`: newest-first page of audit entries. `next` is the `before` cursor for older entries, or null. */
+export type StaffAuditResponse =
+  | { ok: true; entries: StaffAuditEntry[]; next: string | null }
+  | { ok: false; reason: "signed_out" | "forbidden" | "invalid_cursor" | "rate_limited" };

@@ -4089,10 +4089,36 @@
     "title": "Equipo",
     "navLink": "Equipo",
     "back": "Volver a las naves",
+    "sectionsLabel": "Secciones del equipo",
+    "sections": {
+      "roster": "Equipo",
+      "audit": "Registro de auditoría"
+    },
     "loading": "Cargando el equipo…",
     "error": "No se pudo cargar la lista del equipo. Inténtalo más tarde.",
     "retry": "Reintentar",
     "notStaff": "Esta página es solo para el equipo.",
+    "audit": {
+      "loading": "Cargando el registro de auditoría…",
+      "error": "No se pudo cargar el registro de auditoría. Inténtalo más tarde.",
+      "empty": "No hay entradas de auditoría que coincidan.",
+      "actor": "Actor",
+      "actorPlaceholder": "Nombre u «operator»",
+      "target": "Cuenta objetivo",
+      "targetPlaceholder": "Nombre o ID",
+      "room": "ID de sala",
+      "action": "Acción",
+      "includeListed": "Incluir consultas de solo lectura",
+      "filter": "Filtrar",
+      "clear": "Limpiar",
+      "operator": "Operador",
+      "targetLine": "Objetivo: {{target}}",
+      "roomLine": "Sala: {{room}}",
+      "detailLine": "Detalle: {{detail}}",
+      "newer": "Más recientes",
+      "older": "Más antiguas",
+      "pagingLabel": "Páginas del registro de auditoría"
+    },
     "roles": {
       "admin": "Admin",
       "moderator": "Moderador"

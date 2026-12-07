@@ -1,12 +1,26 @@
-// Staff grants and the staff audit log in D1 (#352). The schema is in server/migrations/0007_staff.sql.
+// Staff grants and the staff audit log in D1 (#352, #77). The schema is in server/migrations/0007_staff.sql and
+// 0009_staff_audit_room.sql.
 //
 // Checking and logging are one step: every method here that reads or changes staff data takes an `AuditTicket`, which
 // only `asStaff` (after the permission check) and `asOperator` (behind ADMIN_TOKEN) in staff.ts hand out, and writes
 // its audit row itself, in the same batch as its own writes. So no command can act without the check, or without the
-// row. `roles` is the exception: it is the check.
+// row. Two exceptions: `roles` is the check itself, and `listAudit` reads the audit log without writing a row so
+// viewing or paging the log never floods it.
 
-import { hasPermission, isStaffRole, ROLE_TABLE, STAFF_ROLES, type StaffGrant, type StaffPermission, type StaffRole } from "@mush2/shared";
-import type { SqlDatabase, SqlStatement } from "./accountStore.ts";
+import {
+  DEFAULT_AUDIT_PAGE,
+  hasPermission,
+  isStaffRole,
+  MAX_AUDIT_CURSOR_LENGTH,
+  MAX_AUDIT_PAGE,
+  ROLE_TABLE,
+  STAFF_ROLES,
+  type StaffAuditEntry,
+  type StaffGrant,
+  type StaffPermission,
+  type StaffRole,
+} from "@mush2/shared";
+import type { SqlDatabase, SqlStatement, SqlValue } from "./accountStore.ts";
 
 declare const auditBrand: unique symbol;
 
@@ -28,8 +42,40 @@ export function issueTicket(actorId: string | null, action: AuditTicket["action"
 export interface AuditFacts {
   outcome: string;
   targetAccount?: string | null;
+  targetRoom?: string | null;
   grantId?: number | null;
   detail?: string | null;
+}
+
+/** A place in the audit log: the last entry of a page, as `<at>:<id>`. */
+export interface AuditCursor {
+  at: number;
+  id: number;
+}
+
+export function encodeAuditCursor(cursor: AuditCursor): string {
+  return `${cursor.at}:${cursor.id}`;
+}
+
+/** The cursor, or null if it isn't one. */
+export function decodeAuditCursor(raw: string): AuditCursor | null {
+  if (raw.length > MAX_AUDIT_CURSOR_LENGTH) return null;
+  const match = /^(\d{1,15}):(\d{1,15})$/.exec(raw);
+  if (!match) return null;
+  const at = Number(match[1]);
+  const id = Number(match[2]);
+  return Number.isSafeInteger(at) && Number.isSafeInteger(id) && id > 0 ? { at, id } : null;
+}
+
+export interface AuditQuery {
+  actor?: "operator" | { accountId: string };
+  targetAccount?: string;
+  targetRoom?: string;
+  action?: string;
+  /** Include read-only `listed` entries (default false). */
+  includeListed?: boolean;
+  before?: AuditCursor;
+  limit?: number;
 }
 
 /** An active grant. */
@@ -60,13 +106,78 @@ export class StaffStore {
 
   private auditRow(ticket: AuditTicket, facts: AuditFacts): SqlStatement {
     return this.db
-      .prepare("INSERT INTO staff_audit (actor_id, action, target_account, grant_id, outcome, detail, at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .bind(ticket.actorId, ticket.action, facts.targetAccount ?? null, facts.grantId ?? null, facts.outcome, facts.detail ?? null, ticket.at);
+      .prepare("INSERT INTO staff_audit (actor_id, action, target_account, target_room, grant_id, outcome, detail, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(
+        ticket.actorId,
+        ticket.action,
+        facts.targetAccount ?? null,
+        facts.targetRoom ?? null,
+        facts.grantId ?? null,
+        facts.outcome,
+        facts.detail ?? null,
+        ticket.at,
+      );
   }
 
   /** Records a command that changed nothing (refused after the check, or a read). */
   async audit(ticket: AuditTicket, facts: AuditFacts): Promise<void> {
     await this.auditRow(ticket, facts).run();
+  }
+
+  /**
+   * Newest-first page of audit entries (#77), with stable `(at, id)` keyset pagination. Requires an `AuditTicket`
+   * (proving `view_audit` or operator), and intentionally writes no audit row so viewing or paging never floods the log.
+   */
+  async listAudit(_ticket: AuditTicket, query: AuditQuery = {}): Promise<{ entries: StaffAuditEntry[]; next: AuditCursor | null }> {
+    const limit = Math.max(1, Math.min(MAX_AUDIT_PAGE, Math.floor(query.limit ?? DEFAULT_AUDIT_PAGE)));
+    const where: string[] = [];
+    const params: SqlValue[] = [];
+    if (query.actor === "operator") {
+      where.push("s.actor_id IS NULL");
+    } else if (query.actor) {
+      where.push("s.actor_id = ?");
+      params.push(query.actor.accountId);
+    }
+    if (query.targetAccount !== undefined) {
+      where.push("s.target_account = ?");
+      params.push(query.targetAccount);
+    }
+    if (query.targetRoom !== undefined) {
+      where.push("s.target_room = ?");
+      params.push(query.targetRoom);
+    }
+    if (query.action !== undefined) {
+      where.push("s.action = ?");
+      params.push(query.action);
+    }
+    if (!query.includeListed) {
+      where.push("s.outcome != 'listed'");
+    }
+    if (query.before) {
+      where.push("(s.at, s.id) < (?, ?)");
+      params.push(query.before.at, query.before.id);
+    }
+    const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+    const { results } = await this.db
+      .prepare(
+        `SELECT s.id, s.actor_id AS actorId, a.display_name AS actorName, s.action,
+                s.target_account AS targetAccount, t.display_name AS targetAccountName,
+                s.target_room AS targetRoom, s.grant_id AS grantId, s.outcome, s.detail, s.at
+         FROM staff_audit s
+         LEFT JOIN accounts a ON a.id = s.actor_id
+         LEFT JOIN accounts t ON t.id = s.target_account
+         ${whereSql}
+         ORDER BY s.at DESC, s.id DESC
+         LIMIT ?`,
+      )
+      .bind(...params, limit + 1)
+      .all<StaffAuditEntry>();
+    const entries = results.slice(0, limit);
+    const last = entries.at(-1);
+    return {
+      entries,
+      next: results.length > limit && last ? { at: last.at, id: last.id } : null,
+    };
   }
 
   /** Every active staff grant, highest role first, with the names of those who voted to revoke it. */

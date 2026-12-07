@@ -1,7 +1,6 @@
-// The staff page (#352), at /staff: every active staff grant, and for admins the forms to add a moderator and to
-// revoke one, or to vote to revoke another admin. Admins are made only by the operator (`npm run staff`), so there is
-// no form for that. Which controls show comes from the account's roles in /api/me through shared's role table; that
-// is only for the layout: the server checks the permission on every call (server/src/staff.ts) and audits it.
+// The central staff page (#352, #77), at /staff/*: URL-addressable sections filtered by the signed-in account's
+// permissions in shared's role table (starting with Staff at /staff and Audit log at /staff/audit). Showing a section
+// or control here is only for the layout: the server checks the permission on every call (server/src/staff.ts).
 
 import {
   hasPermission,
@@ -10,14 +9,29 @@ import {
   ROLE_TABLE,
   type StaffGrant,
   type StaffGrantResponse,
+  type StaffPermission,
   type StaffRevokeResponse,
   type StaffRole,
 } from "@mush2/shared";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link, Navigate, NavLink, Route, Routes } from "react-router";
 import { api, useMe } from "../account/api.ts";
+import { AuditLog } from "./AuditLog.tsx";
 import "./staff.css";
+
+interface StaffSection {
+  id: "roster" | "audit";
+  /** Path relative to /staff: "" for /staff, "audit" for /staff/audit. */
+  path: string;
+  permission: StaffPermission;
+  labelKey: "staff.sections.roster" | "staff.sections.audit";
+}
+
+const STAFF_SECTIONS: readonly StaffSection[] = [
+  { id: "roster", path: "", permission: "view_staff", labelKey: "staff.sections.roster" },
+  { id: "audit", path: "audit", permission: "view_audit", labelKey: "staff.sections.audit" },
+];
 
 type Load = { status: "loading" } | { status: "error" } | { status: "forbidden" } | { status: "ok"; grants: StaffGrant[] };
 type Failure = Extract<StaffGrantResponse | StaffRevokeResponse, { ok: false }>["reason"];
@@ -50,10 +64,50 @@ const rolesOf = (me: MeResponse | null): StaffRole[] => (me?.status === "signed_
 export default function StaffPage() {
   const { t } = useTranslation();
   const { me } = useMe();
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [notice, setNotice] = useState<string | null>(null);
   const roles = rolesOf(me);
   const myId = me?.status === "signed_in" ? me.account.id : null;
+  const visible = STAFF_SECTIONS.filter((s) => hasPermission(roles, s.permission));
+  const defaultPath = visible[0]?.path ? `/staff/${visible[0].path}` : "/staff";
+
+  return (
+    <main className="staff-page">
+      <header className="staff-header">
+        <h1>{t("staff.title")}</h1>
+        <nav className="staff-nav">
+          <Link to="/">{t("staff.back")}</Link>
+        </nav>
+      </header>
+      {me === null && <p className="sub loading">{t("staff.loading")}</p>}
+      {me !== null && visible.length === 0 && <p className="sub">{t("staff.notStaff")}</p>}
+      {me !== null && visible.length > 0 && (
+        <>
+          <nav className="staff-sections" aria-label={t("staff.sectionsLabel")}>
+            {visible.map((section) => (
+              <NavLink
+                key={section.id}
+                to={section.path ? `/staff/${section.path}` : "/staff"}
+                end={section.path === ""}
+                className={({ isActive }) => (isActive ? "staff-section-link active" : "staff-section-link")}
+              >
+                {t(section.labelKey)}
+              </NavLink>
+            ))}
+          </nav>
+          <Routes>
+            {hasPermission(roles, "view_staff") && <Route index element={<StaffRoster roles={roles} myId={myId} />} />}
+            {hasPermission(roles, "view_audit") && <Route path="audit" element={<AuditLog />} />}
+            <Route path="*" element={<Navigate to={defaultPath} replace />} />
+          </Routes>
+        </>
+      )}
+    </main>
+  );
+}
+
+function StaffRoster({ roles, myId }: { roles: StaffRole[]; myId: string | null }) {
+  const { t } = useTranslation();
+  const [load, setLoad] = useState<Load>({ status: "loading" });
+  const [notice, setNotice] = useState<string | null>(null);
 
   const reload = useCallback(() => {
     setLoad({ status: "loading" });
@@ -64,13 +118,7 @@ export default function StaffPage() {
   const failed = useCallback((reason: Failure | "network") => setNotice(t(`staff.errors.${reason}`)), [t]);
 
   return (
-    <main className="staff-page">
-      <header className="staff-header">
-        <h1>{t("staff.title")}</h1>
-        <nav className="staff-nav">
-          <Link to="/">{t("staff.back")}</Link>
-        </nav>
-      </header>
+    <>
       {notice && (
         <p className="staff-notice" role="status">
           {notice}
@@ -113,7 +161,7 @@ export default function StaffPage() {
           </ul>
         </>
       )}
-    </main>
+    </>
   );
 }
 

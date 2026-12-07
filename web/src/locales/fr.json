@@ -4132,10 +4132,36 @@
     "title": "Équipe",
     "navLink": "Équipe",
     "back": "Retour aux vaisseaux",
+    "sectionsLabel": "Sections de l'équipe",
+    "sections": {
+      "roster": "Équipe",
+      "audit": "Journal d'audit"
+    },
     "loading": "Chargement de l'équipe…",
     "error": "La liste de l'équipe n'a pas pu être chargée. Réessayez plus tard.",
     "retry": "Réessayer",
     "notStaff": "Cette page est réservée à l'équipe.",
+    "audit": {
+      "loading": "Chargement du journal d'audit…",
+      "error": "Le journal d'audit n'a pas pu être chargé. Réessayez plus tard.",
+      "empty": "Aucune entrée d'audit correspondante.",
+      "actor": "Auteur",
+      "actorPlaceholder": "Nom ou « operator »",
+      "target": "Compte ciblé",
+      "targetPlaceholder": "Nom ou ID",
+      "room": "ID de salle",
+      "action": "Action",
+      "includeListed": "Inclure les consultations en lecture seule",
+      "filter": "Filtrer",
+      "clear": "Effacer",
+      "operator": "Opérateur",
+      "targetLine": "Cible : {{target}}",
+      "roomLine": "Salle : {{room}}",
+      "detailLine": "Détail : {{detail}}",
+      "newer": "Plus récentes",
+      "older": "Plus anciennes",
+      "pagingLabel": "Pages du journal d'audit"
+    },
     "roles": {
       "admin": "Admin",
       "moderator": "Modérateur"
