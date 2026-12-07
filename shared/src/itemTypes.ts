@@ -1,7 +1,7 @@
 // The item table: every kind of item by id, and the flags each one carries. Behavior lives with the actions and
 // systems that read these flags (actions/*.ts, drugs.ts, botany.ts, ...); containers and inventory are items.ts.
 
-import { ALIEN_FRUIT_ITEMS, CIRCUIT_JELLY_ITEM, LIQUID_MAP_ITEM, INVERTEBRATE_SHELL_ITEM, BOOK_ITEM, CAT_ITEM, CORPSE_ITEM, CUSTOMIZED_BLASTER_ITEM, DRUG_ITEMS, FREEZER_ITEM, FUEL_CAPSULE_ITEM, HACKER_KIT_ITEM, HYBRID_FRUIT_ITEMS, ITRACKIE_ITEM, PHEROMODEM_ITEM, ROLLING_BOULDER_ITEM, SNIPER_HELMET_ITEM, type ItemTypeId, MICROWAVE_ITEM, NCC_LENS_ITEM, OXYGEN_CAPSULE_ITEM, SPACE_CAPSULE_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM, SUPPORT_DRONE_ITEM, TABULATOR_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
+import { ALIEN_FRUIT_ITEMS, CIRCUIT_JELLY_ITEM, LIQUID_MAP_ITEM, INVERTEBRATE_SHELL_ITEM, BOOK_ITEM, CAT_ITEM, CORPSE_ITEM, CUSTOMIZED_BLASTER_ITEM, REBEL_BLASTER_ITEM, DRUG_ITEMS, FREEZER_ITEM, FUEL_CAPSULE_ITEM, HACKER_KIT_ITEM, HYBRID_FRUIT_ITEMS, ITRACKIE_ITEM, PHEROMODEM_ITEM, ROLLING_BOULDER_ITEM, SNIPER_HELMET_ITEM, type ItemTypeId, MICROWAVE_ITEM, NCC_LENS_ITEM, OXYGEN_CAPSULE_ITEM, SPACE_CAPSULE_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM, SUPPORT_DRONE_ITEM, TABULATOR_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
 
 export interface ItemType {
   /** Drinking or eating it removes it and does this. */
@@ -90,6 +90,8 @@ export const ITEM_TYPES: Readonly<Record<ItemTypeId, ItemType>> = {
   // Owner, 2026-12-06: the Blaster's numbers.
   stun_gun: { dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   [CUSTOMIZED_BLASTER_ITEM]: { dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
+  // Owner, 2026-12-07: as the customized blaster.
+  [REBEL_BLASTER_ITEM]: { dismantle: { metal: 1, plastic: 0, chance: 0.25 }, canBreak: true, canBeSabotaged: true, repairChance: 0.25 },
   natamy_riffle: { dismantle: { metal: 1, plastic: 0, chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.12 },
   // Lizaro Jungle.
   sniper_riffle: { dismantle: { metal: 1, plastic: 0, extra: ["thick_tube"], chance: 0.12 }, canBreak: true, canBeSabotaged: true, repairChance: 0.12 },

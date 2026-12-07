@@ -121,6 +121,7 @@ const ACTION_NAME_KEYS = {
   icarus_takeoff: "actions.icarus_takeoff",
   land_on_planet: "actions.land_on_planet",
   u_turn: "actions.u_turn",
+  divert: "actions.divert",
   sabotage_expedition: "actions.sabotage_expedition",
   land: "actions.land",
   collect_scrap: "actions.collectScrap",

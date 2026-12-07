@@ -1,8 +1,8 @@
-// A row of item attribute icons (broken, heavy, critical, customized, charges, plant states, spoilage, a seen TV, hidden, spores, jelly, shield) styled like the status effects on a player.
+// A row of item attribute icons (broken, heavy, critical, customized, Rebel Blaster, charges, plant states, spoilage, a seen TV, hidden, spores, jelly, shield) styled like the status effects on a player.
 
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { characterName, CUSTOMIZED_BLASTER_ITEM, isCriticalItem, ITEM_TYPES, type CharacterId, type ItemView } from "@mush2/shared";
+import { characterName, CUSTOMIZED_BLASTER_ITEM, isCriticalItem, REBEL_BLASTER_ITEM, ITEM_TYPES, type CharacterId, type ItemView } from "@mush2/shared";
 import { BROKEN_ICON, bustIcon, CHARGES_ICON, CONTAMINATED_ICON, HIDDEN_ICON, ITEM_ATTR_ICONS, JELLY_ICON, SEEN_ICON, SHIELD_ICON, SPOIL_ICONS, skillIcon } from "../art/assets.ts";
 import { PlantStateIcon, plantStateIds } from "./PlantStates.tsx";
 import { markPills, StatusIcon, type PillTag } from "./StatusIcons.tsx";
@@ -64,6 +64,7 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
   const heavy = ITEM_TYPES[item.type]?.heavy === true;
   const critical = isCriticalItem(item);
   const customized = item.type === CUSTOMIZED_BLASTER_ITEM;
+  const rebelBlaster = item.type === REBEL_BLASTER_ITEM;
   const hasCharges = item.charges !== undefined;
   const plantStates = item.plant ? plantStateIds(item.plant) : [];
   const marks = thingMarkIcons(item, t);
@@ -71,7 +72,7 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
   const mush = item.mush === true;
   const seen = item.seen === true;
   const hidden = item.hidden === true;
-  if (!ownerCharacter && !broken && !installed && !heavy && !critical && !customized && !hasCharges && plantStates.length === 0 && spoil === undefined && !mush && !seen && !hidden && marks.length === 0) return null;
+  if (!ownerCharacter && !broken && !installed && !heavy && !critical && !customized && !rebelBlaster && !hasCharges && plantStates.length === 0 && spoil === undefined && !mush && !seen && !hidden && marks.length === 0) return null;
   return (
     <ul className="status-icons" aria-label={t("itemAttr.label")}>
       {ownerCharacter && (
@@ -107,6 +108,11 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
       {customized && (
         <li key="customized">
           <StatusIcon icon={skillIcon("infantryman")} name={t("itemAttr.customized")} description={t("itemAttr.customizedDesc")} tags={markPills("customized")} />
+        </li>
+      )}
+      {rebelBlaster && (
+        <li key="rebelBlaster">
+          <StatusIcon icon={skillIcon("rebel")} name={t("itemAttr.rebelBlaster")} description={t("itemAttr.rebelBlasterDesc")} tags={markPills("rebelBlaster")} />
         </li>
       )}
       {hasCharges && (

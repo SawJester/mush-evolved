@@ -861,7 +861,6 @@ export interface GameConfig {
       gainMax: number; // A decode gains the average of two draws in [1, gainMax] percent (the original, 40).
       windowMin: number; // A rebel call stays open between windowMin and windowMax cycles, rolled per base (owner, 2026-10-21).
       windowMax: number;
-      rebelBonus: number; // The Rebel skill adds this many times the base gain (owner, 2026-10-21: +100%).
       radioExpertBonus: number; // Each living Radio Expert in radioExpertRoom (the decoder included) adds this many times the base gain, stacking with Rebel (owner, 2026-12-07: +100% each).
       radioExpertRoom: string; // Where that Radio Expert must be (owner, 2026-12-07: the Bridge).
       kivancBonus: number; // Having contacted Kivanç Terzi adds this many times the base gain (owner, 2026-10-21: +100%).
@@ -1110,6 +1109,7 @@ export interface GameConfig {
     sprinterSectors: number; // Extra sectors per Sprinter who explores, counted at takeoff.
     centauri: { item: ItemTypeId; bonus: number }; // With the Centauri rebel base contacted, each working copy adds `bonus` strength.
     uTurn: { cost: { ap: number } }; // The U-turn skill's action: end the expedition at once.
+    divert: { cost: { ap: number } }; // The Rebel skill's action: swap the next sector for another unexplored one, once per sector.
   };
   // Weapons (owner, 2026-10-22, from the English wiki). Using one is the `attack` action.
   weapons: {

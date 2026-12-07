@@ -109,13 +109,9 @@ describe("Spatial wave radar (RADAR_TRANS_VOID)", () => {
       expect(radarGain).toBeLessThanOrEqual(config.comms.rebel.gainMax);
       if (radarGain > avgGain) sawHigher = true;
 
-      // Stacks with Rebel skill and Kivanç Terzi
-      player(radarGame, "p0").skills.push("rebel");
-      expect(rollRebelGain(clone(radarGame), player(radarGame, "p0"))).toBe(radarGain * (1 + config.comms.rebel.rebelBonus));
+      // Stacks with Kivanç Terzi
       radarGame.comms.xyloph.push("KIVANC_TERZI_CONTACT");
-      expect(rollRebelGain(clone(radarGame), player(radarGame, "p0"))).toBe(
-        radarGain * (1 + config.comms.rebel.rebelBonus + config.comms.rebel.kivancBonus),
-      );
+      expect(rollRebelGain(clone(radarGame), player(radarGame, "p0"))).toBe(radarGain * (1 + config.comms.rebel.kivancBonus));
     }
     expect(sawHigher).toBe(true);
   });

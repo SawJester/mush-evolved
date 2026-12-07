@@ -798,6 +798,7 @@ describe("actions from a client", () => {
     extinguish: [{ type: "extinguish", item: "i1" }],
     ignite: [{ type: "ignite" }],
     u_turn: [{ type: "u_turn" }],
+    divert: [{ type: "divert" }],
     sabotage_expedition: [{ type: "sabotage_expedition" }],
     sabotage_door: [{ type: "sabotage_door", door: "BRIDGE|CORRIDOR_FRONT" }],
     extinguish_manually: [{ type: "extinguish_manually" }],

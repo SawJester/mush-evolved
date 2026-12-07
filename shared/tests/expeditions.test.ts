@@ -1623,7 +1623,15 @@ describe("expeditions, phase 4, slice D: skills", () => {
 
   it("the guns are every weapon but the knife (melee) and the grenade (thrown)", () => {
     const guns = Object.entries(DEFAULT_CONFIG.weapons.types).filter(([, w]) => w.gun).map(([type]) => type);
-    expect(guns.sort()).toEqual(["blaster", "customized_blaster", "machine_gun", "missile_launcher", "natamy_riffle", "sniper_riffle", "stun_gun"]);
+    expect(guns.sort()).toEqual(["blaster", "customized_blaster", "machine_gun", "missile_launcher", "natamy_riffle", "rebel_blaster", "sniper_riffle", "stun_gun"]);
+  });
+
+  it("a working Rebel Blaster adds 1, and 1 more with the Centauri base contacted (owner, 2026-12-07)", () => {
+    const s = fightGame(30);
+    give(s, "p1", "rebel_blaster", 3);
+    expect(strengthIn(clone(s))).toBe(4 + DEFAULT_CONFIG.weapons.types.rebel_blaster!.expoStrength);
+    contactCentauri(s);
+    expect(strengthIn(clone(s))).toBe(4 + DEFAULT_CONFIG.weapons.types.rebel_blaster!.expoStrength + expedition.centauri.bonus);
   });
 
   it("with the Centauri base contacted, each working blaster adds 1", () => {
@@ -1684,6 +1692,89 @@ describe("expeditions, phase 4, slice D: skills", () => {
     const by = crewIds.find((id) => id !== lost.id)!;
     const back = must(applyAction(t, by, uTurn));
     expect(player(back, lost.id).room).toBe(lostPlace(lost.id));
+  });
+
+  describe("Rebel: Divert (owner, 2026-12-07)", () => {
+    const divertAction: Action = { type: "divert" };
+    const newLines = (before: GameState, after: GameState) => after.log.slice(before.log.length);
+
+    it("costs 2 AP", () => {
+      expect(expedition.divert.cost.ap).toBe(2);
+    });
+
+    it("only a Rebel with the crew, only while away; the next sector becomes another unexplored one; once per sector", () => {
+      const tags = PLANET_TAG_IDS.filter((t) => t !== "LOST").slice(0, 12);
+      for (let seed = 1; seed < 30; seed++) {
+        const s = timedGame({ tags: [...tags], events: only(rule("nothing")) });
+        player(s, "p1").skills.push("rebel");
+        expect(offered(s, "p1")).not.toContainEqual(divertAction);
+        const out = go(s);
+        out.rng = seed;
+        expect(offered(out, "p2")).not.toContainEqual(divertAction);
+        expect(applyAction(out, "p2", divertAction).ok).toBe(false);
+        expect(option(out, "p1", divertAction)?.cost.ap).toBe(expedition.divert.cost.ap);
+        // The Rebel sees the next sector, as U-turn does.
+        expect(viewFor(out, "p1").expedition!.next).toBe(tags[out.expedition!.sectors[0]!]);
+        expect(viewFor(out, "p2").expedition!.next).toBeUndefined();
+        const before = out.expedition!.sectors;
+        const done = must(applyAction(out, "p1", divertAction));
+        const after = done.expedition!.sectors;
+        expect(player(done, "p1").ap).toBe(player(out, "p1").ap - expedition.divert.cost.ap);
+        expect(after[0]).not.toBe(before[0]);
+        expect(after).toHaveLength(before.length);
+        expect(new Set(after).size).toBe(after.length);
+        expect(viewFor(done, "p1").expedition!.next).toBe(tags[after[0]!]);
+        // Once per sector: refused until the next sector resolves.
+        expect(offered(done, "p1")).not.toContainEqual(divertAction);
+        expect(applyAction(done, "p1", divertAction).ok).toBe(false);
+        const stepped = tickAt(done, done.expedition!.nextAt);
+        expect(offered(stepped, "p1")).toContainEqual(divertAction);
+      }
+    });
+
+    it("a sector drawn from later on the route leaves its place there to a fresh draw, the diverted sector among the candidates", () => {
+      // Three sectors, all on the route: the drawn one is always later on it, and the only sector off the route is the
+      // one diverted from, so it takes the drawn one's place.
+      for (let seed = 1; seed < 20; seed++) {
+        const s = timedGame({ tags: ["HOT", "COLD", "FOREST"], events: only(rule("nothing")) });
+        player(s, "p1").skills.push("rebel");
+        const out = go(s);
+        out.rng = seed;
+        const before = [...out.expedition!.sectors];
+        expect(before).toHaveLength(3);
+        const after = must(applyAction(out, "p1", divertAction)).expedition!.sectors;
+        const moved = before.indexOf(after[0]!);
+        expect(moved).toBeGreaterThan(0);
+        const expected = [...before];
+        expected[0] = after[0]!;
+        expected[moved] = before[0]!;
+        expect(after).toEqual(expected);
+      }
+    });
+
+    it("is refused when no other unexplored sector is left", () => {
+      const s = timedGame({ tags: ["HOT"], events: only(rule("nothing")) });
+      player(s, "p1").skills.push("rebel");
+      const out = go(s);
+      expect(out.expedition!.sectors).toHaveLength(1);
+      expect(offered(out, "p1")).not.toContainEqual(divertAction);
+      expect(why(out, "p1", divertAction)).toBe("no_sector_to_divert");
+    });
+
+    it("is silent: only members who see the next sector get a private line, and nothing is public", () => {
+      const s = timedGame({ tags: ["HOT", "COLD", "FOREST", "DESERT"], events: only(rule("nothing")) });
+      player(s, "p1").skills.push("rebel");
+      player(s, "p2").skills.push("fast_backward");
+      const out = go(s);
+      const done = must(applyAction(out, "p1", divertAction));
+      const lines = newLines(out, done);
+      expect(lines.map((e) => [e.key, e.visibleTo])).toEqual(expect.arrayContaining([["expeditionNextSectorChanged", ["p1"]], ["expeditionNextSectorChanged", ["p2"]]]));
+      expect(lines.filter((e) => e.key === "expeditionNextSectorChanged")).toHaveLength(2);
+      expect(lines.filter((e) => e.visibleTo === "all")).toEqual([]);
+      expect(player(done, "p1").history).not.toContain("divert");
+      // The flag is never sent.
+      for (const p of done.players) expect(JSON.stringify(viewFor(done, p.id))).not.toContain("diverted");
+    });
   });
 
   it("Traitor: a free, secret Sabotage once per expedition; only the next sector draws negative events", () => {
@@ -2107,7 +2198,7 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     // A coffee on the craft's floor: neither taken nor eaten there.
     away.items.push({ id: "item-floor", type: "coffee", at: { kind: "room", id: CRAFT } });
     const coffee = away.items.find((i) => i.type === "coffee" && i.at.kind === "player" && i.at.id === "p0")!.id;
-    const allowed = new Set(["use_bandage", "consume", "examine", "pick_skill", "issue_mission", "u_turn", "sabotage_expedition", "ready"]);
+    const allowed = new Set(["use_bandage", "consume", "examine", "pick_skill", "issue_mission", "u_turn", "divert", "sabotage_expedition", "ready"]);
     for (const role of ["mush", "human"] as const) {
       for (const id of ["p0", "p1"]) player(away, id).role = role;
       for (const id of ["p0", "p1"]) expect(offered(away, id).filter((a) => !allowed.has(a.type))).toEqual([]);

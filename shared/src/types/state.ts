@@ -454,6 +454,8 @@ export interface ActiveExpedition {
   sabotaged: boolean;
   /** The next sector is sabotaged (owner, 2026-11-17): it draws only negative events. Never sent. */
   sabotageNext: boolean;
+  /** A Rebel used Divert on the next sector (owner, 2026-12-07): once per sector, cleared as each one resolves. Never sent. */
+  diverted: boolean;
   /** Who sabotaged it: spared as the target of the sabotaged sector's event unless nobody else can be (owner, 2026-12-02). Never sent. */
   saboteur?: PlayerId;
   /**

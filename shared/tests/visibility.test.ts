@@ -107,6 +107,7 @@ const ITEM_MARKS: Record<Exclude<MarkId, "contamination" | "satiety">, { item: P
   heavy: { item: { type: "blaster" }, shows: (v) => v.type === "blaster" },
   critical: { item: { type: "blaster" }, shows: (v) => v.type === "blaster" },
   customized: { item: { type: "blaster" }, shows: (v) => v.type === "blaster" },
+  rebelBlaster: { item: { type: "rebel_blaster" }, shows: (v) => v.type === "rebel_blaster" },
   charges: { item: { type: "blaster", charges: 2 }, shows: (v) => v.charges === 2 },
   young: { item: { type: "tree_pot", plant: { species: "fruit_banana", age: 1, thirst: 0, sick: false } }, shows: (v) => v.plant?.age === 1 },
   thirsty: { item: { type: "tree_pot", plant: { species: "fruit_banana", age: null, thirst: 1, sick: false } }, shows: (v) => v.plant?.thirst === 1 },

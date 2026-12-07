@@ -162,17 +162,19 @@ function disembarkAll(state: GameState): void {
  */
 export function pickSectors(state: GameState, planet: Readonly<Planet>, count = state.config.expedition.sectors): number[] {
   const left = planet.sectors.flatMap((s, i) => (s.explored ? [] : [i]));
+  const picked: number[] = [];
+  while (picked.length < count && left.length > 0) picked.push(left.splice(drawSector(state, planet, left), 1)[0]!);
+  return picked;
+}
+
+/** One draw among `candidates` (sector indices, not empty) by their tag's `explo` weight and the crew's finders: the position in `candidates`. */
+function drawSector(state: GameState, planet: Readonly<Planet>, candidates: readonly number[]): number {
   const finders = state.config.expedition.gear.finders.filter((f) => crewCarries(state, f.item));
   const weight = (tag: PlanetTag) => finders.reduce<number>((w, f) => (f.tags.includes(tag) ? w * f.factor : w), PLANET_TAGS[tag].explo);
-  const picked: number[] = [];
-  while (picked.length < count && left.length > 0) {
-    const i = rollWeighted(
-      state,
-      left.map((index) => weight(planet.sectors[index]!.tag)),
-    );
-    picked.push(left.splice(i, 1)[0]!);
-  }
-  return picked;
+  return rollWeighted(
+    state,
+    candidates.map((index) => weight(planet.sectors[index]!.tag)),
+  );
 }
 
 /**
@@ -238,6 +240,7 @@ export function runExpedition(state: GameState, launcher: PlayerState, ship?: Pa
     carried: Object.fromEntries(crew.map((p) => [p.id, itemsIn(state, { kind: "player", id: p.id }).map((i) => i.id)])),
     sabotaged: false,
     sabotageNext: false,
+    diverted: false,
     hp: {},
     ship: ship?.id ?? null,
     found: { oxygen: 0, fuel: 0 },
@@ -288,6 +291,8 @@ export function expeditionStep(state: GameState): void {
     const event = resolve(ctx, sector.tag, rules.events[sector.tag] ?? []);
     // A Traitor's Sabotage covers this one sector (owner, 2026-11-17).
     away.sabotageNext = false;
+    // Divert is once per sector (owner, 2026-12-07).
+    away.diverted = false;
     report.events.push(event);
     // Again: the step is used but the sector isn't explored, so a later expedition can draw it. The Superkube's planets
     // (kube.ts) never run out.
@@ -391,6 +396,41 @@ export function turnBack(state: GameState, player: Readonly<PlayerState>): void 
 /** The U-turn's report line's sector key: not a planet tag. */
 export const U_TURN = "U_TURN";
 
+/** The sectors a Divert could make next: every unexplored sector of the planet but the next one. Empty with no next sector. */
+export function divertPool(state: Readonly<GameState>): number[] {
+  const away = state.expedition;
+  const next = away?.sectors[0];
+  const planet = away ? planetById(state, away.planet) : undefined;
+  if (!planet || next === undefined) return [];
+  return planet.sectors.flatMap((s, i) => (s.explored || i === next ? [] : [i]));
+}
+
+/**
+ * The Rebel's Divert (owner, 2026-12-07): the next sector becomes one drawn from `divertPool` by the usual weights. If
+ * the drawn one was already later on the route, its place there is drawn again, by the same weights, from the unexplored
+ * sectors not on the route (the one diverted from among them). Once per sector (`diverted`). Silent: only the members who
+ * see the next sector (`nextSectorFor`) get a private line that it changed. The action (actions/divert.ts) checked it
+ * may. Mutates a cloned state.
+ */
+export function divert(state: GameState): void {
+  const away = state.expedition!;
+  const planet = planetById(state, away.planet)!;
+  const pool = divertPool(state);
+  const drawn = pool[drawSector(state, planet, pool)]!;
+  const later = away.sectors.indexOf(drawn);
+  away.sectors[0] = drawn;
+  if (later > 0) {
+    const refill = planet.sectors.flatMap((s, i) => (s.explored || away.sectors.includes(i) ? [] : [i]));
+    away.sectors[later] = refill[drawSector(state, planet, refill)]!;
+  }
+  away.diverted = true;
+  const report = state.expeditions.find((r) => r.id === away.report)!;
+  for (const id of report.members) {
+    const p = state.players.find((o) => o.id === id);
+    if (p && nextSectorFor(state, p) !== undefined) logPrivate(state, p.id, "expeditionNextSectorChanged", {});
+  }
+}
+
 
 /**
  * The Traitor's Sabotage (owner, 2026-11-08, #358; 2026-11-17): free, secret, once per expedition. The next sector draws
@@ -417,12 +457,12 @@ function spareSaboteur<T>(state: Readonly<GameState>, pool: T[], owner: (x: T) =
 }
 
 /**
- * The next sector's tag, for a member with U-turn or Traitor still with the crew (owner, 2026-11-17, as in eMush): only
- * that one sector, only while it is next. Undefined for anyone else, or with no sector left.
+ * The next sector's tag, for a member with U-turn, Traitor or Rebel still with the crew (owner, 2026-11-17, as in eMush;
+ * Rebel 2026-12-07): only that one sector, only while it is next. Undefined for anyone else, or with no sector left.
  */
 export function nextSectorFor(state: Readonly<GameState>, p: Readonly<PlayerState>): PlanetTag | undefined {
   const away = state.expedition;
-  if (!away || !onExpedition(state, p) || !(hasSkill(p, "fast_backward") || hasSkill(p, "traitor"))) return undefined;
+  if (!away || !onExpedition(state, p) || !(hasSkill(p, "fast_backward") || hasSkill(p, "traitor") || hasSkill(p, "rebel"))) return undefined;
   const report = state.expeditions.find((r) => r.id === away.report);
   if (!report?.members.includes(p.id)) return undefined;
   const next = away.sectors[0];
@@ -849,7 +889,7 @@ function fight(ctx: Ctx, event: ExpeditionEvent, creature: string): void {
   const isGun = (i: ItemState) => weapons[i.type]!.gun === true;
   const shooters = members.filter((p) => hasSkill(p, "gunman") && counted.some((i) => isGun(i) && i.at.kind === "player" && i.at.id === p.id));
   crew += shooters.length * rules.shooterBonus;
-  if (rebelContacted(state, "CENTAURI")) crew += counted.filter((i) => i.type === rules.centauri.item || i.type === "customized_blaster").length * rules.centauri.bonus;
+  if (rebelContacted(state, "CENTAURI")) crew += counted.filter((i) => i.type === rules.centauri.item || i.type === "customized_blaster" || i.type === "rebel_blaster").length * rules.centauri.bonus;
   const withAllGrenades = crew + grenades.reduce((sum, g) => sum + weapons[g.type]!.expoStrength, 0);
   let used = 0;
   for (const grenade of grenades) {
