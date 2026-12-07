@@ -4,14 +4,12 @@
 //
 // - All-seeing (`reveal` set): a role badge on portraits and in the room list, anyone's hidden stats, statuses and
 //   inventory in the inspect panel, and on every line or message that wasn't public a badge saying who saw it.
-// - Any replay: a button on each log line and message that jumps to the step that wrote it (`lineStep`).
+// - Any replay: on each log line and message, an item in its ⋯ menu (`MessageMenu`) that jumps to the step that wrote it.
 
 import type { ChannelId, CharacterId, PlayerId, Reveal, SeatReveal } from "@mush2/shared";
 import { characterGivenName, MUSH_CHANNEL } from "@mush2/shared";
 import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { CYCLE_CLOCK_ICON } from "../art/assets.ts";
-import { IconButton } from "./IconButton.tsx";
 import { channelLabel } from "./PrivateChannels.tsx";
 import { VisibilityBadge } from "./VisibilityBadge.tsx";
 
@@ -64,18 +62,6 @@ function seenByNames(reveal: Reveal, ids: readonly PlayerId[], lang: string): st
   return new Intl.ListFormat(lang, { type: "conjunction" }).format(names);
 }
 
-/** The jump button on a log line or message, in any replay. */
-export function JumpButton({ kind, id, at }: { kind: "log" | "chat"; id: number; at: number | undefined }) {
-  const { t } = useTranslation();
-  const hud = useReplayHud();
-  if (!hud) return null;
-  return (
-    <span className="replay-jump">
-      <IconButton src={CYCLE_CLOCK_ICON} label={t("replay.jumpTo")} onClick={() => hud.jump(kind, id, at)} />
-    </span>
-  );
-}
-
 /** The meaning of a line's badge in all-seeing, with who saw it: the live meaning plus "Seen by: …". */
 export function useLogSeenBy(id: number | undefined): string | undefined {
   const { t, i18n } = useTranslation();
@@ -87,25 +73,16 @@ export function useLogSeenBy(id: number | undefined): string | undefined {
 }
 
 /**
- * A message's badge and jump button in a replay: in all-seeing, a padlock on a message of a channel not everyone
- * reads (a private channel, named, or the Mush channel), saying who could read it.
+ * A message's badge in a replay: in all-seeing, a padlock on a message of a channel not everyone reads (a private
+ * channel, named, or the Mush channel), saying who could read it.
  */
-export function MessageReplayTools({ id, channel, at }: { id: number; channel: ChannelId; at: number | undefined }) {
+export function MessageReplayBadge({ id, channel }: { id: number; channel: ChannelId }) {
   const { t, i18n } = useTranslation();
   const hud = useReplayHud();
-  if (!hud) return null;
-  const ids = hud.reveal?.seenBy.chat[id];
-  let badge = null;
-  if (hud.reveal && ids) {
-    const private_ = hud.channels.find((c) => c.id === channel);
-    const where = channel === MUSH_CHANNEL ? t("itrackie.tabs.mush") : private_ ? channelLabel(t, private_) : null;
-    const seen = ids.length ? t("replay.seenByList", { names: seenByNames(hud.reveal, ids, i18n.language) }) : t("replay.seenByNobody");
-    badge = <VisibilityBadge kind="private" leaked={false} text={where ? t("replay.channelSeenBy", { channel: where, seen }) : seen} />;
-  }
-  return (
-    <>
-      {badge}
-      <JumpButton kind="chat" id={id} at={at} />
-    </>
-  );
+  const ids = hud?.reveal?.seenBy.chat[id];
+  if (!hud?.reveal || !ids) return null;
+  const private_ = hud.channels.find((c) => c.id === channel);
+  const where = channel === MUSH_CHANNEL ? t("itrackie.tabs.mush") : private_ ? channelLabel(t, private_) : null;
+  const seen = ids.length ? t("replay.seenByList", { names: seenByNames(hud.reveal, ids, i18n.language) }) : t("replay.seenByNobody");
+  return <VisibilityBadge kind="private" leaked={false} text={where ? t("replay.channelSeenBy", { channel: where, seen }) : seen} />;
 }

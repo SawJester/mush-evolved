@@ -8,10 +8,12 @@ import {
   type ChannelId,
   type ChatMessage,
   DEFAULT_CONFIG,
+  killPlayer,
   legalIn,
   PRESELECTION,
   rebuildGame,
   resolveConfig,
+  roomChannel,
   setupOverrides,
   STANDARD_KNOBS,
   type ConfigOverrides,
@@ -844,6 +846,33 @@ describe("GameRoom persistence", () => {
       expect(page[1]!.text).toBe("- [ ] hull\n- [ ] oxygen");
       const record = [...(await storage.list({ prefix: "input:" })).values()] as RecordedInput[];
       expect(record.find((r) => r.input.type === "chat")!.chatId).toBe(page[1]!.id);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not send chatEdit to a dead player for their frozen death-room channel (#605)", async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    try {
+      const { room } = await newRoom(3);
+      const [c0, c1] = ["tok0", "tok1"].map((t) => connect(room, t));
+      const game = gameOf(room)!;
+      const roomId = game.players[0]!.room;
+      game.players[1]!.room = roomId;
+      const channel = roomChannel(roomId);
+      const social = async (msg: unknown) => {
+        vi.setSystemTime(Date.now() + 2_001);
+        await send(room, c0!, msg);
+      };
+      const edits = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "chatEdit");
+      // Post a checklist before p1 dies in the room.
+      await social({ type: "chat", channel, text: "- [ ] hull" });
+      killPlayer(gameOf(room)!, gameOf(room)!.players[1]!, "injury");
+      // Post enough messages after death to seal and evict page 0 from state.chat.
+      for (let i = 0; i < 2 * CHAT_PAGE; i++) await social({ type: "chat", channel, text: `after ${i}` });
+      await social({ type: "toggleCheckbox", channel, seq: 0, line: 0 });
+      expect(edits(c0!)).toHaveLength(1);
+      expect(edits(c1!)).toEqual([]);
     } finally {
       vi.useRealTimers();
     }

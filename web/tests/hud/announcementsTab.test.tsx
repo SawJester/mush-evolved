@@ -48,13 +48,13 @@ describe("Announcements tab (#581)", () => {
     expect(within(panel).queryByRole("button", { name: /announce/i })).toBeNull();
   });
 
-  it("is first and active by default for the dead", () => {
+  it("sits second after Room log for the dead too (#605)", () => {
     const view = sampleView(kill(sampleState()));
     render(<ITrackie view={view} roomLogRequest={0} onChat={vi.fn()} onCreateThread={vi.fn()} onToggle={() => {}} quiet />);
 
     const tabs = screen.getAllByRole("tab").map((el) => el.getAttribute("aria-label"));
-    expect(tabs[0]).toBe("Announcements");
-    expect(screen.getByRole("tab", { name: "Announcements" }).getAttribute("aria-selected")).toBe("true");
+    expect(tabs.slice(0, 2)).toEqual(["Room log", "Announcements"]);
+    expect(screen.getByRole("tab", { name: "Room log" }).getAttribute("aria-selected")).toBe("true");
   });
 });
 

@@ -3,6 +3,7 @@
 // out the ticket every staff write needs, so the audit row is never skipped.
 //
 //   GET  /api/staff                         every active staff grant (view_staff)
+//   GET  /api/staff/audit                   staff audit log, newest first, keyset paginated (view_audit; writes no audit row)
 //   POST /api/staff/grant   { name, role, reason? }   grant a role (the role's `grantedWith` permission)
 //   POST /api/staff/revoke  { grantId, reason }       revoke one, or vote to (the role's `revokedWith`)
 //
@@ -10,6 +11,7 @@
 
 import {
   ROLE_TABLE,
+  type StaffAuditResponse,
   type StaffGrantResponse,
   type StaffListResponse,
   type StaffPermission,
@@ -19,7 +21,7 @@ import {
 import type { StaffGrantRequestBody, StaffRevokeRequestBody } from "./apiSchemas.ts";
 import type { CurrentSession } from "./auth.ts";
 import { json, type JsonResponse } from "./http.ts";
-import { asStaff, cleanReason, grantRole, listStaff, revokeRole, type StaffDeps } from "./staff.ts";
+import { asStaff, cleanReason, grantRole, listAudit, listStaff, parseAuditQuery, type RawAuditQuery, revokeRole, type StaffDeps } from "./staff.ts";
 
 export interface StaffRouteDeps extends StaffDeps {
   session: () => Promise<CurrentSession | null>;
@@ -33,6 +35,22 @@ export async function staffListRoute(deps: StaffRouteDeps): Promise<JsonResponse
   const actor = await asStaff(deps, session.accountId, "view_staff");
   if (!actor) return json({ ok: false, reason: "forbidden" } satisfies StaffListResponse, 403, cookiesOf(session));
   return json({ ok: true, grants: await listStaff(deps, actor) } satisfies StaffListResponse, 200, cookiesOf(session));
+}
+
+export async function staffAuditRoute(
+  rawQuery: RawAuditQuery,
+  deps: StaffRouteDeps,
+): Promise<JsonResponse<StaffAuditResponse, 200 | 400 | 401 | 403>> {
+  const session = await deps.session();
+  const reply = (r: StaffAuditResponse, status: 200 | 400 | 401 | 403) => json(r, status, cookiesOf(session));
+  if (!session) return reply({ ok: false, reason: "signed_out" }, 401);
+  const actor = await asStaff(deps, session.accountId, "view_audit");
+  // i18n-ignore: API reason code
+  if (!actor) return reply({ ok: false, reason: "forbidden" }, 403);
+  const query = parseAuditQuery(rawQuery);
+  if (!query) return reply({ ok: false, reason: "invalid_cursor" }, 400);
+  const page = await listAudit(deps, actor, query);
+  return reply({ ok: true, ...page }, 200);
 }
 
 export async function staffGrantRoute(

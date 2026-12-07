@@ -9,16 +9,18 @@
 // room's internal method, as retireShips does.
 
 import {
+  DEFAULT_AUDIT_PAGE,
   hasPermission,
   mayGrant,
   MAX_STAFF_REASON_LENGTH,
   ROLE_TABLE,
+  type StaffAuditEntry,
   type StaffGrant,
   type StaffPermission,
   type StaffRole,
 } from "@mush2/shared";
 import type { AccountStore } from "./accountStore.ts";
-import { type AuditTicket, issueTicket, type StaffStore } from "./staffStore.ts";
+import { type AuditCursor, type AuditQuery, type AuditTicket, decodeAuditCursor, encodeAuditCursor, issueTicket, type StaffStore } from "./staffStore.ts";
 
 export interface StaffDeps {
   accounts: AccountStore;
@@ -115,4 +117,80 @@ const outcomeOf = (o: "revoked" | "not_found" | "last_admin"): RevokeOutcome => 
 /** Every active staff grant. */
 export function listStaff(deps: StaffDeps, actor: Authorized): Promise<StaffGrant[]> {
   return deps.staff.list(actor.ticket);
+}
+
+/** Raw query parameters for GET /api/staff/audit and GET /admin/staff/audit. */
+export interface RawAuditQuery {
+  before?: string | undefined;
+  limit?: string | undefined;
+  actor?: string | undefined;
+  target?: string | undefined;
+  room?: string | undefined;
+  action?: string | undefined;
+  includeListed?: string | undefined;
+}
+
+export interface AuditFilterInput {
+  before?: AuditCursor;
+  limit: number;
+  actor?: string;
+  target?: string;
+  room?: string;
+  action?: string;
+  includeListed: boolean;
+}
+
+/** Parses audit log query params, or returns null when `before` is not a valid cursor. */
+export function parseAuditQuery(raw: RawAuditQuery): AuditFilterInput | null {
+  const before = raw.before === undefined || raw.before === "" ? undefined : decodeAuditCursor(raw.before);
+  if (before === null) return null;
+  const parsedLimit = Number(raw.limit);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? parsedLimit : DEFAULT_AUDIT_PAGE;
+  const trim = (s: string | undefined) => {
+    const t = s?.trim();
+    return t ? t : undefined;
+  };
+  const includeListed = raw.includeListed === "1" || raw.includeListed === "true";
+  return {
+    ...(before !== undefined && { before }),
+    limit,
+    ...(trim(raw.actor) !== undefined && { actor: trim(raw.actor) }),
+    ...(trim(raw.target) !== undefined && { target: trim(raw.target) }),
+    ...(trim(raw.room) !== undefined && { room: trim(raw.room) }),
+    ...(trim(raw.action) !== undefined && { action: trim(raw.action) }),
+    includeListed,
+  };
+}
+
+/**
+ * Queries the staff audit log (#77), newest first, without writing an audit row. `actor` accepts `"operator"` or a
+ * display name (or account ID); `target` accepts a display name or an account ID.
+ */
+export async function listAudit(
+  deps: StaffDeps,
+  actor: Authorized,
+  input: AuditFilterInput,
+): Promise<{ entries: StaffAuditEntry[]; next: string | null }> {
+  const query: AuditQuery = {
+    ...(input.before !== undefined && { before: input.before }),
+    limit: input.limit,
+    includeListed: input.includeListed,
+    ...(input.room !== undefined && { targetRoom: input.room }),
+    ...(input.action !== undefined && { action: input.action }),
+  };
+  if (input.actor !== undefined) {
+    if (input.actor.toLowerCase() === "operator") {
+      query.actor = "operator";
+    } else {
+      const account = (await deps.accounts.findAccountByName(input.actor)) ?? (await deps.accounts.getAccount(input.actor));
+      if (!account) return { entries: [], next: null };
+      query.actor = { accountId: account.id };
+    }
+  }
+  if (input.target !== undefined) {
+    const account = await deps.accounts.findAccountByName(input.target);
+    query.targetAccount = account ? account.id : input.target;
+  }
+  const page = await deps.staff.listAudit(actor.ticket, query);
+  return { entries: page.entries, next: page.next ? encodeAuditCursor(page.next) : null };
 }

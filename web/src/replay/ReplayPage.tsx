@@ -53,7 +53,7 @@ export default function ReplayPage() {
   const [seat, setSeat] = useState<PlayerId | null>(initial.seat);
   const [allSeeing, setAllSeeing] = useState(initial.allSeeing);
   const replay = useReplay(id, { ...(initial.input !== undefined && { start: initial.input }), seat, allSeeing });
-  const { index, position, step, stale, followed, seek, status } = replay;
+  const { index, position, start, step, stale, followed, seek, status } = replay;
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [skip, setSkip] = useState(true);
@@ -74,21 +74,23 @@ export default function ReplayPage() {
   const targets = useMemo((): TransportProps["targets"] => {
     if (!index) return { stepBack: null, stepForward: null, eventBack: null, eventForward: null, cycleBack: null, cycleForward: null };
     const mode = skip ? "skip" : "raw";
+    // Nothing before `start` (the empty ship waiting for its crew): a stop before it goes to it, or nowhere from it.
+    const back = (to: number | null) => (to === null || to >= start ? to : position > start ? start : null);
     return {
-      stepBack: prevStop(index, marks, position, mode),
+      stepBack: back(prevStop(index, marks, position, mode)),
       stepForward: nextStop(index, marks, position, mode),
-      eventBack: prevStop(index, marks, position, "event"),
+      eventBack: back(prevStop(index, marks, position, "event")),
       eventForward: nextStop(index, marks, position, "event"),
-      cycleBack: prevCycle(index, position),
+      cycleBack: back(prevCycle(index, position)),
       cycleForward: nextCycle(index, position),
     };
-  }, [index, marks, position, skip]);
+  }, [index, marks, position, start, skip]);
 
   const playPause = useCallback(() => {
     if (!index) return;
-    if (!playing && position >= lastSeq(index)) seek(-1);
+    if (!playing && position >= lastSeq(index)) seek(start);
     setPlaying(!playing);
-  }, [index, playing, position, seek]);
+  }, [index, playing, position, start, seek]);
 
   // The next stop's time in the game, while playing: how long to wait for it, and where action bars fill to.
   const frozenAt = step?.at ?? 0;

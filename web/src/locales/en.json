@@ -31,7 +31,8 @@
   },
   "siteNav": {
     "label": "Site navigation",
-    "close": "Close menu"
+    "close": "Close menu",
+    "lobby": "Lobby"
   },
   "shipResources": {
     "button": "Ship",
@@ -4101,10 +4102,36 @@
     "title": "Staff",
     "navLink": "Staff",
     "back": "Back to the ships",
+    "sectionsLabel": "Staff sections",
+    "sections": {
+      "roster": "Staff",
+      "audit": "Audit log"
+    },
     "loading": "Loading staff…",
     "error": "The staff list couldn't be loaded. Try again later.",
     "retry": "Try again",
     "notStaff": "This page is for staff only.",
+    "audit": {
+      "loading": "Loading audit log…",
+      "error": "The audit log couldn't be loaded. Try again later.",
+      "empty": "No matching audit entries.",
+      "actor": "Actor",
+      "actorPlaceholder": "Name or operator",
+      "target": "Target account",
+      "targetPlaceholder": "Name or ID",
+      "room": "Room ID",
+      "action": "Action",
+      "includeListed": "Include read-only listings",
+      "filter": "Filter",
+      "clear": "Clear",
+      "operator": "Operator",
+      "targetLine": "Target: {{target}}",
+      "roomLine": "Room: {{room}}",
+      "detailLine": "Detail: {{detail}}",
+      "newer": "Newer",
+      "older": "Older",
+      "pagingLabel": "Audit log pages"
+    },
     "roles": {
       "admin": "Admin",
       "moderator": "Moderator"

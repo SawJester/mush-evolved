@@ -40,6 +40,7 @@ import {
   type SetupLookupResponse,
   type SignupResponse,
   STAFF_ROLES,
+  type StaffAuditResponse,
   type StaffGrantRequest,
   type StaffGrantResponse,
   type StaffListResponse,
@@ -203,6 +204,33 @@ export const StaffRevokeResponseSchema = named(
       ok: z.literal(false),
       reason: z.enum(["signed_out", "forbidden", "invalid", "not_found", "self", "last_admin", "already_voted", "rate_limited"]),
     }),
+  ]),
+);
+
+const StaffAuditEntrySchema = named(
+  "StaffAuditEntry",
+  "One row of the staff audit log (#77). `actorId` and `actorName` are null when the operator acted.",
+  z.object({
+    id: z.int(),
+    actorId: z.string().nullable(),
+    actorName: z.string().nullable(),
+    action: z.string(),
+    targetAccount: z.string().nullable(),
+    targetAccountName: z.string().nullable(),
+    targetRoom: z.string().nullable(),
+    grantId: z.int().nullable(),
+    outcome: z.string(),
+    detail: z.string().nullable(),
+    at: z.int(),
+  }),
+);
+
+export const StaffAuditResponseSchema = named(
+  "StaffAuditResponse",
+  "Newest-first page of staff audit entries (#77). `next` is the `before` cursor for older entries, or null on the last page. Staff only (`view_audit`).",
+  z.union([
+    z.object({ ok: z.literal(true), entries: z.array(StaffAuditEntrySchema), next: z.string().nullable() }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid_cursor", "rate_limited"]) }),
   ]),
 );
 
@@ -424,4 +452,5 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof StaffListResponseSchema>, StaffListResponse>>,
   Expect<Same<z.infer<typeof StaffGrantResponseSchema>, StaffGrantResponse>>,
   Expect<Same<z.infer<typeof StaffRevokeResponseSchema>, StaffRevokeResponse>>,
+  Expect<Same<z.infer<typeof StaffAuditResponseSchema>, StaffAuditResponse>>,
 ];

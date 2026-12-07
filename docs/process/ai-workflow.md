@@ -7411,6 +7411,32 @@ The owner described the post-game flow in one long message; Claude read the exis
 - **Tests:** A room with no `games` row is reclaimed despite a submission (fails without the fix). Commentary and upvotes follow the player's mind through a Transfer.
 - **Needed correction:** `hasFinishedRow` first returned a plain boolean, which lost `finishedEntry`'s narrowing of `winner`/`ending`, so it became a type guard. Biome's `noMisusedPromises` flagged `while (promise)`.
 
+### 2026-12-06 — Central staff page shell and audit log (#77)
+- Added migration `0009_staff_audit_room.sql` (`target_room` column + target account/room indexes on `staff_audit`; `0008` was already taken by `0008_post_game.sql`).
+- Added `view_audit` permission to `shared/src/staff.ts` (for `admin` and `moderator`), plus `StaffAuditEntry` and `StaffAuditResponse`.
+- Implemented newest-first `(at, id)` keyset-paginated `StaffStore.listAudit` and `listAudit` in `server/src/staff.ts` with actor/target/room/action/includeListed filters and no audit write on read; exposed via `GET /api/staff/audit`, `GET /admin/staff/audit`, OpenAPI/zod schemas, and `npm run staff -- --env <env> audit`.
+- Refactored `/staff/*` into a permission-filtered section shell (`StaffPage.tsx`) with the `AuditLog` view (`AuditLog.tsx`), responsive CSS, and en/fr/es translations.
+- Verified with `npm run verify` (5,925 tests) and `npm run build`.
+
+### 2026-12-06 — Dead players keep death-room log & chat frozen at death (#605)
+- **Decision (owner, 2026-12-05, #605):** Dead players keep reading the room they died in (room chat, room log, and their own private log lines, with Room/Personal mode chips), frozen right after the `died` line; nothing after death and no other room. Room log ages out with the current cycle window while room chat stays; deafness and coma gaps stay hidden.
+- **What worked:** Upgrading `readableFrom` from a lower-bound `number` to `{ from, to? }` (`ReadableBounds`) forced TypeScript to surface every consumer (`viewFor`, `chatPageSource`/`chatPageView`, `chatRead.ts`, `chatSearch.ts`, `mentions.ts`, `pushChat`), and checking `logRead.ts` and `GameRoom.sendChatEdit` caught two subtle post-death probing/leak paths (probing post-death `logSeq` via `logRead`, and receiving `chatEdit` for post-death room messages), plus handling pages sealed and evicted from `state.chat` after death.
+
+## 2026-12-06: Replays skip the empty ship's launch state
+
+- Asked: replays should open at the first frame with a valid room view, not "the ship is waiting for its crew".
+- Done: `replayState.ts` learns `start` (chunk 0's first frame with anyone aboard, `firstAboard`) when chunk 0 loads, moves a position before it up to it in the same action (so the empty frame never flashes), and clamps every seek to it. `ReplayPage` sends back/event/cycle targets before it to `start`, or disables them there; replaying from the end restarts at `start`. The "nobody aboard" notice stays as a fallback for a ship emptied mid-pre-selection.
+- Worked: the reducer was already the single place positions are clamped, so the transport's many `-1` uses needed no changes.
+
+### 2026-12-06 — Review follow-ups for frozen death-room log & chat (#605)
+- **Decision (owner, 2026-12-06, #605):** `deface` stays destructive on `state.log`, so clearing a room after someone died there also removes their frozen death-room log entries (room chat stays); documented in `rules-design.md`, `implemented-rules.md`, and `shared/src/log.ts`.
+- **Fixed:** `GameRoom.sendChatEdit` now skips dead players on room channels so post-death checklist ticks on evicted pre-death room messages aren't pushed to them; `RoomLog`'s `useRoomChatJump` now waits for evicted death-room live-window pages to finish fetching before resolving a jump; bounded the dead-player page-fetch `useEffect` with an explicit dependency key; aligned `ITrackie`'s `fallbackTab` to `"room"` and removed the stale Announcements doc note.
+
+## 2026-12-06: Replay jump in the ⋯ menu; All-seeing as a checkbox chip
+
+- Asked: move the replay's per-line jump button into the ⋯ menu; make All-seeing a checkbox button like the room log's Room and Personal chips.
+- Done: `MessageMenu` takes `jump` and, in a replay only (`useReplayHud`), lists "Go to the moment this was written" first. `MessageEntry` now takes `menu` (the menu's props) instead of a `tools` node, so it merges the caller's items with the jump into one ⋯; game messages and room log lines get a ⋯ holding only the jump. `JumpButton` is gone; `MessageReplayTools` is now `MessageReplayBadge` (the all-seeing padlock alone). All-seeing draws the check/uncheck icon (`log-chip-box`) in the plain sprite button instead of an outline when on.
+
 ## 2026-12-06: Pirate ship hunter, boarding and departing pirates
 
 - **Decision (owner):** a sixth hunter kind, the Pirate ship, drawn with the original's unused fourth trading-ship sprite (`FX_TRANSPORT_3`). 6 HP, never shoots, boards 2 pirates together in one random bay (three patrol bays or the Icarus Bay) after 2 cycle changes, then stays without boarding again. Not drawn in waves yet (a Superkube cheat makes one). Follow-up in the same task: a full pirate in a bay departs with its loot for 2 AP, before fighting, while any pirate ship is out there; a ship that has boarded leaves once no pirates are aboard, with a NERON announcement.

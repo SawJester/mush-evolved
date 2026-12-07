@@ -66,6 +66,8 @@ export interface Replay {
   summary: FinishedGame | null;
   /** The position asked for (under the thumb while dragging), and its cycle from the index. */
   position: number;
+  /** The first position shown (`ReplayState.start`): nothing before it is reachable. */
+  start: number;
   cycle: number | null;
   /** The frame on screen, and whether it is an older position kept while the position's chunk loads (dim it). */
   step: Step | null;
@@ -235,6 +237,7 @@ export function useReplay(roomId: string, { start, seat, allSeeing }: ReplayOpti
     index,
     summary: state.summary,
     position: state.position,
+    start: state.start,
     cycle: index ? cycleAt(index, state.position) : null,
     step,
     stale: step !== null && step.seq !== state.position,

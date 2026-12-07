@@ -70,6 +70,11 @@ export interface ReplayState {
   settled: number;
   /** The last frame shown. While the position's chunk loads it stays on screen, dimmed (`stale`). */
   shown: Step | null;
+  /**
+   * The first position shown: the first frame with anyone aboard, so a new ship's empty launch state (waiting for its
+   * crew) is skipped. -1 (the launch state) until chunk 0 loads, or when the launch state has someone aboard.
+   */
+  start: number;
 }
 
 export type ReplayAction =
@@ -98,6 +103,7 @@ export function initialReplayState(start = -1): ReplayState {
     position: start,
     settled: start,
     shown: null,
+    start: -1,
   };
 }
 
@@ -187,6 +193,19 @@ export function olderBuild(build: BuildStamp | null, current: string): boolean {
   return build === null || build.rulesVersion !== current;
 }
 
+/** Whether a recorded frame has anyone aboard (read defensively: it is the recorded shape, not yet `readFrame`'s). */
+function aboard(view: FullView): boolean {
+  return Array.isArray(view.players) && view.players.length > 0;
+}
+
+/** Chunk 0's first position with anyone aboard: the launch state, else its first such input; -1 if none has anyone. */
+export function firstAboard(chunk: LoadedChunk, firstInput: number): number {
+  const first = chunk.frames[0];
+  if (!first || aboard(first.base ?? first.view)) return -1;
+  const i = chunk.frames.findIndex((f) => aboard(f.view));
+  return i < 0 ? -1 : firstInput + i;
+}
+
 /** `shown` updated to the position's frame when its chunk is loaded. */
 function show(state: ReplayState): ReplayState {
   if (!state.index) return state;
@@ -225,7 +244,7 @@ export function replayReducer(state: ReplayState, action: ReplayAction): ReplayS
       return { ...state, summary: action.summary };
     case "seek": {
       if (!state.index) return state;
-      const position = clampSeq(state.index, action.seq);
+      const position = Math.max(state.start, clampSeq(state.index, action.seq));
       const loaded = chunkOf(state.index, position) in state.chunks;
       // A loaded chunk shows at once; otherwise wait for the position to rest before fetching.
       return show({ ...state, position, settled: loaded ? position : state.settled });
@@ -240,7 +259,13 @@ export function replayReducer(state: ReplayState, action: ReplayAction): ReplayS
       const chunks: Record<number, LoadedChunk> = {};
       for (const [n, chunk] of Object.entries(state.chunks)) if (kept.has(Number(n))) chunks[Number(n)] = chunk;
       chunks[action.n] = action.chunk;
-      return show({ ...state, chunks, attempt: 0, rateLimited: false });
+      const next = { ...state, chunks, attempt: 0, rateLimited: false };
+      if (action.n === 0) {
+        // Skip the frames before anyone boards: a position before them moves to the first one.
+        const start = Math.min(lastSeq(state.index), firstAboard(action.chunk, state.index.chunks[0]!.firstInput));
+        Object.assign(next, { start, position: Math.max(start, state.position), settled: Math.max(start, state.settled) });
+      }
+      return show(next);
     }
     case "chunkFailed":
       return failed(state, action.failure, "chunks");

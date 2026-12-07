@@ -13,7 +13,7 @@ import { cloneState, fail, dayOf, findPlayer, type ActionResult } from "./helper
 import { MAX_MENTIONS, mentionsIn, playerUsernames } from "./mentions.ts";
 import { dropChannelPlans, leavePlans } from "./plans.ts";
 import { neronVoice } from "./neronMood.ts";
-import { readableFrom } from "./radioPiracy.ts";
+import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
 import { isComatose } from "./statuses.ts";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, SharedReportId, ThreadId } from "./types.ts";
@@ -132,8 +132,8 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
     if (id === message.from) continue;
     const target = findPlayer(state, id);
     if (!target) continue;
-    const from = readableFrom(state, target).get(channel);
-    if (from === undefined || from > seq || !heardBy(target, { channel, seq })) continue;
+    const bounds = readableFrom(state, target).get(channel);
+    if (!inReadableBounds(bounds, seq) || !heardBy(target, { channel, seq })) continue;
     const chatMentions = (target.chatMentions ??= {});
     const prev = chatMentions[channel] ?? [];
     chatMentions[channel] = prev.length >= MAX_MENTIONS ? [...prev.slice(prev.length - MAX_MENTIONS + 1), seq] : [...prev, seq];
@@ -281,8 +281,9 @@ export function countInRanges(ranges: readonly SeqRange[] | undefined, from: num
 
 /**
  * Channels a player may read. The living read what they can post to, plus the Announcements channel wherever they
- * read global chat (#581); the dead (decided 2026-10-16, #45) read global chat, Announcements and the feature threads
- * without an iTrackie, and a dead Mush also the Mush channel. Private channels are gone: dying leaves them.
+ * read global chat (#581); the dead read global chat, Announcements and the feature threads without an iTrackie, their
+ * death room's chat frozen at death (#605, owner 2026-12-05), and a dead Mush also the Mush channel. Private channels
+ * are gone: dying leaves them.
  */
 export function readChannels(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
   if (isComatose(state, player)) return [];
@@ -291,8 +292,9 @@ export function readChannels(state: Readonly<GameState>, player: Readonly<Player
     return posts.includes("global") ? [...posts, ANNOUNCEMENTS_CHANNEL] : posts;
   }
   if (state.phase !== "playing") return [];
+  const deathRoom: ChannelId[] = player.deathCutoff ? [roomChannel(player.deathCutoff.room)] : [];
   const mush: ChannelId[] = player.role === "mush" ? [MUSH_CHANNEL] : [];
-  return [...CHAT_CHANNELS, ANNOUNCEMENTS_CHANNEL, ...threadIds(state), ...mush, GRAVEYARD_CHANNEL];
+  return [...deathRoom, ...CHAT_CHANNELS, ANNOUNCEMENTS_CHANNEL, ...threadIds(state), ...mush, GRAVEYARD_CHANNEL];
 }
 
 /**

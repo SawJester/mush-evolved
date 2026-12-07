@@ -61,7 +61,7 @@ import { type HasRng, rollFloat, rollInt, rollWeighted, shuffle, streamFor } fro
 import { SHIP_ROOMS } from "./config.ts";
 import { channelsFull, chatChannels, chatMarkKey, chatPageOf, heardBy, markedText, readChannels } from "./chat.ts";
 import { mentionsView } from "./mentions.ts";
-import { activeHack, readableFrom } from "./radioPiracy.ts";
+import { activeHack, inReadableBounds, readableCount, readableFrom, type ReadableBounds } from "./radioPiracy.ts";
 import { moderateName } from "./moderation.ts";
 import { clone, cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
 
@@ -869,12 +869,15 @@ export function messageView({ id, seq, cycle, at, channel, from, isBot, text, sy
  */
 export function chatPageSource(state: Readonly<GameState>, playerId: PlayerId, channel: ChannelId, page: number): "state" | "stored" | null {
   const you = findPlayer(state, playerId);
-  const count = state.chatSeq[channel] ?? 0;
-  const from = you && readableFrom(state, you).get(channel);
-  if (!you || count === 0 || !Number.isSafeInteger(page) || page < 0 || from === undefined) return null;
-  const last = chatPageOf(count - 1);
-  // A channel read through a Radio Piracy hack starts at the hack: earlier pages are refused like any other.
-  return page > last || page < chatPageOf(from) ? null : page >= last - 1 ? "state" : "stored";
+  const bounds = you && readableFrom(state, you).get(channel);
+  if (!you || !bounds || !Number.isSafeInteger(page) || page < 0) return null;
+  const visible = readableCount(state, channel, bounds);
+  if (visible === 0) return null;
+  const lastVisible = chatPageOf(visible - 1);
+  // A channel read through a Radio Piracy hack starts at the hack; a dead player's death room stops at death (#605).
+  if (page > lastVisible || page < chatPageOf(bounds.from)) return null;
+  const lastInState = chatPageOf((state.chatSeq[channel] ?? 0) - 1);
+  return page >= lastInState - 1 ? "state" : "stored";
 }
 
 /**
@@ -887,8 +890,8 @@ export function chatPageView(state: Readonly<GameState>, playerId: PlayerId, cha
   const messages = source === "state" ? state.chat : source === "stored" ? stored : undefined;
   const you = findPlayer(state, playerId);
   if (!messages || !you) return null;
-  const from = readableFrom(state, you).get(channel) ?? 0;
-  return messages.filter((m) => m.channel === channel && chatPageOf(m.seq) === page && m.seq >= from && heardBy(you, m)).map((m) => {
+  const bounds = readableFrom(state, you).get(channel);
+  return messages.filter((m) => m.channel === channel && chatPageOf(m.seq) === page && inReadableBounds(bounds, m.seq) && heardBy(you, m)).map((m) => {
     const { id: _id, ...line } = messageView(m, state.chatMarks);
     return line;
   });
@@ -897,11 +900,16 @@ export function chatPageView(state: Readonly<GameState>, playerId: PlayerId, cha
 /**
  * Your unheard messages in the channels you read now (`PlayerView.chatUnheard`), or nothing when there are none. A
  * channel read through a Radio Piracy hack (`from` above 0) counts everything before the hack as unheard, so it never
- * shows as unread.
+ * shows as unread. Ranges are clamped to `[from, to)` so a dead player's frozen death room never leaks post-death seqs.
  */
-function unheardView(you: Readonly<PlayerState>, channels: ReadonlyMap<ChannelId, number>): Pick<PlayerView, "chatUnheard"> {
-  const entries = [...channels].flatMap(([c, from]) => {
-    const ranges: SeqRange[] = [...(from > 0 ? [[0, from] as SeqRange] : []), ...(you.unheard?.[c] ?? []).filter(([, b]) => b > from).map(([a, b]): SeqRange => [Math.max(a, from), b])];
+function unheardView(you: Readonly<PlayerState>, channels: ReadonlyMap<ChannelId, ReadableBounds>): Pick<PlayerView, "chatUnheard"> {
+  const entries = [...channels].flatMap(([c, { from, to }]) => {
+    const ranges: SeqRange[] = [
+      ...(from > 0 && (to === undefined || to > 0) ? [[0, to === undefined ? from : Math.min(from, to)] as SeqRange] : []),
+      ...(you.unheard?.[c] ?? [])
+        .map(([a, b]): SeqRange => [Math.max(a, from), to === undefined ? b : Math.min(b, to)])
+        .filter(([a, b]) => b > a),
+    ];
     return ranges.length > 0 ? [[c, ranges]] : [];
   });
   return entries.length > 0 ? { chatUnheard: Object.fromEntries(entries) } : {};
@@ -993,6 +1001,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     unheard: _unheard,
     chatMentions: _chatMentions, // filtered by readable channels and sent as `you.mentions`
     radioHack: _radioHack, // the view's `radioHack` says what the hacker may use
+    deathCutoff: _deathCutoff, // never sent; `viewFor` applies it to the death room's log and chat (#605)
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
     glory: _glory, // only its totals go out (below); the breakdown and sealed gains wait for the end
     ...yours
@@ -1130,8 +1139,13 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
           }),
     logSeen: you.logSeen,
     logWindows: { room: logWindow, private: privateLogWindow(state) },
-    chat: state.chat.filter((m) => m.seq >= (readable.get(m.channel) ?? Infinity) && heardBy(you, m)).map((m) => messageView(m, state.chatMarks)),
-    chatCounts: Object.fromEntries(channels.flatMap((c) => (state.chatSeq[c] ? [[c, state.chatSeq[c]]] : []))),
+    chat: state.chat.filter((m) => inReadableBounds(readable.get(m.channel), m.seq) && heardBy(you, m)).map((m) => messageView(m, state.chatMarks)),
+    chatCounts: Object.fromEntries(
+      channels.flatMap((c) => {
+        const count = readableCount(state, c, readable.get(c)!);
+        return count > 0 ? [[c, count]] : [];
+      }),
+    ),
     ...unheardView(you, readable),
     chatChannels: chatChannels(state, you),
     readChannels: channels,

@@ -10,10 +10,10 @@ import { endAccommodationOnDeath } from "./accommodation.ts";
 import { gainMorale } from "./adjustStats.ts";
 import { shipInvincible } from "./cheats.ts";
 import type { CharacterId } from "./characters.ts";
-import { neronAnnounce, removeFromChannel, pushChat } from "./chat.ts";
+import { neronAnnounce, removeFromChannel, pushChat, roomChannel } from "./chat.ts";
 import { CORPSE_ITEM, FORGOTTEN_SOUL_ITEM, ITRACKIE_ITEM } from "./itemIds.ts";
 import { sameContainer, spawnInRoom } from "./items.ts";
-import { isDefaced, logPrivate, logPublic, withoutActor } from "./log.ts";
+import { isDefaced, logPrivate, logPublic, seesLine, withoutActor } from "./log.ts";
 import { damageTaken } from "./modifiers.ts";
 import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { PATROL_SHIPS } from "./patrol.ts";
@@ -167,7 +167,16 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   // The room always gets a line, without the role; NERON's crew-wide announcement reveals it, unless the BIOS has
   // death announcements off (bios.ts). Both give the cause, never the killer (#177).
   loseShipOnPlanet(state, player);
+  const logCountBeforeDeath = state.log.length;
   if (!spared) withoutActor(() => logPublic(state, player.room, "died", { name: player.character, cause }));
+  // Freeze the death room's log and chat right after the death line (owner, 2026-12-05, #605).
+  player.deathCutoff = {
+    room: player.room,
+    log: state.nextLogId,
+    chat: state.chatSeq[roomChannel(player.room)] ?? 0,
+  };
+  // `pushLog` saw `player.alive === false` before `deathCutoff` was set, so count the death line if it is visible.
+  if (state.log.length > logCountBeforeDeath && seesLine(state, state.log.at(-1)!, player)) player.logSeen += 1;
   // NERON doesn't announce a death in a room a Defacer cleared this cycle (eMush; owner, 2026-11-22).
   // A trade has its own line, with the role like any death (owner, 2026-12-01).
   // A quarantine is always announced, BIOS or Defacer notwithstanding (owner, 2026-12-05, #616).

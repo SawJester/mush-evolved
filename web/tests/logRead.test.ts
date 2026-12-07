@@ -52,7 +52,7 @@ describe("room log read state, pure parts (#513)", () => {
     ]);
     expect(unreadKeys(v, state({ "r:BRIDGE": 1 }, { "r:BRIDGE": [2] }))).toEqual(["ship:0", "r:BRIDGE:3"]);
     expect(unreadKeys(v, state(null))).toEqual([]);
-    expect(unreadKeys(view(v.log, { alive: false }), state({}))).toEqual([]);
+    expect(unreadKeys(view(v.log, { alive: false }), state({}))).toEqual(["r:BRIDGE:0", "ship:0", "r:BRIDGE:2", "r:BRIDGE:3"]);
     expect(unreadKeys(v, state({}, {}, "p1"))).toEqual([]);
   });
 
@@ -69,7 +69,7 @@ describe("room log read state, pure parts (#513)", () => {
     expect(hasUnreadDanger(view([line(0, "a", { level: "warning" }), line(0, "b", { room: "LAB", level: "danger" })]), state({}))).toBe(false);
     expect(hasUnreadDanger(view([line(0, "a", { level: "danger", own: true })]), state({}))).toBe(false);
     expect(hasUnreadDanger(v, state(null))).toBe(false);
-    expect(hasUnreadDanger(view(v.log, { alive: false }), state({}))).toBe(false);
+    expect(hasUnreadDanger(view(v.log, { alive: false }), state({}))).toBe(true);
   });
 
   it("advances each scope past read, own, and missing lines, stopping at the oldest unread line", () => {

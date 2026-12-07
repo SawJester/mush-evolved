@@ -8,6 +8,7 @@ import { Slider } from "@base-ui/react/slider";
 import { characterName, type PlayerId, type ReplayIndex, type SeatAt } from "@mush2/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CHECK_ICON, UNCHECK_ICON } from "../art/assets.ts";
 import { verdictKey } from "../hud/EndScreen.tsx";
 import { chunkOf } from "./replayState.ts";
 import type { ServerClock } from "../hud/serverClock.ts";
@@ -307,7 +308,9 @@ function Perspective({ replay, allSeeing, onPerspective, mobile }: TransportProp
   const badge = allSeeing ? t("replay.followingAll", { character: who }) : t("replay.seenBy", { character: who });
   return (
     <div className="replay-perspective">
+      {/* A checkbox chip like the room log's Room and Personal (RoomLog.tsx `ModeChips`): the plain sprite either way. */}
       <button type="button" className="replay-all-seeing" aria-pressed={allSeeing} onClick={() => onPerspective(current.seat, !allSeeing)}>
+        <img className="log-chip-box" src={allSeeing ? CHECK_ICON : UNCHECK_ICON} alt="" />
         {mobile ? <span aria-hidden="true">👁</span> : t("replay.allSeeing")}
         {mobile && <span className="sr-only">{t("replay.allSeeing")}</span>}
       </button>
