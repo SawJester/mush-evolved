@@ -11,6 +11,7 @@ import { ActionLabel } from "./ActionLabel.tsx";
 import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
+import { collapseCoup, CoupDialog } from "./CoupDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
 import type { Submitted } from "../reliableSubmit.ts";
 import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
@@ -72,6 +73,7 @@ export function PeekBar({
     return <ActionLabel text={text} cost={cost} chance={chance} visibility={actionVisibility(action.type, view, actionItemType([...view.inventory, ...view.roomItems], action))} />;
   };
   const [throwingOut, setThrowingOut] = useState(false);
+  const [couping, setCouping] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [picking, setPicking] = useState<PickerAction | null>(null);
   const [joking, setJoking] = useState<TellJoke | null>(null);
@@ -110,7 +112,8 @@ export function PeekBar({
   const { options: afterThrowOut, throwOut } = collapseThrowOut(
     optionsOn(view, target).filter((o) => o.action.type !== "examine"),
   );
-  const { options: peekOptions, picks } = collapsePickers(afterThrowOut);
+  const { options: afterCoup, coups } = collapseCoup(afterThrowOut);
+  const { options: peekOptions, picks } = collapsePickers(afterCoup);
   const canRename =
     onRenameItem !== undefined &&
     resolved.kind === "item" &&
@@ -152,6 +155,8 @@ export function PeekBar({
             onAction={
               o.action.type === "throw_out"
                 ? () => setThrowingOut(true)
+              : o.action.type === "coup"
+                ? () => setCouping(true)
               : o.action.type === "tell_joke"
                 ? () => setJoking(o.action as TellJoke)
               : o.action.type === "write_post_it"
@@ -170,6 +175,13 @@ export function PeekBar({
         targetName={name}
         options={throwOut}
         onClose={() => setThrowingOut(false)}
+        onAction={onAction}
+      />
+      <CoupDialog
+        open={couping}
+        view={view}
+        options={coups}
+        onClose={() => setCouping(false)}
         onAction={onAction}
       />
       {canRename && resolved.kind === "item" && (

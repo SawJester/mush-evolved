@@ -15,6 +15,8 @@ import { hasSkill } from "./skills.ts";
 export const TITLE_IDS = ["commander", "neron_admin", "comms_officer"] as const;
 export type TitleId = (typeof TITLE_IDS)[number];
 
+export const isTitleId = (v: unknown): v is TitleId => typeof v === "string" && (TITLE_IDS as readonly string[]).includes(v);
+
 /**
  * Each title's line of succession, first in line first: a commenter's proposal on #144, adopted by
  * the owner 2026-10-20. Andie and Derek are alternates (lineup.ts), so on a ship without them they are skipped, as

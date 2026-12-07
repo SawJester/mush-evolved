@@ -633,6 +633,15 @@ describe("upgrade", () => {
     expect([g.players[0]!.room, g.players[0]!.boardedIcarus]).toEqual(["ICARUS", true]);
     expect(g.items.find((i) => i.id === "item-test-craft")!.at).toEqual({ kind: "room", id: "ICARUS" });
   });
+
+  it("upgradeTo124 turns coupPending: true into \"commander\"", () => {
+    const { game, overrides } = fresh();
+    const raw = stored(game);
+    raw.players[0].coupPending = true;
+    upgrade({ game: raw, overrides }, 123);
+    const g = normalizeGame(raw, overrides);
+    expect(g.players[0]!.coupPending).toBe("commander");
+  });
 });
 
 describe("normalizeFrame (#384)", () => {

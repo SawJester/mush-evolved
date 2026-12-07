@@ -102,7 +102,7 @@ import type {
  * override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 123;
+export const STATE_VERSION = 124;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -331,8 +331,20 @@ const upgradeTo123: UpgradeStep = {
   },
 };
 
+/** Before 124, `coupPending` was `true` (Commander only); now it names the targeted `TitleId`. */
+const upgradeTo124: UpgradeStep = {
+  to: 124,
+  paths: ["game.players[].coupPending"],
+  run: (game) => {
+    const players = Array.isArray(game.players) ? (game.players as Array<Record<string, unknown>>) : [];
+    for (const p of players) {
+      if (p.coupPending === true) p.coupPending = "commander";
+    }
+  },
+};
+
 /** Every step, in order of `to`: `upgradeTo115`, `upgradeTo116`, ... */
-export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123];
+export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124];
 
 /**
  * Brings a stored snapshot from version `from` to `STATE_VERSION`, before it is normalized: runs every step with

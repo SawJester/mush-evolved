@@ -689,7 +689,7 @@
     "premonition": "Muestra la última acción de un compañero, esté donde esté. Cuesta 1 :morale: y no deja rastro.",
     "comfort": "Presta un oído atento a un compañero de la sala: gana 2 :morale: y uno de sus trastornos se calma un tiempo.",
     "anathema": "Lanza el anatema sobre un compañero de la sala, que se vuelve Paria: sus acciones tienen éxito un 20 % menos y nada de lo que hace es secreto. Un solo Paria a la vez.",
-    "coup": "Da un golpe de Estado en el Núcleo de NERON: NERON te considerará Comandante a partir del próximo ciclo.",
+    "coup": "Da un golpe de Estado en el Núcleo de NERON: elige un título de la nave y NERON te lo otorgará a partir del próximo ciclo.",
     "issue_mission": "Da una misión a un compañero, esté donde esté a bordo: recibe 3 :ap:. Una vez al día.",
     "swap_character": "Truco de desarrollo: cambia de personaje con otro compañero, esté donde esté a bordo. Te quedas con todo su personaje y él con el tuyo.",
     "fiery_speech": "Cada uno de los demás compañeros de la sala recupera 2 :morale:.",
@@ -2595,6 +2595,12 @@
     "back": "Volver",
     "title": "Echar"
   },
+  "coup": {
+    "title": "Dar un golpe",
+    "confirm": "¿Qué título quieres tomar en el siguiente cambio de ciclo?",
+    "confirmSwitch": "Ya tienes un golpe pendiente por {{title}}. Elige otro título para reemplazarlo:",
+    "back": "Volver"
+  },
   "issueMission": {
     "title": "Dar una misión",
     "close": "Cerrar",
@@ -2790,7 +2796,7 @@
       "motivator": "Acción: Discurso aburrido - Por 2 :ap:, da 3 :mp: a cada persona de la sala.",
       "gunner": "Duplica el daño de tus disparos con las torretas.\nDuplica tus probabilidades de acertar con las torretas.",
       "polymath": "+1 :comp_ap: por día.\n+2 canales privados accesibles.",
-      "politician": "Acción: Golpe de Estado (Secreta) - Por 3 :ap: en un núcleo de NERON, da un golpe de Estado.\nEn el siguiente cambio de ciclo, te conviertes en Comandante.",
+      "politician": "Acción: Golpe de Estado (Secreta) - Por 3 :ap: en un núcleo de NERON, da un golpe de Estado por cualquier título que no tengas.\nEn el siguiente cambio de ciclo, obtienes ese título.",
       "cold_blood": "Ganas 3 :ap: cada vez que un Mush o un hostil muere en tu sala.\nCuando alguien te golpea en combate, tu próximo ataque con arma o puñetazo tiene un 25 % más de probabilidad de éxito, hasta que uno tenga éxito.",
       "optimistic": "Acción: Contar un chiste - Por 2 :ap:, una vez al día, da de 1 a 3 :morale: a un compañero y calma sus trastornos durante 2 a 4 ciclos.\n Tras oír un chiste, un compañero puede contárselo a otro por 1 :ap:.",
       "lethargy": "Si permaneces acostado al menos 4 ciclos, ganas 1 :ap: adicional por ciclo.\nLa bonificación se pierde si te levantas.\nLa capacidad máxima de tu indicador de :ap: se duplica.",
