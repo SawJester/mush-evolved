@@ -10,6 +10,7 @@ import {
   BLASTER_OUTCOMES,
   GRENADE_OUTCOMES,
   KNIFE_OUTCOMES,
+  STUN_GUN_OUTCOMES,
   STUN_STICK_OUTCOMES,
   LIZARO_JUNGLE_OUTCOMES,
   MISSILE_LAUNCHER_OUTCOMES,
@@ -819,6 +820,9 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
       // Owner, 2026-12-05: a blunt club, 1 damage, 60%, 2 charges (+1 per cycle like guns) it can be swung without;
       // a charge, when it has one, is spent on every swing and makes the stun outcomes possible. Not spawned yet.
       stun_stick: { injuryPool: "blunt", melee: true, damage: [1, 1], accuracy: 0.6, expoStrength: 1, charges: 2, chargeOptional: true, rechargePerCycle: true, dirtyChance: 0.25, repairChance: 0.12, ...STUN_STICK_OUTCOMES },
+      // Owner, 2026-12-06: a gun, 1 damage that stuns, 50%, 2 charges (+1 per cycle like every gun); otherwise the
+      // Blaster's numbers, but no Centauri bonus (`expedition.centauri` counts blasters only). Not spawned yet.
+      stun_gun: { injuryPool: "bullet", gun: true, damage: [1, 1], accuracy: 0.5, expoStrength: 1, charges: 2, dirtyChance: 0, repairChance: 0.12, ...STUN_GUN_OUTCOMES },
       blaster: { injuryPool: "bullet", gun: true, damage: [2, 3], accuracy: 0.5, expoStrength: 1, charges: 3, dirtyChance: 0, repairChance: 0.12, ...BLASTER_OUTCOMES },
       customized_blaster: { injuryPool: "bullet", gun: true, damage: [2, 3], accuracy: 0.5, expoStrength: 2, charges: 3, dirtyChance: 0, repairChance: 0.12, ...BLASTER_OUTCOMES },
       natamy_riffle: { injuryPool: "bullet", gun: true, damage: [2, 4], mushDamage: [6, 13], accuracy: 0.5, expoStrength: 1, charges: 3, dirtyChance: 0, repairChance: 0.12, ...NATAMY_RIFLE_OUTCOMES },

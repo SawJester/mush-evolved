@@ -256,6 +256,7 @@ export const PLAIN_ITEM_IDS = [
   // Weapons (config.weapons).
   "knife",
   "stun_stick",
+  "stun_gun",
   "blaster",
   "natamy_riffle",
   "sniper_riffle",

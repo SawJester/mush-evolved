@@ -74,6 +74,22 @@ export const KNIFE_OUTCOMES: WeaponOutcomes = {
 };
 
 /**
+ * Stun Gun (owner, 2026-12-06). A hit deals 1 and stuns the target; a critical deals 1 more and stuns too. A miss does
+ * nothing, or breaks or drops the gun.
+ */
+export const STUN_GUN_OUTCOMES: WeaponOutcomes = {
+  hitOutcomes: [
+    { weight: 75, log: "STUN_GUN_SUCCESSFUL_SHOT", effects: { injuries: [{ who: "target", injury: "stunned_injury", chance: 1 }] } },
+    { weight: 3, critical: true, log: "STUN_GUN_PLUS_1_DAMAGE", effects: { damageDelta: 1, injuries: [{ who: "target", injury: "stunned_injury", chance: 1 }] } },
+  ],
+  missOutcomes: [
+    { weight: 75, log: "STUN_GUN_FAILED_SHOT" },
+    { weight: 2, fumble: true, log: "STUN_GUN_BREAK_WEAPON", effects: { weaponEffect: "break" } },
+    { weight: 2, fumble: true, log: "STUN_GUN_SHOOTER_DROP_WEAPON", effects: { weaponEffect: "drop" } },
+  ],
+};
+
+/**
  * Stun Stick (owner, 2026-12-05). A hit deals 1; `ifCharged` effects need the stick to have held a charge when swung.
  * The fumbles' self-stun and bruised shoulder go to the attacker.
  */

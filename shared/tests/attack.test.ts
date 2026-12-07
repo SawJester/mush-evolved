@@ -515,6 +515,7 @@ describe("weapon injury pools", () => {
     expect(pools).toEqual({
       knife: "blade",
       stun_stick: "blunt",
+      stun_gun: "bullet",
       blaster: "bullet",
       customized_blaster: "bullet",
       natamy_riffle: "bullet",

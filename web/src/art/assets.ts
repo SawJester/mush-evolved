@@ -186,6 +186,9 @@ const itemIcons = urls(
   import.meta.glob<string>("../../../Mush/www/img/icons/items/*.jpg", { eager: true, query: "?url", import: "default" }),
 );
 
+// The Stun Gun (owner, 2026-12-06) uses the original's archived blaster art (icons/items/archive/blaster.jpg).
+itemIcons["stun_gun"] = urls(import.meta.glob<string>("../../../Mush/www/img/icons/items/archive/blaster.jpg", { eager: true, query: "?url", import: "default" }))["blaster"]!;
+
 // Hand-made icons (Mush/derived/items/, adaptations of the originals). A name shared with an original replaces it.
 Object.assign(
   itemIcons,
