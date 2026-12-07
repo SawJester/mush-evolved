@@ -94,7 +94,7 @@ import { accountStoreFor } from "./accountStore.ts";
 import { BotDriver } from "./botDriver.ts";
 import { isMachineLine } from "./bots/machineLines.ts";
 import { BOT_MEMORY_PREFIX } from "./bots/memoryStore.ts";
-import { finishedEntry, gameStoreFor } from "./gameStore.ts";
+import { finishedEntry, gameStoreFor, hasFinishedRow } from "./gameStore.ts";
 import { shipRow, shipStoreFor } from "./shipStore.ts";
 import { clockCycle, clockCycleStart, cycleMs, cycleOfDay } from "./cycleClock.ts";
 import { devModelCredentials, playerModelCredentials } from "./model.ts";
@@ -179,6 +179,8 @@ export const JOIN_COOLDOWN_MS = 5 * 60_000;
 /** A finished game whose entry in the list (#155) couldn't be written is tried again after this, doubling up to the max. */
 const LIST_RETRY_MS = 60_000;
 const LIST_RETRY_MAX_MS = 60 * 60_000;
+/** Consecutive failed post-game saves (#634) after which each failure is logged as an error, not a warning (~30 minutes). */
+const POST_GAME_LOUD_AFTER = 5;
 /** The same for its history's copy to R2 (#336). */
 const REPLAY_RETRY_MS = 60_000;
 const REPLAY_RETRY_MAX_MS = 60 * 60_000;
@@ -348,6 +350,11 @@ export class GameRoom extends Server<Env> {
   private endedAt: number | null = null;
   /** When to try writing the finished game's entry again (`recordFinished`). */
   private listRetry = new Backoff(LIST_RETRY_MS, LIST_RETRY_MAX_MS);
+  /** When to try writing pending post-game submissions to D1 again (`flushPostGame`, #634), and one at a time. */
+  private postGameRetry = new Backoff(LIST_RETRY_MS, LIST_RETRY_MAX_MS);
+  private flushingPostGame: Promise<void> | null = null;
+  /** Post-game saves that failed in a row since this instance started; logged as errors from `POST_GAME_LOUD_AFTER`. */
+  private postGameFailures = 0;
   /** The running-ships row (#431, `recordShip`): written, when to try again, and one at a time. */
   private shipRecorded = false;
   private shipRetry = new Backoff(LIST_RETRY_MS, LIST_RETRY_MAX_MS);
@@ -422,9 +429,11 @@ export class GameRoom extends Server<Env> {
   /**
    * Each seat's post-game submission (#630), all loaded in `onStart` and saved under `postGameKey` once submitted.
    * Keyed by seat (the mind), so commentary and upvotes follow a Transfer. Not game state: never in the snapshot, the
-   * record or `viewFor`.
+   * record or `viewFor`. Written to D1 for good once the game is listed (#634, `flushPostGame`), where they are public.
    */
   private postGame = new Map<PlayerId, PostGameSubmission>();
+  /** Seats whose post-game submission is already written to D1 (#634), loaded from `saved: true` in `postGame:<seat>`. */
+  private postGameSaved = new Set<PlayerId>();
   /**
    * Runs the bots (botDriver.ts). It reaches the room only through this host, and a bot gets only `viewFor` of the body
    * its own seat plays.
@@ -469,7 +478,11 @@ export class GameRoom extends Server<Env> {
     // Every seat's post-game submission (#630): at most one small entry per seat, so loaded whole too.
     for (const [key, raw] of await this.ctx.storage.list({ prefix: POST_GAME_PREFIX })) {
       const cleaned = cleanPostGameSubmission(raw);
-      if (cleaned) this.postGame.set(key.slice(POST_GAME_PREFIX.length), cleaned);
+      if (cleaned) {
+        const seat = key.slice(POST_GAME_PREFIX.length);
+        this.postGame.set(seat, cleaned);
+        if (typeof raw === "object" && raw !== null && (raw as { saved?: unknown }).saved === true) this.postGameSaved.add(seat);
+      }
     }
     if (!stored || version < MIN_STATE_VERSION) {
       // Only the snapshot goes; the record ("setup", "input:*", "blocked:*", "account:*") is kept for the replay (#167).
@@ -517,6 +530,8 @@ export class GameRoom extends Server<Env> {
     if (this.game.phase === "playing" && !this.shipRecorded) this.shipRetry.dueAt = Date.now();
     // A finished game whose entry wasn't written yet: try at once.
     if (this.game.phase === "ended" && !this.listed) this.listRetry.dueAt = Date.now();
+    // Post-game submissions not yet written to D1 (#634): try at once once the game is listed.
+    if (this.game.phase === "ended" && this.listed && this.hasPendingPostGame()) this.postGameRetry.dueAt = Date.now();
     this.replayReady = stored.replayReady;
     // The same for its history's copy, which may have failed partway.
     if (this.game.phase === "ended" && !this.replayReady) this.replayRetry.dueAt = Date.now();
@@ -705,6 +720,7 @@ export class GameRoom extends Server<Env> {
     this.tokenSessions = {};
     this.ackedIds = {};
     this.postGame.clear();
+    this.postGameSaved.clear();
     this.stopRetries();
     await this.scheduleTick();
     for (const conn of this.getConnections<SeatState>()) conn.close(4001, "Ship retired");
@@ -875,6 +891,7 @@ export class GameRoom extends Server<Env> {
     this.shipRetry.succeed();
     try {
       const setup = await this.ctx.storage.get<GameSetup>("setup");
+      const included = new Map(this.postGame);
       const entry = finishedEntry(game, {
         roomId: this.name,
         language: this.language,
@@ -884,18 +901,78 @@ export class GameRoom extends Server<Env> {
         rulesVersion: setup?.rulesVersion ?? "",
         starts: this.starts ?? {},
         accounts: this.accounts,
+        postGame: included,
       });
       // The running-ships row goes with the entry, in one batch (#431); a game with no entry deletes it alone.
       if (entry) await gameStoreFor(this.env).recordFinished(entry);
       else await shipStoreFor(this.env).ended(this.name);
+      // Only a written `games` row holds submissions; without one there is nothing to attach them to (`hasPendingPostGame`).
+      const savedPostGame: Record<string, unknown> = {};
+      if (entry && !this.singlePlayer) {
+        for (const [seat, sub] of included) {
+          this.postGameSaved.add(seat);
+          savedPostGame[postGameKey(seat)] = { ...sub, saved: true };
+        }
+      }
       this.listed = true;
       this.listRetry.succeed();
       if (this.replayReady) this.reclaim.dueAt ??= Date.now() + RECLAIM_DELAY_MS;
-      await this.persist();
+      await this.persist(savedPostGame);
+      if (this.hasPendingPostGame()) await this.flushPostGame();
     } catch (e) {
       logWarn("list_finished_failed", { roomId: this.name, ...failure(e) });
       this.listRetry.fail();
     }
+  }
+
+  /**
+   * Whether any multiplayer post-game submission hasn't been written to D1 yet (#634). Never for a game with no
+   * `games` row (`hasFinishedRow`): writing would fail on every try and hold the room's storage forever.
+   */
+  private hasPendingPostGame(): boolean {
+    if (this.singlePlayer || !this.game || !hasFinishedRow(this.game)) return false;
+    for (const seat of this.postGame.keys()) {
+      if (!this.postGameSaved.has(seat)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Writes every post-game submission not yet saved to D1 (#634), one run at a time. Idempotent; a failure backs off on
+   * `postGameRetry` and is tried again from the alarm. Reclaim waits until none are pending. A caller that arrives
+   * during a run waits for it and then checks again, so a submission made as a run finishes isn't left behind.
+   */
+  private async flushPostGame(): Promise<void> {
+    while (this.flushingPostGame !== null) await this.flushingPostGame;
+    if (!this.hasPendingPostGame()) return;
+    // Backing off after a failure: the alarm tries again when it is due.
+    if (this.postGameRetry.dueAt !== null && !this.postGameRetry.due()) return;
+    this.flushingPostGame = this.tryFlushPostGame().finally(() => (this.flushingPostGame = null));
+    await this.flushingPostGame;
+  }
+
+  private async tryFlushPostGame(): Promise<void> {
+    if (this.singlePlayer || !this.listed || this.game?.phase !== "ended") return;
+    while (this.hasPendingPostGame()) {
+      const pending = [...this.postGame.entries()].filter(([seat]) => !this.postGameSaved.has(seat));
+      for (const [seat, sub] of pending) {
+        try {
+          await gameStoreFor(this.env).recordPostGame(this.name, seat, sub);
+          this.postGameSaved.add(seat);
+          await this.ctx.storage.put(postGameKey(seat), { ...sub, saved: true });
+        } catch (e) {
+          this.postGameFailures++;
+          const fields = { roomId: this.name, seat, attempt: this.postGameFailures, ...failure(e) };
+          if (this.postGameFailures >= POST_GAME_LOUD_AFTER) logError("post_game_save_stuck", fields);
+          else logWarn("post_game_save_failed", fields);
+          this.postGameRetry.fail();
+          await this.scheduleTick();
+          return;
+        }
+      }
+    }
+    this.postGameFailures = 0;
+    this.postGameRetry.succeed();
   }
 
   /**
@@ -982,8 +1059,14 @@ export class GameRoom extends Server<Env> {
       return;
     }
     await this.releaseAccounts(true);
+    if (this.hasPendingPostGame()) await this.flushPostGame();
     try {
       if (Object.keys(this.aboard).length > 0) throw new Error("accounts still aboard");
+      if (this.hasPendingPostGame()) {
+        // Every save has failed for the whole 48 hours: storage is held until one works, so say so loudly.
+        logError("post_game_blocks_reclaim", { roomId: this.name, attempt: this.postGameFailures });
+        throw new Error("post-game submissions pending");
+      }
       if (!this.singlePlayer || this.accounts[SINGLE_PLAYER_HUMAN] !== undefined) {
         if (!this.env.REPLAYS) throw new Error("no REPLAYS bucket bound");
         await verifyReplay(this.env.REPLAYS, this.name, this.inputs);
@@ -1004,6 +1087,7 @@ export class GameRoom extends Server<Env> {
       this.logRead.clear();
       this.notes.clear();
       this.postGame.clear();
+      this.postGameSaved.clear();
       for (const conn of this.getConnections<SeatState>()) conn.close(4001, "Invalid seat token");
     } catch (e) {
       logWarn("reclaim_failed", { roomId: this.name, ...failure(e) });
@@ -1303,6 +1387,7 @@ export class GameRoom extends Server<Env> {
     if (this.shipRetry.due()) await this.recordShip();
     if (this.listRetry.due()) await this.recordFinished();
     if (this.replayRetry.due()) await this.copyReplay();
+    if (this.postGameRetry.due()) await this.flushPostGame();
     if (this.reclaim.due()) await this.reclaimStorage();
     // Always set, never compared: inside the handler getAlarm may still return the alarm now firing, which the runtime
     // deletes once the handler returns, so an early fire that did nothing would otherwise leave no alarm at all.
@@ -1574,7 +1659,7 @@ export class GameRoom extends Server<Env> {
 
   /** The post-game jobs the alarm retries (and the running-ships row): the alarm is set for the earliest due. */
   private retries(): Backoff[] {
-    return [this.shipRetry, this.listRetry, this.replayRetry, this.reclaim];
+    return [this.shipRetry, this.listRetry, this.replayRetry, this.postGameRetry, this.reclaim];
   }
 
   /** The room is retired or reclaimed: nothing is retried. */
@@ -1860,6 +1945,7 @@ export class GameRoom extends Server<Env> {
     }
     hooks.onSaved?.();
     this.broadcastPostGame(seat);
+    if (this.listed) await this.flushPostGame();
     await this.freeSeat(seat);
     return null;
   }

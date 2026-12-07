@@ -264,7 +264,7 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
         get: {
           summary: "One finished game",
           description:
-            "The game's entry, as the list shows it: who won, how it ended, the cycles and the crew. Answers whether or not the replay is ready. Same privacy as the replay: a multiplayer game is public (cacheable for an hour), a single-player one only for the account that played it.",
+            "The game's entry, as the list shows it: who won, how it ended, the cycles and the crew (including post-game commentary and upvotes). Answers whether or not the replay is ready. Same privacy as the replay: a multiplayer game is public (cacheable for an hour), a single-player one only for the account that played it.",
           parameters: [param("path", "id", { description: "The game's `id` from the list." })],
           responses: {
             "200": jsonResponse("The game.", FinishedGameSchema),

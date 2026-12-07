@@ -86,13 +86,41 @@
 
 .games-member {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex-direction: column;
   min-width: 0;
   padding: 0.125rem 0;
 }
+.games-member-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
 .games-member[data-alive="false"] .games-bust {
   opacity: 0.5;
+}
+
+.games-upvotes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: none;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+.games-upvotes img {
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.games-commentary {
+  margin: 0.25rem 0 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--panel-radius);
+  background: rgb(0 0 0 / 0.25);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .games-bust {
