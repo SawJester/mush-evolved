@@ -1771,7 +1771,8 @@ describe("expeditions, phase 4, slice D: skills", () => {
       expect(lines.map((e) => [e.key, e.visibleTo])).toEqual(expect.arrayContaining([["expeditionNextSectorChanged", ["p1"]], ["expeditionNextSectorChanged", ["p2"]]]));
       expect(lines.filter((e) => e.key === "expeditionNextSectorChanged")).toHaveLength(2);
       expect(lines.filter((e) => e.visibleTo === "all")).toEqual([]);
-      expect(player(done, "p1").history).not.toContain("divert");
+      // Kept in the action history Interrogate reveals (owner, 2026-12-07).
+      expect(player(done, "p1").history.at(-1)).toBe("divert");
       // The flag is never sent.
       for (const p of done.players) expect(JSON.stringify(viewFor(done, p.id))).not.toContain("diverted");
     });
@@ -1788,9 +1789,11 @@ describe("expeditions, phase 4, slice D: skills", () => {
     expect(offered(out, "p2")).not.toContainEqual(sabotage);
     expect(option(out, "p1", sabotage)?.cost).toEqual({ ap: 0, mp: 0 });
     const done = must(applyAction(out, "p1", sabotage));
-    // Nothing records it anywhere but the flags: no log line, no AP, no action history.
+    // Nothing records it but the flags and the action history Interrogate reveals (owner, 2026-12-07): no log line, no AP.
     expect(done.expedition).toMatchObject({ sabotaged: true, sabotageNext: true, saboteur: "p1" });
+    expect(player(done, "p1").history.at(-1)).toBe("sabotage_expedition");
     const unflagged = clone(done);
+    player(unflagged, "p1").history.pop();
     unflagged.expedition!.sabotaged = false;
     unflagged.expedition!.sabotageNext = false;
     delete unflagged.expedition!.saboteur;

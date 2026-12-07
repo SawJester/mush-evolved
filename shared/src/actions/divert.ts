@@ -8,7 +8,7 @@ export type DivertActionData = { type: "divert" };
 /**
  * The Rebel's Divert (skill `rebel`; owner, 2026-12-07): `expedition.divert.cost` AP, for a holder still with the crew of
  * the expedition under way, once per sector: the next sector becomes another unexplored one, drawn by the usual weights
- * (`divert`). Refused when no other unexplored sector is left. Silent: no room line and kept out of the action history;
+ * (`divert`). Refused when no other unexplored sector is left. Silent: no room line, but kept in the action history Interrogate and Chitchat reveal (owner, 2026-12-07);
  * the members who see the next sector get a private line that it changed.
  */
 export class DivertAction extends Action<DivertActionData> {
@@ -16,7 +16,6 @@ export class DivertAction extends Action<DivertActionData> {
   override allowedOnPlanet = true;
 
   override visibility: ActionVisibility = "private";
-  override recorded = false;
 
   constructor() {
     super("divert");

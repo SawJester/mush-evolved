@@ -9,15 +9,14 @@ export type SabotageExpeditionActionData = { type: "sabotage_expedition" };
 /**
  * The Traitor's Sabotage (Mush skill `traitor`; owner, 2026-11-08, #358, docs/plans/archive/expedition.md): free, for a holder
  * still with the crew of the expedition under way, once per expedition. The next sector only draws negative events
- * (`sabotage`; owner, 2026-11-17). Secret in the strongest sense: no log line, no bar anyone sees, and kept out of the action history
- * that Interrogate and Chitchat reveal ("nothing records it anywhere").
+ * (`sabotage`; owner, 2026-11-17). Secret: no log line and no bar anyone sees, but kept in the action history that
+ * Interrogate and Chitchat reveal (owner, 2026-12-07).
  */
 export class SabotageExpeditionAction extends Action<SabotageExpeditionActionData> {
   // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
   override allowedOnPlanet = true;
 
   override visibility: ActionVisibility = "private";
-  override recorded = false;
 
   constructor() {
     super("sabotage_expedition");
