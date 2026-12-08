@@ -18,6 +18,14 @@
 5. **All-seeing shows all history:** every log line and message up to the step, with no room-log window, paged so a long game isn't one huge list. A seat's own perspective shows exactly the window that seat had (it comes from `perspective`, so this is automatic).
 6. **The room-log window** (a rule, `docs/rules/rules-design.md`, "Room log window, Tracker"): a seat sees 8 cycles of room log, a Tracker 16. Chat has no window; #355's pages stand.
 
+## Decided (owner, 2026-12-07): following a player, room or channel (#650)
+
+1. **Decision 1 above is reversed for rooms:** a replay can follow any of the ship's rooms with a room camera (#652), an observer view (a placeholder `you` in the room, `GameView` hiding everything about "you"), always all-seeing. In room mode the left panel lists the room's occupants (head bust and name; clicking one selects them).
+2. **Filters skip what doesn't concern the followed player, room or channel** (#653, #654, #655), inferred on the client from the frames (#651). Replay storage is unchanged; storing each input's `by` was not chosen, since a timed action resolves on a tick that has none.
+3. **A player's steps are the ones they made:** the click, a queued action's bar starting, the result, their chat and their moves. Cycle steps and things that only happen to them don't count.
+4. **Seat view counts only what that seat saw;** hidden actors count only in all-seeing.
+5. **Following a channel is kept,** mainly for moderation (with #157's raw text).
+
 ## Prerequisites (not in these stories)
 
 The history the replay reads is the full view, so it inherits how the state keeps log and chat. Today the state deletes old chat (200 per channel), so it isn't append-only. (A Transfer no longer rewrites past `visibleTo`: private lines stay with the body since #281 step 1.) These land first, or the stories below have to follow them later:
