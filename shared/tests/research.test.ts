@@ -10,7 +10,7 @@ import { ANY_CONSUMABLE, RESEARCH_COMPLETE, RESEARCH_EFFICIENCY, RESEARCH_IDS, R
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { addStatus } from "../src/statuses.ts";
 import type { Action } from "../src/types.ts";
-import { makeSeats, mustApply, nextDay, offered, option, pickSkill, setProgress, stockLab, testConfig } from "./support.ts";
+import { giveITrackies, makeSeats, mustApply, nextDay, offered, option, pickSkill, setProgress, stockLab, testConfig } from "./support.ts";
 
 const seats = makeSeats(3, "others");
 const work = (research: string): Action => ({ type: "research", equipment: "LABORATORY:RESEARCH_LAB", research });
@@ -508,7 +508,7 @@ describe("research", () => {
   it("completing WHOS_WHO switches ACTOPI on and unlocks its BIOS toggle (owner, 2026-11-24)", () => {
     expect(RESEARCH_STATUS.WHOS_WHO).toBe("full");
     expect(RESEARCH_REQUIRES.WHOS_WHO).toBeUndefined();
-    const s = game();
+    const s = giveITrackies(game());
     s.players[2]!.room = "REFECTORY";
     expect(s.bios.actopi).toBe(false);
     expect(viewFor(s, "p0").unidentified).toEqual(["REFECTORY"]);

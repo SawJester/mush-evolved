@@ -6,7 +6,8 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import type { RebelBaseId } from "../src/comms.ts";
 import { addSignal, type Signal } from "../src/signals.ts";
 import { EQUIPMENT_TYPES } from "../src/equipment.ts";
-import { DRUG_ITEMS } from "../src/itemIds.ts";
+import { DRUG_ITEMS, ITRACKIE_ITEM } from "../src/itemIds.ts";
+import { carriesITrackie, produceItem } from "../src/items.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { ANY_CONSUMABLE, RESEARCH_REQUIRES, type ResearchId } from "../src/research.ts";
 import { PROJECT_COMPLETE, type ProjectId } from "../src/projects.ts";
@@ -79,6 +80,15 @@ export function forceDismantleOdds(odds: number): () => void {
 }
 
 /** Seats p0, p1, … with the first `n` characters. `bots` says which seats are bots. */
+/**
+ * Puts an iTrackie in every living player's inventory who has none (QUIET_CONFIG starts without), so their view tracks
+ * the ship beyond their own room (viewFor, owner 2026-12-08). Mutates and returns `s`.
+ */
+export function giveITrackies(s: GameState): GameState {
+  for (const p of s.players) if (p.alive && !carriesITrackie(s, p)) produceItem(s, p, ITRACKIE_ITEM);
+  return s;
+}
+
 export function makeSeats(n: number, bots: "none" | "others" | "all" = "none"): Seat[] {
   return Array.from({ length: n }, (_, i) => ({
     id: `p${i}`,

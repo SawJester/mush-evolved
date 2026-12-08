@@ -5,7 +5,7 @@
 // controls on lockers touches one place.
 
 import { startCharges } from "./charges.ts";
-import type { ItemTypeId } from "./itemIds.ts";
+import { ITRACKIE_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { inventorySlots } from "./modifiers.ts";
 import type { Container, GameState, ItemState, PlayerState, RoomId } from "./types.ts";
@@ -30,6 +30,13 @@ export const isWorking = (item: Readonly<ItemState>): boolean => !item.broken;
 export function itemsIn(state: Readonly<GameState>, container: Container): ItemState[] {
   return state.items.filter((i) => sameContainer(i.at, container));
 }
+
+/**
+ * Whether a player carries an iTrackie (owner, 2026-12-08): what lets them track the ship beyond their own room
+ * (`viewFor`). Nothing stands in for it here, not the Rebel Blaster nor Luyten-Ceti's brain probes, unlike in chat.
+ */
+export const carriesITrackie = (state: Readonly<GameState>, player: Readonly<Pick<PlayerState, "id">>): boolean =>
+  itemsIn(state, { kind: "player", id: player.id }).some((i) => i.type === ITRACKIE_ITEM);
 
 export function hasSpace(state: Readonly<GameState>, container: Container): boolean {
   return itemsIn(state, container).length < capacity(state, container);

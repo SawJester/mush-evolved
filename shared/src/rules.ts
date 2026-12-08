@@ -34,7 +34,7 @@ import { newProjectDeck } from "./projects.ts";
 import { doorsOf } from "./doors.ts";
 import { fireCycle, ignitePending, isGardenProtected, isOnFire } from "./fire.ts";
 import { rabiesBite } from "./rabiesBite.ts";
-import { alertsFor, brokenDoors, doorsDetected, fireReported } from "./reports.ts";
+import { alertsFor, alertsInRoom, brokenDoors, doorsDetected, doorTouches, fireReported } from "./reports.ts";
 import { incidentsCycle } from "./incidents.ts";
 import { initNpc, newNpcState, npcCycle } from "./npcs.ts";
 import { boardingCycle, hostileCycle, hostilesHere } from "./hostiles.ts";
@@ -47,7 +47,7 @@ import { hopelessAtCycleEnd, hopelessCycle } from "./morale.ts";
 import { relayView } from "./relayView.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
-import { itemsIn, newItemId, visibleItemsIn } from "./items.ts";
+import { carriesITrackie, itemsIn, newItemId, visibleItemsIn } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
 import { actionDone, actionFailed, addPoints, apRefill, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss, withItemsFrozen } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
@@ -969,7 +969,10 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   // The dead see nothing that depends on a room (decided 2026-10-16, #45): no
   // room log, items, equipment, or anyone's location or room-only details.
   const present = (room: RoomId) => !blind && you.alive && room === you.room;
-  const located = (room: RoomId) => !blind && you.alive && (actopi || room === you.room);
+  // Beyond your own room you track the ship only through an iTrackie you carry (owner, 2026-12-08): other people's
+  // places (ACTOPI's names and the unidentified dots alike), fires, broken equipment and broken doors.
+  const tracking = !blind && you.alive && carriesITrackie(state, you);
+  const located = (room: RoomId) => !blind && you.alive && ((actopi && tracking) || room === you.room);
   // A dead body is a corpse item, not a person in a room: nobody gets a dead player's room.
   const living = others.filter((o) => o.alive);
   const logWindow = logWindowOf(state, you);
@@ -1084,7 +1087,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
       ? []
       : living
           // The lost are left out: their place names them (`LOST:<id>`), and `lost` already says who and where.
-          .filter((p) => you.alive && !located(p.room) && !isLostPlace(p.room))
+          .filter((p) => tracking && !located(p.room) && !isLostPlace(p.room))
           .map((p) => p.room)
           .sort(),
     cycle: blind ? 0 : state.cycle,
@@ -1135,10 +1138,11 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     // Whether your current room has a Fairy Ring (Mycelium Spirit): living Mush in that room only, like a trap.
     roomFairyRing: !blind && you.alive && you.role === "mush" && fairyRingIn(state, you.room) !== undefined,
     // Reported fires, by players or Fire detectors (#444); an unreported fire's room reaches nobody.
-    burningRooms: !blind && you.alive ? state.fires.filter((room) => fireReported(state, room)) : [],
-    // Broken doors aboard, only once Defective piston sensors is complete (#330).
-    brokenDoors: !blind && you.alive && doorsDetected(state) ? brokenDoors(state) : [],
-    alerts: !blind && you.alive ? alertsFor(state) : { fires: 0, broken: 0, doors: 0, reports: [], gravity: null },
+    // Without an iTrackie, only your own room's (`tracking`).
+    burningRooms: !blind && you.alive ? state.fires.filter((room) => fireReported(state, room) && (tracking || room === you.room)) : [],
+    // Broken doors aboard, only once Defective piston sensors is complete (#330); without an iTrackie, your room's.
+    brokenDoors: !blind && you.alive && doorsDetected(state) ? brokenDoors(state).filter((d) => tracking || doorTouches(d, you.room)) : [],
+    alerts: !blind && you.alive ? (tracking ? alertsFor(state) : alertsInRoom(alertsFor(state), state, you.room)) : { fires: 0, broken: 0, doors: 0, reports: [], gravity: null },
     // `seesLine` (log.ts) says which lines are yours; room lines only within your window (#365), your private lines
     // within `privateLogWindow` (16 cycles for everyone, #578).
     // A private line names only you in the view: no one learns who else saw it (`leaked` marks a secret line others saw).
