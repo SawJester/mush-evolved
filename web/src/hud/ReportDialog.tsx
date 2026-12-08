@@ -1,0 +1,368 @@
+// Player & message reporting dialog and context (#74).
+//
+// `ReportProvider` mounts one modal `ReportDialog` for a game (live, finished, or replay) and exposes `useReportActions`
+// so `MessageMenu`, `InspectPanel`, `EndScreen`, and `ReplayPage` can open it without threading props.
+//
+// Rules enforced here (and authoritatively on the server):
+// - Reasons come from `REPORT_REASONS` (short fixed list for now; code of conduct #84/#290 later).
+// - Note is capped at `MAX_REPORT_NOTE_LENGTH` (500) and NOT filtered client- or server-side.
+// - Player reports include an optional Day & Cycle picker defaulting to "Not applicable" (`null`).
+// - No "ignore this player" option.
+// - On success (including a silently dropped repeat), the reporter sees only "Report sent".
+
+import { Dialog } from "@base-ui/react/dialog";
+import {
+  cycleToDayCycle,
+  MAX_REPORT_NOTE_LENGTH,
+  REPORT_REASONS,
+  type PlayerId,
+  type ReportReason,
+  type ReportTargetBy,
+  type SubmitReportRequest,
+  type SubmitReportResponse,
+} from "@mush2/shared";
+import { createContext, type FormEvent, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { api } from "../account/api.ts";
+import { showSuccess } from "../Toasts.tsx";
+import { FramedDialog } from "./FramedDialog.tsx";
+import "./reportDialog.css";
+
+export interface ReportPlayerTarget {
+  kind: "player";
+  roomId: string;
+  target: PlayerId;
+  targetBy: ReportTargetBy;
+  /** Display label (character / player name) shown in the dialog header. */
+  label: string;
+  /** Lowest 1-based cycle selectable in the optional Day & Cycle picker (defaults to 1). */
+  minCycle?: number | undefined;
+  /** Highest 1-based cycle selectable in the optional Day & Cycle picker. */
+  maxCycle?: number | undefined;
+  /** Cycles per day for formatting Day & Cycle options (defaults to 8). */
+  cyclesPerDay?: number | undefined;
+}
+
+export interface ReportMessageTarget {
+  kind: "message";
+  roomId: string;
+  channel: string;
+  seq: number;
+  /** Author character / player label shown in the dialog summary. */
+  authorLabel: string;
+  /** Plain preview of the cited message. */
+  excerpt: string;
+}
+
+export type ReportTarget = ReportPlayerTarget | ReportMessageTarget;
+
+export interface ReportActions {
+  /** Whether a player (by body id in the view shown) may be reported here: false for your own seat. */
+  canReportPlayer: (target: PlayerId) => boolean;
+  reportPlayer: (target: Omit<ReportPlayerTarget, "kind" | "roomId"> & { roomId?: string }) => void;
+  reportMessage?: (target: Omit<ReportMessageTarget, "kind" | "roomId"> & { roomId?: string }) => void;
+}
+
+const ReportContext = createContext<ReportActions | null>(null);
+
+export function useReportActions(): ReportActions | null {
+  return useContext(ReportContext);
+}
+
+const RATE_LIMITED = 429;
+type ReportFailure = Extract<SubmitReportResponse, { ok: false }>["reason"] | "network";
+
+async function postReport(body: SubmitReportRequest): Promise<SubmitReportResponse> {
+  const response = await api.api.reports.$post({ json: body });
+  if ((response.status as number) === RATE_LIMITED) {
+    try {
+      const parsed = (await response.json()) as SubmitReportResponse;
+      if (!parsed.ok && parsed.reason === "daily_limit") return parsed;
+    } catch {
+      // fall through to generic rate_limited
+    }
+    return { ok: false, reason: "rate_limited" };
+  }
+  return (await response.json()) as SubmitReportResponse;
+}
+
+/**
+ * Provides `useReportActions()` to a subtree and mounts the shared `ReportDialog`.
+ */
+export function ReportProvider({
+  roomId,
+  enabled = true,
+  allowMessages = true,
+  minCycle,
+  maxCycle,
+  resolvePlayerTarget,
+  children,
+}: {
+  roomId?: string | undefined;
+  enabled?: boolean;
+  /** Whether message reporting is offered (true in live games; false in replays). */
+  allowMessages?: boolean;
+  /** Overrides the Day & Cycle picker's bounds (e.g. a replay's full game span instead of the current frame's cycle). */
+  minCycle?: number | undefined;
+  maxCycle?: number | undefined;
+  /** Optional hook to remap a live `body` target to a `seat` target, or null when it can't be reported (e.g. own seat). */
+  resolvePlayerTarget?: ((target: PlayerId, targetBy: ReportTargetBy) => { target: PlayerId; targetBy: ReportTargetBy } | null) | undefined;
+  children: ReactNode;
+}) {
+  const [active, setActive] = useState<ReportTarget | null>(null);
+
+  const reportPlayer = useCallback<ReportActions["reportPlayer"]>(
+    (req) => {
+      const resolvedRoom = req.roomId ?? roomId;
+      if (!resolvedRoom) return;
+      const mapped = resolvePlayerTarget ? resolvePlayerTarget(req.target, req.targetBy) : { target: req.target, targetBy: req.targetBy };
+      if (!mapped) return;
+      setActive({
+        kind: "player",
+        roomId: resolvedRoom,
+        target: mapped.target,
+        targetBy: mapped.targetBy,
+        label: req.label,
+        minCycle: minCycle ?? req.minCycle,
+        maxCycle: maxCycle ?? req.maxCycle,
+        cyclesPerDay: req.cyclesPerDay,
+      });
+    },
+    [roomId, minCycle, maxCycle, resolvePlayerTarget],
+  );
+
+  const reportMessage = useCallback<NonNullable<ReportActions["reportMessage"]>>(
+    (req) => {
+      const resolvedRoom = req.roomId ?? roomId;
+      if (!resolvedRoom) return;
+      setActive({
+        kind: "message",
+        roomId: resolvedRoom,
+        channel: req.channel,
+        seq: req.seq,
+        authorLabel: req.authorLabel,
+        excerpt: req.excerpt,
+      });
+    },
+    [roomId],
+  );
+
+  const canReportPlayer = useCallback(
+    (target: PlayerId) => !resolvePlayerTarget || resolvePlayerTarget(target, "body") !== null,
+    [resolvePlayerTarget],
+  );
+
+  const value = useMemo<ReportActions | null>(
+    () => (enabled ? { canReportPlayer, reportPlayer, ...(allowMessages && { reportMessage }) } : null),
+    [enabled, allowMessages, canReportPlayer, reportPlayer, reportMessage],
+  );
+
+  return (
+    <ReportContext.Provider value={value}>
+      {children}
+      <ReportDialog target={active} open={active !== null} onOpenChange={(open) => !open && setActive(null)} />
+    </ReportContext.Provider>
+  );
+}
+
+export function ReportDialog({
+  target,
+  open,
+  onOpenChange,
+}: {
+  target: ReportTarget | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const [reason, setReason] = useState<ReportReason>("harassment");
+  const [note, setNote] = useState("");
+  const [cycle, setCycle] = useState<string>("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ReportFailure | null>(null);
+  const [lastKey, setLastKey] = useState<string | null>(null);
+  const requestId = useRef(0);
+
+  const targetKey = target ? (target.kind === "player" ? `p:${target.roomId}:${target.target}` : `m:${target.roomId}:${target.channel}:${target.seq}`) : null;
+  if (targetKey !== lastKey) {
+    setLastKey(targetKey);
+    setReason("harassment");
+    setNote("");
+    setCycle("");
+    setError(null);
+    setBusy(false);
+  }
+
+  // Invalidate any in-flight submission if the dialog closes, switches targets, or unmounts.
+  useEffect(() => {
+    if (!open && !targetKey) return;
+    return () => {
+      requestId.current += 1;
+    };
+  }, [open, targetKey]);
+
+  const fmt = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
+
+  const cycleOptions = useMemo(() => {
+    if (!target || target.kind !== "player" || !target.maxCycle || target.maxCycle < 1) return [];
+    const perDay = target.cyclesPerDay ?? 8;
+    const start = Math.max(1, target.minCycle ?? 1);
+    const list: { value: number; day: number; cycleOfDay: number }[] = [];
+    for (let c = start; c <= target.maxCycle; c++) {
+      const { day, cycleOfDay } = cycleToDayCycle(c, perDay);
+      list.push({ value: c, day, cycleOfDay });
+    }
+    return list;
+  }, [target]);
+
+  if (!target) return null;
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const trimmed = note.trim();
+    const body: SubmitReportRequest =
+      target.kind === "player"
+        ? {
+            roomId: target.roomId,
+            targetKind: "player",
+            target: target.target,
+            targetBy: target.targetBy,
+            reason,
+            ...(trimmed.length > 0 && { note: trimmed }),
+            cycle: cycle === "" ? null : Number(cycle),
+          }
+        : {
+            roomId: target.roomId,
+            targetKind: "message",
+            channel: target.channel,
+            seq: target.seq,
+            reason,
+            ...(trimmed.length > 0 && { note: trimmed }),
+          };
+
+    const reqId = ++requestId.current;
+    postReport(body)
+      .then(
+        (res) => {
+          if (requestId.current !== reqId) return;
+          if (res.ok) {
+            onOpenChange(false);
+            showSuccess(t("report.sent"));
+          } else {
+            setError(res.reason);
+          }
+        },
+        () => {
+          if (requestId.current !== reqId) return;
+          setError("network");
+        },
+      )
+      .finally(() => {
+        if (requestId.current === reqId) setBusy(false);
+      });
+  };
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next && busy) return;
+    onOpenChange(next);
+  };
+
+  return (
+    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
+      <FramedDialog
+        className="report-dialog"
+        backdropClassName="report-dialog-backdrop"
+        heading={t(target.kind === "player" ? "report.titlePlayer" : "report.titleMessage")}
+        closeLabel={t("terminal.close")}
+      >
+          <Dialog.Description className="sub report-target-summary">
+            {target.kind === "player"
+              ? t("report.reportingPlayer", { name: target.label })
+              : t("report.reportingMessage", { name: target.authorLabel })}
+          </Dialog.Description>
+          {target.kind === "message" && <blockquote className="report-excerpt">{target.excerpt}</blockquote>}
+
+          <form className="report-form" onSubmit={submit}>
+            <fieldset className="report-reasons">
+              <legend className="field-label">{t("report.reasonLabel")}</legend>
+              {REPORT_REASONS.map((r) => (
+                <label key={r} className="report-reason-option">
+                  <input
+                    type="radio"
+                    name="report-reason"
+                    value={r}
+                    checked={reason === r}
+                    disabled={busy}
+                    onChange={() => {
+                      setReason(r);
+                      if (error) setError(null);
+                    }}
+                  />
+                  <span>{t(`report.reasons.${r}`)}</span>
+                </label>
+              ))}
+            </fieldset>
+
+            {target.kind === "player" && cycleOptions.length > 0 && (
+              <label className="field report-cycle-field">
+                <span className="field-label">{t("report.cycleLabel")}</span>
+                <select
+                  className="report-cycle-select"
+                  value={cycle}
+                  disabled={busy}
+                  onChange={(e) => setCycle(e.target.value)}
+                >
+                  <option value="">{t("report.cycleNotApplicable")}</option>
+                  {cycleOptions.map((o) => (
+                    <option key={o.value} value={String(o.value)}>
+                      {t("report.cycleOption", { day: fmt.format(o.day), cycle: fmt.format(o.cycleOfDay) })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            <label className="field report-note-field">
+              <span className="field-label">{t("report.noteLabel")}</span>
+              <textarea
+                className="report-note-input"
+                value={note}
+                maxLength={MAX_REPORT_NOTE_LENGTH}
+                rows={4}
+                disabled={busy}
+                placeholder={t("report.notePlaceholder")}
+                onChange={(e) => {
+                  setNote(e.target.value.slice(0, MAX_REPORT_NOTE_LENGTH));
+                  if (error) setError(null);
+                }}
+              />
+              <span className="sub report-note-counter">
+                {t("report.noteCount", {
+                  used: fmt.format(note.length),
+                  max: fmt.format(MAX_REPORT_NOTE_LENGTH),
+                })}
+              </span>
+            </label>
+
+            {error && (
+              <p className="form-error" role="alert">
+                {t(`report.errors.${error}`)}
+              </p>
+            )}
+
+            <div className="report-actions">
+              <button type="button" disabled={busy} onClick={() => onOpenChange(false)}>
+                {t("report.cancel")}
+              </button>
+              <button type="submit" className="warning" disabled={busy}>
+                {t(busy ? "report.sending" : "report.submit")}
+              </button>
+            </div>
+          </form>
+      </FramedDialog>
+    </Dialog.Root>
+  );
+}

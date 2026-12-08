@@ -52,6 +52,7 @@ function makeEndedViewWithSix(): { view: PlayerView; postGame: PostGameView } {
     role: i === 1 ? "mush" : "human",
     alive: i !== 2,
     glory: { score: (i + 1) * 10, byCause: {} },
+    stats: {},
   }));
   const view: PlayerView = {
     ...edenView,

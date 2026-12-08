@@ -678,8 +678,8 @@ describe("GameRoom persistence", () => {
       const keys = () => [...storage.data.keys()].filter((k) => !k.startsWith("bot:")).length;
       const inputs = keys();
       await send(revived, connect(revived, token), { type: "chat", channel: CHAT_CHANNELS[1], text: "hello" });
-      // The input and the poster's read count (#400).
-      expect(keys()).toBe(inputs + 2);
+      // The input, the poster's read count (#400) and the message's sender seat (#74).
+      expect(keys()).toBe(inputs + 3);
       expect(stored().overrides).toEqual(overrides);
     } finally {
       vi.useRealTimers();

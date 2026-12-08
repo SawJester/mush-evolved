@@ -25,6 +25,7 @@ import { StatusIcon, StatusIcons } from "./StatusIcons.tsx";
 import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
+import { collapseCoup, CoupDialog } from "./CoupDialog.tsx";
 import { RenameItemDialog } from "./RenameItemDialog.tsx";
 import type { Submitted } from "../reliableSubmit.ts";
 import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
@@ -32,6 +33,7 @@ import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
 import { RoleBadge, useReplayHud } from "./replayHud.tsx";
+import { useReportActions } from "./ReportDialog.tsx";
 import { RevealedStats } from "./RevealedStats.tsx";
 import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, type Resolved } from "./targets.ts";
 
@@ -89,13 +91,17 @@ export function InspectPanel({
     return <ActionLabel text={text} cost={cost} chance={chance} visibility={actionVisibility(action.type, view, actionItemType([...view.inventory, ...view.roomItems], action))} />;
   };
   const [throwingOut, setThrowingOut] = useState(false);
+  const [couping, setCouping] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [picking, setPicking] = useState<PickerAction | null>(null);
   const [joking, setJoking] = useState<TellJoke | null>(null);
   const [writing, setWriting] = useState<WritePostIt | null>(null);
+  const reportActions = useReportActions();
   const resolved = resolveTarget(view, target);
+  const canReportPlayer = reportActions !== null && resolved?.kind === "player" && !resolved.person.isBot && reportActions.canReportPlayer(resolved.person.id);
   const { options: afterThrowOut, throwOut } = collapseThrowOut(optionsOn(view, target));
-  const { options, picks } = collapsePickers(afterThrowOut);
+  const { options: afterCoup, coups } = collapseCoup(afterThrowOut);
+  const { options, picks } = collapsePickers(afterCoup);
   // A printed document's Read (#394) is client-only, so it is not one of the options, but it sits with them.
   const doc = resolved?.kind === "item" ? resolved.item.document : undefined;
   // The Superkube's Open (#170) is a cheat, not an action, so it isn't one of the options either.
@@ -171,7 +177,7 @@ export function InspectPanel({
           <Details part="info" view={view} layout={layout} resolved={resolved} onAction={onAction} />
         </div>
       )}
-      {(options.length > 0 || doc || kube || canRename || announce) && (
+      {(options.length > 0 || doc || kube || canRename || announce || canReportPlayer) && (
         <div className="inspect-actions" role="group" aria-label={targetName}>
           {doc && <DocumentReader document={doc} />}
           {kube && <SuperkubeOpener view={view} onKube={kube} onSpawnBot={onSpawnBot} />}
@@ -189,6 +195,8 @@ export function InspectPanel({
               onAction={
                 o.action.type === "throw_out"
                   ? () => setThrowingOut(true)
+                : o.action.type === "coup"
+                  ? () => setCouping(true)
                 : o.action.type === "tell_joke"
                   ? () => setJoking(o.action as TellJoke)
                 : o.action.type === "write_post_it"
@@ -201,6 +209,23 @@ export function InspectPanel({
               {labelFor(o)}
             </ActionButton>
           ))}
+          {canReportPlayer && resolved?.kind === "player" && (
+            <button
+              type="button"
+              className="inspect-report-button"
+              onClick={() =>
+                reportActions.reportPlayer({
+                  target: resolved.person.id,
+                  targetBy: "body",
+                  label: names.character(resolved.person.character),
+                  maxCycle: view.cycle,
+                  cyclesPerDay: view.config.cyclesPerDay,
+                })
+              }
+            >
+              {t("report.reportPlayer")}
+            </button>
+          )}
         </div>
       )}
       </div>
@@ -213,6 +238,13 @@ export function InspectPanel({
           onAction={onAction}
         />
       )}
+      <CoupDialog
+        open={couping}
+        view={view}
+        options={coups}
+        onClose={() => setCouping(false)}
+        onAction={onAction}
+      />
       {canRename && resolved?.kind === "item" && targetName && (
         <RenameItemDialog
           open={renaming}

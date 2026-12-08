@@ -892,7 +892,7 @@ describe("actions from a client", () => {
     comfort: [{ type: "comfort", target: "p1" }],
     anathema: [{ type: "anathema", target: "p1" }],
     protect: [{ type: "protect", target: "p1" }],
-    coup: [{ type: "coup", equipment: "NEXUS_ROOM:NERON_CORE" }],
+    coup: [{ type: "coup", equipment: "NEXUS_ROOM:NERON_CORE", title: "commander" }],
     issue_mission: [{ type: "issue_mission", subordinate: "p1" }],
     fiery_speech: [{ type: "fiery_speech" }],
     boring_speech: [{ type: "boring_speech" }],

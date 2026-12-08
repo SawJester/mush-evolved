@@ -39,6 +39,7 @@ export const DICTS: ReadonlySet<string> = new Set([
   "game.players[].diseaseImmunity",
   "game.players[].glory.byCause",
   "game.players[].glory.sealed",
+  "game.players[].stats",
   "game.failureStreaks.*",
   "game.diseaseBy.*",
   "game.expeditions[].lostAt",

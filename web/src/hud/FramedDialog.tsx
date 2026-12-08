@@ -16,17 +16,20 @@ export function FramedDialog({
   heading,
   closeLabel,
   className,
+  backdropClassName,
   children,
 }: {
   heading: string;
   closeLabel: string;
   /** Extra classes on the popup, e.g. for its width. */
   className?: string;
+  /** Extra classes on the backdrop, e.g. a higher z-index when opening above another modal. */
+  backdropClassName?: string;
   children: ReactNode;
 }) {
   return (
     <Dialog.Portal>
-      <Dialog.Backdrop className="settings-backdrop" />
+      <Dialog.Backdrop className={backdropClassName ? `settings-backdrop ${backdropClassName}` : "settings-backdrop"} />
       <Dialog.Popup className={className ? `settings-popup terminal-popup kit-panel ${className}` : "settings-popup terminal-popup kit-panel"}>
         <div className="cut-card cut-top terminal-card terminal-outlined">
           <div className="terminal-top">

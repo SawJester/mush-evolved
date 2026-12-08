@@ -48,7 +48,7 @@ describe("Auxiliary terminals project (AUXILIARY_TERMINAL)", () => {
       // Direct illegal calls fail and leave state unchanged.
       expect(applyAction(s, "p0", { type: "access", equipment }).ok).toBe(false);
       expect(applyAction(s, "p0", { type: "project", equipment, project: s.projectDeck[0]! }).ok).toBe(false);
-      expect(applyAction(s, "p0", { type: "coup", equipment }).ok).toBe(false);
+      expect(applyAction(s, "p0", { type: "coup", equipment, title: "commander" }).ok).toBe(false);
       expect(applyAction(s, "p0", { type: "sabotage", equipment }).ok).toBe(false);
       expect(applyAction(s, "p0", { type: "green_jelly", equipment }).ok).toBe(false);
       expect(applyAction(s, "p1", { type: "reinforce", equipment }).ok).toBe(false);
@@ -98,8 +98,8 @@ describe("Auxiliary terminals project (AUXILIARY_TERMINAL)", () => {
       next = mustApply(next, "p1", { type: "project", equipment, project: offeredId });
       expect(next.projects[offeredId]).toBeGreaterThan(0);
 
-      next = mustApply(next, "p0", { type: "coup", equipment });
-      expect(player(next, "p0").coupPending).toBe(true);
+      next = mustApply(next, "p0", { type: "coup", equipment, title: "commander" });
+      expect(player(next, "p0").coupPending).toBe("commander");
 
       // Can also break once enabled.
       expect(workingBreakable(s, room).some((e) => e.id === equipment)).toBe(true);

@@ -17,7 +17,7 @@ import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, Chat
 import type { ItemTypeId } from "../itemIds.ts";
 import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
-import type { ActionInProgress, PlayerGlory, PlayerState, Spot } from "./player.ts";
+import type { ActionInProgress, PlayerGlory, PlayerState, Spot, StatId } from "./player.ts";
 import type { DoorId, ExpeditionReport, GameState, HunterType, LaunchState, ShipResources } from "./state.ts";
 
 /** Room equipment as a client sees it. */
@@ -101,6 +101,8 @@ export interface CrewReveal {
   alive: boolean;
   /** Their real glory score and its breakdown by cause, sealed gains included (glory.ts). Never their human ledger. */
   glory: Pick<PlayerGlory, "score" | "byCause">;
+  /** Their gameplay statistics for the game (stats.ts, #565). Sparse map; revealed only once `phase === "ended"`. */
+  stats: Partial<Record<StatId, number>>;
 }
 
 export interface OtherPlayerView {
@@ -243,6 +245,7 @@ export type YouView = Omit<
   | "deathCutoff"
   | "chatMentions"
   | "glory"
+  | "stats"
 > & {
   current: ActionInProgress | null;
   queue: Action[];

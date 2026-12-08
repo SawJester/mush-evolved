@@ -96,6 +96,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
       byCause: { CYCLE_HUMAN: { n: num(`gloryByCauseN-${p.id}`, []), points: num(`gloryByCausePoints-${p.id}`, []) } },
       sealed: { CYCLE_HUMAN: { n: num(`glorySealedN-${p.id}`, []), points: num(`glorySealedPoints-${p.id}`, []) } },
     };
+    p.stats = { placeholder: num(`stats-${p.id}`, []) };
     for (const r of Object.keys(p.resources) as (keyof typeof p.resources)[]) p.resources[r] = num(`resources.${r}-${p.id}`, own);
     p.modifiers.push(str(`modifier-${p.id}`, own));
     // Unknown status ids count as private; skills and beds show to the living in the same room.
@@ -296,15 +297,17 @@ describe("glory once the game has ended", () => {
   const { state } = ship();
   for (const [i, p] of state.players.entries()) {
     p.glory = { score: 900_100 + i, asHuman: 900_200 + i, byCause: { CYCLE_HUMAN: { n: 900_300 + i, points: 900_400 + i } }, sealed: { CYCLE_HUMAN: { n: 1, points: 900_500 + i } } };
+    p.stats = { placeholder: 900_600 + i };
   }
   // A human win, so the ending pays nothing of its own (#546) and only the settlement shows.
   endGame(state, "humans", "humans_dead");
   const views = Object.fromEntries(SEATS.map((id) => [id, JSON.stringify(viewFor(state, id))]));
 
-  it.each(SEATS)("%s's view has everyone's settled score and breakdown in `crew`, and no one else's human ledger", (id) => {
+  it.each(SEATS)("%s's view has everyone's settled score, breakdown, and stats in `crew`, and no one else's human ledger", (id) => {
     const crew = viewFor(state, id).crew!;
     for (const [i, p] of state.players.entries()) {
       expect(crew.find((c) => c.id === p.id)?.glory).toEqual({ score: 900_100 + i + 900_500 + i, byCause: { CYCLE_HUMAN: { n: 900_300 + i + 1, points: 900_400 + i + 900_500 + i, sealed: 900_500 + i } } });
+      expect(crew.find((c) => c.id === p.id)?.stats).toEqual({ placeholder: 900_600 + i });
       if (p.id !== id) expect(contains(views[id]!, 900_200 + i)).toBe(false);
     }
   });

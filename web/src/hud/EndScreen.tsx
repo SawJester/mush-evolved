@@ -35,6 +35,7 @@ import { failureText, useSubmitState, type Submitted } from "../reliableSubmit.t
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { DialogHeader } from "./DialogHeader.tsx";
 import { Podium } from "./Podium.tsx";
+import { useReportActions } from "./ReportDialog.tsx";
 import "./settings.css";
 import "../styles/podium.css";
 import "./endScreen.css";
@@ -61,6 +62,7 @@ export function EndScreen({
   replayId?: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
+  const reportActions = useReportActions();
   const { winner, ending, crew } = view;
   const ended = view.phase === "ended" && winner !== null && ending !== null && crew !== null;
   const early = !ended && postGame !== null;
@@ -163,6 +165,18 @@ export function EndScreen({
                         upvoted={activeUpvoteSet.has(member.id)}
                         upvoteDisabled={submit.pending || (!activeUpvoteSet.has(member.id) && upvotesLeft <= 0)}
                         onToggleUpvote={() => toggleUpvote(member.id)}
+                        onReport={
+                          !member.isBot && reportActions?.canReportPlayer(member.id)
+                            ? (label) =>
+                                reportActions.reportPlayer({
+                                  target: member.id,
+                                  targetBy: "body",
+                                  label,
+                                  maxCycle: view.cycle,
+                                  cyclesPerDay: view.config.cyclesPerDay,
+                                })
+                            : undefined
+                        }
                       />
                     );
                   })
@@ -180,6 +194,18 @@ export function EndScreen({
                         upvoted={activeUpvoteSet.has(entry.id)}
                         upvoteDisabled={submit.pending || (!activeUpvoteSet.has(entry.id) && upvotesLeft <= 0)}
                         onToggleUpvote={() => toggleUpvote(entry.id)}
+                        onReport={
+                          reportActions?.canReportPlayer(entry.id)
+                            ? (label) =>
+                                reportActions.reportPlayer({
+                                  target: entry.id,
+                                  targetBy: "body",
+                                  label,
+                                  maxCycle: view.cycle,
+                                  cyclesPerDay: view.config.cyclesPerDay,
+                                })
+                            : undefined
+                        }
                       />
                     );
                   })}
@@ -261,6 +287,7 @@ function PedestalCard({
   upvoted,
   upvoteDisabled,
   onToggleUpvote,
+  onReport,
 }: {
   character: CharacterId;
   you: boolean;
@@ -273,6 +300,7 @@ function PedestalCard({
   upvoted: boolean;
   upvoteDisabled: boolean;
   onToggleUpvote: () => void;
+  onReport?: ((label: string) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const names = useNames();
@@ -342,6 +370,15 @@ function PedestalCard({
           >
             <img className={upvoted ? "end-upvote-icon" : "end-upvote-icon off"} src={STAR_ICON} alt="" />
             <span>{upvoted ? t("postGame.upvoted") : t("postGame.upvote")}</span>
+          </button>
+        )}
+        {onReport && (
+          <button
+            type="button"
+            className="end-report-button"
+            onClick={() => onReport(member?.name ? `${characterName} (${member.name})` : characterName)}
+          >
+            {t("report.button")}
           </button>
         )}
       </div>

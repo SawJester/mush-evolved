@@ -87,6 +87,7 @@ function handFilled() {
     compulsionGrace: 1,
     unheard: { global: [[3, 9], [12, 13]] },
     glory: { score: 4, asHuman: 6, byCause: { CYCLE_HUMAN: { n: 3, points: 4, sealed: 1 } }, sealed: { CYCLE_HUMAN: { n: 1, points: 2 } } },
+    stats: { placeholder: 2 },
     interrogatedToday: true,
     snoopedToday: ["FRONT_STORAGE"],
     mycoscannedToday: true,
@@ -632,6 +633,15 @@ describe("upgrade", () => {
     const g = normalizeGame(raw, overrides);
     expect([g.players[0]!.room, g.players[0]!.boardedIcarus]).toEqual(["ICARUS", true]);
     expect(g.items.find((i) => i.id === "item-test-craft")!.at).toEqual({ kind: "room", id: "ICARUS" });
+  });
+
+  it("upgradeTo124 turns coupPending: true into \"commander\"", () => {
+    const { game, overrides } = fresh();
+    const raw = stored(game);
+    raw.players[0].coupPending = true;
+    upgrade({ game: raw, overrides }, 123);
+    const g = normalizeGame(raw, overrides);
+    expect(g.players[0]!.coupPending).toBe("commander");
   });
 });
 

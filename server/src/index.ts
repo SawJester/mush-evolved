@@ -3,8 +3,10 @@ import { LOBBY_LANGUAGES } from "@mush2/shared";
 import { accountStoreFor } from "./accountStore.ts";
 import { handleAdmin } from "./adminRoutes.ts";
 import { handleAuth } from "./auth.ts";
+import type { ResolveReportInput } from "./GameRoom.ts";
 import { gameStoreFor } from "./gameStore.ts";
 import { crossOriginUpgrade } from "./origin.ts";
+import { reportStoreFor } from "./reportStore.ts";
 import { withSecurityHeaders } from "./securityHeaders.ts";
 import { setupStoreFor } from "./setupStore.ts";
 import { shipStoreFor } from "./shipStore.ts";
@@ -43,6 +45,8 @@ async function route(request: Request, env: Env): Promise<Response> {
         (id): id is string => id !== null,
       ),
     );
+  const resolveInRoom = async (roomId: string, reporterAccountId: string, input: ResolveReportInput) =>
+    (await getServerByName(env.GameRoom, roomId)).resolveReport(reporterAccountId, input);
   const auth = await handleAuth(request, env, {
     store,
     setups: setupStoreFor(env),
@@ -51,6 +55,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     staff: staffStoreFor(env),
     ships: shipStoreFor(env),
     boardingRooms,
+    reports: reportStoreFor(env),
+    resolveInRoom,
     now: Date.now(),
     revokeSeats,
   });

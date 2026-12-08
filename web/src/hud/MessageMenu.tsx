@@ -13,7 +13,7 @@ export interface MenuJump {
 
 export interface MessageMenuProps {
   onStartThread?: (() => void) | undefined;
-  report?: boolean;
+  onReport?: (() => void) | undefined;
   onRetry?: (() => void) | undefined;
   onEdit?: (() => void) | undefined;
   /** In a replay, "Go to the moment this was written"; ignored live. */
@@ -26,12 +26,12 @@ export interface MessageMenuProps {
  * (styles/chat.css). Renders nothing when it would be empty. Every message has one, so the menu is mounted on first
  * use (lazyPopup.ts). Shared by `Thread` and `RoomLog`.
  */
-export function MessageMenu({ onStartThread, report = false, onRetry, onEdit, jump }: MessageMenuProps) {
+export function MessageMenu({ onStartThread, onReport, onRetry, onEdit, jump }: MessageMenuProps) {
   const { t } = useTranslation();
   const lazy = useLazyPopup();
   const hud = useReplayHud();
   const onJump = hud && jump ? () => hud.jump(jump.kind, jump.id, jump.at) : undefined;
-  if (!onStartThread && !report && !onRetry && !onEdit && !onJump) return null;
+  if (!onStartThread && !onReport && !onRetry && !onEdit && !onJump) return null;
   if (!lazy.armed)
     return (
       <button type="button" className="message-menu-button" aria-label={t("itrackie.messageMenu.open")} aria-haspopup="menu" {...lazy.standIn}>
@@ -68,9 +68,8 @@ export function MessageMenu({ onStartThread, report = false, onRetry, onEdit, ju
                 {t("itrackie.threads.start")}
               </Menu.Item>
             )}
-            {/* TODO(report): a placeholder; reporting isn't built yet, so it does nothing. */}
-            {report && (
-              <Menu.Item nativeButton render={<button type="button" />}>
+            {onReport && (
+              <Menu.Item nativeButton render={<button type="button" />} onClick={onReport}>
                 <img className="menu-item-icon" src={SHIP_RESOURCE_ICONS.alerts} alt="" />
                 {t("itrackie.messageMenu.report")}
               </Menu.Item>
