@@ -29,6 +29,7 @@ import {
   RenameResponseSchema,
   ReplayChunkSchema,
   ReplayIndexSchema,
+  ReportSeatsResponseSchema,
   SetupListResponseSchema,
   SetupLookupResponseSchema,
   SignupResponseSchema,
@@ -38,6 +39,8 @@ import {
   StaffListResponseSchema,
   StaffRevokeRequestSchema,
   StaffRevokeResponseSchema,
+  SubmitReportRequestSchema,
+  SubmitReportResponseSchema,
 } from "./apiSchemas.ts";
 import { json } from "./http.ts";
 
@@ -79,7 +82,7 @@ const param = (where: "path" | "query", key: string, options: { required?: boole
 const providerParam = param("path", "provider", { values: AUTH_PROVIDERS });
 
 /** The document. `version` is the server's RULES_VERSION. `maxBodies` are the routes' body caps. */
-export function apiDocument(version: string, maxBodies: { name: number; staff: number; setup: number }): Record<string, unknown> {
+export function apiDocument(version: string, maxBodies: { name: number; staff: number; setup: number; report: number }): Record<string, unknown> {
   const { schemas } = z.toJSONSchema(apiSchemas, {
     target: "draft-2020-12",
     // A request may carry fields a `z.object` ignores; input mode doesn't forbid them.
@@ -324,6 +327,38 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
           },
         },
       },
+      "/api/reports": {
+        post: {
+          summary: "File a player or message report",
+          description:
+            "Files a report against another player or a chat message in a multiplayer game the signed-in account participated in (#74). Repeat reports on the same target are dropped silently (`{ ok: true }`) and do not count toward the 10-per-day cap.",
+          requestBody: requestBody(SubmitReportRequestSchema, maxBodies.report),
+          responses: {
+            "200": jsonResponse("Report accepted (or repeat silently dropped).", SubmitReportResponseSchema),
+            "400": jsonResponse("Invalid body, single-player game, self-report, or bot target.", SubmitReportResponseSchema),
+            "401": jsonResponse("Not signed in.", SubmitReportResponseSchema),
+            "403": jsonResponse("The signed-in account did not participate in this game.", SubmitReportResponseSchema),
+            "404": jsonResponse("Game, player, or message not found (or not readable by the reporter).", SubmitReportResponseSchema),
+            "429": jsonResponse("Daily report limit (10/day) or rate limit reached.", SubmitReportResponseSchema),
+          },
+        },
+      },
+      "/api/reports/seats": {
+        get: {
+          summary: "Which finished games the signed-in account played in",
+          description:
+            "Returns a map of room ID to the signed-in account's own seat ID for each requested finished multiplayer game they participated in (#74). Never returns other players' account IDs.",
+          parameters: [
+            param("query", "rooms", { description: "Comma-separated room IDs (at most 20)." }),
+          ],
+          responses: {
+            "200": jsonResponse("Map of room ID to seat ID.", ReportSeatsResponseSchema),
+            "400": jsonResponse("Invalid room list.", ReportSeatsResponseSchema),
+            "401": jsonResponse("Not signed in.", ReportSeatsResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
     },
     components: { schemas },
   };
@@ -331,7 +366,7 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
 
 // ---- The routes (auth.ts). Plain `Response`s, so the typed client in `web` doesn't list them.
 
-export function documentRoute(env: Env, maxBodies: { name: number; staff: number; setup: number }): Response {
+export function documentRoute(env: Env, maxBodies: { name: number; staff: number; setup: number; report: number }): Response {
   return docsEnabled(env) ? json(apiDocument(env.RULES_VERSION ?? "dev", maxBodies)) : notFound();
 }
 

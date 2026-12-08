@@ -4160,5 +4160,43 @@
       "rate_limited": "Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
       "network": "No se pudo contactar con el servidor. Inténtalo de nuevo."
     }
+  },
+  "report": {
+    "button": "Denunciar",
+    "reportPlayer": "Denunciar al jugador",
+    "sent": "Denuncia enviada",
+    "titlePlayer": "Denunciar a un jugador",
+    "titleMessage": "Denunciar un mensaje",
+    "reportingPlayer": "Denuncia contra {{name}}.",
+    "reportingMessage": "Denuncia de un mensaje de {{name}}.",
+    "reasonLabel": "Motivo",
+    "reasons": {
+      "harassment": "Acoso",
+      "hate_speech": "Discurso de odio",
+      "cheating": "Trampas (transmitir información oculta, jugar varios puestos)",
+      "spam": "Spam",
+      "other": "Otro"
+    },
+    "cycleLabel": "Cuándo (opcional)",
+    "cycleNotApplicable": "No aplica",
+    "cycleOption": "Día {{day}}, ciclo {{cycle}}",
+    "noteLabel": "Nota para los moderadores (opcional)",
+    "notePlaceholder": "¿Qué pasó?",
+    "noteCount": "{{used}} / {{max}}",
+    "cancel": "Cancelar",
+    "submit": "Enviar denuncia",
+    "sending": "Enviando…",
+    "errors": {
+      "signed_out": "Inicia sesión para enviar una denuncia.",
+      "invalid": "No se pudo enviar esta denuncia. Revisa el formulario e inténtalo de nuevo.",
+      "not_found": "No se encontró a este jugador o este mensaje.",
+      "not_participant": "Solo puedes denunciar a jugadores de partidas en las que participaste.",
+      "single_player": "Las denuncias no están disponibles en el modo Un jugador.",
+      "self_report": "No puedes denunciarte a ti mismo.",
+      "bot_target": "Los jugadores IA no se pueden denunciar.",
+      "daily_limit": "Has alcanzado el límite de 10 denuncias al día. Inténtalo mañana.",
+      "rate_limited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+      "network": "No se pudo contactar con el servidor. Inténtalo de nuevo."
+    }
   }
 }

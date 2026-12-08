@@ -1,0 +1,74 @@
+/* The report dialog (#74), inside FramedDialog: layout only; colours come from the card's tokens (cut-card.css).
+   Layered above EndScreen (z-index 20 / 21), matching ConfirmPanel (settings.css). */
+.settings-backdrop.report-dialog-backdrop {
+  z-index: 22;
+}
+.settings-popup.report-dialog {
+  z-index: 23;
+  width: min(460px, calc(100vw - 24px));
+}
+
+.report-target-summary {
+  margin: 0 0 8px;
+}
+
+.report-excerpt {
+  margin: 0 0 12px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--accent);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report-reasons {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.report-reason-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.report-reason-option input {
+  margin-top: 3px;
+  flex: 0 0 auto;
+}
+
+.report-cycle-select,
+.report-note-input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.report-note-input {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.report-note-counter {
+  text-align: right;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

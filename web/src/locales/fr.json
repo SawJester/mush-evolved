@@ -4203,5 +4203,43 @@
       "rate_limited": "Trop de requêtes. Attendez un instant et réessayez.",
       "network": "Le serveur est injoignable. Réessayez."
     }
+  },
+  "report": {
+    "button": "Signaler",
+    "reportPlayer": "Signaler le joueur",
+    "sent": "Signalement envoyé",
+    "titlePlayer": "Signaler un joueur",
+    "titleMessage": "Signaler un message",
+    "reportingPlayer": "Signalement de {{name}}.",
+    "reportingMessage": "Signalement d'un message de {{name}}.",
+    "reasonLabel": "Motif",
+    "reasons": {
+      "harassment": "Harcèlement",
+      "hate_speech": "Discours haineux",
+      "cheating": "Triche (relayer des informations cachées, jouer plusieurs places)",
+      "spam": "Spam",
+      "other": "Autre"
+    },
+    "cycleLabel": "Quand (facultatif)",
+    "cycleNotApplicable": "Sans objet",
+    "cycleOption": "Jour {{day}}, cycle {{cycle}}",
+    "noteLabel": "Note pour les modérateurs (facultative)",
+    "notePlaceholder": "Que s'est-il passé ?",
+    "noteCount": "{{used}} / {{max}}",
+    "cancel": "Annuler",
+    "submit": "Envoyer le signalement",
+    "sending": "Envoi…",
+    "errors": {
+      "signed_out": "Connectez-vous pour envoyer un signalement.",
+      "invalid": "Ce signalement n'a pas pu être envoyé. Vérifiez le formulaire et réessayez.",
+      "not_found": "Ce joueur ou ce message est introuvable.",
+      "not_participant": "Vous ne pouvez signaler que des joueurs de parties auxquelles vous avez participé.",
+      "single_player": "Les signalements ne sont pas disponibles en solo.",
+      "self_report": "Vous ne pouvez pas vous signaler vous-même.",
+      "bot_target": "Les joueurs IA ne peuvent pas être signalés.",
+      "daily_limit": "Vous avez atteint la limite de 10 signalements par jour. Réessayez demain.",
+      "rate_limited": "Trop de requêtes. Attendez un instant et réessayez.",
+      "network": "Le serveur est injoignable. Réessayez."
+    }
   }
 }

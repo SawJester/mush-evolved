@@ -3,8 +3,10 @@ import { LOBBY_LANGUAGES } from "@mush2/shared";
 import { accountStoreFor } from "./accountStore.ts";
 import { handleAdmin } from "./adminRoutes.ts";
 import { handleAuth } from "./auth.ts";
+import type { ResolveReportInput } from "./GameRoom.ts";
 import { gameStoreFor } from "./gameStore.ts";
 import { crossOriginUpgrade } from "./origin.ts";
+import { reportStoreFor } from "./reportStore.ts";
 import { withSecurityHeaders } from "./securityHeaders.ts";
 import { setupStoreFor } from "./setupStore.ts";
 import { shipStoreFor } from "./shipStore.ts";
@@ -37,7 +39,19 @@ async function route(request: Request, env: Env): Promise<Response> {
     staff: { accounts: store, staff: staffStoreFor(env), now: Date.now() },
   }));
   if (admin) return admin;
-  const auth = await handleAuth(request, env, { store, setups: setupStoreFor(env), games: gameStoreFor(env), replays: env.REPLAYS, staff: staffStoreFor(env), now: Date.now(), revokeSeats });
+  const resolveInRoom = async (roomId: string, reporterAccountId: string, input: ResolveReportInput) =>
+    (await getServerByName(env.GameRoom, roomId)).resolveReport(reporterAccountId, input);
+  const auth = await handleAuth(request, env, {
+    store,
+    setups: setupStoreFor(env),
+    games: gameStoreFor(env),
+    replays: env.REPLAYS,
+    staff: staffStoreFor(env),
+    reports: reportStoreFor(env),
+    resolveInRoom,
+    now: Date.now(),
+    revokeSeats,
+  });
   if (auth) return auth;
   return (await routePartykitRequest(request, env)) ?? new Response("Not found", { status: 404 });
 }

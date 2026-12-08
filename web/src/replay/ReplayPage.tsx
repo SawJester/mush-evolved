@@ -9,11 +9,13 @@
 // - The HUD's replay additions (#371, `replayHud`): all-seeing's hidden side when following in that mode, and on every
 //   log line and message a button that jumps to the step that wrote it (loading older cycles first when needed).
 
-import type { PlayerId } from "@mush2/shared";
+import type { PlayerId, ReportTargetBy } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { api, useMe } from "../account/api.ts";
 import { GameView } from "../GameView.tsx";
+import { ReportProvider } from "../hud/ReportDialog.tsx";
 import type { ReplayHud } from "../hud/replayHud.tsx";
 import { useMobile } from "../useMobile.ts";
 import { ReplayNotice } from "./ReplayNotice.tsx";
@@ -69,6 +71,38 @@ export default function ReplayPage() {
   if (walk.step !== step || walk.seat !== followed) {
     setWalk({ step, seat: followed, snap: snaps(walk.step && { seq: walk.step.seq, seat: walk.seat }, step, followed) });
   }
+
+  // Reports (#74): offered only to a signed-in account that played this multiplayer game, against the other seats.
+  // Bodies map to the seat playing them at this frame, as a Transfer can move a seat into another body.
+  const { me } = useMe();
+  const signedIn = me?.status === "signed_in";
+  const [seatLookup, setSeatLookup] = useState<{ roomId: string; seat: PlayerId } | null>(null);
+  useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
+    api.api.reports.seats
+      .$get({ query: { rooms: id } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (!live) return;
+        const seat = r && r.ok ? r.seats[id] : undefined;
+        setSeatLookup(seat ? { roomId: id, seat } : null);
+      })
+      .catch(() => {
+        if (live) setSeatLookup(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [id, signedIn]);
+  const mySeat = signedIn && seatLookup?.roomId === id ? seatLookup.seat : null;
+  const resolveReportTarget = useCallback(
+    (target: PlayerId): { target: PlayerId; targetBy: ReportTargetBy } | null => {
+      const at = replay.seats.find((s) => s.body === target);
+      return at && at.seat !== mySeat ? { target: at.seat, targetBy: "seat" } : null;
+    },
+    [replay.seats, mySeat],
+  );
 
   const marks = useMemo(() => (index ? marksOf(replay.chunks, index) : {}), [index, replay.chunks]);
   const targets = useMemo((): TransportProps["targets"] => {
@@ -210,14 +244,23 @@ export default function ReplayPage() {
   }
 
   return (
-    <GameView
-      view={replay.view.view}
-      onLeave={leave}
-      clock={clock}
-      nextCycleAt={index.realTime ? (index.chunks[step.chunk + 1]?.from ?? null) : null}
-      transport={transport}
-      snapWalks={walk.snap}
-      replayHud={replayHud}
-    />
+    <ReportProvider
+      roomId={id}
+      enabled={mySeat !== null}
+      allowMessages={false}
+      minCycle={index.chunks[0]?.cycle}
+      maxCycle={index.chunks[index.chunks.length - 1]?.cycle}
+      resolvePlayerTarget={resolveReportTarget}
+    >
+      <GameView
+        view={replay.view.view}
+        onLeave={leave}
+        clock={clock}
+        nextCycleAt={index.realTime ? (index.chunks[step.chunk + 1]?.from ?? null) : null}
+        transport={transport}
+        snapWalks={walk.snap}
+        replayHud={replayHud}
+      />
+    </ReportProvider>
   );
 }

@@ -23,6 +23,7 @@ import { createNotesStore, NotesProvider } from "./notes.ts";
 import { ChatOutboxContext, createChatOutbox } from "./chatOutbox.ts";
 import { LogReadProvider, createLogReadStore, logReadKey } from "./logRead.ts";
 import { clearPostGameDraft, postGameDraftKey } from "./postGameDrafts.ts";
+import { ReportProvider } from "./hud/ReportDialog.tsx";
 
 /** How slow-render warnings name this screen (dev console only). */
 const WATCH_ID = "GameView"; // i18n-ignore: dev console only
@@ -197,6 +198,12 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     };
   }, [ticket, draftKey, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, handleChatSearch, chatRead, logRead, notes, outbox]);
 
+  const ownBodyId = view?.you.id;
+  const resolveReportTarget = useCallback(
+    (target: string, targetBy: "body" | "seat") => (target === ownBodyId ? null : { target, targetBy }),
+    [ownBodyId],
+  );
+
   if (!view) return <main className="connecting loading">{t("common.connecting")}</main>;
   return (
     <GameTransportProvider value={transport}>
@@ -206,6 +213,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     <ChatReadProvider value={chatRead}>
     <LogReadProvider value={logRead}>
     <NotesProvider value={notes}>
+    <ReportProvider roomId={ticket.roomId} resolvePlayerTarget={resolveReportTarget}>
     <RenderWatch id={WATCH_ID}>
     <GameView
       view={view}
@@ -222,6 +230,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       replayId={ticket.roomId}
     />
     </RenderWatch>
+    </ReportProvider>
     <ReconnectingPill />
     </NotesProvider>
     </LogReadProvider>
