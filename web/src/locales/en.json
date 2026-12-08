@@ -1582,6 +1582,8 @@
     "warning": "Warning",
     "shipMessage": "Ship message",
     "checkbox": "Checkbox",
+    "linkRemoved": "[link removed]",
+    "contactRemoved": "[contact removed]",
     "cycleDivider": "Day {{day}} · Cycle {{cycle}}",
     "composer": {
       "preview": "Preview markdown",
@@ -4125,12 +4127,27 @@
     "sectionsLabel": "Staff sections",
     "sections": {
       "roster": "Staff",
+      "ships": "Running ships",
       "audit": "Audit log"
     },
     "loading": "Loading staff…",
     "error": "The staff list couldn't be loaded. Try again later.",
     "retry": "Try again",
     "notStaff": "This page is for staff only.",
+    "ships": {
+      "loading": "Loading running ships…",
+      "error": "The running ships list couldn't be loaded. Try again later.",
+      "empty": "No running ships.",
+      "showAllLanguages": "Show all languages",
+      "refresh": "Refresh",
+      "boarding": "Boarding",
+      "inProgress": "In progress",
+      "noLanguage": "No language",
+      "launchedAt": "Launched {{date}}",
+      "seats": "{{aboard}} / {{seats}} aboard",
+      "playersLabel": "Players aboard",
+      "noPlayers": "No players aboard."
+    },
     "audit": {
       "loading": "Loading audit log…",
       "error": "The audit log couldn't be loaded. Try again later.",

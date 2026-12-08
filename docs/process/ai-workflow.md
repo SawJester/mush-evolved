@@ -7497,3 +7497,15 @@ The owner described the post-game flow in one long message; Claude read the exis
 - **Needed correction:** Claude's first options for the blaster offered no expedition strength. The owner wanted +1 plus Centauri, and described the Divert pool and its route-collision rule in their own words, not as either option offered. The badge text was rewritten by the owner after Claude's first draft.
 - **Follow-up (owner, same day):** Divert and the Traitor's expedition Sabotage are now kept in the action history, so Interrogate (Torturer) reveals them. Chitchat reads the same history, so it reveals them too. Sabotage was previously kept out on purpose ("nothing records it anywhere").
 - **Follow-up 2 (owner, same day):** "and the other action history viewing things": Interrogate, Chitchat and Premonition all read the same history (`revealHistory`), so the change covers all three with no extra code. Only the docs named Premonition.
+
+### 2026-12-07 — Chat contact details filter (#641)
+
+- Extended `LINK_CANDIDATE` (`shared/src/safeLinks.ts`) to catch bare `label.tld` domains with a curated common TLD list (skipping file extensions and short words that follow missed spaces after periods like `no`, `it`, `in`, `at`, `so`), with lookarounds so email local/domain parts (`a@b.co`, `alice.fr+mush@sub.example.org`, `user@www.example.com`) are left to the contact filter instead of half-matching as links.
+- Added email and 8+-digit phone replacement (`[contact removed]`) in `shared/src/moderation.ts`, running only on segments outside `LINK_CANDIDATE` matches so allowlisted `https://` URLs with 8+ digits in their path/query stay intact. Display names (`checkDisplayName`) inherit the restriction via `moderateName`.
+- Added `remarkRedactions` (`web/src/hud/remarkRedactions.ts`) and `itrackie.linkRemoved` / `itrackie.contactRemoved` (en/fr/es) so both `[link removed]` and `[contact removed]` render in each viewer's UI language while the server keeps canonical tokens.
+- Verified with `npm run verify` (6015 tests) and `npm run build`.
+
+### 2026-12-07 — Moderator list of running ships (#433)
+
+- **Decided by the owner:** ship both the API (`GET /api/staff/ships`) and a new Running ships tab on `/staff/ships`; return all languages from the API (with optional `?language=` filter) while defaulting the UI to the moderator's UI language with a "Show all languages" checkbox (matching `docs/plans/moderation.md` / #302); include a ship the moderator is seated in normally (no hidden info is shown; conflicts of interest are a guideline); match existing `/api/staff/*` refusal codes (`401 signed_out`, `403 forbidden`).
+- **Implementation:** added `view_ships` permission for `admin` and `moderator` in `shared/src/staff.ts`, `ShipStore.listMultiplayer` reading only `ships` (`single_player = 0`), open `account_ships`, and `accounts` display names, `Matchmaker.boardingRoomId()` for read-only boarding status, audited `GET /api/staff/ships` + OpenAPI schema, `/staff/ships` tab (`RunningShips.tsx`) with en/fr/es translations, and server/web/leak tests.

@@ -1608,6 +1608,8 @@
     "warning": "Advertencia",
     "shipMessage": "Mensaje de la nave",
     "checkbox": "Casilla de verificación",
+    "linkRemoved": "[enlace eliminado]",
+    "contactRemoved": "[contacto eliminado]",
     "cycleDivider": "Día {{day}} · Ciclo {{cycle}}",
     "composer": {
       "preview": "Vista previa del markdown",
@@ -4122,12 +4124,27 @@
     "sectionsLabel": "Secciones del equipo",
     "sections": {
       "roster": "Equipo",
+      "ships": "Naves en curso",
       "audit": "Registro de auditoría"
     },
     "loading": "Cargando el equipo…",
     "error": "No se pudo cargar la lista del equipo. Inténtalo más tarde.",
     "retry": "Reintentar",
     "notStaff": "Esta página es solo para el equipo.",
+    "ships": {
+      "loading": "Cargando naves en curso…",
+      "error": "No se pudo cargar la lista de naves en curso. Inténtalo más tarde.",
+      "empty": "No hay naves en curso.",
+      "showAllLanguages": "Mostrar todos los idiomas",
+      "refresh": "Actualizar",
+      "boarding": "Embarcando",
+      "inProgress": "En curso",
+      "noLanguage": "Sin idioma",
+      "launchedAt": "Lanzada el {{date}}",
+      "seats": "{{aboard}} / {{seats}} a bordo",
+      "playersLabel": "Jugadores a bordo",
+      "noPlayers": "No hay jugadores a bordo."
+    },
     "audit": {
       "loading": "Cargando el registro de auditoría…",
       "error": "No se pudo cargar el registro de auditoría. Inténtalo más tarde.",

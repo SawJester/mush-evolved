@@ -89,7 +89,7 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 - `ItemIcon.tsx`: an item's icon (`itemViewIcon`: a planted hydropot shows its tree); a corpse shows its owner lying down.
 - `FeatureRow.tsx`: a feature's row in the Threads tab, stacked like a thread's (opened like a thread, back with ←). `ThreadRow.tsx`: the shared `.list-row` row (icon, name, count, unread chip) for threads, features and Private channels.
 - `IconButton.tsx`: `IconButton` and `IconTab`.
-- `Markdown.tsx`: restricted chat message rendering; allowlisted bare URLs become new-tab links (`remarkSafeLinks.ts`, #592, which re-checks `safeLinkHref`), off with `links={false}` (scene bubbles). `[label](url)` links are unwrapped.
+- `Markdown.tsx`: restricted chat message rendering; allowlisted bare URLs become new-tab links (`remarkSafeLinks.ts`, #592, which re-checks `safeLinkHref`), off with `links={false}` (scene bubbles). `[label](url)` links are unwrapped. `remarkRedactions.ts` (#641) translates `[link removed]` and `[contact removed]` into the viewer's UI language.
 - `ActionLabel.tsx`: an action button's label with its cost.
 - `ActionQueue.tsx`: your action under way and the queued ones, with Clear queue, over the room view (both layouts). Entries read like "Take Wrench, 1 AP" (`actionText.ts`, `describeAction`).
 - `targets.ts`: finds the selection in the view (`resolveTarget`, `optionsOn`, which reads each action's target from its fields, `attackWeapon`).

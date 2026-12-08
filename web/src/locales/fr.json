@@ -1608,6 +1608,8 @@
     "warning": "Avertissement",
     "shipMessage": "Message du vaisseau",
     "checkbox": "Case à cocher",
+    "linkRemoved": "[lien supprimé]",
+    "contactRemoved": "[coordonnées supprimées]",
     "cycleDivider": "Jour {{day}} · Cycle {{cycle}}",
     "composer": {
       "preview": "Aperçu du markdown",
@@ -4165,12 +4167,27 @@
     "sectionsLabel": "Sections de l'équipe",
     "sections": {
       "roster": "Équipe",
+      "ships": "Vaisseaux en cours",
       "audit": "Journal d'audit"
     },
     "loading": "Chargement de l'équipe…",
     "error": "La liste de l'équipe n'a pas pu être chargée. Réessayez plus tard.",
     "retry": "Réessayer",
     "notStaff": "Cette page est réservée à l'équipe.",
+    "ships": {
+      "loading": "Chargement des vaisseaux en cours…",
+      "error": "La liste des vaisseaux en cours n'a pas pu être chargée. Réessayez plus tard.",
+      "empty": "Aucun vaisseau en cours.",
+      "showAllLanguages": "Afficher toutes les langues",
+      "refresh": "Actualiser",
+      "boarding": "Embarquement",
+      "inProgress": "En cours",
+      "noLanguage": "Sans langue",
+      "launchedAt": "Lancé le {{date}}",
+      "seats": "{{aboard}} / {{seats}} à bord",
+      "playersLabel": "Joueurs à bord",
+      "noPlayers": "Aucun joueur à bord."
+    },
     "audit": {
       "loading": "Chargement du journal d'audit…",
       "error": "Le journal d'audit n'a pas pu être chargé. Réessayez plus tard.",

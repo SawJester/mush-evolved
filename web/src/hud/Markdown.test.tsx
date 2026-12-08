@@ -1,5 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { I18nextProvider } from "react-i18next";
+import { createInstance } from "i18next";
 import { describe, expect, it } from "vitest";
+import en from "../locales/en.json";
+import es from "../locales/es.json";
+import fr from "../locales/fr.json";
 import { Markdown } from "./Markdown.tsx";
 
 const anchors = (html: string) => html.match(/<a [^>]*>/g) ?? [];
@@ -28,5 +33,32 @@ describe("Markdown links (#592)", () => {
   it("leaves emote tokens in a link's text alone", () => {
     const html = renderToStaticMarkup(<Markdown text="https://youtu.be/:ap:" />);
     expect(html).not.toContain("<img");
+  });
+});
+
+describe("Markdown moderation placeholders (#641)", () => {
+  const renderIn = async (lng: "en" | "fr" | "es", text: string) => {
+    const i18n = createInstance();
+    await i18n.init({
+      lng,
+      resources: { en: { translation: en }, fr: { translation: fr }, es: { translation: es } },
+      interpolation: { escapeValue: false },
+    });
+    return renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <Markdown text={text} />
+      </I18nextProvider>,
+    );
+  };
+
+  it("translates [link removed] and [contact removed] in en, fr and es, leaving inline code alone", async () => {
+    const sample = "see [link removed] and [contact removed], literally `[contact removed]`";
+    expect(await renderIn("en", sample)).toContain("see [link removed] and [contact removed], literally <code>[contact removed]</code>");
+    expect(await renderIn("fr", sample)).toContain(
+      `see ${fr.itrackie.linkRemoved} and ${fr.itrackie.contactRemoved}, literally <code>[contact removed]</code>`,
+    );
+    expect(await renderIn("es", sample)).toContain(
+      `see ${es.itrackie.linkRemoved} and ${es.itrackie.contactRemoved}, literally <code>[contact removed]</code>`,
+    );
   });
 });
