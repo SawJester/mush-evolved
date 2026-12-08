@@ -3,6 +3,7 @@ import type { CharacterId } from "../characters.ts";
 import type { Action, ChannelId, PlayerId, Role, RoomId, Seat, SeqRange } from "../types.ts";
 import type { DiseaseTracker } from "../diseases.ts";
 import type { PendingDisease } from "../fruits.ts";
+import type { TitleId } from "../titles.ts";
 
 export type ResourceId = "eng" | "exp" | "comp" | "garden" | "core" | "shoot" | "cook" | "heal" | "pilgred";
 
@@ -165,8 +166,8 @@ export interface PlayerState extends Seat {
   outcastBy?: PlayerId;
   /** The Bodyguard protecting this player (actions/protect.ts). Public to the room (`OtherPlayerView.protectedBy`, the `protected` status). */
   protectedBy?: PlayerId;
-  /** A Politician's coup is pending: they become Commander at the next cycle change if still eligible (coup.ts). Sent to its owner only. */
-  coupPending?: true;
+  /** A Politician's coup is pending: they take this title at the next cycle change if still eligible (coup.ts). Sent to its owner only. */
+  coupPending?: TitleId;
   /**
    * When this player was last connected (server ms; inactivity.ts, reported by the server's `seen` input). Unset until
    * the rules first hear of them. Moves with the mind in a Transfer (`MIND_FIELDS`, mind.ts). Never sent.

@@ -700,7 +700,7 @@
     "premonition": "Permet de voir la dernière action effectuée par un équipier, où qu'il soit. Coûte 1 :morale: et ne laisse aucune trace.",
     "comfort": "Prête une oreille attentive à un équipier présent dans la pièce : il gagne 2 :morale:, et un de ses troubles s'apaise un moment.",
     "anathema": "Jette l'anathème sur un équipier présent dans la pièce, qui devient Paria : ses actions réussissent 20 % moins souvent et rien de ce qu'il fait n'est discret. Un seul Paria à la fois.",
-    "coup": "Fomente un putsch au Coeur de NERON : NERON vous considérera comme Commandant à partir du prochain cycle.",
+    "coup": "Fomente un putsch au Cœur de NERON : choisissez un titre du vaisseau, et NERON vous l'attribuera à partir du prochain cycle.",
     "issue_mission": "Donne une mission à un équipier, où qu'il soit à bord : il reçoit 3 :ap:. Une fois par jour.",
     "swap_character": "Triche de développement : échange de personnage avec un autre équipier, où qu'il soit à bord. Vous prenez tout son personnage, et il prend le vôtre.",
     "fiery_speech": "Chaque autre équipier présent dans la pièce regagne 2 :morale:.",
@@ -2696,6 +2696,12 @@
     "back": "Retour",
     "title": "Mettre à la porte"
   },
+  "coup": {
+    "title": "Fomenter un putsch",
+    "confirm": "Quel titre voulez-vous prendre au prochain changement de cycle ?",
+    "confirmSwitch": "Vous avez déjà un putsch en cours pour {{title}}. Choisissez un autre titre pour le remplacer :",
+    "back": "Retour"
+  },
   "issueMission": {
     "title": "Donner une mission",
     "close": "Fermer",
@@ -2891,7 +2897,7 @@
       "motivator": "Action : Discours barbant - Pour 2 :ap:, donne 3 :mp: à chaque personne de la pièce.",
       "gunner": "Double les dégâts de vos tirs aux Tourelles.\nDouble vos chances de toucher aux Tourelles.",
       "polymath": "+1 :comp_ap: par jour.\n+2 canaux privés accessibles.",
-      "politician": "Action : Putsch (Secrète) - Pour 3 :ap: à un cœur de NERON, fomentez un putsch.\nAu prochain changement de cycle, vous devenez Commandant.",
+      "politician": "Action : Putsch (Secrète) - Pour 3 :ap: à un cœur de NERON, fomentez un putsch pour n'importe quel titre que vous ne détenez pas.\nAu prochain changement de cycle, vous obtenez ce titre.",
       "cold_blood": "Vous gagnez 3 :ap: chaque fois qu'un Mush ou un hostile meurt dans votre pièce.\nQuand on vous frappe au combat, votre prochaine attaque à l'arme ou coup de poing a 25 % de chances de réussite en plus, jusqu'à une réussite.",
       "optimistic": "Action : Raconter une blague - Pour 2 :ap:, une fois par jour, donnez 1 à 3 :morale: à un équipier et apaisez ses troubles pendant 2 à 4 cycles.\n Après avoir entendu une blague, un équipier peut la raconter à un autre équipier pour 1 :ap:.",
       "lethargy": "Si vous restez allongé pendant 4 cycles au moins, vous gagnez 1 :ap: supplémentaire par cycle.\nCe bonus est perdu si vous vous levez.\nLa capacité maximum de votre jauge de :ap: est doublée.",

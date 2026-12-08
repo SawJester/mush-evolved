@@ -89,7 +89,7 @@ describe("launch keys (#480)", () => {
 
   it("switches the Commander's key off after a coup", () => {
     const s = must(applyAction(bridge(), "p0", key("commander", true)));
-    player(s, "p3").coupPending = true;
+    player(s, "p3").coupPending = "commander";
     coupCycle(s);
     expect(s.titles.commander).toBe("p3");
     expect(s.launchKeys.commander).toBe(false);
