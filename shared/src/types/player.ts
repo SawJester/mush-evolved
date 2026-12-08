@@ -41,6 +41,12 @@ export interface PlayerGlory {
   sealed: Partial<Record<GloryCause, { n: number; points: number }>>;
 }
 
+/**
+ * Gameplay statistic id (`PlayerState.stats`, stats.ts, #565). Starts with a minimal placeholder until the #562
+ * decisions land.
+ */
+export type StatId = "placeholder";
+
 /** Inactive, then super inactive (inactivity.ts, #145). */
 export type Inactivity = "inactive" | "super_inactive";
 
@@ -302,6 +308,12 @@ export interface PlayerState extends Seat {
    * is never revealed to others.
    */
   glory: PlayerGlory;
+  /**
+   * This mind's gameplay statistics (stats.ts, #565): sparse map (untouched keys omitted), changed only by
+   * `recordStat`. Moves with the mind in a Transfer (`MIND_FIELDS`). Stripped from every view while playing;
+   * revealed on every `crew` entry once `phase === "ended"`.
+   */
+  stats: Partial<Record<StatId, number>>;
   /** Extra point counters (resources.ts). Private: only in your own view. Nothing earns or spends them yet. */
   resources: Record<ResourceId, number>;
   /**

@@ -214,6 +214,11 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
     test: "leaks.test.ts",
     note: "During play `score` and `asHuman` reach their owner only (`you.glory`, null while blind), `byCause` and `sealed` nobody. Once ended, everyone's `{ score, byCause }` (sealed gains folded in) reaches every view in `crew`; `asHuman` never reaches anyone else (owner, 2026-11-30).",
   },
+  stats: {
+    reach: "never",
+    test: "leaks.test.ts",
+    note: "Per-mind gameplay statistics (#565): stripped from every view while playing (even own); revealed on every `crew` entry once `phase === \"ended\"` (stats.test.ts).",
+  },
   resources: { reach: "own", test: "leaks.test.ts" },
   modifiers: { reach: "own", test: "leaks.test.ts" },
   skills: { reach: "room", test: "leaks.test.ts" },

@@ -323,6 +323,7 @@ export function newPlayer(s: Seat, config: DeepReadonly<GameConfig>, cycle: numb
     diseaseTrackers: [],
     spores: 0,
     glory: emptyGlory(),
+    stats: {},
     resources: emptyResources(),
     modifiers: [...(config.characterModifiers[s.character] ?? [])],
     skills: [...config.startSkills],
@@ -1007,6 +1008,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     deathCutoff: _deathCutoff, // never sent; `viewFor` applies it to the death room's log and chat (#605)
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
     glory: _glory, // only its totals go out (below); the breakdown and sealed gains wait for the end
+    stats: _stats, // never sent on `you`; everyone's stats reach `crew` once `phase === "ended"` (#565)
     ...yours
   } = you;
   const orbitShared = !blind && channels.includes("astrophysics") && state.navigation.orbit !== null ? state.sharedPlanets.find((e) => e.planet === state.navigation.orbit)?.id : undefined;
@@ -1094,7 +1096,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     // Names and roles are hidden while the game runs; the end screen shows everyone's (#191).
     crew:
       state.phase === "ended"
-        ? state.players.map(({ id, name, isBot, botKind, character, role, alive, glory }) => ({
+        ? state.players.map(({ id, name, isBot, botKind, character, role, alive, glory, stats }) => ({
             id,
             name: moderateName(name),
             isBot,
@@ -1104,6 +1106,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
             alive,
             // The real score only; the human ledger is never revealed (owner, 2026-11-30).
             glory: { score: glory.score, byCause: clone(glory.byCause) },
+            stats: clone(stats),
           }))
         : null,
     rooms: state.config.rooms,

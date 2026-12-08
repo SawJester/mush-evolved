@@ -769,6 +769,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     diseaseImmunity: opt(raw.diseaseImmunity, dict),
     spores: need(raw, "spores", t),
     glory: normalizeGlory(added(raw, "glory", emptyGlory())),
+    stats: dict(added(raw, "stats", {})),
     // Fixed keys: a new resource doesn't compile until it has a default here.
     resources: {
       eng: need(resources, "eng", r),

@@ -87,6 +87,7 @@ function handFilled() {
     compulsionGrace: 1,
     unheard: { global: [[3, 9], [12, 13]] },
     glory: { score: 4, asHuman: 6, byCause: { CYCLE_HUMAN: { n: 3, points: 4, sealed: 1 } }, sealed: { CYCLE_HUMAN: { n: 1, points: 2 } } },
+    stats: { placeholder: 2 },
     interrogatedToday: true,
     snoopedToday: ["FRONT_STORAGE"],
     mycoscannedToday: true,

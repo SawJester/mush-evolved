@@ -73,8 +73,9 @@ export function joinShip(state: GameState, seat: Seat): ActionResult {
 }
 
 /**
- * The joiner plays the unclaimed body from where it was left: its stats, skills, bonds, channels and room. Both
- * statuses end (connecting would end the inactivity anyway); the room sees a line naming only the character.
+ * The joiner plays the unclaimed body from where it was left: its vitals, gameplay `stats` (kept from pre-selection),
+ * skills, bonds, channels and room. Both statuses end (connecting would end the inactivity anyway); the room sees a
+ * line naming only the character.
  */
 function takeOver(state: GameState, body: PlayerState, seat: Seat): void {
   delete body.unclaimed;
