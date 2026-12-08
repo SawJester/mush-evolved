@@ -6,7 +6,6 @@ import type { DiseaseStats, GameState, PlayerId, PlayerState } from "./types.ts"
 import { grantGloryToMind } from "./glory.ts";
 import { updateMaxValues } from "./adjustStats.ts";
 import { hasSkill } from "./skills.ts";
-import { damage } from "./death.ts";
 import { soil } from "./dirt.ts";
 import { logPrivate, logPublic } from "./log.ts";
 
@@ -96,7 +95,7 @@ export function addDisease(state: GameState, player: PlayerState, name: StatusId
 }
 
 /** The mind behind the chain `carrier`'s `name` came down, if a Mush Bacteriophile started one. */
-const chainOf = (state: Readonly<GameState>, carrier: Readonly<PlayerState>, name: string): PlayerId | undefined => state.diseaseBy[carrier.id]?.[name];
+export const chainOf = (state: Readonly<GameState>, carrier: Readonly<PlayerState>, name: string): PlayerId | undefined => state.diseaseBy[carrier.id]?.[name];
 
 function catchDisease(state: GameState, player: PlayerState, name: StatusId): void {
     if (tiersAbove(name).some((higher) => player.modifiers.includes(higher))) return;
@@ -300,26 +299,10 @@ export function itchy(state: GameState, player: PlayerState): void {
   logPublic(state, player.room, "scratches", { name: player.character });
 }
 
-/** Health a bite takes from its victim. */
-const BITE_DAMAGE = 2;
-
 /** Logs "(Player) foams from the mouth" in the player's room, when the player can have special logs. */
 export function foaming(state: GameState, player: PlayerState): void {
   if (!canHaveSpecialLogs(player)) return;
   logPublic(state, player.room, "foams", { name: player.character });
-}
-
-/**
- * Logs that the player starts chewing on a random other living player's arm, who loses 2 health, when the player can
- * have special logs. Does nothing when they are alone.
- */
-export function bite(state: GameState, player: PlayerState): void {
-  if (!canHaveSpecialLogs(player)) return;
-  const others = state.players.filter((p) => p.alive && p.id !== player.id && p.room === player.room);
-  if (others.length === 0) return;
-  const other = others[rollInt(state, others.length)]!;
-  logPublic(state, player.room, "bites", { name: player.character, target: other.character });
-  damage(state, other, BITE_DAMAGE, "injury");
 }
 
 /** Logs "(Player) does seem very energetic" in the player's room, when the player can have special logs. */
