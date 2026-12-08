@@ -115,7 +115,7 @@ describe("Commander: Issue mission (#462)", () => {
     expect(disabled.every((o) => o.lacks.includes("capacity"))).toBe(true);
 
     // p1 stages a coup and takes the title on the next cycle (still day 1).
-    s = must(applyAction(s, "p1", { type: "coup", equipment: "NEXUS_ROOM:NERON_CORE" }));
+    s = must(applyAction(s, "p1", { type: "coup", equipment: "NEXUS_ROOM:NERON_CORE", title: "commander" }));
     s = nextCycle(s);
     expect(s.titles.commander).toBe("p1");
     expect(s.missionIssuedToday).toBe(true);

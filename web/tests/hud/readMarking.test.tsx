@@ -39,6 +39,7 @@ import "../../src/i18n/index.ts";
 import { ChatReadProvider, createChatReadStore, type ChatReadStore } from "../../src/chatRead.ts";
 import { BottomNav } from "../../src/hud/BottomNav.tsx";
 import { MessageEntry, Thread } from "../../src/hud/Thread.tsx";
+import { ReportProvider } from "../../src/hud/ReportDialog.tsx";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { ended, sampleState, sampleView, say } from "../../src/designKit/sampleView.ts";
 
@@ -86,7 +87,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const withStore = (node: ReactNode, withProvider = true) => (withProvider ? <ChatReadProvider value={store}>{node}</ChatReadProvider> : node);
+// The report provider gives other players' messages a ⋯ menu (Report), which the tests below click.
+const withStore = (node: ReactNode, withProvider = true) => <ReportProvider roomId="room-1">{withProvider ? <ChatReadProvider value={store}>{node}</ChatReadProvider> : node}</ReportProvider>;
 
 function renderThread(view: PlayerView, { provider = true, hidden = false, head }: { provider?: boolean; hidden?: boolean; head?: ReactNode } = {}) {
   const thread = (v: PlayerView) =>

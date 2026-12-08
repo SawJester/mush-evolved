@@ -3,6 +3,7 @@ import type { CharacterId } from "../characters.ts";
 import type { Action, ChannelId, PlayerId, Role, RoomId, Seat, SeqRange } from "../types.ts";
 import type { DiseaseTracker } from "../diseases.ts";
 import type { PendingDisease } from "../fruits.ts";
+import type { TitleId } from "../titles.ts";
 
 export type ResourceId = "eng" | "exp" | "comp" | "garden" | "core" | "shoot" | "cook" | "heal" | "pilgred";
 
@@ -40,6 +41,12 @@ export interface PlayerGlory {
   /** Real-score gains hidden until the end, when `settleGlory` folds them into `score` and `byCause`. */
   sealed: Partial<Record<GloryCause, { n: number; points: number }>>;
 }
+
+/**
+ * Gameplay statistic id (`PlayerState.stats`, stats.ts, #565). Starts with a minimal placeholder until the #562
+ * decisions land.
+ */
+export type StatId = "placeholder";
 
 /** Inactive, then super inactive (inactivity.ts, #145). */
 export type Inactivity = "inactive" | "super_inactive";
@@ -159,8 +166,8 @@ export interface PlayerState extends Seat {
   outcastBy?: PlayerId;
   /** The Bodyguard protecting this player (actions/protect.ts). Public to the room (`OtherPlayerView.protectedBy`, the `protected` status). */
   protectedBy?: PlayerId;
-  /** A Politician's coup is pending: they become Commander at the next cycle change if still eligible (coup.ts). Sent to its owner only. */
-  coupPending?: true;
+  /** A Politician's coup is pending: they take this title at the next cycle change if still eligible (coup.ts). Sent to its owner only. */
+  coupPending?: TitleId;
   /**
    * When this player was last connected (server ms; inactivity.ts, reported by the server's `seen` input). Unset until
    * the rules first hear of them. Moves with the mind in a Transfer (`MIND_FIELDS`, mind.ts). Never sent.
@@ -302,6 +309,12 @@ export interface PlayerState extends Seat {
    * is never revealed to others.
    */
   glory: PlayerGlory;
+  /**
+   * This mind's gameplay statistics (stats.ts, #565): sparse map (untouched keys omitted), changed only by
+   * `recordStat`. Moves with the mind in a Transfer (`MIND_FIELDS`). Stripped from every view while playing;
+   * revealed on every `crew` entry once `phase === "ended"`.
+   */
+  stats: Partial<Record<StatId, number>>;
   /** Extra point counters (resources.ts). Private: only in your own view. Nothing earns or spends them yet. */
   resources: Record<ResourceId, number>;
   /**

@@ -684,7 +684,7 @@
     "premonition": "Shows the last action of a crewmate, wherever they are. Costs 1 :morale: and leaves no trace.",
     "comfort": "Lends a crewmate in the room a sympathetic ear: they gain 2 :morale:, and one of their disorders calms down for a while.",
     "anathema": "Casts the anathema on a crewmate in the room, who becomes an Outcast: their actions succeed 20% less often and nothing they do is secret. One Outcast at a time.",
-    "coup": "Stages a coup at NERON's Core: NERON will consider you the Commander from the next cycle on.",
+    "coup": "Stages a coup at NERON's Core: choose a ship title, and NERON will grant it to you from the next cycle on.",
     "issue_mission": "Gives a mission to a crewmate anywhere on board: they get 3 :ap:. Once a day.",
     "swap_character": "Development cheat: swaps characters with another crewmate, anywhere on board. You take over their whole character, and they take over yours.",
     "fiery_speech": "Every other crewmate in the room gains 2 :morale:.",
@@ -2591,6 +2591,12 @@
     "back": "Back",
     "title": "Throw out"
   },
+  "coup": {
+    "title": "Stage a coup",
+    "confirm": "Which title do you want to take at the next cycle change?",
+    "confirmSwitch": "You already have a coup pending for {{title}}. Choose another title to replace it:",
+    "back": "Back"
+  },
   "issueMission": {
     "title": "Issue mission",
     "close": "Close",
@@ -2880,7 +2886,7 @@
       "motivator": "Action: Boring Speech - For 2 :ap:, give 3 :mp: to everyone in the room.",
       "gunner": "Doubles the damage of your turret shots.\nDoubles your chance to hit with turrets.",
       "polymath": "You get +1 :comp_ap: per day.\n+2 accessible private channels.",
-      "politician": "Action: Coup (Secret) - For 3 :ap: at NERON's Core, stage a coup.\nAt the next cycle change, you become the Commander.",
+      "politician": "Action: Coup (Secret) - For 3 :ap: at NERON's Core, stage a coup for any title you don't hold.\nAt the next cycle change, you take that title.",
       "cold_blood": "You gain 3 :ap: each time a Mush or a hostile dies in your room.\nWhen someone hits you in combat, your next weapon attack or punch is 25% more likely to succeed, until one succeeds.",
       "optimistic": "Action: Tell Joke - For 2 :ap:, once a day, give a crewmate 1-3 :morale: and calm their disorders for 2-4 cycles.\n After hearing a joke, a crewmate can retell it to another crewmate for 1 :ap:.",
       "lethargy": "If you stay lying down for at least 4 cycles, you gain 1 extra :ap: per cycle.\nThe bonus is lost if you get up.\nThe maximum capacity of your :ap: gauge is doubled.",
@@ -4204,6 +4210,44 @@
       "not_found": "That role was already revoked.",
       "last_admin": "The last admin can't be revoked.",
       "already_voted": "You've already voted on this.",
+      "rate_limited": "Too many requests. Wait a moment and try again.",
+      "network": "The server couldn't be reached. Try again."
+    }
+  },
+  "report": {
+    "button": "Report",
+    "reportPlayer": "Report player",
+    "sent": "Report sent",
+    "titlePlayer": "Report a player",
+    "titleMessage": "Report a message",
+    "reportingPlayer": "Reporting {{name}}.",
+    "reportingMessage": "Reporting a message from {{name}}.",
+    "reasonLabel": "Reason",
+    "reasons": {
+      "harassment": "Harassment",
+      "hate_speech": "Hate speech",
+      "cheating": "Cheating (relaying hidden information, playing several seats)",
+      "spam": "Spam",
+      "other": "Other"
+    },
+    "cycleLabel": "When (optional)",
+    "cycleNotApplicable": "Not applicable",
+    "cycleOption": "Day {{day}}, cycle {{cycle}}",
+    "noteLabel": "Note for the moderators (optional)",
+    "notePlaceholder": "What happened?",
+    "noteCount": "{{used}} / {{max}}",
+    "cancel": "Cancel",
+    "submit": "Send report",
+    "sending": "Sending…",
+    "errors": {
+      "signed_out": "Sign in to send a report.",
+      "invalid": "This report couldn't be sent. Check the form and try again.",
+      "not_found": "This player or message couldn't be found.",
+      "not_participant": "You can only report players from games you played in.",
+      "single_player": "Reports aren't available in single player.",
+      "self_report": "You can't report yourself.",
+      "bot_target": "AI players can't be reported.",
+      "daily_limit": "You've reached the limit of 10 reports a day. Try again tomorrow.",
       "rate_limited": "Too many requests. Wait a moment and try again.",
       "network": "The server couldn't be reached. Try again."
     }

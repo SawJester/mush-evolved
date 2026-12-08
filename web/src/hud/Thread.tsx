@@ -16,6 +16,7 @@ import { FeedEntry, CrewAvatar, InfoMarker, NeronAvatar, NeronName, isNeronMessa
 import { ChatInput } from "./ChatInput.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { MessageMenu, type MessageMenuProps } from "./MessageMenu.tsx";
+import { useReportActions } from "./ReportDialog.tsx";
 import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
 import { RECENT_ICON, TAB_ICONS } from "../art/assets.ts";
 import { revealJumped, useJumpTarget } from "./chatJump.ts";
@@ -151,7 +152,6 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
                   unread={unread(m)}
                   canToggle={mine && enabled}
                   canStartThread={!!threadLinks && !thread && enabled}
-                  report={!mine}
                   threadId={thread?.id}
                   threadName={thread?.name}
                   threadCount={thread ? (counts?.get(thread.id) ?? 0) : undefined}
@@ -506,6 +506,7 @@ export function MessageEntry({
   unread?: boolean;
   children?: ReactNode;
 }) {
+  const reportActions = useReportActions();
   const { t } = useTranslation();
   const names = useNames();
   // A replay's badge and the menu's jump (#371); nothing live, where messages carry no id.
@@ -556,6 +557,16 @@ export function MessageEntry({
   }
   // A general announcement's entry (#393): only the rules set `announcement`, so no message can dress up as one.
   const announcement = m.announcement !== undefined;
+  const onReport =
+    !mine && !m.isBot && reportActions?.reportMessage
+      ? () =>
+          reportActions.reportMessage!({
+            channel: m.channel,
+            seq: m.seq,
+            authorLabel: character ? names.character(character) : "",
+            excerpt: m.text,
+          })
+      : undefined;
   return (
     <FeedEntry
       marker={<CrewAvatar character={character} />}
@@ -569,7 +580,7 @@ export function MessageEntry({
       tools={
         <>
           {badge}
-          <MessageMenu {...menu} jump={jump} />
+          <MessageMenu {...menu} onReport={onReport} jump={jump} />
         </>
       }
       className={announcement ? [className, "entry-announcement"].filter(Boolean).join(" ") : className}
@@ -648,7 +659,6 @@ interface ChatRowProps {
   unread: boolean;
   canToggle: boolean;
   canStartThread: boolean;
-  report: boolean;
   threadId: ThreadId | undefined;
   threadName: string | undefined;
   threadCount: number | undefined;
@@ -660,7 +670,7 @@ interface ChatRowProps {
  * view arrives as fresh JSON, so messages are compared by content: a move re-renders only rows that changed.
  */
 const ChatRow = memo(
-  function ChatRow({ message: m, character, mine, unread, canToggle, canStartThread, report, threadId, threadName, threadCount, actions }: ChatRowProps) {
+  function ChatRow({ message: m, character, mine, unread, canToggle, canStartThread, threadId, threadName, threadCount, actions }: ChatRowProps) {
     const { t } = useTranslation();
     return (
       <MessageEntry
@@ -670,7 +680,7 @@ const ChatRow = memo(
         seq={m.seq}
         unread={unread}
         onToggle={canToggle ? (line) => actions.toggle(m, line) : undefined}
-        menu={{ onStartThread: canStartThread ? () => actions.start(m) : undefined, report }}
+        menu={{ onStartThread: canStartThread ? () => actions.start(m) : undefined }}
       >
         {threadId !== undefined && (
           <button type="button" className="thread-link" onClick={() => actions.open(threadId)}>

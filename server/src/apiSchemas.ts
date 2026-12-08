@@ -20,6 +20,7 @@ import {
   LOBBY_LANGUAGES,
   MAX_NAME_LENGTH,
   MAX_PRESELECTION_DAYS,
+  MAX_REPORT_NOTE_LENGTH,
   MAX_RULES_VERSION_LENGTH,
   MAX_SEATS,
   MAX_SETUP_DESCRIPTION_LENGTH,
@@ -36,6 +37,8 @@ import {
   type PostSetupResponse,
   type RenameResponse,
   type ReplayIndex,
+  REPORT_REASONS,
+  type ReportSeatsResponse,
   type SetupListResponse,
   type SetupLookupResponse,
   type SignupResponse,
@@ -46,6 +49,8 @@ import {
   type StaffListResponse,
   type StaffRevokeRequest,
   type StaffRevokeResponse,
+  type SubmitReportRequest,
+  type SubmitReportResponse,
 } from "@mush2/shared";
 import * as z from "zod";
 
@@ -450,6 +455,70 @@ export const NotReadySchema = named(
 
 export const InvalidCursorSchema = named("InvalidCursor", "A `before` cursor that isn't one from `next`.", z.object({ error: z.literal("invalid_cursor") }));
 
+// ---- Player & message reports (shared/src/playerReports.ts, #74)
+
+const ReportReasonSchema = named("ReportReason", "Short fixed report reason (will later come from the code of conduct, #84/#290).", z.enum(REPORT_REASONS));
+
+export const SubmitReportRequestSchema = named(
+  "SubmitReportRequest",
+  "File a player or message report in a multiplayer game (#74). Notes are not chat-filtered (moderators only).",
+  z.discriminatedUnion("targetKind", [
+    z.object({
+      roomId: z.string().min(1).max(64),
+      targetKind: z.literal("player"),
+      target: z.string().min(1).max(32),
+      targetBy: z.enum(["body", "seat"]).optional(),
+      reason: ReportReasonSchema,
+      note: z.string().max(MAX_REPORT_NOTE_LENGTH).optional(),
+      cycle: z.int().min(1).nullable().optional(),
+    }),
+    z.object({
+      roomId: z.string().min(1).max(64),
+      targetKind: z.literal("message"),
+      channel: z.string().min(1).max(128),
+      seq: z.int().min(0),
+      reason: ReportReasonSchema,
+      note: z.string().max(MAX_REPORT_NOTE_LENGTH).optional(),
+    }),
+  ]),
+);
+
+export function parseSubmitReport(value: unknown): SubmitReportRequest | null {
+  const result = SubmitReportRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const SubmitReportResponseSchema = named(
+  "SubmitReportResponse",
+  "A new report and a silently dropped repeat both answer ok. `daily_limit`: 10 reports per account per 24 hours.",
+  z.union([
+    z.object({ ok: z.literal(true) }),
+    z.object({
+      ok: z.literal(false),
+      reason: z.enum([
+        "signed_out",
+        "invalid",
+        "not_found",
+        "not_participant",
+        "single_player",
+        "self_report",
+        "bot_target",
+        "daily_limit",
+        "rate_limited",
+      ]),
+    }),
+  ]),
+);
+
+export const ReportSeatsResponseSchema = named(
+  "ReportSeatsResponse",
+  "Maps each requested finished multiplayer room ID the signed-in account participated in to their own seat ID.",
+  z.union([
+    z.object({ ok: z.literal(true), seats: z.record(z.string(), z.string()) }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "invalid", "rate_limited"]) }),
+  ]),
+);
+
 // ---- Errors any route may answer
 
 export const RateLimitedSchema = named(
@@ -484,4 +553,7 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof StaffGrantResponseSchema>, StaffGrantResponse>>,
   Expect<Same<z.infer<typeof StaffRevokeResponseSchema>, StaffRevokeResponse>>,
   Expect<Same<z.infer<typeof StaffAuditResponseSchema>, StaffAuditResponse>>,
+  Expect<Same<z.infer<typeof SubmitReportRequestSchema>, SubmitReportRequest>>,
+  Expect<Same<z.infer<typeof SubmitReportResponseSchema>, SubmitReportResponse>>,
+  Expect<Same<z.infer<typeof ReportSeatsResponseSchema>, ReportSeatsResponse>>,
 ];
