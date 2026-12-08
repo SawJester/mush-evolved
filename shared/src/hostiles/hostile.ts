@@ -33,6 +33,14 @@ export interface HostileState {
   maxMp: number;
   /** Actions it has yet to lose to Stun Stick stuns (owner, 2026-12-05): each cancels its next action, one per stun. Unset: none. */
   stunned?: number;
+  /** A vermin spiked by a Mush, or born to a Mush mother (owner, 2026-12-08). Shown to Mush players only. Unset: not Mush. */
+  mush?: true;
+  /** A vermin's Full status (owner, 2026-12-08): cycle changes left, counted down before its turn. Hidden from players. Unset: hungry. */
+  full?: number;
+  /** A vermin's Pregnant status (owner, 2026-12-08). Hidden from players. Unset: not pregnant. */
+  pregnant?: true;
+  /** The cycle a Mush vermin last gave a spore (or was born Mush), for its spore cooldown (owner, 2026-12-08). Unset: never. */
+  sporedOn?: number;
   /** The room it came in from by a door (its own Move, or being thrown out); unset if it came another way. A guardian reads it (actions/move.ts). */
   enteredFrom?: RoomId;
 }
@@ -190,6 +198,11 @@ export abstract class HostileNpc {
    * `melee` is a blow in person (Punch, a melee weapon). Nothing for the base; a kind may answer.
    */
   onAttacked(_state: GameState, _self: HostileState, _attacker: Readonly<PlayerState>, _melee: boolean): void {}
+
+  /** Whether it takes its turn before the others at this cycle change (`hostileCycle`). No for the base. */
+  actsEarly(_self: Readonly<HostileState>): boolean {
+    return false;
+  }
 
   /** What happens once it is spawned and stored (`spawnHostile`): nothing for the base; a kind may hand it its starting gear. */
   onSpawn(_state: GameState, _self: HostileState): void {}

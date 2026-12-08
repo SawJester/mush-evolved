@@ -10,6 +10,7 @@ import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { HOSTILE_ID_PREFIX, hostileWho, type HostileNpc, type HostileState } from "./hostiles/hostile.ts";
 import { INTRUDER, Intruder } from "./hostiles/intruder.ts";
 import { PIRATE, Pirate } from "./hostiles/pirate.ts";
+import { VERMIN, Vermin } from "./hostiles/vermin.ts";
 import type { GameState, ItemState, PlayerState, RoomId } from "./types.ts";
 
 export { HOSTILE_ID_PREFIX, HostileNpc, hostileWho, isHostileId, type HostileState } from "./hostiles/hostile.ts";
@@ -21,6 +22,11 @@ export { HOSTILE_DEPART } from "./hostiles/actions/depart.ts";
 export { hostileAimFactor, hostileCombatDamage } from "./hostiles/gear.ts";
 export { INTRUDER } from "./hostiles/intruder.ts";
 export { PIRATE } from "./hostiles/pirate.ts";
+export { VERMIN } from "./hostiles/vermin.ts";
+export { HOSTILE_BITE } from "./hostiles/actions/bite.ts";
+export { HOSTILE_EAT, isVerminFood } from "./hostiles/actions/eat.ts";
+export { HOSTILE_MATE } from "./hostiles/actions/mate.ts";
+export { HOSTILE_BIRTH } from "./hostiles/actions/birth.ts";
 
 let kinds: Readonly<Record<string, HostileNpc>> | undefined;
 
@@ -29,7 +35,7 @@ let kinds: Readonly<Record<string, HostileNpc>> | undefined;
  * id. Built on first use, not at load: the pirate's Attack reaches `damageHostile` here through actions/attack.ts, so
  * this module and pirate.ts are in an import cycle, and `new Pirate()` at load would run before its class exists.
  */
-export const hostileKinds = (): Readonly<Record<string, HostileNpc>> => (kinds ??= { [INTRUDER]: new Intruder(), [PIRATE]: new Pirate() });
+export const hostileKinds = (): Readonly<Record<string, HostileNpc>> => (kinds ??= { [INTRUDER]: new Intruder(), [PIRATE]: new Pirate(), [VERMIN]: new Vermin() });
 
 export const isHostileKind = (kind: string): boolean => Object.hasOwn(hostileKinds(), kind);
 
@@ -114,11 +120,15 @@ export function hostileAttacked(state: GameState, id: string, attacker: Readonly
 }
 
 /**
- * At each cycle change, after the item NPCs (npcs.ts): each hostile takes its turn, in spawn order. One killed before
+ * At each cycle change, after the item NPCs (npcs.ts): each hostile takes its turn, in spawn order, except that kinds may
+ * put some first (`actsEarly`: full vermin). One killed before
  * its turn skips it. Mutates a state the caller already cloned.
  */
 export function hostileCycle(state: GameState): void {
-  for (const id of state.hostiles.map((h) => h.id)) {
+  // Those whose kind says so act first (a full vermin, owner 2026-12-08), each group in spawn order.
+  const early = (h: HostileState) => hostileKinds()[h.kind]?.actsEarly(h) === true;
+  const order = [...state.hostiles.filter(early), ...state.hostiles.filter((h) => !early(h))];
+  for (const id of order.map((h) => h.id)) {
     if (state.phase !== "playing") return;
     const hostile = state.hostiles.find((h) => h.id === id);
     if (hostile) hostileKinds()[hostile.kind]?.turn(state, id);

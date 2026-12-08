@@ -1110,7 +1110,17 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     rooms: state.config.rooms,
     inventory: blind ? [] : itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(state, item, you)),
     inventorySlots: inventorySlots(state, you),
-    hostiles: blind ? [] : hostilesHere(state, you).map(({ id, kind, name, hp, maxHp }) => ({ id, kind, ...(name !== undefined && { name }), hp, maxHp })),
+    hostiles: blind
+      ? []
+      : hostilesHere(state, you).map(({ id, kind, name, hp, maxHp, mush }) => ({
+          id,
+          kind,
+          ...(name !== undefined && { name }),
+          hp,
+          maxHp,
+          // A Mush vermin (owner, 2026-12-08): only a Mush sees it.
+          ...(mush && you.role === "mush" && { mush: true as const }),
+        })),
     roomItems: !blind && you.alive ? visibleItemsIn(state, { kind: "room", id: you.room }, you).map((item) => itemView(state, item, you)) : [],
     roomEquipment: !blind && you.alive ? (state.equipment[you.room] ?? []).map((e) => equipmentView(state, e, you)) : [],
     // Your room's doors (#330): a door's state reaches only the living on either side of it.

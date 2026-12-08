@@ -10,7 +10,7 @@ import { hostileWho, type HostileState } from "../hostile.ts";
 export type MoveHostileData = { type: "move"; to: string };
 
 /**
- * Walks through an unbroken door to an adjacent room, for `move.cost.ap`. Public in both rooms. A guardian in the room
+ * Walks through an unbroken door to an adjacent room, for `move.cost` (AP, and MP for the vermin). Public in both rooms. A guardian in the room
  * (actions/guard.ts) holds it as it holds a player: it may only leave by the door it came in by (`enteredFrom`), and
  * one that came another way (spawned) can't leave at all.
  */
@@ -27,7 +27,8 @@ class MoveAction extends HostileAction<MoveHostileData> {
   }
 
   override cost(state: Readonly<GameState>, self: Readonly<HostileState>) {
-    return { ap: state.config.hostiles.kinds[self.kind]!.move.cost.ap, mp: 0 };
+    const { ap, mp } = state.config.hostiles.kinds[self.kind]!.move.cost;
+    return { ap, mp };
   }
 
   override apply(state: GameState, self: HostileState, data: { to: string }): void {

@@ -297,10 +297,30 @@ export interface HostileStats {
   mpPerCycle: number;
   names?: string[]; // Names it may spawn with, picked at spawn (owner, 2026-12-06: the pirate); absent: it has none.
   inventorySlots: number; // Items it can hold (owner, 2026-12-06); dropped to its room's floor when it dies.
-  move: { cost: { ap: number } }; // Walking through an unbroken door to an adjacent room.
+  move: { cost: { ap: number; mp: number } }; // Walking through an unbroken door to an adjacent room (the vermin pays MP; owner, 2026-12-08).
   guards?: boolean; // Always a guardian for players in its room (actions/guard.ts `isBlocked`; owner, 2026-12-07: the pirate); absent: it never holds anyone back.
   startWeapons?: { item: ItemTypeId; weight: number; fromDay: number }[]; // One drawn by weight at spawn among those whose `fromDay` has come (owner, 2026-12-07: the pirate); absent: it spawns empty-handed.
   depart?: { cost: { ap: number } }; // Leaving aboard a pirate ship (hostiles/actions/depart.ts; owner, 2026-12-06: the pirate); absent: it never departs.
+  vermin?: VerminStats; // Bite, Eat, Mate and Birth (hostiles/vermin.ts; owner, 2026-12-08); absent: it has none of them.
+}
+
+/** The vermin's own actions (owner, 2026-12-08; hostiles/vermin.ts). */
+export interface VerminStats {
+  /** A melee attack on a living player in its room. A Mush vermin deals no damage to a Mush and may give a human a spore. */
+  bite: {
+    cost: { ap: number };
+    successChance: number; // 0.6
+    damage: number; // 2, through Plastenite Armor and Hard-boiled
+    rabiesChance: number; // 0.03: Space Rabies on a hit
+    sporeChance: number; // 0.1: a Mush vermin's hit on a human gives a spore
+    sporeCooldownCycles: number; // 2: a Mush vermin gives a spore at most once in this many cycles
+  };
+  /** Eating a consumable or a corpse from its room's floor: the item is gone, it gains AP and MP (capped) and is full. */
+  eat: { cost: { ap: number }; gain: { ap: number; mp: number }; fullCycles: number };
+  /** A full vermin with another vermin in its room: it loses Full and becomes pregnant. */
+  mate: { cost: { ap: number } };
+  /** A pregnant vermin's litter, in its room: `litterWeights[i]` is the weight of `i + 1` babies, each with 0 AP and 0 MP. */
+  birth: { cost: { ap: number }; litterWeights: number[] };
 }
 
 /**

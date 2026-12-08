@@ -2635,6 +2635,15 @@
     "hostileDropped": "{{hostile}} suelta: {{item}}.",
     "hostileDied": "{{hostile}} ha muerto.",
     "hostileDeparted": "{{hostile}} se marcha a bordo de la nave pirata con su botín.",
+    "hostileBit": "{{hostile}} muerde a {{target}}.",
+    "hostileBiteArmor": "{{hostile}} muerde a {{target}}, pero solo encuentra sus protecciones.",
+    "hostileBiteMissed": "{{hostile}} intenta morder a {{target}}, pero falla.",
+    "hostileAte": "{{hostile}} se come: {{item}}.",
+    "hostileMated": "{{hostile}} y {{partner}} apagan la luz y se producen ruidos extraños... Algunos minutos más tarde, las vuelven a encender. Parece que están con un mejor humor.",
+    "hostileGaveBirth_one": "{{hostile}} da a luz a {{count}} alimaña.",
+    "hostileGaveBirth_other": "{{hostile}} da a luz a {{count}} alimañas.",
+    "hostileGaveBirth_many": "{{hostile}} da a luz a {{count}} alimañas.",
+    "spikedVermin": "{{name}} pinchó discretamente a {{hostile}}.",
     "toldJoke": "{{name}} le contó un chiste a {{target}}.",
     "retoldJoke": "{{name}} volvió a contar un chiste a {{target}}.",
     "heardJoke": "{{name}} te cuenta un chiste: «{{text}}»",
@@ -3486,6 +3495,7 @@
       "contaminate": "Añadir contaminación",
       "spawnHostile": "Hacer aparecer un intruso",
       "spawnPirate": "Hacer aparecer un pirata",
+      "spawnVermin": "Hacer aparecer una alimaña",
       "spawnPirateShip": "Hacer aparecer una nave pirata",
       "armHostile": "Dar un objeto al último hostil aparecido",
       "spawn": "Hacer aparecer un objeto",
@@ -3868,15 +3878,18 @@
   "hostiles": {
     "kinds": {
       "intruder": "el intruso",
-      "pirate": "el pirata"
+      "pirate": "el pirata",
+      "vermin": "la alimaña"
     },
     "names": {
       "intruder": "Intruso",
-      "pirate": "Pirata"
+      "pirate": "Pirata",
+      "vermin": "Alimaña"
     },
     "named": "{{kind}} ({{name}})",
     "sub": "Hostil",
-    "hp": "{{hp}}/{{max}} PV"
+    "hp": "{{hp}}/{{max}} PV",
+    "mush": "Mush"
   },
   "emotes": {
     "names": {

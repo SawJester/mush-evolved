@@ -277,6 +277,8 @@ export interface HostileView {
   name?: string;
   hp: number;
   maxHp: number;
+  /** A Mush vermin (owner, 2026-12-08): sent to Mush players only, never to a human. */
+  mush?: true;
 }
 
 export interface PlayerView {

@@ -547,6 +547,11 @@ export function normalizeHostile(raw: Partial<HostileState>): HostileState {
     mp: need(raw, "mp", t),
     maxMp: need(raw, "maxMp", t),
     stunned: raw.stunned,
+    // The vermin's (owner, 2026-12-08): a game stored before it has none, so all stay unset.
+    mush: raw.mush,
+    full: raw.full,
+    pregnant: raw.pregnant,
+    sporedOn: raw.sporedOn,
     enteredFrom: raw.enteredFrom,
   } satisfies AllKeys<HostileState>);
 }

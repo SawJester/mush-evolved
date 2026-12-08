@@ -2678,6 +2678,15 @@
     "hostileDropped": "{{hostile}} lâche : {{item}}.",
     "hostileDied": "{{hostile}} est mort.",
     "hostileDeparted": "{{hostile}} repart à bord du vaisseau pirate avec son butin.",
+    "hostileBit": "{{hostile}} mord {{target}}.",
+    "hostileBiteArmor": "{{hostile}} mord {{target}}, mais ne rencontre que ses protections.",
+    "hostileBiteMissed": "{{hostile}} tente de mordre {{target}}, mais le rate.",
+    "hostileAte": "{{hostile}} mange : {{item}}.",
+    "hostileMated": "{{hostile}} et {{partner}} éteignent la lumière et des bruits étranges se produisent... Quelques minutes plus tard, ils rallument. Ils ont un air satisfait.",
+    "hostileGaveBirth_one": "{{hostile}} donne naissance à {{count}} vermine.",
+    "hostileGaveBirth_other": "{{hostile}} donne naissance à {{count}} vermines.",
+    "hostileGaveBirth_many": "{{hostile}} donne naissance à {{count}} vermines.",
+    "spikedVermin": "{{name}} a discrètement poinçonné {{hostile}}.",
     "toldJoke": "{{name}} a raconté une blague à {{target}}.",
     "retoldJoke": "{{name}} a répété une blague à {{target}}.",
     "heardJoke": "{{name}} vous raconte une blague : « {{text}} »",
@@ -3529,6 +3538,7 @@
       "contaminate": "Ajouter une contamination",
       "spawnHostile": "Faire apparaître un intrus",
       "spawnPirate": "Faire apparaître un pirate",
+      "spawnVermin": "Faire apparaître une vermine",
       "spawnPirateShip": "Faire apparaître un vaisseau pirate",
       "armHostile": "Donner un objet au dernier hostile apparu",
       "spawn": "Faire apparaître un objet",
@@ -3911,15 +3921,18 @@
   "hostiles": {
     "kinds": {
       "intruder": "l'intrus",
-      "pirate": "le pirate"
+      "pirate": "le pirate",
+      "vermin": "la vermine"
     },
     "names": {
       "intruder": "Intrus",
-      "pirate": "Pirate"
+      "pirate": "Pirate",
+      "vermin": "Vermine"
     },
     "named": "{{kind}} ({{name}})",
     "sub": "Hostile",
-    "hp": "{{hp}}/{{max}} PV"
+    "hp": "{{hp}}/{{max}} PV",
+    "mush": "Mush"
   },
   "emotes": {
     "names": {
