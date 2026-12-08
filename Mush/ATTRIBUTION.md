@@ -72,3 +72,7 @@ also licensed CC BY-NC-SA 4.0.
 `derived/ui/status/disease_treated.png` is the disease status icon
 (`www/img/icons/ui/status/disease.png`) edited by hand for this project to mark a
 treated disease. It is an adaptation and is also licensed CC BY-NC-SA 4.0.
+
+`derived/gfx/vermin.png` is the vermin sprite, made for this project from the
+Schrödinger cat sprite (the cat frames in row 18 of `www/img/art/char.png`). It
+is an adaptation and is also licensed CC BY-NC-SA 4.0.
