@@ -156,6 +156,11 @@ export class Matchmaker extends Server<Env> {
     return this.open?.roomId ?? null;
   }
 
+  /** The ship currently boarding in this lobby, if any and not yet past its deadline (#433). Read-only. */
+  boardingRoomId(): string | null {
+    return this.open && this.open.closesAt > Date.now() ? this.open.roomId : null;
+  }
+
   /**
    * After `npm run retire-ships`: asks the open ship how it is, so a retired one (which reports itself closed) is
    * forgotten and its round counted now, and the lobby stops showing it. The next join launches a new ship.

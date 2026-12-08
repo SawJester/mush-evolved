@@ -217,11 +217,32 @@ export const SLUR_FILTER: WordFilter = slurFilter([...SLURS, { patterns: [`|${TE
 /** Error code (not a sentence) for a message with too many lines. */
 export const TOO_MANY_LINES = "too_many_lines";
 
+/** Canonical placeholders written by `moderateChat` and translated client-side (en/fr/es). */
+export const LINK_REMOVED = "[link removed]";
+export const CONTACT_REMOVED = "[contact removed]";
+
 export type ModerationResult = { ok: true; text: string } | { ok: false; reason: string };
 
 // Control and format characters (including zero-width and bidi overrides) are
 // stripped so text can't be visually spoofed. Newlines are kept: messages are markdown.
 const INVISIBLE = /[^\P{Cc}\n]|\p{Cf}/gu;
+
+// Email address: local@domain.tld (at least a 2-letter TLD). Trailing sentence punctuation stays outside.
+const EMAIL_RE =
+  /(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}(?![a-z0-9_-]|\.[a-z0-9])/gi;
+
+// Phone-like run of digits with optional leading `+`, parenthesized groups, and space/dot/dash separators.
+// Linear-time (no nested quantifiers); `stripContacts` replaces only matches with at least 8 digits.
+const PHONE_CANDIDATE =
+  /(?<![\p{L}\p{N}+])(?:\+[ .-]?)?(?:\(\d{1,4}\)[ .-]*)*\d+(?:[ .-]+(?:\(\d{1,4}\)[ .-]*)*\d+)*(?![\p{L}\p{N}])/gu;
+
+const MIN_PHONE_DIGITS = 8;
+
+function stripContacts(text: string): string {
+  return text
+    .replace(EMAIL_RE, CONTACT_REMOVED)
+    .replace(PHONE_CANDIDATE, (m) => ((m.match(/\d/g)?.length ?? 0) >= MIN_PHONE_DIGITS ? CONTACT_REMOVED : m));
+}
 
 /** A message's size limits: chat's by default; a shared planet's text is longer (sharedPlanets.ts). */
 export interface TextLimits {
@@ -253,11 +274,16 @@ export function moderateChat(
   if (!text) return { ok: false, reason: "empty_message" };
   if (text.length > limits.length) return { ok: false, reason: "message_too_long" };
   if (text.split("\n").length > limits.lines) return { ok: false, reason: TOO_MANY_LINES };
-  text = text.replace(LINK_CANDIDATE, (m) => {
-    const { link, trailing } = trimLink(m);
-    return (keepSafeLinks && safeLinkHref(link) ? link : "[link removed]") + trailing;
-  });
-  return { ok: true, text: filter.mask(text) };
+  let out = "";
+  let at = 0;
+  for (const m of text.matchAll(LINK_CANDIDATE)) {
+    out += stripContacts(text.slice(at, m.index));
+    const { link, trailing } = trimLink(m[0]);
+    out += (keepSafeLinks && safeLinkHref(link) ? link : LINK_REMOVED) + trailing;
+    at = m.index + m[0].length;
+  }
+  out += stripContacts(text.slice(at));
+  return { ok: true, text: filter.mask(out) };
 }
 
 /**

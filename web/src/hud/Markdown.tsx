@@ -16,11 +16,12 @@ import { safeLinkHref } from "@mush2/shared";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Emote } from "../emotes/Emote.tsx";
 import { remarkEmotes } from "../emotes/remarkEmotes.ts";
+import { remarkRedactions } from "./remarkRedactions.ts";
 import { remarkSafeLinks } from "./remarkSafeLinks.ts";
 
 const ALLOWED = [
   "p", "strong", "em", "del", "br", "code", "pre", "blockquote",
-  "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "input", "hr", "emote", "safelink",
+  "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "input", "hr", "emote", "safelink", "redacted",
 ];
 
 function remarkChatGfm(this: { data(): object }) {
@@ -29,7 +30,7 @@ function remarkChatGfm(this: { data(): object }) {
   (data.fromMarkdownExtensions ??= []).push(gfmStrikethroughFromMarkdown(), gfmTaskListItemFromMarkdown());
 }
 
-const REMARK_PLUGINS = [remarkChatGfm, remarkSafeLinks, remarkEmotes];
+const REMARK_PLUGINS = [remarkChatGfm, remarkSafeLinks, remarkRedactions, remarkEmotes];
 
 /** Source line (0-based) of the list item being rendered. The checkbox element itself carries no position. */
 const ItemLine = createContext(-1);
@@ -50,6 +51,7 @@ export function Markdown({ text, onToggle, links = true }: { text: string; onTog
     ...({
       emote: ({ token }: { token: string }) => <Emote token={token} />,
       safelink: ({ href, label }: { href: string; label: string }) => <SafeLink href={href} label={label} links={links} />,
+      redacted: ({ kind }: { kind: string }) => <Redacted kind={kind} />,
     } as Components),
   };
   return (
@@ -65,6 +67,12 @@ function Box({ checked, onToggle }: { checked: boolean; onToggle?: (line: number
   const { t } = useTranslation();
   const line = useContext(ItemLine);
   return <input type="checkbox" checked={checked} disabled={!onToggle || line < 0} onChange={() => onToggle?.(line)} aria-label={t("itrackie.checkbox")} />;
+}
+
+/** A moderation placeholder (#641), translated into the viewer's UI language. */
+function Redacted({ kind }: { kind: string }) {
+  const { t } = useTranslation();
+  return <>{t(kind === "contact" ? "itrackie.contactRemoved" : "itrackie.linkRemoved")}</>;
 }
 
 /** An allowlisted URL (#592), checked once more here so nothing else can render as a link. */

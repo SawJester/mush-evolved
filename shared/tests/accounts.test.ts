@@ -33,4 +33,12 @@ describe("checkDisplayName", () => {
     expect(checkDisplayName(`Captain ${SLURS[0]!.word}`)).toEqual({ ok: false, reason: "name_rejected" });
     expect(checkDisplayName("Shit Happens")).toEqual({ ok: true, name: "Shit Happens" });
   });
+
+  it("refuses a name containing a bare domain, email or phone number (#641)", () => {
+    expect(checkDisplayName("discord.gg/abc")).toEqual({ ok: false, reason: "name_rejected" });
+    expect(checkDisplayName("see example.com")).toEqual({ ok: false, reason: "name_rejected" });
+    expect(checkDisplayName("a@b.co")).toEqual({ ok: false, reason: "name_rejected" });
+    expect(checkDisplayName("555-123-4567")).toEqual({ ok: false, reason: "name_rejected" });
+    expect(checkDisplayName("Mr.Smith")).toEqual({ ok: true, name: "Mr.Smith" });
+  });
 });

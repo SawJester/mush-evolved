@@ -38,8 +38,19 @@ export const SAFE_LINKS: readonly SafeLink[] = [
   { host: "youtu.be" },
 ];
 
-/** A link candidate in free text: a scheme or `www.` up to the next whitespace. Punctuation at its end is trimmed after. */
-export const LINK_CANDIDATE = /\b(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S+/gi;
+// Common TLDs for bare-domain detection (#641): skips file extensions (txt, js, pdf…) and short words that often
+// follow a missed space after a period (in, it, at, no, so, to, is, us).
+const COMMON_TLDS =
+  "com|net|org|gg|io|me|tv|co|ly|fr|es|be|uk|ca|de|eu|nl|ch|jp|br|mx|au|ru|pl|pt|se|app|dev|xyz|info|biz|edu|gov|cc|gl|im|live|chat|site|online|link|club|pro|cloud|tech|wiki";
+
+/**
+ * A link candidate in free text: a scheme, `www.`, or a bare `label.tld` with a common TLD (not preceded or followed
+ * by `@`, so email addresses are left for the contact filter). Punctuation at its end is trimmed after.
+ */
+export const LINK_CANDIDATE = new RegExp(
+  `\\b[a-z][a-z0-9+.-]*:\\/\\/\\S+|(?<![a-z0-9_.@/-])(?:www\\.\\S+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:${COMMON_TLDS})(?::\\d+)?(?:[/?#]\\S*)?(?![a-z0-9_@%+-]|\\.[a-z0-9]))`,
+  "gi",
+);
 
 const TRAILING = /[.,;:!?'"*~>`]$/;
 const PAIRS: Record<string, string> = { ")": "(", "]": "[", "}": "{" };

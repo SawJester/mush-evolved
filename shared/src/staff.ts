@@ -13,6 +13,8 @@
 //
 // Streamer status (#350) will be a grant too, but not a staff role: it must never count as staff.
 
+import type { LobbyLanguage } from "./protocol.ts";
+
 /** Staff roles. The server stores them in the `grants` table's `kind` column. */
 export const STAFF_ROLES = ["admin", "moderator"] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
@@ -22,7 +24,7 @@ export function isStaffRole(value: unknown): value is StaffRole {
 }
 
 /** Everything a staff command can be allowed to do. Each is checked, and audited, by the server's `asStaff`. */
-export const STAFF_PERMISSIONS = ["view_staff", "view_audit", "grant_moderator", "revoke_moderator", "vote_revoke_admin"] as const;
+export const STAFF_PERMISSIONS = ["view_staff", "view_audit", "view_ships", "grant_moderator", "revoke_moderator", "vote_revoke_admin"] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
 /** Other admins who must agree to revoke an admin from the site (owner, 2026-12-06). The operator needs no vote. */
@@ -41,13 +43,13 @@ export interface RoleEntry {
 export const ROLE_TABLE: Record<StaffRole, RoleEntry> = {
   admin: {
     rank: 2,
-    permissions: ["view_staff", "view_audit", "grant_moderator", "revoke_moderator", "vote_revoke_admin"],
+    permissions: ["view_staff", "view_audit", "view_ships", "grant_moderator", "revoke_moderator", "vote_revoke_admin"],
     grantedWith: null,
     revokedWith: { permission: "vote_revoke_admin", votes: ADMIN_REVOKE_VOTES },
   },
   moderator: {
     rank: 1,
-    permissions: ["view_staff", "view_audit"],
+    permissions: ["view_staff", "view_audit", "view_ships"],
     grantedWith: "grant_moderator",
     revokedWith: { permission: "revoke_moderator", votes: 1 },
   },
@@ -163,3 +165,27 @@ export interface StaffAuditEntry {
 export type StaffAuditResponse =
   | { ok: true; entries: StaffAuditEntry[]; next: string | null }
   | { ok: false; reason: "signed_out" | "forbidden" | "invalid_cursor" | "rate_limited" };
+
+/** One player currently aboard a running ship (#433). Display name only: never role, character or seat state. */
+export interface StaffRunningShipPlayer {
+  accountId: string;
+  displayName: string;
+}
+
+/** One running multiplayer ship, for moderators (#433). Never holds roles, character state, chat or logs. */
+export interface StaffRunningShip {
+  roomId: string;
+  language: LobbyLanguage | null;
+  /** Unix ms. */
+  launchedAt: number;
+  seats: number;
+  /** Whether the ship is still boarding in its lobby's pre-selection phase. */
+  boarding: boolean;
+  /** Signed-in players currently aboard, ordered by display name. */
+  players: StaffRunningShipPlayer[];
+}
+
+/** `GET /api/staff/ships`: running multiplayer ships, newest first. */
+export type StaffShipsResponse =
+  | { ok: true; ships: StaffRunningShip[] }
+  | { ok: false; reason: "signed_out" | "forbidden" | "invalid_language" | "rate_limited" };

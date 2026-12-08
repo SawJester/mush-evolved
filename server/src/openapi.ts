@@ -9,7 +9,7 @@
 // loads its script from a CDN (pinned below), so securityHeaders.ts gives HTML answers only `frame-ancestors`, no
 // script policy.
 
-import { AUTH_PROVIDERS } from "@mush2/shared";
+import { AUTH_PROVIDERS, LOBBY_LANGUAGES } from "@mush2/shared";
 import { Scalar } from "@scalar/hono-api-reference";
 import type { Context, Env as HonoEnv } from "hono";
 import * as z from "zod";
@@ -38,6 +38,7 @@ import {
   StaffListResponseSchema,
   StaffRevokeRequestSchema,
   StaffRevokeResponseSchema,
+  StaffShipsResponseSchema,
 } from "./apiSchemas.ts";
 import { json } from "./http.ts";
 
@@ -207,6 +208,23 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
             "400": jsonResponse("Invalid `before` cursor.", StaffAuditResponseSchema),
             "401": jsonResponse("Signed out.", StaffAuditResponseSchema),
             "403": jsonResponse("Not allowed.", StaffAuditResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/ships": {
+        get: {
+          summary: "List running ships",
+          description:
+            "Running multiplayer ships with their signed-in players aboard (display names only; never roles, character state, chat or logs). Staff only (view_ships); each view is audited.",
+          parameters: [
+            param("query", "language", { values: [...LOBBY_LANGUAGES], description: "Filter to one lobby language. Omit for all languages." }),
+          ],
+          responses: {
+            "200": jsonResponse("The running ships.", StaffShipsResponseSchema),
+            "400": jsonResponse("Invalid `language` filter.", StaffShipsResponseSchema),
+            "401": jsonResponse("Signed out.", StaffShipsResponseSchema),
+            "403": jsonResponse("Not allowed.", StaffShipsResponseSchema),
             ...rateLimited,
           },
         },

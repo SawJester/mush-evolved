@@ -37,7 +37,23 @@ async function route(request: Request, env: Env): Promise<Response> {
     staff: { accounts: store, staff: staffStoreFor(env), now: Date.now() },
   }));
   if (admin) return admin;
-  const auth = await handleAuth(request, env, { store, setups: setupStoreFor(env), games: gameStoreFor(env), replays: env.REPLAYS, staff: staffStoreFor(env), now: Date.now(), revokeSeats });
+  const boardingRooms = async () =>
+    new Set(
+      (await Promise.all(LOBBY_LANGUAGES.map(async (lang) => (await getServerByName(env.Matchmaker, lang)).boardingRoomId()))).filter(
+        (id): id is string => id !== null,
+      ),
+    );
+  const auth = await handleAuth(request, env, {
+    store,
+    setups: setupStoreFor(env),
+    games: gameStoreFor(env),
+    replays: env.REPLAYS,
+    staff: staffStoreFor(env),
+    ships: shipStoreFor(env),
+    boardingRooms,
+    now: Date.now(),
+    revokeSeats,
+  });
   if (auth) return auth;
   return (await routePartykitRequest(request, env)) ?? new Response("Not found", { status: 404 });
 }

@@ -187,3 +187,62 @@ describe("fancy letters and spaced-out words (#640)", () => {
     expect(moderateName("z.o.r.b.l.a.x.t")).toBe(stars(15));
   });
 });
+
+describe("contact details and bare domains (#641)", () => {
+  const keep = (s: string) => moderateChat(s, undefined, undefined, { keepSafeLinks: true });
+
+  it("removes bare domains with common TLDs, keeping trailing punctuation", () => {
+    expect(moderateChat("see example.com.")).toEqual({ ok: true, text: "see [link removed]." });
+    expect(keep("see example.com, or (sub.example.co.uk)")).toEqual({
+      ok: true,
+      text: "see [link removed], or ([link removed])",
+    });
+  });
+
+  it("removes bare domains with paths", () => {
+    expect(moderateChat("join discord.gg/abc!")).toEqual({ ok: true, text: "join [link removed]!" });
+    expect(keep("dm t.me/someone?ref=1")).toEqual({ ok: true, text: "dm [link removed]" });
+  });
+
+  it("replaces email addresses with [contact removed]", () => {
+    expect(moderateChat("write a@b.co.")).toEqual({ ok: true, text: "write [contact removed]." });
+    expect(moderateChat("reach alice.fr+mush@sub.example.org or user@www.example.com")).toEqual({
+      ok: true,
+      text: "reach [contact removed] or [contact removed]",
+    });
+  });
+
+  it.each([
+    ["555-123-4567", "call [contact removed].", "call 555-123-4567."],
+    ["(555) 123-4567", "num [contact removed]", "num (555) 123-4567"],
+    ["+1 (555) 123-4567", "[contact removed]", "+1 (555) 123-4567"],
+    ["+33 6 12 34 56 78", "mon tel [contact removed]", "mon tel +33 6 12 34 56 78"],
+    ["+33 (0)6 12 34 56 78", "[contact removed]", "+33 (0)6 12 34 56 78"],
+    ["06.12.34.56.78", "[contact removed]", "06.12.34.56.78"],
+    ["+34 612 345 678", "llámame al [contact removed]", "llámame al +34 612 345 678"],
+    ["12345678", "[contact removed]", "12345678"],
+    ["1234-5678", "([contact removed])", "(1234-5678)"],
+  ])("replaces phone number format %s with [contact removed]", (_label, expected, input) => {
+    expect(moderateChat(input)).toEqual({ ok: true, text: expected });
+  });
+
+  it("keeps allowlisted https links intact even when their path contains 8+ digits", () => {
+    const url = "https://www.youtube.com/watch?v=1234567890";
+    expect(keep(`watch ${url} now`)).toEqual({ ok: true, text: `watch ${url} now` });
+  });
+
+  it.each([
+    "e.g. check oxygen",
+    "open file.txt please",
+    "ask Mr.Smith in the lab",
+    "room 2.5 is cold",
+    "Done.No problem, Wait.It works",
+    "I have 12 AP and 6 MP left",
+    "day 3 cycle 5, coords 12, -4",
+    "hull is at 3/12 and date 12/04/2026",
+    "7 digits 1234567 or 123 4567 pass",
+    "ping @name, my insta is foo",
+  ])("passes false positive unchanged: %s", (text) => {
+    expect(moderateChat(text)).toEqual({ ok: true, text });
+  });
+});
