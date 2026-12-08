@@ -33,6 +33,7 @@ import { spoilFood } from "./spoilage.ts";
 import { newProjectDeck } from "./projects.ts";
 import { doorsOf } from "./doors.ts";
 import { fireCycle, ignitePending, isGardenProtected, isOnFire } from "./fire.ts";
+import { rabiesBite } from "./rabiesBite.ts";
 import { alertsFor, brokenDoors, doorsDetected, fireReported } from "./reports.ts";
 import { incidentsCycle } from "./incidents.ts";
 import { initNpc, newNpcState, npcCycle } from "./npcs.ts";
@@ -758,7 +759,7 @@ function advanceCycle(state: GameState, at?: number): void {
     else state.ceasefires[room] = left - 1;
   }
   diseaseTrackerCycleChange(state);
-  cycleChanged(state);
+  cycleChanged(state, { rabiesBite });
   // Disorders from witnessing or dealing a human's death since the last cycle change, or from low morale (sanity.ts).
   sanityCycle(state);
   // A repaired Gravity Simulator is back, before incidents, so this cycle change's tremors have gravity.

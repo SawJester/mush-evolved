@@ -121,6 +121,14 @@ export interface EnterRoomTools {
 
 const NO_TOOLS: EnterRoomTools = { attackWithHeldWeapon: () => {} };
 
+/** What onCycle hooks may need from modules that import this one (passed in, as `EnterRoomTools`, to avoid an import cycle). */
+export interface CycleTools {
+  /** Space Rabies' bite: a melee attack on a random other in the room (rabiesBite.ts). */
+  rabiesBite: (state: GameState, player: PlayerState) => void;
+}
+
+const NO_CYCLE_TOOLS: CycleTools = { rabiesBite: () => {} };
+
 export interface Modifier extends Partial<FoldHooks> {
   /** Adjusts what one of the holder's own actions costs. Must be pure. */
   actionCost?: (cost: ActionCost, ctx: CostContext) => ActionCost;
@@ -181,7 +189,7 @@ export interface Modifier extends Partial<FoldHooks> {
   spoilsRest?: (next: GameState, player: PlayerState) => boolean;
   /** Runs for each living player at a cycle change, after the AP refill. Mutates a state the caller already cloned. */
   /** (A disease hook also reaches a Mush: it guards its own stat effects with `diseaseAffects`, diseases.ts.) */
-  onCycle?: (next: GameState, player: PlayerState) => void;
+  onCycle?: (next: GameState, player: PlayerState, tools: CycleTools) => void;
   /**
    * Runs after an item the player carried was lost (an expedition's lost-item event), once it is gone. Mutates a state
    * the caller already cloned.
@@ -993,11 +1001,11 @@ export function isDeaf(player: Readonly<PlayerState>, registry: ModifierRegistry
 }
 
 /** Spreads each living player's diseases in their room, then runs their onCycle hooks, in seat order. Mutates a state the caller already cloned. */
-export function cycleChanged(next: GameState, registry: ModifierRegistry = MODIFIERS): void {
+export function cycleChanged(next: GameState, tools: CycleTools = NO_CYCLE_TOOLS, registry: ModifierRegistry = MODIFIERS): void {
   for (const player of next.players) {
     if (!player.alive) continue;
     spreadAtCycle(next, player);
-    for (const id of eventIds(next, player)) registry[id]?.onCycle?.(next, player);
+    for (const id of eventIds(next, player)) registry[id]?.onCycle?.(next, player, tools);
   }
 }
 

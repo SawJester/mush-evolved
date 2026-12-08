@@ -564,6 +564,22 @@ export interface GameConfig {
   gravitySimulator: {
     brokenMpPenalty: number; // MP lost per cycle change and per AP-to-MP conversion for everyone while a Gravity Simulator is broken (owner, 2026-11-08). Never takes either below 0.
   };
+  spaceRabies: {
+    // Owner, 2026-12-07: Space Rabies' cycle damage and its bite, a melee attack on a random other in the room.
+    cycleDamage: number; // HP lost at each cycle change, not raised by the disease's own +1 to damage taken.
+    biteChance: number; // Chance to bite at each cycle change.
+    bite: {
+      accuracy: number; // Chance to hit, before the target's Escape.
+      damage: number; // HP a hit removes (Plastenite Armor and Hard-boiled reduce a normal hit, not a critical one).
+      hitWeight: number; // Weight of a normal hit.
+      hitRabiesChance: number; // Chance a normal hit gives the victim Space Rabies.
+      critWeight: number; // Weight of a critical hit: `critDamageBonus` more damage and always Space Rabies.
+      critDamageBonus: number;
+      missWeight: number; // Weight of a miss that does nothing.
+      fumbleWeight: number; // Weight of a miss that hurts the biter by `fumbleSelfDamage`.
+      fumbleSelfDamage: number;
+    };
+  };
   escape: {
     meleeSuccessFactor: number; // Multiplies the success chance of a punch or melee weapon attack aimed at an Escape holder (owner, 2026-11-06: 0.75).
   };

@@ -7498,6 +7498,11 @@ The owner described the post-game flow in one long message; Claude read the exis
 - **Follow-up (owner, same day):** Divert and the Traitor's expedition Sabotage are now kept in the action history, so Interrogate (Torturer) reveals them. Chitchat reads the same history, so it reveals them too. Sabotage was previously kept out on purpose ("nothing records it anywhere").
 - **Follow-up 2 (owner, same day):** "and the other action history viewing things": Interrogate, Chitchat and Premonition all read the same history (`revealHistory`), so the change covers all three with no extra code. Only the docs named Premonition.
 
+## 2026-12-08: Space Rabies cycle damage and bite rework
+
+- **Decision (owner):** Space Rabies loses 1 HP per cycle, not raised by its own +1 to damage taken. Its cycle-change bite happens 50% of the time and is a 75% melee attack: hit 90 (2 damage, 50% Space Rabies) / crit 2 (+2, always Space Rabies); miss 90 nothing / 2 the biter takes 1 (raised by their +1). Asked up front: armor, Escape, Stunned/Ceasefire and Cold Blooded apply; no bed drag; hostiles can be bitten; plain miss lines. Tooltip names only the 50% and the 1 HP.
+- **Built:** `rabiesBite.ts` (numbers in `config.spaceRabies`), `damage(..., { unmodified })` for the flat cycle loss, `CycleTools` passed to `onCycle` hooks the way `EnterRoomTools` already is.
+- **Needed correction:** importing the hostiles module from the disease file made an import cycle ("Class extends value undefined", `isGardenProtected is not a function` in unrelated tests); only the full `verify` caught it, since the targeted tests passed. Fixed by injecting the bite through `cycleChanged(state, tools)`. Also, the new test file was written over an existing `space_rabies.test.ts` without reading it first; its still-valid tests were restored from git. Lesson: check `git status`/existence before `cat >` a test file.
 ### 2026-12-07 — Chat contact details filter (#641)
 
 - Extended `LINK_CANDIDATE` (`shared/src/safeLinks.ts`) to catch bare `label.tld` domains with a curated common TLD list (skipping file extensions and short words that follow missed spaces after periods like `no`, `it`, `in`, `at`, `so`), with lookarounds so email local/domain parts (`a@b.co`, `alice.fr+mush@sub.example.org`, `user@www.example.com`) are left to the contact filter instead of half-matching as links.
