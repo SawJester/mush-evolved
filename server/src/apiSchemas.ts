@@ -234,6 +234,37 @@ export const StaffAuditResponseSchema = named(
   ]),
 );
 
+const StaffRunningShipPlayerSchema = named(
+  "StaffRunningShipPlayer",
+  "A signed-in player currently aboard a running ship (#433). Display name only; never role, character or seat state.",
+  z.object({
+    accountId: z.string(),
+    displayName: z.string(),
+  }),
+);
+
+const StaffRunningShipSchema = named(
+  "StaffRunningShip",
+  "One running multiplayer ship, for moderators (#433). Never holds roles, character state, chat or logs.",
+  z.object({
+    roomId: z.string(),
+    language: z.enum(LOBBY_LANGUAGES).nullable(),
+    launchedAt: z.int(),
+    seats: z.int(),
+    boarding: z.boolean(),
+    players: z.array(StaffRunningShipPlayerSchema),
+  }),
+);
+
+export const StaffShipsResponseSchema = named(
+  "StaffShipsResponse",
+  "Running multiplayer ships, newest first (#433). Staff only (`view_ships`); each view is audited.",
+  z.union([
+    z.object({ ok: z.literal(true), ships: z.array(StaffRunningShipSchema) }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid_language", "rate_limited"]) }),
+  ]),
+);
+
 // ---- Setups (shared/src/setups.ts)
 
 const LobbyLanguageSchema = named("LobbyLanguage", "A lobby language.", z.enum(LOBBY_LANGUAGES));

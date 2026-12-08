@@ -1,14 +1,29 @@
-import { ADMIN_REVOKE_VOTES, mayGrant, ROLE_TABLE, STAFF_PERMISSIONS, STAFF_ROLES, type StaffAuditEntry, type StaffRole } from "@mush2/shared";
+import {
+  ADMIN_REVOKE_VOTES,
+  createGame,
+  DEFAULT_CONFIG,
+  mayGrant,
+  MUSH_CHANNEL,
+  ROLE_TABLE,
+  STAFF_PERMISSIONS,
+  STAFF_ROLES,
+  type StaffAuditEntry,
+  type StaffRole,
+  type StaffRunningShip,
+} from "@mush2/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
 import { type AdminDeps, handleAdmin } from "../src/adminRoutes.ts";
 import { handleAuth } from "../src/auth.ts";
+import { shipRow, ShipStore } from "../src/shipStore.ts";
 import { asOperator, asStaff, grantRole, revokeRole, type StaffDeps } from "../src/staff.ts";
 import { StaffStore } from "../src/staffStore.ts";
 import { migratedDatabase } from "./sqliteD1.ts";
 
 let db: SqlDatabase;
 let deps: StaffDeps;
+let ships: ShipStore;
+let boardingRooms: Set<string>;
 let ids: Record<string, string>;
 
 async function account(name: string): Promise<string> {
@@ -38,6 +53,8 @@ const auditRows = async () =>
 beforeEach(async () => {
   db = migratedDatabase();
   deps = { accounts: new AccountStore(db), staff: new StaffStore(db), now: 1000 };
+  ships = new ShipStore(db);
+  boardingRooms = new Set();
   ids = {};
   for (const name of ["Ann", "Bob", "Cat", "Dan", "Eve"]) await account(name);
 });
@@ -239,7 +256,13 @@ describe("the staff routes", () => {
             headers: { ...headers, "Content-Type": "application/json", "Content-Length": String(new TextEncoder().encode(JSON.stringify(body)).length) },
             body: JSON.stringify(body),
           };
-    const response = await handleAuth(new Request(`${ORIGIN}${path}`, init), {} as Env, { store: deps.accounts, staff: deps.staff, now: deps.now } as never);
+    const response = await handleAuth(new Request(`${ORIGIN}${path}`, init), {} as Env, {
+      store: deps.accounts,
+      staff: deps.staff,
+      ships,
+      boardingRooms: async () => boardingRooms,
+      now: deps.now,
+    } as never);
     return { status: response!.status, json: await response!.json() };
   }
 
@@ -341,6 +364,121 @@ describe("the staff routes", () => {
 
     // None of those reads wrote an audit row.
     expect((await auditRows()).length).toBe(rowsBefore);
+  });
+
+  it("serves GET /api/staff/ships only to staff with view_ships, filters by language, excludes single-player, and audits views (#433)", async () => {
+    await operatorGrant("Ann", "admin");
+    await grantRole(deps, await staffAs("Ann", "grant_moderator"), "moderator", "Bob", null);
+
+    // Seed three ships: an English boarding ship, a French in-progress ship (with moderator Bob aboard), and a single-player ship.
+    await ships.launched({ roomId: "ship-en", language: "en", singlePlayer: false, seats: 16, launchedAt: 2000 });
+    await ships.launched({ roomId: "ship-fr", language: "fr", singlePlayer: false, seats: 12, launchedAt: 3000 });
+    await ships.launched({ roomId: "ship-sp", language: "en", singlePlayer: true, seats: 9, launchedAt: 4000 });
+    boardingRooms.add("ship-en");
+
+    await deps.accounts.boardShip(ids.Dan!, "ship-en", 2010);
+    await deps.accounts.boardShip(ids.Cat!, "ship-en", 2020);
+    await deps.accounts.boardShip(ids.Eve!, "ship-en", 2030);
+    await deps.accounts.leaveShip(ids.Eve!, "ship-en", 2040); // left: should not appear
+    await deps.accounts.boardShip(ids.Bob!, "ship-fr", 3010); // moderator seated in ship-fr: still shown
+
+    const rowsBefore = (await auditRows()).length;
+
+    // Signed out and non-staff get 401/403 even with a bad language, and write no audit row.
+    expect(await call("/api/staff/ships?language=xx")).toEqual({ status: 401, json: { ok: false, reason: "signed_out" } });
+    expect(await call("/api/staff/ships?language=xx", await as("Cat"))).toEqual({ status: 403, json: { ok: false, reason: "forbidden" } });
+    expect((await auditRows()).length).toBe(rowsBefore);
+
+    // Invalid language returns 400 for authorized staff, without auditing a listing.
+    expect(await call("/api/staff/ships?language=de", await as("Bob"))).toEqual({
+      status: 400,
+      json: { ok: false, reason: "invalid_language" },
+    });
+    expect((await auditRows()).length).toBe(rowsBefore);
+
+    // Moderator sees all multiplayer ships newest-first, including their own ship, never single-player.
+    const allRes = await call("/api/staff/ships", await as("Bob"));
+    expect(allRes.status).toBe(200);
+    expect(allRes.json).toEqual({
+      ok: true,
+      ships: [
+        {
+          roomId: "ship-fr",
+          language: "fr",
+          launchedAt: 3000,
+          seats: 12,
+          boarding: false,
+          players: [{ accountId: ids.Bob, displayName: "Bob" }],
+        },
+        {
+          roomId: "ship-en",
+          language: "en",
+          launchedAt: 2000,
+          seats: 16,
+          boarding: true,
+          players: [
+            { accountId: ids.Cat, displayName: "Cat" },
+            { accountId: ids.Dan, displayName: "Dan" },
+          ],
+        },
+      ],
+    });
+
+    // Language filter returns only matching ships.
+    const frRes = await call("/api/staff/ships?language=fr", await as("Ann"));
+    expect(frRes.status).toBe(200);
+    const frBody = frRes.json as { ok: true; ships: StaffRunningShip[] };
+    expect(frBody.ships.map((s) => s.roomId)).toEqual(["ship-fr"]);
+
+    // Both views were recorded in the audit log under view_ships / listed.
+    const newAudit = (await auditRows()).slice(rowsBefore);
+    expect(newAudit).toEqual([
+      { actor: ids.Bob, action: "view_ships", target: null, outcome: "listed" },
+      { actor: ids.Ann, action: "view_ships", target: null, outcome: "listed" },
+    ]);
+  });
+
+  it("leaks no roles, character state, or chat for a running game with Mush chosen (#433)", async () => {
+    await operatorGrant("Ann", "admin");
+    await grantRole(deps, await staffAs("Ann", "grant_moderator"), "moderator", "Bob", null);
+
+    // Build a real running game with Mush chosen, private stats, and secret Mush chat.
+    const game = createGame(
+      [
+        { id: "p0", name: "Cat", character: "jin_su" },
+        { id: "p1", name: "Dan", character: "frieda" },
+        { id: "p2", name: "Eve", character: "kuan_ti" },
+      ],
+      DEFAULT_CONFIG,
+      42,
+      { p0: "mush", p1: "human", p2: "human" },
+    );
+    const secretChat = "SECRET_MUSH_PLAN_9981";
+    game.chat.push({ id: 1, channel: MUSH_CHANNEL, from: "p0", text: secretChat, cycle: 1, day: 1 });
+
+    await ships.launched(shipRow(game, { roomId: "ship-live", language: "en", singlePlayer: false, launchedAt: 5000 }));
+    await deps.accounts.boardShip(ids.Cat!, "ship-live", 5001);
+    await deps.accounts.boardShip(ids.Dan!, "ship-live", 5002);
+    await deps.accounts.boardShip(ids.Eve!, "ship-live", 5003);
+
+    const res = await call("/api/staff/ships", await as("Bob"));
+    expect(res.status).toBe(200);
+    const raw = JSON.stringify(res.json);
+    expect(raw).not.toContain("mush");
+    expect(raw).not.toContain("human");
+    expect(raw).not.toContain("jin_su");
+    expect(raw).not.toContain("frieda");
+    expect(raw).not.toContain("kuan_ti");
+    expect(raw).not.toContain(secretChat);
+    expect(raw).not.toContain("spores");
+    expect(raw).not.toContain("morale");
+
+    const body = res.json as { ok: true; ships: StaffRunningShip[] };
+    expect(body.ships).toHaveLength(1);
+    expect(Object.keys(body.ships[0]!).sort()).toEqual(["boarding", "language", "launchedAt", "players", "roomId", "seats"]);
+    for (const player of body.ships[0]!.players) {
+      expect(Object.keys(player).sort()).toEqual(["accountId", "displayName"]);
+    }
   });
 });
 

@@ -4,26 +4,46 @@
 //
 //   GET  /api/staff                         every active staff grant (view_staff)
 //   GET  /api/staff/audit                   staff audit log, newest first, keyset paginated (view_audit; writes no audit row)
+//   GET  /api/staff/ships                   running multiplayer ships and players aboard (view_ships; audited)
 //   POST /api/staff/grant   { name, role, reason? }   grant a role (the role's `grantedWith` permission)
 //   POST /api/staff/revoke  { grantId, reason }       revoke one, or vote to (the role's `revokedWith`)
 //
 // A refusal before the check (signed out, no permission) writes no audit row; everything after it does.
 
 import {
+  LOBBY_LANGUAGES,
   ROLE_TABLE,
+  type LobbyLanguage,
   type StaffAuditResponse,
   type StaffGrantResponse,
   type StaffListResponse,
   type StaffPermission,
   type StaffRevokeResponse,
   type StaffRole,
+  type StaffShipsResponse,
 } from "@mush2/shared";
 import type { StaffGrantRequestBody, StaffRevokeRequestBody } from "./apiSchemas.ts";
 import type { CurrentSession } from "./auth.ts";
 import { json, type JsonResponse } from "./http.ts";
-import { asStaff, cleanReason, grantRole, listAudit, listStaff, parseAuditQuery, type RawAuditQuery, revokeRole, type StaffDeps } from "./staff.ts";
+import {
+  asStaff,
+  cleanReason,
+  grantRole,
+  listAudit,
+  listRunningShips,
+  listStaff,
+  parseAuditQuery,
+  type RawAuditQuery,
+  revokeRole,
+  type StaffDeps,
+  type StaffShipsDeps,
+} from "./staff.ts";
 
 export interface StaffRouteDeps extends StaffDeps {
+  session: () => Promise<CurrentSession | null>;
+}
+
+export interface StaffShipsRouteDeps extends StaffShipsDeps {
   session: () => Promise<CurrentSession | null>;
 }
 
@@ -51,6 +71,28 @@ export async function staffAuditRoute(
   if (!query) return reply({ ok: false, reason: "invalid_cursor" }, 400);
   const page = await listAudit(deps, actor, query);
   return reply({ ok: true, ...page }, 200);
+}
+
+const isLobbyLanguage = (value: string): value is LobbyLanguage => (LOBBY_LANGUAGES as readonly string[]).includes(value);
+
+export async function staffShipsRoute(
+  rawLanguage: string | undefined,
+  deps: StaffShipsRouteDeps,
+): Promise<JsonResponse<StaffShipsResponse, 200 | 400 | 401 | 403>> {
+  const session = await deps.session();
+  const reply = (r: StaffShipsResponse, status: 200 | 400 | 401 | 403) => json(r, status, cookiesOf(session));
+  if (!session) return reply({ ok: false, reason: "signed_out" }, 401);
+  const actor = await asStaff(deps, session.accountId, "view_ships");
+  // i18n-ignore: API reason code
+  if (!actor) return reply({ ok: false, reason: "forbidden" }, 403);
+  const trimmed = rawLanguage?.trim();
+  let language: LobbyLanguage | undefined;
+  if (trimmed) {
+    if (!isLobbyLanguage(trimmed)) return reply({ ok: false, reason: "invalid_language" }, 400);
+    language = trimmed;
+  }
+  const ships = await listRunningShips(deps, actor, language);
+  return reply({ ok: true, ships }, 200);
 }
 
 export async function staffGrantRoute(

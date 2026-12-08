@@ -18,18 +18,20 @@ import { useTranslation } from "react-i18next";
 import { Link, Navigate, NavLink, Route, Routes } from "react-router";
 import { api, useMe } from "../account/api.ts";
 import { AuditLog } from "./AuditLog.tsx";
+import { RunningShips } from "./RunningShips.tsx";
 import "./staff.css";
 
 interface StaffSection {
-  id: "roster" | "audit";
-  /** Path relative to /staff: "" for /staff, "audit" for /staff/audit. */
+  id: "roster" | "ships" | "audit";
+  /** Path relative to /staff: "" for /staff, "ships" for /staff/ships, "audit" for /staff/audit. */
   path: string;
   permission: StaffPermission;
-  labelKey: "staff.sections.roster" | "staff.sections.audit";
+  labelKey: "staff.sections.roster" | "staff.sections.ships" | "staff.sections.audit";
 }
 
 const STAFF_SECTIONS: readonly StaffSection[] = [
   { id: "roster", path: "", permission: "view_staff", labelKey: "staff.sections.roster" },
+  { id: "ships", path: "ships", permission: "view_ships", labelKey: "staff.sections.ships" },
   { id: "audit", path: "audit", permission: "view_audit", labelKey: "staff.sections.audit" },
 ];
 
@@ -95,6 +97,7 @@ export default function StaffPage() {
           </nav>
           <Routes>
             {hasPermission(roles, "view_staff") && <Route index element={<StaffRoster roles={roles} myId={myId} />} />}
+            {hasPermission(roles, "view_ships") && <Route path="ships" element={<RunningShips />} />}
             {hasPermission(roles, "view_audit") && <Route path="audit" element={<AuditLog />} />}
             <Route path="*" element={<Navigate to={defaultPath} replace />} />
           </Routes>

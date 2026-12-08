@@ -14,12 +14,15 @@ import {
   mayGrant,
   MAX_STAFF_REASON_LENGTH,
   ROLE_TABLE,
+  type LobbyLanguage,
   type StaffAuditEntry,
   type StaffGrant,
   type StaffPermission,
   type StaffRole,
+  type StaffRunningShip,
 } from "@mush2/shared";
 import type { AccountStore } from "./accountStore.ts";
+import type { ShipStore } from "./shipStore.ts";
 import { type AuditCursor, type AuditQuery, type AuditTicket, decodeAuditCursor, encodeAuditCursor, issueTicket, type StaffStore } from "./staffStore.ts";
 
 export interface StaffDeps {
@@ -193,4 +196,27 @@ export async function listAudit(
   }
   const page = await deps.staff.listAudit(actor.ticket, query);
   return { entries: page.entries, next: page.next ? encodeAuditCursor(page.next) : null };
+}
+
+export interface StaffShipsDeps extends StaffDeps {
+  ships: ShipStore;
+  /** Room IDs currently boarding in any lobby's pre-selection phase. */
+  boardingRooms: () => Promise<ReadonlySet<string>>;
+}
+
+/**
+ * Running multiplayer ships, newest first (#433). Audited under `view_ships` (`outcome: "listed"`).
+ * Reads only `ships`, `account_ships`, `accounts`, and lobby boarding state — never `GameState`.
+ */
+export async function listRunningShips(deps: StaffShipsDeps, actor: Authorized, language?: LobbyLanguage): Promise<StaffRunningShip[]> {
+  await deps.staff.audit(actor.ticket, { outcome: "listed", detail: language ?? null });
+  const [ships, boarding] = await Promise.all([deps.ships.listMultiplayer(language), deps.boardingRooms()]);
+  return ships.map((s) => ({
+    roomId: s.roomId,
+    language: s.language,
+    launchedAt: s.launchedAt,
+    seats: s.seats,
+    boarding: boarding.has(s.roomId),
+    players: s.players,
+  }));
 }

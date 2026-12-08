@@ -9,7 +9,7 @@
 //   POST /api/rename  { name }             at most once a day
 //   GET  /auth/dev?name=<name>             dev sign-in for tooling (#287): `npm run dev` on localhost only
 //   GET  /api/setups, /api/setups/<id>     and POST /api/setups: posted setups (#233), in setupRoutes.ts
-//   GET  /api/staff, /api/staff/audit, POST /api/staff/grant, /api/staff/revoke   staff roles & audit log (#352, #77), in staffRoutes.ts
+//   GET  /api/staff, /api/staff/audit, /api/staff/ships, POST /api/staff/grant, /api/staff/revoke   staff roles, audit log & running ships (#352, #77, #433), in staffRoutes.ts
 //   GET  /api/games?before=&limit=         finished multiplayer games (#155), in gameRoutes.ts
 //   GET  /api/games/<id>                   one finished game's summary (#368), in replayRoutes.ts
 //   GET  /api/games/<id>/replay[/<n>]      a finished game's replay index and chunks (#337), in replayRoutes.ts
@@ -42,7 +42,8 @@ import { allowAuthRequest } from "./rateLimit.ts";
 import { gameSummaryRoute, replayChunkRoute, replayIndexRoute, type ReplayReader, type ReplayRouteDeps } from "./replayRoutes.ts";
 import type { SetupStore } from "./setupStore.ts";
 import type { StaffStore } from "./staffStore.ts";
-import { type StaffRouteDeps, staffAuditRoute, staffGrantRoute, staffListRoute, staffRevokeRoute } from "./staffRoutes.ts";
+import type { ShipStore } from "./shipStore.ts";
+import { type StaffRouteDeps, type StaffShipsRouteDeps, staffAuditRoute, staffGrantRoute, staffListRoute, staffRevokeRoute, staffShipsRoute } from "./staffRoutes.ts";
 import { parseStaffGrant, parseStaffRevoke } from "./apiSchemas.ts";
 import { listSetups, lookupSetup, MAX_SETUP_BODY, postSetup, type SetupRouteDeps } from "./setupRoutes.ts";
 import { failure, logWarn } from "./log.ts";
@@ -71,6 +72,10 @@ export interface AuthDeps {
   replays: ReplayReader;
   /** Staff grants and their audit log (#352), under /api/staff. */
   staff: StaffStore;
+  /** Running ships (#431, #433), read under /api/staff/ships. */
+  ships: ShipStore;
+  /** Room IDs currently boarding in any lobby's pre-selection phase (#433). */
+  boardingRooms?: () => Promise<ReadonlySet<string>>;
   now: number;
   /** For the provider requests; tests replace it. */
   fetcher?: typeof fetch;
@@ -280,6 +285,13 @@ const staffDeps = (request: Request, { env, deps }: ApiBindings): StaffRouteDeps
   session: () => currentSession(request, env, deps.store, deps.now),
 });
 
+/** The staff running-ships route's view of a request (staffRoutes.ts, #433). */
+const staffShipsDeps = (request: Request, bindings: ApiBindings): StaffShipsRouteDeps => ({
+  ...staffDeps(request, bindings),
+  ships: bindings.deps.ships,
+  boardingRooms: bindings.deps.boardingRooms ?? (async () => new Set<string>()),
+});
+
 /** OAuth routes are browser redirects only, so a wrong method is 405 and an unknown provider 404. */
 const oauthRoute =
   (handler: typeof start) =>
@@ -338,6 +350,8 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
     ),
   )
   .all("/api/staff/audit", methodNotAllowed)
+  .get("/api/staff/ships", (c) => staffShipsRoute(c.req.query("language"), staffShipsDeps(c.req.raw, c.env)))
+  .all("/api/staff/ships", methodNotAllowed)
   .post("/api/staff/grant", jsonBody(MAX_STAFF_BODY, parseStaffGrant), (c) => staffGrantRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))
   .all("/api/staff/grant", methodNotAllowed)
   .post("/api/staff/revoke", jsonBody(MAX_STAFF_BODY, parseStaffRevoke), (c) => staffRevokeRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))

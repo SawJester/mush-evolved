@@ -1,11 +1,11 @@
-// Running ships in D1 (#431, docs/ops/observability.md). The schema is server/migrations/0005_ships.sql; the only
-// reader is the operator's `npm run ships` (tools/src/ops/ships.ts), so no route sends these rows.
+// Running ships in D1 (#431, #433, docs/ops/observability.md). The schema is server/migrations/0005_ships.sql.
+// Read by the operator's `npm run ships` (tools/src/ops/ships.ts) and the staff running-ships route (`GET /api/staff/ships`).
 //
 // A room writes its row at launch (GameRoom's `recordShip`) and deletes it when its game ends, in the same batch as the
 // `games` row (`GameStore.recordFinished`). Neither write is atomic with the room's own storage: the launch write is
 // idempotent and retried from the alarm, and the daily sweep (shipSweep.ts) removes rows whose room isn't running.
 
-import type { GameState, LobbyLanguage } from "@mush2/shared";
+import type { GameState, LobbyLanguage, StaffRunningShipPlayer } from "@mush2/shared";
 import type { SqlDatabase, SqlStatement } from "./accountStore.ts";
 
 /** One running ship, as it is written. No player information. */
@@ -15,6 +15,15 @@ export interface ShipRow {
   singlePlayer: boolean;
   seats: number;
   launchedAt: number;
+}
+
+/** One running multiplayer ship with its signed-in players aboard (#433). Never holds roles or game state. */
+export interface RunningMultiplayerShip {
+  roomId: string;
+  language: LobbyLanguage | null;
+  seats: number;
+  launchedAt: number;
+  players: StaffRunningShipPlayer[];
 }
 
 /** The row for a ship: its pre-selection seat count, or the crew it launched with (single player, tests). */
@@ -47,6 +56,44 @@ export class ShipStore {
   async roomIds(): Promise<string[]> {
     const { results } = await this.db.prepare("SELECT room_id AS roomId FROM ships").all<{ roomId: string }>();
     return results.map((r) => r.roomId);
+  }
+
+  /**
+   * Running multiplayer ships, newest first, with the signed-in players currently aboard each (#433).
+   * Single-player ships are excluded; no roles, character state, chat or logs exist in these tables.
+   */
+  async listMultiplayer(language?: LobbyLanguage): Promise<RunningMultiplayerShip[]> {
+    const langClause = language === undefined ? "" : " AND s.language = ?";
+    const binds = language === undefined ? [] : [language];
+    const { results: ships } = await this.db
+      .prepare(
+        `SELECT s.room_id AS roomId, s.language AS language, s.seats AS seats, s.launched_at AS launchedAt
+         FROM ships s
+         WHERE s.single_player = 0${langClause}
+         ORDER BY s.launched_at DESC, s.room_id DESC`,
+      )
+      .bind(...binds)
+      .all<Omit<RunningMultiplayerShip, "players">>();
+    if (ships.length === 0) return [];
+    const { results: aboard } = await this.db
+      .prepare(
+        `SELECT a.room_id AS roomId, a.account_id AS accountId, acc.display_name AS displayName
+         FROM account_ships a
+         JOIN accounts acc ON acc.id = a.account_id
+         JOIN ships s ON s.room_id = a.room_id
+         WHERE a.ended_at IS NULL AND s.single_player = 0${langClause}
+         ORDER BY acc.name_key ASC, a.account_id ASC`,
+      )
+      .bind(...binds)
+      .all<{ roomId: string; accountId: string; displayName: string }>();
+    const playersByRoom = new Map<string, StaffRunningShipPlayer[]>();
+    for (const row of aboard) {
+      const list = playersByRoom.get(row.roomId);
+      const player = { accountId: row.accountId, displayName: row.displayName };
+      if (list) list.push(player);
+      else playersByRoom.set(row.roomId, [player]);
+    }
+    return ships.map((s) => ({ ...s, players: playersByRoom.get(s.roomId) ?? [] }));
   }
 }
 
