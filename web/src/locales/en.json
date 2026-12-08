@@ -2568,6 +2568,14 @@
     "hostileDropped": "{{hostile}} drops the {{item}}.",
     "hostileDied": "{{hostile}} is dead.",
     "hostileDeparted": "{{hostile}} leaves aboard the pirate ship with their loot.",
+    "hostileBit": "{{hostile}} bites {{target}}.",
+    "hostileBiteArmor": "{{hostile}} bites {{target}}, but only finds their protections.",
+    "hostileBiteMissed": "{{hostile}} tries to bite {{target}}, but misses.",
+    "hostileAte": "{{hostile}} eats the {{item}}.",
+    "hostileMated": "{{hostile}} and {{partner}} killed the lights and then the strange noises started... A few minutes later, the lights went back on. They seemed in great spirits afterwards.",
+    "hostileGaveBirth_one": "{{hostile}} gives birth to {{count}} vermin.",
+    "hostileGaveBirth_other": "{{hostile}} gives birth to {{count}} vermin.",
+    "spikedVermin": "{{name}} discreetly stung {{hostile}}.",
     "toldJoke": "{{name}} told {{target}} a joke.",
     "retoldJoke": "{{name}} retold a joke to {{target}}.",
     "heardJoke": "{{name}} tells you a joke: “{{text}}”",
@@ -3514,6 +3522,7 @@
       "contaminate": "Add contamination",
       "spawnHostile": "Spawn an intruder",
       "spawnPirate": "Spawn a pirate",
+      "spawnVermin": "Spawn a vermin",
       "spawnPirateShip": "Spawn a pirate ship",
       "armHostile": "Give the newest hostile an item",
       "spawn": "Spawn an item",
@@ -3880,15 +3889,18 @@
   "hostiles": {
     "kinds": {
       "intruder": "the intruder",
-      "pirate": "the pirate"
+      "pirate": "the pirate",
+      "vermin": "the vermin"
     },
     "names": {
       "intruder": "Intruder",
-      "pirate": "Pirate"
+      "pirate": "Pirate",
+      "vermin": "Vermin"
     },
     "named": "{{kind}} ({{name}})",
     "sub": "Hostile",
-    "hp": "{{hp}}/{{max}} HP"
+    "hp": "{{hp}}/{{max}} HP",
+    "mush": "Mush"
   },
   "emotes": {
     "names": {

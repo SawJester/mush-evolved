@@ -1,4 +1,5 @@
 import { Action, COOLDOWN, IN_PRESELECTION, peopleHere, type ActionTag, type ActionVisibility, isString } from "./action.ts";
+import { hostilesHere, hostileWho, isHostileId, VERMIN, type HostileState } from "../hostiles.ts";
 import { logCovert } from "../log.ts";
 import { contaminate } from "../infection.ts";
 import { hasSkill } from "../skills.ts";
@@ -14,6 +15,8 @@ export type SpikeActionData = { type: "spike"; target: string };
  * victim are not told otherwise. Contamination stays hidden from everyone. Aggressive (owner, 2026-10-18). Each Mush then waits `spike.cooldownCycles` (4) cycles before spiking again (owner, 2026-11-03).
  * An Infector (Mush skill) holds `spike.infectorCharges` (2) charges instead of 1: the first spike starts the cooldown,
  * the other charges can be spent during it, and all come back together when it ends (owner, 2026-11-25).
+ * A vermin in the room can be spiked too, at the same price and on the same cooldown (owner, 2026-12-08): it becomes a
+ * Mush vermin at once (`HostileState.mush`, seen only by Mush players).
  */
 export class SpikeAction extends Action<SpikeActionData> {
   override visibility: ActionVisibility = "covert";
@@ -28,15 +31,22 @@ export class SpikeAction extends Action<SpikeActionData> {
   }
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): SpikeActionData[] {
-    return player.role === "mush" ? peopleHere(state, player).filter((o) => o.role === "human").map((o) => ({ type: "spike", target: o.id })) : [];
+    if (player.role !== "mush") return [];
+    return [...peopleHere(state, player).filter((o) => o.role === "human"), ...spikeableVermin(state, player)].map((o) => ({ type: "spike", target: o.id }));
   }
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: SpikeActionData): string | null {
     if (state.preselection) return IN_PRESELECTION;
     if (player.role !== "mush") return "not_mush";
-    const victim = peopleHere(state, player).find((o) => o.id === target.target);
-    if (!victim) return "cant_see";
-    if (victim.role !== "human") return "not_human";
+    if (isHostileId(target.target)) {
+      const vermin = hostilesHere(state, player).find((h) => h.id === target.target);
+      if (!vermin) return "cant_see";
+      if (vermin.kind !== VERMIN || vermin.mush) return "not_human";
+    } else {
+      const victim = peopleHere(state, player).find((o) => o.id === target.target);
+      if (!victim) return "cant_see";
+      if (victim.role !== "human") return "not_human";
+    }
     if (player.spores < 1) return "no_spores";
     if (this.cooldownLeft(state, player, target) > 0) return COOLDOWN;
     return null;
@@ -49,10 +59,16 @@ export class SpikeAction extends Action<SpikeActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: SpikeActionData): void {
-    const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     player.spores -= 1;
     if (cooldownRunning(state, player) > 0) state.spikeCount[player.id] = spikesThisCooldown(state, player) + 1;
     else [state.spikedOn[player.id], state.spikeCount[player.id]] = [state.cycle, 1];
+    const vermin = state.hostiles.find((h) => h.id === target.target);
+    if (vermin) {
+      vermin.mush = true;
+      logCovert(state, player.id, "spikedVermin", { name: player.character, ...hostileWho(vermin) });
+      return;
+    }
+    const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     logCovert(state, player.id, "spiked", { name: player.character, target: victim.character });
     contaminate(state, victim, 1, [player.mind]);
   }
@@ -71,3 +87,7 @@ function cooldownRunning(state: Readonly<GameState>, player: Readonly<PlayerStat
 
 /** Spikes made during the running cooldown (a game stored before Infector counts its one spike). */
 const spikesThisCooldown = (state: Readonly<GameState>, player: Readonly<PlayerState>): number => (cooldownRunning(state, player) > 0 ? (state.spikeCount[player.id] ?? 1) : 0);
+
+/** The vermin in a player's room that aren't Mush yet, which a Mush can spike (owner, 2026-12-08). */
+const spikeableVermin = (state: Readonly<GameState>, player: Readonly<PlayerState>): HostileState[] =>
+  hostilesHere(state, player).filter((h) => h.kind === VERMIN && !h.mush);

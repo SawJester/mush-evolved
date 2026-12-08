@@ -10,7 +10,7 @@ import { MODIFIERS } from "../src/modifiers.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { turretCharges } from "../src/hunters.ts";
 import type { GameConfig, GameState } from "../src/types.ts";
-import { clone, makeSeats, mustApply, nextCycle, nextDay, noHunters, offered, option, pickSkill, player, testConfig } from "./support.ts";
+import { clone, giveITrackies, makeSeats, mustApply, nextCycle, nextDay, noHunters, offered, option, pickSkill, player, testConfig } from "./support.ts";
 
 const HERE = "REFECTORY";
 const ELSEWHERE = "LABORATORY";
@@ -394,6 +394,7 @@ describe("incidents", () => {
 
     const [a, b] = doorRooms(broken[0]!);
     const outsider = after.players.find((p) => p.room !== a && p.room !== b)!;
+    giveITrackies(after);
     expect(viewFor(after, outsider.id).doors.some((d) => d.broken)).toBe(false);
     expect(viewFor(after, outsider.id).brokenDoors).toEqual([]);
     expect(viewFor(after, outsider.id).alerts).toEqual({ fires: 0, broken: 0, doors: 1, reports: [], gravity: null });

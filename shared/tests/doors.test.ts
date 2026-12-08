@@ -16,7 +16,7 @@ import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { doorCount, knownBrokenDoors, viewPath } from "../src/situation.ts";
 import type { GameState, ItemState } from "../src/types.ts";
 import { CAMERA_EQUIPMENT } from "../src/equipment.ts";
-import { clone, costOf, makeSeats, mustApply, nextCycle, nextDay, offered, option, player, testConfig } from "./support.ts";
+import { clone, costOf, giveITrackies, makeSeats, mustApply, nextCycle, nextDay, offered, option, player, testConfig } from "./support.ts";
 
 const LAB_DOOR = doorId("CORRIDOR_A", "LABORATORY");
 const quiet = testConfig();
@@ -26,7 +26,7 @@ function ship(): GameState {
   const s = createGame(makeSeats(4), quiet, 3);
   for (const [id, room] of [["p0", "LABORATORY"], ["p1", "LABORATORY"], ["p2", "SICK_BAY"], ["p3", "REFECTORY"]] as const) player(s, id).room = room;
   for (const p of s.players) Object.assign(p, { ap: 10, mp: 10 });
-  return s;
+  return giveITrackies(s);
 }
 
 const moves = (s: GameState, id: string) => viewFor(s, id).actions.filter((o) => o.action.type === "move").map((o) => (o.action as { to: string }).to);
