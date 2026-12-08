@@ -32,6 +32,7 @@ import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
 import { RoleBadge, useReplayHud } from "./replayHud.tsx";
+import { useReportActions } from "./ReportDialog.tsx";
 import { RevealedStats } from "./RevealedStats.tsx";
 import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, type Resolved } from "./targets.ts";
 
@@ -93,7 +94,9 @@ export function InspectPanel({
   const [picking, setPicking] = useState<PickerAction | null>(null);
   const [joking, setJoking] = useState<TellJoke | null>(null);
   const [writing, setWriting] = useState<WritePostIt | null>(null);
+  const reportActions = useReportActions();
   const resolved = resolveTarget(view, target);
+  const canReportPlayer = reportActions !== null && resolved?.kind === "player" && !resolved.person.isBot && reportActions.canReportPlayer(resolved.person.id);
   const { options: afterThrowOut, throwOut } = collapseThrowOut(optionsOn(view, target));
   const { options, picks } = collapsePickers(afterThrowOut);
   // A printed document's Read (#394) is client-only, so it is not one of the options, but it sits with them.
@@ -171,7 +174,7 @@ export function InspectPanel({
           <Details part="info" view={view} layout={layout} resolved={resolved} onAction={onAction} />
         </div>
       )}
-      {(options.length > 0 || doc || kube || canRename || announce) && (
+      {(options.length > 0 || doc || kube || canRename || announce || canReportPlayer) && (
         <div className="inspect-actions" role="group" aria-label={targetName}>
           {doc && <DocumentReader document={doc} />}
           {kube && <SuperkubeOpener view={view} onKube={kube} onSpawnBot={onSpawnBot} />}
@@ -201,6 +204,23 @@ export function InspectPanel({
               {labelFor(o)}
             </ActionButton>
           ))}
+          {canReportPlayer && resolved?.kind === "player" && (
+            <button
+              type="button"
+              className="inspect-report-button"
+              onClick={() =>
+                reportActions.reportPlayer({
+                  target: resolved.person.id,
+                  targetBy: "body",
+                  label: names.character(resolved.person.character),
+                  maxCycle: view.cycle,
+                  cyclesPerDay: view.config.cyclesPerDay,
+                })
+              }
+            >
+              {t("report.reportPlayer")}
+            </button>
+          )}
         </div>
       )}
       </div>

@@ -321,6 +321,67 @@ export class GameStore {
     return { singlePlayer: true, accounts: results.map((r) => r.accountId) };
   }
 
+  /**
+   * For each requested finished multiplayer room that `accountId` participated in, returns that account's seat ID
+   * (#74, `GET /api/reports/seats`). Never returns other players' account IDs.
+   */
+  async seatsForAccount(accountId: string, roomIds: readonly string[]): Promise<Record<string, PlayerId>> {
+    const out: Record<string, PlayerId> = {};
+    if (roomIds.length === 0) return out;
+    const placeholders = roomIds.map(() => "?").join(", ");
+    const { results } = await this.db
+      .prepare(
+        `SELECT gp.room_id AS roomId, gp.seat
+         FROM game_players gp
+         JOIN games g ON g.room_id = gp.room_id
+         WHERE g.single_player = 0 AND gp.account_id = ? AND gp.room_id IN (${placeholders})`,
+      )
+      .bind(accountId, ...roomIds)
+      .all<{ roomId: string; seat: string }>();
+    for (const row of results) out[row.roomId] = row.seat;
+    return out;
+  }
+
+  /**
+   * Cheap D1 check whether a room is known (running in `ships` or finished in `games`) before waking its Durable Object
+   * on `POST /api/reports` (#74). Returns null for unknown room IDs.
+   */
+  async reportRoomStatus(roomId: string): Promise<{ singlePlayer: boolean } | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT single_player AS singlePlayer FROM ships WHERE room_id = ?
+         UNION ALL
+         SELECT single_player AS singlePlayer FROM games WHERE room_id = ?
+         LIMIT 1`,
+      )
+      .bind(roomId, roomId)
+      .first<{ singlePlayer: number }>();
+    return row ? { singlePlayer: row.singlePlayer === 1 } : null;
+  }
+
+  /**
+   * Server-only lookup of a finished game's seats and account IDs for resolving reports (#74) without waking the room
+   * (and after the room's storage is reclaimed). Never sent to a client.
+   */
+  async reportLookup(
+    roomId: string,
+  ): Promise<{ singlePlayer: boolean; cycles: number; players: { seat: PlayerId; accountId: string | null; isBot: boolean }[] } | null> {
+    const game = await this.db
+      .prepare("SELECT single_player AS singlePlayer, cycles FROM games WHERE room_id = ?")
+      .bind(roomId)
+      .first<{ singlePlayer: number; cycles: number }>();
+    if (!game) return null;
+    const { results } = await this.db
+      .prepare("SELECT seat, account_id AS accountId, is_bot AS isBot FROM game_players WHERE room_id = ?")
+      .bind(roomId)
+      .all<{ seat: string; accountId: string | null; isBot: number }>();
+    return {
+      singlePlayer: game.singlePlayer === 1,
+      cycles: game.cycles,
+      players: results.map((r) => ({ seat: r.seat, accountId: r.accountId, isBot: r.isBot === 1 })),
+    };
+  }
+
   /** The seats of these games, in seat order, without account IDs or who upvoted whom. */
   private async crews(roomIds: string[]): Promise<Map<string, FinishedCrewMember[]>> {
     const crews = new Map<string, FinishedCrewMember[]>();

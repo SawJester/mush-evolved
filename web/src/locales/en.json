@@ -4202,5 +4202,43 @@
       "rate_limited": "Too many requests. Wait a moment and try again.",
       "network": "The server couldn't be reached. Try again."
     }
+  },
+  "report": {
+    "button": "Report",
+    "reportPlayer": "Report player",
+    "sent": "Report sent",
+    "titlePlayer": "Report a player",
+    "titleMessage": "Report a message",
+    "reportingPlayer": "Reporting {{name}}.",
+    "reportingMessage": "Reporting a message from {{name}}.",
+    "reasonLabel": "Reason",
+    "reasons": {
+      "harassment": "Harassment",
+      "hate_speech": "Hate speech",
+      "cheating": "Cheating (relaying hidden information, playing several seats)",
+      "spam": "Spam",
+      "other": "Other"
+    },
+    "cycleLabel": "When (optional)",
+    "cycleNotApplicable": "Not applicable",
+    "cycleOption": "Day {{day}}, cycle {{cycle}}",
+    "noteLabel": "Note for the moderators (optional)",
+    "notePlaceholder": "What happened?",
+    "noteCount": "{{used}} / {{max}}",
+    "cancel": "Cancel",
+    "submit": "Send report",
+    "sending": "Sending…",
+    "errors": {
+      "signed_out": "Sign in to send a report.",
+      "invalid": "This report couldn't be sent. Check the form and try again.",
+      "not_found": "This player or message couldn't be found.",
+      "not_participant": "You can only report players from games you played in.",
+      "single_player": "Reports aren't available in single player.",
+      "self_report": "You can't report yourself.",
+      "bot_target": "AI players can't be reported.",
+      "daily_limit": "You've reached the limit of 10 reports a day. Try again tomorrow.",
+      "rate_limited": "Too many requests. Wait a moment and try again.",
+      "network": "The server couldn't be reached. Try again."
+    }
   }
 }

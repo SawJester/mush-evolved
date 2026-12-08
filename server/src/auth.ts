@@ -44,7 +44,10 @@ import type { SetupStore } from "./setupStore.ts";
 import type { StaffStore } from "./staffStore.ts";
 import type { ShipStore } from "./shipStore.ts";
 import { type StaffRouteDeps, type StaffShipsRouteDeps, staffAuditRoute, staffGrantRoute, staffListRoute, staffRevokeRoute, staffShipsRoute } from "./staffRoutes.ts";
-import { parseStaffGrant, parseStaffRevoke } from "./apiSchemas.ts";
+import { parseStaffGrant, parseStaffRevoke, parseSubmitReport } from "./apiSchemas.ts";
+import type { ResolveReportInput, ResolveReportResult } from "./GameRoom.ts";
+import { MAX_REPORT_BODY, type ReportRouteDeps, reportSeatsRoute, submitReportRoute } from "./reportRoutes.ts";
+import type { ReportStore } from "./reportStore.ts";
 import { listSetups, lookupSetup, MAX_SETUP_BODY, postSetup, type SetupRouteDeps } from "./setupRoutes.ts";
 import { failure, logWarn } from "./log.ts";
 
@@ -76,6 +79,10 @@ export interface AuthDeps {
   ships: ShipStore;
   /** Room IDs currently boarding in any lobby's pre-selection phase (#433). */
   boardingRooms?: () => Promise<ReadonlySet<string>>;
+  /** Player & message reports (#74), under /api/reports. */
+  reports: ReportStore;
+  /** Resolves a report against a live GameRoom Durable Object (#74). */
+  resolveInRoom: (roomId: string, reporterAccountId: string, input: ResolveReportInput) => Promise<ResolveReportResult>;
   now: number;
   /** For the provider requests; tests replace it. */
   fetcher?: typeof fetch;
@@ -292,6 +299,15 @@ const staffShipsDeps = (request: Request, bindings: ApiBindings): StaffShipsRout
   boardingRooms: bindings.deps.boardingRooms ?? (async () => new Set<string>()),
 });
 
+/** The report routes' view of a request (reportRoutes.ts). */
+const reportDeps = (request: Request, { env, deps }: ApiBindings): ReportRouteDeps => ({
+  reports: deps.reports,
+  games: deps.games,
+  now: deps.now,
+  session: () => currentSession(request, env, deps.store, deps.now),
+  resolveInRoom: deps.resolveInRoom,
+});
+
 /** OAuth routes are browser redirects only, so a wrong method is 405 and an unknown provider 404. */
 const oauthRoute =
   (handler: typeof start) =>
@@ -372,8 +388,12 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
     replayChunkRoute(c.req.param("id"), c.req.param("n"), c.req.header("Accept-Encoding") ?? null, replayDeps(c.req.raw, c.env)),
   )
   .all("/api/games/:id/replay/:n", methodNotAllowed)
+  .post("/api/reports", jsonBody(MAX_REPORT_BODY, parseSubmitReport), (c) => submitReportRoute(c.req.valid("json").body, reportDeps(c.req.raw, c.env)))
+  .all("/api/reports", methodNotAllowed)
+  .get("/api/reports/seats", (c) => reportSeatsRoute(c.req.query("rooms"), reportDeps(c.req.raw, c.env)))
+  .all("/api/reports/seats", methodNotAllowed)
   // The OpenAPI document and its docs page (openapi.ts): where cheats are on, else 404 like any unknown path, whatever the method.
-  .get(DOCUMENT_PATH, (c) => documentRoute(c.env.env, { name: MAX_BODY, staff: MAX_STAFF_BODY, setup: MAX_SETUP_BODY }))
+  .get(DOCUMENT_PATH, (c) => documentRoute(c.env.env, { name: MAX_BODY, staff: MAX_STAFF_BODY, setup: MAX_SETUP_BODY, report: MAX_REPORT_BODY }))
   .all(DOCUMENT_PATH, (c) => docsWrongMethodRoute(c.env.env))
   .get("/api/docs", (c) => docsPageRoute(c.env.env, c))
   .all("/api/docs", (c) => docsWrongMethodRoute(c.env.env))
