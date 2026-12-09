@@ -7677,3 +7677,7 @@ Follow-up (same day): the owner asked whether to write the sanction first and th
 - The lobby is no longer pushed right by the desktop sidebar: it centres on the whole screen, and its window is capped at the viewport less twice the sidebar's width so it never goes under it. The other site pages (finished games, staff) still start right of the sidebar, and their bg.jpg now does too (a fixed `body::before` right of the sidebar), so the art is centred on the page instead of half covered.
 - New `SitePageHeader` (`web/src/site/`): the logo (`logo_welcome.png`, already used by the lobby) at the top centre linking to the lobby, the title centred under it. It replaces the "Back to the ships" links on both pages; their `games.back` / `staff.back` strings were removed in en/fr/es.
 - Tradeoff: between 1024px and about 1280px wide the lobby window is narrower than before (it now has to clear the sidebar on both sides to stay centred).
+
+### 2026-12-09: Hidden-symptoms status icon matches Bacteriophilia's skill icon
+
+The `hidden_symptoms` status pointed at `bacterial_contact.png` directly, but the skill-icon shuffle in `web/src/art/assets.ts` gives Bacteriophilia Mass Mushification's file (`massggedon.png`), so the two differed. The status now uses `massggedon.png`. Lesson: a status that "reuses the skill icon" should follow the skill's remapped art, not the skill's original filename.
