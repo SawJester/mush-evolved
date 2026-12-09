@@ -7677,3 +7677,9 @@ Follow-up (same day): the owner asked whether to write the sanction first and th
 - Kept which action each standing blocks as one pure function in shared (`standingRefusal`), so the Matchmaker and its tests read one table instead of scattered ifs.
 - The plan said `stillAboard`/`resume` should refuse `deathCause === "quarantined"`, but bodies don't store a death cause. Freeing the seat from `aboard` (which both already read, and which is persisted) gives the same guarantee without a new field; `accounts[seat]` stays for the record.
 - Needed correction: making `sanctions` a required `AuthDeps` field broke three other route test files that build their own deps; the first full verify caught it.
+
+## 2026-12-08: Clock digits in Jersey 10 instead of Pixel Square
+
+- Owner found Pixel Square's 5 odd; Claude suggested square OFL fonts on Fontsource. Tried Silkscreen and Pixelify Sans, settled on Jersey 10 (`@fontsource/jersey-10`, `--font-pixel`).
+- Worked: reading the font metrics with fontTools before looking: Jersey 10's digits are 0.54em tall (font-size 1.3em restores the old height) and 2/3/6/8/9 are wider than "0", so `.clock-digit` went from 1ch to 1.2ch. The old 0.2em padding was a Pixel Square clipping fix and went.
+- Needed correction: the owner asked for "a teensy bit" more spacing after the first pass.
