@@ -11,6 +11,7 @@ import { projectActive } from "../projects.ts";
 import { rollFloat } from "../rng.ts";
 import { hasSkill } from "../skills.ts";
 import { removeStatus } from "../statuses.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ShowerActionData = { type: "shower"; equipment: string };
@@ -45,6 +46,7 @@ export class ShowerAction extends Action<ShowerActionData> {
   override apply(state: GameState, player: PlayerState, target: ShowerActionData): void {
     removeStatus(player, "dirty");
     player.showeredToday = true;
+    recordStat(state, player, "showers_taken");
     const burns = player.role === "mush" && !hasSkill(player, "water_resistant");
     logPrivate(state, player.id, burns ? "showeredMush" : "showered");
     showered(state, player);

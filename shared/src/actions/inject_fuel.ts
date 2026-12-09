@@ -4,6 +4,7 @@ import { jarOf } from "./ultraheal.ts";
 import { equipmentHere } from "../equipment.ts";
 import { removeItem } from "../items.ts";
 import { logSecret } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type InjectFuelActionData = { type: "inject_fuel"; equipment: string };
@@ -53,7 +54,9 @@ export class InjectFuelAction extends Action<InjectFuelActionData> {
       state.ship.fuel = Math.min(state.config.ship.fuel.max, state.ship.fuel + amount);
       logSecret(state, player.id, "injectedFuelTank", { name: player.character });
     } else {
+      const before = state.ship.combustion;
       state.ship.combustion = Math.min(state.config.ship.combustion.max, state.ship.combustion + amount);
+      recordStat(state, player, "fuel_injected", state.ship.combustion - before);
       logSecret(state, player.id, "injectedFuelChamber", { name: player.character, ...combustionLevel(state) });
     }
   }

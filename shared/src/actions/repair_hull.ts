@@ -4,6 +4,7 @@ import { canReachItem, removeItem } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { hullRepairAmount } from "../modifiers.ts";
 import { removeStatus } from "../statuses.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
 import { HULL_REPAIR_ITEM } from "../itemIds.ts";
@@ -56,7 +57,11 @@ export class RepairHullAction extends Action<RepairHullActionData> {
     const amount = hullRepairAmount(state, player, state.config.hullRepair.amount);
     const before = state.ship.hull;
     state.ship.hull = Math.min(state.config.ship.hull.max, state.ship.hull + amount);
-    if (state.ship.hull > before) grantGlory(state, "HULL_REPAIR", player.id);
+    const repaired = state.ship.hull - before;
+    if (repaired > 0) {
+      grantGlory(state, "HULL_REPAIR", player.id);
+      recordStat(state, player, "hull_repaired", repaired);
+    }
     logPublic(state, player.room, "hullRepaired", { name: player.character });
   }
 

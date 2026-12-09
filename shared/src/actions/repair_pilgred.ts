@@ -5,6 +5,7 @@ import { contribute } from "../relay.ts";
 import { isPilgredRepaired, PILGRED_COMPLETE, PILGRED_SKILLS, pilgredGlory, pilgredTerminalsHere } from "../pilgred.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
+import { recordStat } from "../stats.ts";
 
 export type RepairPilgredActionData = { type: "repair_pilgred"; equipment: string };
 
@@ -52,11 +53,13 @@ export class RepairPilgredAction extends Action<RepairPilgredActionData> {
     // PILGRED is never boosted by BIOS CPU priority (bonus = 0).
     const before = state.pilgred.progress;
     state.pilgred.progress = contribute(state, state.pilgred.pool, state.config.pilgred.progress, player, PILGRED_SKILLS, PILGRED_COMPLETE, 0);
+    if (state.pilgred.progress > before) recordStat(state, player, "pilgred_progress_added", state.pilgred.progress - before);
     pilgredGlory(state, before);
     if (!isPilgredRepaired(state)) {
       logPrivate(state, player.id, "pilgredRepaired");
       return;
     }
+    recordStat(state, player, "pilgred_repaired");
     logPublic(state, player.room, "pilgredDone", { name: player.character });
     neronAnnounce(state, "pilgredDoneCrew", { name: player.character });
   }

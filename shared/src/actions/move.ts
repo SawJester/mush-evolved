@@ -7,6 +7,7 @@ import { arrive } from "../spot.ts";
 import { isDoorBroken } from "../doors.ts";
 import { convertedAp, enterRoom, enteredRoom, moveCost, movementRules } from "../modifiers.ts";
 import { wheelchairHelpers } from "../modifiers/traits/wheelchair.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type MoveActionData = { type: "move"; to: string };
@@ -49,6 +50,7 @@ export class MoveAction extends Action<MoveActionData> {
     const from = player.room;
     const helper = wheelchairHelpers(state, player)[0];
     arrive(state, player, target.to, from);
+    recordStat(state, player, "rooms_moved");
     if (helper) logPublic(state, from, "wheelchairHelped", { name: helper.character, target: player.character });
     logPublic(state, from, "left", { name: player.character, room: target.to });
     logPublic(state, target.to, "entered", { name: player.character, room: from });

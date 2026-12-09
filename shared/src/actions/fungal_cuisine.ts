@@ -3,6 +3,7 @@ import { ITEM_TYPES } from "../itemTypes.ts";
 import { canReachItem } from "../items.ts";
 import { logPrivate } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type FungalCuisineActionData = { type: "fungal_cuisine"; item: string };
@@ -46,6 +47,7 @@ export class FungalCuisineAction extends Action<FungalCuisineActionData> {
   override apply(state: GameState, player: PlayerState, target: FungalCuisineActionData): void {
     const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
     player.spores -= 1;
+    recordStat(state, player, "spores_placed");
     item.spores = (item.spores ?? 0) + 1;
     item.sporedBy = [...(item.sporedBy ?? []), player.mind];
     logPrivate(state, player.id, "fungalCooked", { item: item.type, level: item.spores });

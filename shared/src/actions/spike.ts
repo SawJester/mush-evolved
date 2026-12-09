@@ -3,6 +3,7 @@ import { hostilesHere, hostileWho, isHostileId, VERMIN, type HostileState } from
 import { logCovert } from "../log.ts";
 import { contaminate } from "../infection.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type SpikeActionData = { type: "spike"; target: string };
@@ -60,6 +61,7 @@ export class SpikeAction extends Action<SpikeActionData> {
 
   override apply(state: GameState, player: PlayerState, target: SpikeActionData): void {
     player.spores -= 1;
+    recordStat(state, player, "spores_placed");
     if (cooldownRunning(state, player) > 0) state.spikeCount[player.id] = spikesThisCooldown(state, player) + 1;
     else [state.spikedOn[player.id], state.spikeCount[player.id]] = [state.cycle, 1];
     const vermin = state.hostiles.find((h) => h.id === target.target);

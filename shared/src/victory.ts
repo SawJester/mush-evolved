@@ -7,6 +7,7 @@
 import { endingGlory } from "./endingGlory.ts";
 import { settleGlory } from "./glory.ts";
 import { cloneState, fail, type ActionResult } from "./helpers.ts";
+import { finalizeShipStats } from "./stats.ts";
 import type { Ending, GameState, Winner } from "./types.ts";
 
 /** Who wins if the ship reaches Sol now (owner, 2026-10-22). Not Eden, which is always a human win (owner, 2026-11-22). */
@@ -39,6 +40,7 @@ export function allLivingInactive(state: Readonly<GameState>): boolean {
 export function endGame(state: GameState, winner: Winner, ending: Ending): void {
   if (state.phase === "ended") throw new Error("endGame called on an already-ended game");
   endingGlory(state, winner, ending);
+  finalizeShipStats(state);
   state.phase = "ended";
   state.winner = winner;
   state.ending = ending;

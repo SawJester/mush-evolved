@@ -15,6 +15,7 @@ import { dropChannelPlans, leavePlans } from "./plans.ts";
 import { neronVoice } from "./neronMood.ts";
 import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
 import { isComatose } from "./statuses.ts";
+import { recordStat } from "./stats.ts";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, SharedReportId, ThreadId } from "./types.ts";
 
@@ -340,7 +341,7 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
 
   const next: GameState = {
     ...state,
-    players: clonePlayersForChat(state, body),
+    players: clonePlayersForChat(state, body, p.id),
     chat: state.chat.map((m) => (m.at === undefined ? { ...m } : m)),
     chatSeq: { ...state.chatSeq },
     chatMarks: { ...state.chatMarks },
@@ -348,20 +349,23 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
       sealed: state.chatOutbox.sealed.map((p) => ({ ...p, messages: p.messages.map((m) => ({ ...m })) })),
       dropped: [...state.chatOutbox.dropped],
     },
+    shipStats: { ...state.shipStats },
   };
   pushChat(next, channel, { from: p.id, isBot: p.isBot, text: body });
+  recordStat(next, findPlayer(next, p.id)!, "chat_messages_total");
   return { ok: true, state: next };
 }
 
-/** Clones only the players `pushChat` may mutate (`unheard` for deaf/comatose, `chatMentions` when `body` has `@`). */
-function clonePlayersForChat(state: GameState, body: string): PlayerState[] {
+/** Clones only the players `sendChat` / `pushChat` may mutate (`stats` for sender, `unheard` for deaf/comatose, `chatMentions` when `body` has `@`). */
+function clonePlayersForChat(state: GameState, body: string, senderId: PlayerId): PlayerState[] {
   const hasMentions = body.includes("@");
-  const needsClone = (pl: PlayerState) => hasMentions || isDeaf(pl) || isComatose(state, pl);
+  const needsClone = (pl: PlayerState) => pl.id === senderId || hasMentions || isDeaf(pl) || isComatose(state, pl);
   if (!state.players.some(needsClone)) return state.players;
   return state.players.map((pl) => {
     if (!needsClone(pl)) return pl;
     return {
       ...pl,
+      ...(pl.id === senderId && { stats: { ...pl.stats } }),
       ...(pl.unheard && { unheard: { ...pl.unheard } }),
       ...(pl.chatMentions && { chatMentions: { ...pl.chatMentions } }),
     };

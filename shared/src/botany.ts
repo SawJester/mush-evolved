@@ -11,6 +11,7 @@ import { projectActive } from "./projects.ts";
 import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
 import { containerRoom } from "./containerRoom.ts";
+import { recordShipStat } from "./stats.ts";
 import type { GameState, ItemState, ItemView, PlantState, PlayerState, RoomId } from "./types.ts";
 
 export type PlantedPot = ItemState & { plant: PlantState };
@@ -149,6 +150,7 @@ export function botanyDay(state: GameState): void {
 /** A floor pot's fruit lands beside it; a carried pot's goes to the carrier (inventory, else their room's floor). */
 function produceFruit(state: GameState, pot: PlantedPot): void {
   const { species } = pot.plant;
+  recordShipStat(state, "fruits_harvested");
   if (pot.at.kind === "player") {
     const carrier = state.players.find((p) => p.id === pot.at.id)!;
     produceItem(state, carrier, species);

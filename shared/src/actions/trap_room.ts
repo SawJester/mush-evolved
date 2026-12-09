@@ -3,6 +3,7 @@ import { logCovert } from "../log.ts";
 import { offShip } from "../patrol.ts";
 import { hasSkill } from "../skills.ts";
 import { isRoomTrapped } from "../traps.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type TrapRoomActionData = { type: "trap_room" };
@@ -41,6 +42,7 @@ export class TrapRoomAction extends Action<TrapRoomActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     player.spores -= 1;
+    recordStat(state, player, "spores_placed");
     state.trappedRooms.push(player.room);
     state.trapSetBy[player.room] = player.mind;
     logCovert(state, player.id, "roomTrapped", { name: player.character });

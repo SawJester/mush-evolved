@@ -1551,6 +1551,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
       destination: need(l, "destination", `${t}.launched`),
       by: need(l, "by", `${t}.launched`),
     }) satisfies AllKeys<NonNullable<GameCore["launched"]>>),
+    // Explicit ship-wide gameplay statistics (#564, #566): empty in a game stored before them.
+    shipStats: dict(added(raw, "shipStats", {})),
     now: need(raw, "now", t),
   });
 }

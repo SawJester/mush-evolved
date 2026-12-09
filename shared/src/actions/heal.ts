@@ -4,6 +4,7 @@ import { heal as healHp } from "../death.ts";
 import { itemsIn, isWorking } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { healAmount, healed } from "../modifiers.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type HealActionData = { type: "heal"; target: string };
@@ -44,6 +45,7 @@ export class HealAction extends Action<HealActionData> {
     const patient = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     const hp = patient.hp;
     healHp(state, patient, healAmount(state, player));
+    recordStat(state, player, "heals_given");
     // Upkeep glory, sealed: whether it healed anything would show the patient was hurt (owner, 2026-12-03, #545).
     if (patient.hp > hp) grantGlory(state, "HEAL_OTHER", player.id);
     healed(state, player, patient);

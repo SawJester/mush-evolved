@@ -43,10 +43,108 @@ export interface PlayerGlory {
 }
 
 /**
- * Gameplay statistic id (`PlayerState.stats`, stats.ts, #565). Starts with a minimal placeholder until the #562
- * decisions land.
+ * Per-mind gameplay statistic id (`PlayerState.stats`, stats.ts, #564/#566): v1 Core catalog.
  */
-export type StatId = "placeholder";
+export type StatId =
+  // Movement, Time & Resources
+  | "rooms_moved"
+  | "ap_spent"
+  | "mp_spent"
+  | "cycles_survived"
+  | "cycles_slept"
+  | "actions_performed"
+  | "actions_failed"
+  // Food, Drink & Hygiene
+  | "rations_eaten"
+  | "coffees_drunk"
+  | "meals_cooked"
+  | "showers_taken"
+  | "spiked_food_eaten"
+  // Health & Medical
+  | "hp_lost"
+  | "hp_healed"
+  | "heals_given"
+  | "diseases_treated"
+  | "surgeries_performed"
+  | "diseases_caught"
+  | "injuries_sustained"
+  | "disorders_gained"
+  // Engineering, Maintenance & Fire
+  | "repairs_completed"
+  | "hull_repaired"
+  | "fires_extinguished"
+  | "fires_started"
+  | "fuel_injected"
+  // Science, Research, Projects, PILGRED & Botany
+  | "research_progress_added"
+  | "research_completed"
+  | "projects_progress_added"
+  | "projects_completed"
+  | "pilgred_progress_added"
+  | "pilgred_repaired"
+  | "plants_watered"
+  // Navigation, Space Combat & Expeditions
+  | "planets_scanned"
+  | "planets_analyzed"
+  | "sectors_explored"
+  | "expeditions_joined"
+  | "hunters_killed"
+  | "asteroids_destroyed"
+  | "patrol_takeoffs"
+  // Social & Chat
+  | "chat_messages_total"
+  | "jokes_told"
+  | "comforts_given"
+  // Combat & Security
+  | "damage_dealt_to_crew"
+  | "humans_killed"
+  | "mush_killed"
+  | "hostiles_killed"
+  // Mush
+  | "spores_extracted"
+  | "spores_placed"
+  | "conversions"
+  | "sabotages"
+  | "secret_actions_leaked";
+
+/** Multi-player per-mind stats whose ship-wide counterpart is recorded once per event under its own id. */
+export type MultiPlayerStatId = "sectors_explored" | "expeditions_joined";
+
+/** Pure ship-wide v1 Core stats (#564): tracked on `GameState.shipStats`, never on a single player. */
+export type PureShipStatId =
+  | "total_cycles"
+  | "total_days"
+  | "hull_lost_total"
+  | "lowest_hull_reached"
+  | "lowest_oxygen_reached"
+  | "lowest_fuel_reached"
+  | "cycles_at_zero_oxygen"
+  | "hunters_arrived"
+  | "hunters_destroyed"
+  | "hunters_escaped"
+  | "asteroids_arrived"
+  | "asteroids_hit"
+  | "asteroids_escaped"
+  | "incidents_occurred"
+  | "jumps_completed"
+  | "planets_orbited"
+  | "ship_sectors_explored"
+  | "expeditions_launched"
+  | "expeditions_lost_or_stranded"
+  | "patrol_ships_lost"
+  | "icarus_lost"
+  | "humans_survived"
+  | "mush_survived"
+  | "total_deaths"
+  | "total_conversions"
+  | "total_mush_cured"
+  | "fruits_harvested";
+
+/**
+ * Ship-wide gameplay statistic id (`GameState.shipStats`, stats.ts, #564/#566): every single-player per-mind stat
+ * plus the pure ship-wide v1 Core stats.
+ */
+export type ShipStatId = Exclude<StatId, MultiPlayerStatId> | PureShipStatId;
 
 /** Inactive, then super inactive (inactivity.ts, #145). */
 export type Inactivity = "inactive" | "super_inactive";

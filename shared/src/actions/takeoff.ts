@@ -10,6 +10,7 @@ import { cleanManoeuvreChance } from "../modifiers.ts";
 import { canTakeoff, dockedHere, groundedBy, interfaceId, PATROL_SHIPS, type PatrolShip } from "../patrol.ts";
 import { roll, rollFloat } from "../rng.ts";
 import { setRoom } from "../spot.ts";
+import { recordShipMin, recordShipStat, recordStat } from "../stats.ts";
 import type { GameState, PlayerState, RoomId } from "../types.ts";
 
 /** `critical`: the launch dialog's choice (critical.ts); left out, the critical items are left behind. */
@@ -55,6 +56,7 @@ export class TakeoffAction extends Action<TakeoffActionData> {
     endPushToLeave(state, player);
     logSecret(state, player.id, "patrolTakeoff", { name: player.character, room: ship.id });
     state.patrolShips[ship.id]!.out = true;
+    recordStat(state, player, "patrol_takeoffs");
     const bay = player.room;
     const left = leaveBehind(state, player, bay, target.critical === "keep");
     board(state, player, ship.id);
@@ -86,7 +88,10 @@ export function manoeuvre(state: GameState, pilot: PlayerState, ship: PatrolShip
   shipState.armor = Math.max(0, shipState.armor - rough.armor);
   const before = state.ship.hull;
   state.ship.hull = Math.max(0, state.ship.hull - hull);
-  hullLostGlory(state, before - state.ship.hull);
+  const hullLost = before - state.ship.hull;
+  hullLostGlory(state, hullLost);
+  if (hullLost > 0) recordShipStat(state, "hull_lost_total", hullLost);
+  recordShipMin(state, "lowest_hull_reached", state.ship.hull);
   logPrivate(state, pilot.id, "patrolRough", { hull, armor: rough.armor, hp });
   if (state.ship.hull === 0) {
     withEndDeferred(() => {

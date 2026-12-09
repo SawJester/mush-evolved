@@ -19,6 +19,7 @@ import { projectActive } from "./projects.ts";
 import { forgetReports } from "./reports.ts";
 import { inCraft } from "./patrol.ts";
 import { roll, rollFloat, rollInt } from "./rng.ts";
+import { recordShipMin, recordShipStat } from "./stats.ts";
 import type { GameState, ItemState, PlayerId, RoomId } from "./types.ts";
 
 /** The Daedalus's own rooms: every room but the patrol ships' (incidents and fire stay aboard). */
@@ -112,7 +113,10 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
       if (!shipInvincible(state)) {
         const before = state.ship.hull;
         state.ship.hull = Math.max(0, state.ship.hull - loss);
-        hullLostGlory(state, before - state.ship.hull);
+        const hullLost = before - state.ship.hull;
+        hullLostGlory(state, hullLost);
+        if (hullLost > 0) recordShipStat(state, "hull_lost_total", hullLost);
+        recordShipMin(state, "lowest_hull_reached", state.ship.hull);
       }
       if (state.ship.hull === 0) {
         destroyShip(state);
