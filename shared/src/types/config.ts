@@ -1051,6 +1051,7 @@ export interface GameConfig {
     metalPlate: { damage: [number, number] };
     electricalOverload: { damage: number };
     plantDisease: { cooldownCycles: number }; // Cycles from one plant disease incident to the earliest next one.
+    vermin: { count: [number, number]; sectors: PlanetTag[]; cooldownCycles: number }; // Vermin spawned (inclusive range), the sectors an expedition must have resolved, and cycles from one vermin incident to the earliest next one.
   };
   // Fire (owner, 2026-10-25, the original's FIRE_* numbers): fire.ts. Each burning room spreads (`spreadChance`, at most
   // `maxSpreads` a cycle) or does damage: each breakable piece of equipment breaks with `breakChance`, the hull takes

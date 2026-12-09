@@ -247,3 +247,44 @@ describe("vermin", () => {
     expect(vermin(loaded, id)).toMatchObject({ mush: true, full: 2, pregnant: true, sporedOn: 3 });
   });
 });
+
+describe("vermin in a fire (owner, 2026-12-09)", () => {
+  const moved = (s: GameState, id: string) => vermin(s, id).room;
+
+  it("moves out before biting, to a room not on fire when there is one", () => {
+    const { s, id } = ship(sureBite());
+    s.fires = [ROOM, NEXT_DOOR];
+    const hp = [player(s, "p0").hp, player(s, "p1").hp];
+    turn(s, id);
+    expect(moved(s, id)).not.toBe(ROOM);
+    expect(s.fires).not.toContain(moved(s, id));
+    expect([player(s, "p0").hp, player(s, "p1").hp]).toEqual(hp);
+  });
+
+  it("moves into fire when every exit burns", () => {
+    const { s, id } = ship(sureBite());
+    s.fires = [ROOM, ...s.config.rooms[ROOM]!];
+    turn(s, id);
+    expect(s.config.rooms[ROOM]).toContain(moved(s, id));
+  });
+
+  it("pregnant and alone, it moves out instead of giving birth", () => {
+    const { s, id } = ship({}, true);
+    vermin(s, id).pregnant = true;
+    vermin(s, id).ap = 8;
+    s.fires = [ROOM];
+    turn(s, id);
+    expect(moved(s, id)).not.toBe(ROOM);
+    expect(s.hostiles).toHaveLength(1);
+  });
+
+  it("unable to move (held by a guardian, having spawned here), it acts as usual: it bites", () => {
+    const { s, id } = ship(sureBite());
+    player(s, "p1").statuses.push("guardian");
+    s.fires = [ROOM];
+    turn(s, id);
+    expect(moved(s, id)).toBe(ROOM);
+    expect(logKeys(s)).toContain("hostileBit");
+  });
+});
+

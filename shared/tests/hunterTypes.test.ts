@@ -51,7 +51,7 @@ describe("hunter kinds", () => {
       [20, [0, 0], 1, 0, 0, 25, 1, 5, 2, "never", 6],
       [30, [3, 6], 0.6, 3, 1, 30, 1, 10, 1, "never", null],
       [10, [2, 3], 0.5, 1, 0, 20, 2, 5, 2, "all", null],
-      [6, [0, 0], 1, 0, 0, 0, 0, 1, null, "never", 2],
+      [6, [0, 0], 1, 0, 0, 25, 2, 5, 1, "never", 2],
     ]);
   });
 });
@@ -105,17 +105,18 @@ describe("a wave's kinds", () => {
     }
   });
 
-  it("from day 5 it draws the Arack, asteroid and Trax too (at most 2 of each), never a D1000, and spends until under 10 points", () => {
+  it("from day 5 it draws the Arack, asteroid and Trax too (at most 2 of each) and the pirate ship (at most 1), never a D1000, and spends until under 10 points", () => {
     const seen = new Set<HunterType>();
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
       const s = waveReady(seed, 300);
       huntersCycle(s, 5);
       for (const type of ["spider", "asteroid", "trax"] as const) expect(count(s, type)).toBeLessThanOrEqual(2);
+      expect(count(s, "pirate_ship")).toBeLessThanOrEqual(1);
       expect(count(s, "dice")).toBe(0);
       expect(s.hunters.points).toBeLessThan(DEFAULT_CONFIG.hunters.types.hunter.cost);
       for (const h of s.hunters.list) seen.add(h.type);
     }
-    expect([...seen].sort()).toEqual(["asteroid", "hunter", "spider", "trax"]);
+    expect([...seen].sort()).toEqual(["asteroid", "hunter", "pirate_ship", "spider", "trax"]);
   });
 
   it("from day 10 a wave can bring one D1000, never two", () => {
@@ -253,9 +254,9 @@ describe("the pirate ship (owner, 2026-12-06)", () => {
     boardingCycle(s);
   };
 
-  it("6 hp, never shoots, and boards 2 pirates in one of the four bays after 2 cycle changes; no wave draws it", () => {
+  it("6 hp, never shoots, and boards 2 pirates in one of the four bays after 2 cycle changes", () => {
     const k = DEFAULT_CONFIG.hunters.types.pirate_ship;
-    expect([k.hp, k.actions, k.weight, k.countdown, k.boarding]).toEqual([6, 0, 0, 2, { hostile: "pirate", count: 2, rooms: BAYS }]);
+    expect([k.hp, k.actions, k.weight, k.countdown, k.boarding]).toEqual([6, 0, 2, 2, { hostile: "pirate", count: 2, rooms: BAYS }]);
   });
 
   it("counts down without aiming or shooting, seen as a boarding countdown in a turret room", () => {

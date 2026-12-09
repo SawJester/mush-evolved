@@ -12,6 +12,7 @@ import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { shipInvincible } from "./cheats.ts";
 import { neronAnnounce } from "./chat.ts";
 import { damage } from "./death.ts";
+import { damageHostile } from "./hostiles.ts";
 import { grantGloryToMind, hullLostGlory } from "./glory.ts";
 import { destroyShip } from "./hunters.ts";
 import { logPublic } from "./log.ts";
@@ -63,7 +64,7 @@ export function startFire(state: GameState, room: RoomId, by?: PlayerId): void {
  * cycle) or does damage: each breakable piece of equipment and each breakable item on the floor (with a room log line)
  * breaks with `breakChance`, each planted hydropot on the floor loses its plant (leaving an empty pot) unless it is in
  * the garden room while the Hydroponics center was working before incidents/fire, the hull loses `hullDamage` with
- * `hullChance`, and everyone present loses `damage` HP. Mutates a state the caller already cloned.
+ * `hullChance`, and everyone present, hostiles included, loses `damage` HP. Mutates a state the caller already cloned.
  */
 export function fireCycle(state: GameState, gardenProtected = isGardenProtected(state)): void {
   if (state.phase !== "playing") return;
@@ -126,5 +127,7 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
     const present = state.players.filter((p) => p.alive && p.room === room);
     if (present.length > 0) logPublic(state, room, "fireBurns");
     for (const p of present) damage(state, p, config.damage, "burnt");
+    // Hostiles burn like players (owner, 2026-12-09), with no line of their own beyond a death.
+    for (const h of state.hostiles.filter((x) => x.room === room)) damageHostile(state, h, config.damage);
   }
 }

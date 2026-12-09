@@ -2253,3 +2253,46 @@ describe("expeditions, phase 5: hold extension, patrol-ship landings, no droppin
     expect(projectStatus("AUTO_RETURN_ICARUS")).toBe("full");
   });
 });
+
+describe("expeditions: the vermin incident's trigger (owner, 2026-12-09)", () => {
+  const T0 = 1_000_000;
+  const tickAt = (s: GameState, at: number) => must(applyInput(s, { type: "tick", at }));
+  const nothing = only({ kind: "nothing", weight: 1 });
+
+  it("a crew back from a resolved Forest, Swamp or Predators sector marks the bay it came back to", () => {
+    for (const tag of ["FOREST", "SWAMP", "PREDATOR"] as const) {
+      const back = go(game({ tags: [tag, tag, tag], events: nothing }));
+      expect([back.expedition, back.verminRoom]).toEqual([null, expedition.room]);
+    }
+  });
+
+  it("other sectors mark nothing", () => {
+    const back = go(game({ tags: ["DESERT", "OCEAN", "CAVE"], events: nothing }));
+    expect([back.expedition, back.verminRoom]).toEqual([null, null]);
+  });
+
+  it("a Forest sector on the route but skipped by a U-turn marks nothing", () => {
+    const s = timedGame({ tags: ["FOREST", "FOREST", "FOREST"], events: nothing });
+    player(s, "p1").skills.push("fast_backward");
+    const back = must(applyAction(go(s), "p1", { type: "u_turn" }));
+    expect([back.expedition, back.verminRoom]).toEqual([null, null]);
+  });
+
+  it("a patrol ship's solo landing marks the bay it docks in", () => {
+    const ship = patrolShip("PATROL_SHIP_A_0")!;
+    const s = game({ tags: ["SWAMP", "SWAMP"], events: nothing, timed: true });
+    s.now = T0;
+    player(s, "p0").room = ship.id;
+    s.patrolShips[ship.id]!.out = true;
+    let t = must(applyAction(s, "p0", { type: "land_on_planet", equipment: commandId(ship) }));
+    while (t.expedition) t = tickAt(t, t.expedition.nextAt);
+    expect(t.verminRoom).toBe(ship.bay);
+  });
+
+  it("a crew that never comes back marks nothing", () => {
+    const back = go(game({ tags: ["FOREST", "FOREST", "FOREST"], events: only({ kind: "killAll", weight: 1 }) }));
+    expect(back.expeditions[0]!.events.some((e) => e.sector === "FOREST")).toBe(true);
+    expect(back.players.filter((p) => ["p0", "p1", "p2", "p3"].includes(p.id)).some((p) => p.alive)).toBe(false);
+    expect(back.verminRoom).toBeNull();
+  });
+});

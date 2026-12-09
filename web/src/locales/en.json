@@ -2592,6 +2592,8 @@
     "hostileMated": "{{hostile}} and {{partner}} killed the lights and then the strange noises started... A few minutes later, the lights went back on. They seemed in great spirits afterwards.",
     "hostileGaveBirth_one": "{{hostile}} gives birth to {{count}} vermin.",
     "hostileGaveBirth_other": "{{hostile}} gives birth to {{count}} vermin.",
+    "verminArrived_one": "{{count}} vermin appears in the room.",
+    "verminArrived_other": "{{count}} vermin appear in the room.",
     "spikedVermin": "{{name}} discreetly stung {{hostile}}.",
     "toldJoke": "{{name}} told {{target}} a joke.",
     "retoldJoke": "{{name}} retold a joke to {{target}}.",
