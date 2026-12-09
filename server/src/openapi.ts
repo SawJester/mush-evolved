@@ -37,6 +37,9 @@ import {
   StaffGrantRequestSchema,
   StaffGrantResponseSchema,
   StaffListResponseSchema,
+  StaffRetiredShipsResponseSchema,
+  StaffRetireShipRequestSchema,
+  StaffRetireShipResponseSchema,
   StaffRevokeRequestSchema,
   StaffRevokeResponseSchema,
   StaffShipsResponseSchema,
@@ -232,6 +235,40 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
           },
         },
       },
+      "/api/staff/ships/retired": {
+        get: {
+          summary: "List retired ships",
+          description:
+            "Staff-retired multiplayer ships (#353), newest first, for moderators and admins to view their replays. Staff only (view_ships); each view is audited.",
+          parameters: [
+            param("query", "before", { description: "The `next` cursor of the previous page (`<endedAt>:<roomId>`)." }),
+            param("query", "limit", { description: "Games per page, 1 to 20 (default 20)." }),
+          ],
+          responses: {
+            "200": jsonResponse("A page of retired ships.", StaffRetiredShipsResponseSchema),
+            "400": jsonResponse("Invalid `before` cursor.", StaffRetiredShipsResponseSchema),
+            "401": jsonResponse("Signed out.", StaffRetiredShipsResponseSchema),
+            "403": jsonResponse("Not allowed.", StaffRetiredShipsResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/ships/retire": {
+        post: {
+          summary: "Retire a running ship",
+          description:
+            "Force-ends a running multiplayer ship (#353) with no winner and no role reveal to players, frees accounts aboard, records it for moderator replay access only, and audits the action. Admin only (retire_ship).",
+          requestBody: requestBody(StaffRetireShipRequestSchema, maxBodies.staff),
+          responses: {
+            "200": jsonResponse("Retired.", StaffRetireShipResponseSchema),
+            "400": jsonResponse("Refused; see `reason`.", StaffRetireShipResponseSchema),
+            "401": jsonResponse("Signed out.", StaffRetireShipResponseSchema),
+            "403": jsonResponse("Not allowed.", StaffRetireShipResponseSchema),
+            "500": jsonResponse("Failed to reach or persist the room.", StaffRetireShipResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
       "/api/staff/grant": {
         post: {
           summary: "Grant a staff role",
@@ -308,7 +345,7 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
         get: {
           summary: "One finished game",
           description:
-            "The game's entry, as the list shows it: who won, how it ended, the cycles and the crew (including post-game commentary and upvotes). Answers whether or not the replay is ready. Same privacy as the replay: a multiplayer game is public (cacheable for an hour), a single-player one only for the account that played it.",
+            "The game's entry, as the list shows it: who won, how it ended, the cycles and the crew (including post-game commentary and upvotes). Answers whether or not the replay is ready. Same privacy as the replay: a multiplayer game is public (cacheable for an hour), a single-player one only for the account that played it, and a staff-retired ship only for staff (`view_ships`, never cached).",
           parameters: [param("path", "id", { description: "The game's `id` from the list." })],
           responses: {
             "200": jsonResponse("The game.", FinishedGameSchema),
@@ -321,7 +358,7 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
         get: {
           summary: "A finished game's replay index",
           description:
-            "Multiplayer replays are public; a single-player one only for the account that played it. Read from storage, never from the running room. A public answer is cacheable for an hour.",
+            "Multiplayer replays are public; a single-player one only for the account that played it; a staff-retired ship only for staff (`view_ships`, never cached). Read from storage, never from the running room. A public answer is cacheable for an hour.",
           parameters: [param("path", "id", { description: "The game's `id` from the list." })],
           responses: {
             "200": jsonResponse("The index.", ReplayIndexSchema),

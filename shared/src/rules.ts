@@ -1097,9 +1097,9 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     livingAlphaMush: blind || state.preselection ? 0 : state.players.filter((p) => p.alive && p.role === "mush" && p.alpha).length,
     winner: state.winner,
     ending: state.ending,
-    // Names and roles are hidden while the game runs; the end screen shows everyone's (#191).
+    // Names and roles are hidden while the game runs, and when staff retire a ship (#353: neutral notice, no role reveal).
     crew:
-      state.phase === "ended"
+      state.phase === "ended" && state.ending !== "retired"
         ? state.players.map(({ id, name, isBot, botKind, character, role, alive, glory, stats }) => ({
             id,
             name: moderateName(name),

@@ -26,6 +26,9 @@ async function route(request: Request, env: Env): Promise<Response> {
     const [newest] = await store.ships(accountId);
     if (newest) await (await getServerByName(env.GameRoom, newest.roomId)).revokeSession(sessionKey);
   };
+  const recheckLobbies = async () => {
+    await Promise.all(LOBBY_LANGUAGES.map(async (lang) => (await getServerByName(env.Matchmaker, lang)).recheckOpen()));
+  };
   const admin = await handleAdmin(request, env, () => ({
     ships: shipStoreFor(env),
     openRooms: async () =>
@@ -33,9 +36,7 @@ async function route(request: Request, env: Env): Promise<Response> {
         (id): id is string => id !== null,
       ),
     retire: async (roomId) => (await getServerByName(env.GameRoom, roomId)).retire(),
-    recheckLobbies: async () => {
-      await Promise.all(LOBBY_LANGUAGES.map(async (lang) => (await getServerByName(env.Matchmaker, lang)).recheckOpen()));
-    },
+    recheckLobbies,
     staff: { accounts: store, staff: staffStoreFor(env), now: Date.now() },
   }));
   if (admin) return admin;
@@ -55,6 +56,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     staff: staffStoreFor(env),
     ships: shipStoreFor(env),
     boardingRooms,
+    retireShip: async (roomId) => (await getServerByName(env.GameRoom, roomId)).staffRetire(),
+    recheckLobbies,
     reports: reportStoreFor(env),
     resolveInRoom,
     now: Date.now(),

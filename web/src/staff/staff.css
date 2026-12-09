@@ -58,7 +58,8 @@
   font-size: 1.1rem;
 }
 .staff-grant > button,
-.staff-revoke {
+.staff-revoke,
+.staff-retire {
   justify-self: start;
 }
 
@@ -232,4 +233,13 @@
   border-radius: var(--panel-radius);
   border: 1px solid var(--panel-rim);
   font-size: 0.9em;
+}
+
+.staff-retired-ships {
+  margin-top: 1.5rem;
+}
+
+.staff-section-heading {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
 }

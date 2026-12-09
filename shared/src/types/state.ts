@@ -29,8 +29,8 @@ export type SpaceDebris = Omit<ItemState, "at" | "hiddenBy" | "privateTo" | "ins
 /** The side that won the game (victory.ts). */
 export type Winner = "mush" | "humans";
 
-/** How the game ended (victory.ts): the ship reached Sol or Eden, or the last human died. */
-export type Ending = "sol" | "eden" | "humans_dead" | "ship_destroyed";
+/** How the game ended (victory.ts): the ship reached Sol or Eden, the last human died, the ship was destroyed, or staff retired it (#353). */
+export type Ending = "sol" | "eden" | "humans_dead" | "ship_destroyed" | "retired";
 
 /** Where the Daedalus is headed once intergalactic travel has started (#480). */
 export type LaunchDestination = "sol" | "eden";

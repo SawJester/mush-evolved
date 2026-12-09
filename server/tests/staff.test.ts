@@ -2,11 +2,15 @@ import {
   ADMIN_REVOKE_VOTES,
   createGame,
   DEFAULT_CONFIG,
+  endGame,
+  hasPermission,
   mayGrant,
   MUSH_CHANNEL,
+  retireGame,
   ROLE_TABLE,
   STAFF_PERMISSIONS,
   STAFF_ROLES,
+  type FinishedGame,
   type StaffAuditEntry,
   type StaffRole,
   type StaffRunningShip,
@@ -15,6 +19,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
 import { type AdminDeps, handleAdmin } from "../src/adminRoutes.ts";
 import { handleAuth } from "../src/auth.ts";
+import { finishedEntry, GameStore } from "../src/gameStore.ts";
 import { shipRow, ShipStore } from "../src/shipStore.ts";
 import { asOperator, asStaff, grantRole, revokeRole, type StaffDeps } from "../src/staff.ts";
 import { StaffStore } from "../src/staffStore.ts";
@@ -23,7 +28,10 @@ import { migratedDatabase } from "./sqliteD1.ts";
 let db: SqlDatabase;
 let deps: StaffDeps;
 let ships: ShipStore;
+let games: GameStore;
 let boardingRooms: Set<string>;
+let retireShipMock: (roomId: string) => Promise<"retired" | "not_found">;
+let recheckCalls: number;
 let ids: Record<string, string>;
 
 async function account(name: string): Promise<string> {
@@ -54,7 +62,10 @@ beforeEach(async () => {
   db = migratedDatabase();
   deps = { accounts: new AccountStore(db), staff: new StaffStore(db), now: 1000 };
   ships = new ShipStore(db);
+  games = new GameStore(db);
   boardingRooms = new Set();
+  retireShipMock = async () => "not_found";
+  recheckCalls = 0;
   ids = {};
   for (const name of ["Ann", "Bob", "Cat", "Dan", "Eve"]) await account(name);
 });
@@ -70,6 +81,12 @@ describe("the role table", () => {
     expect(mayGrant(["admin"], "admin")).toBe(false);
     expect(mayGrant(["moderator"], "moderator")).toBe(false);
     expect(mayGrant([], "moderator")).toBe(false);
+  });
+
+  it("gives retire_ship only to admins, never moderators", () => {
+    expect(hasPermission(["admin"], "retire_ship")).toBe(true);
+    expect(hasPermission(["moderator"], "retire_ship")).toBe(false);
+    expect(hasPermission([], "retire_ship")).toBe(false);
   });
 
   it("names a real permission for every role's grant and revoke", () => {
@@ -260,7 +277,12 @@ describe("the staff routes", () => {
       store: deps.accounts,
       staff: deps.staff,
       ships,
+      games,
       boardingRooms: async () => boardingRooms,
+      retireShip: (roomId: string) => retireShipMock(roomId),
+      recheckLobbies: async () => {
+        recheckCalls++;
+      },
       now: deps.now,
     } as never);
     return { status: response!.status, json: await response!.json() };
@@ -479,6 +501,138 @@ describe("the staff routes", () => {
     for (const player of body.ships[0]!.players) {
       expect(Object.keys(player).sort()).toEqual(["accountId", "displayName"]);
     }
+  });
+
+  it("retires a ship only for admins, audits every outcome, and rechecks lobbies on success (#353)", async () => {
+    await operatorGrant("Ann", "admin");
+    await grantRole(deps, await staffAs("Ann", "grant_moderator"), "moderator", "Bob", null);
+    const ann = await as("Ann");
+    const bob = await as("Bob");
+    const cat = await as("Cat");
+
+    const rowsBefore = (await auditRows()).length;
+    // Signed out, regular player, and moderator are all refused with no audit row.
+    expect(await call("/api/staff/ships/retire", {}, { roomId: "ship-1", reason: "griefing" })).toEqual({
+      status: 401,
+      json: { ok: false, reason: "signed_out" },
+    });
+    expect(await call("/api/staff/ships/retire", cat, { roomId: "ship-1", reason: "griefing" })).toEqual({
+      status: 403,
+      json: { ok: false, reason: "forbidden" },
+    });
+    expect(await call("/api/staff/ships/retire", bob, { roomId: "ship-1", reason: "griefing" })).toEqual({
+      status: 403,
+      json: { ok: false, reason: "forbidden" },
+    });
+    expect((await auditRows()).length).toBe(rowsBefore);
+
+    // Blank reason or invalid roomId is 400 invalid with no audit row.
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-1", reason: "   " })).toEqual({
+      status: 400,
+      json: { ok: false, reason: "invalid" },
+    });
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "bad room!", reason: "griefing" })).toEqual({
+      status: 400,
+      json: { ok: false, reason: "invalid" },
+    });
+    expect((await auditRows()).length).toBe(rowsBefore);
+
+    // Not found: audited with target_room and detail, does not recheck lobbies.
+    retireShipMock = async () => "not_found";
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-missing", reason: "stuck ship" })).toEqual({
+      status: 400,
+      json: { ok: false, reason: "not_found" },
+    });
+    expect(recheckCalls).toBe(0);
+
+    // Success: audited, rechecks lobbies.
+    const retiredIds: string[] = [];
+    retireShipMock = async (id) => {
+      retiredIds.push(id);
+      return "retired";
+    };
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-42", reason: "coordinated OGI" })).toEqual({
+      status: 200,
+      json: { ok: true },
+    });
+    expect(retiredIds).toEqual(["ship-42"]);
+    expect(recheckCalls).toBe(1);
+
+    // Failure: 500 failed, audited.
+    retireShipMock = async () => {
+      throw new Error("DO unreachable");
+    };
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-err", reason: "broken" })).toEqual({
+      status: 500,
+      json: { ok: false, reason: "failed" },
+    });
+
+    const audit = (await call("/api/staff/audit?action=retire_ship", bob)).json as { ok: true; entries: StaffAuditEntry[] };
+    expect(audit.entries.map((e) => ({ room: e.targetRoom, outcome: e.outcome, detail: e.detail, actor: e.actorName }))).toEqual([
+      { room: "ship-err", outcome: "failed", detail: "broken", actor: "Ann" },
+      { room: "ship-42", outcome: "retired", detail: "coordinated OGI", actor: "Ann" },
+      { room: "ship-missing", outcome: "not_found", detail: "stuck ship", actor: "Ann" },
+    ]);
+  });
+
+  it("lists retired ships only to staff (view_ships) and keeps them out of public GET /api/games (#353)", async () => {
+    await operatorGrant("Ann", "admin");
+    await grantRole(deps, await staffAs("Ann", "grant_moderator"), "moderator", "Bob", null);
+
+    const seats = [
+      { id: "p0", name: "Cat", isBot: false, character: "jin_su" as const },
+      { id: "p1", name: "Dan", isBot: false, character: "frieda" as const },
+    ];
+    const normal = createGame(seats, { ...DEFAULT_CONFIG, mushCount: 1 }, 1, { p0: "mush" });
+    endGame(normal, "humans", "sol");
+    await games.recordFinished(
+      finishedEntry(normal, {
+        roomId: "normal-1",
+        language: "en",
+        singlePlayer: false,
+        startedAt: 10,
+        endedAt: 100,
+        rulesVersion: "test",
+        starts: { p0: { role: "mush", character: "jin_su" }, p1: { role: "human", character: "frieda" } },
+        accounts: { p0: ids.Cat!, p1: ids.Dan! },
+      })!,
+    );
+
+    const retired1 = retireGame(createGame(seats, { ...DEFAULT_CONFIG, mushCount: 1 }, 2, { p0: "mush" }));
+    if (!retired1.ok) throw new Error("retire failed");
+    await games.recordFinished(
+      finishedEntry(retired1.state, {
+        roomId: "retired-1",
+        language: "en",
+        singlePlayer: false,
+        startedAt: 20,
+        endedAt: 200,
+        rulesVersion: "test",
+        starts: { p0: { role: "mush", character: "jin_su" }, p1: { role: "human", character: "frieda" } },
+        accounts: { p0: ids.Cat!, p1: ids.Dan! },
+      })!,
+    );
+
+    // Public list excludes retired ships.
+    const pub = await call("/api/games");
+    expect(pub.status).toBe(200);
+    expect((pub.json as { games: FinishedGame[] }).games.map((g) => g.id)).toEqual(["normal-1"]);
+
+    // Staff retired list: 401 signed out, 403 non-staff, 200 for moderator and admin.
+    expect(await call("/api/staff/ships/retired")).toEqual({ status: 401, json: { ok: false, reason: "signed_out" } });
+    expect(await call("/api/staff/ships/retired", await as("Cat"))).toEqual({ status: 403, json: { ok: false, reason: "forbidden" } });
+    expect(await call("/api/staff/ships/retired?before=bad", await as("Bob"))).toEqual({
+      status: 400,
+      json: { ok: false, reason: "invalid_cursor" },
+    });
+
+    const mod = await call("/api/staff/ships/retired", await as("Bob"));
+    expect(mod.status).toBe(200);
+    const modBody = mod.json as { ok: true; games: FinishedGame[]; next: string | null };
+    expect(modBody.games.map((g) => ({ id: g.id, winner: g.winner, ending: g.ending }))).toEqual([
+      { id: "retired-1", winner: null, ending: "retired" },
+    ]);
+    expect(modBody.next).toBeNull();
   });
 });
 

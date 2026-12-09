@@ -1,23 +1,27 @@
 // The replay routes (#337): what is served, to whom, and that a running game, an unconfirmed copy and another
 // account's single-player game return nothing.
 
-import { CHARACTERS, createGame, DEFAULT_CONFIG, endGame, type ChunkEntry, HISTORY_VERSION, type ReplayIndex, replayKeys, type Seat } from "@mush2/shared";
+import { CHARACTERS, createGame, DEFAULT_CONFIG, endGame, type ChunkEntry, HISTORY_VERSION, type ReplayIndex, replayKeys, retireGame, type Seat } from "@mush2/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccountStore } from "../src/accountStore.ts";
 import { FinishedGameSchema, NotFoundSchema, NotReadySchema, ReplayChunkSchema, ReplayIndexSchema } from "../src/apiSchemas.ts";
 import { handleAuth } from "../src/auth.ts";
 import { finishedEntry, GameStore } from "../src/gameStore.ts";
+import { asOperator, grantRole } from "../src/staff.ts";
+import { StaffStore } from "../src/staffStore.ts";
 import { FakeR2Bucket } from "../src/testing/fakes.ts";
 import { migratedDatabase } from "./sqliteD1.ts";
 
 let games: GameStore;
 let accounts: AccountStore;
+let staff: StaffStore;
 let bucket: FakeR2Bucket;
 
 beforeEach(() => {
   const db = migratedDatabase();
   games = new GameStore(db);
   accounts = new AccountStore(db);
+  staff = new StaffStore(db);
   bucket = new FakeR2Bucket();
 });
 
@@ -70,7 +74,7 @@ async function get(path: string, init: { session?: string; gzip?: boolean; metho
   if (init.session) headers.set("Cookie", `__Host-mush2_session=${init.session}`);
   if (init.gzip !== false) headers.set("Accept-Encoding", "gzip, br");
   const request = new Request(`https://mush.test${path}`, { headers, ...(init.method && { method: init.method }) });
-  const response = await handleAuth(request, {} as Env, { store: accounts, games, replays: bucket, now: 1 } as never);
+  const response = await handleAuth(request, {} as Env, { store: accounts, games, replays: bucket, staff, now: 1 } as never);
   if (!response) throw new Error("not a route");
   return response;
 }
@@ -215,5 +219,55 @@ describe("GET /api/games/<id> (#368)", () => {
     expect((await get(`/api/games/${"a".repeat(65)}`)).status).toBe(404);
     await list("room-1");
     expect((await get("/api/games/room-1", { method: "POST" })).status).toBe(405);
+  });
+
+  it("serves a staff-retired ship's summary and replay only to staff, never cached (#353)", async () => {
+    const player = await signedIn("Player");
+    const mod = await signedIn("Mod");
+    const admin = await signedIn("Admin");
+    const staffDeps = { accounts, staff, now: 1 };
+    await grantRole(staffDeps, asOperator(staffDeps, "grant"), "moderator", "Mod", null);
+    await grantRole(staffDeps, asOperator(staffDeps, "grant"), "admin", "Admin", null);
+
+    const retired = retireGame(createGame([seat(0), seat(1), seat(2)], { ...DEFAULT_CONFIG, mushCount: 1 }, 7, { p0: "mush" }));
+    if (!retired.ok) throw new Error("retire failed");
+    const starts = Object.fromEntries(retired.state.players.map((p) => [p.mind, { role: p.role, character: p.character }]));
+    await games.recordFinished(
+      finishedEntry(retired.state, {
+        roomId: "retired-room",
+        language: "en",
+        singlePlayer: false,
+        startedAt: 1,
+        endedAt: 2,
+        rulesVersion: "test",
+        starts,
+        accounts: { p0: player.id },
+      })!,
+    );
+    await copy("retired-room");
+
+    // Signed out and regular players (even one who played in that ship) get 404 on summary, index, and chunk.
+    for (const path of ["/api/games/retired-room", "/api/games/retired-room/replay", "/api/games/retired-room/replay/0"]) {
+      expect((await get(path)).status).toBe(404);
+      expect((await get(path, { session: player.session })).status).toBe(404);
+    }
+
+    // Moderators and admins can read summary, index, and chunks, always with Cache-Control: no-store.
+    for (const who of [mod, admin]) {
+      const summary = await get("/api/games/retired-room", { session: who.session });
+      expect(summary.status).toBe(200);
+      expect(summary.headers.get("Cache-Control")).toBe("no-store");
+      const summaryBody = await summary.json();
+      expect(summaryBody).toMatchObject({ id: "retired-room", winner: null, ending: "retired", singlePlayer: false });
+      expect(FinishedGameSchema.safeParse(summaryBody).success).toBe(true);
+
+      const index = await get("/api/games/retired-room/replay", { session: who.session });
+      expect(index.status).toBe(200);
+      expect(index.headers.get("Cache-Control")).toBe("no-store");
+
+      const chunk = await get("/api/games/retired-room/replay/0", { session: who.session });
+      expect(chunk.status).toBe(200);
+      expect(chunk.headers.get("Cache-Control")).toBe("no-store");
+    }
   });
 });

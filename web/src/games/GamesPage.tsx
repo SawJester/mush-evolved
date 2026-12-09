@@ -114,7 +114,7 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
               {t("games.watchReplay")}
             </Link>
           )}
-          <span className={`games-verdict ${game.winner}`}>{t(verdictKey(game.ending, game.winner))}</span>
+          <span className={game.winner ? `games-verdict ${game.winner}` : "games-verdict"}>{t(verdictKey(game.ending, game.winner))}</span>
         </div>
         <ul className="games-crew">
           {game.crew.map((member) => (

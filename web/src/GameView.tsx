@@ -362,6 +362,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         }}
         onSubmitPostGame={readOnly ? undefined : (commentary, upvotes) => requestReliably(gameTransport, { type: "postGame", commentary, upvotes })}
         replayId={replayId}
+        onLeave={readOnly ? undefined : onLeave}
       />
       <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />
       {!readOnly && !comatose && <Acknowledgements view={view} />}

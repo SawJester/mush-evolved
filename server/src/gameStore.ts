@@ -22,7 +22,6 @@ import {
   type SeatStart,
   type Role,
   SINGLE_PLAYER_HUMAN,
-  type Winner,
 } from "@mush2/shared";
 import type { SqlDatabase, SqlStatement } from "./accountStore.ts";
 import { endShipStatement } from "./shipStore.ts";
@@ -64,9 +63,9 @@ export interface FinishedContext {
   postGame?: ReadonlyMap<PlayerId, PostGameSubmission>;
 }
 
-/** Whether a game has what its `games` row needs: it ended, with a winner and an ending. */
-export function hasFinishedRow(game: Readonly<GameState>): game is Readonly<GameState> & { winner: Winner; ending: Ending } {
-  return game.phase === "ended" && !!game.winner && !!game.ending;
+/** Whether a game has what its `games` row needs: it ended, with an ending (and a winner unless retired by staff, #353). */
+export function hasFinishedRow(game: Readonly<GameState>): game is Readonly<GameState> & { ending: Ending } {
+  return game.phase === "ended" && !!game.ending && (game.ending === "retired" || !!game.winner);
 }
 
 /**
@@ -77,7 +76,8 @@ export function finishedEntry(game: Readonly<GameState>, ctx: FinishedContext): 
   if (!hasFinishedRow(game)) return null;
   if (ctx.singlePlayer && ctx.accounts[SINGLE_PLAYER_HUMAN] === undefined) return null;
   // Each body plays one seat (its `mind`); the seat started in the body whose id is the seat's.
-  const postGame = ctx.singlePlayer ? undefined : ctx.postGame;
+  // Retired ships (#353) have no post-game commentary or upvotes.
+  const postGame = ctx.singlePlayer || game.ending === "retired" ? undefined : ctx.postGame;
   const crew = game.players.map((body): FinishedPlayerRow => {
     const seat = body.mind;
     const start = ctx.starts[seat] ?? { role: "human", character: game.players.find((b) => b.id === seat)?.character ?? body.character };
@@ -177,7 +177,7 @@ function finishedGame(g: GameRow, crew: FinishedCrewMember[]): FinishedGame {
     startedAt: g.startedAt,
     endedAt: g.endedAt,
     cycles: g.cycles,
-    winner: g.winner as Winner,
+    winner: g.winner === "mush" || g.winner === "humans" ? g.winner : null,
     ending: g.ending as Ending,
     crew,
   };
@@ -207,7 +207,7 @@ export class GameStore {
           record.startedAt,
           record.endedAt,
           record.cycles,
-          record.winner,
+          record.winner ?? "none",
           record.ending,
           record.setupId,
           record.rulesVersion,
@@ -270,12 +270,27 @@ export class GameStore {
 
   /**
    * Finished multiplayer games, newest first: up to `limit` of them, after `before` if given. `next` is the cursor
-   * for the page after, or null when there are no more.
+   * for the page after, or null when there are no more. Excludes staff-retired ships (#353).
    */
   async listFinished(options: { before?: GamesCursor; limit?: number } = {}): Promise<{ games: FinishedGame[]; next: GamesCursor | null }> {
+    return this.listMultiplayerByRetired(false, options);
+  }
+
+  /**
+   * Staff-retired multiplayer ships (#353), newest first, for moderators to view their replays.
+   */
+  async listRetired(options: { before?: GamesCursor; limit?: number } = {}): Promise<{ games: FinishedGame[]; next: GamesCursor | null }> {
+    return this.listMultiplayerByRetired(true, options);
+  }
+
+  private async listMultiplayerByRetired(
+    retired: boolean,
+    options: { before?: GamesCursor; limit?: number } = {},
+  ): Promise<{ games: FinishedGame[]; next: GamesCursor | null }> {
     const limit = Math.max(1, Math.min(MAX_GAMES_PAGE, Math.floor(options.limit ?? MAX_GAMES_PAGE)));
     const { before } = options;
-    const select = `SELECT ${GAME_COLUMNS} FROM games WHERE single_player = 0`;
+    const retiredClause = retired ? "ending = 'retired'" : "ending != 'retired'";
+    const select = `SELECT ${GAME_COLUMNS} FROM games WHERE single_player = 0 AND ${retiredClause}`;
     const order = "ORDER BY ended_at DESC, room_id DESC LIMIT ?";
     // One more than a page, to know whether there is a next one.
     const statement = before
@@ -306,19 +321,23 @@ export class GameStore {
   }
 
   /**
-   * Who may see a finished game's replay (#337): whether it is single player, and the accounts that played it. Null
-   * when the game isn't listed, which is every game that hasn't ended (`finishedEntry`). Only the route reads the
-   * accounts; it never sends them.
+   * Who may see a finished game's replay (#337, #353): whether it is single player, whether staff retired it, and the
+   * accounts that played it. Null when the game isn't listed, which is every game that hasn't ended (`finishedEntry`).
+   * Only the route reads the accounts; it never sends them.
    */
-  async replayAccess(roomId: string): Promise<{ singlePlayer: boolean; accounts: string[] } | null> {
-    const game = await this.db.prepare("SELECT single_player AS singlePlayer FROM games WHERE room_id = ?").bind(roomId).first<{ singlePlayer: number }>();
+  async replayAccess(roomId: string): Promise<{ singlePlayer: boolean; retired: boolean; accounts: string[] } | null> {
+    const game = await this.db
+      .prepare("SELECT single_player AS singlePlayer, ending FROM games WHERE room_id = ?")
+      .bind(roomId)
+      .first<{ singlePlayer: number; ending: string }>();
     if (!game) return null;
-    if (game.singlePlayer !== 1) return { singlePlayer: false, accounts: [] };
+    const retired = game.ending === "retired";
+    if (game.singlePlayer !== 1) return { singlePlayer: false, retired, accounts: [] };
     const { results } = await this.db
       .prepare("SELECT account_id AS accountId FROM game_players WHERE room_id = ? AND account_id IS NOT NULL")
       .bind(roomId)
       .all<{ accountId: string }>();
-    return { singlePlayer: true, accounts: results.map((r) => r.accountId) };
+    return { singlePlayer: true, retired, accounts: results.map((r) => r.accountId) };
   }
 
   /**

@@ -7569,3 +7569,15 @@ The owner described the post-game flow in one long message; Claude read the exis
 - Owner decided `warn` lines go to Grafana (not alerted on) and that `message`, `roomId` and `seat` are forwarded, with `message` cut to 200 characters. The issue's earlier "no log messages" predated #430's limits on `message`, and its reason wasn't recorded; Claude checked `failure()` call sites before recommending the change. Issue body updated.
 - Wrote a throwaway probe (`server/tail/probe.ts`) instead of the real Tail Worker, to test on staging whether Durable Object events reach a tail consumer before building on it. It prints only shapes and counts, with a unit test that no URL, IP, DO id, log text or exception message comes out. Not deployed, and `tail_consumers` was deliberately left out of `server/wrangler.jsonc` so a routine staging deploy doesn't depend on the probe existing.
 - Probe result (owner ran it on staging): GameRoom and Matchmaker fetch, rpc and alarm events all reach the Tail Worker. Probe removed from source afterwards. The staging deploy first hung on connect: `deploy:staging` doesn't rebuild `web/dist`, so the client's build stamp predated two commits and the build gate kept reconnecting. Rebuilding and redeploying fixed it. Open question found: GameRoom sockets don't hibernate, so socket messages showed up as no events of their own; their log lines likely reach the Tail Worker only when the socket closes.
+
+### 2026-12-08 — Admin-only ship retirement (#353) and staff UI handoff
+
+- Added `retire_ship` (admin-only in `ROLE_TABLE`), the pure `retire` server input (`ending: "retired"`, `winner: null`, drops queues, no glory, `viewFor` keeps `crew: null` so live players see only a neutral notice with no role reveal), `GameRoom.staffRetire()`, `POST /api/staff/ships/retire`, and `GET /api/staff/ships/retired`.
+- Stored retired ships in `games` (`winner = 'none'` mapped to `winner: null`, `ending = 'retired'`), excluded them from public `GET /api/games`, and gated `GET /api/games/<id>` and `/replay[/<n>]` for retired ships to staff with `view_ships` (`Cache-Control: no-store`).
+- Updated player-facing `EndScreen` and locales (`en`/`fr`/`es`) for the neutral retired notice and wrote `docs/plans/staff-retire-ship-handoff.md` for the staff page UI.
+- Verified with `npm run verify` (6121 tests) and `npm run build`.
+
+### 2026-12-08 — Staff UI for retiring ships and viewing retired ships (#353)
+
+- Implemented the handoff in `docs/plans/staff-retire-ship-handoff.md`: passed `canRetire` from `StaffPage.tsx` to `RunningShips.tsx`, added the admin-only inline **Retire ship** form (`POST /api/staff/ships/retire` with required reason, error mapping including `429`, and status/alert notices), added the moderator-visible **Retired ships** list (`GET /api/staff/ships/retired`) with keyset pagination and replay links, and linked retired rooms from `AuditLog.tsx`.
+- Added en/fr/es strings under `staff.ships.*`, mobile-friendly styles in `staff.css`, and unit tests in `web/tests/staff/RunningShips.test.tsx`. Verified with `npm run verify:web`.

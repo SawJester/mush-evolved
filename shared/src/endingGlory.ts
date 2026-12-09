@@ -32,6 +32,8 @@ export function endingGlory(state: GameState, winner: Winner, ending: Ending): v
     case "ship_destroyed":
       if (winner === "mush") grantGlory(state, "MUSH_VICTORY", "mush");
       break;
+    case "retired":
+      break;
   }
 }
 

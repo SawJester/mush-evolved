@@ -5,6 +5,8 @@
 //   GET  /api/staff                         every active staff grant (view_staff)
 //   GET  /api/staff/audit                   staff audit log, newest first, keyset paginated (view_audit; writes no audit row)
 //   GET  /api/staff/ships                   running multiplayer ships and players aboard (view_ships; audited)
+//   GET  /api/staff/ships/retired           retired multiplayer ships, newest first, for moderator replay access (view_ships; audited)
+//   POST /api/staff/ships/retire { roomId, reason }  force-end a running multiplayer ship (retire_ship; admin only; audited)
 //   POST /api/staff/grant   { name, role, reason? }   grant a role (the role's `grantedWith` permission)
 //   POST /api/staff/revoke  { grantId, reason }       revoke one, or vote to (the role's `revokedWith`)
 //
@@ -12,30 +14,38 @@
 
 import {
   LOBBY_LANGUAGES,
+  MAX_GAMES_PAGE,
   ROLE_TABLE,
   type LobbyLanguage,
   type StaffAuditResponse,
   type StaffGrantResponse,
   type StaffListResponse,
   type StaffPermission,
+  type StaffRetiredShipsResponse,
+  type StaffRetireShipResponse,
   type StaffRevokeResponse,
   type StaffRole,
   type StaffShipsResponse,
 } from "@mush2/shared";
-import type { StaffGrantRequestBody, StaffRevokeRequestBody } from "./apiSchemas.ts";
+import type { StaffGrantRequestBody, StaffRetireShipRequestBody, StaffRevokeRequestBody } from "./apiSchemas.ts";
 import type { CurrentSession } from "./auth.ts";
+import { decodeCursor } from "./gameStore.ts";
 import { json, type JsonResponse } from "./http.ts";
 import {
   asStaff,
   cleanReason,
   grantRole,
   listAudit,
+  listRetiredShips,
   listRunningShips,
   listStaff,
   parseAuditQuery,
   type RawAuditQuery,
+  retireShipByStaff,
   revokeRole,
   type StaffDeps,
+  type StaffRetiredShipsDeps,
+  type StaffRetireDeps,
   type StaffShipsDeps,
 } from "./staff.ts";
 
@@ -44,6 +54,14 @@ export interface StaffRouteDeps extends StaffDeps {
 }
 
 export interface StaffShipsRouteDeps extends StaffShipsDeps {
+  session: () => Promise<CurrentSession | null>;
+}
+
+export interface StaffRetireRouteDeps extends StaffRetireDeps {
+  session: () => Promise<CurrentSession | null>;
+}
+
+export interface StaffRetiredShipsRouteDeps extends StaffRetiredShipsDeps {
   session: () => Promise<CurrentSession | null>;
 }
 
@@ -95,6 +113,42 @@ export async function staffShipsRoute(
   return reply({ ok: true, ships }, 200);
 }
 
+export async function staffRetiredShipsRoute(
+  rawQuery: { before?: string | undefined; limit?: string | undefined },
+  deps: StaffRetiredShipsRouteDeps,
+): Promise<JsonResponse<StaffRetiredShipsResponse, 200 | 400 | 401 | 403>> {
+  const session = await deps.session();
+  const reply = (r: StaffRetiredShipsResponse, status: 200 | 400 | 401 | 403) => json(r, status, cookiesOf(session));
+  if (!session) return reply({ ok: false, reason: "signed_out" }, 401);
+  const actor = await asStaff(deps, session.accountId, "view_ships");
+  // i18n-ignore: API reason code
+  if (!actor) return reply({ ok: false, reason: "forbidden" }, 403);
+  const before = rawQuery.before ? decodeCursor(rawQuery.before) : undefined;
+  if (rawQuery.before && !before) return reply({ ok: false, reason: "invalid_cursor" }, 400);
+  const parsedLimit = Number(rawQuery.limit);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, MAX_GAMES_PAGE) : MAX_GAMES_PAGE;
+  const page = await listRetiredShips(deps, actor, { ...(before && { before }), limit });
+  return reply({ ok: true, ...page }, 200);
+}
+
+export async function staffRetireShipRoute(
+  body: StaffRetireShipRequestBody | null,
+  deps: StaffRetireRouteDeps,
+): Promise<JsonResponse<StaffRetireShipResponse, 200 | 400 | 401 | 403 | 500>> {
+  const session = await deps.session();
+  const reply = (r: StaffRetireShipResponse, status: 200 | 400 | 401 | 403 | 500) => json(r, status, cookiesOf(session));
+  if (!session) return reply({ ok: false, reason: "signed_out" }, 401);
+  const actor = await asStaff(deps, session.accountId, "retire_ship");
+  // i18n-ignore: API reason code
+  if (!actor) return reply({ ok: false, reason: "forbidden" }, 403);
+  const reason = cleanReason(body?.reason);
+  // i18n-ignore: API reason code
+  if (!body || !reason) return reply({ ok: false, reason: "invalid" }, 400);
+  const outcome = await retireShipByStaff(deps, actor, body.roomId, reason);
+  if (outcome === "retired") return reply({ ok: true }, 200);
+  return reply({ ok: false, reason: outcome }, outcome === "failed" ? 500 : 400);
+}
+
 export async function staffGrantRoute(
   body: StaffGrantRequestBody | null,
   deps: StaffRouteDeps,
@@ -120,6 +174,7 @@ export async function staffRevokeRoute(
   const reply = (r: StaffRevokeResponse, status: 200 | 400 | 401 | 403) => json(r, status, cookiesOf(session));
   if (!session) return reply({ ok: false, reason: "signed_out" }, 401);
   const reason = cleanReason(body?.reason);
+  // i18n-ignore: API reason code
   if (!body || !reason) return reply({ ok: false, reason: "invalid" }, 400);
   // The permission depends on the grant's role. A grant that isn't there is checked against view_staff, so someone who
   // isn't staff learns nothing about which grant IDs exist.
