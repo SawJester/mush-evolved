@@ -8,6 +8,7 @@
 // `skills` instead. A new numeric hook is one line in `FoldHooks` plus a one-line
 // accessor below; `fold` does the looping.
 
+import { astroPrioritySectors } from "./bios.ts";
 import { spreadAtCycle, spreadOnEncounter } from "./diseases.ts";
 import { isBrokenIn } from "./equipment.ts";
 import { carriesHeavy } from "./items.ts";
@@ -730,7 +731,7 @@ export const analysisSectors = (state: Readonly<GameState>, player: Readonly<Pla
   (projectActive(state, "QUANTUM_SENSORS") && !isBrokenIn(state, "MOTOR_ROOM", "MOTOR_ROOM:PLANET_SCANNER")
     ? state.config.project.quantumSensors.extraSectors
     : 0) +
-  (state.bios.cpu_priority === "astronavigation" ? state.config.bios.astroExtraSectors : 0);
+  astroPrioritySectors(state);
 
 /** NERON update progress one update action adds: `base` (`rollNeronGain`) folded (Migraine halves it). */
 export const neronProgress = (state: Readonly<GameState>, player: Readonly<PlayerState>, base: number, registry: ModifierRegistry = MODIFIERS) =>

@@ -317,7 +317,7 @@ describe("NERON's BIOS", () => {
       expect(afterStacked.planets.p1![0]!.sectors.filter((x) => x.known)).toHaveLength(expectedTotal);
     });
 
-    it("projects priority adds +1 to project tokenBase in relayView and when working on a project", () => {
+    it("projects priority adds a flat +1 to project progress after the roll, in relayView and when working on a project", () => {
       const s = ship();
       s.bios.crew_lock = "piloting";
       const core = "NEXUS_ROOM:NERON_CORE";
@@ -326,7 +326,8 @@ describe("NERON's BIOS", () => {
       p0.skills = [];
 
       const unboostedBase = tokenBase(projectProgressConfig(s.config.project.progress, proj), p0, []);
-      const boostedBase = unboostedBase + s.config.bios.cpuPriorityBonus;
+      const bonus = s.config.bios.cpuPriorityBonus;
+      const top = unboostedBase + (unboostedBase >> 1);
 
       // Baseline (none) and non-matching priorities do not boost projects.
       for (const priority of ["none", "astronavigation", "research"] as const) {
@@ -339,10 +340,7 @@ describe("NERON's BIOS", () => {
 
       // Projects priority boosts both relayView gain range and actual rolled progress.
       s.bios.cpu_priority = "projects";
-      expect(viewFor(s, "p0").relay.projects[proj]?.gain).toEqual({
-        min: boostedBase,
-        max: boostedBase + (boostedBase >> 1),
-      });
+      expect(viewFor(s, "p0").relay.projects[proj]?.gain).toEqual({ min: unboostedBase + bonus, max: top + bonus });
 
       const gains = new Set<number>();
       for (let seed = 1; seed <= 40; seed++) {
@@ -353,15 +351,15 @@ describe("NERON's BIOS", () => {
         trial.projectDeck = [proj, ...trial.projectDeck.filter((id) => id !== proj)];
         const after = must(applyAction(trial, "p0", { type: "project", equipment: core, project: proj }));
         const gain = after.projects[proj] ?? 0;
-        expect(gain).toBeGreaterThanOrEqual(boostedBase);
-        expect(gain).toBeLessThanOrEqual(boostedBase + (boostedBase >> 1));
+        expect(gain).toBeGreaterThanOrEqual(unboostedBase + bonus);
+        expect(gain).toBeLessThanOrEqual(top + bonus);
         gains.add(gain);
       }
       // Confirms the boosted top of the range is actually reachable.
-      expect(gains.has(boostedBase + (boostedBase >> 1))).toBe(true);
+      expect(gains.has(top + bonus)).toBe(true);
     });
 
-    it("research priority adds +1 to research tokenBase in relayView and on new research samples", () => {
+    it("research priority adds a flat +1 to each research sample after its roll, in relayView and on new samples", () => {
       const s = ship();
       for (const p of s.players) p.room = "LABORATORY";
       const lab = "LABORATORY:RESEARCH_LAB";
@@ -389,15 +387,15 @@ describe("NERON's BIOS", () => {
       s.bios.cpu_priority = "research";
       expect(viewFor(s, "p0").relay.research[research]?.gain).toEqual({
         min: unskilledBase + bonus,
-        max: unskilledBase + bonus + ((unskilledBase + bonus) >> 1),
+        max: unskilledBase + (unskilledBase >> 1) + bonus,
       });
       expect(viewFor(s, "p1").relay.research[research]?.gain).toEqual({
         min: skilledBase + bonus,
-        max: skilledBase + bonus + ((skilledBase + bonus) >> 1),
+        max: skilledBase + (skilledBase >> 1) + bonus,
       });
 
       const after = must(applyAction(s, "p0", { type: "research", equipment: lab, research }));
-      expect(after.relay.research[research]?.pending[0]?.base).toBe(unskilledBase + bonus);
+      expect(after.relay.research[research]?.pending[0]).toMatchObject({ base: unskilledBase, flat: bonus });
     });
 
     it("PILGRED is never boosted by any CPU priority", () => {

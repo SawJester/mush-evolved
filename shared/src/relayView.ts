@@ -3,7 +3,7 @@
 // ranges (projects use no tokens). All progress, `waiting`, gains and tokens go only to the living in the target's room until
 // complete; completion reaches every room (owner, 2026-10-31). Rolls and contamination never go out.
 
-import { canWorkProject, canWorkResearch, cpuPriorityBonus } from "./bios.ts";
+import { canWorkProject, canWorkResearch, cpuPriorityBonus, neronFriendAboard } from "./bios.ts";
 import { equipmentHere } from "./equipment.ts";
 import { PILGRED_COMPLETE, PILGRED_SKILLS, pilgredTerminalsHere } from "./pilgred.ts";
 import { offeredProjects } from "./projectEffects.ts";
@@ -22,21 +22,23 @@ const EMPTY_RESEARCH: ResearchPool = { tokens: [], pending: [] };
  * its samples, verified and pending, since that is what the next assay tests; `pending` is the striped segment. Nothing
  * says whether a sample is contaminated.
  */
-function researchView(pool: Readonly<ResearchPool> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, bonus: number): RelayTargetView {
+function researchView(pool: Readonly<ResearchPool> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, bonus: number, flat: number): RelayTargetView {
   const p = pool ?? EMPTY_RESEARCH;
-  const all = targetView({ tokens: [...p.tokens, ...p.pending] }, config, you, RESEARCH_SKILLS, RESEARCH_COMPLETE, bonus);
+  const all = targetView({ tokens: [...p.tokens, ...p.pending] }, config, you, RESEARCH_SKILLS, RESEARCH_COMPLETE, bonus, flat);
   const verified = p.tokens.length;
   return { ...all, pending: researchProgress(p, config, RESEARCH_COMPLETE).pending, tokens: all.tokens.map((t, i) => (i < verified ? t : { ...t, pending: true })) };
 }
 
-function targetView(pool: Readonly<RelayPool> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, skills: readonly SkillId[], complete: number, bonus = 0): RelayTargetView {
+function targetView(pool: Readonly<RelayPool> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, skills: readonly SkillId[], complete: number, bonus = 0, flat = 0): RelayTargetView {
   const p = pool ?? EMPTY;
   const { waiting, values } = poolProgress(p, config, complete);
-  return { waiting, gain: contributionGain(p, config, you, skills, complete, bonus), tokens: p.tokens.map((t, i) => ({ by: t.by, value: values[i]! })) };
+  return { waiting, gain: contributionGain(p, config, you, skills, complete, bonus, flat), tokens: p.tokens.map((t, i) => ({ by: t.by, value: values[i]! })) };
 }
 
-function streakEntry(streak: Readonly<RelayStreak> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, skills: readonly SkillId[], bonus = 0): RelayTargetView {
-  return { waiting: 0, gain: relayGainRange(config, you, skills, streak, bonus), tokens: [] };
+/** A project's gain range for `you`; NERON's Only Friend aboard (`maxed`) pins it to its top (owner, 2026-12-08). */
+function streakEntry(streak: Readonly<RelayStreak> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, skills: readonly SkillId[], flat = 0, maxed = false): RelayTargetView {
+  const gain = relayGainRange(config, you, skills, streak, flat);
+  return { waiting: 0, gain: maxed ? { min: gain.max, max: gain.max } : gain, tokens: [] };
 }
 
 /** Each target's percent for this viewer: all of them in its room, otherwise only the completed ones. */
@@ -51,8 +53,9 @@ export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>
   const atPilgred = you.alive && pilgredTerminalsHere(state, you).length > 0;
   const research = state.config.research.progress;
   const project = state.config.project.progress;
-  const researchTokenBonus = researchBonus(state);
+  const researchFlat = researchBonus(state);
   const projectBonus = cpuPriorityBonus(state, "projects");
+  const friendAboard = neronFriendAboard(state);
   const offered = atCore ? offeredProjects(state, you) : [];
   const offeredSet = new Set<string>(offered);
   const count = (pool: Readonly<RelayPool | ResearchPool> | undefined) => (pool ? [...pool.tokens, ...("pending" in pool ? pool.pending : [])].filter((t) => t.by === you.id).length : 0);
@@ -65,8 +68,8 @@ export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>
     discardedProjects: atCore ? PROJECT_IDS.filter((id) => !projectDone(state, id) && !offeredSet.has(id) && !state.projectDeck.includes(id)) : [],
     pilgred: atPilgred ? state.pilgred.progress : null,
     relay: {
-      research: inLab ? Object.fromEntries(RESEARCH_IDS.map((id) => [id, researchView(state.relay.research[id], researchProgressConfig(research, id), you, researchTokenBonus)])) : {},
-      projects: atCore ? Object.fromEntries(offered.map((id) => [id, streakEntry(state.relay.projects[id], projectProgressConfig(project, id), you, projectSkillsFor(id, you), projectBonus)])) : {},
+      research: inLab ? Object.fromEntries(RESEARCH_IDS.map((id) => [id, researchView(state.relay.research[id], researchProgressConfig(research, id), you, 0, researchFlat)])) : {},
+      projects: atCore ? Object.fromEntries(offered.map((id) => [id, streakEntry(state.relay.projects[id], projectProgressConfig(project, id), you, projectSkillsFor(id, you), projectBonus, friendAboard)])) : {},
       pilgred: atPilgred ? targetView(state.pilgred.pool, state.config.pilgred.progress, you, PILGRED_SKILLS, PILGRED_COMPLETE, 0) : null,
     },
     // Your own tokens, wherever you are: your own information.

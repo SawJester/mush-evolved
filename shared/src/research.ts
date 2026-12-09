@@ -84,8 +84,9 @@ export function researchEfficiency(research: string, fallback = 6): number {
 }
 
 /**
- * Points added to every research contribution's base: BIOS research priority, plus `config.circuitJelly.researchBonus`
- * for each Printed Circuit Jelly on the floor of `config.circuitJelly.room` (the Nexus; owner, 2026-11-29: they stack).
+ * Flat progress added to every research contribution after its roll and penalty (the token's `flat`; owner, 2026-12-08):
+ * BIOS research priority, plus `config.circuitJelly.researchBonus` for each Printed Circuit Jelly on the floor of
+ * `config.circuitJelly.room` (the Nexus; owner, 2026-11-29: they stack).
  * A hidden jelly doesn't count, so the lab's numbers never reveal it.
  */
 export function researchBonus(state: Readonly<GameState>): number {

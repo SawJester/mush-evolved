@@ -76,7 +76,7 @@ export function addSample(state: GameState, player: PlayerState, research: Resea
   const progress = researchProgressConfig(config.progress, research);
   const pool = researchPool(state, research);
   const prev = researchProgress(pool, progress, RESEARCH_COMPLETE);
-  pool.pending.push({ ...makeToken(state, progress, player, RESEARCH_SKILLS, researchBonus(state)), ...(spoiled && { contaminatedBy: player.id }) });
+  pool.pending.push({ ...makeToken(state, progress, player, RESEARCH_SKILLS, 0, researchBonus(state)), ...(spoiled && { contaminatedBy: player.id }) });
   const before = researchProgress(pool, progress, RESEARCH_COMPLETE);
   if (!spoiled) {
     const added = before.verified + before.pending - (prev.verified + prev.pending);
