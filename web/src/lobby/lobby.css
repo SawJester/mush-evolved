@@ -554,6 +554,11 @@ button.pod-skill:focus-visible {
 .pod-status.loading::before {
   margin: 0 auto 0.5rem;
 }
+/* How far the game has loaded, under the status while boarding waits for it (Lobby.tsx). */
+.pod-progress {
+  width: min(16rem, 100%);
+  margin: 0.5rem auto 0;
+}
 
 /* Matched: the pod goes dark before the game's wake-up (WakeUp.tsx) takes over. */
 .pod-sleeping > * {

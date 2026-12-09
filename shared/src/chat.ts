@@ -10,7 +10,7 @@ import { itemsIn, isWorking } from "./items.ts";
 import { channelLimit, isDeaf, isMute, spokenText } from "./modifiers.ts";
 import { noITrackieNeeded } from "./comms.ts";
 import { cloneState, fail, dayOf, findPlayer, type ActionResult } from "./helpers.ts";
-import { MAX_MENTIONS, mentionsIn, playerUsernames } from "./mentions.ts";
+import { everyoneRefusal, MAX_MENTIONS, mentionsIn, playerUsernames, usesEveryone } from "./mentions.ts";
 import { dropChannelPlans, leavePlans } from "./plans.ts";
 import { neronVoice } from "./neronMood.ts";
 import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
@@ -127,8 +127,12 @@ export function pushChat(state: GameState, channel: ChannelId, message: Omit<Cha
   if (tasks.length > 0) {
     state.chatMarks[chatMarkKey(channel, seq)] = { from: message.from, tasks: tasks.map((t) => t.line), checked: tasks.filter((t) => t.ticked).map((t) => t.line) };
   }
-  // Record `@username` mentions (#636) for anyone who can read and hear this message (never the sender).
-  const mentioned = mentionsIn(message.text, playerUsernames(state.players));
+  // Record `@username` mentions (#636) for anyone who can read and hear this message (never the sender). `@everyone`
+  // (#639) mentions every living reader instead, once per cycle for the sending body (refused before this when used).
+  const sender = findPlayer(state, message.from);
+  const everyone = message.announcement === undefined && sender !== undefined && usesEveryone(sender, channel, message.text);
+  if (everyone) sender.everyoneCycle = state.cycle;
+  const mentioned = everyone ? state.players.filter((p) => p.alive).map((p) => p.id) : mentionsIn(message.text, playerUsernames(state.players));
   for (const id of mentioned) {
     if (id === message.from) continue;
     const target = findPlayer(state, id);
@@ -338,6 +342,8 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
   // Missing Teeth drops letters (owner, 2026-11-22); a message left with nothing to say is refused as empty.
   const body = spokenText(p, text.trim()).trim();
   if (!body) return { ok: false, error: "empty_message" };
+  const overused = everyoneRefusal(state.cycle, p, channel, body);
+  if (overused) return { ok: false, error: overused };
 
   const next: GameState = {
     ...state,

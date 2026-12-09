@@ -2,6 +2,7 @@ import { type ChunkInfo, type FullView, type HistoryFrame, type Mark, type Repla
 import { describe, expect, it } from "vitest";
 import type { LoadedChunk } from "../../src/replay/replayState.ts";
 import {
+  activityOf,
   chunkAtTime,
   type ChunkMarks,
   cycleStart,
@@ -125,6 +126,37 @@ describe("marksOf", () => {
     // Without the chunk before, its first step is still a cycle's copy, but compared with nothing.
     const alone = marksOf({ 1: c1 }, idx);
     expect(alone[1]).toEqual([mark(3, "cycle")]);
+    expect(alone[1]).not.toBe(first[1]);
+    expect(alone[0]).toBeUndefined();
+  });
+});
+
+describe("activityOf", () => {
+  const view = (cycle: number, log: { id: number; actor?: string; room?: string }[]) =>
+    ({ cycle, log: log.map((e) => ({ cycle, key: "said", ...e })), chat: [], players: [] }) as unknown as FullView;
+  const chunk = (cycle: number, logs: { id: number; actor?: string; room?: string }[][]): LoadedChunk => ({
+    frames: logs.map((log): HistoryFrame => ({ view: view(cycle, log), build: null })),
+    at: logs.map(() => 0),
+  });
+
+  it("caches per-step activity per chunk, and recomputes only when the chunk before changes", () => {
+    const c0 = chunk(1, [[{ id: 1 }], [{ id: 1 }], [{ id: 1 }, { id: 2, actor: "p0", room: "BRIDGE" }]]);
+    const c1 = chunk(2, [[{ id: 1 }, { id: 2 }, { id: 3, room: "BRIDGE" }], [{ id: 1 }, { id: 2 }, { id: 3 }]]);
+    const idx = {
+      chunks: [
+        { cycle: 1, firstInput: 0, inputs: 3, from: 0, to: 0 },
+        { cycle: 2, firstInput: 3, inputs: 2, from: 0, to: 0 },
+      ],
+    };
+    const first = activityOf({ 0: c0, 1: c1 }, idx);
+    expect(first[0]).toHaveLength(3);
+    expect(first[0]![2]).toEqual({ step: 2, seats: ["p0"], rooms: ["BRIDGE"], channels: [] });
+    expect(first[1]).toHaveLength(2);
+    expect(first[1]![0]).toEqual({ step: 3, seats: [], rooms: ["BRIDGE"], channels: [] });
+    // Cached when `before` is unchanged.
+    expect(activityOf({ 0: c0, 1: c1 }, idx)[1]).toBe(first[1]);
+    // Recomputed when the chunk before goes away.
+    const alone = activityOf({ 1: c1 }, idx);
     expect(alone[1]).not.toBe(first[1]);
     expect(alone[0]).toBeUndefined();
   });

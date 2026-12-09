@@ -325,6 +325,11 @@ export interface PlayerState extends Seat {
    */
   chatMentions?: Partial<Record<ChannelId, number[]>>;
   /**
+   * The cycle (`GameState.cycle`) this body last posted `@everyone` where it alerts (#639): one per cycle across every
+   * channel. Belongs to the body, so a Radio Piracy "Post as" uses the target's. Absent until the first.
+   */
+  everyoneCycle?: number;
+  /**
    * This hacker's Radio Piracy hack (radioPiracy.ts; owner, 2026-11-18): whose iTrackie it sits on, and each channel's
    * message count when it was placed (`GameState.chatSeq` then), so the hacker reads only what came after. Ended by the
    * target's factory reset, the next hack, either one's death, or the hacker's Transfer. Stays with the body (the

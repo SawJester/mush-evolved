@@ -8,14 +8,22 @@
 // A notice must not reveal anything about a running game (no reporter, no roles). Notices never go in a PlayerView,
 // a game socket message, the record or a replay.
 
+import { readAppealRejected, readSanctionNotice, readSanctionRevoked, type AppealRejectedParams, type SanctionNoticeParams, type SanctionRevokedParams } from "./sanctions.ts";
+
 /** Every kind of notice. Sanctions (#76) and setup takedowns (#289) add theirs. */
-export const NOTIFICATION_KINDS = ["test"] as const;
+export const NOTIFICATION_KINDS = ["test", "sanction", "sanction_revoked", "appeal_rejected"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /** The parameters each kind carries. */
 export interface NotificationParams {
   /** The cheats-only test notice (`POST /api/notifications/test`). */
   test: Record<string, never>;
+  /** A sanction was issued (#658). */
+  sanction: SanctionNoticeParams;
+  /** A sanction was lifted, by staff or by an accepted appeal. */
+  sanction_revoked: SanctionRevokedParams;
+  /** An appeal was rejected. */
+  appeal_rejected: AppealRejectedParams;
 }
 
 /** A notice to write: a kind with its own parameters, so a producer can't store the wrong shape. */
@@ -44,6 +52,9 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 /** Each kind's parameter check: the typed parameters, or null when `value` isn't that kind's shape. */
 const PARAM_READERS: { [K in NotificationKind]: (value: unknown) => NotificationParams[K] | null } = {
   test: (value) => (isPlainObject(value) && Object.keys(value).length === 0 ? {} : null),
+  sanction: readSanctionNotice,
+  sanction_revoked: readSanctionRevoked,
+  appeal_rejected: readAppealRejected,
 };
 
 const isNotificationKind = (kind: string): kind is NotificationKind => (NOTIFICATION_KINDS as readonly string[]).includes(kind);

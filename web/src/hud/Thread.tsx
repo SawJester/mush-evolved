@@ -1,7 +1,7 @@
 import { Fragment, memo, useLayoutEffect, useRef, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
-import { chatPageOf, jsonEqual, mentionsUsername, type CharacterId, type ChannelId, type ChatLine, type PlayerId, type PlayerView, type SeqRange, type ThreadId } from "@mush2/shared";
+import { chatPageOf, everyoneChannel, jsonEqual, mentionsEveryone, mentionsUsername, type CharacterId, type ChannelId, type ChatLine, type PlayerId, type PlayerView, type SeqRange, type ThreadId } from "@mush2/shared";
 import { useChatDraft, useChatDrafts } from "../chatDrafts.ts";
 import { pageItems, useChatPages } from "../chatPages.tsx";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
@@ -512,7 +512,7 @@ export function MessageEntry({
   const names = useNames();
   // A replay's badge and the menu's jump (#371); nothing live, where messages carry no id.
   const id = entryId(m);
-  const { self } = useMentions();
+  const { self, alive } = useMentions();
   const jump = id !== undefined ? { kind: "chat" as const, id, at: m.at } : undefined;
   const badge = id !== undefined && <MessageReplayBadge id={id} channel={m.channel} />;
   const replayTools = id !== undefined && (
@@ -559,7 +559,8 @@ export function MessageEntry({
   }
   // A general announcement's entry (#393): only the rules set `announcement`, so no message can dress up as one.
   const announcement = m.announcement !== undefined;
-  const mentioned = self !== "" && mentionsUsername(m.text, self);
+  // `@everyone` (#639) highlights the row for the living, in the channels where it alerts (only the living post there).
+  const mentioned = self !== "" && (mentionsUsername(m.text, self) || (!mine && alive && everyoneChannel(m.channel) && mentionsEveryone(m.text)));
   const entryClass = [className, announcement && "entry-announcement", mentioned && "entry-mention"].filter(Boolean).join(" ") || undefined;
   const onReport =
     !mine && !m.isBot && reportActions?.reportMessage

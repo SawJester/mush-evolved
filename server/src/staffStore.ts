@@ -20,7 +20,7 @@ import {
   type StaffPermission,
   type StaffRole,
 } from "@mush2/shared";
-import type { SqlDatabase, SqlStatement, SqlValue } from "./accountStore.ts";
+import type { SqlDatabase, SqlGuard, SqlStatement, SqlValue } from "./accountStore.ts";
 
 declare const auditBrand: unique symbol;
 
@@ -45,6 +45,16 @@ export interface AuditFacts {
   targetRoom?: string | null;
   grantId?: number | null;
   detail?: string | null;
+  /**
+   * Fixed SQL (never player input) for an id an earlier statement in the same batch just created, appended to the
+   * detail as ` #<id>`: a sanction's audit row names the sanction.
+   */
+  detailIdQuery?: string;
+  /**
+   * Records `outcome` only if the guard holds when the row is written (later in the same batch as the command's own
+   * writes); otherwise `otherwise`. So a command that lost a race to another staff member is audited as refused.
+   */
+  outcomeIf?: SqlGuard & { otherwise: string };
 }
 
 /** A place in the audit log: the last entry of a page, as `<at>:<id>`. */
@@ -104,16 +114,21 @@ export class StaffStore {
     return results.map((r) => r.kind).filter(isStaffRole);
   }
 
-  private auditRow(ticket: AuditTicket, facts: AuditFacts): SqlStatement {
+  /** The audit row for a command, unrun: batch it with the command's own writes (sanctionStore.ts does). */
+  auditRow(ticket: AuditTicket, facts: AuditFacts): SqlStatement {
+    const detail = facts.detailIdQuery === undefined ? "?" : `COALESCE(?, '') || ' #' || (${facts.detailIdQuery})`;
+    const guard = facts.outcomeIf;
+    const outcome = guard ? `CASE WHEN ${guard.sql} THEN ? ELSE ? END` : "?";
+    const outcomeValues: SqlValue[] = guard ? [...guard.values, facts.outcome, guard.otherwise] : [facts.outcome];
     return this.db
-      .prepare("INSERT INTO staff_audit (actor_id, action, target_account, target_room, grant_id, outcome, detail, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .prepare(`INSERT INTO staff_audit (actor_id, action, target_account, target_room, grant_id, outcome, detail, at) VALUES (?, ?, ?, ?, ?, ${outcome}, ${detail}, ?)`)
       .bind(
         ticket.actorId,
         ticket.action,
         facts.targetAccount ?? null,
         facts.targetRoom ?? null,
         facts.grantId ?? null,
-        facts.outcome,
+        ...outcomeValues,
         facts.detail ?? null,
         ticket.at,
       );

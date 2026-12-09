@@ -107,9 +107,9 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   // message never vanishes for a frame between its ack and its view (chatOutbox.ts).
   // biome-ignore lint/correctness/useExhaustiveDependencies: `view` is a trigger: each new view may show acked messages.
   useLayoutEffect(() => outbox.viewArrived(), [view, outbox]);
-  // This seat's private notes (#503): one store per seat ticket.
+  // This seat's private notes (#503): one store per seat ticket, saving with acked requests (#591).
   // biome-ignore lint/correctness/useExhaustiveDependencies: `ticket` is a trigger: a new seat starts a new store.
-  const notes = useMemo(() => createNotesStore(send), [ticket, send]);
+  const notes = useMemo(() => createNotesStore((msg, reqId) => transportRef.current?.request(msg, reqId) ?? false), [ticket]);
 
   useEffect(() => {
     setPostGame(null);
@@ -137,8 +137,9 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         setNextCycleAt(msg.nextCycleAt);
         setBotsPaused(msg.botsPaused);
       } else if (msg.type === "ack") {
-        // Chat's acks go to the outbox, which shows a refusal on its message (#588); a form's to its submission (#589).
-        if (!outbox.ack(msg.id, msg.error)) for (const fn of [...(ackListeners.current.get(msg.id) ?? [])]) fn(msg.error);
+        // Chat's acks go to the outbox, which shows a refusal on its message (#588); a note's to the notes store (#591);
+        // a form's to its submission (#589).
+        if (!outbox.ack(msg.id, msg.error) && !notes.ack(msg.id, msg.error)) for (const fn of [...(ackListeners.current.get(msg.id) ?? [])]) fn(msg.error);
       } else if (msg.type === "chatRead") {
         chatRead.fromServer(msg.read);
       } else if (msg.type === "logUnread") {

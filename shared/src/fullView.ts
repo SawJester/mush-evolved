@@ -48,23 +48,32 @@ export function fullViewFor(state: Readonly<GameState>, starts: Readonly<SeatSta
 }
 
 /**
+ * `full` as a game state for a view function (`viewFor`, `readableFrom`): a shallow copy without `starts`, whose `rng`
+ * throws when read (after calling `onRngRead`), since no view may depend on the RNG the full view leaves out.
+ */
+export function stateOfFull(full: Readonly<FullView>, onRngRead?: () => void): GameState {
+  const { starts: _starts, ...rest } = full;
+  const state = { ...rest } as GameState;
+  Object.defineProperty(state, "rng", {
+    enumerable: true,
+    get: () => {
+      onRngRead?.();
+      throw new Error("A view read the RNG, which the full view leaves out");
+    },
+  });
+  return state;
+}
+
+/**
  * What `seat` (the mind, across a Transfer) saw: equal to `viewFor` on the body `seat` played in `full`, plus each log
  * line's id (`SeatView`). Give it a frame through `readFrame` (viewHistory.ts, #384), which brings a frame recorded by
  * an older build to this one's shape. Throws `HistoryError` when `viewFor` still can't read it.
  */
 export function perspective(full: Readonly<FullView>, seat: PlayerId): SeatView {
-  const { starts: _starts, ...rest } = full;
-  const state = { ...rest } as GameState;
+  let rngRead = false;
+  const state = stateOfFull(full, () => (rngRead = true));
   const by = Array.isArray(state.players) ? bodyOf(state, seat) : undefined;
   if (!by && Array.isArray(state.players)) throw new Error(`Unknown player ${seat}`);
-  let rngRead = false;
-  Object.defineProperty(state, "rng", {
-    enumerable: true,
-    get: () => {
-      rngRead = true;
-      throw new Error("A view read the RNG, which the full view leaves out");
-    },
-  });
   try {
     return seatViewFor(state, by ?? seat);
   } catch (e) {

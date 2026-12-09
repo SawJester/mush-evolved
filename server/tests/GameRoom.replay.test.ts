@@ -585,6 +585,99 @@ describe("GameRoom private notes (#503)", () => {
   });
 });
 
+describe("GameRoom note acks (#591)", () => {
+  const notesOf = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "notes");
+  const acksOf = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "ack");
+  type Inner = { notes: Map<string, unknown>; ackedIds: Record<string, unknown>; noteQueues: Map<string, unknown> };
+  const inner = (room: unknown) => room as Inner;
+
+  it("saves pipelined new tabs in order while the first save is slow, acking each on the sender only", async () => {
+    const { room, storage } = await newRoom();
+    const [a, a2, b] = [connect(room, "tok0", "a"), connect(room, "tok0", "a2"), connect(room, "tok1", "b")];
+    const put = storage.put.bind(storage);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let first = true;
+    vi.spyOn(storage, "put").mockImplementation(async (k: string | Record<string, unknown>, v?: unknown) => {
+      if (k === "notes:p0" && first) {
+        first = false;
+        await gate;
+      }
+      return put(k, v);
+    });
+    const one = send(room, a, { type: "note", tab: 0, text: "zero", reqId: "n-0" });
+    const two = send(room, a, { type: "note", tab: 1, text: "one", reqId: "n-1" });
+    await Promise.resolve();
+    // Nothing shows before it is saved.
+    expect(inner(room).notes.has("p0")).toBe(false);
+    expect(notesOf(a2)).toHaveLength(1);
+    release();
+    await Promise.all([one, two]);
+    expect(storage.data.get("notes:p0")).toEqual([{ text: "zero" }, { text: "one" }]);
+    expect(acksOf(a)).toEqual([
+      { type: "ack", id: "n-0" },
+      { type: "ack", id: "n-1" },
+    ]);
+    expect(notesOf(a2).at(-1)).toEqual({ type: "notes", notes: [{ text: "zero" }, { text: "one" }] });
+    expect(acksOf(a2)).toEqual([]);
+    expect(JSON.stringify(b.sent)).not.toContain("n-0");
+    expect(inner(room).noteQueues.size).toBe(0);
+  });
+
+  it("changes nothing when the save fails", async () => {
+    const { room, storage } = await newRoom();
+    const [a, a2] = [connect(room, "tok0", "a"), connect(room, "tok0", "a2")];
+    await send(room, a, { type: "note", tab: 0, text: "kept", reqId: "n-ok" });
+    const put = vi.spyOn(storage, "put").mockRejectedValueOnce(new Error("disk"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = notesOf(a2).length;
+    await send(room, a, { type: "note", tab: 0, text: "lost", reqId: "n-fail" });
+    expect(put).toHaveBeenCalled();
+    expect(acksOf(a).at(-1)).toEqual({ type: "ack", id: "n-fail", error: "server_error" });
+    expect(inner(room).notes.get("p0")).toEqual([{ text: "kept" }]);
+    expect(storage.data.get("notes:p0")).toEqual([{ text: "kept" }]);
+    expect(notesOf(a2)).toHaveLength(before);
+    // The next write goes through.
+    await send(room, a, { type: "note", tab: 0, text: "again", reqId: "n-again" });
+    expect(storage.data.get("notes:p0")).toEqual([{ text: "again" }]);
+  });
+
+  it("never remembers a note's reqId: a resend applies again, last write wins", async () => {
+    const { room, storage } = await newRoom();
+    const a = connect(room, "tok0");
+    await send(room, a, { type: "note", tab: 0, text: "x", reqId: "n-same" });
+    expect(JSON.stringify(inner(room).ackedIds)).not.toContain("n-same");
+    expect(JSON.stringify(storage.data.get("game"))).not.toContain("n-same");
+    await send(room, a, { type: "note", tab: 0, text: "x", reqId: "n-same" });
+    expect(acksOf(a)).toEqual([
+      { type: "ack", id: "n-same" },
+      { type: "ack", id: "n-same" },
+    ]);
+  });
+
+  it("drops a write still queued when the seat leaves", async () => {
+    const { room, storage } = await newRoom(3, new FakeStorage(), CHEATS);
+    const a = connect(room, "tok0");
+    const put = storage.put.bind(storage);
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    vi.spyOn(storage, "put").mockImplementation(async (k: string | Record<string, unknown>, v?: unknown) => {
+      if (k === "notes:p0") await gate;
+      return put(k, v);
+    });
+    const one = send(room, a, { type: "note", tab: 0, text: "first" });
+    const two = send(room, a, { type: "note", tab: 1, text: "second" });
+    await Promise.resolve();
+    const leaving = send(room, a, { type: "leaveShip" });
+    release();
+    await Promise.all([one, two, leaving]);
+    expect(inner(room).notes.has("p0")).toBe(false);
+    // The first put was issued before the delete (the real storage orders them; this fake's gate can't), but the
+    // second, still queued, never is.
+    expect(JSON.stringify(storage.data.get("notes:p0") ?? null)).not.toContain("second");
+  });
+});
+
 describe("GameRoom storage reclamation (#339)", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: Date.UTC(2026, 9, 19, 14) });

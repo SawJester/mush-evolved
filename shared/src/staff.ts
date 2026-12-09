@@ -25,7 +25,19 @@ export function isStaffRole(value: unknown): value is StaffRole {
 }
 
 /** Everything a staff command can be allowed to do. Each is checked, and audited, by the server's `asStaff`. */
-export const STAFF_PERMISSIONS = ["view_staff", "view_audit", "view_ships", "retire_ship", "grant_moderator", "revoke_moderator", "vote_revoke_admin"] as const;
+export const STAFF_PERMISSIONS = [
+  "view_staff",
+  "view_audit",
+  "view_ships",
+  "retire_ship",
+  "grant_moderator",
+  "revoke_moderator",
+  "vote_revoke_admin",
+  // Sanctions (#658): issuing and revoking them, resolving appeals, disqualifying games and players.
+  "sanction",
+  "resolve_appeal",
+  "disqualify",
+] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
 /** Other admins who must agree to revoke an admin from the site (owner, 2026-12-06). The operator needs no vote. */
@@ -44,13 +56,13 @@ export interface RoleEntry {
 export const ROLE_TABLE: Record<StaffRole, RoleEntry> = {
   admin: {
     rank: 2,
-    permissions: ["view_staff", "view_audit", "view_ships", "retire_ship", "grant_moderator", "revoke_moderator", "vote_revoke_admin"],
+    permissions: ["view_staff", "view_audit", "view_ships", "retire_ship", "grant_moderator", "revoke_moderator", "vote_revoke_admin", "sanction", "resolve_appeal", "disqualify"],
     grantedWith: null,
     revokedWith: { permission: "vote_revoke_admin", votes: ADMIN_REVOKE_VOTES },
   },
   moderator: {
     rank: 1,
-    permissions: ["view_staff", "view_audit", "view_ships"],
+    permissions: ["view_staff", "view_audit", "view_ships", "sanction", "resolve_appeal", "disqualify"],
     grantedWith: "grant_moderator",
     revokedWith: { permission: "revoke_moderator", votes: 1 },
   },

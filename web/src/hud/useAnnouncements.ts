@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { ANNOUNCEMENTS_CHANNEL, characterUsername, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, mentionsUsername, MUSH_CHANNEL, roomFromChannel, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, characterUsername, everyoneChannel, mentionsEveryone, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, mentionsUsername, MUSH_CHANNEL, roomFromChannel, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView } from "@mush2/shared";
 import { announce, freshIn, getVerbosity, isUrgent, unreadToAnnounce, type Seen } from "../announce.ts";
 import { useChatReadStore } from "../chatRead.ts";
 import { spokenText } from "../emotes/spoken.ts";
@@ -76,7 +76,8 @@ export function useAnnouncements(view: PlayerView, reading: ChannelId | null, qu
         continue;
       }
       const own = m.channel === MUSH_CHANNEL || m.channel.startsWith("pc-");
-      const mention = !m.system && myUsername !== "" && mentionsUsername(m.text, myUsername);
+      const everyone = view.you.alive && everyoneChannel(m.channel) && mentionsEveryone(m.text);
+      const mention = !m.system && myUsername !== "" && (mentionsUsername(m.text, myUsername) || everyone);
       if (verbosity === "mentions" && !own && !mention) continue;
       if (m.channel === reading || mention) announce(spoken(m, view, names, label, m.channel !== reading, t));
       else counts.set(m.channel, (counts.get(m.channel) ?? 0) + 1);

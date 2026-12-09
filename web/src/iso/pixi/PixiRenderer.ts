@@ -32,12 +32,14 @@ import { keyedUrl } from "../../art/keyedSprite.ts";
 import { animId, animStep, type Cutaway, FADE_MS, frameAt, PACE_SPEED, type FrameUpdate, type Scene, type SceneImage, type SceneOutline, type ScenePicture, type SceneSprite, type ShipTurn } from "../scene.ts";
 import { orbitField, type OrbitField, orbitSearchCorners, shiftTile, stepOrbitStar, stepTurn, tilePosition, type TurnLimits } from "../skyTurn.ts";
 import { gridToPx } from "../placement.ts";
-import { ftlStarfield, ftlStarLayer, STAR_REACH, starfield, starLayer, starPoints, type StarPoint, starStamp } from "../starfield.ts";
+import { ftlStarfield, ftlStarLayer, STAR_REACH, starfield, type StarfieldImage, starLayer, starPoints, type StarPoint, starStamp } from "../starfield.ts";
+import type { SkyLayerName, SkyReply, SkyRequest } from "../starfield.worker.ts";
 import { CELLS_PER_SECOND } from "../useWalkers.ts";
 import { ESP, espPulse, filterKey, lookOf, selectionPulse } from "./effects.ts";
 import { cutawayFilter, EspFilters, lookFilter } from "./filters.ts";
 import { RoomFire } from "./fire.ts";
 import { RoomSmoke } from "./smoke.ts";
+import { sceneDrawn } from "../../sceneDrawn.ts";
 
 TextureStyle.defaultOptions.scaleMode = "nearest";
 
@@ -117,23 +119,31 @@ function imageToTexture({ size, rgba }: { size: number; rgba: Uint8ClampedArray<
   return Texture.from(canvas);
 }
 
-/** The star field behind the ship, made once (about 0.1 s) and repeated across the panel. */
+/** Star field tiles the lobby's preload had made in a worker (`warmSky`), each taken once by the texture it becomes. */
+const madeAhead = new Map<SkyLayerName, StarfieldImage>();
+function tile(layer: SkyLayerName, make: () => StarfieldImage): StarfieldImage {
+  const image = madeAhead.get(layer);
+  madeAhead.delete(layer);
+  return image ?? make();
+}
+
+/** The star field behind the ship, made once (about 0.1 s, unless warmed) and repeated across the panel. */
 function sky(): Texture {
-  return (skyTexture ??= imageToTexture(starfield(SKY_SIZE)));
+  return (skyTexture ??= imageToTexture(tile("sky", () => starfield(SKY_SIZE))));
 }
 
 /** The near stars over the sky, made once. */
 function stars(): Texture {
-  return (starsTexture ??= imageToTexture(starLayer(STARS_SIZE)));
+  return (starsTexture ??= imageToTexture(tile("stars", () => starLayer(STARS_SIZE))));
 }
 
 /** Faster-than-light sky and near streaks (#480), made lazily once the ship launches. */
 function ftlSky(): Texture {
-  return (ftlSkyTexture ??= imageToTexture(ftlStarfield(SKY_SIZE)));
+  return (ftlSkyTexture ??= imageToTexture(tile("ftlSky", () => ftlStarfield(SKY_SIZE))));
 }
 
 function ftlStars(): Texture {
-  return (ftlStarsTexture ??= imageToTexture(ftlStarLayer(STARS_SIZE)));
+  return (ftlStarsTexture ??= imageToTexture(tile("ftlStars", () => ftlStarLayer(STARS_SIZE))));
 }
 
 /** The near stars one by one (`starLayer`'s), and one small texture per kind of star, for the orbit. */
@@ -197,6 +207,44 @@ interface SkyLayer {
 const withFocus = (d: Drawn): Container[] => [d.sprite, ...(d.clip ? [d.clip] : []), ...(d.focus ? [d.focus.box] : [])];
 
 /** Outlines are kept in the same map as sprites, under their own keys. */
+let warming: Promise<void> | undefined;
+/**
+ * Makes the star field tiles ahead of time in a worker (the lobby's preload), so neither the first room nor the first
+ * jump to faster-than-light pauses to make them. Settles once the cruising sky's textures exist; the worker goes on to
+ * the FTL tiles, kept until a jump uses them. If the worker can't run, the sky is made on the main thread when needed.
+ */
+export function warmSky(): Promise<void> {
+  warming ??= new Promise<void>((resolve) => {
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL("../starfield.worker.ts", import.meta.url), { type: "module" });
+    } catch {
+      resolve();
+      return;
+    }
+    let left = 4;
+    const stop = () => {
+      worker.terminate();
+      resolve();
+    };
+    worker.addEventListener("error", stop);
+    worker.addEventListener("message", (e: MessageEvent<SkyReply>) => {
+      if ("ready" in e.data) {
+        worker.postMessage({ skySize: SKY_SIZE, starsSize: STARS_SIZE } satisfies SkyRequest);
+        return;
+      }
+      madeAhead.set(e.data.layer, e.data.image);
+      if (madeAhead.has("sky") && madeAhead.has("stars")) {
+        sky();
+        stars();
+        resolve();
+      }
+      if (--left === 0) stop();
+    });
+  });
+  return warming;
+}
+
 const OUTLINE = "esp|";
 
 export class PixiRenderer {
@@ -943,6 +991,7 @@ export class PixiRenderer {
     this.app.renderer.render(this.app.stage);
     const art = this.loading ? "loading" : "ready";
     if (this.host.dataset.art !== art) this.host.dataset.art = art;
+    if (art === "ready" && this.scene) sceneDrawn();
   }
 
   private onContextLost = () => {

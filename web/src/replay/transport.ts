@@ -8,7 +8,7 @@
 // cycle (a full copy), so it is a stop known from the index alone: when the marks ahead aren't loaded yet, the
 // buttons go there, which loads that chunk. When the position's own chunk isn't loaded, they wait (null).
 
-import { dayOf, type GameConfig, type FullView, lineStep, type Mark, type MarkKind, type ReplayIndex, stepMarks } from "@mush2/shared";
+import { dayOf, type GameConfig, type FullView, lineStep, type Mark, type MarkKind, type ReplayIndex, type StepActivity, stepActivity, stepMarks } from "@mush2/shared";
 import { chunkOf, lastSeq, type LoadedChunk } from "./replayState.ts";
 
 // ---- Marks ---------------------------------------------------------------------
@@ -41,6 +41,35 @@ export function marksOf(chunks: Readonly<Record<number, LoadedChunk>>, index: Pi
     const marks = stepMarks(chunk.frames, info.firstInput, before, info.from);
     markCache.set(chunk, { before, marks });
     out[n] = marks;
+  }
+  return out;
+}
+
+/** Each loaded chunk's per-step activity, by chunk number. Unloaded chunks are missing. */
+export type ChunkActivity = Readonly<Record<number, readonly StepActivity[]>>;
+
+/** `stepActivity` per chunk, kept as long as the chunk is, and redone only when the chunk before it comes or goes. */
+const activityCache = new WeakMap<LoadedChunk, { before: Readonly<FullView> | undefined; activity: readonly StepActivity[] }>();
+
+/**
+ * The per-step activity of every loaded chunk, cached per chunk like `marksOf`. A chunk's first step is compared with
+ * the last frame of the chunk before when that one is loaded; without it, `info.from` tells what the first step added.
+ */
+export function activityOf(chunks: Readonly<Record<number, LoadedChunk>>, index: Pick<ReplayIndex, "chunks">): ChunkActivity {
+  const out: Record<number, readonly StepActivity[]> = {};
+  for (const [key, chunk] of Object.entries(chunks)) {
+    const n = Number(key);
+    const info = index.chunks[n];
+    if (!info) continue;
+    const before = chunks[n - 1]?.frames.at(-1)?.view;
+    const cached = activityCache.get(chunk);
+    if (cached && cached.before === before) {
+      out[n] = cached.activity;
+      continue;
+    }
+    const activity = stepActivity(chunk.frames, info.firstInput, before, info.from);
+    activityCache.set(chunk, { before, activity });
+    out[n] = activity;
   }
   return out;
 }

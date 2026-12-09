@@ -1,7 +1,8 @@
-// The notes store (#503, web/src/notes.ts): debounced saves that wait for the server's copy after (re)connecting.
+// The notes store (#503, web/src/notes.ts): debounced saves that wait for the server's copy after (re)connecting, and
+// tabs that stay unsaved until the server acks their latest edit (#591).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, type GameClientMessage } from "@mush2/shared";
-import { createNotesStore, SAVE_AFTER_MS } from "../src/notes.ts";
+import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, type AckedClientMessage } from "@mush2/shared";
+import { createNotesStore, SAVE_AFTER_MS, SLOW_DOWN_RETRY_MS } from "../src/notes.ts";
 
 describe("notes store", () => {
   beforeEach(() => {
@@ -12,9 +13,26 @@ describe("notes store", () => {
   });
 
   const setup = () => {
-    const sent: GameClientMessage[] = [];
-    const store = createNotesStore((m) => sent.push(m));
-    return { store, sent };
+    const sent: AckedClientMessage[] = [];
+    const ids: string[] = [];
+    /** Whether the socket takes a send. A half-open one does, and nothing comes back. */
+    const socket = { open: true };
+    const store = createNotesStore((m, reqId) => {
+      if (!socket.open) return false;
+      sent.push(m);
+      ids.push(reqId);
+      return true;
+    });
+    /** Acks the `i`th message sent (default: every one not yet acked). */
+    const acked = new Set<number>();
+    const ack = (i?: number, error?: string) => {
+      for (const n of i === undefined ? ids.keys() : [i]) {
+        if (acked.has(n)) continue;
+        acked.add(n);
+        store.ack(ids[n]!, error);
+      }
+    };
+    return { store, sent, ids, ack, socket };
   };
 
   it("shows one empty tab until the server's copy, then the server's tabs", () => {
@@ -79,13 +97,109 @@ describe("notes store", () => {
     expect(sent).toEqual([{ type: "note", tab: 0, text: "new" }]);
   });
 
-  it("takes another device's save for tabs not edited here", () => {
-    const { store } = setup();
+  it("takes another device's save for tabs saved here", () => {
+    const { store, ack } = setup();
     store.fromServer([{ text: "a" }]);
     store.edit(0, "mine");
     store.flush();
+    ack();
     store.fromServer([{ text: "theirs" }, { text: "added" }]);
     expect(store.snapshot().notes).toEqual([{ text: "theirs" }, { text: "added" }]);
+  });
+
+  it("keeps an edit sent on a dead socket over the server's older copy, and sends it again once on the new one", () => {
+    const { store, sent } = setup();
+    store.fromServer([{ text: "old" }]);
+    store.edit(0, "new");
+    store.flush();
+    // Half-open: it "went out", and no ack comes.
+    expect(sent).toEqual([{ type: "note", tab: 0, text: "new" }]);
+    expect(store.unsaved()).toBe(true);
+    store.disconnected();
+    store.fromServer([{ text: "old" }]);
+    expect(store.snapshot().notes).toEqual([{ text: "new" }]);
+    expect(sent).toEqual([
+      { type: "note", tab: 0, text: "new" },
+      { type: "note", tab: 0, text: "new" },
+    ]);
+    store.flush();
+    expect(sent).toHaveLength(2);
+  });
+
+  it("keeps a tab typed in during its save unsaved after the first ack, and saves the newer text", () => {
+    const { store, sent, ack } = setup();
+    store.fromServer([{ text: "" }]);
+    store.edit(0, "hel");
+    store.flush();
+    store.edit(0, "hello");
+    ack(0);
+    expect(store.unsaved()).toBe(true);
+    // Another device's copy, with the first save in it, doesn't overwrite the newer text.
+    store.fromServer([{ text: "hel" }]);
+    expect(store.snapshot().notes).toEqual([{ text: "hello" }]);
+    expect(sent.at(-1)).toEqual({ type: "note", tab: 0, text: "hello" });
+    ack();
+    expect(store.unsaved()).toBe(false);
+    expect(sent).toHaveLength(2);
+  });
+
+  it("doesn't send a tab again for another device's copy while its save is in flight", () => {
+    const { store, sent, ack } = setup();
+    store.fromServer([{ text: "a" }, { text: "b" }]);
+    store.edit(0, "mine");
+    store.flush();
+    store.fromServer([{ text: "a" }, { text: "theirs" }]);
+    expect(store.snapshot().notes).toEqual([{ text: "mine" }, { text: "theirs" }]);
+    expect(sent).toEqual([{ type: "note", tab: 0, text: "mine" }]);
+    ack();
+    expect(store.unsaved()).toBe(false);
+  });
+
+  it("sends again after a slow_down, and leaves a note_refused alone until the next edit", () => {
+    const { store, sent, ack } = setup();
+    store.fromServer([]);
+    store.edit(0, "x");
+    store.flush();
+    ack(0, "slow_down");
+    expect(store.unsaved()).toBe(true);
+    vi.advanceTimersByTime(SLOW_DOWN_RETRY_MS - 1);
+    expect(sent).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(sent).toHaveLength(2);
+    ack(1, "note_refused");
+    vi.advanceTimersByTime(60_000);
+    expect(sent).toHaveLength(2);
+    expect(store.unsaved()).toBe(true);
+    store.edit(0, "xy");
+    store.flush();
+    expect(sent.at(-1)).toEqual({ type: "note", tab: 0, text: "xy" });
+  });
+
+  it("sends nothing past a send that didn't go out, so tabs keep their order", () => {
+    const { store, sent, socket } = setup();
+    store.fromServer([]);
+    socket.open = false;
+    store.edit(1, "b");
+    store.flush();
+    expect(sent).toEqual([]);
+    socket.open = true;
+    store.flush();
+    expect(sent).toEqual([
+      { type: "note", tab: 0, text: "" },
+      { type: "note", tab: 1, text: "b" },
+    ]);
+  });
+
+  it("tells the server of deleting a tab whose first save is still in flight", () => {
+    const { store, sent } = setup();
+    store.fromServer([]);
+    store.edit(0, "a");
+    store.flush();
+    store.remove(0);
+    expect(sent).toEqual([
+      { type: "note", tab: 0, text: "a" },
+      { type: "noteDelete", tab: 0 },
+    ]);
   });
 
   it("sends a tab's icon with its text at once, and clears it", () => {

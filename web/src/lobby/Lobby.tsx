@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { AUTH_PROVIDERS, LOBBY_LANGUAGES, type CharacterId, type LobbyLanguage, type MatchmakerServerMessage } from "@mush2/shared";
 import { PROVIDER_NAMES, signup, startSignIn, takeAuthOutcome, logout, useMe } from "../account/api.ts";
@@ -11,6 +11,7 @@ import "./lobby.css";
 import { hasWebGL2 } from "./webgl.ts";
 import type { Intro } from "../WakeUp.tsx";
 import { showSuccess, showWarning } from "../Toasts.tsx";
+import { startPreload, usePreload } from "../preload.ts";
 
 /** One row per language, each its own matchmaker queue. Ship names are the language's own name and are not translated. */
 const SHIPS: readonly { name: string; language: LobbyLanguage }[] = [
@@ -98,6 +99,9 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   const [queue, setQueue] = useState<QueueCount | null>(null);
   const [error, setError] = useState("");
   const [sleeping, setSleeping] = useState(false);
+  // Matched and waiting for the preload (preload.ts) to finish before going aboard.
+  const [boarding, setBoarding] = useState(false);
+  const preload = usePreload();
   const pod = useRef<HTMLDivElement>(null);
   const sticker = useRef<HTMLDivElement>(null);
   // Without WebGL2 the game can't be drawn, so there is nothing to join.
@@ -128,11 +132,24 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
     [refresh, t],
   );
 
-  /** Fades the pod out first, so the game's intro starts from dark. Returns the timer to clear on unmount. */
+  /**
+   * Fades the pod out first, so the game's intro starts from dark. The wake-up first waits for the game to have loaded
+   * (preload.ts, started on the character step), so it doesn't play over the loading. Returns the cancel for unmount.
+   */
   const enterShip = useCallback(
     (ticket: SeatTicket, intro: Intro) => {
-      setSleeping(true);
-      return setTimeout(() => onMatched(ticket, intro), SLEEP_MS);
+      let live = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      setBoarding(true);
+      void (intro === "wake" ? startPreload() : Promise.resolve()).then(() => {
+        if (!live) return;
+        setSleeping(true);
+        timer = setTimeout(() => onMatched(ticket, intro), SLEEP_MS);
+      });
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
     },
     [onMatched],
   );
@@ -142,7 +159,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   useEffect(() => {
     if (name === null || character === null || ship === null) return;
     onPrefetch?.();
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancel: (() => void) | undefined;
     const single = ship === SINGLE_PLAYER;
     const uiLanguage = LOBBY_LANGUAGES.find((l) => l === i18n.resolvedLanguage) ?? "en";
     const socket = matchmakerSocket(single ? uiLanguage : ship.language);
@@ -151,7 +168,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
       const msg = JSON.parse(e.data) as MatchmakerServerMessage;
       if (msg.type === "queued") setQueue({ waiting: msg.waiting, seats: msg.seats });
       // Boarding after picking a character is the first time aboard: the full wake-up.
-      if (msg.type === "matched") timer = enterShip({ roomId: msg.roomId, token: msg.token }, "wake");
+      if (msg.type === "matched") cancel = enterShip({ roomId: msg.roomId, token: msg.token }, "wake");
       if (msg.type === "characterTaken") {
         // Back to the picker to choose again.
         setError(t("lobby.characterTaken"));
@@ -165,7 +182,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
       else if (msg.type === "error") setError(t(`errors.${msg.message}` as never, { defaultValue: msg.message }));
     });
     return () => {
-      clearTimeout(timer);
+      cancel?.();
       socket.close();
     };
   }, [name, character, ship, enterShip, backToShips, onPrefetch, t]);
@@ -175,20 +192,20 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   useEffect(() => {
     if (!resuming) return;
     onPrefetch?.();
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancel: (() => void) | undefined;
     const socket = matchmakerSocket(LOBBY_LANGUAGES.find((l) => l === i18n.resolvedLanguage) ?? "en");
     socket.addEventListener("open", () => socket.send(JSON.stringify({ type: "resume" })));
     socket.addEventListener("message", (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as MatchmakerServerMessage;
       // Already woke on this ship: just fade back in.
-      if (msg.type === "matched") timer = enterShip({ roomId: msg.roomId, token: msg.token }, "fade");
+      if (msg.type === "matched") cancel = enterShip({ roomId: msg.roomId, token: msg.token }, "fade");
       // `not_aboard`: the ship ended or the character left it, so `/api/me` now says not aboard and the ships show.
       if (msg.type === "error" && msg.message === "not_aboard") {
         backToShips("lobby.notAboard");
       } else if (msg.type === "error") backToShips(`errors.${msg.message}`);
     });
     return () => {
-      clearTimeout(timer);
+      cancel?.();
       socket.close();
     };
   }, [resuming, enterShip, backToShips, onPrefetch, t]);
@@ -200,6 +217,11 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   const step = !webgl ? "noWebgl" : me?.status === "signup" ? "signup" : resuming ? "waiting" : name === null ? "ship" : character === null ? "character" : "waiting";
   // Multiplayer seats take the account's name (the server's, whatever is sent); single player doesn't need an account.
   const singlePlayerName = () => account?.displayName ?? nextGuestName();
+  // The game loads while a character is picked, so the wake-up that follows plays smoothly.
+  useEffect(() => {
+    if (step === "character") void startPreload();
+  }, [step]);
+  const loadingGame = boarding && !resuming && preload.done < preload.total;
 
   return (
     <main className={sleeping ? "pod pod-sleeping" : "pod"}>
@@ -226,7 +248,18 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
             <p className="pod-subtitle">
               {resuming ? `${account?.displayName ?? ""} · ${t("lobby.resume")}` : `${name ?? ""} · ${ship === SINGLE_PLAYER ? t("lobby.singlePlayer") : (ship?.name ?? "")}`}
             </p>
-            <p className="loading pod-status">{error || (queue ? t("lobby.waiting", queue) : t("common.connecting"))}</p>
+            <p className="loading pod-status">{error || (loadingGame ? t("lobby.loadingGame") : queue ? t("lobby.waiting", queue) : t("common.connecting"))}</p>
+            {loadingGame && (
+              <div
+                className="kit-progress neron pod-progress"
+                role="progressbar"
+                aria-label={t("lobby.loadingGame")}
+                aria-valuemin={0}
+                aria-valuemax={preload.total}
+                aria-valuenow={preload.done}
+                style={{ "--value": preload.done / preload.total } as CSSProperties}
+              />
+            )}
           </div>
           <div className="pod-state" inert={step !== "character"}>
             {/* The prompt is inside the picker: above the details pane on desktop, above the tabs on phones. */}
