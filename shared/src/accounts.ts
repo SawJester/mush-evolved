@@ -58,6 +58,8 @@ export type MeResponse = (
         aboard: boolean;
         /** The account's staff roles (#352), for showing the staff page. The server checks every staff command itself. */
         staffRoles: StaffRole[];
+        /** The account's unread site notifications (#22), for the site nav's badge (#665). */
+        unreadNotifications: number;
       };
     }
 ) & {

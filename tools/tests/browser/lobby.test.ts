@@ -70,6 +70,8 @@ async function openAboardLobby(options: object, locale: string): Promise<Page> {
           providers: ["google"],
           renameAllowedAt: null,
           aboard: true,
+          staffRoles: [],
+          unreadNotifications: 0,
         },
         singlePlayer: true,
       }),

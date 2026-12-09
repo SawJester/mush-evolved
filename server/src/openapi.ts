@@ -19,10 +19,13 @@ import {
   FinishedGamesResponseSchema,
   InvalidCursorSchema,
   LogoutResponseSchema,
+  MarkNotificationsReadRequestSchema,
+  MarkNotificationsReadResponseSchema,
   MeResponseSchema,
   NameRequestSchema,
   NotFoundSchema,
   NotReadySchema,
+  NotificationsResponseSchema,
   PostSetupRequestSchema,
   PostSetupResponseSchema,
   RateLimitedSchema,
@@ -45,6 +48,7 @@ import {
   StaffShipsResponseSchema,
   SubmitReportRequestSchema,
   SubmitReportResponseSchema,
+  TestNotificationResponseSchema,
 } from "./apiSchemas.ts";
 import { json } from "./http.ts";
 
@@ -410,6 +414,42 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
             "200": jsonResponse("Map of room ID to seat ID.", ReportSeatsResponseSchema),
             "400": jsonResponse("Invalid room list.", ReportSeatsResponseSchema),
             "401": jsonResponse("Not signed in.", ReportSeatsResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/notifications": {
+        get: {
+          summary: "The signed-in account's site notifications",
+          description:
+            "Newest first, with the account's unread count (#22). Reading does not mark them read: POST /api/notifications/read does. A banned account can still read its notices.",
+          responses: {
+            "200": jsonResponse("The notices.", NotificationsResponseSchema),
+            "401": jsonResponse("Not signed in.", NotificationsResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/notifications/read": {
+        post: {
+          summary: "Mark site notifications read",
+          description: "Marks the signed-in account's unread notices with `id <= upTo` read (#22). Notices are kept, never dismissed.",
+          requestBody: requestBody(MarkNotificationsReadRequestSchema, maxBodies.name),
+          responses: {
+            "200": jsonResponse("How many stay unread.", MarkNotificationsReadResponseSchema),
+            "400": jsonResponse("The body isn't `{ upTo }` with a whole number of at least 0.", MarkNotificationsReadResponseSchema),
+            "401": jsonResponse("Not signed in.", MarkNotificationsReadResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/notifications/test": {
+        post: {
+          summary: "Write a test notification (cheats only)",
+          description: "Writes a `test` notice to the signed-in account's own notifications (#22). Served only where cheats are on, like this document; 404 elsewhere.",
+          responses: {
+            "200": jsonResponse("Written.", TestNotificationResponseSchema),
+            "401": jsonResponse("Not signed in.", TestNotificationResponseSchema),
             ...rateLimited,
           },
         },

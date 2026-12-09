@@ -6,6 +6,7 @@ import { handleAuth } from "./auth.ts";
 import type { ResolveReportInput } from "./GameRoom.ts";
 import { gameStoreFor } from "./gameStore.ts";
 import { crossOriginUpgrade } from "./origin.ts";
+import { notificationStoreFor } from "./notificationStore.ts";
 import { reportStoreFor } from "./reportStore.ts";
 import { withSecurityHeaders } from "./securityHeaders.ts";
 import { setupStoreFor } from "./setupStore.ts";
@@ -59,6 +60,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     retireShip: async (roomId) => (await getServerByName(env.GameRoom, roomId)).staffRetire(),
     recheckLobbies,
     reports: reportStoreFor(env),
+    notifications: notificationStoreFor(env),
     resolveInRoom,
     now: Date.now(),
     revokeSeats,

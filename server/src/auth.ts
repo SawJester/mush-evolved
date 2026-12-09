@@ -13,6 +13,7 @@
 //   GET  /api/games?before=&limit=         finished multiplayer games (#155), in gameRoutes.ts
 //   GET  /api/games/<id>                   one finished game's summary (#368), in replayRoutes.ts
 //   GET  /api/games/<id>/replay[/<n>]      a finished game's replay index and chunks (#337), in replayRoutes.ts
+//   GET  /api/notifications, POST /api/notifications/read, /api/notifications/test   site notifications (#22), in notificationRoutes.ts
 //   GET  /api/openapi.json, /api/docs      the OpenAPI document and its docs page (#324), where cheats are on
 //
 // Session, OAuth-state and sign-up cookies each hold a random ID (only the
@@ -57,7 +58,9 @@ import {
   staffRevokeRoute,
   staffShipsRoute,
 } from "./staffRoutes.ts";
-import { parseStaffGrant, parseStaffRetireShip, parseStaffRevoke, parseSubmitReport } from "./apiSchemas.ts";
+import { parseMarkNotificationsRead, parseStaffGrant, parseStaffRetireShip, parseStaffRevoke, parseSubmitReport } from "./apiSchemas.ts";
+import { listNotificationsRoute, markNotificationsReadRoute, type NotificationRouteDeps, testNotificationRoute } from "./notificationRoutes.ts";
+import type { NotificationStore } from "./notificationStore.ts";
 import type { ResolveReportInput, ResolveReportResult } from "./GameRoom.ts";
 import { MAX_REPORT_BODY, type ReportRouteDeps, reportSeatsRoute, submitReportRoute } from "./reportRoutes.ts";
 import type { ReportStore } from "./reportStore.ts";
@@ -98,6 +101,8 @@ export interface AuthDeps {
   recheckLobbies?: () => Promise<void>;
   /** Player & message reports (#74), under /api/reports. */
   reports: ReportStore;
+  /** Site notifications (#22), under /api/notifications and counted in /api/me. */
+  notifications: NotificationStore;
   /** Resolves a report against a live GameRoom Durable Object (#74). */
   resolveInRoom: (roomId: string, reporterAccountId: string, input: ResolveReportInput) => Promise<ResolveReportResult>;
   now: number;
@@ -343,6 +348,14 @@ const reportDeps = (request: Request, { env, deps }: ApiBindings): ReportRouteDe
   resolveInRoom: deps.resolveInRoom,
 });
 
+/** The notification routes' view of a request (notificationRoutes.ts). */
+const notificationDeps = (request: Request, { env, deps }: ApiBindings): NotificationRouteDeps => ({
+  notifications: deps.notifications,
+  now: deps.now,
+  session: () => currentSession(request, env, deps.store, deps.now),
+  cheats: env.ALLOW_CHEATS === "true",
+});
+
 /** OAuth routes are browser redirects only, so a wrong method is 405 and an unknown provider 404. */
 const oauthRoute =
   (handler: typeof start) =>
@@ -435,6 +448,15 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/reports", methodNotAllowed)
   .get("/api/reports/seats", (c) => reportSeatsRoute(c.req.query("rooms"), reportDeps(c.req.raw, c.env)))
   .all("/api/reports/seats", methodNotAllowed)
+  .get("/api/notifications", (c) => listNotificationsRoute(notificationDeps(c.req.raw, c.env)))
+  .all("/api/notifications", methodNotAllowed)
+  .post("/api/notifications/read", jsonBody(MAX_BODY, parseMarkNotificationsRead), (c) =>
+    markNotificationsReadRoute(c.req.valid("json").body, notificationDeps(c.req.raw, c.env)),
+  )
+  .all("/api/notifications/read", methodNotAllowed)
+  // Cheats only: 404 like an unknown path elsewhere, whatever the method.
+  .post("/api/notifications/test", (c) => testNotificationRoute(notificationDeps(c.req.raw, c.env)))
+  .all("/api/notifications/test", (c) => (c.env.env.ALLOW_CHEATS === "true" ? methodNotAllowed() : json({ error: "not_found" }, 404)))
   // The OpenAPI document and its docs page (openapi.ts): where cheats are on, else 404 like any unknown path, whatever the method.
   .get(DOCUMENT_PATH, (c) => documentRoute(c.env.env, { name: MAX_BODY, staff: MAX_STAFF_BODY, setup: MAX_SETUP_BODY, report: MAX_REPORT_BODY }))
   .all(DOCUMENT_PATH, (c) => docsWrongMethodRoute(c.env.env))
@@ -560,7 +582,13 @@ async function me(request: Request, env: Env, deps: AuthDeps): Promise<JsonRespo
   const account = session && (await deps.store.getAccount(session.accountId));
   const singlePlayer = env.ALLOW_CHEATS === "true";
   if (account) {
-    const providers = (await deps.store.identities(account.id)).map((i) => i.provider).filter(isAuthProvider);
+    const [identities, currentShip, staffRoles, unreadNotifications] = await Promise.all([
+      deps.store.identities(account.id),
+      deps.store.currentShip(account.id),
+      deps.staff.roles(account.id),
+      deps.notifications.unreadCount(account.id),
+    ]);
+    const providers = identities.map((i) => i.provider).filter(isAuthProvider);
     const allowedAt = account.renamedAt === null ? null : account.renamedAt + RENAME_INTERVAL_MS;
     const body: MeResponse = {
       status: "signed_in",
@@ -570,8 +598,9 @@ async function me(request: Request, env: Env, deps: AuthDeps): Promise<JsonRespo
         providers,
         renameAllowedAt: allowedAt !== null && allowedAt > deps.now ? allowedAt : null,
         // The player's own information; the room ID stays server-side (#320).
-        aboard: (await deps.store.currentShip(account.id)) !== null,
-        staffRoles: await deps.staff.roles(account.id),
+        aboard: currentShip !== null,
+        staffRoles,
+        unreadNotifications,
       },
       singlePlayer,
     };

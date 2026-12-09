@@ -15,6 +15,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { STANDARD_KNOBS } from "@mush2/shared";
 import { AccountStore } from "../src/accountStore.ts";
 import { GameStore } from "../src/gameStore.ts";
+import { NotificationStore } from "../src/notificationStore.ts";
 import { SetupStore } from "../src/setupStore.ts";
 import { ShipStore } from "../src/shipStore.ts";
 
@@ -159,3 +160,22 @@ it("runs every game and ship store statement on D1", async () => {
   const second = await games.listFinished({ limit: 1, before: first.next! });
   expect(second).toMatchObject({ games: [{ id: "g1" }], next: null });
 }, 30_000);
+
+it("runs every notification store statement on D1", async () => {
+  const accounts = new AccountStore(proxy.env.DB);
+  const notifications = new NotificationStore(proxy.env.DB);
+  const created = await accounts.createAccount("Hua", "google", "g-notify", 1000);
+  if (!created.ok) throw new Error(created.reason);
+  const id = created.account.id;
+
+  await notifications.notify(id, { kind: "test", params: {} }, 2000);
+  const [notice] = await notifications.list(id);
+  expect(notice).toEqual({ id: expect.any(Number), kind: "test", params: {}, createdAt: 2000, read: false });
+  expect(await notifications.unreadCount(id)).toBe(1);
+  expect(await notifications.markRead(id, notice!.id, 3000)).toBe(0);
+  expect((await notifications.list(id))[0]?.read).toBe(true);
+  // A batch with a statement that breaks a foreign key writes nothing.
+  const bad = proxy.env.DB.prepare("INSERT INTO notifications (account_id, kind, params, created_at) VALUES (?, ?, ?, ?)").bind("missing", "test", "{}", 1);
+  await expect(proxy.env.DB.batch([notifications.insertStatement(id, { kind: "test", params: {} }, 4000), bad])).rejects.toThrow();
+  expect(await notifications.list(id)).toHaveLength(1);
+});

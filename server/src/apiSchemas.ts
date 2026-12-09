@@ -18,6 +18,11 @@ import {
   type FinishedGame,
   type FinishedGamesResponse,
   LOBBY_LANGUAGES,
+  type MarkNotificationsReadRequest,
+  type MarkNotificationsReadResponse,
+  NOTIFICATIONS_PAGE,
+  type NotificationsResponse,
+  type TestNotificationResponse,
   MAX_NAME_LENGTH,
   MAX_PRESELECTION_DAYS,
   MAX_REPORT_NOTE_LENGTH,
@@ -106,6 +111,7 @@ export const MeResponseSchema = named(
         renameAllowedAt: z.int().nullable().meta({ description: "When the next rename is allowed (Unix ms); null if allowed now." }),
         aboard: z.boolean().meta({ description: "Whether the account is aboard a multiplayer ship (the ship itself isn't named). It may have ended since." }),
         staffRoles: z.array(StaffRoleSchema).meta({ description: "The account's staff roles (#352); empty for a player. The server checks each staff command itself." }),
+        unreadNotifications: z.int().meta({ description: "How many of the account's site notifications are unread (#22)." }),
       }),
     }),
   ]).and(
@@ -556,6 +562,56 @@ export const ReportSeatsResponseSchema = named(
   ]),
 );
 
+// ---- Site notifications (shared/src/notifications.ts, #22)
+
+const noParams = z.record(z.string(), z.never());
+
+const SiteNotificationSchema = named(
+  "SiteNotification",
+  "One notice: a kind and its parameters, rendered by the client in the player's language. `unknown`: a stored notice this server can't read; shown as a generic line, as is any kind the client doesn't know.",
+  z
+    .discriminatedUnion("kind", [z.object({ kind: z.literal("test"), params: noParams }), z.object({ kind: z.literal("unknown"), params: noParams })])
+    .and(
+      z.object({
+        id: z.int(),
+        createdAt: z.int().meta({ description: "Unix ms." }),
+        read: z.boolean(),
+      }),
+    ),
+);
+
+export const NotificationsResponseSchema = named(
+  "NotificationsResponse",
+  `The signed-in account's newest notices first (at most ${NOTIFICATIONS_PAGE}), and how many of all its notices are unread.`,
+  z.union([
+    z.object({ ok: z.literal(true), notifications: z.array(SiteNotificationSchema), unread: z.int() }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "rate_limited"]) }),
+  ]),
+);
+
+export const MarkNotificationsReadRequestSchema = named(
+  "MarkNotificationsReadRequest",
+  "Marks the account's unread notices with `id <= upTo` read: send the newest id in the list fetched, so a notice that arrived since stays unread.",
+  z.object({ upTo: z.int().min(0) }),
+);
+
+export function parseMarkNotificationsRead(value: unknown): MarkNotificationsReadRequest | null {
+  const result = MarkNotificationsReadRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const MarkNotificationsReadResponseSchema = named(
+  "MarkNotificationsReadResponse",
+  "How many notices stay unread (those newer than `upTo`).",
+  z.union([z.object({ ok: z.literal(true), unread: z.int() }), z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "invalid", "rate_limited"]) })]),
+);
+
+export const TestNotificationResponseSchema = named(
+  "TestNotificationResponse",
+  "A test notice was written to the signed-in account.",
+  z.union([z.object({ ok: z.literal(true) }), z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "rate_limited"]) })]),
+);
+
 // ---- Errors any route may answer
 
 export const RateLimitedSchema = named(
@@ -597,4 +653,8 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof SubmitReportRequestSchema>, SubmitReportRequest>>,
   Expect<Same<z.infer<typeof SubmitReportResponseSchema>, SubmitReportResponse>>,
   Expect<Same<z.infer<typeof ReportSeatsResponseSchema>, ReportSeatsResponse>>,
+  Expect<Same<z.infer<typeof NotificationsResponseSchema>, NotificationsResponse>>,
+  Expect<Same<z.infer<typeof MarkNotificationsReadRequestSchema>, MarkNotificationsReadRequest>>,
+  Expect<Same<z.infer<typeof MarkNotificationsReadResponseSchema>, MarkNotificationsReadResponse>>,
+  Expect<Same<z.infer<typeof TestNotificationResponseSchema>, TestNotificationResponse>>,
 ];
