@@ -18,6 +18,7 @@ import { damageTaken } from "./modifiers.ts";
 import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { PATROL_SHIPS } from "./patrol.ts";
 import { removeStatus } from "./statuses.ts";
+import { recordShipStat, recordStat } from "./stats.ts";
 import { strikeSlots } from "./plans.ts";
 import { pruneFairyRings } from "./fairyRings.ts";
 import { refreshTitles } from "./titles.ts";
@@ -84,7 +85,12 @@ export function damage(
   const dealt = amount > 0 && !opts.unmodified ? damageTaken(state, player, amount) : amount;
   player.hp = Math.max(0, player.hp - dealt);
   const lost = before - player.hp;
-  if (lost > 0) logPrivate(state, player.id, "loseHp", { amount: lost });
+  if (lost > 0) {
+    logPrivate(state, player.id, "loseHp", { amount: lost });
+    recordStat(state, player, "hp_lost", lost);
+    const attacker = killer && killer.id !== player.id ? state.players.find((p) => p.id === killer.id) : undefined;
+    if (attacker) recordStat(state, attacker, "damage_dealt_to_crew", lost);
+  }
   if (player.hp === 0) killPlayer(state, player, cause, killer);
 }
 
@@ -97,7 +103,10 @@ export function heal(state: GameState, player: PlayerState, amount: number): voi
   const before = player.hp;
   player.hp = Math.min(player.maxHp, player.hp + Math.max(0, amount));
   const gained = player.hp - before;
-  if (gained > 0) logPrivate(state, player.id, "gainHp", { amount: gained });
+  if (gained > 0) {
+    logPrivate(state, player.id, "gainHp", { amount: gained });
+    recordStat(state, player, "hp_healed", gained);
+  }
 }
 
 /** Day-start healing: a living player regains `dailyHeal` HP, up to their max. */
@@ -129,6 +138,9 @@ export function withEndDeferred<T>(fn: () => T): T {
 export function killPlayer(state: GameState, player: PlayerState, cause: DeathCause, killer?: Readonly<PlayerState>): void {
   if (!player.alive) return;
   player.alive = false;
+  recordShipStat(state, "total_deaths");
+  const attacker = killer && killer.id !== player.id ? state.players.find((p) => p.id === killer.id) : undefined;
+  if (attacker) recordStat(state, attacker, player.role === "human" ? "humans_killed" : "mush_killed");
   removeStatus(player, "guardian");
   removeStatus(player, "nimble");
   removeStatus(player, "ninja");

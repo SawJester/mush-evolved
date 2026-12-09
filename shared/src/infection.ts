@@ -12,6 +12,7 @@ import { contaminated, contaminationCapacity } from "./modifiers.ts";
 import { rollFloat, rollShuffle, type HasRng } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
 import { hasImmunityTrait, isImmune, removeStatus } from "./statuses.ts";
+import { recordShipStat, recordStat } from "./stats.ts";
 import { MUSH_CHANNEL, type GameState, type PlayerId, type PlayerState } from "./types.ts";
 
 /**
@@ -32,8 +33,11 @@ export function contaminate(state: GameState, human: PlayerState, amount = 1, gi
   }
   if (level >= capacity) {
     // Split among the Mush who were Mush before this conversion, so before `convert`.
-    const converter = giverBody(state, givers[Math.min(amount - 1, Math.max(0, capacity - before - 1))]);
+    const converterMind = givers[Math.min(amount - 1, Math.max(0, capacity - before - 1))];
+    const converter = giverBody(state, converterMind);
     grantGlorySplit(state, "NEW_MUSH", state.players.filter((p) => p.role === "mush"), converter);
+    const converterStatBody = converterMind === undefined ? undefined : state.players.find((p) => p.id === bodyOf(state, converterMind));
+    if (converterStatBody) recordStat(state, converterStatBody, "conversions");
     convert(state, human);
     tellMush(state, "mushConverted", { name: human.character });
   } else {
@@ -103,6 +107,7 @@ export function contaminationSeenBy(state: Readonly<GameState>, viewer: Readonly
 export function convert(state: GameState, player: PlayerState): void {
   player.role = "mush";
   player.alpha = false;
+  recordShipStat(state, "total_conversions");
   player.satiety = 0;
   player.satietyZeroSince = state.cycle; // shown on the satiety card; Mush never get hungry
   delete state.contamination[player.id];
@@ -120,6 +125,7 @@ export function cure(state: GameState, player: PlayerState): boolean {
   if (player.role === "mush") {
     player.role = "human";
     player.alpha = false;
+    recordShipStat(state, "total_mush_cured");
     player.spores = 0;
     player.mushSkills = [];
     delete player.convertedNotice; // its goal no longer holds

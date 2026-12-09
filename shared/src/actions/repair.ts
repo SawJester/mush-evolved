@@ -7,6 +7,7 @@ import { canReachItem, isWorking } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { removeStatus } from "../statuses.ts";
 import { repairEquipment } from "../gravity.ts";
+import { recordStat } from "../stats.ts";
 import type { DoorId, GameState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
 export type RepairActionData =
@@ -81,6 +82,7 @@ export class RepairAction extends Action<RepairActionData> {
       delete item.broken;
       removeStatus(player, "genius");
       grantGlory(state, "REPAIR", player.id);
+      recordStat(state, player, "repairs_completed");
       logPublic(state, player.room, "itemRepaired", { name: player.character, item: item.type });
       return;
     }
@@ -88,6 +90,7 @@ export class RepairAction extends Action<RepairActionData> {
       repairDoor(state, target.door);
       removeStatus(player, "genius");
       grantGlory(state, "REPAIR", player.id);
+      recordStat(state, player, "repairs_completed");
       logPublic(state, player.room, "doorRepaired", { name: player.character, room: doorOtherRoom(target.door, player.room)! });
       return;
     }
@@ -95,6 +98,7 @@ export class RepairAction extends Action<RepairActionData> {
     repairEquipment(state, equipment);
     removeStatus(player, "genius");
     grantGlory(state, "REPAIR", player.id);
+    recordStat(state, player, "repairs_completed");
     logPublic(state, player.room, "repaired", { name: player.character, equipment: equipment.type });
   }
 

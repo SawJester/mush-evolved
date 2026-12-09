@@ -5,6 +5,7 @@ import { becameDirty, sporesPerDay } from "../modifiers.ts";
 import { RESEARCH_COMPLETE } from "../research.ts";
 import { hasSkill } from "../skills.ts";
 import { addStatus } from "../statuses.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ExtractSporeActionData = { type: "extract_spore" };
@@ -48,6 +49,7 @@ export class ExtractSporeAction extends Action<ExtractSporeActionData> {
     if (freeExtraction(player)) player.fertileToday = true;
     player.spores += state.config.spores.effect.spores;
     state.sporesToday += state.config.spores.effect.spores;
+    recordStat(state, player, "spores_extracted", state.config.spores.effect.spores);
     grantGlory(state, "SPORE_EXTRACTED", player.id);
     const wasDirty = player.statuses.includes("dirty");
     addStatus(player, "dirty");

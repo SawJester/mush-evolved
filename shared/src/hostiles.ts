@@ -5,6 +5,7 @@
 
 import { neronAnnounce } from "./chat.ts";
 import { logPublic, withoutActor } from "./log.ts";
+import { recordStat } from "./stats.ts";
 import { rollInt } from "./rng.ts";
 import { coldBloodDeath } from "./modifiers/skills/cold_blood.ts";
 import { HOSTILE_ID_PREFIX, hostileWho, type HostileNpc, type HostileState } from "./hostiles/hostile.ts";
@@ -97,10 +98,11 @@ export function giveHostileItem(state: GameState, hostile: Readonly<HostileState
  * The one way a hostile's HP goes down. Floors at 0; at 0 it dies: it is removed, what it held lands on its room's
  * floor (owner, 2026-12-06: no log line of its own), its death is public in its room, and its kind's `onDeath` runs. Mutates a state the caller already cloned.
  */
-export function damageHostile(state: GameState, hostile: HostileState, amount: number): void {
+export function damageHostile(state: GameState, hostile: HostileState, amount: number, killer?: PlayerState): void {
   if (!state.hostiles.includes(hostile) || amount <= 0) return;
   hostile.hp = Math.max(0, hostile.hp - amount);
   if (hostile.hp > 0) return;
+  if (killer) recordStat(state, killer, "hostiles_killed");
   for (const item of hostileItems(state, hostile)) item.at = { kind: "room", id: hostile.room };
   state.hostiles = state.hostiles.filter((h) => h !== hostile);
   logPublic(state, hostile.room, "hostileDied", hostileWho(hostile));

@@ -111,17 +111,17 @@ export class AttackAction extends Action<AttackActionData> {
       }
       for (const h of hostiles) {
         const hit = roll(state, range);
-        damageHostile(state, h, outcome.critical ? hit : hostileCombatDamage(state, h, hit));
+        damageHostile(state, h, outcome.critical ? hit : hostileCombatDamage(state, h, hit), player);
       }
     } else if (hostile) {
       logPublic(state, player.room, "attackedHostile", { name: player.character, ...hostileWho(hostile), item: type });
-      if (effects?.instantKill === "target") damageHostile(state, hostile, hostile.hp);
+      if (effects?.instantKill === "target") damageHostile(state, hostile, hostile.hp, player);
       else {
         // Its Plastenite Armor takes some off, but not off a critical hit, as for a player.
         // A Mush vermin takes the Natamy rifle's `mushDamage`, as a Mush does (owner, 2026-12-08).
         const range = hostile.mush && stats.mushDamage ? stats.mushDamage : stats.damage;
         const hit = roll(state, adjustedDamageRange(range, effects));
-        damageHostile(state, hostile, outcome.critical ? hit : hostileCombatDamage(state, hostile, hit));
+        damageHostile(state, hostile, outcome.critical ? hit : hostileCombatDamage(state, hostile, hit), player);
       }
     } else {
       victim = state.players.find((o) => o.id === (target as { target: string }).target)!; // checked, so it exists
@@ -157,7 +157,7 @@ export class AttackAction extends Action<AttackActionData> {
     const victim = "target" in target && !hostile ? state.players.find((o) => o.id === target.target)! : undefined;
     if (hostile) {
       logPublic(state, player.room, "attackMissedHostile", { name: player.character, ...hostileWho(hostile), item: type });
-      if (outcome.effects?.instantKill === "target") damageHostile(state, hostile, hostile.hp);
+      if (outcome.effects?.instantKill === "target") damageHostile(state, hostile, hostile.hp, player);
     } else if (victim) {
       logPublic(state, player.room, outcome.log, { name: player.character, target: victim.character, item: type });
       if (outcome.effects?.instantKill === "target") damage(state, victim, victim.hp, "assassinated", player);

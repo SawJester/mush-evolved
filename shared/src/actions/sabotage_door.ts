@@ -3,6 +3,7 @@ import { Action, type ActionVisibility, isString } from "./action.ts";
 import { breakDoor, doorOtherRoom, doorsOf } from "../doors.ts";
 import { logCovert } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { DoorId, GameState, PlayerState } from "../types.ts";
 
 export type SabotageDoorActionData = { type: "sabotage_door"; door: DoorId };
@@ -46,6 +47,7 @@ export class SabotageDoorAction extends Action<SabotageDoorActionData> {
     if (!player.doormanToday) player.doormanToday = true;
     breakDoor(state, target.door);
     grantGlory(state, "DOOR_SABOTAGE", player.id);
+    recordStat(state, player, "sabotages");
     logCovert(state, player.id, "doorSabotaged", { name: player.character, room: doorOtherRoom(target.door, player.room)! });
   }
 }

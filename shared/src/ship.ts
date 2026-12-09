@@ -10,6 +10,7 @@ import { damage } from "./death.ts";
 import { hullLostGlory } from "./glory.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { rollFloat, rollInt } from "./rng.ts";
+import { recordShipMin, recordShipStat } from "./stats.ts";
 import type { DeepReadonly, GameConfig, GameState, PlayerView, ShipResources } from "./types.ts";
 
 export const PLASMA_SHIELD = "PLASMA_SHIELD";
@@ -58,6 +59,7 @@ export function rollOxygenSaved(state: GameState): boolean {
 export function burnOxygen(state: GameState, oxygenSaved = false): void {
   if (shipInvincible(state)) return;
   if (state.ship.oxygen === 0) {
+    recordShipStat(state, "cycles_at_zero_oxygen");
     const living = state.players.filter((p) => p.alive);
     if (living.length > 0) {
       const i = rollInt(state, living.length);
@@ -78,6 +80,7 @@ export function burnOxygen(state: GameState, oxygenSaved = false): void {
 export function loseOxygen(state: GameState, amount: number): void {
   const floor = state.preselection ? Math.min(state.config.ship.oxygen.preselectionFloor, state.ship.oxygen) : 0;
   state.ship.oxygen = Math.max(floor, state.ship.oxygen - amount);
+  recordShipMin(state, "lowest_oxygen_reached", state.ship.oxygen);
 }
 
 /** The percent of a hit the shield takes: none while BIOS has it off or the emitter is broken, more once the Plasma Shield project is done. */
@@ -101,6 +104,9 @@ export function damageShip(state: GameState, amount: number): void {
   ship.plasmaShield -= toShield;
   const before = ship.hull;
   ship.hull = Math.max(0, ship.hull - (effective - toShield));
-  hullLostGlory(state, before - ship.hull);
+  const hullLost = before - ship.hull;
+  hullLostGlory(state, hullLost);
+  if (hullLost > 0) recordShipStat(state, "hull_lost_total", hullLost);
+  recordShipMin(state, "lowest_hull_reached", ship.hull);
   if (toShield > 0 && ship.plasmaShield === 0) neronAnnounce(state, "shieldBreach");
 }

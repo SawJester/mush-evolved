@@ -4,6 +4,7 @@ import { hasSkill } from "../skills.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { gainMorale } from "../adjustStats.ts";
 import { calmDisorder } from "../diseases.ts";
+import { recordStat } from "../stats.ts";
 
 export type ComfortActionData = { type: "comfort"; target: string };
 
@@ -38,6 +39,7 @@ export class ComfortAction extends Action<ComfortActionData> {
     const comforted = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     calmDisorder(state, comforted);
     gainMorale(state, comforted, state.config.comfort.morale);
+    recordStat(state, player, "comforts_given");
     logPublic(state, player.room, "comforted", { name: player.character, target: comforted.character });
   }
 }

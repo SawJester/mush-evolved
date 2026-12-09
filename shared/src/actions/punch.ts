@@ -51,7 +51,7 @@ export class PunchAction extends Action<PunchActionData> {
     const hostile = hostileHere(state, player, target.target);
     if (hostile) {
       logPublic(state, player.room, crit ? "punchCritHostile" : "punchedHostile", { name: player.character, ...hostileWho(hostile) });
-      damageHostile(state, hostile, crit ? hit : hostileCombatDamage(state, hostile, hit)); // its Plastenite Armor, but not on a crit
+      damageHostile(state, hostile, crit ? hit : hostileCombatDamage(state, hostile, hit), player); // its Plastenite Armor, but not on a crit
       hostileAttacked(state, hostile.id, player, true);
       return;
     }

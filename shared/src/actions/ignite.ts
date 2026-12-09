@@ -4,6 +4,7 @@ import { logSecret } from "../log.ts";
 import { offShip } from "../patrol.ts";
 import { compelledToBurn } from "../modifiers.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type IgniteActionData = { type: "ignite" };
@@ -38,6 +39,7 @@ export class IgniteAction extends Action<IgniteActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     state.pendingFires.push(player.room);
+    recordStat(state, player, "fires_started");
     // A Mush's fire earns them glory when it catches, and for each fire it spreads to (fire.ts `startFire`, #545).
     if (player.role === "mush") state.fireBy[player.room] = player.mind;
     else delete state.fireBy[player.room];

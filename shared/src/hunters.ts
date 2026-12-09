@@ -24,6 +24,7 @@ import { projectActive } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
 import { roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
 import { damageShip, plasmaShieldActive } from "./ship.ts";
+import { recordShipStat } from "./stats.ts";
 import { type DebrisTable, type DeepReadonly, type GameState, HUNTER_TYPES, type Hunter, type HunterTarget, type HunterType, type PlayerState } from "./types.ts";
 import { endGame } from "./victory.ts";
 
@@ -44,6 +45,7 @@ export function startHunters(state: GameState): void {
   state.hunters.points = Math.max(0, state.config.hunters.points.start - count * state.config.hunters.types.hunter.cost);
   if (count <= 0) return;
   for (let i = 0; i < count; i++) state.hunters.list.push(newHunter(state, "hunter"));
+  recordShipStat(state, "hunters_arrived", count);
   neronAnnounce(state, "hunterWave", { count });
 }
 
@@ -83,12 +85,17 @@ export const shootingHunters = (state: Readonly<GameState>): number => state.hun
  * Takes `amount`, less the hunter's armor (the D1000's 1), off its hp; at 0 it is destroyed (removed) and leaves debris
  * in space, with any loot it holds (a pirate ship's). Returns whether it was. Mutates a state the caller already cloned.
  */
-export function damageHunter(state: GameState, id: string, amount: number): boolean {
+export function damageHunter(state: GameState, id: string, amount: number, byPlayer = false): boolean {
   const hunter = state.hunters.list.find((h) => h.id === id);
   if (!hunter) return false;
   hunter.hp = Math.max(0, hunter.hp - Math.max(0, amount - state.config.hunters.types[hunter.type].armor));
   if (hunter.hp > 0) return false;
   state.hunters.list = state.hunters.list.filter((h) => h.id !== id);
+  if (hunter.type === "asteroid") {
+    if (!byPlayer) recordShipStat(state, "asteroids_destroyed");
+  } else {
+    recordShipStat(state, "hunters_destroyed");
+  }
   dropDebris(state, state.config.hunters.types[hunter.type].debris);
   // A pirate ship's loot floats free too, for patrol ships to scrap (owner, 2026-12-06).
   if (hunter.loot) state.space.push(...hunter.loot);
@@ -155,6 +162,7 @@ function huntersAct(state: GameState): void {
     if (!state.hunters.list.some((h) => h.id === hunter.id)) continue;
     if (crewGone(state, hunter)) {
       state.hunters.list = state.hunters.list.filter((h) => h.id !== hunter.id);
+      recordShipStat(state, "hunters_escaped");
       neronAnnounce(state, "pirateShipLeft");
       continue;
     }
@@ -219,6 +227,7 @@ function hunterAction(state: GameState, hunter: Hunter): void {
  */
 function asteroidImpact(state: GameState, asteroid: Hunter): void {
   state.hunters.list = state.hunters.list.filter((h) => h.id !== asteroid.id);
+  recordShipStat(state, "asteroids_hit");
   damageShip(state, asteroid.hp);
   dropDebris(state, state.config.hunters.types.asteroid.debris);
   neronAnnounce(state, "asteroidImpact");
@@ -271,6 +280,7 @@ export function destroyPatrolShip(state: GameState, ship: PatrolShip, key: "patr
   const shipState = state.patrolShips[ship.id]!;
   shipState.destroyed = true;
   shipState.armor = 0;
+  recordShipStat(state, "patrol_ships_lost");
   retargetHunters(state, ship, null);
   neronAnnounce(state, key, { room: ship.id });
   for (const p of state.players) if (p.alive && p.room === ship.id) killPlayer(state, p, key === "patrolLost" ? "abandoned" : "space_battle");
@@ -323,7 +333,12 @@ function spawnWave(state: GameState, day: number): void {
   if (shrinkChance > 0) {
     if (rollFloat(state) < shrinkChance) size -= Math.floor(wave.length * state.config.spaceTactics.shrink);
   }
-  for (const type of wave.slice(0, size)) hunters.list.push(newHunter(state, type));
+  const spawned = wave.slice(0, size);
+  for (const type of spawned) hunters.list.push(newHunter(state, type));
+  const asteroids = spawned.filter((t) => t === "asteroid").length;
+  const nonAsteroids = spawned.length - asteroids;
+  if (nonAsteroids > 0) recordShipStat(state, "hunters_arrived", nonAsteroids);
+  if (asteroids > 0) recordShipStat(state, "asteroids_arrived", asteroids);
   neronAnnounce(state, "hunterWave", { count: size });
 }
 
@@ -340,6 +355,11 @@ export function huntersFollow(state: GameState): void {
   const count = Math.ceil(followingHuntersShare(state.config.hunters.followShare, state) * share.length);
   const kept = new Set([...list.filter((h) => types[h.type].follows === "all"), ...rollShuffle(state, share).slice(0, count)]);
   state.hunters.list = list.filter((h) => kept.has(h));
+  const escaped = list.filter((h) => !kept.has(h));
+  const asteroidsEscaped = escaped.filter((h) => h.type === "asteroid").length;
+  const huntersEscaped = escaped.length - asteroidsEscaped;
+  if (huntersEscaped > 0) recordShipStat(state, "hunters_escaped", huntersEscaped);
+  if (asteroidsEscaped > 0) recordShipStat(state, "asteroids_escaped", asteroidsEscaped);
   for (const hunter of state.hunters.list) {
     hunter.target = null;
     hunter.hitChance = types[hunter.type].hitChance;

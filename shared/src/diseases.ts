@@ -8,6 +8,7 @@ import { updateMaxValues } from "./adjustStats.ts";
 import { hasSkill } from "./skills.ts";
 import { soil } from "./dirt.ts";
 import { logPrivate, logPublic } from "./log.ts";
+import { recordStat } from "./stats.ts";
 
 export interface DiseaseTracker {
   name: StatusId;
@@ -123,6 +124,7 @@ function catchDisease(state: GameState, player: PlayerState, name: StatusId): vo
     player.modifiers.push(name);
     skillPicked(state, player, name);
     addStatus(player, name);
+    recordStat(state, player, "injuries_sustained");
     // An injury lasts until surgery, unless its stats give it a duration (Stiff Neck, owner 2026-11-20).
     const stats = diseaseStats(state, name);
     if (stats?.durationMin !== undefined) {
@@ -137,6 +139,7 @@ function catchDisease(state: GameState, player: PlayerState, name: StatusId): vo
       // Disorders last forever (owner, 2026-11-25); a Shrink's Comfort only calms one for a while (`calmDisorder`).
       player.modifiers.push(name);
       addStatus(player, name);
+      recordStat(state, player, "disorders_gained");
       player.diseaseTrackers.push({ name, duration: 99, resistance: 8, complete: false, forever: true });
       updateMaxValues(state, player);
       return;
@@ -144,6 +147,7 @@ function catchDisease(state: GameState, player: PlayerState, name: StatusId): vo
     player.modifiers.push(name);
     skillPicked(state, player, name);
     addStatus(player, name);
+    if (state.config.diseases.allDiseases.includes(name)) recordStat(state, player, "diseases_caught");
     const stats = diseaseStats(state, name);
     const duration = roll(state, [stats?.durationMin || 1, stats?.durationMax || 2]);
 
@@ -195,7 +199,9 @@ export function treatDisease(state: GameState, player: PlayerState, name: Status
     if(!player.modifiers.includes(name)){
         return;
     }
-    addStatus(player, treatedStatus(name));
+    const status = treatedStatus(name);
+    if (!player.statuses.includes(status)) recordStat(state, player, "diseases_treated");
+    addStatus(player, status);
 }
 
 /** Whether the player's disorder `name` is calmed right now (a Shrink's Comfort), so it does nothing. */

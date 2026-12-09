@@ -1,6 +1,6 @@
-// Stats change only through recordStat (shared/src/stats.ts, #565): that is where the ended and unclaimed guards and
-// sparse-map convention are kept. This scans the rules source for any other write to `.stats`. mind.ts moves the field
-// by name (`swapFields`), which is not a write this sees.
+// Stats change only through stats.ts (#564, #565, #566): that is where the ended and unclaimed guards and
+// sparse-map convention are kept. This scans the rules source for any other write to `.stats` or `.shipStats`.
+// mind.ts moves `stats` by name (`swapFields`), which is not a write this sees.
 // It lives in tools because shared tests may not touch the filesystem.
 
 import { readFileSync, readdirSync } from "node:fs";
@@ -9,8 +9,8 @@ import { describe, expect, it } from "vitest";
 
 const SHARED = resolve(import.meta.dirname, "../../../shared/src");
 
-/** A stats lvalue: `.stats` with any member or index after it. */
-const TARGET = String.raw`\.stats\b[\w.?!\[\]"']*`;
+/** A stats lvalue: `.stats` or `.shipStats` with any member or index after it. */
+const TARGET = String.raw`\.(?:stats|shipStats)\b[\w.?!\[\]"']*`;
 const WRITE = [
   new RegExp(`${TARGET}\\s*(?:[-+*/%]|\\?\\?|\\|\\||&&)?=(?![=>])`), // =, +=, ??=, …
   new RegExp(`${TARGET}\\s*(?:\\+\\+|--)`), // p.stats.placeholder++
@@ -33,13 +33,17 @@ describe("stats writes", () => {
   it("catches the write forms it looks for, and not reads", () => {
     for (const line of [
       "p.stats = {};",
-      "p.stats.placeholder = 1;",
+      "p.stats.rooms_moved = 1;",
       "player.stats[stat] += 1;",
-      "p.stats.placeholder++;",
-      "++p.stats.placeholder;",
-      "delete p.stats.placeholder;",
-      "p.stats.placeholder ??= 0;",
+      "p.stats.rooms_moved++;",
+      "++p.stats.rooms_moved;",
+      "delete p.stats.rooms_moved;",
+      "p.stats.rooms_moved ??= 0;",
       "Object.assign(p.stats, other);",
+      "state.shipStats = {};",
+      "state.shipStats.total_cycles = 1;",
+      "state.shipStats[stat] += 1;",
+      "state.shipStats.total_deaths++;",
     ])
       expect(isWrite(line), line).toBe(true);
     for (const line of [

@@ -21,6 +21,7 @@ import { logPrivate, logPublic } from "./log.ts";
 import { takesWorstDamage } from "./modifiers.ts";
 import { projectActive } from "./projects.ts";
 import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
+import { recordShipStat } from "./stats.ts";
 import type { DeepReadonly, Equipment, GameConfig, GameState, ItemState, PlayerId, PlayerState, RoomId } from "./types.ts";
 
 /** The built incidents. */
@@ -223,7 +224,10 @@ export function incidentsCycle(state: GameState, day: number): void {
     if (menu.length === 0) return;
     const id = menu[rollWeighted(state, menu.map((m) => catalog[m].weight))]!;
     state.incidentPoints -= catalog[id].cost;
-    if (!prevented) INCIDENTS[id].apply(state, spending);
+    if (!prevented) {
+      recordShipStat(state, "incidents_occurred");
+      INCIDENTS[id].apply(state, spending);
+    }
     else if (!announced) {
       announced = true;
       neronAnnounce(state, "bricBrocPrevented");

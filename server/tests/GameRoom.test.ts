@@ -333,12 +333,14 @@ describe("GameRoom chat", () => {
       expect(lastMsg(a)).toMatchObject({ type: "ack", id: "r-long", error: "message_too_long" });
       const game = gameOf(room);
       const healthy = game.players.find((p) => p.id === "p0")!;
+      const prevShipStats = { ...game.shipStats };
       const teeth = structuredClone(healthy);
       addDisease(game, teeth, "missing_teeth_injury");
       game.players = game.players.map((p) => (p.id === "p0" ? teeth : p));
       await send(room, a, { type: "createThread", name: "Plans", text: "TFVSDL", reqId: "r-teeth" });
       expect(lastMsg(a)).toMatchObject({ type: "ack", id: "r-teeth", error: "empty_message" });
       game.players = game.players.map((p) => (p.id === "p0" ? healthy : p));
+      game.shipStats = prevShipStats;
       expect(gameOf(room).threads).toEqual([]);
       expect([...storage.data.keys()].some((k) => k.startsWith("input:"))).toBe(false);
 

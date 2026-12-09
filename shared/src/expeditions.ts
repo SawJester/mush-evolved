@@ -63,6 +63,7 @@ import { projectActive, projectDone } from "./projects.ts";
 import { combatDamage, itemLost } from "./modifiers.ts";
 import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
 import { shipMax } from "./ship.ts";
+import { recordShipStat, recordStat } from "./stats.ts";
 import { hasSkill } from "./skills.ts";
 import type { ActiveExpedition, CreatureLoot, ExpeditionEvent, ExpeditionEventRule, ExpeditionReport, GameState, ItemState, Planet, PlayerId, PlayerState } from "./types.ts";
 
@@ -227,7 +228,9 @@ export function runExpedition(state: GameState, launcher: PlayerState, ship?: Pa
   state.expeditions.push(report);
   for (const p of crew) endPushToLeave(state, p);
   // Each member as they set out, any role (#544).
+  recordShipStat(state, "expeditions_launched");
   for (const p of crew) {
+    recordStat(state, p, "expeditions_joined");
     grantGlory(state, "EXPEDITION", p.id);
     grantGlory(state, "EXPLORATOR", p.id); // #548: Hua's
   }
@@ -288,6 +291,8 @@ export function expeditionStep(state: GameState): void {
   const ctx: Ctx = { state, crew: members(), carried: away.carried, report, planet, redraw: false };
   if (planet) {
     const sector = planet.sectors[away.sectors.shift()!]!;
+    recordShipStat(state, "ship_sectors_explored");
+    for (const p of members()) if (withCrew(state, p)) recordStat(state, p, "sectors_explored");
     const event = resolve(ctx, sector.tag, rules.events[sector.tag] ?? []);
     // A Traitor's Sabotage covers this one sector (owner, 2026-11-17).
     away.sabotageNext = false;
@@ -337,6 +342,8 @@ function returnExpedition(state: GameState): void {
   const report = state.expeditions.find((r) => r.id === away.report)!;
   const craft = expeditionCraft(state);
   const ship = away.ship === null ? undefined : patrolShip(away.ship);
+  const back = report.members.some((id) => withCrew(state, state.players.find((p) => p.id === id)!));
+  if (!back) recordShipStat(state, "expeditions_lost_or_stranded");
   deliver(state, away, report);
   state.expedition = null;
   // Back aboard the docked Icarus (owner, 2026-12-01): the crew stays boarded, so a member who went quiet still goes
@@ -493,8 +500,10 @@ export function abandonExpedition(state: GameState): void {
     const report = state.expeditions.find((r) => r.id === away.report);
     const craft = expeditionCraft(state);
     state.expedition = null;
+    recordShipStat(state, "expeditions_lost_or_stranded");
     if (!away.ship) {
       state.icarusLost = true;
+      recordShipStat(state, "icarus_lost");
       if (report) neronAnnounce(state, "icarusLost", { planet: report.planet });
     }
     for (const p of state.players) {
@@ -518,9 +527,11 @@ function strandCrew(state: GameState): void {
   }
   const craft = expeditionCraft(state);
   state.expedition = null;
+  recordShipStat(state, "expeditions_lost_or_stranded");
   // Its pilot's death loses a patrol ship, with its own NERON line (death.ts).
   if (!away.ship) {
     state.icarusLost = true;
+    recordShipStat(state, "icarus_lost");
     neronAnnounce(state, "icarusLost", { planet: report.planet });
   }
   for (const id of report.members) {

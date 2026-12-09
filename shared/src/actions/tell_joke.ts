@@ -2,6 +2,7 @@ import { Action, AT_CAPACITY, peopleHere, isString, type ActionTag } from "./act
 import { hearJoke, MAX_JOKE_LENGTH, newJokeId, type Joke } from "../jokes.ts";
 import { logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type TellJokeActionData = { type: "tell_joke"; target: string; text: string };
@@ -40,6 +41,7 @@ export class TellJokeAction extends Action<TellJokeActionData> {
   override apply(state: GameState, player: PlayerState, action: TellJokeActionData): void {
     const listener = state.players.find((o) => o.id === action.target)!; // checked, so it exists
     player.jokeToldToday = true;
+    recordStat(state, player, "jokes_told");
     const joke: Joke = { id: newJokeId(state), text: action.text, heard: [player.id], retellers: [] };
     state.jokes.push(joke);
     logPublic(state, player.room, "toldJoke", { name: player.character, target: listener.character });

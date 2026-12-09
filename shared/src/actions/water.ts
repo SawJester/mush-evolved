@@ -2,6 +2,7 @@ import { Action, type ActionCost, isString } from "./action.ts";
 import { isPlanted, paidWithGardenPoint } from "../botany.ts";
 import { canReachItem } from "../items.ts";
 import { logPublic } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
 export type WaterActionData = { type: "water"; item: string };
@@ -38,6 +39,7 @@ export class WaterAction extends Action<WaterActionData> {
   override apply(state: GameState, player: PlayerState, target: WaterActionData): void {
     const pot = state.items.find((i) => i.id === target.item)!;
     if (isPlanted(pot)) pot.plant.thirst = 0;
+    recordStat(state, player, "plants_watered");
     if (pot.owner === undefined) pot.owner = player.id;
     if (pot.customName) logPublic(state, player.room, "wateredNamedPlant", { name: player.character, plant: pot.customName });
     else logPublic(state, player.room, "wateredPlant", { name: player.character, item: pot.plant!.species });

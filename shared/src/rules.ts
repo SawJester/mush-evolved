@@ -56,6 +56,7 @@ import { isCurseId, withoutCurses } from "./curses.ts";
 import { coupCycle } from "./coup.ts";
 import { inactivityCycle, isInactive, markSeen } from "./inactivity.ts";
 import { emptyResources } from "./resources.ts";
+import { recordStat } from "./stats.ts";
 import { hasSkill } from "./skills.ts";
 import { soil } from "./dirt.ts";
 import { type HasRng, rollFloat, rollInt, rollWeighted, shuffle, streamFor } from "./rng.ts";
@@ -269,6 +270,7 @@ export function createGame(
     launchKeys: noLaunchKeys(),
     launched: null,
     comms: newComms(config),
+    shipStats: {},
     now: 0,
   };
   // Mark equipment that starts the game broken (`config.startBrokenEquipment`), silently without a NERON breakdown announcement.
@@ -569,9 +571,13 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   const injuryChance = def.injuryChanceMods(next, actor, action);
   if (def.timed && action.type !== "lie_down") getUp(actor);
   next.apSpentToday += apCounted(next, actor, def, action, cost);
+  const moveMp = action.type === "move" ? movementRules(next, actor).mpPerMove : cost.mp;
   actor.ap -= cost.ap;
   actor.mp -= cost.mp;
   if (cost.paidBy) actor.resources[cost.paidBy] -= 1;
+  recordStat(next, actor, "ap_spent", cost.ap);
+  recordStat(next, actor, "mp_spent", moveMp);
+  if (action.type !== "ready" && action.type !== "access") recordStat(next, actor, "actions_performed");
   const room = actor.room;
   // Checked before `run()` so actions like `take` still see the item was on the room's shelf/floor (#473).
   const triggersTrap = willTriggerRoomTrap(next, actor, action);
@@ -581,6 +587,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
       def.recordOutcome(next, actor, succeeded);
       if (succeeded) def.apply(next, actor, action, cost);
       else {
+        recordStat(next, actor, "actions_failed");
         def.fail(next, actor, action);
         actionFailed(next, actor, cost.ap);
       }
@@ -743,6 +750,10 @@ function advanceCycle(state: GameState, at?: number): void {
     if (p.alive && isInactive(p) && (p.lyingIn !== undefined || p.modifiers.includes("lying_down"))) getUp(p);
   }
   for (const p of state.players) {
+    if (p.alive) {
+      recordStat(state, p, "cycles_survived");
+      if (p.lyingIn !== undefined || p.modifiers.includes("lying_down")) recordStat(state, p, "cycles_slept");
+    }
     changeAP(state, p, apRefill(state, p));
     changeMP(state, p, mpGain(state, p));
     p.ready = false;
@@ -1113,6 +1124,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
             stats: clone(stats),
           }))
         : null,
+    shipStats: state.phase === "ended" ? clone(state.shipStats) : null,
     rooms: state.config.rooms,
     inventory: blind ? [] : itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(state, item, you)),
     inventorySlots: inventorySlots(state, you),

@@ -6,6 +6,7 @@ import { logPrivate } from "../log.ts";
 import { hitMerchant, merchantInSpace, merchantsInSpace } from "../merchants.ts";
 import { commandId, onPlanet, patrolBlasterBonus, shipAboard, type PatrolShip } from "../patrol.ts";
 import { roll } from "../rng.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 /** `hunter`: a hunter's id, or a merchant's signal id (`signal-3`; owner, 2026-11-21). */
@@ -66,7 +67,9 @@ export class PatrolAttackAction extends Action<PatrolAttackActionData> {
       else logPrivate(state, player.id, "merchantHit", { merchant, damage: amount });
       return;
     }
-    if (damageHunter(state, target.hunter, amount)) {
+    const isAsteroid = state.hunters.list.find((h) => h.id === target.hunter)?.type === "asteroid";
+    if (damageHunter(state, target.hunter, amount, true)) {
+      recordStat(state, player, isAsteroid ? "asteroids_destroyed" : "hunters_killed");
       logPrivate(state, player.id, "patrolKill");
       grantGlory(state, "DAEDALUS_DEFENDER", player.id); // #544
       grantGlory(state, "HUNTER_NEMESIS", player.id); // #548: Roland's

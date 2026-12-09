@@ -3,6 +3,7 @@ import { equipmentHere } from "../equipment.ts";
 import { FUEL_CAPSULE_ITEM } from "../itemIds.ts";
 import { hasSpace, produceItem } from "../items.ts";
 import { logSecret } from "../log.ts";
+import { recordShipMin } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type TakeFuelActionData = { type: "take_fuel"; equipment: string };
@@ -43,6 +44,7 @@ export class TakeFuelAction extends Action<TakeFuelActionData> {
 
   override apply(state: GameState, player: PlayerState, _target: TakeFuelActionData): void {
     state.ship.fuel -= 1;
+    recordShipMin(state, "lowest_fuel_reached", state.ship.fuel);
     produceItem(state, player, FUEL_CAPSULE_ITEM);
     logSecret(state, player.id, "tookFuel", { name: player.character });
   }

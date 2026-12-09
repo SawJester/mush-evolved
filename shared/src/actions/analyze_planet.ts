@@ -2,6 +2,7 @@ import { Action, type ActionCost, isString } from "./action.ts";
 import { analysisSectors } from "../modifiers.ts";
 import { logPublic } from "../log.ts";
 import { astroTerminalsHere, pickSeekSector, planetsOf } from "../planets.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type AnalyzePlanetActionData = { type: "analyze_planet"; equipment: string; planet: string };
@@ -51,5 +52,6 @@ export class AnalyzePlanetAction extends Action<AnalyzePlanetActionData> {
       planet.sectors[index]!.known = true;
     }
     logPublic(state, player.room, "analyzedPlanet", { name: player.character, planet: planet.name });
+    recordStat(state, player, "planets_analyzed");
   }
 }

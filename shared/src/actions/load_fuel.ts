@@ -4,6 +4,7 @@ import { carriedCapsule, combustionLevel } from "./capsule.ts";
 import { FUEL_CAPSULE_ITEM } from "../itemIds.ts";
 import { removeItem } from "../items.ts";
 import { logSecret } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type LoadFuelActionData = { type: "load_fuel"; equipment: string };
@@ -46,6 +47,7 @@ export class LoadFuelAction extends Action<LoadFuelActionData> {
     const capsule = carriedCapsule(state, player, FUEL_CAPSULE_ITEM)!;
     removeItem(state, capsule.id);
     state.ship.combustion += 1;
+    recordStat(state, player, "fuel_injected");
     logSecret(state, player.id, "loadedFuel", { name: player.character, ...combustionLevel(state) });
   }
 }
