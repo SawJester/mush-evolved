@@ -1247,11 +1247,11 @@ export function normalizePatrolShip(raw: Partial<PatrolShip>): PatrolShip {
 
 export function normalizeRelayToken(raw: Partial<RelayToken>): RelayToken {
   const t = "RelayToken";
-  return stripUndefined<RelayToken>({ by: need(raw, "by", t), base: need(raw, "base", t), roll: need(raw, "roll", t), unpenalized: raw.unpenalized });
+  return stripUndefined<RelayToken>({ by: need(raw, "by", t), base: need(raw, "base", t), roll: need(raw, "roll", t), unpenalized: raw.unpenalized, flat: raw.flat });
 }
 
 export function normalizeSample(raw: Partial<Sample>): Sample {
-  return stripUndefined<Sample>({ ...normalizeRelayToken(raw), unpenalized: raw.unpenalized, contaminatedBy: raw.contaminatedBy });
+  return stripUndefined<Sample>({ ...normalizeRelayToken(raw), unpenalized: raw.unpenalized, flat: raw.flat, contaminatedBy: raw.contaminatedBy });
 }
 
 export function normalizeRelayPool(raw: Partial<RelayPool>): RelayPool {

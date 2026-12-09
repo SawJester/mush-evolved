@@ -338,6 +338,9 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   gunman: "full",
   // Scan for planets costs 1 AP less; remote analyses reveal 1 extra sector; +4 on its two NERON projects (owner, 2026-10-27).
   astrophysician: "full",
+  // While alive and aboard (not on a planet): NERON project contributions get the top of their range, projects/research CPU
+  // priority +1 more, Astronavigation priority a 33% chance of one more sector; the holder changes CPU priority any number of times (owner, 2026-12-08; bios.ts).
+  neron_only_friend: "full",
   // One extra camera item when picked and free install/uninstall of cameras (owner, 2026-10-27, modifiers/skills/paranoid.ts).
   paranoid: "full",
   // Search 1 AP cheaper (modifiers/skills/observant.ts) and a 25% chance per Observant to reveal a covert action in their room (owner, 2026-11-14, log.ts).

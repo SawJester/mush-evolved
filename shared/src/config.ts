@@ -104,9 +104,10 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
 
   //Actions
 
-  // Owner, 2026-11-21 (docs/plans/archive/bios-priority-lock.md): BIOS CPU priority effects (+1 sector for astronavigation, +1 tokenBase for projects/research).
+  // Owner, 2026-11-21 (docs/plans/archive/bios-priority-lock.md): BIOS CPU priority effects (+1 sector for astronavigation, a flat +1% per contribution for projects/research; flat since 2026-12-08).
   // NERON's mood (owner, 2026-12-05, #555; eMushpedia's NERON page): each announcement with mood lines is crazy 25% of the time while inhibited.
-  bios: { astroExtraSectors: 1, cpuPriorityBonus: 1, crazyChance: 0.25 },
+  // Owner, 2026-12-08: NERON's Only Friend aboard adds +1 more to the projects/research priority and a 33% chance of one more sector with astronavigation.
+  bios: { astroExtraSectors: 1, cpuPriorityBonus: 1, crazyChance: 0.25, friendCpuPriorityBonus: 1, friendAstroSectorChance: 0.33 },
   // Confirmed 2026-10-14: bonding, DTT, and STT cost 1 AP each; DTT and STT give each of the two 2 morale.
   // Owner, 2026-11-21: DTT has an independent 8% pregnancy chance per non-pregnant partner (all characters, human or Mush),
   // +1 extra spore if a Mush causes pregnancy in a human, and -2 morale to all living crew if a pregnant crewmember dies.

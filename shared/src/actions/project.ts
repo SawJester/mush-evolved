@@ -1,5 +1,5 @@
 import { Action, type ActionCost, isString } from "./action.ts";
-import { canWorkProject, cpuPriorityBonus } from "../bios.ts";
+import { canWorkProject, cpuPriorityBonus, neronFriendAboard } from "../bios.ts";
 import { equipmentHere } from "../equipment.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor, type ProjectId } from "../projects.ts";
 import { relayGainRange, rollRelayGain, touchRelay } from "../relay.ts";
@@ -57,18 +57,16 @@ export class ProjectAction extends Action<ProjectActionData> {
     // Genius (owner, 2026-11-05): the next project finishes at once, and the status is used up.
     const genius = player.statuses.includes("genius");
     if (genius) removeStatus(player, "genius");
-    const gain = genius
-      ? PROJECT_COMPLETE
-      : rollRelayGain(
-          state,
-          relayGainRange(
-            projectProgressConfig(state.config.project.progress, project),
-            player,
-            projectSkillsFor(project, player),
-            state.relay.projects[project],
-            cpuPriorityBonus(state, "projects"),
-          ),
-        );
+    // BIOS CPU priority adds a flat +1% per point after the roll (owner, 2026-12-08).
+    const range = relayGainRange(
+      projectProgressConfig(state.config.project.progress, project),
+      player,
+      projectSkillsFor(project, player),
+      state.relay.projects[project],
+      cpuPriorityBonus(state, "projects"),
+    );
+    // NERON's Only Friend aboard: every contribution gets the top of its range, streak penalty included (owner, 2026-12-08).
+    const gain = genius ? PROJECT_COMPLETE : neronFriendAboard(state) ? range.max : rollRelayGain(state, range);
     if (!genius) touchRelay(state.relay.projects, project, player.id);
     const progress = Math.min(PROJECT_COMPLETE, (state.projects[project] ?? 0) + gain);
     logPublic(state, player.room, progress >= PROJECT_COMPLETE ? "projectCompleted" : "projectWorked", { name: player.character, project, percent: progress });

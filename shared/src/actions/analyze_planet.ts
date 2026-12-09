@@ -1,5 +1,7 @@
 import { Action, type ActionCost, isString } from "./action.ts";
 import { analysisSectors } from "../modifiers.ts";
+import { friendAstroRolls } from "../bios.ts";
+import { rollFloat } from "../rng.ts";
 import { logPublic } from "../log.ts";
 import { astroTerminalsHere, pickSeekSector, planetsOf } from "../planets.ts";
 import type { GameState, PlayerState } from "../types.ts";
@@ -44,7 +46,9 @@ export class AnalyzePlanetAction extends Action<AnalyzePlanetActionData> {
   override apply(state: GameState, player: PlayerState, target: AnalyzePlanetActionData): void {
     const planet = planetsOf(state, player.id).find((p) => p.id === target.planet)!;
     const deep = state.navigation.orbit === planet.id ? state.config.astro.analyze.orbitExtraSectors : 0;
-    for (let i = analysisSectors(state, player) + deep; i > 0; i--) {
+    // NERON's Only Friend aboard with Astronavigation priority: a chance of one more sector (owner, 2026-12-08).
+    const friend = friendAstroRolls(state) && rollFloat(state) < state.config.bios.friendAstroSectorChance ? 1 : 0;
+    for (let i = analysisSectors(state, player) + deep + friend; i > 0; i--) {
       const [index, rng] = pickSeekSector(state.rng, planet);
       state.rng = rng;
       if (index === null) break;

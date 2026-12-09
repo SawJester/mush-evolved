@@ -74,7 +74,7 @@ export function addSample(state: GameState, player: Readonly<PlayerState>, resea
   const config = state.config.research;
   const progress = researchProgressConfig(config.progress, research);
   const pool = researchPool(state, research);
-  pool.pending.push({ ...makeToken(state, progress, player, RESEARCH_SKILLS, researchBonus(state)), ...(spoiled && { contaminatedBy: player.id }) });
+  pool.pending.push({ ...makeToken(state, progress, player, RESEARCH_SKILLS, 0, researchBonus(state)), ...(spoiled && { contaminatedBy: player.id }) });
   const before = researchProgress(pool, progress, RESEARCH_COMPLETE);
   // Owner, 2026-10-30: research is private; the sample list and the assay lines are the record of who worked.
   logPrivate(state, player.id, "researched", { name: player.character, research, percent: before.verified + before.pending });

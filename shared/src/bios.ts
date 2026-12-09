@@ -5,6 +5,7 @@
 
 import type { ProjectId } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
+import { awayOnPlanet } from "./patrol.ts";
 import { hasSkill } from "./skills.ts";
 import { hasTitleAccess } from "./titles.ts";
 import type { Equipment, GameState, PlayerState } from "./types.ts";
@@ -65,9 +66,27 @@ export function biosTerminalsHere(state: Readonly<GameState>, player: Readonly<P
 
 export const canChangeBios = (state: Readonly<GameState>, player: Readonly<PlayerState>) => hasTitleAccess(state, player, "neron_admin");
 
-/** Bonus added to `tokenBase` when BIOS CPU priority matches `"projects"` or `"research"` (owner, 2026-11-21). */
+/**
+ * Whether NERON's Only Friend (`neron_only_friend`) is in effect (owner, 2026-12-08): someone with the skill is alive and
+ * aboard the Daedalus (not on a planet). It counts for a Mush holder too.
+ */
+export const neronFriendAboard = (state: Readonly<GameState>): boolean =>
+  state.players.some((p) => p.alive && hasSkill(p, "neron_only_friend") && !awayOnPlanet(state, p));
+
+/**
+ * Flat progress added to each contribution after its roll when BIOS CPU priority matches `"projects"` or `"research"`
+ * (owner, 2026-11-21; flat, not on `tokenBase`, since 2026-12-08), plus
+ * `config.bios.friendCpuPriorityBonus` while NERON's Only Friend is aboard (owner, 2026-12-08).
+ */
 export const cpuPriorityBonus = (state: Readonly<GameState>, target: "projects" | "research"): number =>
-  state.bios.cpu_priority === target ? state.config.bios.cpuPriorityBonus : 0;
+  state.bios.cpu_priority === target ? state.config.bios.cpuPriorityBonus + (neronFriendAboard(state) ? state.config.bios.friendCpuPriorityBonus : 0) : 0;
+
+/** Extra sectors one remote analysis reveals with the BIOS Astronavigation priority, before NERON's Only Friend's roll. */
+export const astroPrioritySectors = (state: Readonly<GameState>): number =>
+  state.bios.cpu_priority === "astronavigation" ? state.config.bios.astroExtraSectors : 0;
+
+/** Whether an analysis rolls for NERON's Only Friend's extra sector: Astronavigation priority with the holder aboard (owner, 2026-12-08). */
+export const friendAstroRolls = (state: Readonly<GameState>): boolean => state.bios.cpu_priority === "astronavigation" && neronFriendAboard(state);
 
 /**
  * Whether `player` may access and work at NERON's core (including auxiliary terminals) under the current BIOS crew lock
