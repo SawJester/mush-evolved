@@ -52,7 +52,7 @@ export function ShipResources({
   crew?: CrewProps | undefined;
 }) {
   const { t } = useTranslation();
-  const ids: readonly CounterId[] = (alertsApart ? SHIP_COUNTERS : [...SHIP_COUNTERS, ...ALERT_COUNTERS]).filter((id) => shown(id, alerts));
+  const ids: readonly CounterId[] = (alertsApart ? SHIP_COUNTERS : [...SHIP_COUNTERS, ...ALERT_COUNTERS]).filter((id) => shown(id, alerts, hunters));
   return (
     <ul className="ship-resources" aria-label={t("shipResources.title")}>
       {ids.map((id) => (
@@ -185,7 +185,7 @@ function AlertItems({
   const { t } = useTranslation();
   return (
     <>
-      {ALERT_COUNTERS.filter((id) => shown(id, alerts)).map((id) => (
+      {ALERT_COUNTERS.filter((id) => shown(id, alerts, hunters)).map((id) => (
         <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} solUp={id === "alerts" && solLinked} />
       ))}
       {alerts.gravity !== null && (
@@ -343,8 +343,12 @@ export function HunterTargets({ hunters }: { hunters: Hunters }) {
   );
 }
 
-/** The broken doors section shows only while a door is broken; every other counter always shows. */
-const shown = (id: CounterId, alerts: PlayerView["alerts"]): boolean => id !== "doors" || alerts.doors > 0;
+/**
+ * The broken doors section shows only while a door is broken, and the hostiles counter only while a hostile is aboard
+ * (owner, 2026-12-09); every other counter always shows.
+ */
+const shown = (id: CounterId, alerts: PlayerView["alerts"], hunters: Hunters): boolean =>
+  id === "doors" ? alerts.doors > 0 : id === "hostiles" ? hunters.hostilesAboard > 0 : true;
 
 /**
  * The alerts counter: every broken piece of equipment but the Gravity Simulator, which has its own icon (as the Sol link

@@ -56,3 +56,12 @@ describe("phone badge total", () => {
     expect(alertTotal(calm, { ...quiet, lowOxygen: true, lowHull: true, famine: true }, true, lost)).toBe(5);
   });
 });
+
+describe("hostiles counter", () => {
+  it("is hidden with no hostile aboard and shows from the first one", () => {
+    const none = renderToStaticMarkup(<AlertBar ship={ship} hunters={calm} alerts={quiet} solLinked />);
+    expect(none).not.toContain('aria-label="shipResources.hostiles');
+    const one = renderToStaticMarkup(<AlertBar ship={ship} hunters={{ ...calm, hostilesAboard: 1 }} alerts={quiet} solLinked />);
+    expect(one).toContain('aria-label="shipResources.hostiles: 1"');
+  });
+});
