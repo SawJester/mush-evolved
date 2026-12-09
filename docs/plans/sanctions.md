@@ -1,0 +1,62 @@
+# Violations and sanctions (plan)
+
+2026-12-08. Design for [#76](https://github.com/nearbear/mush-evolved/issues/76) (closed and split into sub-issues [#658](https://github.com/nearbear/mush-evolved/issues/658)–[#663](https://github.com/nearbear/mush-evolved/issues/663) under epic [#48](https://github.com/nearbear/mush-evolved/issues/48)). Builds on [moderation.md](moderation.md) ([#69](https://github.com/nearbear/mush-evolved/issues/69)), staff RBAC & audit ([#352](https://github.com/nearbear/mush-evolved/issues/352), [#77](https://github.com/nearbear/mush-evolved/issues/77), [#433](https://github.com/nearbear/mush-evolved/issues/433)), player reports ([#74](https://github.com/nearbear/mush-evolved/issues/74)), and quarantine ([#616](https://github.com/nearbear/mush-evolved/issues/616)). Not built.
+
+## Prerequisites and seams
+
+- **Hard prerequisite:** [#22](https://github.com/nearbear/mush-evolved/issues/22) (site notification storage, API, and site-nav UI). Issuing/revoking sanctions, resolving appeals, and private disqualifications batch `NotificationStore.insertStatement` with their own D1 writes.
+- **Code of conduct ([#290](https://github.com/nearbear/mush-evolved/issues/290)):** sanctions store a `rule_code` validated against a typed `CONDUCT_RULES` catalog in `shared`, starting with placeholder codes until `#290` finalizes the numbered list.
+- **Account deletion ([#310](https://github.com/nearbear/mush-evolved/issues/310)):** `account_id` on `sanctions`, `sanction_appeals`, and `disqualifications` is nullable so deleted accounts can detach while retaining unforgiven records for login re-inheritance.
+- **Interim report restriction ([#296](https://github.com/nearbear/mush-evolved/issues/296)):** plugs into the same `Matchmaker` standing check.
+- **Force-end ([#353](https://github.com/nearbear/mush-evolved/issues/353)) & rankings ([#552](https://github.com/nearbear/mush-evolved/issues/552)):** plug into `disqualifications` and a `recomputeRankings(roomId)` seam.
+
+## Decisions (owner, 2026-12-08)
+
+On top of the 2026-12-05 decisions in `docs/plans/moderation.md`:
+
+1. **Site ban kicks immediately:** a **game ban** keeps the optional "also kick from current game" toggle; a **site ban** always kicks/quarantines the player from any running ship immediately.
+2. **Game-ban & warning scope:**
+   - A **game ban** blocks boarding new multiplayer ships and lobby setup voting (`Matchmaker.vote`), while allowing resuming an unkicked ship, single player, setups, and renaming.
+   - An **unacknowledged warning** blocks both boarding a new multiplayer ship and resuming an active ship in `Matchmaker` until acknowledged (without kicking the live seat).
+3. **Advisory escalation ladder:** starting ladder is `Warning → 1d game ban → 7d game ban → 30d game ban → Permanent ban` from unforgiven, unrevoked violations. Standalone `name_reset`, standalone `kick`, and the 1st and 2nd `inactivity_warning` games do **not** step the ladder; the 3rd+ unforgiven `inactivity_warning` game counts as a violation. Moderators may always override.
+4. **Appeals edge cases:** at most one open appeal per sanction at a time; a **7-day cooldown** applies after a rejected appeal before appealing that same sanction again (still no deadline and unlimited retries). Independent review (`actorId !== issuedBy`) is strictly enforced server-side for all site staff; the operator CLI (`ADMIN_TOKEN`) is allowed as a break-glass fallback during early beta (audited).
+5. **Name reset clears rename lock:** `name_reset` sets `accounts.renamed_at = NULL` (and logs to `name_history`) so a player who renamed earlier that day can pick a compliant name immediately.
+6. **Sanctioning staff:** nobody can sanction themselves, moderators cannot sanction admins (`ROLE_TABLE` rank check), and a site ban immediately blocks `/api/staff/*` access for that account.
+
+## Architecture
+
+### Storage (D1)
+
+- **`sanctions`:** one row per moderation action against an account (`kind`: `warning`, `inactivity_warning`, `name_reset`, `game_ban`, `site_ban`, `kick`; `rule_code`, optional `reason`, optional internal `staff_note`, optional `room_id`, optional `kicked_room_id`, optional `reset_name`, `issued_by`, `issued_at`, `expires_at`, `acknowledged_at`, `revoked_at`, `revoked_by`, `revoke_reason`, `revoked_via_appeal_id`). A ban paired with a kick is one row with `kicked_room_id` set.
+- **`sanction_appeals`:** `sanction_id`, `account_id`, `message` (unfiltered, staff-only), `status` (`open | accepted | rejected`), `created_at`, `resolved_by`, `resolved_at`, `resolution_note`. Partial unique index on `(sanction_id) WHERE status = 'open'`.
+- **`disqualifications`:** `room_id`, nullable `seat` & `account_id` (`NULL` = whole-game; set = per-player), optional `sanction_id`, optional `rule_code`, `reason`, `issued_by`, `issued_at`, `reversed_at`, `reversed_by`, `reverse_reason`. Partial unique indexes prevent duplicate active rows per room (whole-game) or per `(room_id, seat)`.
+
+### Pure logic (`shared/src/`)
+
+- `shared/src/sanctions.ts`: `SANCTION_KINDS`, `CONDUCT_RULES`, `FORGIVENESS_PERIOD_MS` (4 years), `isForgiven`, `computeStanding`, `suggestNextSanction`, `pickRandomDisplayName`, and notification payload types.
+- `shared/src/replay.ts`: server-only `{ type: "renamePlayer"; seat: PlayerId; name: string }` input alongside `quarantine`, updating `bodyOf(state, seat).name` deterministically across transfers without bumping `STATE_VERSION`.
+
+### Enforcement & live rooms (`server/src/`)
+
+- **Site-ban guard (`auth.ts`):** default-deny on mutating `/api/*` routes and `/api/staff/*`, with an explicit allowlist (`/auth/*`, `POST /auth/logout`, `GET /api/me`, public read-only `/api/games*` and `/api/setups*`, `/api/notifications*`, `/api/sanctions/mine`, acknowledge, appeal, and future GDPR unlink/delete).
+- **Matchmaker (`Matchmaker.ts`):** checks standing on `board`, `resume`, and `vote`.
+- **Live `GameRoom` RPCs (`GameRoom.ts`):**
+  - `kick(accountId)`: pre-selection runs `leaveShip` with no join cooldown and notifies Matchmaker (`shipChanged`); post-selection applies `quarantine` ([#616](https://github.com/nearbear/mush-evolved/issues/616)), revokes all seat tokens, closes sockets (`4001`), frees `account_ships` with no cooldown, and keeps `accounts[seat]` for records while `stillAboard()` and `resume()` refuse `deathCause === "quarantined"`.
+  - `renameSeat(accountId, newName)`: applies `renamePlayer` and broadcasts views immediately.
+- **Atomicity:** D1 writes (`sanctions` + `notifications` + `staff_audit` + optional `accounts`/`name_history`) run in one `batch()`. A failed follow-up DO RPC flags `roomActionFailed` so staff can retry idempotently without duplicating the sanction.
+
+### Leak-check & security invariants
+
+1. Nothing from `sanctions`, `sanction_appeals`, `disqualifications`, or `reports` ever reaches a `PlayerView` or game socket.
+2. `issued_by`, `revoked_by`, `resolved_by`, and `staff_note` never leave staff routes.
+3. Public `/api/games`, `/api/games/:id`, and `/replay/:id` expose `disqualified: true` only for active whole-game disqualifications; partial disqualifications stay hidden from everyone except staff and the disqualified player.
+4. `actorId !== sanction.issuedBy` is enforced server-side in `SanctionStore`.
+
+## Stories (under epic [#48](https://github.com/nearbear/mush-evolved/issues/48))
+
+1. [#658](https://github.com/nearbear/mush-evolved/issues/658) **Sanctions 1:** core schema, escalation logic, and live rename input *(needs [#22](https://github.com/nearbear/mush-evolved/issues/22))*.
+2. [#659](https://github.com/nearbear/mush-evolved/issues/659) **Sanctions 2:** site-ban enforcement, matchmaking gates, and live-room kick/rename *(needs [#658](https://github.com/nearbear/mush-evolved/issues/658))*.
+3. [#660](https://github.com/nearbear/mush-evolved/issues/660) **Sanctions 3:** staff player dossier and sanction actions *(needs [#658](https://github.com/nearbear/mush-evolved/issues/658), [#659](https://github.com/nearbear/mush-evolved/issues/659))*.
+4. [#661](https://github.com/nearbear/mush-evolved/issues/661) **Sanctions 4:** player standing banners, warning gate, and `/sanctions` page *(needs [#22](https://github.com/nearbear/mush-evolved/issues/22), [#659](https://github.com/nearbear/mush-evolved/issues/659))*.
+5. [#662](https://github.com/nearbear/mush-evolved/issues/662) **Sanctions 5:** on-site appeals and staff appeals queue *(needs [#660](https://github.com/nearbear/mush-evolved/issues/660), [#661](https://github.com/nearbear/mush-evolved/issues/661))*.
+6. [#663](https://github.com/nearbear/mush-evolved/issues/663) **Sanctions 6:** game and player disqualifications *(needs [#658](https://github.com/nearbear/mush-evolved/issues/658), [#660](https://github.com/nearbear/mush-evolved/issues/660))*.

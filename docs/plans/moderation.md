@@ -2,7 +2,7 @@
 
 The design for [#69](https://github.com/nearbear/mush-evolved/issues/69): what is moderated, what moderators can do about it, and how players are told. Decided by the owner on 2026-12-05 unless marked otherwise. Open questions are at the end. Not built.
 
-Related issues: the epic [#48](https://github.com/nearbear/mush-evolved/issues/48), sanctions [#76](https://github.com/nearbear/mush-evolved/issues/76), staff tools [#77](https://github.com/nearbear/mush-evolved/issues/77), staff roles [#352](https://github.com/nearbear/mush-evolved/issues/352), reports [#74](https://github.com/nearbear/mush-evolved/issues/74), the code of conduct [#290](https://github.com/nearbear/mush-evolved/issues/290), terms [#84](https://github.com/nearbear/mush-evolved/issues/84).
+Related issues: the epic [#48](https://github.com/nearbear/mush-evolved/issues/48), sanctions [#76](https://github.com/nearbear/mush-evolved/issues/76) (split into [#658](https://github.com/nearbear/mush-evolved/issues/658)–[#663](https://github.com/nearbear/mush-evolved/issues/663), detailed in `docs/plans/sanctions.md`), staff tools [#77](https://github.com/nearbear/mush-evolved/issues/77), staff roles [#352](https://github.com/nearbear/mush-evolved/issues/352), reports [#74](https://github.com/nearbear/mush-evolved/issues/74), the code of conduct [#290](https://github.com/nearbear/mush-evolved/issues/290), terms [#84](https://github.com/nearbear/mush-evolved/issues/84).
 
 ## What is moderated
 
