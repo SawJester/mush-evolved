@@ -11,17 +11,34 @@
 // Log and chat are streams (plan, "Prerequisites"): entries leave the front (a trim, a sealed chat page) while new
 // ones append at the end, so everything here keys entries by id, never by position or length.
 
-import { roomChannel } from "./chat.ts";
+import { heardBy, isRoomChannel, roomChannel, roomFromChannel } from "./chat.ts";
 import type { CharacterId } from "./characters.ts";
 import { moderateName } from "./moderation.ts";
 import { plansView } from "./plans.ts";
 import { perspective, type FullView } from "./fullView.ts";
+import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
 import type { ReplayIndex } from "./replayChunks.ts";
 import { messageView, sharedPlanetsView, sharedReportsView, threadsView } from "./rules.ts";
 import { sharedPlantsView } from "./sharedPlants.ts";
 import { sharedPilgredView } from "./sharedPilgred.ts";
-import type { HistoryFrame } from "./viewHistory.ts";
-import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL, type ChannelId, type ChatMessage, type ItemView, type LogEntry, type PlayerId, type SeatView, type YouView } from "./types.ts";
+import { readFrame, type HistoryFrame } from "./viewHistory.ts";
+import {
+  ANNOUNCEMENTS_CHANNEL,
+  CHAT_CHANNELS,
+  GRAVEYARD_CHANNEL,
+  MUSH_CHANNEL,
+  type ChannelId,
+  type ChatMessage,
+  type GameState,
+  type ItemView,
+  type LogEntry,
+  type PlayerId,
+  type PlayerState,
+  type RoomId,
+  type SeatView,
+  type Spot,
+  type YouView,
+} from "./types.ts";
 
 // ---- Streams ----------------------------------------------------------------
 
@@ -179,6 +196,38 @@ const FIRE_KEYS = new Set(["ignited", "fireStarted", "fireExtinguished", "fireEx
 
 const maxId = (list: readonly { id: number }[]): number => list.reduce((m, e) => Math.max(m, e.id), 0);
 
+interface StepDelta {
+  prev: Readonly<FullView> | undefined;
+  cycle: boolean;
+  lines: readonly LogEntry[];
+  messages: readonly ChatMessage[];
+}
+
+/** Tail-scans `list` for entries added since `prevList`, or falls back to `from` / `viewCycle` on a chunk's first step. */
+function addedSince<T extends { id: number; cycle: number; at?: number }>(
+  list: readonly T[],
+  prevList: readonly T[] | undefined,
+  viewCycle: number,
+  from: number | undefined,
+): readonly T[] {
+  if (prevList === list) return [];
+  if (prevList === undefined) {
+    return list.filter((e) => (from !== undefined && e.at !== undefined ? e.at >= from : e.cycle >= viewCycle));
+  }
+  const after = prevList.length === 0 ? 0 : prevList[prevList.length - 1]!.id;
+  let i = list.length;
+  while (i > 0 && list[i - 1]!.id > after) i--;
+  return i === list.length ? [] : list.slice(i);
+}
+
+/** What one step added to `log` and `chat`, and whether it started a new cycle. */
+function stepDelta(view: Readonly<FullView>, prev: Readonly<FullView> | undefined, from?: number): StepDelta {
+  const cycle = prev === undefined || view.cycle > prev.cycle;
+  const lines = addedSince(view.log ?? [], prev?.log, view.cycle, from);
+  const messages = addedSince(view.chat ?? [], prev?.chat, view.cycle, from);
+  return { prev, cycle, lines, messages };
+}
+
 /**
  * The marks of `frames`, a chunk's frames whose first input is record position `firstStep`, in order. Each step is
  * compared with the view before its input: its `base` when it carries one (a room restart's copy is never an event
@@ -194,13 +243,7 @@ export function stepMarks(frames: readonly Pick<HistoryFrame, "base" | "view">[]
   const marks: Mark[] = [];
   frames.forEach((frame, i) => {
     const prev = frame.base ?? frames[i - 1]?.view ?? before;
-    const { view } = frame;
-    const cycle = prev === undefined || view.cycle > prev.cycle;
-    const [logFrom, chatFrom] = prev === undefined ? [-1, -1] : [maxId(prev.log), maxId(prev.chat)];
-    const added = (e: { id: number; cycle: number; at?: number }, after: number) =>
-      after >= 0 ? e.id > after : from !== undefined && e.at !== undefined ? e.at >= from : e.cycle >= view.cycle;
-    const lines = view.log.filter((e) => added(e, logFrom));
-    const messages = view.chat.filter((m) => added(m, chatFrom));
+    const { cycle, lines, messages } = stepDelta(frame.view, prev, from);
     if (!cycle && lines.length === 0 && messages.length === 0) return;
     const keys = [...lines.map((e) => e.key), ...messages.flatMap((m) => (m.system ? [m.system.key] : []))];
     const kind: MarkKind = keys.some((k) => DEATH_KEYS.has(k))
@@ -217,6 +260,322 @@ export function stepMarks(frames: readonly Pick<HistoryFrame, "base" | "view">[]
     marks.push({ step: firstStep + i, kind });
   });
   return marks;
+}
+
+// ---- Per-step activity (#651) --------------------------------------------------
+
+/** Viewer-independent facts about one replay step: who acted, which rooms it touched, and which channels got messages. */
+export interface StepActivity {
+  /** The record position of the input (`ChunkInfo.firstInput` plus its place in the chunk). */
+  step: number;
+  /** Seats (minds, across a Transfer) that acted in this step. */
+  seats: readonly PlayerId[];
+  /** Rooms touched by this step (log line, room chat, enter/leave/join, or in-room action by a living seat). */
+  rooms: readonly RoomId[];
+  /** Chat channels that gained at least one message in this step (system messages included). */
+  channels: readonly ChannelId[];
+}
+
+const SHARE_SYSTEM_KEYS = new Set([
+  "planetShared",
+  "planetShareUpdated",
+  "reportShared",
+  "reportShareAppended",
+  "plantShared",
+  "plantShareUpdated",
+  "pilgredShared",
+  "pilgredShareUpdated",
+  "projectsShared",
+]);
+
+const RECALL_SYSTEM_KEYS = new Set(["patrolRecalled", "icarusRecalled"]);
+
+const STEALTH_STATUSES = ["ninja", "nimble", "hidden_symptoms"] as const;
+
+function sameSpot(a: Readonly<Spot> | undefined, b: Readonly<Spot> | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.kind !== b.kind) return false;
+  if (a.kind === "cell" && b.kind === "cell") return a.x === b.x && a.y === b.y && Boolean(a.sitting) === Boolean(b.sitting);
+  if (a.kind === "door" && b.kind === "door") return a.door === b.door;
+  if (a.kind === "occupancy" && b.kind === "occupancy") return a.equipment === b.equipment && a.chair === b.chair && (a.stand ?? 0) === (b.stand ?? 0);
+  return false;
+}
+
+function sameCurrent(a: Readonly<PlayerState["current"]>, b: Readonly<PlayerState["current"]>): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.since === b.since && a.until === b.until && a.action.type === b.action.type;
+}
+
+function sameHistory(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
+  if (a === b) return true;
+  const la = a ?? [];
+  const lb = b ?? [];
+  if (la.length !== lb.length) return false;
+  for (let i = 0; i < la.length; i++) if (la[i] !== lb[i]) return false;
+  return true;
+}
+
+/**
+ * Per-step activity for `frames` (1-to-1 with `frames`, starting at record position `firstStep`). Reads frames as
+ * recorded, comparing shared references where `rebuildHistory` keeps them and using safe defaults for older state
+ * shapes. Never mutates frames.
+ */
+export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view">[], firstStep: number, before?: Readonly<FullView>, from?: number): StepActivity[] {
+  return frames.map((frame, i) => {
+    const prev = frame.base ?? frames[i - 1]?.view ?? before;
+    const { view } = frame;
+    const { cycle, lines, messages } = stepDelta(view, prev, from);
+    const seats = new Set<PlayerId>();
+    const rooms = new Set<RoomId>();
+    const channels = new Set<ChannelId>();
+
+    const viewPlayers = view.players ?? [];
+    const postById = new Map<PlayerId, Readonly<PlayerState>>();
+    const postByChar = new Map<string, Readonly<PlayerState>>();
+    for (const p of viewPlayers) {
+      postById.set(p.id, p);
+      postByChar.set(p.character, p);
+    }
+    const postMind = (bodyId: PlayerId): PlayerId => postById.get(bodyId)?.mind ?? bodyId;
+
+    for (const e of lines) {
+      if (e.room !== undefined) rooms.add(e.room);
+      if (!cycle && e.actor !== undefined) seats.add(postMind(e.actor));
+    }
+
+    for (const m of messages) {
+      channels.add(m.channel);
+      if (isRoomChannel(m.channel)) rooms.add(roomFromChannel(m.channel));
+      if (cycle) continue;
+      if (m.from !== null) {
+        const sender = postById.get(m.from);
+        if (sender && !heardBy(sender, m)) {
+          // Radio Piracy spoof: the target never hears their own spoofed message; attribute to the hacker(s).
+          for (const h of viewPlayers) {
+            if (h.alive && h.role === "mush" && h.radioHack?.target === m.from) seats.add(postMind(h.id));
+          }
+        } else {
+          seats.add(postMind(m.from));
+        }
+      } else if (m.system && SHARE_SYSTEM_KEYS.has(m.system.key)) {
+        const who = typeof m.system.params?.name === "string" ? postByChar.get(m.system.params.name) : undefined;
+        if (who) seats.add(postMind(who.id));
+      }
+    }
+
+    if (prev !== undefined) {
+      const prevPlayers = prev.players ?? [];
+      const prevById = new Map<PlayerId, Readonly<PlayerState>>();
+      for (const p of prevPlayers) prevById.set(p.id, p);
+      const preMind = (bodyId: PlayerId): PlayerId => prevById.get(bodyId)?.mind ?? bodyId;
+
+      const thrownTargets = new Set<string>();
+      for (const e of lines) {
+        if (e.key === "threwOut" && typeof e.params?.target === "string") thrownTargets.add(e.params.target);
+      }
+      const recalled = messages.some((m) => m.system !== undefined && RECALL_SYSTEM_KEYS.has(m.system.key));
+      const expeditionChanged = view.expedition !== prev.expedition;
+      const now = view.now ?? 0;
+      const prevNow = prev.now ?? 0;
+      const clearedCandidates: Readonly<PlayerState>[] = [];
+
+      const recordInRoom = (body: Readonly<PlayerState>, seat: PlayerId) => {
+        seats.add(seat);
+        if (body.alive) rooms.add(body.room);
+      };
+
+      for (const p of viewPlayers) {
+        const prevP = prevById.get(p.id);
+        if (!prevP) {
+          // New player joined in pre-selection.
+          rooms.add(p.room);
+          if (!cycle) seats.add(postMind(p.id));
+          continue;
+        }
+        if (prevP === p) continue;
+
+        const roomChanged = prevP.room !== p.room;
+        if (roomChanged) {
+          rooms.add(prevP.room);
+          rooms.add(p.room);
+        }
+        if (cycle) continue;
+
+        const mindSwapped = (prevP.mind ?? prevP.id) !== (p.mind ?? p.id);
+        const died = prevP.alive && !p.alive;
+        const enteredComa = p.comaUntil !== prevP.comaUntil && p.comaUntil !== undefined;
+        const thrown = thrownTargets.has(p.character);
+
+        // Pre-selection join (takeover of unclaimed body) / leave.
+        if (prevP.unclaimed === true && p.unclaimed !== true) {
+          seats.add(postMind(p.id));
+          rooms.add(p.room);
+        } else if (prevP.unclaimed !== true && p.unclaimed === true) {
+          seats.add(preMind(p.id));
+          rooms.add(p.room);
+        }
+
+        // Character swapped in pre-selection.
+        if (prevP.character !== p.character) recordInRoom(p, preMind(p.id));
+
+        // Action history changed (including when capped).
+        if (!sameHistory(prevP.history, p.history)) recordInRoom(p, preMind(p.id));
+
+        // Queue grew, or current bar started / changed / finished on a tick.
+        const prevQueueLen = prevP.queue?.length ?? 0;
+        const postQueueLen = p.queue?.length ?? 0;
+        const prevCur = prevP.current ?? null;
+        const postCur = p.current ?? null;
+        if (postQueueLen > prevQueueLen) {
+          recordInRoom(p, preMind(p.id));
+        } else if (postCur !== null && !sameCurrent(prevCur, postCur)) {
+          recordInRoom(p, preMind(p.id));
+        } else if (prevCur !== null && postCur === null) {
+          const clearedByOther = died || mindSwapped || enteredComa || thrown || p.unclaimed === true || view.phase !== prev.phase;
+          if (!clearedByOther && now >= prevCur.until && now > prevNow) {
+            recordInRoom(p, preMind(p.id));
+          } else if (!clearedByOther && now === prevNow) {
+            clearedCandidates.push(p);
+          }
+        } else if (postQueueLen < prevQueueLen && !died && !mindSwapped && !enteredComa && !thrown && p.unclaimed !== true && view.phase === prev.phase && now === prevNow) {
+          clearedCandidates.push(p);
+        }
+
+        // Room or spot changed by own move, walk or terminal access (wheelchair attributed to pusher).
+        if (roomChanged) {
+          const pusher = p.pushedBy ?? prevP.pushedBy;
+          if (pusher !== undefined) {
+            seats.add(preMind(pusher));
+          } else if (!thrown && !recalled && !expeditionChanged) {
+            recordInRoom(p, preMind(p.id));
+          }
+        } else if (p.spot !== undefined && !sameSpot(prevP.spot, p.spot)) {
+          // `ready` is instant and public, so `actNow` calls `standUp` (dropping `sitting` at the same cell while updating `now`).
+          const stoodUpOnReady =
+            (!prevP.ready && p.ready) ||
+            (now !== prevNow &&
+              prevP.spot?.kind === "cell" &&
+              p.spot.kind === "cell" &&
+              prevP.spot.x === p.spot.x &&
+              prevP.spot.y === p.spot.y &&
+              prevP.spot.sitting === true &&
+              !p.spot.sitting);
+          if (!stoodUpOnReady) {
+            if (p.pushedBy !== undefined) {
+              seats.add(preMind(p.pushedBy));
+              if (p.alive) rooms.add(p.room);
+            } else {
+              recordInRoom(p, preMind(p.id));
+            }
+          }
+        }
+
+        // Instant stealth status toggled (`ninja`, `nimble`, `hidden_symptoms`), excluding death/Transfer/vaccinate.
+        if (p.statuses !== prevP.statuses && !died && !mindSwapped && !enteredComa) {
+          const prevStatuses = prevP.statuses ?? [];
+          const postStatuses = p.statuses ?? [];
+          if (STEALTH_STATUSES.some((s) => prevStatuses.includes(s) !== postStatuses.includes(s))) {
+            recordInRoom(p, preMind(p.id));
+          }
+        }
+      }
+
+      // Own `clearQueue`: only one player's queue/current cleared with no other state change (not `dropQueues` or `summon`).
+      if (!cycle && clearedCandidates.length === 1 && lines.length === 0 && messages.length === 0 && view.phase === prev.phase) {
+        const who = clearedCandidates[0]!;
+        const prevWho = prevById.get(who.id)!;
+        const startResolves = view.config?.action?.resolveAt === "start";
+        // Under `resolveAt: "start"`, `clearQueue` never clears `current` — only `dropQueues` does.
+        const validClear = !startResolves || ((prevWho.queue?.length ?? 0) > 0 && sameCurrent(prevWho.current ?? null, who.current ?? null));
+        if (validClear) recordInRoom(who, preMind(who.id));
+      }
+
+      // Private channels created or left.
+      if (!cycle && view.channels !== prev.channels) {
+        const prevChannels = prev.channels ?? [];
+        const postChannels = view.channels ?? [];
+        const prevChanById = new Map(prevChannels.map((c) => [c.id, c]));
+        const postChanById = new Map(postChannels.map((c) => [c.id, c]));
+        for (const c of postChannels) {
+          if (!prevChanById.has(c.id)) seats.add(postMind(c.createdBy));
+        }
+        for (const prevC of prevChannels) {
+          const postC = postChanById.get(prevC.id);
+          if (!postC) {
+            // Channel deleted when its last living member left (not when they died).
+            for (const m of prevC.members) {
+              if (postById.get(m)?.alive) seats.add(postMind(m));
+            }
+          } else if (postC.members !== prevC.members) {
+            for (const m of prevC.members) {
+              if (!postC.members.includes(m) && postById.get(m)?.alive) seats.add(postMind(m));
+            }
+          }
+        }
+      }
+
+      // Threads created.
+      if (!cycle && view.threads !== prev.threads) {
+        const prevThreadIds = new Set((prev.threads ?? []).map((t) => t.id));
+        for (const t of view.threads ?? []) {
+          if (!prevThreadIds.has(t.id)) seats.add(postMind(t.createdBy));
+        }
+      }
+
+      // Plans posted (and plan slot actions: claim, withdraw, mark_done, cancel, summon).
+      if (!cycle && view.plans !== prev.plans) {
+        const prevPlans = prev.plans ?? [];
+        const postPlans = view.plans ?? [];
+        const prevPlanById = new Map(prevPlans.map((pl) => [pl.id, pl]));
+        for (const pl of postPlans) {
+          const prevPl = prevPlanById.get(pl.id);
+          if (!prevPl) {
+            seats.add(postMind(pl.author));
+            continue;
+          }
+          if (prevPl === pl) continue;
+          if (prevPl.status === "open" && (pl.status === "called" || (pl.status === "cancelled" && postById.get(pl.author)?.alive && !seats.size))) {
+            seats.add(postMind(pl.author));
+          }
+          for (let s = 0; s < pl.slots.length; s++) {
+            const prevS = prevPl.slots[s];
+            const postS = pl.slots[s];
+            if (!prevS || !postS || prevS === postS) continue;
+            if (prevS.holder === null && postS.holder !== null) seats.add(postMind(postS.holder));
+            else if (prevS.holder !== null && postS.holder === null && postById.get(prevS.holder)?.alive && seats.size === 0) seats.add(postMind(prevS.holder));
+            else if (prevS.kind === "task" && postS.kind === "task" && !prevS.done && postS.done && postS.holder !== null) seats.add(postMind(postS.holder));
+          }
+        }
+      }
+    }
+
+    return { step: firstStep + i, seats: [...seats], rooms: [...rooms], channels: [...channels] };
+  });
+}
+
+/**
+ * Whether `seat` (a mind, across a Transfer) could read and hear at least one message added to `channel` in `frame`
+ * (respecting iTrackie, room, private channel membership, `deathCutoff`, coma, `radioHack` and deaf `unheard`).
+ * Normalizes `frame` via `readFrame` only when the step actually added a message to `channel`.
+ */
+export function seatSawChannelStep(
+  frame: Pick<HistoryFrame, "base" | "view" | "build">,
+  prev: Readonly<FullView> | undefined,
+  seat: PlayerId,
+  channel: ChannelId,
+  from?: number,
+): boolean {
+  const prior = frame.base ?? prev;
+  const { messages: rawMessages } = stepDelta(frame.view, prior, from);
+  if (!rawMessages.some((m) => m.channel === channel)) return false;
+  const full = readFrame(frame);
+  const you = full.players.find((p) => p.mind === seat);
+  if (!you) return false;
+  const bounds = readableFrom(full as unknown as GameState, you).get(channel);
+  if (!bounds) return false;
+  const { messages } = stepDelta(full, prior, from);
+  return messages.some((m) => m.channel === channel && inReadableBounds(bounds, m.seq) && heardBy(you, m));
 }
 
 /**
