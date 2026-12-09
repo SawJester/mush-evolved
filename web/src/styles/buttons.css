@@ -69,19 +69,20 @@ button.warning {
 button.danger {
   --glow: var(--mush);
 }
-/* The larger 40px variant (35px bevelled caps), for the lobby's main call to action. */
+/* The larger 40px variant (35px bevelled caps), for the lobby's main call to action. In rem (the same at 100%) so the
+   height and caps follow the UI scale (uiScale.ts) with the label. */
 button.big {
   --btn-left: url("../../../Mush/www/img/design/but2left.png");
   --btn-mid: url("../../../Mush/www/img/design/but2bg.png");
   --btn-right: url("../../../Mush/www/img/design/but2right.png");
-  height: 40px;
+  height: 2.5rem;
   padding: 0 2.5rem;
   font-size: 1rem;
   font-weight: bold;
   background:
-    var(--btn-left) left / 35px 100% no-repeat,
-    var(--btn-right) right / 35px 100% no-repeat,
-    var(--btn-mid) center / calc(100% - 70px) 100% no-repeat;
+    var(--btn-left) left / 2.1875rem 100% no-repeat,
+    var(--btn-right) right / 2.1875rem 100% no-repeat,
+    var(--btn-mid) center / calc(100% - 4.375rem) 100% no-repeat;
 }
 button.big:hover:not(:disabled),
 button.big:active:not(:disabled),

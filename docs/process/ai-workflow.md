@@ -7591,3 +7591,14 @@ The owner described the post-game flow in one long message; Claude read the exis
 - **Decision:** Confirmed with the owner to include both the v1 Core per-mind stat catalog (`StatId`) and the explicit ship-wide ledger (`GameState.shipStats`, `ShipStatId`, endgame-only `PlayerView.shipStats`, normalizer, leak tests, and write guard) in #566 per #564's Option B, leaving v2 Follow-up for a later batch.
 - **What worked:** Mirroring single-player per-mind stats to `shipStats` inside `recordStat` (excluding multi-player stats `sectors_explored` and `expeditions_joined`, which record `ship_sectors_explored` and `expeditions_launched` once per event) kept call sites minimal and eliminated drift. Extending `statsWrites.test.ts` to guard `.shipStats` too caught any accidental direct write.
 - **What needed attention:** `MoveAction.getCost` can return negative `cost.mp` during AP-to-MP conversion, so `mp_spent` reads `movementRules(next, actor).mpPerMove` for moves; `sendChat` uses a shallow player clone (`clonePlayersForChat`), so it needed explicit cloning of `shipStats` and the sender's `stats` to preserve purity.
+
+## 2026-12-08: big buttons follow the UI scale
+
+`button.big` (lobby rows, Board, sign-in, Command/PILGRED terminals, Lost panel) had its 40px height and 35px caps in px, so under auto UI scaling the label grew but the button didn't. Converted to rem (2.5rem, 2.1875rem caps, same size at 100%), matching the regular button's rem height. Small, direct fix; no correction needed.
+
+## 2026-12-08: Site notification storage and API (#22)
+
+- Built the D1 table (`0011_notifications.sql`), `NotificationStore` (with `insertStatement` for #76's atomic batches), three routes in `notificationRoutes.ts` (list, mark read up to an id, a cheats-only test notice) and `unreadNotifications` on `/api/me`. The list UI was split out to #665 at the owner's request.
+- Departed from the issue's sketch, with the owner's go-ahead on the plan: migration 0011 (0005 was long taken), routes in their own file, `ON DELETE CASCADE` on the account (the first cascade in the schema; the runbook said none cascades "by choice", so it now names the exception, which #310's decision supports), and params re-checked on read so one bad row reads as `unknown` instead of breaking the list.
+- Needed correcting: `verify` caught a design-kit fixture and a staff test building auth deps without the new field, and the i18n ratchet flagged the bare `"invalid"` reason string (fixed with a named constant, as `reportRoutes.ts` does).
+- Worked well: node:sqlite tests showed the foreign key failing a batch and the cascade; the D1 smoke test confirmed both on local D1; a manual round trip against `wrangler dev` matched.
