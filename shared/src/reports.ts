@@ -9,7 +9,9 @@
 import type { CharacterId } from "./characters.ts";
 import { GRAVITY_SIMULATOR, gravityAlert } from "./gravity.ts";
 import { findPlayer } from "./helpers.ts";
+import { isLostPlace } from "./patrol.ts";
 import { projectActive } from "./projects.ts";
+import { isHungry } from "./statuses.ts";
 import type { DoorId, Equipment, GameState, Report, RoomId } from "./types.ts";
 
 /** Who reported a problem: a crew member, or the detector that covers its kind. */
@@ -35,6 +37,12 @@ export interface Alerts {
   reports: AlertReport[];
   /** The Gravity Simulator: broken, restarting after a repair (gravity.ts), or null when gravity is on. */
   gravity: "broken" | "restarting" | null;
+  /** Oxygen at `alerts.lowOxygen` or below (owner, 2026-12-08). Ship-wide, like `gravity`. */
+  lowOxygen: boolean;
+  /** Hull at `alerts.lowHull` or below (owner, 2026-12-08). Ship-wide. */
+  lowHull: boolean;
+  /** `alerts.famineHungry` or more living humans hungry (owner, 2026-12-08). Ship-wide; never who, nor how many. */
+  famine: boolean;
 }
 
 /** Equipment whose state is public, so it is never reported (owner, 2026-11-22): the Gravity Simulator. */
@@ -102,6 +110,15 @@ export function forgetReports(state: GameState, problem: { room: RoomId } | { eq
   );
 }
 
+/** Every living player hungry (`isHungry`: humans only). */
+const hungryCount = (state: Readonly<GameState>): number => state.players.filter((p) => p.alive && isHungry(state, p)).length;
+
+/** The ship-wide alerts that are on or off (owner, 2026-12-08): low oxygen, low hull and famine. */
+export function shipCrises(state: Readonly<GameState>): Pick<Alerts, "lowOxygen" | "lowHull" | "famine"> {
+  const { lowOxygen, lowHull, famineHungry } = state.config.alerts;
+  return { lowOxygen: state.ship.oxygen <= lowOxygen, lowHull: state.ship.hull <= lowHull, famine: hungryCount(state) >= famineHungry };
+}
+
 /** The alert bar for a living player; the same for every living player. The dead get none (rules.ts `viewFor`). */
 export function alertsFor(state: Readonly<GameState>): Alerts {
   const reporter = (by: string): CharacterId => findPlayer(state, by)!.character;
@@ -130,7 +147,35 @@ export function alertsFor(state: Readonly<GameState>): Alerts {
     doors: doors.length,
     reports: [...fireReports, ...equipmentReports, ...doorReports],
     gravity: gravityAlert(state),
+    ...shipCrises(state),
   };
+}
+
+/**
+ * Every alert on the ship-wide alert bar, as the web client's `alertTotal` counts them: each hunter, hostile aboard,
+ * fire, broken piece of equipment, broken door and crew member lost on a planet, plus one each for the Gravity Simulator
+ * while gravity is down (instead of counting it as broken equipment), the Sol link while it is down, low oxygen, low hull
+ * and famine. Whatever any one player sees (Panic, owner 2026-12-08).
+ */
+export function shipAlertTotal(state: Readonly<GameState>): number {
+  const a = alertsFor(state);
+  const gravityBroken = a.gravity === "broken" ? 1 : 0;
+  const lost = state.players.filter((p) => p.alive && isLostPlace(p.room)).length;
+  const on = (flag: boolean) => (flag ? 1 : 0);
+  return (
+    state.hunters.list.length +
+    state.hostiles.length +
+    a.fires +
+    a.broken -
+    gravityBroken +
+    a.doors +
+    lost +
+    on(a.gravity !== null) +
+    on(!state.comms.linked) +
+    on(a.lowOxygen) +
+    on(a.lowHull) +
+    on(a.famine)
+  );
 }
 
 /** Whether door `id` (`A|B`, doors.ts `doorId`) is one of `room`'s. */
@@ -139,7 +184,7 @@ export const doorTouches = (id: DoorId, room: RoomId): boolean => id.split("|").
 /**
  * The alert bar of a living player without an iTrackie (owner, 2026-12-08): only what they see from their own room, its
  * fire, broken equipment and broken doors, counted and located as in `alerts`. The Gravity Simulator's state stays, as
- * it is public (`selfReported`).
+ * it is public (`selfReported`), and so do the ship-wide low oxygen, low hull and famine.
  */
 export function alertsInRoom(alerts: Readonly<Alerts>, state: Readonly<GameState>, room: RoomId): Alerts {
   const here = (r: AlertReport) => (r.kind === "door" ? doorTouches(r.door, room) : r.room === room);
@@ -149,5 +194,8 @@ export function alertsInRoom(alerts: Readonly<Alerts>, state: Readonly<GameState
     doors: brokenDoors(state).filter((d) => doorTouches(d, room)).length,
     reports: alerts.reports.filter(here),
     gravity: alerts.gravity,
+    lowOxygen: alerts.lowOxygen,
+    lowHull: alerts.lowHull,
+    famine: alerts.famine,
   };
 }

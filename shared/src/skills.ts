@@ -274,6 +274,8 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   engineer: "full",
   creative: "full",
   lethargy: "full",
+  // +1 AP and +1 MP each cycle change while the ship has 16 or more alerts (owner, 2026-12-08, modifiers/skills/panic.ts).
+  panic: "full",
   // Lower melee odds against its holder and moving past Guardians (modifiers/skills/escape.ts, actions/guard.ts).
   escape: "full",
   antic_perfume: "full",

@@ -618,6 +618,10 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   guard: { cost: { ap: 1 } },
   // Lethargy (owner, 2026-11-01): +1 AP a cycle from the 4th cycle change spent lying down, AP cap doubled.
   lethargy: { cyclesLying: 4, bonusAp: 1, maxApMultiplier: 2 },
+  // Alert bar thresholds (owner, 2026-12-08): low oxygen at 8 or less, low hull at 33 or less, famine with 4 or more hungry.
+  alerts: { lowOxygen: 8, lowHull: 33, famineHungry: 4 },
+  // Panic (owner, 2026-12-08): +1 AP and +1 MP at a cycle change's refill while the ship has 16 or more alerts.
+  panic: { minAlerts: 16, bonusAp: 1, bonusMp: 1 },
   // Self-sacrifice (owner, 2026-12-01; eMushpedia): a Hopeless human with it loses this much HP each cycle end instead of dying.
   abnegation: { hpPerCycle: 1 },
   // Confirmed 2026-10-14: showering costs 2 AP, 1 less with soap in your inventory; a Mush takes 4 damage.

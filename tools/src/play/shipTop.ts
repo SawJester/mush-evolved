@@ -17,7 +17,7 @@
 // - Furniture and other things standing on the floor as outlines of their footprint.
 // - Room names, and grid lines every 5 cells numbered along the top and left.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { PlacedSprite } from "../../../web/src/iso/placement.ts";
@@ -179,15 +179,18 @@ const text = (t: string, x: number, y: number, c: RGB = [255, 255, 255], shadow 
   });
 };
 
-// Room names, in the middle of each room's own floor.
+// Room names, in the middle of each room's own floor. Room labels left the map data (de23b480); the shared English
+// name catalog names rooms now, read as a file because plain node can't load `@mush2/shared` (its JSON imports).
+const ROOM_NAMES: Record<string, string> = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../shared/src/locales/names.en.json"), "utf8")).rooms;
 for (const r of ship.rooms) {
   const own = scene.filter((s) => s.room === r.id && s.kind === "ground" && inView(s));
   if (!own.length) continue;
   const cx = own.reduce((a, s) => a + s.cell.x, 0) / own.length + 0.5, cy = own.reduce((a, s) => a + s.cell.y, 0) / own.length + 0.5;
-  const words = r.label.split(" ");
+  const label = ROOM_NAMES[r.id] ?? r.id;
+  const words = label.split(" ");
   // Two lines when the name is wider than the room.
   const width = Math.max(...own.map((s) => s.cell.x)) - Math.min(...own.map((s) => s.cell.x)) + 1;
-  const lines = textWidth(r.label) > width * S && words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")] : [r.label];
+  const lines = textWidth(label) > width * S && words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")] : [label];
   lines.forEach((l, i) => {
     text(l, Math.round(px(x0) + (cx - x0) * S - textWidth(l) / 2), Math.round(py(y0) + (cy - y0) * S - lines.length * 7 + i * 14));
   });
