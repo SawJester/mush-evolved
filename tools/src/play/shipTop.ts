@@ -20,6 +20,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { roomName } from "@mush2/shared";
 import type { PlacedSprite } from "../../../web/src/iso/placement.ts";
 import { encodePng } from "../shipLayout/png.ts";
 import { edgesOf, freeEnds, listEnds, loadScene, parseCells, POSTS, SCENE_OPTIONS } from "./shipScene.ts";
@@ -184,10 +185,11 @@ for (const r of ship.rooms) {
   const own = scene.filter((s) => s.room === r.id && s.kind === "ground" && inView(s));
   if (!own.length) continue;
   const cx = own.reduce((a, s) => a + s.cell.x, 0) / own.length + 0.5, cy = own.reduce((a, s) => a + s.cell.y, 0) / own.length + 0.5;
-  const words = r.label.split(" ");
+  const label = roomName("en", r.id);
+  const words = label.split(" ");
   // Two lines when the name is wider than the room.
   const width = Math.max(...own.map((s) => s.cell.x)) - Math.min(...own.map((s) => s.cell.x)) + 1;
-  const lines = textWidth(r.label) > width * S && words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")] : [r.label];
+  const lines = textWidth(label) > width * S && words.length > 1 ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")] : [label];
   lines.forEach((l, i) => {
     text(l, Math.round(px(x0) + (cx - x0) * S - textWidth(l) / 2), Math.round(py(y0) + (cy - y0) * S - lines.length * 7 + i * 14));
   });
