@@ -152,11 +152,12 @@ const ACK_MEMORY_PER_SEAT = 16;
 const PING_INTERVAL_MS = 1000;
 /**
  * Acked types that succeed without exactly one `act()`, so their `reqId` is remembered once the handler returns
- * (persisted with the next write): `note` (stored on its own, and idempotent anyway), `noteDelete` (stored on its own)
- * and `spawnBot` (several joins).
- * `leaveShip` isn't here: it frees the seat, whose remembered ids go with it, and closes the sender's sockets.
+ * (persisted with the next write): `noteDelete` (stored on its own) and `spawnBot` (several joins).
+ * `note` isn't here (#591): setting a tab is idempotent (last write wins), so a resend applying again is harmless and
+ * its `reqId` only routes the ack. `leaveShip` isn't either: it frees the seat, whose remembered ids go with it, and
+ * closes the sender's sockets.
  */
-const REMEMBER_AFTER: ReadonlySet<GameClientMessage["type"]> = new Set(["note", "noteDelete", "spawnBot"]);
+const REMEMBER_AFTER: ReadonlySet<GameClientMessage["type"]> = new Set(["noteDelete", "spawnBot"]);
 /** One handler per message type that isn't social; each returns an error code for the sender, or nothing. */
 type MessageHandlers = {
   [T in RoomMessageType | DirectInputType]: (msg: Extract<GameClientMessage, { type: T }>, sender: Sender) => Promise<string | null | void>;
@@ -460,6 +461,12 @@ export class GameRoom extends Server<Env> {
    * (the mind), so they follow a Transfer. Not game state: never in the snapshot, the record or a view.
    */
   private notes = new Map<PlayerId, Note[]>();
+  /**
+   * Each seat's note writes in progress (#591), so they apply one at a time in the order sent: pipelined new tabs
+   * never leave a gap. In memory only (lost on hibernation with nothing in flight), dropped once settled, and cleared
+   * when the seat or the room's storage goes, so a write still queued then never lands.
+   */
+  private noteQueues = new Map<PlayerId, { tail: Promise<void> }>();
   /**
    * Each seat's post-game submission (#630), all loaded in `onStart` and saved under `postGameKey` once submitted.
    * Keyed by seat (the mind), so commentary and upvotes follow a Transfer. Not game state: never in the snapshot, the
@@ -869,6 +876,7 @@ export class GameRoom extends Server<Env> {
     this.aboard = {};
     this.tokenSessions = {};
     this.ackedIds = {};
+    this.noteQueues.clear();
     this.postGame.clear();
     this.postGameSaved.clear();
     this.stopRetries();
@@ -935,6 +943,7 @@ export class GameRoom extends Server<Env> {
     this.chatRead.delete(seat);
     this.logRead.delete(seat);
     this.notes.delete(seat);
+    this.noteQueues.delete(seat);
     // Whoever takes the body over next (#529) starts with none.
     delete this.ackedIds[seat];
     for (const conn of this.seatConnections(seat)) conn.close(4001, "Left the ship");
@@ -1235,6 +1244,8 @@ export class GameRoom extends Server<Env> {
         if (!this.env.REPLAYS) throw new Error("no REPLAYS bucket bound");
         await verifyReplay(this.env.REPLAYS, this.name, this.inputs);
       }
+      // Before the delete, so a note write queued meanwhile can't put its key back (#591).
+      this.noteQueues.clear();
       await this.ctx.storage.deleteAll();
       // The one key left: keeps the room retired after eviction, so nothing launches over the archived replay.
       await this.ctx.storage.put(RECLAIMED_KEY, true);
@@ -2012,19 +2023,42 @@ export class GameRoom extends Server<Env> {
    * Changes a seat's private notes (#503: `applyNoteEdit` sets a tab, `applyNoteDelete` removes one), saves them and
    * sends them to the seat's other connections, never the sender's (it has them) and never another seat. Bot seats keep
    * none. No moderation: only the writer ever sees them. Last write wins across a seat's devices. Returns an error
-   * code, or null when stored.
+   * code, or null when stored. One seat's writes run one at a time, in the order they arrived (#591).
    */
-  private async writeNote(seat: PlayerId, change: (notes: readonly Note[]) => Note[] | null, from: Connection): Promise<string | null> {
-    if (this.isBotSeat(seat)) return NOTE_REFUSED;
-    if (!this.allow(this.noteLimiter, seat)) {
-      return "slow_down";
-    }
+  private writeNote(seat: PlayerId, change: (notes: readonly Note[]) => Note[] | null, from: Connection): Promise<string | null> {
+    if (this.isBotSeat(seat)) return Promise.resolve(NOTE_REFUSED);
+    let queue = this.noteQueues.get(seat);
+    if (!queue) this.noteQueues.set(seat, (queue = { tail: Promise.resolve() }));
+    const q = queue;
+    const result = q.tail.then(() => this.applyNote(seat, change, from, q));
+    // A failed write doesn't hold up the next one; the last to settle drops the queue.
+    const tail: Promise<void> = result.then(
+      () => this.dropNoteQueue(seat, q, tail),
+      () => this.dropNoteQueue(seat, q, tail),
+    );
+    q.tail = tail;
+    return result;
+  }
+
+  private dropNoteQueue(seat: PlayerId, q: { tail: Promise<void> }, tail: Promise<void>): void {
+    if (q.tail === tail && this.noteQueues.get(seat) === q) this.noteQueues.delete(seat);
+  }
+
+  /**
+   * One queued note write: saved first, then memory and the seat's other connections, so a failed put changes nothing
+   * (#591). `q` is the queue it was made in; once the seat or the room's storage is gone (`freeSeat`, `retire`,
+   * `reclaimStorage`), that queue is no longer the seat's and the write is dropped.
+   */
+  private async applyNote(seat: PlayerId, change: (notes: readonly Note[]) => Note[] | null, from: Connection, q: object): Promise<string | null> {
+    if (this.noteQueues.get(seat) !== q) return NOTE_REFUSED;
+    if (!this.allow(this.noteLimiter, seat)) return "slow_down";
     const notes = change(this.notes.get(seat) ?? []);
     if (!notes) return NOTE_REFUSED;
+    await this.ctx.storage.put(notesKey(seat), notes);
+    if (this.noteQueues.get(seat) !== q) return NOTE_REFUSED;
     this.notes.set(seat, notes);
     const msg: GameServerMessage = { type: "notes", notes };
     this.sendToSeat(seat, msg, from);
-    await this.ctx.storage.put(notesKey(seat), notes);
     return null;
   }
 
