@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
-import type { SqlDatabase, SqlStatement, SqlValue } from "../src/accountStore.ts";
+import type { SqlDatabase, SqlRunMeta, SqlStatement, SqlValue } from "../src/accountStore.ts";
 
 export const MIGRATIONS_DIR = resolve(import.meta.dirname, "../migrations");
 
@@ -36,12 +36,13 @@ class Statement implements SqlStatement {
     return { results: this.stmt.all(...this.values).map((row) => ({ ...row }) as T) };
   }
 
-  async run(): Promise<{ meta: { changes: number } }> {
+  async run(): Promise<{ meta: SqlRunMeta }> {
     return this.runSync();
   }
 
-  runSync(): { meta: { changes: number } } {
-    return { meta: { changes: Number(this.stmt.run(...this.values).changes) } };
+  runSync(): { meta: SqlRunMeta } {
+    const { changes, lastInsertRowid } = this.stmt.run(...this.values);
+    return { meta: { changes: Number(changes), last_row_id: Number(lastInsertRowid) } };
   }
 }
 

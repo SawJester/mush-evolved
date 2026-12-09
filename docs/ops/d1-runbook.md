@@ -43,7 +43,7 @@ Durable Object storage (every `GameRoom` and `Matchmaker`) is **not** rolled bac
 
 ## Deleting rows
 
-Foreign keys are enforced (D1 always enforces them), and none cascades but `notifications.account_id` (#22: notices go with their account, which #310 keeps nothing of), by choice: what account deletion keeps (name history and moderation records especially) is a retention decision, #132. Until then, deleting an account means deleting its rows children first: `sessions`, `identities`, `name_history`, `account_ships`, then `accounts`, in one batch. Adding `ON DELETE CASCADE` later means rebuilding each child table in a migration, since SQLite can't alter a foreign key.
+Foreign keys are enforced (D1 always enforces them), and none cascades but `notifications.account_id` (#22: notices go with their account, which #310 keeps nothing of), by choice; `account_id` on `sanctions`, `sanction_appeals` and `disqualifications` is `ON DELETE SET NULL` (#658), so deleting an account detaches its moderation records instead of losing them (#310): what account deletion keeps (name history and moderation records especially) is a retention decision, #132. Until then, deleting an account means deleting its rows children first: `sessions`, `identities`, `name_history`, `account_ships`, then `accounts`, in one batch. Adding `ON DELETE CASCADE` later means rebuilding each child table in a migration, since SQLite can't alter a foreign key.
 
 ## Free-plan limits
 

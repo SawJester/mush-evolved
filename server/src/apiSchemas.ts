@@ -21,6 +21,7 @@ import {
   type MarkNotificationsReadRequest,
   type MarkNotificationsReadResponse,
   NOTIFICATIONS_PAGE,
+  SANCTION_KINDS,
   type NotificationsResponse,
   type TestNotificationResponse,
   MAX_NAME_LENGTH,
@@ -570,7 +571,27 @@ const SiteNotificationSchema = named(
   "SiteNotification",
   "One notice: a kind and its parameters, rendered by the client in the player's language. `unknown`: a stored notice this server can't read; shown as a generic line, as is any kind the client doesn't know.",
   z
-    .discriminatedUnion("kind", [z.object({ kind: z.literal("test"), params: noParams }), z.object({ kind: z.literal("unknown"), params: noParams })])
+    .discriminatedUnion("kind", [
+      z.object({ kind: z.literal("test"), params: noParams }),
+      z.object({
+        kind: z.literal("sanction"),
+        params: z.object({
+          sanctionId: z.int(),
+          sanctionKind: z.enum(SANCTION_KINDS),
+          ruleCode: z.string().meta({ description: "The code-of-conduct rule cited." }),
+          reason: z.string().nullable().meta({ description: "The reason written for the player, if any." }),
+          expiresAt: z.int().nullable().meta({ description: "Unix ms when a ban ends; null for a permanent ban or another kind." }),
+          resetName: z.string().nullable().meta({ description: "A name reset's new name." }),
+          kicked: z.boolean().meta({ description: "Whether the player was removed from a game." }),
+        }),
+      }),
+      z.object({
+        kind: z.literal("sanction_revoked"),
+        params: z.object({ sanctionId: z.int(), sanctionKind: z.enum(SANCTION_KINDS), viaAppeal: z.boolean() }),
+      }),
+      z.object({ kind: z.literal("appeal_rejected"), params: z.object({ sanctionId: z.int(), sanctionKind: z.enum(SANCTION_KINDS) }) }),
+      z.object({ kind: z.literal("unknown"), params: noParams }),
+    ])
     .and(
       z.object({
         id: z.int(),

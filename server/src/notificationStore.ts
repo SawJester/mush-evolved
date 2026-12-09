@@ -3,7 +3,7 @@
 // written together or not at all.
 
 import { NOTIFICATIONS_PAGE, type NewNotification, readNotification, type SiteNotification } from "@mush2/shared";
-import type { SqlDatabase, SqlStatement } from "./accountStore.ts";
+import type { SqlDatabase, SqlGuard, SqlStatement, SqlValue } from "./accountStore.ts";
 
 interface NotificationRow {
   id: number;
@@ -16,11 +16,26 @@ interface NotificationRow {
 export class NotificationStore {
   constructor(private readonly db: SqlDatabase) {}
 
-  /** The insert for one notice, unrun: batch it with the producer's own writes. */
-  insertStatement(accountId: string, notice: NewNotification, now: number): SqlStatement {
+  /**
+   * The insert for one notice, unrun: batch it with the producer's own writes. `linkId` fills one numeric parameter
+   * from a query run inside the batch, for an id an earlier statement in it just created (a sanction's, whose notice
+   * must name it): `idQuery` is fixed SQL from the caller, never player input. `onlyIf` skips the insert when the
+   * guard is false, so a notice goes out only if the write it reports actually happened.
+   */
+  insertStatement(
+    accountId: string,
+    notice: NewNotification,
+    now: number,
+    opts: { linkId?: { param: string; idQuery: string }; onlyIf?: SqlGuard } = {},
+  ): SqlStatement {
+    const { linkId, onlyIf } = opts;
+    const json = JSON.stringify(notice.params);
+    const params = linkId ? `json_set(?, ?, (${linkId.idQuery}))` : "?";
+    const paramValues: SqlValue[] = linkId ? [json, `$.${linkId.param}`] : [json];
+    const guard = onlyIf ? ` WHERE ${onlyIf.sql}` : "";
     return this.db
-      .prepare("INSERT INTO notifications (account_id, kind, params, created_at) VALUES (?, ?, ?, ?)")
-      .bind(accountId, notice.kind, JSON.stringify(notice.params), now);
+      .prepare(`INSERT INTO notifications (account_id, kind, params, created_at) SELECT ?, ?, ${params}, ?${guard}`)
+      .bind(accountId, notice.kind, ...paramValues, now, ...(onlyIf?.values ?? []));
   }
 
   /** Writes one notice on its own. */

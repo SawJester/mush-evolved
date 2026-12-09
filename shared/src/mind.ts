@@ -12,6 +12,20 @@ export function bodyOf(state: Readonly<GameState>, mind: PlayerId): PlayerId | u
   return state.players.find((p) => p.mind === mind)?.id;
 }
 
+/**
+ * The `renamePlayer` input (#658): a moderator's name reset reaches a running game. Sets the name of the body `mind`
+ * plays now, so it follows the player across a Transfer (`name` is a mind field). A server input only; no client can
+ * send it. The name was checked by the server (`checkDisplayName`).
+ */
+export function renamePlayer(state: GameState, mind: PlayerId, name: string): ActionResult {
+  if (state.phase !== "playing") return fail("game_over");
+  const id = bodyOf(state, mind);
+  if (id === undefined) return fail("no_player");
+  const next = cloneState(state);
+  findPlayer(next, id)!.name = name;
+  return { ok: true, state: next };
+}
+
 /** What belongs to the player rather than the body, so it moves in a Transfer. Everything else stays with the body. */
 const MIND_FIELDS = ["mind", "name", "isBot", "botKind", "role", "alpha", "mushSkills", "spores", "transferUsed", "epigeneticsUsed", "massMoulderingUsed", "fairyRingUsed", "fertileToday", "doormanToday", "delogToday", "radioHackToday", "bodyTakenBy", "convertedNotice", "announcementSeen", "cheats", "lastSeenAt", "glory", "stats"] as const;
 
