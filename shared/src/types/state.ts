@@ -253,6 +253,14 @@ export interface GameCore {
   incidentPoints: number;
   /** The cycle the last plant disease incident struck (incidents.ts); null if none has. Never sent. */
   plantDiseaseCycle: number | null;
+  /**
+   * The room an expedition came back to since the last cycle change, if it resolved a sector listed in
+   * `incidents.vermin.sectors` (expeditions.ts): where the vermin incident can strike at the next cycle change, which
+   * clears it (owner, 2026-12-09). Never sent.
+   */
+  verminRoom: RoomId | null;
+  /** The cycle the last vermin incident struck (incidents.ts); null if none has. Never sent. */
+  verminCycle: number | null;
   /** AP the crew has paid for actions since the day began (difficulty.ts, #241); reset after a new day's first cycle change. Never sent. */
   apSpentToday: number;
   /**

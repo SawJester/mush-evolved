@@ -4,7 +4,8 @@
 //   - Full: bite a player here > mate with another vermin here > move;
 //   - Pregnant: with players here, move away (to a room without players if it can) > bite; alone, give birth.
 // A hungry one moves towards an adjacent room with food in it, a full one towards one with another vermin, if any;
-// otherwise it moves at random. Full vermin take their turns before every other hostile. Full counts down at each cycle change before its turn (`HostileState.full`). Attacked
+// otherwise it moves at random. In a burning room it moves out first (to a room not on fire if it can; owner,
+// 2026-12-09). Full vermin take their turns before every other hostile. Full counts down at each cycle change before its turn (`HostileState.full`). Attacked
 // in melee, it bites back if it can. A Mush spikes it to make it a Mush vermin (actions/spike.ts). Its statuses and
 // whether it is Mush are never shown to humans; Mush players see which vermin are Mush (rules.ts `viewFor`).
 
@@ -52,6 +53,9 @@ export class Vermin extends HostileNpc {
     };
     const playersIn = (room: RoomId) => state.players.some((p) => p.alive && p.room === room);
 
+    // A burning room comes first, whatever its status (owner, 2026-12-09).
+    const escape = pick(this.fireEscapes(state, self, options));
+    if (escape) return escape;
     if (self.pregnant) {
       if (playersIn(self.room)) return pick(movesTo((room) => !playersIn(room))) ?? pick(of("bite"));
       return pick(of("birth"));

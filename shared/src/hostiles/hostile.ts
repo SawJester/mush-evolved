@@ -105,6 +105,17 @@ export abstract class HostileNpc {
     return [HOSTILE_PUNCH, HOSTILE_MOVE];
   }
 
+  /**
+   * Moves out of a burning room (owner, 2026-12-09; the vermin and the pirate use it): the move options to a room not on
+   * fire, or every move when each exit leads to fire. None outside a fire, or when it can't move.
+   */
+  protected fireEscapes(state: Readonly<GameState>, self: Readonly<HostileState>, options: readonly HostileOption[]): HostileOption[] {
+    if (!state.fires.includes(self.room)) return [];
+    const moves = options.filter((o) => o.data.type === "move");
+    const safe = moves.filter((o) => o.data.type === "move" && !state.fires.includes(o.data.to));
+    return safe.length > 0 ? safe : moves;
+  }
+
   /** Picks one of the affordable options, or null to end the turn early. The base picks uniformly at random. */
   choose(state: GameState, _self: Readonly<HostileState>, options: readonly HostileOption[]): HostileOption | null {
     return options.length === 0 ? null : options[rollInt(state, options.length)]!;

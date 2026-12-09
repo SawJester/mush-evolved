@@ -15,6 +15,8 @@ import { addDisease } from "./diseases.ts";
 import { allDoors, breakDoor } from "./doors.ts";
 import { neronAnnounce } from "./chat.ts";
 import { daedalusRooms, isOnFire, startFire } from "./fire.ts";
+import { spawnHostile } from "./hostiles.ts";
+import { VERMIN } from "./hostiles/vermin.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { isWorking, itemsIn } from "./items.ts";
 import { logPrivate, logPublic } from "./log.ts";
@@ -37,6 +39,7 @@ export const INCIDENT_IDS = [
   "equipment_breakdown",
   "disease",
   "plant_disease",
+  "vermin",
 ] as const;
 export type IncidentId = (typeof INCIDENT_IDS)[number];
 
@@ -191,6 +194,24 @@ const INCIDENTS: Record<IncidentId, Incident> = {
       sickenPlants(state);
     },
   },
+  // Owner, 2026-12-09: only when an expedition that resolved a Forest, Swamp or Predators sector came back since the
+  // last cycle change (`verminRoom`, set in expeditions.ts): 2 to 4 vermin in the room it came back to, with a public
+  // line there. Once per cycle change, and at most once per `vermin.cooldownCycles` (struck at cycle N, it can next
+  // strike at N + 4; owner, 2026-12-09). Bric-a-brac preventing it starts no cooldown.
+  vermin: {
+    possible: (state) => {
+      const last = state.verminCycle;
+      return state.verminRoom !== null && (last === null || state.cycle - last >= state.config.incidents.vermin.cooldownCycles);
+    },
+    apply: (state) => {
+      const room = state.verminRoom!;
+      state.verminRoom = null;
+      state.verminCycle = state.cycle;
+      const count = roll(state, state.config.incidents.vermin.count);
+      for (let i = 0; i < count; i++) spawnHostile(state, VERMIN, room);
+      logPublic(state, room, "verminArrived", { count });
+    },
+  },
 };
 
 /**
@@ -211,6 +232,12 @@ export function incidentPointsForDay(config: DeepReadonly<GameConfig>, day: numb
  * the caller already cloned.
  */
 export function incidentsCycle(state: GameState, day: number): void {
+  buyIncidents(state, day);
+  // The vermin incident's chance lasts one cycle change (owner, 2026-12-09).
+  state.verminRoom = null;
+}
+
+function buyIncidents(state: GameState, day: number): void {
   if (state.phase !== "playing" || state.preselection) return;
   state.incidentPoints += scaleByActivity(incidentPointsForDay(state.config, day), state);
   if (state.incidentPoints <= 0 || rollFloat(state) >= state.incidentPoints / state.config.incidents.rollPoints) return;

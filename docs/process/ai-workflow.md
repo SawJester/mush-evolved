@@ -7705,3 +7705,34 @@ The `hidden_symptoms` status pointed at `bacterial_contact.png` directly, but th
 ### 2026-12-09: Hidden-symptoms status icon in grayscale
 
 Owner asked for the `hidden_symptoms` status icon to be grayscale in the status panel and overhead badges. Reused the existing render-time recolour seam (`statusIconClass` in `web/src/art/assets.ts`, which already turns super inactive red) with a new `status-gray` class (`filter: grayscale(1)`, base.css): no new image file, and one mapping covers both places.
+
+## 2026-12-09: Pirate ships join hunter waves; pirates' Knife from day 10
+
+- **Decision (owner):** pirate ships are drawn in hunter waves from day 5 (weight 2, cost 25, at most 1 per wave), replacing "weight 0, Superkube only". A pirate's starting Knife moves from day 5 to day 10.
+- **What worked:** both changes were config only (`config.hunters.types.pirate_ship`, `config.hostiles.kinds.pirate.startWeapons`). The wave drawer already gates by `fromDay`, weight and `maxPerWave`, so no rules code changed. The pinned-number tests in `hunterTypes.test.ts` and `pirates.test.ts` were the only ones that needed new literals, and the day-5 wave test now expects pirate ships too (at most 1).
+- **Correction:** none. The owner's first question ("which cycles?") showed that hunter kinds are gated by day, not cycle, so the answer gave both the day and the first cycle at 8 cycles a day.
+
+## 2026-12-09: Vermin incident
+
+- **Decision (owner):** a new incident, cost 6, weight 5. It's possible only after an expedition came back during the previous cycle having resolved a Forest, Swamp or Predators sector, and it spawns 2 to 4 vermin in the room the expedition came back to, with a public room line. The owner chose these among options Claude offered in one question round: what "occurred during the previous cycle" means (came back, not merely out), what "visited" means (resolved sectors only, not the planned route), and who sees it.
+- **What worked:** `returnExpedition` records the return room in a new `GameState.verminRoom` (never sent, normalizer default null), and `incidentsCycle` clears it after each cycle change's buying. That kept the incident's `possible` check a plain null test. The existing hostile spawner and incident menu did the rest.
+- **Correction:** the first "crew never comes back" test used a catastrophic landing, which did nothing because the crew had a Pilot. A Kill all sector event replaced it.
+- **Claude's readings, not asked:** an even roll for the count; with two qualifying returns in one cycle, the later one's room counts.
+- **Retuned the same day (owner):** cost 4, weight 8, and a 4-cycle cooldown (`GameState.verminCycle`), copying the plant disease's cooldown: struck at cycle N, next possible at N + 4.
+
+## 2026-12-09: Pirates have 10 HP
+
+- **Decision (owner):** a pirate has 10 HP. Its other numbers are still the intruder's placeholders (14 HP before this). It was a config change; the test that pinned "the pirate's numbers equal the intruder's" now pins HP separately and compares the rest.
+
+## 2026-12-09: 54 more pirate names
+
+- **Decision (owner):** 54 pirate names added to the first six, 60 in all, kept as written (including "Hecter" and "Yeild"). The list in `config.hostiles.kinds.pirate.names` and the pinned list in `pirates.test.ts` changed; nothing else did, since names are picked from config.
+- **Same day (owner):** after Claude's review of the names, the five multi-word English phrases were removed (Iron Toes, Jelly Legs, Kill Fingers, No Teeth, One Word), leaving 55. The review also flagged Unaliver (slang associated with suicide), Vriska (a Homestuck character), Rex and Steve (also drone names), and possible typos Hecter and Yeild; the owner hasn't acted on those.
+- **Same day (owner, edited in config directly):** acting on the review, Steve → Steven, Hecter → Hector, Rex → Red, Unaliver → Underbite, Yeild → Yield. Claude synced the pinned test list to the config.
+- **Same day (owner):** Vriska → Vin, the last name the review flagged.
+
+## 2026-12-09: Hostiles and fire
+
+- **Decision (owner):** fire damages hostiles like players, and vermin and pirates always move out of a burning room first. In one question round the owner chose: flee to a room without fire when there is one, a pirate's departure still comes first, usual behaviour when it can't move, and the burn line stays for players only.
+- **What worked:** a shared `fireEscapes` on the `HostileNpc` base class, called first in the vermin's and pirate's `choose`. Fire damage goes through `damageHostile`, the one path to a hostile's death. Neither needed a new action or state field.
+- **Correction:** two tests first blocked the move by zeroing AP/MP, but a hostile's turn regains 1 of each before acting. They now use a guardian in the room, which holds a spawned hostile in place.
