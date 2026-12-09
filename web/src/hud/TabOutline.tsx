@@ -130,9 +130,13 @@ export function TabOutline({ shape = "round", line }: Props) {
     const list = line ? root.querySelector(line) : root.querySelector('[role="tablist"]');
     if (list) changed.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
     watch();
+    // A tab row that scrolls sideways (the notes) moves the selected tab without resizing anything.
+    const strip = root.querySelector('[role="tablist"]')?.parentElement;
+    strip?.addEventListener("scroll", measure, { passive: true });
     return () => {
       resized.disconnect();
       changed.disconnect();
+      strip?.removeEventListener("scroll", measure);
     };
   }, [shape, line]);
   return (

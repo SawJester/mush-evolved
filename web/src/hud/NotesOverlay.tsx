@@ -1,6 +1,6 @@
 // Private notes (#503): a button in the room view's lower-right corner (beside the sack on desktop, beside the ship
 // button on phones) that opens your notepad in the inventory popover's band, between your ID card and the minimap.
-// Up to 16 numbered tabs of free text with a Raw / Preview switch; the preview is chat's markdown, its checkboxes
+// Up to 16 numbered tabs of free text (styled as the iTrackie's tabs and card) with a Raw / Preview switch; the preview is chat's markdown, its checkboxes
 // clickable. Saved by the store (notes.ts) a second after typing stops, and on switching tabs, closing or hiding the
 // page. Readable and editable while dead. The bottom-left corner holds a bin that deletes the open tab (asking first
 // unless it is empty) and a label button that picks an emote to show on the tab in place of its number. Closes on the button, Escape, or a press elsewhere in the room view; GameView
@@ -8,6 +8,7 @@
 
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Tabs } from "@base-ui/react/tabs";
 import { MAX_NOTE_LENGTH, MAX_NOTE_TABS, toggleNoteTask } from "@mush2/shared";
 import { BIN_ICON, MUSH_ICON, TAB_ICONS } from "../art/assets.ts";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
@@ -17,6 +18,7 @@ import { useNotes, useNotesStore } from "../notes.ts";
 import { Hint } from "./IconButton.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { RoomOverlay } from "./RoomOverlay.tsx";
+import { TabOutline } from "./TabOutline.tsx";
 
 export function NotesOverlay({
   open,
@@ -100,88 +102,90 @@ export function NotesOverlay({
       onOpenChange={onOpenChange}
       panel={() => (
         <>
-          <div className="notes-bar">
-            <ul className="notes-tabs" aria-label={t("notes.tabs")}>
-              {notes.map((note, i) => {
-                const url = iconUrl(note.icon);
-                return (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: a tab is its position; deleting one renumbers the rest.
-                  <li key={i}>
-                    <button type="button" className="notes-tab" aria-pressed={i === tab} aria-label={t("notes.tab", { n: i + 1 })} onClick={() => pick(i)}>
+          {/* The iTrackie's look (#503): its tabs over a terminal-coloured card, one gold outline around both (TabOutline). */}
+          <Tabs.Root className="notes-tabs-root" value={tab} onValueChange={(v) => pick(v as number)}>
+            <div className="notes-tabs-row">
+              <Tabs.List className="notes-tabs" aria-label={t("notes.tabs")}>
+                {notes.map((note, i) => {
+                  const url = iconUrl(note.icon);
+                  return (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: a tab is its position; deleting one renumbers the rest.
+                    <Tabs.Tab key={i} value={i} className="itrackie-tab kit-minitab notes-tab" aria-label={t("notes.tab", { n: i + 1 })}>
                       {url ? <img className="emote" src={url} alt="" draggable={false} /> : i + 1}
-                    </button>
-                  </li>
-                );
-              })}
+                    </Tabs.Tab>
+                  );
+                })}
+              </Tabs.List>
               {notes.length < MAX_NOTE_TABS && (
-                <li>
+                <button
+                  type="button"
+                  className="itrackie-tab kit-minitab notes-tab notes-add"
+                  aria-label={t("notes.add")}
+                  disabled={!loaded}
+                  onClick={() => {
+                    store.edit(notes.length, "");
+                    pick(notes.length);
+                  }}
+                >
+                  +
+                </button>
+              )}
+            </div>
+            <Tabs.Panel className="cut-card notes-card" value={tab}>
+              <div className="notes-tools">
+                <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} returnFocus={textareaRef} />
+                <div className="notes-mode" role="group" aria-label={t("notes.mode")}>
+                  <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
+                    {t("notes.raw")}
+                  </button>
+                  <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
+                    {t("notes.preview")}
+                  </button>
+                </div>
+              </div>
+              {preview ? (
+                <div className="notes-preview">{text.trim() ? <Markdown text={text} onToggle={(line) => edit(toggleNoteTask(text, line))} /> : <p className="sub">{t("notes.empty")}</p>}</div>
+              ) : (
+                <textarea
+                  ref={textareaRef}
+                  className="notes-text"
+                  value={text}
+                  maxLength={MAX_NOTE_LENGTH}
+                  disabled={!loaded}
+                  placeholder={loaded ? t("notes.placeholder") : t("common.connecting")}
+                  aria-label={t("notes.tab", { n: tab + 1 })}
+                  onChange={(e) => edit(e.target.value)}
+                  onBlur={() => store.flush()}
+                />
+              )}
+              <div className="notes-foot">
+                <Hint label={t("notes.delete")}>
                   <button
                     type="button"
-                    className="notes-tab notes-add"
-                    aria-label={t("notes.add")}
+                    className="notes-icon-button"
+                    aria-label={t("notes.delete")}
                     disabled={!loaded}
-                    onClick={() => {
-                      store.edit(notes.length, "");
-                      pick(notes.length);
-                    }}
+                    onClick={() => (text.trim() ? setConfirmDelete(true) : remove())}
                   >
-                    +
+                    <img src={BIN_ICON} alt="" draggable={false} />
                   </button>
-                </li>
-              )}
-            </ul>
-            <div className="notes-tools">
-              <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} returnFocus={textareaRef} />
-              <div className="notes-mode" role="group" aria-label={t("notes.mode")}>
-                <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
-                  {t("notes.raw")}
-                </button>
-                <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
-                  {t("notes.preview")}
-                </button>
+                </Hint>
+                <EmotePicker
+                  disabled={!loaded}
+                  onPick={pickIcon}
+                  onOpenChange={handlePickerOpenChange}
+                  triggerClassName="notes-icon-button"
+                  trigger={{ icon: MUSH_ICON, label: t("notes.icon") }}
+                  closeOnPick
+                  clear={clearIcon}
+                />
+                <p className="sub notes-count" aria-live="off">
+                  {t("notes.count", { length: text.length, max: MAX_NOTE_LENGTH })}
+                </p>
               </div>
-            </div>
-          </div>
-          {preview ? (
-            <div className="notes-preview">{text.trim() ? <Markdown text={text} onToggle={(line) => edit(toggleNoteTask(text, line))} /> : <p className="sub">{t("notes.empty")}</p>}</div>
-          ) : (
-            <textarea
-              ref={textareaRef}
-              className="notes-text"
-              value={text}
-              maxLength={MAX_NOTE_LENGTH}
-              disabled={!loaded}
-              placeholder={loaded ? t("notes.placeholder") : t("common.connecting")}
-              aria-label={t("notes.tab", { n: tab + 1 })}
-              onChange={(e) => edit(e.target.value)}
-              onBlur={() => store.flush()}
-            />
-          )}
-          <div className="notes-foot">
-            <Hint label={t("notes.delete")}>
-              <button
-                type="button"
-                className="notes-icon-button"
-                aria-label={t("notes.delete")}
-                disabled={!loaded}
-                onClick={() => (text.trim() ? setConfirmDelete(true) : remove())}
-              >
-                <img src={BIN_ICON} alt="" draggable={false} />
-              </button>
-            </Hint>
-            <EmotePicker
-              disabled={!loaded}
-              onPick={pickIcon}
-              onOpenChange={handlePickerOpenChange}
-              triggerClassName="notes-icon-button"
-              trigger={{ icon: MUSH_ICON, label: t("notes.icon") }}
-              closeOnPick
-              clear={clearIcon}
-            />
-            <p className="sub notes-count" aria-live="off">
-              {t("notes.count", { length: text.length, max: MAX_NOTE_LENGTH })}
-            </p>
-          </div>
+            </Tabs.Panel>
+            <TabOutline />
+          </Tabs.Root>
           <ConfirmPanel
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
