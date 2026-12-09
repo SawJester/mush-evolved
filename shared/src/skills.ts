@@ -79,6 +79,7 @@ export const SKILLS = [
   "bodyguard",
   "infantryman",
   "maintenance_agent",
+  "hauler",
 ] as const;
 
 export type SkillId = (typeof SKILLS)[number];
@@ -104,6 +105,7 @@ export const SKILL_BOOK_WEIGHTS = Object.freeze({
   computer: 2,
   diplomacy: 2,
   logistics: 2,
+  hauler: 2,
 } satisfies Partial<Record<SkillId, number>>);
 
 /** A skill for a randomly rolled skill book, drawn by SKILL_BOOK_WEIGHTS; advances `holder.rng`. */
@@ -126,7 +128,7 @@ export const CHARACTER_SKILLS: Readonly<Record<CharacterId, readonly SkillId[]>>
   andie: ["pilot", "devoted", "skilful", "confident", "expert"],
   chao: ["gunman", "survival", "wrestler", "torturer", "bodyguard", "infantryman"],
   chun: ["maintenance_agent", "first_aid", "premonition", "escape", "lethargy"],
-  derek: ["gunman", "wrestler", "fireman", "motivator", "strong_skin"],
+  derek: ["gunman", "wrestler", "fireman", "motivator", "strong_skin", "hauler"],
   eleesha: ["hunt", "persistent", "observant", "computer", "engineer", "polymath"],
   finola: ["biologist", "medic", "first_aid", "diplomacy", "stickler"],
   frieda: ["astrophysician", "pilot", "survival", "computer", "radio_expert", "antic_perfume"],
@@ -254,6 +256,8 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   pilot: "full",
   // Heavy-item penalty, +1 punch damage, and Throw Out (owner, 2026-10-16, 2026-11-15).
   sturdy: "full",
+  // +1 inventory slot and no heavy-item MP penalty (owner, 2026-12-08, modifiers/skills/hauler.ts).
+  hauler: "full",
   // +2 punch damage, not stacking with Solid (owner, 2026-11-26, modifiers/skills/wrestler.ts) and Throw Out (owner, 2026-11-15, actions/throw_out.ts).
   wrestler: "full",
   // Free heal points (2/day) and reads drug properties and gets +1 Drug Dispenser option (owner, 2026-11-13).

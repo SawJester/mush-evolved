@@ -22,6 +22,7 @@
 
 import {
   checkDisplayName,
+  hasPermission,
   parsePostSetup,
   isAuthProvider,
   type AuthOutcome,
@@ -43,8 +44,20 @@ import { gameSummaryRoute, replayChunkRoute, replayIndexRoute, type ReplayReader
 import type { SetupStore } from "./setupStore.ts";
 import type { StaffStore } from "./staffStore.ts";
 import type { ShipStore } from "./shipStore.ts";
-import { type StaffRouteDeps, type StaffShipsRouteDeps, staffAuditRoute, staffGrantRoute, staffListRoute, staffRevokeRoute, staffShipsRoute } from "./staffRoutes.ts";
-import { parseStaffGrant, parseStaffRevoke, parseSubmitReport } from "./apiSchemas.ts";
+import {
+  type StaffRetiredShipsRouteDeps,
+  type StaffRetireRouteDeps,
+  type StaffRouteDeps,
+  type StaffShipsRouteDeps,
+  staffAuditRoute,
+  staffGrantRoute,
+  staffListRoute,
+  staffRetiredShipsRoute,
+  staffRetireShipRoute,
+  staffRevokeRoute,
+  staffShipsRoute,
+} from "./staffRoutes.ts";
+import { parseStaffGrant, parseStaffRetireShip, parseStaffRevoke, parseSubmitReport } from "./apiSchemas.ts";
 import type { ResolveReportInput, ResolveReportResult } from "./GameRoom.ts";
 import { MAX_REPORT_BODY, type ReportRouteDeps, reportSeatsRoute, submitReportRoute } from "./reportRoutes.ts";
 import type { ReportStore } from "./reportStore.ts";
@@ -79,6 +92,10 @@ export interface AuthDeps {
   ships: ShipStore;
   /** Room IDs currently boarding in any lobby's pre-selection phase (#433). */
   boardingRooms?: () => Promise<ReadonlySet<string>>;
+  /** Force-ends a running multiplayer ship (#353, `GameRoom.staffRetire`). */
+  retireShip?: (roomId: string) => Promise<"retired" | "not_found">;
+  /** Lets each lobby forget a retired open ship at once (#353). */
+  recheckLobbies?: () => Promise<void>;
   /** Player & message reports (#74), under /api/reports. */
   reports: ReportStore;
   /** Resolves a report against a live GameRoom Durable Object (#74). */
@@ -282,6 +299,11 @@ const replayDeps = (request: Request, { env, deps }: ApiBindings): ReplayRouteDe
   games: deps.games,
   replays: deps.replays,
   account: () => sessionAccount(request, env, deps),
+  mayViewRetired: async () => {
+    const accountId = await sessionAccount(request, env, deps);
+    if (!accountId || !deps.staff) return false;
+    return hasPermission(await deps.staff.roles(accountId), "view_ships");
+  },
 });
 
 /** The staff routes' view of a request (staffRoutes.ts). */
@@ -297,6 +319,19 @@ const staffShipsDeps = (request: Request, bindings: ApiBindings): StaffShipsRout
   ...staffDeps(request, bindings),
   ships: bindings.deps.ships,
   boardingRooms: bindings.deps.boardingRooms ?? (async () => new Set<string>()),
+});
+
+/** The staff retired-ships route's view of a request (staffRoutes.ts, #353). */
+const staffRetiredShipsDeps = (request: Request, bindings: ApiBindings): StaffRetiredShipsRouteDeps => ({
+  ...staffDeps(request, bindings),
+  games: bindings.deps.games,
+});
+
+/** The staff retire-ship route's view of a request (staffRoutes.ts, #353). */
+const staffRetireDeps = (request: Request, bindings: ApiBindings): StaffRetireRouteDeps => ({
+  ...staffDeps(request, bindings),
+  retireShip: bindings.deps.retireShip ?? (async () => "not_found"),
+  recheckLobbies: bindings.deps.recheckLobbies ?? (async () => {}),
 });
 
 /** The report routes' view of a request (reportRoutes.ts). */
@@ -368,6 +403,14 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/staff/audit", methodNotAllowed)
   .get("/api/staff/ships", (c) => staffShipsRoute(c.req.query("language"), staffShipsDeps(c.req.raw, c.env)))
   .all("/api/staff/ships", methodNotAllowed)
+  .get("/api/staff/ships/retired", (c) =>
+    staffRetiredShipsRoute({ before: c.req.query("before"), limit: c.req.query("limit") }, staffRetiredShipsDeps(c.req.raw, c.env)),
+  )
+  .all("/api/staff/ships/retired", methodNotAllowed)
+  .post("/api/staff/ships/retire", jsonBody(MAX_STAFF_BODY, parseStaffRetireShip), (c) =>
+    staffRetireShipRoute(c.req.valid("json").body, staffRetireDeps(c.req.raw, c.env)),
+  )
+  .all("/api/staff/ships/retire", methodNotAllowed)
   .post("/api/staff/grant", jsonBody(MAX_STAFF_BODY, parseStaffGrant), (c) => staffGrantRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))
   .all("/api/staff/grant", methodNotAllowed)
   .post("/api/staff/revoke", jsonBody(MAX_STAFF_BODY, parseStaffRevoke), (c) => staffRevokeRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))

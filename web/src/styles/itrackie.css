@@ -643,7 +643,7 @@
 }
 
 /* Unread count on an iTrackie tab or mobile bottom nav (the count is in the accessible name too).
-   Plain informational blue (--badge) by default; red (.alert) when an unread danger log line (or, later, a mention) is present. */
+   Plain informational blue (--badge) by default; red (.alert) when an unread danger log line or a mention (#637) is present. */
 .tab-badge {
   position: absolute;
   top: 1px;
@@ -676,6 +676,9 @@
   font-weight: bold;
   line-height: 0.875rem;
   text-align: center;
+}
+.unread-chip.alert {
+  background: #d8332f;
 }
 
 /* Astrophysics: the shared planets (SharedPlanets.tsx), a list like the private channels' that scrolls past a few rows. */
@@ -1293,6 +1296,12 @@ button.blurred-vision {
 .feed > li.entry.entry-neron-announcement {
   background: #dce3ea;
   box-shadow: inset 3px 0 0 #d9384a;
+  padding-left: var(--space-2);
+}
+/* A message mentioning your `@username` (#637): warm gold band and left bar on the light card. */
+.feed > li.entry.entry-mention {
+  background: rgb(245 197 66 / 0.22);
+  box-shadow: inset 3px 0 0 #d99400;
   padding-left: var(--space-2);
 }
 .announcement-dialog {

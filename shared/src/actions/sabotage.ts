@@ -6,6 +6,7 @@ import { ITEM_TYPES, itemTypeOf } from "../itemTypes.ts";
 import { canReachItem, isWorking } from "../items.ts";
 import { logSecret } from "../log.ts";
 import { isFortified } from "./reinforce.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type SabotageActionData = { type: "sabotage"; equipment: string } | { type: "sabotage"; item: string };
@@ -68,12 +69,14 @@ export class SabotageAction extends Action<SabotageActionData> {
       logSecret(state, player.id, "sabotagedItem", { name: player.character, item: item.type });
       breakItem(state, item);
       grantGlory(state, "SABOTAGE", player.id);
+      recordStat(state, player, "sabotages");
       return;
     }
     const equipment = state.equipment[player.room]!.find((e) => e.id === target.equipment)!;
     logSecret(state, player.id, "sabotaged", { name: player.character, equipment: equipment.type });
     breakEquipment(state, equipment, false);
     grantGlory(state, "SABOTAGE", player.id);
+    recordStat(state, player, "sabotages");
   }
 
   override fail(state: GameState, player: PlayerState, target: SabotageActionData): void {

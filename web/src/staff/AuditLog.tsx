@@ -5,6 +5,7 @@
 import { DEFAULT_AUDIT_PAGE, type StaffAuditEntry } from "@mush2/shared";
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { api } from "../account/api.ts";
 
 interface AuditFilters {
@@ -186,7 +187,17 @@ function AuditRow({ entry, dateFormat }: { entry: StaffAuditEntry; dateFormat: I
         </time>
       </div>
       {target && <p className="sub">{t("staff.audit.targetLine", { target })}</p>}
-      {entry.targetRoom && <p className="sub">{t("staff.audit.roomLine", { room: entry.targetRoom })}</p>}
+      {entry.targetRoom && (
+        <p className="sub">
+          {t("staff.audit.roomLine", { room: entry.targetRoom })}
+          {entry.action === "retire_ship" && entry.outcome === "retired" && (
+            <>
+              {" "}
+              <Link to={`/replay/${encodeURIComponent(entry.targetRoom)}`}>{t("staff.ships.watchReplay")}</Link>
+            </>
+          )}
+        </p>
+      )}
       {entry.detail && <p className="sub">{t("staff.audit.detailLine", { detail: entry.detail })}</p>}
     </li>
   );

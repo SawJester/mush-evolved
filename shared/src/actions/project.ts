@@ -6,6 +6,7 @@ import { relayGainRange, rollRelayGain, touchRelay } from "../relay.ts";
 import { logPublic } from "../log.ts";
 import { removeStatus } from "../statuses.ts";
 import { completeProject, offeredProjects } from "../projectEffects.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export { canWorkProject };
@@ -68,9 +69,12 @@ export class ProjectAction extends Action<ProjectActionData> {
     // NERON's Only Friend aboard: every contribution gets the top of its range, streak penalty included (owner, 2026-12-08).
     const gain = genius ? PROJECT_COMPLETE : neronFriendAboard(state) ? range.max : rollRelayGain(state, range);
     if (!genius) touchRelay(state.relay.projects, project, player.id);
-    const progress = Math.min(PROJECT_COMPLETE, (state.projects[project] ?? 0) + gain);
+    const before = state.projects[project] ?? 0;
+    const progress = Math.min(PROJECT_COMPLETE, before + gain);
+    if (progress > before) recordStat(state, player, "projects_progress_added", progress - before);
     logPublic(state, player.room, progress >= PROJECT_COMPLETE ? "projectCompleted" : "projectWorked", { name: player.character, project, percent: progress });
     if (progress >= PROJECT_COMPLETE) {
+      recordStat(state, player, "projects_completed");
       // Retire the 3 offered projects when one of them finishes; completing an unoffered project via cheat retires only itself.
       completeProject(state, project, batch.includes(project) ? batch : [project]);
     } else {

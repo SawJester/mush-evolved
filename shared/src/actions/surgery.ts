@@ -6,6 +6,7 @@ import { itemsIn, isWorking } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { rollInt } from "../rng.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type SurgeryActionData = { type: "surgery"; target: string };
@@ -58,6 +59,7 @@ export class SurgeryAction extends Action<SurgeryActionData> {
     const patient = state.players.find((o) => o.id === target.target)!; // checked, so it exists
     const injuries = injuriesOf(state, patient);
     removeDisease(state, patient, injuries[rollInt(state, injuries.length)]!);
+    recordStat(state, player, "surgeries_performed");
     logPublic(state, player.room, patient.id === player.id ? "operatedSelf" : "operated", { name: player.character, target: patient.character });
     grantGlory(state, "NICE_SURGERY", "humans"); // #544: a success, to every living human
   }

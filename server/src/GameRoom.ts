@@ -878,6 +878,19 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
+   * Force-ends a running multiplayer ship at an admin's request (#353, `POST /api/staff/ships/retire`). Unlike the
+   * operator's `retire()` (which drops the snapshot with no replay), this applies the `retire` input through `act()`:
+   * no winner, no glory, no role reveal (`viewFor` sends `crew: null`), accounts freed immediately, recorded in `games`
+   * with `ending: "retired"` (hidden from the public list, visible to moderators), and copied to R2 as a replay.
+   */
+  async staffRetire(): Promise<"retired" | "not_found"> {
+    if (this.retired || this.unavailable || !this.game || this.game.phase !== "playing" || this.singlePlayer) return "not_found";
+    const error = await this.act({ type: "retire" });
+    if (error) return "not_found";
+    return "retired";
+  }
+
+  /**
    * Leave ship (#529). During pre-selection a player's own choice: the rules leave the body unclaimed (preselection.ts
    * `leaveShip`). Afterwards a dead player's choice in single player, which has no post-game (#630); in multiplayer the
    * dead leave by submitting `postGame`. Otherwise only the developer cheat (`ALLOW_CHEATS`), which sends nothing
@@ -898,7 +911,8 @@ export class GameRoom extends Server<Env> {
       return null;
     }
     const deadInSinglePlayer = this.singlePlayer && this.bodyState(seat)?.alive === false;
-    if (!this.cheatsAllowed && !deadInSinglePlayer) return "cant_leave_ship";
+    const retiredByStaff = this.game?.ending === "retired";
+    if (!this.cheatsAllowed && !deadInSinglePlayer && !retiredByStaff) return "cant_leave_ship";
     await this.freeSeat(seat);
     return null;
   }
@@ -987,7 +1001,7 @@ export class GameRoom extends Server<Env> {
     const body = this.bodyState(seat);
     if (!this.game || !body) return false;
     if (this.game.phase === "playing") return true;
-    return this.game.phase === "ended" && !this.singlePlayer && !body.isBot && !body.unclaimed && !this.postGame.has(seat);
+    return this.game.phase === "ended" && this.game.ending !== "retired" && !this.singlePlayer && !body.isBot && !body.unclaimed && !this.postGame.has(seat);
   }
 
   /**
@@ -1080,7 +1094,7 @@ export class GameRoom extends Server<Env> {
    * `games` row (`hasFinishedRow`): writing would fail on every try and hold the room's storage forever.
    */
   private hasPendingPostGame(): boolean {
-    if (this.singlePlayer || !this.game || !hasFinishedRow(this.game)) return false;
+    if (this.singlePlayer || !this.game || this.game.ending === "retired" || !hasFinishedRow(this.game)) return false;
     for (const seat of this.postGame.keys()) {
       if (!this.postGameSaved.has(seat)) return true;
     }
@@ -2019,7 +2033,7 @@ export class GameRoom extends Server<Env> {
    * dead while playing (after pre-selection) or anyone once the game has ended. Never a living seat while playing.
    */
   private canSeePostGame(seat: PlayerId): boolean {
-    if (this.singlePlayer || !this.game) return false;
+    if (this.singlePlayer || !this.game || this.game.ending === "retired") return false;
     const body = this.bodyState(seat);
     if (!body || body.isBot || body.unclaimed) return false;
     return this.game.phase === "ended" || (!this.game.preselection && !body.alive);
@@ -2065,6 +2079,7 @@ export class GameRoom extends Server<Env> {
   private async submitPostGame(seat: PlayerId, msg: Extract<GameClientMessage, { type: "postGame" }>, hooks: ActHooks): Promise<string | null> {
     if (!this.game) return "no_game";
     if (this.singlePlayer) return "not_multiplayer";
+    if (this.game.ending === "retired") return "cant_submit_post_game";
     const body = this.bodyState(seat);
     if (!body || body.isBot || body.unclaimed) return "cant_submit_post_game";
     if (this.game.phase === "playing" && (this.game.preselection || body.alive)) return "cant_submit_post_game";

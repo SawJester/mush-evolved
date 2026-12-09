@@ -22,6 +22,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountStore } from "../src/accountStore.ts";
 import { GameStore } from "../src/gameStore.ts";
+import { ShipStore } from "../src/shipStore.ts";
 import { FakeR2Bucket, FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
 import { migratedDatabase } from "./sqliteD1.ts";
 import {
@@ -782,5 +783,67 @@ describe("GameRoom storage reclamation (#339)", () => {
     await room.onAlarm();
     expect([...storage.data.keys()]).toEqual(["reclaimed"]);
     expect(storage.alarm).toBeNull();
+  });
+
+  it("staffRetire ends a running multiplayer ship with no winner, no role reveal, freed accounts, and a replay (#353)", async () => {
+    const db = migratedDatabase();
+    const accounts = new AccountStore(db);
+    const games = new GameStore(db);
+    const ships = new ShipStore(db);
+    const bucket = new FakeR2Bucket();
+    const { room, storage } = await newRoom(3, new FakeStorage(), {
+      RULES_VERSION: "test",
+      DB: db as unknown as string,
+      REPLAYS: bucket as unknown as string,
+    });
+    const a0 = await accounts.createAccount("Alpha", "dev", "alpha", 1);
+    const a1 = await accounts.createAccount("Beta", "dev", "beta", 1);
+    if (!a0.ok || !a1.ok) throw new Error("account failed");
+    await accounts.boardShip(a0.account.id, "test-room", 1);
+    await accounts.boardShip(a1.account.id, "test-room", 1);
+    const inner = room as unknown as {
+      accounts: Record<string, string>;
+      aboard: Record<string, string>;
+    };
+    inner.accounts = { p0: a0.account.id, p1: a1.account.id };
+    inner.aboard = { p0: a0.account.id, p1: a1.account.id };
+    await ships.launched({ roomId: "test-room", language: "en", singlePlayer: false, seats: 3, launchedAt: 1 });
+
+    // Connect a human seat (p1) so we can verify what they receive on retire.
+    const p1Token = Object.entries(tokensFor(3)).find(([, id]) => id === "p1")![0];
+    const c = connect(room, p1Token);
+    c.sent.length = 0;
+
+    expect(await room.staffRetire()).toBe("retired");
+    // A second call returns not_found.
+    expect(await room.staffRetire()).toBe("not_found");
+
+    // Connected player receives neutral ended view with no roles/crew revealed.
+    const view = lastView(c);
+    expect(view).toMatchObject({ phase: "ended", winner: null, ending: "retired", crew: null });
+    expect(JSON.stringify(view)).not.toContain('"role":"mush"');
+    expect(c.closed).toBeNull();
+
+    // Accounts are freed immediately and the running-ships row is removed.
+    expect(await accounts.currentShip(a0.account.id)).toBeNull();
+    expect(await accounts.currentShip(a1.account.id)).toBeNull();
+    expect(await ships.roomIds()).toEqual([]);
+
+    // Recorded in games with ending: "retired", winner: null, hidden from public list, visible in retired list.
+    expect((await games.listFinished()).games).toEqual([]);
+    const retiredList = await games.listRetired();
+    expect(retiredList.games).toHaveLength(1);
+    expect(retiredList.games[0]).toMatchObject({ id: "test-room", winner: null, ending: "retired" });
+
+    // Replay is copied to R2.
+    expect((storage.data.get("game") as { replayReady?: boolean }).replayReady).toBe(true);
+    expect(bucket.objects.has(replayKeys.index("test-room"))).toBe(true);
+    expect(bucket.objects.has(replayKeys.moderation("test-room"))).toBe(true);
+
+    // Single-player rooms cannot be staff-retired.
+    const spStorage = new FakeStorage();
+    const spRoom = asRoom(spStorage, CHEATS);
+    await spRoom.setupSinglePlayer("Solo", "chun", "en");
+    expect(await spRoom.staffRetire()).toBe("not_found");
   });
 });

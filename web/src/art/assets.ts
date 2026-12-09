@@ -443,7 +443,7 @@ export const DEAD_ICON = uiIcons["dead"]!;
 const endArt = urls(
   import.meta.glob<string>("../../../Mush/www/img/art/{end,eden,destroyed}.jpg", { eager: true, query: "?url", import: "default" }),
 );
-export const ENDING_ART: Readonly<Record<Ending, string>> = {
+export const ENDING_ART: Readonly<Record<Exclude<Ending, "retired">, string>> = {
   sol: endArt["end"]!,
   eden: endArt["eden"]!,
   humans_dead: endArt["destroyed"]!,
@@ -582,6 +582,9 @@ delete skillIcons["daunting"];
 // Infantryman takes the icon from the removed Crazy Eye skill.
 skillIcons["infantryman"] = skillIcons["crazy_eye"]!;
 delete skillIcons["crazy_eye"];
+// Hauler takes the unused Hyperactive skill icon (owner, 2026-12-08).
+skillIcons["hauler"] = skillIcons["hyperactive"]!;
+delete skillIcons["hyperactive"];
 // Epigenetics takes Defacer's icon; Defacer falls back to the empty-slot icon.
 skillIcons["epigenetics"] = skillIcons["defacer"]!;
 delete skillIcons["defacer"];

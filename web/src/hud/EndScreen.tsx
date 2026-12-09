@@ -48,6 +48,7 @@ export function EndScreen({
   onOpenChange,
   onSubmitPostGame,
   replayId,
+  onLeave,
 }: {
   view: PlayerView;
   /** Multiplayer post-game standing (#630); null in single player, replays, or while alive. */
@@ -60,12 +61,15 @@ export function EndScreen({
   onSubmitPostGame?: ((commentary: string, upvotes: PlayerId[]) => Submitted) | undefined;
   /** The game's room, for the "Watch the replay" link; the replay page passes none. */
   replayId?: string | undefined;
+  /** Returns to the lobby when a live game is retired by staff (#353); absent in replays. */
+  onLeave?: (() => void) | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const reportActions = useReportActions();
   const { winner, ending, crew } = view;
-  const ended = view.phase === "ended" && winner !== null && ending !== null && crew !== null;
-  const early = !ended && postGame !== null;
+  const retired = view.phase === "ended" && ending === "retired";
+  const ended = view.phase === "ended" && !retired && winner !== null && ending !== null && crew !== null;
+  const early = !ended && !retired && postGame !== null;
 
   const [lastDraftKey, setLastDraftKey] = useState(draftKey);
   const [draft, setDraft] = useState<PostGameDraft>(() => loadPostGameDraft(draftKey));
@@ -79,7 +83,7 @@ export function EndScreen({
 
   const fmt = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
 
-  if (!ended && !early) return null;
+  if (!ended && !retired && !early) return null;
 
   const entryById = new Map<PlayerId, PostGameEntry>();
   if (postGame) {
@@ -137,8 +141,19 @@ export function EndScreen({
         <Dialog.Portal>
           <Dialog.Backdrop className="settings-backdrop" />
           <Dialog.Popup className="settings-popup end-screen">
-            <DialogHeader heading={t(ended ? "gameOver.title" : "postGame.title")} closeLabel={t("terminal.close")} />
-            {ended ? (
+            <DialogHeader heading={t(ended || retired ? "gameOver.title" : "postGame.title")} closeLabel={t("terminal.close")} />
+            {retired ? (
+              <>
+                <Dialog.Description className="end-verdict">{t("gameOver.retired")}</Dialog.Description>
+                {onLeave && (
+                  <div className="end-submit-actions">
+                    <button type="button" className="big end-leave-button" onClick={onLeave}>
+                      {t("gameOver.returnToLobby")}
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : ended && ending !== "retired" ? (
               <>
                 <img className="end-banner" src={ENDING_ART[ending]} alt="" />
                 <Dialog.Description className={`end-verdict ${winner}`}>{t(verdictKey(ending, winner))}</Dialog.Description>
@@ -147,6 +162,7 @@ export function EndScreen({
               <Dialog.Description className="end-still-running">{t("postGame.stillRunning")}</Dialog.Description>
             )}
 
+            {!retired && (
             <ul className="end-crew" aria-label={t("gameOver.crew")}>
               {ended
                 ? crew.map((member) => {
@@ -210,8 +226,9 @@ export function EndScreen({
                     );
                   })}
             </ul>
+            )}
 
-            {canSubmit && (
+            {!retired && canSubmit && (
               <section className="end-submit" aria-label={t("postGame.formLabel")}>
                 {maxUpvotes > 0 && <p className="end-upvotes-left">{t("postGame.upvotesLeft", { count: upvotesLeft })}</p>}
                 <label className="field end-commentary-field">
@@ -270,7 +287,8 @@ export function EndScreen({
 }
 
 /** The sentence for how a game ended; also the finished games list's (games/GamesPage.tsx). */
-export function verdictKey(ending: Ending, winner: Winner) {
+export function verdictKey(ending: Ending, winner: Winner | null) {
+  if (ending === "retired") return "gameOver.retired";
   if (ending === "humans_dead") return "gameOver.humansDead";
   if (ending === "ship_destroyed") return "gameOver.shipDestroyed";
   if (ending === "eden") return "gameOver.eden"; // always a human win (owner, 2026-11-22)

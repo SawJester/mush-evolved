@@ -1273,6 +1273,8 @@
     "eden": "The humans win: the Daedalus reached Eden.",
     "humansDead": "The Mush win: every human on the Daedalus is dead.",
     "shipDestroyed": "The Mush win: the Daedalus was destroyed with the whole crew aboard.",
+    "retired": "This game was ended by staff.",
+    "returnToLobby": "Return to lobby",
     "crew": "Crew",
     "roleHuman": "Human",
     "roleMush": "Mush",
@@ -1554,6 +1556,8 @@
     },
     "unreadTab_one": "{{name}}, {{count}} unread",
     "unreadTab_other": "{{name}}, {{count}} unread",
+    "unreadTabMention_one": "{{name}}, {{count}} unread, includes mention",
+    "unreadTabMention_other": "{{name}}, {{count}} unread, includes mention",
     "needITrackieRead": "You need an iTrackie in your inventory to read this.",
     "noMessages": "No messages yet.",
     "markRead": "Mark read",
@@ -1688,7 +1692,9 @@
       "jump": "Jump",
       "jumpLabel": "Jump to the first new message",
       "chip_one": "{{count}} unread",
-      "chip_other": "{{count}} unread"
+      "chip_other": "{{count}} unread",
+      "chipMention_one": "{{count}} unread, includes mention",
+      "chipMention_other": "{{count}} unread, includes mention"
     },
     "sharedReports": {
       "mine": "Your expeditions",
@@ -2905,6 +2911,7 @@
       "bodyguard": "You can Guard rooms for free.\nAction: For 1 :ap:, you can Protect another crewmate.\nWhile you are in the same room, every aggressive action targeting them costs 2 extra :ap:.",
       "infantryman": "You get +1 :shoot_ap: per day.\nDoubles your chance to hit with turrets.\nStarts the game with a customized Blaster.",
       "maintenance_agent": "You get +1 :eng_ap:, +1 :garden_ap: and +1 :cook_ap: per day.",
+      "hauler": "You have one extra inventory slot.\nYou can move heavy objects without penalty.",
       "pyromane": "Action: Start a fire (Secret) - For 4 :ap:, you can start a Fire in a room.",
       "tough": "Each non-critical punch or weapon hit you take is reduced by 1, but never below 1.\nDoesn't apply on expeditions.",
       "fertile": "Each day, you can create a :spore: for free.",
@@ -4169,7 +4176,29 @@
       "launchedAt": "Launched {{date}}",
       "seats": "{{aboard}} / {{seats}} aboard",
       "playersLabel": "Players aboard",
-      "noPlayers": "No players aboard."
+      "noPlayers": "No players aboard.",
+      "retire": "Retire ship",
+      "retireConfirm": "Confirm retirement",
+      "retireReason": "Reason",
+      "retired": "Ship {{roomId}} was retired.",
+      "retiredTitle": "Retired ships",
+      "retiredLoading": "Loading retired ships…",
+      "retiredError": "The retired ships list couldn't be loaded. Try again later.",
+      "retiredEmpty": "No retired ships.",
+      "endedAt": "Ended {{date}}",
+      "watchReplay": "Watch the replay",
+      "newer": "Newer",
+      "older": "Older",
+      "retiredPagingLabel": "Retired ships pages",
+      "errors": {
+        "signed_out": "Sign in first.",
+        "forbidden": "You can't do that.",
+        "invalid": "Enter a reason.",
+        "not_found": "That ship is no longer running.",
+        "failed": "The ship couldn't be retired. Try again.",
+        "rate_limited": "Too many requests. Wait a moment and try again.",
+        "network": "The server couldn't be reached. Try again."
+      }
     },
     "audit": {
       "loading": "Loading audit log…",

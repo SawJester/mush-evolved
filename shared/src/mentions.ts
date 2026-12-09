@@ -118,6 +118,41 @@ export function mentionsIn(text: string, usernames: ReadonlyMap<string, PlayerId
   return found;
 }
 
+/** Whether `text` mentions `@username` (case-insensitive), skipping inline code and fenced code blocks (#637). */
+export function mentionsUsername(text: string, username: string): boolean {
+  if (!username || !text.includes("@")) return false;
+  const target = username.toLowerCase();
+  const searchable = stripCode(text);
+  MENTION_TOKEN.lastIndex = 0;
+  for (let m = MENTION_TOKEN.exec(searchable); m; m = MENTION_TOKEN.exec(searchable)) {
+    if (m[1]!.toLowerCase() === target) return true;
+  }
+  return false;
+}
+
+export type MentionPiece = { text: string } | { mention: string; raw: string };
+
+/**
+ * Splits plain text into text and `@username` tokens using the same token grammar as `mentionsIn` (#637).
+ * `isUsername` receives the lower-case username without `@`; defaults to matching any syntactically valid `@token`.
+ */
+export function mentionPieces(text: string, isUsername: (lower: string) => boolean = () => true): MentionPiece[] {
+  if (!text.includes("@")) return [{ text }];
+  const pieces: MentionPiece[] = [];
+  let start = 0;
+  MENTION_TOKEN.lastIndex = 0;
+  for (let m = MENTION_TOKEN.exec(text); m; m = MENTION_TOKEN.exec(text)) {
+    const lower = m[1]!.toLowerCase();
+    if (!isUsername(lower)) continue;
+    if (m.index > start) pieces.push({ text: text.slice(start, m.index) });
+    pieces.push({ mention: lower, raw: m[0] });
+    start = MENTION_TOKEN.lastIndex;
+  }
+  if (start === 0) return [{ text }];
+  if (start < text.length) pieces.push({ text: text.slice(start) });
+  return pieces;
+}
+
 /**
  * Your mention positions (`seq`) in the channels you can read now, from where
  * you can read each (`readable`). Never includes channels you cannot read or

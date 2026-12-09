@@ -266,30 +266,41 @@ button.zoom-button {
   flex-direction: column;
   gap: var(--space-2);
 }
-/* The numbered tabs (wrapping onto a second row when they don't fit), then the Raw / Preview switch. */
-.notes-bar {
+/* The iTrackie's tabs (itrackie.css's .itrackie-tab on kit.css's .kit-minitab) over a terminal-coloured card (cut-card.css),
+   one gold outline round both (TabOutline). The tabs scroll sideways when the 16 don't fit, so they stay one row on the card. */
+.notes-tabs-root {
+  --cut: 0px;
+  --pad: 0px;
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.notes-tabs-row {
   flex: none;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: 2px;
+  padding-inline: var(--space-2);
+  /* The selected tab overlaps the card's rim by 3px, so it opens into the card (as .itrackie-tabs). */
+  margin-bottom: -3px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .notes-tabs {
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 2px;
 }
-button.notes-tab {
-  min-width: 2rem;
-  margin: 0;
-  padding: 0 var(--space-2);
+.notes-tab .emote {
+  height: 1.125rem;
+  vertical-align: middle;
 }
-/* The picked tab and mode use the (static) hover sprite, as the private channel slots do. */
-.notes-tab[aria-pressed="true"],
+.notes-card {
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+/* The picked mode uses the (static) hover sprite, as the private channel slots do. */
 .notes-mode button[aria-pressed="true"] {
   --btn-left: url("../../../Mush/www/img/design/butleftover.png");
   --btn-mid: url("../../../Mush/www/img/design/butbgover.png");
@@ -298,6 +309,7 @@ button.notes-tab {
 }
 .notes-tools {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
   gap: var(--space-1);
 }

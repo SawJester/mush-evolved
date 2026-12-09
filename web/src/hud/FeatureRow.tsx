@@ -25,6 +25,7 @@ export function FeatureRow({
   feature,
   count,
   unread,
+  mention = false,
   when,
   onOpen,
 }: {
@@ -33,6 +34,8 @@ export function FeatureRow({
   count: number;
   /** Unread in the feature, its shared entries included (#400). */
   unread: number;
+  /** Whether the feature or any of its shared entries holds an unread mention (#637). */
+  mention?: boolean;
   /** When it was last posted in, its shared entries included, like "Day 2 · Cycle 5". */
   when: string | undefined;
   onOpen: (feature: FeatureChannel) => void;
@@ -45,7 +48,7 @@ export function FeatureRow({
       when={when}
       name={t(`itrackie.features.${feature}`)}
       detail={t("itrackie.threads.messages", { count })}
-      unread={<UnreadCount count={unread} />}
+      unread={<UnreadCount count={unread} alert={mention} />}
       onOpen={() => onOpen(feature)}
     />
   );

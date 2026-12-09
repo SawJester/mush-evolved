@@ -4,6 +4,7 @@ import { isOnFire } from "../fire.ts";
 import { canReachItem, isWorking } from "../items.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { EXTINGUISHER_ITEM } from "../itemIds.ts";
 
@@ -55,6 +56,7 @@ export class ExtinguishManuallyAction extends Action<ExtinguishManuallyActionDat
   override apply(state: GameState, player: PlayerState): void {
     state.fires = state.fires.filter((room) => room !== player.room);
     grantGlory(state, "FIRE_PUT_OUT", player.id);
+    recordStat(state, player, "fires_extinguished");
     logPublic(state, player.room, "fireExtinguished", { name: player.character });
   }
 

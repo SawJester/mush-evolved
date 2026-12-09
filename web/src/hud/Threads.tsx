@@ -37,6 +37,7 @@ export function Threads({
   onOpen,
   onOpenFeature,
   featureUnread,
+  featureMention,
   composing,
   name,
   onName,
@@ -58,6 +59,8 @@ export function Threads({
   onOpenFeature: (feature: FeatureChannel) => void;
   /** Unread per feature, its shared entries included (#400). */
   featureUnread: Partial<Record<FeatureChannel, number>>;
+  /** Whether each feature (or any of its shared entries) holds an unread mention (#637). */
+  featureMention?: Partial<Record<FeatureChannel, boolean>>;
   /** The new-thread form is open. */
   composing: boolean;
   name: string;
@@ -150,7 +153,7 @@ export function Threads({
             {rows.map((row) => {
               if (row.kind === "feature") {
                 const f = row.feature;
-                return <FeatureRow key={f} feature={f} count={view.chatCounts[f] ?? 0} unread={featureUnread[f] ?? 0} when={when(byFeature.get(f))} onOpen={onOpenFeature} />;
+                return <FeatureRow key={f} feature={f} count={view.chatCounts[f] ?? 0} unread={featureUnread[f] ?? 0} mention={!!featureMention?.[f]} when={when(byFeature.get(f))} onOpen={onOpenFeature} />;
               }
               const th = row.thread;
               const author = authorOf(th.createdBy);
@@ -164,7 +167,7 @@ export function Threads({
                   when={when(last.get(th.id))}
                   name={<RichText text={th.name} />}
                   detail={t("itrackie.threads.messages", { count: counts.get(th.id) ?? 0 })}
-                  unread={<UnreadChip channel={th.id} total={view.chatCounts[th.id] ?? 0} unheard={view.chatUnheard?.[th.id]} />}
+                  unread={<UnreadChip channel={th.id} total={view.chatCounts[th.id] ?? 0} unheard={view.chatUnheard?.[th.id]} mentions={view.you.mentions[th.id]} />}
                   onOpen={() => onOpen(th.id)}
                 />
               );

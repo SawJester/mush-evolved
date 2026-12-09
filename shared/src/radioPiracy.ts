@@ -13,6 +13,7 @@
 // are accepted for now (only visible in network data, as for a deaf player).
 
 import { chatChannels, inRanges, isRoomChannel, MAX_CHAT_LENGTH, pushChat, readChannels, roomChannel, withSeq } from "./chat.ts";
+import { recordStat } from "./stats.ts";
 import { cloneState, fail, type ActionResult } from "./helpers.ts";
 import { logPrivate } from "./log.ts";
 import { isMute, spokenText } from "./modifiers.ts";
@@ -131,6 +132,7 @@ export function spoofChat(state: GameState, hackerId: PlayerId, channel: Channel
   const target = next.players.find((p) => p.id === hack.target.id)!;
   const seq = next.chatSeq[channel] ?? 0;
   pushChat(next, channel, { from: target.id, isBot: target.isBot, text: body });
+  recordStat(next, next.players.find((p) => p.id === hackerId)!, "chat_messages_total");
   const unheard = (target.unheard ??= {});
   if (!inRanges(unheard[channel], seq)) unheard[channel] = withSeq(unheard[channel] ?? [], seq);
   return { ok: true, state: next };

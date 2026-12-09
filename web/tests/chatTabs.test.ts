@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FEATURE_CHANNELS, type ChannelId } from "@mush2/shared";
-import { lastActivity, readAllInFeature, threadsTabRows } from "../src/hud/chatTabs.ts";
+import { FEATURE_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId } from "@mush2/shared";
+import { hasAnyUnreadMention, lastActivity, mentionsByFeature, mentionsByTab, readAllInFeature, threadsTabRows } from "../src/hud/chatTabs.ts";
 
 const msg = (channel: string, cycle: number, at?: number) => ({ channel: channel as ChannelId, cycle, ...(at === undefined ? {} : { at }) });
 
@@ -38,5 +38,58 @@ describe("threadsTabRows", () => {
   it("puts a thread before a feature at the same moment, and newer threads first", () => {
     const rows = threadsTabRows([thread("th-a", 2), thread("th-b", 2)], lastActivity([msg("research", 2)])).map(key);
     expect(rows.slice(0, 3)).toEqual(["th-b", "th-a", "research"]);
+  });
+});
+
+describe("mention alerts by tab and feature (#637)", () => {
+  const room = roomChannel("BRIDGE");
+  const view = {
+    readChannels: [room, "global", "th-1", "botany", "sp-1", "sr-1", "pc-1", MUSH_CHANNEL, GRAVEYARD_CHANNEL] as ChannelId[],
+    chatUnheard: { global: [[0, 1]] as const },
+    you: {
+      mentions: {
+        [room]: [1],
+        global: [0, 3],
+        "sp-1": [2],
+        "sr-1": [0],
+        "pc-1": [4],
+        [MUSH_CHANNEL]: [0],
+        [GRAVEYARD_CHANNEL]: [1],
+      },
+    },
+  };
+
+  it("flags every tab and feature holding an unread mention", () => {
+    const snap = { read: {}, local: {} };
+    expect(mentionsByTab(view, snap)).toEqual({
+      room: true,
+      announcements: false,
+      global: true,
+      threads: true,
+      private: true,
+      mush: true,
+      graveyard: true,
+    });
+    expect(mentionsByFeature(view, snap)).toEqual({ astrophysics: true, expeditions: true });
+    expect(hasAnyUnreadMention(view, snap)).toBe(true);
+  });
+
+  it("clears a channel when its mentions are read locally or unheard, leaving older unread mentions active", () => {
+    // Global has seq 0 (unheard) and seq 3 (read locally) -> cleared.
+    const snap = {
+      read: { [room]: 2, "sp-1": 3, "sr-1": 1, "pc-1": 5, [MUSH_CHANNEL]: 1, [GRAVEYARD_CHANNEL]: 2 },
+      local: { global: [3] },
+    };
+    expect(mentionsByTab(view, snap)).toEqual({
+      room: false,
+      announcements: false,
+      global: false,
+      threads: false,
+      private: false,
+      mush: false,
+      graveyard: false,
+    });
+    expect(mentionsByFeature(view, snap)).toEqual({});
+    expect(hasAnyUnreadMention(view, snap)).toBe(false);
   });
 });

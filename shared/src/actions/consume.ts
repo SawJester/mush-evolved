@@ -13,6 +13,7 @@ import { applyFruit, rollFruitDiseases } from "../fruits.ts";
 import { contaminate } from "../infection.ts";
 import { isFullBelly } from "../statuses.ts";
 import { eatSpoiled } from "../spoilage.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 import { changeAP, changeMP, gainMorale } from "../adjustStats.ts";
 
@@ -52,6 +53,9 @@ export class ConsumeAction extends Action<ConsumeActionData> {
   override apply(state: GameState, player: PlayerState, target: ConsumeActionData): void {
     const requested = state.items.find((i) => i.id === target.item)!;
     const item = removeItem(state, preferSpikedInRoom(state, player, requested).id);
+    if (item.type === "uncooked_ration" || item.type === "cooked_ration") recordStat(state, player, "rations_eaten");
+    if (item.type === "coffee") recordStat(state, player, "coffees_drunk");
+    if (item.spores && item.spores > 0) recordStat(state, player, "spiked_food_eaten");
     if (player.role !== "human") {
       // Mush get no food effects, but the meal still fills them (owner, 2026-11-05). The one exception is morale, the
       // food's and a drug's, so a Mush's morale follows a human's and they never have to track it (owner, 2026-11-11).

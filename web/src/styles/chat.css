@@ -284,6 +284,18 @@
 .md input[type="checkbox"]:not(:disabled) {
   cursor: pointer;
 }
+/* Crew `@username` mention (#637): reads surface tokens so it works on dark panels and the light card. */
+.md .mention {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--mention-bg);
+  color: var(--mention-text);
+  font-weight: 600;
+}
+.md .mention.mention-self {
+  background: var(--mention-self-bg);
+  color: var(--mention-self-text);
+}
 
 /* Under a thread the dead can read but not post in (ITrackie), in place of the message box. */
 .chat-read-only {

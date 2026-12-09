@@ -9,6 +9,7 @@ import { isTraveling } from "../navigation.ts";
 import { astroTerminalsHere, freePositions, generatePlanet, pickPosition, pickSeekSector, planetsOf, sizeRangeOn } from "../planets.ts";
 import { projectActive } from "../projects.ts";
 import { roll } from "../rng.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, Planet, PlayerState } from "../types.ts";
 
 export type ScanPlanetActionData = { type: "scan_planet"; equipment: string };
@@ -65,6 +66,7 @@ export class ScanPlanetAction extends Action<ScanPlanetActionData> {
     state.rng = next;
     revealWithMaps(state, planet);
     state.planets[player.id] = [...planetsOf(state, player.id), planet];
+    recordStat(state, player, "planets_scanned");
     logPublic(state, player.room, "scannedPlanets", { name: player.character });
     logPrivate(state, player.id, "planetFound", { planet: planet.name });
     grantGlory(state, "PLANET_SEARCHER", player.id); // #548: Frieda's

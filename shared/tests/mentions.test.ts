@@ -3,7 +3,7 @@ import { postAnnouncement } from "../src/announcement.ts";
 import { characterUsername } from "../src/characters.ts";
 import { CHAT_PAGE, createChannel, leaveChannel, neronAnnounce, roomChannel, sendChat } from "../src/chat.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
-import { MAX_MENTIONS, mentionsIn, playerUsernames } from "../src/mentions.ts";
+import { MAX_MENTIONS, mentionPieces, mentionsIn, mentionsUsername, playerUsernames } from "../src/mentions.ts";
 import { swapMinds } from "../src/mind.ts";
 import { normalizeGame } from "../src/normalizeState.ts";
 import { placeHack, resetHacksOn, spoofChat } from "../src/radioPiracy.ts";
@@ -65,6 +65,28 @@ describe("mentionsIn parser", () => {
     const absent = ["terrence", "roland", "stephen", "raluca", "paola", "chao"].find((c) => !s.players.some((p) => p.character === c))!;
     const text = `@${characterUsername(absent)} ${tag(s, "p2")}`;
     expect(mentionsIn(text, map)).toEqual(["p2"]);
+  });
+
+  it("mentionsUsername matches a single username case-insensitively and skips code", () => {
+    expect(mentionsUsername("hey @PRINALDO!", "prinaldo")).toBe(true);
+    expect(mentionsUsername("`@prinaldo`", "prinaldo")).toBe(false);
+    expect(mentionsUsername("```\n@prinaldo\n```", "prinaldo")).toBe(false);
+    expect(mentionsUsername("@prinaldox", "prinaldo")).toBe(false);
+    expect(mentionsUsername("hello prinaldo", "prinaldo")).toBe(false);
+    expect(mentionsUsername("hey @prinaldo", "")).toBe(false);
+  });
+
+  it("mentionPieces splits text into plain text and @username tokens", () => {
+    const known = (u: string) => u === "prinaldo" || u === "isoulton";
+    expect(mentionPieces("hi @Prinaldo and @nobody and @ISOULTON!", known)).toEqual([
+      { text: "hi " },
+      { mention: "prinaldo", raw: "@Prinaldo" },
+      { text: " and @nobody and " },
+      { mention: "isoulton", raw: "@ISOULTON" },
+      { text: "!" },
+    ]);
+    expect(mentionPieces("foo@prinaldo bar", known)).toEqual([{ text: "foo@prinaldo bar" }]);
+    expect(mentionPieces("no mentions here", known)).toEqual([{ text: "no mentions here" }]);
   });
 });
 

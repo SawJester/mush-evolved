@@ -45,7 +45,8 @@ export interface FinishedGame {
   endedAt: number;
   /** Cycles played, from launch. */
   cycles: number;
-  winner: Winner;
+  /** Who won, or null when staff retired the ship (#353: no winner). */
+  winner: Winner | null;
   ending: Ending;
   crew: FinishedCrewMember[];
   /** A single-player game (only `GET /api/games/<id>` can return one; the list never does). Its replay page leads back to the lobby, not the list. */

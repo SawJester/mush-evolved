@@ -20,6 +20,7 @@ import { CAMERA_EQUIPMENT } from "./equipment.ts";
 import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
 import { isComatose } from "./statuses.ts";
+import { recordStat } from "./stats.ts";
 import type { GameState, LogEntry, LogLevel, LogParams, PlayerId, PlayerState, RoomId } from "./types.ts";
 
 /** Appends `entry` with the next id, per-scope seq, and current cycle. Every log line goes through here. Mutates a state the caller already cloned. */
@@ -314,12 +315,14 @@ export function logSecretIn(
   const p = state.players.find((pl) => pl.id === actor);
   if (!p) return;
   if (p.outcastBy !== undefined) {
+    recordStat(state, p, "secret_actions_leaked");
     outcastLine(state, room, "secret", key, params);
     return;
   }
   const witnesses = state.players.filter((o) => o.id !== actor && o.alive && o.room === room && o.id !== hideFrom);
   const witnessed = hideFrom === undefined ? state.players.some((o) => o.id !== actor && o.alive && o.room === room) : witnesses.length > 0;
   const visibleTo = cameraSees(state, room, params) ? "all" : !witnessed ? [actor] : hideFrom === undefined ? "all" : [actor, ...witnesses.map((o) => o.id)];
+  if (visibleTo === "all" || visibleTo.length > 1) recordStat(state, p, "secret_actions_leaked");
   pushLog(state, { key, ...(params && { params }), room, visibleTo, kind: "secret", ...spilled(visibleTo, "secret") });
 }
 
@@ -333,11 +336,13 @@ export function logCovert(state: GameState, actor: PlayerId, key: string, params
   const p = state.players.find((pl) => pl.id === actor);
   if (!p) return;
   if (p.outcastBy !== undefined) {
+    recordStat(state, p, "secret_actions_leaked");
     outcastLine(state, p.room, "covert", key, params);
     return;
   }
   const noticer = cameraSees(state, p.room, params) ? undefined : observantNotices(state, p);
   const visibleTo = cameraSees(state, p.room, params) || noticer ? "all" : [actor];
+  if (visibleTo === "all") recordStat(state, p, "secret_actions_leaked");
   pushLog(state, { key, ...(params && { params }), room: p.room, visibleTo, kind: "covert", ...spilled(visibleTo, "covert") });
   if (noticer) withoutActor(() => logPublic(state, p.room, "observantNoticed", { name: noticer.character }));
 }

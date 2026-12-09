@@ -21,7 +21,7 @@ import type { ItemState, LogEntry, PlayerId, RoomId } from "../types.ts";
 import type { Announcement, ChannelId, ChatMark, ChatMessage, ChatOutbox, ChatThread, PrivateChannel, SharedPilgredStatus, SharedPlanet, SharedPlantStatus, SharedReport } from "./chat.ts";
 import type { DeepReadonly, Equipment, ExpeditionEventKind, GameConfig } from "./config.ts";
 import type { Plan } from "./plan.ts";
-import type { PlayerState } from "./player.ts";
+import type { PlayerState, ShipStatId } from "./player.ts";
 
 /** An item floating in space: an item without a container (and no one's hiding place). */
 export type SpaceDebris = Omit<ItemState, "at" | "hiddenBy" | "privateTo" | "installed">;
@@ -29,8 +29,8 @@ export type SpaceDebris = Omit<ItemState, "at" | "hiddenBy" | "privateTo" | "ins
 /** The side that won the game (victory.ts). */
 export type Winner = "mush" | "humans";
 
-/** How the game ended (victory.ts): the ship reached Sol or Eden, or the last human died. */
-export type Ending = "sol" | "eden" | "humans_dead" | "ship_destroyed";
+/** How the game ended (victory.ts): the ship reached Sol or Eden, the last human died, the ship was destroyed, or staff retired it (#353). */
+export type Ending = "sol" | "eden" | "humans_dead" | "ship_destroyed" | "retired";
 
 /** Where the Daedalus is headed once intergalactic travel has started (#480). */
 export type LaunchDestination = "sol" | "eden";
@@ -317,6 +317,11 @@ export interface GameCore {
    * game ends at the next cycle change with no cycle-change processing. Public: every view has it.
    */
   launched: LaunchState | null;
+  /**
+   * Explicit ship-wide gameplay statistics (#564, #566): sparse map, written only through `stats.ts`.
+   * Stripped from every view while playing; revealed as `PlayerView.shipStats` once `phase === "ended"`.
+   */
+  shipStats: Partial<Record<ShipStatId, number>>;
   /**
    * Server time (ms) of the latest action input or tick (queue.ts); 0 before the first. The rules' only clock, for
    * deadlines such as accommodation offers. Never sent.

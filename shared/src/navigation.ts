@@ -8,6 +8,7 @@ import { grantGlory } from "./glory.ts";
 import { logPrivate } from "./log.ts";
 import { PLANET_DIRECTIONS, planetPicture, type PlanetDirection } from "./planets.ts";
 import { hasTitleAccess } from "./titles.ts";
+import { recordShipStat } from "./stats.ts";
 import type { GameState, Planet, PlayerId, PlayerState } from "./types.ts";
 
 export type TurnSide = "left" | "right";
@@ -74,11 +75,13 @@ export function arriveShip(state: GameState): void {
   const arriving = state.navigation.arriving;
   if (!arriving) return;
   state.navigation.arriving = null;
+  recordShipStat(state, "jumps_completed");
   if (arriving.planet === null) return;
   const owner = Object.keys(state.planets).find((id) => state.planets[id]!.some((p) => p.id === arriving.planet));
   const planet = owner === undefined ? undefined : state.planets[owner]!.find((p) => p.id === arriving.planet);
   if (owner === undefined || !planet) return;
   state.navigation.orbit = planet.id;
+  recordShipStat(state, "planets_orbited");
   neronAnnounce(state, "shipInOrbit");
   logPrivate(state, owner, "orbitingPlanet", { planet: planet.name });
   grantGlory(state, "NEW_PLANET", "humans"); // #544

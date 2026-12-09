@@ -1,11 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { I18nextProvider } from "react-i18next";
 import { createInstance } from "i18next";
+import { characterUsername } from "@mush2/shared";
 import { describe, expect, it } from "vitest";
 import en from "../locales/en.json";
 import es from "../locales/es.json";
 import fr from "../locales/fr.json";
 import { Markdown } from "./Markdown.tsx";
+import { MentionsProvider } from "./mentionsContext.tsx";
 
 const anchors = (html: string) => html.match(/<a [^>]*>/g) ?? [];
 
@@ -60,5 +62,37 @@ describe("Markdown moderation placeholders (#641)", () => {
     expect(await renderIn("es", sample)).toContain(
       `see ${es.itrackie.linkRemoved} and ${es.itrackie.contactRemoved}, literally <code>[contact removed]</code>`,
     );
+  });
+});
+
+describe("Markdown mentions (#637)", () => {
+  const crewView = {
+    you: { character: "jinsu" as const },
+    players: [{ character: "frieda" as const }, { character: "chun" as const }],
+  };
+  const renderMentions = (text: string) =>
+    renderToStaticMarkup(
+      <MentionsProvider view={crewView}>
+        <Markdown text={text} />
+      </MentionsProvider>,
+    );
+
+  it("highlights crew @usernames, distinguishes self, and leaves non-crew plain", () => {
+    const selfUser = characterUsername("jinsu");
+    const crewUser = characterUsername("frieda");
+    const absentUser = characterUsername("paola");
+    const html = renderMentions(`Hey @${crewUser}, **@${selfUser.toUpperCase()}**, and @${absentUser}!`);
+    expect(html).toContain(`<span class="mention">@${crewUser}</span>`);
+    expect(html).toContain(`<strong><span class="mention mention-self">@${selfUser.toUpperCase()}</span></strong>`);
+    expect(html).toContain(`and @${absentUser}!`);
+    expect(html).not.toContain(`class="mention">@${absentUser}`);
+  });
+
+  it("skips mentions inside inline code, fenced code blocks, and links", () => {
+    const selfUser = characterUsername("jinsu");
+    const crewUser = characterUsername("frieda");
+    const html = renderMentions(`\`@${crewUser}\` and\n\n\`\`\`\n@${selfUser}\n\`\`\`\n\nhttps://en.wikipedia.org/wiki/@${crewUser}`);
+    expect(html).not.toContain('class="mention"');
+    expect(html).toContain(`<code>@${crewUser}</code>`);
   });
 });

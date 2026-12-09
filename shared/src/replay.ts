@@ -23,6 +23,7 @@ import { renameItem } from "./rename.ts";
 import { pruneReports } from "./reports.ts";
 import { inactivate, seen } from "./inactivity.ts";
 import { quarantine } from "./quarantine.ts";
+import { retireGame } from "./victory.ts";
 import type { ConfigOverrides, GameConfig, GameState, PlayerId, Role, Seat } from "./types.ts";
 import type { CharacterId } from "./characters.ts";
 import type { HistoryStep } from "./viewHistory.ts";
@@ -95,7 +96,9 @@ export type Input =
   // The server: a moderator kicked this body's player (#616). Nothing sends it until the kick tooling exists (#77).
   | { type: "quarantine"; player: PlayerId }
   // The server: a restart dropped every action under way and queued (#384), as the load did.
-  | { type: "dropQueues" };
+  | { type: "dropQueues" }
+  // The server: an admin force-ended the ship (#353). No winner, no role reveal; recorded for moderator replay only.
+  | { type: "retire" };
 
 export function startGame(setup: GameSetup): GameState {
   return createGame(setup.seats, setup.config, setup.seed, setup.forcedRoles, setup.startCycle, setup.npcSeed, setup.lineup);
@@ -138,6 +141,8 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
       return quarantine(state, input.player);
     case "dropQueues":
       return dropQueues(state);
+    case "retire":
+      return retireGame(state);
     case "chat":
       if (input.as !== undefined) return activeHackOn(state, input.by, input.as) ? spoofChat(state, input.by, input.channel, input.text) : { ok: false, error: "cant_post" };
       return sendChat(state, input.by, input.channel, input.text);

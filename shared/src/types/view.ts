@@ -17,7 +17,7 @@ import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, Chat
 import type { ItemTypeId } from "../itemIds.ts";
 import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
-import type { ActionInProgress, PlayerGlory, PlayerState, Spot, StatId } from "./player.ts";
+import type { ActionInProgress, PlayerGlory, PlayerState, ShipStatId, Spot, StatId } from "./player.ts";
 import type { DoorId, ExpeditionReport, GameState, HunterType, LaunchState, ShipResources } from "./state.ts";
 
 /** Room equipment as a client sees it. */
@@ -312,6 +312,8 @@ export interface PlayerView {
   ending: GameState["ending"];
   /** Every seat's name, character, role and fate, only once the game has ended; null while playing. */
   crew: CrewReveal[] | null;
+  /** Explicit ship-wide gameplay statistics, only once the game has ended; null while playing (#564, #566). */
+  shipStats: Partial<Record<ShipStatId, number>> | null;
   rooms: Readonly<Record<RoomId, readonly RoomId[]>>;
   /** What you carry. Other players' inventories are never sent. */
   inventory: ItemView[];

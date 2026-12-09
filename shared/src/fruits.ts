@@ -8,6 +8,7 @@ import { ALIEN_FRUIT_ITEMS, hybridOf } from "./itemIds.ts";
 import { type HasRng, roll, rollFloat, rollInt, rollShuffle } from "./rng.ts";
 import { clone } from "./helpers.ts";
 import { skillsOf } from "./skills.ts";
+import { recordStat } from "./stats.ts";
 import type { DeepReadonly, FruitsConfig, GameConfig, GameState, GraftConfig, PlayerState } from "./types.ts";
 
 export const FRUIT_BUFF_IDS = ["treat_disease", "energize", "resistance", "perception"] as const;
@@ -241,9 +242,16 @@ export function applyFruit(state: GameState, player: PlayerState, type: string):
   const { buffs } = state.config.botany.fruits;
   for (const buff of fruit.buffs) {
     switch (buff) {
-      case "treat_disease":
+      case "treat_disease": {
+        const alreadyActive = player.treatDiseaseUntil !== undefined && state.cycle <= player.treatDiseaseUntil;
         player.treatDiseaseUntil = state.cycle + buffs.treat_disease.cycles;
+        if (!alreadyActive) {
+          for (const d of player.modifiers) {
+            if (state.config.diseases.allDiseases.includes(d)) recordStat(state, player, "diseases_treated");
+          }
+        }
         break;
+      }
       case "energize":
         player.energizeUntil = state.cycle + buffs.energize.cycles;
         break;

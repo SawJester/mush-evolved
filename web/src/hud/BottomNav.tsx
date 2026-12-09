@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { TAB_ICONS } from "../art/assets.ts";
 import { useReadSnapshot } from "../chatRead.ts";
 import { hasUnreadDanger, unreadKeys, useLogRead, type LogViewPart } from "../logRead.ts";
-import { totalUnread } from "./chatTabs.ts";
+import { hasAnyUnreadMention, totalUnread } from "./chatTabs.ts";
 
 export type MobilePanel = "inspect" | "room" | "itrackie";
 
@@ -24,27 +24,30 @@ export function BottomNav({
 }: {
   panel: MobilePanel;
   onChange: (panel: MobilePanel) => void;
-  view: Pick<PlayerView, "readChannels" | "chatCounts" | "chatUnheard"> & LogViewPart;
+  view: Pick<PlayerView, "readChannels" | "chatCounts" | "chatUnheard"> & { you?: Partial<Pick<PlayerView["you"], "mentions">> } & LogViewPart;
 }) {
   const { t } = useTranslation();
   const read = useReadSnapshot();
   const logRead = useLogRead();
   // The iTrackie's chat plus its Room tab's unread room log lines (#513).
   const unread = (read ? totalUnread(view, read) : 0) + unreadKeys(view, logRead).length;
-  const alert = hasUnreadDanger(view, logRead);
+  const mention = read ? hasAnyUnreadMention(view, read) : false;
+  const alert = hasUnreadDanger(view, logRead) || mention;
   return (
     <nav className="bottom-nav" aria-label={t("nav.panels")}>
       {BUTTONS.map((b) => {
         const badge = b.panel === "itrackie" ? unread : 0;
         const badgeAlert = b.panel === "itrackie" && alert;
+        const badgeMention = b.panel === "itrackie" && mention;
         const name = t(b.label);
+        const ariaLabel = badge > 0 ? (badgeMention ? t("itrackie.unreadTabMention", { name, count: badge }) : t("itrackie.unreadTab", { name, count: badge })) : undefined;
         return (
           <button
             type="button"
             key={b.panel}
             className="bottom-nav-button"
             aria-current={b.panel === panel ? "page" : undefined}
-            aria-label={badge > 0 ? t("itrackie.unreadTab", { name, count: badge }) : undefined}
+            aria-label={ariaLabel}
             onClick={() => onChange(b.panel)}
           >
             <img className="tab-icon" src={b.icon} alt="" /> {name}

@@ -5,6 +5,7 @@ import { logPublic } from "../log.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 import { rubellaBlocks } from "../diseases.ts";
 import { hasSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 
 export type CookActionData = { type: "cook"; item: string };
 
@@ -70,6 +71,7 @@ export class CookAction extends Action<CookActionData> {
   override apply(state: GameState, player: PlayerState, target: CookActionData): void {
     const item = state.items.find((i) => i.id === target.item)!;
     cookItem(item);
+    recordStat(state, player, "meals_cooked");
     logPublic(state, player.room, "cooked", { name: player.character, item: item.type });
   }
 }

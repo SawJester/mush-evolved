@@ -36,6 +36,11 @@
   --pick-hover-bg: rgb(23 27 92 / 0.08);
   --pick-on-bg: var(--terminal-header-bg);
   --pick-on-edge: var(--accent);
+  /* Chat mentions (#637): deeper hues on the light card. */
+  --mention-bg: rgb(11 90 158 / 0.16);
+  --mention-text: #094a85;
+  --mention-self-bg: rgb(217 148 0 / 0.22);
+  --mention-self-text: #7a4100;
   /* Tag pills: deeper hues so the tint and edge show on the light card. */
   --tag-public: #1f8a3e;
   --tag-private: #5a6488;

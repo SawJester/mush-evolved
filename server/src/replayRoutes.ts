@@ -41,8 +41,10 @@ export interface ReplayReader {
 export interface ReplayRouteDeps {
   games: GameStore;
   replays: ReplayReader;
-  /** The signed-in account, if any; read only for a single-player game. */
+  /** The signed-in account, if any; read only for a single-player or staff-retired game. */
   account: () => Promise<string | null>;
+  /** Whether the signed-in account may view staff-retired games (#353: moderators and admins). */
+  mayViewRetired?: () => Promise<boolean>;
 }
 
 /** A room ID as rooms are named (a UUID), checked before it reaches D1 or an R2 key. */
@@ -62,7 +64,8 @@ const notFound = (): NotFound => json({ error: "not_found" as const }, 404);
 const notReady = (): NotReady => json({ error: "not_ready" as const }, 409);
 
 /** Who may see a listed game's replay. Share links (a token in the request) would be accepted here. */
-async function mayView(access: { singlePlayer: boolean; accounts: string[] }, deps: ReplayRouteDeps): Promise<boolean> {
+async function mayView(access: { singlePlayer: boolean; retired: boolean; accounts: string[] }, deps: ReplayRouteDeps): Promise<boolean> {
+  if (access.retired) return Boolean(deps.mayViewRetired && (await deps.mayViewRetired()));
   if (!access.singlePlayer) return true;
   const account = await deps.account();
   return account !== null && access.accounts.includes(account);
@@ -76,7 +79,7 @@ async function openGame(roomId: string, deps: ReplayRouteDeps): Promise<{ isPubl
   if (!ROOM_ID.test(roomId)) return notFound();
   const access = await deps.games.replayAccess(roomId);
   if (!access || !(await mayView(access, deps))) return notFound();
-  return { isPublic: !access.singlePlayer };
+  return { isPublic: !access.singlePlayer && !access.retired };
 }
 
 /** The game's confirmed index and whether its replay is public (cacheable), or the refusal. */

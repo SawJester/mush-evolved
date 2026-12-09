@@ -14,6 +14,7 @@ import {
   mayGrant,
   MAX_STAFF_REASON_LENGTH,
   ROLE_TABLE,
+  type FinishedGame,
   type LobbyLanguage,
   type StaffAuditEntry,
   type StaffGrant,
@@ -22,6 +23,8 @@ import {
   type StaffRunningShip,
 } from "@mush2/shared";
 import type { AccountStore } from "./accountStore.ts";
+import { encodeCursor, type GamesCursor, type GameStore } from "./gameStore.ts";
+import { failure, logWarn } from "./log.ts";
 import type { ShipStore } from "./shipStore.ts";
 import { type AuditCursor, type AuditQuery, type AuditTicket, decodeAuditCursor, encodeAuditCursor, issueTicket, type StaffStore } from "./staffStore.ts";
 
@@ -219,4 +222,58 @@ export async function listRunningShips(deps: StaffShipsDeps, actor: Authorized, 
     boarding: boarding.has(s.roomId),
     players: s.players,
   }));
+}
+
+export interface StaffRetireDeps extends StaffDeps {
+  /** Force-ends a running multiplayer ship (`GameRoom.staffRetire`). */
+  retireShip: (roomId: string) => Promise<"retired" | "not_found">;
+  /** Lets each lobby forget a retired open ship at once. */
+  recheckLobbies: () => Promise<void>;
+}
+
+/**
+ * Force-ends a running multiplayer ship (#353). Admin-only (`retire_ship`). Every outcome is audited with `targetRoom`
+ * and `detail: reason`. Rechecks lobbies on success so a boarding ship is replaced immediately.
+ */
+export async function retireShipByStaff(
+  deps: StaffRetireDeps,
+  actor: Authorized,
+  roomId: string,
+  reason: string,
+): Promise<"retired" | "not_found" | "failed"> {
+  let outcome: "retired" | "not_found";
+  try {
+    outcome = await deps.retireShip(roomId);
+  } catch (e) {
+    logWarn("retire_failed", { roomId, ...failure(e) });
+    await deps.staff.audit(actor.ticket, { outcome: "failed", targetRoom: roomId, detail: reason });
+    return "failed";
+  }
+  await deps.staff.audit(actor.ticket, { outcome, targetRoom: roomId, detail: reason });
+  if (outcome === "retired") {
+    try {
+      await deps.recheckLobbies();
+    } catch (e) {
+      logWarn("retire_failed", { roomId, ...failure(e) });
+    }
+  }
+  return outcome;
+}
+
+export interface StaffRetiredShipsDeps extends StaffDeps {
+  games: GameStore;
+}
+
+/**
+ * Staff-retired multiplayer ships (#353), newest first, for moderators to view their replays. Audited under
+ * `view_ships` (`outcome: "listed"`).
+ */
+export async function listRetiredShips(
+  deps: StaffRetiredShipsDeps,
+  actor: Authorized,
+  options: { before?: GamesCursor; limit?: number } = {},
+): Promise<{ games: FinishedGame[]; next: string | null }> {
+  await deps.staff.audit(actor.ticket, { outcome: "listed", detail: "retired" });
+  const page = await deps.games.listRetired(options);
+  return { games: page.games, next: page.next ? encodeCursor(page.next) : null };
 }

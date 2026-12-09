@@ -119,6 +119,11 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   ceasefires: { reach: "room", test: "ceasefire.test.ts", note: "Only as `roomCeasefire` to the living in that room (owner, 2026-11-17)." },
   patrolShips: { reach: "room", test: "patrol.test.ts", note: "`out` to the living in the ship's bay, on its interface, with `armor` while docked (owner, 2026-10-28, so Renovate's offer reveals nothing); `armor` in flight and `charges` to its pilot only, aboard (leaks.test.ts); `onPlanet` never as such (phase 5, #359: the public expedition status names the ship and its pilot; expeditions.test.ts)." },
   space: { reach: "never", test: "leaks.test.ts", note: "Only its length, to a pilot aboard a ship that may collect (`patrolShip.debris`; not a patrol ship while the Pasiphae exists); the pieces never." },
+  shipStats: {
+    reach: "never",
+    test: "leaks.test.ts",
+    note: "Explicit ship-wide gameplay statistics (#564, #566): stripped from every view while playing; revealed as `PlayerView.shipStats` once `phase === \"ended\"` (stats.test.ts).",
+  },
   now: { reach: "never", test: "leaks.test.ts", note: "The rules' clock; offers' expiry times reach their owner only." },
 };
 

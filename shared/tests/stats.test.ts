@@ -5,13 +5,13 @@ import { describe, expect, it } from "vitest";
 import { swapMinds, swapSeats } from "../src/mind.ts";
 import { normalizeGame } from "../src/normalizeState.ts";
 import { createGame, seatViewFor, viewFor } from "../src/rules.ts";
-import { recordStat } from "../src/stats.ts";
+import { recordShipMin, recordShipStat, recordStat } from "../src/stats.ts";
 import type { GameState, StatId } from "../src/types.ts";
 import { endGame } from "../src/victory.ts";
 import { makeSeats, player, testConfig } from "./support.ts";
 
-const STAT: StatId = "placeholder";
-const OTHER = "other_stat" as StatId;
+const STAT: StatId = "rooms_moved";
+const OTHER: StatId = "ap_spent";
 
 /** p0 Mush, p1–p3 human. */
 function ship(): GameState {
@@ -98,14 +98,50 @@ describe("Transfer and seat swaps", () => {
 });
 
 describe("normalizer", () => {
-  it("defaults missing stats to {} and preserves existing stats", () => {
+  it("defaults missing stats and shipStats to {} and preserves existing values", () => {
     const s = ship();
     recordStat(s, player(s, "p1"), STAT, 6);
+    recordShipStat(s, "incidents_occurred", 2);
     const raw = JSON.parse(JSON.stringify(s));
     delete raw.players[0].stats;
+    delete raw.shipStats;
     const normalized = normalizeGame(raw, {});
     expect(normalized.players[0]!.stats).toEqual({});
     expect(normalized.players[1]!.stats).toEqual({ [STAT]: 6 });
+    expect(normalized.shipStats).toEqual({});
+    const rawWithShip = JSON.parse(JSON.stringify(s));
+    expect(normalizeGame(rawWithShip, {}).shipStats).toEqual({ [STAT]: 6, incidents_occurred: 2 });
+  });
+});
+
+describe("ship-wide ledger", () => {
+  it("mirrors single-player per-mind stats to shipStats, but not multi-player stats", () => {
+    const s = ship();
+    recordStat(s, player(s, "p0"), "rooms_moved", 2);
+    recordStat(s, player(s, "p1"), "rooms_moved", 3);
+    recordStat(s, player(s, "p0"), "sectors_explored", 4);
+    recordStat(s, player(s, "p1"), "expeditions_joined", 1);
+    expect(s.shipStats.rooms_moved).toBe(5);
+    expect("sectors_explored" in s.shipStats).toBe(false);
+    expect("expeditions_joined" in s.shipStats).toBe(false);
+  });
+
+  it("records minimum watermarks including 0, and ignores negatives or ended games", () => {
+    const s = ship();
+    recordShipMin(s, "lowest_hull_reached", 80);
+    recordShipMin(s, "lowest_hull_reached", 95);
+    recordShipMin(s, "lowest_hull_reached", 0);
+    recordShipMin(s, "lowest_hull_reached", -5);
+    expect(s.shipStats.lowest_hull_reached).toBe(0);
+    endGame(s, "humans", "sol");
+    recordShipStat(s, "incidents_occurred", 5);
+    recordShipMin(s, "lowest_oxygen_reached", 0);
+    expect(s.shipStats.incidents_occurred).toBeUndefined();
+    expect(s.shipStats.lowest_oxygen_reached).toBe(s.ship.oxygen);
+    expect(s.shipStats.total_cycles).toBe(s.cycle);
+    expect(s.shipStats.total_days).toBe(1);
+    expect(s.shipStats.humans_survived).toBe(3);
+    expect(s.shipStats.mush_survived).toBe(1);
   });
 });
 
@@ -120,6 +156,7 @@ describe("visibility", () => {
       expect("stats" in v.you).toBe(false);
       expect("stats" in sv.you).toBe(false);
       expect(v.crew).toBeNull();
+      expect(v.shipStats).toBeNull();
       for (const other of v.players) expect("stats" in other).toBe(false);
       const json = JSON.stringify(v);
       expect(json).not.toContain("111111");
@@ -137,6 +174,8 @@ describe("visibility", () => {
       expect("stats" in v.you).toBe(false);
       for (const other of v.players) expect("stats" in other).toBe(false);
       expect(v.crew).not.toBeNull();
+      expect(v.shipStats).not.toBeNull();
+      expect(v.shipStats![STAT]).toBe(11);
       expect(v.crew!.find((c) => c.id === "p0")?.stats).toEqual({ [STAT]: 3 });
       expect(v.crew!.find((c) => c.id === "p1")?.stats).toEqual({ [STAT]: 8 });
       expect(v.crew!.find((c) => c.id === "p2")?.stats).toEqual({});

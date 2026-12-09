@@ -746,6 +746,9 @@ export interface GameConfig {
   sprinter: {
     extraMpPerConversion: number; // Extra MP the `sprint` skill gets from each AP-to-MP conversion (owner, 2026-10-24; eMushpedia).
   };
+  hauler: {
+    extraInventorySlots: number; // Extra inventory slots the `hauler` skill grants (owner, 2026-12-08).
+  };
   scooter: {
     extraMpPerConversion: number; // Extra MP the Antigrav Scooter gives on each AP-to-MP conversion (owner, 2026-11-17). Does not stack with `sprint` or another scooter.
     charges: { start: number; max: number; perCycle: number }; // Starts with 8 charges, spends 1 per conversion, recharges 1 per cycle (owner, 2026-11-17).

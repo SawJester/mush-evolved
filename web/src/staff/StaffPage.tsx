@@ -97,7 +97,9 @@ export default function StaffPage() {
           </nav>
           <Routes>
             {hasPermission(roles, "view_staff") && <Route index element={<StaffRoster roles={roles} myId={myId} />} />}
-            {hasPermission(roles, "view_ships") && <Route path="ships" element={<RunningShips />} />}
+            {hasPermission(roles, "view_ships") && (
+              <Route path="ships" element={<RunningShips canRetire={hasPermission(roles, "retire_ship")} />} />
+            )}
             {hasPermission(roles, "view_audit") && <Route path="audit" element={<AuditLog />} />}
             <Route path="*" element={<Navigate to={defaultPath} replace />} />
           </Routes>

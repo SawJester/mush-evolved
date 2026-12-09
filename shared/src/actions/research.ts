@@ -15,6 +15,7 @@ import { assayDue, researchProgress, runAssay, type SampleCounts } from "../assa
 import { removeStatus } from "../statuses.ts";
 import { dropMycoAlarms } from "../mycoalarm.ts";
 import { MYCOSCAN_EQUIPMENT } from "./check_spores.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState, RoomId } from "../types.ts";
 
 export { canWorkResearch };
@@ -70,12 +71,17 @@ function countsParam(state: Readonly<GameState>, counts: SampleCounts): string {
  * Adds `player`'s pending sample to a research (docs/plans/archive/research-sabotage.md), contaminated by themselves when `spoiled`
  * (a Mush's own spoil), then runs an assay if one is due and completes the research if it leaves it at 100.
  */
-export function addSample(state: GameState, player: Readonly<PlayerState>, research: ResearchId, spoiled: boolean): void {
+export function addSample(state: GameState, player: PlayerState, research: ResearchId, spoiled: boolean): void {
   const config = state.config.research;
   const progress = researchProgressConfig(config.progress, research);
   const pool = researchPool(state, research);
+  const prev = researchProgress(pool, progress, RESEARCH_COMPLETE);
   pool.pending.push({ ...makeToken(state, progress, player, RESEARCH_SKILLS, 0, researchBonus(state)), ...(spoiled && { contaminatedBy: player.id }) });
   const before = researchProgress(pool, progress, RESEARCH_COMPLETE);
+  if (!spoiled) {
+    const added = before.verified + before.pending - (prev.verified + prev.pending);
+    if (added > 0) recordStat(state, player, "research_progress_added", added);
+  }
   // Owner, 2026-10-30: research is private; the sample list and the assay lines are the record of who worked.
   logPrivate(state, player.id, "researched", { name: player.character, research, percent: before.verified + before.pending });
   if (!assayDue(pool, progress, config.assayMarks, RESEARCH_COMPLETE)) return;
@@ -87,12 +93,18 @@ export function addSample(state: GameState, player: Readonly<PlayerState>, resea
   const spoiledCount = lost.reduce((n, [, c]) => n + c, 0);
   if (spoiledCount === 0) logPublic(state, player.room, "assayPassed", { research, count: testedCount, tested: countsParam(state, tested) });
   else logPublic(state, player.room, "assaySpoiled", { research, count: testedCount, tested: countsParam(state, tested), spoiled: spoiledCount, spoiledBy: countsParam(state, lost) });
-  if (verified >= RESEARCH_COMPLETE) completeResearch(state, player.room, research);
+  if (verified >= RESEARCH_COMPLETE) {
+    recordStat(state, player, "research_completed");
+    completeResearch(state, player.room, research);
+  }
 }
 
 /** Genius (owner, 2026-11-05): uses up the status and completes the research now, skipping the assay. Requirements were already checked. */
 function finishAtOnce(state: GameState, player: PlayerState, research: ResearchId): void {
   removeStatus(player, "genius");
+  const prev = state.research[research] ?? 0;
+  if (RESEARCH_COMPLETE > prev) recordStat(state, player, "research_progress_added", RESEARCH_COMPLETE - prev);
+  recordStat(state, player, "research_completed");
   logPrivate(state, player.id, "researched", { name: player.character, research, percent: RESEARCH_COMPLETE });
   state.research[research] = RESEARCH_COMPLETE;
   completeResearch(state, player.room, research);

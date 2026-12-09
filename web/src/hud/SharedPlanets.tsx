@@ -55,7 +55,7 @@ export function SharedPlanets({
             <li className="channel-slot">
               <button type="button" className="channel-slot-pick" aria-pressed={current === null} onClick={() => onPick(null)}>
                 {general}
-                <UnreadChip channel="astrophysics" total={view.chatCounts.astrophysics ?? 0} unheard={view.chatUnheard?.astrophysics} />
+                <UnreadChip channel="astrophysics" total={view.chatCounts.astrophysics ?? 0} unheard={view.chatUnheard?.astrophysics} mentions={view.you.mentions.astrophysics} />
               </button>
             </li>
             {listed.map((e) => (
@@ -64,7 +64,7 @@ export function SharedPlanets({
                   {/* The name only, to fit a row; the sectors, who shared it and when head its thread. */}
                   <span className="shared-planet-name">{e.name}</span>
                   {e.stale && <span className="shared-planet-stale">{t("itrackie.sharedPlanets.stale")}</span>}
-                  <UnreadChip channel={e.id} total={view.chatCounts[e.id] ?? 0} unheard={view.chatUnheard?.[e.id]} />
+                  <UnreadChip channel={e.id} total={view.chatCounts[e.id] ?? 0} unheard={view.chatUnheard?.[e.id]} mentions={view.you.mentions[e.id]} />
                 </button>
               </li>
             ))}

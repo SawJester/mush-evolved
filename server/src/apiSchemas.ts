@@ -47,8 +47,12 @@ import {
   type StaffGrantRequest,
   type StaffGrantResponse,
   type StaffListResponse,
+  type StaffRetiredShipsResponse,
+  type StaffRetireShipRequest,
+  type StaffRetireShipResponse,
   type StaffRevokeRequest,
   type StaffRevokeResponse,
+  type StaffShipsResponse,
   type SubmitReportRequest,
   type SubmitReportResponse,
 } from "@mush2/shared";
@@ -270,6 +274,30 @@ export const StaffShipsResponseSchema = named(
   ]),
 );
 
+export const StaffRetireShipRequestSchema = named(
+  "StaffRetireShipRequest",
+  "Force-end a running multiplayer ship (#353). Admin only (`retire_ship`).",
+  z.object({
+    roomId: z.string().regex(/^[A-Za-z0-9-]{1,64}$/),
+    reason: staffReason.meta({ description: `Required. Kept in the audit log, staff only; cut to ${MAX_STAFF_REASON_LENGTH} characters.` }),
+  }),
+);
+export type StaffRetireShipRequestBody = z.infer<typeof StaffRetireShipRequestSchema>;
+
+export function parseStaffRetireShip(value: unknown): StaffRetireShipRequestBody | null {
+  const result = StaffRetireShipRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const StaffRetireShipResponseSchema = named(
+  "StaffRetireShipResponse",
+  "`not_found`: no running multiplayer ship with that ID (ended, already retired, never launched, or single player). `failed`: the room could not be reached or failed to persist.",
+  z.union([
+    z.object({ ok: z.literal(true) }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "not_found", "failed", "rate_limited"]) }),
+  ]),
+);
+
 // ---- Setups (shared/src/setups.ts)
 
 const LobbyLanguageSchema = named("LobbyLanguage", "A lobby language.", z.enum(LOBBY_LANGUAGES));
@@ -380,8 +408,8 @@ export const FinishedGameSchema = named(
     startedAt: z.int(),
     endedAt: z.int(),
     cycles: z.int(),
-    winner: z.enum(["mush", "humans"]),
-    ending: z.enum(["sol", "eden", "humans_dead", "ship_destroyed"]),
+    winner: z.enum(["mush", "humans"]).nullable(),
+    ending: z.enum(["sol", "eden", "humans_dead", "ship_destroyed", "retired"]),
     crew: z.array(
       z.object({
         seat: z.string().meta({ description: "The player's seat; a Transfer moves a player to another character, not another seat." }),
@@ -404,6 +432,15 @@ export const FinishedGamesResponseSchema = named(
   "FinishedGamesResponse",
   "Finished multiplayer games, newest first. `next` is the cursor for the page of older games (`before`), or null on the last page.",
   z.object({ games: z.array(FinishedGameSchema), next: z.string().nullable() }),
+);
+
+export const StaffRetiredShipsResponseSchema = named(
+  "StaffRetiredShipsResponse",
+  "Staff-retired multiplayer ships, newest first (#353). Staff only (`view_ships`); each view is audited.",
+  z.union([
+    z.object({ ok: z.literal(true), games: z.array(FinishedGameSchema), next: z.string().nullable() }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid_cursor", "rate_limited"]) }),
+  ]),
 );
 
 // ---- Replays (shared/src/replayChunks.ts)
@@ -553,6 +590,10 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof StaffGrantResponseSchema>, StaffGrantResponse>>,
   Expect<Same<z.infer<typeof StaffRevokeResponseSchema>, StaffRevokeResponse>>,
   Expect<Same<z.infer<typeof StaffAuditResponseSchema>, StaffAuditResponse>>,
+  Expect<Same<z.infer<typeof StaffShipsResponseSchema>, StaffShipsResponse>>,
+  Expect<Same<z.infer<typeof StaffRetireShipRequestSchema>, StaffRetireShipRequest>>,
+  Expect<Same<z.infer<typeof StaffRetireShipResponseSchema>, StaffRetireShipResponse>>,
+  Expect<Same<z.infer<typeof StaffRetiredShipsResponseSchema>, StaffRetiredShipsResponse>>,
   Expect<Same<z.infer<typeof SubmitReportRequestSchema>, SubmitReportRequest>>,
   Expect<Same<z.infer<typeof SubmitReportResponseSchema>, SubmitReportResponse>>,
   Expect<Same<z.infer<typeof ReportSeatsResponseSchema>, ReportSeatsResponse>>,
