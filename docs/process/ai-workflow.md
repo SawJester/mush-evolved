@@ -7681,3 +7681,7 @@ Follow-up (same day): the owner asked whether to write the sanction first and th
 ### 2026-12-09: Hidden-symptoms status icon matches Bacteriophilia's skill icon
 
 The `hidden_symptoms` status pointed at `bacterial_contact.png` directly, but the skill-icon shuffle in `web/src/art/assets.ts` gives Bacteriophilia Mass Mushification's file (`massggedon.png`), so the two differed. The status now uses `massggedon.png`. Lesson: a status that "reuses the skill icon" should follow the skill's remapped art, not the skill's original filename.
+
+### 2026-12-09: Hidden-symptoms status icon in grayscale
+
+Owner asked for the `hidden_symptoms` status icon to be grayscale in the status panel and overhead badges. Reused the existing render-time recolour seam (`statusIconClass` in `web/src/art/assets.ts`, which already turns super inactive red) with a new `status-gray` class (`filter: grayscale(1)`, base.css): no new image file, and one mapping covers both places.
