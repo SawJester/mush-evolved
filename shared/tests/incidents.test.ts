@@ -397,7 +397,7 @@ describe("incidents", () => {
     giveITrackies(after);
     expect(viewFor(after, outsider.id).doors.some((d) => d.broken)).toBe(false);
     expect(viewFor(after, outsider.id).brokenDoors).toEqual([]);
-    expect(viewFor(after, outsider.id).alerts).toEqual({ fires: 0, broken: 0, doors: 1, reports: [], gravity: null });
+    expect(viewFor(after, outsider.id).alerts).toEqual({ fires: 0, broken: 0, doors: 1, reports: [], gravity: null, lowOxygen: false, lowHull: false, famine: false });
 
     const allBroken = ship(config);
     for (const id of allDoors(allBroken.config.rooms)) allBroken.doors[id] = { broken: true };

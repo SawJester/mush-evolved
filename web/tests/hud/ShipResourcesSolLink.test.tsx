@@ -17,7 +17,7 @@ vi.mock("../../src/i18n/names.ts", () => ({
 
 const ship = { oxygen: 24, fuel: 24, hull: 100, plasmaShield: 0, max: { oxygen: 32, fuel: 24, hull: 100, plasmaShield: 20 } };
 const calm = { count: 0, targeting: 0 };
-const quietAlerts: PlayerView["alerts"] = { fires: 0, broken: 0, doors: 0, reports: [], gravity: null };
+const quietAlerts: PlayerView["alerts"] = { fires: 0, broken: 0, doors: 0, reports: [], gravity: null, lowOxygen: false, lowHull: false, famine: false };
 
 describe("Sol link alert on desktop AlertBar", () => {
   it("flashes red and shows comm.png on the bar when the link is down", () => {

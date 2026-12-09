@@ -171,11 +171,11 @@ export function TopBar({
             {!comatose && botsPaused && <BotsPausedTag pause={botsPaused} />}
           </div>
         )}
-        {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} compactTitles alertsApart lost={view.lost} alerts={view.alerts} crew={crewProps(view)} />}
+        {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} compactTitles alertsApart alerts={view.alerts} crew={crewProps(view)} />}
         <div className="top-bar-actions">
           {!mobile && (
             <>
-              {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters} alerts={view.alerts} solLinked={view.comms.linked} />}
+              {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters} alerts={view.alerts} solLinked={view.comms.linked} lost={view.lost} />}
               {ended && (
                 <button type="button" onClick={onResults}>
                   {t("gameOver.results")}

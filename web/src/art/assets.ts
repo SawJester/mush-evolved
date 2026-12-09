@@ -390,10 +390,17 @@ export const MORALE_ICON = statIcons["moral"]!;
 // Tab icons (16x16-ish pixel art). Keys are the names the user chose; see docs/assets/tab-icons.md.
 const uiIcons = urls(
   import.meta.glob<string>(
-    "../../../Mush/www/img/icons/ui/{mush,mush_progressive,starter,o2,fuel,plasma,alert,p_alive,survival,awake,comm,learned,stock,microsc,neron,info,infoalert,local,planet,casio,conceptor,talkie,shield,basicplus,goldplus,notebook,pa_cook,pa_garden,plant_youngling,plant_thirsty,plant_dry,plant_diseased,sat,pa_pilgred,pam,pa_heal,pa_eng,pa_exp,pa_comp,pa_core,pa_shoot,hunter,in_game,private,search,spore,talk,wall,fav,triumph,heavy,charge,dead,check,uncheck,rebellion,food_unstable,food_hazardous,food_decaying,less,more,vertigo,recent,invite,hidden,blitz,venerian,tip,door}.{png,gif}",
+    "../../../Mush/www/img/icons/ui/{mush,mush_progressive,starter,o2,fuel,plasma,alert,p_alive,survival,awake,comm,learned,stock,microsc,neron,info,infoalert,local,planet,casio,conceptor,talkie,shield,basicplus,goldplus,notebook,pa_cook,pa_garden,plant_youngling,plant_thirsty,plant_dry,plant_diseased,sat,pa_pilgred,pam,pa_heal,pa_eng,pa_exp,pa_comp,pa_core,pa_shoot,hunter,in_game,private,search,spore,talk,wall,fav,triumph,heavy,charge,dead,check,uncheck,rebellion,food_unstable,food_hazardous,food_decaying,less,more,vertigo,recent,invite,hidden,blitz,venerian,tip,door,o2alert,hungry}.{png,gif}",
     { eager: true, query: "?url", import: "default" },
   ),
 );
+
+/** The alert bar's on/off ship alerts (owner, 2026-12-08): low oxygen, low hull (the hull counter's `shield`) and famine. */
+export const CRISIS_ICONS: Readonly<Record<"lowOxygen" | "lowHull" | "famine", string>> = {
+  lowOxygen: uiIcons["o2alert"]!,
+  lowHull: uiIcons["shield"]!,
+  famine: uiIcons["hungry"]!,
+};
 
 /** Satiety icon, for what an item does when eaten. */
 export const SATIETY_ICON = uiIcons["sat"]!;

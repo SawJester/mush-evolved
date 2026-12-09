@@ -7599,3 +7599,17 @@ The owner described the post-game flow in one long message; Claude read the exis
 - **Decision:** Confirmed with the owner to include both the v1 Core per-mind stat catalog (`StatId`) and the explicit ship-wide ledger (`GameState.shipStats`, `ShipStatId`, endgame-only `PlayerView.shipStats`, normalizer, leak tests, and write guard) in #566 per #564's Option B, leaving v2 Follow-up for a later batch.
 - **What worked:** Mirroring single-player per-mind stats to `shipStats` inside `recordStat` (excluding multi-player stats `sectors_explored` and `expeditions_joined`, which record `ship_sectors_explored` and `expeditions_launched` once per event) kept call sites minimal and eliminated drift. Extending `statsWrites.test.ts` to guard `.shipStats` too caught any accidental direct write.
 - **What needed attention:** `MoveAction.getCost` can return negative `cost.mp` during AP-to-MP conversion, so `mp_spent` reads `movementRules(next, actor).mpPerMove` for moves; `sendChat` uses a shallow player clone (`clonePlayersForChat`), so it needed explicit cloning of `shipStats` and the sender's `stats` to preserve purity.
+
+## 2026-12-08: Panic skill
+
+- Owner asked for Panic: +1 AP and +1 MP at a cycle change while the alert bar holds 20+ alerts, every kind counted by total (hunters, hostiles, broken equipment and doors, fires, and single alerts like the Sol link). Claude asked two gaps: whose count (owner: the whole ship, not the holder's iTrackie-less room-only bar) and when (owner: at the AP/MP refill, before the cycle change's incidents and hunters).
+- Built as an `apPerCycle`/`mpPerCycle` modifier (`modifiers/skills/panic.ts`) reading a new shared `shipAlertTotal` in `reports.ts`, mirroring the web phone badge's `alertTotal` (gravity counted once, not also as broken equipment). Numbers in `config.panic`. The placeholder skill description ("while 8 or fewer humans") was replaced in en/fr/es.
+- Worked: the modifier registry made this a two-hook file; the skill was already listed and pickable, only marked unbuilt.
+
+## 2026-12-08: Low oxygen, low hull, famine and lost-crew alerts
+
+- Owner asked for four alerts: low oxygen (8 or less), low hull (33 or less), famine (4+ starving) and one per lost crew member with their bust. Claude asked the hull icon (owner: the hull's `shield.png`; `o2alert.png` and `hungry.png` were picked by filename without viewing art) and which flash the alarm (owner: oxygen, hull and famine; all count for Panic).
+- Built server-side as three flags on `Alerts` (`shipCrises` in `reports.ts`, thresholds in `config.alerts`), so the client doesn't compute thresholds; famine sends only the flag, since hunger is a private status. Lost crew moved from the ship card's text line onto the alert bar (desktop and phone rows). No `STATE_VERSION` or `HISTORY_VERSION` change: alerts are derived for each view, never stored.
+- Needed: ~15 existing `toEqual` tests on `alerts` gained the three new fields.
+- 2026-12-09: owner lowered Panic's requirement from 20 to 15 alerts (`config.panic.minAlerts`; description in en/fr/es and docs updated).
+- 2026-12-09: owner then set it to 16 alerts.

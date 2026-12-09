@@ -2,7 +2,7 @@ import { Popover } from "@base-ui/react/popover";
 import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { DEFAULT_CONFIG, doorRooms, type CharacterId, type PlayerView } from "@mush2/shared";
-import { GRAVITY_ICON, SHIP_RESOURCE_ICONS, SOL_LINK_ICONS } from "../art/assets.ts";
+import { bustIcon, CRISIS_ICONS, GRAVITY_ICON, SHIP_RESOURCE_ICONS, SOL_LINK_ICONS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { alarmBreakdownReported } from "./alarmEquipment.ts";
 import { CrewBar, type CrewProps } from "./CrewBar.tsx";
@@ -24,7 +24,8 @@ type Hunters = Pick<PlayerView["hunters"], "count" | "targeting" | "hostilesAboa
  * is down (`alerts.gravity`, eMush's `no_gravity` and `gravity_reboot`; owner, 2026-11-22). Broken doors are a section of
  * their own (`door.png`), shown only while a door is broken (owner, 2026-12-03). A report never names the project that
  * detected it (owner, 2026-12-03: too verbose). Hostiles count the hostile NPCs aboard, every kind, never where
- * (`hunters.hostilesAboard`, `in_game.png`; owner, 2026-12-06).
+ * (`hunters.hostilesAboard`, `in_game.png`; owner, 2026-12-06). Crew lost on a planet are alerts on the alert bar, one
+ * each with its bust (owner, 2026-12-08).
  */
 export function ShipResources({
   ship,
@@ -34,7 +35,6 @@ export function ShipResources({
   preselection = false,
   compactTitles = false,
   alertsApart = false,
-  lost,
   alerts,
   crew,
 }: {
@@ -47,7 +47,6 @@ export function ShipResources({
   compactTitles?: boolean;
   /** Leave hunters, fires and alerts out: they are in the AlertBar. */
   alertsApart?: boolean;
-  lost: PlayerView["lost"];
   alerts: PlayerView["alerts"];
   /** Who is aboard, as the crew bar (CrewBar.tsx) draws it, before the titles. */
   crew?: CrewProps | undefined;
@@ -58,9 +57,6 @@ export function ShipResources({
     <ul className="ship-resources" aria-label={t("shipResources.title")}>
       {ids.map((id) => (
         <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} />
-      ))}
-      {lost.map((l) => (
-        <LostAlert key={l.name} entry={l} />
       ))}
       {crew && (
         <li className="crew-item">
@@ -92,17 +88,20 @@ export function AlertBar({
   hunters,
   alerts,
   solLinked,
+  lost = [],
 }: {
   ship: NonNullable<PlayerView["ship"]>;
   hunters: Hunters;
   alerts: PlayerView["alerts"];
   solLinked: boolean;
+  /** Crew lost on a planet (`view.lost`), one alert each. */
+  lost?: PlayerView["lost"];
 }) {
   const { t } = useTranslation();
   const on = alarmOn(hunters, alerts, solLinked);
   return (
     <ul className={on ? "alert-bar kit-alarm on" : "alert-bar kit-alarm"} aria-label={t("shipResources.alertBar")}>
-      <AlertItems ship={ship} hunters={hunters} alerts={alerts} solLinked={solLinked} />
+      <AlertItems ship={ship} hunters={hunters} alerts={alerts} solLinked={solLinked} lost={lost} />
     </ul>
   );
 }
@@ -116,49 +115,72 @@ export function AlertRow({
   hunters,
   alerts,
   solLinked,
+  lost = [],
 }: {
   ship: NonNullable<PlayerView["ship"]>;
   hunters: Hunters;
   alerts: PlayerView["alerts"];
   solLinked: boolean;
+  /** Crew lost on a planet (`view.lost`), one alert each. */
+  lost?: PlayerView["lost"];
 }) {
   const { t } = useTranslation();
   return (
     <ul className="ship-resources alert-row" aria-label={t("shipResources.alertBar")}>
-      <AlertItems ship={ship} hunters={hunters} alerts={alerts} solLinked={solLinked} />
+      <AlertItems ship={ship} hunters={hunters} alerts={alerts} solLinked={solLinked} lost={lost} />
     </ul>
   );
 }
 
 /**
- * Phones: the count on the ship button's badge. Every hunter, hostile aboard, fire, broken piece of equipment and broken door, plus one
- * each for the Gravity Simulator while it is off and the Sol link while it is down: one per alert the card lists.
+ * Phones: the count on the ship button's badge. Every hunter, hostile aboard, fire, broken piece of equipment, broken door and crew member
+ * lost on a planet, plus one each for the Gravity Simulator while it is off, the Sol link while it is down, low oxygen, low hull and
+ * famine: one per alert the card lists. The rules' `shipAlertTotal` (Panic) counts the same, ship-wide.
  */
-export const alertTotal = (hunters: Hunters, alerts: PlayerView["alerts"], solLinked: boolean): number =>
-  hunters.count + hunters.hostilesAboard + alerts.fires + alertCount(alerts) + alerts.doors + (alerts.gravity !== null ? 1 : 0) + (solLinked ? 0 : 1);
+export const alertTotal = (hunters: Hunters, alerts: PlayerView["alerts"], solLinked: boolean, lost: PlayerView["lost"] = []): number =>
+  hunters.count +
+  hunters.hostilesAboard +
+  alerts.fires +
+  alertCount(alerts) +
+  alerts.doors +
+  lost.length +
+  CRISES.filter((id) => alerts[id]).length +
+  (alerts.gravity !== null ? 1 : 0) +
+  (solLinked ? 0 : 1);
 
 /**
- * Whether the alarm is on: a hunter with a target, a hostile aboard (owner, 2026-12-06), a fire, no link to Sol, or a reported breakdown of alarm equipment
- * (`ALARM_EQUIPMENT`: an oxygen tank or the emergency reactor). Hunters with no target yet, broken doors and other
- * broken equipment leave it calm (owner, 2026-12-05).
+ * Whether the alarm is on: a hunter with a target, a hostile aboard (owner, 2026-12-06), a fire, no link to Sol, low oxygen, low hull,
+ * famine (owner, 2026-12-08), or a reported breakdown of alarm equipment (`ALARM_EQUIPMENT`: an oxygen tank or the emergency reactor).
+ * Hunters with no target yet, broken doors, crew lost on a planet and other broken equipment leave it calm (owner, 2026-12-05, 2026-12-08).
  */
 export const alarmOn = (hunters: Hunters, alerts: PlayerView["alerts"], solLinked: boolean): boolean =>
-  hunters.targeting > 0 || hunters.hostilesAboard > 0 || alerts.fires > 0 || !solLinked || alarmBreakdownReported(alerts);
+  hunters.targeting > 0 ||
+  hunters.hostilesAboard > 0 ||
+  alerts.fires > 0 ||
+  !solLinked ||
+  alerts.lowOxygen ||
+  alerts.lowHull ||
+  alerts.famine ||
+  alarmBreakdownReported(alerts);
 
 /**
- * The alert counters (broken doors only while one is broken), then the Gravity Simulator's icon while gravity is off and
- * the Sol link's while it is down, each with its own popover.
+ * The alert counters (broken doors only while one is broken), then the Gravity Simulator's icon while gravity is off,
+ * the Sol link's while it is down, low oxygen, low hull, famine, and one bust per crew member lost on a planet, each with
+ * its own popover.
  */
 function AlertItems({
   ship,
   hunters,
   alerts,
   solLinked,
+  lost = [],
 }: {
   ship: NonNullable<PlayerView["ship"]>;
   hunters: Hunters;
   alerts: PlayerView["alerts"];
   solLinked: boolean;
+  /** Crew lost on a planet (`view.lost`), one alert each. */
+  lost?: PlayerView["lost"];
 }) {
   const { t } = useTranslation();
   return (
@@ -176,7 +198,35 @@ function AlertItems({
           <SolLinkAlert linked={false} />
         </StatusAlertItem>
       )}
+      {CRISES.filter((id) => alerts[id]).map((id) => (
+        <StatusAlertItem key={id} icon={CRISIS_ICONS[id]} label={t(`shipResources.${id}`)}>
+          <CrisisAlert id={id} />
+        </StatusAlertItem>
+      ))}
+      {lost.map((l) => (
+        <LostAlert key={l.name} entry={l} />
+      ))}
     </>
+  );
+}
+
+/** The on/off ship alerts (owner, 2026-12-08), in bar order. */
+const CRISES = ["lowOxygen", "lowHull", "famine"] as const;
+type CrisisId = (typeof CRISES)[number];
+
+/** A low oxygen, low hull or famine popover: its name and the threshold that lit it (`config.alerts`). */
+function CrisisAlert({ id }: { id: CrisisId }) {
+  const { t } = useTranslation();
+  const { lowOxygen, lowHull, famineHungry } = DEFAULT_CONFIG.alerts;
+  const level = id === "lowOxygen" ? lowOxygen : id === "lowHull" ? lowHull : famineHungry;
+  return (
+    <div className="alert-crisis" data-crisis={id}>
+      <strong className="alert-popup-head">
+        <img src={CRISIS_ICONS[id]} alt="" />
+        {t(`shipResources.${id}`)}
+      </strong>
+      <p className="sub">{t(`shipResources.${id}Text`, { level })}</p>
+    </div>
   );
 }
 
@@ -407,9 +457,17 @@ function AlertList({
   );
 }
 
-/** A crewmate lost on a planet: a public alert (owner, 2026-11-08, #357). */
+/** A crewmate lost on a planet: a public alert (owner, 2026-11-08, #357), on the alert bar with their bust (owner, 2026-12-08). */
 function LostAlert({ entry }: { entry: PlayerView["lost"][number] }) {
   const { t } = useTranslation();
   const names = useNames();
-  return <li className="ship-orbit">{t("shipResources.lost", { name: names.characterGiven(entry.name), planet: entry.planet })}</li>;
+  const text = t("shipResources.lost", { name: names.characterGiven(entry.name), planet: entry.planet });
+  return (
+    <StatusAlertItem icon={bustIcon(entry.name)} label={text}>
+      <strong className="alert-popup-head">
+        <img src={bustIcon(entry.name)} alt="" />
+        {text}
+      </strong>
+    </StatusAlertItem>
+  );
 }

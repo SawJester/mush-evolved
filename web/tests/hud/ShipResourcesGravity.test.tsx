@@ -23,6 +23,9 @@ const alerts = (broken: number, gravity: PlayerView["alerts"]["gravity"], report
   doors: 0,
   reports,
   gravity,
+  lowOxygen: false,
+  lowHull: false,
+  famine: false,
 });
 const tankReport = { kind: "equipment", room: "front_storage", equipment: "OXYGEN_TANK", id: "front_storage:OXYGEN_TANK", by: "chun" } as PlayerView["alerts"]["reports"][number];
 
