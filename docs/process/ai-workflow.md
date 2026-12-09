@@ -7532,3 +7532,10 @@ The owner described the post-game flow in one long message; Claude read the exis
 
 - **Decision (owner):** `coup` at NERON's Core (Nexus or completed Auxiliary Terminals) can now target any of the three ship titles (`commander`, `neron_admin`, `comms_officer`) the Politician doesn't already hold. One pending coup per cycle, but the player may spend 3 AP again to switch the targeted title. Roommates still see only the generic secret room log (not the targeted title), and the UI collapses per-title options into one "Stage a coup" button opening a `ConfirmPanel` picker (`CoupDialog.tsx`) in both `InspectPanel` and `PeekBar`.
 - **What worked:** Resolving all rule ambiguities via `ask_question` up front caught the switchable-target nuance before any code was written. Changing `PlayerState.coupPending` from `true` to `TitleId` required a clean `STATE_VERSION` bump (123 → 124) with `upgradeTo124` rewriting `true` to `"commander"`.
+
+### 2026-12-08 — Mentions UI: red badges, highlighted mentions, and @username announcements (#637)
+
+- Added `hasUnreadMention` in `shared/src/chatRead.ts` and `mentionsUsername`/`mentionPieces` in `shared/src/mentions.ts` so unread-mention checks and Markdown highlighting share the exact same read semantics and `@username` token grammar as `#636`.
+- Wired red alert badges (`.tab-badge.alert`, `.unread-chip.alert`) and mention-aware accessible names (`itrackie.unreadTabMention`, `itrackie.unread.chipMention` in en/fr/es) across iTrackie tabs, channel rows (threads, private channels, shared planets/reports, features), and mobile `BottomNav`.
+- Added a memoized `MentionsProvider` (keyed on crew character ids + self so `memo` on `Thread`/`ChatRow`/`RoomChatRow` stays quiet) and static `remarkMentions` plugin in `Markdown.tsx`, with surface-token styling on dark panels and the light card plus `.entry-mention` row highlights.
+- Switched `useAnnouncements` in `"mentions"` verbosity from given-name substring matching to `@username` matching via `mentionsUsername`.

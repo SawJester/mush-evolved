@@ -83,3 +83,23 @@ export function unreadCount(
   for (const seq of local?.[channel] ?? []) if (seq >= from && seq < total && !inRanges(ranges, seq)) one++;
   return Math.max(0, total - from - countInRanges(ranges, from, total) - one);
 }
+
+/**
+ * Whether `channel` has an unread mention (#637): any mention position (`PlayerView.you.mentions[channel]`) at or past
+ * the channel's read count, not read one at a time on this device (`local`), and not in `unheard`. Uses the same notion
+ * of read as `unreadCount`.
+ */
+export function hasUnreadMention(
+  mentions: Readonly<Partial<Record<ChannelId, readonly number[]>>> | undefined,
+  read: Readonly<ChatRead>,
+  channel: ChannelId,
+  unheard?: Readonly<Partial<Record<ChannelId, readonly SeqRange[]>>>,
+  local?: Readonly<LocalReads>,
+): boolean {
+  const seqs = mentions?.[channel];
+  if (!seqs || seqs.length === 0) return false;
+  const from = read[channel] ?? 0;
+  const ranges = unheard?.[channel];
+  const seen = local?.[channel];
+  return seqs.some((seq) => seq >= from && !seen?.includes(seq) && !inRanges(ranges, seq));
+}

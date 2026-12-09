@@ -2,7 +2,7 @@
 // and only for the channels the seat's body reads now.
 import { describe, expect, it } from "vitest";
 import { createChannel, inviteToChannel, leaveChannel, sendChat } from "../src/chat.ts";
-import { chatReadFor, mergeChatRead, pruneChatRead, unreadCount, type ChatRead } from "../src/chatRead.ts";
+import { chatReadFor, hasUnreadMention, mergeChatRead, pruneChatRead, unreadCount, type ChatRead } from "../src/chatRead.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { bodyOf, swapMinds } from "../src/mind.ts";
@@ -134,5 +134,31 @@ describe("unreadCount", () => {
     expect(unreadCount(counts, {}, "botany")).toBe(3);
     expect(unreadCount(counts, { botany: 5 }, "botany")).toBe(0);
     expect(unreadCount(counts, {}, MUSH_CHANNEL)).toBe(0);
+  });
+});
+
+describe("hasUnreadMention", () => {
+  it("is true when any mention is at or past read, not locally read, and not unheard", () => {
+    const mentions = { global: [2, 5] };
+    expect(hasUnreadMention(mentions, {}, "global")).toBe(true);
+    expect(hasUnreadMention(mentions, { global: 2 }, "global")).toBe(true);
+    expect(hasUnreadMention(mentions, { global: 3 }, "global")).toBe(true);
+    expect(hasUnreadMention(mentions, { global: 6 }, "global")).toBe(false);
+    expect(hasUnreadMention(mentions, {}, "botany")).toBe(false);
+    expect(hasUnreadMention(undefined, {}, "global")).toBe(false);
+  });
+
+  it("clears when read one at a time via LocalReads, leaving older unread mentions active", () => {
+    const mentions = { global: [2, 5] };
+    // Reading the newest mention (5) leaves the older one (2) unread.
+    expect(hasUnreadMention(mentions, { global: 1 }, "global", undefined, { global: [5] })).toBe(true);
+    // Reading both clears it even while older non-mention messages remain unread.
+    expect(hasUnreadMention(mentions, { global: 1 }, "global", undefined, { global: [2, 5] })).toBe(false);
+  });
+
+  it("ignores mentions in chatUnheard", () => {
+    const mentions = { global: [2, 5] };
+    expect(hasUnreadMention(mentions, {}, "global", { global: [[2, 3]] })).toBe(true);
+    expect(hasUnreadMention(mentions, {}, "global", { global: [[2, 6]] })).toBe(false);
   });
 });

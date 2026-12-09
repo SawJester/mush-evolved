@@ -1580,6 +1580,9 @@
     "unreadTab_one": "{{name}}, {{count}} sin leer",
     "unreadTab_other": "{{name}}, {{count}} sin leer",
     "unreadTab_many": "{{name}}, {{count}} sin leer",
+    "unreadTabMention_one": "{{name}}, {{count}} sin leer, incluye una mención",
+    "unreadTabMention_other": "{{name}}, {{count}} sin leer, incluye una mención",
+    "unreadTabMention_many": "{{name}}, {{count}} sin leer, incluye una mención",
     "needITrackieRead": "Necesitas un iTrackie en tu inventario para leer esto.",
     "noMessages": "Aún no hay mensajes.",
     "markRead": "Marcar leído",
@@ -1717,7 +1720,10 @@
       "jumpLabel": "Ir al primer mensaje nuevo",
       "chip_one": "{{count}} sin leer",
       "chip_other": "{{count}} sin leer",
-      "chip_many": "{{count}} sin leer"
+      "chip_many": "{{count}} sin leer",
+      "chipMention_one": "{{count}} sin leer, incluye una mención",
+      "chipMention_other": "{{count}} sin leer, incluye una mención",
+      "chipMention_many": "{{count}} sin leer, incluye una mención"
     },
     "sharedReports": {
       "mine": "Tus expediciones",

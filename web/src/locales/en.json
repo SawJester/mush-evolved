@@ -1554,6 +1554,8 @@
     },
     "unreadTab_one": "{{name}}, {{count}} unread",
     "unreadTab_other": "{{name}}, {{count}} unread",
+    "unreadTabMention_one": "{{name}}, {{count}} unread, includes mention",
+    "unreadTabMention_other": "{{name}}, {{count}} unread, includes mention",
     "needITrackieRead": "You need an iTrackie in your inventory to read this.",
     "noMessages": "No messages yet.",
     "markRead": "Mark read",
@@ -1688,7 +1690,9 @@
       "jump": "Jump",
       "jumpLabel": "Jump to the first new message",
       "chip_one": "{{count}} unread",
-      "chip_other": "{{count}} unread"
+      "chip_other": "{{count}} unread",
+      "chipMention_one": "{{count}} unread, includes mention",
+      "chipMention_other": "{{count}} unread, includes mention"
     },
     "sharedReports": {
       "mine": "Your expeditions",

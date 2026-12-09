@@ -15,6 +15,7 @@ import { NotesOverlay } from "./hud/NotesOverlay.tsx";
 import { ShipOverlay } from "./hud/ShipOverlay.tsx";
 import { Announcer } from "./hud/Announcer.tsx";
 import { ITrackie } from "./hud/ITrackie.tsx";
+import { MentionsProvider } from "./hud/mentionsContext.tsx";
 import { PatrolCockpit } from "./hud/PatrolCockpit.tsx";
 import { TurretCockpit } from "./hud/TurretCockpit.tsx";
 import { IcarusPanel } from "./hud/IcarusPanel.tsx";
@@ -331,6 +332,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     <ServerClockContext.Provider value={clock}>
     <ReplayHudProvider value={replayHud ?? null}>
     <BackdropContext value={mobile ? null : backdrop}>
+    <MentionsProvider view={view}>
     <main className="game" ref={mainRef}>
       {!mobile && <SpaceBackdrop ref={setBackdrop} ftl={view.launched !== null} />}
       <Announcer />
@@ -600,6 +602,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
       {transport && <div className="game-transport">{transport}</div>}
       {mobile && !comatose && <BottomNav panel={panel} onChange={showPanel} view={view} />}
     </main>
+    </MentionsProvider>
     </BackdropContext>
     </ReplayHudProvider>
     </ServerClockContext.Provider>

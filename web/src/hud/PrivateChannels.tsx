@@ -125,7 +125,7 @@ export function PrivateChannels({
       iconAlt={c.tapped ? t("actions.radioPiracy") : ""}
       name={<RichText text={channelLabel(t, c)} />}
       detail={t("channels.memberCount", { count: c.members.length })}
-      unread={<UnreadChip channel={c.id} total={view.chatCounts[c.id] ?? 0} unheard={view.chatUnheard?.[c.id]} />}
+      unread={<UnreadChip channel={c.id} total={view.chatCounts[c.id] ?? 0} unheard={view.chatUnheard?.[c.id]} mentions={view.you.mentions[c.id]} />}
       onOpen={() => onOpen(c.id)}
     />
   );

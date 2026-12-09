@@ -1,6 +1,6 @@
 // Which iTrackie tab each chat channel is read in, and the unread on each tab (#400).
 
-import { ANNOUNCEMENTS_CHANNEL, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, isRoomChannel, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatLine, type ChatRead, type ChatThread, type FeatureChannel, type PlayerView } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, hasUnreadMention, isRoomChannel, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatLine, type ChatRead, type ChatThread, type FeatureChannel, type PlayerView } from "@mush2/shared";
 import type { ReadSnapshot } from "../chatRead.ts";
 
 export type TabId = "room" | "announcements" | "global" | "threads" | "private" | "mush" | "graveyard";
@@ -32,6 +32,38 @@ export function totalUnread(view: Pick<PlayerView, "readChannels" | "chatCounts"
   let total = 0;
   for (const channel of view.readChannels) total += unreadCount(view.chatCounts, snap.read, channel, view.chatUnheard, snap.local);
   return total;
+}
+
+type MentionViewPart = Pick<PlayerView, "readChannels" | "chatUnheard"> & { you?: Partial<Pick<PlayerView["you"], "mentions">> };
+
+/** Whether each tab holds at least one channel with an unread mention (#637). */
+export function mentionsByTab(view: MentionViewPart, snap: ReadSnapshot): Record<TabId, boolean> {
+  const alerts: Record<TabId, boolean> = { room: false, announcements: false, global: false, threads: false, private: false, mush: false, graveyard: false };
+  const mentions = view.you?.mentions;
+  if (!mentions) return alerts;
+  for (const channel of view.readChannels) {
+    if (hasUnreadMention(mentions, snap.read, channel, view.chatUnheard, snap.local)) alerts[tabOf(channel)] = true;
+  }
+  return alerts;
+}
+
+/** Whether any readable channel has an unread mention (#637), for the phone's bottom nav. */
+export function hasAnyUnreadMention(view: MentionViewPart, snap: ReadSnapshot): boolean {
+  const mentions = view.you?.mentions;
+  if (!mentions) return false;
+  return view.readChannels.some((channel) => hasUnreadMention(mentions, snap.read, channel, view.chatUnheard, snap.local));
+}
+
+/** Whether each feature (its own channel or any of its shared entries) has an unread mention (#637). */
+export function mentionsByFeature(view: MentionViewPart, snap: ReadSnapshot): Partial<Record<FeatureChannel, boolean>> {
+  const alerts: Partial<Record<FeatureChannel, boolean>> = {};
+  const mentions = view.you?.mentions;
+  if (!mentions) return alerts;
+  for (const channel of view.readChannels) {
+    const feature = featureOf(channel);
+    if (feature && hasUnreadMention(mentions, snap.read, channel, view.chatUnheard, snap.local)) alerts[feature] = true;
+  }
+  return alerts;
 }
 
 /** What Mark all read raises on `tab`: each channel read there, at its message count (#400). */

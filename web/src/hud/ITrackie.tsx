@@ -11,9 +11,10 @@ import { Tabs } from "@base-ui/react/tabs";
 import { ANNOUNCEMENTS_CHANNEL, blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
-import { featureOf, readAllInFeature, readAllOn, tabOf, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
+import { featureOf, mentionsByFeature, mentionsByTab, readAllInFeature, readAllOn, tabOf, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
 import { useChatSearch } from "../chatSearchClient.tsx";
 import { ChatJumpContext, type ChatJump, type JumpTarget } from "./chatJump.ts";
+import { MentionsProvider } from "./mentionsContext.tsx";
 import { ChatSearchPanel } from "./ChatSearch.tsx";
 import { useAnnouncements } from "./useAnnouncements.ts";
 import { loadThreadsTab, openThreadItem, resolveThread, saveThreadsTab, type OpenItem } from "../threadsTab.ts";
@@ -42,6 +43,7 @@ export type { ChannelHandlers };
 
 
 const NO_UNREAD: Record<TabId, number> = { room: 0, announcements: 0, global: 0, threads: 0, private: 0, mush: 0, graveyard: 0 };
+const NO_MENTIONS: Record<TabId, boolean> = { room: false, announcements: false, global: false, threads: false, private: false, mush: false, graveyard: false };
 
 /** The chat tabs, plus Search (#618), which holds no channel of its own. */
 type ITrackieTab = TabId | "search";
@@ -61,9 +63,18 @@ const TAB_TITLES = {
  * Unread messages on each tab (#400): each readable channel's count less the count read, summed by tab. The active tab
  * counts too (owner, 2026-11-08). With no read store (a replay, the design kit), nothing is unread.
  */
-function useUnread(view: Pick<PlayerView, "readChannels" | "chatCounts" | "chatUnheard">): { tabs: Record<TabId, number>; features: Partial<Record<FeatureChannel, number>> } {
+function useUnread(
+  view: Pick<PlayerView, "readChannels" | "chatCounts" | "chatUnheard"> & { you: Pick<PlayerView["you"], "mentions"> },
+): {
+  tabs: Record<TabId, number>;
+  features: Partial<Record<FeatureChannel, number>>;
+  tabMentions: Record<TabId, boolean>;
+  featureMentions: Partial<Record<FeatureChannel, boolean>>;
+} {
   const read = useReadSnapshot();
-  return read ? { tabs: unreadByTab(view, read), features: unreadByFeature(view, read) } : { tabs: NO_UNREAD, features: {} };
+  return read
+    ? { tabs: unreadByTab(view, read), features: unreadByFeature(view, read), tabMentions: mentionsByTab(view, read), featureMentions: mentionsByFeature(view, read) }
+    : { tabs: NO_UNREAD, features: {}, tabMentions: NO_MENTIONS, featureMentions: {} };
 }
 
 /**
@@ -150,14 +161,14 @@ export function ITrackie({
     (!alive && tab === "private") || (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard) || (tab === "search" && !searchable)
       ? "room"
       : tab;
-  const { tabs: chatUnread, features: featureUnread } = useUnread(view);
+  const { tabs: chatUnread, features: featureUnread, tabMentions, featureMentions } = useUnread(view);
   useOwnMessagesRead(view);
   // The Room tab counts the room log's unread lines (#513), your private lines from every room included (#578), plus
   // unread verbal room chat; the other tabs count their chat.
   const logRead = useLogRead();
   const logMode = useRoomLogMode();
   const unread: Record<TabId, number> = { ...chatUnread, room: unreadKeys(view, logRead).length + chatUnread.room };
-  const roomAlert = hasUnreadDanger(view, logRead);
+  const roomAlert = hasUnreadDanger(view, logRead) || tabMentions.room;
   const readStore = useChatReadStore();
   const logStore = useLogReadStore();
   // The new-thread form: whether it is open, the name, the first message and the global message it starts from. Kept
@@ -173,7 +184,8 @@ export function ITrackie({
     setThreadMessage("");
   };
   const readSnap = useReadSnapshot();
-  const tabLabel = (tab: TabId, name: string) => (unread[tab] ? t("itrackie.unreadTab", { name, count: unread[tab] }) : name);
+  const tabLabel = (tab: TabId, name: string) =>
+    unread[tab] ? t(tabMentions[tab] ? "itrackie.unreadTabMention" : "itrackie.unreadTab", { name, count: unread[tab] }) : name;
   const carrying = view.inventory.some((i) => i.type === ITRACKIE_ITEM);
   // Private tab: the open channel (null for the list). One left or deleted while open falls back to the list.
   // An open channel shows its messages or its plan; the composer for a new plan can be open over either.
@@ -276,6 +288,7 @@ export function ITrackie({
   useAnnouncements(view, reading, quiet);
 
   return (
+    <MentionsProvider view={view}>
     <ChatDraftsContext.Provider value={drafts}>
     <ChatJumpContext.Provider value={jump}>
     <div className={blurredVision(view) ? "hud-card itrackie blurred-vision" : "hud-card itrackie"}>
@@ -283,20 +296,21 @@ export function ITrackie({
       <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as ITrackieTab)}>
         <Tabs.List className="itrackie-tabs">
           <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} badgeAlert={roomAlert} />
-          <IconTab value="announcements" src={TAB_ICONS.announcements} label={tabLabel("announcements", t("itrackie.tabs.announcements"))} badge={unread.announcements} />
-          <IconTab value="global" src={TAB_ICONS.global} label={tabLabel("global", t("itrackie.tabs.global"))} badge={unread.global} />
-          <IconTab value="threads" src={TAB_ICONS.threads} label={tabLabel("threads", t("itrackie.tabs.threads"))} badge={unread.threads} />
-          {alive && <IconTab value="private" src={TAB_ICONS.private} label={tabLabel("private", t("channels.tab"))} badge={unread.private} />}
+          <IconTab value="announcements" src={TAB_ICONS.announcements} label={tabLabel("announcements", t("itrackie.tabs.announcements"))} badge={unread.announcements} badgeAlert={tabMentions.announcements} />
+          <IconTab value="global" src={TAB_ICONS.global} label={tabLabel("global", t("itrackie.tabs.global"))} badge={unread.global} badgeAlert={tabMentions.global} />
+          <IconTab value="threads" src={TAB_ICONS.threads} label={tabLabel("threads", t("itrackie.tabs.threads"))} badge={unread.threads} badgeAlert={tabMentions.threads} />
+          {alive && <IconTab value="private" src={TAB_ICONS.private} label={tabLabel("private", t("channels.tab"))} badge={unread.private} badgeAlert={tabMentions.private} />}
           {mush && (
             <IconTab
               value="mush"
               src={TAB_ICONS.mushChat}
               label={tabLabel("mush", t("itrackie.tabs.mush"))}
               badge={unread.mush}
+              badgeAlert={tabMentions.mush}
               className={`mush-tab${unread.mush > 0 ? " unread" : ""}`}
             />
           )}
-          {graveyard && <IconTab value="graveyard" src={TAB_ICONS.graveyard} label={tabLabel("graveyard", t("itrackie.tabs.graveyard"))} badge={unread.graveyard} />}
+          {graveyard && <IconTab value="graveyard" src={TAB_ICONS.graveyard} label={tabLabel("graveyard", t("itrackie.tabs.graveyard"))} badge={unread.graveyard} badgeAlert={tabMentions.graveyard} />}
           {searchable && <IconTab value="search" src={TAB_ICONS.search} label={t("itrackie.tabs.search")} />}
         </Tabs.List>
         <div className="cut-card itrackie-card">
@@ -373,6 +387,7 @@ export function ITrackie({
               onOpen={setOpenThread}
               onOpenFeature={setFeature}
               featureUnread={featureUnread}
+              featureMention={featureMentions}
               composing={composing}
               name={threadName}
               onName={setThreadName}
@@ -442,6 +457,7 @@ export function ITrackie({
     </div>
     </ChatJumpContext.Provider>
     </ChatDraftsContext.Provider>
+    </MentionsProvider>
   );
 }
 

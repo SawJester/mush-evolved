@@ -1580,6 +1580,9 @@
     "unreadTab_one": "{{name}}, {{count}} non lu",
     "unreadTab_other": "{{name}}, {{count}} non lus",
     "unreadTab_many": "{{name}}, {{count}} non lus",
+    "unreadTabMention_one": "{{name}}, {{count}} non lu, contient une mention",
+    "unreadTabMention_other": "{{name}}, {{count}} non lus, contient une mention",
+    "unreadTabMention_many": "{{name}}, {{count}} non lus, contient une mention",
     "needITrackieRead": "Il vous faut un iTrackie dans votre inventaire pour lire ceci.",
     "noMessages": "Aucun message pour l'instant.",
     "markRead": "Tout lu",
@@ -1717,7 +1720,10 @@
       "jumpLabel": "Aller au premier nouveau message",
       "chip_one": "{{count}} non lu",
       "chip_other": "{{count}} non lus",
-      "chip_many": "{{count}} non lus"
+      "chip_many": "{{count}} non lus",
+      "chipMention_one": "{{count}} non lu, contient une mention",
+      "chipMention_other": "{{count}} non lus, contient une mention",
+      "chipMention_many": "{{count}} non lus, contient une mention"
     },
     "sharedReports": {
       "mine": "Vos expéditions",

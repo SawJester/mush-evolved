@@ -16,12 +16,14 @@ import { safeLinkHref } from "@mush2/shared";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Emote } from "../emotes/Emote.tsx";
 import { remarkEmotes } from "../emotes/remarkEmotes.ts";
+import { useMentions } from "./mentionsContext.tsx";
+import { remarkMentions } from "./remarkMentions.ts";
 import { remarkRedactions } from "./remarkRedactions.ts";
 import { remarkSafeLinks } from "./remarkSafeLinks.ts";
 
 const ALLOWED = [
   "p", "strong", "em", "del", "br", "code", "pre", "blockquote",
-  "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "input", "hr", "emote", "safelink", "redacted",
+  "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "input", "hr", "emote", "safelink", "redacted", "mention",
 ];
 
 function remarkChatGfm(this: { data(): object }) {
@@ -30,7 +32,7 @@ function remarkChatGfm(this: { data(): object }) {
   (data.fromMarkdownExtensions ??= []).push(gfmStrikethroughFromMarkdown(), gfmTaskListItemFromMarkdown());
 }
 
-const REMARK_PLUGINS = [remarkChatGfm, remarkSafeLinks, remarkRedactions, remarkEmotes];
+const REMARK_PLUGINS = [remarkChatGfm, remarkSafeLinks, remarkRedactions, remarkEmotes, remarkMentions];
 
 /** Source line (0-based) of the list item being rendered. The checkbox element itself carries no position. */
 const ItemLine = createContext(-1);
@@ -52,6 +54,7 @@ export function Markdown({ text, onToggle, links = true }: { text: string; onTog
       emote: ({ token }: { token: string }) => <Emote token={token} />,
       safelink: ({ href, label }: { href: string; label: string }) => <SafeLink href={href} label={label} links={links} />,
       redacted: ({ kind }: { kind: string }) => <Redacted kind={kind} />,
+      mention: ({ username, raw }: { username: string; raw: string }) => <Mention username={username} raw={raw} />,
     } as Components),
   };
   return (
@@ -73,6 +76,13 @@ function Box({ checked, onToggle }: { checked: boolean; onToggle?: (line: number
 function Redacted({ kind }: { kind: string }) {
   const { t } = useTranslation();
   return <>{t(kind === "contact" ? "itrackie.contactRemoved" : "itrackie.linkRemoved")}</>;
+}
+
+/** A `@username` mention (#637): highlighted only when `username` belongs to a crew member in this game. */
+function Mention({ username, raw }: { username: string; raw: string }) {
+  const { usernames, self } = useMentions();
+  if (!usernames.has(username)) return <>{raw}</>;
+  return <span className={username === self ? "mention mention-self" : "mention"}>{raw}</span>;
 }
 
 /** An allowlisted URL (#592), checked once more here so nothing else can render as a link. */
