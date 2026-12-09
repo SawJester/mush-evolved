@@ -20,6 +20,12 @@ export interface ReplayHud {
   channels: readonly { id: ChannelId; name: string; day: number; cycleOfDay: number }[];
   /** Moves the replay to the step that wrote log line or message `id` (`at`: its server time, if stamped). Stable. */
   jump: (kind: "log" | "chat", id: number, at: number | undefined) => void;
+  /**
+   * A channel for the iTrackie to open, at message `seq` (#653: the followed seat posted there in this step). It opens
+   * once per `key`, so browsing other channels while the step stays on screen isn't undone. Only the iTrackie's own
+   * tabs change: on a phone the bottom nav stays where it is.
+   */
+  openChannel?: { channel: ChannelId; seq: number; key: string } | null;
 }
 
 const ReplayHudContext = createContext<ReplayHud | null>(null);

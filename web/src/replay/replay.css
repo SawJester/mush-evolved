@@ -117,7 +117,8 @@
   min-width: 0;
 }
 
-.replay-all-seeing {
+.replay-all-seeing,
+.replay-only {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -304,4 +305,15 @@
 
 .replay-pip.cycle {
   background: var(--text);
+}
+
+/* "Only this player" (#653): the followed seat's own steps. */
+.replay-pip.own {
+  background: var(--accent);
+}
+
+.replay-searching {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
 }

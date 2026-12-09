@@ -3,20 +3,25 @@ import { describe, expect, it } from "vitest";
 import type { LoadedChunk } from "../../src/replay/replayState.ts";
 import {
   activityOf,
+  type ChunkActivity,
   chunkAtTime,
   type ChunkMarks,
   cycleStart,
   dayAt,
+  filteredSteps,
   glideAt,
+  keepActivity,
   lineSeq,
   marksOf,
   nextCycle,
+  nextFiltered,
   nextStop,
   ownsKey,
   parseReplayParams,
   MAX_STOP_GAP_MS,
   playInterval,
   prevCycle,
+  prevFiltered,
   prevStop,
   replayParams,
   seqAtTime,
@@ -177,24 +182,66 @@ describe("playback", () => {
   });
 });
 
+describe("only this player (#653)", () => {
+  // Per-step activity: p1 acts at 2 and 5, p2 at 4 and 13, nobody in chunk 2; cycle steps (0, 10, 20) count no one.
+  const act = (step: number, ...seats: string[]) => ({ step, seats, rooms: [], channels: [] });
+  const steps = (n: number, own: Record<number, string[]>) => Array.from({ length: 10 }, (_, i) => act(n * 10 + i, ...(own[n * 10 + i] ?? [])));
+  const activity: ChunkActivity = { 0: steps(0, { 2: ["p1"], 5: ["p1"], 4: ["p2"] }), 1: steps(1, { 13: ["p2"] }), 2: steps(2, {}) };
+  const loaded = (...ns: number[]): ChunkActivity => Object.fromEntries(ns.map((n) => [n, activity[n]!]));
+
+  it("steps only through the seat's own steps, then to the end", () => {
+    const stops: number[] = [];
+    for (let pos: number | null = -1; typeof pos === "number"; pos = nextFiltered(index, activity, pos, { seat: "p1" })) stops.push(pos);
+    expect(stops).toEqual([-1, 2, 5, 29]);
+    const back: number[] = [];
+    for (let pos: number | null = 29; typeof pos === "number"; pos = prevFiltered(index, activity, pos, { seat: "p2" })) back.push(pos);
+    expect(back).toEqual([29, 13, 4, -1]);
+  });
+
+  it("asks for the next cycle to search instead of stopping at its start", () => {
+    expect(nextFiltered(index, loaded(0), 5, { seat: "p2" })).toEqual({ load: 1 });
+    expect(nextFiltered(index, loaded(0, 1), 13, { seat: "p2" })).toEqual({ load: 2 });
+    expect(nextFiltered(index, loaded(1), 13, { seat: "p2" })).toEqual({ load: 2 });
+    expect(prevFiltered(index, loaded(2), 25, { seat: "p2" })).toEqual({ load: 1 });
+    expect(prevFiltered(index, loaded(1, 2), 25, { seat: "p2" })).toBe(13);
+    // The position's own chunk isn't known: that one first.
+    expect(nextFiltered(index, loaded(0), 15, { seat: "p2" })).toEqual({ load: 1 });
+    expect(nextFiltered(index, activity, 29, { seat: "p2" })).toBeNull();
+    expect(prevFiltered(index, activity, -1, { seat: "p2" })).toBeNull();
+  });
+
+  it("gives a cycle's own steps for the pips", () => {
+    expect(filteredSteps(activity, 0, { seat: "p1" })).toEqual([2, 5]);
+    expect(filteredSteps({}, 0, { seat: "p1" })).toEqual([]);
+  });
+
+  it("keeps activity for chunks dropped since, and is the same object when nothing is new", () => {
+    const kept = keepActivity({}, loaded(0, 1));
+    expect(keepActivity(kept, loaded(1))).toBe(kept);
+    const more = keepActivity(kept, loaded(2));
+    expect(Object.keys(more)).toEqual(["0", "1", "2"]);
+  });
+});
+
 describe("URL", () => {
   it("round-trips a moment", () => {
     for (const moment of [
-      { input: -1, seat: "p0", allSeeing: true },
-      { input: 42, seat: "p12", allSeeing: false },
+      { input: -1, seat: "p0", allSeeing: true, only: false },
+      { input: 42, seat: "p12", allSeeing: false, only: true },
     ]) {
       expect(parseReplayParams(replayParams(moment).toString())).toEqual(moment);
     }
     expect(replayParams({ input: 3, seat: "p1", allSeeing: false }).toString()).toBe("input=3&seat=p1");
     expect(replayParams({ input: 3, seat: "p1", allSeeing: true }).toString()).toBe("input=3&seat=p1&reveal=1");
+    expect(replayParams({ input: 3, seat: "p1", allSeeing: false, only: true }).toString()).toBe("input=3&seat=p1&only=1");
   });
 
   it("defaults to all-seeing at the launch state, and drops junk", () => {
-    expect(parseReplayParams("")).toEqual({ seat: null, allSeeing: true });
-    expect(parseReplayParams("?input=abc&seat=<script>&reveal=yes")).toEqual({ seat: null, allSeeing: true });
-    expect(parseReplayParams("?input=-5&seat=p1&reveal=0")).toEqual({ seat: "p1", allSeeing: false });
-    expect(parseReplayParams("?input=1.5")).toEqual({ seat: null, allSeeing: true });
-    expect(parseReplayParams("?input=99999999999")).toEqual({ seat: null, allSeeing: true });
+    expect(parseReplayParams("")).toEqual({ seat: null, allSeeing: true, only: false });
+    expect(parseReplayParams("?input=abc&seat=<script>&reveal=yes&only=yes")).toEqual({ seat: null, allSeeing: true, only: false });
+    expect(parseReplayParams("?input=-5&seat=p1&reveal=0")).toEqual({ seat: "p1", allSeeing: false, only: false });
+    expect(parseReplayParams("?input=1.5")).toEqual({ seat: null, allSeeing: true, only: false });
+    expect(parseReplayParams("?input=99999999999")).toEqual({ seat: null, allSeeing: true, only: false });
   });
 });
 

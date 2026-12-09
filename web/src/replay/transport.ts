@@ -8,7 +8,7 @@
 // cycle (a full copy), so it is a stop known from the index alone: when the marks ahead aren't loaded yet, the
 // buttons go there, which loads that chunk. When the position's own chunk isn't loaded, they wait (null).
 
-import { dayOf, type GameConfig, type FullView, lineStep, type Mark, type MarkKind, type ReplayIndex, type StepActivity, stepActivity, stepMarks } from "@mush2/shared";
+import { dayOf, type GameConfig, type FullView, lineStep, type Mark, type MarkKind, type PlayerId, type ReplayIndex, type StepActivity, stepActivity, stepMarks } from "@mush2/shared";
 import { chunkOf, lastSeq, type LoadedChunk } from "./replayState.ts";
 
 // ---- Marks ---------------------------------------------------------------------
@@ -74,6 +74,15 @@ export function activityOf(chunks: Readonly<Record<number, LoadedChunk>>, index:
   return out;
 }
 
+/**
+ * `now` added to the activity kept so far (#653): a chunk's activity outlives the chunk, so following a seat doesn't
+ * fetch the chunks it already searched again. It is small (a few ids per step). The same object when nothing is new.
+ */
+export function keepActivity(kept: ChunkActivity, now: ChunkActivity): ChunkActivity {
+  for (const [n, a] of Object.entries(now)) if (kept[Number(n)] !== a) return { ...kept, ...now };
+  return kept;
+}
+
 // ---- Stops ---------------------------------------------------------------------
 
 /** Raw steps every input; skip stops on every mark; event only on `EVENT_KINDS` marks. */
@@ -129,6 +138,49 @@ export function prevStop(index: Index, marks: ChunkMarks, pos: number, mode: Sto
     for (let i = own.length - 1; i >= 0; i--) if (own[i]!.step < pos && match(own[i]!)) return own[i]!.step;
   }
   return -1;
+}
+
+/**
+ * Which steps the step controls, play and the pips use instead of the stop mode (#653): only a seat's own steps
+ * (#651's `StepActivity.seats`). Rooms and channels are later cases of the same filter.
+ */
+export type StopFilter = { seat: PlayerId };
+
+/** A filtered stop: a position, `{ load }` when the chunk to search next isn't known yet (fetch it, ask again), or null. */
+export type FilteredStop = number | { load: number } | null;
+
+const inFilter = (filter: StopFilter, a: StepActivity) => a.seats.includes(filter.seat);
+
+/**
+ * The next step after `pos` that passes `filter`, searching chunk by chunk: at the first chunk whose activity isn't
+ * known, `{ load }` instead of stopping at its start. After the last such step, the end of the game. Null at the end.
+ */
+export function nextFiltered(index: Index, activity: ChunkActivity, pos: number, filter: StopFilter): FilteredStop {
+  const last = lastSeq(index);
+  if (pos >= last) return null;
+  for (let c = chunkOf(index, pos); c < index.chunks.length; c++) {
+    const own = activity[c];
+    if (!own) return { load: c };
+    const found = own.find((a) => a.step > pos && inFilter(filter, a));
+    if (found) return found.step;
+  }
+  return last;
+}
+
+/** The step before `pos` that passes `filter`, the same backward; before the first one, the launch state (-1). */
+export function prevFiltered(index: Index, activity: ChunkActivity, pos: number, filter: StopFilter): FilteredStop {
+  if (pos <= -1) return null;
+  for (let c = chunkOf(index, pos); c >= 0; c--) {
+    const own = activity[c];
+    if (!own) return { load: c };
+    for (let i = own.length - 1; i >= 0; i--) if (own[i]!.step < pos && inFilter(filter, own[i]!)) return own[i]!.step;
+  }
+  return -1;
+}
+
+/** Chunk `n`'s steps that pass `filter`, for the timeline's pips; empty while its activity isn't known. */
+export function filteredSteps(activity: ChunkActivity, n: number, filter: StopFilter): number[] {
+  return (activity[n] ?? []).filter((a) => inFilter(filter, a)).map((a) => a.step);
 }
 
 /** PageDown: the next cycle's start, or null in the last one. */
@@ -232,7 +284,7 @@ export function playInterval(speed: Speed, gapMs: number | null): number {
 
 // ---- URL ------------------------------------------------------------------------
 
-/** What `?input=<seq>&seat=<seat>&reveal=1` asks for. Junk values are dropped. */
+/** What `?input=<seq>&seat=<seat>&reveal=1&only=1` asks for. Junk values are dropped. */
 export interface ReplayParams {
   /** The position; missing opens at the launch state. */
   input?: number;
@@ -240,6 +292,8 @@ export interface ReplayParams {
   seat: string | null;
   /** All-seeing: `reveal=1`, or no seat at all (the page's default). A seat without `reveal` is its own view. */
   allSeeing: boolean;
+  /** "Only this player" (#653): `only=1`. */
+  only: boolean;
 }
 
 const SEAT = /^[A-Za-z0-9_-]{1,32}$/;
@@ -251,13 +305,14 @@ export function parseReplayParams(search: string | URLSearchParams): ReplayParam
   const rawSeat = params.get("seat");
   const seat = rawSeat !== null && SEAT.test(rawSeat) ? rawSeat : null;
   const allSeeing = params.get("reveal") === "1" || seat === null;
-  return { ...(input !== undefined && input >= -1 && { input }), seat, allSeeing };
+  return { ...(input !== undefined && input >= -1 && { input }), seat, allSeeing, only: params.get("only") === "1" };
 }
 
-/** The URL for a moment: `reveal` only when all-seeing. */
-export function replayParams({ input, seat, allSeeing }: { input: number; seat: string; allSeeing: boolean }): URLSearchParams {
+/** The URL for a moment: `reveal` only when all-seeing, `only` only when on. */
+export function replayParams({ input, seat, allSeeing, only = false }: { input: number; seat: string; allSeeing: boolean; only?: boolean }): URLSearchParams {
   const params = new URLSearchParams({ input: String(input), seat });
   if (allSeeing) params.set("reveal", "1");
+  if (only) params.set("only", "1");
   return params;
 }
 

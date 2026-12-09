@@ -18,7 +18,7 @@
   --chat-font-size: 0.85rem; /* the chat and log feeds (chat.css), and the pop-up box's buttons (settings.css) */
   --font-body: "Kanit", system-ui, sans-serif;
   --font-display: "Days One", "Kanit", system-ui, sans-serif;
-  --font-pixel: "Pixel Square", monospace;
+  --font-pixel: "Jersey 10", monospace;
   /* Terminal colors */
   --terminal-bg: #c2f3fc; /* also the iTrackie card (itrackie.css) */
   --terminal-header-bg: #a6eefb; /* a terminal's title bar, down to the tab line (terminal.css) */

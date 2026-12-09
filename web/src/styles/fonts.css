@@ -1,7 +1,7 @@
 /* Self-hosted font faces (bundled by Vite; allowed by CSP font-src 'self').
    Kanit and Days One come from @fontsource (latin + latin-ext woff2 only, for the weights we use:
    400/700 normal & italic for body copy, 800 for the pod sticker in lobby/podArt.ts, 400 for Days One).
-   Pixel Square is not on Fontsource and stays local. */
+   Jersey 10 (400 only) sets the top bar's clock digits (--font-pixel). */
 
 @import "@fontsource/kanit/latin-400.css";
 @import "@fontsource/kanit/latin-ext-400.css";
@@ -16,17 +16,4 @@
 
 @import "@fontsource/days-one/latin-400.css";
 
-@font-face {
-  font-family: "Pixel Square";
-  src: url("../fonts/pixel-square/Pixel Square 10.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Pixel Square";
-  src: url("../fonts/pixel-square/Pixel Square Bold10.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
+@import "@fontsource/jersey-10/latin-400.css";
