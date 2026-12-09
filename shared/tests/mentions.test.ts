@@ -3,12 +3,12 @@ import { postAnnouncement } from "../src/announcement.ts";
 import { characterUsername } from "../src/characters.ts";
 import { CHAT_PAGE, createChannel, leaveChannel, neronAnnounce, roomChannel, sendChat } from "../src/chat.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
-import { MAX_MENTIONS, mentionPieces, mentionsIn, mentionsUsername, playerUsernames } from "../src/mentions.ts";
+import { everyoneChannel, MAX_MENTIONS, mentionPieces, mentionsEveryone, mentionsIn, mentionsUsername, playerUsernames } from "../src/mentions.ts";
 import { swapMinds } from "../src/mind.ts";
 import { normalizeGame } from "../src/normalizeState.ts";
 import { placeHack, resetHacksOn, spoofChat } from "../src/radioPiracy.ts";
 import { createGame, viewFor } from "../src/rules.ts";
-import { MUSH_CHANNEL, type GameState, type PlayerId, type PrivateChannelId } from "../src/types.ts";
+import { ANNOUNCEMENTS_CHANNEL, GRAVEYARD_CHANNEL, MUSH_CHANNEL, type GameState, type PlayerId, type PrivateChannelId } from "../src/types.ts";
 import { makeSeats, must, player, testConfig } from "./support.ts";
 
 /** Four players in the Bridge, p0 is Mush and p1-p3 are human; everyone holds an iTrackie. */
@@ -20,6 +20,11 @@ function ship(): GameState {
     p.alpha = p.id === "p0";
   }
   return s;
+}
+
+/** Only the cycle number moves, so no cycle event posts anything. */
+function nextCycleOf(s: GameState): GameState {
+  return { ...s, cycle: s.cycle + 1 };
 }
 
 const tag = (state: GameState, id: PlayerId) => `@${characterUsername(player(state, id).character)}`;
@@ -270,5 +275,102 @@ describe("chat mentions hidden-information and leak checks", () => {
       expect(json).not.toContain("777123");
       expect(json).not.toContain("chatMentions");
     }
+  });
+});
+
+describe("@everyone (#639)", () => {
+  it("is matched case-insensitively, outside code, in the channels it works in", () => {
+    expect(mentionsEveryone("hi @Everyone!")).toBe(true);
+    expect(mentionsEveryone("`@everyone`")).toBe(false);
+    expect(mentionsEveryone("a@everyone @everyones")).toBe(false);
+    for (const ch of ["global", MUSH_CHANNEL, "th-1", "pc-1", roomChannel("BRIDGE")] as const) expect(everyoneChannel(ch)).toBe(true);
+    for (const ch of [GRAVEYARD_CHANNEL, ANNOUNCEMENTS_CHANNEL, "botany", "sp-1", "sr-1"] as const) expect(everyoneChannel(ch)).toBe(false);
+  });
+
+  it("alerts every living reader except the sender, never the dead", () => {
+    let s = ship();
+    player(s, "p3").alive = false;
+    s = must(sendChat(s, "p1", "global", "@everyone meeting"));
+    expect(viewFor(s, "p0").you.mentions).toEqual({ global: [0] });
+    expect(viewFor(s, "p2").you.mentions).toEqual({ global: [0] });
+    expect(viewFor(s, "p1").you.mentions).toEqual({});
+    expect(player(s, "p3").chatMentions).toBeUndefined();
+  });
+
+  it("alerts only those who can read and hear it: the Mush channel, a private channel, room speech", () => {
+    let s = ship();
+    player(s, "p3").role = "mush";
+    s = must(sendChat(s, "p0", MUSH_CHANNEL, "@everyone"));
+    expect(player(s, "p3").chatMentions).toEqual({ [MUSH_CHANNEL]: [0] });
+    expect(player(s, "p1").chatMentions).toBeUndefined();
+    expect(player(s, "p2").chatMentions).toBeUndefined();
+    player(s, "p3").role = "human";
+
+    s = nextCycleOf(s);
+    s = must(createChannel(s, "p1", "pair", ["p2"]));
+    const ch = s.channels[0]!.id;
+    s = must(sendChat(s, "p1", ch, "@everyone"));
+    expect(player(s, "p2").chatMentions?.[ch]).toEqual([s.chatSeq[ch]! - 1]);
+    expect(player(s, "p3").chatMentions?.[ch]).toBeUndefined();
+
+    s = nextCycleOf(s);
+    player(s, "p2").room = "LABORATORY";
+    player(s, "p3").modifiers.push("damaged_ears_injury");
+    const room = roomChannel("BRIDGE");
+    s = must(sendChat(s, "p1", room, "@everyone"));
+    expect(player(s, "p0").chatMentions?.[room]).toEqual([0]);
+    expect(player(s, "p2").chatMentions?.[room]).toBeUndefined();
+    expect(player(s, "p3").chatMentions?.[room]).toBeUndefined();
+  });
+
+  it("works once per cycle across every channel; the second is refused and changes nothing", () => {
+    let s = ship();
+    s = must(sendChat(s, "p1", "global", "@everyone one"));
+    expect(player(s, "p1").everyoneCycle).toBe(s.cycle);
+    expect(sendChat(s, "p1", roomChannel("BRIDGE"), "@EVERYONE two")).toEqual({ ok: false, error: "everyone_used" });
+    // Not refused where it does nothing, in code, or for someone else.
+    must(sendChat(s, "p1", "global", "`@everyone`"));
+    must(sendChat(s, "p2", "global", "@everyone"));
+    // Used up even when nobody else could read it.
+    let alone = ship();
+    for (const id of ["p0", "p2", "p3"] as const) player(alone, id).room = "LABORATORY";
+    alone = must(sendChat(alone, "p1", roomChannel("BRIDGE"), "@everyone"));
+    expect(player(alone, "p1").everyoneCycle).toBe(alone.cycle);
+    s = nextCycleOf(s);
+    s = must(sendChat(s, "p1", "global", "@everyone again"));
+    expect(player(s, "p2").chatMentions?.global).toEqual([0, 1]);
+  });
+
+  it("is plain text from the dead: no alert and no limit used", () => {
+    let s = ship();
+    for (const id of ["p1", "p2"] as const) player(s, id).alive = false;
+    s = must(sendChat(s, "p1", GRAVEYARD_CHANNEL, "@everyone"));
+    s = must(sendChat(s, "p1", GRAVEYARD_CHANNEL, "@everyone"));
+    expect(player(s, "p1").everyoneCycle).toBeUndefined();
+    expect(player(s, "p2").chatMentions).toBeUndefined();
+  });
+
+  it("Post as uses the target body's limit and never mentions the hacker", () => {
+    let s = ship();
+    player(s, "p0").mushSkills.push("radio_piracy");
+    placeHack(s, player(s, "p0"), "p1");
+    s = must(spoofChat(s, "p0", "global", "@everyone"));
+    expect(player(s, "p1").everyoneCycle).toBe(s.cycle);
+    expect(player(s, "p0").everyoneCycle).toBeUndefined();
+    expect(player(s, "p0").chatMentions?.global ?? []).toEqual([]);
+    expect(player(s, "p1").chatMentions).toBeUndefined();
+    expect(player(s, "p2").chatMentions?.global).toEqual([0]);
+    // The target's own is gone for the cycle, and so is the hacker's next post as them.
+    expect(sendChat(s, "p1", "global", "@everyone")).toEqual({ ok: false, error: "everyone_used" });
+    expect(spoofChat(s, "p0", "global", "@everyone")).toEqual({ ok: false, error: "everyone_used" });
+    must(sendChat(s, "p0", "global", "@everyone"));
+  });
+
+  it("goes out only on the owner's own view", () => {
+    let s = ship();
+    s = must(sendChat(s, "p1", "global", "@everyone"));
+    expect(viewFor(s, "p1").you.everyoneCycle).toBe(s.cycle);
+    expect(JSON.stringify(viewFor(s, "p2").players)).not.toContain("everyoneCycle");
+    expect(player(normalizeGame(s, {}), "p1").everyoneCycle).toBe(s.cycle);
   });
 });

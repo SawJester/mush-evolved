@@ -1178,6 +1178,7 @@
     "unknown_player": "You aren't seated in this game.",
     "cant_post": "You can't post there.",
     "cant_speak": "Your injury stops you from speaking.",
+    "everyone_used": "You've already used @everyone this cycle.",
     "channel_needs_itrackie": "You need an iTrackie to open a private channel.",
     "empty_message": "Write something first.",
     "message_too_long": "Messages are limited to {{max}} characters.",

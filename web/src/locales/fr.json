@@ -1195,6 +1195,7 @@
     "unknown_player": "Vous n'avez pas de place dans cette partie.",
     "cant_post": "Vous ne pouvez pas écrire ici.",
     "cant_speak": "Votre blessure vous empêche de parler.",
+    "everyone_used": "Vous avez déjà utilisé @everyone ce cycle-ci.",
     "channel_needs_itrackie": "Il vous faut un iTrackie pour ouvrir un canal privé.",
     "empty_message": "Écrivez d'abord quelque chose.",
     "message_too_long": "Les messages sont limités à {{max}} caractères.",

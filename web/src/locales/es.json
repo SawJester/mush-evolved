@@ -1195,6 +1195,7 @@
     "unknown_player": "No tienes asiento en esta partida.",
     "cant_post": "No puedes escribir ahí.",
     "cant_speak": "Tu herida te impide hablar.",
+    "everyone_used": "Ya has usado @everyone en este ciclo.",
     "channel_needs_itrackie": "Necesitas un iTrackie para abrir un canal privado.",
     "empty_message": "Escribe algo primero.",
     "message_too_long": "Los mensajes están limitados a {{max}} caracteres.",

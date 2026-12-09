@@ -756,6 +756,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     hackedEquipment: opt(raw.hackedEquipment, copy),
     unheard: opt(raw.unheard, dict),
     chatMentions: opt(raw.chatMentions, dict),
+    everyoneCycle: raw.everyoneCycle,
     radioHack: opt(raw.radioHack, normalizeRadioHack),
     deathCutoff: opt(raw.deathCutoff, normalizeDeathCutoff),
     radioHackToday: raw.radioHackToday,

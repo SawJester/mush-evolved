@@ -12,7 +12,7 @@ import { gfmStrikethrough } from "micromark-extension-gfm-strikethrough";
 import { gfmTaskListItem } from "micromark-extension-gfm-task-list-item";
 import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { safeLinkHref } from "@mush2/shared";
+import { EVERYONE, safeLinkHref } from "@mush2/shared";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Emote } from "../emotes/Emote.tsx";
 import { remarkEmotes } from "../emotes/remarkEmotes.ts";
@@ -78,9 +78,10 @@ function Redacted({ kind }: { kind: string }) {
   return <>{t(kind === "contact" ? "itrackie.contactRemoved" : "itrackie.linkRemoved")}</>;
 }
 
-/** A `@username` mention (#637): highlighted only when `username` belongs to a crew member in this game. */
+/** A `@username` mention (#637): highlighted only when `username` belongs to a crew member in this game, or is `@everyone` (#639). */
 function Mention({ username, raw }: { username: string; raw: string }) {
   const { usernames, self } = useMentions();
+  if (username === EVERYONE) return <span className="mention">{raw}</span>;
   if (!usernames.has(username)) return <>{raw}</>;
   return <span className={username === self ? "mention mention-self" : "mention"}>{raw}</span>;
 }
