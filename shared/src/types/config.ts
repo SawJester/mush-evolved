@@ -297,10 +297,30 @@ export interface HostileStats {
   mpPerCycle: number;
   names?: string[]; // Names it may spawn with, picked at spawn (owner, 2026-12-06: the pirate); absent: it has none.
   inventorySlots: number; // Items it can hold (owner, 2026-12-06); dropped to its room's floor when it dies.
-  move: { cost: { ap: number } }; // Walking through an unbroken door to an adjacent room.
+  move: { cost: { ap: number; mp: number } }; // Walking through an unbroken door to an adjacent room (the vermin pays MP; owner, 2026-12-08).
   guards?: boolean; // Always a guardian for players in its room (actions/guard.ts `isBlocked`; owner, 2026-12-07: the pirate); absent: it never holds anyone back.
   startWeapons?: { item: ItemTypeId; weight: number; fromDay: number }[]; // One drawn by weight at spawn among those whose `fromDay` has come (owner, 2026-12-07: the pirate); absent: it spawns empty-handed.
   depart?: { cost: { ap: number } }; // Leaving aboard a pirate ship (hostiles/actions/depart.ts; owner, 2026-12-06: the pirate); absent: it never departs.
+  vermin?: VerminStats; // Bite, Eat, Mate and Birth (hostiles/vermin.ts; owner, 2026-12-08); absent: it has none of them.
+}
+
+/** The vermin's own actions (owner, 2026-12-08; hostiles/vermin.ts). */
+export interface VerminStats {
+  /** A melee attack on a living player in its room. A Mush vermin deals no damage to a Mush and may give a human a spore. */
+  bite: {
+    cost: { ap: number };
+    successChance: number; // 0.6
+    damage: number; // 2, through Plastenite Armor and Hard-boiled
+    rabiesChance: number; // 0.03: Space Rabies on a hit
+    sporeChance: number; // 0.1: a Mush vermin's hit on a human gives a spore
+    sporeCooldownCycles: number; // 2: a Mush vermin gives a spore at most once in this many cycles
+  };
+  /** Eating a consumable or a corpse from its room's floor: the item is gone, it gains AP and MP (capped) and is full. */
+  eat: { cost: { ap: number }; gain: { ap: number; mp: number }; fullCycles: number };
+  /** A full vermin with another vermin in its room: it loses Full and becomes pregnant. */
+  mate: { cost: { ap: number } };
+  /** A pregnant vermin's litter, in its room: `litterWeights[i]` is the weight of `i + 1` babies, each with 0 AP and 0 MP. */
+  birth: { cost: { ap: number }; litterWeights: number[] };
 }
 
 /**
@@ -563,6 +583,22 @@ export interface GameConfig {
   };
   gravitySimulator: {
     brokenMpPenalty: number; // MP lost per cycle change and per AP-to-MP conversion for everyone while a Gravity Simulator is broken (owner, 2026-11-08). Never takes either below 0.
+  };
+  spaceRabies: {
+    // Owner, 2026-12-07: Space Rabies' cycle damage and its bite, a melee attack on a random other in the room.
+    cycleDamage: number; // HP lost at each cycle change, not raised by the disease's own +1 to damage taken.
+    biteChance: number; // Chance to bite at each cycle change.
+    bite: {
+      accuracy: number; // Chance to hit, before the target's Escape.
+      damage: number; // HP a hit removes (Plastenite Armor and Hard-boiled reduce a normal hit, not a critical one).
+      hitWeight: number; // Weight of a normal hit.
+      hitRabiesChance: number; // Chance a normal hit gives the victim Space Rabies.
+      critWeight: number; // Weight of a critical hit: `critDamageBonus` more damage and always Space Rabies.
+      critDamageBonus: number;
+      missWeight: number; // Weight of a miss that does nothing.
+      fumbleWeight: number; // Weight of a miss that hurts the biter by `fumbleSelfDamage`.
+      fumbleSelfDamage: number;
+    };
   };
   escape: {
     meleeSuccessFactor: number; // Multiplies the success chance of a punch or melee weapon attack aimed at an Escape holder (owner, 2026-11-06: 0.75).

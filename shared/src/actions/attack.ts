@@ -28,7 +28,7 @@ export type AttackActionData = { type: "attack"; weapon: string; target: string 
  * is used up. Hits and misses are public room history.
  *
  * A hostile NPC in the room (hostiles.ts) can be aimed at too, and an area weapon hits the hostiles in the room as well.
- * A hostile takes the weapon's `damage` range (never `mushDamage`), has no armor, and dies to an instant kill; the
+ * A hostile takes the weapon's `damage` range (`mushDamage` only for a Mush vermin, owner 2026-12-08), has no armor, and dies to an instant kill; the
  * outcome's other effects on the target (injuries, AP loss) don't apply to it, while those on the attacker and the
  * splash do. Its hits and misses log with the hostile's kind instead of the outcome's own line. Hit or miss, once the
  * attack and all its effects are done, it may answer (`hostileAttacked`: the intruder punches back at a melee weapon).
@@ -118,7 +118,9 @@ export class AttackAction extends Action<AttackActionData> {
       if (effects?.instantKill === "target") damageHostile(state, hostile, hostile.hp);
       else {
         // Its Plastenite Armor takes some off, but not off a critical hit, as for a player.
-        const hit = roll(state, adjustedDamageRange(stats.damage, effects));
+        // A Mush vermin takes the Natamy rifle's `mushDamage`, as a Mush does (owner, 2026-12-08).
+        const range = hostile.mush && stats.mushDamage ? stats.mushDamage : stats.damage;
+        const hit = roll(state, adjustedDamageRange(range, effects));
         damageHostile(state, hostile, outcome.critical ? hit : hostileCombatDamage(state, hostile, hit));
       }
     } else {

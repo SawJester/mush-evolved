@@ -114,8 +114,21 @@ const CAST_ROW: Record<CharacterId, number> = {
  */
 const HOSTILE_ROW: Record<string, number> = { intruder: 16, pirate: 17 };
 
-/** A hostile NPC standing, facing the camera or away, as a 32x48 pixel frame of the cast sheet; undefined for a kind with no art. */
+/**
+ * Hostile kinds drawn from a sheet of their own rather than the cast sheet. The vermin (owner, 2026-12-08) is the first
+ * frame of the second row of `derived/gfx/vermin.png`, a 5x3 grid of 32x49 cells: the same frame facing either way.
+ */
+const verminSheet = Object.values(
+  import.meta.glob<string>("../../../Mush/derived/gfx/vermin.png", { eager: true, query: "?url", import: "default" }),
+)[0]!;
+const OWN_SHEET: Record<string, { url: string; size: { w: number; h: number }; sx: number; sy: number }> = {
+  vermin: { url: verminSheet, size: { w: 160, h: 147 }, sx: 0, sy: 49 },
+};
+
+/** A hostile NPC standing, facing the camera or away, as a 32x48 pixel frame of its sheet; undefined for a kind with no art. */
 export function hostileFrame(kind: string, facing: "face" | "back" = "face") {
+  const own = OWN_SHEET[kind];
+  if (own) return { url: own.url, sx: own.sx, sy: own.sy, width: 32, height: 48 };
   const row = HOSTILE_ROW[kind];
   if (row === undefined) return undefined;
   return { url: castSheet, sx: facing === "face" ? 0 : 32, sy: row * LYING.h, width: 32, height: 48 };
@@ -125,11 +138,12 @@ export function hostileFrame(kind: string, facing: "face" | "back" = "face") {
 export function hostileSprite(kind: string, scale = 1) {
   const frame = hostileFrame(kind);
   if (!frame) return undefined;
+  const size = OWN_SHEET[kind]?.size ?? CAST_SHEET_SIZE;
   return {
     width: 32 * scale,
     height: 48 * scale,
-    backgroundImage: `url(${castSheet})`,
-    backgroundSize: `${CAST_SHEET_SIZE.w * scale}px ${CAST_SHEET_SIZE.h * scale}px`,
+    backgroundImage: `url(${frame.url})`,
+    backgroundSize: `${size.w * scale}px ${size.h * scale}px`,
     backgroundPosition: `${-frame.sx * scale}px ${-frame.sy * scale}px`,
     imageRendering: "pixelated" as const,
   };

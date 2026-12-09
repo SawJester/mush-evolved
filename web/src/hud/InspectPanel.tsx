@@ -398,6 +398,8 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
       return (
         <div className="inspect-name">
           <div className="sub">{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
+          {/* A Mush vermin: the view says so only to a Mush (owner, 2026-12-08). */}
+          {hostile.mush && <div className="sub">{t("hostiles.mush")}</div>}
         </div>
       );
     }

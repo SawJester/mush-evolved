@@ -11,7 +11,7 @@ import { PROJECT_COMPLETE, projectStatus } from "../src/projects.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameConfig, GameState } from "../src/types.ts";
-import { costOf, makeSeats, mustApply, nextCycle, offered, option, player, rebelCallAt, testConfig } from "./support.ts";
+import { costOf, giveITrackies, makeSeats, mustApply, nextCycle, offered, option, player, rebelCallAt, testConfig } from "./support.ts";
 
 const BAY = "SPACESHIP_BAY_A";
 const LONGANE = patrolShip("PATROL_SHIP_A_0")!;
@@ -185,7 +185,7 @@ describe("in flight", () => {
   });
 
   it("with ACTOPI on, the crew sees the pilot in the ship's room; with it off, a room-only dot there", () => {
-    const s = mustApply(ship(), "p0", takeoff());
+    const s = giveITrackies(mustApply(ship(), "p0", takeoff()));
     s.bios.actopi = true;
     expect(viewFor(s, "p2").players.find((p) => p.id === "p0")?.room).toBe(LONGANE.id);
     s.bios.actopi = false;

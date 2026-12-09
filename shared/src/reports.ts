@@ -132,3 +132,22 @@ export function alertsFor(state: Readonly<GameState>): Alerts {
     gravity: gravityAlert(state),
   };
 }
+
+/** Whether door `id` (`A|B`, doors.ts `doorId`) is one of `room`'s. */
+export const doorTouches = (id: DoorId, room: RoomId): boolean => id.split("|").includes(room);
+
+/**
+ * The alert bar of a living player without an iTrackie (owner, 2026-12-08): only what they see from their own room, its
+ * fire, broken equipment and broken doors, counted and located as in `alerts`. The Gravity Simulator's state stays, as
+ * it is public (`selfReported`).
+ */
+export function alertsInRoom(alerts: Readonly<Alerts>, state: Readonly<GameState>, room: RoomId): Alerts {
+  const here = (r: AlertReport) => (r.kind === "door" ? doorTouches(r.door, room) : r.room === room);
+  return {
+    fires: state.fires.includes(room) ? 1 : 0,
+    broken: (state.equipment[room] ?? []).filter((e) => e.broken).length,
+    doors: brokenDoors(state).filter((d) => doorTouches(d, room)).length,
+    reports: alerts.reports.filter(here),
+    gravity: alerts.gravity,
+  };
+}

@@ -13,7 +13,7 @@ import { addDisease, removeDisease } from "./diseases.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { allDoors, breakDoor } from "./doors.ts";
 import { revealHybrid } from "./fruits.ts";
-import { INTRUDER, PIRATE, giveHostileItem, spawnHostile } from "./hostiles.ts";
+import { INTRUDER, PIRATE, VERMIN, giveHostileItem, spawnHostile } from "./hostiles.ts";
 import { newHunter } from "./hunters.ts";
 import { contaminate } from "./infection.ts";
 import { ITEM_TYPES, isItemTypeId } from "./itemTypes.ts";
@@ -63,7 +63,7 @@ const arriveAt = (ending: "sol" | "eden", logKey: "returnedToSol" | "returnedToE
   },
 });
 
-/** Where the Superkube's `spawnHostile` and `spawnPirate` put the hostile. */
+/** Where the Superkube's `spawnHostile`, `spawnPirate` and `spawnVermin` put the hostile. */
 export const HOSTILE_SPAWN_ROOM: RoomId = "SPACESHIP_BAY_A";
 
 export const KUBE_OPS = {
@@ -135,6 +135,15 @@ export const KUBE_OPS = {
     arg: "none",
     apply: (state) => {
       spawnHostile(state, PIRATE, HOSTILE_SPAWN_ROOM);
+      return null;
+    },
+  },
+  // A vermin (owner, 2026-12-08), in Alpha Bay as the intruder. No natural spawning yet.
+  spawnVermin: {
+    group: "hostiles",
+    arg: "none",
+    apply: (state) => {
+      spawnHostile(state, VERMIN, HOSTILE_SPAWN_ROOM);
       return null;
     },
   },

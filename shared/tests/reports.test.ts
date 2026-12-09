@@ -8,7 +8,7 @@ import { applyInput } from "../src/replay.ts";
 import { pruneReports } from "../src/reports.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { GameState } from "../src/types.ts";
-import { clone, makeSeats, must, mustApply, offered, option, player, testConfig } from "./support.ts";
+import { clone, giveITrackies, makeSeats, must, mustApply, offered, option, player, testConfig } from "./support.ts";
 
 // Reports and the alert bar (owner, 2026-11-14, #444).
 
@@ -20,11 +20,11 @@ const ELSEWHERE_TO = DEFAULT_CONFIG.rooms[ELSEWHERE]!.find((r) => r !== HERE)!;
 const ELSEWHERE_DOOR = doorId(ELSEWHERE, ELSEWHERE_TO);
 const COFFEE = "REFECTORY:COFFEE_DISPENSER";
 
-/** A quiet ship of 3: p0 and p1 in the refectory, p2 in the laboratory. */
+/** A quiet ship of 3, everyone with an iTrackie: p0 and p1 in the refectory, p2 in the laboratory. */
 function ship(): GameState {
   const s = createGame(makeSeats(3), testConfig(), 3);
   for (const p of s.players) p.room = p.id === "p2" ? ELSEWHERE : HERE;
-  return s;
+  return giveITrackies(s);
 }
 
 const equipment = (s: GameState, id: string) => Object.values(s.equipment).flat().find((e) => e.id === id)!;

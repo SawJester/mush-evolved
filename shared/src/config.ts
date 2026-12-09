@@ -228,7 +228,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
         mpPerCycle: 1,
         // Owner, 2026-12-06: 3 slots, as a player's (a placeholder too). Filled only by tests and the Superkube so far.
         inventorySlots: 3,
-        move: { cost: { ap: 1 } },
+        move: { cost: { ap: 1, mp: 0 } },
       },
       // Owner, 2026-12-06: the pirate acts like the intruder but fights with the weapons it holds. Its numbers copy the
       // intruder's (placeholders); its names are a placeholder list.
@@ -242,7 +242,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
         mpPerCycle: 1,
         names: ["Steve", "Bob", "Jack", "Butch", "Xor", "G"],
         inventorySlots: 3,
-        move: { cost: { ap: 1 } },
+        move: { cost: { ap: 1, mp: 0 } },
         // Owner, 2026-12-07: always guarding, for players only; Elusive still slips past (actions/guard.ts).
         guards: true,
         // Owner, 2026-12-07: its starting weapon, drawn by weight; the Knife only from day 5, like the special hunters.
@@ -253,6 +253,25 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
         ],
         // Owner, 2026-12-06: a full pirate in a bay leaves aboard a pirate ship for 2 AP (hostiles/actions/depart.ts).
         depart: { cost: { ap: 2 } },
+      },
+      // Owner, 2026-12-08: the vermin (hostiles/vermin.ts). One action a turn; always guarding, like the pirate.
+      vermin: {
+        hp: 5,
+        startAp: 5,
+        maxAp: 8,
+        apPerCycle: 1,
+        startMp: 4,
+        maxMp: 8,
+        mpPerCycle: 1,
+        inventorySlots: 0,
+        move: { cost: { ap: 0, mp: 1 } },
+        guards: true,
+        vermin: {
+          bite: { cost: { ap: 1 }, successChance: 0.6, damage: 2, rabiesChance: 0.03, sporeChance: 0.1, sporeCooldownCycles: 2 },
+          eat: { cost: { ap: 0 }, gain: { ap: 2, mp: 2 }, fullCycles: 4 },
+          mate: { cost: { ap: 1 } },
+          birth: { cost: { ap: 2 }, litterWeights: [60, 30, 10] },
+        },
       },
     },
   },
@@ -267,6 +286,13 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // Owner, 2026-11-08: while any Gravity Simulator is broken, every crew member gains this much less MP at each cycle change and from each AP-to-MP conversion.
   gravitySimulator: { brokenMpPenalty: 1 },
   // Owner, 2026-11-06: the Escape skill takes a quarter off (relative) the success chance of punches and melee weapon attacks aimed at its holder.
+  // Owner, 2026-12-07: Space Rabies loses 1 HP a cycle (flat) and bites half the time, as a 75% melee attack: hit 90
+  // (2 damage, 50% Space Rabies) / crit 2 (+2 damage, Space Rabies); miss 90 nothing / 2 the biter takes 1 damage.
+  spaceRabies: {
+    cycleDamage: 1,
+    biteChance: 0.5,
+    bite: { accuracy: 0.75, damage: 2, hitWeight: 90, hitRabiesChance: 0.5, critWeight: 2, critDamageBonus: 2, missWeight: 90, fumbleWeight: 2, fumbleSelfDamage: 1 },
+  },
   escape: { meleeSuccessFactor: 0.75 },
   // Owner, 2026-10-22 (docs/scratchpad/archive/botany-plan.md, Pass 1): water 1 AP, treat 2, sow 2, the original's 15% dirt.
   // Bananas take 36 cycles (the original's genTreeList). Plants fall sick only from the plant disease incident. +1 oxygen per producing

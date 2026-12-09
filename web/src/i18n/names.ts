@@ -333,6 +333,8 @@ export function useNames() {
     if (typeof params.cat !== "string") resolved.cat = lookup("items", "body_cat");
     // A hostile NPC's kind (shared/src/hostiles.ts), with its article: "the intruder".
     if (typeof params.hostile === "string") resolved.hostile = hostile(params.hostile, typeof params.hostileName === "string" ? params.hostileName : undefined);
+    // A second hostile's kind in the same line: a vermin's mate (owner, 2026-12-08).
+    if (typeof params.partner === "string") resolved.partner = hostile(params.partner);
     if (typeof params.entry === "string") resolved.entry = t(`comms.xyloph.${params.entry}` as never, { defaultValue: params.entry });
     // A cause of death (shared/src/death.ts, #177).
     if (typeof params.cause === "string") resolved.cause = t(`deathCause.${params.cause}` as never, { defaultValue: params.cause });

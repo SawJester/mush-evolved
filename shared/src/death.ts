@@ -63,9 +63,17 @@ export type DeathCause = (typeof DEATH_CAUSES)[number];
 /**
  * The one way HP goes down. Floors at 0, and 0 kills, of `cause`. Mutates a state the
  * caller already cloned. The infiniteHp cheat (test tooling) keeps HP full. `killer`: who dealt the blow (a punch, an
- * attack or an interrogation), for sanity (sanity.ts).
+ * attack or an interrogation), for sanity (sanity.ts). `unmodified`: skip the `damageTaken` hooks (Space Rabies' own
+ * cycle loss, which its +1 doesn't raise).
  */
-export function damage(state: GameState, player: PlayerState, amount: number, cause: DeathCause, killer?: Readonly<PlayerState>): void {
+export function damage(
+  state: GameState,
+  player: PlayerState,
+  amount: number,
+  cause: DeathCause,
+  killer?: Readonly<PlayerState>,
+  opts: { unmodified?: boolean } = {},
+): void {
   if (!player.alive || shipInvincible(state)) return;
   if (player.cheats.includes("infiniteHp")) {
     player.hp = player.maxHp;
@@ -73,7 +81,7 @@ export function damage(state: GameState, player: PlayerState, amount: number, ca
   }
   // Modifiers can make a loss bigger (Space Rabies), never turn a zero into a loss.
   const before = player.hp;
-  const dealt = amount > 0 ? damageTaken(state, player, amount) : amount;
+  const dealt = amount > 0 && !opts.unmodified ? damageTaken(state, player, amount) : amount;
   player.hp = Math.max(0, player.hp - dealt);
   const lost = before - player.hp;
   if (lost > 0) logPrivate(state, player.id, "loseHp", { amount: lost });
