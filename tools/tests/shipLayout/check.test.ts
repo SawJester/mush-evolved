@@ -26,7 +26,7 @@ function room(id: string, doors: { back?: [number, string]; front?: [number, str
   for (let y = 1; y <= 4; y++) if (!doors.back || (y !== doors.back[0] && y !== doors.back[0] - 1)) tiles.push(tile(0, y, "wall"));
   if (doors.back) tiles.push(tile(0, doors.back[0], "door", "DOOR_L", doors.back[1]));
   if (doors.front) tiles.push(tile(4, doors.front[0], "door", "DOOR_BR", doors.front[1]));
-  return { id, label: id, equipment: [], tiles };
+  return { id, equipment: [], tiles };
 }
 
 // A's front edge (x=4) meets B's back wall: B at x+4 puts B's wall on A's front edge.

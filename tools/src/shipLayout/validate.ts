@@ -16,7 +16,6 @@ export function validateMap(map: ShipMap, art: Pick<ShipArt, "slices">): string[
     if (typeof room?.id !== "string" || !room.id) problems.push("a room has no id");
     else if (ids.has(id)) problems.push(`${id}: two rooms with this id`);
     ids.add(id);
-    if (typeof room?.label !== "string") problems.push(`${id}: no label`);
     if (room?.at !== undefined && !(isInt(room.at?.x) && isInt(room.at?.y))) problems.push(`${id}: its position isn't two whole numbers`);
     if (!Array.isArray(room?.tiles) || !Array.isArray(room?.equipment)) {
       problems.push(`${id}: tiles or equipment missing`);

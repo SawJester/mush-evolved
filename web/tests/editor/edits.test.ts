@@ -21,7 +21,7 @@ import {
 } from "../../src/editor/edits.ts";
 
 const tile = (x: number, y: number, slice = "GROUND", kind: TilePlacement["kind"] = "ground"): TilePlacement => ({ x, y, kind, layer: 0, slice, frame: 0 });
-const room = (id: string, at: { x: number; y: number } | undefined, tiles: TilePlacement[]): RoomLayout => ({ id, label: id, tiles, equipment: [], ...(at && { at }) });
+const room = (id: string, at: { x: number; y: number } | undefined, tiles: TilePlacement[]): RoomLayout => ({ id, tiles, equipment: [], ...(at && { at }) });
 const map: ShipMap = {
   rooms: [
     room("A", { x: 0, y: 0 }, [tile(1, 1), tile(2, 1), tile(3, 1, "WALL", "wall")]),

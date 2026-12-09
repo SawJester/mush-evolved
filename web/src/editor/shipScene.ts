@@ -2,7 +2,7 @@
 // it is unit tested. Cells are on the ship plan (`RoomLayout.at`), as ship-check and the tests print
 // them; pixels are placement's (`gridToPx`), before the scene box is taken off.
 
-import { EQUIPMENT_TYPES, placedEquipment, type RoomLayout, type ShipLayout, type TileKind, type TilePlacement } from "@mush2/shared";
+import { EQUIPMENT_TYPES, placedEquipment, roomName, type RoomLayout, type ShipLayout, type TileKind, type TilePlacement } from "@mush2/shared";
 import { type Actor, gridToPx, lyingPose, neighborRooms, type PlacedSprite, placeScene } from "../iso/placement.ts";
 
 /** What the layer toggles show or hide, by tile kind. */
@@ -109,7 +109,7 @@ export function footprint(layout: ShipLayout, room: RoomLayout, tile: TilePlacem
   return cells;
 }
 
-/** Each room's floor outline (an SVG path along the edges of its floor) and where its name goes. */
+/** Each room's floor outline (an SVG path along the edges of its floor) and where its name goes: the English game name (the editor is English only). */
 export function roomOutlines(layout: ShipLayout): { id: string; label: string; path: string; x: number; y: number }[] {
   return layout.rooms.flatMap((room) => {
     if (!room.at) return [];
@@ -127,7 +127,7 @@ export function roomOutlines(layout: ShipLayout): { id: string; label: string; p
       if (!floor.has(`${x},${y + 1}`)) path += `M${pt(x, y + 1)}L${pt(x + 1, y + 1)}`;
     }
     const c = gridToPx(sx / floor.size, sy / floor.size);
-    return [{ id: room.id, label: room.label, path, x: c.x, y: c.y }];
+    return [{ id: room.id, label: roomName("en", room.id), path, x: c.x, y: c.y }];
   });
 }
 

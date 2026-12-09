@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkCatalog, flatten, pluralCategories, usedKeys, type Catalog } from "../../src/i18n/catalog.ts";
 import { findHardcodedUi, findHardcodedWire, stripComments } from "../../src/i18n/hardcoded.ts";
-import { ACTIONS, DEFAULT_CONFIG, EQUIPMENT_TYPES, ITEM_TYPES, NERON_LINE_KEYS, QUIP_POOLS, examineFlavourKey, itemDescriptionKey } from "@mush2/shared";
+import { ACTIONS, CHEAT_ROOM, DEFAULT_CONFIG, EQUIPMENT_TYPES, ITEM_TYPES, LOST_PLACE_NAME, NERON_LINE_KEYS, QUIP_POOLS, examineFlavourKey, hybridParents, itemDescriptionKey } from "@mush2/shared";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const BASELINE_FILE = resolve(import.meta.dirname, "../../src/i18n/baseline.json");
@@ -236,6 +236,20 @@ describe("catalogs in web/src/locales and shared/src/locales", () => {
     const types = Object.keys(ACTIONS).sort();
     const described = Object.keys((en["actionDescriptions"] ?? {}) as Catalog).sort();
     expect({ missing: types.filter((t) => !described.includes(t)), extra: described.filter((t) => !types.includes(t)) }).toEqual({ missing: [], extra: [] });
+  });
+
+  // Names come only from the catalogs (#88): the derived map data has no labels and an unknown id shows as itself, so a
+  // missing name would put a raw id in front of players. fr and es follow from the check above.
+  it("every room, equipment and item type has a name", () => {
+    const named = (group: string) => (en[group] ?? {}) as Catalog;
+    const missing = (group: string, ids: string[]) => ids.filter((id) => !(id in named(group))).map((id) => `${group}.${id}`);
+    const shipRooms = (JSON.parse(read("Mush/derived/ship-rooms.json")) as { id: string }[]).map((r) => r.id);
+    expect([
+      ...missing("rooms", [...shipRooms, CHEAT_ROOM, LOST_PLACE_NAME]),
+      ...missing("equipment", Object.keys(EQUIPMENT_TYPES)),
+      // A hybrid fruit is named from its two parents (items.hybridOf), not by its own key.
+      ...missing("items", Object.keys(ITEM_TYPES).filter((id) => hybridParents(id) === null)),
+    ]).toEqual([]);
   });
 
   // Inspect panel and item tooltips describe every item and equipment (#573); fr and es follow from the check above.

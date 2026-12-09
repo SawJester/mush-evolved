@@ -266,10 +266,10 @@ describe("validateMap", () => {
   const art = { slices: { GROUND: { framesX: 2, framesY: 1 } } } as unknown as ShipArt;
   const ok = (over: object = {}) => ({ x: 0, y: 0, kind: "ground", layer: 0, slice: "GROUND", frame: 0, ...over });
   const check = (tiles: object[], extra: object[] = []) =>
-    validateMap({ rooms: [{ id: "A", label: "A", equipment: [], tiles }, ...extra] } as unknown as ShipMap, art);
+    validateMap({ rooms: [{ id: "A", equipment: [], tiles }, ...extra] } as unknown as ShipMap, art);
 
   it("accepts a sound map", () => {
-    expect(check([ok(), ok({ kind: "door", door: { target: "B" } })], [{ id: "B", label: "B", equipment: [], tiles: [] }])).toEqual([]);
+    expect(check([ok(), ok({ kind: "door", door: { target: "B" } })], [{ id: "B", equipment: [], tiles: [] }])).toEqual([]);
   });
 
   it("names each problem: unknown slices and frames, bad cells, kinds and layers, doors going nowhere", () => {
