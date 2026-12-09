@@ -68,9 +68,26 @@
 :root {
   --site-nav-width: 11rem;
 }
-/* Desktop: every page with the sidebar starts right of it, so no page needs its own rule (phones have no sidebar). */
-body:has(.site-nav-sidebar) #root {
+/* Desktop: every page with the sidebar but the lobby starts right of it, so no page needs its own rule (phones have no
+   sidebar). Its background (base.css's bg.jpg) moves right of it too, so the sidebar doesn't cover its left side and
+   the art stays centred on the page. */
+body:has(.site-nav-sidebar):not(:has(.pod)) #root {
   padding-left: var(--site-nav-width);
+}
+body:has(.site-nav-sidebar):not(:has(.pod)) {
+  background-image: none;
+}
+body:has(.site-nav-sidebar):not(:has(.pod))::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 0 var(--site-nav-width);
+  z-index: -1;
+  background: url("../../../Mush/www/img/design/bg.jpg") center top / cover no-repeat;
+}
+/* The lobby stays centred on the whole screen, under the sidebar; its window narrows to stay clear of the sidebar on
+   both sides, so it never goes under it. */
+body:has(.site-nav-sidebar) .pod-window {
+  max-width: calc(100vw - 2 * var(--site-nav-width) - 2rem);
 }
 /* The account button heads the nav, as wide as it. Layout only; the global button rule draws it. */
 .site-nav .account-button {

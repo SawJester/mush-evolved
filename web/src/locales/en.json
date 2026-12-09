@@ -1322,7 +1322,6 @@
   "games": {
     "title": "Finished games",
     "lobbyLink": "Finished games",
-    "back": "Back to the ships",
     "loading": "Loading games…",
     "empty": "No game has ended yet.",
     "error": "The games couldn't be loaded. Try again later.",
@@ -4161,7 +4160,6 @@
   "staff": {
     "title": "Staff",
     "navLink": "Staff",
-    "back": "Back to the ships",
     "sectionsLabel": "Staff sections",
     "sections": {
       "roster": "Staff",

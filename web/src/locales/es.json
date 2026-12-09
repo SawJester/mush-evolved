@@ -1343,7 +1343,6 @@
   "games": {
     "title": "Partidas terminadas",
     "lobbyLink": "Partidas terminadas",
-    "back": "Volver a las naves",
     "loading": "Cargando partidas…",
     "empty": "Todavía no ha terminado ninguna partida.",
     "error": "No se pudieron cargar las partidas. Inténtalo más tarde.",
@@ -4161,7 +4160,6 @@
   "staff": {
     "title": "Equipo",
     "navLink": "Equipo",
-    "back": "Volver a las naves",
     "sectionsLabel": "Secciones del equipo",
     "sections": {
       "roster": "Equipo",

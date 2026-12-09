@@ -53,7 +53,7 @@ describe("cellAt", () => {
 
 describe("overlays", () => {
   it("covers a tile's footprint toward -x/-y on ship cells", () => {
-    const room = { id: "R", label: "R", tiles: [], equipment: [], at: { x: 10, y: 20 } };
+    const room = { id: "R", tiles: [], equipment: [], at: { x: 10, y: 20 } };
     const layout = { slices: { desk: { footprint: [2, 3] } } } as unknown as ShipLayout;
     const cells = footprint(layout, room, { x: 1, y: 2, kind: "entity", layer: 2, slice: "desk", frame: 0 });
     expect(cells).toHaveLength(6);

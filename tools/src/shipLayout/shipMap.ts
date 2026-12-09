@@ -22,11 +22,10 @@ export const writeMap = (map: ShipMap) => writeFileSync(resolve(DERIVED, "ship-m
 /** ship-map.json as written: one tile per line, so diffs stay readable. */
 export function formatShipMap(map: ShipMap): string {
   const line = (v: unknown) => JSON.stringify(v);
-  const room = ({ id, label, at, equipment, tiles }: RoomLayout) =>
+  const room = ({ id, at, equipment, tiles }: RoomLayout) =>
     [
       `    {`,
       `      "id": ${line(id)},`,
-      `      "label": ${line(label)},`,
       ...(at ? [`      "at": ${line(at)},`] : []),
       `      "equipment": [${equipment.length ? `\n${equipment.map((e) => `        ${line(e)}`).join(",\n")}\n      ` : ""}],`,
       `      "tiles": [${tiles.length ? `\n${tiles.map((t) => `        ${line(t)}`).join(",\n")}\n      ` : ""}]`,

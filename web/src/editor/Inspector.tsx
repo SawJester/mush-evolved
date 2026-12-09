@@ -1,7 +1,7 @@
 // The editor's inspector: what is selected (a tile, its room, or a room on its own from the hierarchy),
 // with the edits that apply to it. Every edit here also has a key (ShipEditor) and a menu item.
 
-import { EQUIPMENT_TYPES, type PlacedEquipment, type RoomLayout, type ShipMap, type TilePlacement } from "@mush2/shared";
+import { EQUIPMENT_TYPES, roomName, type PlacedEquipment, type RoomLayout, type ShipMap, type TilePlacement } from "@mush2/shared";
 import { ARROWS, sleeperData, sleeperStep, type TileAt } from "./edits.ts";
 
 const PAD = { ArrowLeft: "↖", ArrowUp: "↗", ArrowDown: "↙", ArrowRight: "↘" } as const;
@@ -193,8 +193,8 @@ export function Inspector({
             <dl>
               <dt>Room</dt>
               <dd>{focusRoom.id}</dd>
-              <dt>Label</dt>
-              <dd>{focusRoom.label}</dd>
+              <dt>Name</dt>
+              <dd>{roomName("en", focusRoom.id)}</dd>
               <dt>On the plan</dt>
               <dd>{focusRoom.at ? `at ${focusRoom.at.x}, ${focusRoom.at.y}` : "no (not drawn)"}</dd>
               <dt>Tiles</dt>
