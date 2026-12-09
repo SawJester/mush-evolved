@@ -206,6 +206,7 @@ describe("ship resources", () => {
         computer: 2,
         diplomacy: 2,
         logistics: 2,
+        hauler: 2,
       },
     });
     const poolSkills = new Set(Object.keys(bookEntry!.teachesWeights!));

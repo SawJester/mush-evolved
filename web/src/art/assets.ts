@@ -568,6 +568,9 @@ delete skillIcons["daunting"];
 // Infantryman takes the icon from the removed Crazy Eye skill.
 skillIcons["infantryman"] = skillIcons["crazy_eye"]!;
 delete skillIcons["crazy_eye"];
+// Hauler takes the unused Hyperactive skill icon (owner, 2026-12-08).
+skillIcons["hauler"] = skillIcons["hyperactive"]!;
+delete skillIcons["hyperactive"];
 // Epigenetics takes Defacer's icon; Defacer falls back to the empty-slot icon.
 skillIcons["epigenetics"] = skillIcons["defacer"]!;
 delete skillIcons["defacer"];

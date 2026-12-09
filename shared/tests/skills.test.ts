@@ -311,7 +311,9 @@ describe("character skill lists", () => {
     expect(isSkill("daunting")).toBe(false);
     expect(SKILLS as readonly string[]).toContain("maintenance_agent");
     expect(isSkill("maintenance_agent")).toBe(true);
-    expect(SKILLS.length).toBe(64);
+    expect(SKILLS as readonly string[]).toContain("hauler");
+    expect(isSkill("hauler")).toBe(true);
+    expect(SKILLS.length).toBe(65);
   });
 
   it("marks fully implemented skills in SKILL_STATUS", () => {

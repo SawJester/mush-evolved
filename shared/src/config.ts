@@ -400,6 +400,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   polymath: { channels: 2, computerPointsPerDay: 1, computerCapBonus: 2 },
   // Owner, 2026-10-24 (eMushpedia): the sprint skill adds 2 MP to each AP-to-MP conversion.
   sprinter: { extraMpPerConversion: 2 },
+  // Owner, 2026-12-08: the hauler skill adds 1 inventory slot and removes the heavy-item MP penalty.
+  hauler: { extraInventorySlots: 1 },
   // Owner, 2026-11-17: Antigrav Scooter adds 2 MP per AP-to-MP conversion (doesn't stack with Sprinter or itself); 8 charges, 1 spent per conversion, +1 per cycle.
   // Owner, 2026-12-05: +1 MP per carried boulder per conversion, on even cycles of the day; stacks with everything.
   rollingBoulder: { extraMpPerConversion: 1 },

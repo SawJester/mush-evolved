@@ -2871,6 +2871,7 @@
       "bodyguard": "Puedes Vigilar las salas gratis.\nAcción: Por 1 :ap:, puedes Proteger a otro compañero.\nMientras estés en la misma sala, toda acción agresiva contra esa persona cuesta 2 :ap: adicionales.",
       "infantryman": "+1 :shoot_ap: por día.\nDuplica tus probabilidades de acertar con las torretas.\nEmpiezas la partida con un Bláster personalizado.",
       "maintenance_agent": "+1 :eng_ap:, +1 :garden_ap: y +1 :cook_ap: por día.",
+      "hauler": "Tienes un espacio de inventario adicional.\nPuedes mover objetos pesados sin penalización.",
       "pyromane": "Acción: Provocar un incendio (Secreta) - Por 4 :ap:, puedes provocar un Incendio en una sala.",
       "tough": "Cada puñetazo o golpe de arma no crítico que recibes se reduce en 1, sin bajar de 1.\nNo se aplica en expediciones.",
       "fertile": "Cada día puedes generar una :spore: gratis.",

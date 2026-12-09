@@ -2914,6 +2914,7 @@
       "bodyguard": "Vous pouvez Garder les pièces gratuitement.\nAction : Pour 1 :ap:, vous pouvez Protéger un autre équipier.\nPendant que vous êtes dans la même pièce, toutes les actions agressives le ciblant coûtent 2 :ap: supplémentaires.",
       "infantryman": "+1 :shoot_ap: par jour.\nDouble vos chances de toucher aux tourelles.\nCommence la partie avec un Blaster customisé.",
       "maintenance_agent": "+1 :eng_ap:, +1 :garden_ap: et +1 :cook_ap: par jour.",
+      "hauler": "Vous disposez d'un emplacement d'inventaire supplémentaire.\nVous pouvez déplacer les objets lourds sans pénalité.",
       "pyromane": "Action : Allumer un feu (Secrète) - Pour 4 :ap:, vous pouvez déclencher un Incendie dans une pièce.",
       "tough": "Chaque coup de poing ou coup d'arme non critique que vous subissez est réduit de 1, sans descendre sous 1.\nSans effet en expédition.",
       "fertile": "Chaque jour, vous pouvez générer un :spore: gratuitement.",

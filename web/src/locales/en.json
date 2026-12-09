@@ -2896,6 +2896,7 @@
       "bodyguard": "You can Guard rooms for free.\nAction: For 1 :ap:, you can Protect another crewmate.\nWhile you are in the same room, every aggressive action targeting them costs 2 extra :ap:.",
       "infantryman": "You get +1 :shoot_ap: per day.\nDoubles your chance to hit with turrets.\nStarts the game with a customized Blaster.",
       "maintenance_agent": "You get +1 :eng_ap:, +1 :garden_ap: and +1 :cook_ap: per day.",
+      "hauler": "You have one extra inventory slot.\nYou can move heavy objects without penalty.",
       "pyromane": "Action: Start a fire (Secret) - For 4 :ap:, you can start a Fire in a room.",
       "tough": "Each non-critical punch or weapon hit you take is reduced by 1, but never below 1.\nDoesn't apply on expeditions.",
       "fertile": "Each day, you can create a :spore: for free.",

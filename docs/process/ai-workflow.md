@@ -7539,3 +7539,8 @@ The owner described the post-game flow in one long message; Claude read the exis
 - Wired red alert badges (`.tab-badge.alert`, `.unread-chip.alert`) and mention-aware accessible names (`itrackie.unreadTabMention`, `itrackie.unread.chipMention` in en/fr/es) across iTrackie tabs, channel rows (threads, private channels, shared planets/reports, features), and mobile `BottomNav`.
 - Added a memoized `MentionsProvider` (keyed on crew character ids + self so `memo` on `Thread`/`ChatRow`/`RoomChatRow` stays quiet) and static `remarkMentions` plugin in `Markdown.tsx`, with surface-token styling on dark panels and the light card plus `.entry-mention` row highlights.
 - Switched `useAnnouncements` in `"mentions"` verbosity from given-name substring matching to `@username` matching via `mentionsUsername`.
+
+### 2026-12-08 — Hauler skill for Derek
+
+- **Decision (owner):** Add a new pickable human skill `hauler` ("Hauler") as Derek's 6th skill and in random skill books (`SKILL_BOOK_WEIGHTS`, weight 2). Grants +1 inventory slot (`config.hauler.extraInventorySlots`) and waives the heavy-item MP penalty (`heavyMpPenalty: () => 0`, same as Solid's heavy effect; Broken/Shattered Shoulder still blocks taking heavy items, no Throw Out). Uses `Mush/www/img/icons/skills/hyperactive.png`.
+- **What worked:** The existing `inventorySlots` and `heavyMpPenalty` modifier hooks in `shared/src/modifiers.ts` made the implementation a 6-line modifier file with zero special-casing in `items.ts` or `rules.ts`. Asking up front resolved whether "perk" meant a pickable skill vs a starting trait and caught that it should also be in random skill books.

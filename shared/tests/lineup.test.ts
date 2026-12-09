@@ -21,9 +21,9 @@ describe("alternate characters (owner, 2026-12-03)", () => {
     expect(DEFAULT_CONFIG.alternateCharacters).toEqual({ derek: { replaces: "chao", chance: 0.5 }, andie: { replaces: "finola", chance: 0.5 } });
   });
 
-  it("Andie is neutral, Derek male; both have the original's skills; Derek has First Time (2026-12-04), Andie no trait", () => {
+  it("Andie is neutral, Derek male; both have their skills; Derek has First Time (2026-12-04), Andie no trait", () => {
     expect([characterGender("andie"), characterGender("derek")]).toEqual(["neutral", "male"]);
-    expect(CHARACTER_SKILLS.derek).toEqual(["gunman", "wrestler", "fireman", "motivator", "strong_skin"]);
+    expect(CHARACTER_SKILLS.derek).toEqual(["gunman", "wrestler", "fireman", "motivator", "strong_skin", "hauler"]);
     expect(CHARACTER_SKILLS.andie).toEqual(["pilot", "devoted", "skilful", "confident", "expert"]);
     expect([DEFAULT_CONFIG.characterModifiers.derek, DEFAULT_CONFIG.characterModifiers.andie]).toEqual([["first_time"], undefined]);
   });

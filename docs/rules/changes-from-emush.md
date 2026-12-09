@@ -196,6 +196,7 @@ In eMush, Mycelium Spirit lets the Mush produce 1 extra spore per day while the 
 | 🟡 | **Commander — Issue Mission** | Order dialog with custom text and accept/refuse step. | Simplified: **1 AP** from any room (once per ship per day, Commander title only) to privately grant **+3 AP** to any active living crewmate anywhere. |
 | 🟠 | **Cold Blooded** | Gain 3 AP each time a crewmate dies. | Gain **3 AP** (up to max) when a **Mush or a hostile intruder** dies **in your room**, even when the death announcement doesn't reveal the role, so it can tip you off that someone was Mush. Human deaths give nothing. Being **hit in combat** by someone else gives a private, **stacking** buff: each stack makes your next weapon attack or punch **25% more likely** to succeed (compounded), until one succeeds and clears them all. |
 | 🟠 | **Optimist** | eMushpedia lists Optimist for Kuan Ti and Roland: daily morale loss reduced by 1. | Replaced with joke actions. **Tell joke** (**2 AP**, once per day, public room log): write a joke for a roommate, who reads it privately, gains **+1–3 morale**, and has disorders calmed for **2–4 cycles**. Listeners can **Retell joke** (**1 AP**, once per joke heard) to any roommate who hasn't heard it, spreading it until day end. |
+| 🟡 | **Hauler** | Not in eMush (Derek has 5 skills). | New 6th pickable skill for **Derek** (and available in random skill books): **+1 inventory slot** and **no MP penalty when carrying heavy objects**. |
 
 ### Innate Character Traits, Morale & Titles
 

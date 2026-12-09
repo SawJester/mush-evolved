@@ -18,6 +18,7 @@ import { frugivore } from "./frugivore.ts";
 import { green_thumb } from "./green_thumb.ts";
 import { gunman } from "./gunman.ts";
 import { gunner } from "./gunner.ts";
+import { hauler } from "./hauler.ts";
 import { infantryman } from "./infantryman.ts";
 import { lethargy } from "./lethargy.ts";
 import { logistics } from "./logistics.ts";
@@ -64,6 +65,7 @@ export const SKILL_MODIFIERS: Record<string, Modifier> = {
   green_thumb,
   gunman,
   gunner,
+  hauler,
   infantryman,
   lethargy,
   logistics,
