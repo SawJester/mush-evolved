@@ -475,7 +475,7 @@ const injuryStatusIcons = Object.fromEntries(DEFAULT_CONFIG.diseases.allInjuries
 // Mankind's Only Hope has no status icon in the original (it was a skill there), so its skill icon stands in;
 // Bodyguard's statuses (protecting/protected) use Bodyguard's brick-wall skill icon (`unconcerned.png`).
 const traitSkillIcons = urls(
-  import.meta.glob<string>("../../../Mush/www/img/icons/skills/{mankind_only_hope,unconcerned,nimble_fingers,ninja,nightmare,bacterial_contact,cold_blood}.png", { eager: true, query: "?url", import: "default" }),
+  import.meta.glob<string>("../../../Mush/www/img/icons/skills/{mankind_only_hope,unconcerned,nimble_fingers,ninja,nightmare,massggedon,cold_blood}.png", { eager: true, query: "?url", import: "default" }),
 );
 export const STATUS_ICONS: Readonly<Record<string, string>> = {
   ...diseaseStatusIcons,
@@ -522,8 +522,8 @@ export const STATUS_ICONS: Readonly<Record<string, string>> = {
   ninja: traitSkillIcons["ninja"]!,
   // Cold Blooded's buff (owner, 2026-12-05): the Cold Blooded skill icon.
   cold_blooded: traitSkillIcons["cold_blood"]!,
-  // Bacteriophilia's symptoms switched off: reuses the Bacteriophilia skill icon.
-  hidden_symptoms: traitSkillIcons["bacterial_contact"]!,
+  // Bacteriophilia's symptoms switched off: the Bacteriophilia skill icon, which is Mass Mushification's file (see the swap below).
+  hidden_symptoms: traitSkillIcons["massggedon"]!,
   pregnant: statusIconFiles["pregnant"]!,
   coma: statusIconFiles["knocked_out"]!,
   // A body whose player left during pre-selection (#529): the super inactive icon (owner, 2026-11-28).
@@ -531,9 +531,9 @@ export const STATUS_ICONS: Readonly<Record<string, string>> = {
 };
 /**
  * A class for a status icon that is another status's art recoloured at render time (owner, 2026-10-31, #145): no new
- * image file. `status-red` is a CSS hue rotation (base.css). Overhead badges are DOM in both renderers, so this covers PixiJS too.
+ * image file. `status-red` is a CSS hue rotation and `status-gray` a grayscale (base.css). Overhead badges are DOM in both renderers, so this covers PixiJS too.
  */
-const STATUS_ICON_CLASSES: Readonly<Record<string, string>> = { super_inactive: "status-red", unclaimed: "status-red" };
+const STATUS_ICON_CLASSES: Readonly<Record<string, string>> = { super_inactive: "status-red", unclaimed: "status-red", hidden_symptoms: "status-gray" };
 export function statusIconClass(id: string): string | undefined {
   return STATUS_ICON_CLASSES[id];
 }

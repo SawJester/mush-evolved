@@ -7697,3 +7697,11 @@ Follow-up (same day): the owner asked whether to write the sanction first and th
 - Owner found Pixel Square's 5 odd; Claude suggested square OFL fonts on Fontsource. Tried Silkscreen and Pixelify Sans, settled on Jersey 10 (`@fontsource/jersey-10`, `--font-pixel`).
 - Worked: reading the font metrics with fontTools before looking: Jersey 10's digits are 0.54em tall (font-size 1.3em restores the old height) and 2/3/6/8/9 are wider than "0", so `.clock-digit` went from 1ch to 1.2ch. The old 0.2em padding was a Pixel Square clipping fix and went.
 - Needed correction: the owner asked for "a teensy bit" more spacing after the first pass.
+
+### 2026-12-09: Hidden-symptoms status icon matches Bacteriophilia's skill icon
+
+The `hidden_symptoms` status pointed at `bacterial_contact.png` directly, but the skill-icon shuffle in `web/src/art/assets.ts` gives Bacteriophilia Mass Mushification's file (`massggedon.png`), so the two differed. The status now uses `massggedon.png`. Lesson: a status that "reuses the skill icon" should follow the skill's remapped art, not the skill's original filename.
+
+### 2026-12-09: Hidden-symptoms status icon in grayscale
+
+Owner asked for the `hidden_symptoms` status icon to be grayscale in the status panel and overhead badges. Reused the existing render-time recolour seam (`statusIconClass` in `web/src/art/assets.ts`, which already turns super inactive red) with a new `status-gray` class (`filter: grayscale(1)`, base.css): no new image file, and one mapping covers both places.
