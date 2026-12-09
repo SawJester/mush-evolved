@@ -6,6 +6,7 @@
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useKeyedSprite } from "../../art/keyedSprite.ts";
 import { ftlSpaceSky } from "../../hud/spaceSky.ts";
+import { sceneDrawn } from "../../sceneDrawn.ts";
 import { BackdropContext } from "../backdrop.ts";
 import { animId, animStep, frameAt, type SceneAnim, type ScenePicture, type SceneRendererProps, type SceneSprite } from "../scene.ts";
 import { useDomFrame } from "../useDomFrame.ts";
@@ -13,6 +14,8 @@ import { useDomFrame } from "../useDomFrame.ts";
 export function DomScene({ scene, ref }: SceneRendererProps) {
   const world = useRef<HTMLDivElement>(null);
   useDomFrame(world, ref);
+  // The DOM renderer can't tell when its images have loaded; on screen is as close as it gets.
+  useEffect(() => sceneDrawn(), []);
   const backdrop = useContext(BackdropContext);
   const ftlSky = scene.pace === "ftl" && !backdrop ? ftlSpaceSky() : null;
   const ftlStyle = ftlSky ? ({ "--sky": `url(${ftlSky.sky})`, "--stars": `url(${ftlSky.stars})` } as CSSProperties) : undefined;

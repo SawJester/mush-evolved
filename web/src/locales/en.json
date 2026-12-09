@@ -266,6 +266,7 @@
     "closeCharacter": "Close crew member details",
     "board": "Board ship",
     "waiting": "Boarding: {{waiting}}/{{seats}} aboard.",
+    "loadingGame": "Loading the game…",
     "awaitingCrew": "Awaiting crew",
     "nearlyFull": "Nearly full",
     "noWebgl": "Your browser can't draw the game: it needs WebGL 2. Turn on hardware acceleration in your browser settings, update your browser or graphics drivers, or try another browser or device.",

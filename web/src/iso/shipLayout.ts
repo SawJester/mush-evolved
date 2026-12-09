@@ -35,12 +35,16 @@ export function atlasUrl(layout: ShipLayout, sheet: string): string | undefined 
 
 let loading: Promise<ShipLayout> | undefined;
 
+/** The game's ship layout, fetched once: by the lobby's preload (preload.ts) or by the first `useShipLayout`. */
+export function gameShipLayout(): Promise<ShipLayout> {
+  return (loading ??= loadShip().then(withoutBuiltOnly));
+}
+
 export function useShipLayout(): ShipLayout | undefined {
   const [layout, setLayout] = useState<ShipLayout>();
   useEffect(() => {
     let live = true;
-    loading ??= loadShip().then(withoutBuiltOnly);
-    loading.then((l) => live && setLayout(l)).catch(console.error);
+    gameShipLayout().then((l) => live && setLayout(l)).catch(console.error);
     return () => {
       live = false;
     };

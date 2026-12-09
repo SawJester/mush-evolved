@@ -4,20 +4,11 @@ import { Navigate, Route, Routes, useNavigate } from "react-router";
 import { Lobby } from "./lobby/Lobby.tsx";
 import { type Intro, WakeUp } from "./WakeUp.tsx";
 import { loadTicket, saveTicket, type SeatTicket } from "./net.ts";
+import { loadGameScreen, prefetchGameScreen } from "./preload.ts";
 
-// Loaded only for /play (or prefetched from the lobby on hover / queue join) so `/` doesn't pull in the game UI.
-const loadGameScreen = () => import("./GameScreen.tsx");
+// Loaded only for /play (or prefetched from the lobby: on hover, and with the rest of the game on the character step,
+// preload.ts) so `/` doesn't pull in the game UI.
 const GameScreen = lazy(loadGameScreen);
-
-let gamePrefetched = false;
-/** Warm the GameScreen chunk before navigating to /play; safe to call repeatedly. */
-function prefetchGameScreen(): void {
-  if (gamePrefetched) return;
-  gamePrefetched = true;
-  void loadGameScreen().catch(() => {
-    gamePrefetched = false;
-  });
-}
 
 // The lobby at `/` and the game at `/play`. Both live under one component so the seat ticket (in sessionStorage, see
 // net.ts) is shared state: Back from the game returns to the lobby with the seat kept, and Forward goes back aboard.

@@ -275,6 +275,7 @@
     "closeCharacter": "Fermer la fiche du membre d'équipage",
     "board": "Embarquer",
     "waiting": "Embarquement : {{waiting}}/{{seats}} à bord.",
+    "loadingGame": "Chargement du jeu…",
     "awaitingCrew": "En attente d'équipage",
     "nearlyFull": "Presque complet",
     "noWebgl": "Votre navigateur ne peut pas afficher le jeu : il faut WebGL 2. Activez l'accélération matérielle dans les paramètres du navigateur, mettez à jour le navigateur ou les pilotes graphiques, ou essayez un autre navigateur ou appareil.",
