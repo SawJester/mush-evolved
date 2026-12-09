@@ -26,6 +26,7 @@ import { maintenance_agent } from "./maintenance_agent.ts";
 import { medic } from "./medic.ts";
 import { mycologist } from "./mycologist.ts";
 import { observant } from "./observant.ts";
+import { panic } from "./panic.ts";
 import { paranoid } from "./paranoid.ts";
 import { persistent } from "./persistent.ts";
 import { physicist } from "./physicist.ts";
@@ -73,6 +74,7 @@ export const SKILL_MODIFIERS: Record<string, Modifier> = {
   medic,
   mycologist,
   observant,
+  panic,
   paranoid,
   persistent,
   physicist,

@@ -961,6 +961,12 @@ export interface GameConfig {
   // Skill Lethargy (owner, 2026-11-01): from the `cyclesLying`th cycle change spent lying down on, each one gives
   // `bonusAp` more AP; the AP cap is multiplied by `maxApMultiplier`.
   lethargy: { cyclesLying: number; bonusAp: number; maxApMultiplier: number };
+  // Alert bar (reports.ts `shipCrises`, owner 2026-12-08): low oxygen at `lowOxygen` or less, low hull at `lowHull` or
+  // less, famine with `famineHungry` or more living humans hungry.
+  alerts: { lowOxygen: number; lowHull: number; famineHungry: number };
+  // Skill Panic (owner, 2026-12-08): `bonusAp` AP and `bonusMp` MP more at a cycle change's refill while the ship-wide
+  // alert bar (reports.ts `shipAlertTotal`) holds `minAlerts` or more alerts.
+  panic: { minAlerts: number; bonusAp: number; bonusMp: number };
   abnegation: { hpPerCycle: number }; // HP a Hopeless human with Self-sacrifice loses each cycle end instead of dying.
   shower: {
     cost: {

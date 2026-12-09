@@ -191,6 +191,6 @@ describe("Gravity Simulator: never reported, always on the alert bar", () => {
     expect(viewFor(fixed, "p1").alerts.gravity).toBe("restarting");
     expect(viewFor(nextCycle(fixed), "p1").alerts.gravity).toBeNull();
     player(fixed, "p2").alive = false;
-    expect(viewFor(fixed, "p2").alerts).toEqual({ fires: 0, broken: 0, doors: 0, reports: [], gravity: null });
+    expect(viewFor(fixed, "p2").alerts).toEqual({ fires: 0, broken: 0, doors: 0, reports: [], gravity: null, lowOxygen: false, lowHull: false, famine: false });
   });
 });

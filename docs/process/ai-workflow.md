@@ -7600,6 +7600,19 @@ The owner described the post-game flow in one long message; Claude read the exis
 - **What worked:** Mirroring single-player per-mind stats to `shipStats` inside `recordStat` (excluding multi-player stats `sectors_explored` and `expeditions_joined`, which record `ship_sectors_explored` and `expeditions_launched` once per event) kept call sites minimal and eliminated drift. Extending `statsWrites.test.ts` to guard `.shipStats` too caught any accidental direct write.
 - **What needed attention:** `MoveAction.getCost` can return negative `cost.mp` during AP-to-MP conversion, so `mp_spent` reads `movementRules(next, actor).mpPerMove` for moves; `sendChat` uses a shallow player clone (`clonePlayersForChat`), so it needed explicit cloning of `shipStats` and the sender's `stats` to preserve purity.
 
+## 2026-12-08: Panic skill
+
+- Owner asked for Panic: +1 AP and +1 MP at a cycle change while the alert bar holds 20+ alerts, every kind counted by total (hunters, hostiles, broken equipment and doors, fires, and single alerts like the Sol link). Claude asked two gaps: whose count (owner: the whole ship, not the holder's iTrackie-less room-only bar) and when (owner: at the AP/MP refill, before the cycle change's incidents and hunters).
+- Built as an `apPerCycle`/`mpPerCycle` modifier (`modifiers/skills/panic.ts`) reading a new shared `shipAlertTotal` in `reports.ts`, mirroring the web phone badge's `alertTotal` (gravity counted once, not also as broken equipment). Numbers in `config.panic`. The placeholder skill description ("while 8 or fewer humans") was replaced in en/fr/es.
+- Worked: the modifier registry made this a two-hook file; the skill was already listed and pickable, only marked unbuilt.
+
+## 2026-12-08: Low oxygen, low hull, famine and lost-crew alerts
+
+- Owner asked for four alerts: low oxygen (8 or less), low hull (33 or less), famine (4+ starving) and one per lost crew member with their bust. Claude asked the hull icon (owner: the hull's `shield.png`; `o2alert.png` and `hungry.png` were picked by filename without viewing art) and which flash the alarm (owner: oxygen, hull and famine; all count for Panic).
+- Built server-side as three flags on `Alerts` (`shipCrises` in `reports.ts`, thresholds in `config.alerts`), so the client doesn't compute thresholds; famine sends only the flag, since hunger is a private status. Lost crew moved from the ship card's text line onto the alert bar (desktop and phone rows). No `STATE_VERSION` or `HISTORY_VERSION` change: alerts are derived for each view, never stored.
+- Needed: ~15 existing `toEqual` tests on `alerts` gained the three new fields.
+- 2026-12-09: owner lowered Panic's requirement from 20 to 15 alerts (`config.panic.minAlerts`; description in en/fr/es and docs updated).
+- 2026-12-09: owner then set it to 16 alerts.
 ## 2026-12-08: big buttons follow the UI scale
 
 `button.big` (lobby rows, Board, sign-in, Command/PILGRED terminals, Lost panel) had its 40px height and 35px caps in px, so under auto UI scaling the label grew but the button didn't. Converted to rem (2.5rem, 2.1875rem caps, same size at 100%), matching the regular button's rem height. Small, direct fix; no correction needed.
@@ -7615,6 +7628,7 @@ The owner described the post-game flow in one long message; Claude read the exis
 - Decided (owner, 2026-11-13; recorded in `docs/rules/rules-design.md`): per-account site notifications in D1 (`0011_notifications.sql`, `ON DELETE CASCADE` with the account); stored as a kind + typed JSON params, never text (client renders in player language); pull-only delivery with `unreadNotifications` riding on `/api/me` (no socket, nothing in `PlayerView`, game record, or replay); notices are kept and marked read up to an id, never dismissed; banned accounts can still read their notices (session-only check).
 - Done: `shared/src/notifications.ts` (`readNotification` degrading unknown/malformed rows to `unknown`), `server/migrations/0011_notifications.sql`, `server/src/notificationStore.ts` (including unrun `insertStatement` for producers to batch atomically), `server/src/notificationRoutes.ts` (`GET /api/notifications`, `POST /api/notifications/read`, cheats-only `POST /api/notifications/test`), `unreadNotifications` on `/api/me`, Zod schemas + OpenAPI docs, and unit/D1/route tests. List UI is deferred to #665.
 - Review follow-ups: parallelized `/api/me`'s four D1 queries with `Promise.all` and added `unreadNotifications: 0` to the Playwright `/api/me` mocks in `tools/tests/browser/`.
+- 2026-12-09: owner asked to hide the hostiles counter "unless it is above 1"; Claude asked, owner meant hidden only at 0 (like broken doors). `shown` in ShipResources.tsx.
 ### 2026-12-08 — Replay per-step activity (#651)
 - Added `StepActivity`, `stepActivity`, and `seatSawChannelStep` in `shared/src/replayView.ts` (sharing a tail-scanning `stepDelta` helper with `stepMarks`), plus the per-chunk `activityOf` `WeakMap` cache in `web/src/replay/transport.ts`.
 - The measured random-game accuracy test (`shared/tests/replayActivity.test.ts`, 16-seat + pre-selection) immediately caught a subtle false positive: `ready` is instant and public, so `actNow` calls `standUp` when a seated player clicks `ready`, changing `spot.sitting` at the same cell. Filtering out `ready` stand-ups brought both random games to 0 mismatches.

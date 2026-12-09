@@ -1154,7 +1154,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     burningRooms: !blind && you.alive ? state.fires.filter((room) => fireReported(state, room) && (tracking || room === you.room)) : [],
     // Broken doors aboard, only once Defective piston sensors is complete (#330); without an iTrackie, your room's.
     brokenDoors: !blind && you.alive && doorsDetected(state) ? brokenDoors(state).filter((d) => tracking || doorTouches(d, you.room)) : [],
-    alerts: !blind && you.alive ? (tracking ? alertsFor(state) : alertsInRoom(alertsFor(state), state, you.room)) : { fires: 0, broken: 0, doors: 0, reports: [], gravity: null },
+    alerts: !blind && you.alive ? (tracking ? alertsFor(state) : alertsInRoom(alertsFor(state), state, you.room)) : { fires: 0, broken: 0, doors: 0, reports: [], gravity: null, lowOxygen: false, lowHull: false, famine: false },
     // `seesLine` (log.ts) says which lines are yours; room lines only within your window (#365), your private lines
     // within `privateLogWindow` (16 cycles for everyone, #578).
     // A private line names only you in the view: no one learns who else saw it (`leaked` marks a secret line others saw).

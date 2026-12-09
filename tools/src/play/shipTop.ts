@@ -17,7 +17,7 @@
 // - Furniture and other things standing on the floor as outlines of their footprint.
 // - Room names, and grid lines every 5 cells numbered along the top and left.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { roomName } from "@mush2/shared";
@@ -180,7 +180,9 @@ const text = (t: string, x: number, y: number, c: RGB = [255, 255, 255], shadow 
   });
 };
 
-// Room names, in the middle of each room's own floor.
+// Room names, in the middle of each room's own floor. Room labels left the map data (de23b480); the shared English
+// name catalog names rooms now, read as a file because plain node can't load `@mush2/shared` (its JSON imports).
+const ROOM_NAMES: Record<string, string> = JSON.parse(readFileSync(resolve(import.meta.dirname, "../../../shared/src/locales/names.en.json"), "utf8")).rooms;
 for (const r of ship.rooms) {
   const own = scene.filter((s) => s.room === r.id && s.kind === "ground" && inView(s));
   if (!own.length) continue;
