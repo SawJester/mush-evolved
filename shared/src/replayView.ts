@@ -15,7 +15,8 @@ import { heardBy, isRoomChannel, roomChannel, roomFromChannel } from "./chat.ts"
 import type { CharacterId } from "./characters.ts";
 import { moderateName } from "./moderation.ts";
 import { plansView } from "./plans.ts";
-import { perspective, type FullView } from "./fullView.ts";
+import { perspective, stateOfFull, type FullView } from "./fullView.ts";
+import { bodyOf } from "./mind.ts";
 import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
 import type { ReplayIndex } from "./replayChunks.ts";
 import { messageView, sharedPlanetsView, sharedReportsView, threadsView } from "./rules.ts";
@@ -29,7 +30,6 @@ import {
   MUSH_CHANNEL,
   type ChannelId,
   type ChatMessage,
-  type GameState,
   type ItemView,
   type LogEntry,
   type PlayerId,
@@ -452,6 +452,9 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
           }
         } else if (p.spot !== undefined && !sameSpot(prevP.spot, p.spot)) {
           // `ready` is instant and public, so `actNow` calls `standUp` (dropping `sitting` at the same cell while updating `now`).
+          // The second clause skips every stand-up in place, not just `ready`'s: that is safe only while `standUp` runs
+          // inside an action already counted elsewhere (`queue.ts`'s public actions, `summon`) or excluded (`ready`).
+          // A player-chosen "stand up" action would be missed here and must be counted on its own.
           const stoodUpOnReady =
             (!prevP.ready && p.ready) ||
             (now !== prevNow &&
@@ -535,7 +538,8 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
             continue;
           }
           if (prevPl === pl) continue;
-          if (prevPl.status === "open" && (pl.status === "called" || (pl.status === "cancelled" && postById.get(pl.author)?.alive && !seats.size))) {
+          // A living author's cancel is their own `cancel_plan` or leaving the channel; a dead author's is their death.
+          if (prevPl.status === "open" && (pl.status === "called" || (pl.status === "cancelled" && postById.get(pl.author)?.alive))) {
             seats.add(postMind(pl.author));
           }
           for (let s = 0; s < pl.slots.length; s++) {
@@ -543,7 +547,8 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
             const postS = pl.slots[s];
             if (!prevS || !postS || prevS === postS) continue;
             if (prevS.holder === null && postS.holder !== null) seats.add(postMind(postS.holder));
-            else if (prevS.holder !== null && postS.holder === null && postById.get(prevS.holder)?.alive && seats.size === 0) seats.add(postMind(prevS.holder));
+            // Only the holder frees a slot (`withdraw_slot`, or `leavePlans` as they leave or die); a death doesn't count.
+            else if (prevS.holder !== null && postS.holder === null && postById.get(prevS.holder)?.alive) seats.add(postMind(prevS.holder));
             else if (prevS.kind === "task" && postS.kind === "task" && !prevS.done && postS.done && postS.holder !== null) seats.add(postMind(postS.holder));
           }
         }
@@ -557,7 +562,8 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
 /**
  * Whether `seat` (a mind, across a Transfer) could read and hear at least one message added to `channel` in `frame`
  * (respecting iTrackie, room, private channel membership, `deathCutoff`, coma, `radioHack` and deaf `unheard`).
- * Normalizes `frame` via `readFrame` only when the step actually added a message to `channel`.
+ * Normalizes `frame` via `readFrame` only when the step actually added a message to `channel`; like `perspective`, it
+ * throws `HistoryError` when that frame can't be read by this build.
  */
 export function seatSawChannelStep(
   frame: Pick<HistoryFrame, "base" | "view" | "build">,
@@ -570,9 +576,11 @@ export function seatSawChannelStep(
   const { messages: rawMessages } = stepDelta(frame.view, prior, from);
   if (!rawMessages.some((m) => m.channel === channel)) return false;
   const full = readFrame(frame);
-  const you = full.players.find((p) => p.mind === seat);
+  const state = stateOfFull(full);
+  const body = bodyOf(state, seat);
+  const you = body === undefined ? undefined : state.players.find((p) => p.id === body);
   if (!you) return false;
-  const bounds = readableFrom(full as unknown as GameState, you).get(channel);
+  const bounds = readableFrom(state, you).get(channel);
   if (!bounds) return false;
   const { messages } = stepDelta(full, prior, from);
   return messages.some((m) => m.channel === channel && inReadableBounds(bounds, m.seq) && heardBy(you, m));
