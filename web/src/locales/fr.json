@@ -1337,7 +1337,6 @@
   "games": {
     "title": "Parties terminées",
     "lobbyLink": "Parties terminées",
-    "back": "Retour aux vaisseaux",
     "loading": "Chargement des parties…",
     "empty": "Aucune partie n'est encore terminée.",
     "error": "Impossible de charger les parties. Réessayez plus tard.",
@@ -4198,7 +4197,6 @@
   "staff": {
     "title": "Équipe",
     "navLink": "Équipe",
-    "back": "Retour aux vaisseaux",
     "sectionsLabel": "Sections de l'équipe",
     "sections": {
       "roster": "Équipe",

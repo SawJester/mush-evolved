@@ -7657,3 +7657,9 @@ Follow-up (same day): the owner asked whether to write the sanction first and th
 - Dropped `label` from `RoomLayout`/`ShipRoom`, the converter, the map writer and validator, the derived files (`npm run ship-layout` regenerated `ship-rooms.json`; art and sheets unchanged) and test fixtures. The editor (English only) now shows `roomName("en", id)`, so it uses the game's names ("Bridge", "Medlab") instead of the old map labels, which differed for 25 of 37 rooms. `PLANET` and `OUTER_SPACE` aren't game rooms and have no name, so the editor shows their ids.
 - New i18n test: every ship room, the cheat room, the lost place, every equipment type and every item type except hybrids (named from their parents) has an English name; fr/es parity comes from the existing catalog check. Checked that it fails when a room name is removed.
 - Worked well: checking the current code before planning, since the issue text was stale.
+
+### 2026-12-08: Site page headers and sidebar backgrounds
+
+- The lobby is no longer pushed right by the desktop sidebar: it centres on the whole screen, and its window is capped at the viewport less twice the sidebar's width so it never goes under it. The other site pages (finished games, staff) still start right of the sidebar, and their bg.jpg now does too (a fixed `body::before` right of the sidebar), so the art is centred on the page instead of half covered.
+- New `SitePageHeader` (`web/src/site/`): the logo (`logo_welcome.png`, already used by the lobby) at the top centre linking to the lobby, the title centred under it. It replaces the "Back to the ships" links on both pages; their `games.back` / `staff.back` strings were removed in en/fr/es.
+- Tradeoff: between 1024px and about 1280px wide the lobby window is narrower than before (it now has to clear the sidebar on both sides to stay centred).

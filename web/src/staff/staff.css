@@ -8,31 +8,6 @@
   margin: 0 auto;
 }
 
-.staff-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin-bottom: 1rem;
-}
-/* Phones: the title clears the site nav's menu button in the top-left corner. */
-@media (max-width: 1023px) {
-  .staff-header {
-    padding-left: 2.5rem;
-  }
-}
-.staff-header h1 {
-  margin: 0;
-  font-size: 1.4rem;
-}
-.staff-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-}
-
 .staff-notice {
   margin: 0 0 1rem;
 }
