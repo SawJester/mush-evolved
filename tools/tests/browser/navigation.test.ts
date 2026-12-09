@@ -62,6 +62,7 @@ async function attachFakes(context: BrowserContext, state: { aboard: boolean }) 
           renameAllowedAt: null,
           aboard: state.aboard,
           staffRoles: [],
+          unreadNotifications: 0,
         },
         singlePlayer: true,
       }),

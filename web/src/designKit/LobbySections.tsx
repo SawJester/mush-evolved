@@ -10,7 +10,7 @@ import { Figure, noop, Section } from "./KitSection.tsx";
 const TAKEN: CharacterId[] = ["jinsu", "chun", "kuanti", "hua"];
 
 /** A signed-in sample account: Google linked (so Discord is offered), renamed recently (so renaming waits). */
-const ACCOUNT: Account = { id: "kit", displayName: "Sample player", providers: ["google"], renameAllowedAt: Date.now() + 6 * 3_600_000, aboard: false, staffRoles: [] };
+const ACCOUNT: Account = { id: "kit", displayName: "Sample player", providers: ["google"], renameAllowedAt: Date.now() + 6 * 3_600_000, aboard: false, staffRoles: [], unreadNotifications: 0 };
 const FRESH_ACCOUNT: Account = { ...ACCOUNT, providers: ["google", "discord"], renameAllowedAt: null };
 
 const reload = async () => {};

@@ -1,15 +1,19 @@
 import { type MeResponse, STANDARD_KNOBS } from "@mush2/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountStore, sha256Hex } from "../src/accountStore.ts";
+import { NotificationStore } from "../src/notificationStore.ts";
 import { StaffStore } from "../src/staffStore.ts";
 import {
   LogoutResponseSchema,
+  MarkNotificationsReadResponseSchema,
   MeResponseSchema,
+  NotificationsResponseSchema,
   PostSetupResponseSchema,
   RenameResponseSchema,
   SetupListResponseSchema,
   SetupLookupResponseSchema,
   SignupResponseSchema,
+  TestNotificationResponseSchema,
 } from "../src/apiSchemas.ts";
 import { api, handleAuth, RENEW_BELOW_MS, SESSION_MS, SIGNUP_MS } from "../src/auth.ts";
 import { DOCUMENT_PATH, SCALAR_SCRIPT } from "../src/openapi.ts";
@@ -30,6 +34,7 @@ const ENV = {
 let store: AccountStore;
 let setups: SetupStore;
 let staff: StaffStore;
+let notifications: NotificationStore;
 let now: number;
 /** The provider's answers: the profile its userinfo endpoint returns. */
 let profiles: Record<string, Record<string, unknown>>;
@@ -51,7 +56,7 @@ class Browser {
   async request(path: string, init: RequestInit = {}): Promise<Response> {
     const headers = new Headers(init.headers);
     if (this.cookies.size) headers.set("Cookie", [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "));
-    const response = await handleAuth(new Request(`${this.origin}${path}`, { ...init, headers }), this.env, { store, setups, staff, now, fetcher, revokeSeats });
+    const response = await handleAuth(new Request(`${this.origin}${path}`, { ...init, headers }), this.env, { store, setups, staff, notifications, now, fetcher, revokeSeats });
     if (!response) throw new Error(`not an auth route: ${path}`);
     for (const cookie of response.headers.getSetCookie()) {
       const [pair = ""] = cookie.split(";");
@@ -99,6 +104,7 @@ beforeEach(() => {
   store = new AccountStore(db);
   setups = new SetupStore(db);
   staff = new StaffStore(db);
+  notifications = new NotificationStore(db);
   now = T0;
   profiles = {};
   revoked = [];
@@ -209,7 +215,7 @@ describe("sign-up", () => {
     const me = await browser.me();
     expect(me).toEqual({
       status: "signed_in",
-      account: { id: expect.any(String), displayName: "Chun Lee", providers: ["google"], renameAllowedAt: null, aboard: false, staffRoles: [] },
+      account: { id: expect.any(String), displayName: "Chun Lee", providers: ["google"], renameAllowedAt: null, aboard: false, staffRoles: [], unreadNotifications: 0 },
       singlePlayer: false,
     });
     expect([...browser.cookies.keys()]).toEqual(["__Host-mush2_session"]);
@@ -725,6 +731,69 @@ describe("rate limits (#305)", () => {
     const broken = { limit: async () => Promise.reject(new Error("down")) };
     const browser = new Browser({ ...ENV, AUTH_LIMIT: broken } as unknown as Env);
     expect((await browser.request("/api/me")).status).toBe(200);
+  });
+});
+
+describe("site notifications (#22)", () => {
+  const CHEATS = { ...ENV, ALLOW_CHEATS: "true" } as Env;
+
+  it("refuses a signed-out browser on every route", async () => {
+    const browser = new Browser(CHEATS);
+    const list = await browser.request("/api/notifications");
+    expect(list.status).toBe(401);
+    expect(await list.json()).toEqual({ ok: false, reason: "signed_out" });
+    expect((await browser.post("/api/notifications/read", { upTo: 1 })).status).toBe(401);
+    expect((await browser.post("/api/notifications/test")).status).toBe(401);
+  });
+
+  it("lists only the player's own notices, counts them in /api/me, and marks them read", async () => {
+    const chun = new Browser(CHEATS);
+    const chunId = await chun.signUp("google", "g-1", "Chun");
+    const roland = new Browser(CHEATS);
+    const rolandId = await roland.signUp("google", "g-2", "Roland");
+    await notifications.notify(rolandId, { kind: "test", params: {} }, T0);
+
+    const written = await chun.post("/api/notifications/test");
+    expect(written.status).toBe(200);
+    expect(TestNotificationResponseSchema.safeParse(await written.json()).success).toBe(true);
+    // The test route writes to the caller only.
+    expect(await notifications.unreadCount(chunId)).toBe(1);
+    expect(await notifications.unreadCount(rolandId)).toBe(1);
+
+    const me = await chun.me();
+    expect(me.status === "signed_in" && me.account.unreadNotifications).toBe(1);
+
+    const listed = await (await chun.request("/api/notifications")).json();
+    expect(NotificationsResponseSchema.safeParse(listed).success).toBe(true);
+    expect(listed).toEqual({ ok: true, unread: 1, notifications: [{ id: expect.any(Number), kind: "test", params: {}, createdAt: T0, read: false }] });
+
+    // Marking Roland's notice's id from Chun's browser touches only Chun's.
+    const read = await (await chun.post("/api/notifications/read", { upTo: Number.MAX_SAFE_INTEGER })).json();
+    expect(MarkNotificationsReadResponseSchema.safeParse(read).success).toBe(true);
+    expect(read).toEqual({ ok: true, unread: 0 });
+    const after = await chun.me();
+    expect(after.status === "signed_in" && after.account.unreadNotifications).toBe(0);
+    expect(await notifications.unreadCount(rolandId)).toBe(1);
+  });
+
+  it("answers a bad mark-read body as invalid", async () => {
+    const browser = new Browser();
+    await browser.signUp("google", "g-1", "Chun");
+    for (const body of [{}, { upTo: -1 }, { upTo: 1.5 }, { upTo: "3" }]) {
+      const response = await browser.post("/api/notifications/read", body);
+      expect([body, response.status, await response.json()]).toEqual([body, 400, { ok: false, reason: "invalid" }]);
+    }
+  });
+
+  it("hides the test route where cheats are off, whatever the method", async () => {
+    const browser = new Browser();
+    const id = await browser.signUp("google", "g-1", "Chun");
+    for (const response of [await browser.post("/api/notifications/test"), await browser.request("/api/notifications/test")]) {
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({ error: "not_found" });
+    }
+    expect(await notifications.unreadCount(id)).toBe(0);
+    expect((await new Browser(CHEATS).request("/api/notifications/test")).status).toBe(405);
   });
 });
 

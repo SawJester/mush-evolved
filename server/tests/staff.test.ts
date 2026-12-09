@@ -20,6 +20,7 @@ import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
 import { type AdminDeps, handleAdmin } from "../src/adminRoutes.ts";
 import { handleAuth } from "../src/auth.ts";
 import { finishedEntry, GameStore } from "../src/gameStore.ts";
+import { NotificationStore } from "../src/notificationStore.ts";
 import { shipRow, ShipStore } from "../src/shipStore.ts";
 import { asOperator, asStaff, grantRole, revokeRole, type StaffDeps } from "../src/staff.ts";
 import { StaffStore } from "../src/staffStore.ts";
@@ -276,6 +277,7 @@ describe("the staff routes", () => {
     const response = await handleAuth(new Request(`${ORIGIN}${path}`, init), {} as Env, {
       store: deps.accounts,
       staff: deps.staff,
+      notifications: new NotificationStore(db),
       ships,
       games,
       boardingRooms: async () => boardingRooms,

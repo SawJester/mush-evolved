@@ -90,4 +90,5 @@ export { MAX_POST_IT_LENGTH, MAX_POST_IT_LINES } from "./actions/write_post_it.t
 export { GRAVITY_SIMULATOR } from "./gravity.ts";
 export * from "./lineup.ts";
 export * from "./playerReports.ts";
+export * from "./notifications.ts";
 export * from "./visibility.ts";
