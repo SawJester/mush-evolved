@@ -7663,3 +7663,17 @@ Follow-up (same day): the owner asked whether to write the sanction first and th
 - The lobby is no longer pushed right by the desktop sidebar: it centres on the whole screen, and its window is capped at the viewport less twice the sidebar's width so it never goes under it. The other site pages (finished games, staff) still start right of the sidebar, and their bg.jpg now does too (a fixed `body::before` right of the sidebar), so the art is centred on the page instead of half covered.
 - New `SitePageHeader` (`web/src/site/`): the logo (`logo_welcome.png`, already used by the lobby) at the top centre linking to the lobby, the title centred under it. It replaces the "Back to the ships" links on both pages; their `games.back` / `staff.back` strings were removed in en/fr/es.
 - Tradeoff: between 1024px and about 1280px wide the lobby window is narrower than before (it now has to clear the sidebar on both sides to stay centred).
+
+## 2026-12-08: Replay "only this player" (#653)
+
+- Built the seat filter as pure transport functions (`nextFiltered`/`prevFiltered` in `web/src/replay/transport.ts`) that return a position or `{ load: n }`, rather than reusing `nextStop`'s "go to the next chunk's start", which is what produced idle stops at empty cycle starts.
+- Search ahead: a `lookahead` chunk in the replay reducer is fetched and kept outside the window round the position, and the page keeps per-chunk activity after the chunk is dropped (`keepActivity`), so a long search never re-fetches a cycle and never moves the position until it finds a stop. Playback pauses while searching.
+- Auto-open: a keyed `openChannel` request on `ReplayHud` that the iTrackie handles once per step through its existing search-hit path (`openHitRef`), so it changes only the iTrackie's tab, never the phone's bottom nav. #655 can reuse it.
+- Needed correction: a reducer test expected no fetch after landing on the searched chunk, but the normal next-chunk prefetch applies; and the i18n scanner rejects `t(cond ? "a" : "b")`, so each key gets its own `t()` call.
+
+## 2026-12-08: Sanctions enforcement, matchmaking gates, live kick and rename (#659)
+
+- Built the server half of sanctions: a site-ban guard in `auth.ts` (default deny on staff and mutating `/api` routes, allowlisting notifications and the player's own sanctions), `standing` on `/api/me`, `GET /api/sanctions/mine` and `POST /api/sanctions/:id/acknowledge`, Matchmaker checks on join/resume/vote, and `GameRoom.kick` / `renameSeat` RPCs plus `enforceLive` for the staff routes of #660. Wired the forgiveness period to a `SANCTION_FORGIVENESS_DAYS` var (left over from #658).
+- Kept which action each standing blocks as one pure function in shared (`standingRefusal`), so the Matchmaker and its tests read one table instead of scattered ifs.
+- The plan said `stillAboard`/`resume` should refuse `deathCause === "quarantined"`, but bodies don't store a death cause. Freeing the seat from `aboard` (which both already read, and which is persisted) gives the same guarantee without a new field; `accounts[seat]` stays for the record.
+- Needed correction: making `sanctions` a required `AuthDeps` field broke three other route test files that build their own deps; the first full verify caught it.

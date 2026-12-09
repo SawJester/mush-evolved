@@ -1408,8 +1408,12 @@
       "fire": "Incendie",
       "chat": "Message",
       "cycle": "Nouveau cycle",
-      "other": "Événement"
-    }
+      "other": "Événement",
+      "own": "Étape"
+    },
+    "only": "Seulement ce joueur",
+    "searching": "Recherche de l'étape suivante…",
+    "pipsOwn": "Étapes de ce joueur pendant ce cycle"
   },
   "superCalc": {
     "computed": "Les coordonnées d'Éden sont calculées. Le Commandant peut mettre le cap depuis le terminal de Commandement."

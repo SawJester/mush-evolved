@@ -75,6 +75,11 @@ export interface ReplayState {
    * crew) is skipped. -1 (the launch state) until chunk 0 loads, or when the launch state has someone aboard.
    */
   start: number;
+  /**
+   * A chunk fetched (and kept) outside the ones around the settled position: the next one a filtered search needs
+   * (#653), so the search moves on without the position landing on empty cycle starts. Null when nothing searches.
+   */
+  lookahead: number | null;
 }
 
 export type ReplayAction =
@@ -87,7 +92,8 @@ export type ReplayAction =
   | { type: "chunkFailed"; failure: Failure }
   | { type: "retryDue" }
   | { type: "retry" }
-  | { type: "tooOld" };
+  | { type: "tooOld" }
+  | { type: "lookAhead"; n: number | null };
 
 /** The state before anything is fetched. `start` is a position to open at (a deep link), clamped once the index comes. */
 export function initialReplayState(start = -1): ReplayState {
@@ -104,6 +110,7 @@ export function initialReplayState(start = -1): ReplayState {
     settled: start,
     shown: null,
     start: -1,
+    lookahead: null,
   };
 }
 
@@ -149,14 +156,15 @@ export function keptAround(n: number, count: number): Set<number> {
 }
 
 /**
- * The chunks to fetch now: the settled position's, then the next in the background. Nothing while the index isn't
- * readable or a retry is pending. The hook aborts any fetch no longer listed.
+ * The chunks to fetch now: the settled position's, then the next in the background, then a search's `lookahead`.
+ * Nothing while the index isn't readable or a retry is pending. The hook aborts any fetch no longer listed.
  */
 export function wantedChunks(state: ReplayState): number[] {
   const { index } = state;
   if (!index || state.status !== "ready" || state.retry) return [];
   const n = chunkOf(index, state.settled);
-  return [n, n + 1].filter((c) => c < index.chunks.length && !(c in state.chunks));
+  const wanted = state.lookahead === null || state.lookahead === n || state.lookahead === n + 1 ? [n, n + 1] : [n, n + 1, state.lookahead];
+  return wanted.filter((c) => c >= 0 && c < index.chunks.length && !(c in state.chunks));
 }
 
 /** The frame at `seq`, if its chunk is loaded. */
@@ -254,6 +262,7 @@ export function replayReducer(state: ReplayState, action: ReplayAction): ReplayS
     case "chunk": {
       if (!state.index) return state;
       const kept = keptAround(chunkOf(state.index, state.settled), state.index.chunks.length);
+      if (state.lookahead !== null) kept.add(state.lookahead);
       // Arrived for a position since left behind (the hook aborts those, but one may finish first).
       if (!kept.has(action.n)) return state;
       const chunks: Record<number, LoadedChunk> = {};
@@ -281,6 +290,8 @@ export function replayReducer(state: ReplayState, action: ReplayAction): ReplayS
     }
     case "tooOld":
       return { ...state, status: "tooOld", retry: null, rateLimited: false };
+    case "lookAhead":
+      return state.lookahead === action.n ? state : { ...state, lookahead: action.n };
   }
 }
 

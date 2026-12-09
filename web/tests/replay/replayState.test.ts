@@ -55,6 +55,23 @@ describe("positions", () => {
   });
 });
 
+describe("look ahead (#653)", () => {
+  it("fetches and keeps a searched chunk beyond the ones around the position, without moving", () => {
+    let state = run(ready(10), { type: "chunk", n: 0, chunk: makeChunk(0) }, { type: "chunk", n: 1, chunk: makeChunk(1) });
+    state = run(state, { type: "lookAhead", n: 6 });
+    expect(wantedChunks(state)).toEqual([6]);
+    state = run(state, { type: "chunk", n: 6, chunk: makeChunk(6) });
+    expect(6 in state.chunks).toBe(true);
+    expect(state.position).toBe(-1);
+    // The next one searched replaces it.
+    state = run(state, { type: "lookAhead", n: 7 }, { type: "chunk", n: 7, chunk: makeChunk(7) });
+    expect(Object.keys(state.chunks)).toEqual(["0", "1", "7"]);
+    // Landing there, only the usual next chunk is wanted.
+    expect(wantedChunks(run(state, { type: "lookAhead", n: null }, { type: "seek", seq: 72 }))).toEqual([8]);
+    expect(run(state, { type: "seek", seq: 72 }).shown?.seq).toBe(72);
+  });
+});
+
 describe("index", () => {
   it("is ready on a readable index, clamping a deep link", () => {
     const state = ready(3, 500);
