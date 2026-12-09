@@ -62,7 +62,6 @@ const layout: ShipLayout = {
 
 const room: RoomLayout = {
   id: "TEST",
-  label: "Test",
   equipment: [],
   tiles: [
     { x: 0, y: 0, kind: "ground", layer: 0, slice: "floor", frame: 1 },
@@ -123,8 +122,8 @@ describe("T junctions", () => {
     slices: { ...layout.slices, BIG_WALL_R: slice({ width: 48, height: 66 }), BIG_WALL_L: slice({ width: 48, height: 66 }), sign: slice({ width: 40 }) },
   };
   const wall = (slice: string, x: number, y: number) => ({ x, y, kind: "wall" as const, layer: 0, slice, frame: 0 });
-  const a: RoomLayout = { id: "A", label: "A", tiles: [wall("BIG_WALL_R", 0, 0), wall("BIG_WALL_R", 1, 0)] };
-  const b = (tiles: RoomLayout["tiles"]): RoomLayout => ({ id: "B", label: "B", tiles });
+  const a: RoomLayout = { id: "A", tiles: [wall("BIG_WALL_R", 0, 0), wall("BIG_WALL_R", 1, 0)] };
+  const b = (tiles: RoomLayout["tiles"]): RoomLayout => ({ id: "B", tiles });
   const orderOf = (placed: ReturnType<typeof placeScene>, room: string, slice: string, x: number, y: number) =>
     placed.find((s) => s.room === room && s.slice === slice && s.cell.x === x && s.cell.y === y)!.order;
 
@@ -143,7 +142,7 @@ describe("T junctions", () => {
   });
 
   it("works the other way round: a cross-axis wall stopping at a main-axis one goes under it", () => {
-    const main: RoomLayout = { id: "A", label: "A", tiles: [wall("BIG_WALL_R", 0, 0), wall("BIG_WALL_R", 1, 0), wall("BIG_WALL_R", 2, 0)] };
+    const main: RoomLayout = { id: "A", tiles: [wall("BIG_WALL_R", 0, 0), wall("BIG_WALL_R", 1, 0), wall("BIG_WALL_R", 2, 0)] };
     for (const first of ["A", "B"]) {
       const rooms = [
         { room: main, dx: 0, dy: 0, actors: [] },
@@ -159,7 +158,6 @@ describe("placeWithSlots", () => {
   // A 4x4 floor with a two-cell table across (1,1)-(2,1).
   const floor: RoomLayout = {
     id: "BURNING",
-    label: "Burning",
     equipment: [],
     tiles: [
       ...[0, 1, 2, 3].flatMap((x) => [0, 1, 2, 3].map((y) => ({ x, y, kind: "ground" as const, layer: 0, slice: "floor", frame: 0 }))),
@@ -431,7 +429,7 @@ describe("cellAtPoint", () => {
 describe("standSpot", () => {
   // A 3-wide console anchored at (4, 2): footprint x 2..4, y 2.
   const consoleLayout: ShipLayout = { ...layout, slices: { ...layout.slices, console: slice({ footprint: [3, 1] }) } };
-  const consoleRoom: RoomLayout = { id: "C", label: "C", equipment: [], tiles: [{ x: 4, y: 2, kind: "entity", layer: 0, slice: "console", frame: 0 }] };
+  const consoleRoom: RoomLayout = { id: "C", equipment: [], tiles: [{ x: 4, y: 2, kind: "entity", layer: 0, slice: "console", frame: 0 }] };
   const floor = (pred: (x: number, y: number) => boolean) => {
     const cells: { x: number; y: number }[] = [];
     for (let y = 0; y < 6; y++) for (let x = 0; x < 7; x++) if (pred(x, y)) cells.push({ x, y });
@@ -642,7 +640,7 @@ describe("lyingPose", () => {
   });
 
   it("puts someone on a bed with no binding data in the middle of its footprint", () => {
-    const room: RoomLayout = { id: "R", label: "R", tiles: [{ x: 5, y: 5, kind: "entity", layer: 2, slice: "sofa", frame: 0 }], equipment: [{ id: "SOFA", tile: "sofa" }] } as RoomLayout;
+    const room: RoomLayout = { id: "R", tiles: [{ x: 5, y: 5, kind: "entity", layer: 2, slice: "sofa", frame: 0 }], equipment: [{ id: "SOFA", tile: "sofa" }] } as RoomLayout;
     expect(lyingPose(ship, room, 0)).toEqual({ cell: { x: 5, y: 4 }, flip: false });
   });
 });

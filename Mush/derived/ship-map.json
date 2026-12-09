@@ -2,7 +2,6 @@
   "rooms": [
     {
       "id": "COMMAND_CENTER",
-      "label": "Command center",
       "at": {"x":-49,"y":6},
       "equipment": [
         {"id":"ASTRO_MODULE","tile":"pilot_astro_right","mask":"pilot_astro_mask","dir":"up","module":true,"chairs":[{"x":11,"y":22}]},
@@ -171,7 +170,6 @@
     },
     {
       "id": "SPACESHIP_BAY_A",
-      "label": "Bay Alpha",
       "at": {"x":-6,"y":-9},
       "equipment": [
         {"id":"PATROL_INTERFACE","tile":"spaceship","dir":"up","key":"PATROL_SHIP_A_0"},
@@ -464,7 +462,6 @@
     },
     {
       "id": "SPACESHIP_BAY_B",
-      "label": "Bay Beta",
       "at": {"x":-7,"y":27},
       "equipment": [
         {"id":"PATROL_INTERFACE","tile":"spaceship","dir":"up","key":"PATROL_SHIP_B_0"},
@@ -769,7 +766,6 @@
     },
     {
       "id": "SPACESHIP_BAY_AA",
-      "label": "Bay Alpha 2",
       "at": {"x":15,"y":-10},
       "equipment": [
         {"id":"PATROL_INTERFACE","tile":"spaceship","dir":"up","key":"PATROL_SHIP_AA_0"},
@@ -1064,7 +1060,6 @@
     },
     {
       "id": "NEXUS_ROOM",
-      "label": "Nexus",
       "at": {"x":3,"y":10},
       "equipment": [
         {"id":"NERON_CORE","tile":"neron","mask":"neron_mask","dir":"left","module":true},
@@ -1138,7 +1133,6 @@
     },
     {
       "id": "SICK_BAY",
-      "label": "Sick bay",
       "at": {"x":-23,"y":17},
       "equipment": [
         {"id":"SURGERY_POD","tile":"surgery_console","dir":"left","module":true},
@@ -1291,7 +1285,6 @@
     },
     {
       "id": "LABORATORY",
-      "label": "Laboratory",
       "at": {"x":-34,"y":16},
       "equipment": [
         {"id":"RESEARCH_LAB","tile":"table_computer","dir":"left","module":true,"chairs":[{"x":12,"y":18}]},
@@ -1442,7 +1435,6 @@
     },
     {
       "id": "REFECTORY",
-      "label": "Refectory",
       "at": {"x":-7,"y":9},
       "equipment": [
         {"id":"KITCHEN","tile":"kitchen_p0","mask":"kitchen_mask","dir":"right","module":true},
@@ -1599,7 +1591,6 @@
     },
     {
       "id": "HYDROPONIC_CENTER",
-      "label": "Hydroponic center",
       "at": {"x":-35,"y":0},
       "equipment": [
         {"id":"PLANT_CONTROLLER","tile":"plant_controller","mask":"plant_controller_mask","dir":"right","module":true}
@@ -1740,7 +1731,6 @@
     },
     {
       "id": "MOTOR_ROOM",
-      "label": "Motor room",
       "at": {"x":30,"y":9},
       "equipment": [
         {"id":"COMBUSTION_CHAMBER_ACCESS","tile":"combustion_chamber","dir":"right","module":true},
@@ -2351,7 +2341,6 @@
     },
     {
       "id": "LASER_TURRET_A_0",
-      "label": "Laser turret Alpha front",
       "at": {"x":-46,"y":-3},
       "equipment": [
         {"id":"TURRET_COMMAND","tile":"turret_alpha","dir":"left","module":true,"chairs":[{"x":11,"y":15}]},
@@ -2410,7 +2399,6 @@
     },
     {
       "id": "LASER_TURRET_A_1",
-      "label": "Laser turret Alpha centre",
       "at": {"x":-19,"y":-8},
       "equipment": [
         {"id":"TURRET_COMMAND","tile":"turret_alpha","dir":"up","module":true,"chairs":[{"x":11,"y":13}]},
@@ -2462,7 +2450,6 @@
     },
     {
       "id": "LASER_TURRET_A_2",
-      "label": "Laser turret Alpha back",
       "at": {"x":31,"y":-6},
       "equipment": [
         {"id":"TURRET_COMMAND","tile":"turret_alcove_a_2","dir":"up","module":true,"chairs":[{"x":18,"y":12}]},
@@ -2519,7 +2506,6 @@
     },
     {
       "id": "LASER_TURRET_B_0",
-      "label": "Laser turret Beta front",
       "at": {"x":-46,"y":20},
       "equipment": [
         {"id":"TURRET_COMMAND","tile":"turret_alcove_b_0","dir":"down","module":true,"chairs":[{"x":12,"y":17}]},
@@ -2576,7 +2562,6 @@
     },
     {
       "id": "LASER_TURRET_B_1",
-      "label": "Laser turret Beta centre",
       "at": {"x":-21,"y":25},
       "equipment": [
         {"id":"TURRET_COMMAND","tile":"turret_alcove_b_1","dir":"down","module":true,"chairs":[{"x":15,"y":20}]},
@@ -2635,7 +2620,6 @@
     },
     {
       "id": "LASER_TURRET_B_2",
-      "label": "Laser turret Beta back",
       "at": {"x":32,"y":26},
       "equipment": [
         {"id":"TURRET_COMMAND","tile":"turret_beta","dir":"right","module":true,"chairs":[{"x":17,"y":18}]},
@@ -2688,7 +2672,6 @@
     },
     {
       "id": "PATROL_SHIP_A_0",
-      "label": "Patrol ship Longane",
       "equipment": [],
       "tiles": [
         {"x":13,"y":15,"kind":"ground","layer":0,"slice":"GROUND","frame":7},
@@ -2697,7 +2680,6 @@
     },
     {
       "id": "PATROL_SHIP_A_1",
-      "label": "Patrol ship Jujube",
       "equipment": [],
       "tiles": [
         {"x":13,"y":15,"kind":"ground","layer":0,"slice":"GROUND","frame":7},
@@ -2706,7 +2688,6 @@
     },
     {
       "id": "PATROL_SHIP_A_2",
-      "label": "Patrol ship Tamarin",
       "equipment": [],
       "tiles": [
         {"x":13,"y":15,"kind":"ground","layer":0,"slice":"GROUND","frame":7},
@@ -2715,7 +2696,6 @@
     },
     {
       "id": "PATROL_SHIP_B_0",
-      "label": "Patrol ship Socrate",
       "equipment": [],
       "tiles": [
         {"x":13,"y":15,"kind":"ground","layer":0,"slice":"GROUND","frame":7},
@@ -2724,7 +2704,6 @@
     },
     {
       "id": "PATROL_SHIP_B_1",
-      "label": "Patrol ship Epicure",
       "equipment": [],
       "tiles": [
         {"x":13,"y":15,"kind":"ground","layer":0,"slice":"GROUND","frame":7},
@@ -2733,7 +2712,6 @@
     },
     {
       "id": "PATROL_SHIP_B_2",
-      "label": "Patrol ship Platon",
       "equipment": [],
       "tiles": [
         {"x":13,"y":15,"kind":"ground","layer":0,"slice":"GROUND","frame":7},
@@ -2742,7 +2720,6 @@
     },
     {
       "id": "PATROL_SHIP_AA_0",
-      "label": "Patrol ship Wallis",
       "equipment": [],
       "tiles": [
         {"x":13,"y":15,"kind":"ground","layer":0,"slice":"GROUND","frame":7},
@@ -2751,7 +2728,6 @@
     },
     {
       "id": "PATROL_SHIP_AA_1",
-      "label": "Pasiphae",
       "equipment": [],
       "tiles": [
         {"x":13,"y":15,"kind":"ground","layer":0,"slice":"GROUND","frame":7},
@@ -2760,7 +2736,6 @@
     },
     {
       "id": "CORRIDOR_A",
-      "label": "Corridor front",
       "at": {"x":-31,"y":8},
       "equipment": [
         {"id":"SOFA","tile":"sofa"}
@@ -3034,7 +3009,6 @@
     },
     {
       "id": "CORRIDOR_B",
-      "label": "Corridor centre",
       "at": {"x":-17,"y":7},
       "equipment": [
         {"id":"SOFA","tile":"sofa"}
@@ -3188,7 +3162,6 @@
     },
     {
       "id": "CORRIDOR_C",
-      "label": "Corridor back",
       "at": {"x":6,"y":10},
       "equipment": [
         {"id":"SOFA","tile":"sofa"}
@@ -3385,13 +3358,11 @@
     },
     {
       "id": "PLANET",
-      "label": "Planet",
       "equipment": [],
       "tiles": []
     },
     {
       "id": "ICARUS",
-      "label": "Icarus bay",
       "at": {"x":17,"y":28},
       "equipment": [
         {"id":"ICARUS_COMMAND","tile":"icarus","dir":"up"},
@@ -3622,7 +3593,6 @@
     },
     {
       "id": "BEDROOM_A",
-      "label": "Bedroom Alpha",
       "at": {"x":0,"y":0},
       "equipment": [
         {"id":"SHOWER","tile":"shower","dir":"left","module":true},
@@ -3747,7 +3717,6 @@
     },
     {
       "id": "BEDROOM_B",
-      "label": "Bedroom Beta",
       "at": {"x":0,"y":18},
       "equipment": [
         {"id":"SHOWER","tile":"shower","dir":"up","module":true},
@@ -3875,7 +3844,6 @@
     },
     {
       "id": "STORAGE_FRONT",
-      "label": "Storage front",
       "at": {"x":-23,"y":1},
       "equipment": [
         {"id":"SOFA","tile":"sofaReverse"}
@@ -4022,7 +3990,6 @@
     },
     {
       "id": "STORAGE_A_0",
-      "label": "Storage Alpha centre",
       "at": {"x":-8,"y":0},
       "equipment": [
         {"id":"OXYGEN_TANK","tile":"tank_o2_left_front","dir":"left","module":true},
@@ -4106,7 +4073,6 @@
     },
     {
       "id": "STORAGE_A_1",
-      "label": "Workshop",
       "at": {"x":16,"y":-1},
       "equipment": [
         {"id":"FUEL_TANK","tile":"tank_fuel_right_front","dir":"up","module":true},
@@ -4215,7 +4181,6 @@
     },
     {
       "id": "STORAGE_B_0",
-      "label": "Storage Beta centre",
       "at": {"x":-8,"y":18},
       "equipment": [
         {"id":"OXYGEN_TANK","tile":"tank_o2_right_back","dir":"right","module":true},
@@ -4299,7 +4264,6 @@
     },
     {
       "id": "STORAGE_B_1",
-      "label": "Storage back",
       "at": {"x":15,"y":19},
       "equipment": [
         {"id":"FUEL_TANK","tile":"tank_fuel_left_back","dir":"down","module":true},
@@ -4403,7 +4367,6 @@
     },
     {
       "id": "OUTER_SPACE",
-      "label": "Outer space",
       "equipment": [],
       "tiles": []
     }

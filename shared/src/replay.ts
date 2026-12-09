@@ -5,7 +5,7 @@
 
 import type { GameClientMessage, RoomMessageType } from "./protocol.ts";
 import { joinShip, leaveShip } from "./preselection.ts";
-import { acknowledgeConversion, acknowledgeTransfer } from "./mind.ts";
+import { acknowledgeConversion, acknowledgeTransfer, renamePlayer } from "./mind.ts";
 import { postAnnouncement, seeAnnouncement } from "./announcement.ts";
 import { applyKube } from "./kube.ts";
 import { cheatRoomCheat, createGame, newCycle, setCheat, setRoleCheat, type ActionResult } from "./rules.ts";
@@ -95,6 +95,8 @@ export type Input =
   | { type: "inactivate"; player: PlayerId }
   // The server: a moderator kicked this body's player (#616). Nothing sends it until the kick tooling exists (#77).
   | { type: "quarantine"; player: PlayerId }
+  // The server: a moderator reset this seat's player's name (#658). Renames the body the seat plays now.
+  | { type: "renamePlayer"; player: PlayerId; name: string }
   // The server: a restart dropped every action under way and queued (#384), as the load did.
   | { type: "dropQueues" }
   // The server: an admin force-ended the ship (#353). No winner, no role reveal; recorded for moderator replay only.
@@ -139,6 +141,8 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
       return inactivate(state, input.player);
     case "quarantine":
       return quarantine(state, input.player);
+    case "renamePlayer":
+      return renamePlayer(state, input.player, input.name);
     case "dropQueues":
       return dropQueues(state);
     case "retire":

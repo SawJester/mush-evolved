@@ -1,6 +1,5 @@
 {
   "id": "CHEAT_ROOM",
-  "label": "Cheat room",
   "at": { "x": 500, "y": 0 },
   "equipment": [{ "id": "SUPERKUBE", "tile": "superkube" }],
   "tiles": [

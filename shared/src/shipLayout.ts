@@ -30,8 +30,6 @@ export interface TilePlacement {
 export interface RoomLayout {
   /** Original room id, e.g. "CORRIDOR_A". */
   id: string;
-  /** English label, from the row labels drawn in ShipMap.png. */
-  label: string;
   tiles: TilePlacement[];
   /** Equipment-to-sprite bindings from tiles.xml `<extras>`, in source order. */
   equipment: EquipmentBinding[];
@@ -117,7 +115,6 @@ export interface SliceInfo {
 /** One entry of Mush/derived/ship-rooms.json: the room graph, without any art. */
 export interface ShipRoom {
   id: string;
-  label: string;
   /** Rooms reachable through this room's doors, sorted. */
   doors: string[];
   /** Equipment drawn in this room (see `placedEquipment`), with the cells of a terminal's chairs (`EquipmentBinding.chairs`). */

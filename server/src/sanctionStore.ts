@@ -1,0 +1,526 @@
+// Sanctions, appeals and disqualifications in D1 (#658; docs/plans/sanctions.md). The schema is
+// server/migrations/0012_sanctions.sql; this file has the only SQL for it. What the records mean (standing,
+// forgiveness, the next step) is pure code in shared/src/sanctions.ts.
+//
+// Every staff command takes an `AuditTicket` (staff.ts) and writes its staff_audit row in the same `batch()` as its own
+// writes and the player's notice (#22), so a sanction, its notice and its audit row land together or not at all.
+//
+// Moderator anonymity: `forPlayer` and the notices never carry issued_by, revoked_by, resolved_by or the staff note.
+//
+// Not here yet (#659, #660): the rank check (moderators can't sanction admins) needs the actor's roles, and acting on a
+// live room (kick, rename) is a GameRoom RPC after the batch.
+
+import {
+  APPEAL_COOLDOWN_MS,
+  BAN_KINDS,
+  checkDisplayName,
+  computeStanding,
+  FORGIVENESS_PERIOD_MS,
+  isConductRule,
+  isForgiven,
+  isSanctionKind,
+  type NewNotification,
+  pickRandomDisplayName,
+  type PlayerDossier,
+  type PlayerSanction,
+  type SanctionFacts,
+  type SanctionKind,
+  type Standing,
+  type StaffAppeal,
+  type StaffDisqualification,
+  type StaffSanction,
+  suggestNextSanction,
+  WARNING_KINDS,
+} from "@mush2/shared";
+import { nameKey, type SqlDatabase, type SqlGuard, type SqlStatement } from "./accountStore.ts";
+import { NotificationStore } from "./notificationStore.ts";
+import { type AuditFacts, type AuditTicket, StaffStore } from "./staffStore.ts";
+
+export interface IssueSanctionInput {
+  accountId: string;
+  kind: SanctionKind;
+  ruleCode: string;
+  /** Shown to the player. */
+  reason?: string | null;
+  /** Staff-only. */
+  staffNote?: string | null;
+  /** The game the violation happened in. */
+  roomId?: string | null;
+  /** The game the player is kicked from: a kick, or a ban that also kicks. */
+  kickedRoomId?: string | null;
+  /** Bans only: how long; null is permanent. */
+  durationMs?: number | null;
+}
+
+export type IssueResult =
+  | { ok: true; sanction: StaffSanction }
+  | { ok: false; reason: IssueRefusal };
+
+export type IssueRefusal = "self_sanction" | "no_account" | "invalid_rule" | "invalid_sanction" | "name_unavailable";
+
+export type RevokeResult = "revoked" | "not_found" | "already_revoked";
+
+export type AppealResult = { ok: true; appealId: number } | { ok: false; reason: "not_found" | "already_revoked" | "already_open" | "appeal_cooldown" };
+
+export type ResolveResult = "accepted" | "rejected" | "not_found" | "not_open" | "not_independent";
+
+export type DisqualifyResult = { ok: true; id: number } | { ok: false; reason: "already_disqualified" | "invalid_disqualification" };
+
+interface SanctionRow {
+  id: number;
+  account_id: string | null;
+  kind: SanctionKind;
+  rule_code: string;
+  reason: string | null;
+  staff_note: string | null;
+  room_id: string | null;
+  kicked_room_id: string | null;
+  reset_name: string | null;
+  issued_by: string | null;
+  issued_at: number;
+  expires_at: number | null;
+  acknowledged_at: number | null;
+  revoked_at: number | null;
+  revoked_by: string | null;
+  revoke_reason: string | null;
+  revoked_via_appeal_id: number | null;
+}
+
+interface AppealRow {
+  id: number;
+  sanction_id: number;
+  account_id: string | null;
+  message: string;
+  status: StaffAppeal["status"];
+  created_at: number;
+  resolved_by: string | null;
+  resolved_at: number | null;
+  resolution_note: string | null;
+}
+
+interface DisqualificationRow {
+  id: number;
+  room_id: string;
+  seat: string | null;
+  account_id: string | null;
+  sanction_id: number | null;
+  rule_code: string | null;
+  reason: string | null;
+  issued_by: string | null;
+  issued_at: number;
+  reversed_at: number | null;
+  reversed_by: string | null;
+  reverse_reason: string | null;
+}
+
+const facts = (r: SanctionRow): SanctionFacts => ({
+  id: r.id,
+  kind: r.kind,
+  issuedAt: r.issued_at,
+  expiresAt: r.expires_at,
+  acknowledgedAt: r.acknowledged_at,
+  revokedAt: r.revoked_at,
+  roomId: r.room_id,
+});
+
+/** The player's own projection: built field by field, so nothing staff-only can ride along. */
+const playerSanction = (r: SanctionRow): PlayerSanction => ({
+  id: r.id,
+  kind: r.kind,
+  ruleCode: r.rule_code,
+  reason: r.reason,
+  issuedAt: r.issued_at,
+  expiresAt: r.expires_at,
+  acknowledgedAt: r.acknowledged_at,
+  revokedAt: r.revoked_at,
+  resetName: r.reset_name,
+  kicked: r.kicked_room_id !== null,
+});
+
+const staffSanction = (r: SanctionRow, now: number, period: number): StaffSanction => ({
+  ...playerSanction(r),
+  accountId: r.account_id,
+  staffNote: r.staff_note,
+  roomId: r.room_id,
+  kickedRoomId: r.kicked_room_id,
+  issuedBy: r.issued_by,
+  revokedBy: r.revoked_by,
+  revokeReason: r.revoke_reason,
+  revokedViaAppealId: r.revoked_via_appeal_id,
+  forgiven: isForgiven(facts(r), now, period),
+});
+
+const staffAppeal = (r: AppealRow): StaffAppeal => ({
+  id: r.id,
+  sanctionId: r.sanction_id,
+  accountId: r.account_id,
+  message: r.message,
+  status: r.status,
+  createdAt: r.created_at,
+  resolvedBy: r.resolved_by,
+  resolvedAt: r.resolved_at,
+  resolutionNote: r.resolution_note,
+});
+
+const staffDisqualification = (r: DisqualificationRow): StaffDisqualification => ({
+  id: r.id,
+  roomId: r.room_id,
+  seat: r.seat,
+  accountId: r.account_id,
+  sanctionId: r.sanction_id,
+  ruleCode: r.rule_code,
+  reason: r.reason,
+  issuedBy: r.issued_by,
+  issuedAt: r.issued_at,
+  reversedAt: r.reversed_at,
+  reversedBy: r.reversed_by,
+  reverseReason: r.reverse_reason,
+});
+
+/** Which unique index an insert violated: a name, or another. */
+function uniqueViolation(e: unknown): "name" | "other" | null {
+  const message = e instanceof Error ? `${e.message} ${String(e.cause ?? "")}` : String(e);
+  if (!message.includes("UNIQUE constraint failed")) return null;
+  if (message.includes("accounts.name_key")) return "name";
+  return "other";
+}
+
+/**
+ * The newest sanction's id, read inside the batch that just inserted it (an INTEGER PRIMARY KEY takes the highest id
+ * plus one, and the batch's transaction keeps other writes out).
+ */
+const LATEST_SANCTION = "SELECT MAX(id) FROM sanctions";
+
+/** Tries before a name reset gives up finding a free name. */
+const MAX_TRIES = 10;
+
+export class SanctionStore {
+  private readonly notifications: NotificationStore;
+  private readonly staff: StaffStore;
+
+  constructor(
+    private readonly db: SqlDatabase,
+    /** The forgiveness period, from config (default 4 years). */
+    private readonly forgivenessMs = FORGIVENESS_PERIOD_MS,
+    /** [0, 1); picks name-reset names. */
+    private readonly random: () => number = Math.random,
+  ) {
+    this.notifications = new NotificationStore(db);
+    this.staff = new StaffStore(db);
+  }
+
+  private audit(ticket: AuditTicket, f: AuditFacts): SqlStatement {
+    return this.staff.auditRow(ticket, f);
+  }
+
+  private async sanctionRow(id: number): Promise<SanctionRow | null> {
+    return this.db.prepare("SELECT * FROM sanctions WHERE id = ?").bind(id).first<SanctionRow>();
+  }
+
+  private async rows(accountId: string): Promise<SanctionRow[]> {
+    const { results } = await this.db.prepare("SELECT * FROM sanctions WHERE account_id = ? ORDER BY issued_at, id").bind(accountId).all<SanctionRow>();
+    return results;
+  }
+
+  /**
+   * Issues a sanction with its notice and audit row in one batch. A name reset also renames the account to a random
+   * free name, logs it in the name history and clears the rename lock (owner, 2026-12-08), in the same batch.
+   * Refused (and audited): sanctioning yourself, an unknown kind or rule, a duration on a non-ban or a kicked room on a warning.
+   */
+  async issueSanction(ticket: AuditTicket, input: IssueSanctionInput): Promise<IssueResult> {
+    const { accountId, kind } = input;
+    const isBan = BAN_KINDS.includes(kind);
+    const refuse = async (reason: IssueRefusal): Promise<IssueResult> => {
+      await this.audit(ticket, { outcome: `refused:${reason}`, targetAccount: accountId, detail: kind }).run();
+      return { ok: false, reason };
+    };
+    if (ticket.actorId === accountId) return refuse("self_sanction");
+    if (!isSanctionKind(kind)) return refuse("invalid_sanction");
+    if (!isConductRule(input.ruleCode)) return refuse("invalid_rule");
+    const duration = input.durationMs ?? null;
+    if (!isBan && duration !== null) return refuse("invalid_sanction");
+    if (duration !== null && !(Number.isSafeInteger(duration) && duration > 0)) return refuse("invalid_sanction");
+    const kickedRoomId = input.kickedRoomId ?? null;
+    if (kickedRoomId !== null && kind !== "kick" && !isBan) return refuse("invalid_sanction");
+    if (kind === "kick" && kickedRoomId === null) return refuse("invalid_sanction");
+    const account = await this.db.prepare("SELECT 1 AS found FROM accounts WHERE id = ?").bind(accountId).first<{ found: number }>();
+    if (!account) return refuse("no_account");
+
+    const now = ticket.at;
+    const expiresAt = isBan && duration !== null ? now + duration : null;
+    const roomId = input.roomId ?? null;
+    // Only a name reset can collide (on a name someone already has), so only it ever tries again.
+    for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
+      let resetName: string | null = null;
+      if (kind === "name_reset") {
+        const checked = checkDisplayName(pickRandomDisplayName(this.random));
+        if (!checked.ok) continue;
+        resetName = checked.name;
+      }
+      // The sanction's id is made by its insert. The notice and the audit row, later in the same batch, read it back
+      // with LATEST_SANCTION: a batch is one transaction, so nothing else writes in between and there is nothing to
+      // race for. `sanctionId: 0` is replaced there.
+      const notice: NewNotification = {
+        kind: "sanction",
+        params: { sanctionId: 0, sanctionKind: kind, ruleCode: input.ruleCode, reason: input.reason ?? null, expiresAt, resetName, kicked: kickedRoomId !== null },
+      };
+      const statements = [
+        this.db
+          .prepare(
+            `INSERT INTO sanctions (account_id, kind, rule_code, reason, staff_note, room_id, kicked_room_id, reset_name, issued_by, issued_at, expires_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(accountId, kind, input.ruleCode, input.reason ?? null, input.staffNote ?? null, roomId, kickedRoomId, resetName, ticket.actorId, now, expiresAt),
+        this.notifications.insertStatement(accountId, notice, now, { linkId: { param: "sanctionId", idQuery: LATEST_SANCTION } }),
+        this.audit(ticket, {
+          outcome: "sanction_issued",
+          targetAccount: accountId,
+          targetRoom: kickedRoomId ?? roomId,
+          detail: `${kind} (${input.ruleCode})`,
+          detailIdQuery: LATEST_SANCTION,
+        }),
+      ];
+      if (resetName !== null) {
+        statements.push(
+          this.db
+            .prepare("INSERT INTO name_history (account_id, old_name, new_name, at) SELECT id, display_name, ?, ? FROM accounts WHERE id = ?")
+            .bind(resetName, now, accountId),
+          this.db.prepare("UPDATE accounts SET display_name = ?, name_key = ?, renamed_at = NULL WHERE id = ?").bind(resetName, nameKey(resetName), accountId),
+        );
+      }
+      let id: number;
+      try {
+        id = (await this.db.batch(statements))[0]!.meta.last_row_id;
+      } catch (e) {
+        if (uniqueViolation(e) === "name") continue;
+        throw e;
+      }
+      return { ok: true, sanction: staffSanction((await this.sanctionRow(id))!, now, this.forgivenessMs) };
+    }
+    return refuse("name_unavailable");
+  }
+
+  /**
+   * Lifts a sanction, with the player's notice and the audit row. It stays in the history, revoked, and no longer
+   * counts. Any open appeal of it is closed (`closed`) in the same batch. If another revoke or an accepted appeal
+   * lands first, this one changes nothing, sends no notice and is audited as refused.
+   */
+  async revokeSanction(ticket: AuditTicket, sanctionId: number, reason: string | null): Promise<RevokeResult> {
+    const row = await this.sanctionRow(sanctionId);
+    const outcome: RevokeResult = !row ? "not_found" : row.revoked_at !== null ? "already_revoked" : "revoked";
+    if (!row || outcome !== "revoked") {
+      await this.audit(ticket, { outcome: `refused:${outcome}`, targetAccount: row?.account_id ?? null, detail: String(sanctionId) }).run();
+      return outcome;
+    }
+    const { at, actorId } = ticket;
+    // True only if the first statement below is the one that revoked it.
+    const won: SqlGuard = {
+      sql: "EXISTS (SELECT 1 FROM sanctions WHERE id = ? AND revoked_at = ? AND revoked_by IS ? AND revoked_via_appeal_id IS NULL)",
+      values: [sanctionId, at, actorId],
+    };
+    const statements = [
+      this.db
+        .prepare("UPDATE sanctions SET revoked_at = ?, revoked_by = ?, revoke_reason = ? WHERE id = ? AND revoked_at IS NULL")
+        .bind(at, actorId, reason, sanctionId),
+      this.db
+        .prepare(`UPDATE sanction_appeals SET status = 'closed', resolved_by = ?, resolved_at = ?, resolution_note = ? WHERE sanction_id = ? AND status = 'open' AND ${won.sql}`)
+        .bind(actorId, at, reason, sanctionId, ...won.values),
+      this.audit(ticket, {
+        outcome: "sanction_revoked",
+        outcomeIf: { ...won, otherwise: "refused:already_revoked" },
+        targetAccount: row.account_id,
+        detail: reason === null ? String(sanctionId) : `${sanctionId}: ${reason}`,
+      }),
+    ];
+    if (row.account_id !== null) {
+      statements.push(
+        this.notifications.insertStatement(row.account_id, { kind: "sanction_revoked", params: { sanctionId, sanctionKind: row.kind, viaAppeal: false } }, at, { onlyIf: won }),
+      );
+    }
+    const [revoked] = await this.db.batch(statements);
+    return revoked!.meta.changes === 1 ? "revoked" : "already_revoked";
+  }
+
+  /** The player acknowledges one of their own warnings. False if it isn't theirs, isn't a warning, or is already acknowledged or revoked. */
+  async acknowledgeWarning(accountId: string, sanctionId: number, now: number): Promise<boolean> {
+    const kinds = WARNING_KINDS.map(() => "?").join(", ");
+    const { meta } = await this.db
+      .prepare(
+        `UPDATE sanctions SET acknowledged_at = ?
+         WHERE id = ? AND account_id = ? AND kind IN (${kinds}) AND acknowledged_at IS NULL AND revoked_at IS NULL`,
+      )
+      .bind(now, sanctionId, accountId, ...WARNING_KINDS)
+      .run();
+    return meta.changes === 1;
+  }
+
+  /** What the account may do now (shared/src/sanctions.ts `computeStanding`). */
+  async standing(accountId: string, now: number): Promise<Standing> {
+    return computeStanding((await this.rows(accountId)).map(facts), now);
+  }
+
+  /** The account's own sanctions, newest first, as the player sees them. */
+  async forPlayer(accountId: string): Promise<PlayerSanction[]> {
+    return (await this.rows(accountId)).reverse().map(playerSanction);
+  }
+
+  /** Everything staff see about an account's record (audited as a read). */
+  async playerDossier(ticket: AuditTicket, accountId: string): Promise<PlayerDossier> {
+    const now = ticket.at;
+    const rows = await this.rows(accountId);
+    const { results: appeals } = await this.db.prepare("SELECT * FROM sanction_appeals WHERE account_id = ? ORDER BY created_at, id").bind(accountId).all<AppealRow>();
+    const { results: dqs } = await this.db.prepare("SELECT * FROM disqualifications WHERE account_id = ? ORDER BY issued_at, id").bind(accountId).all<DisqualificationRow>();
+    await this.audit(ticket, { outcome: "listed", targetAccount: accountId, detail: "dossier" }).run();
+    const all = rows.map(facts);
+    return {
+      sanctions: rows.map((r) => staffSanction(r, now, this.forgivenessMs)),
+      appeals: appeals.map(staffAppeal),
+      disqualifications: dqs.map(staffDisqualification),
+      standing: computeStanding(all, now),
+      suggestion: suggestNextSanction(all, now, this.forgivenessMs),
+    };
+  }
+
+  /**
+   * The player appeals one of their own sanctions: any time, even after a ban expired, but not a revoked one, not while
+   * an appeal of it is open, and not within APPEAL_COOLDOWN_MS of a rejected one.
+   */
+  async createAppeal(accountId: string, sanctionId: number, message: string, now: number): Promise<AppealResult> {
+    const row = await this.sanctionRow(sanctionId);
+    if (!row || row.account_id !== accountId) return { ok: false, reason: "not_found" };
+    if (row.revoked_at !== null) return { ok: false, reason: "already_revoked" };
+    const rejected = await this.db
+      .prepare("SELECT MAX(resolved_at) AS at FROM sanction_appeals WHERE sanction_id = ? AND status = 'rejected'")
+      .bind(sanctionId)
+      .first<{ at: number | null }>();
+    if (rejected?.at != null && now < rejected.at + APPEAL_COOLDOWN_MS) return { ok: false, reason: "appeal_cooldown" };
+    try {
+      await this.db
+        .prepare("INSERT INTO sanction_appeals (sanction_id, account_id, message, created_at) VALUES (?, ?, ?, ?)")
+        .bind(sanctionId, accountId, message, now)
+        .run();
+    } catch (e) {
+      if (uniqueViolation(e)) return { ok: false, reason: "already_open" };
+      throw e;
+    }
+    const created = await this.db.prepare("SELECT id FROM sanction_appeals WHERE sanction_id = ? AND status = 'open'").bind(sanctionId).first<{ id: number }>();
+    return { ok: true, appealId: created!.id };
+  }
+
+  /**
+   * Resolves an open appeal. Staff can't resolve an appeal of a sanction they issued, or of one against themselves;
+   * the operator (actorId null) is the break-glass fallback (owner, 2026-12-08). Accepting revokes the sanction.
+   * Every outcome is audited. If another resolution (or a revoke, which closes the appeal) lands first, this one
+   * changes nothing, sends no notice, is audited as refused and returns `not_open`.
+   */
+  async resolveAppeal(ticket: AuditTicket, appealId: number, accept: boolean, note: string | null): Promise<ResolveResult> {
+    const appeal = await this.db.prepare("SELECT * FROM sanction_appeals WHERE id = ?").bind(appealId).first<AppealRow>();
+    const sanction = appeal && (await this.sanctionRow(appeal.sanction_id));
+    let refusal: ResolveResult | null = null;
+    if (!appeal || !sanction) refusal = "not_found";
+    else if (appeal.status !== "open") refusal = "not_open";
+    else if (ticket.actorId !== null && (ticket.actorId === sanction.issued_by || ticket.actorId === sanction.account_id)) refusal = "not_independent";
+    if (refusal || !appeal || !sanction) {
+      await this.audit(ticket, { outcome: `refused:${refusal}`, targetAccount: sanction?.account_id ?? null, detail: `appeal ${appealId}` }).run();
+      return refusal ?? "not_found";
+    }
+    const status = accept ? "accepted" : "rejected";
+    const { at, actorId } = ticket;
+    // True only if the first statement below is the one that resolved the appeal. (The same staff member resolving it
+    // the same way twice in one millisecond would pass both; nothing worse than a second notice.)
+    const won: SqlGuard = {
+      sql: "EXISTS (SELECT 1 FROM sanction_appeals WHERE id = ? AND status = ? AND resolved_at = ? AND resolved_by IS ?)",
+      values: [appealId, status, at, actorId],
+    };
+    const statements = [
+      this.db
+        .prepare("UPDATE sanction_appeals SET status = ?, resolved_by = ?, resolved_at = ?, resolution_note = ? WHERE id = ? AND status = 'open'")
+        .bind(status, actorId, at, note, appealId),
+      this.audit(ticket, {
+        outcome: `appeal_${status}`,
+        outcomeIf: { ...won, otherwise: "refused:not_open" },
+        targetAccount: sanction.account_id,
+        detail: `appeal ${appealId} of ${sanction.id}`,
+      }),
+    ];
+    const lifts = accept && sanction.revoked_at === null;
+    if (lifts) {
+      statements.push(
+        this.db
+          .prepare(`UPDATE sanctions SET revoked_at = ?, revoked_by = ?, revoke_reason = ?, revoked_via_appeal_id = ? WHERE id = ? AND revoked_at IS NULL AND ${won.sql}`)
+          .bind(at, actorId, note, appealId, sanction.id, ...won.values),
+      );
+    }
+    if (sanction.account_id !== null && (lifts || !accept)) {
+      const notice: NewNotification = lifts
+        ? { kind: "sanction_revoked", params: { sanctionId: sanction.id, sanctionKind: sanction.kind, viaAppeal: true } }
+        : { kind: "appeal_rejected", params: { sanctionId: sanction.id, sanctionKind: sanction.kind } };
+      statements.push(this.notifications.insertStatement(sanction.account_id, notice, at, { onlyIf: won }));
+    }
+    const [resolved] = await this.db.batch(statements);
+    return resolved!.meta.changes === 1 ? status : "not_open";
+  }
+
+  /** Disqualifies a whole game (`seat` omitted) or one player in it. One active disqualification per game and per seat. */
+  async disqualify(
+    ticket: AuditTicket,
+    d: { roomId: string; seat?: string | null; accountId?: string | null; sanctionId?: number | null; ruleCode?: string | null; reason?: string | null },
+  ): Promise<DisqualifyResult> {
+    const seat = d.seat ?? null;
+    const accountId = d.accountId ?? null;
+    if ((seat === null) !== (accountId === null) || (d.ruleCode != null && !isConductRule(d.ruleCode))) {
+      await this.audit(ticket, { outcome: "refused:invalid", targetRoom: d.roomId, targetAccount: accountId }).run();
+      return { ok: false, reason: "invalid_disqualification" };
+    }
+    let id: number;
+    try {
+      const [inserted] = await this.db.batch([
+        this.db
+          .prepare(
+            `INSERT INTO disqualifications (room_id, seat, account_id, sanction_id, rule_code, reason, issued_by, issued_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(d.roomId, seat, accountId, d.sanctionId ?? null, d.ruleCode ?? null, d.reason ?? null, ticket.actorId, ticket.at),
+        this.audit(ticket, {
+          outcome: "disqualified",
+          targetRoom: d.roomId,
+          targetAccount: accountId,
+          detail: seat === null ? "game" : seat,
+          detailIdQuery: "SELECT MAX(id) FROM disqualifications",
+        }),
+      ]);
+      id = inserted!.meta.last_row_id;
+    } catch (e) {
+      if (uniqueViolation(e) === "other") {
+        await this.audit(ticket, { outcome: "refused:already_disqualified", targetRoom: d.roomId, targetAccount: accountId, detail: seat }).run();
+        return { ok: false, reason: "already_disqualified" };
+      }
+      throw e;
+    }
+    return { ok: true, id };
+  }
+
+  /** Reverses an active disqualification. False (audited) if there is none with that id. */
+  async reverseDisqualification(ticket: AuditTicket, id: number, reason: string | null): Promise<boolean> {
+    const row = await this.db.prepare("SELECT * FROM disqualifications WHERE id = ? AND reversed_at IS NULL").bind(id).first<DisqualificationRow>();
+    if (!row) {
+      await this.audit(ticket, { outcome: "refused:not_found", detail: String(id) }).run();
+      return false;
+    }
+    await this.db.batch([
+      this.db.prepare("UPDATE disqualifications SET reversed_at = ?, reversed_by = ?, reverse_reason = ? WHERE id = ? AND reversed_at IS NULL").bind(ticket.at, ticket.actorId, reason, id),
+      this.audit(ticket, { outcome: "disqualification_reversed", targetRoom: row.room_id, targetAccount: row.account_id, detail: reason === null ? String(id) : `${id}: ${reason}` }),
+    ]);
+    return true;
+  }
+
+  /** A room's active disqualifications (whole game and per player). */
+  async activeDisqualifications(roomId: string): Promise<StaffDisqualification[]> {
+    const { results } = await this.db.prepare("SELECT * FROM disqualifications WHERE room_id = ? AND reversed_at IS NULL ORDER BY id").bind(roomId).all<DisqualificationRow>();
+    return results.map(staffDisqualification);
+  }
+}
+
+export function sanctionStoreFor(env: Pick<Env, "DB">): SanctionStore {
+  return new SanctionStore(env.DB as unknown as SqlDatabase);
+}

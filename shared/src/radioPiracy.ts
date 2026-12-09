@@ -16,6 +16,7 @@ import { chatChannels, inRanges, isRoomChannel, MAX_CHAT_LENGTH, pushChat, readC
 import { recordStat } from "./stats.ts";
 import { cloneState, fail, type ActionResult } from "./helpers.ts";
 import { logPrivate } from "./log.ts";
+import { everyoneRefusal } from "./mentions.ts";
 import { isMute, spokenText } from "./modifiers.ts";
 import { hasSkill } from "./skills.ts";
 import { isComatose } from "./statuses.ts";
@@ -127,6 +128,9 @@ export function spoofChat(state: GameState, hackerId: PlayerId, channel: Channel
   if (text.trim().length > MAX_CHAT_LENGTH) return fail("message_too_long");
   const body = spokenText(hack.target, text.trim()).trim();
   if (!body) return fail("empty_message");
+  // `@everyone` (#639) uses the target body's one per cycle, so nobody can unmask a hacker by who still has one left.
+  const overused = everyoneRefusal(state.cycle, hack.target, channel, body);
+  if (overused) return fail(overused);
 
   const next = cloneState(state);
   const target = next.players.find((p) => p.id === hack.target.id)!;
@@ -135,5 +139,8 @@ export function spoofChat(state: GameState, hackerId: PlayerId, channel: Channel
   recordStat(next, next.players.find((p) => p.id === hackerId)!, "chat_messages_total");
   const unheard = (target.unheard ??= {});
   if (!inRanges(unheard[channel], seq)) unheard[channel] = withSeq(unheard[channel] ?? [], seq);
+  // The hacker reads the channel through the hack, but their own post never mentions them (`@everyone`, #639).
+  const own = next.players.find((p) => p.id === hackerId)!.chatMentions;
+  if (own?.[channel]?.at(-1) === seq) own[channel] = own[channel].slice(0, -1);
   return { ok: true, state: next };
 }

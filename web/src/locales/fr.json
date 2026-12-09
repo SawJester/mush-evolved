@@ -281,6 +281,7 @@
     "closeCharacter": "Fermer la fiche du membre d'équipage",
     "board": "Embarquer",
     "waiting": "Embarquement : {{waiting}}/{{seats}} à bord.",
+    "loadingGame": "Chargement du jeu…",
     "awaitingCrew": "En attente d'équipage",
     "nearlyFull": "Presque complet",
     "noWebgl": "Votre navigateur ne peut pas afficher le jeu : il faut WebGL 2. Activez l'accélération matérielle dans les paramètres du navigateur, mettez à jour le navigateur ou les pilotes graphiques, ou essayez un autre navigateur ou appareil.",
@@ -1200,6 +1201,7 @@
     "unknown_player": "Vous n'avez pas de place dans cette partie.",
     "cant_post": "Vous ne pouvez pas écrire ici.",
     "cant_speak": "Votre blessure vous empêche de parler.",
+    "everyone_used": "Vous avez déjà utilisé @everyone ce cycle-ci.",
     "channel_needs_itrackie": "Il vous faut un iTrackie pour ouvrir un canal privé.",
     "empty_message": "Écrivez d'abord quelque chose.",
     "message_too_long": "Les messages sont limités à {{max}} caractères.",
@@ -1341,7 +1343,6 @@
   "games": {
     "title": "Parties terminées",
     "lobbyLink": "Parties terminées",
-    "back": "Retour aux vaisseaux",
     "loading": "Chargement des parties…",
     "empty": "Aucune partie n'est encore terminée.",
     "error": "Impossible de charger les parties. Réessayez plus tard.",
@@ -4202,7 +4203,6 @@
   "staff": {
     "title": "Équipe",
     "navLink": "Équipe",
-    "back": "Retour aux vaisseaux",
     "sectionsLabel": "Sections de l'équipe",
     "sections": {
       "roster": "Équipe",

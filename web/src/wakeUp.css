@@ -84,3 +84,10 @@
     background: transparent;
   }
 }
+
+/* Held on the first (dark) frame until the room is drawn (WakeUp.tsx). Last, so the `animation` shorthands above
+   (which reset the play state) don't undo it. */
+.wake.wake-hold,
+.wake.wake-hold .wake-eye {
+  animation-play-state: paused;
+}

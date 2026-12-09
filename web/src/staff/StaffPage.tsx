@@ -15,10 +15,11 @@ import {
 } from "@mush2/shared";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, NavLink, Route, Routes } from "react-router";
+import { Navigate, NavLink, Route, Routes } from "react-router";
 import { api, useMe } from "../account/api.ts";
 import { AuditLog } from "./AuditLog.tsx";
 import { RunningShips } from "./RunningShips.tsx";
+import { SitePageHeader } from "../site/SitePageHeader.tsx";
 import "./staff.css";
 
 interface StaffSection {
@@ -73,12 +74,7 @@ export default function StaffPage() {
 
   return (
     <main className="staff-page">
-      <header className="staff-header">
-        <h1>{t("staff.title")}</h1>
-        <nav className="staff-nav">
-          <Link to="/">{t("staff.back")}</Link>
-        </nav>
-      </header>
+      <SitePageHeader heading={t("staff.title")} />
       {me === null && <p className="sub loading">{t("staff.loading")}</p>}
       {me !== null && visible.length === 0 && <p className="sub">{t("staff.notStaff")}</p>}
       {me !== null && visible.length > 0 && (

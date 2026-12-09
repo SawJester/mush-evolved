@@ -88,6 +88,12 @@ describe("Markdown mentions (#637)", () => {
     expect(html).not.toContain(`class="mention">@${absentUser}`);
   });
 
+  it("highlights @everyone in any case, but not inside code (#639)", () => {
+    const html = renderMentions("@Everyone look, not `@everyone`");
+    expect(html).toContain('<span class="mention">@Everyone</span>');
+    expect(html).toContain("<code>@everyone</code>");
+  });
+
   it("skips mentions inside inline code, fenced code blocks, and links", () => {
     const selfUser = characterUsername("jinsu");
     const crewUser = characterUsername("frieda");

@@ -5,6 +5,7 @@
 
 import { characterUsername } from "./characters.ts";
 import { inReadableBounds, type ReadableBounds } from "./radioPiracy.ts";
+import { MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, PlayerId, PlayerState } from "./types.ts";
 
 /** How many recent mention positions (`seq`) are kept per character and channel. */
@@ -116,6 +117,38 @@ export function mentionsIn(text: string, usernames: ReadonlyMap<string, PlayerId
     }
   }
   return found;
+}
+
+/** The word after `@` that mentions every living reader of the message (#639), matched without regard to case. */
+export const EVERYONE = "everyone";
+
+/**
+ * Whether `@everyone` alerts anyone in `channel` (owner, 2026-12-08, #639): global chat, threads, private channels, the
+ * Mush channel and room speech. Not the Graveyard (the dead never use it), the features, shared planets or reports.
+ */
+export function everyoneChannel(channel: ChannelId): boolean {
+  return channel === "global" || channel === MUSH_CHANNEL || channel.startsWith("th-") || channel.startsWith("pc-") || channel.startsWith("room-");
+}
+
+/** Whether `text` holds `@everyone` (case-insensitive), skipping inline code and fenced code blocks (#639). */
+export function mentionsEveryone(text: string): boolean {
+  return mentionsUsername(text, EVERYONE);
+}
+
+/**
+ * Whether a message from `sender` in `channel` uses the body's one `@everyone` for the cycle (#639): a living sender, a
+ * channel it works in, and the word in the text. A dead sender's `@everyone` is just text.
+ */
+export function usesEveryone(sender: Readonly<Pick<PlayerState, "alive">>, channel: ChannelId, text: string): boolean {
+  return sender.alive && everyoneChannel(channel) && mentionsEveryone(text);
+}
+
+/**
+ * `everyone_used` when this message would be the body's second `@everyone` this cycle (one per cycle across every
+ * channel, counted on the body so a Radio Piracy "Post as" uses the target's), else null. The server refuses it.
+ */
+export function everyoneRefusal(cycle: number, sender: Readonly<Pick<PlayerState, "alive" | "everyoneCycle">>, channel: ChannelId, text: string): "everyone_used" | null {
+  return sender.everyoneCycle === cycle && usesEveryone(sender, channel, text) ? "everyone_used" : null;
 }
 
 /** Whether `text` mentions `@username` (case-insensitive), skipping inline code and fenced code blocks (#637). */

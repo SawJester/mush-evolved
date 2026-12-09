@@ -3,18 +3,29 @@
 // and at once on `flush` (switching tabs, closing the popover, hiding the page).
 //
 // Until the server's copy arrives on (re)connect, edits wait: the server's `notes` comes first on every connect, so an
-// edit sent before it would be overwritten by that older copy. When it comes, tabs edited here and not yet sent win
-// over it and are sent; the rest take the server's text (last write wins across a seat's devices).
+// edit sent before it would be overwritten by that older copy. When it comes, tabs not yet saved here win over it and
+// are sent; the rest take the server's text (last write wins across a seat's devices).
+//
+// A tab is saved only once the server acks its latest edit (#591). Each tab has three revisions, `acked <= sent <=
+// edit`: an edit bumps `edit`, a send sets `sent` to it, and a success ack raises `acked` to the revision it covered.
+// So typing while a save is in flight leaves the tab unsaved (and sent again), a dropped socket (`disconnected`) puts
+// `sent` back to `acked` so every unsaved tab is sent once on the new one, and another device's copy never overwrites a
+// tab with `acked < edit`. A `slow_down` refusal sends again after a backoff; any other refusal waits for the next
+// edit or reconnect rather than looping.
 //
 // A delete shows at once and is sent at once when connected; otherwise it waits, and on reconnect it is applied to the
 // server's copy first (so the indexes of tabs edited meanwhile, which count from after the delete, still match) and
 // sent before those edits.
 
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
-import { applyNoteDelete, MAX_NOTE_LENGTH, MAX_NOTE_TABS, type GameClientMessage, type Note } from "@mush2/shared";
+import { applyNoteDelete, MAX_NOTE_LENGTH, MAX_NOTE_TABS, type AckedClientMessage, type Note } from "@mush2/shared";
+import { newReqId } from "./reqId.ts";
 
 /** How long after the last keystroke a tab is saved. */
 export const SAVE_AFTER_MS = 1_000;
+/** After a `slow_down`, unsaved tabs are sent again after this, doubling up to `SLOW_DOWN_MAX_MS` until one is saved. */
+export const SLOW_DOWN_RETRY_MS = 2_000;
+export const SLOW_DOWN_MAX_MS = 30_000;
 
 export interface NotesState {
   /** The tabs, at least one (an empty first tab until the player writes in it). */
@@ -22,6 +33,9 @@ export interface NotesState {
   /** Whether the server's copy has arrived since this store was made. Editing waits for it. */
   loaded: boolean;
 }
+
+/** Sends a message with a request id, so the server acks it (gameTransport.ts `request`); whether it went out. */
+export type NotesRequest = (msg: AckedClientMessage, reqId: string) => boolean;
 
 export interface NotesStore {
   /** The current state, one object that keeps its identity until something changes. */
@@ -35,10 +49,14 @@ export interface NotesStore {
   remove: (tab: number) => void;
   /** The server's copy: on connect, and when another device of this seat saves. */
   fromServer: (notes: readonly Note[]) => void;
+  /** The server's answer to one of this store's requests; false when `reqId` isn't one of them. */
+  ack: (reqId: string, error?: string) => boolean;
   /** The socket closed: hold edits until the server's copy arrives again. */
   disconnected: () => void;
   /** Sends unsent edits now, if connected. */
   flush: () => void;
+  /** Whether any tab has an edit the server hasn't acked. */
+  unsaved: () => boolean;
   /** Sends what is pending; the store stays usable. */
   dispose: () => void;
 }
@@ -48,17 +66,31 @@ const EMPTY: readonly Note[] = [{ text: "" }];
 /** At least one tab, so there is always one to write in. */
 const atLeastOne = (notes: readonly Note[]): readonly Note[] => (notes.length > 0 ? notes : EMPTY);
 
-export function createNotesStore(send: (msg: GameClientMessage) => void): NotesStore {
+export function createNotesStore(request: NotesRequest): NotesStore {
   let state: NotesState = { notes: EMPTY, loaded: false };
-  /** Tabs edited here and not yet sent. */
-  const dirty = new Set<number>();
+  /** The last revision handed out: every edit takes the next, whatever its tab. */
+  let rev = 0;
+  /** Per tab: its latest edit, the latest sent on this socket, and the latest the server acked. */
+  let editRev: number[] = [];
+  let sentRev: number[] = [];
+  let ackedRev: number[] = [];
+  /** Note writes sent on this socket and not yet answered, by request id: the tab (as it is now) and revision. */
+  const pending = new Map<string, { tab: number; rev: number }>();
   let connected = false;
-  /** How many tabs the server is known to have, so a new tab's earlier ones are sent with it (it refuses a gap). */
+  /** How many tabs the server is known to have (its copy, or acked writes), so a new tab's earlier ones go with it. */
   let serverLength = 0;
-  /** Deletes made while disconnected, in order, sent before the dirty tabs (whose indexes count from after them). */
+  /** Deletes not yet sent, in order, sent before the unsent tabs (whose indexes count from after them). */
   let deletes: number[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let retryMs = SLOW_DOWN_RETRY_MS;
   const listeners = new Set<() => void>();
+
+  const at = (revs: number[], tab: number) => revs[tab] ?? 0;
+  const isUnsaved = (tab: number) => at(ackedRev, tab) < at(editRev, tab);
+  const markEdited = (tab: number) => {
+    editRev[tab] = ++rev;
+  };
 
   const set = (next: NotesState) => {
     state = next;
@@ -68,28 +100,42 @@ export function createNotesStore(send: (msg: GameClientMessage) => void): NotesS
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
     if (!connected) return;
-    for (const tab of deletes) send({ type: "noteDelete", tab });
-    deletes = [];
-    // In order, so a new tab's earlier tabs reach the server first (it refuses a gap).
-    for (const tab of [...dirty].sort((a, b) => a - b)) {
-      const note = state.notes[tab];
-      send({ type: "note", tab, text: note?.text ?? "", ...(note?.icon !== undefined && { icon: note.icon }) });
-      serverLength = Math.max(serverLength, tab + 1);
+    while (deletes.length > 0 && request({ type: "noteDelete", tab: deletes[0]! }, newReqId())) deletes.shift();
+    // A delete that didn't go out would shift the indexes of what follows.
+    if (deletes.length > 0) return;
+    // In order, so a new tab's earlier tabs reach the server first (it refuses a gap and applies a seat's writes in
+    // order); stop at the first that doesn't go out, so none jumps ahead of it.
+    for (let tab = 0; tab < state.notes.length; tab++) {
+      if (at(sentRev, tab) >= at(editRev, tab)) continue;
+      const note = state.notes[tab]!;
+      const reqId = newReqId();
+      if (!request({ type: "note", tab, text: note.text, ...(note.icon !== undefined && { icon: note.icon }) }, reqId)) return;
+      pending.set(reqId, { tab, rev: at(editRev, tab) });
+      sentRev[tab] = at(editRev, tab);
     }
-    dirty.clear();
   };
-  /** Sets tab `tab` (one past the last adds it) to `note`, marking it and any tabs the server lacks before it unsent. */
+  /** Sets tab `tab` (one past the last adds it) to `note`, marking it and any tabs the server lacks before it unsaved. */
   const write = (tab: number, note: Note) => {
     const notes = state.notes.map((n, i) => (i === tab ? note : n));
     if (tab === notes.length) notes.push(note);
-    // The server may not have the tabs before it yet (the first tab is shown before anything is written in it).
-    for (let i = Math.min(serverLength, tab); i <= tab; i++) dirty.add(i);
+    // The server may not have the tabs before it yet (the first tab is shown before anything is written in it); one
+    // already unsaved goes anyway, before this one.
+    for (let i = serverLength; i < tab; i++) if (!isUnsaved(i)) markEdited(i);
+    markEdited(tab);
     set({ ...state, notes });
     schedule();
   };
   const schedule = () => {
     if (timer !== undefined) clearTimeout(timer);
     timer = setTimeout(flush, SAVE_AFTER_MS);
+  };
+  const retryLater = () => {
+    if (retryTimer !== undefined) return;
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      flush();
+    }, retryMs);
+    retryMs = Math.min(retryMs * 2, SLOW_DOWN_MAX_MS);
   };
 
   return {
@@ -115,42 +161,66 @@ export function createNotesStore(send: (msg: GameClientMessage) => void): NotesS
       if (!state.loaded || !Number.isSafeInteger(tab) || tab < 0 || tab >= state.notes.length) return;
       // Unsent edits go first, at their indexes from before the delete.
       flush();
-      if (tab < serverLength) {
-        // A tab the server has: tell it. One it never got (only shown here) just goes.
-        deletes.push(tab);
-        serverLength--;
+      // A tab the server has, or will have once a write in flight lands: tell it. One it never got just goes.
+      const inFlight = [...pending.values()].some((p) => p.tab === tab);
+      if (tab < serverLength || inFlight) deletes.push(tab);
+      if (tab < serverLength) serverLength--;
+      for (const [id, p] of pending) {
+        if (p.tab === tab) pending.delete(id);
+        else if (p.tab > tab) p.tab--;
       }
-      const shifted = [...dirty].filter((i) => i !== tab).map((i) => (i > tab ? i - 1 : i));
-      dirty.clear();
-      for (const i of shifted) dirty.add(i);
+      for (const revs of [editRev, sentRev, ackedRev]) revs.splice(tab, 1);
       set({ ...state, notes: atLeastOne(state.notes.filter((_, i) => i !== tab)) });
       flush();
     },
     fromServer: (copy) => {
       connected = true;
-      // Deletes made while away apply to this copy first, as the server will apply them when they arrive.
+      // Deletes not yet sent apply to this copy first, as the server will apply them when they arrive.
       const server = deletes.reduce<readonly Note[]>((notes, tab) => applyNoteDelete(notes, tab) ?? notes, copy);
       serverLength = server.length;
       if (!state.loaded) {
         // Nothing could be edited before the first copy (the editor waits for it).
-        dirty.clear();
+        editRev = [];
+        sentRev = [];
+        ackedRev = [];
         set({ notes: atLeastOne(server), loaded: true });
         return;
       }
-      // Tabs edited here and not sent win; a tab here past the server's last is sent too, so there is no gap.
-      const length = Math.max(server.length, ...[...dirty].map((t) => t + 1));
+      // Unsaved tabs win; a tab here past the server's last is sent too, so there is no gap.
+      let length = server.length;
+      for (let i = 0; i < state.notes.length; i++) if (isUnsaved(i)) length = Math.max(length, i + 1);
       const notes: Note[] = [];
       for (let i = 0; i < length; i++) {
-        if (i >= server.length) dirty.add(i);
-        notes.push(dirty.has(i) ? (state.notes[i] ?? { text: "" }) : server[i]!);
+        if (i >= server.length && !isUnsaved(i)) markEdited(i);
+        notes.push(isUnsaved(i) ? (state.notes[i] ?? { text: "" }) : server[i]!);
       }
+      for (const revs of [editRev, sentRev, ackedRev]) revs.length = Math.min(revs.length, length);
       set({ notes: atLeastOne(notes), loaded: true });
       flush();
     },
+    ack: (reqId, error) => {
+      const p = pending.get(reqId);
+      if (!p) return false;
+      pending.delete(reqId);
+      if (error === undefined) {
+        ackedRev[p.tab] = Math.max(at(ackedRev, p.tab), p.rev);
+        serverLength = Math.max(serverLength, p.tab + 1);
+        retryMs = SLOW_DOWN_RETRY_MS;
+        return true;
+      }
+      // Not saved: unsent again, unless a later send of the tab is still waiting for its own answer.
+      if (at(sentRev, p.tab) === p.rev) sentRev[p.tab] = at(ackedRev, p.tab);
+      if (error === "slow_down") retryLater();
+      return true;
+    },
     disconnected: () => {
       connected = false;
+      // No answer comes on a closed socket: every unsaved tab goes again on the next one.
+      pending.clear();
+      sentRev = [...ackedRev];
     },
     flush,
+    unsaved: () => state.notes.some((_, i) => isUnsaved(i)) || deletes.length > 0,
     // Only flushes: React's StrictMode runs effect cleanups and then the effects again on the same store.
     dispose: flush,
   };

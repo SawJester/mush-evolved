@@ -4,7 +4,7 @@
 // room and layer open by themselves, and its row scrolls into view.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ShipMap, TilePlacement } from "@mush2/shared";
+import { roomName, type ShipMap, type TilePlacement } from "@mush2/shared";
 import type { TileAt } from "./edits.ts";
 import { LAYERS, type Layer } from "./shipScene.ts";
 
@@ -67,7 +67,7 @@ export function Hierarchy({
             layer,
             tiles: room.tiles.flatMap((tile, index) => (tile.kind === layer && (!q || tile.slice.toLowerCase().includes(q)) ? [{ tile, index }] : [])),
           })).filter((g) => g.tiles.length > 0);
-          const named = !q || room.id.toLowerCase().includes(q) || room.label.toLowerCase().includes(q);
+          const named = !q || room.id.toLowerCase().includes(q) || roomName("en", room.id).toLowerCase().includes(q);
           return { room, groups, show: named || groups.length > 0 };
         })
         .filter((r) => r.show),

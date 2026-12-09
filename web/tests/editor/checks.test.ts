@@ -15,7 +15,7 @@ const tile = (x: number, y: number, kind: TilePlacement["kind"], slice: string =
 const room = (id: string, at: { x: number; y: number }, extra: TilePlacement[] = [], equipment: RoomLayout["equipment"] = []): RoomLayout => {
   const tiles: TilePlacement[] = [];
   for (let x = 1; x <= 3; x++) for (let y = 1; y <= 3; y++) tiles.push(tile(x, y, "ground"));
-  return { id, label: id, at, equipment, tiles: [...tiles, ...extra] };
+  return { id, at, equipment, tiles: [...tiles, ...extra] };
 };
 const slice = (footprint?: [number, number]): SliceInfo => ({
   sheet: "S",

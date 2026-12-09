@@ -7,17 +7,33 @@
 
 export type SqlValue = string | number | null;
 
+/**
+ * A condition checked inside a batch, for a write that should only land if an earlier statement in the same batch
+ * did what it meant to (a race lost to another staff member leaves it false). `sql` is fixed SQL from the caller,
+ * never player input; `values` fill its `?`s.
+ */
+export interface SqlGuard {
+  sql: string;
+  values: SqlValue[];
+}
+
+/** What a write reports, as D1's `meta` does: rows changed, and the rowid of the last row inserted. */
+export interface SqlRunMeta {
+  changes: number;
+  last_row_id: number;
+}
+
 export interface SqlStatement {
   bind(...values: SqlValue[]): SqlStatement;
   first<T = Record<string, unknown>>(): Promise<T | null>;
   all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
-  run(): Promise<{ meta: { changes: number } }>;
+  run(): Promise<{ meta: SqlRunMeta }>;
 }
 
 /** The part of D1Database the store uses. `batch` runs its statements in order, atomically. */
 export interface SqlDatabase {
   prepare(query: string): SqlStatement;
-  batch(statements: SqlStatement[]): Promise<{ meta: { changes: number } }[]>;
+  batch(statements: SqlStatement[]): Promise<{ meta: SqlRunMeta }[]>;
 }
 
 export interface Account {
@@ -167,7 +183,7 @@ export class AccountStore {
     // Both statements test the same condition against the same state, so they
     // match or skip together; the history row reads the old name first.
     const allowed = "id = ? AND (renamed_at IS NULL OR renamed_at <= ?)";
-    let results: { meta: { changes: number } }[];
+    let results: { meta: SqlRunMeta }[];
     try {
       results = await this.db.batch([
         this.db
