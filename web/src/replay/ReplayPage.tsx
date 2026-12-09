@@ -6,10 +6,14 @@
 // - The cycle countdown shows only for a game whose cycles ran on a clock (`index.realTime`), counting to when the
 //   next cycle actually began.
 // - Walks play on a single step forward; any other move (back, a jump, a seat switch) snaps everyone into place.
+// - "Only this player" (#653): the step controls, play and the pips use only the followed seat's own steps, the
+//   same in either mode (a seat always saw its own actions). A stop in a cycle not loaded yet is searched for: the
+//   page keeps fetching cycles (`lookAhead`) while the position stays put, then jumps. A step where that seat posted
+//   opens the channel in the iTrackie.
 // - The HUD's replay additions (#371, `replayHud`): all-seeing's hidden side when following in that mode, and on every
 //   log line and message a button that jumps to the step that wrote it (loading older cycles first when needed).
 
-import type { PlayerId, ReportTargetBy } from "@mush2/shared";
+import type { PlayerId, ReplayIndex, ReportTargetBy } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -20,20 +24,28 @@ import type { ReplayHud } from "../hud/replayHud.tsx";
 import { useMobile } from "../useMobile.ts";
 import { ReplayNotice } from "./ReplayNotice.tsx";
 import { chunkOf, lastSeq, type Step, stepAt } from "./replayState.ts";
-import { type ReplayClock, Transport, type TransportProps } from "./Transport.tsx";
+import { type Pip, type ReplayClock, Transport, type TransportProps } from "./Transport.tsx";
 import {
+  activityOf,
+  type ChunkActivity,
   cycleStart,
+  type FilteredStop,
+  filteredSteps,
+  keepActivity,
   lineSeq,
   marksOf,
   nextCycle,
+  nextFiltered,
   nextStop,
   ownsKey,
   parseReplayParams,
   playInterval,
   prevCycle,
+  prevFiltered,
   prevStop,
   replayParams,
   type Speed,
+  type TransportKey,
   transportKey,
 } from "./transport.ts";
 import { useReplay } from "./useReplay.ts";
@@ -55,16 +67,19 @@ export default function ReplayPage() {
   const [seat, setSeat] = useState<PlayerId | null>(initial.seat);
   const [allSeeing, setAllSeeing] = useState(initial.allSeeing);
   const replay = useReplay(id, { ...(initial.input !== undefined && { start: initial.input }), seat, allSeeing });
-  const { index, position, start, step, stale, followed, seek, status } = replay;
+  const { index, position, start, step, stale, followed, seek, lookAhead, status } = replay;
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [skip, setSkip] = useState(true);
+  const [only, setOnly] = useState(initial.only);
+  // A filtered search under way: which way, until a stop is found (or the user moves elsewhere).
+  const [searching, setSearching] = useState<1 | -1 | null>(null);
 
   // The moment on screen, in the URL; `replace`, so Back leaves the page instead of undoing steps.
   useEffect(() => {
     if (status !== "ready" || followed === null) return;
-    setSearch(replayParams({ input: position, seat: followed, allSeeing }), { replace: true });
-  }, [status, position, followed, allSeeing, setSearch]);
+    setSearch(replayParams({ input: position, seat: followed, allSeeing, only }), { replace: true });
+  }, [status, position, followed, allSeeing, only, setSearch]);
 
   // Walks: decided once per frame shown (the derived-state pattern), so other renders don't snap a walk under way.
   const [walk, setWalk] = useState<{ step: Step | null; seat: PlayerId | null; snap: boolean }>({ step: null, seat: null, snap: true });
@@ -105,50 +120,100 @@ export default function ReplayPage() {
   );
 
   const marks = useMemo(() => (index ? marksOf(replay.chunks, index) : {}), [index, replay.chunks]);
+  // Activity is kept for chunks since dropped, so a search never fetches a cycle twice.
+  const keptActivity = useRef<{ index: ReplayIndex | null; activity: ChunkActivity }>({ index: null, activity: {} });
+  const activity = useMemo(() => {
+    if (!index) return {};
+    const kept = keptActivity.current.index === index ? keptActivity.current.activity : {};
+    keptActivity.current = { index, activity: keepActivity(kept, activityOf(replay.chunks, index)) };
+    return keptActivity.current.activity;
+  }, [index, replay.chunks]);
+  // "Only this player": the followed seat, or null with the filter off.
+  const filterSeat = only ? followed : null;
   const targets = useMemo((): TransportProps["targets"] => {
     if (!index) return { stepBack: null, stepForward: null, eventBack: null, eventForward: null, cycleBack: null, cycleForward: null };
     const mode = skip ? "skip" : "raw";
     // Nothing before `start` (the empty ship waiting for its crew): a stop before it goes to it, or nowhere from it.
-    const back = (to: number | null) => (to === null || to >= start ? to : position > start ? start : null);
+    const back = <T extends FilteredStop>(to: T): T | number | null => (to === null || typeof to !== "number" || to >= start ? to : position > start ? start : null);
+    const seat = filterSeat;
     return {
-      stepBack: back(prevStop(index, marks, position, mode)),
-      stepForward: nextStop(index, marks, position, mode),
+      stepBack: back(seat !== null ? prevFiltered(index, activity, position, { seat }) : prevStop(index, marks, position, mode)),
+      stepForward: seat !== null ? nextFiltered(index, activity, position, { seat }) : nextStop(index, marks, position, mode),
       eventBack: back(prevStop(index, marks, position, "event")),
       eventForward: nextStop(index, marks, position, "event"),
       cycleBack: back(prevCycle(index, position)),
       cycleForward: nextCycle(index, position),
     };
-  }, [index, marks, position, start, skip]);
+  }, [index, marks, activity, position, start, skip, filterSeat]);
+  const pips = useMemo((): Pip[] => {
+    if (!index) return [];
+    const n = chunkOf(index, position);
+    if (filterSeat !== null) return filteredSteps(activity, n, { seat: filterSeat }).map((s) => ({ step: s, kind: "own" }));
+    return [...(marks[n] ?? [])];
+  }, [index, position, marks, activity, filterSeat]);
+
+  // A move the user asked for ends any search.
+  const userSeek = useCallback(
+    (seq: number) => {
+      setSearching(null);
+      seek(seq);
+    },
+    [seek],
+  );
+  const go = useCallback(
+    (key: Exclude<TransportKey, "playPause">) => {
+      const to = targets[key];
+      if (to === null) return;
+      if (typeof to === "number") return userSeek(to);
+      setSearching(key === "stepBack" ? -1 : 1);
+    },
+    [targets, userSeek],
+  );
+  // The search: each time a cycle comes, look again; jump to the stop once found, else fetch the next cycle.
+  const searchTarget = searching === null ? null : searching > 0 ? targets.stepForward : targets.stepBack;
+  useEffect(() => {
+    if (searching === null) return lookAhead(null);
+    if (searchTarget === null) return setSearching(null);
+    if (typeof searchTarget === "number") {
+      setSearching(null);
+      return seek(searchTarget);
+    }
+    lookAhead(searchTarget.load);
+  }, [searching, searchTarget, seek, lookAhead]);
+  // Turning the filter off, or another seat, ends it too.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a trigger: the search was for the old filter.
+  useEffect(() => setSearching(null), [only, followed]);
 
   const playPause = useCallback(() => {
     if (!index) return;
-    if (!playing && position >= lastSeq(index)) seek(start);
+    if (!playing && position >= lastSeq(index)) userSeek(start);
     setPlaying(!playing);
-  }, [index, playing, position, start, seek]);
+  }, [index, playing, position, start, userSeek]);
 
   // The next stop's time in the game, while playing: how long to wait for it, and where action bars fill to.
   const frozenAt = step?.at ?? 0;
   const nextAt =
-    playing && !stale && index && targets.stepForward !== null
+    playing && !stale && index && typeof targets.stepForward === "number"
       ? (stepAt(index, replay.chunks, targets.stepForward)?.at ?? index.chunks[chunkOf(index, targets.stepForward)]?.from ?? null)
       : null;
   const stepMs = playInterval(speed, nextAt === null ? null : nextAt - frozenAt);
 
   // Playback: one stop per interval, as long as the real gap to it (capped). It waits while the frame is stale (its
-  // chunk loading) and stops at the end.
+  // chunk loading) or a search runs, and stops at the end. A stop not known yet starts a search.
   useEffect(() => {
-    if (!playing || stale || !index) return;
+    if (!playing || stale || searching !== null || !index) return;
     const timer = setTimeout(() => {
       if (position >= lastSeq(index)) return setPlaying(false);
       const next = targets.stepForward;
-      if (next !== null) seek(next);
+      if (typeof next === "number") seek(next);
+      else if (next !== null) setSearching(1);
     }, stepMs);
     return () => clearTimeout(timer);
-  }, [playing, stale, index, position, targets, stepMs, seek]);
+  }, [playing, stale, searching, index, position, targets, stepMs, seek]);
 
   // The keyboard, on the page, unless the focused control uses the key itself.
-  const keys = useRef({ targets, playPause, seek });
-  keys.current = { targets, playPause, seek };
+  const keys = useRef({ playPause, go });
+  keys.current = { playPause, go };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || ownsKey(e.target instanceof Element ? e.target : null, e.key)) return;
@@ -156,8 +221,7 @@ export default function ReplayPage() {
       if (!key) return;
       e.preventDefault();
       if (key === "playPause") return keys.current.playPause();
-      const to = keys.current.targets[key];
-      if (to !== null) keys.current.seek(to);
+      keys.current.go(key);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -178,12 +242,24 @@ export default function ReplayPage() {
   }, [jumping, index, replay.chunks, position, seek]);
   const jump = useCallback((kind: "log" | "chat", id: number, at: number | undefined) => {
     setPlaying(false);
+    setSearching(null);
     setJumping({ kind, id, at });
   }, []);
   const shown = replay.view;
+  // "Only this player": a step where that seat posted opens the channel, at its newest message (the step's). Keyed by
+  // the step, so the iTrackie opens it once and browsing other channels meanwhile isn't undone.
+  const chatCounts = shown?.view.chatCounts;
+  const openChannel = useMemo(() => {
+    if (!only || !index || !step || stale || followed === null || !chatCounts) return null;
+    const info = index.chunks[step.chunk];
+    const own = info && activity[step.chunk]?.[step.seq - info.firstInput];
+    if (!own || own.step !== step.seq || !own.seats.includes(followed)) return null;
+    const channel = own.channels.find((c) => (chatCounts[c] ?? 0) > 0);
+    return channel ? { channel, seq: chatCounts[channel]! - 1, key: `${followed}:${step.seq}` } : null;
+  }, [only, index, step, stale, followed, chatCounts, activity]);
   const replayHud = useMemo<ReplayHud | undefined>(
-    () => (shown ? { reveal: shown.reveal, channels: shown.view.privateChannels, jump } : undefined),
-    [shown, jump],
+    () => (shown ? { reveal: shown.reveal, channels: shown.view.privateChannels, jump, openChannel } : undefined),
+    [shown, jump, openChannel],
   );
 
   const onPerspective = useCallback((s: PlayerId, all: boolean) => {
@@ -215,13 +291,17 @@ export default function ReplayPage() {
 
   const transport = (
     <Transport
-      replay={replay}
+      replay={{ ...replay, seek: userSeek }}
       index={index}
       cyclesPerDay={replay.cyclesPerDay}
       mobile={mobile}
       clock={clock}
       targets={targets}
-      marks={marks}
+      go={go}
+      pips={pips}
+      only={only}
+      onOnly={setOnly}
+      searching={searching !== null}
       allSeeing={allSeeing}
       onPerspective={onPerspective}
       playing={playing}

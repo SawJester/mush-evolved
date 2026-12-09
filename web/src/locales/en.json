@@ -1390,8 +1390,12 @@
       "fire": "Fire",
       "chat": "Message",
       "cycle": "New cycle",
-      "other": "Event"
-    }
+      "other": "Event",
+      "own": "Step"
+    },
+    "only": "Only this player",
+    "searching": "Looking for the next step…",
+    "pipsOwn": "This player's steps this cycle"
   },
   "superCalc": {
     "computed": "Eden's coordinates are computed. The Commander can set course from the Command terminal."

@@ -85,6 +85,8 @@ export interface Replay {
   /** The step was recorded by another build than this one: it may be shown wrong. */
   olderBuild: boolean;
   seek: (seq: number) => void;
+  /** Fetch and keep chunk `n` without moving (a filtered search, #653); null when the search is over. Stable. */
+  lookAhead: (n: number | null) => void;
   /** After `notReady` or `failed`: try again. */
   retry: () => void;
 }
@@ -230,6 +232,7 @@ export function useReplay(roomId: string, { start, seat, allSeeing }: ReplayOpti
 
   const seek = useCallback((seq: number) => dispatch({ type: "seek", seq }), []);
   const retry = useCallback(() => dispatch({ type: "retry" }), []);
+  const lookAhead = useCallback((n: number | null) => dispatch({ type: "lookAhead", n }), []);
 
   return {
     status,
@@ -248,6 +251,7 @@ export function useReplay(roomId: string, { start, seat, allSeeing }: ReplayOpti
     chunks: state.chunks,
     olderBuild: step !== null && olderBuild(step.build, CURRENT_BUILD),
     seek,
+    lookAhead,
     retry,
   };
 }

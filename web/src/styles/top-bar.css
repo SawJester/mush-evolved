@@ -44,16 +44,16 @@
 .cycle-countdown {
   display: inline-flex;
   align-items: baseline;
-  /* Pixel Square's digits sit from 0 to 700 (asc=700, desc=-200), so 0.2em top padding balances the empty descender
-     space below, keeping the top from clipping and centering the digits with the Kanit day/cycle text. */
-  padding-top: 0.2em;
   font-family: var(--font-pixel);
+  /* Jersey 10's digits are 0.54em tall; 1.3em brings them back to the old clock's height. */
+  font-size: 1.3em;
   line-height: 1;
 }
 .clock-digit {
   display: inline-flex;
   justify-content: center;
-  width: 1ch;
+  /* 1ch is the "0"; Jersey 10's 2, 3, 6, 8 and 9 are ~14% wider, plus a little air between digits. */
+  width: 1.2ch;
 }
 /*
  * The plate's own rim, crossing it top to bottom (through its 2px vertical padding): gold between two dark lines. The

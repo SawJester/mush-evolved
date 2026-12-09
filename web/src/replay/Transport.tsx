@@ -5,7 +5,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { Select } from "@base-ui/react/select";
 import { Slider } from "@base-ui/react/slider";
-import { characterName, type PlayerId, type ReplayIndex, type SeatAt } from "@mush2/shared";
+import { characterName, type MarkKind, type PlayerId, type ReplayIndex, type SeatAt } from "@mush2/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CHECK_ICON, UNCHECK_ICON } from "../art/assets.ts";
@@ -13,7 +13,7 @@ import { verdictKey } from "../hud/EndScreen.tsx";
 import { chunkOf } from "./replayState.ts";
 import type { ServerClock } from "../hud/serverClock.ts";
 import { OlderBuildBadge } from "./ReplayNotice.tsx";
-import { type ChunkMarks, chunkAtTime, cycleStart, dayAt, glideAt, seqAtTime, type Speed, SPEEDS, timeSpan, type TransportKey } from "./transport.ts";
+import { chunkAtTime, cycleStart, dayAt, type FilteredStop, glideAt, seqAtTime, type Speed, SPEEDS, timeSpan, type TransportKey } from "./transport.ts";
 import type { Replay } from "./useReplay.ts";
 
 /** A replay's frozen clock: the step's time, and the next stop's while playing. */
@@ -27,10 +27,17 @@ export interface TransportProps {
   mobile: boolean;
   /** Where the timeline's thumb sits and glides to. */
   clock: ReplayClock;
-  /** Where each control goes now; null disables it. */
-  targets: Record<Exclude<TransportKey, "playPause">, number | null>;
-  /** The loaded chunks' marks: the current cycle's are drawn as pips on the timeline. */
-  marks: ChunkMarks;
+  /** Where each control goes now (`{ load }`: a search to start); null disables it. */
+  targets: Record<Exclude<TransportKey, "playPause">, FilteredStop>;
+  /** Moves as control `key` says (`ReplayPage`: a seek, or a search ahead). */
+  go: (key: Exclude<TransportKey, "playPause">) => void;
+  /** The current cycle's pips on the timeline: its marks, or with "only this player" that seat's steps. */
+  pips: readonly Pip[];
+  /** "Only this player" (#653). */
+  only: boolean;
+  onOnly: (only: boolean) => void;
+  /** A filtered search is loading cycles ahead (or behind) for the next stop. */
+  searching: boolean;
   allSeeing: boolean;
   onPerspective: (seat: PlayerId, allSeeing: boolean) => void;
   playing: boolean;
@@ -41,20 +48,27 @@ export interface TransportProps {
   onSkip: (skip: boolean) => void;
 }
 
+/** A pip on the timeline: a mark, or a followed seat's own step. */
+export interface Pip {
+  step: number;
+  kind: MarkKind | "own";
+}
+
 export function Transport(props: TransportProps) {
   const { t } = useTranslation();
-  const { replay, index, cyclesPerDay, mobile, targets, playing, onPlayPause } = props;
+  const { replay, index, cyclesPerDay, mobile, targets, go, playing, onPlayPause } = props;
   const timeline = (
-    <Timeline index={index} chunks={replay.chunks} marks={props.marks} position={replay.position} clock={props.clock} cyclesPerDay={cyclesPerDay} seek={replay.seek} />
+    <Timeline index={index} chunks={replay.chunks} pips={props.pips} only={props.only} position={replay.position} clock={props.clock} cyclesPerDay={cyclesPerDay} seek={replay.seek} />
   );
   const day = dayAt(index, replay.position, { cyclesPerDay });
   const label = day ? t("replay.dayCycle", { day: day.day, cycle: day.cycleOfDay }) : "";
-  const go = (key: Exclude<TransportKey, "playPause">) => () => {
-    const to = targets[key];
-    if (to !== null) replay.seek(to);
-  };
+  const searching = props.searching && (
+    <span className="replay-searching" aria-hidden="true">
+      {t("replay.searching")}
+    </span>
+  );
   const stepButton = (key: Exclude<TransportKey, "playPause">, glyph: string) => (
-    <button type="button" className="replay-icon-button" aria-label={t(`replay.${key}`)} disabled={targets[key] === null} onClick={go(key)}>
+    <button type="button" className="replay-icon-button" aria-label={t(`replay.${key}`)} disabled={targets[key] === null} onClick={() => go(key)}>
       <span aria-hidden="true">{glyph}</span>
     </button>
   );
@@ -67,7 +81,7 @@ export function Transport(props: TransportProps) {
     <div className="replay-transport" role="group" aria-label={t("replay.transport")} data-stale={replay.stale || undefined} data-mobile={mobile || undefined}>
       {/* Read out only when the cycle changes: the text is the same for every step within one. */}
       <span className="sr-only" role="status">
-        {label}
+        {props.searching ? t("replay.searching") : label}
       </span>
       {mobile ? (
         <>
@@ -77,7 +91,7 @@ export function Transport(props: TransportProps) {
             {play}
             {stepButton("stepForward", "▶")}
             <span className="replay-cycle-label" aria-hidden="true">
-              {label}
+              {props.searching ? t("replay.searching") : label}
             </span>
             <Perspective {...props} />
             <MoreMenu {...props} />
@@ -101,6 +115,11 @@ export function Transport(props: TransportProps) {
               {t("replay.skip")}
             </label>
             <Perspective {...props} />
+            <button type="button" className="replay-only" aria-pressed={props.only} onClick={() => props.onOnly(!props.only)}>
+              <img className="log-chip-box" src={props.only ? CHECK_ICON : UNCHECK_ICON} alt="" />
+              {t("replay.only")}
+            </button>
+            {searching}
             {replay.olderBuild && <OlderBuildBadge />}
             <Summary summary={replay.summary} />
           </div>
@@ -156,7 +175,8 @@ function CycleSelect({ index, position, cyclesPerDay, seek }: CycleProps) {
 interface TimelineProps {
   index: ReplayIndex;
   chunks: Replay["chunks"];
-  marks: ChunkMarks;
+  pips: readonly Pip[];
+  only: boolean;
   position: number;
   /** The step on screen's time, and while playing the glide to the next stop's (`ReplayPage`'s frozen clock). */
   clock: ReplayClock;
@@ -187,7 +207,7 @@ function useGlide({ frozen, step }: ReplayClock): number {
  * state (the glide, a drag) re-renders only itself. Dragging seeks to the last input at the thumb's time; over a cycle
  * not loaded yet it seeks to the cycle's start (the page dims the stage) and, once that loads, on to the time.
  */
-function Timeline({ index, chunks, marks, position, clock, cyclesPerDay, seek }: TimelineProps) {
+function Timeline({ index, chunks, pips, only, position, clock, cyclesPerDay, seek }: TimelineProps) {
   const { t } = useTranslation();
   const chunkLabel = useChunkLabel(index, cyclesPerDay);
   const shown = useGlide(clock);
@@ -229,7 +249,7 @@ function Timeline({ index, chunks, marks, position, clock, cyclesPerDay, seek }:
       <Slider.Control className="replay-scrubber-control">
         <Slider.Track className="replay-scrubber-track">
           <Slider.Indicator className="replay-scrubber-fill" />
-          <Pips index={index} chunks={chunks} marks={marks} chunk={chunkOf(index, position)} start={span.start} length={length} />
+          <Pips index={index} chunks={chunks} pips={pips} only={only} chunk={chunkOf(index, position)} start={span.start} length={length} />
           <Slider.Thumb
             className="replay-scrubber-thumb"
             aria-label={t("replay.timeline")}
@@ -242,18 +262,18 @@ function Timeline({ index, chunks, marks, position, clock, cyclesPerDay, seek }:
 }
 
 /**
- * The current cycle's marks (#371) as pips on the timeline, at their inputs' times and coloured by kind. They are
- * drawn under the thumb and take no pointer, so dragging works through them; a screen reader reads them as a list.
+ * The current cycle's marks (#371), or the followed seat's steps (#653), as pips on the timeline, at their inputs'
+ * times and coloured by kind. They are drawn under the thumb and take no pointer, so dragging works through them; a
+ * screen reader reads them as a list.
  */
-function Pips({ index, chunks, marks, chunk, start, length }: { index: ReplayIndex; chunks: Replay["chunks"]; marks: ChunkMarks; chunk: number; start: number; length: number }) {
+function Pips({ index, chunks, pips: list, only, chunk, start, length }: { index: ReplayIndex; chunks: Replay["chunks"]; pips: readonly Pip[]; only: boolean; chunk: number; start: number; length: number }) {
   const { t, i18n } = useTranslation();
-  const list = marks[chunk];
   const loaded = chunks[chunk];
   const info = index.chunks[chunk];
-  if (!list?.length || !loaded || !info || length <= 0) return null;
+  if (!list.length || !loaded || !info || length <= 0) return null;
   const time = new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   return (
-    <ul className="replay-pips" aria-label={t("replay.pips")}>
+    <ul className="replay-pips" aria-label={only ? t("replay.pipsOwn") : t("replay.pips")}>
       {list.map((m) => {
         const at = loaded.at[m.step - info.firstInput] ?? info.from;
         return (
@@ -349,11 +369,11 @@ function Summary({ summary }: { summary: Replay["summary"] }) {
   );
 }
 
-/** The phone strip's overflow: events, cycles, speed, skip, and the summary. */
-function MoreMenu({ replay, targets, speed, onSpeed, skip, onSkip }: TransportProps) {
+/** The phone strip's overflow: events, cycles, speed, skip, only this player, and the summary. */
+function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onOnly }: TransportProps) {
   const { t } = useTranslation();
   const item = (key: "eventBack" | "eventForward" | "cycleBack" | "cycleForward") => (
-    <Menu.Item render={<button type="button" />} nativeButton disabled={targets[key] === null} onClick={() => targets[key] !== null && replay.seek(targets[key])}>
+    <Menu.Item render={<button type="button" />} nativeButton disabled={targets[key] === null} onClick={() => go(key)}>
       {t(`replay.${key}`)}
     </Menu.Item>
   );
@@ -374,6 +394,12 @@ function MoreMenu({ replay, targets, speed, onSpeed, skip, onSkip }: TransportPr
                 {skip ? "☑" : "☐"}
               </Menu.CheckboxItemIndicator>
               {t("replay.skip")}
+            </Menu.CheckboxItem>
+            <Menu.CheckboxItem render={<button type="button" />} nativeButton checked={only} onCheckedChange={onOnly} closeOnClick={false}>
+              <Menu.CheckboxItemIndicator keepMounted className="replay-check">
+                {only ? "☑" : "☐"}
+              </Menu.CheckboxItemIndicator>
+              {t("replay.only")}
             </Menu.CheckboxItem>
             <Menu.Group>
               <Menu.GroupLabel className="replay-menu-label">{t("replay.speed")}</Menu.GroupLabel>

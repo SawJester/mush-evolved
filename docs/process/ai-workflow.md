@@ -7678,6 +7678,26 @@ Follow-up (same day): the owner asked whether to write the sanction first and th
 - New `SitePageHeader` (`web/src/site/`): the logo (`logo_welcome.png`, already used by the lobby) at the top centre linking to the lobby, the title centred under it. It replaces the "Back to the ships" links on both pages; their `games.back` / `staff.back` strings were removed in en/fr/es.
 - Tradeoff: between 1024px and about 1280px wide the lobby window is narrower than before (it now has to clear the sidebar on both sides to stay centred).
 
+## 2026-12-08: Replay "only this player" (#653)
+
+- Built the seat filter as pure transport functions (`nextFiltered`/`prevFiltered` in `web/src/replay/transport.ts`) that return a position or `{ load: n }`, rather than reusing `nextStop`'s "go to the next chunk's start", which is what produced idle stops at empty cycle starts.
+- Search ahead: a `lookahead` chunk in the replay reducer is fetched and kept outside the window round the position, and the page keeps per-chunk activity after the chunk is dropped (`keepActivity`), so a long search never re-fetches a cycle and never moves the position until it finds a stop. Playback pauses while searching.
+- Auto-open: a keyed `openChannel` request on `ReplayHud` that the iTrackie handles once per step through its existing search-hit path (`openHitRef`), so it changes only the iTrackie's tab, never the phone's bottom nav. #655 can reuse it.
+- Needed correction: a reducer test expected no fetch after landing on the searched chunk, but the normal next-chunk prefetch applies; and the i18n scanner rejects `t(cond ? "a" : "b")`, so each key gets its own `t()` call.
+
+## 2026-12-08: Sanctions enforcement, matchmaking gates, live kick and rename (#659)
+
+- Built the server half of sanctions: a site-ban guard in `auth.ts` (default deny on staff and mutating `/api` routes, allowlisting notifications and the player's own sanctions), `standing` on `/api/me`, `GET /api/sanctions/mine` and `POST /api/sanctions/:id/acknowledge`, Matchmaker checks on join/resume/vote, and `GameRoom.kick` / `renameSeat` RPCs plus `enforceLive` for the staff routes of #660. Wired the forgiveness period to a `SANCTION_FORGIVENESS_DAYS` var (left over from #658).
+- Kept which action each standing blocks as one pure function in shared (`standingRefusal`), so the Matchmaker and its tests read one table instead of scattered ifs.
+- The plan said `stillAboard`/`resume` should refuse `deathCause === "quarantined"`, but bodies don't store a death cause. Freeing the seat from `aboard` (which both already read, and which is persisted) gives the same guarantee without a new field; `accounts[seat]` stays for the record.
+- Needed correction: making `sanctions` a required `AuthDeps` field broke three other route test files that build their own deps; the first full verify caught it.
+
+## 2026-12-08: Clock digits in Jersey 10 instead of Pixel Square
+
+- Owner found Pixel Square's 5 odd; Claude suggested square OFL fonts on Fontsource. Tried Silkscreen and Pixelify Sans, settled on Jersey 10 (`@fontsource/jersey-10`, `--font-pixel`).
+- Worked: reading the font metrics with fontTools before looking: Jersey 10's digits are 0.54em tall (font-size 1.3em restores the old height) and 2/3/6/8/9 are wider than "0", so `.clock-digit` went from 1ch to 1.2ch. The old 0.2em padding was a Pixel Square clipping fix and went.
+- Needed correction: the owner asked for "a teensy bit" more spacing after the first pass.
+
 ### 2026-12-09: Hidden-symptoms status icon matches Bacteriophilia's skill icon
 
 The `hidden_symptoms` status pointed at `bacterial_contact.png` directly, but the skill-icon shuffle in `web/src/art/assets.ts` gives Bacteriophilia Mass Mushification's file (`massggedon.png`), so the two differed. The status now uses `massggedon.png`. Lesson: a status that "reuses the skill icon" should follow the skill's remapped art, not the skill's original filename.

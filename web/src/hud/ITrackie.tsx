@@ -14,6 +14,7 @@ import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { featureOf, mentionsByFeature, mentionsByTab, readAllInFeature, readAllOn, tabOf, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
 import { useChatSearch } from "../chatSearchClient.tsx";
 import { ChatJumpContext, type ChatJump, type JumpTarget } from "./chatJump.ts";
+import { useReplayHud } from "./replayHud.tsx";
 import { MentionsProvider } from "./mentionsContext.tsx";
 import { ChatSearchPanel } from "./ChatSearch.tsx";
 import { useAnnouncements } from "./useAnnouncements.ts";
@@ -240,7 +241,7 @@ export function ITrackie({
   // memoized results get is stable.
   const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null);
   const jumpIds = useRef(0);
-  const openHitRef = useRef<(hit: ChatLine, focus: boolean) => void>(() => {});
+  const openHitRef = useRef<(hit: Pick<ChatLine, "channel" | "seq">, focus: boolean) => void>(() => {});
   openHitRef.current = (hit, focus) => {
     const c = hit.channel;
     const to = tabOf(c);
@@ -261,6 +262,14 @@ export function ITrackie({
     setJumpTarget({ channel: c, seq: hit.seq, focus, id: ++jumpIds.current });
   };
   const [openHit] = useState(() => (hit: ChatLine, focus: boolean) => openHitRef.current(hit, focus));
+  // The replay asks for a channel (#653): opened once per request, like a search hit without focus.
+  const openRequest = useReplayHud()?.openChannel ?? null;
+  const openedRequest = useRef<string | null>(null);
+  useEffect(() => {
+    if (!openRequest || openedRequest.current === openRequest.key) return;
+    openedRequest.current = openRequest.key;
+    openHitRef.current({ channel: openRequest.channel, seq: openRequest.seq }, false);
+  }, [openRequest]);
   const jump = useMemo<ChatJump>(() => ({ target: jumpTarget, done: (id) => setJumpTarget((cur) => (cur?.id === id ? null : cur)) }), [jumpTarget]);
   const threadLinks: ThreadLinks = {
     open: (id) => {
