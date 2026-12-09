@@ -386,7 +386,9 @@ export interface GameConfig {
    */
   bios: {
     astroExtraSectors: number; // Extra sectors revealed by analyze_planet when BIOS CPU priority is astronavigation (owner, 2026-11-21).
-    cpuPriorityBonus: number; // Bonus added to tokenBase for NERON projects / lab research when BIOS CPU priority matches (owner, 2026-11-21).
+    cpuPriorityBonus: number; // Flat progress added to each NERON project / lab research contribution after its roll when BIOS CPU priority matches (owner, 2026-11-21; flat since 2026-12-08).
+    friendCpuPriorityBonus: number; // Extra flat bonus on a matching projects/research priority while NERON's Only Friend is aboard (owner, 2026-12-08).
+    friendAstroSectorChance: number; // Chance (0 to 1) of one more sector per analysis with astronavigation priority while NERON's Only Friend is aboard (owner, 2026-12-08).
     crazyChance: number; // Chance (0 to 1) that one of NERON's announcements comes out crazy while its AI inhibitors are on (owner, 2026-12-05, #555).
   };
   bond: {
@@ -1082,7 +1084,7 @@ export interface GameConfig {
   sniperHelmet: { spaceAccuracyFactor: number; crewAccuracyFactor: number };
   // Owner, 2026-11-29: each Invertebrate Shell on a turret room's floor multiplies the turret's damage (stacking: two shells x4).
   invertebrateShell: { turretDamageFactor: number };
-  // Owner, 2026-11-29: each Printed Circuit Jelly on `room`'s floor adds `researchBonus` points to every research contribution's base (stacking).
+  // Owner, 2026-11-29: each Printed Circuit Jelly on `room`'s floor adds `researchBonus` points flat to every research contribution after its roll (stacking; flat since 2026-12-08).
   circuitJelly: { room: string; researchBonus: number };
   // Owner, 2026-11-29: each working, visible Magellan Liquid Map on `room`'s floor reveals a `sectors` roll of a newly scanned planet's sectors (stacking).
   liquidMap: { room: string; sectors: [number, number] };

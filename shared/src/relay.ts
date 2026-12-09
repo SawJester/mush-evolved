@@ -15,9 +15,10 @@ export type RelayProgressConfig = { rate: number; mod: number; skillBoost: numbe
  * One contribution. `base` is its worth before the penalty, fixed when it is made (a later skill pick never rewrites it);
  * `roll` is a luck draw in [0, 1), made then from the seeded RNG so a replay is deterministic. The pool's rolls go to
  * slots, not to their own tokens (`poolProgress`; owner, 2026-10-31). `unpenalized` is set when the
- * noRelayPenalty cheat was on: the token then counts as if from a player of its own (owner, 2026-10-31).
+ * noRelayPenalty cheat was on: the token then counts as if from a player of its own (owner, 2026-10-31). `flat` is added to
+ * the token's value after its roll and penalty (BIOS CPU priority, a flat +1% per point; owner, 2026-12-08).
  */
-export type RelayToken = { by: PlayerId; base: number; roll: number; unpenalized?: true };
+export type RelayToken = { by: PlayerId; base: number; roll: number; unpenalized?: true; flat?: number };
 
 /** A target's tokens, kept for the target's lifetime (owner, 2026-10-31). The rolls are never sent in a view. */
 export type RelayPool = { tokens: RelayToken[] };
@@ -49,10 +50,11 @@ export function tokenBase(config: Readonly<RelayProgressConfig>, player: Readonl
 }
 
 
-/** Makes this player's token, drawing its roll from the seeded RNG. */
-export function makeToken(state: GameState, config: Readonly<RelayProgressConfig>, player: Readonly<PlayerState>, skills: readonly SkillId[], bonus = 0): RelayToken {
+/** Makes this player's token, drawing its roll from the seeded RNG. `bonus` goes into its base, `flat` onto its value. */
+export function makeToken(state: GameState, config: Readonly<RelayProgressConfig>, player: Readonly<PlayerState>, skills: readonly SkillId[], bonus = 0, flat = 0): RelayToken {
   const token: RelayToken = { by: player.id, base: tokenBase(config, player, skills, bonus), roll: rollFloat(state) };
   if (player.cheats.includes("noRelayPenalty")) token.unpenalized = true;
+  if (flat !== 0) token.flat = flat;
   return token;
 }
 
@@ -121,13 +123,13 @@ export function poolProgress(pool: Readonly<RelayPool>, config: Readonly<RelayPr
   return { progress, waiting: Math.max(0, full - progress), values };
 }
 
-/** Rolls each of `gs` (by token index) with the pool's rolls, the highest roll to the highest value. */
+/** Rolls each of `gs` (by token index) with the pool's rolls, the highest roll to the highest value, then adds each token's `flat`. */
 function withRolls(tokens: readonly Readonly<RelayToken>[], gs: readonly number[]): number[] {
   const rolls = tokens.map((t) => t.roll).sort((a, b) => b - a);
   const order = gs.map((g, i) => ({ g, i })).sort((a, b) => b.g - a.g || a.i - b.i);
   const values = gs.map(() => 0);
   order.forEach(({ g, i }, n) => {
-    values[i] = rolled(g, rolls[n]!);
+    values[i] = rolled(g, rolls[n]!) + (tokens[i]!.flat ?? 0);
   });
   return values;
 }
@@ -139,9 +141,15 @@ const TOP_ROLL = 1 - Number.EPSILON;
  * How much the target goes up if this player contributes now, as a range over their token's roll: it can be more than
  * their token is worth alone when it breaks up someone else's streak (owner, 2026-10-31). Pure: no roll is drawn.
  */
-export function contributionGain(pool: Readonly<RelayPool>, config: Readonly<RelayProgressConfig>, player: Readonly<PlayerState>, skills: readonly SkillId[], complete = 100, bonus = 0): { min: number; max: number } {
+export function contributionGain(pool: Readonly<RelayPool>, config: Readonly<RelayProgressConfig>, player: Readonly<PlayerState>, skills: readonly SkillId[], complete = 100, bonus = 0, flat = 0): { min: number; max: number } {
   const now = poolProgress(pool, config, complete).progress;
-  const token = (roll: number): RelayToken => ({ by: player.id, base: tokenBase(config, player, skills, bonus), roll, ...(player.cheats.includes("noRelayPenalty") ? { unpenalized: true as const } : {}) });
+  const token = (roll: number): RelayToken => ({
+    by: player.id,
+    base: tokenBase(config, player, skills, bonus),
+    roll,
+    ...(player.cheats.includes("noRelayPenalty") ? { unpenalized: true as const } : {}),
+    ...(flat !== 0 ? { flat } : {}),
+  });
   const after = (roll: number) => poolProgress({ tokens: [...pool.tokens, token(roll)] }, config, complete).progress - now;
   return { min: after(0), max: after(TOP_ROLL) };
 }
@@ -165,20 +173,21 @@ export interface RelayStreak {
 /**
  * The gain range of one contribution: its base (`tokenBase`), minus
  * `relayPenalty` for each contribution in a row this player has just made (it resets once someone else contributes; the
- * noRelayPenalty cheat waives it), never below 0. The gain is rolled in [min, min + min / 2].
+ * noRelayPenalty cheat waives it), never below 0. The gain is rolled in [min, min + min / 2], then `flat` (BIOS CPU
+ * priority, owner 2026-12-08) is added to both ends.
  */
 export function relayGainRange(
   config: Readonly<RelayProgressConfig>,
   player: Readonly<PlayerState>,
   skills: readonly SkillId[],
   last: Readonly<RelayStreak> | null | undefined,
-  bonus = 0,
+  flat = 0,
 ): { min: number; max: number } {
   const relaying = last?.lastBy === player.id && !player.cheats.includes("noRelayPenalty");
   const streak = relaying ? last.streak : 0;
-  const base = tokenBase(config, player, skills, bonus);
+  const base = tokenBase(config, player, skills);
   const min = Math.max(0, Math.min(100, base - streak * config.relayPenalty));
-  return { min, max: Math.min(100, min + (min >> 1)) };
+  return { min: Math.min(100, min + flat), max: Math.min(100, min + (min >> 1) + flat) };
 }
 
 /** Rolls one contribution's gain with the seeded RNG (no draw when the range is a single value). */

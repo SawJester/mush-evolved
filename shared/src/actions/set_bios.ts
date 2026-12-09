@@ -14,6 +14,7 @@ import {
   type CpuPriority,
   type CrewLock,
 } from "../bios.ts";
+import { hasSkill } from "../skills.ts";
 import { neronAnnounce } from "../chat.ts";
 import { logPrivate } from "../log.ts";
 import { isToggleableProject, toggleableProjects } from "../projectEffects.ts";
@@ -33,7 +34,7 @@ const isProjectId = (value: unknown): value is ProjectId => PROJECT_IDS.some((id
  * Change one of NERON's BIOS settings at the BIOS terminal (owner, 2026-10-21, 2026-11-21): free, NERON Admin only
  * (bios.ts), Mush included. Private: only the actor gets a log line; the settings themselves show to anyone at the
  * terminal (`cpu_priority` is also visible ship-wide to living players). Changing `cpu_priority` is limited to once per
- * player per day (`AT_CAPACITY`); `crew_lock` and the boolean switches have no daily limit. `option: "project"` switches a
+ * player per day (`AT_CAPACITY`), except for NERON's Only Friend (owner, 2026-12-08); `crew_lock` and the boolean switches have no daily limit. `option: "project"` switches a
  * finished ongoing project's effect off (`value: false`) or back on (#539); only `isToggleableProject` ones.
  */
 export class SetBiosAction extends Action<SetBiosActionData> {
@@ -95,7 +96,8 @@ export class SetBiosAction extends Action<SetBiosActionData> {
     }
     if (target.option === "actopi" && !actopiUnlocked(state)) return "actopi_locked";
     if (state.bios[target.option] === target.value) return "bios_unchanged";
-    if (target.option === "cpu_priority" && player.cpuPriorityChangedToday) return AT_CAPACITY;
+    // NERON's Only Friend changes the CPU priority any number of times (owner, 2026-12-08); BIOS access is still needed.
+    if (target.option === "cpu_priority" && player.cpuPriorityChangedToday && !hasSkill(player, "neron_only_friend")) return AT_CAPACITY;
     return null;
   }
 
