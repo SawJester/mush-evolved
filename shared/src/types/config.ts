@@ -1214,6 +1214,7 @@ export interface GameConfig {
   startItems: ({ type: ItemTypeId; builds?: string; buildsWeights?: Record<string, number>; teaches?: string; teachesWeights?: Record<string, number>; plant?: PlantState; atSelection?: boolean } & ({ room: RoomId } | { pool: "storage" | "daedalus" }))[];
   startInventory: ItemTypeId[]; // Item types every player starts carrying (one of each).
   startBrokenEquipment: string[]; // Equipment types that start the game broken (`createGame`), silently without a NERON chat line.
+  startBrokenDoors: number; // Random doors that start broken at ship creation, never splitting the ship (`breakStartDoors`).
   rooms: Record<RoomId, RoomId[]>; // Adjacency list. Movement is only allowed along these edges.
   equipment: Record<RoomId, Equipment[]>; // Equipment in each room at launch, copied into `GameState.equipment`. Types come from EQUIPMENT_TYPES in equipment.ts.
   diseases: DiseaseCatagories;

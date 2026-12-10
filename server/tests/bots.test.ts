@@ -6,7 +6,7 @@ import type { BotSocial, GoalDef } from "../src/bots/goals/index.ts";
 import { seats } from "../src/testing/fakes.ts";
 
 // End cycle on, as on the dev server; without it a bot waits for the clock instead.
-const config = { ...DEFAULT_CONFIG, manualCycles: true };
+const config = { ...DEFAULT_CONFIG, manualCycles: true, startBrokenDoors: 0 };
 
 describe("WanderBot", () => {
   const game = startGame({ seats: seats(0), config, seed: 1, rulesVersion: "test" });

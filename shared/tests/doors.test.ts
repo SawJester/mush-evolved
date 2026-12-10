@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { walk } from "../src/actions/summon.ts";
 import { actionTarget, endsAccommodation } from "../src/actionTarget.ts";
 import { CHEAT_ROOM } from "../src/cheatRoom.ts";
-import { DEFAULT_CONFIG, resolveConfig } from "../src/config.ts";
+import { DEFAULT_CONFIG, PRESELECTION, resolveConfig } from "../src/config.ts";
 import { allDoors, breakDoor, doorId, doorRooms, doorsOf, isDoor, isDoorBroken, repairDoor } from "../src/doors.ts";
 import { startFire } from "../src/fire.ts";
 import { SUPPORT_DRONE_ITEM, WRENCH_ITEM } from "../src/itemIds.ts";
@@ -430,5 +430,57 @@ describe("Doorman (sabotage_door)", () => {
     const action = { type: "sabotage_door", door: LAB_DOOR } as const;
     expect(actionTarget(action)).toEqual({ kind: "door", id: LAB_DOOR });
     expect(endsAccommodation(action, "p0", "covert")).toBe(false);
+  });
+});
+
+describe("doors broken at ship creation (owner, 2026-12-09)", () => {
+  const brokenAt = (s: GameState) => Object.keys(s.doors).filter((id) => s.doors[id as keyof typeof s.doors]?.broken);
+  /** Every Daedalus room reachable from the first through working doors. */
+  const connected = (s: GameState) => {
+    const doors = allDoors(s.config.rooms);
+    const rooms = new Set(doors.flatMap(doorRooms));
+    const [first] = rooms;
+    const seen = new Set([first!]);
+    const queue = [first!];
+    for (let r = queue.shift(); r !== undefined; r = queue.shift())
+      for (const to of s.config.rooms[r] ?? []) if (rooms.has(to) && !seen.has(to) && !isDoorBroken(s, r, to)) (seen.add(to), queue.push(to));
+    return seen.size === rooms.size;
+  };
+
+  it("breaks five doors by default", () => {
+    expect(DEFAULT_CONFIG.startBrokenDoors).toBe(5);
+  });
+
+  it("breaks startBrokenDoors distinct Daedalus doors, silently and unreported, without splitting the ship", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = createGame(makeSeats(4), DEFAULT_CONFIG, seed);
+      const broken = brokenAt(s);
+      expect(broken).toHaveLength(DEFAULT_CONFIG.startBrokenDoors);
+      for (const id of broken) expect(isDoor(s, id)).toBe(true);
+      expect(connected(s)).toBe(true);
+      expect(s.reports).toEqual([]);
+      expect(s.log.map((e) => e.key)).toEqual(["crewWakes"]);
+    }
+  });
+
+  it("is seeded: the same seed breaks the same doors, other seeds differ", () => {
+    const at = (seed: number) => brokenAt(createGame(makeSeats(4), DEFAULT_CONFIG, seed)).sort();
+    expect(at(7)).toEqual(at(7));
+    expect(new Set([1, 2, 3, 4, 5].map((seed) => at(seed).join())).size).toBeGreaterThan(1);
+  });
+
+  it("breaks them already in pre-selection", () => {
+    const s = createGame([], { ...DEFAULT_CONFIG, preselection: PRESELECTION }, 5);
+    expect(brokenAt(s)).toHaveLength(DEFAULT_CONFIG.startBrokenDoors);
+  });
+
+  it("stops short rather than split the ship", () => {
+    const s = createGame(makeSeats(4), { ...DEFAULT_CONFIG, startBrokenDoors: 1000 }, 3);
+    expect(connected(s)).toBe(true);
+    expect(brokenAt(s).length).toBeLessThan(allDoors(s.config.rooms).length);
+  });
+
+  it("breaks none when set to 0", () => {
+    expect(brokenAt(createGame(makeSeats(4), { ...DEFAULT_CONFIG, startBrokenDoors: 0 }, 3))).toEqual([]);
   });
 });

@@ -31,7 +31,7 @@ import { songAt } from "./jukebox.ts";
 import { jellyCycle, leakOxygen } from "./breakage.ts";
 import { spoilFood } from "./spoilage.ts";
 import { newProjectDeck } from "./projects.ts";
-import { doorsOf } from "./doors.ts";
+import { breakStartDoors, doorsOf } from "./doors.ts";
 import { fireCycle, ignitePending, isGardenProtected, isOnFire } from "./fire.ts";
 import { rabiesBite } from "./rabiesBite.ts";
 import { alertsFor, alertsInRoom, brokenDoors, doorsDetected, doorTouches, fireReported } from "./reports.ts";
@@ -279,6 +279,7 @@ export function createGame(
   for (const equipment of Object.values(state.equipment).flat()) {
     if (config.startBrokenEquipment.includes(equipment.type)) equipment.broken = true;
   }
+  breakStartDoors(state, streamFor(seed, "start-doors"));
   // Mush selection: the first rebel base calls now (owner, 2026-10-21); in pre-selection, `selectMush` does it.
   if (!preselection) {
     for (const p of state.players) if (p.role === "mush") p.convertedNotice = true; // their goal's pop-up, as `selectMush` gives

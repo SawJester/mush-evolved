@@ -1034,6 +1034,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   startInventory: [ITRACKIE_ITEM],
   // Owner, 2026-11-23 / 2026-11-26: the plasma shield emitter and the hydroponics center start the game broken, silently without a NERON breakdown announcement.
   startBrokenEquipment: ["PLASMA_SHIELD", "PLANT_CONTROLLER"],
+  // Owner, 2026-12-09: this many random doors start broken, silently and unreported, never splitting the ship (doors.ts `breakStartDoors`).
+  startBrokenDoors: 5,
   // The patrol ships' rooms have no doors and sit off the map (patrol.ts, docs/plans/archive/patrol.md answer 1).
   // So does the Icarus while away (expeditions.ts, docs/plans/archive/expedition.md phase 2).
   rooms: { ...(Object.fromEntries(SHIP_ROOMS.map((r) => [r.id, r.doors])) as Record<RoomId, RoomId[]>), ...patrolRooms(), [ICARUS_CRAFT]: [] },

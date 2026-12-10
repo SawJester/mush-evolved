@@ -7778,3 +7778,7 @@ Third follow-up: the phone portrait now crops around the art's centre (`object-p
 Correction: the previous follow-up was wrong. I had read the JPEG header's height and width in the wrong order and assumed the art was landscape (it is 210x300, portrait), so I concluded `object-position: center` would not change desktop. It did. Desktop is back to `top`; phones instead get a computed `object-position` (container-query width times 0.3926, the desktop centre's depth as a fraction of the desktop art width) so the crop is centred on the same point of the art as desktop's. Lesson: check image dimensions against the rendered result before claiming a change is a no-op.
 
 Also centred the inspect panel's carried-item row (`justify-content: center` on `.inspect-carried`'s grid).
+
+## 2026-12-09: Five doors broken at ship creation
+
+Owner asked for 5 randomly broken doors at the very start. Asked three questions first (rule skill): when (owner: at ship creation, so pre-selection too), which doors (owner: keep the ship connected), visibility (owner: silent and unreported). `breakStartDoors` in `doors.ts` shuffles every Daedalus door on its own seeded stream (`start-doors`, so no other roll shifts) and breaks them one by one, undoing any that splits the ship; the count is `config.startBrokenDoors`. Shared tests passed untouched because `QUIET_CONFIG` got the knob at 0; 15 server bot-goal tests that build on `DEFAULT_CONFIG` with their own routes failed until their configs set it to 0 too, as they already did for `startBrokenEquipment`.
