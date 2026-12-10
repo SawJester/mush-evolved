@@ -149,3 +149,8 @@ h2 {
 .status-red {
   filter: brightness(0.7) hue-rotate(-60deg) saturate(3);
 }
+
+/* A status icon in grayscale (statusIconClass): Bacteriophilia's symptoms switched off, its skill icon in gray. */
+.status-gray {
+  filter: grayscale(1);
+}

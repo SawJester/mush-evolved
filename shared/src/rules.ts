@@ -244,6 +244,8 @@ export function createGame(
     turrets: {},
     incidentPoints: 0,
     plantDiseaseCycle: null,
+    verminRoom: null,
+    verminCycle: null,
     apSpentToday: 0,
     doors: {},
     fires: [],

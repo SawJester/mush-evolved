@@ -6,6 +6,8 @@ import { EQUIPMENT_TYPES } from "../src/equipment.ts";
 import { TREE_POT_ITEM } from "../src/itemIds.ts";
 import { INCIDENT_IDS, incidentPointsForDay, type IncidentId } from "../src/incidents.ts";
 import { hasCamera } from "../src/log.ts";
+import { fireCycle } from "../src/fire.ts";
+import { INTRUDER, spawnHostile, VERMIN } from "../src/hostiles.ts";
 import { MODIFIERS } from "../src/modifiers.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import { turretCharges } from "../src/hunters.ts";
@@ -272,6 +274,73 @@ describe("incidents", () => {
     const after = nextCycle(s);
     expect(after.incidentPoints).toBe(21);
     expect(after.plantDiseaseCycle).toBeNull();
+  });
+
+  const vermin = (s: GameState) => s.hostiles.filter((h) => h.kind === "vermin");
+
+  it("vermin: cost 4, weight 8, 2 to 4 of them, after a Forest, Swamp or Predators sector, at most once every 4 cycles", () => {
+    const { catalog, vermin: rule } = DEFAULT_CONFIG.incidents;
+    expect([catalog.vermin, rule.count, rule.sectors, rule.cooldownCycles]).toEqual([{ cost: 4, weight: 8 }, [2, 4], ["FOREST", "SWAMP", "PREDATOR"], 4]);
+  });
+
+  it("vermin: struck at cycle N, it can't strike again until cycle N + 4", () => {
+    const { cooldownCycles } = DEFAULT_CONFIG.incidents.vermin;
+    let s = ship(only("vermin"));
+    s.verminRoom = ELSEWHERE;
+    s.incidentPoints = 20;
+    s = nextCycle(s);
+    const struck = s.verminCycle!;
+    expect([struck, vermin(s).length > 0]).toEqual([s.cycle, true]);
+    const before = vermin(s).length;
+    for (let i = 1; i < cooldownCycles; i++) {
+      s.verminRoom = ELSEWHERE;
+      s.incidentPoints = 20;
+      s = nextCycle(s);
+      expect([vermin(s).length, s.verminCycle]).toEqual([before, struck]);
+    }
+    s.verminRoom = ELSEWHERE;
+    s.incidentPoints = 20;
+    s = nextCycle(s);
+    expect(s.cycle - struck).toBe(cooldownCycles);
+    expect(s.verminCycle).toBe(s.cycle);
+  });
+
+  it("vermin: 2 to 4 in the room the expedition came back to, a public line there, bought once, then forgotten", () => {
+    const counts = new Set<number>();
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = ship(only("vermin"), seed);
+      s.verminRoom = ELSEWHERE;
+      s.incidentPoints = 20;
+      const after = nextCycle(s);
+      const spawned = vermin(after);
+      const { count } = after.config.incidents.vermin;
+      expect(spawned.length).toBeGreaterThanOrEqual(count[0]);
+      expect(spawned.length).toBeLessThanOrEqual(count[1]);
+      expect(spawned.every((h) => h.room === ELSEWHERE)).toBe(true);
+      counts.add(spawned.length);
+      expect(after.log.filter((e) => e.key === "verminArrived").map((e) => [e.room, e.params, e.visibleTo])).toEqual([[ELSEWHERE, { count: spawned.length }, "all"]]);
+      expect(after.incidentPoints).toBe(21 - after.config.incidents.catalog.vermin.cost);
+      expect(after.verminRoom).toBeNull();
+    }
+    expect([...counts].sort()).toEqual([2, 3, 4]);
+  });
+
+  it("vermin: never bought without an expedition back, and the chance lasts one cycle change even when not bought", () => {
+    const none = ship(only("vermin"));
+    none.incidentPoints = 20;
+    const after = nextCycle(none);
+    expect([vermin(after), after.incidentPoints]).toEqual([[], 21]);
+
+    const passedOver = ship(only("tremor"));
+    passedOver.verminRoom = ELSEWHERE;
+    const later = nextCycle(passedOver);
+    expect([vermin(later), later.verminRoom]).toEqual([[], null]);
+  });
+
+  it("vermin: where the incident would strike is never sent to anyone", () => {
+    const s = ship();
+    s.verminRoom = ELSEWHERE;
+    for (const p of s.players) expect(JSON.stringify(viewFor(s, p.id))).not.toContain("verminRoom");
   });
 
   it("oxygen leak and fuel leak break a tank, announced in global chat by equipment, never by room", () => {
@@ -543,6 +612,29 @@ describe("fire", () => {
     expect(player(after, "p0").hp).toBe(player(s, "p0").hp - s.config.fire.damage);
     expect(player(after, "p2").hp).toBe(player(s, "p2").hp);
     expect(after.fires).toEqual([HERE]);
+  });
+
+  it("burns hostiles like players (owner, 2026-12-09): each one present loses the same HP, one at that HP or less dies", () => {
+    const s = burning({ spreadChance: 0, breakChance: 0, hullChance: 0 });
+    const intruder = spawnHostile(s, INTRUDER, HERE);
+    const weak = spawnHostile(s, VERMIN, HERE);
+    weak.hp = s.config.fire.damage;
+    const safe = spawnHostile(s, VERMIN, ELSEWHERE);
+    const start = { intruder: intruder.hp, safe: safe.hp };
+    fireCycle(s);
+    const hp = (id: string) => s.hostiles.find((h) => h.id === id)?.hp;
+    expect([hp(intruder.id), hp(weak.id), hp(safe.id)]).toEqual([start.intruder - s.config.fire.damage, undefined, start.safe]);
+    expect(s.log.filter((e) => e.key === "hostileDied").map((e) => [e.room, e.params?.hostile])).toEqual([[HERE, VERMIN]]);
+  });
+
+  it("with only hostiles in the burning room, no burn line (owner, 2026-12-09: it is for players)", () => {
+    const s = burning({ spreadChance: 0, breakChance: 0, hullChance: 0 });
+    for (const p of s.players) p.room = ELSEWHERE;
+    const h = spawnHostile(s, INTRUDER, HERE);
+    const start = h.hp;
+    fireCycle(s);
+    expect(h.hp).toBe(start - s.config.fire.damage);
+    expect(s.log.filter((e) => e.key === "fireBurns")).toEqual([]);
   });
 
   it("also breaks the breakable items on the floor, destroys the consumable ones, and spares carried and unbreakable ones", () => {

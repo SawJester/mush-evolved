@@ -232,25 +232,82 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
         move: { cost: { ap: 1, mp: 0 } },
       },
       // Owner, 2026-12-06: the pirate acts like the intruder but fights with the weapons it holds. Its numbers copy the
-      // intruder's (placeholders); its names are a placeholder list.
+      // intruder's (placeholders) except its HP (owner, 2026-12-09: 10).
       pirate: {
-        hp: 14,
+        hp: 10,
         startAp: 8,
         maxAp: 12,
         apPerCycle: 1,
         startMp: 12,
         maxMp: 12,
         mpPerCycle: 1,
-        names: ["Steve", "Bob", "Jack", "Butch", "Xor", "G"],
+        // Owner, 2026-12-06 (the first six) and 2026-12-09 (the rest).
+        names: [
+          "Steven",
+          "Bob",
+          "Jack",
+          "Butch",
+          "Xor",
+          "G",
+          "Arthur",
+          "Argos",
+          "Baxter",
+          "Balquix",
+          "Cobalt",
+          "Celery",
+          "Dex",
+          "Dax",
+          "Euler",
+          "Entrax",
+          "Flynt",
+          "Fault",
+          "Graves",
+          "Gloom",
+          "Gold",
+          "Hollows",
+          "Hector",
+          "Iggy",
+          "Jollybeard",
+          "Krill",
+          "Lax",
+          "Logos",
+          "Malcolm",
+          "Malice",
+          "Nitro",
+          "Octo",
+          "Pepper",
+          "Pi",
+          "Quarters",
+          "Qu",
+          "Roaster",
+          "Red",
+          "Starlight",
+          "Splinters",
+          "Torm",
+          "Tricky",
+          "Uni",
+          "Underbite",
+          "Vin",
+          "Vengeance",
+          "Ward",
+          "Watch",
+          "Wiggles",
+          "X-Ray",
+          "Xylo",
+          "Yeller",
+          "Yield",
+          "Zorg",
+          "Zeta",
+        ],
         inventorySlots: 3,
         move: { cost: { ap: 1, mp: 0 } },
         // Owner, 2026-12-07: always guarding, for players only; Elusive still slips past (actions/guard.ts).
         guards: true,
-        // Owner, 2026-12-07: its starting weapon, drawn by weight; the Knife only from day 5, like the special hunters.
+        // Owner, 2026-12-07: its starting weapon, drawn by weight; the Knife only from day 10 (owner, 2026-12-09).
         startWeapons: [
           { item: "stun_stick", weight: 70, fromDay: 1 },
           { item: "stun_gun", weight: 30, fromDay: 1 },
-          { item: "knife", weight: 5, fromDay: 5 },
+          { item: "knife", weight: 5, fromDay: 10 },
         ],
         // Owner, 2026-12-06: a full pirate in a bay leaves aboard a pirate ship for 2 AP (hostiles/actions/depart.ts).
         depart: { cost: { ap: 2 } },
@@ -657,10 +714,10 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
       dice: { hp: 30, damage: [3, 6], hitChance: 0.6, actions: 3, armor: 1, cost: 30, weight: 1, fromDay: 10, maxPerWave: 1, follows: "never", countdown: null, boarding: null, debris: { count: [0, 2, 1, 1, 1], types: { metal_scraps: 2, space_capsule: 2, plastic_scraps: 1 } } },
       trax: { hp: 10, damage: [2, 3], hitChance: 0.5, actions: 1, armor: 0, cost: 20, weight: 2, fromDay: 5, maxPerWave: 2, follows: "all", countdown: null, boarding: null, debris: { count: [0, 2, 1, 1], types: { metal_scraps: 2, space_capsule: 1, plastic_scraps: 1 } } },
       // Pirate ship (owner, 2026-12-06): 6 hp, never shoots; 2 cycle changes after it arrives it puts 2 pirates aboard
-      // together in one of the four bays, then stays in the fight without boarding again. Not drawn in waves yet
-      // (weight 0): only tests and the Superkube's `spawnPirateShip` make one. Its follows and debris are Claude's
-      // placeholders (the asteroid's "never", the basic hunter's debris), not decided.
-      pirate_ship: { hp: 6, damage: [0, 0], hitChance: 1, actions: 0, armor: 0, cost: 0, weight: 0, fromDay: 1, maxPerWave: null, follows: "never", countdown: 2, boarding: { hostile: "pirate", count: 2, rooms: ["SPACESHIP_BAY_A", "SPACESHIP_BAY_AA", "SPACESHIP_BAY_B", "ICARUS"] }, debris: { count: [0, 2, 1], types: { metal_scraps: 2, space_capsule: 1, plastic_scraps: 1 } } },
+      // together in one of the four bays, then stays in the fight without boarding again. Drawn in waves from day 5,
+      // weight 2, cost 25, at most 1 a wave (owner, 2026-12-09). Its follows and debris are Claude's placeholders (the
+      // asteroid's "never", the basic hunter's debris), not decided.
+      pirate_ship: { hp: 6, damage: [0, 0], hitChance: 1, actions: 0, armor: 0, cost: 25, weight: 2, fromDay: 5, maxPerWave: 1, follows: "never", countdown: 2, boarding: { hostile: "pirate", count: 2, rooms: ["SPACESHIP_BAY_A", "SPACESHIP_BAY_AA", "SPACESHIP_BAY_B", "ICARUS"] }, debris: { count: [0, 2, 1], types: { metal_scraps: 2, space_capsule: 1, plastic_scraps: 1 } } },
     },
   },
   turrets: { cost: { ap: 1 }, chance: 0.3, failureMultiplier: 1.25, damage: [2, 4], charges: 4, rechargePerCycle: 1 },
@@ -710,6 +767,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
       equipment_breakdown: { cost: 3, weight: 3 },
       disease: { cost: 3, weight: 3 },
       plant_disease: { cost: 4, weight: 3 },
+      vermin: { cost: 4, weight: 8 },
     },
     tremor: { damage: [1, 3] },
     panicAttack: { morale: 3 },
@@ -717,6 +775,9 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     electricalOverload: { damage: 3 },
     // Owner, 2026-12-01: after it strikes at cycle N, it can next strike at cycle N + 8.
     plantDisease: { cooldownCycles: 8 },
+    // Owner, 2026-12-09: after an expedition that resolved a Forest, Swamp or Predators sector comes back, 2 to 4 vermin
+    // in the room it came back to. Cost 4, weight 8, and after it strikes at cycle N it can next strike at N + 4.
+    vermin: { count: [2, 4], sectors: ["FOREST", "SWAMP", "PREDATOR"], cooldownCycles: 4 },
   },
   // Owner, 2026-10-25: the original's FIRE_* numbers (Gameplay.hx, eMush's DifficultyConfigData.php).
   fire: { spreadChance: 0.3, maxSpreads: 2, breakChance: 0.3, hullChance: 0.2, hullDamage: [2, 4], damage: 2 },

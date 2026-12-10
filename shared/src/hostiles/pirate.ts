@@ -6,10 +6,11 @@
 //   3. a Knife (a melee weapon without charges);
 //   4. a Stun Stick with a charge left (a melee weapon with charges);
 //   5. a punch.
-// Within a step it picks at random among the weapons and targets. Its numbers copy the intruder's (placeholders).
+// Within a step it picks at random among the weapons and targets. Its numbers copy the intruder's (placeholders), except
+// its 10 HP (owner, 2026-12-09).
 //
-// It spawns holding one weapon drawn from its kind's `startWeapons`: Stun Stick 70, Stun Gun 30, and from day 5 the Knife 5
-// (owner, 2026-12-07; `pirateStartWeapon`). With nobody in its room it picks up one item from the floor a turn
+// It spawns holding one weapon drawn from its kind's `startWeapons`: Stun Stick 70, Stun Gun 30, and from day 10 the Knife 5
+// (owner, 2026-12-07, day 10 since 2026-12-09; `pirateStartWeapon`). With nobody in its room it picks up one item from the floor a turn
 // (`HOSTILE_TAKE`; its turn's action, before moving on), the one it wants most, by `PICKUP_ORDER`: weapons, Plastenite
 // Armor, Sniper Helmet, NCC Lens, other items, scraps, consumables; never the Hacker Kit, the Mad Kube, Schrodinger, a
 // support drone or a corpse. Full, it drops its lowest item to take a weapon, armor, helmet or lens, but never drops one of those four
@@ -132,12 +133,15 @@ export class Pirate extends HostileNpc {
   }
 
   /**
-   * Departing first, when it can (full, in a bay, a pirate ship out there; owner, 2026-12-06); else its best weapon (or
-   * fist) at a random player here; else, alone, the item it wants most; otherwise a random move.
+   * Departing first, when it can (full, in a bay, a pirate ship out there; owner, 2026-12-06); else out of a burning
+   * room (to a room not on fire if it can; owner, 2026-12-09); else its best weapon (or fist) at a random player here;
+   * else, alone, the item it wants most; otherwise a random move.
    */
   override choose(state: GameState, self: Readonly<HostileState>, options: readonly HostileOption[]): HostileOption | null {
     const depart = options.find((o) => o.data.type === "depart");
     if (depart) return depart;
+    const escapes = this.fireEscapes(state, self, options);
+    if (escapes.length > 0) return super.choose(state, self, escapes);
     const fights = best(state, self, options);
     if (fights.length > 0) return super.choose(state, self, fights);
     const takes = bestTakes(state, options);

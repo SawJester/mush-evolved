@@ -1507,6 +1507,9 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     incidentPoints: need(raw, "incidentPoints", t),
     // Plant disease incident (owner, 2026-12-01): a game stored before it has none on record.
     plantDiseaseCycle: added(raw, "plantDiseaseCycle", null),
+    // Vermin incident (owner, 2026-12-09): a game stored before it has no expedition on record.
+    verminRoom: added(raw, "verminRoom", null),
+    verminCycle: added(raw, "verminCycle", null),
     // Activity overload (#241): a game stored before it counts from 0 for the rest of the day.
     apSpentToday: added(raw, "apSpentToday", 0),
     // Doors (#330): every door working in a game stored before them.

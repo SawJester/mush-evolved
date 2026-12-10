@@ -100,6 +100,8 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   turrets: { reach: "room", test: "hunters.test.ts", note: "Every turret's charges, to the living in a turret room." },
   incidentPoints: { reach: "never", test: "leaks.test.ts", note: "The incident pool (#189): no one, no skill or role." },
   plantDiseaseCycle: { reach: "never", test: "leaks.test.ts", note: "The plant disease incident's cooldown (2026-12-01)." },
+  verminRoom: { reach: "never", test: "incidents.test.ts", note: "Where the vermin incident can strike: the bay an expedition came back to (2026-12-09)." },
+  verminCycle: { reach: "never", test: "incidents.test.ts", note: "The vermin incident's cooldown (2026-12-09)." },
   apSpentToday: { reach: "never", test: "leaks.test.ts", note: "The crew's AP spent today (#241), behind the activity overload." },
   pendingFires: { reach: "never", test: "leaks.test.ts", note: "Rooms a Pyromaniac set to ignite at the next cycle change (2026-11-03)." },
   deloggedRooms: { reach: "never", test: "defacer.test.ts", note: "Rooms a Defacer cleared this cycle (2026-11-22): only their public `delogged` notice shows it, to those in the room." },

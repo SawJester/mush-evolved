@@ -346,6 +346,10 @@ function returnExpedition(state: GameState): void {
   if (!back) recordShipStat(state, "expeditions_lost_or_stranded");
   deliver(state, away, report);
   state.expedition = null;
+  // Vermin incident (owner, 2026-12-09): a crew back from a Forest, Swamp or Predators sector it resolved may bring
+  // vermin to its bay at the next cycle change (incidents.ts).
+  const sectors: readonly string[] = state.config.incidents.vermin.sectors;
+  if (back && report.events.some((e) => sectors.includes(e.sector))) state.verminRoom = ship ? ship.bay : rules.room;
   // Back aboard the docked Icarus (owner, 2026-12-01): the crew stays boarded, so a member who went quiet still goes
   // on the next run, unless there can't be one (nothing left to explore, or the ship isn't orbiting).
   const stayAboard = !ship && canBoardAgain(state);

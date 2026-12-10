@@ -11,7 +11,7 @@ import { makeSeats, mustApply, nextCycle, player, testConfig } from "./support.t
 const base = testConfig();
 const ROOM = Object.keys(base.rooms).find((r) => base.rooms[r]!.length >= 2)!;
 const ELSEWHERE = Object.keys(base.rooms).find((r) => r !== ROOM && !base.rooms[ROOM]!.includes(r))!;
-const NAMES = ["Steve", "Bob", "Jack", "Butch", "Xor", "G"];
+const NAMES = ["Steven", "Bob", "Jack", "Butch", "Xor", "G", "Arthur", "Argos", "Baxter", "Balquix", "Cobalt", "Celery", "Dex", "Dax", "Euler", "Entrax", "Flynt", "Fault", "Graves", "Gloom", "Gold", "Hollows", "Hector", "Iggy", "Jollybeard", "Krill", "Lax", "Logos", "Malcolm", "Malice", "Nitro", "Octo", "Pepper", "Pi", "Quarters", "Qu", "Roaster", "Red", "Starlight", "Splinters", "Torm", "Tricky", "Uni", "Underbite", "Vin", "Vengeance", "Ward", "Watch", "Wiggles", "X-Ray", "Xylo", "Yeller", "Yield", "Zorg", "Zeta"];
 
 /** Every weapon always hits, with only its plain outcome (no crits, no fumbles). */
 const plainHits: DeepPartial<GameConfig> = {
@@ -67,11 +67,13 @@ function answer(s: GameState, id: string): { key: string; item: unknown } | unde
 }
 
 describe("pirates", () => {
-  it("pins its placeholder numbers and names: the intruder's, with names", () => {
-    const { names, depart, startWeapons: _startWeapons, guards: _guards, ...stats } = base.hostiles.kinds[PIRATE]!;
+  it("pins its numbers and names: 10 HP (owner, 2026-12-09), the rest the intruder's placeholders, with names", () => {
+    const { names, depart, startWeapons: _startWeapons, guards: _guards, hp, ...stats } = base.hostiles.kinds[PIRATE]!;
+    const { hp: _intruderHp, ...intruder } = base.hostiles.kinds[INTRUDER]!;
+    expect(hp).toBe(10);
     expect(names).toEqual(NAMES);
     expect(depart).toEqual({ cost: { ap: 2 } });
-    expect(stats).toEqual(base.hostiles.kinds[INTRUDER]);
+    expect(stats).toEqual(intruder);
   });
 
   it("spawns with a name from the list, one no living pirate has while any is free", () => {
@@ -219,11 +221,11 @@ describe("pirates", () => {
     }
     const drawn = (s: GameState) => hostileItems(s, spawnHostile(s, PIRATE, ROOM)).map((i) => [i.type, i.charges]);
 
-    it("pins the owner's weights: Stun Stick 70, Stun Gun 30, Knife 5 from day 5", () => {
+    it("pins the owner's weights: Stun Stick 70, Stun Gun 30, Knife 5 from day 10", () => {
       expect(base.hostiles.kinds[PIRATE]!.startWeapons).toEqual([
         { item: "stun_stick", weight: 70, fromDay: 1 },
         { item: "stun_gun", weight: 30, fromDay: 1 },
-        { item: "knife", weight: 5, fromDay: 5 },
+        { item: "knife", weight: 5, fromDay: 10 },
       ]);
     });
 
@@ -235,12 +237,12 @@ describe("pirates", () => {
     });
 
     it("draws the Knife only once its day has come", () => {
-      const knifeFirst = [{ item: "knife" as const, weight: 1, fromDay: 5 }, { item: "stun_stick" as const, weight: 0.000001, fromDay: 1 }];
-      expect(drawn(onDay(4, knifeFirst))[0]![0]).toBe("stun_stick");
-      expect(drawn(onDay(5, knifeFirst))[0]![0]).toBe("knife");
+      const knifeFirst = [{ item: "knife" as const, weight: 1, fromDay: 10 }, { item: "stun_stick" as const, weight: 0.000001, fromDay: 1 }];
+      expect(drawn(onDay(9, knifeFirst))[0]![0]).toBe("stun_stick");
+      expect(drawn(onDay(10, knifeFirst))[0]![0]).toBe("knife");
     });
 
-    it("draws all three in proportion over many spawns from day 5, none of them the Knife before", () => {
+    it("draws all three in proportion over many spawns from day 10, none of them the Knife before", () => {
       const count = (day: number) => {
         const s = onDay(day);
         const tally: Record<string, number> = {};
@@ -250,10 +252,10 @@ describe("pirates", () => {
         }
         return tally;
       };
-      const early = count(4);
+      const early = count(9);
       expect(early.knife).toBeUndefined();
       expect(early.stun_stick! / 2000).toBeCloseTo(0.7, 1);
-      const late = count(5);
+      const late = count(10);
       expect(late.knife! / 2000).toBeCloseTo(5 / 105, 1);
       expect(late.stun_gun! / 2000).toBeCloseTo(30 / 105, 1);
     });
@@ -463,3 +465,41 @@ describe("departing aboard a pirate ship (owner, 2026-12-06)", () => {
     expect(nextCycle(s).hunters.list.map((h) => [h.type, h.countdown])).toEqual([["pirate_ship", 1]]);
   });
 });
+
+describe("pirates in a fire (owner, 2026-12-09)", () => {
+  const act = (s: GameState, id: string) => hostileKinds()[PIRATE]!.turn(s, id);
+
+  it("moves out before fighting, to a room not on fire when there is one", () => {
+    const { s, id } = ship();
+    arm(s, id, "knife");
+    const [first] = s.config.rooms[ROOM]!;
+    s.fires = [ROOM, first!];
+    act(s, id);
+    const room = pirate(s, id)!.room;
+    expect(room).not.toBe(ROOM);
+    expect(s.fires).not.toContain(room);
+    expect([player(s, "p0").hp, player(s, "p1").hp]).toEqual([99, 99]);
+  });
+
+  it("unable to move (held by a guardian, having spawned here), it acts as usual: it fights", () => {
+    const { s, id } = ship();
+    arm(s, id, "knife");
+    player(s, "p1").statuses.push("guardian");
+    s.fires = [ROOM];
+    act(s, id);
+    expect(pirate(s, id)!.room).toBe(ROOM);
+    expect(s.log.some((e) => e.params?.hostile === PIRATE && e.key.startsWith("hostileAttack"))).toBe(true);
+  });
+
+  it("in a burning bay, departing still comes first", () => {
+    const { s, id } = ship();
+    pirate(s, id)!.room = "SPACESHIP_BAY_B";
+    for (let i = 0; i < 3; i++) arm(s, id, "knife");
+    s.hunters.list.push(newHunter(s, "pirate_ship"));
+    s.fires = ["SPACESHIP_BAY_B"];
+    act(s, id);
+    expect(pirate(s, id)).toBeUndefined();
+    expect(s.log.some((e) => e.key === "hostileDeparted")).toBe(true);
+  });
+});
+
