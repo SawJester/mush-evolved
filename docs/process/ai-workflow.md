@@ -7755,6 +7755,20 @@ Owner asked for the `hidden_symptoms` status icon to be grayscale in the status 
 - **What worked:** a shared `fireEscapes` on the `HostileNpc` base class, called first in the vermin's and pirate's `choose`. Fire damage goes through `damageHostile`, the one path to a hostile's death. Neither needed a new action or state field.
 - **Correction:** two tests first blocked the move by zeroing AP/MP, but a hostile's turn regains 1 of each before acting. They now use a guardian in the room, which holds a spawned hostile in place.
 
+### 2026-12-09: Inspect portrait margins and height cap
+
+Owner asked for the status column to sit at the same top/left margin as the skill slots' top/right, and for a character's portrait to be clipped to the height of the four skill slots with equal top, bottom and right margins. Done in CSS only: slot size, book-slot gap and margin became custom properties on `.inspect-figure-art` (phones override them in `responsive.css`), and `.inspect-art` gets a `max-height` computed from them with `object-fit: cover; object-position: top` so the bottom of the art is cropped rather than the portrait shrinking. Not checked in a browser (the `play` skill is manual-only); `verify:web` passed.
+
+Follow-up the same day: on phones the 300x212 art in the narrow target column came out shorter than the slot stack, so the cap did nothing there. Switched `max-height` to a fixed `height` (with `object-fit: cover`, so a narrow column crops the sides instead), and the status column now runs to the same bottom margin (`max-height: calc(100% - 2 * margin)` instead of `100% - 3rem`). `npm run screenshot` failed at the ship picker (`.pod-character` timeout, unrelated), so this was reasoned from the art size rather than seen.
+
+Second follow-up: on phones a character's portrait now spans the inspect panel's full width with the actions underneath (`.inspect-body:has(.inspect-figure-art .inspect-art)` switches to a column). Equipment and items keep the side-by-side layout. Not seen in a browser.
+
 ### 2026-12-09: Rejuvenation renamed (Verdoiement / Verdidermis / Viscous Oozing)
 
 The owner asked why the disease was "Rejuvenation" / "Rajeunissement". The original's `disease.json` has it as `FLUO_CREEP`, "Verdoiement" (pulsating green glow, bad sleep). eMush keeps that in fr and calls it "Verdidermis" in es, but "Rejuvenation" in en. Our fr and es names had been translated back from the English instead of taken from eMush's translation files. Fixed fr/es to eMush's names; the owner chose "Viscous Oozing" for en. The code key stays `rejuvenation_disease`. Lesson: when translating a game term, take it from eMush's xlf files (`npm run emush -- find "<target>..."`), never translate it back from the English.
+
+Third follow-up: the phone portrait now crops around the art's centre (`object-position: center`) so it shows the same centre as desktop. On desktop the 15rem panel renders the 300x212 art at about the slot stack's height anyway, so cover crops only its sides there and the change is a no-op.
+
+Correction: the previous follow-up was wrong. I had read the JPEG header's height and width in the wrong order and assumed the art was landscape (it is 210x300, portrait), so I concluded `object-position: center` would not change desktop. It did. Desktop is back to `top`; phones instead get a computed `object-position` (container-query width times 0.3926, the desktop centre's depth as a fraction of the desktop art width) so the crop is centred on the same point of the art as desktop's. Lesson: check image dimensions against the rendered result before claiming a change is a no-op.
+
+Also centred the inspect panel's carried-item row (`justify-content: center` on `.inspect-carried`'s grid).

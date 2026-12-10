@@ -150,8 +150,21 @@
 }
 
 /* Skill slots, status effects, and the name chip are overlaid on the portrait, so they hang off `.inspect-figure-art`. */
+/* The slot size and the margin are tokens here so the portrait's height cap (below) follows them; phones shrink the
+   slots in responsive.css. */
 .inspect-figure-art {
   position: relative;
+  --skill-slot: 2.25rem;
+  --skill-book-gap: 4px;
+  --figure-margin: 0.3rem;
+}
+/* A character's portrait is exactly as tall as the four skill slots (three picked plus the book) with the same margin
+   above and below them as on their right; the rest of the art is clipped from the bottom. Phones crop it around the
+   same centre point instead (responsive.css). */
+.inspect-figure-art .inspect-art {
+  height: calc(2 * var(--figure-margin) + 4 * var(--skill-slot) + 3 * 4px + var(--skill-book-gap));
+  object-fit: cover;
+  object-position: top;
 }
 .inspect-figure {
   width: fit-content;
@@ -160,20 +173,21 @@
 }
 .skill-slots {
   position: absolute;
-  top: 0.3rem;
-  right: 0.3rem;
+  top: var(--figure-margin);
+  right: var(--figure-margin);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
 }
-/* Status effects down the portrait's upper-left edge, mirroring the skill slots on the right; a long list wraps into a second column. */
+/* Status effects down the portrait's left edge, mirroring the skill slots on the right (the same top, side and bottom
+   margin); a long list wraps into a second column. */
 .inspect-figure-art .status-icons {
   position: absolute;
-  top: 0.9rem;
-  left: 0.3rem;
+  top: var(--figure-margin);
+  left: var(--figure-margin);
   flex-direction: column;
-  max-height: calc(100% - 3rem);
+  max-height: calc(100% - 2 * var(--figure-margin));
   margin: 0;
 }
 .skill-slots ul {
@@ -188,8 +202,8 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--skill-slot, 2.25rem);
+  height: var(--skill-slot, 2.25rem);
   margin: 0;
   padding: 0;
   background: rgb(10 20 45 / 0.8);
@@ -224,7 +238,7 @@
 }
 /* The fourth slot, filled only by a skill book: set apart from the three picked ones. */
 .skill-slot-book {
-  margin-top: 4px;
+  margin-top: var(--skill-book-gap, 4px);
 }
 .skill-slot-book .skill-slot {
   border-style: dashed;
@@ -618,7 +632,7 @@
 }
 
 /* Your carried items, always at the panel's bottom under a divider (InspectPanel's CarriedRow). One column per slot,
-   each at most a full tile: narrow panels shrink the tiles rather than wrap them. Each slot is a size container, so
+   each at most a full tile and centred in the panel: narrow panels shrink the tiles rather than wrap them. Each slot is a size container, so
    its face (sized off --tile) follows the column's width. */
 .inspect-carried {
   flex: none;
@@ -628,6 +642,7 @@
   border-top: 1px solid var(--panel-rim);
   display: grid;
   grid-template-columns: repeat(var(--slots), minmax(0, 4.75rem));
+  justify-content: center;
   gap: 6px;
 }
 .inspect-carried-slot {
