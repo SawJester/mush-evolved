@@ -7759,6 +7759,12 @@ Owner asked for the `hidden_symptoms` status icon to be grayscale in the status 
 
 Owner asked for the status column to sit at the same top/left margin as the skill slots' top/right, and for a character's portrait to be clipped to the height of the four skill slots with equal top, bottom and right margins. Done in CSS only: slot size, book-slot gap and margin became custom properties on `.inspect-figure-art` (phones override them in `responsive.css`), and `.inspect-art` gets a `max-height` computed from them with `object-fit: cover; object-position: top` so the bottom of the art is cropped rather than the portrait shrinking. Not checked in a browser (the `play` skill is manual-only); `verify:web` passed.
 
+### 2026-12-09: Tracker panel planned (#672)
+
+Owner asked how hard it would be to move the feature trackers out of the iTrackie into a panel like the notes panel, then decided the design and asked for issues only, no code. Filed epic #672 with stories #673 (the panel), #674 (terminal screens as read-only trackers), #675 (an Astrophysics entry per orbited planet, shown as planet cards) and #676 (expedition reports auto-published under their planet; Expeditions stops being a feature).
+- **What worked:** reading `readChannels` before proposing gating showed that "the same as global chat" is already a single check (`view.readChannels` includes `"global"`), covering the Rebel Blaster, the Luyten-Ceti probes and the dead.
+- **Correction:** the first plan split Astrophysics and Expeditions awkwardly (a list in the panel opening threads in the iTrackie); the owner replaced that with merging Expeditions into Astrophysics. The issue for that merge (#676) leaves open what publishing a report exposes (`lostAt`, timing) instead of guessing.
+
 Follow-up the same day: on phones the 300x212 art in the narrow target column came out shorter than the slot stack, so the cap did nothing there. Switched `max-height` to a fixed `height` (with `object-fit: cover`, so a narrow column crops the sides instead), and the status column now runs to the same bottom margin (`max-height: calc(100% - 2 * margin)` instead of `100% - 3rem`). `npm run screenshot` failed at the ship picker (`.pod-character` timeout, unrelated), so this was reasoned from the art size rather than seen.
 
 Second follow-up: on phones a character's portrait now spans the inspect panel's full width with the actions underneath (`.inspect-body:has(.inspect-figure-art .inspect-art)` switches to a column). Equipment and items keep the side-by-side layout. Not seen in a browser.
