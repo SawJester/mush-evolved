@@ -1343,6 +1343,58 @@
     "triumph": "Triomphe",
     "highlightCount": "{{label}} ×{{n}}"
   },
+  "sanctions": {
+    "title": "Vos sanctions",
+    "link": "Voir vos sanctions",
+    "loading": "Chargement de vos sanctions…",
+    "error": "Impossible de charger vos sanctions.",
+    "retry": "Réessayer",
+    "signedOut": "Connectez-vous pour voir vos sanctions.",
+    "empty": "Vous n'avez aucune sanction.",
+    "kinds": {
+      "warning": "Avertissement",
+      "inactivity_warning": "Avertissement d'inactivité",
+      "name_reset": "Nom réinitialisé",
+      "game_ban": "Bannissement des parties",
+      "site_ban": "Bannissement du site",
+      "kick": "Retrait d'une partie"
+    },
+    "rules": {
+      "people": "Comportement envers les autres joueurs",
+      "fairness": "Jeu équitable",
+      "pace": "Rythme de la partie"
+    },
+    "rule": "Règle : {{rule}}",
+    "reason": "Motif : {{reason}}",
+    "issued": "Date : {{time}}",
+    "status": {
+      "active": "Sanction en vigueur jusqu'au {{time}}",
+      "permanent": "Sanction permanente",
+      "ended": "Sanction terminée le {{time}}",
+      "revoked": "Sanction levée le {{time}}",
+      "acknowledged": "Vous en avez pris connaissance le {{time}}",
+      "unacknowledged": "Vous n'en avez pas encore pris connaissance"
+    },
+    "resetName": "Votre nom a été changé en {{name}}.",
+    "kicked": "Votre place dans une partie vous a été retirée.",
+    "siteBan": {
+      "heading": "Votre compte est banni du site.",
+      "body": "Vous ne pouvez ni rejoindre ni reprendre un vaisseau, ni changer de nom. Vous pouvez toujours consulter le site et vos sanctions."
+    },
+    "gameBan": {
+      "heading": "Votre compte est banni des parties multijoueur.",
+      "body": "Vous ne pouvez pas rejoindre un nouveau vaisseau. Vous pouvez toujours reprendre le vaisseau à bord duquel vous êtes."
+    },
+    "until": "Jusqu'au {{time}}.",
+    "permanentBan": "Ce bannissement est permanent.",
+    "gate": {
+      "heading": "Avant de jouer",
+      "intro": "Prenez connaissance de chaque avertissement ci-dessous avant de rejoindre ou de reprendre un vaisseau.",
+      "acknowledge": "J'en ai pris connaissance",
+      "failed": "Impossible d'enregistrer. Réessayez."
+    },
+    "renameBanned": "Votre compte est banni du site : vous ne pouvez pas changer de nom."
+  },
   "games": {
     "title": "Parties terminées",
     "lobbyLink": "Parties terminées",

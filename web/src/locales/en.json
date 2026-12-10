@@ -1322,6 +1322,58 @@
     "triumph": "Triumph",
     "highlightCount": "{{label}} ×{{n}}"
   },
+  "sanctions": {
+    "title": "Your sanctions",
+    "link": "See your sanctions",
+    "loading": "Loading your sanctions…",
+    "error": "Your sanctions couldn't be loaded.",
+    "retry": "Try again",
+    "signedOut": "Sign in to see your sanctions.",
+    "empty": "You have no sanctions.",
+    "kinds": {
+      "warning": "Warning",
+      "inactivity_warning": "Inactivity warning",
+      "name_reset": "Name reset",
+      "game_ban": "Game ban",
+      "site_ban": "Site ban",
+      "kick": "Removed from a game"
+    },
+    "rules": {
+      "people": "Conduct toward other players",
+      "fairness": "Fair play",
+      "pace": "Pace of the game"
+    },
+    "rule": "Rule: {{rule}}",
+    "reason": "Reason: {{reason}}",
+    "issued": "Date: {{time}}",
+    "status": {
+      "active": "In force until {{time}}",
+      "permanent": "Permanent",
+      "ended": "Ended {{time}}",
+      "revoked": "Lifted {{time}}",
+      "acknowledged": "Acknowledged {{time}}",
+      "unacknowledged": "Not acknowledged yet"
+    },
+    "resetName": "Your name was changed to {{name}}.",
+    "kicked": "You were removed from a game.",
+    "siteBan": {
+      "heading": "Your account is banned from the site.",
+      "body": "You can't join or resume a ship or change your name. You can still read the site and your sanctions."
+    },
+    "gameBan": {
+      "heading": "Your account is banned from multiplayer games.",
+      "body": "You can't join a new ship. You can still resume a ship you're aboard."
+    },
+    "until": "Until {{time}}.",
+    "permanentBan": "This ban is permanent.",
+    "gate": {
+      "heading": "Before you play",
+      "intro": "Acknowledge each warning below before you join or resume a ship.",
+      "acknowledge": "Acknowledge",
+      "failed": "That couldn't be saved. Try again."
+    },
+    "renameBanned": "Your account is banned from the site, so you can't change your name."
+  },
   "games": {
     "title": "Finished games",
     "lobbyLink": "Finished games",

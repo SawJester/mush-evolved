@@ -1343,6 +1343,58 @@
     "triumph": "Triunfo",
     "highlightCount": "{{label}} ×{{n}}"
   },
+  "sanctions": {
+    "title": "Tus sanciones",
+    "link": "Ver tus sanciones",
+    "loading": "Cargando tus sanciones…",
+    "error": "No se han podido cargar tus sanciones.",
+    "retry": "Reintentar",
+    "signedOut": "Inicia sesión para ver tus sanciones.",
+    "empty": "No tienes sanciones.",
+    "kinds": {
+      "warning": "Advertencia",
+      "inactivity_warning": "Advertencia por inactividad",
+      "name_reset": "Nombre restablecido",
+      "game_ban": "Bloqueo en las partidas",
+      "site_ban": "Bloqueo en el sitio",
+      "kick": "Expulsión de una partida"
+    },
+    "rules": {
+      "people": "Trato a los demás jugadores",
+      "fairness": "Juego limpio",
+      "pace": "Ritmo de la partida"
+    },
+    "rule": "Regla: {{rule}}",
+    "reason": "Motivo: {{reason}}",
+    "issued": "Fecha: {{time}}",
+    "status": {
+      "active": "Sanción vigente hasta el {{time}}",
+      "permanent": "Sanción permanente",
+      "ended": "Sanción terminada el {{time}}",
+      "revoked": "Sanción levantada el {{time}}",
+      "acknowledged": "Confirmaste su lectura el {{time}}",
+      "unacknowledged": "Aún no has confirmado su lectura"
+    },
+    "resetName": "Tu nombre se cambió a {{name}}.",
+    "kicked": "Se te retiró de una partida.",
+    "siteBan": {
+      "heading": "Tu cuenta está bloqueada en el sitio.",
+      "body": "No puedes unirte a una nave ni reanudarla, ni cambiar de nombre. Aún puedes consultar el sitio y tus sanciones."
+    },
+    "gameBan": {
+      "heading": "Tu cuenta está bloqueada en las partidas multijugador.",
+      "body": "No puedes unirte a una nave nueva. Aún puedes reanudar la nave en la que estás."
+    },
+    "until": "Hasta el {{time}}.",
+    "permanentBan": "Este bloqueo es permanente.",
+    "gate": {
+      "heading": "Antes de jugar",
+      "intro": "Confirma que has leído cada advertencia antes de unirte a una nave o reanudarla.",
+      "acknowledge": "La he leído",
+      "failed": "No se ha podido guardar. Inténtalo de nuevo."
+    },
+    "renameBanned": "Tu cuenta está bloqueada en el sitio, así que no puedes cambiar de nombre."
+  },
   "games": {
     "title": "Partidas terminadas",
     "lobbyLink": "Partidas terminadas",

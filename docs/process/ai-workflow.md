@@ -7754,3 +7754,9 @@ Owner asked for the `hidden_symptoms` status icon to be grayscale in the status 
 - **Decision (owner):** fire damages hostiles like players, and vermin and pirates always move out of a burning room first. In one question round the owner chose: flee to a room without fire when there is one, a pirate's departure still comes first, usual behaviour when it can't move, and the burn line stays for players only.
 - **What worked:** a shared `fireEscapes` on the `HostileNpc` base class, called first in the vermin's and pirate's `choose`. Fire damage goes through `damageHostile`, the one path to a hostile's death. Neither needed a new action or state field.
 - **Correction:** two tests first blocked the move by zeroing AP/MP, but a hostile's turn regains 1 of each before acting. They now use a guardian in the room, which holds a spawned hostile in place.
+
+## 2026-12-09: Sanctions 4, player standing banners, warning gate and /sanctions page (#661)
+
+- Built client-only on #659's API: `web/src/sanctions/` (`StandingBanner`, `WarningGate`, lazy `/sanctions` page), wired into the lobby's ship step, `SitePageHeader` and `AccountDetails`. Ships are shown disabled under a ban (the project prefers disabled over hidden), Resume only under a site ban; the gate replaces the multiplayer ships and Resume while warnings are pending, single player stays (the Matchmaker never refuses it). Matchmaker standing refusals now send the player back to the ship list, which refreshes `/api/me` and so shows the banner or gate.
+- Scope cut: the issue asks to link sanction notices from the notification list, but that list is #665 and not built, so the link and the `notifications.*` strings wait for it. No setup-voting UI exists yet, so nothing to disable there.
+- Rule "numbers" are still #658's placeholder codes; the page shows a translated name per code and an unknown code as stored. fr/es strings are drafts.
