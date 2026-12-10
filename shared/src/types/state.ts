@@ -18,7 +18,7 @@ import type { RelayPool, RelayStreak, ResearchPool } from "../relay.ts";
 import type { RngState } from "../rng.ts";
 import type { TitleId } from "../titles.ts";
 import type { ItemState, LogEntry, PlayerId, RoomId } from "../types.ts";
-import type { Announcement, ChannelId, ChatMark, ChatMessage, ChatOutbox, ChatThread, PrivateChannel, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlantStatus, SharedReport } from "./chat.ts";
+import type { Announcement, ChannelId, ChatMark, ChatMessage, ChatOutbox, ChatThread, PrivateChannel, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlantStatus } from "./chat.ts";
 import type { DeepReadonly, Equipment, ExpeditionEventKind, GameConfig } from "./config.ts";
 import type { Plan } from "./plan.ts";
 import type { PlayerState, ShipStatId } from "./player.ts";
@@ -189,9 +189,6 @@ export interface GameCore {
    */
   expeditions: ExpeditionReport[];
   nextExpeditionId: number;
-  /** Expedition reports shared in the Expeditions feature (sharedReports.ts), oldest first. `report` is never sent. */
-  sharedReports: SharedReportState[];
-  nextSharedReportId: number;
   /** Latest greenhouse plant status shared from the Hydroponics center (sharedPlants.ts), pinned in the Botany feature. */
   sharedPlants: SharedPlantStatus | null;
   /** Latest PILGRED repair progress shared from the PILGRED terminal (sharedPilgred.ts), pinned in the PILGRED feature. */
@@ -403,14 +400,14 @@ export interface Hunter {
   loot?: SpaceDebris[];
 }
 
-/** A shared planet's entry, with the id of the finder's planet it came from (never sent: it ties entries to planets). */
+/**
+ * A shared planet's entry, with the id of the finder's planet it came from (never sent: it ties entries to planets), and
+ * the reports of the expeditions that explored it (`ExpeditionReport.id`), published when each ended, oldest first
+ * (owner, 2026-12-09, #676). Readers get their contents (`SharedPlanetView.reports`).
+ */
 export interface SharedPlanetState extends SharedPlanet {
   planet: string;
-}
-
-/** A shared report's entry, with the id of the report it came from (never sent: only its members know which it is). */
-export interface SharedReportState extends SharedReport {
-  report: string;
+  reports: string[];
 }
 
 /** One sector's event in an expedition report. `sector` is a planet tag, or LANDING. */

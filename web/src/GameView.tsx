@@ -454,7 +454,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             ) : turret ? (
               <TurretCockpit terminal={turret} view={view} layout={layout} onAction={act} onLeave={() => setTerminalId(null)} />
             ) : isLostPlace(you.room) ? (
-              <LostPanel view={view} onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })} />
+              <LostPanel view={view} />
             ) : inIcarus ? (
               <IcarusPanel
                 view={view}
@@ -464,7 +464,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onAction={act}
                 planet={orbitImage(view.navigation.orbitPicture)}
                 leave={leaveIcarus}
-                onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })}
               />
             ) : layout ? (
               <LeavingIsoRoom
@@ -626,7 +625,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onChat={chat}
           onCreateThread={(name, from, text) => request({ type: "createThread", name, ...(from !== undefined && { from }), ...(text?.trim() && { text }) })}
           onToggle={(channel, seq, line) => noticeFailure(request({ type: "toggleCheckbox", channel, seq, line }, { reuse: false }))}
-          onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })}
           channels={
             readOnly
               ? undefined

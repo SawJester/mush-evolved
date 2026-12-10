@@ -3,7 +3,7 @@ import { hasBotSkill } from "../duties.ts";
 import { roomsHolding } from "../itemShare.ts";
 import { activeSharedPlanet } from "../planetShare.ts";
 import { EXPEDITIONS_OVER_LACKS, expeditionsOver } from "../expeditionShare.ts";
-import { orbitExplored } from "../reportShare.ts";
+import { orbitExplored } from "../explored.ts";
 import { act, canAfford, find, goTo, grounded, nearest, offered } from "./blocks.ts";
 import type { BotMemory, Goal, GoalDef, GoalStep } from "./types.ts";
 
@@ -15,7 +15,7 @@ const openExpeditionPlan = (view: PlayerView) =>
   view.plans.find((p) => p.purpose === "expedition" && p.status === "open");
 
 /** Whether sectors may be left to explore: not known to be all explored (`orbitExplored`, `expeditionsOver`). */
-const hasKnownUnexplored = (view: PlayerView, memory: BotMemory): boolean => orbitExplored(view, memory) !== true && !expeditionsOver(view, memory);
+const hasKnownUnexplored = (view: PlayerView, memory: BotMemory): boolean => orbitExplored(view) !== true && !expeditionsOver(view, memory);
 
 /** Board or Take off as offered, leaving out the ones shown disabled because no expedition can launch (owner, 2026-11-19) or this bot can't launch it (grounded, locked out, no spacesuit). */
 const launchOffers = (view: PlayerView, type: "board_icarus" | "icarus_takeoff") =>

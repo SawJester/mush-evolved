@@ -57,13 +57,13 @@ describe("sharing planets", () => {
     const s = shared();
     const day = dayOf(s);
     expect(s.sharedPlanets).toEqual([
-      { id: "sp-1", planet: "planet-a", name: "Name-planet-a", sectors: ["FOREST"], text: "North, 3: forest", by: "p1", ...day, stale: false },
-      { id: "sp-2", planet: "planet-b", name: "Name-planet-b", sectors: [null], text: "East, 5", by: "p2", ...day, stale: false },
+      { id: "sp-1", planet: "planet-a", name: "Name-planet-a", sectors: ["FOREST"], text: "North, 3: forest", by: "p1", ...day, stale: false, reports: [] },
+      { id: "sp-2", planet: "planet-b", name: "Name-planet-b", sectors: [null], text: "East, 5", by: "p2", ...day, stale: false, reports: [] },
     ]);
     const view = viewFor(s, "p3");
     expect(view.sharedPlanets).toEqual([
-      { id: "sp-1", name: "Name-planet-a", sectors: ["FOREST"], text: "North, 3: forest", by: "p1", ...day, stale: false },
-      { id: "sp-2", name: "Name-planet-b", sectors: [null], text: "East, 5", by: "p2", ...day, stale: false },
+      { id: "sp-1", name: "Name-planet-a", sectors: ["FOREST"], text: "North, 3: forest", by: "p1", ...day, stale: false, reports: [] },
+      { id: "sp-2", name: "Name-planet-b", sectors: [null], text: "East, 5", by: "p2", ...day, stale: false, reports: [] },
     ]);
     // Which planet an entry came from never goes out, not even to its finder (the name is the planet's own, not its id).
     for (const id of ["p0", "p1", "p2", "p3"]) expect(JSON.stringify(viewFor(s, id).sharedPlanets)).not.toMatch(/"planet-|:"planet-/);
@@ -195,10 +195,10 @@ describe("sharing planets", () => {
     const orbiting = nextCycle(must(applyAction(s, "p0", travel)));
     expect(orbiting.navigation.orbit).toBe("planet-b");
     const day = dayOf(orbiting);
-    expect(orbiting.sharedPlanets).toEqual([{ id: "sp-1", planet: "planet-b", name: "Name-planet-b", sectors: [null, null], text: "", by: null, ...day, stale: false }]);
+    expect(orbiting.sharedPlanets).toEqual([{ id: "sp-1", planet: "planet-b", name: "Name-planet-b", sectors: [null, null], text: "", by: null, ...day, stale: false, reports: [] }]);
     expect(orbiting.chat.filter((m) => m.channel === "sp-1").map((m) => m.system)).toEqual([{ key: "planetOrbited" }]);
     // Readers of the feature see it, without the planet's id or its finder; others don't.
-    expect(viewFor(orbiting, "p3").sharedPlanets).toEqual([{ id: "sp-1", name: "Name-planet-b", sectors: [null, null], text: "", by: null, ...day, stale: false }]);
+    expect(viewFor(orbiting, "p3").sharedPlanets).toEqual([{ id: "sp-1", name: "Name-planet-b", sectors: [null, null], text: "", by: null, ...day, stale: false, reports: [] }]);
     expect(JSON.stringify(viewFor(orbiting, "p3").sharedPlanets)).not.toMatch(/"planet-b"|FOREST|OXYGEN|"p2"/);
     expect(viewFor(orbiting, "p3").navigation.orbitShared).toBe("sp-1");
     const mine = viewFor(orbiting, "p3").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
@@ -227,7 +227,7 @@ describe("sharing planets", () => {
     expect(s.sharedPlanets[0]).toMatchObject({ id: "sp-1", by: null, text: "" });
     s = must(sendChat(s, "p3", "sp-1", "Who found this?"));
     s = must(sharePlanet(s, "p1", "planet-a", ["FOREST"], "Mine"));
-    expect(s.sharedPlanets).toEqual([{ id: "sp-1", planet: "planet-a", name: "Name-planet-a", sectors: ["FOREST"], text: "Mine", by: "p1", ...dayOf(s), stale: false }]);
+    expect(s.sharedPlanets).toEqual([{ id: "sp-1", planet: "planet-a", name: "Name-planet-a", sectors: ["FOREST"], text: "Mine", by: "p1", ...dayOf(s), stale: false, reports: [] }]);
     expect(s.chat.filter((m) => m.channel === "sp-1").map((m) => m.system?.key ?? m.text)).toEqual(["planetOrbited", "Who found this?", "planetShared"]);
   });
 

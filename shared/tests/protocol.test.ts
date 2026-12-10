@@ -197,7 +197,7 @@ describe("parseGameMessage: message-level wire table (#107)", () => {
 
 describe("chat wire parser (#107)", () => {
   it("parses valid chat messages across all channel kinds, dropping extra fields including spoofed system/from/announcement", () => {
-    for (const channel of ["global", "mush", "graveyard", "pc-1", "th-1", "sp-1", "sr-1"]) {
+    for (const channel of ["global", "mush", "graveyard", "pc-1", "th-1", "sp-1"]) {
       expect(
         parse({
           type: "chat",
@@ -440,19 +440,16 @@ describe("createThread wire parser (#107)", () => {
   });
 });
 
-describe("sharePlanet and shareReport wire parser (#107)", () => {
-  it("parses valid sharePlanet and shareReport, dropping extra fields", () => {
+describe("sharePlanet wire parser (#107)", () => {
+  it("parses a valid sharePlanet, dropping extra fields", () => {
     expect(parse({ type: "sharePlanet", planet: "pl1", sectors: [null], text: "info", extra: 1 })).toEqual({
       type: "sharePlanet",
       planet: "pl1",
       sectors: [null],
       text: "info",
     });
-    expect(parse({ type: "shareReport", report: "rep1", text: "info", extra: 1 })).toEqual({
-      type: "shareReport",
-      report: "rep1",
-      text: "info",
-    });
+    // Report sharing is gone (#676): every report is published under its planet.
+    expect(parse({ type: "shareReport", report: "rep1", text: "info" })).toBeNull();
   });
 
   it("enforces identifier and text length bounds", () => {
@@ -467,14 +464,6 @@ describe("sharePlanet and shareReport wire parser (#107)", () => {
     expect(parse({ type: "sharePlanet", planet: maxId + "x", sectors: [], text: "t" })).toBeNull();
     expect(parse({ type: "sharePlanet", planet: "pl1", sectors: [], text: maxText + "x" })).toBeNull();
     expect(parse({ type: "sharePlanet", planet: "pl1", sectors: Array(33).fill(null), text: "t" })).toBeNull();
-
-    expect(parse({ type: "shareReport", report: maxId, text: maxText })).toEqual({
-      type: "shareReport",
-      report: maxId,
-      text: maxText,
-    });
-    expect(parse({ type: "shareReport", report: maxId + "x", text: "t" })).toBeNull();
-    expect(parse({ type: "shareReport", report: "rep1", text: maxText + "x" })).toBeNull();
   });
 
   const BAD_SHARE_INPUTS: Array<[label: string, msg: unknown]> = [
@@ -484,10 +473,6 @@ describe("sharePlanet and shareReport wire parser (#107)", () => {
     ["sharePlanet numeric planet", { type: "sharePlanet", planet: 123, sectors: [], text: "text" }],
     ["sharePlanet numeric text", { type: "sharePlanet", planet: "pl1", sectors: [], text: 123 }],
     ["sharePlanet unknown tag", { type: "sharePlanet", planet: "pl1", sectors: ["NOPE"], text: "text" }],
-    ["shareReport missing report", { type: "shareReport", text: "text" }],
-    ["shareReport missing text", { type: "shareReport", report: "rep1" }],
-    ["shareReport numeric report", { type: "shareReport", report: 123, text: "text" }],
-    ["shareReport numeric text", { type: "shareReport", report: "rep1", text: 123 }],
   ];
 
   it.each(BAD_SHARE_INPUTS)("refuses bad share input: %s", (_label, msg) => {
@@ -665,9 +650,9 @@ describe("chatPage (#355)", () => {
 
 describe("chatRead (#400)", () => {
   it("parses counts per channel, dropping anything extra", () => {
-    expect(parse({ type: "chatRead", read: { global: 12, "pc-2": 0, mush: 3, "th-1": 4, "sp-0": 1, "sr-7": 2 }, seat: "p1" })).toEqual({
+    expect(parse({ type: "chatRead", read: { global: 12, "pc-2": 0, mush: 3, "th-1": 4, "sp-0": 1 }, seat: "p1" })).toEqual({
       type: "chatRead",
-      read: { global: 12, "pc-2": 0, mush: 3, "th-1": 4, "sp-0": 1, "sr-7": 2 },
+      read: { global: 12, "pc-2": 0, mush: 3, "th-1": 4, "sp-0": 1 },
     });
     expect(parse({ type: "chatRead", read: {} })).toEqual({ type: "chatRead", read: {} });
   });

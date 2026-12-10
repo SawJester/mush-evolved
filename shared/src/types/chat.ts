@@ -8,7 +8,7 @@ import type { LogParams, PlayerId, RoomId } from "../types.ts";
  * Crew-wide threads, one per ship feature, with the same permissions as global
  * chat (decided 2026-10-13). Order is the order the client lists them in.
  */
-export const FEATURE_CHANNELS = ["botany", "research", "inventory", "space_battle", "comms", "pilgred", "neron", "astrophysics", "expeditions", "dirtiness"] as const;
+export const FEATURE_CHANNELS = ["botany", "research", "inventory", "space_battle", "comms", "pilgred", "neron", "astrophysics", "dirtiness"] as const;
 export type FeatureChannel = (typeof FEATURE_CHANNELS)[number];
 export type ChatChannel = "global" | FeatureChannel;
 export const CHAT_CHANNELS: readonly ChatChannel[] = ["global", ...FEATURE_CHANNELS];
@@ -34,12 +34,10 @@ export type PrivateChannelId = `pc-${number}`;
 export type ThreadId = `th-${number}`;
 /** Id of a shared planet's entry in the Astrophysics feature, which is also its discussion thread (`sp-1`, ...). */
 export type SharedPlanetId = `sp-${number}`;
-/** Id of a shared expedition report's entry in the Expeditions feature, which is also its discussion thread (`sr-1`, ...). */
-export type SharedReportId = `sr-${number}`;
 /** Id of a room's verbal chat channel (`room-BRIDGE`, ...). Never contains a colon (see `chatMarkKey`). */
 export type RoomChannelId = `room-${RoomId}`;
 /** Anything a chat message can be posted to. */
-export type ChannelId = ChatChannel | typeof ANNOUNCEMENTS_CHANNEL | typeof MUSH_CHANNEL | typeof GRAVEYARD_CHANNEL | PrivateChannelId | ThreadId | SharedPlanetId | SharedReportId | RoomChannelId;
+export type ChannelId = ChatChannel | typeof ANNOUNCEMENTS_CHANNEL | typeof MUSH_CHANNEL | typeof GRAVEYARD_CHANNEL | PrivateChannelId | ThreadId | SharedPlanetId | RoomChannelId;
 
 /**
  * A planet a player shared from the Astro terminal (owner, 2026-10-31): their own free text about it, never parsed,
@@ -61,21 +59,6 @@ export interface SharedPlanet {
   cycleOfDay: number;
   /** "No longer applicable": the planet was lost (a travel, leaving orbit). Entries are never removed. */
   stale: boolean;
-}
-
-/**
- * An expedition report a member shared (owner, 2026-11-07, #356): the first share's free text, never parsed, listed in
- * the Expeditions feature with its own discussion thread (the entry's id is the thread's channel). Later shares are
- * messages in that thread. Never marked no longer applicable. Sent to whoever can read the Expeditions feature,
- * without the report it came from (see `SharedReportState`).
- */
-export interface SharedReport {
-  id: SharedReportId;
-  text: string;
-  by: PlayerId;
-  /** Day and cycle of that day of the first share. */
-  day: number;
-  cycleOfDay: number;
 }
 
 /** One plant row in a greenhouse status shared from the Hydroponics center (`PLANT_CONTROLLER`, sharedPlants.ts). */

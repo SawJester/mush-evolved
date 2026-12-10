@@ -1731,7 +1731,6 @@
       "pilgred": "Réparation du PILGRED",
       "neron": "Projets NERON",
       "astrophysics": "Astrophysique",
-      "expeditions": "Expéditions",
       "dirtiness": "Saleté"
     },
     "messageMenu": {
@@ -1772,7 +1771,9 @@
       "placeholder": "Discuter de cette planète…",
       "notShared": "Pas encore partagée",
       "open": "Ouvrir {{name}}",
-      "empty": "Aucune planète pour l'instant. Une planète apparaît ici quand elle est partagée depuis le terminal Astro ou quand le vaisseau entre en orbite autour d'elle."
+      "empty": "Aucune planète pour l'instant. Une planète apparaît ici quand elle est partagée depuis le terminal Astro ou quand le vaisseau entre en orbite autour d'elle.",
+      "reports": "Rapports d'expédition",
+      "report": "Expédition {{n}} : {{crew}}"
     },
     "pages": {
       "label": "Pages du chat",
@@ -1796,12 +1797,6 @@
       "chipMention_one": "{{count}} non lu, contient une mention",
       "chipMention_other": "{{count}} non lus, contient une mention",
       "chipMention_many": "{{count}} non lus, contient une mention"
-    },
-    "sharedReports": {
-      "mine": "Vos expéditions",
-      "isShared": "Partagé",
-      "list": "Fils des expéditions",
-      "placeholder": "Discuter de cette expédition…"
     },
     "search": {
       "label": "Rechercher dans les discussions",
@@ -2729,8 +2724,6 @@
     "itemRepairFailed": "Malgré votre ténacité, vos tentatives de réparation restent infructueuses : {{item}}.",
     "fireExtinguished": "{{name}} a éteint l'incendie !",
     "extinguishFailed": "Vous n'avez pas réussi à éteindre l'incendie.",
-    "reportShared": "{{name}} a partagé le rapport de l'expédition sur {{planet}}.",
-    "reportShareAppended": "{{name}} a complété le rapport partagé de l'expédition sur {{planet}}.",
     "missionIssued": "Vous avez donné un ordre à {{target}}.",
     "missionReceived": "Le Commandant vous a donné une mission : +{{amount}} :ap:.",
     "lunchboxOpened": "Vous avez sorti une Ration standard du panier repas.",
@@ -3722,13 +3715,6 @@
       "heading": "Disparition sur {{planet}}",
       "text": "Vous avez perdu l'équipe. Une expédition sur cette planète peut vous retrouver ; si le Daedalus la quitte, vous mourez ici."
     },
-    "share": "Partager le rapport",
-    "shareAgain": "Compléter le rapport partagé",
-    "shareHint": "Ce texte part dans la rubrique Expéditions pour tout l'équipage. Modifiez-le comme vous voulez.",
-    "shareAgainHint": "Ce rapport est déjà partagé : ce texte est ajouté à son fil. Modifiez-le comme vous voulez.",
-    "shareLabel": "Texte à partager",
-    "sharePost": "Partager",
-    "shared": "Partagé dans la rubrique Expéditions.",
     "hpLost": "−{{hp}} PV",
     "timeline": {
       "label": "Déroulement de l'expédition",

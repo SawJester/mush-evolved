@@ -13,7 +13,7 @@ import type { Alerts } from "../reports.ts";
 import type { CapBreakdown, CapStat } from "../modifiers.ts";
 import type { JokeView } from "../jokes.ts";
 import type { Action, BotKind, DocumentState, ItemId, LogEntry, LogLine, LogParams, PlayerId, Role, RoomId, SpoilStage } from "../types.ts";
-import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlanetId, SharedPlantStatus, SharedReport, SharedReportId } from "./chat.ts";
+import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlanetId, SharedPlantStatus } from "./chat.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
@@ -404,9 +404,7 @@ export interface PlayerView {
   /** Threads under global chat, when you can read it. */
   threads: ChatThread[];
   /** Planets shared in the Astrophysics feature, oldest first, when you can read it. Never which planet each came from. */
-  sharedPlanets: SharedPlanet[];
-  /** Expedition reports shared in the Expeditions feature (sharedReports.ts), to whoever can read that feature. */
-  sharedReports: SharedReport[];
+  sharedPlanets: SharedPlanetView[];
   /** Latest greenhouse plant status shared in the Botany feature (sharedPlants.ts), to whoever can read that feature. */
   sharedPlants: SharedPlantStatus | null;
   /** Latest PILGRED repair progress shared in the PILGRED feature (sharedPilgred.ts), to whoever can read that feature. */
@@ -549,8 +547,6 @@ export interface PlayerView {
   planets: PlanetView[];
   /** Whether you may share your planets in the Astrophysics feature now (sharedPlanets.ts): alive at an Astro terminal with an iTrackie. */
   canSharePlanets: boolean;
-  /** Whether you may share the reports in `expeditions` now (sharedReports.ts): alive with an iTrackie. */
-  canShareReports: boolean;
   /** Whether you may share the greenhouse plant status in the Botany feature now (sharedPlants.ts): alive at a working Hydroponics center with an iTrackie. */
   canSharePlants: boolean;
   /** Whether you may share the PILGRED repair progress in the PILGRED feature now (sharedPilgred.ts): alive at a PILGRED terminal with an iTrackie. */
@@ -669,12 +665,18 @@ export interface CommsTerminalView {
 }
 
 /** An expedition report as its members see it (expeditions.ts). */
-export type ExpeditionReportView = Omit<ExpeditionReport, "members"> & {
+export type ExpeditionReportView = Omit<ExpeditionReport, "members" | "lostAt"> & {
   /** Still under way: more steps to come (phase 2). */
   away?: true;
-  /** Its entry in the Expeditions feature once a member shared it: sharing again appends to that entry's thread. */
-  shared?: SharedReportId;
 };
+
+/**
+ * A planet's entry in the Astrophysics feature, with the reports of the expeditions that explored it, published when
+ * each ended, oldest first (owner, 2026-12-09, #676). A reader who got lost on one sees it up to that line only.
+ */
+export interface SharedPlanetView extends SharedPlanet {
+  reports: ExpeditionReportView[];
+}
 
 /**
  * A seat's view with its log lines' and chat messages' ids, for the replay only (`perspective`, `seatViewFor`):

@@ -1704,7 +1704,6 @@
       "pilgred": "PILGRED repair",
       "neron": "NERON projects",
       "astrophysics": "Astrophysics",
-      "expeditions": "Expeditions",
       "dirtiness": "Dirtiness"
     },
     "messageMenu": {
@@ -1744,7 +1743,9 @@
       "placeholder": "Discuss this planet…",
       "notShared": "Not shared yet",
       "open": "Open {{name}}",
-      "empty": "No planets yet. A planet appears here when it is shared from the Astro terminal or when the ship enters its orbit."
+      "empty": "No planets yet. A planet appears here when it is shared from the Astro terminal or when the ship enters its orbit.",
+      "reports": "Expedition reports",
+      "report": "Expedition {{n}}: {{crew}}"
     },
     "pages": {
       "label": "Chat pages",
@@ -1765,12 +1766,6 @@
       "chip_other": "{{count}} unread",
       "chipMention_one": "{{count}} unread, includes mention",
       "chipMention_other": "{{count}} unread, includes mention"
-    },
-    "sharedReports": {
-      "mine": "Your expeditions",
-      "isShared": "Shared",
-      "list": "Expedition threads",
-      "placeholder": "Discuss this expedition…"
     },
     "search": {
       "label": "Search chat",
@@ -2617,8 +2612,6 @@
     "itemRepairFailed": "Despite your tenacity, your attempts to repair the {{item}} remain fruitless.",
     "fireExtinguished": "{{name}} put out the fire!",
     "extinguishFailed": "You failed to put out the fire.",
-    "reportShared": "{{name}} shared the report of the expedition to {{planet}}.",
-    "reportShareAppended": "{{name}} added to the shared report of the expedition to {{planet}}.",
     "missionIssued": "You gave {{target}} an order.",
     "missionReceived": "The Commander gave you a mission: +{{amount}} :ap:.",
     "lunchboxOpened": "You took a Standard Ration out of the lunchbox.",
@@ -3692,13 +3685,6 @@
       "heading": "Lost on {{planet}}",
       "text": "You lost the crew. An expedition to this planet may find you; if the Daedalus leaves it, you die here."
     },
-    "share": "Share the report",
-    "shareAgain": "Add to the shared report",
-    "shareHint": "This text goes to the Expeditions feature for the whole crew. Change it as you like.",
-    "shareAgainHint": "This report is already shared: this text is added to its thread. Change it as you like.",
-    "shareLabel": "Text to share",
-    "sharePost": "Share",
-    "shared": "Shared in the Expeditions feature.",
     "hpLost": "−{{hp}} HP",
     "timeline": {
       "label": "Expedition timeline",

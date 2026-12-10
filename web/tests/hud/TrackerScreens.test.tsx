@@ -19,7 +19,6 @@ import {
   type ActionOption,
   type EquipmentView,
   type PlayerView,
-  type SharedPlanet,
   type SharedPlanetId,
 } from "@mush2/shared";
 
@@ -241,7 +240,8 @@ describe("PILGRED terminal share form", () => {
 });
 
 describe("Astrophysics tracker (#675)", () => {
-  const planet = (id: SharedPlanetId, name: string, extra: Partial<SharedPlanet> = {}): SharedPlanet => ({
+  type Entry = PlayerView["sharedPlanets"][number];
+  const planet = (id: SharedPlanetId, name: string, extra: Partial<Entry> = {}): Entry => ({
     id,
     name,
     text: "",
@@ -250,6 +250,7 @@ describe("Astrophysics tracker (#675)", () => {
     day: 1,
     cycleOfDay: 1,
     stale: false,
+    reports: [],
     ...extra,
   });
   const planets = [planet("sp-0", "Alpha", { text: "Gas giant", by: SAMPLE_SEAT }), planet("sp-1", "Beta"), planet("sp-2", "Gamma", { stale: true })];
@@ -271,6 +272,20 @@ describe("Astrophysics tracker (#675)", () => {
     expect(gamma.className).toContain("focused");
     fireEvent.click(screen.getByRole("button", { name: "Open Alpha" }));
     expect(onOpenPlanet).toHaveBeenCalledWith("sp-0");
+  });
+
+  it("lists the expedition reports published under a planet, oldest first, each opening the report (#676)", () => {
+    const report = (id: string, crew: Entry["reports"][number]["crew"]): Entry["reports"][number] => ({ id, crew, planet: "Alpha", events: [{ sector: "LANDING", kind: "nothing" }] });
+    const published = [planet("sp-0", "Alpha", { reports: [report("ex-1", ["chun", "kuanti"]), report("ex-2", ["jinsu"])] }), planet("sp-1", "Beta")];
+    renderTab(makeView({ sharedPlanets: published }), "astrophysics");
+    const list = screen.getByRole("list", { name: "Expedition reports" });
+    expect(within(list).getAllByRole("button").map((b) => b.textContent)).toEqual(["Expedition 1: Chun and Kuan Ti", "Expedition 2: Jin Su"]);
+    // Beta has none, so only one list.
+    expect(screen.getAllByRole("list", { name: "Expedition reports" })).toHaveLength(1);
+    fireEvent.click(within(list).getByRole("button", { name: "Expedition 2: Jin Su" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Expedition to Alpha")).toBeTruthy();
+    expect(within(dialog).getByText("Crew: Jin Su")).toBeTruthy();
   });
 
   it("is opened on the planet's card from the planet's thread, which a card's request opens", () => {

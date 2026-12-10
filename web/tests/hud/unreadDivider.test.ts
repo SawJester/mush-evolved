@@ -40,21 +40,20 @@ describe("dividerAt", () => {
 });
 
 describe("unreadByFeature", () => {
-  it("files shared planets under Astrophysics and shared reports under Expeditions", () => {
+  it("files shared planets under Astrophysics", () => {
     expect(featureOf("sp-3" as ChannelId)).toBe("astrophysics");
-    expect(featureOf("sr-1" as ChannelId)).toBe("expeditions");
     expect(featureOf("botany")).toBe("botany");
     expect(featureOf("global")).toBeNull();
     expect(featureOf("th-2" as ChannelId)).toBeNull();
   });
   it("sums each feature's channels, readable ones only", () => {
     const view = {
-      readChannels: ["global", "botany", "astrophysics", "sp-1", "sr-1"] as ChannelId[],
-      chatCounts: { global: 9, botany: 3, astrophysics: 2, "sp-1": 4, "sr-1": 1, research: 7 } as Partial<Record<ChannelId, number>>,
+      readChannels: ["global", "botany", "astrophysics", "sp-1"] as ChannelId[],
+      chatCounts: { global: 9, botany: 3, astrophysics: 2, "sp-1": 4, research: 7 } as Partial<Record<ChannelId, number>>,
     };
-    expect(unreadByFeature(view, { read: { botany: 3, astrophysics: 1, "sp-1": 1 }, local: {} })).toEqual({ astrophysics: 4, expeditions: 1 });
+    expect(unreadByFeature(view, { read: { botany: 3, astrophysics: 1, "sp-1": 1 }, local: {} })).toEqual({ astrophysics: 4 });
     // Messages read one at a time come off (#513).
-    expect(unreadByFeature(view, { read: { botany: 3, astrophysics: 1, "sp-1": 1 }, local: { "sp-1": [2, 3], "sr-1": [0] } })).toEqual({ astrophysics: 2 });
+    expect(unreadByFeature(view, { read: { botany: 3, astrophysics: 1, "sp-1": 1 }, local: { "sp-1": [2, 3] } })).toEqual({ astrophysics: 2 });
   });
 });
 

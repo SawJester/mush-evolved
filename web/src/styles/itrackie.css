@@ -690,6 +690,20 @@ button.feature-tracker-open {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* The expedition reports published under a planet (#676): one button per report, which opens it. */
+.shared-planet-reports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shared-planet-reports button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
 /* The card a planet's thread opened the tracker on. */
 .shared-planet-card.focused {
   outline: 2px solid var(--accent);

@@ -55,7 +55,7 @@ export function sharePlanet(state: GameState, playerId: PlayerId, planetId: stri
     id = entry.id;
   } else {
     id = `sp-${next.nextSharedPlanetId++}`;
-    next.sharedPlanets.push({ id, planet: planetId, name: planet.name, sectors: [...sectors], text: body, by: playerId, ...when, stale: false });
+    next.sharedPlanets.push({ id, planet: planetId, name: planet.name, sectors: [...sectors], text: body, by: playerId, ...when, stale: false, reports: [] });
   }
   pushChat(next, id, { from: null, isBot: false, text: "", system: { key: update ? "planetShareUpdated" : "planetShared", params: { name: p.character } } });
   return { ok: true, state: next };
@@ -75,8 +75,18 @@ export function ensureOrbitEntry(state: GameState, planet: Readonly<Planet>): vo
   }
   const id: SharedPlanetId = `sp-${state.nextSharedPlanetId++}`;
   const sectors = planet.sectors.map(() => null);
-  state.sharedPlanets.push({ id, planet: planet.id, name: planet.name, sectors, text: "", by: null, ...dayOf(state), stale: false });
+  state.sharedPlanets.push({ id, planet: planet.id, name: planet.name, sectors, text: "", by: null, ...dayOf(state), stale: false, reports: [] });
   pushChat(state, id, { from: null, isBot: false, text: "", system: { key: "planetOrbited" } });
+}
+
+/**
+ * An expedition ended (owner, 2026-12-09, #676): its report is published under the explored planet's entry, after the
+ * reports before it. The expedition landed on the orbited planet, whose entry orbit created (`ensureOrbitEntry`), so
+ * it has one. Mutates a state the caller already cloned.
+ */
+export function publishReport(state: GameState, planet: string, report: string): void {
+  const entry = state.sharedPlanets.find((s) => s.planet === planet);
+  if (entry && !entry.reports.includes(report)) entry.reports.push(report);
 }
 
 /**

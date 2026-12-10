@@ -57,7 +57,6 @@ describe("the unread announcement", () => {
         threads: [{ id: "th-1", name: ":mush: Ops" }],
         privateChannels: [],
         sharedPlanets: [],
-        sharedReports: [],
       }) as unknown as PlayerView;
     const { rerender } = renderHook(({ v }) => useAnnouncements(v, null), { initialProps: { v: view([msg(0)]) } });
     announced.length = 0;

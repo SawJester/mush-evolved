@@ -1731,7 +1731,6 @@
       "pilgred": "Reparación del PILGRED",
       "neron": "Proyectos de NERON",
       "astrophysics": "Astrofísica",
-      "expeditions": "Expediciones",
       "dirtiness": "Suciedad"
     },
     "messageMenu": {
@@ -1772,7 +1771,9 @@
       "placeholder": "Habla sobre este planeta…",
       "notShared": "Aún no compartido",
       "open": "Abrir {{name}}",
-      "empty": "Aún no hay planetas. Un planeta aparece aquí cuando se comparte desde el terminal Astro o cuando la nave entra en su órbita."
+      "empty": "Aún no hay planetas. Un planeta aparece aquí cuando se comparte desde el terminal Astro o cuando la nave entra en su órbita.",
+      "reports": "Informes de expedición",
+      "report": "Expedición {{n}}: {{crew}}"
     },
     "pages": {
       "label": "Páginas del chat",
@@ -1796,12 +1797,6 @@
       "chipMention_one": "{{count}} sin leer, incluye una mención",
       "chipMention_other": "{{count}} sin leer, incluye una mención",
       "chipMention_many": "{{count}} sin leer, incluye una mención"
-    },
-    "sharedReports": {
-      "mine": "Tus expediciones",
-      "isShared": "Compartido",
-      "list": "Hilos de las expediciones",
-      "placeholder": "Comentar esta expedición…"
     },
     "search": {
       "label": "Buscar en el chat",
@@ -2686,8 +2681,6 @@
     "itemRepairFailed": "A pesar de tu tenacidad, tus intentos de reparación resultan infructuosos: {{item}}.",
     "fireExtinguished": "¡{{name}} ha apagado el incendio!",
     "extinguishFailed": "No has conseguido apagar el incendio.",
-    "reportShared": "{{name}} ha compartido el informe de la expedición a {{planet}}.",
-    "reportShareAppended": "{{name}} ha completado el informe compartido de la expedición a {{planet}}.",
     "missionIssued": "Has dado una orden a {{target}}.",
     "missionReceived": "El Comandante te ha dado una misión: +{{amount}} :ap:.",
     "lunchboxOpened": "Sacaste una Ración estándar de la canasta de comida.",
@@ -3679,13 +3672,6 @@
       "heading": "Te has perdido en {{planet}}",
       "text": "Has perdido a la tripulación. Una expedición a este planeta puede encontrarte; si el Daedalus se va, mueres aquí."
     },
-    "share": "Compartir el informe",
-    "shareAgain": "Completar el informe compartido",
-    "shareHint": "Este texto va a la sección Expediciones para toda la tripulación. Cámbialo como quieras.",
-    "shareAgainHint": "Este informe ya está compartido: este texto se añade a su hilo. Cámbialo como quieras.",
-    "shareLabel": "Texto que compartir",
-    "sharePost": "Compartir",
-    "shared": "Compartido en la sección Expediciones.",
     "hpLost": "−{{hp}} PV",
     "timeline": {
       "label": "Desarrollo de la expedición",

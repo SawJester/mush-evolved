@@ -9,7 +9,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlayerView, SharedPlanet, SharedReport } from "@mush2/shared";
+import type { PlayerView } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -68,22 +68,17 @@ afterEach(() => {
 });
 
 describe("ITrackie feature mounting and drafts (#535)", () => {
-  it("mounts only the open feature or planet thread, and only the picked thread in Expeditions", async () => {
+  it("mounts only the open feature or planet thread, and has no Expeditions row (#676)", async () => {
     const user = userEvent.setup();
-    const sharedPlanets: SharedPlanet[] = [
-      { id: "sp-0", name: "Alpha", text: "Gas giant", sectors: [], by: "p1", day: 1, cycleOfDay: 1, stale: false },
-      { id: "sp-1", name: "Beta", text: "Forest world", sectors: [], by: "p1", day: 1, cycleOfDay: 2, stale: false },
-    ];
-    const sharedReports: SharedReport[] = [
-      { id: "report:0", text: "Found oxygen", by: "p1", day: 1, cycleOfDay: 1 },
-      { id: "report:1", text: "Found fuel", by: "p1", day: 1, cycleOfDay: 2 },
+    const sharedPlanets: PlayerView["sharedPlanets"] = [
+      { id: "sp-0", name: "Alpha", text: "Gas giant", sectors: [], by: "p1", day: 1, cycleOfDay: 1, stale: false, reports: [] },
+      { id: "sp-1", name: "Beta", text: "Forest world", sectors: [], by: "p1", day: 1, cycleOfDay: 2, stale: false, reports: [] },
     ];
     const view: PlayerView = {
       ...BASE_VIEW,
-      readChannels: [...BASE_VIEW.readChannels, "sp-0", "sp-1", "report:0", "report:1"],
-      chatChannels: [...BASE_VIEW.chatChannels, "sp-0", "sp-1", "report:0", "report:1"],
+      readChannels: [...BASE_VIEW.readChannels, "sp-0", "sp-1"],
+      chatChannels: [...BASE_VIEW.chatChannels, "sp-0", "sp-1"],
       sharedPlanets,
-      sharedReports,
     };
     const { onChat } = renderITrackie(view);
     await openFeaturesTab(user);
@@ -107,14 +102,8 @@ describe("ITrackie feature mounting and drafts (#535)", () => {
     await user.click(within(featuresPanel()).getByRole("button", { name: "Send" }));
     expect(onChat).toHaveBeenCalledWith("sp-0", "land here", undefined);
 
-    // Open Expeditions: only the general thread, then only the picked report.
-    await openFeature(user, /^Expeditions/);
-    expect(featuresPanel().querySelectorAll(".thread")).toHaveLength(1);
-    await user.click(within(featuresPanel()).getByRole("button", { name: /Found oxygen/ }));
-    expect(featuresPanel().querySelectorAll(".thread")).toHaveLength(1);
-    const reportThread = featuresPanel().querySelector<HTMLElement>(".thread")!;
-    expect(within(reportThread).getByText("Found oxygen")).toBeTruthy();
-    expect(within(reportThread).queryByText("Found fuel")).toBeNull();
+    // Reports are published under their planet (#676): no Expeditions row.
+    expect(within(featuresPanel()).queryByRole("button", { name: /^Expeditions/ })).toBeNull();
   });
 
   it("keeps a feature draft across switching and clears it on send", async () => {

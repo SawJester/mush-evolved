@@ -45,7 +45,6 @@ import { formatTankLine, newTankMemory, observeTanks, parseTankLine } from "../s
 import { extinguish } from "../src/bots/goals/extinguish.ts";
 import { repairOxygen } from "../src/bots/goals/repairOxygen.ts";
 import { formatItemLine, newItemMemory, observeItems, parseItemLine, roomsHolding } from "../src/bots/itemShare.ts";
-import { newReportMemory } from "../src/bots/reportShare.ts";
 import { FUEL_LOADING_LINE, formatFuelNeed, formatFuelReport, newFuelMemory, observeFuel, parseFuelLine } from "../src/bots/fuelShare.ts";
 import { askableRoom, bedTier, formatBedAsk, formatShrinkLine, knownShrinkRooms, newBedMemory, observeBedAsks, parseBedLine, parseShrinkLine, shouldYieldBed } from "../src/bots/bedShare.ts";
 import { loadFuel } from "../src/bots/goals/loadFuel.ts";
@@ -166,7 +165,6 @@ const memory = (scripted = true) => ({
   combustion: null as number | null,
   holdSince: null as number | null,
   jump: newJumpMemory(),
-  reports: newReportMemory(),
   heading: null as GameState["navigation"]["heading"] | null,
   cancelHold: false,
   justJumped: false,
@@ -1872,7 +1870,7 @@ describe("travel: the Commander (#417)", () => {
     const finder = game.players.find((p) => p.id !== id)!.id;
     game.titles.commander = id;
     game.planets[finder] = planets;
-    game.sharedPlanets = planets.map((p, i) => ({ id: `sp-${i}`, planet: p.id, name: p.name, sectors: [], text: text?.(p) ?? formatPlanetShare({ ...p, sectors: ["OXYGEN", "FOREST"] }), by: finder, day: 1, cycleOfDay: 1, stale: false }));
+    game.sharedPlanets = planets.map((p, i) => ({ id: `sp-${i}`, planet: p.id, name: p.name, sectors: [], text: text?.(p) ?? formatPlanetShare({ ...p, sectors: ["OXYGEN", "FOREST"] }), by: finder, day: 1, cycleOfDay: 1, stale: false, reports: [] }));
     return { game, id };
   }
 
@@ -2010,37 +2008,36 @@ describe("travel: the Commander leaves orbit (#417)", () => {
       { id: "pl-1", name: "Orbis", direction: "north", distance: 2, size: 2, picture: 1, revealed: 2, sectors: [{ tag: "OXYGEN", known: true, explored: true }, { tag: "FOREST", known: true, explored: true }] },
     ] as GameState["planets"][string];
     game.navigation = { ...game.navigation, arriving: null, orbit: "pl-1" };
-    game.sharedPlanets = [{ id: "sp-1", planet: "pl-1", name: "Orbis", sectors: [], text: formatPlanetShare({ name: "Orbis", direction: "north", distance: 2, sectors: ["OXYGEN", "FOREST"] }), by: finder, day: 1, cycleOfDay: 1, stale: false }];
-    game.sharedReports = [{ id: "sr-1", report: "ex-1", text: "Planet: Orbis\nExplored: OXYGEN, FOREST", by: finder, day: 1, cycleOfDay: 1 }] as GameState["sharedReports"];
+    game.sharedPlanets = [{ id: "sp-1", planet: "pl-1", name: "Orbis", sectors: [], text: formatPlanetShare({ name: "Orbis", direction: "north", distance: 2, sectors: ["OXYGEN", "FOREST"] }), by: finder, day: 1, cycleOfDay: 1, stale: false, reports: ["ex-1"] }];
+    // Published under the planet's entry (#676): both sectors explored.
+    game.expeditions = [{ id: "ex-1", members: [finder], crew: [game.players.find((p) => p.id === finder)!.character], planet: "Orbis", events: explored(["OXYGEN", "FOREST"]) }];
     return { game, id };
   }
+  /** One expedition's events exploring `tags`, after its landing. */
+  function explored(tags: string[]): GameState["expeditions"][number]["events"] {
+    return [{ sector: "LANDING", kind: "nothing" }, ...tags.map((sector) => ({ sector, kind: "nothing" as const }))];
+  }
+  /** The orbited planet with only `tags` explored by its published reports. */
+  const exploredOnly = (game: GameState, tags: string[]): GameState => ({ ...game, expeditions: [{ ...game.expeditions[0]!, events: explored(tags) }] });
   /** A memory that has read the Commander's request for the fuel to leave (fuel relay), so only leaving is offered. */
   const asked = () => {
     const m = memory();
     m.fuel.request = { level: 1, orbit: true, by: "x", cycle: 1, seq: 0 };
     return m;
   };
-  const explored = () => {
-    const m = asked();
-    m.reports.explored.set("Orbis", ["OXYGEN", "FOREST"]);
-    return m;
-  };
 
-  it("waits while a sector is unexplored by the shared reports, an expedition is out, or a ship is in flight", () => {
+  it("waits while a sector is unexplored by the published reports, an expedition is out, or a ship is in flight", () => {
     const { game, id } = inOrbit();
-    expect(travel.options(viewFor(game, id), explored())).toHaveLength(1);
-    const half = asked();
-    half.reports.explored.set("Orbis", ["OXYGEN"]);
-    expect(travel.options(viewFor(game, id), half)).toEqual([]);
-    expect(travel.options(viewFor(game, id), asked())).toEqual([]);
+    expect(travel.options(viewFor(game, id), asked())).toHaveLength(1);
+    expect(travel.options(viewFor(exploredOnly(game, ["OXYGEN"]), id), asked())).toEqual([]);
     const flying = edit(game, game.players.find((p) => p.id !== id && p.alive)!.id, (p) => (p.room = "ICARUS_CRAFT"));
-    expect(travel.options(viewFor(flying, id), explored())).toEqual([]);
-    expect(travel.options(viewFor({ ...game, titles: { ...game.titles, commander: null } }, id), explored())).toEqual([]);
+    expect(travel.options(viewFor(flying, id), asked())).toEqual([]);
+    expect(travel.options(viewFor({ ...game, titles: { ...game.titles, commander: null } }, id), asked())).toEqual([]);
   });
 
   it("leaves once a bot in the bay said the planet is done or the Icarus lost, with no shared report (owner, 2026-11-19)", () => {
     const { game, id } = inOrbit();
-    const noReports = { ...game, sharedReports: [] };
+    const noReports = exploredOnly(game, []);
     expect(travel.options(viewFor(noReports, id), asked())).toEqual([]);
     const done = asked();
     done.expeditionEnd.done.add("Orbis");
@@ -2108,6 +2105,7 @@ describe("travel holds & escape jumps (#421)", () => {
       day: 1,
       cycleOfDay: 1,
       stale: false,
+      reports: [],
     }));
     return { game, id };
   }
@@ -2269,6 +2267,7 @@ describe("travel holds & escape jumps (#421)", () => {
       day: held.day,
       cycleOfDay: ((held.cycle - 1) % DEFAULT_CONFIG.cyclesPerDay) + 1,
       stale: false,
+      reports: [],
     });
     const next = newCycle(edit(held, id, (p) => (p.ap = 8)));
     expect(next.ok).toBe(true);
@@ -3050,6 +3049,7 @@ describe("expeditionPrep: priority claiming, gear rules, drop iTrackie, and ICAR
           day: 1,
           cycleOfDay: 1,
           stale: false,
+          reports: [],
           text: formatPlanetShare({ name: "Testaria", direction: "north", distance: 2, sectors }),
         },
       ],
@@ -3229,7 +3229,7 @@ describe("expeditionPrep: priority claiming, gear rules, drop iTrackie, and ICAR
     expect(recovered.items.some((i) => i.at.kind === "player" && i.at.id === botA && i.type === ITRACKIE_ITEM)).toBe(true);
   });
 
-  it("drops expedition gear to recover iTrackie if inventory is full on return, then shares the report", async () => {
+  it("drops expedition gear to recover iTrackie if inventory is full on return", async () => {
     const { game: start, botA } = prepSetup(["HYDROCARBON"]);
     let game = edit(start, botA, (p) => {
       p.room = DEFAULT_CONFIG.expedition.room;
@@ -3269,8 +3269,6 @@ describe("expeditionPrep: priority claiming, gear rules, drop iTrackie, and ICAR
     const bot = new GoalBot(1, 2, [expeditionPrep]);
     const { game: after } = await play(game, botA, bot, 4);
     expect(after.items.some((i) => i.at.kind === "player" && i.at.id === botA && i.type === ITRACKIE_ITEM)).toBe(true);
-    expect(after.sharedReports).toHaveLength(1);
-    expect(after.sharedReports[0]!.text).toBe("Planet: Testaria\nExplored: HYDROCARBON");
   });
 });
 
@@ -3323,6 +3321,7 @@ describe("expeditionLaunch: Pilot walks to ICARUS, summons open plan, and launch
           day: 1,
           cycleOfDay: 1,
           stale: false,
+          reports: [],
           text: formatPlanetShare({ name: "Orbis", direction: "north", distance: 1, sectors: sectors.map((s) => s.tag) }),
         },
       ],
@@ -3364,13 +3363,13 @@ describe("expeditionLaunch: Pilot walks to ICARUS, summons open plan, and launch
     const allExploredInIcarus = suited(edit(allExplored, pilot, (p) => (p.room = ICARUS_BAY)), pilot);
     expect(expeditionLaunch.options(viewFor(allExploredInIcarus, pilot), memory())).toEqual([]);
 
-    const withReport = {
+    // Published under the planet's entry (#676).
+    const withReport: GameState = {
       ...allExplored,
-      sharedReports: [{ id: "sr-1", report: "ex-1", text: "Planet: Orbis\nExplored: FOREST", by: crew, day: 1, cycleOfDay: 1 }],
+      sharedPlanets: [{ id: "sp-1", planet: allExplored.navigation.orbit!, name: "Orbis", sectors: [null], text: "", by: null, day: 1, cycleOfDay: 1, stale: false, reports: ["ex-1"] }],
+      expeditions: [{ id: "ex-1", members: [crew], crew: [allExplored.players.find((p) => p.id === crew)!.character], planet: "Orbis", events: [{ sector: "LANDING", kind: "nothing" }, { sector: "FOREST", kind: "nothing" }] }],
     };
-    const mem = memory();
-    mem.reports.explored.set("Orbis", ["FOREST"]);
-    expect(expeditionLaunch.options(viewFor(withReport, pilot), mem)).toEqual([]);
+    expect(expeditionLaunch.options(viewFor(withReport, pilot), memory())).toEqual([]);
 
     const otherPilot = edit(game, crew, (p) => (p.skills = ["pilot"]));
     expect(expeditionLaunch.options(viewFor(otherPilot, crew), memory())).toEqual([]);

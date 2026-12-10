@@ -52,14 +52,13 @@ describe("threadsTabRows", () => {
 describe("mention alerts by tab and feature (#637)", () => {
   const room = roomChannel("BRIDGE");
   const view = {
-    readChannels: [room, "global", "th-1", "botany", "sp-1", "sr-1", "pc-1", MUSH_CHANNEL, GRAVEYARD_CHANNEL] as ChannelId[],
+    readChannels: [room, "global", "th-1", "botany", "sp-1", "pc-1", MUSH_CHANNEL, GRAVEYARD_CHANNEL] as ChannelId[],
     chatUnheard: { global: [[0, 1]] as const },
     you: {
       mentions: {
         [room]: [1],
         global: [0, 3],
         "sp-1": [2],
-        "sr-1": [0],
         "pc-1": [4],
         [MUSH_CHANNEL]: [0],
         [GRAVEYARD_CHANNEL]: [1],
@@ -78,14 +77,14 @@ describe("mention alerts by tab and feature (#637)", () => {
       mush: true,
       graveyard: true,
     });
-    expect(mentionsByFeature(view, snap)).toEqual({ astrophysics: true, expeditions: true });
+    expect(mentionsByFeature(view, snap)).toEqual({ astrophysics: true });
     expect(hasAnyUnreadMention(view, snap)).toBe(true);
   });
 
   it("clears a channel when its mentions are read locally or unheard, leaving older unread mentions active", () => {
     // Global has seq 0 (unheard) and seq 3 (read locally) -> cleared.
     const snap = {
-      read: { [room]: 2, "sp-1": 3, "sr-1": 1, "pc-1": 5, [MUSH_CHANNEL]: 1, [GRAVEYARD_CHANNEL]: 2 },
+      read: { [room]: 2, "sp-1": 3, "pc-1": 5, [MUSH_CHANNEL]: 1, [GRAVEYARD_CHANNEL]: 2 },
       local: { global: [3] },
     };
     expect(mentionsByTab(view, snap)).toEqual({

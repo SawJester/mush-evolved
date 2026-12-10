@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { ANNOUNCEMENTS_CHANNEL, blurredVision, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, blurredVision, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type ThreadId, unreadCount } from "@mush2/shared";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { featureOf, mentionsByFeature, mentionsByTab, readAllInFeature, readAllOn, tabOf, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
@@ -30,7 +30,6 @@ import { NewThreadButton, Threads, threadNameFrom } from "./Threads.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { spokenText } from "../emotes/spoken.ts";
 import { PlanetThread } from "./SharedPlanets.tsx";
-import { SharedReports } from "./SharedReports.tsx";
 import { isTracked, useOpenTracker } from "./trackers.ts";
 import { ExpeditionReportDialog } from "./ExpeditionReportDialog.tsx";
 import { TAB_ICONS } from "../art/assets.ts";
@@ -98,7 +97,6 @@ export function ITrackie({
   onChat,
   onCreateThread,
   onToggle,
-  onShareReport,
   channels,
   roomLogRequest,
   planetRequest = null,
@@ -116,8 +114,6 @@ export function ITrackie({
   onCreateThread: (name: string, from: number | undefined, text: string) => Submitted;
   /** Tick or untick a checkbox in one of your own messages (`line` is 0-based). */
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
-  /** Share one of your expedition reports in the Expeditions feature. Absent in a read-only view (a replay). */
-  onShareReport?: ((report: string, text: string) => Submitted) | undefined;
   /** Absent in a read-only view (a replay): no leaving, inviting or creating private channels. */
   channels?: ChannelHandlers | undefined;
 }) {
@@ -207,15 +203,11 @@ export function ITrackie({
   }, []);
   const shownChannel = view.privateChannels.find((c) => c.id === openChannel);
   const channelPlanShown = !!shownChannel && channelPane === "plan" && !!planFor(view, shownChannel.id);
-  // Expeditions: the shared report picked (null for the feature's general thread).
-  const [sharedReport, setSharedReport] = useState<SharedReportId | null>(null);
-  const shownSharedReport = view.sharedReports.find((e) => e.id === sharedReport)?.id ?? null;
-  // The expedition report open from the room log or the Expeditions feature, by id (`view.expeditions`).
+  // The expedition report open from the room log, by id (`view.expeditions`).
   const [report, setReport] = useState<string | null>(null);
   // What Mark all read clears (#400): on the Room tab, what its mode covers (#578): Room the room's log lines and room
   // chat, Mine your private lines from every room, Both all of those. Inside an open thread
-  // (#516), planet, private channel or feature, only what is open: the thread, planet or channel, the picked shared
-  // report, else the feature with its shared entries. On a list, every channel on the tab.
+  // (#516), planet, private channel or feature, only what is open: the thread, planet or channel, else the feature. On a list, every channel on the tab.
   const openThreadId = activeTab === "threads" ? (shownThread?.id ?? shownPlanet?.id) : undefined;
   const openRead: ChatRead | null =
     openThreadId
@@ -223,7 +215,7 @@ export function ITrackie({
       : activeTab === "private" && shownChannel
         ? { [shownChannel.id]: view.chatCounts[shownChannel.id] ?? 0 }
         : activeTab === "threads" && feature
-          ? readAllInFeature(view, feature, (feature === "expeditions" && shownSharedReport) || null)
+          ? readAllInFeature(view, feature, null)
           : null;
   const roomChips = unreadByChip(view, logRead);
   const markable = openRead
@@ -253,10 +245,7 @@ export function ITrackie({
       const f = featureOf(c);
       if (f === null) setOpenThread(c as ThreadId);
       else if (f === "astrophysics") setOpenPlanet(c as SharedPlanetId);
-      else {
-        setFeature(f);
-        if (f === "expeditions") setSharedReport(c === f ? null : (c as SharedReportId));
-      }
+      else setFeature(f);
     }
     if (to === "private") setOpenChannel(c as PrivateChannelId);
     setTab(to);
@@ -301,7 +290,7 @@ export function ITrackie({
       : activeTab === "announcements" || activeTab === "global" || activeTab === "mush" || activeTab === "graveyard"
         ? activeTab
         : activeTab === "threads"
-          ? (shownThread?.id ?? shownPlanet?.id ?? ((feature === "expeditions" && shownSharedReport) || feature))
+          ? (shownThread?.id ?? shownPlanet?.id ?? feature)
           : null;
   useAnnouncements(view, reading, quiet);
 
@@ -310,7 +299,7 @@ export function ITrackie({
     <ChatDraftsContext.Provider value={drafts}>
     <ChatJumpContext.Provider value={jump}>
     <div className={blurredVision(view) ? "hud-card itrackie blurred-vision" : "hud-card itrackie"}>
-      <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} canShare={view.canShareReports} onShare={onShareReport} />
+      <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} />
       <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as ITrackieTab)}>
         <Tabs.List className="itrackie-tabs">
           <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} badgeAlert={roomAlert} />
@@ -426,9 +415,6 @@ export function ITrackie({
                 feature={feature}
                 view={view}
                 active={activeTab === "threads"}
-                sharedReport={shownSharedReport}
-                onPickReport={setSharedReport}
-                onRead={setReport}
                 onChat={onChat}
                 onToggle={onToggle}
               />
@@ -480,32 +466,18 @@ function FeatureView({
   feature,
   view,
   active,
-  sharedReport,
-  onPickReport,
-  onRead,
   onChat,
   onToggle,
 }: {
   feature: FeatureChannel;
   view: PlayerView;
   active: boolean;
-  sharedReport: SharedReportId | null;
-  onPickReport: (id: SharedReportId | null) => void;
-  onRead: (report: string) => void;
   onChat: (channel: ChannelId, text: string, as?: string) => void;
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
 }) {
   const { t } = useTranslation();
   const openTracker = useOpenTracker();
   const name = t(`itrackie.features.${feature}`);
-  // Expeditions lists your reports and the shared ones, each with its own thread (owner, 2026-11-07, #356).
-  if (feature === "expeditions") {
-    return (
-      <div className="feature">
-        <SharedReports view={view} active={active} picked={sharedReport} onPick={onPickReport} onRead={onRead} onChat={onChat} onToggle={onToggle} />
-      </div>
-    );
-  }
   return (
     <div className="feature">
       {/* The trackers live in the room view's tracker panel (#673); a feature with one opens it on its tab. */}

@@ -203,7 +203,7 @@ export function ExpeditionSection() {
       </Figure>
       <Figure caption="The report: one compact row per step (ExpeditionReportDialog)">
         <div className="m2k-buttons">
-          <Opener label="Read the report">{(close) => <ExpeditionReportDialog report={away.expeditions[0]} onClose={close} canShare onShare={noop} />}</Opener>
+          <Opener label="Read the report">{(close) => <ExpeditionReportDialog report={away.expeditions[0]} onClose={close} />}</Opener>
         </div>
       </Figure>
     </Section>

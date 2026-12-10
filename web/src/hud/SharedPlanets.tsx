@@ -3,13 +3,16 @@
 // is only its messages, with a button opening its card in the tracker panel. The cards live in the tracker's
 // Astrophysics tab, like the Astro terminal's (the planet picture, then the name, who shared it, its sector slots and
 // the shared text), each with an arrow button that opens the planet's thread. Planets no longer applicable (the planet
-// was lost) leave the Threads list, and their cards are hidden unless the player asks to see them.
+// was lost) leave the Threads list, and their cards are hidden unless the player asks to see them. Every finished
+// expedition's report is published under its planet (owner, 2026-12-09, #676): the card lists them oldest first, each
+// opening the report dialog; they are discussed in the planet's thread.
 
 import { useEffect, useRef, useState } from "react";
-import { planetPicture, type ChannelId, type PlayerView, type SharedPlanet, type SharedPlanetId } from "@mush2/shared";
+import { planetPicture, type ChannelId, type ExpeditionReportView, type PlayerView, type SharedPlanet, type SharedPlanetId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { PLANET_IMAGES } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
+import { ExpeditionReportDialog } from "./ExpeditionReportDialog.tsx";
 import { Hint } from "./IconButton.tsx";
 import { SharedSectors } from "./SharedSectors.tsx";
 import { Thread } from "./Thread.tsx";
@@ -65,8 +68,9 @@ export function PlanetCards({
   /** Opens a planet's thread in the iTrackie; absent where there is none to open. */
   onOpenThread?: ((id: SharedPlanetId) => void) | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const names = useNames();
+  const [reading, setReading] = useState<ExpeditionReportView | null>(null);
   const focusedStale = view.sharedPlanets.some((e) => e.id === focus && e.stale);
   // Client-only and off by default, but on when the planet asked for is one of them.
   const [showStale, setShowStale] = useState(focusedStale);
@@ -109,6 +113,17 @@ export function PlanetCards({
                 <SharedSectors sectors={e.sectors} />
                 {/* Plain text, never markdown: it is shown as the player wrote it. */}
                 {e.text && <p className="shared-planet-note">{e.text}</p>}
+                {e.reports.length > 0 && (
+                  <ul className="shared-planet-reports" aria-label={t("itrackie.sharedPlanets.reports")}>
+                    {e.reports.map((r, i) => (
+                      <li key={r.id}>
+                        <button type="button" onClick={() => setReading(r)}>
+                          {t("itrackie.sharedPlanets.report", { n: i + 1, crew: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(r.crew.map((c) => names.characterGiven(c))) })}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               {onOpenThread && (
                 <Hint label={t("itrackie.sharedPlanets.open", { name: e.name })}>
@@ -127,6 +142,7 @@ export function PlanetCards({
           {t("itrackie.sharedPlanets.showStale")}
         </label>
       )}
+      <ExpeditionReportDialog report={reading ?? undefined} onClose={() => setReading(null)} />
     </div>
   );
 }

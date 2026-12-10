@@ -1246,7 +1246,7 @@ export class GameRoom extends Server<Env> {
       return moderated.error;
     }
     const { input } = moderated;
-    // The sender's own messages this input appended (#589): chat, a thread's starter, a `shareReport` reply, an
+    // The sender's own messages this input appended (#589): chat, a thread's starter, an
     // announcement's entry. A Radio Piracy spoof (`as`) is posted as its target, so it is never among them.
     let own: readonly ChatMessage[] = [];
     const error = await this.act(input, moderated.raw, undefined, { ...hooks, onPosted: (posted) => (own = posted.filter((m) => m.from === by)) });
@@ -1410,7 +1410,7 @@ export class GameRoom extends Server<Env> {
     const outbox = takeChatOutbox(game);
     const starts = this.startsAfter(game);
     const endedAt = this.endedAt ?? (game.phase === "ended" ? now : null);
-    // The player messages the input appended (`chat`, a thread's starter, a reply appended by `shareReport`). A new
+    // The player messages the input appended (`chat`, a thread's starter). A new
     // message is always still in `game.chat`: sealing a page only moves out the ones before it.
     const posted = game.chat.filter((m) => m.id >= firstChatId && m.from !== null);
     const chatId = posted[0]?.id;

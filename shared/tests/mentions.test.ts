@@ -284,7 +284,7 @@ describe("@everyone (#639)", () => {
     expect(mentionsEveryone("`@everyone`")).toBe(false);
     expect(mentionsEveryone("a@everyone @everyones")).toBe(false);
     for (const ch of ["global", MUSH_CHANNEL, "th-1", "pc-1", roomChannel("BRIDGE")] as const) expect(everyoneChannel(ch)).toBe(true);
-    for (const ch of [GRAVEYARD_CHANNEL, ANNOUNCEMENTS_CHANNEL, "botany", "sp-1", "sr-1"] as const) expect(everyoneChannel(ch)).toBe(false);
+    for (const ch of [GRAVEYARD_CHANNEL, ANNOUNCEMENTS_CHANNEL, "botany", "sp-1"] as const) expect(everyoneChannel(ch)).toBe(false);
   });
 
   it("alerts every living reader except the sender, never the dead", () => {

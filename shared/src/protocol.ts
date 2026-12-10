@@ -37,7 +37,6 @@ import {
   type PrivateChannelId,
   type SharedPlanetId,
   type SharedPlantRow,
-  type SharedReportId,
   type ThreadId,
 } from "./types.ts";
 
@@ -145,8 +144,6 @@ export type GameClientMessage =
   | { type: "createThread"; name: string; from?: number; text?: string }
   // Shares one of your planets in the Astrophysics feature: its sector slots and free text (sharedPlanets.ts).
   | { type: "sharePlanet"; planet: string; sectors: (PlanetTag | null)[]; text: string }
-  // Shares the report of an expedition you went on in the Expeditions feature, as free text (sharedReports.ts).
-  | { type: "shareReport"; report: string; text: string }
   // Shares the greenhouse plant status in the Botany feature: editable plant rows and optional free text (sharedPlants.ts).
   | { type: "sharePlants"; plants: SharedPlantRow[]; text: string }
   // Shares PILGRED's repair progress in the PILGRED feature: editable percent and optional free text (sharedPilgred.ts).
@@ -206,7 +203,6 @@ export const SOCIAL_TYPES = [
   "createChannel",
   "createThread",
   "sharePlanet",
-  "shareReport",
   "sharePlants",
   "sharePilgred",
   "shareProjects",
@@ -358,7 +354,7 @@ export function parseMatchmakerMessage(raw: string): MatchmakerClientMessage | n
 
 /** A chat channel's id from untrusted input, or null. */
 function channelId(value: unknown): ChannelId | null {
-  return (value === MUSH_CHANNEL ? MUSH_CHANNEL : value === GRAVEYARD_CHANNEL ? GRAVEYARD_CHANNEL : value === ANNOUNCEMENTS_CHANNEL ? ANNOUNCEMENTS_CHANNEL : undefined) ?? CHAT_CHANNELS.find((c) => c === value) ?? privateChannelId(value) ?? threadId(value) ?? sharedPlanetId(value) ?? sharedReportId(value) ?? roomChannelId(value);
+  return (value === MUSH_CHANNEL ? MUSH_CHANNEL : value === GRAVEYARD_CHANNEL ? GRAVEYARD_CHANNEL : value === ANNOUNCEMENTS_CHANNEL ? ANNOUNCEMENTS_CHANNEL : undefined) ?? CHAT_CHANNELS.find((c) => c === value) ?? privateChannelId(value) ?? threadId(value) ?? sharedPlanetId(value) ?? roomChannelId(value);
 }
 
 /** A game room message without its envelope (no length cap, any `reqId` ignored). Kept for existing callers. */
@@ -433,11 +429,6 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     const sectors = msg.sectors;
     if (!Array.isArray(sectors) || sectors.length > 32 || !sectors.every((tag) => tag === null || (typeof tag === "string" && Object.hasOwn(PLANET_TAGS, tag)))) return null;
     return { type: "sharePlanet", planet: msg.planet, sectors: sectors as (PlanetTag | null)[], text: msg.text };
-  }
-  if (msg?.type === "shareReport") {
-    // Generous bound here, as for chat; moderation and the rules enforce the real limit.
-    if (typeof msg.report !== "string" || msg.report.length > 64 || typeof msg.text !== "string" || msg.text.length > MAX_SHARED_PLANET_LENGTH * 4) return null;
-    return { type: "shareReport", report: msg.report, text: msg.text };
   }
   if (msg?.type === "sharePlants") {
     if (!Array.isArray(msg.plants) || msg.plants.length > MAX_SHARED_PLANTS || typeof msg.text !== "string" || msg.text.length > MAX_SHARED_PLANT_TEXT_LENGTH * 4) return null;
@@ -558,10 +549,6 @@ function threadId(value: unknown): ThreadId | null {
 
 function sharedPlanetId(value: unknown): SharedPlanetId | null {
   return typeof value === "string" && /^sp-\d{1,9}$/.test(value) ? (value as SharedPlanetId) : null;
-}
-
-function sharedReportId(value: unknown): SharedReportId | null {
-  return typeof value === "string" && /^sr-\d{1,9}$/.test(value) ? (value as SharedReportId) : null;
 }
 
 function parseJson(raw: string): Record<string, unknown> | null {

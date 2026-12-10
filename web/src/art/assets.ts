@@ -674,7 +674,6 @@ export const TAB_ICONS = {
   itrackie: uiIcons["talkie"]!,
   inspect: uiIcons["search"]!,
   room: uiIcons["awake"]!,
-  expeditions: uiIcons["survival"]!,
   dirtiness: statusIconFiles["dirty"]!,
 } as const;
 

@@ -1,48 +1,31 @@
 // An expedition's report (owner, 2026-10-31, docs/plans/archive/expedition.md): what happened in each sector, from the
 // member's own view (`view.expeditions`). Opened from the member's private "back from the expedition" line in the
 // Icarus Bay's room log, from the Icarus while away (IcarusPanel.tsx), where it grows as each step happens (phase 2),
-// or from the Expeditions feature's list of your reports (SharedReports.tsx).
+// or from a planet's card in the tracker panel's Astrophysics tab (SharedPlanets.tsx), where every finished
+// expedition's report is published under its planet (owner, 2026-12-09, #676).
 // A compact summary to read afterwards (docs/plans/archive/expedition-ui.md, "The report"): one row per step, its sector's
 // icon and name, the outcome in a line, and the HP each member lost; the screen to watch while away is the timeline.
 // In the terminal frame (FramedDialog), the owner's modal style. Renders the report only; the rules wrote everything
-// in it. A living member with an iTrackie may share it from here to the Expeditions feature (owner, 2026-11-07, #356) as editable text; sharing again appends to its entry's thread.
+// in it.
 
 import { Dialog } from "@base-ui/react/dialog";
-import { MAX_SHARED_PLANET_LENGTH, patrolShip, type ExpeditionEvent, type ExpeditionReportView } from "@mush2/shared";
-import { useState } from "react";
-import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
-import { SubmitError } from "./SubmitError.tsx";
+import { patrolShip, type ExpeditionEvent, type ExpeditionReportView } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
 import { SectorIcon } from "./SectorIcon.tsx";
 
-export function ExpeditionReportDialog({
-  report,
-  onClose,
-  canShare = false,
-  onShare,
-}: {
-  report: ExpeditionReportView | undefined;
-  onClose: () => void;
-  /** Whether you may share it now (`view.canShareReports`); the Share button shows only then, and only with `onShare`. */
-  canShare?: boolean;
-  /** Absent in a read-only view (a replay). */
-  onShare?: ((report: string, text: string) => Submitted) | undefined;
-}) {
+export function ExpeditionReportDialog({ report, onClose }: { report: ExpeditionReportView | undefined; onClose: () => void }) {
   return (
     <Dialog.Root open={report !== undefined} onOpenChange={(open) => !open && onClose()}>
-      {report && <ReportFrame report={report} share={canShare && onShare ? (text) => onShare(report.id, text) : undefined} />}
+      {report && <ReportFrame report={report} />}
     </Dialog.Root>
   );
 }
 
-/** The frame and its body. The popup unmounts when closed, so each opening starts on the report, not the share form. */
-function ReportFrame({ report, share }: { report: ExpeditionReportView; share: ((text: string) => Submitted) | undefined }) {
+/** The frame and its body. */
+function ReportFrame({ report }: { report: ExpeditionReportView }) {
   const { t, i18n } = useTranslation();
-  const [sharing, setSharing] = useState(false);
-  const [posted, setPosted] = useState(false);
-  const toText = useReportText();
   const names = useNames();
   // A patrol ship's loot is in the ship while away and in its bay once back (#359); the Icarus's likewise.
   const ship = report.ship !== undefined ? patrolShip(report.ship) : undefined;
@@ -54,87 +37,16 @@ function ReportFrame({ report, share }: { report: ExpeditionReportView; share: (
       : t(report.away ? "expedition.lootAboard" : "expedition.lootOnFloor");
   return (
     <FramedDialog className="expedition-report" heading={t("expedition.title", { planet: report.planet })} closeLabel={t("expedition.close")}>
-      {sharing && share ? (
-        <ShareForm
-          initial={toText(report)}
-          again={report.shared !== undefined}
-          onPost={share}
-          onPosted={() => {
-            setSharing(false);
-            setPosted(true);
-          }}
-        />
-      ) : (
-        <>
-          <Crew report={report} language={i18n.language} />
-          <ol className="report-rows">
-            {report.events.map((event, i) => (
-              <ReportRow key={i} event={event} />
-            ))}
-          </ol>
-          {report.events.some((e) => (e.item !== undefined && e.kind !== "lostItem" && (e.amount ?? 0) > 0) || (e.found?.length ?? 0) > 0) && <p className="sub">{lootLine()}</p>}
-          {report.away && <p className="sub">{t("expedition.underWay")}</p>}
-          {posted && <p className="sub" role="status">{t("expedition.shared")}</p>}
-          {share && (
-            <button type="button" className="expedition-share" onClick={() => setSharing(true)}>
-              {t(report.shared ? "expedition.shareAgain" : "expedition.share")}
-            </button>
-          )}
-        </>
-      )}
+      <Crew report={report} language={i18n.language} />
+      <ol className="report-rows">
+        {report.events.map((event, i) => (
+          <ReportRow key={i} event={event} />
+        ))}
+      </ol>
+      {report.events.some((e) => (e.item !== undefined && e.kind !== "lostItem" && (e.amount ?? 0) > 0) || (e.found?.length ?? 0) > 0) && <p className="sub">{lootLine()}</p>}
+      {report.away && <p className="sub">{t("expedition.underWay")}</p>}
     </FramedDialog>
   );
-}
-
-/**
- * The share form (owner, 2026-11-07): the report as text, which you may change in any way (lies included) before
- * posting it to the Expeditions feature. The text is never parsed; the server only moderates it and checks its length.
- * It stays, with the text, until the server acks the share (#589); `onPosted` then.
- */
-function ShareForm({ initial, again, onPost, onPosted }: { initial: string; again: boolean; onPost: (text: string) => Submitted; onPosted: () => void }) {
-  const { t } = useTranslation();
-  const [text, setText] = useState(() => initial.slice(0, MAX_SHARED_PLANET_LENGTH));
-  const posting = useSubmitState();
-  return (
-    <form
-      className="share-planet-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (text.trim() && !posting.pending) posting.run(onPost(text), onPosted);
-      }}
-    >
-      <p className="sub">{t(again ? "expedition.shareAgainHint" : "expedition.shareHint")}</p>
-      <label className="share-planet-text">
-        <span>{t("expedition.shareLabel")}</span>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_SHARED_PLANET_LENGTH} rows={8} />
-      </label>
-      <span className="sub share-planet-count" aria-hidden="true">
-        {text.length}/{MAX_SHARED_PLANET_LENGTH}
-      </span>
-      <SubmitError failure={posting.failure} />
-      <button type="submit" disabled={!text.trim() || posting.pending}>
-        {t("expedition.sharePost")}
-      </button>
-    </form>
-  );
-}
-
-/** The report as plain text, one line per event: what the share form starts from. */
-function useReportText(): (report: ExpeditionReportView) => string {
-  const { t, i18n } = useTranslation();
-  const names = useNames();
-  const lines = useEventLines();
-  return (report) => {
-    const crew = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(report.crew.map((c) => names.characterGiven(c)));
-    return [
-      t("expedition.title", { planet: report.planet }),
-      t("expedition.crew", { names: crew }),
-      ...report.events.map((event) => {
-        const { sector, lines: said } = lines(event);
-        return `${sector}: ${said.join(" ")}`;
-      }),
-    ].join("\n");
-  };
 }
 
 function Crew({ report, language }: { report: ExpeditionReportView; language: string }) {
@@ -145,7 +57,7 @@ function Crew({ report, language }: { report: ExpeditionReportView; language: st
 }
 
 /**
- * An event's sector name and its lines, as the shared text and the timeline show them. `outcome` is the same lines
+ * An event's sector name and its lines, as the timeline shows them. `outcome` is the same lines
  * without each member's HP lost, which the report's rows show on their own (`event.hurt`).
  */
 export function useEventLines(): (event: ExpeditionEvent) => { sector: string; lines: string[]; outcome: string[] } {

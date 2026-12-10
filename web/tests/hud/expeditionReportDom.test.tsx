@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The report as compact rows (docs/plans/archive/expedition-ui.md, "The report"), in the terminal frame.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
 
@@ -26,7 +26,7 @@ const report = expeditionSamples.away.expeditions[0]!;
 const renderReport = () =>
   render(
     <I18nextProvider i18n={i18n}>
-      <ExpeditionReportDialog report={report} onClose={() => {}} canShare onShare={() => {}} />
+      <ExpeditionReportDialog report={report} onClose={() => {}} />
     </I18nextProvider>,
   );
 
@@ -47,11 +47,9 @@ describe("ExpeditionReportDialog", () => {
     expect(fight.querySelector("p")?.textContent).not.toContain("loses");
   });
 
-  it("keeps the HP lines in the text it shares", () => {
+  it("has no Share button: every report is published under its planet (#676)", () => {
     void i18n.changeLanguage("en");
     renderReport();
-    fireEvent.click(screen.getByRole("button", { name: "Share the report" }));
-    const text = (screen.getByRole("textbox") as HTMLTextAreaElement).value;
-    expect(text).toContain("Kuan Ti loses 3 HP.");
+    expect(screen.queryByRole("button", { name: /Share/ })).toBeNull();
   });
 });

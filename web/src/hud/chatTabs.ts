@@ -71,10 +71,9 @@ export function readAllOn(view: Pick<PlayerView, "readChannels" | "chatCounts">,
   return Object.fromEntries(view.readChannels.filter((c) => tabOf(c) === tab).map((c) => [c, view.chatCounts[c] ?? 0]));
 }
 
-/** Which feature a Threads-tab channel belongs to: shared planets to Astrophysics, shared reports to Expeditions. */
+/** Which feature a Threads-tab channel belongs to: shared planets to Astrophysics. */
 export function featureOf(channel: ChannelId): FeatureChannel | null {
   if (channel.startsWith("sp-")) return "astrophysics";
-  if (channel.startsWith("sr-")) return "expeditions";
   return (FEATURE_CHANNELS as readonly string[]).includes(channel) ? (channel as FeatureChannel) : null;
 }
 

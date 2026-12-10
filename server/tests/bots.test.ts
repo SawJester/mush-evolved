@@ -76,7 +76,7 @@ describe("LogParrotBot", () => {
 });
 
 describe("GoalBot social messages", () => {
-  it("emits createChannel, postPlan, and shareReport through takeSocial", async () => {
+  it("emits createChannel and postPlan through takeSocial", async () => {
     const config = { ...DEFAULT_CONFIG, manualCycles: true };
     let game = startGame({ seats: seats(0), config, seed: 1, rulesVersion: "test" });
     const messages: BotSocial[] = [
@@ -90,7 +90,6 @@ describe("GoalBot social messages", () => {
           slots: [{ kind: "onCall" }],
         },
       },
-      { type: "shareReport", report: "exp-1", text: "safe" },
     ];
     let stepIndex = 0;
     const goalDef: GoalDef = {
@@ -124,10 +123,6 @@ describe("GoalBot social messages", () => {
     const posted = applyInput(game, { ...post!, by: "p0" });
     expect(posted.ok).toBe(true);
     if (!posted.ok) return;
-    game = posted.state;
-
-    expect(await bot.decideAction(viewFor(game, "p0"))).toBeNull();
-    expect(bot.takeSocial()).toEqual(messages[2]);
   });
 });
 
