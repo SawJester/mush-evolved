@@ -331,8 +331,7 @@ describe("GameRoom post-game commentary and upvotes (#630)", () => {
 
 describe("GameRoom post-game permanence in D1 (#634)", () => {
   type Archiving = {
-    recordFinished(): Promise<void>;
-    copyReplay(): Promise<void>;
+    archiver: { recordFinished(): Promise<void>; copyReplay(): Promise<void> };
     persist(): Promise<void>;
   };
 
@@ -343,8 +342,8 @@ describe("GameRoom post-game permanence in D1 (#634)", () => {
     game.ending = "sol";
     const inner = room as unknown as Archiving;
     await inner.persist();
-    await inner.recordFinished();
-    await inner.copyReplay();
+    await inner.archiver.recordFinished();
+    await inner.archiver.copyReplay();
   }
 
   it("saves early and post-end commentary and upvotes to D1 and keeps them after the room is reclaimed 48 hours later", async () => {
@@ -404,8 +403,8 @@ describe("GameRoom post-game permanence in D1 (#634)", () => {
       game.phase = "ended"; // no winner or ending: `finishedEntry` writes no row
       const inner = room as unknown as Archiving;
       await inner.persist();
-      await inner.recordFinished();
-      await inner.copyReplay();
+      await inner.archiver.recordFinished();
+      await inner.archiver.copyReplay();
 
       const p0 = connect(room, "tok0");
       await send(room, p0, { type: "postGame", commentary: "No row", upvotes: ["p1"] });

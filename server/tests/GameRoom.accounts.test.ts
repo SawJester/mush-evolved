@@ -164,22 +164,24 @@ describe("GameRoom accounts (#285)", () => {
     const { room, store, storage, ids, tokens, game } = await shipWithAccounts();
     const inner = room as unknown as {
       env: Record<string, unknown>;
-      listed: boolean;
-      replayReady: boolean;
-      reclaim: { dueAt: number | null };
-      recordFinished(): Promise<void>;
-      copyReplay(): Promise<void>;
-      reclaimStorage(): Promise<void>;
+      archiver: {
+        listed: boolean;
+        replayReady: boolean;
+        reclaim: { dueAt: number | null };
+        recordFinished(): Promise<void>;
+        copyReplay(): Promise<void>;
+        reclaimStorage(): Promise<void>;
+      };
     };
     inner.env.REPLAYS = new FakeR2Bucket();
     game().preselection = false;
     game().phase = "ended";
     game().winner = "humans";
     game().ending = "sol";
-    await inner.recordFinished();
-    await inner.copyReplay();
-    expect(inner.listed).toBe(true);
-    expect(inner.replayReady).toBe(true);
+    await inner.archiver.recordFinished();
+    await inner.archiver.copyReplay();
+    expect(inner.archiver.listed).toBe(true);
+    expect(inner.archiver.replayReady).toBe(true);
 
     // Ann submits, Bob never comes back.
     await send(room, connect(room, tokens[0]!), { type: "postGame", commentary: "", upvotes: [] });
@@ -190,7 +192,7 @@ describe("GameRoom accounts (#285)", () => {
     const spy = vi.spyOn(AccountStore.prototype, "endShip").mockRejectedValueOnce(new Error("D1 down"));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      await inner.reclaimStorage();
+      await inner.archiver.reclaimStorage();
       expect(storage.data.has("game")).toBe(true);
       expect(await store.currentShip(ids[1]!)).toBe("test-room");
       expect(bob.closed).toBeNull();
@@ -200,7 +202,7 @@ describe("GameRoom accounts (#285)", () => {
     }
 
     // Once D1 recovers, reclaim frees Bob, closes his socket, and wipes storage.
-    await inner.reclaimStorage();
+    await inner.archiver.reclaimStorage();
     expect(await store.currentShip(ids[1]!)).toBeNull();
     expect(bob.closed?.code).toBe(4001);
     expect([...storage.data.keys()]).toEqual(["reclaimed"]);
@@ -354,7 +356,7 @@ describe("GameRoom accounts (#285)", () => {
     vi.useFakeTimers({ now: 1_000_000, toFake: ["Date"] });
     try {
       const { room, store, storage, ids, tokens } = await shipWithAccounts();
-      const inner = room as unknown as Inner & { env: Record<string, unknown>; persist(): Promise<void>; copyReplay(): Promise<void>; recordFinished(): Promise<void> };
+      const inner = room as unknown as Inner & { env: Record<string, unknown>; persist(): Promise<void>; archiver: { copyReplay(): Promise<void>; recordFinished(): Promise<void> } };
       const bucket = new FakeR2Bucket();
       inner.env.REPLAYS = bucket;
       const nextSeq = () => (storage.data.get("game") as { inputs: number }).inputs;
@@ -384,8 +386,8 @@ describe("GameRoom accounts (#285)", () => {
       inner.game.winner = "humans";
       inner.game.ending = "sol";
       await inner.persist();
-      await inner.recordFinished();
-      await inner.copyReplay();
+      await inner.archiver.recordFinished();
+      await inner.archiver.copyReplay();
       const mod = await bucket.json<ReplayModeration>(replayKeys.moderation("test-room"));
       expect(mod.holders.filter((h) => h.seat === "p0").map((h) => h.accountId)).toEqual([ids[0], cat.id]);
       expect([holderAt(mod.holders, "p0", { seq: annChat }), holderAt(mod.holders, "p0", { seq: catChat })]).toEqual([ids[0], cat.id]);
@@ -409,13 +411,13 @@ describe("GameRoom accounts (#285)", () => {
 
   it("lists no account for a body still unclaimed when the game ends", async () => {
     const { room, tokens, game } = await shipWithAccounts();
-    const inner = room as unknown as Inner & { env: Record<string, unknown>; recordFinished(): Promise<void> };
+    const inner = room as unknown as Inner & { env: Record<string, unknown>; archiver: { recordFinished(): Promise<void> } };
     await send(room, connect(room, tokens[0]!), { type: "leaveShip" });
     game().preselection = false;
     game().phase = "ended";
     game().winner = "humans";
     game().ending = "sol";
-    await inner.recordFinished();
+    await inner.archiver.recordFinished();
     const db = (inner.env as { DB: ReturnType<typeof migratedDatabase> }).DB;
     const rows = await db.prepare("SELECT seat, account_id AS accountId FROM game_players ORDER BY seat").all<{ seat: string; accountId: string | null }>();
     expect(rows.results[0]).toEqual({ seat: "p0", accountId: null });
@@ -461,7 +463,7 @@ describe("GameRoom accounts (#285)", () => {
 
   it("copies who held each seat, and rate-limit hits per holder, to moderation.json (#531)", async () => {
     const { room, storage, ids, tokens } = await shipWithAccounts();
-    const inner = room as unknown as { accounts: Record<string, string>; game: GameState; env: Record<string, unknown>; persist(): Promise<void>; copyReplay(): Promise<void> };
+    const inner = room as unknown as { accounts: Record<string, string>; game: GameState; env: Record<string, unknown>; persist(): Promise<void>; archiver: { copyReplay(): Promise<void> } };
     const bucket = new FakeR2Bucket();
     inner.env.REPLAYS = bucket;
     const key = (seq: number) => String(seq).padStart(9, "0");
@@ -480,7 +482,7 @@ describe("GameRoom accounts (#285)", () => {
     await flood();
     inner.game.phase = "ended";
     await inner.persist();
-    await inner.copyReplay();
+    await inner.archiver.copyReplay();
     const mod = await bucket.json<ReplayModeration>(replayKeys.moderation("test-room"));
     expect(mod.holders).toEqual([
       { seat: "p0", accountId: ids[0], fromSeq: joins[0]!.seq, at: joins[0]!.at },
@@ -820,7 +822,7 @@ describe("GameRoom plans", () => {
 });
 
 describe("GameRoom finished games list (#155)", () => {
-  type Listing = { recordFinished(): Promise<void>; game: GameState; env: Record<string, unknown> };
+  type Listing = { archiver: { recordFinished(): Promise<void> }; game: GameState; env: Record<string, unknown> };
 
   /** Three humans, p0 an alpha Mush chosen at launch, on a room that knows its D1 (or none, with `db: null`). */
   async function finishingRoom(db: ReturnType<typeof migratedDatabase> | null = migratedDatabase()) {
@@ -839,7 +841,7 @@ describe("GameRoom finished games list (#155)", () => {
 
   it("lists nothing while the game runs", async () => {
     const { inner, listed, storage } = await finishingRoom();
-    await inner.recordFinished();
+    await inner.archiver.recordFinished();
     expect(await listed()).toEqual([]);
     expect((storage.data.get("game") as { listed: boolean }).listed).toBe(false);
   });
@@ -847,8 +849,8 @@ describe("GameRoom finished games list (#155)", () => {
   it("writes the finished game once, with the alpha Mush from launch", async () => {
     const { inner, end, listed, storage } = await finishingRoom();
     end();
-    await inner.recordFinished();
-    await inner.recordFinished();
+    await inner.archiver.recordFinished();
+    await inner.archiver.recordFinished();
     const games = await listed();
     expect(games).toHaveLength(1);
     expect(games[0]!.crew.find((c) => c.seat === "p0")).toMatchObject({ startRole: "mush", endRole: "mush" });
@@ -862,7 +864,7 @@ describe("GameRoom finished games list (#155)", () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       end();
       // No D1: the write fails, and the alarm is set to try again.
-      await inner.recordFinished();
+      await inner.archiver.recordFinished();
       await room.onAlarm();
       expect((storage.data.get("game") as { listed: boolean }).listed).toBe(false);
       expect(storage.alarm).not.toBeNull();
@@ -889,7 +891,7 @@ describe("GameRoom finished games list (#155)", () => {
       inner.game.phase = "ended";
       inner.game.winner = "mush";
       inner.game.ending = "humans_dead";
-      await inner.recordFinished();
+      await inner.archiver.recordFinished();
       const rows = await db.prepare("SELECT single_player AS sp, language FROM games").all<{ sp: number; language: string }>();
       expect(rows.results).toEqual(accountId ? [{ sp: 1, language: "fr" }] : []);
       expect((await new GameStore(db).listFinished()).games).toEqual([]);
@@ -898,7 +900,7 @@ describe("GameRoom finished games list (#155)", () => {
 });
 
 describe("GameRoom running ships (#431)", () => {
-  type Shipping = { recordingShip: Promise<void> | null; recordFinished(): Promise<void>; game: GameState; env: Record<string, unknown> };
+  type Shipping = { archiver: { recordingShip: Promise<void> | null; recordFinished(): Promise<void> }; game: GameState; env: Record<string, unknown> };
   type ShipDbRow = { room_id: string; language: string | null; single_player: number; seats: number; launched_at: number };
   const shipRows = async (db: ReturnType<typeof migratedDatabase>) => (await db.prepare("SELECT * FROM ships").all<ShipDbRow>()).results;
   const gameRows = async (db: ReturnType<typeof migratedDatabase>) => (await db.prepare("SELECT room_id FROM games").all()).results;
@@ -921,7 +923,7 @@ describe("GameRoom running ships (#431)", () => {
       const { room, inner } = shipRoom(db);
       expect(room.running()).toBe(false);
       await room.join("Ann", "chun", STANDARD_SETUP, undefined, "fr");
-      await inner.recordingShip;
+      await inner.archiver.recordingShip;
       expect(await shipRows(db)).toEqual([
         { room_id: (room as unknown as { name: string }).name, language: "fr", single_player: 0, seats: inner.game.config.preselection!.seats, launched_at: Date.now() },
       ]);
@@ -937,7 +939,7 @@ describe("GameRoom running ships (#431)", () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       const { room, inner, storage } = shipRoom(null);
       await room.setup(seats(3), tokensFor(3));
-      await inner.recordingShip;
+      await inner.archiver.recordingShip;
       // No D1: the write failed and the alarm is set to try again, before the next cycle.
       const retryAt = storage.alarm!;
       expect(retryAt).toBe(1_000_000 + 60_000);
@@ -948,7 +950,7 @@ describe("GameRoom running ships (#431)", () => {
       expect((await shipRows(db)).map((r) => r.seats)).toEqual([inner.game.players.length]);
       expect(storage.alarm).not.toBe(retryAt);
       endGame(inner);
-      await inner.recordFinished();
+      await inner.archiver.recordFinished();
       expect(await shipRows(db)).toEqual([]);
       expect(await gameRows(db)).toHaveLength(1);
     } finally {
@@ -963,11 +965,11 @@ describe("GameRoom running ships (#431)", () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       const { room, inner, storage } = shipRoom(null);
       await room.setup(seats(3), tokensFor(3));
-      await inner.recordingShip;
+      await inner.archiver.recordingShip;
       const db = migratedDatabase();
       inner.env.DB = db;
       endGame(inner);
-      await inner.recordFinished();
+      await inner.archiver.recordFinished();
       vi.setSystemTime(1_000_000 + 60_000);
       await room.onAlarm();
       expect(await shipRows(db)).toEqual([]);
@@ -983,10 +985,10 @@ describe("GameRoom running ships (#431)", () => {
     const db = migratedDatabase();
     const { room, inner } = shipRoom(db);
     await room.setupSinglePlayer("Solo", "chun", "es");
-    await inner.recordingShip;
+    await inner.archiver.recordingShip;
     expect(await shipRows(db)).toMatchObject([{ language: "es", single_player: 1, seats: inner.game.players.length }]);
     endGame(inner);
-    await inner.recordFinished();
+    await inner.archiver.recordFinished();
     expect(await shipRows(db)).toEqual([]);
     expect(await gameRows(db)).toEqual([]);
   });
@@ -997,7 +999,7 @@ describe("GameRoom running ships (#431)", () => {
       const db = migratedDatabase();
       const { room, inner, storage } = shipRoom(db);
       await room.setup(seats(3), tokensFor(3));
-      await inner.recordingShip;
+      await inner.archiver.recordingShip;
       // Saved with the next input only, so a restart before one writes it again.
       expect((storage.data.get("game") as { shipRecorded: boolean }).shipRecorded).toBe(false);
       const revived = shipRoom(db, storage);
@@ -1014,7 +1016,7 @@ describe("GameRoom running ships (#431)", () => {
     const db = migratedDatabase();
     const { room, storage, inner } = shipRoom(db);
     await room.setup(seats(3), tokensFor(3));
-    await inner.recordingShip;
+    await inner.archiver.recordingShip;
     (storage.data.get("game") as { version: number }).version = -1;
     const retired = shipRoom(db, storage).room;
     await retired.onStart();

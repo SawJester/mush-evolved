@@ -96,7 +96,7 @@ describe("GameRoom replay history (#335)", () => {
 });
 
 describe("GameRoom replay copy to R2 (#336)", () => {
-  type Copying = { copyReplay(): Promise<void>; persist(): Promise<void>; game: GameState; starts: SeatStarts | null; env: Record<string, unknown> };
+  type Copying = { archiver: { copyReplay(): Promise<void> }; persist(): Promise<void>; game: GameState; starts: SeatStarts | null; env: Record<string, unknown> };
   const json = <T>(v: unknown) => JSON.parse(JSON.stringify(v)) as T;
   const ready = (storage: FakeStorage) => (storage.data.get("game") as { replayReady?: boolean }).replayReady;
 
@@ -133,15 +133,15 @@ describe("GameRoom replay copy to R2 (#336)", () => {
     const bucket = new FakeR2Bucket();
     const { room, storage } = await newRoom(3, new FakeStorage(), { RULES_VERSION: "test" });
     (room as unknown as Copying).env.REPLAYS = bucket;
-    await (room as unknown as Copying).copyReplay();
+    await (room as unknown as Copying).archiver.copyReplay();
     expect(bucket.puts).toBe(0);
     expect(ready(storage)).toBe(false);
   });
 
   it("copies the chunks then the index, once, and they rebuild the game's last full view", async () => {
     const { inner, storage, bucket, last } = await endedRoom();
-    await inner.copyReplay();
-    await inner.copyReplay();
+    await inner.archiver.copyReplay();
+    await inner.archiver.copyReplay();
     expect(ready(storage)).toBe(true);
     const index = await bucket.json<ReplayIndex>(replayKeys.index("test-room"));
     expect(index).toMatchObject({ v: HISTORY_VERSION, roomId: "test-room", rulesVersion: "test", realTime: true });
@@ -176,7 +176,7 @@ describe("GameRoom replay copy to R2 (#336)", () => {
     const { room, inner, storage } = await endedRoom(bucket);
     // The first chunk goes, the second fails: no index, not ready, a retry on the alarm.
     bucket.failAfter = 1;
-    await inner.copyReplay();
+    await inner.archiver.copyReplay();
     expect(ready(storage)).toBe(false);
     expect(bucket.objects.has(replayKeys.index("test-room"))).toBe(false);
     expect(storage.alarm).not.toBeNull();
@@ -228,7 +228,7 @@ describe("GameRoom replay copy to R2 (#336)", () => {
     inner.game.winner = "humans";
     inner.game.ending = "sol";
     await inner.persist();
-    await inner.copyReplay();
+    await inner.archiver.copyReplay();
 
     const chunkEntries = await bucket.json<ChunkEntry[]>(replayKeys.chunk("test-room", 0));
     const fullAfter = rebuildHistory(chunkEntries.map((e) => e.history)).at(-1)!.view;
@@ -255,7 +255,7 @@ describe("GameRoom replay copy to R2 (#336)", () => {
     const bucket = new FakeR2Bucket();
     const { inner, storage } = await endedRoom(bucket);
     bucket.failAfter = 1;
-    await inner.copyReplay();
+    await inner.archiver.copyReplay();
     expect(ready(storage)).toBe(false);
     bucket.failAfter = null;
     const revived = asRoom(storage, CHEATS);
@@ -281,7 +281,7 @@ describe("GameRoom replay copy to R2 (#336)", () => {
       inner.game.phase = "ended";
       inner.game.winner = "mush";
       inner.game.ending = "humans_dead";
-      await inner.copyReplay();
+      await inner.archiver.copyReplay();
       expect(ready(storage)).toBe(true);
       expect(bucket.puts > 0).toBe(accountId !== undefined);
       // Single-player cycles end by End cycle, not a clock: the replay shows no countdown.
@@ -588,7 +588,7 @@ describe("GameRoom private notes (#503)", () => {
 describe("GameRoom note acks (#591)", () => {
   const notesOf = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "notes");
   const acksOf = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "ack");
-  type Inner = { notes: Map<string, unknown>; ackedIds: Record<string, unknown>; noteQueues: Map<string, unknown> };
+  type Inner = { sidecars: { notes: Map<string, unknown>; noteQueues: Map<string, unknown> }; dedup: { ackedIds: Record<string, unknown> } };
   const inner = (room: unknown) => room as Inner;
 
   it("saves pipelined new tabs in order while the first save is slow, acking each on the sender only", async () => {
@@ -609,7 +609,7 @@ describe("GameRoom note acks (#591)", () => {
     const two = send(room, a, { type: "note", tab: 1, text: "one", reqId: "n-1" });
     await Promise.resolve();
     // Nothing shows before it is saved.
-    expect(inner(room).notes.has("p0")).toBe(false);
+    expect(inner(room).sidecars.notes.has("p0")).toBe(false);
     expect(notesOf(a2)).toHaveLength(1);
     release();
     await Promise.all([one, two]);
@@ -621,7 +621,7 @@ describe("GameRoom note acks (#591)", () => {
     expect(notesOf(a2).at(-1)).toEqual({ type: "notes", notes: [{ text: "zero" }, { text: "one" }] });
     expect(acksOf(a2)).toEqual([]);
     expect(JSON.stringify(b.sent)).not.toContain("n-0");
-    expect(inner(room).noteQueues.size).toBe(0);
+    expect(inner(room).sidecars.noteQueues.size).toBe(0);
   });
 
   it("changes nothing when the save fails", async () => {
@@ -634,7 +634,7 @@ describe("GameRoom note acks (#591)", () => {
     await send(room, a, { type: "note", tab: 0, text: "lost", reqId: "n-fail" });
     expect(put).toHaveBeenCalled();
     expect(acksOf(a).at(-1)).toEqual({ type: "ack", id: "n-fail", error: "server_error" });
-    expect(inner(room).notes.get("p0")).toEqual([{ text: "kept" }]);
+    expect(inner(room).sidecars.notes.get("p0")).toEqual([{ text: "kept" }]);
     expect(storage.data.get("notes:p0")).toEqual([{ text: "kept" }]);
     expect(notesOf(a2)).toHaveLength(before);
     // The next write goes through.
@@ -646,7 +646,7 @@ describe("GameRoom note acks (#591)", () => {
     const { room, storage } = await newRoom();
     const a = connect(room, "tok0");
     await send(room, a, { type: "note", tab: 0, text: "x", reqId: "n-same" });
-    expect(JSON.stringify(inner(room).ackedIds)).not.toContain("n-same");
+    expect(JSON.stringify(inner(room).dedup.ackedIds)).not.toContain("n-same");
     expect(JSON.stringify(storage.data.get("game"))).not.toContain("n-same");
     await send(room, a, { type: "note", tab: 0, text: "x", reqId: "n-same" });
     expect(acksOf(a)).toEqual([
@@ -671,7 +671,7 @@ describe("GameRoom note acks (#591)", () => {
     const leaving = send(room, a, { type: "leaveShip" });
     release();
     await Promise.all([one, two, leaving]);
-    expect(inner(room).notes.has("p0")).toBe(false);
+    expect(inner(room).sidecars.notes.has("p0")).toBe(false);
     // The first put was issued before the delete (the real storage orders them; this fake's gate can't), but the
     // second, still queued, never is.
     expect(JSON.stringify(storage.data.get("notes:p0") ?? null)).not.toContain("second");
@@ -729,10 +729,10 @@ describe("GameRoom storage reclamation (#339)", () => {
     });
     expect((noDb.storage.data.get("game") as { reclaimAt?: number }).reclaimAt).toBeUndefined();
     vi.advanceTimersByTime(RECLAIM_DELAY_MS + 1000);
-    const innerNoDb = noDb.room as unknown as { reclaim: { dueAt: number | null }; reclaimStorage(): Promise<void> };
-    innerNoDb.reclaim.dueAt = Date.now() - 1;
-    await innerNoDb.reclaimStorage();
-    expect(innerNoDb.reclaim.dueAt).toBeNull();
+    const innerNoDb = noDb.room as unknown as { archiver: { reclaim: { dueAt: number | null }; reclaimStorage(): Promise<void> } };
+    innerNoDb.archiver.reclaim.dueAt = Date.now() - 1;
+    await innerNoDb.archiver.reclaimStorage();
+    expect(innerNoDb.archiver.reclaim.dueAt).toBeNull();
     expect(noDb.storage.data.size).toBeGreaterThan(0);
 
     // Case 2: listed is true, replayReady is false (no R2) -> no reclaimAt scheduled, nothing deleted even after 48h.
@@ -745,7 +745,7 @@ describe("GameRoom storage reclamation (#339)", () => {
     });
     expect((noBucket.storage.data.get("game") as { reclaimAt?: number }).reclaimAt).toBeUndefined();
     vi.advanceTimersByTime(RECLAIM_DELAY_MS + 1000);
-    await (noBucket.room as unknown as { reclaimStorage(): Promise<void> }).reclaimStorage();
+    await (noBucket.room as unknown as { archiver: { reclaimStorage(): Promise<void> } }).archiver.reclaimStorage();
     expect(noBucket.storage.data.size).toBeGreaterThan(0);
 
     // Once the missing replay copy succeeds on retry, reclaimAt is set 48 hours out from then.

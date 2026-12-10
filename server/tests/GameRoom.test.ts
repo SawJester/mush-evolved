@@ -322,10 +322,10 @@ describe("GameRoom chat", () => {
   it("starts a thread and its first message in one input, under chat's rules and hooks (#589)", async () => {
     const { room, storage } = await newRoom();
     const a = connect(room, "tok0");
-    const internals = room as unknown as { chatLimiter: object; chatRead: Map<string, object>; botDriver: { wakeBots: (...args: unknown[]) => void } };
-    const proto = Object.getPrototypeOf(room) as { allow: (limiter: object, seat: string) => boolean; raiseChatRead: () => Promise<void> };
+    const internals = room as unknown as { chatLimiter: object; sidecars: { chatRead: Map<string, object>; raiseChatRead: () => Promise<void> }; botDriver: { wakeBots: (...args: unknown[]) => void } };
+    const proto = Object.getPrototypeOf(room) as { allow: (limiter: object, seat: string) => boolean };
     const allow = vi.spyOn(proto, "allow");
-    const raise = vi.spyOn(proto, "raiseChatRead");
+    const raise = vi.spyOn(internals.sidecars, "raiseChatRead");
     const wake = vi.spyOn(internals.botDriver, "wakeBots");
     try {
       // Refused starters leave no thread: too long for chat (moderation), then blank after Missing Teeth (the rules).
@@ -370,14 +370,14 @@ describe("GameRoom chat", () => {
   it("wakes no bot for an announcement, but marks it read (#589)", async () => {
     const { room } = await newRoom();
     const a = connect(room, "tok0");
-    const internals = room as unknown as { botDriver: { wakeBots: (...args: unknown[]) => void } };
-    const raise = vi.spyOn(Object.getPrototypeOf(room) as { raiseChatRead: () => Promise<void> }, "raiseChatRead");
+    const internals = room as unknown as { sidecars: { chatRead: Map<string, object>; raiseChatRead: () => Promise<void> }; botDriver: { wakeBots: (...args: unknown[]) => void } };
+    const raise = vi.spyOn(internals.sidecars, "raiseChatRead");
     const wake = vi.spyOn(internals.botDriver, "wakeBots");
     try {
       // A Megaphone lets anyone announce.
       gameOf(room).items.push({ id: "it-mega", type: "megaphone", at: { kind: "player", id: "p0" } } as never);
       // Everything before it is read, so posting it raises the poster's read count.
-      (room as unknown as { chatRead: Map<string, object> }).chatRead.set("p0", { announcements: gameOf(room).chatSeq.announcements ?? 0 });
+      internals.sidecars.chatRead.set("p0", { announcements: gameOf(room).chatSeq.announcements ?? 0 });
       await send(room, a, { type: "announce", text: "Meeting at the bridge", source: "megaphone" });
       expect(gameOf(room).chat.some((m) => m.from === "p0" && m.announcement !== undefined)).toBe(true);
       expect(raise).toHaveBeenCalled();
@@ -459,9 +459,9 @@ describe("GameRoom chat", () => {
     const { room, storage } = await newRoom();
     const a = connect(room, "tok0");
     // Everything before the message is read, so posting it raises the poster's read count.
-    (room as unknown as { chatRead: Map<string, object> }).chatRead.set("p0", { [channel]: gameOf(room).chatSeq[channel] ?? 0 });
-    const proto = Object.getPrototypeOf(room) as { raiseChatRead: () => Promise<void> };
-    const raise = vi.spyOn(proto, "raiseChatRead").mockRejectedValueOnce(new Error("read down"));
+    const sidecars = (room as unknown as { sidecars: { chatRead: Map<string, object>; raiseChatRead: () => Promise<void> } }).sidecars;
+    sidecars.chatRead.set("p0", { [channel]: gameOf(room).chatSeq[channel] ?? 0 });
+    const raise = vi.spyOn(sidecars, "raiseChatRead").mockRejectedValueOnce(new Error("read down"));
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       await send(room, a, { type: "chat", channel, text: "hello there" });
@@ -1218,7 +1218,7 @@ describe("GameRoom act() commits atomically (#586)", () => {
 });
 
 describe("GameRoom clock backoff (#607)", () => {
-  type Inner = { clockCycle: number; shipRetry: { dueAt: number | null }; recordShip: () => Promise<void> };
+  type Inner = { clockCycle: number; archiver: { shipRetry: { dueAt: number | null }; recordShip: () => Promise<void> } };
   const inner = (room: Room) => room as unknown as Inner;
   const START = 1_000_000;
   const BOUNDARY = 3 * HOUR;
@@ -1239,12 +1239,12 @@ describe("GameRoom clock backoff (#607)", () => {
       const before = recorded(storage);
       const stored = storedClock(storage);
       // A running-ships row due again (the housekeeping the alarm also does), written this time.
-      const recordShip = vi.spyOn(inner(room), "recordShip").mockImplementation(async () => {
-        inner(room).shipRetry.dueAt = null;
+      const recordShip = vi.spyOn(inner(room).archiver, "recordShip").mockImplementation(async () => {
+        inner(room).archiver.shipRetry.dueAt = null;
       });
       breaks.fn = "applyInput";
       vi.setSystemTime(BOUNDARY);
-      inner(room).shipRetry.dueAt = BOUNDARY;
+      inner(room).archiver.shipRetry.dueAt = BOUNDARY;
       await room.onAlarm();
       expect(recordShip, "the housekeeping retries still run").toHaveBeenCalledOnce();
       expect(storage.alarm).toBe(BOUNDARY + 2_000);

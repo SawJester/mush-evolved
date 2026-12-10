@@ -12,7 +12,7 @@ const chat = (text: string, reqId?: string) => ({ type: "chat", channel, text, .
 const acks = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "ack");
 const errors = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "error");
 const posted = (room: Room, text: string) => gameOf(room).chat.filter((m) => m.text === text).length;
-type Inner = { ackedIds: Record<string, unknown>; freeSeat(seat: string): Promise<void>; reclaimStorage(): Promise<void>; act: (...args: unknown[]) => Promise<string | null> };
+type Inner = { dedup: { ackedIds: Record<string, unknown> }; freeSeat(seat: string): Promise<void>; archiver: { listed: boolean; replayReady: boolean; reclaimStorage(): Promise<void> }; act: (...args: unknown[]) => Promise<string | null> };
 const inner = (room: Room) => room as unknown as Inner;
 const storedAcked = (storage: FakeStorage) => (storage.data.get("game") as { ackedIds?: Record<string, unknown> } | undefined)?.ackedIds;
 
@@ -144,7 +144,7 @@ describe("GameRoom acks and dedup (#587)", () => {
     const [ackA] = acks(a);
     expect(ackA).toMatchObject({ type: "ack", id: "r-bad", error: expect.any(String) });
     expect(acks(a2)).toEqual([ackA]);
-    expect(inner(room).ackedIds).toEqual({});
+    expect(inner(room).dedup.ackedIds).toEqual({});
   });
 
   it("acks a refusal with its error and no extra error frame, and checks a resend again", async () => {
@@ -168,7 +168,7 @@ describe("GameRoom acks and dedup (#587)", () => {
     await send(room, a, bad);
     await send(room, a, bad);
     expect(acks(a).map((m) => "error" in m && m.error)).toEqual([expect.any(String), expect.any(String)]);
-    expect(inner(room).ackedIds).toEqual({});
+    expect(inner(room).dedup.ackedIds).toEqual({});
     expect([...storage.data.keys()].some((k) => k.startsWith("input:"))).toBe(false);
   });
 
@@ -181,7 +181,7 @@ describe("GameRoom acks and dedup (#587)", () => {
     await send(room, a, chat("too fast", "r-fast"));
     expect(lastMsg(a)).toEqual({ type: "ack", id: "r-fast", error: "slow_down" });
     expect(posted(room, "too fast")).toBe(0);
-    expect(inner(room).ackedIds).toEqual({});
+    expect(inner(room).dedup.ackedIds).toEqual({});
   });
 
   it("answers a message without a reqId as before: errors only", async () => {
@@ -222,7 +222,7 @@ describe("GameRoom acks and dedup (#587)", () => {
       await send(room, a, { ...msg, reqId: "r-never" });
       expect(a.messages<GameServerMessage>().slice(before), msg.type).toEqual([{ type: "error", message: "malformed_message" }]);
     }
-    expect(inner(room).ackedIds).toEqual({});
+    expect(inner(room).dedup.ackedIds).toEqual({});
   });
 
   it("counts malformed and oversized frames against the rate limit", async () => {
@@ -262,7 +262,7 @@ describe("GameRoom acks and dedup (#587)", () => {
     expect(a.closed?.code).toBe(4001);
     expect(errors(a)).toEqual([]);
     expect(acks(a)).toEqual([{ type: "ack", id: "r-leave" }]);
-    expect(inner(room).ackedIds).toEqual({});
+    expect(inner(room).dedup.ackedIds).toEqual({});
   });
 
   it("remembers accepted ids across a reload, and forgets them with time", async () => {
@@ -301,7 +301,7 @@ describe("GameRoom acks and dedup (#587)", () => {
       await send(room, a, { type: "cheat", cheat: "infiniteAp", on: i % 2 === 0, reqId: `r-${i}` });
       vi.advanceTimersByTime(200);
     }
-    const ids = (inner(room).ackedIds.p0 as { id: string }[]).map((x) => x.id);
+    const ids = (inner(room).dedup.ackedIds.p0 as { id: string }[]).map((x) => x.id);
     expect(ids).toEqual(Array.from({ length: 16 }, (_, i) => `r-${i + 4}`));
   });
 
@@ -313,17 +313,17 @@ describe("GameRoom acks and dedup (#587)", () => {
     await inner(room).freeSeat("p0");
     expect(storedAcked(storage)).toEqual({ p1: [expect.objectContaining({ id: "r-2" })] });
     expect(await room.retire()).toBe(true);
-    expect(inner(room).ackedIds).toEqual({});
+    expect(inner(room).dedup.ackedIds).toEqual({});
 
     const other = await newRoom(3);
     await send(other.room, connect(other.room, "tok0"), chat("three", "r-3"));
-    const ended = other.room as unknown as Inner & { game: GameState; listed: boolean; replayReady: boolean; singlePlayer: boolean };
+    const ended = other.room as unknown as Inner & { game: GameState; singlePlayer: boolean };
     ended.game.phase = "ended";
-    ended.listed = true;
-    ended.replayReady = true;
+    ended.archiver.listed = true;
+    ended.archiver.replayReady = true;
     ended.singlePlayer = true;
-    await ended.reclaimStorage();
-    expect(ended.ackedIds).toEqual({});
+    await ended.archiver.reclaimStorage();
+    expect(ended.dedup.ackedIds).toEqual({});
   });
 
   it("answers the exact ping frame with a pong, at most once a second, before the rate limit", async () => {
