@@ -22,6 +22,7 @@ import type { ReplayIndex } from "./replayChunks.ts";
 import { messageView, sharedPlanetsView, sharedReportsView, threadsView } from "./rules.ts";
 import { sharedPlantsView } from "./sharedPlants.ts";
 import { sharedPilgredView } from "./sharedPilgred.ts";
+import { sharedProjectsView } from "./sharedProjects.ts";
 import { readFrame, type HistoryFrame } from "./viewHistory.ts";
 import {
   ANNOUNCEMENTS_CHANNEL,
@@ -144,6 +145,7 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
     sharedReports: sharedReportsView(full),
     sharedPlants: sharedPlantsView(full),
     sharedPilgred: sharedPilgredView(full),
+    sharedProjects: sharedProjectsView(full),
   };
   return { view, reveal: revealOf(full, log, chat) };
 }

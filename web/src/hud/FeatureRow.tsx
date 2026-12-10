@@ -1,6 +1,6 @@
 // A feature's row in the Threads tab, where features are threads like any other: interleaved with global chat's threads
 // by activity and styled like them (name on top; message count, unread and when it was last posted in below). It opens
-// the feature's tracker and thread.
+// the feature's thread.
 
 import { useTranslation } from "react-i18next";
 import type { FeatureChannel } from "@mush2/shared";
@@ -8,7 +8,8 @@ import { TAB_ICONS } from "../art/assets.ts";
 import { ThreadRow } from "./ThreadRow.tsx";
 import { UnreadCount } from "./UnreadChip.tsx";
 
-const FEATURE_ICONS: Record<FeatureChannel, string> = {
+/** Each feature's icon: its row here and its tab in the tracker panel (TrackersOverlay). */
+export const FEATURE_ICONS: Record<FeatureChannel, string> = {
   botany: TAB_ICONS.botany,
   research: TAB_ICONS.research,
   inventory: TAB_ICONS.inventory,

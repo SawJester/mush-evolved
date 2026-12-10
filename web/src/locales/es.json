@@ -350,6 +350,13 @@
     "out": "Alejar",
     "recenter": "Volver a centrar en ti"
   },
+  "trackers": {
+    "button": "Seguimientos",
+    "tabs": "Pestañas de seguimiento",
+    "open": "Abrir el seguimiento",
+    "nothingShared": "Todavía no se ha compartido nada.",
+    "projectsSharedBy": "Último progreso compartido: {{by}}"
+  },
   "notes": {
     "button": "Notas",
     "tabs": "Pestañas de notas",
@@ -1611,12 +1618,9 @@
       "only": "Escribes como {{name}} (iTrackie pirateado). Ese mensaje no le llegará."
     },
     "send": "Enviar",
-    "researchTracker": "Seguimiento de investigaciones",
     "rebelTracker": "Seguimiento de bases rebeldes",
-    "projectTracker": "Seguimiento de proyectos de NERON",
     "globalPlaceholder": "Escribe a todos…",
     "featurePlaceholder": "Escribe en el hilo {{name}}…",
-    "needITrackieTrack": "Necesitas un iTrackie en tu inventario para rastrear algo.",
     "ago": {
       "lessThanMinute": "<1m",
       "minutes": "{{count}}m",
@@ -1711,12 +1715,6 @@
       "stale": "Ya no es aplicable",
       "showStale": "Mostrar los planetas que ya no son aplicables",
       "placeholder": "Habla sobre este planeta…"
-    },
-    "sharedPlants": {
-      "title": "Hidroponía"
-    },
-    "sharedPilgred": {
-      "title": "Progreso compartido de PILGRED"
     },
     "pages": {
       "label": "Páginas del chat",

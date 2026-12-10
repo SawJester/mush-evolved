@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { ANNOUNCEMENTS_CHANNEL, blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, blurredVision, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { featureOf, mentionsByFeature, mentionsByTab, readAllInFeature, readAllOn, tabOf, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
@@ -30,12 +30,8 @@ import { NewThreadButton, Threads, threadNameFrom } from "./Threads.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { spokenText } from "../emotes/spoken.ts";
 import { SharedPlanets } from "./SharedPlanets.tsx";
-import { SharedPlantsCard } from "./SharedPlantsCard.tsx";
-import { SharedPilgredCard } from "./SharedPilgredCard.tsx";
 import { SharedReports } from "./SharedReports.tsx";
-import { ResearchTracker } from "./ResearchTracker.tsx";
-import { ProjectTracker } from "./ProjectTracker.tsx";
-import { RebelTracker } from "./RebelTracker.tsx";
+import { isTracked, useOpenTracker } from "./trackers.ts";
 import { ExpeditionReportDialog } from "./ExpeditionReportDialog.tsx";
 import { TAB_ICONS } from "../art/assets.ts";
 import type { Submitted } from "../reliableSubmit.ts";
@@ -187,7 +183,6 @@ export function ITrackie({
   const readSnap = useReadSnapshot();
   const tabLabel = (tab: TabId, name: string) =>
     unread[tab] ? t(tabMentions[tab] ? "itrackie.unreadTabMention" : "itrackie.unreadTab", { name, count: unread[tab] }) : name;
-  const carrying = view.inventory.some((i) => i.type === ITRACKIE_ITEM);
   // Private tab: the open channel (null for the list). One left or deleted while open falls back to the list.
   // An open channel shows its messages or its plan; the composer for a new plan can be open over either.
   const [openChannel, setOpenChannelState] = useState<PrivateChannelId | null>(null);
@@ -415,8 +410,6 @@ export function ITrackie({
                 feature={feature}
                 view={view}
                 active={activeTab === "threads"}
-                alive={alive}
-                carrying={carrying}
                 sharedPlanet={shownSharedPlanet}
                 onPickPlanet={setSharedPlanet}
                 showStale={showStale}
@@ -475,8 +468,6 @@ function FeatureView({
   feature,
   view,
   active,
-  alive,
-  carrying,
   sharedPlanet,
   onPickPlanet,
   showStale,
@@ -490,8 +481,6 @@ function FeatureView({
   feature: FeatureChannel;
   view: PlayerView;
   active: boolean;
-  alive: boolean;
-  carrying: boolean;
   sharedPlanet: SharedPlanetId | null;
   onPickPlanet: (id: SharedPlanetId | null) => void;
   showStale: boolean;
@@ -503,6 +492,7 @@ function FeatureView({
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
 }) {
   const { t } = useTranslation();
+  const openTracker = useOpenTracker();
   const name = t(`itrackie.features.${feature}`);
   // Astrophysics lists the shared planets, each with its own thread, as its tracker (owner, 2026-10-31).
   if (feature === "astrophysics") {
@@ -522,19 +512,11 @@ function FeatureView({
   }
   return (
     <div className="feature">
-      {feature === "botany" && view.sharedPlants ? (
-        <SharedPlantsCard shared={view.sharedPlants} view={view} />
-      ) : feature === "pilgred" && view.sharedPilgred ? (
-        <SharedPilgredCard shared={view.sharedPilgred} view={view} />
-      ) : !alive || (feature !== "research" && feature !== "neron" && feature !== "comms") ? null : !carrying ? (
-        // Every feature will get its own tracker; the ones without one yet show none (owner, 2026-11-22).
-        <p className="sub">{t("itrackie.needITrackieTrack")}</p>
-      ) : feature === "research" ? (
-        <ResearchTracker view={view} />
-      ) : feature === "comms" ? (
-        <RebelTracker view={view} />
-      ) : (
-        <ProjectTracker view={view} />
+      {/* The trackers live in the room view's tracker panel (#673); a feature with one opens it on its tab. */}
+      {openTracker && isTracked(feature) && (
+        <button type="button" className="feature-tracker-open" onClick={() => openTracker(feature)}>
+          {t("trackers.open")}
+        </button>
       )}
       <Thread
         view={view}

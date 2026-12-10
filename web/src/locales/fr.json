@@ -350,6 +350,13 @@
     "out": "Zoom arrière",
     "recenter": "Recentrer sur vous"
   },
+  "trackers": {
+    "button": "Suivis",
+    "tabs": "Onglets de suivi",
+    "open": "Ouvrir le suivi",
+    "nothingShared": "Rien n'a encore été partagé.",
+    "projectsSharedBy": "Dernière progression partagée : {{by}}"
+  },
   "notes": {
     "button": "Notes",
     "tabs": "Onglets de notes",
@@ -1611,12 +1618,9 @@
       "only": "Vous écrivez en tant que {{name}} (iTrackie piraté). Ce message ne lui parviendra pas."
     },
     "send": "Envoyer",
-    "researchTracker": "Suivi des recherches",
     "rebelTracker": "Suivi des bases rebelles",
-    "projectTracker": "Suivi des projets NERON",
     "globalPlaceholder": "Écrire à tout le monde…",
     "featurePlaceholder": "Écrire dans le fil {{name}}…",
-    "needITrackieTrack": "Il vous faut un iTrackie dans votre inventaire pour suivre quoi que ce soit.",
     "ago": {
       "lessThanMinute": "<1m",
       "minutes": "{{count}}m",
@@ -1711,12 +1715,6 @@
       "stale": "N'est plus d'actualité",
       "showStale": "Afficher les planètes qui ne sont plus d'actualité",
       "placeholder": "Discuter de cette planète…"
-    },
-    "sharedPlants": {
-      "title": "Hydroponie"
-    },
-    "sharedPilgred": {
-      "title": "Progression partagée de PILGRED"
     },
     "pages": {
       "label": "Pages du chat",

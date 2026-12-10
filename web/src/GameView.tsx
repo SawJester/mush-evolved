@@ -1,7 +1,7 @@
 // Thin view layer: renders a PlayerView and emits intents. No game logic here;
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
@@ -12,6 +12,8 @@ import { RoomList } from "./hud/RoomList.tsx";
 import { InspectPanel } from "./hud/InspectPanel.tsx";
 import { defaultRoomZoom, InventoryOverlay, stepZoom } from "./hud/InventoryOverlay.tsx";
 import { NotesOverlay } from "./hud/NotesOverlay.tsx";
+import { hasTrackers, TrackersOverlay } from "./hud/TrackersOverlay.tsx";
+import { loadTrackerTab, OpenTrackerContext, saveTrackerTab, type TrackedFeature } from "./hud/trackers.ts";
 import { ShipOverlay } from "./hud/ShipOverlay.tsx";
 import { Announcer } from "./hud/Announcer.tsx";
 import { ITrackie } from "./hud/ITrackie.tsx";
@@ -303,6 +305,28 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     setPanel(next);
     setFocus("none");
   };
+  // The tracker panel's picked tab, remembered per device (#673). Its feature threads in the iTrackie open it on their
+  // tab; on a phone that is another tab, so it switches to the room view first.
+  const [trackerTab, setTrackerTab] = useState(loadTrackerTab);
+  const pickTrackerTab = useCallback((tab: TrackedFeature) => {
+    setTrackerTab(tab);
+    saveTrackerTab(tab);
+  }, []);
+  const trackable = hasTrackers(view);
+  // Stable, as the iTrackie's context value.
+  const openTracker = useCallback(
+    (tab: TrackedFeature) => {
+      pickTrackerTab(tab);
+      if (mobile) setPanel("room");
+      setFocus("trackers");
+    },
+    [mobile, pickTrackerTab, setFocus],
+  );
+  // Losing global chat (dropping the iTrackie) takes the panel away, and closes it if open.
+  const closeTrackers = openChange.trackers;
+  useEffect(() => {
+    if (!trackable) closeTrackers(false);
+  }, [trackable, closeTrackers]);
   const selectedDoor = target.kind === "door" ? doorOtherRoom(target.id, you.room) ?? null : null;
   const brokenDoors = useMemo(() => new Set(view.doors.filter((d) => d.broken).map((d) => d.to)), [view.doors]);
   // Keyed by the ids themselves, so the set (and the room's scene) only changes when a report comes or goes.
@@ -510,6 +534,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             )}
             {/* Dead or alive (#503); nothing in a replay, which has no notes store. */}
             <NotesOverlay open={focus === "notes"} onOpenChange={openChange.notes} holdEscape={holdEscape} />
+            {/* Exactly while global chat is readable, the dead and replays included (#673). */}
+            <TrackersOverlay view={view} open={focus === "trackers" && trackable} onOpenChange={openChange.trackers} tab={trackerTab} onTab={pickTrackerTab} />
             {/* Bottom-left: one card (amber, red on fire, Mush pink on a spore trap or Fairy Ring) holding your room's name with the minimap under it.
                 Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
             {!inExpeditionScreen && (
@@ -575,6 +601,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           </div>
         </div>
 
+        <OpenTrackerContext.Provider value={trackable ? openTracker : null}>
         <ITrackie
           view={view}
           roomLogRequest={roomLogRequest}
@@ -597,6 +624,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 }
           }
         />
+        </OpenTrackerContext.Provider>
       </div>
       )}
 

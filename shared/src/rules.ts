@@ -78,7 +78,7 @@ import { planetsOf } from "./planets.ts";
 import { canSharePlanets } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
 import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
-import { canShareProjects } from "./sharedProjects.ts";
+import { canShareProjects, sharedProjectsView } from "./sharedProjects.ts";
 import { announceFrom } from "./announcement.ts";
 import { canShareReports } from "./sharedReports.ts";
 import { arriveShip, orbitName, orbitPicture } from "./navigation.ts";
@@ -234,6 +234,7 @@ export function createGame(
     nextSharedReportId: 1,
     sharedPlants: null,
     sharedPilgred: null,
+    sharedProjects: null,
     announcement: null,
     expeditions: [],
     nextExpeditionId: 1,
@@ -1198,6 +1199,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     sharedReports: channels.includes("expeditions") ? sharedReportsView(state) : [],
     sharedPlants: channels.includes("botany") ? sharedPlantsView(state) : null,
     sharedPilgred: channels.includes("pilgred") ? sharedPilgredView(state) : null,
+    sharedProjects: channels.includes("neron") ? sharedProjectsView(state) : null,
     // Public (#393): everyone gets it, the dead and those without an iTrackie included.
     announcement: state.announcement && { ...state.announcement },
     channelLimit: channelLimit(state, you),

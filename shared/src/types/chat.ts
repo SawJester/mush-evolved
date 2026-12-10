@@ -204,6 +204,17 @@ export interface SharedProjectCard {
   percent: number;
 }
 
+/**
+ * The latest NERON project share (sharedProjects.ts): its cards, the offered projects' true progress then, and who
+ * shared it and when. Kept so the NERON projects tracker can show those percentages away from the core.
+ */
+export interface SharedProjectsStatus {
+  cards: SharedProjectCard[];
+  by: PlayerId;
+  day: number;
+  cycleOfDay: number;
+}
+
 /** Which carried item a general announcement is posted from (#393, #581). */
 export type AnnounceSource = "itrackie" | "megaphone";
 

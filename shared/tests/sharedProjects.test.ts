@@ -70,6 +70,24 @@ describe("sharing NERON project progress", () => {
     expect(viewFor(next, "p1").chat.some((m) => m.projects)).toBe(false);
   });
 
+  it("keeps the latest share for the NERON projects tracker, to NERON feature readers only", () => {
+    const s = game();
+    const [a] = offeredProjects(s);
+    s.projects[a!] = 20;
+    const first = must(shareProjects(s, "p0"));
+    expect(first.sharedProjects).toEqual({ cards: offeredProjects(s).map((project, i) => ({ project, percent: i === 0 ? 20 : 0 })), by: "p0", day: 1, cycleOfDay: 1 });
+    first.projects[a!] = 35;
+    const second = must(shareProjects(first, "p1"));
+    expect(second.sharedProjects?.by).toBe("p1");
+    expect(second.sharedProjects?.cards[0]).toEqual({ project: a, percent: 35 });
+
+    player(second, "p0").room = "BRIDGE";
+    expect(viewFor(second, "p0").sharedProjects).toEqual(second.sharedProjects);
+    second.items = second.items.filter((i) => !(i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p0"));
+    expect(viewFor(second, "p0").sharedProjects).toBeNull();
+    expect(s.sharedProjects).toBeNull();
+  });
+
   it("needs a living player with an iTrackie at a working NERON core", () => {
     const s = game();
     expect(viewFor(s, "p0").canShareProjects).toBe(true);

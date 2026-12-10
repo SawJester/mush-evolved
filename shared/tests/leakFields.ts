@@ -85,6 +85,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   nextSharedReportId: { reach: "never", test: "leaks.test.ts", note: "Not secret (entry ids show it), just not sent." },
   sharedPlants: { reach: "filtered", test: "sharedPlants.test.ts", note: "Pinned greenhouse plant status card, to whoever can read the Botany feature." },
   sharedPilgred: { reach: "filtered", test: "sharedPilgred.test.ts", note: "Pinned PILGRED repair progress bar, to whoever can read the PILGRED feature." },
+  sharedProjects: { reach: "filtered", test: "sharedProjects.test.ts", note: "Latest NERON project share (its cards, already posted in NERON chat), to whoever can read the NERON feature." },
   announcement: { reach: "public", test: "announcement.test.ts", note: "The current general announcement (#393): author, character, text, cycle; nothing else." },
   expeditions: { reach: "filtered", test: "leaks.test.ts", note: "Each report to its living members only, without `members` or `lostAt`; a lost member sees it only up to the line where they got lost (expeditions.test.ts too)." },
   nextExpeditionId: { reach: "never", test: "leaks.test.ts", note: "Not secret (report ids show it), just not sent." },

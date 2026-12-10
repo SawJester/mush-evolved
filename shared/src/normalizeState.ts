@@ -85,6 +85,7 @@ import type {
   PrivateChannel,
   SealedChatPage,
   SharedPilgredStatus,
+  SharedProjectsStatus,
   SharedPlanetState,
   SharedPlantRow,
   SharedPlantStatus,
@@ -928,6 +929,16 @@ export function normalizeSharedPilgredStatus(raw: Partial<SharedPilgredStatus>):
   });
 }
 
+export function normalizeSharedProjectsStatus(raw: Partial<SharedProjectsStatus>): SharedProjectsStatus {
+  const t = "SharedProjectsStatus";
+  return {
+    cards: need(raw, "cards", t).map((c) => ({ project: c.project, percent: c.percent })),
+    by: need(raw, "by", t),
+    day: need(raw, "day", t),
+    cycleOfDay: need(raw, "cycleOfDay", t),
+  };
+}
+
 export function normalizeAnnouncement(raw: Partial<Announcement>): Announcement {
   const t = "Announcement";
   return stripUndefined<Announcement>({
@@ -1490,6 +1501,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     sharedPlants: orNull(added(raw, "sharedPlants", null), normalizeSharedPlantStatus),
     // Shared PILGRED repair progress (owner, 2026-11-21): none in a game stored before it.
     sharedPilgred: orNull(added(raw, "sharedPilgred", null), normalizeSharedPilgredStatus),
+    // The NERON projects tracker (#674): no share kept in a game stored before it.
+    sharedProjects: orNull(added(raw, "sharedProjects", null), normalizeSharedProjectsStatus),
     // General announcements (#393): none in a game stored before them.
     announcement: orNull(added(raw, "announcement", null), normalizeAnnouncement),
     // Phase 2 (#356): none under way in a game stored before it, where every expedition was over at takeoff.

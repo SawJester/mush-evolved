@@ -13,7 +13,7 @@ import type { Alerts } from "../reports.ts";
 import type { CapBreakdown, CapStat } from "../modifiers.ts";
 import type { JokeView } from "../jokes.ts";
 import type { Action, BotKind, DocumentState, ItemId, LogEntry, LogLine, LogParams, PlayerId, Role, RoomId, SpoilStage } from "../types.ts";
-import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedPlanetId, SharedPlantStatus, SharedReport, SharedReportId } from "./chat.ts";
+import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlanetId, SharedPlantStatus, SharedReport, SharedReportId } from "./chat.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
@@ -411,6 +411,8 @@ export interface PlayerView {
   sharedPlants: SharedPlantStatus | null;
   /** Latest PILGRED repair progress shared in the PILGRED feature (sharedPilgred.ts), to whoever can read that feature. */
   sharedPilgred: SharedPilgredStatus | null;
+  /** Latest NERON project share (sharedProjects.ts), to whoever can read the NERON feature, where it was posted. */
+  sharedProjects: SharedProjectsStatus | null;
   /** The current general announcement (announcement.ts, #393), to everyone, the dead included. Whether you saw it is `you.announcementSeen`. */
   announcement: Announcement | null;
   /** Where you may post a general announcement from now (`announceFrom`): iTrackie (Comms Officer access) and/or carried Megaphone. */

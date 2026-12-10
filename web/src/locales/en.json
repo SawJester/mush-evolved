@@ -340,6 +340,13 @@
     "out": "Zoom out",
     "recenter": "Recenter on you"
   },
+  "trackers": {
+    "button": "Trackers",
+    "tabs": "Tracker tabs",
+    "open": "Open tracker",
+    "nothingShared": "Nothing shared yet.",
+    "projectsSharedBy": "Progress last shared: {{by}}"
+  },
   "notes": {
     "button": "Notes",
     "tabs": "Note tabs",
@@ -1584,12 +1591,9 @@
       "only": "Posting as {{name}} (hacked iTrackie). They won't see it."
     },
     "send": "Send",
-    "researchTracker": "Research tracker",
     "rebelTracker": "Rebel base tracker",
-    "projectTracker": "NERON projects tracker",
     "globalPlaceholder": "Message everyone…",
     "featurePlaceholder": "Message the {{name}} thread…",
-    "needITrackieTrack": "You need an iTrackie in your inventory to track anything.",
     "ago": {
       "lessThanMinute": "<1m",
       "minutes": "{{count}}m",
@@ -1683,12 +1687,6 @@
       "stale": "No longer applicable",
       "showStale": "Show planets no longer applicable",
       "placeholder": "Discuss this planet…"
-    },
-    "sharedPlants": {
-      "title": "Hydroponics"
-    },
-    "sharedPilgred": {
-      "title": "Shared PILGRED progress"
     },
     "pages": {
       "label": "Chat pages",

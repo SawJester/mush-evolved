@@ -25,9 +25,10 @@ import { useTranslation } from "react-i18next";
 import { itemIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { isMushOnlyFruitLore } from "./ConsumeEffects.tsx";
-import { fruitBuffNote, PlantStatusRow, type PlantNote } from "./PlantStatusRow.tsx";
-import { consumeDeltas, signedAmount, type StatDelta } from "./StatAmount.tsx";
+import { FRUIT_BUFF_IDS, fruitBuffNote, PlantStatusRow, type PlantNote, type ResourceLine } from "./PlantStatusRow.tsx";
+import { consumeDeltas, RESOURCE_STATS, signedAmount, type StatDelta } from "./StatAmount.tsx";
 import { TerminalCollapsible } from "./TerminalCollapsible.tsx";
+import { useSharedBy } from "./trackers.ts";
 
 const FRUIT_BUFF_KEYS = {
   treat_disease: "inspect.fruitBuffs.treat_disease",
@@ -85,6 +86,84 @@ function liveEffects(species: ItemTypeId, view: PlayerView, t: TFunction): { res
   return { resources: consumeDeltas(species, view), notes, unknown: false };
 }
 
+/**
+ * Splits a shared status's effects text (the sharer's free text) by each line's shape: "+N <resource>" lines become
+ * amounts, a temporary effect exactly as the share form prefills it becomes its name with a popover, the rest notes
+ * (cures, ailment odds).
+ */
+function splitEffects(effects: string, t: TFunction): { resources: ResourceLine[]; notes: PlantNote[] } {
+  const stats = new Map<string, StatDelta["stat"]>(RESOURCE_STATS.map((stat) => [t(`stat.${stat}`).toLowerCase(), stat]));
+  stats.set(t("itemAttr.satiety").toLowerCase(), "satiety");
+  const buffs = new Map(FRUIT_BUFF_IDS.map((buff) => [t(`inspect.fruitBuffs.${buff}`), buff]));
+  const resources: ResourceLine[] = [];
+  const notes: PlantNote[] = [];
+  for (const raw of effects.split("\n")) {
+    const text = raw.trim();
+    if (!text) continue;
+    const match = /^([+\-−])\s*(\d+)\s+(.+)$/.exec(text);
+    if (!match) {
+      const buff = buffs.get(text);
+      notes.push(buff ? fruitBuffNote(buff, t) : { text });
+      continue;
+    }
+    const stat = stats.get(match[3]!.trim().toLowerCase());
+    const amount = Number(match[2]) * (match[1] === "+" ? 1 : -1);
+    resources.push(stat && amount !== 0 ? { stat, amount } : { text });
+  }
+  return { resources, notes };
+}
+
+/** The terminal's collapsed primer on botany, at the top of the terminal and its tracker. */
+function BotanyBasics() {
+  const { t } = useTranslation();
+  return (
+    <TerminalCollapsible heading={t("botanyTerminal.basicsHeading")}>
+      <p>{t("botanyTerminal.basicsGrowth")}</p>
+      <p>{t("botanyTerminal.basicsCare")}</p>
+      <p>{t("botanyTerminal.basicsGraft")}</p>
+    </TerminalCollapsible>
+  );
+}
+
+/**
+ * The Hydroponics center's plant list as the Botany tracker (#674): the latest shared status (`view.sharedPlants`), which
+ * may be a lie, never the live plants; who shared it and when, each plant a `PlantStatusRow`, then their note. Read-only.
+ */
+export function SharedPlantsScreen({ view }: { view: PlayerView }) {
+  const { t } = useTranslation();
+  const shared = view.sharedPlants;
+  const byLine = useSharedBy(shared, view);
+  if (!shared) return <p className="sub">{t("trackers.nothingShared")}</p>;
+  return (
+    <div className="plant-terminal" role="group" aria-label={t("botanyTerminal.label")}>
+      <BotanyBasics />
+      <p className="sub shared-by">{byLine}</p>
+      {shared.plants.length === 0 ? (
+        <p className="sub">{t("botanyTerminal.empty")}</p>
+      ) : (
+        <ul className="plant-status-list" aria-label={t("botanyTerminal.listLabel")}>
+          {shared.plants.map((row, i) => {
+            const { resources, notes } = splitEffects(row.effects, t);
+            return (
+              <PlantStatusRow
+                key={`${row.species}-${i}`}
+                species={row.species}
+                thirst={row.thirst}
+                cyclesLeft={row.sickCycles === null ? null : sharedCyclesLeft(row.sickCycles, DEATH_CYCLES)}
+                young={row.young}
+                resources={resources}
+                notes={notes}
+                unknown={resources.length === 0 && notes.length === 0 ? t("botanyTerminal.effectsUnknown") : undefined}
+              />
+            );
+          })}
+        </ul>
+      )}
+      {shared.text && <p className="shared-note">{shared.text}</p>}
+    </div>
+  );
+}
+
 export function PlantTerminal({ terminal, view, onShare }: Props) {
   const { t } = useTranslation();
   const [sharing, setSharing] = useState(false);
@@ -117,11 +196,7 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
 
   return (
     <div className="plant-terminal" role="group" aria-label={t("botanyTerminal.label")}>
-      <TerminalCollapsible heading={t("botanyTerminal.basicsHeading")}>
-        <p>{t("botanyTerminal.basicsGrowth")}</p>
-        <p>{t("botanyTerminal.basicsCare")}</p>
-        <p>{t("botanyTerminal.basicsGraft")}</p>
-      </TerminalCollapsible>
+      <BotanyBasics />
       {terminal.broken && <p className="sub">{t("botanyTerminal.broken")}</p>}
       {planted.length === 0 ? (
         <p className="sub">{t("botanyTerminal.empty")}</p>

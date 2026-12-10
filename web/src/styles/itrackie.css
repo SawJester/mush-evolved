@@ -178,7 +178,7 @@
   display: none;
 }
 
-/* Threads tab, an open feature: its tracker over its thread.
+/* Threads tab, an open feature: its Open tracker button over its thread.
    The .feature-select-* popup styles below are the replay transport's drop-downs. */
 .feature-select-positioner {
   z-index: 50;
@@ -219,65 +219,12 @@
 .feature[hidden] {
   display: none;
 }
-.tracker {
+/* Opens the room view's tracker panel on this feature's tab (#673), above the thread. */
+button.feature-tracker-open {
   flex: none;
-  margin-bottom: var(--space-2);
+  align-self: flex-start;
+  margin: var(--space-2);
 }
-.tracker-count {
-  margin-left: 0.35rem;
-  font-weight: normal;
-}
-/* Research and NERON projects features: every card in one row that scrolls sideways; the ones not yet complete are greyed. */
-.research-tracker {
-  display: flex;
-  gap: var(--space-2);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-}
-.research-tracker-card {
-  flex: none;
-  width: 4.5rem;
-  scroll-snap-align: start;
-  font-size: 0.7rem;
-  line-height: 1.15;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.research-tracker-card-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-}
-.research-tracker-card img {
-  width: 50px;
-  height: auto;
-  max-width: 100%;
-  image-rendering: pixelated;
-  zoom: var(--ui-zoom); /* the art's own size, times the UI scale (base.css) */
-}
-.research-tracker-card.pending img {
-  filter: grayscale(1);
-  opacity: 0.45;
-}
-.research-tracker-card.pending span {
-  opacity: 0.6;
-}
-/* A rebel base whose call ended undecoded: greyed like a pending one, with "Lost" under its name. */
-.research-tracker-card.lost img {
-  opacity: 0.25;
-}
-.research-tracker-card.lost .tracker-lost {
-  color: var(--danger);
-  font-weight: bold;
-  opacity: 1;
-}
-
 /* A NERON project share in chat (ProjectShareCards.tsx): the (at most 3) cards in one row, centred, percent above
    and name under each. They shrink rather than wrap when the column is narrow. */
 .project-share-cards {
@@ -1015,51 +962,6 @@ button.blurred-vision {
   align-items: center;
   gap: 0.25rem;
 }
-/* Pinned PILGRED progress card above the PILGRED feature thread (SharedPilgredCard.tsx). */
-.shared-plants-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.5rem;
-  margin-bottom: var(--space-2);
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  border-radius: 4px;
-}
-.shared-plants-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-.shared-plants-card-head p {
-  margin: 0;
-}
-.shared-plants-card-title {
-  font-size: 0.9em;
-}
-/* The pinned Hydroponics card is a TerminalCollapsible; its plant list scrolls past a few rows. */
-.shared-plants {
-  margin-bottom: var(--space-2);
-}
-.shared-plants .terminal-collapsible-panel > .sub {
-  margin: 0;
-}
-/* Who shared the snapshot and when, as a caption after the card's heading. */
-.shared-plants-by {
-  margin-left: 0.35rem;
-  font-weight: normal;
-}
-.shared-plants-list {
-  max-height: 14rem;
-  overflow-y: auto;
-}
-.shared-plants-note {
-  margin: 0;
-  font-size: 0.85em;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 /* Channel plans (PlanCard.tsx, PlanComposer.tsx, #315): a private channel's plan pane, opened from its ⋯ menu in
    place of the messages, on both layouts. Buttons keep the global Mush sprite; only layout here. */
 .plan-card {

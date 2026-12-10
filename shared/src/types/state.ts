@@ -18,7 +18,7 @@ import type { RelayPool, RelayStreak, ResearchPool } from "../relay.ts";
 import type { RngState } from "../rng.ts";
 import type { TitleId } from "../titles.ts";
 import type { ItemState, LogEntry, PlayerId, RoomId } from "../types.ts";
-import type { Announcement, ChannelId, ChatMark, ChatMessage, ChatOutbox, ChatThread, PrivateChannel, SharedPilgredStatus, SharedPlanet, SharedPlantStatus, SharedReport } from "./chat.ts";
+import type { Announcement, ChannelId, ChatMark, ChatMessage, ChatOutbox, ChatThread, PrivateChannel, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlantStatus, SharedReport } from "./chat.ts";
 import type { DeepReadonly, Equipment, ExpeditionEventKind, GameConfig } from "./config.ts";
 import type { Plan } from "./plan.ts";
 import type { PlayerState, ShipStatId } from "./player.ts";
@@ -196,6 +196,8 @@ export interface GameCore {
   sharedPlants: SharedPlantStatus | null;
   /** Latest PILGRED repair progress shared from the PILGRED terminal (sharedPilgred.ts), pinned in the PILGRED feature. */
   sharedPilgred: SharedPilgredStatus | null;
+  /** Latest NERON project share (sharedProjects.ts), for the NERON projects tracker. */
+  sharedProjects: SharedProjectsStatus | null;
   /** The current general announcement (announcement.ts, #393), public; null until the first is posted. */
   announcement: Announcement | null;
   /**

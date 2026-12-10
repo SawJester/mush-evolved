@@ -1,5 +1,5 @@
-// The room view's focus (#582): at most one of its overlays (the inventory, your notes, the phone's ship card, the
-// expanded minimap) is open, and Escape backs out one layer at a time. UI-only state, owned by GameView.
+// The room view's focus (#582): at most one of its overlays (the inventory, your notes, the trackers, the phone's ship
+// card, the expanded minimap) is open, and Escape backs out one layer at a time. UI-only state, owned by GameView.
 //
 // - Opening one overlay closes the others. Switching phone tabs closes it (GameView's showPanel); changing rooms
 //   doesn't.
@@ -9,12 +9,13 @@
 
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-export type RoomFocus = "none" | "inventory" | "notes" | "ship" | "map";
+export type RoomFocus = "none" | "inventory" | "notes" | "trackers" | "ship" | "map";
 
 /** The toggle each overlay returns keyboard focus to when Escape closes it (the minimap has none). */
 const TOGGLES: Partial<Record<RoomFocus, string>> = {
   inventory: ".inventory-overlay .inventory-toggle",
   notes: ".notes-overlay .inventory-toggle",
+  trackers: ".trackers-overlay .inventory-toggle",
   ship: ".ship-overlay .inventory-toggle",
 };
 
@@ -42,7 +43,7 @@ export function useRoomFocus(selection: BackOutLayer, ...under: BackOutLayer[]):
   const holdEscape = useRef(false);
   const openChange = useMemo(() => {
     const change = (which: Exclude<RoomFocus, "none">) => (open: boolean) => setFocus((f) => (open ? which : f === which ? "none" : f));
-    return { inventory: change("inventory"), notes: change("notes"), ship: change("ship"), map: change("map") };
+    return { inventory: change("inventory"), notes: change("notes"), trackers: change("trackers"), ship: change("ship"), map: change("map") };
   }, []);
 
   const closeFocused = useCallback(() => {
