@@ -61,10 +61,10 @@ export function TopBar({
   const mobile = useMobile();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const sharedPlanetId = view.expedition?.shared ?? view.navigation.orbitShared;
-  const sharedPlanet = sharedPlanetId ? view.sharedPlanets.find((e) => e.id === sharedPlanetId) : undefined;
-  const sharedPlanetBy = sharedPlanet
-    ? names.character((sharedPlanet.by === you.id ? you : view.players.find((p) => p.id === sharedPlanet.by))?.character ?? sharedPlanet.by)
-    : undefined;
+  // An entry the orbit created and nobody shared (#675) has nothing to show here.
+  const sharedPlanet = sharedPlanetId ? view.sharedPlanets.find((e) => e.id === sharedPlanetId && e.by !== null) : undefined;
+  const sharer = sharedPlanet?.by;
+  const sharedPlanetBy = sharer ? names.character((sharer === you.id ? you : view.players.find((p) => p.id === sharer))?.character ?? sharer) : undefined;
   const endCycleLabel = you.ready ? (
     <>
       {mobile ? t("topBar.waiting") : t("topBar.waitingForOthers")}

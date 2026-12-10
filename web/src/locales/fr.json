@@ -1764,12 +1764,15 @@
       "firstPlaceholder": "Premier message (facultatif)…"
     },
     "sharedPlanets": {
-      "list": "Fils d'astrophysique",
+      "list": "Planètes",
       "general": "Général",
       "by": "{{name}}, jour {{day}}, cycle {{cycle}}",
       "stale": "N'est plus d'actualité",
       "showStale": "Afficher les planètes qui ne sont plus d'actualité",
-      "placeholder": "Discuter de cette planète…"
+      "placeholder": "Discuter de cette planète…",
+      "notShared": "Pas encore partagée",
+      "open": "Ouvrir {{name}}",
+      "empty": "Aucune planète pour l'instant. Une planète apparaît ici quand elle est partagée depuis le terminal Astro ou quand le vaisseau entre en orbite autour d'elle."
     },
     "pages": {
       "label": "Pages du chat",
@@ -2657,8 +2660,9 @@
     "assaySpoiled_many": "Analyse de {{research}} : {{count}} échantillons testés ({{tested}}), gâchés : {{spoiled}} ({{spoiledBy}}).",
     "sampleCount": "{{name}} ×{{count}}",
     "contaminated": "{{name}} a trafiqué les échantillons de {{research}}, qui émettent une petite fumée...",
-    "planetShared": "{{name}} a partagé une planète.",
-    "planetShareUpdated": "{{name}} a mis à jour une planète partagée.",
+    "planetShared": "{{name}} a partagé cette planète.",
+    "planetShareUpdated": "{{name}} a mis à jour cette planète.",
+    "planetOrbited": "Le vaisseau est entré en orbite autour de cette planète.",
     "channelRenamed": "{{name}} a renommé le canal en {{channelName}}.",
     "channelNameCleared": "{{name}} a effacé le nom du canal.",
     "channelJoined": "{{name}} a rejoint la discussion.",

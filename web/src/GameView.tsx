@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
+import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
@@ -313,9 +313,25 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     saveTrackerTab(tab);
   }, []);
   const trackable = hasTrackers(view);
+  // The Astrophysics card a planet's thread asked for (#675), and the planet thread a card asks the iTrackie to open,
+  // with a count so asking twice for the same one opens it again.
+  const [trackerPlanet, setTrackerPlanet] = useState<SharedPlanetId | null>(null);
+  const [planetRequest, setPlanetRequest] = useState<{ id: SharedPlanetId; key: number } | null>(null);
+  const openPlanetThread = useCallback(
+    (id: SharedPlanetId) => {
+      setPlanetRequest((cur) => ({ id, key: (cur?.key ?? 0) + 1 }));
+      // A phone shows one panel at a time: go to the iTrackie, which closes the trackers. A desktop keeps them open.
+      if (mobile) {
+        setPanel("itrackie");
+        setFocus("none");
+      }
+    },
+    [mobile, setFocus],
+  );
   // Stable, as the iTrackie's context value.
   const openTracker = useCallback(
-    (tab: TrackedFeature) => {
+    (tab: TrackedFeature, planet?: SharedPlanetId) => {
+      setTrackerPlanet(planet ?? null);
       pickTrackerTab(tab);
       if (mobile) setPanel("room");
       setFocus("trackers");
@@ -535,7 +551,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             {/* Dead or alive (#503); nothing in a replay, which has no notes store. */}
             <NotesOverlay open={focus === "notes"} onOpenChange={openChange.notes} holdEscape={holdEscape} />
             {/* Exactly while global chat is readable, the dead and replays included (#673). */}
-            <TrackersOverlay view={view} open={focus === "trackers" && trackable} onOpenChange={openChange.trackers} tab={trackerTab} onTab={pickTrackerTab} />
+            <TrackersOverlay view={view} open={focus === "trackers" && trackable} onOpenChange={openChange.trackers} tab={trackerTab} onTab={pickTrackerTab} planet={trackerPlanet} onOpenPlanet={openPlanetThread} />
             {/* Bottom-left: one card (amber, red on fire, Mush pink on a spore trap or Fairy Ring) holding your room's name with the minimap under it.
                 Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
             {!inExpeditionScreen && (
@@ -605,6 +621,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         <ITrackie
           view={view}
           roomLogRequest={roomLogRequest}
+          planetRequest={planetRequest}
           quiet={readOnly}
           onChat={chat}
           onCreateThread={(name, from, text) => request({ type: "createThread", name, ...(from !== undefined && { from }), ...(text?.trim() && { text }) })}

@@ -1764,12 +1764,15 @@
       "firstPlaceholder": "Primer mensaje (opcional)…"
     },
     "sharedPlanets": {
-      "list": "Hilos de astrofísica",
+      "list": "Planetas",
       "general": "General",
       "by": "{{name}}, día {{day}}, ciclo {{cycle}}",
       "stale": "Ya no es aplicable",
       "showStale": "Mostrar los planetas que ya no son aplicables",
-      "placeholder": "Habla sobre este planeta…"
+      "placeholder": "Habla sobre este planeta…",
+      "notShared": "Aún no compartido",
+      "open": "Abrir {{name}}",
+      "empty": "Aún no hay planetas. Un planeta aparece aquí cuando se comparte desde el terminal Astro o cuando la nave entra en su órbita."
     },
     "pages": {
       "label": "Páginas del chat",
@@ -2614,8 +2617,9 @@
     "assaySpoiled_many": "Ensayo de {{research}}: {{count}} muestras analizadas ({{tested}}), estropeadas: {{spoiled}} ({{spoiledBy}}).",
     "sampleCount": "{{name}} ×{{count}}",
     "contaminated": "{{name}} ha manipulado las muestras de {{research}}, que desprenden un ligero hilo de humo...",
-    "planetShared": "{{name}} ha compartido un planeta.",
-    "planetShareUpdated": "{{name}} ha actualizado un planeta compartido.",
+    "planetShared": "{{name}} ha compartido este planeta.",
+    "planetShareUpdated": "{{name}} ha actualizado este planeta.",
+    "planetOrbited": "La nave ha entrado en órbita alrededor de este planeta.",
     "channelRenamed": "{{name}} ha renombrado el canal a {{channelName}}.",
     "channelNameCleared": "{{name}} ha borrado el nombre del canal.",
     "channelJoined": "{{name}} se ha unido al chat.",

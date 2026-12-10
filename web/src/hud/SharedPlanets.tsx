@@ -1,119 +1,132 @@
-// The Astrophysics feature (owner, 2026-10-31): the feature's general thread, then one row per shared planet, listed
-// like private channels, by the planet's name. Picking a planet shows its sector slots as icons and its shared text
-// above its own discussion thread (owner, 2026-11-19, docs/plans/archive/expedition-ui.md). Entries no longer applicable (the
-// planet was lost) are hidden unless the player asks to see them.
+// Astrophysics (#675): each planet is its own thread in the iTrackie's Threads list, created when the planet is first
+// shared or when the ship enters its orbit (owner, 2026-12-09); the feature has no general thread. The planet's thread
+// is only its messages, with a button opening its card in the tracker panel. The cards live in the tracker's
+// Astrophysics tab, like the Astro terminal's (the planet picture, then the name, who shared it, its sector slots and
+// the shared text), each with an arrow button that opens the planet's thread. Planets no longer applicable (the planet
+// was lost) leave the Threads list, and their cards are hidden unless the player asks to see them.
 
+import { useEffect, useRef, useState } from "react";
+import { planetPicture, type ChannelId, type PlayerView, type SharedPlanet, type SharedPlanetId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
-import type { ChannelId, PlayerView, SharedPlanet, SharedPlanetId } from "@mush2/shared";
+import { PLANET_IMAGES } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
+import { Hint } from "./IconButton.tsx";
 import { SharedSectors } from "./SharedSectors.tsx";
 import { Thread } from "./Thread.tsx";
+import { useOpenTracker } from "./trackers.ts";
 import { UnreadChip } from "./UnreadChip.tsx";
 
-export function SharedPlanets({
+/** One planet's thread in the Threads tab: its messages, with the way to its card in the tracker panel. */
+export function PlanetThread({
   view,
-  active = true,
-  picked,
-  onPick,
-  showStale,
-  onShowStale,
+  planet,
+  active,
   onChat,
   onToggle,
 }: {
   view: PlayerView;
-  /** This feature is on screen: the thread picked tracks the oldest unread for the unread bar (#400). */
-  active?: boolean;
-  /**
-   * The shared planet on screen (never a hidden one), or null for the general thread. Kept by the iTrackie, with
-   * `showStale`, because it announces the thread on screen.
-   */
-  picked: SharedPlanetId | null;
-  onPick: (id: SharedPlanetId | null) => void;
-  /** Whether the list shows the entries no longer applicable (client-only, off by default). */
-  showStale: boolean;
-  onShowStale: (show: boolean) => void;
+  planet: SharedPlanet;
+  /** This thread is on screen: it tracks the oldest unread for the unread bar (#400). */
+  active: boolean;
   onChat: (channel: ChannelId, text: string, as?: string) => void;
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
 }) {
   const { t } = useTranslation();
-  const names = useNames();
-  const general = t("itrackie.sharedPlanets.general");
-  const name = t("itrackie.features.astrophysics");
-  // Newest first.
-  const listed = [...view.sharedPlanets].reverse().filter((e) => showStale || !e.stale);
-  const current = picked;
-  const pickedPlanet = current !== null ? view.sharedPlanets.find((e) => e.id === current) : undefined;
-  const anyStale = view.sharedPlanets.some((e) => e.stale);
-  const author = (id: string) => names.character((id === view.you.id ? view.you : view.players.find((p) => p.id === id))?.character ?? id);
-  const byLine = (e: SharedPlanet) => t("itrackie.sharedPlanets.by", { name: author(e.by), day: e.day, cycle: e.cycleOfDay });
-
+  const openTracker = useOpenTracker();
   return (
-    <>
-      {view.sharedPlanets.length > 0 && (
-        <div className="shared-planets">
-          <ul className="channel-slots shared-planet-rows" aria-label={t("itrackie.sharedPlanets.list")}>
-            <li className="channel-slot">
-              <button type="button" className="channel-slot-pick" aria-pressed={current === null} onClick={() => onPick(null)}>
-                {general}
-                <UnreadChip channel="astrophysics" total={view.chatCounts.astrophysics ?? 0} unheard={view.chatUnheard?.astrophysics} mentions={view.you.mentions.astrophysics} />
-              </button>
-            </li>
-            {listed.map((e) => (
-              <li key={e.id} className="channel-slot">
-                <button type="button" className={`channel-slot-pick shared-planet-pick${e.stale ? " stale" : ""}`} aria-pressed={e.id === current} onClick={() => onPick(e.id)}>
-                  {/* The name only, to fit a row; the sectors, who shared it and when head its thread. */}
-                  <span className="shared-planet-name">{e.name}</span>
-                  {e.stale && <span className="shared-planet-stale">{t("itrackie.sharedPlanets.stale")}</span>}
-                  <UnreadChip channel={e.id} total={view.chatCounts[e.id] ?? 0} unheard={view.chatUnheard?.[e.id]} mentions={view.you.mentions[e.id]} />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {anyStale && (
-            <label className="shared-planets-stale-toggle">
-              <input type="checkbox" checked={showStale} onChange={(e) => onShowStale(e.target.checked)} />
-              {t("itrackie.sharedPlanets.showStale")}
-            </label>
-          )}
-        </div>
+    <div className="feature">
+      {openTracker && (
+        <button type="button" className="feature-tracker-open" onClick={() => openTracker("astrophysics", planet.id)}>
+          {t("trackers.open")}
+        </button>
       )}
-      {/* Only the picked thread is mounted; drafts live in ChatDraftsContext (#535). */}
-      <div className="feature">
-        {pickedPlanet ? (
-          <Thread
-            key={pickedPlanet.id}
-            view={view}
-            channel={pickedPlanet.id}
-            placeholder={t("itrackie.sharedPlanets.placeholder")}
-            onSend={(text, as) => onChat(pickedPlanet.id, text, as)}
-            onToggle={onToggle}
-            active={active}
-            headKey={[pickedPlanet, byLine(pickedPlanet)]}
-            head={
-              // Plain text, never markdown: it is shown as the player wrote it.
-              <li className="thread-head shared-planet-text">
-                <p className="shared-planet-title">{pickedPlanet.name}</p>
-                <p className="sub">
-                  {byLine(pickedPlanet)}
-                  {pickedPlanet.stale && <span className="shared-planet-stale">{t("itrackie.sharedPlanets.stale")}</span>}
+      <Thread
+        key={planet.id}
+        view={view}
+        channel={planet.id}
+        placeholder={t("itrackie.sharedPlanets.placeholder")}
+        onSend={(text, as) => onChat(planet.id, text, as)}
+        onToggle={onToggle}
+        active={active}
+      />
+    </div>
+  );
+}
+
+/** The tracker panel's Astrophysics tab: one card per planet, newest first. */
+export function PlanetCards({
+  view,
+  focus,
+  onOpenThread,
+}: {
+  view: Pick<PlayerView, "sharedPlanets" | "you" | "players" | "chatCounts" | "chatUnheard">;
+  /** The card to scroll to and highlight: the planet whose thread opened the panel. */
+  focus: SharedPlanetId | null;
+  /** Opens a planet's thread in the iTrackie; absent where there is none to open. */
+  onOpenThread?: ((id: SharedPlanetId) => void) | undefined;
+}) {
+  const { t } = useTranslation();
+  const names = useNames();
+  const focusedStale = view.sharedPlanets.some((e) => e.id === focus && e.stale);
+  // Client-only and off by default, but on when the planet asked for is one of them.
+  const [showStale, setShowStale] = useState(focusedStale);
+  useEffect(() => {
+    if (focusedStale) setShowStale(true);
+  }, [focusedStale]);
+  const list = useRef<HTMLUListElement>(null);
+  // Once per planet asked for, when its card is on screen (the panel can open before a hidden card is shown).
+  const focusShown = focus !== null && (showStale || !focusedStale);
+  useEffect(() => {
+    if (focusShown) list.current?.querySelector(`[data-planet="${focus}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [focus, focusShown]);
+  const author = (id: string) => names.character((id === view.you.id ? view.you : view.players.find((p) => p.id === id))?.character ?? id);
+  // A planet the ship's orbit added has no sharer until someone shares it.
+  const byLine = (e: SharedPlanet) => (e.by === null ? t("itrackie.sharedPlanets.notShared") : t("itrackie.sharedPlanets.by", { name: author(e.by), day: e.day, cycle: e.cycleOfDay }));
+
+  const listed = [...view.sharedPlanets].reverse().filter((e) => showStale || !e.stale);
+  const anyStale = view.sharedPlanets.some((e) => e.stale);
+  return (
+    <div className="shared-planet-list">
+      {listed.length === 0 && !anyStale && <p className="sub shared-planets-empty">{t("itrackie.sharedPlanets.empty")}</p>}
+      {listed.length > 0 && (
+        <ul ref={list} className="shared-planet-cards" aria-label={t("itrackie.sharedPlanets.list")}>
+          {listed.map((e) => (
+            <li
+              key={e.id}
+              data-planet={e.id}
+              className={["shared-planet-card", e.stale && "stale", e.id === focus && "focused"].filter(Boolean).join(" ")}
+            >
+              <img className="shared-planet-picture" src={PLANET_IMAGES[planetPicture(e)]} alt="" />
+              <div className="shared-planet-body">
+                <p className="shared-planet-title">
+                  <span className="shared-planet-name">{e.name}</span>
+                  <UnreadChip channel={e.id} total={view.chatCounts[e.id] ?? 0} unheard={view.chatUnheard?.[e.id]} mentions={view.you.mentions[e.id]} />
                 </p>
-                <SharedSectors sectors={pickedPlanet.sectors} />
-                <p>{pickedPlanet.text}</p>
-              </li>
-            }
-          />
-        ) : (
-          <Thread
-            key="astrophysics"
-            view={view}
-            channel="astrophysics"
-            placeholder={t("itrackie.featurePlaceholder", { name })}
-            onSend={(text, as) => onChat("astrophysics", text, as)}
-            onToggle={onToggle}
-            active={active}
-          />
-        )}
-      </div>
-    </>
+                <p className="sub">
+                  {byLine(e)}
+                  {e.stale && <span className="shared-planet-stale">{t("itrackie.sharedPlanets.stale")}</span>}
+                </p>
+                <SharedSectors sectors={e.sectors} />
+                {/* Plain text, never markdown: it is shown as the player wrote it. */}
+                {e.text && <p className="shared-planet-note">{e.text}</p>}
+              </div>
+              {onOpenThread && (
+                <Hint label={t("itrackie.sharedPlanets.open", { name: e.name })}>
+                  <button type="button" className="shared-planet-open" aria-label={t("itrackie.sharedPlanets.open", { name: e.name })} onClick={() => onOpenThread(e.id)}>
+                    →
+                  </button>
+                </Hint>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {anyStale && (
+        <label className="shared-planets-stale-toggle">
+          <input type="checkbox" checked={showStale} onChange={(e) => setShowStale(e.target.checked)} />
+          {t("itrackie.sharedPlanets.showStale")}
+        </label>
+      )}
+    </div>
   );
 }

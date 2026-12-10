@@ -5,17 +5,19 @@
 // them too. GameView owns whether it is open (useRoomFocus) and the
 // picked tab, so the iTrackie's feature threads can open it on their tab. Each tab is its terminal's screen, read-only
 // (#674): the research lab's and NERON's core's lists, the Com center's rebel bases, and the Hydroponics center's and
-// PILGRED's screens filled from their latest shared status.
+// PILGRED's screens filled from their latest shared status, and Astrophysics' planet cards (#675), whose arrows open each
+// planet's thread in the iTrackie.
 
 import { useTranslation } from "react-i18next";
 import { Tabs } from "@base-ui/react/tabs";
-import type { PlayerView } from "@mush2/shared";
+import type { PlayerView, SharedPlanetId } from "@mush2/shared";
 import { TAB_ICONS } from "../art/assets.ts";
 import { FEATURE_ICONS } from "./FeatureRow.tsx";
 import { Hint, IconTab } from "./IconButton.tsx";
 import { RebelBasesScreen } from "./CommsCenter.tsx";
 import { SharedPlantsScreen } from "./PlantTerminal.tsx";
 import { RoomOverlay } from "./RoomOverlay.tsx";
+import { PlanetCards } from "./SharedPlanets.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { ProjectScreen, ResearchScreen, SharedPilgredScreen } from "./TerminalDialog.tsx";
 import { TRACKED_FEATURES, type TrackedFeature } from "./trackers.ts";
@@ -29,6 +31,8 @@ export function TrackersOverlay({
   onOpenChange,
   tab,
   onTab,
+  planet = null,
+  onOpenPlanet,
 }: {
   view: PlayerView;
   /** Controlled by the room view's focus (useRoomFocus): at most one overlay is open. */
@@ -36,6 +40,10 @@ export function TrackersOverlay({
   onOpenChange: (open: boolean) => void;
   tab: TrackedFeature;
   onTab: (tab: TrackedFeature) => void;
+  /** The Astrophysics card to scroll to and highlight: the planet whose thread opened the panel. */
+  planet?: SharedPlanetId | null;
+  /** Opens a planet's thread in the iTrackie. */
+  onOpenPlanet?: ((id: SharedPlanetId) => void) | undefined;
 }) {
   const { t } = useTranslation();
   if (!hasTrackers(view)) return null;
@@ -59,7 +67,7 @@ export function TrackersOverlay({
             {/* The card's outline is an absolute ::after layer, so the card itself can't scroll or the outline
                 scrolls with the contents: an inner box scrolls instead. */}
             <div className="trackers-scroll">
-              <TrackerBody feature={tab} view={view} />
+              <TrackerBody feature={tab} view={view} planet={planet} onOpenPlanet={onOpenPlanet} />
             </div>
           </Tabs.Panel>
           <TabOutline />
@@ -77,7 +85,17 @@ export function TrackersOverlay({
 }
 
 /** One feature's tracker: its terminal's screen, read-only (#674). */
-function TrackerBody({ feature, view }: { feature: TrackedFeature; view: PlayerView }) {
+function TrackerBody({
+  feature,
+  view,
+  planet,
+  onOpenPlanet,
+}: {
+  feature: TrackedFeature;
+  view: PlayerView;
+  planet: SharedPlanetId | null;
+  onOpenPlanet: ((id: SharedPlanetId) => void) | undefined;
+}) {
   switch (feature) {
     case "research":
       return <ResearchScreen view={view} />;
@@ -89,5 +107,7 @@ function TrackerBody({ feature, view }: { feature: TrackedFeature; view: PlayerV
       return <SharedPlantsScreen view={view} />;
     case "pilgred":
       return <SharedPilgredScreen view={view} />;
+    case "astrophysics":
+      return <PlanetCards view={view} focus={planet} onOpenThread={onOpenPlanet} />;
   }
 }

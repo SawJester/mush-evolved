@@ -2,7 +2,7 @@
 //
 // The tracker panel's tabs (#673) are their terminals' screens, read-only (#674): the research lab's and NERON's core's
 // lists, the Com center's rebel bases, and the Hydroponics center's and PILGRED's screens filled from their latest
-// shared status. Plus the iTrackie's Open tracker button and the panel's gating.
+// shared status, and Astrophysics' planet cards (#675). Plus the iTrackie's Open tracker buttons and the panel's gating.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,12 +19,15 @@ import {
   type ActionOption,
   type EquipmentView,
   type PlayerView,
+  type SharedPlanet,
+  type SharedPlanetId,
 } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
     ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList;
   Element.prototype.getAnimations = () => [];
+  Element.prototype.scrollIntoView = () => {};
   globalThis.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -50,10 +53,10 @@ function makeView(overrides: Partial<PlayerView> = {}): PlayerView {
   return { ...sampleView(sampleState()), ...overrides };
 }
 
-function renderTab(view: PlayerView, tab: TrackedFeature) {
+function renderTab(view: PlayerView, tab: TrackedFeature, planet: SharedPlanetId | null = null, onOpenPlanet?: (id: SharedPlanetId) => void) {
   return render(
     <I18nextProvider i18n={i18n}>
-      <TrackersOverlay view={view} open onOpenChange={() => {}} tab={tab} onTab={() => {}} />
+      <TrackersOverlay view={view} open onOpenChange={() => {}} tab={tab} onTab={() => {}} planet={planet} onOpenPlanet={onOpenPlanet} />
     </I18nextProvider>,
   );
 }
@@ -234,6 +237,58 @@ describe("PILGRED terminal share form", () => {
     fireEvent.change(screen.getByLabelText("Note (optional)"), { target: { value: "Almost done" } });
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     expect(onShare).toHaveBeenCalledWith(80, "Almost done");
+  });
+});
+
+describe("Astrophysics tracker (#675)", () => {
+  const planet = (id: SharedPlanetId, name: string, extra: Partial<SharedPlanet> = {}): SharedPlanet => ({
+    id,
+    name,
+    text: "",
+    sectors: [],
+    by: null,
+    day: 1,
+    cycleOfDay: 1,
+    stale: false,
+    ...extra,
+  });
+  const planets = [planet("sp-0", "Alpha", { text: "Gas giant", by: SAMPLE_SEAT }), planet("sp-1", "Beta"), planet("sp-2", "Gamma", { stale: true })];
+  const cardNames = () => within(screen.getByRole("list", { name: "Planets" })).getAllByRole("listitem").map((li) => li.querySelector(".shared-planet-name")?.textContent);
+
+  it("lists the planets still applicable as cards, newest first, with the shared text, and hides lost ones behind a toggle", () => {
+    renderTab(makeView({ sharedPlanets: planets }), "astrophysics");
+    expect(cardNames()).toEqual(["Beta", "Alpha"]);
+    expect(screen.getByText("Gas giant")).toBeTruthy();
+    expect(screen.getByText("Not shared yet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show planets no longer applicable" }));
+    expect(cardNames()).toEqual(["Gamma", "Beta", "Alpha"]);
+  });
+
+  it("highlights the planet it was opened for, showing a lost one, and its arrow opens the planet's thread", () => {
+    const onOpenPlanet = vi.fn();
+    renderTab(makeView({ sharedPlanets: planets }), "astrophysics", "sp-2", onOpenPlanet);
+    const gamma = within(screen.getByRole("list", { name: "Planets" })).getAllByRole("listitem")[0]!;
+    expect(gamma.className).toContain("focused");
+    fireEvent.click(screen.getByRole("button", { name: "Open Alpha" }));
+    expect(onOpenPlanet).toHaveBeenCalledWith("sp-0");
+  });
+
+  it("is opened on the planet's card from the planet's thread, which a card's request opens", () => {
+    const openTracker = vi.fn();
+    const view = makeView({ sharedPlanets: planets });
+    const ui = (request: { id: SharedPlanetId; key: number } | null) => (
+      <I18nextProvider i18n={i18n}>
+        <OpenTrackerContext.Provider value={openTracker}>
+          <ITrackie view={view} roomLogRequest={0} planetRequest={request} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />
+        </OpenTrackerContext.Provider>
+      </I18nextProvider>
+    );
+    const { rerender } = render(ui(null));
+    expect(screen.queryByRole("heading", { name: "Alpha", hidden: true })).toBeNull();
+    rerender(ui({ id: "sp-0", key: 1 }));
+    expect(screen.getByRole("heading", { name: "Alpha" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open tracker" }));
+    expect(openTracker).toHaveBeenCalledWith("astrophysics", "sp-0");
   });
 });
 

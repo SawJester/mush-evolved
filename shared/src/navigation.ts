@@ -8,6 +8,7 @@ import { grantGlory } from "./glory.ts";
 import { logPrivate } from "./log.ts";
 import { PLANET_DIRECTIONS, planetPicture, type PlanetDirection } from "./planets.ts";
 import { hasTitleAccess } from "./titles.ts";
+import { ensureOrbitEntry } from "./sharedPlanets.ts";
 import { recordShipStat } from "./stats.ts";
 import type { GameState, Planet, PlayerId, PlayerState } from "./types.ts";
 
@@ -81,6 +82,7 @@ export function arriveShip(state: GameState): void {
   const planet = owner === undefined ? undefined : state.planets[owner]!.find((p) => p.id === arriving.planet);
   if (owner === undefined || !planet) return;
   state.navigation.orbit = planet.id;
+  ensureOrbitEntry(state, planet); // #675: the orbited planet's Astrophysics entry and thread
   recordShipStat(state, "planets_orbited");
   neronAnnounce(state, "shipInOrbit");
   logPrivate(state, owner, "orbitingPlanet", { planet: planet.name });

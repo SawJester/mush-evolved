@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // iTrackie feature mounting and per-channel draft store (#535):
-// - Only the open feature's thread (and, in Astrophysics/Expeditions, only the picked thread) is in the DOM.
+// - Only the open feature's or planet's thread (and, in Expeditions, only the picked thread) is in the DOM.
 // - Typing a draft, dragging the composer height, and picking Radio Piracy's "Post as" survive switching features.
 // - Empty drafts or a different hack target fall back to posting as yourself; `.posting-as` outlines the composer
 //   exactly while the message would go out as someone else.
@@ -53,7 +53,7 @@ async function openFeaturesTab(user: ReturnType<typeof userEvent.setup>) {
 
 async function openFeature(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
   const panel = featuresPanel();
-  const back = screen.queryByRole("button", { name: "All threads" });
+  const back = screen.queryByRole("button", { name: /^All threads$/ });
   if (back) await user.click(back);
   await user.click(within(panel).getByRole("button", { name }));
 }
@@ -68,11 +68,11 @@ afterEach(() => {
 });
 
 describe("ITrackie feature mounting and drafts (#535)", () => {
-  it("mounts only the open feature thread, and only the picked thread in Astrophysics and Expeditions", async () => {
+  it("mounts only the open feature or planet thread, and only the picked thread in Expeditions", async () => {
     const user = userEvent.setup();
     const sharedPlanets: SharedPlanet[] = [
-      { id: "planet:0", name: "Alpha", text: "Gas giant", sectors: [], by: "p1", day: 1, cycleOfDay: 1, stale: false },
-      { id: "planet:1", name: "Beta", text: "Forest world", sectors: [], by: "p1", day: 1, cycleOfDay: 2, stale: false },
+      { id: "sp-0", name: "Alpha", text: "Gas giant", sectors: [], by: "p1", day: 1, cycleOfDay: 1, stale: false },
+      { id: "sp-1", name: "Beta", text: "Forest world", sectors: [], by: "p1", day: 1, cycleOfDay: 2, stale: false },
     ];
     const sharedReports: SharedReport[] = [
       { id: "report:0", text: "Found oxygen", by: "p1", day: 1, cycleOfDay: 1 },
@@ -80,12 +80,12 @@ describe("ITrackie feature mounting and drafts (#535)", () => {
     ];
     const view: PlayerView = {
       ...BASE_VIEW,
-      readChannels: [...BASE_VIEW.readChannels, "planet:0", "planet:1", "report:0", "report:1"],
-      chatChannels: [...BASE_VIEW.chatChannels, "planet:0", "planet:1", "report:0", "report:1"],
+      readChannels: [...BASE_VIEW.readChannels, "sp-0", "sp-1", "report:0", "report:1"],
+      chatChannels: [...BASE_VIEW.chatChannels, "sp-0", "sp-1", "report:0", "report:1"],
       sharedPlanets,
       sharedReports,
     };
-    renderITrackie(view);
+    const { onChat } = renderITrackie(view);
     await openFeaturesTab(user);
 
     // Features list open: no feature thread is mounted.
@@ -95,17 +95,17 @@ describe("ITrackie feature mounting and drafts (#535)", () => {
     await openFeature(user, /^Botany/);
     expect(featuresPanel().querySelectorAll(".thread")).toHaveLength(1);
 
-    // Open Astrophysics: only the general thread, not the two planet threads.
-    await openFeature(user, /^Astrophysics/);
-    expect(featuresPanel().querySelectorAll(".thread")).toHaveLength(1);
-    expect(within(featuresPanel()).getByPlaceholderText(/Astrophysics/i)).toBeTruthy();
+    // Each planet is its own row; Astrophysics has none (#675).
+    expect(within(featuresPanel()).queryByRole("button", { name: /^Astrophysics/ })).toBeNull();
 
-    // Pick Alpha: still only one thread, now Alpha's.
-    await user.click(within(featuresPanel()).getByRole("button", { name: /Alpha/ }));
+    // Open Alpha's row: one thread, Alpha's, titled by the planet, without the shared text (that is on its card).
+    await openFeature(user, /^Alpha/);
     expect(featuresPanel().querySelectorAll(".thread")).toHaveLength(1);
-    const alphaThread = featuresPanel().querySelector<HTMLElement>(".thread")!;
-    expect(within(alphaThread).getByText("Gas giant")).toBeTruthy();
-    expect(within(alphaThread).queryByText("Forest world")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Alpha" })).toBeTruthy();
+    expect(within(featuresPanel()).queryByText("Gas giant")).toBeNull();
+    await user.type(within(featuresPanel()).getByLabelText("Chat message"), "land here");
+    await user.click(within(featuresPanel()).getByRole("button", { name: "Send" }));
+    expect(onChat).toHaveBeenCalledWith("sp-0", "land here", undefined);
 
     // Open Expeditions: only the general thread, then only the picked report.
     await openFeature(user, /^Expeditions/);

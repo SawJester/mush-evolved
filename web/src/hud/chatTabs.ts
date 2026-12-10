@@ -1,6 +1,6 @@
 // Which iTrackie tab each chat channel is read in, and the unread on each tab (#400).
 
-import { ANNOUNCEMENTS_CHANNEL, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, hasUnreadMention, isRoomChannel, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatLine, type ChatRead, type ChatThread, type FeatureChannel, type PlayerView } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, FEATURE_CHANNELS, GRAVEYARD_CHANNEL, hasUnreadMention, isRoomChannel, MUSH_CHANNEL, unreadCount, type ChannelId, type ChatLine, type ChatRead, type ChatThread, type FeatureChannel, type PlayerView, type SharedPlanet } from "@mush2/shared";
 import type { ReadSnapshot } from "../chatRead.ts";
 
 export type TabId = "room" | "announcements" | "global" | "threads" | "private" | "mush" | "graveyard";
@@ -127,19 +127,29 @@ export function featureActivity(last: ReadonlyMap<ChannelId, Activity>): Map<Fea
   return byFeature;
 }
 
-/** A row in the Threads tab's list: a global chat thread or a feature, which reads as one more thread. */
-export type ThreadsTabRow<T> = { kind: "thread"; thread: T } | { kind: "feature"; feature: FeatureChannel };
+/** A row in the Threads tab's list: a global chat thread, a feature or a planet, each reading as one more thread. */
+export type ThreadsTabRow<T, P = SharedPlanet> = { kind: "thread"; thread: T } | { kind: "feature"; feature: FeatureChannel } | { kind: "planet"; planet: P };
+
+/** The features listed as rows: all but Astrophysics, whose planets are threads of their own (#675). */
+export const LISTED_FEATURES = FEATURE_CHANNELS.filter((f) => f !== "astrophysics");
 
 /**
- * The Threads tab's list: global chat's threads and the features interleaved, most recently active first. A thread with
- * no messages counts from the cycle it was started in; a feature never posted in has no activity and goes after
- * everything that has, in `FEATURE_CHANNELS` order. Ties go to threads before features, newer threads first.
+ * The Threads tab's list: global chat's threads, the features and the planets still applicable (#675) interleaved, most
+ * recently active first. A thread with no messages counts from the cycle it was started in; a feature or planet never
+ * posted in has no activity and goes after everything that has, features in `FEATURE_CHANNELS` order, then planets.
+ * Ties go to threads before features before planets, newer threads first.
  */
-export function threadsTabRows<T extends Pick<ChatThread, "id" | "cycle">>(threads: readonly T[], last: ReadonlyMap<ChannelId, Activity>): ThreadsTabRow<T>[] {
+export function threadsTabRows<T extends Pick<ChatThread, "id" | "cycle">, P extends Pick<SharedPlanet, "id" | "stale"> = SharedPlanet>(
+  threads: readonly T[],
+  last: ReadonlyMap<ChannelId, Activity>,
+  planets: readonly P[] = [],
+): ThreadsTabRow<T, P>[] {
   const byFeature = featureActivity(last);
+  const listed = planets.filter((p) => !p.stale);
   const rows = [
     ...threads.map((thread, i) => ({ row: { kind: "thread", thread } as const, at: last.get(thread.id) ?? { cycle: thread.cycle, at: 0 }, order: -i })),
-    ...FEATURE_CHANNELS.map((feature, i) => ({ row: { kind: "feature", feature } as const, at: byFeature.get(feature), order: threads.length + i })),
+    ...LISTED_FEATURES.map((feature, i) => ({ row: { kind: "feature", feature } as const, at: byFeature.get(feature), order: threads.length + i })),
+    ...listed.map((planet, i) => ({ row: { kind: "planet", planet } as const, at: last.get(planet.id), order: threads.length + LISTED_FEATURES.length + i })),
   ];
   return rows.sort((x, y) => compareActivity(y.at, x.at) || x.order - y.order).map(({ row }) => row);
 }

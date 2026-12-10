@@ -1736,12 +1736,15 @@
       "firstPlaceholder": "First message (optional)…"
     },
     "sharedPlanets": {
-      "list": "Astrophysics threads",
+      "list": "Planets",
       "general": "General",
       "by": "{{name}}, day {{day}}, cycle {{cycle}}",
       "stale": "No longer applicable",
       "showStale": "Show planets no longer applicable",
-      "placeholder": "Discuss this planet…"
+      "placeholder": "Discuss this planet…",
+      "notShared": "Not shared yet",
+      "open": "Open {{name}}",
+      "empty": "No planets yet. A planet appears here when it is shared from the Astro terminal or when the ship enters its orbit."
     },
     "pages": {
       "label": "Chat pages",
@@ -2547,8 +2550,9 @@
     "assaySpoiled_other": "{{research}} assay: {{count}} samples tested ({{tested}}), {{spoiled}} spoiled ({{spoiledBy}}).",
     "sampleCount": "{{name}} ×{{count}}",
     "contaminated": "{{name}} tampered with the {{research}} samples, which give off a faint wisp of smoke...",
-    "planetShared": "{{name}} shared a planet.",
-    "planetShareUpdated": "{{name}} updated a shared planet.",
+    "planetShared": "{{name}} shared this planet.",
+    "planetShareUpdated": "{{name}} updated this planet.",
+    "planetOrbited": "The ship entered this planet's orbit.",
     "channelRenamed": "{{name}} renamed the channel to {{channelName}}.",
     "channelNameCleared": "{{name}} cleared the channel name.",
     "channelJoined": "{{name}} joined the discussion.",

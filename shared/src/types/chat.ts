@@ -53,9 +53,10 @@ export interface SharedPlanet {
   id: SharedPlanetId;
   name: string;
   sectors: (PlanetTag | null)[];
+  /** Empty, and `by` null, on an entry entering orbit created that nobody has shared since (#675). */
   text: string;
-  by: PlayerId;
-  /** Day and cycle of that day of the latest share: sharing the planet again replaces the text. */
+  by: PlayerId | null;
+  /** Day and cycle of that day of the latest share (or of the orbit that created it): sharing the planet again replaces the text. */
   day: number;
   cycleOfDay: number;
   /** "No longer applicable": the planet was lost (a travel, leaving orbit). Entries are never removed. */

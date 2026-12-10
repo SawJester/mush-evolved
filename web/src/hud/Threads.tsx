@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, chatPageOf, dayOf, clipName, nameRawCap, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView, type ThreadId } from "@mush2/shared";
+import { MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, chatPageOf, dayOf, clipName, nameRawCap, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView, type SharedPlanetId, type ThreadId, planetPicture } from "@mush2/shared";
 import { IconButton } from "./IconButton.tsx";
 import { MessageEntry, Thread, messageCounts, senderOf } from "./Thread.tsx";
 import { Scroller } from "./Scroller.tsx";
-import { TAB_ICONS, bustIcon } from "../art/assets.ts";
+import { PLANET_IMAGES, TAB_ICONS, bustIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { useChatPages } from "../chatPages.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
@@ -24,9 +24,10 @@ export function threadNameFrom(text: string): string {
 
 /**
  * The Threads tab, like Discord threads under a channel: the new-thread form when it is open (the + left of the
- * iTrackie's Threads title opens it, `NewThreadButton`), then one list of global chat's threads and the features (Botany, Research, ...), which are threads like any
- * other, interleaved most recently active first; or one open thread with its starter message on top. Every thread stays mounted, hidden
- * with CSS, so each keeps its own draft; the open feature is mounted beside this by the iTrackie (`FeatureView`).
+ * iTrackie's Threads title opens it, `NewThreadButton`), then one list of global chat's threads, the features (Botany, Research, ...)
+ * and each planet still applicable (#675), which are threads like any other, interleaved most recently active first; or
+ * one open thread with its starter message on top. Every thread stays mounted, hidden with CSS, so each keeps its own
+ * draft; the open feature or planet is mounted beside this by the iTrackie (`FeatureView`, `PlanetThread`).
  * Without an iTrackie none of it is readable, features included, and the tab says so.
  */
 export function Threads({
@@ -36,6 +37,7 @@ export function Threads({
   featureOpen,
   onOpen,
   onOpenFeature,
+  onOpenPlanet,
   featureUnread,
   featureMention,
   composing,
@@ -53,10 +55,11 @@ export function Threads({
   /** The Threads tab is on screen: the open thread tracks the oldest unread for the unread bar (#400). */
   active?: boolean;
   open: ThreadId | null;
-  /** A feature is open: the list hides, like it does for an open thread. */
+  /** A feature or planet is open: the list hides, like it does for an open thread. */
   featureOpen: boolean;
   onOpen: (id: ThreadId | null) => void;
   onOpenFeature: (feature: FeatureChannel) => void;
+  onOpenPlanet: (id: SharedPlanetId) => void;
   /** Unread per feature, its shared entries included (#400). */
   featureUnread: Partial<Record<FeatureChannel, number>>;
   /** Whether each feature (or any of its shared entries) holds an unread mention (#637). */
@@ -99,8 +102,8 @@ export function Threads({
   }, [missingPages, readable, pages]);
   // When each thread and feature was last posted in: its newest message in the view (the view holds each channel's latest page).
   const last = lastActivity(view.chat);
-  // Threads and features together, most recently active first.
-  const rows = threadsTabRows(view.threads, last);
+  // Threads, features and planets together, most recently active first.
+  const rows = threadsTabRows(view.threads, last, view.sharedPlanets);
   const byFeature = featureActivity(last);
   const when = (activity: Activity | undefined) => {
     if (activity === undefined) return undefined;
@@ -154,6 +157,21 @@ export function Threads({
               if (row.kind === "feature") {
                 const f = row.feature;
                 return <FeatureRow key={f} feature={f} count={view.chatCounts[f] ?? 0} unread={featureUnread[f] ?? 0} mention={!!featureMention?.[f]} when={when(byFeature.get(f))} onOpen={onOpenFeature} />;
+              }
+              if (row.kind === "planet") {
+                const p = row.planet;
+                return (
+                  <ThreadRow
+                    key={p.id}
+                    icon={PLANET_IMAGES[planetPicture(p)]!}
+                    stacked
+                    when={when(last.get(p.id))}
+                    name={p.name}
+                    detail={t("itrackie.threads.messages", { count: counts.get(p.id) ?? 0 })}
+                    unread={<UnreadChip channel={p.id} total={view.chatCounts[p.id] ?? 0} unheard={view.chatUnheard?.[p.id]} mentions={view.you.mentions[p.id]} />}
+                    onOpen={() => onOpenPlanet(p.id)}
+                  />
+                );
               }
               const th = row.thread;
               const author = authorOf(th.createdBy);

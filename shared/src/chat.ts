@@ -336,6 +336,8 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
   const p = findPlayer(state, playerId);
   if (!p) return { ok: false, error: "unknown_player" };
   if (!chatChannels(state, p).includes(channel)) return { ok: false, error: "cant_post" };
+  // Astrophysics has no general thread, only one per planet (owner, 2026-12-09, #675).
+  if (channel === "astrophysics") return { ok: false, error: "cant_post" };
   // Torn Tongue: no post in any channel (owner, 2026-11-17).
   if (isMute(p)) return { ok: false, error: "cant_speak" };
   if (text.trim().length > MAX_CHAT_LENGTH) return { ok: false, error: "message_too_long" };
