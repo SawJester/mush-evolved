@@ -7869,3 +7869,8 @@ Claude reviewed the redesigned #611 against the code before any implementation. 
 ## 2026-12-09: GameRoom teardown review follow-ups
 
 Reviewed the uncommitted `teardownInMemory` refactor (retire and reclaim now share one teardown). No bugs found. Fixed two nits from the review: `retire()` now deletes the stored `standingCheck:*` flags in the same storage call as the snapshot, so a retired room doesn't reload them after eviction (memory had been cleared but storage kept them); and the teardown doc comment now lists what it clears and what it deliberately keeps for the archive, instead of claiming "all live in-memory state". The teardown test also checks storage.
+
+### 2026-12-09 — Fix queued `get_up` self-drop and `verifyCache` deleted-file ENOENT
+
+- `queueAction` in `shared/src/queue.ts` called `getUp(actor)` for every action except `lie_down` before `begin()` ran, so queuing `get_up` removed `lying_down` first and immediately failed its own validation with `actionDropped` instead of running `GetUpAction` and logging `gotUp`. Excluded `get_up` from the early `getUp(actor)` call and added a `queueAction` + `tick` regression test in `shared/tests/lie_down.test.ts` (caught by `shared/tests/replayActivity.test.ts`).
+- `tools/tests/dev/verifyCache.test.ts` called `readFileSync` on every path from `git ls-files`, throwing `ENOENT` when a tracked file was deleted in the working tree before staging. Added an `existsSync` guard.

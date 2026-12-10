@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { hostileKinds, INTRUDER, spawnHostile } from "../src/hostiles.ts";
 import { produceItem } from "../src/items.ts";
 import { parseGameMessage } from "../src/protocol.ts";
-import { queueAction } from "../src/queue.ts";
+import { queueAction, tick } from "../src/queue.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
 import { makeSeats, must, mustApply, player, testConfig } from "./support.ts";
@@ -89,6 +89,17 @@ describe("lie down", () => {
     const waiting = must(queueAction(again, "p1", examine(), 1100));
     expect(waiting.players[1]!.queue).toHaveLength(1);
     expect(waiting.players[1]!.modifiers).not.toContain("lying_down");
+  });
+
+  it("queuing get_up completes and logs gotUp instead of dropping itself", () => {
+    const s = ship();
+    const lying = must(applyAction(s, "p1", { type: "lie_down", equipment: bed(s) }));
+    const queued = must(queueAction(lying, "p1", { type: "get_up" }, 1000));
+    expect(queued.players[1]!.current?.action).toEqual({ type: "get_up" });
+    expect(queued.log.some((e) => e.key === "actionDropped")).toBe(false);
+    const done = must(tick(queued, queued.players[1]!.current!.until));
+    expect(done.players[1]!.modifiers).not.toContain("lying_down");
+    expect(done.log.at(-1)).toMatchObject({ key: "gotUp", actor: "p1" });
   });
 
   it("moving to another room gets you up", () => {
