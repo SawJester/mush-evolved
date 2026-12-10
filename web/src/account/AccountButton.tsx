@@ -30,6 +30,7 @@ export function AccountButton({ account, onChange }: { account: Account | null; 
             <AccountDetails
               account={account}
               onChange={onChange}
+              onNavigate={() => setOpen(false)}
               onLoggedOut={async () => {
                 setOpen(false);
                 await onChange();

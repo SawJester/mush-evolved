@@ -156,6 +156,48 @@ export class AccountStore {
     return this.db.prepare(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE name_key = ?`).bind(nameKey(displayName)).first<Account>();
   }
 
+  /**
+   * Staff player search (#660): the account with this exact ID, then accounts whose current name starts with `query`,
+   * then those with a past name that does (ignoring case), at most `limit`. Both name matches compare JS-computed keys
+   * (`nameKey`), since SQLite's lower() folds only A-Z, and read an index (`accounts_name_key`, `name_history_old_key`).
+   */
+  async searchAccounts(query: string, limit: number): Promise<{ accountId: string; displayName: string; pastName: string | null }[]> {
+    const key = nameKey(query);
+    // Every key starting with `key` sorts in [key, key + U+10FFFF): SQLite compares UTF-8 bytes, and U+10FFFF is the
+    // largest code point (U+FFFF would cut off a prefix followed by an emoji or other non-BMP character).
+    const upper = `${key}\u{10FFFF}`;
+    const [byId, byName, byPast] = await this.db.batch([
+      this.db.prepare("SELECT id, display_name FROM accounts WHERE id = ?").bind(query),
+      this.db.prepare("SELECT id, display_name FROM accounts WHERE name_key >= ? AND name_key < ? ORDER BY name_key LIMIT ?").bind(key, upper, limit),
+      this.db
+        .prepare(
+          `SELECT h.account_id AS id, a.display_name, MIN(h.old_name) AS past FROM name_history h JOIN accounts a ON a.id = h.account_id
+           WHERE h.old_key >= ? AND h.old_key < ? GROUP BY h.account_id ORDER BY a.name_key LIMIT ?`,
+        )
+        .bind(key, upper, limit),
+    ]);
+    type Row = { id: string; display_name: string; past?: string };
+    const found = new Map<string, { accountId: string; displayName: string; pastName: string | null }>();
+    for (const r of [...((byId!.results ?? []) as Row[]), ...((byName!.results ?? []) as Row[])]) {
+      if (!found.has(r.id)) found.set(r.id, { accountId: r.id, displayName: r.display_name, pastName: null });
+    }
+    for (const r of (byPast!.results ?? []) as Row[]) {
+      if (!found.has(r.id)) found.set(r.id, { accountId: r.id, displayName: r.display_name, pastName: r.past ?? null });
+    }
+    return [...found.values()].slice(0, limit);
+  }
+
+  /** The current display names of these accounts, by ID; an ID with no account is left out. */
+  async displayNames(ids: readonly string[]): Promise<Record<string, string>> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return {};
+    const { results } = await this.db
+      .prepare(`SELECT id, display_name FROM accounts WHERE id IN (${unique.map(() => "?").join(", ")})`)
+      .bind(...unique)
+      .all<{ id: string; display_name: string }>();
+    return Object.fromEntries(results.map((r) => [r.id, r.display_name]));
+  }
+
   findAccountByIdentity(provider: string, providerUserId: string): Promise<Account | null> {
     return this.db
       .prepare(
@@ -191,8 +233,8 @@ export class AccountStore {
       results = await this.db.batch([
         this.db
           .prepare(
-            `INSERT INTO name_history (account_id, old_name, new_name, at)
-             SELECT id, display_name, ?, ? FROM accounts WHERE ${allowed}`,
+            `INSERT INTO name_history (account_id, old_name, old_key, new_name, at)
+             SELECT id, display_name, name_key, ?, ? FROM accounts WHERE ${allowed}`,
           )
           .bind(newName, now, accountId, notRenamedSince),
         this.db

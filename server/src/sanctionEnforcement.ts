@@ -10,10 +10,11 @@
 //   kick that failed.
 // - A game or site ban drops the account's vote in every language's lobby (owner, 2026-12-09).
 // Joining needs nothing here: the Matchmaker reads the account's standing on every join, resume and vote.
+//
+// The real rooms (`liveRoomDepsFor`) are wired in index.ts, so this file and the routes that use it import no
+// Workers-only module.
 
-import { getServerByName } from "partyserver";
-import { LOBBY_LANGUAGES, type SanctionKind, WARNING_KINDS } from "@mush2/shared";
-import { accountStoreFor } from "./accountStore.ts";
+import { type SanctionKind, WARNING_KINDS } from "@mush2/shared";
 import type { CheckStandingResult, KickResult, RenameSeatResult } from "./GameRoom.ts";
 import { failure, logWarn } from "./log.ts";
 
@@ -28,20 +29,6 @@ export interface LiveRoomDeps {
   checkStanding: (roomId: string, accountId: string) => Promise<CheckStandingResult>;
   /** `Matchmaker.dropVote` in every lobby language. */
   dropVote: (accountId: string) => Promise<void>;
-}
-
-/** The real rooms, for the staff routes that issue sanctions. */
-export function liveRoomDepsFor(env: Env): LiveRoomDeps {
-  const room = (roomId: string) => getServerByName(env.GameRoom, roomId);
-  return {
-    currentShip: (accountId) => accountStoreFor(env).currentShip(accountId),
-    kick: async (roomId, accountId) => (await room(roomId)).kick(accountId),
-    renameSeat: async (roomId, accountId, name) => (await room(roomId)).renameSeat(accountId, name),
-    checkStanding: async (roomId, accountId) => (await room(roomId)).checkStanding(accountId),
-    dropVote: async (accountId) => {
-      await Promise.all(LOBBY_LANGUAGES.map(async (lang) => (await getServerByName(env.Matchmaker, lang)).dropVote(accountId)));
-    },
-  };
 }
 
 /** The parts of an issued sanction that act on a running ship. */

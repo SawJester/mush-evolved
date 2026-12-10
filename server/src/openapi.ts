@@ -28,6 +28,13 @@ import {
   NotificationsResponseSchema,
   PostSetupRequestSchema,
   PostSetupResponseSchema,
+  StaffIssueSanctionRequestSchema,
+  StaffIssueSanctionResponseSchema,
+  StaffPlayerResponseSchema,
+  StaffPlayerSearchResponseSchema,
+  StaffRetryRoomResponseSchema,
+  StaffRevokeSanctionRequestSchema,
+  StaffRevokeSanctionResponseSchema,
   RateLimitedSchema,
   AcknowledgeWarningResponseSchema,
   MySanctionsResponseSchema,
@@ -101,7 +108,7 @@ const param = (where: "path" | "query", key: string, options: { required?: boole
 const providerParam = param("path", "provider", { values: AUTH_PROVIDERS });
 
 /** The document. `version` is the server's RULES_VERSION. `maxBodies` are the routes' body caps. */
-export function apiDocument(version: string, maxBodies: { name: number; staff: number; setup: number; report: number }): Record<string, unknown> {
+export function apiDocument(version: string, maxBodies: { name: number; staff: number; sanction: number; setup: number; report: number }): Record<string, unknown> {
   const { schemas } = z.toJSONSchema(apiSchemas, {
     target: "draft-2020-12",
     // A request may carry fields a `z.object` ignores; input mode doesn't forbid them.
@@ -314,6 +321,79 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
           },
         },
       },
+      "/api/staff/players": {
+        get: {
+          summary: "Find players",
+          description: "Accounts by exact account ID, the start of a current name, or the start of a past name (#660). Staff only (view_sanctions); each search is audited.",
+          parameters: [param("query", "q", { required: true, description: "1 to 64 characters, trimmed." })],
+          responses: {
+            "200": jsonResponse("The matches.", StaffPlayerSearchResponseSchema),
+            "400": jsonResponse("Empty or too long `q`.", StaffPlayerSearchResponseSchema),
+            "401": jsonResponse("Signed out.", StaffPlayerSearchResponseSchema),
+            ...forbiddenOrBanned("Not allowed.", StaffPlayerSearchResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/players/{id}": {
+        get: {
+          summary: "A player's moderation record",
+          description: "The dossier (#660): sanctions, appeals, disqualifications, reports against the account, name history, standing and the suggested next step. Staff only (view_sanctions); each read is audited.",
+          parameters: [param("path", "id", { description: "The account ID." })],
+          responses: {
+            "200": jsonResponse("The record.", StaffPlayerResponseSchema),
+            "401": jsonResponse("Signed out.", StaffPlayerResponseSchema),
+            ...forbiddenOrBanned("Not allowed.", StaffPlayerResponseSchema),
+            "404": jsonResponse("No account with that ID.", StaffPlayerResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/sanctions": {
+        post: {
+          summary: "Issue a sanction",
+          description: "Issues a sanction with the player's notice and an audit row (#660), then applies it to the running ship. Needs `sanction` and a higher rank than the account.",
+          requestBody: requestBody(StaffIssueSanctionRequestSchema, maxBodies.sanction),
+          responses: {
+            "200": jsonResponse("Issued; `roomActionFailed` says whether the running ship did its part.", StaffIssueSanctionResponseSchema),
+            "400": jsonResponse("Refused; see `reason`.", StaffIssueSanctionResponseSchema),
+            "401": jsonResponse("Signed out.", StaffIssueSanctionResponseSchema),
+            ...forbiddenOrBanned("Not allowed, or `outranked`.", StaffIssueSanctionResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/sanctions/{id}/revoke": {
+        post: {
+          summary: "Revoke a sanction",
+          description: "Lifts a sanction (#660); it stays in the record, no longer counted. Needs `sanction` and a higher rank than the account. Audited.",
+          parameters: [param("path", "id", { description: "The sanction id." })],
+          requestBody: requestBody(StaffRevokeSanctionRequestSchema, maxBodies.sanction),
+          responses: {
+            "200": jsonResponse("Revoked.", StaffRevokeSanctionResponseSchema),
+            "400": jsonResponse("Refused; see `reason`.", StaffRevokeSanctionResponseSchema),
+            "401": jsonResponse("Signed out.", StaffRevokeSanctionResponseSchema),
+            ...forbiddenOrBanned("Not allowed, or `outranked`.", StaffRevokeSanctionResponseSchema),
+            "404": jsonResponse("No sanction with that id.", StaffRevokeSanctionResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/staff/sanctions/{id}/retry-room": {
+        post: {
+          summary: "Retry a sanction's kick or rename",
+          description: "Runs the sanction's part on the running ship again, after `roomActionFailed` (#660). No body. Refused for a revoked sanction or an ended ban. Audited.",
+          parameters: [param("path", "id", { description: "The sanction id." })],
+          responses: {
+            "200": jsonResponse("Run; `roomActionFailed` says whether it worked this time.", StaffRetryRoomResponseSchema),
+            "400": jsonResponse("Refused; see `reason`.", StaffRetryRoomResponseSchema),
+            "401": jsonResponse("Signed out.", StaffRetryRoomResponseSchema),
+            ...forbiddenOrBanned("Not allowed, or `outranked`.", StaffRetryRoomResponseSchema),
+            "404": jsonResponse("No sanction with that id.", StaffRetryRoomResponseSchema),
+            ...rateLimited,
+          },
+        },
+      },
       "/api/setups": {
         get: {
           summary: "List setups",
@@ -499,7 +579,7 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
 
 // ---- The routes (auth.ts). Plain `Response`s, so the typed client in `web` doesn't list them.
 
-export function documentRoute(env: Env, maxBodies: { name: number; staff: number; setup: number; report: number }): Response {
+export function documentRoute(env: Env, maxBodies: { name: number; staff: number; sanction: number; setup: number; report: number }): Response {
   return docsEnabled(env) ? json(apiDocument(env.RULES_VERSION ?? "dev", maxBodies)) : notFound();
 }
 

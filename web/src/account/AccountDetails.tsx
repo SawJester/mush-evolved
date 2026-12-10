@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { AUTH_PROVIDERS, type MeResponse } from "@mush2/shared";
 import { logout, PROVIDER_NAMES, rename, startSignIn } from "./api.ts";
 import { NameForm } from "./NameForm.tsx";
@@ -10,19 +11,23 @@ export type Account = Extract<MeResponse, { status: "signed_in" }>["account"];
 /**
  * The account's details and controls (#66), shared by the lobby's account dialog and the in-game settings (#321):
  * the display name and renaming (once a day, #284), adding the sign-in method not linked yet, and logging out.
- * `onChange` reloads the account after a rename; `onLoggedOut` runs after logging out.
+ * `onChange` reloads the account after a rename; `onLoggedOut` runs after logging out. A site-banned account can't
+ * rename (#661), and outside a game the details link to the player's sanctions.
  */
 export function AccountDetails({
   account,
   onChange,
   onLoggedOut,
   inGame = false,
+  onNavigate,
 }: {
   account: Account;
   onChange: () => Promise<void>;
   onLoggedOut: () => Promise<void> | void;
   /** On a ship: a rename doesn't change the name the ship already knows you by, so say so. */
   inGame?: boolean;
+  /** Runs when a link leaves for another page (the lobby's dialog closes). */
+  onNavigate?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const [renaming, setRenaming] = useState(false);
@@ -36,7 +41,9 @@ export function AccountDetails({
         <h2 id="account-name-heading">{t("account.nameHeading")}</h2>
         <p className="account-name">{account.displayName}</p>
         {renamed && <p role="status">{t(inGame ? "account.renamedInGame" : "account.renamed")}</p>}
-        {renameAt !== null ? (
+        {account.standing.siteBan !== null ? (
+          <p className="account-note">{t("sanctions.renameBanned")}</p>
+        ) : renameAt !== null ? (
           <p className="account-note">{t("account.errors.too_soon", { time })}</p>
         ) : renaming ? (
           <NameForm
@@ -86,6 +93,11 @@ export function AccountDetails({
           ))}
         </ul>
       </section>
+      {!inGame && (
+        <section className="account-section">
+          <Link to="/sanctions" onClick={onNavigate}>{t("sanctions.link")}</Link>
+        </section>
+      )}
       <section className="account-section">
         {inGame && <p className="account-note">{t("account.logoutInGame")}</p>}
         <button

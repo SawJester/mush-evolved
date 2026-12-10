@@ -13,6 +13,8 @@ import {
   countViolations,
   ESCALATION_LADDER,
   FORGIVENESS_PERIOD_MS,
+  FREE_INACTIVITY_GAMES,
+  inactivityGames,
   isForgiven,
   pickRandomDisplayName,
   RESET_NAME_WORDS,
@@ -20,6 +22,7 @@ import {
   type SanctionKind,
   suggestNextSanction,
 } from "../src/sanctions.ts";
+import { maySanction } from "../src/staff.ts";
 import { makeSeats, must, testConfig } from "./support.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -130,6 +133,27 @@ describe("escalation", () => {
     const revoked = s("inactivity_warning", { roomId: "x", revokedAt: NOW });
     const forgiven = s("inactivity_warning", { roomId: "y", issuedAt: NOW - FORGIVENESS_PERIOD_MS });
     expect(countViolations([inGame("a"), inGame("b"), revoked, forgiven], NOW)).toBe(0);
+  });
+
+  it("counts the inactivity-warned games staff see highlighted from the third on (#660)", () => {
+    const inGame = (room: string | null) => s("inactivity_warning", { roomId: room });
+    expect(inactivityGames([inGame("a"), inGame("a"), inGame("b")], NOW)).toBe(2);
+    const third = [inGame("a"), inGame("b"), inGame(null)];
+    expect(inactivityGames(third, NOW)).toBe(FREE_INACTIVITY_GAMES + 1);
+    // Revoked and forgiven ones, and other kinds, are left out.
+    const left = [s("inactivity_warning", { roomId: "x", revokedAt: NOW }), s("inactivity_warning", { roomId: "y", issuedAt: NOW - FORGIVENESS_PERIOD_MS }), s("warning", { roomId: "z" })];
+    expect(inactivityGames([inGame("a"), ...left], NOW)).toBe(1);
+  });
+});
+
+describe("maySanction (#660)", () => {
+  it("lets staff act only on accounts of a lower rank, and the operator on anyone", () => {
+    expect(maySanction(["moderator"], [])).toBe(true);
+    expect(maySanction(["admin"], ["moderator"])).toBe(true);
+    expect(maySanction(["moderator"], ["moderator"])).toBe(false);
+    expect(maySanction(["moderator"], ["admin"])).toBe(false);
+    expect(maySanction(["admin"], ["admin"])).toBe(false);
+    expect(maySanction(null, ["admin"])).toBe(true);
   });
 });
 

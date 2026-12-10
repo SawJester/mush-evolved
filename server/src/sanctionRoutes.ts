@@ -30,7 +30,7 @@ export async function mySanctionsRoute(deps: SanctionRouteDeps): Promise<JsonRes
 }
 
 /** A sanction id in a path: a positive whole number, else null (answered as not found). */
-function parseId(raw: string): number | null {
+export function parseId(raw: string): number | null {
   if (!/^[1-9]\d{0,14}$/.test(raw)) return null;
   return Number(raw);
 }

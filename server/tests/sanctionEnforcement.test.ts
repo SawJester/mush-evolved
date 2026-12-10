@@ -4,8 +4,7 @@ import { enforceLive, type LiveRoomDeps, type LiveSanction } from "../src/sancti
 import { forgivenessPeriod } from "../src/sanctionStore.ts";
 import { FORGIVENESS_PERIOD_MS } from "@mush2/shared";
 
-// `liveRoomDepsFor` reaches the rooms through partyserver, which needs the Workers runtime; these tests pass their own.
-vi.mock("partyserver", () => ({}));
+// The real rooms (`liveRoomDepsFor`) are wired in index.ts; these tests pass their own.
 
 /** Rooms that record what they were asked, answering `kick` and `rename`. */
 function rooms(current: string | null, kick: KickResult = "kicked", rename: RenameSeatResult = "renamed") {

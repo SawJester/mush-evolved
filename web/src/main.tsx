@@ -24,6 +24,8 @@ const GamesPage = lazy(() => import("./games/GamesPage.tsx"));
 const ReplayPage = lazy(() => import("./replay/ReplayPage.tsx"));
 // The staff page (#352, #77), at /staff/*: also loaded only when first visited. The server checks every staff call.
 const StaffPage = lazy(() => import("./staff/StaffPage.tsx"));
+// The player's own sanctions (#661), at /sanctions: also loaded only when first visited.
+const SanctionsPage = lazy(() => import("./sanctions/SanctionsPage.tsx"));
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -39,6 +41,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/games" element={<GamesPage />} />
                 <Route path="/replay/:id" element={<ReplayPage />} />
                 <Route path="/staff/*" element={<StaffPage />} />
+                <Route path="/sanctions" element={<SanctionsPage />} />
                 {ShipEditor && <Route path="/editor" element={<ShipEditor />} />}
                 {Mush2Kit && <Route path="/design-kit-mush2/*" element={<Mush2Kit />} />}
                 {/* Everything else: the lobby at / and the game at /play (App has its own routes), and unknown paths. */}
