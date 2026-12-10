@@ -7,8 +7,9 @@
 //
 // Moderator anonymity: `forPlayer` and the notices never carry issued_by, revoked_by, resolved_by or the staff note.
 //
-// Not here yet (#660): the rank check (moderators can't sanction admins) needs the actor's roles. Acting on a live room
-// (kick, rename) is a GameRoom RPC after the batch (sanctionEnforcement.ts, #659).
+// The rank check (staff act only on accounts of a lower rank) is the staff routes' (staffSanctionRoutes.ts, #660), which
+// know both accounts' roles. Acting on a live room (kick, rename) is a GameRoom RPC after the batch
+// (sanctionEnforcement.ts, #659).
 
 import {
   type AccountStanding,
@@ -18,6 +19,7 @@ import {
   checkDisplayName,
   computeStanding,
   FORGIVENESS_PERIOD_MS,
+  inactivityGames,
   isConductRule,
   isForgiven,
   isSanctionKind,
@@ -298,7 +300,7 @@ export class SanctionStore {
       if (resetName !== null) {
         statements.push(
           this.db
-            .prepare("INSERT INTO name_history (account_id, old_name, new_name, at) SELECT id, display_name, ?, ? FROM accounts WHERE id = ?")
+            .prepare("INSERT INTO name_history (account_id, old_name, old_key, new_name, at) SELECT id, display_name, name_key, ?, ? FROM accounts WHERE id = ?")
             .bind(resetName, now, accountId),
           this.db.prepare("UPDATE accounts SET display_name = ?, name_key = ?, renamed_at = NULL WHERE id = ?").bind(resetName, nameKey(resetName), accountId),
         );
@@ -354,6 +356,12 @@ export class SanctionStore {
     }
     const [revoked] = await this.db.batch(statements);
     return revoked!.meta.changes === 1 ? "revoked" : "already_revoked";
+  }
+
+  /** One sanction as staff see it, for the staff routes' checks (#660). Reading it writes no audit row. */
+  async staffSanction(id: number, now: number): Promise<StaffSanction | null> {
+    const row = await this.sanctionRow(id);
+    return row && staffSanction(row, now, this.forgivenessMs);
   }
 
   /** The player acknowledges one of their own warnings. False if it isn't theirs, isn't a warning, or is already acknowledged or revoked. */
@@ -418,6 +426,7 @@ export class SanctionStore {
       disqualifications: dqs.map(staffDisqualification),
       standing: computeStanding(all, now),
       suggestion: suggestNextSanction(all, now, this.forgivenessMs),
+      inactivityGames: inactivityGames(all, now, this.forgivenessMs),
     };
   }
 

@@ -14,6 +14,8 @@
 //   GET  /api/games/<id>                   one finished game's summary (#368), in replayRoutes.ts
 //   GET  /api/games/<id>/replay[/<n>]      a finished game's replay index and chunks (#337), in replayRoutes.ts
 //   GET  /api/notifications, POST /api/notifications/read, /api/notifications/test   site notifications (#22), in notificationRoutes.ts
+//   GET  /api/staff/players, /api/staff/players/<id>, POST /api/staff/sanctions, /api/staff/sanctions/<id>/revoke,
+//        /api/staff/sanctions/<id>/retry-room   staff player search, dossier and sanction commands (#660), in staffSanctionRoutes.ts
 //   GET  /api/sanctions/mine, POST /api/sanctions/<id>/acknowledge   the player's own sanctions (#659), in sanctionRoutes.ts
 //   GET  /api/openapi.json, /api/docs      the OpenAPI document and its docs page (#324), where cheats are on
 //
@@ -62,7 +64,15 @@ import {
   staffRevokeRoute,
   staffShipsRoute,
 } from "./staffRoutes.ts";
-import { parseMarkNotificationsRead, parseStaffGrant, parseStaffRetireShip, parseStaffRevoke, parseSubmitReport } from "./apiSchemas.ts";
+import {
+  parseMarkNotificationsRead,
+  parseStaffGrant,
+  parseStaffIssueSanction,
+  parseStaffRetireShip,
+  parseStaffRevoke,
+  parseStaffRevokeSanction,
+  parseSubmitReport,
+} from "./apiSchemas.ts";
 import { listNotificationsRoute, markNotificationsReadRoute, type NotificationRouteDeps, testNotificationRoute } from "./notificationRoutes.ts";
 import type { NotificationStore } from "./notificationStore.ts";
 import type { ResolveReportInput, ResolveReportResult } from "./GameRoom.ts";
@@ -70,7 +80,16 @@ import { MAX_REPORT_BODY, type ReportRouteDeps, reportSeatsRoute, submitReportRo
 import type { ReportStore } from "./reportStore.ts";
 import { listSetups, lookupSetup, MAX_SETUP_BODY, postSetup, type SetupRouteDeps } from "./setupRoutes.ts";
 import { acknowledgeWarningRoute, mySanctionsRoute, SITE_BANNED, type SanctionRouteDeps, siteBanGuarded } from "./sanctionRoutes.ts";
+import type { LiveRoomDeps } from "./sanctionEnforcement.ts";
 import type { SanctionStore } from "./sanctionStore.ts";
+import {
+  type StaffSanctionRouteDeps,
+  staffIssueSanctionRoute,
+  staffPlayerRoute,
+  staffPlayerSearchRoute,
+  staffRetryRoomRoute,
+  staffRevokeSanctionRoute,
+} from "./staffSanctionRoutes.ts";
 import { failure, logWarn } from "./log.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -86,6 +105,8 @@ export const SIGNUP_MS = 60 * 60 * 1000;
 const MAX_BODY = 1024;
 /** Largest JSON body accepted by /api/staff/* (carries a staff reason, up to 2 KB like /admin/staff/*). */
 const MAX_STAFF_BODY = 2048;
+/** Largest JSON body accepted by /api/staff/sanctions/* (a player-facing reason and a staff note, up to 1000 characters each). */
+const MAX_SANCTION_BODY = 8192;
 
 export interface AuthDeps {
   store: AccountStore;
@@ -111,6 +132,8 @@ export interface AuthDeps {
   notifications: NotificationStore;
   /** Sanctions (#658, #659): the account's standing, its own record, and the site-ban guard. */
   sanctions: SanctionStore;
+  /** The running rooms a sanction acts on (#659, #660): kick, rename, standing checks. Tests replace it. */
+  liveRooms?: LiveRoomDeps;
   /** Resolves a report against a live GameRoom Durable Object (#74). */
   resolveInRoom: (roomId: string, reporterAccountId: string, input: ResolveReportInput) => Promise<ResolveReportResult>;
   now: number;
@@ -384,6 +407,25 @@ const sanctionDeps = (request: Request, { env, deps }: ApiBindings): SanctionRou
   session: () => currentSession(request, env, deps.store, deps.now),
 });
 
+/** Without `liveRooms` (some tests), every room counts as unreachable, so the answer says `roomActionFailed`. */
+const NO_LIVE_ROOMS: LiveRoomDeps = {
+  currentShip: async () => null,
+  kick: async () => "unavailable",
+  renameSeat: async () => "unavailable",
+  checkStanding: async () => "unavailable",
+  dropVote: async () => {
+    throw new Error("no live rooms");
+  },
+};
+
+/** The staff player pages' view of a request (staffSanctionRoutes.ts, #660). */
+const staffSanctionDeps = (request: Request, bindings: ApiBindings): StaffSanctionRouteDeps => ({
+  ...staffDeps(request, bindings),
+  sanctions: bindings.deps.sanctions,
+  reports: bindings.deps.reports,
+  live: bindings.deps.liveRooms ?? NO_LIVE_ROOMS,
+});
+
 /** OAuth routes are browser redirects only, so a wrong method is 405 and an unknown provider 404. */
 const oauthRoute =
   (handler: typeof start) =>
@@ -458,6 +500,20 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/staff/grant", methodNotAllowed)
   .post("/api/staff/revoke", jsonBody(MAX_STAFF_BODY, parseStaffRevoke), (c) => staffRevokeRoute(c.req.valid("json").body, staffDeps(c.req.raw, c.env)))
   .all("/api/staff/revoke", methodNotAllowed)
+  .get("/api/staff/players", (c) => staffPlayerSearchRoute(c.req.query("q"), staffSanctionDeps(c.req.raw, c.env)))
+  .all("/api/staff/players", methodNotAllowed)
+  .get("/api/staff/players/:id", (c) => staffPlayerRoute(c.req.param("id"), staffSanctionDeps(c.req.raw, c.env)))
+  .all("/api/staff/players/:id", methodNotAllowed)
+  .post("/api/staff/sanctions", jsonBody(MAX_SANCTION_BODY, parseStaffIssueSanction), (c) =>
+    staffIssueSanctionRoute(c.req.valid("json").body, staffSanctionDeps(c.req.raw, c.env)),
+  )
+  .all("/api/staff/sanctions", methodNotAllowed)
+  .post("/api/staff/sanctions/:id/revoke", jsonBody(MAX_SANCTION_BODY, parseStaffRevokeSanction), (c) =>
+    staffRevokeSanctionRoute(c.req.param("id"), c.req.valid("json").body, staffSanctionDeps(c.req.raw, c.env)),
+  )
+  .all("/api/staff/sanctions/:id/revoke", methodNotAllowed)
+  .post("/api/staff/sanctions/:id/retry-room", (c) => staffRetryRoomRoute(c.req.param("id"), staffSanctionDeps(c.req.raw, c.env)))
+  .all("/api/staff/sanctions/:id/retry-room", methodNotAllowed)
   .get("/api/setups", (c) => listSetups(setupDeps(c.req.raw, c.env)))
   .post("/api/setups", jsonBody(MAX_SETUP_BODY, parsePostSetup), (c) => postSetup(c.req.valid("json").body, setupDeps(c.req.raw, c.env)))
   .all("/api/setups", methodNotAllowed)
@@ -492,7 +548,7 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .post("/api/notifications/test", (c) => testNotificationRoute(notificationDeps(c.req.raw, c.env)))
   .all("/api/notifications/test", (c) => (c.env.env.ALLOW_CHEATS === "true" ? methodNotAllowed() : json({ error: "not_found" }, 404)))
   // The OpenAPI document and its docs page (openapi.ts): where cheats are on, else 404 like any unknown path, whatever the method.
-  .get(DOCUMENT_PATH, (c) => documentRoute(c.env.env, { name: MAX_BODY, staff: MAX_STAFF_BODY, setup: MAX_SETUP_BODY, report: MAX_REPORT_BODY }))
+  .get(DOCUMENT_PATH, (c) => documentRoute(c.env.env, { name: MAX_BODY, staff: MAX_STAFF_BODY, sanction: MAX_SANCTION_BODY, setup: MAX_SETUP_BODY, report: MAX_REPORT_BODY }))
   .all(DOCUMENT_PATH, (c) => docsWrongMethodRoute(c.env.env))
   .get("/api/docs", (c) => docsPageRoute(c.env.env, c))
   .all("/api/docs", (c) => docsWrongMethodRoute(c.env.env))

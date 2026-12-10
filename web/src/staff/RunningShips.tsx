@@ -59,7 +59,8 @@ async function postRetireShip(roomId: string, reason: string): Promise<StaffReti
   return response.json();
 }
 
-export function RunningShips({ canRetire = false }: { canRetire?: boolean }) {
+/** `canViewPlayers`: names link to each player's record (/staff/players/<id>, #660). */
+export function RunningShips({ canRetire = false, canViewPlayers = false }: { canRetire?: boolean; canViewPlayers?: boolean }) {
   const { t, i18n } = useTranslation();
   const uiLanguage: LobbyLanguage = LOBBY_LANGUAGES.find((l) => l === i18n.resolvedLanguage) ?? "en";
   const dateFormat = useMemo(
@@ -177,6 +178,7 @@ export function RunningShips({ canRetire = false }: { canRetire?: boolean }) {
               ship={ship}
               dateFormat={dateFormat}
               canRetire={canRetire}
+              canViewPlayers={canViewPlayers}
               onRetired={onRetired}
               onFailed={onFailed}
             />
@@ -235,12 +237,14 @@ function RunningShipRow({
   ship,
   dateFormat,
   canRetire,
+  canViewPlayers,
   onRetired,
   onFailed,
 }: {
   ship: StaffRunningShip;
   dateFormat: Intl.DateTimeFormat;
   canRetire: boolean;
+  canViewPlayers: boolean;
   onRetired: (roomId: string) => void;
   onFailed: (reason: RetireFailure) => void;
 }) {
@@ -285,7 +289,7 @@ function RunningShipRow({
         <ul className="staff-ship-players" aria-label={t("staff.ships.playersLabel")}>
           {ship.players.map((player) => (
             <li key={player.accountId} className="staff-ship-player">
-              {player.displayName}
+              {canViewPlayers ? <Link to={`/staff/players/${encodeURIComponent(player.accountId)}`}>{player.displayName}</Link> : player.displayName}
             </li>
           ))}
         </ul>

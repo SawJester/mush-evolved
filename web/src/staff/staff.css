@@ -218,3 +218,63 @@
   margin: 0 0 0.75rem;
   font-size: 1.1rem;
 }
+
+/* Player search and record (#660): PlayerLookup.tsx, PlayerDossier.tsx. One column at every width. */
+.staff-player-search {
+  margin-bottom: 1rem;
+}
+.staff-player-search > button {
+  justify-self: start;
+}
+.staff-dossier {
+  display: grid;
+  gap: 1rem;
+}
+.staff-dossier h2,
+.staff-dossier h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.staff-dossier > p {
+  margin: 0;
+}
+.staff-dossier section > h2 {
+  margin-bottom: var(--space-2);
+}
+.staff-dossier .staff-card p {
+  margin: 0;
+}
+.staff-dossier-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.staff-row {
+  overflow-wrap: anywhere;
+}
+.staff-highlight {
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--warning, currentColor);
+  font-weight: 600;
+}
+.staff-quote {
+  white-space: pre-wrap;
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--panel-rim);
+}
+.staff-sanction-inactive {
+  opacity: 0.75;
+}
+.staff-issue > button {
+  justify-self: start;
+}
+.staff-issue textarea,
+.staff-issue select,
+.staff-issue input:not([type="checkbox"]) {
+  box-sizing: border-box;
+  width: 100%;
+}
+.staff-issue-duration {
+  display: grid;
+  gap: var(--space-2);
+}

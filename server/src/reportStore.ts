@@ -11,6 +11,7 @@ import {
   type PlayerId,
   type ReportContextMessage,
   type ReportReason,
+  type StaffReportEntry,
 } from "@mush2/shared";
 import type { SqlDatabase } from "./accountStore.ts";
 
@@ -119,6 +120,42 @@ export class ReportStore {
     // Zero rows inserted: either a concurrent duplicate hit the unique index, or the 24h cap was reached.
     if (await this.isDuplicate(report)) return { outcome: "duplicate" };
     return { outcome: "daily_limit" };
+  }
+
+  /** Every report against the account, newest first, for the staff dossier (#660). Staff only: names the reporter. */
+  async againstAccount(accountId: string): Promise<StaffReportEntry[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT id, room_id, reporter_account_id, target_kind, reason, note, cycle, status, created_at, closed_at, closed_by
+         FROM reports WHERE target_account_id = ? ORDER BY created_at DESC, id DESC`,
+      )
+      .bind(accountId)
+      .all<{
+        id: number;
+        room_id: string;
+        reporter_account_id: string;
+        target_kind: string;
+        reason: string;
+        note: string | null;
+        cycle: number | null;
+        status: string;
+        created_at: number;
+        closed_at: number | null;
+        closed_by: string | null;
+      }>();
+    return results.map((r) => ({
+      id: r.id,
+      roomId: r.room_id,
+      reporterId: r.reporter_account_id,
+      targetKind: r.target_kind,
+      reason: r.reason,
+      note: r.note,
+      cycle: r.cycle,
+      status: r.status,
+      createdAt: r.created_at,
+      closedAt: r.closed_at,
+      closedBy: r.closed_by,
+    }));
   }
 
   /** Whether a game has at least one open report (retention #74, #132: must not be deleted while true). */
