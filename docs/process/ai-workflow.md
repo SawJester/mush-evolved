@@ -7821,3 +7821,7 @@ Two more items from the same review. Retrying a name reset now refuses `renamed`
 ### 2026-12-09: #660 and #661 closed
 
 The owner closed both stories with the pages not yet checked at 360px; they will review the pages themselves later. Gemini found the new fr/es `renamed` strings fine as written. The leak check found no leaks; it noted that any moderator can read an admin's dossier, staff notes included, since rank limits only acting on an account, not viewing it.
+
+## 2026-12-09: #611 redesigned (leave vs takeover race)
+
+Asked to design #611 without being bound by its sketch. Claude dropped the issue's `serialJoin` option in favour of moving the leave's room-field changes into `act()`'s `onCommit` (split `freeSeat` into a synchronous `releaseSeat` and an async `finishRelease`). Two problems the original issue missed came out of reading the code: the leaver's open socket could act as the new holder (`onMessage` trusts connect-time `playerId`, so a token check was added to the plan), and the game and room fields were saved in two separate writes, which is a crash-consistency gap. When the owner asked whether per-seat storage deletes would get hard to maintain, the answer was no broader redesign, just a released-state table plus a leftover-keys test, with a stated point at which to revisit. Issue rewritten; no code yet.
