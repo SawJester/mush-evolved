@@ -737,6 +737,72 @@ describe("GameRoom accounts (#285)", () => {
     await revived.onStart();
     expect(revived.seatAccounts().sort()).toEqual([...ids].sort());
   });
+
+  it("clears standingChecks, lastFull, and per-seat in-memory state on both retire() and reclaimStorage()", async () => {
+    type TeardownState = {
+      retired: boolean;
+      unavailable: boolean;
+      game: unknown;
+      lastFull: unknown;
+      tokens: Record<string, string>;
+      accounts: Record<string, string>;
+      aboard: Record<string, string>;
+      tokenSessions: Record<string, string>;
+      standingChecks: Map<string, number>;
+      env: Record<string, unknown>;
+      archiver: {
+        recordFinished(): Promise<void>;
+        copyReplay(): Promise<void>;
+        reclaimStorage(): Promise<void>;
+      };
+    };
+    const assertCleared = (state: TeardownState) => {
+      expect(state.retired).toBe(true);
+      expect(state.unavailable).toBe(false);
+      expect(state.game).toBeNull();
+      expect(state.lastFull).toBeNull();
+      expect(state.tokens).toEqual({});
+      expect(state.accounts).toEqual({});
+      expect(state.aboard).toEqual({});
+      expect(state.tokenSessions).toEqual({});
+      expect(state.standingChecks.size).toBe(0);
+    };
+
+    // 1. retire()
+    const retired = await shipWithAccounts();
+    const retiredInner = retired.room as unknown as TeardownState;
+    expect(await retired.room.checkStanding(retired.ids[0]!)).toBe("flagged");
+    const retiredConn = connect(retired.room, retired.tokens[0]!);
+    expect(retiredInner.standingChecks.size).toBe(1);
+    expect(retiredInner.lastFull).not.toBeNull();
+    expect(Object.keys(retiredInner.accounts).length).toBeGreaterThan(0);
+
+    expect([...retired.storage.data.keys()].some((k) => k.startsWith("standingCheck:"))).toBe(true);
+    expect(await retired.room.retire()).toBe(true);
+    assertCleared(retiredInner);
+    expect([...retired.storage.data.keys()].some((k) => k.startsWith("standingCheck:"))).toBe(false);
+    expect(retiredConn.closed).toEqual({ code: 4001, reason: "Ship retired" });
+
+    // 2. archiver.reclaimStorage()
+    const reclaimed = await shipWithAccounts();
+    const reclaimedInner = reclaimed.room as unknown as TeardownState;
+    reclaimedInner.env.REPLAYS = new FakeR2Bucket();
+    expect(await reclaimed.room.checkStanding(reclaimed.ids[0]!)).toBe("flagged");
+    const reclaimedConn = connect(reclaimed.room, reclaimed.tokens[1]!);
+    reclaimed.game().preselection = false;
+    reclaimed.game().phase = "ended";
+    reclaimed.game().winner = "humans";
+    reclaimed.game().ending = "sol";
+    await reclaimedInner.archiver.recordFinished();
+    await reclaimedInner.archiver.copyReplay();
+    expect(reclaimedInner.standingChecks.size).toBe(1);
+    expect(reclaimedInner.lastFull).not.toBeNull();
+    expect(Object.keys(reclaimedInner.accounts).length).toBeGreaterThan(0);
+
+    await reclaimedInner.archiver.reclaimStorage();
+    assertCleared(reclaimedInner);
+    expect(reclaimedConn.closed).toEqual({ code: 4001, reason: "Invalid seat token" });
+  });
 });
 
 describe("GameRoom plans", () => {

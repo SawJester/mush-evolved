@@ -388,20 +388,7 @@ export class GameRoom extends Server<Env> {
     flushPostGame: () => this.postGame.flush(),
     postGameFailureCount: () => this.postGame.failureCount,
     beforeDeleteAll: () => this.sidecars.dropNoteQueues(),
-    onReclaimed: () => {
-      this.botDriver.stop();
-      this.retired = true;
-      this.game = null;
-      this.tokens = {};
-      this.accounts = {};
-      this.aboard = {};
-      this.tokenSessions = {};
-      this.dedup.clear();
-      this.stopRetries();
-      this.sidecars.clear();
-      this.postGame.clear();
-      for (const conn of this.getConnections<SeatState>()) conn.close(4001, "Invalid seat token");
-    },
+    onReclaimed: () => this.teardownInMemory("Invalid seat token"),
   });
   /**
    * Runs the bots (botDriver.ts). It reaches the room only through this host, and a bot gets only `viewFor` of the body
@@ -684,21 +671,35 @@ export class GameRoom extends Server<Env> {
     if (this.retired || !this.running()) return false;
     await accountStoreFor(this.env).endShip(this.name, Date.now());
     await shipStoreFor(this.env).ended(this.name);
-    await this.ctx.storage.delete("game");
+    // The standing flags (#659) go with the snapshot: a retired ship takes no connections, so they'd never be read.
+    // The map holds every stored flag (loaded whole on start), one per sanctioned account, well under the 128-key limit.
+    await this.ctx.storage.delete(["game", ...[...this.standingChecks.keys()].map((id) => STANDING_CHECK_PREFIX + id)]);
+    this.teardownInMemory("Ship retired");
+    await this.scheduleTick();
+    return true;
+  }
+
+  /**
+   * When a room is retired or reclaimed: stops the bots and clock retries, drops the game, seats, sessions, standing
+   * flags and per-socket caches, and closes open sockets. The record kept for the archive (`inputs`, `starts`,
+   * `language`, `endedAt`, `rateLimited`, `singlePlayer`) is left as is.
+   */
+  private teardownInMemory(closeReason: string): void {
     this.botDriver.stop();
+    this.stopRetries();
     this.retired = true;
     this.unavailable = false;
     this.game = null;
+    this.lastFull = null;
     this.tokens = {};
+    this.accounts = {};
     this.aboard = {};
     this.tokenSessions = {};
+    this.standingChecks.clear();
     this.dedup.clear();
     this.sidecars.clear();
     this.postGame.clear();
-    this.stopRetries();
-    await this.scheduleTick();
-    for (const conn of this.getConnections<SeatState>()) conn.close(4001, "Ship retired");
-    return true;
+    for (const conn of this.getConnections<SeatState>()) conn.close(4001, closeReason);
   }
 
   /**

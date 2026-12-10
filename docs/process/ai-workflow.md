@@ -7853,3 +7853,12 @@ Owner asked to make Anonymush (`anonymous`) a disabled and hidden Mush skill lik
 ## 2026-12-09: #611 design reviewed
 
 Claude reviewed the redesigned #611 against the code before any implementation. Two fixes went into the issue: D1 `leaveShip` closes only rows with `joined_at < leftAt` (`<=` could close the new row when two Workers' millisecond clocks agree), and a newly found gap is now a known leftover: a scripted rejoin in the window between the leave's commit and its D1 call can skip the #627 cooldown, because the matchmaker's `resume` path closes the stale row itself without one. Claude first proposed fixing it (the room remembers the pending cooldown and `resume` passes it on); asked whether that was over-engineered, it agreed it was for a private beta, and the fix is recorded in the issue for later instead. The issue also now notes the uncommitted sidecar refactor that already does part of the plan, the per-seat rate limiters that carry over to a takeover, the leave's dropped ack, and an older out-of-scope join race (`duplicate_seat` read by the matchmaker as a closed ship).
+
+### 2026-12-09 — Unify GameRoom teardown (`retire()` and `archiver.onReclaimed`)
+- Extracted `teardownInMemory(closeReason)` in `server/src/GameRoom.ts` so both `retire()` (`"Ship retired"`) and `archiver.onReclaimed` (`"Invalid seat token"`) run the same teardown sequence: stop `botDriver` and retries, mark `retired = true` and `unavailable = false`, null `game` and `lastFull`, clear `tokens`, `accounts`, `aboard`, `tokenSessions`, `standingChecks`, `dedup`, `sidecars`, and `postGame`, and close open sockets with `4001`.
+- Kept `await this.scheduleTick()` in `retire()` and kept `onReclaimed` synchronous (`onAlarm()` calls `scheduleTick(true)` after `runDueReclaim()`).
+- Added a test in `server/tests/GameRoom.accounts.test.ts` verifying both paths clear `standingChecks`, `lastFull`, and all per-seat in-memory state with their respective close reasons.
+
+## 2026-12-09: GameRoom teardown review follow-ups
+
+Reviewed the uncommitted `teardownInMemory` refactor (retire and reclaim now share one teardown). No bugs found. Fixed two nits from the review: `retire()` now deletes the stored `standingCheck:*` flags in the same storage call as the snapshot, so a retired room doesn't reload them after eviction (memory had been cleared but storage kept them); and the teardown doc comment now lists what it clears and what it deliberately keeps for the archive, instead of claiming "all live in-memory state". The teardown test also checks storage.
