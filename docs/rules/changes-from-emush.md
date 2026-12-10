@@ -235,6 +235,8 @@ In eMush, Terrence gets −2 MP on AP-to-MP conversions and can exit any room fo
 
 ### How Diseases Work
 
+*(**Viscous Oozing** is eMush's Rejuvenation with only its English name changed (owner, 2026-12-09); French and Spanish use eMush's Verdoiement and Verdidermis, and the code key stays `rejuvenation_disease`.)*
+
 > [!NOTE]
 > 🟠 Diseases are private statuses that **run out on their own**. Each one lasts a set number of cycles, rolled when you catch it (for example Cold, Flu, Pink Eye and Migraine 8–12; Smallpox, Rubella and Tapeworm 12–20 or 20–32; Quincke's Oedema 1–3). Injuries are separate: they last until surgery. Disorders are separate too: they last forever (see below).
 
@@ -250,7 +252,7 @@ In eMush, Terrence gets −2 MP on AP-to-MP conversions and can exit any room fo
   - The Disease event (Forest, Swamp, Insects) gives one member a random disease. The report doesn't say who caught it.
   - After a lost fight, each member has a **5%** chance to catch one.
 - **Other sources:**
-  - **Rejuvenation** and a **Third-Degree Burn** give a **3%** chance per cycle to catch an incident disease.
+  - **Viscous Oozing** and a **Third-Degree Burn** give a **3%** chance per cycle to catch an incident disease.
   - A failed surgery gives **Sepsis**.
   - The Mush skill **Bacteriophilia** (1 AP, covert, no limit) gives a roommate a random disease: Space Rabies, Fungal Infection, Cold or Extreme Tinnitus.
 
