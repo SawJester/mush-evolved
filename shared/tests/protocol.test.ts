@@ -55,6 +55,12 @@ describe("parseMatchmakerMessage (#107)", () => {
     }
   });
 
+  it("parses a Random pick for queue and singlePlayer, and nothing else in its place (#576)", () => {
+    expect(parseMatchmaker({ type: "queue", name: "Alice", character: "random" })).toEqual({ type: "queue", name: "Alice", character: "random" });
+    expect(parseMatchmaker({ type: "singlePlayer", name: "Bob", character: "random" })).toEqual({ type: "singlePlayer", name: "Bob", character: "random" });
+    for (const character of ["Random", "unknown", "", null]) expect(parseMatchmaker({ type: "queue", name: "Alice", character })).toBeNull();
+  });
+
   it("parses resume, queue, and singlePlayer", () => {
     expect(parseMatchmaker({ type: "resume" })).toEqual({ type: "resume" });
     expect(parseMatchmakerMessage('{"type":"resume"}')).toEqual({ type: "resume" });

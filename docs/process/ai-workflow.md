@@ -7825,3 +7825,7 @@ The owner closed both stories with the pages not yet checked at 360px; they will
 ## 2026-12-09: #611 redesigned (leave vs takeover race)
 
 Asked to design #611 without being bound by its sketch. Claude dropped the issue's `serialJoin` option in favour of moving the leave's room-field changes into `act()`'s `onCommit` (split `freeSeat` into a synchronous `releaseSeat` and an async `finishRelease`). Two problems the original issue missed came out of reading the code: the leaver's open socket could act as the new holder (`onMessage` trusts connect-time `playerId`, so a token check was added to the plan), and the game and room fields were saved in two separate writes, which is a crash-consistency gap. When the owner asked whether per-seat storage deletes would get hard to maintain, the answer was no broader redesign, just a released-state table plus a leftover-keys test, with a stated point at which to revisit. Issue rewritten; no code yet.
+
+## 2026-12-09: Random pick and unknown crew member placeholder (#576)
+
+- Owner chose placeholder art (black box, white "?") instead of adapted Mush/ art, and that Random always counts as hard. Random is resolved server-side inside `GameRoom`'s serialized join (`randomFreeCharacter` in `lineup.ts`, crypto seed), so concurrent Random joins can't collide; single player picks from every character. The crew bar's anonymous alpha Mush now use the same figure. One existing CrewBar test needed updating for the bar no longer drawing `p_mush` icons for humans.

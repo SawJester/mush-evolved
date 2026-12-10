@@ -2,11 +2,12 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CHARACTERS, CHARACTER_SKILLS, DIFFICULTIES, type CharacterId, type Difficulty } from "@mush2/shared";
+import { CHARACTERS, CHARACTER_SKILLS, DIFFICULTIES, RANDOM_CHARACTER, type CharacterChoice, type CharacterId, type Difficulty } from "@mush2/shared";
 import { STAR_ICON, characterImage, skillIcon } from "../art/assets.ts";
 import { DialogHeader } from "../hud/DialogHeader.tsx";
 import { Podium } from "../hud/Podium.tsx";
 import { SkillPopover } from "../hud/SkillSlots.tsx";
+import { UnknownFigure } from "../hud/UnknownFigure.tsx";
 import { useNames } from "../i18n/names.ts";
 import { useMobile } from "../useMobile.ts";
 import "../hud/settings.css";
@@ -16,6 +17,9 @@ const LEVEL = { 1: "easy", 2: "medium", 3: "hard" } as const satisfies Record<Di
 type Character = (typeof CHARACTERS)[number];
 
 type Tier = { difficulty: Difficulty; crew: Character[] };
+
+/** The Random card's tier (#576): picking Random always counts as a hard character (owner, 2026-12-09). */
+const RANDOM_DIFFICULTY: Difficulty = 3;
 
 /**
  * The crew the ship offers in tiers, easiest first, alphabetical by given name (what the cards show) within a tier.
@@ -46,6 +50,8 @@ function Stars({ difficulty }: { difficulty: Difficulty }) {
  * that boards; selection starts on the first one still free. Phone: the prompt, a tab per difficulty (three sprites
  * a row), and tapping a crew member opens their details in a modal with the button that boards. A character in
  * `unclaimed` (a body whose player left, #529) is free, and picking it says you continue that body.
+ * The hard tier ends with a Random card (#576): the server boards you as a free character it picks, and you see which
+ * only once aboard. It is free while any character is.
  */
 export function CharacterPicker({
   taken,
@@ -56,12 +62,13 @@ export function CharacterPicker({
   taken: readonly CharacterId[];
   unclaimed?: readonly CharacterId[];
   lineup?: readonly CharacterId[] | null;
-  onBoard: (character: CharacterId) => void;
+  onBoard: (character: CharacterChoice) => void;
 }) {
   const mobile = useMobile();
   const tiers = useMemo(() => tiersOf(lineup), [lineup]);
-  const free = (id: CharacterId) => !taken.includes(id) && (lineup === null || lineup.includes(id));
-  const left = (id: CharacterId) => unclaimed.includes(id);
+  const freeCharacter = (id: CharacterId) => !taken.includes(id) && (lineup === null || lineup.includes(id));
+  const free = (id: CharacterChoice) => (id === RANDOM_CHARACTER ? CHARACTERS.some((c) => freeCharacter(c.id)) : freeCharacter(id));
+  const left = (id: CharacterChoice) => id !== RANDOM_CHARACTER && unclaimed.includes(id);
   const props = { tiers, free, left, onBoard };
   return mobile ? <PhonePicker {...props} /> : <DesktopPicker {...props} />;
 }
@@ -77,15 +84,21 @@ function Prompt() {
   return <p className="pod-subtitle pod-prompt">{t("lobby.pickCharacter")}</p>;
 }
 
-type PickerProps = { tiers: Tier[]; free: (id: CharacterId) => boolean; left: (id: CharacterId) => boolean; onBoard: (character: CharacterId) => void };
+type PickerProps = {
+  tiers: Tier[];
+  free: (id: CharacterChoice) => boolean;
+  left: (id: CharacterChoice) => boolean;
+  onBoard: (character: CharacterChoice) => void;
+};
 
 function DesktopPicker({ tiers, free, left, onBoard }: PickerProps) {
   const { t } = useTranslation();
   const order = tiers.flatMap((tier) => tier.crew);
-  const [selected, setSelected] = useState<CharacterId | null>(null);
+  const [selected, setSelected] = useState<CharacterChoice | null>(null);
   // Someone may take the selected one while you look: fall back to the first free one.
   const current = selected && free(selected) ? selected : (order.find((c) => free(c.id))?.id ?? null);
   const selectedCharacter = order.find((c) => c.id === current);
+  const random = current === RANDOM_CHARACTER;
 
   return (
     <div className="pod-picker">
@@ -96,7 +109,7 @@ function DesktopPicker({ tiers, free, left, onBoard }: PickerProps) {
               <Stars difficulty={difficulty} />
               <span className="pod-tier-label">{t(`lobby.difficulty.${LEVEL[difficulty]}`)}</span>
             </h2>
-            <Crew crew={crew} free={free} left={left} current={current} onPick={setSelected} />
+            <Crew crew={crew} random={difficulty === RANDOM_DIFFICULTY} free={free} left={left} current={current} onPick={setSelected} />
           </section>
         ))}
       </div>
@@ -105,7 +118,11 @@ function DesktopPicker({ tiers, free, left, onBoard }: PickerProps) {
         <div className="pod-detail">
           {/* The portrait with the selected crew member's skills beside it. */}
           <div className="pod-detail-top">
-            <img className="pod-detail-portrait" src={characterImage(current ?? undefined)} alt="" />
+            {random ? (
+              <UnknownFigure className="pod-detail-portrait" width={105} height={150} />
+            ) : (
+              <img className="pod-detail-portrait" src={characterImage(selectedCharacter?.id)} alt="" />
+            )}
             {/* Only the selected one's skills, so a short list leaves its room to the text below; the pane's height
                 is fixed by the panel either way. */}
             <div className="pod-detail-skills-column">{selectedCharacter && <CharacterSkills character={selectedCharacter} tooltips />}</div>
@@ -118,6 +135,9 @@ function DesktopPicker({ tiers, free, left, onBoard }: PickerProps) {
                 <CharacterText character={c} tooltips skills={false} />
               </div>
             ))}
+            <div className="pod-detail-stacked pod-detail-text" inert={!random}>
+              <RandomText tooltips />
+            </div>
           </div>
           {selectedCharacter && left(selectedCharacter.id) && <ContinueNotice character={selectedCharacter} />}
           <button type="button" className="big pod-board" disabled={current === null} onClick={() => current && onBoard(current)}>
@@ -131,9 +151,10 @@ function DesktopPicker({ tiers, free, left, onBoard }: PickerProps) {
 
 function PhonePicker({ tiers, free, left, onBoard }: PickerProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState<CharacterId | null>(null);
+  const [open, setOpen] = useState<CharacterChoice | null>(null);
   // Someone may take the one you're looking at: the modal closes.
-  const shown = open && free(open) ? CHARACTERS.find((c) => c.id === open) : undefined;
+  const live = open && free(open) ? open : null;
+  const shown = live && live !== RANDOM_CHARACTER ? CHARACTERS.find((c) => c.id === live) : undefined;
 
   return (
     <div className="pod-picker">
@@ -149,11 +170,11 @@ function PhonePicker({ tiers, free, left, onBoard }: PickerProps) {
         </Tabs.List>
         {tiers.map(({ difficulty, crew }) => (
           <Tabs.Panel key={difficulty} className="pod-tab-panel" value={difficulty} keepMounted>
-            <Crew crew={crew} free={free} left={left} onPick={setOpen} />
+            <Crew crew={crew} random={difficulty === RANDOM_DIFFICULTY} free={free} left={left} onPick={setOpen} />
           </Tabs.Panel>
         ))}
       </Tabs.Root>
-      <Dialog.Root open={shown !== undefined} onOpenChange={(o) => !o && setOpen(null)}>
+      <Dialog.Root open={live !== null} onOpenChange={(o) => !o && setOpen(null)}>
         <Dialog.Portal>
           <Dialog.Backdrop className="settings-backdrop" />
           <Dialog.Popup className="pod-dialog">
@@ -172,6 +193,20 @@ function PhonePicker({ tiers, free, left, onBoard }: PickerProps) {
                 </button>
               </>
             )}
+            {live === RANDOM_CHARACTER && (
+              <>
+                <DialogHeader heading={t("lobby.random")} closeLabel={t("lobby.closeCharacter")} />
+                <div className="pod-dialog-body">
+                  <UnknownFigure className="pod-detail-portrait" width={70} height={100} />
+                  <div className="pod-detail-text">
+                    <RandomText />
+                  </div>
+                </div>
+                <button type="button" className="big pod-board" onClick={() => onBoard(RANDOM_CHARACTER)}>
+                  {t("lobby.board")}
+                </button>
+              </>
+            )}
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
@@ -180,21 +215,23 @@ function PhonePicker({ tiers, free, left, onBoard }: PickerProps) {
 }
 
 /**
- * One tier's standing sprites. With `current` (desktop) a tile is a toggle showing which one is selected;
- * without it (phone) a tile opens the details modal.
+ * One tier's standing sprites, ending with the Random card when `random`. With `current` (desktop) a tile is a toggle
+ * showing which one is selected; without it (phone) a tile opens the details modal.
  */
 function Crew({
   crew,
+  random = false,
   free,
   left,
   current,
   onPick,
 }: {
   crew: readonly Character[];
-  free: (id: CharacterId) => boolean;
-  left: (id: CharacterId) => boolean;
-  current?: CharacterId | null;
-  onPick: (id: CharacterId) => void;
+  random?: boolean;
+  free: (id: CharacterChoice) => boolean;
+  left: (id: CharacterChoice) => boolean;
+  current?: CharacterChoice | null;
+  onPick: (id: CharacterChoice) => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -215,6 +252,20 @@ function Crew({
           </button>
         </li>
       ))}
+      {random && (
+        <li>
+          <button
+            type="button"
+            className="pod-character"
+            {...(current === undefined ? { "aria-haspopup": "dialog" as const } : { "aria-pressed": current === RANDOM_CHARACTER })}
+            disabled={!free(RANDOM_CHARACTER)}
+            onClick={() => onPick(RANDOM_CHARACTER)}
+          >
+            <Podium unknown />
+            <span className="pod-character-name">{t("lobby.random")}</span>
+          </button>
+        </li>
+      )}
     </ul>
   );
 }
@@ -234,6 +285,21 @@ function CharacterText({ character: c, tooltips = false, skills = true }: { char
         {t("lobby.difficultyLabel", { level: t(`lobby.difficulty.${LEVEL[c.difficulty]}`) })}
       </p>
       {skills && <CharacterSkills character={c} tooltips={tooltips} />}
+    </>
+  );
+}
+
+/** The Random card's details (#576): always hard, and what it does in place of a profession and skills. */
+function RandomText({ tooltips = false }: { tooltips?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {tooltips && <p className="pod-detail-name">{t("lobby.random")}</p>}
+      <p className="pod-detail-difficulty">
+        <Stars difficulty={RANDOM_DIFFICULTY} />
+        {t("lobby.difficultyLabel", { level: t(`lobby.difficulty.${LEVEL[RANDOM_DIFFICULTY]}`) })}
+      </p>
+      <p className="pod-detail-profession">{t("lobby.randomDescription")}</p>
     </>
   );
 }

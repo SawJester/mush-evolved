@@ -84,7 +84,7 @@ interface Boarder extends SeatAccount {
 }
 
 /** A join or single-player launch, which carries a name and a character (unlike `resume`). */
-type QueueMessage = Extract<MatchmakerClientMessage, { character: CharacterId }>;
+type QueueMessage = Extract<MatchmakerClientMessage, { type: "queue" | "singlePlayer" }>;
 
 export class Matchmaker extends Server<Env> {
   private limiter = new RateLimiter(5, 1000);

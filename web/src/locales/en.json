@@ -268,6 +268,8 @@
     },
     "difficultyLabel": "Difficulty: {{level}}",
     "taken": "Taken",
+    "random": "Random",
+    "randomDescription": "The ship boards you as a crew member nobody has taken. You see who after boarding.",
     "characterSkills": "Skills",
     "closeCharacter": "Close crew member details",
     "board": "Board ship",
@@ -377,6 +379,7 @@
   },
   "crew": {
     "title": "Daedalus crew",
+    "unknown": "Unknown crew member",
     "label": "Crew: {{summary}}",
     "count": {
       "alive_one": "{{count}} alive",

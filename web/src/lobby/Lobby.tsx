@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { AUTH_PROVIDERS, LOBBY_LANGUAGES, type CharacterId, type LobbyLanguage, type MatchmakerServerMessage } from "@mush2/shared";
+import { AUTH_PROVIDERS, LOBBY_LANGUAGES, type CharacterChoice, type CharacterId, type LobbyLanguage, type MatchmakerServerMessage } from "@mush2/shared";
 import { PROVIDER_NAMES, signup, startSignIn, takeAuthOutcome, logout, useMe } from "../account/api.ts";
 import { NameForm } from "../account/NameForm.tsx";
 import { CharacterPicker } from "./CharacterPicker.tsx";
@@ -99,7 +99,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   const { t, i18n } = useTranslation();
   const [name, setName] = useState<string | null>(null);
   const [ship, setShip] = useState<Choice | null>(null);
-  const [character, setCharacter] = useState<CharacterId | null>(null);
+  const [character, setCharacter] = useState<CharacterChoice | null>(null);
   // Kept as data, not text, so the status follows the language if it changes while waiting.
   const [queue, setQueue] = useState<QueueCount | null>(null);
   const [error, setError] = useState("");

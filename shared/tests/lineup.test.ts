@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS, characterGender } from "../src/characters.ts";
 import { DEFAULT_CONFIG, PRESELECTION } from "../src/config.ts";
-import { baseLineup, drawLineup, pairOf, rollLineup } from "../src/lineup.ts";
+import { baseLineup, drawLineup, pairOf, randomFreeCharacter, rollLineup } from "../src/lineup.ts";
 import { normalizeGame } from "../src/normalizeState.ts";
 import { joinShip } from "../src/preselection.ts";
 import { startGame } from "../src/replay.ts";
@@ -112,5 +112,26 @@ describe("alternate characters (owner, 2026-12-03)", () => {
         expect(chars.includes("finola") && chars.includes("andie")).toBe(false);
       }
     }
+  });
+});
+
+describe("randomFreeCharacter (#576)", () => {
+  const free = ["chun", "jinsu", "kuan_ti"] as const;
+
+  it("picks one of the free characters, the same one for the same seed", () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const pick = randomFreeCharacter(free, seed);
+      expect(free).toContain(pick);
+      expect(randomFreeCharacter(free, seed)).toBe(pick);
+    }
+  });
+
+  it("can pick any of them", () => {
+    const picks = new Set(Array.from({ length: 200 }, (_, seed) => randomFreeCharacter(free, seed)));
+    expect([...picks].sort()).toEqual([...free].sort());
+  });
+
+  it("is undefined when none is free", () => {
+    expect(randomFreeCharacter([], 7)).toBeUndefined();
   });
 });

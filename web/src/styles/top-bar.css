@@ -884,3 +884,7 @@ button.action-queue-bar:focus-visible {
   color: #fff;
   text-shadow: 0 1px 1px rgb(0 0 30 / 0.6);
 }
+/* The bar's unknown crew member (#576) for each anonymous living alpha Mush, at the icons' 1x like them. */
+.crew-bar .crew-unknown {
+  zoom: var(--ui-zoom);
+}

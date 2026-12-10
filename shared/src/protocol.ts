@@ -5,6 +5,7 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
+import { RANDOM_CHARACTER, type CharacterChoice } from "./lineup.ts";
 import { chatSearchFilter, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
 import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
@@ -51,7 +52,9 @@ export type LobbyLanguage = (typeof LOBBY_LANGUAGES)[number];
 // Any connection, joining or just watching, is sent `queued` on connect and whenever the count changes: `waiting` is
 // how many are aboard the language's open ship (in pre-selection), out of `seats`, and which characters they hold (`taken`). `queue` boards that ship at once
 // (`matched`); `character` is the crew member picked in the lobby, refused if someone aboard already has it. A
-// character in `unclaimed` is a body whose player left (#529): picking it takes that body over. `lineup` is the
+// character in `unclaimed` is a body whose player left (#529): picking it takes that body over. `character` may be
+// `"random"` (#576): the ship picks one of its free characters (unclaimed bodies included) when the join runs, so two
+// Random joins never race for one; `characterTaken` only when none is free. `lineup` is the
 // characters the open ship offers (lineup.ts), or with none open the lineup the matchmaker drew for the next ship;
 // null only for an open ship stored before lineups.
 // `singlePlayer` launches a new single-player game (singlePlayer.ts) instead, for this player alone (`matched`).
@@ -74,7 +77,7 @@ export type LobbyLanguage = (typeof LOBBY_LANGUAGES)[number];
 // in, when it votes, and null when a round closes (unless it has already voted in the new one). `queued` carries the
 // open ship's setup id (`openSetupId`, null when none is open), and `seats` is the next ship's when none is open.
 export type MatchmakerClientMessage =
-  | { type: "queue" | "singlePlayer"; name: string; character: CharacterId }
+  | { type: "queue" | "singlePlayer"; name: string; character: CharacterChoice }
   | { type: "resume" }
   | { type: "vote"; setupId: string };
 export type VoteRefusal = "sign_in_required" | "unknown_setup" | "vote_failed" | "site_banned" | "game_banned";
@@ -347,10 +350,10 @@ export function parseMatchmakerMessage(raw: string): MatchmakerClientMessage | n
     const { setupId } = msg;
     return typeof setupId === "string" && setupId !== "" && setupId.length <= MAX_SETUP_ID_LENGTH ? { type: "vote", setupId } : null;
   }
-  if ((msg?.type !== "queue" && msg?.type !== "singlePlayer") || typeof msg.name !== "string" || !isCharacterId(msg.character)) return null;
+  if ((msg?.type !== "queue" && msg?.type !== "singlePlayer") || typeof msg.name !== "string" || (msg.character !== RANDOM_CHARACTER && !isCharacterId(msg.character))) return null;
   const name = msg.name.trim().slice(0, MAX_NAME_LENGTH);
   if (!name) return null;
-  return { type: msg.type, name, character: msg.character };
+  return { type: msg.type, name, character: msg.character as CharacterChoice };
 }
 
 /** A chat channel's id from untrusted input, or null. */

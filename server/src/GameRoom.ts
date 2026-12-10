@@ -32,6 +32,10 @@ import {
   type ChatSearchFilter,
   bodyOf,
   baseLineup,
+  CHARACTERS,
+  RANDOM_CHARACTER,
+  randomFreeCharacter,
+  type CharacterChoice,
   CHEAT_ROOM,
   DEFAULT_CONFIG,
   nextDue,
@@ -617,9 +621,12 @@ export class GameRoom extends Server<Env> {
    * no key, which is every deployment until players bring their own. Called once, over RPC, by the matchmaker.
    * Returns the player's seat token.
    */
-  async setupSinglePlayer(name: string, character: CharacterId, language?: LobbyLanguage, accountId?: string): Promise<string> {
+  async setupSinglePlayer(name: string, character: CharacterChoice, language?: LobbyLanguage, accountId?: string): Promise<string> {
     if (this.game || this.retired || this.unavailable) throw new Error("Game already set up");
-    const { seats, overrides, forcedRoles } = singlePlayerGame(name, character, crypto.getRandomValues(new Uint32Array(1))[0]!, DEFAULT_CONFIG);
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    // Random (#576): any character, as the single-player picker offers them all.
+    const picked = character === RANDOM_CHARACTER ? randomFreeCharacter(CHARACTERS.map((c) => c.id), seed)! : character;
+    const { seats, overrides, forcedRoles } = singlePlayerGame(name, picked, seed, DEFAULT_CONFIG);
     const token = crypto.randomUUID();
     this.singlePlayer = true;
     this.language = language ?? null;
@@ -637,7 +644,7 @@ export class GameRoom extends Server<Env> {
    * `account` is the signed-in player's (the matchmaker always gives one; tests may not), and `name` their display name.
    * `language` is the matchmaker's lobby; the first join's is the ship's.
    */
-  async join(name: string, character: CharacterId, setup: Setup = STANDARD_SETUP, account?: SeatAccount, language?: LobbyLanguage, lineup?: CharacterId[]): Promise<JoinResult> {
+  async join(name: string, character: CharacterChoice, setup: Setup = STANDARD_SETUP, account?: SeatAccount, language?: LobbyLanguage, lineup?: CharacterId[]): Promise<JoinResult> {
     // The matchmaker launches a new ship elsewhere.
     if (this.retired || this.unavailable) return { ok: false, error: "ship_closed" };
     return this.serialJoin(async (): Promise<JoinResult> => {
@@ -648,7 +655,13 @@ export class GameRoom extends Server<Env> {
         this.language = language ?? null;
         await this.launch([], {}, shipOverrides(setup), undefined, lineup ?? baseLineup(DEFAULT_CONFIG));
       }
-      const seat: Seat = { id: this.seatIdFor(character), name, isBot: false, character };
+      // Closed or already full: refuse as `ship_closed` (matching `joinShip`) so the matchmaker opens a new ship
+      // instead of answering `character_taken` when a Random join finds no free character left.
+      if (!this.game?.preselection || this.game.phase !== "playing") return { ok: false, error: "ship_closed" };
+      // Random (#576): one of the characters free now, inside the join queue so two Random joins never get the same.
+      const picked = character === RANDOM_CHARACTER ? this.randomFreeCharacter() : character;
+      if (!picked) return { ok: false, error: "character_taken" };
+      const seat: Seat = { id: this.seatIdFor(picked), name, isBot: false, character: picked };
       const token = crypto.randomUUID();
       // Set in the join's commit, saved with it: the seat never exists without its token or account, and a refused
       // join (or one that failed to prepare) changes none of them. A takeover (#529) replaces the seat's account.
@@ -1356,6 +1369,13 @@ export class GameRoom extends Server<Env> {
     const players = this.game?.players ?? [];
     const unclaimed = players.filter((p) => p.unclaimed).map((p) => p.character);
     return { aboard: players.length - unclaimed.length, seats, taken: this.takenCharacters(), unclaimed, lineup: this.game?.lineup ?? [], closesAt: this.closesAt(), setupId };
+  }
+
+  /** A Random join's character (#576): one the ship offers that nobody holds (an unclaimed body's counts), or undefined. */
+  private randomFreeCharacter(): CharacterId | undefined {
+    const taken = this.takenCharacters();
+    const free = (this.game?.lineup ?? []).filter((id) => !taken.includes(id));
+    return randomFreeCharacter(free, crypto.getRandomValues(new Uint32Array(1))[0]!);
   }
 
   /** The characters players hold aboard (public: the picker grays them out). Unclaimed bodies' (#529) are free. */

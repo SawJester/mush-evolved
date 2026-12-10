@@ -277,6 +277,8 @@
     },
     "difficultyLabel": "Difficulté : {{level}}",
     "taken": "Déjà pris",
+    "random": "Aléatoire",
+    "randomDescription": "Le vaisseau vous embarque comme un membre d'équipage que personne n'a pris. Vous découvrez lequel après l'embarquement.",
     "characterSkills": "Compétences",
     "closeCharacter": "Fermer la fiche du membre d'équipage",
     "board": "Embarquer",
@@ -388,6 +390,7 @@
   },
   "crew": {
     "title": "Équipage du Daedalus",
+    "unknown": "Membre d'équipage inconnu",
     "label": "Équipage : {{summary}}",
     "count": {
       "alive_one": "{{count}} en vie",

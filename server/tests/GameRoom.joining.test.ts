@@ -6,6 +6,7 @@ import {
   PRESELECTION,
   setupOverrides,
   STANDARD_SETUP,
+  type CharacterChoice,
   type CharacterId,
   type ConfigOverrides,
   type GameServerMessage,
@@ -187,7 +188,7 @@ describe("GameRoom joining (pre-selection)", () => {
     return () => vi.useRealTimers();
   });
 
-  const joinOk = async (room: Room, name: string, character: CharacterId) => {
+  const joinOk = async (room: Room, name: string, character: CharacterChoice) => {
     const result = await room.join(name, character);
     if (!result.ok) throw new Error(result.error);
     return result;
@@ -269,6 +270,24 @@ describe("GameRoom joining (pre-selection)", () => {
     expect(second.aboard).toBe(2);
     const others = lastView(connect(room, first.token)).players;
     expect(others.map((o) => o.character)).toEqual(["chun"]);
+  });
+
+  it("seats Random joins as free characters of the lineup, never one already held, even at once (#576)", async () => {
+    const room = asRoom(new FakeStorage());
+    await joinOk(room, "Ann", "chao");
+    const lineup = gameOf(room).lineup;
+    // All but three held by name.
+    for (const [i, id] of lineup.filter((id) => id !== "chao").slice(0, -3).entries()) await joinOk(room, `P${i}`, id);
+    const free = lineup.filter((id) => !gameOf(room).players.some((p) => p.character === id));
+    expect(free).toHaveLength(3);
+    const [a, b] = await Promise.all([joinOk(room, "R1", "random"), joinOk(room, "R2", "random")]);
+    expect(a.ok && b.ok).toBe(true);
+    const picked = gameOf(room).players.slice(-2).map((p) => p.character);
+    expect(new Set(picked).size).toBe(2);
+    for (const c of picked) expect(free).toContain(c);
+    // Filling the last seat closes the ship: a Random join then gets `ship_closed` (so the matchmaker rolls over), not `character_taken`.
+    await joinOk(room, "R3", "random");
+    expect(await room.join("Late", "random")).toEqual({ ok: false, error: "ship_closed" });
   });
 
   it("picks the Mush when the ship fills, then takes no more crew", async () => {

@@ -277,6 +277,8 @@
     },
     "difficultyLabel": "Dificultad: {{level}}",
     "taken": "Ocupado",
+    "random": "Aleatorio",
+    "randomDescription": "La nave te embarca como un tripulante que nadie ha elegido. Ves cuál después de embarcar.",
     "characterSkills": "Habilidades",
     "closeCharacter": "Cerrar la ficha del tripulante",
     "board": "Embarcar",
@@ -388,6 +390,7 @@
   },
   "crew": {
     "title": "Tripulación del Daedalus",
+    "unknown": "Tripulante desconocido",
     "label": "Tripulación: {{summary}}",
     "count": {
       "alive_one": "{{count}} con vida",

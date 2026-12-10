@@ -3,12 +3,15 @@
 
 import type { CharacterId } from "@mush2/shared";
 import { standingSprite } from "../art/assets.ts";
+import { UnknownFigure } from "./UnknownFigure.tsx";
 
-export function Podium({ character }: { character?: CharacterId | undefined }) {
+/** `unknown` stands the unknown crew member (#576) on it instead of a character. */
+export function Podium({ character, unknown = false }: { character?: CharacterId | undefined; unknown?: boolean }) {
   return (
     <span className="pod-figure" aria-hidden="true">
       <span className="pod-podium" />
-      {character && <span className="pod-sprite" style={standingSprite(character)} />}
+      {unknown && <UnknownFigure className="pod-sprite" width={32} height={48} />}
+      {!unknown && character && <span className="pod-sprite" style={standingSprite(character)} />}
     </span>
   );
 }
