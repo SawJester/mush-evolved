@@ -195,9 +195,9 @@ export function isInnateMushSkill(value: unknown): value is (typeof INNATE_MUSH_
 
 /**
  * Mush skills that stay defined (removing an id would bump the game version) but can't be picked and aren't
- * offered in the picker (owner, 2026-11-26): Slime Trap and Infector.
+ * offered in the picker (owner, 2026-11-26, 2026-12-09): Slime Trap, Infector, and Anonymush.
  */
-export const DISABLED_MUSH_SKILLS = ["slimetrap", "infectious_agent"] as const satisfies readonly MushSkillId[];
+export const DISABLED_MUSH_SKILLS = ["slimetrap", "infectious_agent", "anonymous"] as const satisfies readonly MushSkillId[];
 
 export function isDisabledMushSkill(value: unknown): boolean {
   return typeof value === "string" && (DISABLED_MUSH_SKILLS as readonly string[]).includes(value);
