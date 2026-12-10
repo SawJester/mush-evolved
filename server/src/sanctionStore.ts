@@ -7,10 +7,12 @@
 //
 // Moderator anonymity: `forPlayer` and the notices never carry issued_by, revoked_by, resolved_by or the staff note.
 //
-// Not here yet (#659, #660): the rank check (moderators can't sanction admins) needs the actor's roles, and acting on a
-// live room (kick, rename) is a GameRoom RPC after the batch.
+// Not here yet (#660): the rank check (moderators can't sanction admins) needs the actor's roles. Acting on a live room
+// (kick, rename) is a GameRoom RPC after the batch (sanctionEnforcement.ts, #659).
 
 import {
+  type AccountStanding,
+  accountStanding,
   APPEAL_COOLDOWN_MS,
   BAN_KINDS,
   checkDisplayName,
@@ -21,6 +23,7 @@ import {
   isSanctionKind,
   type NewNotification,
   pickRandomDisplayName,
+  type PlayerAppeal,
   type PlayerDossier,
   type PlayerSanction,
   type SanctionFacts,
@@ -176,6 +179,18 @@ const staffDisqualification = (r: DisqualificationRow): StaffDisqualification =>
   reversedBy: r.reversed_by,
   reverseReason: r.reverse_reason,
 });
+
+/**
+ * The sanctions that can still decide standing (`computeStanding`): unrevoked bans, expired or not (the expiry is checked
+ * in code), and unrevoked warnings not yet acknowledged. Term for term the WHERE clause of the `sanctions_in_force`
+ * partial index (migration 0013), so SQLite uses it; a test checks the query plan.
+ */
+export const IN_FORCE = `revoked_at IS NULL AND (kind IN ('game_ban', 'site_ban') OR (kind IN ('warning', 'inactivity_warning') AND acknowledged_at IS NULL))`;
+
+/** The standing from `IN_FORCE` rows (or any superset of them), as `accountStanding` answers it. */
+export function standingOfRows(rows: readonly unknown[], now: number): AccountStanding {
+  return accountStanding((rows as SanctionRow[]).map(playerSanction), now);
+}
 
 /** Which unique index an insert violated: a name, or another. */
 function uniqueViolation(e: unknown): "name" | "other" | null {
@@ -364,6 +379,31 @@ export class SanctionStore {
     return (await this.rows(accountId)).reverse().map(playerSanction);
   }
 
+  /**
+   * The account's standing as its player sees it (`GET /api/me`, the site-ban guard and the GameRoom, #659). Reads only
+   * the sanctions in force (`IN_FORCE`), so an account with none reads no rows.
+   */
+  async accountStanding(accountId: string, now: number): Promise<AccountStanding> {
+    const { results } = await this.db.prepare(`SELECT * FROM sanctions WHERE account_id = ? AND ${IN_FORCE}`).bind(accountId).all<SanctionRow>();
+    return standingOfRows(results, now);
+  }
+
+  /**
+   * The sanctions in force for the account a live session belongs to, as one statement, so the Matchmaker can read the
+   * session's account and its standing in one `batch` (one D1 round trip). Read with `standingOfRows`.
+   */
+  inForceBySessionStatement(sessionKey: string, now: number): SqlStatement {
+    return this.db
+      .prepare(`SELECT * FROM sanctions WHERE account_id = (SELECT account_id FROM sessions WHERE id_hash = ? AND expires_at > ?) AND ${IN_FORCE}`)
+      .bind(sessionKey, now);
+  }
+
+  /** The account's own appeals, newest first, as the player sees them: never who resolved them or their note. */
+  async appealsForPlayer(accountId: string): Promise<PlayerAppeal[]> {
+    const { results } = await this.db.prepare("SELECT * FROM sanction_appeals WHERE account_id = ? ORDER BY created_at DESC, id DESC").bind(accountId).all<AppealRow>();
+    return results.map((r) => ({ id: r.id, sanctionId: r.sanction_id, message: r.message, status: r.status, createdAt: r.created_at, resolvedAt: r.resolved_at }));
+  }
+
   /** Everything staff see about an account's record (audited as a read). */
   async playerDossier(ticket: AuditTicket, accountId: string): Promise<PlayerDossier> {
     const now = ticket.at;
@@ -521,6 +561,21 @@ export class SanctionStore {
   }
 }
 
-export function sanctionStoreFor(env: Pick<Env, "DB">): SanctionStore {
-  return new SanctionStore(env.DB as unknown as SqlDatabase);
+declare global {
+  interface Env {
+    /** The forgiveness period in days (#658); unset is FORGIVENESS_PERIOD_MS, 4 years. A var, never a secret. */
+    SANCTION_FORGIVENESS_DAYS?: string;
+  }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The forgiveness period from config: a whole number of days of at least 1, else the default. */
+export function forgivenessPeriod(env: Pick<Env, "SANCTION_FORGIVENESS_DAYS">): number {
+  const days = Number(env.SANCTION_FORGIVENESS_DAYS);
+  return Number.isSafeInteger(days) && days >= 1 ? days * DAY_MS : FORGIVENESS_PERIOD_MS;
+}
+
+export function sanctionStoreFor(env: Pick<Env, "DB" | "SANCTION_FORGIVENESS_DAYS">): SanctionStore {
+  return new SanctionStore(env.DB as unknown as SqlDatabase, forgivenessPeriod(env));
 }

@@ -1,6 +1,6 @@
 # Violations and sanctions (plan)
 
-2026-12-08. Design for [#76](https://github.com/nearbear/mush-evolved/issues/76) (closed and split into sub-issues [#658](https://github.com/nearbear/mush-evolved/issues/658)–[#663](https://github.com/nearbear/mush-evolved/issues/663) under epic [#48](https://github.com/nearbear/mush-evolved/issues/48)). Builds on [moderation.md](moderation.md) ([#69](https://github.com/nearbear/mush-evolved/issues/69)), staff RBAC & audit ([#352](https://github.com/nearbear/mush-evolved/issues/352), [#77](https://github.com/nearbear/mush-evolved/issues/77), [#433](https://github.com/nearbear/mush-evolved/issues/433)), player reports ([#74](https://github.com/nearbear/mush-evolved/issues/74)), and quarantine ([#616](https://github.com/nearbear/mush-evolved/issues/616)). Not built.
+2026-12-08. Design for [#76](https://github.com/nearbear/mush-evolved/issues/76) (closed and split into sub-issues [#658](https://github.com/nearbear/mush-evolved/issues/658)–[#663](https://github.com/nearbear/mush-evolved/issues/663) under epic [#48](https://github.com/nearbear/mush-evolved/issues/48)). Builds on [moderation.md](moderation.md) ([#69](https://github.com/nearbear/mush-evolved/issues/69)), staff RBAC & audit ([#352](https://github.com/nearbear/mush-evolved/issues/352), [#77](https://github.com/nearbear/mush-evolved/issues/77), [#433](https://github.com/nearbear/mush-evolved/issues/433)), player reports ([#74](https://github.com/nearbear/mush-evolved/issues/74)), and quarantine ([#616](https://github.com/nearbear/mush-evolved/issues/616)). Built: [#658](https://github.com/nearbear/mush-evolved/issues/658) (storage, rules) and [#659](https://github.com/nearbear/mush-evolved/issues/659) (enforcement, live kick and rename); the rest is not.
 
 ## Prerequisites and seams
 
@@ -17,6 +17,7 @@ On top of the 2026-12-05 decisions in `docs/plans/moderation.md`:
 1. **Site ban kicks immediately:** a **game ban** keeps the optional "also kick from current game" toggle; a **site ban** always kicks/quarantines the player from any running ship immediately.
 2. **Game-ban & warning scope:**
    - A **game ban** blocks boarding new multiplayer ships and lobby setup voting (`Matchmaker.vote`), while allowing resuming an unkicked ship, single player, setups, and renaming.
+   - A **game or site ban drops a vote already cast** in the lobby's open round, or in a closed round not tallied yet (owner, 2026-12-09).
    - An **unacknowledged warning** blocks both boarding a new multiplayer ship and resuming an active ship in `Matchmaker` until acknowledged (without kicking the live seat).
 3. **Advisory escalation ladder:** starting ladder is `Warning → 1d game ban → 7d game ban → 30d game ban → Permanent ban` from unforgiven, unrevoked violations. Standalone `name_reset`, standalone `kick`, and the 1st and 2nd `inactivity_warning` games do **not** step the ladder; the 3rd+ unforgiven `inactivity_warning` game counts as a violation. Moderators may always override.
 4. **Appeals edge cases:** at most one open appeal per sanction at a time; a **7-day cooldown** applies after a rejected appeal before appealing that same sanction again (still no deadline and unlimited retries). Independent review (`actorId !== issuedBy`) is strictly enforced server-side for all site staff; the operator CLI (`ADMIN_TOKEN`) is allowed as a break-glass fallback during early beta (audited).
@@ -39,10 +40,12 @@ On top of the 2026-12-05 decisions in `docs/plans/moderation.md`:
 ### Enforcement & live rooms (`server/src/`)
 
 - **Site-ban guard (`auth.ts`):** default-deny on mutating `/api/*` routes and `/api/staff/*`, with an explicit allowlist (`/auth/*`, `POST /auth/logout`, `GET /api/me`, public read-only `/api/games*` and `/api/setups*`, `/api/notifications*`, `/api/sanctions/mine`, acknowledge, appeal, and future GDPR unlink/delete).
-- **Matchmaker (`Matchmaker.ts`):** checks standing on `board`, `resume`, and `vote`.
+- **Matchmaker (`Matchmaker.ts`):** checks standing on `board`, `resume`, and `vote`, read in one D1 batch with the session's account. `dropVote(accountId)` drops a banned account's vote.
+- **Standing reads (#659):** only the sanctions in force are read (`IN_FORCE` in `sanctionStore.ts`, the `sanctions_in_force` partial index, `0013_sanctions_in_force.sql`), so an account with nothing in force reads no rows. A game socket reads standing only when its ship was flagged (`GameRoom.checkStanding`, which `enforceLive` calls for a warning or a site ban on the current ship); any other connect makes no D1 read.
 - **Live `GameRoom` RPCs (`GameRoom.ts`):**
   - `kick(accountId)`: pre-selection runs `leaveShip` with no join cooldown and notifies Matchmaker (`shipChanged`); post-selection applies `quarantine` ([#616](https://github.com/nearbear/mush-evolved/issues/616)), revokes all seat tokens, closes sockets (`4001`), frees `account_ships` with no cooldown, and keeps `accounts[seat]` for records while `stillAboard()` and `resume()` refuse `deathCause === "quarantined"`.
   - `renameSeat(accountId, newName)`: applies `renamePlayer` and broadcasts views immediately.
+  - `checkStanding(accountId)`: flags the account (in DO storage); its next connects read its standing from D1 and close with `STANDING_CLOSE` while it may not resume, until one finds it clear. The socket gets its state and view first, so messages sent during the read are handled.
 - **Atomicity:** D1 writes (`sanctions` + `notifications` + `staff_audit` + optional `accounts`/`name_history`) run in one `batch()`. A failed follow-up DO RPC flags `roomActionFailed` so staff can retry idempotently without duplicating the sanction.
 
 ### Leak-check & security invariants

@@ -8,6 +8,7 @@ import {
   type SetupTexts,
 } from "@mush2/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SanctionStore } from "../src/sanctionStore.ts";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
 import { handleAuth } from "../src/auth.ts";
 import { MAX_SETUP_BODY } from "../src/setupRoutes.ts";
@@ -149,7 +150,7 @@ describe("setup routes", () => {
   const ENV = {} as Env;
 
   async function request(path: string, init: RequestInit = {}, env: Env = ENV): Promise<Response> {
-    const response = await handleAuth(new Request(`${ORIGIN}${path}`, init), env, { store: accounts, setups, now });
+    const response = await handleAuth(new Request(`${ORIGIN}${path}`, init), env, { store: accounts, setups, sanctions: new SanctionStore(db), now });
     if (!response) throw new Error(`not a route: ${path}`);
     return response;
   }

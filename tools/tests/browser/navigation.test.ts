@@ -63,6 +63,7 @@ async function attachFakes(context: BrowserContext, state: { aboard: boolean }) 
           aboard: state.aboard,
           staffRoles: [],
           unreadNotifications: 0,
+          standing: { siteBan: null, gameBan: null, pendingWarnings: [] },
         },
         singlePlayer: true,
       }),

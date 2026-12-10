@@ -14,9 +14,12 @@ import {
   replayKeys,
 } from "@mush2/shared";
 import { describe, expect, it, vi } from "vitest";
-import { AccountStore } from "../src/accountStore.ts";
+import { STANDING_CLOSE } from "@mush2/shared";
+import { AccountStore, type SqlDatabase, type SqlStatement } from "../src/accountStore.ts";
 import { GameStore } from "../src/gameStore.ts";
+import { SanctionStore } from "../src/sanctionStore.ts";
 import { ShipStore } from "../src/shipStore.ts";
+import { issueTicket } from "../src/staffStore.ts";
 import { holderAt } from "../src/seatHolders.ts";
 import { SWEEP_GRACE_MS, sweepRunning, sweepShips } from "../src/shipSweep.ts";
 import { FakeR2Bucket, FakeServer, FakeStorage, seats, tokensFor } from "../src/testing/fakes.ts";
@@ -27,6 +30,7 @@ import {
   asRoom,
   newRoom,
   connect,
+  connected,
   gameOf,
   send,
   lastMsg,
@@ -75,7 +79,7 @@ describe("GameRoom accounts (#285)", () => {
     const { room, ids } = await shipWithAccounts();
     const resumed = await room.resume(ids[0]!, "session-phone");
     if (!resumed.ok) throw new Error("not resumed");
-    expect(lastView(connect(room, resumed.token))).toMatchObject({ you: { id: "p0" } });
+    expect(lastView(await connected(room, resumed.token))).toMatchObject({ you: { id: "p0" } });
     expect(await room.resume("someone-else", "s")).toEqual({ ok: false });
     expect(room.seatAccounts().sort()).toEqual([...ids].sort());
   });
@@ -90,7 +94,7 @@ describe("GameRoom accounts (#285)", () => {
     expect(room.seatAccounts().sort()).toEqual([...ids].sort());
     const resumed = await room.resume(ids[0]!, "session-phone");
     if (!resumed.ok) throw new Error("not resumed");
-    const phone = connect(room, resumed.token);
+    const phone = await connected(room, resumed.token);
     expect(lastView(phone)).toMatchObject({ you: { id: "p0", alive: false } });
     expect(lastView(phone).readChannels).toContain("graveyard");
     // Leave ship is refused for the dead after selection; submitting post-game frees them (#630).
@@ -132,7 +136,7 @@ describe("GameRoom accounts (#285)", () => {
 
     const resumedAnn = await room.resume(ids[0]!, "session-phone");
     if (!resumedAnn.ok) throw new Error("Ann not resumed on ended ship");
-    const ann = connect(room, resumedAnn.token);
+    const ann = await connected(room, resumedAnn.token);
     expect(lastView(ann).phase).toBe("ended");
     expect(ann.messages().some((m) => (m as { type: string }).type === "postGame")).toBe(true);
     const bob = connect(room, tokens[1]!);
@@ -222,9 +226,9 @@ describe("GameRoom accounts (#285)", () => {
     const { room, ids, tokens } = await shipWithAccounts();
     const resumed = await room.resume(ids[0]!, "session-phone");
     if (!resumed.ok) throw new Error("not resumed");
-    const desk = connect(room, tokens[0]!);
-    const phone = connect(room, resumed.token);
-    const bob = connect(room, tokens[1]!);
+    const desk = await connected(room, tokens[0]!);
+    const phone = await connected(room, resumed.token);
+    const bob = await connected(room, tokens[1]!);
     await room.revokeSession("session-Ann");
     expect(desk.closed?.code).toBe(4001);
     expect(phone.closed).toBeNull();
@@ -340,7 +344,7 @@ describe("GameRoom accounts (#285)", () => {
     expect(await room.join("Dan", "chao", STANDARD_SETUP, { accountId: "dan", sessionKey: "s-dan" })).toEqual({ ok: false, error: "character_taken" });
     expect(inner.accounts.p0).toBe(cat.id);
     // Cat's first view is the seat's.
-    const conn = connect(room, cat.token);
+    const conn = await connected(room, cat.token);
     expect(lastView(conn).you.id).toBe("p0");
     expect(JSON.stringify(lastView(conn))).not.toMatch(/\bAnn\b/);
   });
@@ -559,6 +563,170 @@ describe("GameRoom accounts (#285)", () => {
     await send(revived, connect(revived, resumed.token), { type: "chat", channel: CHAT_CHANNELS[0], text: "back" });
     const last = ([...(await storage.list({ prefix: "input:" })).values()] as RecordedInput[]).at(-1)!;
     expect(last.history).toMatchObject({ base: {}, build: { stateVersion: STATE_VERSION, rulesVersion: "abc123" } });
+  });
+
+  it("kick in pre-selection (#659): leaves the seat like Leave ship, with no join cooldown", async () => {
+    const { room, store, ids, tokens, game } = await shipWithAccounts();
+    const inner = room as unknown as Inner;
+    const resumed = await room.resume(ids[0]!, "session-phone");
+    if (!resumed.ok) throw new Error("not resumed");
+    const ann = await connected(room, tokens[0]!);
+    const phone = await connected(room, resumed.token);
+    const bob = await connected(room, tokens[1]!);
+    expect(await room.kick(ids[0]!)).toBe("kicked");
+    expect(game().players.find((p) => p.id === "p0")).toMatchObject({ unclaimed: true, alive: true });
+    expect([ann.closed?.code, phone.closed?.code, bob.closed]).toEqual([4001, 4001, null]);
+    expect(await store.currentShip(ids[0]!)).toBeNull();
+    expect(await store.joinCooldownUntil(ids[0]!, Date.now())).toBeNull();
+    expect([inner.accounts.p0, inner.aboard.p0, Object.values(inner.tokens).includes("p0")]).toEqual([undefined, undefined, false]);
+    expect(await room.resume(ids[0]!, "s")).toEqual({ ok: false });
+    expect(room.status()).toMatchObject({ aboard: 1, unclaimed: ["chao"] });
+    // Again: nothing more to do.
+    expect(await room.kick(ids[0]!)).toBe("not_aboard");
+  });
+
+  it("kick after selection (#659): quarantines the body the player plays (after a Transfer too) and keeps the record's account", async () => {
+    const { room, store, ids, tokens, game } = await shipWithAccounts();
+    const inner = room as unknown as Inner;
+    game().preselection = false;
+    // A Transfer: Ann's seat now plays Bob's body and Bob's seat Ann's.
+    game().players.find((p) => p.id === "p0")!.mind = "p1";
+    game().players.find((p) => p.id === "p1")!.mind = "p0";
+    const resumed = await room.resume(ids[0]!, "session-phone");
+    if (!resumed.ok) throw new Error("not resumed");
+    const ann = await connected(room, tokens[0]!);
+    const phone = await connected(room, resumed.token);
+    const bob = await connected(room, tokens[1]!);
+    expect(await room.kick(ids[0]!)).toBe("kicked");
+    expect(game().players.find((p) => p.id === "p1")!.alive).toBe(false);
+    expect(game().players.find((p) => p.id === "p0")!.alive).toBe(true);
+    expect([ann.closed?.code, phone.closed?.code, bob.closed]).toEqual([4001, 4001, null]);
+    expect(await store.currentShip(ids[0]!)).toBeNull();
+    expect(await store.joinCooldownUntil(ids[0]!, Date.now())).toBeNull();
+    // The record still names who played the seat; nothing lets them back in, not even to the graveyard.
+    expect(inner.accounts.p0).toBe(ids[0]);
+    expect(inner.aboard.p0).toBeUndefined();
+    expect(Object.values(inner.tokens)).not.toContain("p0");
+    expect(await room.resume(ids[0]!, "s")).toEqual({ ok: false });
+    expect(connect(room, tokens[0]!, "again").closed?.code).toBe(4001);
+    expect(room.seatAccounts()).toEqual([ids[1]]);
+    expect(await room.kick(ids[0]!)).toBe("not_aboard");
+  });
+
+  it("kick frees a dead player still reading the graveyard, without a second death (#659)", async () => {
+    const { room, store, ids, tokens, game } = await shipWithAccounts();
+    game().preselection = false;
+    game().players.find((p) => p.id === "p0")!.alive = false;
+    const ann = await connected(room, tokens[0]!);
+    expect(await room.kick(ids[0]!)).toBe("kicked");
+    expect(ann.closed?.code).toBe(4001);
+    expect(await store.currentShip(ids[0]!)).toBeNull();
+    expect(await room.resume(ids[0]!, "s")).toEqual({ ok: false });
+  });
+
+  it("kick leaves single player alone, and answers not_aboard for an account with no seat (#659)", async () => {
+    const solo = asRoom(new FakeStorage());
+    await solo.setupSinglePlayer("Ann", "chao", undefined, "acct");
+    expect(await solo.kick("acct")).toBe("single_player");
+    const { room } = await shipWithAccounts();
+    expect(await room.kick("someone-else")).toBe("not_aboard");
+  });
+
+  it("renameSeat (#659): renames the body the account plays now, at once, and keeps the old name in earlier inputs", async () => {
+    const { room, ids, tokens, game, storage } = await shipWithAccounts();
+    game().preselection = false;
+    game().players.find((p) => p.id === "p0")!.mind = "p1";
+    game().players.find((p) => p.id === "p1")!.mind = "p0";
+    const bob = await connected(room, tokens[1]!);
+    const sentBefore = bob.sent.length;
+    expect(await room.renameSeat(ids[0]!, "Comet42")).toBe("renamed");
+    expect(game().players.find((p) => p.id === "p1")!.name).toBe("Comet42");
+    expect(game().players.find((p) => p.id === "p0")!.name).not.toBe("Comet42");
+    const inputs = [...storage.data.entries()].filter(([k]) => k.startsWith("input:")).map(([, v]) => JSON.stringify(v));
+    expect(inputs.at(-1)).toContain("renamePlayer");
+    // Everyone's view goes out again at once.
+    expect(bob.sent.length).toBeGreaterThan(sentBefore);
+    expect(await room.renameSeat("someone-else", "Nova1")).toBe("not_aboard");
+  });
+
+  /** Issues a sanction in D1 by a new moderator, as the staff routes do; returns its id. */
+  async function issuer(room: InstanceType<typeof GameRoom>, store: AccountStore) {
+    const sanctions = new SanctionStore((room as unknown as { env: { DB: never } }).env.DB);
+    const mod = await store.createAccount("Mod", "dev", "Mod", Date.now());
+    if (!mod.ok) throw new Error(mod.reason);
+    const issue = async (accountId: string, kind: "warning" | "site_ban" | "game_ban") => {
+      const res = await sanctions.issueSanction(issueTicket(mod.account.id, "sanction", Date.now()), { accountId, kind, ruleCode: "people", ...(kind !== "warning" && { durationMs: null }) });
+      if (!res.ok) throw new Error(res.reason);
+      return res.sanction.id;
+    };
+    return { sanctions, issue };
+  }
+
+  it("checks a flagged account's standing on connect (#659): closes it while warned or site-banned, then clears the flag", async () => {
+    const { room, store, storage, ids, tokens } = await shipWithAccounts();
+    const { sanctions, issue } = await issuer(room, store);
+    const warning = await issue(ids[0]!, "warning");
+    // Unflagged, a connect reads nothing from D1: the flag (`enforceLive`) is what asks for the check.
+    expect((await connected(room, tokens[0]!, "unflagged")).closed).toBeNull();
+    expect(await room.checkStanding(ids[0]!)).toBe("flagged");
+    const ann = await connected(room, tokens[0]!);
+    expect(ann.closed).toEqual({ code: STANDING_CLOSE, reason: "warning_unacknowledged" });
+    // Still flagged after a refusal, and across a restart.
+    expect(storage.data.has(`standingCheck:${ids[0]}`)).toBe(true);
+    // Acknowledged: back in, and the flag goes.
+    expect(await sanctions.acknowledgeWarning(ids[0]!, warning, Date.now())).toBe(true);
+    const again = await connected(room, tokens[0]!, "again");
+    expect(lastView(again).you.id).toBe("p0");
+    expect(again.closed).toBeNull();
+    expect(storage.data.has(`standingCheck:${ids[0]}`)).toBe(false);
+    // A game ban never blocks resuming; a site ban does.
+    await issue(ids[1]!, "game_ban");
+    await room.checkStanding(ids[1]!);
+    expect((await connected(room, tokens[1]!)).closed).toBeNull();
+    await issue(ids[1]!, "site_ban");
+    await room.checkStanding(ids[1]!);
+    expect((await connected(room, tokens[1]!, "bob-again")).closed).toEqual({ code: STANDING_CLOSE, reason: "site_banned" });
+  });
+
+  it("handles messages sent while a flagged connect waits on D1 (#659)", async () => {
+    const { room, ids, tokens } = await shipWithAccounts();
+    await room.checkStanding(ids[0]!);
+    // Hold the standing read until the client's opening burst has been sent.
+    const db = (room as unknown as { env: { DB: SqlDatabase } }).env.DB;
+    const prepare = db.prepare.bind(db);
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    const spy = vi.spyOn(db, "prepare").mockImplementation((query) => {
+      const stmt = prepare(query);
+      if (!query.includes("FROM sanctions")) return stmt;
+      const slow = (bound: SqlStatement): SqlStatement => ({
+        bind: (...v) => slow(bound.bind(...v)),
+        first: () => bound.first(),
+        run: () => bound.run(),
+        all: async <T,>() => (await held, bound.all<T>()),
+      });
+      return slow(stmt);
+    });
+    const ann = connect(room, tokens[0]!);
+    await room.onMessage(ann as never, JSON.stringify({ type: "chatPage", channel: CHAT_CHANNELS[0], page: 0 }));
+    // Answered (this empty channel has no page), not dropped for want of a seat on the socket.
+    expect(ann.messages().at(-1)).toEqual({ type: "error", message: "chat_page_unavailable" });
+    release();
+    // `send` waits for the connect to finish.
+    await send(room, ann, { type: "chatPage", channel: CHAT_CHANNELS[0], page: 0 });
+    expect(ann.closed).toBeNull();
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining("FROM sanctions"));
+  });
+
+  it("checkStanding (#659): only for an account aboard a multiplayer ship, and a freed seat drops its flag", async () => {
+    const { room, storage, ids } = await shipWithAccounts();
+    expect(await room.checkStanding("someone-else")).toBe("not_aboard");
+    expect(await room.checkStanding(ids[0]!)).toBe("flagged");
+    expect(await room.kick(ids[0]!)).toBe("kicked");
+    expect(storage.data.has(`standingCheck:${ids[0]}`)).toBe(false);
+    const solo = asRoom(new FakeStorage());
+    await solo.setupSinglePlayer("Ann", "chao", undefined, "acct");
+    expect(await solo.checkStanding("acct")).toBe("single_player");
   });
 
   it("keeps accounts and session tokens across a restart", async () => {

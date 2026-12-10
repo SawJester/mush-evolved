@@ -59,11 +59,14 @@ export type LobbyLanguage = (typeof LOBBY_LANGUAGES)[number];
 // the error `not_aboard` when it isn't on one any more (the game ended, the ship was retired, or it left), or
 // `ship_unavailable` when it is aboard a ship this build can't read (#384; also sent for `queue`, and the game socket
 // closes with code 4002).
+// Sanctions (#659) refuse with an error too: `site_banned` (queue, resume, vote), `game_banned` (queue onto a new
+// ship; resuming one the account is aboard still works) and `warning_unacknowledged` (queue and resume, until the
+// account acknowledges its warnings on the site).
 //
 // Vote round (#236, setups.ts "Voting"). `vote` casts or changes the signed-in account's vote for a setup on the ballot
 // (the standard setup, or a listed setup's newest version), for its lobby's queue; it works after joining too. Refused
-// with `voteRefused`: `sign_in_required`, `unknown_setup` (not on the ballot), or `vote_failed` (the server couldn't
-// check it; try again). Every connection gets `votes` on connect and whenever the counts or the round change: the
+// with `voteRefused`: `sign_in_required`, `unknown_setup` (not on the ballot), `vote_failed` (the server couldn't
+// check it; try again), or `site_banned` / `game_banned` (#659). Every connection gets `votes` on connect and whenever the counts or the round change: the
 // counts per setup id (only ever totals, never who voted what), when the round closes (the open ship's deadline, or
 // earlier if it fills; null while no ship is open: the round then closes with the next ship launched), and
 // `nextSetupId`, the setup already picked for the next ship to launch when no ship is open (null while one is: the
@@ -74,7 +77,7 @@ export type MatchmakerClientMessage =
   | { type: "queue" | "singlePlayer"; name: string; character: CharacterId }
   | { type: "resume" }
   | { type: "vote"; setupId: string };
-export type VoteRefusal = "sign_in_required" | "unknown_setup" | "vote_failed";
+export type VoteRefusal = "sign_in_required" | "unknown_setup" | "vote_failed" | "site_banned" | "game_banned";
 export type MatchmakerServerMessage =
   | { type: "queued"; waiting: number; seats: number; taken: CharacterId[]; unclaimed: CharacterId[]; lineup: CharacterId[] | null; openSetupId: string | null }
   | { type: "votes"; counts: Record<string, number>; closesAt: number | null; nextSetupId: string | null }
@@ -289,6 +292,11 @@ export const PONG_FRAME = '{"type":"pong"}';
 export const MAX_MESSAGE_BYTES = 32 * 1024;
 /** Close code for a socket refused because its address already has too many open in that room or lobby (#626). */
 export const TOO_MANY_SOCKETS_CLOSE = 4029;
+/**
+ * Close code for a game socket refused because the account's standing blocks resuming (#659): a site ban or a warning
+ * not acknowledged yet. The close reason is the `StandingRefusal`; the client goes back to the lobby, whose Resume says why.
+ */
+export const STANDING_CLOSE = 4003;
 /**
  * Message types never acked, so a `reqId` on one is `malformed_message` (#587): a ping is only ever `PING_FRAME`, reads and walks need no answer, and an
  * ack would turn `chatRead`/`logRead` into an oracle (they are never answered on purpose) or let `walk` churn the

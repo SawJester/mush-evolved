@@ -30,10 +30,13 @@ export interface SqlStatement {
   run(): Promise<{ meta: SqlRunMeta }>;
 }
 
-/** The part of D1Database the store uses. `batch` runs its statements in order, atomically. */
+/**
+ * The part of D1Database the store uses. `batch` runs its statements in order, atomically, in one round trip; each
+ * result has the rows its statement selected (none for a write).
+ */
 export interface SqlDatabase {
   prepare(query: string): SqlStatement;
-  batch(statements: SqlStatement[]): Promise<{ meta: SqlRunMeta }[]>;
+  batch(statements: SqlStatement[]): Promise<{ meta: SqlRunMeta; results?: unknown[] }[]>;
 }
 
 export interface Account {
@@ -235,6 +238,21 @@ export class AccountStore {
       .prepare("SELECT account_id AS accountId, expires_at AS expiresAt FROM sessions WHERE id_hash = ? AND expires_at > ?")
       .bind(sessionKey, now)
       .first<Session>();
+  }
+
+  /**
+   * The account of a live session, by the session ID's hash, as one statement (the session joined to its account), for
+   * a `batch` with other reads. Selects `{ id, displayName }`, or no row.
+   */
+  sessionAccountStatement(sessionKey: string, now: number): SqlStatement {
+    return this.db
+      .prepare("SELECT a.id AS id, a.display_name AS displayName FROM sessions s JOIN accounts a ON a.id = s.account_id WHERE s.id_hash = ? AND s.expires_at > ?")
+      .bind(sessionKey, now);
+  }
+
+  /** The same, read on its own. */
+  sessionAccount(sessionKey: string, now: number): Promise<{ id: string; displayName: string } | null> {
+    return this.sessionAccountStatement(sessionKey, now).first();
   }
 
   /** Extends a session that hasn't expired at `now`; an expired one stays expired. Returns whether it renewed. */

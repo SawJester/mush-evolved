@@ -14,7 +14,11 @@
 //   GET  /api/games/<id>                   one finished game's summary (#368), in replayRoutes.ts
 //   GET  /api/games/<id>/replay[/<n>]      a finished game's replay index and chunks (#337), in replayRoutes.ts
 //   GET  /api/notifications, POST /api/notifications/read, /api/notifications/test   site notifications (#22), in notificationRoutes.ts
+//   GET  /api/sanctions/mine, POST /api/sanctions/<id>/acknowledge   the player's own sanctions (#659), in sanctionRoutes.ts
 //   GET  /api/openapi.json, /api/docs      the OpenAPI document and its docs page (#324), where cheats are on
+//
+// A site-banned account (#659) is refused (403 `site_banned`) on every staff route and every mutating /api route but
+// its notices and sanctions (`siteBanGuarded`, sanctionRoutes.ts); it can still sign in, log out and read.
 //
 // Session, OAuth-state and sign-up cookies each hold a random ID (only the
 // session and sign-up IDs' hashes are stored). They are HttpOnly and
@@ -65,6 +69,8 @@ import type { ResolveReportInput, ResolveReportResult } from "./GameRoom.ts";
 import { MAX_REPORT_BODY, type ReportRouteDeps, reportSeatsRoute, submitReportRoute } from "./reportRoutes.ts";
 import type { ReportStore } from "./reportStore.ts";
 import { listSetups, lookupSetup, MAX_SETUP_BODY, postSetup, type SetupRouteDeps } from "./setupRoutes.ts";
+import { acknowledgeWarningRoute, mySanctionsRoute, SITE_BANNED, type SanctionRouteDeps, siteBanGuarded } from "./sanctionRoutes.ts";
+import type { SanctionStore } from "./sanctionStore.ts";
 import { failure, logWarn } from "./log.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -103,6 +109,8 @@ export interface AuthDeps {
   reports: ReportStore;
   /** Site notifications (#22), under /api/notifications and counted in /api/me. */
   notifications: NotificationStore;
+  /** Sanctions (#658, #659): the account's standing, its own record, and the site-ban guard. */
+  sanctions: SanctionStore;
   /** Resolves a report against a live GameRoom Durable Object (#74). */
   resolveInRoom: (roomId: string, reporterAccountId: string, input: ResolveReportInput) => Promise<ResolveReportResult>;
   now: number;
@@ -235,6 +243,19 @@ async function sessionAccount(request: Request, env: Env, deps: AuthDeps): Promi
   }
 }
 
+/**
+ * Whether the account is site-banned now (#659). A failed read lets the request through (logged), as `sessionAccount`
+ * does: the route then reads D1 itself, and every staff route checks its own permissions.
+ */
+async function siteBanned(accountId: string, deps: AuthDeps): Promise<boolean> {
+  try {
+    return (await deps.sanctions.accountStanding(accountId, deps.now)).siteBan !== null;
+  } catch (e) {
+    logWarn("site_ban_check_failed", failure(e));
+    return false;
+  }
+}
+
 /** Deletes a session after revoking its seat tokens. A failed revoke doesn't keep anyone signed in. */
 async function endSession(sessionId: string, deps: AuthDeps): Promise<void> {
   const session = await deps.store.getSession(sessionId, deps.now);
@@ -356,6 +377,13 @@ const notificationDeps = (request: Request, { env, deps }: ApiBindings): Notific
   cheats: env.ALLOW_CHEATS === "true",
 });
 
+/** The player's own sanction routes' view of a request (sanctionRoutes.ts). */
+const sanctionDeps = (request: Request, { env, deps }: ApiBindings): SanctionRouteDeps => ({
+  sanctions: deps.sanctions,
+  now: deps.now,
+  session: () => currentSession(request, env, deps.store, deps.now),
+});
+
 /** OAuth routes are browser redirects only, so a wrong method is 405 and an unknown provider 404. */
 const oauthRoute =
   (handler: typeof start) =>
@@ -383,6 +411,8 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
     const accountId = await sessionAccount(c.req.raw, env, deps);
     const setupPost = path === "/api/setups" && c.req.method === "POST";
     if (!(await allowAuthRequest(env, c.req.raw, { accountId, signup: path === "/api/signup", setupPost }))) return rateLimited(path);
+    // The site-ban guard (#659), after the rate limit: default deny on staff and mutating routes (sanctionRoutes.ts).
+    if (accountId && siteBanGuarded(c.req.method, path) && (await siteBanned(accountId, deps))) return json(SITE_BANNED, 403);
     return next();
   })
   .all("/auth/:provider{[a-z]+}/start", oauthRoute(start))
@@ -454,6 +484,10 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
     markNotificationsReadRoute(c.req.valid("json").body, notificationDeps(c.req.raw, c.env)),
   )
   .all("/api/notifications/read", methodNotAllowed)
+  .get("/api/sanctions/mine", (c) => mySanctionsRoute(sanctionDeps(c.req.raw, c.env)))
+  .all("/api/sanctions/mine", methodNotAllowed)
+  .post("/api/sanctions/:id/acknowledge", (c) => acknowledgeWarningRoute(c.req.param("id"), sanctionDeps(c.req.raw, c.env)))
+  .all("/api/sanctions/:id/acknowledge", methodNotAllowed)
   // Cheats only: 404 like an unknown path elsewhere, whatever the method.
   .post("/api/notifications/test", (c) => testNotificationRoute(notificationDeps(c.req.raw, c.env)))
   .all("/api/notifications/test", (c) => (c.env.env.ALLOW_CHEATS === "true" ? methodNotAllowed() : json({ error: "not_found" }, 404)))
@@ -582,11 +616,12 @@ async function me(request: Request, env: Env, deps: AuthDeps): Promise<JsonRespo
   const account = session && (await deps.store.getAccount(session.accountId));
   const singlePlayer = env.ALLOW_CHEATS === "true";
   if (account) {
-    const [identities, currentShip, staffRoles, unreadNotifications] = await Promise.all([
+    const [identities, currentShip, staffRoles, unreadNotifications, standing] = await Promise.all([
       deps.store.identities(account.id),
       deps.store.currentShip(account.id),
       deps.staff.roles(account.id),
       deps.notifications.unreadCount(account.id),
+      deps.sanctions.accountStanding(account.id, deps.now),
     ]);
     const providers = identities.map((i) => i.provider).filter(isAuthProvider);
     const allowedAt = account.renamedAt === null ? null : account.renamedAt + RENAME_INTERVAL_MS;
@@ -601,6 +636,7 @@ async function me(request: Request, env: Env, deps: AuthDeps): Promise<JsonRespo
         aboard: currentShip !== null,
         staffRoles,
         unreadNotifications,
+        standing,
       },
       singlePlayer,
     };

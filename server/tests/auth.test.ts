@@ -2,9 +2,13 @@ import { type MeResponse, STANDARD_KNOBS } from "@mush2/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountStore, sha256Hex } from "../src/accountStore.ts";
 import { NotificationStore } from "../src/notificationStore.ts";
-import { StaffStore } from "../src/staffStore.ts";
+import { SanctionStore } from "../src/sanctionStore.ts";
+import { issueTicket, StaffStore } from "../src/staffStore.ts";
 import {
+  AcknowledgeWarningResponseSchema,
   LogoutResponseSchema,
+  MySanctionsResponseSchema,
+  SiteBannedSchema,
   MarkNotificationsReadResponseSchema,
   MeResponseSchema,
   NotificationsResponseSchema,
@@ -35,6 +39,7 @@ let store: AccountStore;
 let setups: SetupStore;
 let staff: StaffStore;
 let notifications: NotificationStore;
+let sanctions: SanctionStore;
 let now: number;
 /** The provider's answers: the profile its userinfo endpoint returns. */
 let profiles: Record<string, Record<string, unknown>>;
@@ -56,7 +61,7 @@ class Browser {
   async request(path: string, init: RequestInit = {}): Promise<Response> {
     const headers = new Headers(init.headers);
     if (this.cookies.size) headers.set("Cookie", [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "));
-    const response = await handleAuth(new Request(`${this.origin}${path}`, { ...init, headers }), this.env, { store, setups, staff, notifications, now, fetcher, revokeSeats });
+    const response = await handleAuth(new Request(`${this.origin}${path}`, { ...init, headers }), this.env, { store, setups, staff, notifications, sanctions, now, fetcher, revokeSeats });
     if (!response) throw new Error(`not an auth route: ${path}`);
     for (const cookie of response.headers.getSetCookie()) {
       const [pair = ""] = cookie.split(";");
@@ -105,6 +110,7 @@ beforeEach(() => {
   setups = new SetupStore(db);
   staff = new StaffStore(db);
   notifications = new NotificationStore(db);
+  sanctions = new SanctionStore(db);
   now = T0;
   profiles = {};
   revoked = [];
@@ -215,7 +221,7 @@ describe("sign-up", () => {
     const me = await browser.me();
     expect(me).toEqual({
       status: "signed_in",
-      account: { id: expect.any(String), displayName: "Chun Lee", providers: ["google"], renameAllowedAt: null, aboard: false, staffRoles: [], unreadNotifications: 0 },
+      account: { id: expect.any(String), displayName: "Chun Lee", providers: ["google"], renameAllowedAt: null, aboard: false, staffRoles: [], unreadNotifications: 0, standing: { siteBan: null, gameBan: null, pendingWarnings: [] } },
       singlePlayer: false,
     });
     expect([...browser.cookies.keys()]).toEqual(["__Host-mush2_session"]);
@@ -794,6 +800,155 @@ describe("site notifications (#22)", () => {
     }
     expect(await notifications.unreadCount(id)).toBe(0);
     expect((await new Browser(CHEATS).request("/api/notifications/test")).status).toBe(405);
+  });
+});
+
+describe("sanctions (#659)", () => {
+  let mod: string;
+
+  beforeEach(async () => {
+    const created = await store.createAccount("Mod", "dev", "mod", now);
+    if (!created.ok) throw new Error(created.reason);
+    mod = created.account.id;
+  });
+
+  async function sanction(accountId: string, kind: "warning" | "game_ban" | "site_ban", extra: { durationMs?: number; reason?: string } = {}): Promise<number> {
+    const res = await sanctions.issueSanction(issueTicket(mod, "sanction", now), { accountId, kind, ruleCode: "people", staffNote: "internal note", ...extra });
+    if (!res.ok) throw new Error(res.reason);
+    return res.sanction.id;
+  }
+
+  const account = async (b: Browser) => {
+    const me = await b.me();
+    if (me.status !== "signed_in") throw new Error(me.status);
+    return me.account;
+  };
+
+  it("reports a clean standing on /api/me", async () => {
+    const b = new Browser();
+    await b.signUp("google", "g-1", "Chun");
+    expect((await account(b)).standing).toEqual({ siteBan: null, gameBan: null, pendingWarnings: [] });
+  });
+
+  it("reports active bans and pending warnings on /api/me, with the rule and reason but never the moderator", async () => {
+    const b = new Browser();
+    const id = await b.signUp("google", "g-1", "Chun");
+    const warning = await sanction(id, "warning", { reason: "Be kind" });
+    const ban = await sanction(id, "game_ban", { durationMs: DAY });
+    const response = await b.request("/api/me");
+    const text = await response.clone().text();
+    expect(text).not.toContain(mod);
+    expect(text).not.toContain("internal note");
+    const me = (await response.json()) as MeResponse;
+    if (me.status !== "signed_in") throw new Error(me.status);
+    expect(me.account.standing).toEqual({
+      siteBan: null,
+      gameBan: { sanctionId: ban, until: T0 + DAY, ruleCode: "people", reason: null },
+      pendingWarnings: [{ sanctionId: warning, kind: "warning", ruleCode: "people", reason: "Be kind", issuedAt: T0 }],
+    });
+    // The ban ends by itself.
+    now = T0 + DAY;
+    expect((await account(b)).standing.gameBan).toBeNull();
+  });
+
+  it("refuses a site-banned account every staff and mutating route outside the allowlist with 403 site_banned", async () => {
+    const b = new Browser();
+    const id = await b.signUp("google", "g-1", "Chun");
+    await staff.grant(issueTicket(null, "operator:grant", now), id, "moderator", null);
+    expect((await b.request("/api/staff")).status).toBe(200);
+    await sanction(id, "site_ban");
+    const refused = [
+      await b.post("/api/rename", { name: "Other" }),
+      await b.post("/api/setups", { text: { en: { name: "Quick", description: "" } }, knobs: STANDARD_KNOBS }),
+      await b.post("/api/reports", {}),
+      await b.request("/api/staff"),
+      await b.request("/api/staff/audit"),
+      await b.post("/api/staff/grant", {}),
+    ];
+    for (const r of refused) {
+      expect(r.status).toBe(403);
+      const body = await r.json();
+      expect(body).toEqual({ ok: false, error: "site_banned", reason: "site_banned" });
+      expect(SiteBannedSchema.safeParse(body).success).toBe(true);
+    }
+    expect((await account(b)).displayName).toBe("Chun");
+  });
+
+  it("still lets a site-banned account read, see its notices and sanctions, acknowledge, and log out", async () => {
+    const b = new Browser();
+    const id = await b.signUp("google", "g-1", "Chun");
+    const warning = await sanction(id, "warning");
+    await sanction(id, "site_ban");
+    expect((await account(b)).standing.siteBan).not.toBeNull();
+    for (const path of ["/api/me", "/api/setups", "/api/notifications", "/api/sanctions/mine"]) expect([path, (await b.request(path)).status]).toEqual([path, 200]);
+    expect((await b.post("/api/notifications/read", { upTo: 0 })).status).toBe(200);
+    expect((await b.post(`/api/sanctions/${warning}/acknowledge`)).status).toBe(200);
+    expect((await b.post("/auth/logout")).status).toBe(200);
+    expect((await b.me()).status).toBe("signed_out");
+  });
+
+  it("lets the request through when the standing can't be read", async () => {
+    const b = new Browser();
+    const id = await b.signUp("google", "g-1", "Chun");
+    await sanction(id, "site_ban");
+    const read = vi.spyOn(sanctions, "accountStanding").mockRejectedValueOnce(new Error("D1 down"));
+    expect(await (await b.post("/api/rename", { name: "Other" })).json()).toEqual({ ok: true });
+    expect(read).toHaveBeenCalledOnce();
+    read.mockRestore();
+  });
+
+  it("doesn't refuse a game-banned account renaming or posting a setup", async () => {
+    const b = new Browser();
+    const id = await b.signUp("google", "g-1", "Chun");
+    await sanction(id, "game_ban");
+    expect(await (await b.post("/api/rename", { name: "Other" })).json()).toEqual({ ok: true });
+  });
+
+  it("lists only the caller's own sanctions and appeals, without moderator or staff note", async () => {
+    const b = new Browser();
+    const id = await b.signUp("google", "g-1", "Chun");
+    const other = new Browser();
+    const otherId = await other.signUp("google", "g-2", "Bo");
+    const mine = await sanction(id, "game_ban", { reason: "Spam" });
+    await sanction(otherId, "warning");
+    const appeal = await sanctions.createAppeal(id, mine, "Please", now);
+    if (!appeal.ok) throw new Error(appeal.reason);
+    const response = await b.request("/api/sanctions/mine");
+    const body = await response.json();
+    expect(MySanctionsResponseSchema.safeParse(body).success).toBe(true);
+    expect(body).toEqual({
+      ok: true,
+      sanctions: [{ id: mine, kind: "game_ban", ruleCode: "people", reason: "Spam", issuedAt: T0, expiresAt: null, acknowledgedAt: null, revokedAt: null, resetName: null, kicked: false }],
+      appeals: [{ id: appeal.appealId, sanctionId: mine, message: "Please", status: "open", createdAt: T0, resolvedAt: null }],
+    });
+    const text = JSON.stringify(body);
+    expect(text).not.toContain(mod);
+    expect(text).not.toContain("internal note");
+    expect(text).not.toContain(otherId);
+    const signedOut = await new Browser().request("/api/sanctions/mine");
+    expect(signedOut.status).toBe(401);
+    expect(await signedOut.json()).toEqual({ ok: false, reason: "signed_out" });
+  });
+
+  it("acknowledges only the caller's own unacknowledged warning", async () => {
+    const b = new Browser();
+    const id = await b.signUp("google", "g-1", "Chun");
+    const other = new Browser();
+    const otherId = await other.signUp("google", "g-2", "Bo");
+    const warning = await sanction(id, "warning");
+    const ban = await sanction(id, "game_ban");
+    const theirs = await sanction(otherId, "warning");
+    const ack = (n: number | string) => b.post(`/api/sanctions/${n}/acknowledge`);
+    for (const n of [theirs, ban, "abc", "0", 9999]) {
+      const r = await ack(n);
+      expect([n, r.status]).toEqual([n, 404]);
+      expect(AcknowledgeWarningResponseSchema.safeParse(await r.json()).success).toBe(true);
+    }
+    expect(await (await ack(warning)).json()).toEqual({ ok: true });
+    expect((await account(b)).standing.pendingWarnings).toEqual([]);
+    expect((await ack(warning)).status).toBe(404);
+    expect((await new Browser().post(`/api/sanctions/${warning}/acknowledge`)).status).toBe(401);
+    expect((await b.request(`/api/sanctions/${warning}/acknowledge`)).status).toBe(405);
   });
 });
 

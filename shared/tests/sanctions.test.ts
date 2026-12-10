@@ -5,7 +5,11 @@ import { bodyOf, swapMinds } from "../src/mind.ts";
 import { applyInput } from "../src/replay.ts";
 import { createGame } from "../src/rules.ts";
 import {
+  type AccountStanding,
+  accountStanding,
   computeStanding,
+  type PlayerSanction,
+  standingRefusal,
   countViolations,
   ESCALATION_LADDER,
   FORGIVENESS_PERIOD_MS,
@@ -171,5 +175,67 @@ describe("renamePlayer", () => {
     expect(must(applyInput(state, input))).toEqual(must(applyInput(state, input)));
     expect(applyInput(state, { type: "renamePlayer", player: "nobody", name: "Nova1000" }).ok).toBe(false);
     expect(applyInput({ ...state, phase: "ended" }, input).ok).toBe(false);
+  });
+});
+
+describe("accountStanding and standingRefusal (#659)", () => {
+  const sanction = (id: number, kind: PlayerSanction["kind"], over: Partial<PlayerSanction> = {}): PlayerSanction => ({
+    id,
+    kind,
+    ruleCode: "people",
+    reason: null,
+    issuedAt: 100 + id,
+    expiresAt: null,
+    acknowledgedAt: null,
+    revokedAt: null,
+    resetName: null,
+    kicked: false,
+    ...over,
+  });
+
+  it("reports the longest active bans with their rule and reason, and every pending warning oldest first", () => {
+    const standing = accountStanding(
+      [
+        sanction(1, "game_ban", { expiresAt: 500, reason: "short" }),
+        sanction(2, "game_ban", { expiresAt: 900, reason: "long" }),
+        sanction(3, "site_ban", { expiresAt: 150 }),
+        sanction(5, "inactivity_warning"),
+        sanction(4, "warning", { reason: "Be kind" }),
+        sanction(6, "warning", { acknowledgedAt: 200 }),
+        sanction(7, "warning", { revokedAt: 200 }),
+        sanction(8, "site_ban", { revokedAt: 200 }),
+      ],
+      300,
+    );
+    expect(standing).toEqual({
+      siteBan: null,
+      gameBan: { sanctionId: 2, until: 900, ruleCode: "people", reason: "long" },
+      pendingWarnings: [
+        { sanctionId: 4, kind: "warning", ruleCode: "people", reason: "Be kind", issuedAt: 104 },
+        { sanctionId: 5, kind: "inactivity_warning", ruleCode: "people", reason: null, issuedAt: 105 },
+      ],
+    });
+  });
+
+  const clean: AccountStanding = { siteBan: null, gameBan: null, pendingWarnings: [] };
+  const ban = { sanctionId: 1, until: null, ruleCode: "people", reason: null };
+  const warning = { sanctionId: 2, kind: "warning" as const, ruleCode: "people", reason: null, issuedAt: 0 };
+
+  it("blocks nothing for a clean standing", () => {
+    for (const what of ["board", "resume", "vote"] as const) expect(standingRefusal(clean, what)).toBeNull();
+  });
+
+  it("a site ban blocks boarding, resuming and voting", () => {
+    for (const what of ["board", "resume", "vote"] as const) expect(standingRefusal({ ...clean, siteBan: ban, pendingWarnings: [warning] }, what)).toBe("site_banned");
+  });
+
+  it("a game ban blocks boarding and voting, not resuming", () => {
+    const s = { ...clean, gameBan: ban };
+    expect([standingRefusal(s, "board"), standingRefusal(s, "resume"), standingRefusal(s, "vote")]).toEqual(["game_banned", null, "game_banned"]);
+  });
+
+  it("a pending warning blocks boarding and resuming, not voting", () => {
+    const s = { ...clean, pendingWarnings: [warning] };
+    expect([standingRefusal(s, "board"), standingRefusal(s, "resume"), standingRefusal(s, "vote")]).toEqual(["warning_unacknowledged", "warning_unacknowledged", null]);
   });
 });

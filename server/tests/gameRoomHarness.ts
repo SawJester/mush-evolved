@@ -34,12 +34,26 @@ export async function newRoom(humans = 3, storage = new FakeStorage(), env: Reco
   return { room, storage };
 }
 
+/** Each socket's `onConnect`, which `send` waits for: a seat with an account reads its standing from D1 first (#659). */
+const connecting = new WeakMap<Conn, Promise<void>>();
+
+/**
+ * Opens a socket. A seat with no account gets its view at once; one with an account only after its standing is read
+ * (#659), so `send` waits for that, and a test reading views straight away uses `connected`.
+ */
 export function connect(room: Room, token: string | null, id = `c-${token}`): Conn {
   const conn: Conn = new FakeConnection(id);
   (room as unknown as FakeServer).connections.add(conn as never);
   const url = `http://x/parties/game-room/r${token ? `?token=${token}` : ""}`;
   // Each socket its own address, so the per-address cap (#626) doesn't count them together.
-  room.onConnect(conn as never, { request: new Request(url, { headers: { "CF-Connecting-IP": `ip-${id}` } }) } as never);
+  connecting.set(conn, room.onConnect(conn as never, { request: new Request(url, { headers: { "CF-Connecting-IP": `ip-${id}` } }) } as never));
+  return conn;
+}
+
+/** `connect`, once `onConnect` has finished. */
+export async function connected(room: Room, token: string | null, id?: string): Promise<Conn> {
+  const conn = connect(room, token, id);
+  await connecting.get(conn);
   return conn;
 }
 
@@ -73,7 +87,10 @@ export const wakeAll = (prompt: string): string => {
   return `WAKE: ${names.join(", ") || "nobody"}`;
 };
 
-export const send = (room: Room, conn: Conn, msg: unknown) => room.onMessage(conn as never, typeof msg === "string" ? msg : JSON.stringify(msg));
+export const send = async (room: Room, conn: Conn, msg: unknown) => {
+  await connecting.get(conn);
+  return room.onMessage(conn as never, typeof msg === "string" ? msg : JSON.stringify(msg));
+};
 export const lastMsg = (c: Conn) => c.messages<GameServerMessage>().at(-1)!;
 /** The last view message, which a `chatRead` may follow (#400). */
 export const lastViewMsg = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "view").at(-1)!;

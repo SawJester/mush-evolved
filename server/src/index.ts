@@ -8,6 +8,7 @@ import { gameStoreFor } from "./gameStore.ts";
 import { crossOriginUpgrade } from "./origin.ts";
 import { notificationStoreFor } from "./notificationStore.ts";
 import { reportStoreFor } from "./reportStore.ts";
+import { sanctionStoreFor } from "./sanctionStore.ts";
 import { withSecurityHeaders } from "./securityHeaders.ts";
 import { setupStoreFor } from "./setupStore.ts";
 import { shipStoreFor } from "./shipStore.ts";
@@ -61,6 +62,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     recheckLobbies,
     reports: reportStoreFor(env),
     notifications: notificationStoreFor(env),
+    sanctions: sanctionStoreFor(env),
     resolveInRoom,
     now: Date.now(),
     revokeSeats,

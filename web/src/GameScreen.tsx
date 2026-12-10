@@ -2,7 +2,7 @@
 // view-only GameView's intents back. Everything on screen is GameView's.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { TOO_MANY_SOCKETS_CLOSE, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView, type PostGameView } from "@mush2/shared";
+import { STANDING_CLOSE, TOO_MANY_SOCKETS_CLOSE, type BotPause, type GameClientMessage, type GameServerMessage, type PlayerView, type PostGameView } from "@mush2/shared";
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { GameView } from "./GameView.tsx";
@@ -155,12 +155,12 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       } else if (msg.type === "error") showError(refusalText(msg.message));
     });
     // 4001 = invalid seat token (e.g. the local server was restarted). 4002 = the ship can't be loaded by this build
-    // (#384); the lobby's Resume then says so.
+    // (#384), and STANDING_CLOSE = the account's standing blocks resuming (#659); the lobby's Resume then says so.
     socket.addEventListener("close", (e: CloseEvent) => {
       notes.disconnected();
       chatPagesClosed();
       if (e.code === 4001) clearPostGameDraft(draftKey);
-      if (e.code === 4001 || e.code === 4002) onLeave();
+      if (e.code === 4001 || e.code === 4002 || e.code === STANDING_CLOSE) onLeave();
       // Too many sockets from this address (#626): the transport keeps retrying, with backoff, until one closes.
       else if (e.code === TOO_MANY_SOCKETS_CLOSE) showError(i18n.t("errors.too_many_connections"));
     });

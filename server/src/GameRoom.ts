@@ -8,6 +8,8 @@ import {
   parseGameEnvelope,
   PING_FRAME,
   TOO_MANY_SOCKETS_CLOSE,
+  STANDING_CLOSE,
+  standingRefusal,
   PONG_FRAME,
   isCheatMessage,
   isSocialMessage,
@@ -102,6 +104,7 @@ import { BotDriver } from "./botDriver.ts";
 import { isMachineLine } from "./bots/machineLines.ts";
 import { BOT_MEMORY_PREFIX } from "./bots/memoryStore.ts";
 import { finishedEntry, gameStoreFor, hasFinishedRow } from "./gameStore.ts";
+import { sanctionStoreFor } from "./sanctionStore.ts";
 import { shipRow, shipStoreFor } from "./shipStore.ts";
 import { clockCycle, clockCycleStart, cycleMs, cycleOfDay } from "./cycleClock.ts";
 import { devModelCredentials, playerModelCredentials } from "./model.ts";
@@ -176,6 +179,8 @@ const NOTES_PREFIX = "notes:";
 const notesKey = (seat: PlayerId) => `${NOTES_PREFIX}${seat}`;
 /** Where a seat's post-game commentary and upvotes are kept (#630): outside the snapshot, the record and `viewFor`. */
 const POST_GAME_PREFIX = "postGame:";
+/** `standingCheck:<accountId>`: that account's next game socket reads its standing from D1 first (#659, `checkStanding`). */
+const STANDING_CHECK_PREFIX = "standingCheck:";
 const postGameKey = (seat: PlayerId) => `${POST_GAME_PREFIX}${seat}`;
 /** The one refusal for a `note` the rules of notes.ts don't allow (a gap, a 17th tab). */
 const NOTE_REFUSED = "note_refused";
@@ -345,6 +350,15 @@ export interface ShipStatus {
   setupId: string;
 }
 
+/** What a moderator's kick did (#659): `not_aboard` when the account holds no seat here any more (kicked already). */
+export type KickResult = "kicked" | "not_aboard" | "single_player" | "unavailable" | "failed";
+
+/** What a moderator's name reset did to this ship (#659): `not_aboard` when the account holds no seat here. */
+export type RenameSeatResult = "renamed" | "not_aboard" | "unavailable" | "failed";
+
+/** Whether this ship will check the account's standing on its next connect (#659). */
+export type CheckStandingResult = "flagged" | "not_aboard" | "single_player" | "unavailable";
+
 /** What `join` tells the matchmaker. */
 export type JoinResult =
   | ({ ok: true; token: string } & ShipStatus)
@@ -374,6 +388,11 @@ export class GameRoom extends Server<Env> {
   private accounts: Record<PlayerId, string> = {};
   private aboard: Record<PlayerId, string> = {};
   private tokenSessions: Record<string, string> = {};
+  /**
+   * Accounts whose next game socket reads their standing from D1 (#659), each with when it was flagged, so a check that
+   * started before a newer flag doesn't clear it. Loaded whole on start: one small entry per sanctioned account aboard.
+   */
+  private standingChecks = new Map<string, number>();
   private language: LobbyLanguage | null = null;
   private starts: Record<PlayerId, SeatStart> | null = null;
   /**
@@ -516,6 +535,7 @@ export class GameRoom extends Server<Env> {
     for (const [key, read] of await this.ctx.storage.list<LogRead>({ prefix: LOG_READ_PREFIX })) this.logRead.set(key.slice(LOG_READ_PREFIX.length), read);
     // Every seat's notes (#503): at most 16 × 4,000 characters per seat, so loaded whole too.
     for (const [key, notes] of await this.ctx.storage.list({ prefix: NOTES_PREFIX })) this.notes.set(key.slice(NOTES_PREFIX.length), cleanNotes(notes));
+    for (const [key, at] of await this.ctx.storage.list<number>({ prefix: STANDING_CHECK_PREFIX })) this.standingChecks.set(key.slice(STANDING_CHECK_PREFIX.length), at);
     // Every seat's post-game submission (#630): at most one small entry per seat, so loaded whole too.
     for (const [key, raw] of await this.ctx.storage.list({ prefix: POST_GAME_PREFIX })) {
       const cleaned = cleanPostGameSubmission(raw);
@@ -907,22 +927,76 @@ export class GameRoom extends Server<Env> {
    * the client to the lobby).
    */
   private async leaveShip(seat: PlayerId, by: PlayerId, hooks: ActHooks): Promise<string | null> {
-    if (this.game?.preselection) {
-      const error = await this.act({ type: "leave", player: by }, undefined, undefined, hooks);
-      if (error) return error;
-      // The account goes too: the unclaimed body has no player, and a game that ends now lists nobody for it.
-      delete this.accounts[seat];
-      // Leaving the queue starts a cooldown on boarding another multiplayer ship (#627).
-      await this.freeSeat(seat, this.singlePlayer ? undefined : Date.now() + JOIN_COOLDOWN_MS);
-      // The open ship has a character free again.
-      await this.tellMatchmaker();
-      return null;
-    }
+    // Leaving the queue starts a cooldown on boarding another multiplayer ship (#627).
+    if (this.game?.preselection) return this.leavePreselection(seat, by, hooks, this.singlePlayer ? undefined : Date.now() + JOIN_COOLDOWN_MS);
     const deadInSinglePlayer = this.singlePlayer && this.bodyState(seat)?.alive === false;
     const retiredByStaff = this.game?.ending === "retired";
     if (!this.cheatsAllowed && !deadInSinglePlayer && !retiredByStaff) return "cant_leave_ship";
     await this.freeSeat(seat);
     return null;
+  }
+
+  /** Leaves the seat during pre-selection: the body stays unclaimed for the next joiner, and the lobby hears of it. */
+  private async leavePreselection(seat: PlayerId, by: PlayerId, hooks: ActHooks, cooldownUntil?: number): Promise<string | null> {
+    const error = await this.act({ type: "leave", player: by }, undefined, undefined, hooks);
+    if (error) return error;
+    // The account goes too: the unclaimed body has no player, and a game that ends now lists nobody for it.
+    delete this.accounts[seat];
+    await this.freeSeat(seat, cooldownUntil);
+    // The open ship has a character free again.
+    await this.tellMatchmaker();
+    return null;
+  }
+
+  /**
+   * A moderator kicks the account off this ship (#659; sanctions.md): a standalone kick, a ban that also kicks, or a
+   * site ban. A server RPC only, called after the sanction is in D1; no client message reaches it. Idempotent: a seat
+   * kicked already answers `not_aboard`, so staff can retry a kick that failed half way.
+   * - Pre-selection: the seat is left as by Leave ship (the body stays unclaimed), but with no join cooldown.
+   * - Afterwards: the `quarantine` input (#616), unless the body is already dead or the game is over. Either way the
+   *   seat is freed (every token on every device, its sockets closed with 4001, its `account_ships` row closed with no
+   *   cooldown) and `accounts[seat]` stays, so the finished game and its replay still name the player. Leaving
+   *   `aboard` is what keeps the kicked player out: `resume` and `stillAboard` only see seats there, so no graveyard,
+   *   no post-game commentary or votes.
+   */
+  async kick(accountId: string): Promise<KickResult> {
+    if (this.unavailable) return "unavailable";
+    if (this.singlePlayer) return "single_player";
+    // Any seat in `aboard`, not only `stillAboard` ones (unlike `resume` and `renameSeat`): a seat still held after the
+    // game ended, or one whose body died, is freed too, so a kicked player loses the graveyard and post-game.
+    const seat = Object.keys(this.aboard).find((s) => this.aboard[s] === accountId);
+    if (seat === undefined || !this.game) return "not_aboard";
+    const body = this.body(seat) ?? seat;
+    if (this.game.phase === "playing" && this.game.preselection) {
+      return (await this.leavePreselection(seat, body, {})) === null ? "kicked" : "failed";
+    }
+    if (this.game.phase === "playing" && this.bodyState(seat)?.alive) {
+      const error = await this.act({ type: "quarantine", player: body });
+      if (error) {
+        logWarn("kick_failed", { roomId: this.name, code: error });
+        return "failed";
+      }
+    }
+    await this.freeSeat(seat);
+    return "kicked";
+  }
+
+  /**
+   * A moderator's name reset reaches this ship (#659): the `renamePlayer` input renames the body the account's seat
+   * plays now, and everyone's view shows the new name at once. A server RPC only, called after D1 has the new name
+   * (which the server picked and checked). Earlier inputs keep the old name, so the replay shows each name when it
+   * was used.
+   */
+  async renameSeat(accountId: string, name: string): Promise<RenameSeatResult> {
+    if (this.unavailable) return "unavailable";
+    const seat = Object.keys(this.aboard).find((s) => this.aboard[s] === accountId && this.stillAboard(s));
+    if (seat === undefined || !this.game || this.game.phase !== "playing") return "not_aboard";
+    const error = await this.act({ type: "renamePlayer", player: seat, name });
+    if (error) {
+      logWarn("rename_seat_failed", { roomId: this.name, code: error });
+      return "failed";
+    }
+    return "renamed";
   }
 
   /**
@@ -947,7 +1021,9 @@ export class GameRoom extends Server<Env> {
     // Whoever takes the body over next (#529) starts with none.
     delete this.ackedIds[seat];
     for (const conn of this.seatConnections(seat)) conn.close(4001, "Left the ship");
-    await this.ctx.storage.delete([chatReadKey(seat), logReadKey(seat), notesKey(seat)]);
+    const keys = [chatReadKey(seat), logReadKey(seat), notesKey(seat)];
+    if (accountId && this.standingChecks.delete(accountId)) keys.push(STANDING_CHECK_PREFIX + accountId);
+    await this.ctx.storage.delete(keys);
     await this.persist();
     if (accountId) {
       try {
@@ -1347,6 +1423,8 @@ export class GameRoom extends Server<Env> {
       connection.close(TOO_MANY_SOCKETS_CLOSE, "Too many connections");
       return;
     }
+    // Set before any await, so messages the client sends as soon as it opens (chat page requests, resent chat and
+    // forms, read counts) are handled, and the socket counts toward the address's cap.
     connection.setState({ playerId, token: token!, ip });
     this.send(connection, { type: "build", version: this.env.RULES_VERSION ?? "dev" });
     this.sendView(connection, playerId);
@@ -1354,8 +1432,55 @@ export class GameRoom extends Server<Env> {
     this.sendLogRead(connection, playerId);
     if (!this.isBotSeat(playerId)) this.send(connection, { type: "notes", notes: this.notes.get(playerId) ?? [] });
     this.sendPostGame(connection, playerId);
+    // Only a flagged account waits on D1 (`checkStanding`); every other connect makes no D1 read.
+    const accountId = this.singlePlayer ? undefined : this.aboard[playerId];
+    if (accountId !== undefined && this.standingChecks.has(accountId) && !(await this.standingAllows(connection, accountId))) return;
     // Connecting is what counts as activity (inactivity.ts, #145).
     await this.markSeen([playerId], true);
+  }
+
+  /**
+   * For a flagged account (#659): whether it may resume this ship now, as the Matchmaker's `resume` checks (not a site
+   * ban, no warning to acknowledge), so a reload or a reconnect can't skip that check. Refused: the socket is closed with
+   * `STANDING_CLOSE` (the view already sent is the player's own, which they had a moment ago anyway). Allowed: the flag
+   * is cleared, unless a newer one was set meanwhile. A failed read lets the socket in and keeps the flag (logged), as
+   * the site-ban guard does: the game never stops on D1.
+   */
+  private async standingAllows(connection: Connection<SeatState>, accountId: string): Promise<boolean> {
+    const flaggedAt = this.standingChecks.get(accountId);
+    let refused: string | null;
+    try {
+      refused = standingRefusal(await sanctionStoreFor(this.env).accountStanding(accountId, Date.now()), "resume");
+    } catch (e) {
+      logWarn("standing_check_failed", { roomId: this.name, ...failure(e) });
+      return true;
+    }
+    if (refused) {
+      connection.close(STANDING_CLOSE, refused);
+      return false;
+    }
+    if (this.standingChecks.get(accountId) === flaggedAt) {
+      this.standingChecks.delete(accountId);
+      await this.ctx.storage.delete(STANDING_CHECK_PREFIX + accountId);
+    }
+    return true;
+  }
+
+  /**
+   * A sanction that refuses resuming (a warning to acknowledge, or a site ban) was issued to this account (#659): its
+   * next game socket here reads its standing from D1 before staying, until one finds it clear. Without a flag, a
+   * connect makes no D1 read. A server RPC only (`enforceLive`), called after the sanction is in D1. Sockets open now
+   * stay open, as before: the check is on (re)connect. Idempotent.
+   */
+  async checkStanding(accountId: string): Promise<CheckStandingResult> {
+    if (this.unavailable) return "unavailable";
+    if (this.singlePlayer) return "single_player";
+    if (!Object.values(this.aboard).includes(accountId)) return "not_aboard";
+    // A strictly newer stamp each time, so a check under way can't clear this flag (`standingAllows`).
+    const at = Math.max(Date.now(), (this.standingChecks.get(accountId) ?? 0) + 1);
+    await this.ctx.storage.put(STANDING_CHECK_PREFIX + accountId, at);
+    this.standingChecks.set(accountId, at);
+    return "flagged";
   }
 
   /**

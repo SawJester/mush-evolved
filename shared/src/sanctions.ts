@@ -292,3 +292,91 @@ export interface PlayerDossier {
   standing: Standing;
   suggestion: SuggestedSanction;
 }
+
+// ---- The player's own standing and record over the site API (#659). Nothing here names a staff member.
+
+/** An active ban as the player sees it: the rule and reason it cites and when it ends (`until` null: permanent). */
+export interface StandingBan {
+  sanctionId: number;
+  until: number | null;
+  ruleCode: string;
+  reason: string | null;
+}
+
+/** A warning the player hasn't acknowledged yet (`POST /api/sanctions/:id/acknowledge`). */
+export interface PendingWarning {
+  sanctionId: number;
+  kind: SanctionKind;
+  ruleCode: string;
+  reason: string | null;
+  issuedAt: number;
+}
+
+/**
+ * The signed-in account's standing, on `GET /api/me`: an active site ban (read-only site, no playing), an active game
+ * ban (no boarding a new multiplayer ship, no setup voting), and the warnings to acknowledge before boarding or resuming
+ * a ship (oldest first).
+ */
+export interface AccountStanding {
+  siteBan: StandingBan | null;
+  gameBan: StandingBan | null;
+  pendingWarnings: PendingWarning[];
+}
+
+/** The player's own appeal: its message and status, never who resolved it or their note. */
+export interface PlayerAppeal {
+  id: number;
+  sanctionId: number;
+  message: string;
+  status: AppealStatus;
+  createdAt: number;
+  resolvedAt: number | null;
+}
+
+/** `GET /api/sanctions/mine`: the caller's own sanctions (newest first) and appeals. */
+export type MySanctionsResponse = { ok: true; sanctions: PlayerSanction[]; appeals: PlayerAppeal[] } | { ok: false; reason: "signed_out" };
+
+/** `POST /api/sanctions/:id/acknowledge`. `not_found`: not one of the caller's warnings, or already acknowledged or revoked. */
+export type AcknowledgeWarningResponse = { ok: true } | { ok: false; reason: "signed_out" | "not_found" };
+
+/** Why a site-banned account's request was refused (403): every mutating route outside the allowlist, and staff routes. */
+export interface SiteBannedResponse {
+  ok: false;
+  error: "site_banned";
+  reason: "site_banned";
+}
+
+/**
+ * The account's standing as the player sees it, from their own sanctions: computeStanding's bans with the rule and
+ * reason they cite, and every warning still to acknowledge.
+ */
+export function accountStanding(sanctions: readonly PlayerSanction[], now: number): AccountStanding {
+  const standing = computeStanding(
+    sanctions.map((s) => ({ id: s.id, kind: s.kind, issuedAt: s.issuedAt, expiresAt: s.expiresAt, acknowledgedAt: s.acknowledgedAt, revokedAt: s.revokedAt, roomId: null })),
+    now,
+  );
+  const ban = (active: ActiveBan | null): StandingBan | null => {
+    const s = active && sanctions.find((x) => x.id === active.sanctionId);
+    return s ? { sanctionId: s.id, until: s.expiresAt, ruleCode: s.ruleCode, reason: s.reason } : null;
+  };
+  const pendingWarnings = sanctions
+    .filter((s) => WARNING_KINDS.includes(s.kind) && s.revokedAt === null && s.acknowledgedAt === null)
+    .sort((a, b) => a.issuedAt - b.issuedAt || a.id - b.id)
+    .map((s) => ({ sanctionId: s.id, kind: s.kind, ruleCode: s.ruleCode, reason: s.reason, issuedAt: s.issuedAt }));
+  return { siteBan: ban(standing.siteBan), gameBan: ban(standing.gameBan), pendingWarnings };
+}
+
+/** Why the Matchmaker refuses an account (#659), sent as its error (or `voteRefused`) message. */
+export type StandingRefusal = "site_banned" | "game_banned" | "warning_unacknowledged";
+
+/**
+ * Whether the account's standing blocks boarding a new multiplayer ship, resuming the one it is aboard, or voting for
+ * the next ship's setup (sanctions.md, decision 2). A site ban blocks all three. A game ban blocks boarding and voting,
+ * not resuming. A warning to acknowledge blocks boarding and resuming, not voting. Single player is never blocked.
+ */
+export function standingRefusal(standing: AccountStanding, what: "board" | "resume" | "vote"): StandingRefusal | null {
+  if (standing.siteBan) return "site_banned";
+  if (what !== "resume" && standing.gameBan) return "game_banned";
+  if (what !== "vote" && standing.pendingWarnings.length > 0) return "warning_unacknowledged";
+  return null;
+}

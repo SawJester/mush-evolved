@@ -7692,8 +7692,27 @@ Follow-up (same day): the owner asked whether to write the sanction first and th
 - The plan said `stillAboard`/`resume` should refuse `deathCause === "quarantined"`, but bodies don't store a death cause. Freeing the seat from `aboard` (which both already read, and which is persisted) gives the same guarantee without a new field; `accounts[seat]` stays for the record.
 - Needed correction: making `sanctions` a required `AuthDeps` field broke three other route test files that build their own deps; the first full verify caught it.
 
+## 2026-12-08: Review of #659 (sanction enforcement) and follow-up fixes
+
+Inline review of the uncommitted #659 work found no correctness bugs. Fixed after review: an orphaned `JoinResult` doc comment, a note on why `GameRoom.kick` matches any `aboard` seat (unlike `renameSeat`), the OpenAPI 403s on staff routes and `POST /api/reports` (now `oneOf` the route's body or `SiteBanned`), and the site-ban guard folded into the rate-limit middleware so it reuses that account lookup, with a D1 failure logged (`site_ban_check_failed`) and let through rather than thrown. Open question raised, not changed: a warning issued mid-game doesn't reach an already-connected socket, because the Matchmaker only checks standing on join/resume and the client reconnects with its existing token.
+
 ## 2026-12-08: Clock digits in Jersey 10 instead of Pixel Square
 
 - Owner found Pixel Square's 5 odd; Claude suggested square OFL fonts on Fontsource. Tried Silkscreen and Pixelify Sans, settled on Jersey 10 (`@fontsource/jersey-10`, `--font-pixel`).
 - Worked: reading the font metrics with fontTools before looking: Jersey 10's digits are 0.54em tall (font-size 1.3em restores the old height) and 2/3/6/8/9 are wider than "0", so `.clock-digit` went from 1ch to 1.2ch. The old 0.2em padding was a Pixel Square clipping fix and went.
 - Needed correction: the owner asked for "a teensy bit" more spacing after the first pass.
+
+### 2026-12-08: Standing check on game socket connect (#659)
+
+Reviewing the uncommitted #659 work found that the Matchmaker's warning gate on resume was skipped by a reload, since the tab keeps its seat ticket and reconnects straight to the GameRoom. The owner asked for the check on connect: `GameRoom.onConnect` now reads standing before sending anything and closes with `STANDING_CLOSE` (4003); the client goes back to the lobby. The first try awaited for every seat and broke 162 tests that read views straight after a synchronous `connect`; awaiting only for seats with an account cut that to 23, and the harness's `send` now waits for `onConnect`, with a `connected()` helper for the rest. Caching standing was discussed: the recommendation was columns on `accounts` kept in the sanction batches rather than a TTL cache (which would delay bans), filed as #669.
+
+### 2026-12-09: #659 follow-up: cheaper standing reads, reconnect fix, a ban drops a vote
+
+- The owner asked whether standing reads (every join, resume, vote and game reconnect) would make D1 expensive. They don't, much: D1 bills rows read, and the read was already an index seek on the account's own rows. The real cost was a D1 round trip on each of those paths, and on the game socket that await had caused the reconnect bug the first review missed (messages sent while `onConnect` waited on D1 reached `onMessage` with no seat and were dropped).
+- Done: (1) standing reads only the sanctions in force (`IN_FORCE`, partial index `sanctions_in_force`, migration 0013; a test checks the query plan, since SQLite uses a partial index only when the query repeats its WHERE term for term); (2) the Matchmaker reads the session's account and its standing in one `batch` (one round trip instead of three); (3) push instead of poll on the game socket: `enforceLive` flags the current ship (`GameRoom.checkStanding`) for a warning or site ban, and only a flagged connect reads D1, after `setState` and the view, so the opening burst is handled.
+- Owner decision: a game or site ban drops a vote already cast (`Matchmaker.dropVote`, from `enforceLive` on every lobby), including from a closed round still being counted. The test for that case was checked to fail with the fix removed.
+- Tradeoffs: if the ship can't be flagged, a warned player isn't refused on the game socket until their next lobby join (`enforceLive` answers false, so staff can retry); a flagged warned player sees the view for a moment before the close. Not done: folding the site-ban check into the auth middleware's session read (it only runs on mutating routes).
+
+### 2026-12-09: #659 wrap-up
+
+An inline review of the finished #659 diff found no correctness bugs or leaks. It noted tradeoffs and did not change them: a flagged socket is live for one D1 round trip, a D1 failure lets requests through, every signed-in mutating /api request does one more read, and there is a narrow race between a vote and a ban. It also found an ordering risk: no client acknowledges a warning until #661, so #660 (which issues sanctions) should not ship before it. `verify` failed only on a lint error in `tools/src/play/shipTop.ts`, from another commit; the owner said it is fixed on the remote. Typecheck passed, the tests passed, and `build` passed. The wrap-up also fixed a stale line in `implemented-rules.md` (quarantine now has a sender).

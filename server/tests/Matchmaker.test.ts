@@ -1,7 +1,9 @@
 import { type CharacterId, PRESELECTION, TOO_MANY_SOCKETS_CLOSE, type MatchmakerServerMessage, type Setup, type SetupKnobs, STANDARD_KNOBS, STANDARD_SETUP_ID } from "@mush2/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
+import { SanctionStore } from "../src/sanctionStore.ts";
 import { SetupStore } from "../src/setupStore.ts";
+import { issueTicket } from "../src/staffStore.ts";
 import type { JoinResult, SeatAccount, ShipStatus } from "../src/GameRoom.ts";
 import { FakeConnection, FakeServer, FakeStorage } from "../src/testing/fakes.ts";
 import { migratedDatabase } from "./sqliteD1.ts";
@@ -463,6 +465,94 @@ describe("Matchmaker join cooldown (#627)", () => {
   });
 });
 
+describe("Matchmaker sanctions (#659)", () => {
+  const resume = (c: Conn) => mm.onMessage(c as never, JSON.stringify({ type: "resume" }));
+  const vote = (c: Conn) => mm.onMessage(c as never, JSON.stringify({ type: "vote", setupId: STANDARD_SETUP_ID }));
+  const sanctions = () => new SanctionStore(env.DB as SqlDatabase);
+
+  /** Sanctions the account named `name` (made the first time); returns its id and the sanction's. */
+  async function sanction(name: string, kind: "site_ban" | "game_ban" | "warning", durationMs: number | null = null): Promise<{ accountId: string; id: number }> {
+    const { accountId } = await signIn(name);
+    const mod = (await signIn("Mod")).accountId;
+    const res = await sanctions().issueSanction(issueTicket(mod, "sanction", Date.now()), { accountId, kind, ruleCode: "people", ...(kind !== "warning" && { durationMs }) });
+    if (!res.ok) throw new Error(res.reason);
+    return { accountId, id: res.sanction.id };
+  }
+
+  /** Puts the account aboard a running ship, as if it had boarded before the sanction. */
+  async function aboard(accountId: string, name: string): Promise<void> {
+    ships.set("current", { crew: [{ name, character: "chun", accountId }], closed: true });
+    await store.boardShip(accountId, "current", Date.now());
+  }
+
+  it("refuses a site-banned account boarding, resuming and voting, and frees the socket", async () => {
+    const { accountId } = await sanction("Ann", "site_ban");
+    await aboard(accountId, "Ann");
+    const a = await connectAs("Ann");
+    await queue(a, "Ann", "hua");
+    expect(msgs(a).at(-1)).toEqual({ type: "error", message: "site_banned" });
+    expect(a.state?.joined).toBe(false);
+    await resume(a);
+    expect(msgs(a).at(-1)).toEqual({ type: "error", message: "site_banned" });
+    await vote(a);
+    expect(msgs(a).at(-1)).toEqual({ type: "voteRefused", reason: "site_banned" });
+    expect(matched(a)).toBeUndefined();
+    expect(ships.get("current")!.resumed).toBeUndefined();
+    expect(ships.size).toBe(1);
+  });
+
+  it("refuses a game-banned account a new ship and voting, but lets it resume the ship it is aboard", async () => {
+    const { accountId } = await sanction("Ann", "game_ban", 24 * 3_600_000);
+    const a = await connectAs("Ann");
+    await queue(a, "Ann", "hua");
+    expect(msgs(a).at(-1)).toEqual({ type: "error", message: "game_banned" });
+    expect(ships.size).toBe(0);
+    await vote(a);
+    expect(msgs(a).at(-1)).toEqual({ type: "voteRefused", reason: "game_banned" });
+    await aboard(accountId, "Ann");
+    await resume(a);
+    expect(matched(a)?.roomId).toBe("current");
+    // A queue from a lobby that didn't know it was aboard resumes too.
+    const b = await connectAs("Ann");
+    await queue(b, "Ann", "hua");
+    expect(matched(b)?.roomId).toBe("current");
+  });
+
+  it("doesn't refuse single player to a banned account", async () => {
+    await sanction("Ann", "site_ban");
+    await sanction("Bo", "game_ban");
+    for (const name of ["Ann", "Bo"]) {
+      const c = await connectAs(name);
+      await mm.onMessage(c as never, JSON.stringify({ type: "singlePlayer", name, character: "ian" }));
+      expect(matched(c)).toBeDefined();
+    }
+  });
+
+  it("refuses boarding and resuming until a warning is acknowledged, but not voting", async () => {
+    const { accountId, id } = await sanction("Ann", "warning");
+    await aboard(accountId, "Ann");
+    const a = await connectAs("Ann");
+    await resume(a);
+    expect(msgs(a).at(-1)).toEqual({ type: "error", message: "warning_unacknowledged" });
+    await queue(a, "Ann", "hua");
+    expect(msgs(a).at(-1)).toEqual({ type: "error", message: "warning_unacknowledged" });
+    await vote(a);
+    expect(last(a, "voteRefused")).toBeUndefined();
+    expect(await sanctions().acknowledgeWarning(accountId, id, Date.now())).toBe(true);
+    await resume(a);
+    expect(matched(a)?.roomId).toBe("current");
+  });
+
+  it("lets an account board again once its ban is revoked", async () => {
+    const { id } = await sanction("Ann", "game_ban");
+    const mod = (await signIn("Other")).accountId;
+    expect(await sanctions().revokeSanction(issueTicket(mod, "sanction", Date.now()), id, null)).toBe("revoked");
+    const a = await connectAs("Ann");
+    await queue(a, "Ann", "hua");
+    expect(matched(a)).toBeDefined();
+  });
+});
+
 describe("Matchmaker accounts (#285)", () => {
   it("refuses multiplayer without an account, and takes the account's name over the one sent", async () => {
     const guest = await connectAs(null);
@@ -828,6 +918,46 @@ describe("Matchmaker vote round (#236)", () => {
     expect(last(again, "myVote")).toEqual({ type: "myVote", setupId: y.id });
     const [late] = await board(1, SEATS + 1);
     expect(roomOf(late!).setup).toEqual(x);
+  });
+
+  it("drops a banned account's vote at once (#659): the totals, its own vote and storage, and twice is harmless", async () => {
+    const x = await post();
+    const watcher = await connectAs(null);
+    const a = await connectAs("Ana");
+    await vote(a, x.id);
+    await vote(await connectAs("Bo"), x.id);
+    const { accountId } = await signIn("Ana");
+    await mm.dropVote(accountId);
+    expect(last(watcher, "votes")!.counts).toEqual({ [x.id]: 1 });
+    expect(last(a, "myVote")).toEqual({ type: "myVote", setupId: null });
+    expect(await storage.get(`vote:${accountId}`)).toBeUndefined();
+    const sent = watcher.sent.length;
+    await mm.dropVote(accountId);
+    expect(watcher.sent.length).toBe(sent);
+  });
+
+  it("drops a banned account's vote from a closed round still being counted (#659)", async () => {
+    const x = await post();
+    await vote(await connectAs("V1"), x.id);
+    const { accountId } = await signIn("V1");
+    const ballot = SetupStore.prototype.ballot;
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    vi.spyOn(SetupStore.prototype, "ballot");
+    let counting = false;
+    vi.mocked(SetupStore.prototype.ballot).mockImplementationOnce(async function (this: SetupStore, ids) {
+      counting = true;
+      await held;
+      return ballot.call(this, ids);
+    });
+    const boarding = board(SEATS, 1);
+    await vi.waitFor(() => expect(counting).toBe(true));
+    await mm.dropVote(accountId);
+    release();
+    const [a] = await boarding;
+    // The round had only that vote: the next ship gets the standard setup, and nothing carries over.
+    expect(last(a!, "votes")).toEqual({ type: "votes", counts: {}, closesAt: null, nextSetupId: STANDARD_SETUP_ID });
+    expect(await storage.get(`vote:${accountId}`)).toBeUndefined();
   });
 
   it("carries the votes over and launches the standard setup when the store can't be read at the close", async () => {
