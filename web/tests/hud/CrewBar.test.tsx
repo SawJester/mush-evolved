@@ -67,9 +67,9 @@ describe("CrewBar", () => {
       />,
     );
     const icons = [...out.matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
-    // A human's anonymous living alpha Mush is the unknown crew member (#576), not an icon.
-    expect(icons).toEqual([CREW_ICONS.alive, CREW_ICONS.cryo, CREW_ICONS.dead, CREW_ICONS.deadMush]);
-    expect(out.match(/crew-unknown/g)).toHaveLength(1);
+    // A human's anonymous living alpha Mush keeps the Mush icon in the bar; the unknown crew member is popover-only.
+    expect(icons).toEqual([CREW_ICONS.alive, CREW_ICONS.mush, CREW_ICONS.cryo, CREW_ICONS.dead, CREW_ICONS.deadMush]);
+    expect(out).not.toContain("unknown-figure");
     expect(out).toContain('aria-label="crew.label:crew.count.alive:1, crew.count.mush:1, crew.count.cryo:1, crew.count.dead:1, and crew.count.deadMush:1"');
   });
 

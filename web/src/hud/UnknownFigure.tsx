@@ -1,6 +1,6 @@
-// The unknown crew member (#576): a body shown without saying who it is, as a black box with a white question mark
-// (placeholder art, owner 2026-12-09). Used for the anonymous living alpha Mush in the crew bar and the picker's Random card.
-// Sized like the sprite it stands in for: the bar's 7x15 icon, a 32x48 standing sprite, or a portrait.
+// The unknown crew member (#576): a body shown without saying who it is, as a white question mark on a black oval
+// (placeholder art, owner 2026-12-09). Used for the anonymous living alpha Mush in the crew popover and the picker's Random card.
+// Sized like the sprite it stands in for: a 32x48 standing sprite or a portrait.
 
 import type { CSSProperties } from "react";
 

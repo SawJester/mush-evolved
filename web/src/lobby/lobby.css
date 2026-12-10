@@ -360,11 +360,6 @@ body:has(.pod) {
   height: 150px;
   border-radius: 0.15rem;
 }
-/* Random character selection (#576): black oval matching the figure's width/height, fading out at the edges. */
-.pod-picker .unknown-figure,
-.pod-dialog .unknown-figure {
-  background: radial-gradient(ellipse closest-side, #000 0%, #000 45%, transparent 100%);
-}
 .pod-detail-skills-column {
   flex: 1;
   min-width: 0;

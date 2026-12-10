@@ -25,13 +25,14 @@
   left: 4px;
   bottom: 10px;
 }
-/* The unknown crew member (hud/UnknownFigure.tsx, #576): placeholder art, a black box with a white question mark. */
-.unknown-figure {
+/* The unknown crew member (hud/UnknownFigure.tsx, #576): placeholder art, a white question mark on a black oval that
+   fills the figure's width and height and fades out at the edges. The doubled class outranks `.crew-card .crew-figure`. */
+.unknown-figure.unknown-figure {
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  background: #000;
+  background: radial-gradient(ellipse closest-side, #000 0%, #000 45%, transparent 100%);
   color: #fff;
   font-weight: bold;
   line-height: 1;

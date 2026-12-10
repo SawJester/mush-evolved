@@ -3,7 +3,7 @@
 // (all of them with names for Mush; the anonymous living alpha Mush count for humans), the empty seats as cryo sleepers
 // (with, during pre-selection, the bodies whose player left, #529), the dead, then the dead Mush (all of them for everyone).
 // Who is Mush comes from the view's `mush` flag (sent to Mush for all Mush, and to everyone for dead Mush) plus
-// `livingAlphaMush` for a human's anonymous living Mush count, drawn as the unknown crew member (#576).
+// `livingAlphaMush` for a human's anonymous living Mush count: Mush icons in the bar, unknown crew members (#576) in the popover.
 // Hover, focus or tap opens a popover with each group's count and who is in it: each member's standing sprite with
 // their given name underneath (for a human, the living section lists all living crewmates and the Mush section shows one
 // unknown crew member per living alpha Mush, without names).
@@ -29,7 +29,7 @@ export interface CrewProps {
   seats: number;
   /** Before the Mush are chosen, unclaimed bodies (#529) show as cryo; after, as the living they are. */
   preselection: boolean;
-  /** Living alpha Mush aboard: shown to humans as unknown crew members (#576) in the bar and the popover. */
+  /** Living alpha Mush aboard: shown to humans as anonymous Mush icons in the bar and unknown crew members (#576) in the popover. */
   livingAlphaMush?: number;
 }
 
@@ -82,15 +82,7 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
             <span className="crew-button-count">{living}</span>
           </>
         ) : (
-          barShown.map((g) =>
-            Array.from({ length: barCount(g) }, (_, i) =>
-              g === "mush" && humanMush > 0 ? (
-                <UnknownFigure key={`${g}${i}`} className="crew-unknown" width={7} height={15} />
-              ) : (
-                <img key={`${g}${i}`} src={CREW_ICONS[g]} alt="" width={7} height={15} />
-              ),
-            ),
-          )
+          barShown.map((g) => Array.from({ length: barCount(g) }, (_, i) => <img key={`${g}${i}`} src={CREW_ICONS[g]} alt="" width={7} height={15} />))
         )}
       </Popover.Trigger>
       <Popover.Portal>
