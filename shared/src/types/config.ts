@@ -962,7 +962,7 @@ export interface GameConfig {
   // `bonusAp` more AP; the AP cap is multiplied by `maxApMultiplier`.
   lethargy: { cyclesLying: number; bonusAp: number; maxApMultiplier: number };
   // Alert bar (reports.ts `shipCrises`, owner 2026-12-08): low oxygen at `lowOxygen` or less, low hull at `lowHull` or
-  // less, famine with `famineHungry` or more living humans hungry.
+  // less, famine with `famineHungry` or more living players hungry (Mush counted as if human).
   alerts: { lowOxygen: number; lowHull: number; famineHungry: number };
   // Skill Panic (owner, 2026-12-08): `bonusAp` AP and `bonusMp` MP more at a cycle change's refill while the ship-wide
   // alert bar (reports.ts `shipAlertTotal`) holds `minAlerts` or more alerts.

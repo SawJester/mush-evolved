@@ -11,7 +11,7 @@ import { GRAVITY_SIMULATOR, gravityAlert } from "./gravity.ts";
 import { findPlayer } from "./helpers.ts";
 import { isLostPlace } from "./patrol.ts";
 import { projectActive } from "./projects.ts";
-import { isHungry } from "./statuses.ts";
+import { wouldBeHungry } from "./statuses.ts";
 import type { DoorId, Equipment, GameState, Report, RoomId } from "./types.ts";
 
 /** Who reported a problem: a crew member, or the detector that covers its kind. */
@@ -41,7 +41,7 @@ export interface Alerts {
   lowOxygen: boolean;
   /** Hull at `alerts.lowHull` or below (owner, 2026-12-08). Ship-wide. */
   lowHull: boolean;
-  /** `alerts.famineHungry` or more living humans hungry (owner, 2026-12-08). Ship-wide; never who, nor how many. */
+  /** `alerts.famineHungry` or more living players hungry, Mush counted as if human (owner, 2026-12-08; Mush 2026-12-11). Ship-wide; never who, nor how many. */
   famine: boolean;
 }
 
@@ -110,8 +110,8 @@ export function forgetReports(state: GameState, problem: { room: RoomId } | { eq
   );
 }
 
-/** Every living player hungry (`isHungry`: humans only). */
-const hungryCount = (state: Readonly<GameState>): number => state.players.filter((p) => p.alive && isHungry(state, p)).length;
+/** Every living player hungry, Mush included as if they were human (`wouldBeHungry`). */
+const hungryCount = (state: Readonly<GameState>): number => state.players.filter((p) => p.alive && wouldBeHungry(state, p)).length;
 
 /** The ship-wide alerts that are on or off (owner, 2026-12-08): low oxygen, low hull and famine. */
 export function shipCrises(state: Readonly<GameState>): Pick<Alerts, "lowOxygen" | "lowHull" | "famine"> {
