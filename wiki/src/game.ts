@@ -1,0 +1,103 @@
+// The game data the generated pages show (#679): characters and human skills, read from `shared` (the same tables the
+// rules use) and named with the game's own translations (`web/src/locales`), so no fact or term on these pages is
+// typed by hand. Only what a player can know before a game starts is read here: nothing seeded per game, nothing
+// hidden in play.
+
+import {
+  CHARACTERS,
+  CHARACTER_SKILLS,
+  DEFAULT_CONFIG,
+  SKILLS,
+  WIKI_DEFAULT_LANGUAGE,
+  wikiLanguage,
+  type CharacterId,
+  type SkillId,
+} from "@mush2/shared";
+import namesEn from "@mush2/shared/src/locales/names.en.json";
+import namesEs from "@mush2/shared/src/locales/names.es.json";
+import namesFr from "@mush2/shared/src/locales/names.fr.json";
+import en from "../../web/src/locales/en.json";
+import es from "../../web/src/locales/es.json";
+import fr from "../../web/src/locales/fr.json";
+
+/**
+ * Each language's catalog as the game builds it (`withNames` in web/src/i18n/index.ts): shared's names merged over
+ * the UI strings, `rooms`, `equipment` and `items` whole, and `skills.names`. Skill names live only in shared.
+ */
+const withNames = <T extends { skills: object }, N extends { skills: object }>(ui: T, names: N) => ({
+  ...ui,
+  ...names,
+  skills: { ...ui.skills, ...names.skills },
+});
+const LOCALES: Record<string, unknown> = { en: withNames(en, namesEn), fr: withNames(fr, namesFr), es: withNames(es, namesEs) };
+
+/**
+ * The game's string at a dotted key (`skills.names.pilot`) in a language, falling back to English as the game does,
+ * or undefined when neither has it.
+ */
+export function gameText(lang: string, key: string): string | undefined {
+  const lookup = (locale: unknown) => {
+    let node = locale;
+    for (const part of key.split(".")) node = node && typeof node === "object" ? (node as Record<string, unknown>)[part] : undefined;
+    return typeof node === "string" && node !== "" ? node : undefined;
+  };
+  return lookup(LOCALES[wikiLanguage(lang)]) ?? lookup(LOCALES[WIKI_DEFAULT_LANGUAGE]);
+}
+
+/** The character picker's names for the three difficulty levels (`CharacterPicker.tsx`). */
+const LEVEL = { 1: "easy", 2: "medium", 3: "hard" } as const;
+
+export type Character = (typeof CHARACTERS)[number];
+
+export const characters: readonly Character[] = CHARACTERS;
+
+export const skills: readonly SkillId[] = SKILLS;
+
+export function character(id: string): Character | undefined {
+  return CHARACTERS.find((c) => c.id === id);
+}
+
+export function skillName(lang: string, id: string): string {
+  return gameText(lang, `skills.names.${id}`) ?? id;
+}
+
+export function skillDescription(lang: string, id: string): string | undefined {
+  return gameText(lang, `skills.desc.${id}`);
+}
+
+/** A skill's effects, one line each, as the skill picker lists them. */
+export function skillEffects(lang: string, id: string): string[] {
+  return (gameText(lang, `skills.effects.${id}`) ?? "").split("\n").filter(Boolean);
+}
+
+export function profession(lang: string, id: CharacterId): string | undefined {
+  return gameText(lang, `characters.profession.${id}`);
+}
+
+export function difficultyLabel(lang: string, c: Character): string {
+  const level = gameText(lang, `lobby.difficulty.${LEVEL[c.difficulty]}`) ?? LEVEL[c.difficulty];
+  return gameText(lang, "lobby.difficultyLabel")?.replace("{{level}}", level) ?? level;
+}
+
+/** The skills a character picks from, in the order the game lists them. */
+export function characterSkills(id: CharacterId): readonly SkillId[] {
+  return CHARACTER_SKILLS[id];
+}
+
+/** The characters whose list holds a skill. Books can teach a skill to anyone; this is only the starting lists. */
+export function skillCharacters(skill: SkillId): Character[] {
+  return CHARACTERS.filter((c) => CHARACTER_SKILLS[c.id].includes(skill));
+}
+
+/** A character's traits: the starting modifiers fixed to that character in the default config. */
+export function characterTraits(id: CharacterId): readonly string[] {
+  return (DEFAULT_CONFIG.characterModifiers as Partial<Record<CharacterId, readonly string[]>>)[id] ?? [];
+}
+
+export function traitName(lang: string, id: string): string {
+  return gameText(lang, `status.${id}`) ?? id;
+}
+
+export function traitDescription(lang: string, id: string): string | undefined {
+  return gameText(lang, `status.desc.${id}`);
+}

@@ -9,6 +9,8 @@ export default defineConfig({
   // `/wiki/fr/items/blaster/`: the form `wikiUrl` builds and the static build serves without a redirect.
   trailingSlash: "always",
   outDir: "../web/dist/wiki",
+  // Icons as files, not data: URLs repeated in every page, so a browser caches each once.
+  vite: { build: { assetsInlineLimit: 0 } },
   // The bare /wiki/ goes to the English home page; every language, English included, has its own prefix.
   redirects: { "/": "/wiki/en/" },
   integrations: [
@@ -23,6 +25,8 @@ export default defineConfig({
       },
       // No `sidebar`: Starlight generates it from the page folders, so a new page never edits a list.
       components: { Footer: "./src/components/Footer.astro" },
+      // The generated character and skill pages (#679) in the sidebar, listed from `shared`.
+      routeMiddleware: "./src/routeData.ts",
       lastUpdated: false,
     }),
   ],

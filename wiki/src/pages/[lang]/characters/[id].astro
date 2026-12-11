@@ -1,0 +1,81 @@
+---
+// A character's page (#679), generated at build time from `shared` for every language: bust, profession, difficulty,
+// the skills they pick from and their traits (`config.characterModifiers`, fixed per character), then any
+// hand-written prose. Nothing seeded per game.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_LANGUAGES, wikiUrl, type CharacterId } from "@mush2/shared";
+import { bustIcon, skillIcon } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import {
+  character,
+  characterSkills,
+  characterTraits,
+  characters,
+  difficultyLabel,
+  gameText,
+  profession,
+  skillName,
+  traitDescription,
+  traitName,
+} from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.flatMap((lang) => characters.map((c) => ({ params: { lang, id: c.id } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: CharacterId };
+const c = character(id)!;
+const traits = characterTraits(id);
+const skillsHeading = gameText(lang, "lobby.characterSkills")!;
+const traitsHeading = Astro.locals.t("wiki.traits");
+const headings = [
+  { depth: 2, slug: "skills", text: skillsHeading },
+  ...(traits.length > 0 ? [{ depth: 2, slug: "traits", text: traitsHeading }] : []),
+];
+---
+
+<StarlightPage frontmatter={{ title: c.name }} headings={headings}>
+  <div class="wiki-card">
+    <img class="wiki-bust" src={bustIcon(id)} alt="" />
+    <div>
+      {profession(lang, id) && <p>{profession(lang, id)}</p>}
+      <p>{difficultyLabel(lang, c)}</p>
+    </div>
+  </div>
+
+  <h2 id="skills">{skillsHeading}</h2>
+  <ul class="wiki-list">
+    {
+      characterSkills(id).map((skill) => (
+        <li>
+          <img src={skillIcon(skill)} alt="" />
+          <a href={wikiUrl(lang, "skills", skill)}>{skillName(lang, skill)}</a>
+        </li>
+      ))
+    }
+  </ul>
+
+  {
+    traits.length > 0 && (
+      <>
+        <h2 id="traits">{traitsHeading}</h2>
+        <dl>
+          {traits.map((trait) => (
+            <>
+              <dt>{traitName(lang, trait)}</dt>
+              {traitDescription(lang, trait) && (
+                <dd>
+                  <RichText text={traitDescription(lang, trait)!} lang={lang} />
+                </dd>
+              )}
+            </>
+          ))}
+        </dl>
+      </>
+    )
+  }
+
+  <Prose lang={lang} section="characters" id={id} />
+</StarlightPage>

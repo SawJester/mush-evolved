@@ -1,0 +1,57 @@
+---
+// A human skill's page (#679), generated at build time from `shared` for every language: the game's name,
+// description and effect lines, the characters whose list holds it, then any hand-written prose.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { WIKI_LANGUAGES, wikiUrl, type SkillId } from "@mush2/shared";
+import { bustIcon, skillIcon } from "../../../../../web/src/art/assets.ts";
+import "../../../styles/generated.css";
+import Prose from "../../../components/Prose.astro";
+import RichText from "../../../components/RichText.astro";
+import { skillCharacters, skillDescription, skillEffects, skillName, skills } from "../../../game.ts";
+
+export function getStaticPaths() {
+  return WIKI_LANGUAGES.flatMap((lang) => skills.map((id) => ({ params: { lang, id } })));
+}
+
+const { lang, id } = Astro.params as { lang: string; id: SkillId };
+const pickers = skillCharacters(id);
+const pickedByHeading = Astro.locals.t("wiki.pickedBy");
+const headings = pickers.length > 0 ? [{ depth: 2, slug: "picked-by", text: pickedByHeading }] : [];
+---
+
+<StarlightPage frontmatter={{ title: skillName(lang, id) }} headings={headings}>
+  <div class="wiki-card">
+    <img class="wiki-skill-icon" src={skillIcon(id)} alt="" />
+    {skillDescription(lang, id) && <p>{skillDescription(lang, id)}</p>}
+  </div>
+
+  {
+    skillEffects(lang, id).length > 0 && (
+      <ul>
+        {skillEffects(lang, id).map((line) => (
+          <li>
+            <RichText text={line} lang={lang} />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  {
+    pickers.length > 0 && (
+      <>
+        <h2 id="picked-by">{pickedByHeading}</h2>
+        <ul class="wiki-list">
+          {pickers.map((c) => (
+            <li>
+              <img src={bustIcon(c.id)} alt="" />
+              <a href={wikiUrl(lang, "characters", c.id)}>{c.name}</a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
+  <Prose lang={lang} section="skills" id={id} />
+</StarlightPage>

@@ -1,0 +1,30 @@
+---
+// The game's text with its `:token:` emotes drawn as the game draws them (`RichText` in web/src/emotes/Emote.tsx),
+// using the game's own emote list and art, so an icon on a wiki page is the one players see.
+import { tokenize } from "@mush2/shared";
+import { emoteFor } from "../../../web/src/emotes/emotes.ts";
+import { gameText } from "../game.ts";
+
+interface Props {
+  text: string;
+  lang: string;
+}
+const { text, lang } = Astro.props;
+const pieces = tokenize(text, (token) => emoteFor(token) !== undefined);
+const icon = (token: string) => {
+  const emote = emoteFor(token)!;
+  return { src: emote.url, alt: emote.label ?? (emote.nameKey && gameText(lang, emote.nameKey)) ?? token };
+};
+---
+
+{pieces.map((p) => ("token" in p ? <img class="emote" {...icon(p.token)} /> : p.text))}
+
+<style>
+  .emote {
+    display: inline;
+    height: 1.2em;
+    width: auto;
+    vertical-align: -0.2em;
+    image-rendering: pixelated;
+  }
+</style>
