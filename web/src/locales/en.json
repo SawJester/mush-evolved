@@ -83,7 +83,7 @@
     "alertsNone": "No fires or breakdowns reported",
     "info": {
       "oxygen": {
-        "gain": "<b>Gained:</b> ripe, healthy, watered plants each day, expeditions, and oxygen capsules put back in a tank.",
+        "gain": "<b>Gained:</b> ripe, healthy, watered plants in the Hydroponic Garden each day, expeditions, and oxygen capsules put back in a tank.",
         "loss": "<b>Lost:</b> burned every cycle, leaked by each broken oxygen tank, and taken out of a tank as capsules.",
         "zero": "<b>At 0:</b> a random crew member suffocates at every cycle change."
       },
@@ -517,7 +517,7 @@
     },
     "garden": {
       "name": "Gardening points",
-      "desc": "Gardening points give you free actions in the hydroponic garden."
+      "desc": "Gardening points give you free botany actions on any plant."
     },
     "core": {
       "name": "Nexus points",
@@ -2054,6 +2054,8 @@
     "sickDesc": "This plant is sick: it makes neither fruit nor oxygen until it is treated. Untreated, it dies when the count runs out.",
     "sickCyclesLeft_one": "Sick: dies in {{count}} cycle",
     "sickCyclesLeft_other": "Sick: dies in {{count}} cycles",
+    "noOxygen": "No oxygen",
+    "noOxygenDesc": "This plant must be in the Hydroponic Garden to produce oxygen.",
     "label": "Item attributes",
     "heavy": "Heavy",
     "customized": "Customized",

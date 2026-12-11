@@ -616,7 +616,7 @@ export interface GameConfig {
     graft: GraftConfig; // Graft and its hybrids (actions/graft.ts, fruits.ts, #438).
     oxygenPerPlant: number; // Oxygen each producing plant gives at day start.
     diseaseDeathCycles: number; // Cycle changes a sick plant survives untreated; at the next one it dies.
-    gardenRoom: RoomId; // Garden points pay for an action only on a plant here.
+    gardenRoom: RoomId; // Only plants here produce oxygen (and benefit from garden projects and fire protection).
     pointsPerDay: number; // Garden points the Botanist gains at each day start.
     capPoints: number; // Garden points held at most.
   };

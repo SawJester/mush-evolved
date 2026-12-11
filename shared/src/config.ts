@@ -352,12 +352,13 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
     bite: { accuracy: 0.75, damage: 2, hitWeight: 90, hitRabiesChance: 0.5, critWeight: 2, critDamageBonus: 2, missWeight: 90, fumbleWeight: 2, fumbleSelfDamage: 1 },
   },
   escape: { meleeSuccessFactor: 0.75 },
-  // Owner, 2026-10-22 (docs/scratchpad/archive/botany-plan.md, Pass 1): water 1 AP, treat 2, sow 2, the original's 15% dirt.
-  // Bananas take 36 cycles (the original's genTreeList). Plants fall sick only from the plant disease incident. +1 oxygen per producing
-  // plant per day (eMush). The Botanist gains 2 garden points a day, holds 4, spent only on a plant in the garden.
+  // Owner, 2026-10-22 (docs/scratchpad/archive/botany-plan.md, Pass 1); updated 2026-12-09 (#677): water 1 AP, treat 1, sow 2,
+  // the original's 15% dirt. Bananas take 36 cycles (the original's genTreeList). Plants fall sick only from the plant disease
+  // incident. +1 oxygen per producing plant in the Hydroponic Garden per day. The Botanist gains 2 garden points a day, holds 4,
+  // spent on a botany action on any plant.
   botany: {
     water: { cost: { ap: 1 } },
-    treat: { cost: { ap: 2 }, injuryChance: 0.01 },
+    treat: { cost: { ap: 1 }, injuryChance: 0.01 },
     sow: { cost: { ap: 2 } },
     dirtyChance: 0.15,
     growCycles: { fruit_banana: 36 },

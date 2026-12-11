@@ -297,13 +297,14 @@ Replaces eMush's independent per-trait rolls with a balanced per-species budget:
 
 Instead of swapping a plant for the fruit's species as in eMush, **Graft** creates a **hybrid** of the two alien species:
 
-- **Cost & risk:** **2 AP** (or 1 Garden point in the Hydroponic Garden), Botanist-only, **30% dirty chance**. On failure, both the fruit and the plant are destroyed (the empty pot remains).
+- **Cost & risk:** **2 AP** (or 1 Garden point), Botanist-only, **30% dirty chance**. On failure, both the fruit and the plant are destroyed (the empty pot remains).
 - **Hybrid stats:** one fixed hybrid per unordered pair of the 12 alien species per ship (66 possible), drawn at launch from both parents (AP, morale, and HP each taken from one parent at random; each parent buff and disease kept at 50%, up to 3 each) and fitted to a **4–9 point value budget**.
 - **Grow time & Green Thumb:** 4 cycles per point, capped at **32 cycles**. **Green Thumb** grafts start at **25%** of their grow time.
 - **Limits & secrecy:** a pair that cannot fit the budget has no graft; bananas and hybrids cannot be grafted. A hybrid's effects stay unknown to everyone until first grafted (then visible to fruit-lore holders only).
 
 | Impact | Mechanic | Difference in Mush: Evolved |
 | :--- | :--- | :--- |
+| 🟡 | **Garden-Only Oxygen & Plant Care** | Producing plants add **+1 oxygen** only in the **Hydroponic Garden** (floor or carried there; plants elsewhere still bear fruit and show a **No oxygen** status). **Treat** costs **1 AP** (down from 2 AP in eMush), and **Garden points** pay for Water, Treat, Sow, and Graft on a plant anywhere. |
 | 🟡 | **Plant Disease Cooldown** | Same incident as eMush, but it can strike **at most once every 8 cycles**. |
 | 🟡 | **Hydroponics Terminal** | New equipment in the **Hydroponic Garden** (not in eMush): starts **broken** at launch; while working, protects plants in the Garden from fire; can break, be sabotaged, and be repaired (12%). |
 | 🟡 | **Spacesuits Starting Location** | The **6 spacesuits** start in the **Icarus Bay** (instead of the ship-wide random pool). |

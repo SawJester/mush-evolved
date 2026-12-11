@@ -7,10 +7,10 @@ import type { GameState, ItemState, PlayerState } from "../types.ts";
 export type TreatActionData = { type: "treat"; item: string };
 
 /**
- * Treat a plant (owner, 2026-10-22): 2 AP, or a garden point in the garden; it is no longer sick. Sickness is hidden,
- * so the Botanist role (who sees it) is offered only sick plants, and everyone else every plant: on a healthy one it
- * does nothing, with the same price, outcome and log line. Nothing here may depend on sickness for anyone else.
- * Treating an unowned plant, sick or not, makes you its owner (owner, 2026-12-03).
+ * Treat a plant (owner, 2026-10-22; 1 AP and garden points anywhere 2026-12-09): 1 AP, or a garden point; it is no
+ * longer sick. Sickness is hidden, so the Botanist role (who sees it) is offered only sick plants, and everyone else
+ * every plant: on a healthy one it does nothing, with the same price, outcome and log line. Nothing here may depend
+ * on sickness for anyone else. Treating an unowned plant, sick or not, makes you its owner (owner, 2026-12-03).
  */
 export class TreatAction extends Action<TreatActionData> {
   constructor() {
@@ -29,7 +29,7 @@ export class TreatAction extends Action<TreatActionData> {
 
   override getCost(state: Readonly<GameState>, player: Readonly<PlayerState>, target: TreatActionData): ActionCost {
     const pot = state.items.find((i) => i.id === target.item);
-    return paidWithGardenPoint(state, player, pot) ? { ap: 0, mp: 0, paidBy: "garden" } : { ap: state.config.botany.treat.cost.ap, mp: 0 };
+    return paidWithGardenPoint(player, pot) ? { ap: 0, mp: 0, paidBy: "garden" } : { ap: state.config.botany.treat.cost.ap, mp: 0 };
   }
 
   override dirtChance(state: Readonly<GameState>): number {

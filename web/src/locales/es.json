@@ -86,7 +86,7 @@
     "alertsNone": "No se ha informado de incendios ni averías",
     "info": {
       "oxygen": {
-        "gain": "<b>Se gana:</b> cada día con las plantas maduras, sanas y regadas, en las expediciones y devolviendo cápsulas de oxígeno a un depósito.",
+        "gain": "<b>Se gana:</b> cada día con las plantas maduras, sanas y regadas del Centro hidropónico, en las expediciones y devolviendo cápsulas de oxígeno a un depósito.",
         "loss": "<b>Se pierde:</b> una parte se consume cada ciclo, cada depósito de oxígeno roto tiene fugas, y al sacar cápsulas de un depósito.",
         "zero": "<b>A 0:</b> un tripulante al azar se asfixia en cada cambio de ciclo."
       },
@@ -533,7 +533,7 @@
     },
     "garden": {
       "name": "Puntos de Jardinería",
-      "desc": "Los puntos de Jardinería te dan acciones gratuitas en el jardín hidropónico."
+      "desc": "Los puntos de Jardinería te dan acciones de botánica gratuitas en cualquier planta."
     },
     "core": {
       "name": "Puntos de Nexus",
@@ -2088,6 +2088,8 @@
     "sickCyclesLeft_one": "Enferma: muere en {{count}} ciclo",
     "sickCyclesLeft_many": "Enferma: muere en {{count}} ciclos",
     "sickCyclesLeft_other": "Enferma: muere en {{count}} ciclos",
+    "noOxygen": "Sin oxígeno",
+    "noOxygenDesc": "Esta planta debe estar en el Centro hidropónico para producir oxígeno.",
     "label": "Atributos del objeto",
     "heavy": "Pesado",
     "customized": "Personalizado",

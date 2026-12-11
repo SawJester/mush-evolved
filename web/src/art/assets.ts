@@ -557,12 +557,13 @@ export const CHARGES_ICON = uiIcons["charge"]!;
 export const SEEN_ICON = uiIcons["awake"]!;
 /** An item you hid in the room (`actions/hide.ts`, `ItemView.hidden`). */
 export const HIDDEN_ICON = uiIcons["hidden"]!;
-/** A plant's states, the original's plant_* status icons. */
-export const PLANT_ICONS: Readonly<Record<"young" | "thirsty" | "dried" | "sick", string>> = {
+/** A plant's states, the original's plant_* status icons (and o2alert when outside the garden). */
+export const PLANT_ICONS: Readonly<Record<"young" | "thirsty" | "dried" | "sick" | "noOxygen", string>> = {
   young: uiIcons["plant_youngling"]!,
   thirsty: uiIcons["plant_thirsty"]!,
   dried: uiIcons["plant_dry"]!,
   sick: uiIcons["plant_diseased"]!,
+  noOxygen: uiIcons["o2alert"]!,
 };
 /** Contamination, as only Mush see it on humans (the original spore icon). */
 export const CONTAMINATED_ICON = uiIcons["spore"]!;

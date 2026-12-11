@@ -8,9 +8,9 @@ import type { GameState, ItemState, PlayerState } from "../types.ts";
 export type WaterActionData = { type: "water"; item: string };
 
 /**
- * Water a plant (owner, 2026-10-22): 1 AP, or a garden point in the garden, on one thirsty or dried plant you can
- * reach. It is healthy again. Thirst is public, so refusing a plant that isn't thirsty leaks nothing. Public room log.
- * Watering an unowned plant makes you its owner (owner, 2026-12-03).
+ * Water a plant (owner, 2026-10-22; garden points anywhere 2026-12-09): 1 AP, or a garden point, on one thirsty or
+ * dried plant you can reach. It is healthy again. Thirst is public, so refusing a plant that isn't thirsty leaks
+ * nothing. Public room log. Watering an unowned plant makes you its owner (owner, 2026-12-03).
  */
 export class WaterAction extends Action<WaterActionData> {
   constructor() {
@@ -29,7 +29,7 @@ export class WaterAction extends Action<WaterActionData> {
 
   override getCost(state: Readonly<GameState>, player: Readonly<PlayerState>, target: WaterActionData): ActionCost {
     const pot = state.items.find((i) => i.id === target.item);
-    return paidWithGardenPoint(state, player, pot) ? { ap: 0, mp: 0, paidBy: "garden" } : { ap: state.config.botany.water.cost.ap, mp: 0 };
+    return paidWithGardenPoint(player, pot) ? { ap: 0, mp: 0, paidBy: "garden" } : { ap: state.config.botany.water.cost.ap, mp: 0 };
   }
 
   override dirtChance(state: Readonly<GameState>): number {

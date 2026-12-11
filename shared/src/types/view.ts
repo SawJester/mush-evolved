@@ -69,10 +69,11 @@ export interface ItemView {
   /** For perishable food that has spoiled (spoilage.ts). Sent to living Chefs only. */
   spoil?: SpoilStage;
   /**
-   * For a planted hydropot. `sick` and `cyclesLeft` (cycle changes before a sick plant dies untreated: it dies at the
+   * For a planted hydropot. `outsideGarden` is true whenever the plant is not in the Hydroponic Garden (public: it
+   * makes no oxygen there). `sick` and `cyclesLeft` (cycle changes before a sick plant dies untreated: it dies at the
    * one after `cyclesLeft` reaches 1) are there only for the Botanist role; everyone else never gets them.
    */
-  plant?: { species: ItemTypeId; age: number | null; thirst: 0 | 1 | 2; sick?: boolean; cyclesLeft?: number };
+  plant?: { species: ItemTypeId; age: number | null; thirst: 0 | 1 | 2; outsideGarden?: true; sick?: boolean; cyclesLeft?: number };
   /** For a support drone (#411): its name, serial and upgrades, public to whoever can see it. Never its failure counts. */
   drone?: { name: string; serial: number; upgrades: string[] };
   /** For a document (#394): its kind and rows (characters and marks), public to whoever can see it. */
@@ -203,7 +204,7 @@ export interface PublicConfig {
   contactSolAp: number;
   rebelAp: number;
   neronAp: number;
-  /** The garden (`botany.gardenRoom`): where garden points pay, and where bots look for plants and bananas. */
+  /** The garden (`botany.gardenRoom`): where plants produce oxygen, and where bots look for plants and bananas. */
   gardenRoom: RoomId;
   /** Cycles in one day (24 / `cycleHours`), so the client can turn a log or chat entry's global `cycle` into day and cycle-of-day. */
   cyclesPerDay: number;

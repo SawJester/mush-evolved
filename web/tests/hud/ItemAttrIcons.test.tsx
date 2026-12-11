@@ -36,7 +36,7 @@ describe("ItemAttrIcons", () => {
       type: CUSTOMIZED_BLASTER_ITEM,
       broken: true,
       charges: 3,
-      plant: { species: "fruit01", age: 1, thirst: 2, sick: true },
+      plant: { species: "fruit01", age: 1, thirst: 2, sick: true, outsideGarden: true },
       spores: 2,
       jelly: 3,
       shield: 4,
@@ -52,6 +52,7 @@ describe("ItemAttrIcons", () => {
       "Young plant",
       "Dried",
       "Sick",
+      "No oxygen",
       "Contamination: 2",
       "Green jelly: breaks in 3 cycles",
       "Shielding: 4",
@@ -71,9 +72,10 @@ describe("ItemAttrIcons", () => {
     const inspectItem = container.querySelector(".inspect-item");
     expect(inspectItem).not.toBeNull();
     expect(inspectItem!.querySelectorAll("ul.status-icons")).toHaveLength(1);
-    // The plant states and jelly, plus broken.
-    expect(inspectItem!.querySelectorAll("button.status-icon")).toHaveLength(4);
+    // The plant states (young, thirsty, no oxygen) and jelly, plus broken.
+    expect(inspectItem!.querySelectorAll("button.status-icon")).toHaveLength(5);
     expect(inspectItem!.querySelector('button.status-icon[aria-label="Broken"]')).not.toBeNull();
+    expect(inspectItem!.querySelector('button.status-icon[aria-label="No oxygen"]')).not.toBeNull();
     // Only the .inspect-item overlay and the carried row's tile have status-icons; broken also stays as text below.
     expect(container.querySelectorAll("ul.status-icons")).toHaveLength(2);
     expect(container.querySelectorAll(".inspect-carried-slot ul.status-icons")).toHaveLength(1);

@@ -32,12 +32,12 @@ function graftable(state: Readonly<GameState>, player: Readonly<PlayerState>, fr
 }
 
 /**
- * Graft (#438, owner 2026-11-21, eMush's rules with this game's hybrids): 2 AP, or a garden point on a plant in the
- * garden; Botanist only. You hold an alien fruit and target a planted alien pot of another species you can reach.
- * There is no roll: it fails when you are dirty or the plant is thirsty, dried or sick. On success the fruit is used up
- * and the plant becomes a young plant of the pair's hybrid (known from then on, in `state.fruits`); a Green Thumb's
- * starts with `graftHeadStart` of its grow time done. On failure the fruit and the plant are lost, leaving an empty
- * pot. A public room line either way.
+ * Graft (#438, owner 2026-11-21, eMush's rules with this game's hybrids; garden points anywhere 2026-12-09): 2 AP, or
+ * a garden point; Botanist only. You hold an alien fruit and target a planted alien pot of another species you can
+ * reach. There is no roll: it fails when you are dirty or the plant is thirsty, dried or sick. On success the fruit is
+ * used up and the plant becomes a young plant of the pair's hybrid (known from then on, in `state.fruits`); a Green
+ * Thumb's starts with `graftHeadStart` of its grow time done. On failure the fruit and the plant are lost, leaving an
+ * empty pot. A public room line either way.
  */
 export class GraftAction extends Action<GraftActionData> {
   constructor() {
@@ -63,7 +63,7 @@ export class GraftAction extends Action<GraftActionData> {
 
   override getCost(state: Readonly<GameState>, player: Readonly<PlayerState>, target: GraftActionData): ActionCost {
     const pot = state.items.find((i) => i.id === target.item);
-    return paidWithGardenPoint(state, player, pot) ? { ap: 0, mp: 0, paidBy: "garden" } : { ap: state.config.botany.graft.cost.ap, mp: 0 };
+    return paidWithGardenPoint(player, pot) ? { ap: 0, mp: 0, paidBy: "garden" } : { ap: state.config.botany.graft.cost.ap, mp: 0 };
   }
 
   override dirtChance(state: Readonly<GameState>): number {

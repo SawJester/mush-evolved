@@ -86,7 +86,7 @@
     "alertsNone": "Aucun incendie ni panne signalé",
     "info": {
       "oxygen": {
-        "gain": "<b>Gagné :</b> chaque jour grâce aux plantes mûres, saines et arrosées, lors des expéditions, et en remettant des capsules d'oxygène dans un réservoir.",
+        "gain": "<b>Gagné :</b> chaque jour grâce aux plantes mûres, saines et arrosées du Jardin Hydroponique, lors des expéditions, et en remettant des capsules d'oxygène dans un réservoir.",
         "loss": "<b>Perdu :</b> une part brûle à chaque cycle, chaque réservoir d'oxygène cassé fuit, et des capsules sont prises dans un réservoir.",
         "zero": "<b>À 0 :</b> un membre d'équipage au hasard suffoque à chaque changement de cycle."
       },
@@ -533,7 +533,7 @@
     },
     "garden": {
       "name": "Points de Jardinage",
-      "desc": "Les points de Jardinage vous donnent des actions gratuites dans le Jardin Hydroponique."
+      "desc": "Les points de Jardinage vous donnent des actions de botanique gratuites sur n'importe quelle plante."
     },
     "core": {
       "name": "Points de Nexus",
@@ -2088,6 +2088,8 @@
     "sickCyclesLeft_one": "Malade : meurt dans {{count}} cycle",
     "sickCyclesLeft_many": "Malade : meurt dans {{count}} cycles",
     "sickCyclesLeft_other": "Malade : meurt dans {{count}} cycles",
+    "noOxygen": "Pas d'oxygène",
+    "noOxygenDesc": "Cette plante doit se trouver dans le Jardin Hydroponique pour produire de l'oxygène.",
     "label": "Attributs de l'objet",
     "heavy": "Lourd",
     "customized": "Customisé",

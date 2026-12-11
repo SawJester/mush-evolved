@@ -112,6 +112,7 @@ const ITEM_MARKS: Record<Exclude<MarkId, "contamination" | "satiety">, { item: P
   young: { item: { type: "tree_pot", plant: { species: "fruit_banana", age: 1, thirst: 0, sick: false } }, shows: (v) => v.plant?.age === 1 },
   thirsty: { item: { type: "tree_pot", plant: { species: "fruit_banana", age: null, thirst: 1, sick: false } }, shows: (v) => v.plant?.thirst === 1 },
   dried: { item: { type: "tree_pot", plant: { species: "fruit_banana", age: null, thirst: 2, sick: false } }, shows: (v) => v.plant?.thirst === 2 },
+  noOxygen: { item: { type: "tree_pot", plant: { species: "fruit_banana", age: null, thirst: 0, sick: false } }, shows: (v) => v.plant?.outsideGarden === true },
   sick: { item: { type: "tree_pot", plant: { species: "fruit_banana", age: null, thirst: 0, sick: true } }, shows: (v) => v.plant?.sick === true },
   spoil: { item: { type: "cooked_ration", spoil: "hazardous" }, shows: (v) => v.spoil === "hazardous" },
   spores: { item: { type: "cooked_ration", spores: 1 }, shows: (v) => v.spores === 1 },

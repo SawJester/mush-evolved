@@ -420,7 +420,11 @@ export async function runSurvival(seed: number, opts: SurvivalOptions): Promise<
     };
     if (changed) {
       closeRow(before);
-      oxygenIn("plants", fresh.filter((e) => e.key === "plantProduced").length * game.config.botany.oxygenPerPlant);
+      oxygenIn(
+        "plants",
+        fresh.filter((e) => (e.key === "plantProduced" || e.key === "namedPlantProduced") && e.room === game.config.botany.gardenRoom).length *
+          game.config.botany.oxygenPerPlant,
+      );
       addInto(row.moraleUp!, morale.up);
       addInto(row.moraleDown!, morale.down);
       addInto(row.hpLost!, hpLost);
