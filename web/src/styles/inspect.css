@@ -418,9 +418,12 @@
 
 /* Equipment sprite: the room's art for it at its own pixel size (`--w`, set by EquipmentSprite), crisp. `--tile` caps
    the width (set on phones to the column's), so a wide sprite never overflows. */
+/* Equipment art: as wide as the column (--tile), but no taller than a character's portrait (--max-h, roughly the
+   .inspect-figure-art height below), keeping the art's aspect ratio (--ar, width / height, set inline). */
 .inspect-sprite-box {
   --tile: 210px;
-  --size: min(var(--tile), var(--w));
+  --max-h: 10.6rem;
+  --size: min(var(--tile), calc(var(--max-h) * var(--ar)));
   margin: 0 auto;
   max-width: 100%;
   width: var(--size);

@@ -7884,3 +7884,9 @@ Reviewed the uncommitted `teardownInMemory` refactor (retire and reclaim now sha
 - Extended `MentionsProvider` (`web/src/hud/mentionsContext.tsx`) with a memoized `crew` list (character, full name, given name, surname, username, alive) so `ChatInput` and `CreateThreadForm` read the game's crew without extra prop drilling or breaking `Thread` memoization.
 - Added pure trigger/filter/insert logic (`web/src/hud/mentionAutocomplete.ts`) and a Base UI `Popover` listbox (`web/src/hud/MentionAutocomplete.tsx`) that mounts nothing until `@` opens a non-empty list, offers `@everyone` in `everyoneChannel` channels for living senders (#639), uses `bustIcon` pixel busts with a dead marker, and keeps `role="combobox"` + `aria-activedescendant` focus in the textarea while preventing `Escape` from bubbling to `useRoomFocus`.
 - Updating `ChatInput`'s textarea to `role="combobox"` required updating four existing tests that queried it by `role="textbox"`. Verified with `npm run verify:web`.
+
+## 2026-12-10: Peek bar broken icon, inspect equipment art scaled to portrait height
+
+- Phone peek bar: a broken door, piece of equipment or item now shows the original's broken icon (alt text "Broken") in the note slot instead of the word; equipment and items didn't show breakage there before at all.
+- Inspect panel: equipment art used to draw at its native width; it now scales up keeping its aspect ratio, as wide as the column but no taller than roughly the character portrait (10.6rem desktop, 9.1rem phone, hard-coded approximations of the skill-slot-based portrait height).
+- Correction: the first try put a `title` on the icon, which the a11y test bans; alt text alone covers it.
