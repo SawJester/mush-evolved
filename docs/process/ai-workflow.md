@@ -7878,3 +7878,9 @@ Reviewed the uncommitted `teardownInMemory` refactor (retire and reclaim now sha
 ### 2026-12-10 — Garden points anywhere, garden-only oxygen, and 1 AP Treat (#677)
 - **Decision (owner, 2026-12-09):** Garden points pay for Water, Treat, Sow, and Graft on a plant anywhere (floor or carried); Treat costs 1 AP (down from 2); producing adult plants still bear fruit anywhere, but add +1 oxygen only in the Hydroponic Garden (floor or carried there); plants outside the garden show a public "No oxygen" status (`o2alert` icon, `ItemView.plant.outsideGarden`).
 - **What worked:** Centralizing the room check in `inGarden(state, pot)` simplified `botanyCycle`, `botanyDay`, `sickenablePlants`, `fire.ts`, and `plantView`. `MARK_VISIBILITY` in `shared/src/visibility.ts` and `shared/tests/visibility.test.ts` caught the new `noOxygen` plant status mark cleanly so visibility pills and wire views stay in sync.
+
+### 2026-12-10 — Mentions `@` autocomplete in chat composers (#638)
+
+- Extended `MentionsProvider` (`web/src/hud/mentionsContext.tsx`) with a memoized `crew` list (character, full name, given name, surname, username, alive) so `ChatInput` and `CreateThreadForm` read the game's crew without extra prop drilling or breaking `Thread` memoization.
+- Added pure trigger/filter/insert logic (`web/src/hud/mentionAutocomplete.ts`) and a Base UI `Popover` listbox (`web/src/hud/MentionAutocomplete.tsx`) that mounts nothing until `@` opens a non-empty list, offers `@everyone` in `everyoneChannel` channels for living senders (#639), uses `bustIcon` pixel busts with a dead marker, and keeps `role="combobox"` + `aria-activedescendant` focus in the textarea while preventing `Escape` from bubbling to `useRoomFocus`.
+- Updating `ChatInput`'s textarea to `role="combobox"` required updating four existing tests that queried it by `role="textbox"`. Verified with `npm run verify:web`.

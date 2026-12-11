@@ -1694,7 +1694,13 @@
       "edit": "Masquer l'aperçu",
       "previewEmpty": "Rien à prévisualiser.",
       "grip": "Faites glisser vers le haut pour agrandir la zone de message",
-      "gripDown": "Faites glisser vers le bas pour agrandir la zone de message"
+      "gripDown": "Faites glisser vers le bas pour agrandir la zone de message",
+      "mentionList": "Suggestions de mention",
+      "mentionEveryone": "Tout le monde",
+      "mentionDead": "Mort",
+      "mentionEntry": "{{name}} ({{username}})",
+      "mentionEntryDead": "{{name}} ({{username}}, mort)",
+      "mentionEntryEveryone": "Tout le monde ({{username}})"
     },
     "tabs": {
       "room": "Journal de la salle",

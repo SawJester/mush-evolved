@@ -1667,7 +1667,13 @@
       "edit": "Hide preview",
       "previewEmpty": "Nothing to preview yet.",
       "grip": "Drag up to enlarge the message box",
-      "gripDown": "Drag down to enlarge the message box"
+      "gripDown": "Drag down to enlarge the message box",
+      "mentionList": "Mention suggestions",
+      "mentionEveryone": "Everyone",
+      "mentionDead": "Dead",
+      "mentionEntry": "{{name}} ({{username}})",
+      "mentionEntryDead": "{{name}} ({{username}}, dead)",
+      "mentionEntryEveryone": "Everyone ({{username}})"
     },
     "tabs": {
       "room": "Room log",

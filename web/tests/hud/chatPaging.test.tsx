@@ -89,7 +89,7 @@ describe("chat page navigation", () => {
     renderThread();
     go("Previous page");
     expect(current()).toBe("2");
-    await user.type(screen.getByRole("textbox"), "hi{Enter}");
+    await user.type(screen.getByRole("combobox"), "hi{Enter}");
     expect(current()).toBe("3");
     expect(viewport()?.scrollTop).toBe(1000);
   });

@@ -203,7 +203,7 @@ describe("composer while reconnecting (#609)", () => {
         <ChatInput enabled placeholder="Say something" onSend={onSend} />
       </GameTransportProvider>,
     );
-    const box = screen.getByRole<HTMLTextAreaElement>("textbox");
+    const box = screen.getByRole<HTMLTextAreaElement>("combobox");
     expect(box.disabled).toBe(false);
     fireEvent.change(box, { target: { value: "hello" } });
     fireEvent.keyDown(box, { key: "Enter" });

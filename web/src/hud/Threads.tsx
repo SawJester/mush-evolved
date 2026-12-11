@@ -12,6 +12,7 @@ import { ThreadRow } from "./ThreadRow.tsx";
 import { featureActivity, lastActivity, threadsTabRows, type Activity } from "./chatTabs.ts";
 import { FeatureRow } from "./FeatureRow.tsx";
 import { CHAT_MIN_HEIGHT, ComposerGrip, insertEmote } from "./ChatInput.tsx";
+import { MentionPopup, useMentionAutocomplete } from "./MentionAutocomplete.tsx";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { useSubmitState, type SubmitFailure, type Submitted } from "../reliableSubmit.ts";
@@ -266,6 +267,13 @@ function NewThreadForm({
   const submit = () => {
     if (name.trim() && !pending) onSubmit();
   };
+  const mention = useMentionAutocomplete({
+    textareaRef: messageRef,
+    text: message,
+    setText: onMessage,
+    enabled: !pending,
+    allowEveryone: true,
+  });
   return (
     <form
       className="thread-create"
@@ -294,8 +302,15 @@ function NewThreadForm({
         <textarea
           ref={messageRef}
           value={message}
-          onChange={(e) => onMessage(e.target.value)}
+          onChange={(e) => {
+            onMessage(e.target.value);
+            mention.syncCaret(e.currentTarget);
+          }}
+          onSelect={(e) => mention.syncCaret(e.currentTarget)}
+          onClick={(e) => mention.syncCaret(e.currentTarget)}
+          onBlur={mention.onBlur}
           onKeyDown={(e) => {
+            if (mention.onKeyDown(e)) return;
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               submit();
@@ -305,7 +320,9 @@ function NewThreadForm({
           maxLength={MAX_CHAT_LENGTH}
           placeholder={t("itrackie.threads.firstPlaceholder")}
           aria-label={t("itrackie.threads.firstLabel")}
+          {...mention.ariaProps}
         />
+        <MentionPopup mention={mention} anchorRef={messageRef} side="bottom" />
         <ComposerGrip height={height} onHeight={setHeight} grow="down" />
       </div>
       <SubmitError failure={failure} />

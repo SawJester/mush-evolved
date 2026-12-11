@@ -1694,7 +1694,13 @@
       "edit": "Ocultar vista previa",
       "previewEmpty": "Nada que previsualizar.",
       "grip": "Arrastra hacia arriba para ampliar el cuadro de mensaje",
-      "gripDown": "Arrastra hacia abajo para ampliar el cuadro de mensaje"
+      "gripDown": "Arrastra hacia abajo para ampliar el cuadro de mensaje",
+      "mentionList": "Sugerencias de mención",
+      "mentionEveryone": "Todos",
+      "mentionDead": "Muerto",
+      "mentionEntry": "{{name}} ({{username}})",
+      "mentionEntryDead": "{{name}} ({{username}}, muerto)",
+      "mentionEntryEveryone": "Todos ({{username}})"
     },
     "tabs": {
       "room": "Registro de la sala",

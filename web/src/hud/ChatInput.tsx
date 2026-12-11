@@ -1,12 +1,13 @@
 import { useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { MAX_CHAT_LENGTH, type ChannelId, type PlayerId } from "@mush2/shared";
+import { MAX_CHAT_LENGTH, everyoneChannel, type ChannelId, type PlayerId } from "@mush2/shared";
 import { createDraftStore, useChatDraft, useChatDrafts } from "../chatDrafts.ts";
 import { useConnected } from "../gameTransportContext.tsx";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { insertEmoteToken } from "../emotes/emotes.ts";
 import { Hint } from "./IconButton.tsx";
 import { Markdown } from "./Markdown.tsx";
+import { MentionPopup, useMentionAutocomplete } from "./MentionAutocomplete.tsx";
 
 const CHAT_MIN_LINES = 3;
 const CHAT_LINE_PX = 18;
@@ -114,6 +115,14 @@ export function ChatInput({
     onSend(text);
   };
   const pickEmote = (token: string) => insertEmote(textareaRef, text, token, setText);
+  const mention = useMentionAutocomplete({
+    textareaRef,
+    text,
+    setText,
+    enabled,
+    allowEveryone: draftKey !== undefined && everyoneChannel(draftKey),
+    resetKey: key,
+  });
   const classes = ["chat-input", "chat-compose"];
   if (previewing) classes.push("chat-previewing");
   if (postAs !== undefined) classes.push("posting-as");
@@ -142,8 +151,15 @@ export function ChatInput({
       <textarea
         ref={textareaRef}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          mention.syncCaret(e.currentTarget);
+        }}
+        onSelect={(e) => mention.syncCaret(e.currentTarget)}
+        onClick={(e) => mention.syncCaret(e.currentTarget)}
+        onBlur={mention.onBlur}
         onKeyDown={(e) => {
+          if (mention.onKeyDown(e)) return;
           // Enter sends; Shift+Enter adds a line. Ignore Enter while an IME is composing.
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
@@ -155,7 +171,9 @@ export function ChatInput({
         placeholder={enabled ? placeholder : (disabledPlaceholder ?? t("itrackie.chatNeedsITrackie"))}
         disabled={!enabled}
         aria-label={t("itrackie.chatMessage")}
+        {...mention.ariaProps}
       />
+      <MentionPopup mention={mention} anchorRef={textareaRef} />
       <div className="chat-side">
         <EmotePicker disabled={!enabled} onPick={pickEmote} returnFocus={textareaRef} triggerClassName="chat-emote-trigger" />
         <button className="chat-send" type="submit" disabled={!canSend || !text.trim()} aria-label={t("itrackie.send")} />

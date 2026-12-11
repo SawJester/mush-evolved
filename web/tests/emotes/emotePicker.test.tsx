@@ -62,7 +62,7 @@ describe("EmotePicker", () => {
     const onSend = vi.fn();
     wrap(<ChatInput enabled placeholder="Say something" onSend={onSend} />);
 
-    const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
+    const textarea = screen.getByRole("combobox") as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: "Need  now" } });
     textarea.setSelectionRange(5, 5);
 
@@ -91,7 +91,7 @@ describe("EmotePicker", () => {
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Points d'action (:pa:)" })));
 
-    const textarea = screen.getByRole("textbox") as HTMLTextAreaElement;
+    const textarea = screen.getByRole("combobox") as HTMLTextAreaElement;
     expect(textarea.value).toBe(":pa:");
   });
 
