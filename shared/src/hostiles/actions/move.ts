@@ -5,7 +5,7 @@ import { isGuardian } from "../../actions/guard.ts";
 import { isDoorBroken } from "../../doors.ts";
 import { logPublic } from "../../log.ts";
 import type { GameState } from "../../types.ts";
-import { hostileWho, type HostileState } from "../hostile.ts";
+import { hostileWho, markVisited, type HostileState } from "../hostile.ts";
 
 export type MoveHostileData = { type: "move"; to: string };
 
@@ -33,6 +33,7 @@ class MoveAction extends HostileAction<MoveHostileData> {
 
   override apply(state: GameState, self: HostileState, data: { to: string }): void {
     const from = self.room;
+    markVisited(self, data.to);
     self.room = data.to;
     self.enteredFrom = from;
     logPublic(state, from, "hostileLeft", { ...hostileWho(self), room: data.to });

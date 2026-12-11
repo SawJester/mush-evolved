@@ -232,7 +232,7 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
         move: { cost: { ap: 1, mp: 0 } },
       },
       // Owner, 2026-12-06: the pirate acts like the intruder but fights with the weapons it holds. Its numbers copy the
-      // intruder's (placeholders) except its HP (owner, 2026-12-09: 10).
+      // intruder's (placeholders) except its HP (owner, 2026-12-09: 10) and its move, 1 MP (owner, 2026-12-11).
       pirate: {
         hp: 10,
         startAp: 8,
@@ -300,7 +300,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
           "Zeta",
         ],
         inventorySlots: 3,
-        move: { cost: { ap: 1, mp: 0 } },
+        // Owner, 2026-12-11: it moves for MP, not AP.
+        move: { cost: { ap: 0, mp: 1 } },
         // Owner, 2026-12-07: always guarding, for players only; Elusive still slips past (actions/guard.ts).
         guards: true,
         // Owner, 2026-12-07: its starting weapon, drawn by weight; the Knife only from day 10 (owner, 2026-12-09).

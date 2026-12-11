@@ -37,7 +37,7 @@ describe("hostile NPCs", () => {
   it("spawns with its kind's stats, apart from the crew", () => {
     const { s, id } = ship();
     const k = base.hostiles.kinds[INTRUDER]!;
-    expect(hostile(s, id)).toEqual({ id, kind: INTRUDER, room: ROOM, hp: k.hp, maxHp: k.hp, ap: k.startAp, maxAp: k.maxAp, mp: k.startMp, maxMp: k.maxMp });
+    expect(hostile(s, id)).toEqual({ id, kind: INTRUDER, room: ROOM, hp: k.hp, maxHp: k.hp, ap: k.startAp, maxAp: k.maxAp, mp: k.startMp, maxMp: k.maxMp, visited: [ROOM] });
     expect(id).toBe("hostile:1");
     expect(spawnHostile(s, INTRUDER, ROOM).id).toBe("hostile:2");
     expect(s.players.some((p) => p.id === id)).toBe(false);
@@ -130,6 +130,53 @@ describe("hostile NPCs", () => {
     expect(base.rooms[ROOM]).toContain(hostile(next, id)!.room);
     expect(hostile(next, id)!.ap).toBe(Math.min(k.maxAp, k.startAp + k.apPerCycle) - k.move.cost.ap);
     expect(hostile(next, id)!.mp).toBe(Math.min(k.maxMp, k.startMp + k.mpPerCycle));
+  });
+
+  describe("a random move prefers a room it hasn't been in (owner, 2026-12-11)", () => {
+    /** The intruder alone in ROOM, having been in every room next door but `fresh`. */
+    function wanderer(seed: number, fresh: string | null): { s: GameState; id: string } {
+      const s = createGame(makeSeats(3), testConfig(), seed);
+      for (const p of s.players) p.room = ELSEWHERE;
+      const id = spawnHostile(s, INTRUDER, ROOM).id;
+      hostile(s, id)!.visited = [ROOM, ...base.rooms[ROOM]!.filter((r) => r !== fresh)];
+      return { s, id };
+    }
+
+    it("goes to the one room next door it hasn't been in, whatever the roll", () => {
+      for (const fresh of base.rooms[ROOM]!) {
+        for (let seed = 1; seed <= 8; seed++) {
+          const { s, id } = wanderer(seed, fresh);
+          expect(hostile(nextCycle(s), id)!.room).toBe(fresh);
+        }
+      }
+    });
+
+    it("having been everywhere next door, moves to any of them", () => {
+      const reached = new Set<string>();
+      for (let seed = 1; seed <= 40; seed++) {
+        const { s, id } = wanderer(seed, null);
+        reached.add(hostile(nextCycle(s), id)!.room);
+      }
+      expect([...reached].sort()).toEqual([...base.rooms[ROOM]!].sort());
+    });
+
+    it("records its spawn room, each room it moves into and each it is thrown into, once each", () => {
+      const { s, id } = ship();
+      player(s, "p0").skills = ["wrestler"];
+      const thrown = mustApply(s, "p0", { type: "throw_out", target: id, to: NEXT_DOOR! });
+      expect(hostile(thrown, id)!.visited).toEqual([ROOM, NEXT_DOOR]);
+      player(s, "p0").room = player(s, "p1").room = ELSEWHERE;
+      const moved = hostile(nextCycle(s), id)!;
+      expect(moved.visited).toEqual([ROOM, moved.room]);
+    });
+
+    it("a hostile stored before it counts only its room as visited", () => {
+      const { s, id } = ship();
+      delete hostile(s, id)!.visited;
+      player(s, "p0").room = player(s, "p1").room = ELSEWHERE;
+      const moved = hostile(nextCycle(s), id)!;
+      expect(moved.visited).toEqual([ROOM, moved.room]);
+    });
   });
 
   it("doesn't move through a broken door", () => {

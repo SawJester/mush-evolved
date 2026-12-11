@@ -17,7 +17,9 @@
 // for anything. It moves on once there's nothing it wants. Its armor, helmets and lens work for it (gear.ts).
 //
 // Full, in a bay, with a pirate ship among the hunters, it departs with its loot for 2 AP before doing anything else
-// (owner, 2026-12-06; actions/depart.ts).
+// (owner, 2026-12-06; actions/depart.ts). Full while such a ship is out there (owner, 2026-12-11), instead of a random
+// move it heads for the closest of that ship's bays by open doors, and in a bay it waits for the ship (ends its turn
+// rather than moving); with no pirate ship out there it moves as usual. Its moves cost MP, not AP (owner, 2026-12-11).
 
 import type { HostileOption } from "./actions/action.ts";
 import { HOSTILE_ATTACK } from "./actions/attack.ts";
@@ -26,6 +28,9 @@ import { HOSTILE_MOVE } from "./actions/move.ts";
 import { HOSTILE_PUNCH } from "./actions/punch.ts";
 import { HOSTILE_TAKE } from "./actions/take.ts";
 import { HostileNpc, type HostileState } from "./hostile.ts";
+import { hostileHasRoom } from "../hostiles.ts";
+import { isDoorBroken } from "../doors.ts";
+import { shortestPath } from "../paths.ts";
 import { startCharges } from "../charges.ts";
 import { CAT_ITEM, CORPSE_ITEM, HACKER_KIT_ITEM, MAD_KUBE_ITEM, NCC_LENS_ITEM, PLASTENITE_ARMOR_ITEM, SNIPER_HELMET_ITEM, SUPPORT_DRONE_ITEM } from "../itemIds.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
@@ -114,6 +119,36 @@ function best(state: Readonly<GameState>, self: Readonly<HostileState>, options:
   return ranked.filter(([r]) => r === top).map(([, o]) => o);
 }
 
+/** The bays of the ships out there that take this kind aboard (any pirate ship, as for Depart): none without one. */
+function baysFor(state: Readonly<GameState>, kind: string): Set<string> {
+  return new Set(
+    state.hunters.list.flatMap((h) => {
+      const boarding = state.config.hunters.types[h.type].boarding;
+      return boarding?.hostile === kind ? boarding.rooms : [];
+    }),
+  );
+}
+
+/**
+ * Where a full pirate goes when it would move (owner, 2026-12-11): "wait" in a bay while a pirate ship is out there;
+ * elsewhere, the moves that bring it closest to one of that ship's bays, counting doors through unbroken ones. Null
+ * (move as usual) with no pirate ship out there, or no bay reachable.
+ */
+export function bayPlan(state: Readonly<GameState>, self: Readonly<HostileState>, moves: readonly HostileOption[]): "wait" | HostileOption[] | null {
+  const bays = baysFor(state, self.kind);
+  if (bays.size === 0) return null;
+  if (bays.has(self.room)) return "wait";
+  const open = (from: string, to: string) => !isDoorBroken(state, from, to);
+  const scored = moves.flatMap((o) => {
+    if (o.data.type !== "move") return [];
+    const path = shortestPath(state.config.rooms, o.data.to, (room) => bays.has(room), open);
+    return path === null ? [] : [[path.length, o] as const];
+  });
+  if (scored.length === 0) return null;
+  const closest = Math.min(...scored.map(([d]) => d));
+  return scored.filter(([d]) => d === closest).map(([, o]) => o);
+}
+
 export class Pirate extends HostileNpc {
   readonly kind = PIRATE;
 
@@ -135,7 +170,8 @@ export class Pirate extends HostileNpc {
   /**
    * Departing first, when it can (full, in a bay, a pirate ship out there; owner, 2026-12-06); else out of a burning
    * room (to a room not on fire if it can; owner, 2026-12-09); else its best weapon (or fist) at a random player here;
-   * else, alone, the item it wants most; otherwise a random move.
+   * else, alone, the item it wants most; otherwise, full with a pirate ship out there, a move toward the closest bay or,
+   * in one, waiting (owner, 2026-12-11); otherwise a random move.
    */
   override choose(state: GameState, self: Readonly<HostileState>, options: readonly HostileOption[]): HostileOption | null {
     const depart = options.find((o) => o.data.type === "depart");
@@ -145,7 +181,11 @@ export class Pirate extends HostileNpc {
     const fights = best(state, self, options);
     if (fights.length > 0) return super.choose(state, self, fights);
     const takes = bestTakes(state, options);
-    return super.choose(state, self, takes.length > 0 ? takes : options.filter((o) => o.data.type === "move"));
+    if (takes.length > 0) return super.choose(state, self, takes);
+    const moves = options.filter((o) => o.data.type === "move");
+    const plan = hostileHasRoom(state, self) ? null : bayPlan(state, self, moves);
+    if (plan === "wait") return null;
+    return super.choose(state, self, plan ?? moves);
   }
 
   /** A melee attack on it, landed or not: it answers the attacker at once with its best weapon or fist, if it can now. */

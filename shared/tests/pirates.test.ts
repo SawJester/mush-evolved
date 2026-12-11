@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { HOSTILE_ATTACK, INTRUDER, PIRATE, giveHostileItem, hostileItems, hostileKinds, spawnHostile } from "../src/hostiles.ts";
 import { damageHunter, newHunter } from "../src/hunters.ts";
+import { breakDoor, doorId } from "../src/doors.ts";
+import { shortestPath } from "../src/paths.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import type { GameConfig, GameState, ItemState } from "../src/types.ts";
 import type { DeepPartial } from "./support.ts";
@@ -67,10 +69,11 @@ function answer(s: GameState, id: string): { key: string; item: unknown } | unde
 }
 
 describe("pirates", () => {
-  it("pins its numbers and names: 10 HP (owner, 2026-12-09), the rest the intruder's placeholders, with names", () => {
-    const { names, depart, startWeapons: _startWeapons, guards: _guards, hp, ...stats } = base.hostiles.kinds[PIRATE]!;
-    const { hp: _intruderHp, ...intruder } = base.hostiles.kinds[INTRUDER]!;
+  it("pins its numbers and names: 10 HP (owner, 2026-12-09), moves for 1 MP (owner, 2026-12-11), the rest the intruder's placeholders, with names", () => {
+    const { names, depart, startWeapons: _startWeapons, guards: _guards, hp, move, ...stats } = base.hostiles.kinds[PIRATE]!;
+    const { hp: _intruderHp, move: _intruderMove, ...intruder } = base.hostiles.kinds[INTRUDER]!;
     expect(hp).toBe(10);
+    expect(move).toEqual({ cost: { ap: 0, mp: 1 } });
     expect(names).toEqual(NAMES);
     expect(depart).toEqual({ cost: { ap: 2 } });
     expect(stats).toEqual(intruder);
@@ -463,6 +466,83 @@ describe("departing aboard a pirate ship (owner, 2026-12-06)", () => {
     const { s, id } = bay(0);
     s.hostiles = s.hostiles.filter((h) => h.id !== id);
     expect(nextCycle(s).hunters.list.map((h) => [h.type, h.countdown])).toEqual([["pirate_ship", 1]]);
+  });
+});
+
+describe("full, with a pirate ship out there, it heads for the closest bay and waits there (owner, 2026-12-11)", () => {
+  const BAYS = new Set(base.hunters.types.pirate_ship.boarding!.rooms);
+  const toBay = (room: string) => shortestPath(base.rooms, room, (r) => BAYS.has(r))?.length ?? Infinity;
+  // A room two or more doors from every bay, with an exit that doesn't lead closer.
+  const FAR = Object.keys(base.rooms).find((r) => toBay(r) >= 2 && toBay(r) < Infinity && base.rooms[r]!.some((n) => toBay(n) >= toBay(r)))!;
+
+  /**
+   * A pirate alone in `room` (FAR by default) holding `items` knives (3 fills it), with a pirate ship out there unless
+   * `noShip`. It has been everywhere closer to a bay, so a random move would take it away from them.
+   */
+  function far(seed: number, items: number, noShip = false, room = FAR): { s: GameState; id: string } {
+    const s = createGame(makeSeats(3), testConfig(), seed);
+    const away = Object.keys(base.rooms).find((r) => r !== room && !base.rooms[room]!.includes(r))!;
+    for (const p of s.players) p.room = away;
+    const id = spawnHostile(s, PIRATE, room).id;
+    s.items = s.items.filter((i) => i.at.kind !== "hostile");
+    for (let i = 0; i < items; i++) {
+      const item: ItemState = { id: `knife-${s.nextItemId++}`, type: "knife", at: { kind: "room", id: room } };
+      s.items.push(item);
+      giveHostileItem(s, pirate(s, id)!, item);
+    }
+    if (!noShip) s.hunters.list.push(newHunter(s, "pirate_ship"));
+    pirate(s, id)!.visited = Object.keys(base.rooms).filter((r) => toBay(r) < toBay(room));
+    return { s, id };
+  }
+
+  it("moves one door closer to a bay, whatever the roll, for 1 MP and no AP", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { s, id } = far(seed, 3);
+      const before = { ...pirate(s, id)! };
+      const after = pirate(nextCycle(s), id)!;
+      expect(toBay(after.room)).toBe(toBay(FAR) - 1);
+      const k = base.hostiles.kinds[PIRATE]!;
+      expect([after.ap, after.mp]).toEqual([Math.min(k.maxAp, before.ap + k.apPerCycle), Math.min(k.maxMp, before.mp + k.mpPerCycle) - 1]);
+    }
+  });
+
+  it("with no pirate ship out there, it moves as usual: to a room it hasn't been in", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { s, id } = far(seed, 3, true);
+      expect(toBay(pirate(nextCycle(s), id)!.room)).toBeGreaterThanOrEqual(toBay(FAR));
+    }
+  });
+
+  it("not full, it moves as usual", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { s, id } = far(seed, 2);
+      expect(toBay(pirate(nextCycle(s), id)!.room)).toBeGreaterThanOrEqual(toBay(FAR));
+    }
+  });
+
+  it("in a bay, short of the AP to depart, it waits there; with no pirate ship out there it moves on", () => {
+    const BAY = "SPACESHIP_BAY_B";
+    for (let seed = 1; seed <= 6; seed++) {
+      const waiting = far(seed, 3, false, BAY);
+      pirate(waiting.s, waiting.id)!.ap = 0;
+      const from = waiting.s.log.length;
+      const next = nextCycle(waiting.s);
+      expect(pirate(next, waiting.id)!.room).toBe(BAY);
+      expect(linesSince(next, from)).toEqual([]);
+      const free = far(seed, 3, true, BAY);
+      expect(pirate(nextCycle(free.s), free.id)!.room).not.toBe(BAY);
+    }
+  });
+
+  it("goes round a broken door if there is another way", () => {
+    const { s, id } = far(1, 3);
+    const closer = base.rooms[FAR]!.filter((n) => toBay(n) < toBay(FAR));
+    const open = (from: string, to: string) => !(from === FAR && to === closer[0]) && !(to === FAR && from === closer[0]);
+    breakDoor(s, doorId(FAR, closer[0]!));
+    const path = shortestPath(base.rooms, FAR, (r) => BAYS.has(r), open);
+    const next = pirate(nextCycle(s), id)!.room;
+    expect(next).not.toBe(closer[0]);
+    if (path) expect(shortestPath(base.rooms, next, (r) => BAYS.has(r), open)!.length).toBe(path.length - 1);
   });
 });
 
