@@ -105,15 +105,19 @@ describe("GameRoom bots", () => {
       vi.stubGlobal("fetch", fetch);
       const { room, storage } = await modelRoom({ ...DEV, ...MODEL });
       const human = connect(room, "tok0");
-      // Actions only: a bot's item-sharing chat line (bots/itemShare.ts) goes out on its first turn
-      // without a model call, so it isn't a sign the bot ignored the pause.
+      // Goal-driven actions only: on their first turn, bots run free reflexes (item-sharing chat lines in
+      // bots/itemShare.ts, and reporting an unreported fire/equipment/door in their start room, #444) without a model
+      // call, so those aren't a sign the bot ignored the pause.
+      const REFLEXES = new Set(["report_fire", "report_equipment", "report_door"]);
       const byModelBots = () =>
-        [...storage.data].filter(([k, v]) => {
-          const { input } = v as { input: { by: string; type: string } };
-          return k.startsWith("input:") && input.type === "action" && ["p1", "p2", "p3"].includes(input.by);
-        }).length;
+        [...storage.data]
+          .filter(([k, v]) => {
+            const { input } = v as { input: { by: string; type: string; action?: { type: string } } };
+            return k.startsWith("input:") && input.type === "action" && !REFLEXES.has(input.action?.type ?? "") && ["p1", "p2", "p3"].includes(input.by);
+          })
+          .map(([, v]) => (v as { input: { by: string; action?: { type: string } } }).input);
       await vi.advanceTimersByTimeAsync(1000);
-      expect(byModelBots()).toBe(0);
+      expect(byModelBots()).toEqual([]);
       expect(lastMsg(human)).toMatchObject({ type: "view", botsPaused: "unavailable" });
       const calls = fetch.mock.calls.length;
       // Retried after the backoff, not in a tight loop.
@@ -121,7 +125,7 @@ describe("GameRoom bots", () => {
       expect(fetch.mock.calls.length).toBe(calls);
       failing = false;
       await vi.advanceTimersByTimeAsync(5000);
-      expect(byModelBots()).toBeGreaterThan(0);
+      expect(byModelBots().length).toBeGreaterThan(0);
       expect(lastMsg(human)).toMatchObject({ type: "view", botsPaused: null });
       vi.unstubAllGlobals();
       vi.useRealTimers();
