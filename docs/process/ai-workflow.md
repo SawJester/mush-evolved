@@ -7755,6 +7755,11 @@ Owner asked for the `hidden_symptoms` status icon to be grayscale in the status 
 - **What worked:** a shared `fireEscapes` on the `HostileNpc` base class, called first in the vermin's and pirate's `choose`. Fire damage goes through `damageHostile`, the one path to a hostile's death. Neither needed a new action or state field.
 - **Correction:** two tests first blocked the move by zeroing AP/MP, but a hostile's turn regains 1 of each before acting. They now use a guardian in the room, which holds a spawned hostile in place.
 
+### 2026-12-11: Hostiles explore unvisited rooms; full pirates head for a bay
+
+- Owner asked for full pirates to head for the closest bay and for every hostile's random move to prefer rooms it hasn't been in. Claude added `HostileState.visited` (spawn room, own moves, throw-outs; never in a view), a filter in the base `HostileNpc.choose` when every option is a move, and `movesTowardBay` (BFS over unbroken doors via `paths.ts` `shortestPath`) in the pirate's fallback move.
+- Needed correction: `markVisited` first ran after `room` was updated, so a hostile stored before the field lost its starting room; a test for old saves caught it, and the call now runs before the room changes. The pirate test helper also had to allow rooms with no path to any bay.
+- Claude's readings, flagged to the owner: a full pirate heads for a bay without a pirate ship being out there; in a bay it moves as usual (it can step out and back); the unvisited preference also breaks ties in fire escapes, vermin moves and equal bay moves.
 ### 2026-12-09: Inspect portrait margins and height cap
 
 Owner asked for the status column to sit at the same top/left margin as the skill slots' top/right, and for a character's portrait to be clipped to the height of the four skill slots with equal top, bottom and right margins. Done in CSS only: slot size, book-slot gap and margin became custom properties on `.inspect-figure-art` (phones override them in `responsive.css`), and `.inspect-art` gets a `max-height` computed from them with `object-fit: cover; object-position: top` so the bottom of the art is cropped rather than the portrait shrinking. Not checked in a browser (the `play` skill is manual-only); `verify:web` passed.

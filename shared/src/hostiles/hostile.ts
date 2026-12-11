@@ -43,6 +43,14 @@ export interface HostileState {
   sporedOn?: number;
   /** The room it came in from by a door (its own Move, or being thrown out); unset if it came another way. A guardian reads it (actions/move.ts). */
   enteredFrom?: RoomId;
+  /** Every room it has been in (owner, 2026-12-11): its spawn room, then each room it moved or was thrown into. A random move prefers one not in it. Hidden from players. Unset (stored before): only `room`. */
+  visited?: RoomId[];
+}
+
+/** Records that a hostile is entering `room` (`visited`). Every place that moves a hostile calls it, before changing `room`. */
+export function markVisited(self: HostileState, room: RoomId): void {
+  const visited = (self.visited ??= [self.room]);
+  if (!visited.includes(room)) visited.push(room);
 }
 
 export const HOSTILE_ID_PREFIX = "hostile:";
@@ -82,7 +90,7 @@ export abstract class HostileNpc {
    */
   create(state: GameState, id: string, room: RoomId): HostileState {
     const s = this.stats(state);
-    const hostile: HostileState = { id, kind: this.kind, room, hp: s.hp, maxHp: s.hp, ap: s.startAp, maxAp: s.maxAp, mp: s.startMp, maxMp: s.maxMp };
+    const hostile: HostileState = { id, kind: this.kind, room, hp: s.hp, maxHp: s.hp, ap: s.startAp, maxAp: s.maxAp, mp: s.startMp, maxMp: s.maxMp, visited: [room] };
     if (s.names && s.names.length > 0) {
       const taken = new Set(state.hostiles.filter((h) => h.kind === this.kind).map((h) => h.name));
       const free = s.names.filter((n) => !taken.has(n));
@@ -116,9 +124,15 @@ export abstract class HostileNpc {
     return safe.length > 0 ? safe : moves;
   }
 
-  /** Picks one of the affordable options, or null to end the turn early. The base picks uniformly at random. */
-  choose(state: GameState, _self: Readonly<HostileState>, options: readonly HostileOption[]): HostileOption | null {
-    return options.length === 0 ? null : options[rollInt(state, options.length)]!;
+  /**
+   * Picks one of the affordable options, or null to end the turn early. The base picks uniformly at random; when every
+   * option is a move, among the moves to rooms it hasn't been in yet if there are any (owner, 2026-12-11).
+   */
+  choose(state: GameState, self: Readonly<HostileState>, options: readonly HostileOption[]): HostileOption | null {
+    const visited = self.visited ?? [self.room];
+    const fresh = options.every((o) => o.data.type === "move") ? options.filter((o) => o.data.type === "move" && !visited.includes(o.data.to)) : [];
+    const pool = fresh.length > 0 ? fresh : options;
+    return pool.length === 0 ? null : pool[rollInt(state, pool.length)]!;
   }
 
   /** Its regain at a cycle change, as a player's (`apPerCycle`, `mpPerCycle`), capped at its max. */

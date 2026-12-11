@@ -14,7 +14,7 @@ import { PIRATE, Pirate } from "./hostiles/pirate.ts";
 import { VERMIN, Vermin } from "./hostiles/vermin.ts";
 import type { GameState, ItemState, PlayerState, RoomId } from "./types.ts";
 
-export { HOSTILE_ID_PREFIX, HostileNpc, hostileWho, isHostileId, type HostileState } from "./hostiles/hostile.ts";
+export { HOSTILE_ID_PREFIX, HostileNpc, hostileWho, isHostileId, markVisited, type HostileState } from "./hostiles/hostile.ts";
 export { HostileAction, type HostileActionData, type HostileOption } from "./hostiles/actions/action.ts";
 export { HOSTILE_MOVE } from "./hostiles/actions/move.ts";
 export { HOSTILE_PUNCH } from "./hostiles/actions/punch.ts";

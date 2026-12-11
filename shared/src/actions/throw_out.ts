@@ -2,7 +2,7 @@ import { Action, IN_PRESELECTION, isString, peopleHere, type ActionTag } from ".
 import { attackWithHeldWeapon } from "./attack.ts";
 import { pushing } from "../accommodation.ts";
 import { isDoorBroken } from "../doors.ts";
-import { hostileHere, hostilesHere, hostileWho } from "../hostiles.ts";
+import { hostileHere, hostilesHere, hostileWho, markVisited } from "../hostiles.ts";
 import { isInactive } from "../inactivity.ts";
 import { logPublic } from "../log.ts";
 import { enterRoom, enteredRoom } from "../modifiers.ts";
@@ -57,6 +57,7 @@ export class ThrowOutAction extends Action<ThrowOutActionData> {
   override apply(state: GameState, player: PlayerState, target: ThrowOutActionData): void {
     const hostile = hostileHere(state, player, target.target);
     if (hostile) {
+      markVisited(hostile, target.to);
       hostile.room = target.to;
       hostile.enteredFrom = player.room;
       logPublic(state, player.room, "threwOutHostile", { name: player.character, ...hostileWho(hostile), room: target.to });

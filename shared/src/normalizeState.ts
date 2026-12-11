@@ -604,6 +604,8 @@ export function normalizeHostile(raw: Partial<HostileState>): HostileState {
     pregnant: raw.pregnant,
     sporedOn: raw.sporedOn,
     enteredFrom: raw.enteredFrom,
+    // Added 2026-12-11: a hostile stored before has none, and counts only its room as visited.
+    visited: raw.visited,
   } satisfies AllKeys<HostileState>);
 }
 
