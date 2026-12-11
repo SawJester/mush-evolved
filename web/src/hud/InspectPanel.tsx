@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
-import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterName, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
+import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterName, INDEPENDENT, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
 import { BROKEN_ICON, characterImage, hostileSprite, portrait } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { equipmentByTileKey, roomAsBuilt } from "../iso/equipmentTiles.ts";
@@ -319,7 +319,7 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
               protectedBy={protectedByName}
               calmed={(seat?.you ?? (isYou ? view.you : undefined))?.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) ?? []}
               satiety={seat ? seat.you.satiety : isYou ? view.you.satiety : undefined}
-              stacks={seat ? (seat.statuses.includes(COLD_BLOODED) ? { [COLD_BLOODED]: seat.you.coldBloodStacks ?? 1 } : undefined) : isYou && view.statuses.includes(COLD_BLOODED) ? { [COLD_BLOODED]: view.you.coldBloodStacks ?? 1 } : undefined}
+              stacks={seat ? stacksOf(seat.statuses, seat.you) : isYou ? stacksOf(view.statuses, view.you) : undefined}
             />
           </div>
         </div>
@@ -418,6 +418,14 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
 }
 
 /** The line under an item's name: its custom name, or a drone's name and serial. */
+/** The stack counts drawn on your own stacking statuses (Cold Blooded, Independent); a Cold Blooded stored before stacks counts as 1. */
+function stacksOf(statuses: readonly string[], you: PlayerView["you"]): Record<string, number> | undefined {
+  const stacks: Record<string, number> = {};
+  if (statuses.includes(COLD_BLOODED)) stacks[COLD_BLOODED] = you.coldBloodStacks ?? 1;
+  if (statuses.includes(INDEPENDENT) && you.independentStacks !== undefined) stacks[INDEPENDENT] = you.independentStacks;
+  return Object.keys(stacks).length > 0 ? stacks : undefined;
+}
+
 function itemSubtitle(item: Extract<Resolved, { kind: "item" }>["item"], names: ReturnType<typeof useNames>): string | undefined {
   return item.drone ? (item.customName ?? names.drone(item.drone.name, item.drone.serial)) : item.customName;
 }

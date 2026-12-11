@@ -58,6 +58,7 @@ import { inactivityCycle, isInactive, markSeen } from "./inactivity.ts";
 import { emptyResources } from "./resources.ts";
 import { recordStat } from "./stats.ts";
 import { hasSkill } from "./skills.ts";
+import { independentSucceeded } from "./modifiers/skills/unconcerned.ts";
 import { soil } from "./dirt.ts";
 import { type HasRng, rollFloat, rollInt, rollWeighted, shuffle, streamFor } from "./rng.ts";
 import { SHIP_ROOMS } from "./config.ts";
@@ -587,6 +588,8 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
     if (chance < 1) {
       const succeeded = rollFloat(next) < chance;
       def.recordOutcome(next, actor, succeeded);
+      // Independent's stacks are used up by a success at odds, never by a failure or a sure action (owner, 2026-12-11).
+      if (succeeded) independentSucceeded(actor);
       if (succeeded) def.apply(next, actor, action, cost);
       else {
         recordStat(next, actor, "actions_failed");

@@ -65,9 +65,11 @@ const FIXED_STATUS_PUBLIC = {
   energize: false,
   perception: false,
   cold_blooded: false,
+  // Owner, 2026-12-11: Independent's stacks (`unconcerned`); private to its holder.
+  independent: false,
 } as const;
 
-export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "hidden_symptoms", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception", "cold_blooded"] as const;
+export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "hidden_symptoms", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception", "cold_blooded", "independent"] as const;
 export type StatusId = string;
 /**
  * The fixed statuses plus the ship's configured diseases, disorders and injuries (`config.diseases.allDiseases`,
@@ -202,6 +204,8 @@ export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | 
     ...(p.energizeUntil !== undefined && state.cycle < p.energizeUntil ? ["energize"] : []),
     ...(p.perceptionUntil !== undefined && state.cycle < p.perceptionUntil ? ["perception"] : []),
     ...(isComatose(state, p) ? ["coma"] : []),
+    // Independent's stacks (modifiers/skills/unconcerned.ts).
+    ...((p.independentStacks ?? 0) > 0 ? ["independent"] : []),
   ];
 }
 

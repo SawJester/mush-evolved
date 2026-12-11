@@ -959,6 +959,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   strongSkin: { resistOdds: 0.5 },
   // Owner, 2026-12-05: Cold Blooded gains 3 AP per Mush or hostile death in the room; a combat hit gives x1.25 on the next attack.
   coldBlood: { ap: 3, successFactor: 1.25 },
+  // Owner, 2026-12-11: Independent (`unconcerned`) multiplies the next action's odds by 1.25 per cycle spent alone, compounded.
+  independent: { successFactor: 1.25 },
   // Owner, 2026-10-31 (#145): real time, not cycles.
   inactivity: { inactiveAfterHours: 24, superAfterHours: 48 },
   logistics: { ap: 1 },
