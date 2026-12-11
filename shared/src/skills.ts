@@ -242,6 +242,8 @@ export type SkillStatus = "full" | "partial" | "none";
 export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillStatus>>> = {
   // +3 AP per Mush or hostile death in the room, and the `cold_blooded` buff from combat hits (owner, 2026-12-05, modifiers/skills/cold_blood.ts).
   cold_blood: "full",
+  // Independent: x1.25 per cycle spent alone on the next action with odds, lost on meeting anyone (owner, 2026-12-11, modifiers/skills/unconcerned.ts).
+  unconcerned: "full",
   // At 0 morale a human loses 1 HP per cycle instead of dying, and survives 0 max morale (owner, 2026-12-01, morale.ts, adjustStats.ts).
   abnegation: "full",
   // Heal bonus, research bonus, reads drug properties, and surgery (anywhere with a medikit, 1.5x odds; owner, 2026-11-17, actions/surgery.ts, modifiers/skills/medic.ts).

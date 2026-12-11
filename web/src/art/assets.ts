@@ -475,7 +475,7 @@ const injuryStatusIcons = Object.fromEntries(DEFAULT_CONFIG.diseases.allInjuries
 // Mankind's Only Hope has no status icon in the original (it was a skill there), so its skill icon stands in;
 // Bodyguard's statuses (protecting/protected) use Bodyguard's brick-wall skill icon (`unconcerned.png`).
 const traitSkillIcons = urls(
-  import.meta.glob<string>("../../../Mush/www/img/icons/skills/{mankind_only_hope,unconcerned,nimble_fingers,ninja,nightmare,massggedon,cold_blood}.png", { eager: true, query: "?url", import: "default" }),
+  import.meta.glob<string>("../../../Mush/www/img/icons/skills/{mankind_only_hope,unconcerned,daunting,nimble_fingers,ninja,nightmare,massggedon,cold_blood}.png", { eager: true, query: "?url", import: "default" }),
 );
 export const STATUS_ICONS: Readonly<Record<string, string>> = {
   ...diseaseStatusIcons,
@@ -522,6 +522,8 @@ export const STATUS_ICONS: Readonly<Record<string, string>> = {
   ninja: traitSkillIcons["ninja"]!,
   // Cold Blooded's buff (owner, 2026-12-05): the Cold Blooded skill icon.
   cold_blooded: traitSkillIcons["cold_blood"]!,
+  // Independent's stacks (owner, 2026-12-11): the Independent skill icon, which is Daunting's file (see skillIcons below).
+  independent: traitSkillIcons["daunting"]!,
   // Bacteriophilia's symptoms switched off: the Bacteriophilia skill icon, which is Mass Mushification's file (see the swap below).
   hidden_symptoms: traitSkillIcons["massggedon"]!,
   pregnant: statusIconFiles["pregnant"]!,

@@ -1175,6 +1175,9 @@ export interface GameConfig {
     ap: number; // AP a Cold Blooded holder gains when a Mush or hostile NPC dies in their room, capped at max (owner, 2026-12-05).
     successFactor: number; // The `cold_blooded` buff's multiplier on the next Attack or Punch (owner, 2026-12-05).
   };
+  independent: {
+    successFactor: number; // Independent's (`unconcerned`) multiplier per stack on the next action with odds below 100% (owner, 2026-12-11).
+  };
   strongSkin: {
     resistOdds: number; // Chance a human Hygienist resists a Mush contamination or physical disease (owner, 2026-11-14).
   };

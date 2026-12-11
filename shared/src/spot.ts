@@ -14,6 +14,7 @@ import type { ActionDef } from "./actions.ts";
 import { getUp } from "./bed.ts";
 import { SHIP_ROOMS } from "./config.ts";
 import { isComatose, removeStatus } from "./statuses.ts";
+import { independentMeet } from "./modifiers/skills/unconcerned.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import type { Action, GameState, PlayerId, PlayerState, RoomId, Spot } from "./types.ts";
 
@@ -61,7 +62,10 @@ export function standUp(p: PlayerState, action: Pick<ActionDef<Action>, "visibil
 export function setRoom(state: GameState, p: PlayerState, room: RoomId): void {
   getUp(p);
   leaveAccommodation(state, p);
+  // Independent: anyone who shared the room being left, or shares the one entered, has met someone this cycle.
+  independentMeet(state, p.room);
   p.room = room;
+  independentMeet(state, room);
   p.enteredRoomAt = state.now;
   removeStatus(p, "guardian"); // changing room ends guarding (guard.ts)
   delete p.hackedEquipment;

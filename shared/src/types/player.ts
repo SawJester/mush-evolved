@@ -251,6 +251,10 @@ export interface PlayerState extends Seat {
   lyingSince?: number;
   /** Cold Blooded's stacks while the `cold_blooded` status is on (modifiers/skills/cold_blood.ts). Yours only. */
   coldBloodStacks?: number;
+  /** Independent's stacks, one per cycle spent alone (modifiers/skills/unconcerned.ts); the `independent` status while above 0. Yours only. */
+  independentStacks?: number;
+  /** An Independent holder has shared a room with another living player since the last cycle change (unconcerned.ts). Yours only. */
+  metThisCycle?: true;
   /**
    * Aboard the docked Icarus (actions/board_icarus.ts, #469): you stay in the Icarus Bay until takeoff moves the crew
    * into the craft. Public to your room (`OtherPlayerView.boarded`).
