@@ -7885,6 +7885,11 @@ Reviewed the uncommitted `teardownInMemory` refactor (retire and reclaim now sha
 - Added pure trigger/filter/insert logic (`web/src/hud/mentionAutocomplete.ts`) and a Base UI `Popover` listbox (`web/src/hud/MentionAutocomplete.tsx`) that mounts nothing until `@` opens a non-empty list, offers `@everyone` in `everyoneChannel` channels for living senders (#639), uses `bustIcon` pixel busts with a dead marker, and keeps `role="combobox"` + `aria-activedescendant` focus in the textarea while preventing `Escape` from bubbling to `useRoomFocus`.
 - Updating `ChatInput`'s textarea to `role="combobox"` required updating four existing tests that queried it by `role="textbox"`. Verified with `npm run verify:web`.
 
+## 2026-12-10: Replay viewer given names and mobile transport placement
+
+- **What:** Switched the replay perspective switcher (`web/src/replay/Transport.tsx`) from `characterName` to `characterGivenName` (trigger and seat list, including transferred seats), and moved `.game-transport` below `BottomNav` in `web/src/GameView.tsx` so replay controls sit at the bottom on mobile (desktop unchanged).
+- **Process:** Clarified "chosen names" with the owner first (given names vs account names vs dropping the prefix) before editing. `npm run verify:web` passed (typecheck, lint, 998 tests, build).
+
 ## 2026-12-10: Peek bar broken icon, inspect equipment art scaled to portrait height
 
 - Phone peek bar: a broken door, piece of equipment or item now shows the original's broken icon (alt text "Broken") in the note slot instead of the word; equipment and items didn't show breakage there before at all.

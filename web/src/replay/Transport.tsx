@@ -5,7 +5,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { Select } from "@base-ui/react/select";
 import { Slider } from "@base-ui/react/slider";
-import { characterName, type MarkKind, type PlayerId, type ReplayIndex, type SeatAt } from "@mush2/shared";
+import { characterGivenName, type MarkKind, type PlayerId, type ReplayIndex, type SeatAt } from "@mush2/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CHECK_ICON, UNCHECK_ICON } from "../art/assets.ts";
@@ -311,10 +311,10 @@ function SpeedSelect({ speed, onSpeed }: { speed: Speed; onSpeed: (speed: Speed)
   );
 }
 
-/** A seat's name in the switcher: its character now, and where it started if a Transfer moved it. */
+/** A seat's name in the switcher: its character's given name now, and where it started if a Transfer moved it. */
 function useSeatName() {
   const { t } = useTranslation();
-  return (s: SeatAt) => (s.moved ? t("replay.seatMoved", { character: characterName(s.character), start: characterName(s.start) }) : characterName(s.character));
+  return (s: SeatAt) => (s.moved ? t("replay.seatMoved", { character: characterGivenName(s.character), start: characterGivenName(s.start) }) : characterGivenName(s.character));
 }
 
 /** The perspective switcher ("All-seeing" or a seat's own view) with the badge naming the mode. */
@@ -324,7 +324,7 @@ function Perspective({ replay, allSeeing, onPerspective, mobile }: TransportProp
   const { seats, followed } = replay;
   const current = seats.find((s) => s.seat === followed);
   if (!current) return null;
-  const who = characterName(current.character);
+  const who = characterGivenName(current.character);
   const badge = allSeeing ? t("replay.followingAll", { character: who }) : t("replay.seenBy", { character: who });
   return (
     <div className="replay-perspective">
