@@ -178,7 +178,7 @@
   display: none;
 }
 
-/* Threads tab, an open feature: its tracker over its thread.
+/* Threads tab, an open feature: its Open tracker button over its thread.
    The .feature-select-* popup styles below are the replay transport's drop-downs. */
 .feature-select-positioner {
   z-index: 50;
@@ -219,65 +219,12 @@
 .feature[hidden] {
   display: none;
 }
-.tracker {
+/* Opens the room view's tracker panel on this feature's tab (#673), above the thread. */
+button.feature-tracker-open {
   flex: none;
-  margin-bottom: var(--space-2);
+  align-self: flex-start;
+  margin: var(--space-2);
 }
-.tracker-count {
-  margin-left: 0.35rem;
-  font-weight: normal;
-}
-/* Research and NERON projects features: every card in one row that scrolls sideways; the ones not yet complete are greyed. */
-.research-tracker {
-  display: flex;
-  gap: var(--space-2);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-}
-.research-tracker-card {
-  flex: none;
-  width: 4.5rem;
-  scroll-snap-align: start;
-  font-size: 0.7rem;
-  line-height: 1.15;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.research-tracker-card-body {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-}
-.research-tracker-card img {
-  width: 50px;
-  height: auto;
-  max-width: 100%;
-  image-rendering: pixelated;
-  zoom: var(--ui-zoom); /* the art's own size, times the UI scale (base.css) */
-}
-.research-tracker-card.pending img {
-  filter: grayscale(1);
-  opacity: 0.45;
-}
-.research-tracker-card.pending span {
-  opacity: 0.6;
-}
-/* A rebel base whose call ended undecoded: greyed like a pending one, with "Lost" under its name. */
-.research-tracker-card.lost img {
-  opacity: 0.25;
-}
-.research-tracker-card.lost .tracker-lost {
-  color: var(--danger);
-  font-weight: bold;
-  opacity: 1;
-}
-
 /* A NERON project share in chat (ProjectShareCards.tsx): the (at most 3) cards in one row, centred, percent above
    and name under each. They shrink rather than wrap when the column is narrow. */
 .project-share-cards {
@@ -681,18 +628,98 @@
   background: #d8332f;
 }
 
-/* Astrophysics: the shared planets (SharedPlanets.tsx), a list like the private channels' that scrolls past a few rows. */
+/* Astrophysics: one card per planet (SharedPlanets.tsx), like the Astro terminal's, in the tracker panel's tab (#675),
+   which scrolls them. */
+.shared-planet-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+/* The Expeditions feature's lists (SharedReports.tsx) above its thread. */
 .shared-planets {
   flex: none;
   margin-bottom: var(--space-2);
 }
+.shared-planets-empty {
+  margin: 0;
+}
+.shared-planet-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The planet picture left, the name, sharer, sectors and shared text in the middle, the arrow that opens its thread right. */
+.shared-planet-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--terminal-rule);
+  background: var(--terminal-header-bg);
+}
+.shared-planet-picture {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.shared-planet-body {
+  flex: 1;
+  min-width: 0;
+}
+.shared-planet-body p {
+  margin: 0;
+}
+.shared-planet-body .shared-planet-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: bold;
+}
+.shared-planet-body .shared-sectors {
+  margin: 2px 0 0;
+}
+.shared-planet-body .shared-planet-stale {
+  margin-left: var(--space-2);
+}
+/* The shared text, kept as written (line breaks included), never as markdown. */
+.shared-planet-body .shared-planet-note {
+  margin-top: var(--space-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* The expedition reports published under a planet (#676): one button per report, which opens it. */
+.shared-planet-reports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shared-planet-reports button {
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+/* The card a planet's thread opened the tracker on. */
+.shared-planet-card.focused {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* The Expeditions feature's report rows (SharedReports.tsx) still use the old row list. */
 .shared-planet-rows {
   max-height: 9.5rem;
   overflow-y: auto;
   margin-bottom: var(--space-1);
 }
+button.shared-planet-open {
+  flex: none;
+}
 .shared-planet-name {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -703,7 +730,8 @@
   font-size: 0.75rem;
   opacity: 0.8;
 }
-.shared-planet-pick.stale .shared-planet-name {
+.shared-planet-card.stale .shared-planet-name,
+.shared-planet-card.stale .shared-planet-picture {
   opacity: 0.7;
 }
 .shared-planets-stale-toggle {
@@ -1015,51 +1043,6 @@ button.blurred-vision {
   align-items: center;
   gap: 0.25rem;
 }
-/* Pinned PILGRED progress card above the PILGRED feature thread (SharedPilgredCard.tsx). */
-.shared-plants-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.5rem;
-  margin-bottom: var(--space-2);
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  border-radius: 4px;
-}
-.shared-plants-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-.shared-plants-card-head p {
-  margin: 0;
-}
-.shared-plants-card-title {
-  font-size: 0.9em;
-}
-/* The pinned Hydroponics card is a TerminalCollapsible; its plant list scrolls past a few rows. */
-.shared-plants {
-  margin-bottom: var(--space-2);
-}
-.shared-plants .terminal-collapsible-panel > .sub {
-  margin: 0;
-}
-/* Who shared the snapshot and when, as a caption after the card's heading. */
-.shared-plants-by {
-  margin-left: 0.35rem;
-  font-weight: normal;
-}
-.shared-plants-list {
-  max-height: 14rem;
-  overflow-y: auto;
-}
-.shared-plants-note {
-  margin: 0;
-  font-size: 0.85em;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 /* Channel plans (PlanCard.tsx, PlanComposer.tsx, #315): a private channel's plan pane, opened from its ⋯ menu in
    place of the messages, on both layouts. Buttons keep the global Mush sprite; only layout here. */
 .plan-card {

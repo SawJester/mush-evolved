@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { AUTH_PROVIDERS, LOBBY_LANGUAGES, type CharacterId, type LobbyLanguage, type MatchmakerServerMessage } from "@mush2/shared";
+import { AUTH_PROVIDERS, LOBBY_LANGUAGES, type CharacterChoice, type CharacterId, type LobbyLanguage, type MatchmakerServerMessage } from "@mush2/shared";
 import { PROVIDER_NAMES, signup, startSignIn, takeAuthOutcome, logout, useMe } from "../account/api.ts";
 import { NameForm } from "../account/NameForm.tsx";
 import { CharacterPicker } from "./CharacterPicker.tsx";
@@ -12,6 +12,8 @@ import { hasWebGL2 } from "./webgl.ts";
 import type { Intro } from "../WakeUp.tsx";
 import { showSuccess, showWarning } from "../Toasts.tsx";
 import { startPreload, usePreload } from "../preload.ts";
+import { StandingBanner } from "../sanctions/StandingBanner.tsx";
+import { WarningGate } from "../sanctions/WarningGate.tsx";
 
 /** One row per language, each its own matchmaker queue. Ship names are the language's own name and are not translated. */
 const SHIPS: readonly { name: string; language: LobbyLanguage }[] = [
@@ -76,6 +78,9 @@ const SLEEP_MS = 600;
 /** The cryopod drawn behind the panel, with Pixi; loaded after the panel shows. */
 const PodBackdrop = lazy(() => import("./pixi/PodBackdrop.tsx"));
 
+/** Matchmaker errors that send the player back to the ship list (asking `/api/me` again) instead of staying on the waiting step. */
+const REFUSED_TO_SHIPS: ReadonlySet<string> = new Set(["sign_in_required", "already_aboard", "ship_unavailable", "site_banned", "game_banned", "warning_unacknowledged"]);
+
 const GUEST_KEY = "mush2.guest";
 
 /** Next "Guest N". Not random, just a counter kept per browser. */
@@ -94,7 +99,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   const { t, i18n } = useTranslation();
   const [name, setName] = useState<string | null>(null);
   const [ship, setShip] = useState<Choice | null>(null);
-  const [character, setCharacter] = useState<CharacterId | null>(null);
+  const [character, setCharacter] = useState<CharacterChoice | null>(null);
   // Kept as data, not text, so the status follows the language if it changes while waiting.
   const [queue, setQueue] = useState<QueueCount | null>(null);
   const [error, setError] = useState("");
@@ -176,7 +181,8 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
       }
       // The session ended since the page loaded: back to the ship list, which now offers signing in. Or another tab
       // boarded meanwhile: back to the list, which now offers Resume. Or the ship it is aboard can't be loaded (#384).
-      if (msg.type === "error" && (msg.message === "sign_in_required" || msg.message === "already_aboard" || msg.message === "ship_unavailable")) backToShips(`errors.${msg.message}`);
+      // Or the account's standing changed (#659): the ship list shows the ban, or the warnings to acknowledge (#661).
+      if (msg.type === "error" && REFUSED_TO_SHIPS.has(msg.message)) backToShips(`errors.${msg.message}`);
       // Left a ship in pre-selection a moment ago (#627): how many minutes until joining works, rounded up.
       else if (msg.type === "error" && msg.message === "join_cooldown") setError(t("errors.join_cooldown", { count: Math.max(1, Math.ceil((msg.waitMs ?? 0) / 60_000)) }));
       else if (msg.type === "error") setError(t(`errors.${msg.message}` as never, { defaultValue: msg.message }));
@@ -211,6 +217,12 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   }, [resuming, enterShip, backToShips, onPrefetch, t]);
 
   const aboard = account?.aboard ?? false;
+  // The account's standing (#659, #661): a site ban refuses boarding and resuming, a game ban boarding a new ship, and
+  // warnings to acknowledge both, until acknowledged. Single player is never refused. The Matchmaker checks it too.
+  const standing = account?.standing ?? null;
+  const siteBanned = standing?.siteBan != null;
+  const noBoarding = siteBanned || standing?.gameBan != null;
+  const warnings = standing?.pendingWarnings ?? [];
   const shipCounts = useShipCounts(webgl && name === null && !resuming && !aboard);
   // Single player: any character, nobody else aboard.
   const { taken, unclaimed, lineup } = useTakenCharacters(ship === SINGLE_PLAYER ? undefined : ship?.language, name !== null && character === null);
@@ -299,6 +311,8 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
           </div>
           <div className="pod-state" inert={step !== "ship"}>
             <p className="pod-subtitle">{t("lobby.tagline")}</p>
+            {standing && <StandingBanner standing={standing} />}
+            {warnings.length > 0 && <WarningGate warnings={warnings} onAcknowledged={refresh} />}
             <ul className="pod-ships">
               {me?.status === "signed_out" ? (
                 <li className="pod-signin">
@@ -309,14 +323,17 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
                     </button>
                   ))}
                 </li>
-              ) : aboard ? (
+              ) : warnings.length > 0 ? null : aboard ? (
                 // Aboard a multiplayer ship (#320): one way back to it, and no other ship to join. Single player stays.
                 <li>
                   <button type="button"
                     className="big pod-ship"
+                    // A site ban refuses resuming (the banner above says why); a game ban doesn't.
+                    disabled={siteBanned}
                     onPointerEnter={onPrefetch}
                     onFocus={onPrefetch}
                     onClick={() => {
+                      if (siteBanned) return;
                       onPrefetch?.();
                       setError("");
                       setResuming(true);
@@ -333,12 +350,12 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
                 <li key={s.name}>
                   <button type="button"
                     className="big pod-ship"
-                    // Only until the account has loaded: signed out, sign-in buttons show instead.
-                    disabled={!account}
+                    // Until the account has loaded (signed out, sign-in buttons show instead), or while banned (the banner says why).
+                    disabled={!account || noBoarding}
                     onPointerEnter={onPrefetch}
                     onFocus={onPrefetch}
                     onClick={() => {
-                      if (!account) return;
+                      if (!account || noBoarding) return;
                       onPrefetch?.();
                       setShip(s);
                       setName(account.displayName);

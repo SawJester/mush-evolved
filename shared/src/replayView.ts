@@ -19,9 +19,10 @@ import { perspective, stateOfFull, type FullView } from "./fullView.ts";
 import { bodyOf } from "./mind.ts";
 import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
 import type { ReplayIndex } from "./replayChunks.ts";
-import { messageView, sharedPlanetsView, sharedReportsView, threadsView } from "./rules.ts";
+import { messageView, sharedPlanetsView, threadsView } from "./rules.ts";
 import { sharedPlantsView } from "./sharedPlants.ts";
 import { sharedPilgredView } from "./sharedPilgred.ts";
+import { sharedProjectsView } from "./sharedProjects.ts";
 import { readFrame, type HistoryFrame } from "./viewHistory.ts";
 import {
   ANNOUNCEMENTS_CHANNEL,
@@ -124,7 +125,6 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
     ANNOUNCEMENTS_CHANNEL,
     ...full.threads.map((t) => t.id),
     ...full.sharedPlanets.map((s) => s.id),
-    ...full.sharedReports.map((s) => s.id),
     MUSH_CHANNEL,
     GRAVEYARD_CHANNEL,
     ...full.channels.map((c) => c.id),
@@ -140,10 +140,10 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
     privateChannels: full.channels.map((c) => ({ ...c, members: [...c.members] })),
     plans: plansView(full, readable),
     threads: threadsView(full),
-    sharedPlanets: sharedPlanetsView(full),
-    sharedReports: sharedReportsView(full),
+    sharedPlanets: sharedPlanetsView(full, null),
     sharedPlants: sharedPlantsView(full),
     sharedPilgred: sharedPilgredView(full),
+    sharedProjects: sharedProjectsView(full),
   };
   return { view, reveal: revealOf(full, log, chat) };
 }
@@ -279,8 +279,6 @@ export interface StepActivity {
 const SHARE_SYSTEM_KEYS = new Set([
   "planetShared",
   "planetShareUpdated",
-  "reportShared",
-  "reportShareAppended",
   "plantShared",
   "plantShareUpdated",
   "pilgredShared",

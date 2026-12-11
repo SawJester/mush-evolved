@@ -6,7 +6,7 @@
 
 import { CHARACTERS, type CharacterId } from "./characters.ts";
 import type { DeepReadonly, GameConfig } from "./types/config.ts";
-import { nextFloat, streamFor, type RngState } from "./rng.ts";
+import { nextFloat, nextInt, streamFor, type RngState } from "./rng.ts";
 
 /** The characters that can be rolled in for another, by id. */
 export function isAlternate(config: DeepReadonly<GameConfig>, id: CharacterId): boolean {
@@ -52,4 +52,18 @@ export function pairOf(config: DeepReadonly<Pick<GameConfig, "alternateCharacter
 /** A lineup drawn from `seed` alone, nobody aboard: what a lobby draws for its next ship. */
 export function drawLineup(config: DeepReadonly<GameConfig>, seed: number): CharacterId[] {
   return rollLineup(config, streamFor(seed, "lineup"));
+}
+
+/** The lobby's Random pick (#576): the server boards the player as a free character it chooses. */
+export const RANDOM_CHARACTER = "random";
+/** What a joiner asks for: a character, or Random. */
+export type CharacterChoice = CharacterId | typeof RANDOM_CHARACTER;
+
+/**
+ * A Random pick's character (#576): one of `free` (the characters nobody holds at boarding time, in the order given),
+ * from `seed`. Undefined when none is free.
+ */
+export function randomFreeCharacter(free: readonly CharacterId[], seed: number): CharacterId | undefined {
+  if (free.length === 0) return undefined;
+  return free[nextInt(streamFor(seed, "random-character"), free.length)[0]];
 }

@@ -6,6 +6,7 @@
 import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { inCraft } from "./patrol.ts";
 import { forgetReports } from "./reports.ts";
+import { shuffle, type RngState } from "./rng.ts";
 import type { DeepReadonly, DoorId, DoorView, GameState, RoomId } from "./types.ts";
 
 /** The door between `a` and `b`: their ids sorted and joined, so both sides name it alike. */
@@ -77,3 +78,34 @@ export const openDoors =
   (state: DeepReadonly<Pick<GameState, "doors">>) =>
   (from: RoomId, to: RoomId): boolean =>
     !isDoorBroken(state, from, to);
+
+/** Whether every Daedalus room can still reach every other through working doors. */
+function shipConnected(state: DeepReadonly<Pick<GameState, "config" | "doors">>): boolean {
+  const rooms = Object.keys(state.config.rooms).filter(isShipRoom);
+  if (rooms.length === 0) return true;
+  const seen = new Set<RoomId>([rooms[0]!]);
+  const queue = [rooms[0]!];
+  for (let room = queue.shift(); room !== undefined; room = queue.shift()) {
+    for (const to of state.config.rooms[room] ?? []) {
+      if (!isShipRoom(to) || seen.has(to) || isDoorBroken(state, room, to)) continue;
+      seen.add(to);
+      queue.push(to);
+    }
+  }
+  return rooms.every((r) => seen.has(r));
+}
+
+/**
+ * Breaks `config.startBrokenDoors` doors at ship creation (owner, 2026-12-09), silently and unreported like the stuck
+ * door incident. Doors are drawn at random on their own stream; a pick that would split the ship into parts that can't
+ * reach each other is skipped, so fewer may break if the map can't take that many.
+ */
+export function breakStartDoors(state: GameState, rng: RngState): void {
+  let left = state.config.startBrokenDoors;
+  for (const id of shuffle(allDoors(state.config.rooms), rng)[0]) {
+    if (left <= 0) return;
+    if (!breakDoor(state, id)) continue;
+    if (shipConnected(state)) left--;
+    else repairDoor(state, id);
+  }
+}

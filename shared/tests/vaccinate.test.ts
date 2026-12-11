@@ -10,7 +10,6 @@ import { applyAction, createGame, newCycle, viewFor } from "../src/rules.ts";
 import { sharePilgred } from "../src/sharedPilgred.ts";
 import { sharePlanet } from "../src/sharedPlanets.ts";
 import { sharePlants } from "../src/sharedPlants.ts";
-import { shareReport } from "../src/sharedReports.ts";
 import { walk } from "../src/spot.ts";
 import { isComatose, overheadStatuses } from "../src/statuses.ts";
 import type { Action, GameState, PlayerId } from "../src/types.ts";
@@ -206,7 +205,6 @@ describe("RFS coma (#489)", () => {
     expect(createThread(coma, "p2", "thread").ok).toBe(false);
     expect(postPlan(coma, "p2", { channel: chId, room: "SICK_BAY", purpose: "other", slots: [{ kind: "onCall" }] }).ok).toBe(false);
     expect(sharePlanet(coma, "p2", "planet-1", [], "hi").ok).toBe(false);
-    expect(shareReport(coma, "p2", "exp-1", "hi").ok).toBe(false);
     expect(sharePlants(coma, "p2", [], "hi").ok).toBe(false);
     expect(sharePilgred(coma, "p2", 50, "hi").ok).toBe(false);
     // Ready still works (and ends the cycle since there are no unready bots)!

@@ -38,7 +38,7 @@ export function queueAction(state: GameState, playerId: PlayerId, action: Action
   if (p.current && p.queue.length >= state.config.action.queueCap) return fail("queue_full");
   const next = cloneState(state);
   const actor = findPlayer(next, playerId)!;
-  if (action.type !== "lie_down") getUp(actor);
+  if (action.type !== "lie_down" && action.type !== "get_up") getUp(actor);
   const visibility = actionVisibility(action.type, actor, actionItemType(next.items, action));
   standUp(actor, { visibility });
   endAccommodationToAct(next, actor, action, visibility);

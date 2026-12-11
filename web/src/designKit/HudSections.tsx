@@ -305,6 +305,9 @@ export function ItemAttrIconsSection() {
       <Figure caption="Plant: dried and sick (as the Botanist sees it)">
         <PlantStates plant={{ species: "fruit_banana", age: null, thirst: 2, sick: true, cyclesLeft: 2 }} />
       </Figure>
+      <Figure caption="Plant: outside the Hydroponic Garden (no oxygen)">
+        <PlantStates plant={{ species: "fruit_banana", age: null, thirst: 0, outsideGarden: true }} />
+      </Figure>
     </Section>
   );
 }

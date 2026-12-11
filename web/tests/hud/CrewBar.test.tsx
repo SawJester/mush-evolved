@@ -67,11 +67,13 @@ describe("CrewBar", () => {
       />,
     );
     const icons = [...out.matchAll(/src="([^"]+)"/g)].map((m) => m[1]);
+    // A human's anonymous living alpha Mush keeps the Mush icon in the bar; the unknown crew member is popover-only.
     expect(icons).toEqual([CREW_ICONS.alive, CREW_ICONS.mush, CREW_ICONS.cryo, CREW_ICONS.dead, CREW_ICONS.deadMush]);
+    expect(out).not.toContain("unknown-figure");
     expect(out).toContain('aria-label="crew.label:crew.count.alive:1, crew.count.mush:1, crew.count.cryo:1, crew.count.dead:1, and crew.count.deadMush:1"');
   });
 
-  it("for humans, lists all living crew under the alive heading, an anonymous Mush count without sprites, and dead alpha Mush under dead Mush", () => {
+  it("for humans, lists all living crew under the alive heading, unknown figures for living alpha Mush, and dead alpha Mush under dead Mush", () => {
     render(
       <CrewBar
         players={[other("chun", true), other("hua", true), other("ian", false), other("kuanti", false, true)]}
@@ -87,13 +89,15 @@ describe("CrewBar", () => {
     const sections = [...document.querySelectorAll(".crew-group")].map((s) => ({
       heading: s.querySelector("h3 span")?.textContent,
       names: [...s.querySelectorAll(".crew-figure-name")].map((n) => n.textContent),
+      unknowns: s.querySelectorAll('.unknown-figure[role="img"]').length,
     }));
     expect(sections).toEqual([
-      { heading: "crew.count.alive:3", names: ["jinsu", "chun", "hua"] },
-      { heading: "crew.count.mush:1", names: [] },
-      { heading: "crew.count.dead:1", names: ["ian"] },
-      { heading: "crew.count.deadMush:1", names: ["kuanti"] },
+      { heading: "crew.count.alive:3", names: ["jinsu", "chun", "hua"], unknowns: 0 },
+      { heading: "crew.count.mush:1", names: [], unknowns: 1 },
+      { heading: "crew.count.dead:1", names: ["ian"], unknowns: 0 },
+      { heading: "crew.count.deadMush:1", names: ["kuanti"], unknowns: 0 },
     ]);
+    expect(screen.getByRole("img", { name: "crew.unknown:" })).toBeTruthy();
   });
 
   it("for Mush, lists all living and dead Mush with their character sprites regardless of livingAlphaMush", () => {

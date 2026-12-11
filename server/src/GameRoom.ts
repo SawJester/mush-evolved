@@ -8,7 +8,8 @@ import {
   parseGameEnvelope,
   PING_FRAME,
   TOO_MANY_SOCKETS_CLOSE,
-  PONG_FRAME,
+  STANDING_CLOSE,
+  standingRefusal,
   isCheatMessage,
   isSocialMessage,
   type SocialMessage,
@@ -23,13 +24,13 @@ import {
   chatPageView,
   chatSearchResults,
   chatSearchScan,
-  reportContextScan,
-  type ReportContextMessage,
-  type ReportTargetBy,
-  type SeatHolder,
   type ChatSearchFilter,
   bodyOf,
   baseLineup,
+  CHARACTERS,
+  RANDOM_CHARACTER,
+  randomFreeCharacter,
+  type CharacterChoice,
   CHEAT_ROOM,
   DEFAULT_CONFIG,
   nextDue,
@@ -49,26 +50,9 @@ import {
   isRoomChannel,
   readableFrom,
   isComatose,
-  chatReadFor,
-  mergeChatRead,
-  pruneChatRead,
-  logReadFor,
-  mergeLogRead,
-  type LogRead,
-  type LogReadMap,
   applyNoteDelete,
   applyNoteEdit,
-  cleanNotes,
-  type Note,
-  cleanPostGameSubmission,
-  MAX_POST_GAME_COMMENTARY_LENGTH,
-  MAX_POST_GAME_COMMENTARY_LINES,
-  MAX_POST_GAME_UPVOTES,
-  moderateChat,
-  postGameViewFor,
-  type PostGameSubmission,
   type ChannelId,
-  type ChatRead,
   type ChatMessage,
   type FullView,
   type SeatStart,
@@ -101,16 +85,23 @@ import { accountStoreFor } from "./accountStore.ts";
 import { BotDriver } from "./botDriver.ts";
 import { isMachineLine } from "./bots/machineLines.ts";
 import { BOT_MEMORY_PREFIX } from "./bots/memoryStore.ts";
-import { finishedEntry, gameStoreFor, hasFinishedRow } from "./gameStore.ts";
-import { shipRow, shipStoreFor } from "./shipStore.ts";
+import { sanctionStoreFor } from "./sanctionStore.ts";
+import { shipStoreFor } from "./shipStore.ts";
 import { clockCycle, clockCycleStart, cycleMs, cycleOfDay } from "./cycleClock.ts";
 import { devModelCredentials, playerModelCredentials } from "./model.ts";
 import { clientKey, overSocketCap, RateLimiter } from "./rateLimit.ts";
 import { hasActionText, moderateActionText, moderateSocial } from "./socialModeration.ts";
 import { Backoff } from "./backoff.ts";
-import { copyReplay, verifyReplay } from "./replayStore.ts";
-import { countRateLimited, holderAt, loadRateLimited } from "./seatHolders.ts";
+import { countRateLimited, loadRateLimited } from "./seatHolders.ts";
+import { resolveRoomReport, senderKey, type ResolveReportInput, type ResolveReportResult } from "./roomReport.ts";
+import { RequestDeduplicator, type AckedId, type ActHooks } from "./requestDedup.ts";
+import { SeatSidecarStore } from "./seatSidecarStore.ts";
+import { PostGameManager } from "./postGameManager.ts";
+import { RECLAIMED_KEY, RoomArchiver } from "./roomArchiver.ts";
 import { failure, logError, logWarn, snapshotFailure } from "./log.ts";
+
+export { RECLAIM_DELAY_MS } from "./roomArchiver.ts";
+export type { ResolveReportInput, ResolveReportResult } from "./roomReport.ts";
 
 declare global {
   interface Env {
@@ -135,29 +126,6 @@ interface Sender {
    */
   hooks: ActHooks;
 }
-/** What `act()` runs in its commit block (`onCommit`) and once the input is saved, before any view (`onSaved`). */
-interface ActHooks {
-  onCommit?: () => void;
-  onSaved?: () => void;
-}
-
-/**
- * How long a seat's accepted `reqId`s are remembered (#587): a resend comes within the client's ~15 s, so two minutes
- * is ample, and keeps them a few bytes of the snapshot written on every input.
- */
-const ACK_MEMORY_MS = 2 * 60 * 1000;
-/** At most this many remembered ids per seat, newest kept: a backstop under the time limit. */
-const ACK_MEMORY_PER_SEAT = 16;
-/** Pings a connection may send, one per this many ms; extra ones get no pong. */
-const PING_INTERVAL_MS = 1000;
-/**
- * Acked types that succeed without exactly one `act()`, so their `reqId` is remembered once the handler returns
- * (persisted with the next write): `noteDelete` (stored on its own) and `spawnBot` (several joins).
- * `note` isn't here (#591): setting a tab is idempotent (last write wins), so a resend applying again is harmless and
- * its `reqId` only routes the ack. `leaveShip` isn't either: it frees the seat, whose remembered ids go with it, and
- * closes the sender's sockets.
- */
-const REMEMBER_AFTER: ReadonlySet<GameClientMessage["type"]> = new Set(["noteDelete", "spawnBot"]);
 /** One handler per message type that isn't social; each returns an error code for the sender, or nothing. */
 type MessageHandlers = {
   [T in RoomMessageType | DirectInputType]: (msg: Extract<GameClientMessage, { type: T }>, sender: Sender) => Promise<string | null | void>;
@@ -165,46 +133,19 @@ type MessageHandlers = {
 /** The one refusal for a `chatPage` request (#355), whatever the reason. */
 const CHAT_PAGE_UNAVAILABLE = "chat_page_unavailable";
 
-/** Where a seat's chat read counts are kept (#400): Durable Object storage, outside the snapshot and the record. */
-const CHAT_READ_PREFIX = "chatRead:";
-const chatReadKey = (seat: PlayerId) => `${CHAT_READ_PREFIX}${seat}`;
-/** Where a seat's room log read state is kept (#513, logRead.ts): beside chat's, outside the snapshot and the record. */
-const LOG_READ_PREFIX = "logRead:";
-const logReadKey = (seat: PlayerId) => `${LOG_READ_PREFIX}${seat}`;
-/** Where a seat's private notes are kept (#503): the same storage, outside the snapshot, the record and every view. */
-const NOTES_PREFIX = "notes:";
-const notesKey = (seat: PlayerId) => `${NOTES_PREFIX}${seat}`;
-/** Where a seat's post-game commentary and upvotes are kept (#630): outside the snapshot, the record and `viewFor`. */
-const POST_GAME_PREFIX = "postGame:";
-const postGameKey = (seat: PlayerId) => `${POST_GAME_PREFIX}${seat}`;
-/** The one refusal for a `note` the rules of notes.ts don't allow (a gap, a 17th tab). */
-const NOTE_REFUSED = "note_refused";
+/** `standingCheck:<accountId>`: that account's next game socket reads its standing from D1 first (#659, `checkStanding`). */
+const STANDING_CHECK_PREFIX = "standingCheck:";
 
 /** A dev server (`DEV_SERVER`) allows this many times the usual message rate, so testing and scripted clients don't trip it. */
 export const DEV_RATE_SCALE = 10;
 /** How long an account that left a multiplayer ship during pre-selection must wait to board another (#627, owner 2026-12-05). */
 export const JOIN_COOLDOWN_MS = 5 * 60_000;
 
-/** A finished game whose entry in the list (#155) couldn't be written is tried again after this, doubling up to the max. */
-const LIST_RETRY_MS = 60_000;
-const LIST_RETRY_MAX_MS = 60 * 60_000;
-/** Consecutive failed post-game saves (#634) after which each failure is logged as an error, not a warning (~30 minutes). */
-const POST_GAME_LOUD_AFTER = 5;
-/** The same for its history's copy to R2 (#336). */
-const REPLAY_RETRY_MS = 60_000;
-const REPLAY_RETRY_MAX_MS = 60 * 60_000;
-/** How long after a finished game is both listed (#155) and in R2 (#336) before its room storage is deleted (#339). */
-export const RECLAIM_DELAY_MS = 48 * 60 * 60_000;
-/** A finished game whose room storage couldn't be deleted is tried again after this, doubling up to the max. */
-const RECLAIM_RETRY_MS = 60_000;
-const RECLAIM_RETRY_MAX_MS = 60 * 60_000;
 /** A failed clock input (`tick`, `cycle`) is tried again after 2 s, doubling up to 5 minutes (#607). */
 const CLOCK_RETRY_MS = 2_000;
 const CLOCK_RETRY_MAX_MS = 5 * 60_000;
 /** Clock failures in a row before `alarm_stuck` is logged: about two minutes of backoff. */
 const CLOCK_STUCK_AFTER = 6;
-/** The tombstone a reclaimed room keeps (#339): marks it retired, so a stale join can't overwrite its R2 replay. */
-const RECLAIMED_KEY = "reclaimed";
 
 /**
  * A ship's overrides from its setup (#232): the knobs, plus the setup's id for the record and the view. The setup is
@@ -269,12 +210,6 @@ interface StoredRoom {
   ackedIds?: Record<PlayerId, AckedId[]>;
 }
 
-/** One remembered `reqId` (#587). */
-interface AckedId {
-  id: string;
-  at: number;
-}
-
 // The game's record, beside the snapshot in this room's storage:
 //   "setup"         GameSetup, written once
 //   "input:<seq>"   RecordedInput, one per accepted input, never rewritten, with its change to the full view for
@@ -300,29 +235,6 @@ const blockedKey = (seq: number) => `blocked:${String(seq).padStart(9, "0")}`;
 const accountKey = (seat: PlayerId) => `account:${seat}`;
 /** The record's takeover entry (#531), keyed by its `join` input's seq like `inputKey`, so takeovers list in order. */
 const holderKey = (seq: number) => `holder:${String(seq).padStart(9, "0")}`;
-/** The seat that sent player message `id` (#74): a message's `from` is a body, which a Transfer can move to another seat. */
-const senderKey = (id: number) => `sender:${id}`;
-
-/** Request sent to `GameRoom.resolveReport` by the report API route (#74). */
-export type ResolveReportInput =
-  | { targetKind: "player"; target: PlayerId; targetBy: ReportTargetBy; cycle: number | null }
-  | { targetKind: "message"; channel: string; seq: number };
-
-/** Server-only resolution of a live room's report target (and message context); never sent to a client. */
-export type ResolveReportResult =
-  | { ok: true; targetKind: "player"; targetAccountId: string; targetSeat: PlayerId; cycle: number | null }
-  | {
-      ok: true;
-      targetKind: "message";
-      targetAccountId: string;
-      targetSeat: PlayerId;
-      messageId: number;
-      channel: ChannelId;
-      messageSeq: number;
-      cycle: number;
-      context: ReportContextMessage[];
-    }
-  | { ok: false; reason: "not_found" | "single_player" | "not_participant" | "self_report" | "bot_target" | "invalid" };
 
 /** Who is taking a seat: the account, and the session (its hash) the seat token is handed to. */
 export interface SeatAccount {
@@ -344,6 +256,15 @@ export interface ShipStatus {
   closesAt: number | null;
   setupId: string;
 }
+
+/** What a moderator's kick did (#659): `not_aboard` when the account holds no seat here any more (kicked already). */
+export type KickResult = "kicked" | "not_aboard" | "single_player" | "unavailable" | "failed";
+
+/** What a moderator's name reset did to this ship (#659): `not_aboard` when the account holds no seat here. */
+export type RenameSeatResult = "renamed" | "not_aboard" | "unavailable" | "failed";
+
+/** Whether this ship will check the account's standing on its next connect (#659). */
+export type CheckStandingResult = "flagged" | "not_aboard" | "single_player" | "unavailable";
 
 /** What `join` tells the matchmaker. */
 export type JoinResult =
@@ -374,6 +295,11 @@ export class GameRoom extends Server<Env> {
   private accounts: Record<PlayerId, string> = {};
   private aboard: Record<PlayerId, string> = {};
   private tokenSessions: Record<string, string> = {};
+  /**
+   * Accounts whose next game socket reads their standing from D1 (#659), each with when it was flagged, so a check that
+   * started before a newer flag doesn't clear it. Loaded whole on start: one small entry per sanctioned account aboard.
+   */
+  private standingChecks = new Map<string, number>();
   private language: LobbyLanguage | null = null;
   private starts: Record<PlayerId, SeatStart> | null = null;
   /**
@@ -381,25 +307,7 @@ export class GameRoom extends Server<Env> {
    * from (#335). Null after a start, so the next input carries a full copy of the view as loaded.
    */
   private lastFull: FullView | null = null;
-  private listed = false;
   private endedAt: number | null = null;
-  /** When to try writing the finished game's entry again (`recordFinished`). */
-  private listRetry = new Backoff(LIST_RETRY_MS, LIST_RETRY_MAX_MS);
-  /** When to try writing pending post-game submissions to D1 again (`flushPostGame`, #634), and one at a time. */
-  private postGameRetry = new Backoff(LIST_RETRY_MS, LIST_RETRY_MAX_MS);
-  private flushingPostGame: Promise<void> | null = null;
-  /** Post-game saves that failed in a row since this instance started; logged as errors from `POST_GAME_LOUD_AFTER`. */
-  private postGameFailures = 0;
-  /** The running-ships row (#431, `recordShip`): written, when to try again, and one at a time. */
-  private shipRecorded = false;
-  private shipRetry = new Backoff(LIST_RETRY_MS, LIST_RETRY_MAX_MS);
-  private recordingShip: Promise<void> | null = null;
-  /** The history's copy to R2 (#336): done, when to try it again, and one at a time. */
-  private replayReady = false;
-  private replayRetry = new Backoff(REPLAY_RETRY_MS, REPLAY_RETRY_MAX_MS);
-  private copying: Promise<void> | null = null;
-  /** When to delete room storage after archiving (#339): 48 hours out, then backing off after a failure. */
-  private reclaim = new Backoff(RECLAIM_RETRY_MS, RECLAIM_RETRY_MAX_MS);
   /**
    * A clock input (`tick` or `cycle`) that failed waits this long before the alarm tries it again (#607), so a rules or
    * view bug neither spins the alarm nor stops the clock for good: a hotfix deploy is picked up on the next try.
@@ -423,58 +331,65 @@ export class GameRoom extends Server<Env> {
   private joining: Promise<unknown> = Promise.resolve();
   /** Per seat, so a second device on the seat doesn't double it. */
   private limiter = new RateLimiter(10, 1000);
-  /** Accepted `reqId`s per seat (#587, `StoredRoom.ackedIds`): saved with the snapshot, written in the input's commit. */
-  private ackedIds: Record<PlayerId, AckedId[]> = {};
-  /**
-   * Requests being handled, by "seat:reqId", each settling with the error code it was acked with (null when applied):
-   * a resend meanwhile waits for it and gets the same ack on its own connection (#587). In memory only.
-   */
-  private inFlight = new Map<string, Promise<string | null>>();
-  /** When each connection (by id) was last answered a pong. In memory only: hibernation may reset it (#476). */
-  private lastPingAt = new Map<string, number>();
+  /** Reliable-send deduplication (`reqId` / acks, #587) and ping/pong pacing. */
+  private readonly dedup = new RequestDeduplicator();
   /** Per seat, not per connection, so reconnecting doesn't reset it. */
   private chatLimiter = new RateLimiter(5, 10_000);
   /** Per seat, chat pages asked for (#355): chat's numbers, but apart from it, so reading back never stops you posting. */
   private pageLimiter = new RateLimiter(5, 10_000);
   /** Per seat, chat searches (#617): one per 10 s, since one may read every stored page of the game. */
   private searchLimiter = new RateLimiter(1, 10_000);
-  /**
-   * Per seat, read updates: chat's counts (#400) and the room log's point (#513). The client sends each at most once
-   * every 5 s per tab, so this is room for a few tabs.
-   */
-  private readLimiter = new RateLimiter(12, 10_000);
-  /**
-   * Each seat's chat read counts (#400), all loaded in `onStart` and saved under `chatReadKey` as they rise. Keyed by
-   * seat (the mind), so they follow a Transfer. Not game state: never in the snapshot, the record or a view.
-   */
-  private chatRead = new Map<PlayerId, ChatRead>();
-  /**
-   * Each seat's room log read state (#513, logRead.ts), all loaded in `onStart` and saved under `logReadKey`. Keyed by
-   * seat, but each record names the body it counts for and starts over when that changes. Never in the snapshot, the
-   * record or a view.
-   */
-  private logRead = new Map<PlayerId, LogRead>();
-  /** Per seat, note writes (#503). The client saves a tab a second after typing stops, so this is room for a few tabs. */
-  private noteLimiter = new RateLimiter(20, 10_000);
-  /**
-   * Each seat's private notes (#503), all loaded in `onStart` and saved under `notesKey` on every write. Keyed by seat
-   * (the mind), so they follow a Transfer. Not game state: never in the snapshot, the record or a view.
-   */
-  private notes = new Map<PlayerId, Note[]>();
-  /**
-   * Each seat's note writes in progress (#591), so they apply one at a time in the order sent: pipelined new tabs
-   * never leave a gap. In memory only (lost on hibernation with nothing in flight), dropped once settled, and cleared
-   * when the seat or the room's storage goes, so a write still queued then never lands.
-   */
-  private noteQueues = new Map<PlayerId, { tail: Promise<void> }>();
-  /**
-   * Each seat's post-game submission (#630), all loaded in `onStart` and saved under `postGameKey` once submitted.
-   * Keyed by seat (the mind), so commentary and upvotes follow a Transfer. Not game state: never in the snapshot, the
-   * record or `viewFor`. Written to D1 for good once the game is listed (#634, `flushPostGame`), where they are public.
-   */
-  private postGame = new Map<PlayerId, PostGameSubmission>();
-  /** Seats whose post-game submission is already written to D1 (#634), loaded from `saved: true` in `postGame:<seat>`. */
-  private postGameSaved = new Set<PlayerId>();
+  /** Per-seat sidecar state outside the snapshot: chat read counts (#400), room log read state (#513), and private notes (#503). */
+  private readonly sidecars = new SeatSidecarStore({
+    game: () => this.game,
+    bodyState: (seat) => this.bodyState(seat),
+    isBotSeat: (seat) => this.isBotSeat(seat),
+    allow: (limiter, seat) => this.allow(limiter, seat),
+    send: (conn, msg) => this.send(conn, msg),
+    sendToSeat: (seat, msg, except) => this.sendToSeat(seat, msg, except),
+    storage: () => this.ctx.storage,
+  });
+  /** Post-game commentary & upvotes (#630, #631, #634): eligibility, broadcasting, storage, and D1 flushing. */
+  private readonly postGame = new PostGameManager({
+    roomId: () => this.name,
+    env: () => this.env,
+    game: () => this.game,
+    singlePlayer: () => this.singlePlayer,
+    listed: () => this.archiver.listed,
+    bodyState: (seat) => this.bodyState(seat),
+    connections: () =>
+      [...this.getConnections<SeatState>()].flatMap((conn) => (conn.state ? [{ conn, seat: conn.state.playerId }] : [])),
+    send: (conn, msg) => this.send(conn, msg),
+    recordBlocked: (seat, type, raw, reason) => this.recordBlocked(seat, type, raw, reason),
+    freeSeat: (seat) => this.freeSeat(seat),
+    scheduleTick: () => this.scheduleTick(),
+    storage: () => this.ctx.storage,
+  });
+  /** D1/R2 archival and 48-hour storage reclamation (#155, #336, #339, #431). */
+  private readonly archiver = new RoomArchiver({
+    roomId: () => this.name,
+    env: () => this.env,
+    game: () => this.game,
+    language: () => this.language,
+    singlePlayer: () => this.singlePlayer,
+    endedAt: () => this.endedAt,
+    starts: () => this.starts,
+    accounts: () => this.accounts,
+    aboardCount: () => Object.keys(this.aboard).length,
+    inputs: () => this.inputs,
+    rateLimited: () => this.rateLimited,
+    storage: () => this.ctx.storage,
+    persist: (entries) => this.persist(entries),
+    scheduleTick: () => this.scheduleTick(),
+    releaseAccounts: (force) => this.releaseAccounts(force),
+    postGameSnapshot: () => this.postGame.snapshot(),
+    markPostGameSaved: (included) => this.postGame.markIncludedAsSaved(included),
+    hasPendingPostGame: () => this.postGame.hasPending(),
+    flushPostGame: () => this.postGame.flush(),
+    postGameFailureCount: () => this.postGame.failureCount,
+    beforeDeleteAll: () => this.sidecars.dropNoteQueues(),
+    onReclaimed: () => this.teardownInMemory("Invalid seat token"),
+  });
   /**
    * Runs the bots (botDriver.ts). It reaches the room only through this host, and a bot gets only `viewFor` of the body
    * its own seat plays.
@@ -510,21 +425,9 @@ export class GameRoom extends Server<Env> {
   override async onStart(): Promise<void> {
     const stored = await this.ctx.storage.get<StoredRoom>("game");
     const version = stored?.version ?? 0;
-    // Every seat's read counts (#400): at most one small entry per seat, so loaded whole, and kept in step after.
-    for (const [key, read] of await this.ctx.storage.list<ChatRead>({ prefix: CHAT_READ_PREFIX })) this.chatRead.set(key.slice(CHAT_READ_PREFIX.length), read);
-    // Every seat's room log read state (#513): one small entry per seat, like the chat counts.
-    for (const [key, read] of await this.ctx.storage.list<LogRead>({ prefix: LOG_READ_PREFIX })) this.logRead.set(key.slice(LOG_READ_PREFIX.length), read);
-    // Every seat's notes (#503): at most 16 × 4,000 characters per seat, so loaded whole too.
-    for (const [key, notes] of await this.ctx.storage.list({ prefix: NOTES_PREFIX })) this.notes.set(key.slice(NOTES_PREFIX.length), cleanNotes(notes));
-    // Every seat's post-game submission (#630): at most one small entry per seat, so loaded whole too.
-    for (const [key, raw] of await this.ctx.storage.list({ prefix: POST_GAME_PREFIX })) {
-      const cleaned = cleanPostGameSubmission(raw);
-      if (cleaned) {
-        const seat = key.slice(POST_GAME_PREFIX.length);
-        this.postGame.set(seat, cleaned);
-        if (typeof raw === "object" && raw !== null && (raw as { saved?: unknown }).saved === true) this.postGameSaved.add(seat);
-      }
-    }
+    await this.sidecars.load();
+    for (const [key, at] of await this.ctx.storage.list<number>({ prefix: STANDING_CHECK_PREFIX })) this.standingChecks.set(key.slice(STANDING_CHECK_PREFIX.length), at);
+    await this.postGame.load();
     if (!stored || version < MIN_STATE_VERSION) {
       // Only the snapshot goes; the record ("setup", "input:*", "blocked:*", "account:*") is kept for the replay (#167).
       if (stored) await this.ctx.storage.delete("game");
@@ -563,24 +466,14 @@ export class GameRoom extends Server<Env> {
     this.tokenSessions = stored.tokenSessions;
     this.language = stored.language ?? null;
     this.starts = loaded.starts;
-    this.listed = stored.listed;
     this.endedAt = stored.endedAt ?? null;
-    this.shipRecorded = stored.shipRecorded ?? false;
-    this.ackedIds = stored.ackedIds ?? {};
-    // A running ship whose row wasn't written (or saved as written): try at once. Idempotent.
-    if (this.game.phase === "playing" && !this.shipRecorded) this.shipRetry.dueAt = Date.now();
-    // A finished game whose entry wasn't written yet: try at once.
-    if (this.game.phase === "ended" && !this.listed) this.listRetry.dueAt = Date.now();
+    this.dedup.restore(stored.ackedIds);
+    const needsReclaimPersist = this.archiver.restore(stored, this.game.phase);
     // Post-game submissions not yet written to D1 (#634): try at once once the game is listed.
-    if (this.game.phase === "ended" && this.listed && this.hasPendingPostGame()) this.postGameRetry.dueAt = Date.now();
-    this.replayReady = stored.replayReady;
-    // The same for its history's copy, which may have failed partway.
-    if (this.game.phase === "ended" && !this.replayReady) this.replayRetry.dueAt = Date.now();
-    this.reclaim.dueAt =
-      stored.reclaimAt ?? (this.game.phase === "ended" && this.listed && this.replayReady ? Date.now() + RECLAIM_DELAY_MS : null);
+    this.postGame.scheduleRetryIfPending();
     this.blocked = (await this.ctx.storage.list({ prefix: "blocked:" })).size;
     if (dropped) await this.recordDropped();
-    else if (this.reclaim.dueAt !== null && stored.reclaimAt === undefined) await this.persist();
+    else if (needsReclaimPersist) await this.persist();
     this.botDriver.init(await this.ctx.storage.list({ prefix: BOT_MEMORY_PREFIX }));
     this.botDriver.schedule();
     await this.scheduleTick();
@@ -597,9 +490,12 @@ export class GameRoom extends Server<Env> {
    * no key, which is every deployment until players bring their own. Called once, over RPC, by the matchmaker.
    * Returns the player's seat token.
    */
-  async setupSinglePlayer(name: string, character: CharacterId, language?: LobbyLanguage, accountId?: string): Promise<string> {
+  async setupSinglePlayer(name: string, character: CharacterChoice, language?: LobbyLanguage, accountId?: string): Promise<string> {
     if (this.game || this.retired || this.unavailable) throw new Error("Game already set up");
-    const { seats, overrides, forcedRoles } = singlePlayerGame(name, character, crypto.getRandomValues(new Uint32Array(1))[0]!, DEFAULT_CONFIG);
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    // Random (#576): any character, as the single-player picker offers them all.
+    const picked = character === RANDOM_CHARACTER ? randomFreeCharacter(CHARACTERS.map((c) => c.id), seed)! : character;
+    const { seats, overrides, forcedRoles } = singlePlayerGame(name, picked, seed, DEFAULT_CONFIG);
     const token = crypto.randomUUID();
     this.singlePlayer = true;
     this.language = language ?? null;
@@ -617,7 +513,7 @@ export class GameRoom extends Server<Env> {
    * `account` is the signed-in player's (the matchmaker always gives one; tests may not), and `name` their display name.
    * `language` is the matchmaker's lobby; the first join's is the ship's.
    */
-  async join(name: string, character: CharacterId, setup: Setup = STANDARD_SETUP, account?: SeatAccount, language?: LobbyLanguage, lineup?: CharacterId[]): Promise<JoinResult> {
+  async join(name: string, character: CharacterChoice, setup: Setup = STANDARD_SETUP, account?: SeatAccount, language?: LobbyLanguage, lineup?: CharacterId[]): Promise<JoinResult> {
     // The matchmaker launches a new ship elsewhere.
     if (this.retired || this.unavailable) return { ok: false, error: "ship_closed" };
     return this.serialJoin(async (): Promise<JoinResult> => {
@@ -628,7 +524,13 @@ export class GameRoom extends Server<Env> {
         this.language = language ?? null;
         await this.launch([], {}, shipOverrides(setup), undefined, lineup ?? baseLineup(DEFAULT_CONFIG));
       }
-      const seat: Seat = { id: this.seatIdFor(character), name, isBot: false, character };
+      // Closed or already full: refuse as `ship_closed` (matching `joinShip`) so the matchmaker opens a new ship
+      // instead of answering `character_taken` when a Random join finds no free character left.
+      if (!this.game?.preselection || this.game.phase !== "playing") return { ok: false, error: "ship_closed" };
+      // Random (#576): one of the characters free now, inside the join queue so two Random joins never get the same.
+      const picked = character === RANDOM_CHARACTER ? this.randomFreeCharacter() : character;
+      if (!picked) return { ok: false, error: "character_taken" };
+      const seat: Seat = { id: this.seatIdFor(picked), name, isBot: false, character: picked };
       const token = crypto.randomUUID();
       // Set in the join's commit, saved with it: the seat never exists without its token or account, and a refused
       // join (or one that failed to prepare) changes none of them. A takeover (#529) replaces the seat's account.
@@ -724,115 +626,17 @@ export class GameRoom extends Server<Env> {
    * Server-only RPC called by `POST /api/reports`; never sends hidden state back to a client.
    */
   async resolveReport(reporterAccountId: string, request: ResolveReportInput): Promise<ResolveReportResult> {
-    if (this.unavailable || this.retired || !this.game) return { ok: false, reason: "not_found" };
-    if (this.singlePlayer) return { ok: false, reason: "single_player" };
-
-    // Build seat holder history from `account:<seat>` and `holder:<seq>` so players who left the ship (#529) can
-    // still report and be reported accurately.
-    const [accountEntries, holderEntries] = await Promise.all([
-      this.ctx.storage.list<string>({ prefix: "account:" }),
-      this.ctx.storage.list<{ seat: PlayerId; accountId: string; at: number }>({ prefix: "holder:" }),
-    ]);
-    if (this.unavailable || this.retired || !this.game) return { ok: false, reason: "not_found" };
-    const game = this.game;
-
-    const holders: SeatHolder[] = [];
-    for (const [key, accountId] of accountEntries) {
-      const seat = key.slice("account:".length);
-      holders.push({ seat, accountId, fromSeq: 0, at: 0 });
-    }
-    for (const [key, entry] of holderEntries) {
-      const fromSeq = Number(key.slice("holder:".length));
-      holders.push({ seat: entry.seat, accountId: entry.accountId, fromSeq, at: entry.at });
-    }
-
-    // Find the reporter's seat: currently aboard, or any seat they held earlier in this game.
-    let reporterSeat: PlayerId | undefined = Object.entries(this.accounts).find(([, acc]) => acc === reporterAccountId)?.[0];
-    if (!reporterSeat) {
-      for (const h of holders) {
-        if (h.accountId === reporterAccountId) reporterSeat = h.seat;
-      }
-    }
-    if (!reporterSeat) return { ok: false, reason: "not_participant" };
-
-    const accountForSeat = (seat: PlayerId, at?: number): string | null => {
-      if (at !== undefined) {
-        const atMoment = holderAt(holders, seat, { at });
-        if (atMoment) return atMoment;
-      }
-      if (this.accounts[seat]) return this.accounts[seat]!;
-      return holderAt(holders, seat, { seq: Number.MAX_SAFE_INTEGER });
-    };
-
-    if (request.targetKind === "player") {
-      if (request.cycle !== null && (!Number.isInteger(request.cycle) || request.cycle < 1 || request.cycle > game.cycle)) {
-        // i18n-ignore: API reason code
-        return { ok: false, reason: "invalid" };
-      }
-      let targetSeat: PlayerId;
-      if (request.targetBy === "body") {
-        const targetBody = game.players.find((p) => p.id === request.target);
-        if (!targetBody) return { ok: false, reason: "not_found" };
-        if (targetBody.isBot) return { ok: false, reason: "bot_target" };
-        targetSeat = targetBody.mind;
-      } else {
-        if (game.phase !== "ended") {
-          // i18n-ignore: API reason code
-          return { ok: false, reason: "invalid" };
-        }
-        const targetBodyId = this.body(request.target);
-        const targetBody = targetBodyId ? game.players.find((p) => p.id === targetBodyId) : undefined;
-        if (targetBody?.isBot) return { ok: false, reason: "bot_target" };
-        targetSeat = request.target;
-      }
-      const targetAccountId = accountForSeat(targetSeat);
-      if (!targetAccountId) return { ok: false, reason: "not_found" };
-      if (targetAccountId === reporterAccountId) return { ok: false, reason: "self_report" };
-      return { ok: true, targetKind: "player", targetAccountId, targetSeat, cycle: request.cycle };
-    }
-
-    // Message report: verify the reporter still holds their seat (a departed account's old seat may have been taken
-    // over, infected, or added to private channels since they left, so checking the body's current visibility would
-    // leak those channels), then verify readability and extract +-10m cross-channel + >=10 own-channel context.
-    if (this.accounts[reporterSeat] !== reporterAccountId) return { ok: false, reason: "not_found" };
-    const reporterBodyId = this.body(reporterSeat);
-    const reporterBody = reporterBodyId ? game.players.find((p) => p.id === reporterBodyId) : undefined;
-    if (!reporterBody) return { ok: false, reason: "not_found" };
-    const scan = reportContextScan(game, reporterBody, request.channel as ChannelId, request.seq);
-    let step = scan.next();
-    while (!step.done) {
-      const keys = step.value;
-      const got = new Map<string, ChatMessage[]>();
-      for (let i = 0; i < keys.length; i += 128) {
-        for (const [key, page] of await this.ctx.storage.get<ChatMessage[]>(keys.slice(i, i + 128))) got.set(key, page);
-      }
-      if (this.unavailable || this.retired || !this.game) return { ok: false, reason: "not_found" };
-      step = scan.next(got);
-    }
-    const found = step.value;
-    if (!found) return { ok: false, reason: "not_found" };
-
-    const senderBody = this.game.players.find((p) => p.id === found.cited.from);
-    if (!senderBody) return { ok: false, reason: "not_found" };
-    if (senderBody.isBot) return { ok: false, reason: "bot_target" };
-    // The seat that sent it (`sender:<id>`), not the one playing the body now: a Transfer since may have moved the body
-    // to another seat. A message from before that key existed falls back to the body's seat now.
-    const targetSeat = (await this.ctx.storage.get<PlayerId>(senderKey(found.cited.id))) ?? senderBody.mind;
-    const targetAccountId = accountForSeat(targetSeat, found.cited.at);
-    if (!targetAccountId) return { ok: false, reason: "not_found" };
-    if (targetAccountId === reporterAccountId) return { ok: false, reason: "self_report" };
-
-    return {
-      ok: true,
-      targetKind: "message",
-      targetAccountId,
-      targetSeat,
-      messageId: found.cited.id,
-      channel: found.cited.channel,
-      messageSeq: found.cited.seq,
-      cycle: found.cited.cycle,
-      context: found.context,
-    };
+    return resolveRoomReport(
+      {
+        game: () => this.game,
+        available: () => !this.unavailable && !this.retired,
+        singlePlayer: () => this.singlePlayer,
+        accounts: () => this.accounts,
+        storage: this.ctx.storage,
+      },
+      reporterAccountId,
+      request,
+    );
   }
 
   /**
@@ -867,22 +671,35 @@ export class GameRoom extends Server<Env> {
     if (this.retired || !this.running()) return false;
     await accountStoreFor(this.env).endShip(this.name, Date.now());
     await shipStoreFor(this.env).ended(this.name);
-    await this.ctx.storage.delete("game");
+    // The standing flags (#659) go with the snapshot: a retired ship takes no connections, so they'd never be read.
+    // The map holds every stored flag (loaded whole on start), one per sanctioned account, well under the 128-key limit.
+    await this.ctx.storage.delete(["game", ...[...this.standingChecks.keys()].map((id) => STANDING_CHECK_PREFIX + id)]);
+    this.teardownInMemory("Ship retired");
+    await this.scheduleTick();
+    return true;
+  }
+
+  /**
+   * When a room is retired or reclaimed: stops the bots and clock retries, drops the game, seats, sessions, standing
+   * flags and per-socket caches, and closes open sockets. The record kept for the archive (`inputs`, `starts`,
+   * `language`, `endedAt`, `rateLimited`, `singlePlayer`) is left as is.
+   */
+  private teardownInMemory(closeReason: string): void {
     this.botDriver.stop();
+    this.stopRetries();
     this.retired = true;
     this.unavailable = false;
     this.game = null;
+    this.lastFull = null;
     this.tokens = {};
+    this.accounts = {};
     this.aboard = {};
     this.tokenSessions = {};
-    this.ackedIds = {};
-    this.noteQueues.clear();
+    this.standingChecks.clear();
+    this.dedup.clear();
+    this.sidecars.clear();
     this.postGame.clear();
-    this.postGameSaved.clear();
-    this.stopRetries();
-    await this.scheduleTick();
-    for (const conn of this.getConnections<SeatState>()) conn.close(4001, "Ship retired");
-    return true;
+    for (const conn of this.getConnections<SeatState>()) conn.close(4001, closeReason);
   }
 
   /**
@@ -907,22 +724,76 @@ export class GameRoom extends Server<Env> {
    * the client to the lobby).
    */
   private async leaveShip(seat: PlayerId, by: PlayerId, hooks: ActHooks): Promise<string | null> {
-    if (this.game?.preselection) {
-      const error = await this.act({ type: "leave", player: by }, undefined, undefined, hooks);
-      if (error) return error;
-      // The account goes too: the unclaimed body has no player, and a game that ends now lists nobody for it.
-      delete this.accounts[seat];
-      // Leaving the queue starts a cooldown on boarding another multiplayer ship (#627).
-      await this.freeSeat(seat, this.singlePlayer ? undefined : Date.now() + JOIN_COOLDOWN_MS);
-      // The open ship has a character free again.
-      await this.tellMatchmaker();
-      return null;
-    }
+    // Leaving the queue starts a cooldown on boarding another multiplayer ship (#627).
+    if (this.game?.preselection) return this.leavePreselection(seat, by, hooks, this.singlePlayer ? undefined : Date.now() + JOIN_COOLDOWN_MS);
     const deadInSinglePlayer = this.singlePlayer && this.bodyState(seat)?.alive === false;
     const retiredByStaff = this.game?.ending === "retired";
     if (!this.cheatsAllowed && !deadInSinglePlayer && !retiredByStaff) return "cant_leave_ship";
     await this.freeSeat(seat);
     return null;
+  }
+
+  /** Leaves the seat during pre-selection: the body stays unclaimed for the next joiner, and the lobby hears of it. */
+  private async leavePreselection(seat: PlayerId, by: PlayerId, hooks: ActHooks, cooldownUntil?: number): Promise<string | null> {
+    const error = await this.act({ type: "leave", player: by }, undefined, undefined, hooks);
+    if (error) return error;
+    // The account goes too: the unclaimed body has no player, and a game that ends now lists nobody for it.
+    delete this.accounts[seat];
+    await this.freeSeat(seat, cooldownUntil);
+    // The open ship has a character free again.
+    await this.tellMatchmaker();
+    return null;
+  }
+
+  /**
+   * A moderator kicks the account off this ship (#659; sanctions.md): a standalone kick, a ban that also kicks, or a
+   * site ban. A server RPC only, called after the sanction is in D1; no client message reaches it. Idempotent: a seat
+   * kicked already answers `not_aboard`, so staff can retry a kick that failed half way.
+   * - Pre-selection: the seat is left as by Leave ship (the body stays unclaimed), but with no join cooldown.
+   * - Afterwards: the `quarantine` input (#616), unless the body is already dead or the game is over. Either way the
+   *   seat is freed (every token on every device, its sockets closed with 4001, its `account_ships` row closed with no
+   *   cooldown) and `accounts[seat]` stays, so the finished game and its replay still name the player. Leaving
+   *   `aboard` is what keeps the kicked player out: `resume` and `stillAboard` only see seats there, so no graveyard,
+   *   no post-game commentary or votes.
+   */
+  async kick(accountId: string): Promise<KickResult> {
+    if (this.unavailable) return "unavailable";
+    if (this.singlePlayer) return "single_player";
+    // Any seat in `aboard`, not only `stillAboard` ones (unlike `resume` and `renameSeat`): a seat still held after the
+    // game ended, or one whose body died, is freed too, so a kicked player loses the graveyard and post-game.
+    const seat = Object.keys(this.aboard).find((s) => this.aboard[s] === accountId);
+    if (seat === undefined || !this.game) return "not_aboard";
+    const body = this.body(seat) ?? seat;
+    if (this.game.phase === "playing" && this.game.preselection) {
+      return (await this.leavePreselection(seat, body, {})) === null ? "kicked" : "failed";
+    }
+    if (this.game.phase === "playing" && this.bodyState(seat)?.alive) {
+      const error = await this.act({ type: "quarantine", player: body });
+      if (error) {
+        logWarn("kick_failed", { roomId: this.name, code: error });
+        return "failed";
+      }
+    }
+    await this.freeSeat(seat);
+    return "kicked";
+  }
+
+  /**
+   * A moderator's name reset reaches this ship (#659): the `renamePlayer` input renames the body the account's seat
+   * plays now, and everyone's view shows the new name at once. A server RPC only, called after D1 has the new name
+   * (which the server picked and checked). Earlier inputs keep the old name, so the replay shows each name when it
+   * was used.
+   */
+  async renameSeat(accountId: string, name: string): Promise<RenameSeatResult> {
+    if (this.unavailable) return "unavailable";
+    const seat = Object.keys(this.aboard).find((s) => this.aboard[s] === accountId && this.stillAboard(s));
+    if (seat === undefined || !this.game || this.game.phase !== "playing") return "not_aboard";
+    const error = await this.act({ type: "renamePlayer", player: seat, name });
+    if (error) {
+      logWarn("rename_seat_failed", { roomId: this.name, code: error });
+      return "failed";
+    }
+    return "renamed";
   }
 
   /**
@@ -940,14 +811,12 @@ export class GameRoom extends Server<Env> {
       delete this.tokens[token];
       delete this.tokenSessions[token];
     }
-    this.chatRead.delete(seat);
-    this.logRead.delete(seat);
-    this.notes.delete(seat);
-    this.noteQueues.delete(seat);
+    const keys = this.sidecars.freeSeat(seat);
     // Whoever takes the body over next (#529) starts with none.
-    delete this.ackedIds[seat];
+    this.dedup.clearSeat(seat);
     for (const conn of this.seatConnections(seat)) conn.close(4001, "Left the ship");
-    await this.ctx.storage.delete([chatReadKey(seat), logReadKey(seat), notesKey(seat)]);
+    if (accountId && this.standingChecks.delete(accountId)) keys.push(STANDING_CHECK_PREFIX + accountId);
+    await this.ctx.storage.delete(keys);
     await this.persist();
     if (accountId) {
       try {
@@ -1010,7 +879,7 @@ export class GameRoom extends Server<Env> {
     const body = this.bodyState(seat);
     if (!this.game || !body) return false;
     if (this.game.phase === "playing") return true;
-    return this.game.phase === "ended" && this.game.ending !== "retired" && !this.singlePlayer && !body.isBot && !body.unclaimed && !this.postGame.has(seat);
+    return this.game.phase === "ended" && this.game.ending !== "retired" && !this.singlePlayer && !body.isBot && !body.unclaimed && !this.postGame.hasSubmitted(seat);
   }
 
   /**
@@ -1051,226 +920,6 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Once the game has ended, writes its entry to the list of finished games in D1 (#155), once. The write isn't
-   * atomic with the room's storage, so it is idempotent; a failure is tried again from the alarm with backoff
-   * (`listRetry`), since a finished game takes no more inputs.
-   */
-  private async recordFinished(): Promise<void> {
-    const game = this.game;
-    if (this.listed || game?.phase !== "ended") return;
-    const endedAt = this.endedAt ?? Date.now();
-    // A launch write still under way finishes first, so it can't land after the row is deleted.
-    await this.recordingShip;
-    this.shipRetry.succeed();
-    try {
-      const setup = await this.ctx.storage.get<GameSetup>("setup");
-      const included = new Map(this.postGame);
-      const entry = finishedEntry(game, {
-        roomId: this.name,
-        language: this.language,
-        singlePlayer: this.singlePlayer,
-        startedAt: setup?.launchedAt ?? endedAt,
-        endedAt,
-        rulesVersion: setup?.rulesVersion ?? "",
-        starts: this.starts ?? {},
-        accounts: this.accounts,
-        postGame: included,
-      });
-      // The running-ships row goes with the entry, in one batch (#431); a game with no entry deletes it alone.
-      if (entry) await gameStoreFor(this.env).recordFinished(entry);
-      else await shipStoreFor(this.env).ended(this.name);
-      // Only a written `games` row holds submissions; without one there is nothing to attach them to (`hasPendingPostGame`).
-      const savedPostGame: Record<string, unknown> = {};
-      if (entry && !this.singlePlayer) {
-        for (const [seat, sub] of included) {
-          this.postGameSaved.add(seat);
-          savedPostGame[postGameKey(seat)] = { ...sub, saved: true };
-        }
-      }
-      this.listed = true;
-      this.listRetry.succeed();
-      if (this.replayReady) this.reclaim.dueAt ??= Date.now() + RECLAIM_DELAY_MS;
-      await this.persist(savedPostGame);
-      if (this.hasPendingPostGame()) await this.flushPostGame();
-    } catch (e) {
-      logWarn("list_finished_failed", { roomId: this.name, ...failure(e) });
-      this.listRetry.fail();
-    }
-  }
-
-  /**
-   * Whether any multiplayer post-game submission hasn't been written to D1 yet (#634). Never for a game with no
-   * `games` row (`hasFinishedRow`): writing would fail on every try and hold the room's storage forever.
-   */
-  private hasPendingPostGame(): boolean {
-    if (this.singlePlayer || !this.game || this.game.ending === "retired" || !hasFinishedRow(this.game)) return false;
-    for (const seat of this.postGame.keys()) {
-      if (!this.postGameSaved.has(seat)) return true;
-    }
-    return false;
-  }
-
-  /**
-   * Writes every post-game submission not yet saved to D1 (#634), one run at a time. Idempotent; a failure backs off on
-   * `postGameRetry` and is tried again from the alarm. Reclaim waits until none are pending. A caller that arrives
-   * during a run waits for it and then checks again, so a submission made as a run finishes isn't left behind.
-   */
-  private async flushPostGame(): Promise<void> {
-    while (this.flushingPostGame !== null) await this.flushingPostGame;
-    if (!this.hasPendingPostGame()) return;
-    // Backing off after a failure: the alarm tries again when it is due.
-    if (this.postGameRetry.dueAt !== null && !this.postGameRetry.due()) return;
-    this.flushingPostGame = this.tryFlushPostGame().finally(() => (this.flushingPostGame = null));
-    await this.flushingPostGame;
-  }
-
-  private async tryFlushPostGame(): Promise<void> {
-    if (this.singlePlayer || !this.listed || this.game?.phase !== "ended") return;
-    while (this.hasPendingPostGame()) {
-      const pending = [...this.postGame.entries()].filter(([seat]) => !this.postGameSaved.has(seat));
-      for (const [seat, sub] of pending) {
-        try {
-          await gameStoreFor(this.env).recordPostGame(this.name, seat, sub);
-          this.postGameSaved.add(seat);
-          await this.ctx.storage.put(postGameKey(seat), { ...sub, saved: true });
-        } catch (e) {
-          this.postGameFailures++;
-          const fields = { roomId: this.name, seat, attempt: this.postGameFailures, ...failure(e) };
-          if (this.postGameFailures >= POST_GAME_LOUD_AFTER) logError("post_game_save_stuck", fields);
-          else logWarn("post_game_save_failed", fields);
-          this.postGameRetry.fail();
-          await this.scheduleTick();
-          return;
-        }
-      }
-    }
-    this.postGameFailures = 0;
-    this.postGameRetry.succeed();
-  }
-
-  /**
-   * Writes the running-ships row (#431) after launch, without the game waiting on it: a failure is tried again from
-   * the alarm with backoff (`shipRetry`). Idempotent. A game that has ended by then writes nothing: its row would
-   * never be deleted.
-   */
-  private recordShip(): Promise<void> {
-    this.recordingShip ??= this.tryRecordShip().finally(() => (this.recordingShip = null));
-    return this.recordingShip;
-  }
-
-  private async tryRecordShip(): Promise<void> {
-    const game = this.game;
-    if (this.shipRecorded || !game) return;
-    if (game.phase !== "playing") {
-      this.shipRetry.succeed();
-      return;
-    }
-    try {
-      const setup = await this.ctx.storage.get<GameSetup>("setup");
-      await shipStoreFor(this.env).launched(
-        shipRow(game, { roomId: this.name, language: this.language, singlePlayer: this.singlePlayer, launchedAt: setup?.launchedAt ?? Date.now() }),
-      );
-      this.shipRecorded = true;
-      this.shipRetry.succeed();
-    } catch (e) {
-      logWarn("record_ship_failed", { roomId: this.name, ...failure(e) });
-      this.shipRetry.fail();
-      await this.scheduleTick();
-    }
-  }
-
-  /**
-   * Once the game has ended, copies its history and moderator data to R2 (#336, #339, replayStore.ts). `replayReady`
-   * is set only after every chunk, `moderation.json`, and the index are written; a failure is tried again from the
-   * alarm with backoff (`replayRetry`), apart from the listing so neither outage holds up the other.
-   */
-  private copyReplay(): Promise<void> {
-    this.copying ??= this.tryCopyReplay().finally(() => (this.copying = null));
-    return this.copying;
-  }
-
-  private async tryCopyReplay(): Promise<void> {
-    if (this.replayReady || this.game?.phase !== "ended") return;
-    // A single-player game played without an account is never recorded (#155, #332), so nobody can ever read its replay.
-    if (this.singlePlayer && this.accounts[SINGLE_PLAYER_HUMAN] === undefined) {
-      this.replayReady = true;
-      this.replayRetry.succeed();
-      if (this.listed) this.reclaim.dueAt ??= Date.now() + RECLAIM_DELAY_MS;
-      await this.persist();
-      return;
-    }
-    try {
-      const setup = await this.ctx.storage.get<GameSetup>("setup");
-      if (!this.env.REPLAYS) throw new Error("no REPLAYS bucket bound");
-      await copyReplay(this.ctx.storage, this.env.REPLAYS, {
-        roomId: this.name,
-        rulesVersion: setup?.rulesVersion ?? "",
-        endedAt: this.endedAt ?? Date.now(),
-        // Multiplayer cycles run on a clock (`nextCycleAt`); single player's end by End cycle. Not hidden information.
-        realTime: !this.singlePlayer,
-        starts: this.starts ?? {},
-        rateLimited: this.rateLimited,
-      });
-      this.replayReady = true;
-      this.replayRetry.succeed();
-      if (this.listed) this.reclaim.dueAt ??= Date.now() + RECLAIM_DELAY_MS;
-      await this.persist();
-    } catch (e) {
-      logWarn("replay_copy_failed", { roomId: this.name, ...failure(e) });
-      this.replayRetry.fail();
-    }
-  }
-
-  /**
-   * Reclaims all Durable Object storage 48 hours after a finished game is both listed and copied to R2 (#339).
-   * Frees every account still held for post-game first (#631) and verifies every R2 object (`index.json`, chunks,
-   * `moderation.json`) before deleting; on failure, keeps storage and retries with backoff from the alarm.
-   */
-  private async reclaimStorage(): Promise<void> {
-    if (this.game?.phase !== "ended" || !this.listed || !this.replayReady) {
-      this.reclaim.succeed();
-      return;
-    }
-    await this.releaseAccounts(true);
-    if (this.hasPendingPostGame()) await this.flushPostGame();
-    try {
-      if (Object.keys(this.aboard).length > 0) throw new Error("accounts still aboard");
-      if (this.hasPendingPostGame()) {
-        // Every save has failed for the whole 48 hours: storage is held until one works, so say so loudly.
-        logError("post_game_blocks_reclaim", { roomId: this.name, attempt: this.postGameFailures });
-        throw new Error("post-game submissions pending");
-      }
-      if (!this.singlePlayer || this.accounts[SINGLE_PLAYER_HUMAN] !== undefined) {
-        if (!this.env.REPLAYS) throw new Error("no REPLAYS bucket bound");
-        await verifyReplay(this.env.REPLAYS, this.name, this.inputs);
-      }
-      // Before the delete, so a note write queued meanwhile can't put its key back (#591).
-      this.noteQueues.clear();
-      await this.ctx.storage.deleteAll();
-      // The one key left: keeps the room retired after eviction, so nothing launches over the archived replay.
-      await this.ctx.storage.put(RECLAIMED_KEY, true);
-      this.botDriver.stop();
-      this.retired = true;
-      this.game = null;
-      this.tokens = {};
-      this.accounts = {};
-      this.aboard = {};
-      this.tokenSessions = {};
-      this.ackedIds = {};
-      this.stopRetries();
-      this.chatRead.clear();
-      this.logRead.clear();
-      this.notes.clear();
-      this.postGame.clear();
-      this.postGameSaved.clear();
-      for (const conn of this.getConnections<SeatState>()) conn.close(4001, "Invalid seat token");
-    } catch (e) {
-      logWarn("reclaim_failed", { roomId: this.name, ...failure(e) });
-      this.reclaim.fail();
-    }
-  }
-
-  /**
    * How full the ship is, when it stops taking crew (null once closed), and the setup it launched with (the standard
    * one if the setup it was given didn't validate, #236): lets the matchmaker catch up with a dev fill.
    */
@@ -1280,6 +929,13 @@ export class GameRoom extends Server<Env> {
     const players = this.game?.players ?? [];
     const unclaimed = players.filter((p) => p.unclaimed).map((p) => p.character);
     return { aboard: players.length - unclaimed.length, seats, taken: this.takenCharacters(), unclaimed, lineup: this.game?.lineup ?? [], closesAt: this.closesAt(), setupId };
+  }
+
+  /** A Random join's character (#576): one the ship offers that nobody holds (an unclaimed body's counts), or undefined. */
+  private randomFreeCharacter(): CharacterId | undefined {
+    const taken = this.takenCharacters();
+    const free = (this.game?.lineup ?? []).filter((id) => !taken.includes(id));
+    return randomFreeCharacter(free, crypto.getRandomValues(new Uint32Array(1))[0]!);
   }
 
   /** The characters players hold aboard (public: the picker grays them out). Unclaimed bodies' (#529) are free. */
@@ -1317,7 +973,7 @@ export class GameRoom extends Server<Env> {
     };
     this.game = stampEntries(startGame(setup), now);
     this.tokens = tokens;
-    this.listed = false;
+    this.archiver.resetForLaunch();
     this.starts = this.startsAfter(this.game);
     await this.ctx.storage.put("setup", setup);
     await this.persist();
@@ -1325,7 +981,7 @@ export class GameRoom extends Server<Env> {
     this.botDriver.schedule();
     await this.scheduleTick();
     // Not awaited: the game never waits on D1.
-    void this.recordShip();
+    void this.archiver.recordShip();
   }
 
   override async onConnect(connection: Connection<SeatState>, ctx: ConnectionContext): Promise<void> {
@@ -1347,15 +1003,62 @@ export class GameRoom extends Server<Env> {
       connection.close(TOO_MANY_SOCKETS_CLOSE, "Too many connections");
       return;
     }
+    // Set before any await, so messages the client sends as soon as it opens (chat page requests, resent chat and
+    // forms, read counts) are handled, and the socket counts toward the address's cap.
     connection.setState({ playerId, token: token!, ip });
     this.send(connection, { type: "build", version: this.env.RULES_VERSION ?? "dev" });
     this.sendView(connection, playerId);
-    this.sendChatRead(connection, playerId);
-    this.sendLogRead(connection, playerId);
-    if (!this.isBotSeat(playerId)) this.send(connection, { type: "notes", notes: this.notes.get(playerId) ?? [] });
-    this.sendPostGame(connection, playerId);
+    this.sidecars.sendOnConnect(connection, playerId);
+    this.postGame.send(connection, playerId);
+    // Only a flagged account waits on D1 (`checkStanding`); every other connect makes no D1 read.
+    const accountId = this.singlePlayer ? undefined : this.aboard[playerId];
+    if (accountId !== undefined && this.standingChecks.has(accountId) && !(await this.standingAllows(connection, accountId))) return;
     // Connecting is what counts as activity (inactivity.ts, #145).
     await this.markSeen([playerId], true);
+  }
+
+  /**
+   * For a flagged account (#659): whether it may resume this ship now, as the Matchmaker's `resume` checks (not a site
+   * ban, no warning to acknowledge), so a reload or a reconnect can't skip that check. Refused: the socket is closed with
+   * `STANDING_CLOSE` (the view already sent is the player's own, which they had a moment ago anyway). Allowed: the flag
+   * is cleared, unless a newer one was set meanwhile. A failed read lets the socket in and keeps the flag (logged), as
+   * the site-ban guard does: the game never stops on D1.
+   */
+  private async standingAllows(connection: Connection<SeatState>, accountId: string): Promise<boolean> {
+    const flaggedAt = this.standingChecks.get(accountId);
+    let refused: string | null;
+    try {
+      refused = standingRefusal(await sanctionStoreFor(this.env).accountStanding(accountId, Date.now()), "resume");
+    } catch (e) {
+      logWarn("standing_check_failed", { roomId: this.name, ...failure(e) });
+      return true;
+    }
+    if (refused) {
+      connection.close(STANDING_CLOSE, refused);
+      return false;
+    }
+    if (this.standingChecks.get(accountId) === flaggedAt) {
+      this.standingChecks.delete(accountId);
+      await this.ctx.storage.delete(STANDING_CHECK_PREFIX + accountId);
+    }
+    return true;
+  }
+
+  /**
+   * A sanction that refuses resuming (a warning to acknowledge, or a site ban) was issued to this account (#659): its
+   * next game socket here reads its standing from D1 before staying, until one finds it clear. Without a flag, a
+   * connect makes no D1 read. A server RPC only (`enforceLive`), called after the sanction is in D1. Sockets open now
+   * stay open, as before: the check is on (re)connect. Idempotent.
+   */
+  async checkStanding(accountId: string): Promise<CheckStandingResult> {
+    if (this.unavailable) return "unavailable";
+    if (this.singlePlayer) return "single_player";
+    if (!Object.values(this.aboard).includes(accountId)) return "not_aboard";
+    // A strictly newer stamp each time, so a check under way can't clear this flag (`standingAllows`).
+    const at = Math.max(Date.now(), (this.standingChecks.get(accountId) ?? 0) + 1);
+    await this.ctx.storage.put(STANDING_CHECK_PREFIX + accountId, at);
+    this.standingChecks.set(accountId, at);
+    return "flagged";
   }
 
   /**
@@ -1385,7 +1088,7 @@ export class GameRoom extends Server<Env> {
     // A ping (#587) is one fixed frame, answered before the rate limit, as the runtime will answer it once it moves to
     // `setWebSocketAutoResponse` (#476). The gate below is temporary: clients mustn't rely on it.
     if (raw === PING_FRAME) {
-      if (playerId) this.pong(connection);
+      if (playerId) this.dedup.pong(connection);
       return;
     }
     const by = playerId && this.body(playerId);
@@ -1397,33 +1100,7 @@ export class GameRoom extends Server<Env> {
     if (!msg) return reply("malformed_message");
     if (isCheatMessage(msg) && !this.cheatsAllowed) return reply(CHEATS_DISABLED);
     if (reqId === undefined) return reply(await this.handle(msg, { connection, playerId, by, hooks: {} }));
-    // Checked before anything a handler does (the chat limit, moderation). In flight first: the original's id is
-    // remembered in its commit, before its save is confirmed, so a resend meanwhile waits for the real outcome.
-    const key = `${playerId}:${reqId}`;
-    const pending = this.inFlight.get(key);
-    if (pending !== undefined) return reply(await pending);
-    // A resend of an applied message is only acked.
-    if (this.isRemembered(playerId, reqId)) return reply(null);
-    // Set before the first await, so a resend arriving meanwhile finds it.
-    let settle!: (error: string | null) => void;
-    this.inFlight.set(key, new Promise((resolve) => (settle = resolve)));
-    let answered = false;
-    // The first answer is the one: a resend waiting on this request gets the same.
-    const answer = (error: string | null) => {
-      if (answered) return;
-      answered = true;
-      reply(error);
-      settle(error);
-    };
-    try {
-      const hooks: ActHooks = { onCommit: () => this.remember(playerId, reqId), onSaved: () => answer(null) };
-      const error = await this.handle(msg, { connection, playerId, by, hooks });
-      if (!error && REMEMBER_AFTER.has(msg.type)) this.remember(playerId, reqId);
-      answer(error);
-    } finally {
-      answer("server_error");
-      this.inFlight.delete(key);
-    }
+    await this.dedup.run(playerId, reqId, msg.type, reply, (hooks) => this.handle(msg, { connection, playerId, by, hooks }));
   }
 
   /** Runs one message's handler. Returns its error code, or null; never throws. */
@@ -1452,65 +1129,23 @@ export class GameRoom extends Server<Env> {
     else if (error) this.send(connection, { type: "error", message: error });
   }
 
-  /** Answers a ping, at most once per `PING_INTERVAL_MS` per connection; extra pings are dropped silently. */
-  private pong(connection: Connection): void {
-    const now = Date.now();
-    if (now - (this.lastPingAt.get(connection.id) ?? Number.NEGATIVE_INFINITY) < PING_INTERVAL_MS) return;
-    this.lastPingAt.set(connection.id, now);
-    try {
-      connection.send(PONG_FRAME);
-    } catch {
-      // Closed, as in `send`.
-    }
-  }
-
-  /** The remembered ids not yet expired, as saved: a quiet room doesn't keep old ones in its snapshot. */
-  private liveAckedIds(): Record<PlayerId, AckedId[]> {
-    const since = Date.now() - ACK_MEMORY_MS;
-    const live: Record<PlayerId, AckedId[]> = {};
-    for (const [seat, ids] of Object.entries(this.ackedIds)) {
-      const kept = ids.filter((a) => a.at > since);
-      if (kept.length > 0) live[seat] = kept;
-    }
-    return live;
-  }
-
-  /** Whether `seat` sent an accepted message with this `reqId` within `ACK_MEMORY_MS`. */
-  private isRemembered(seat: PlayerId, reqId: string): boolean {
-    const since = Date.now() - ACK_MEMORY_MS;
-    return this.ackedIds[seat]?.some((a) => a.id === reqId && a.at > since) ?? false;
-  }
-
-  /**
-   * Remembers an accepted `reqId` (#587), dropping every seat's expired ones. Called in an input's commit block, so it
-   * is saved with that input; or, for `REMEMBER_AFTER` types, saved with the next write.
-   */
-  private remember(seat: PlayerId, reqId: string): void {
-    this.ackedIds = this.liveAckedIds();
-    this.ackedIds[seat] = [...(this.ackedIds[seat] ?? []), { id: reqId, at: Date.now() }].slice(-ACK_MEMORY_PER_SEAT);
-  }
-
   /**
    * What each message that isn't social (`SOCIAL_TYPES`) does, after the rate limit and the cheat gate. Each returns an
    * error code for the sender, or nothing.
    */
   private readonly handlers: MessageHandlers = {
     leaveShip: (_msg, { playerId, by, hooks }) => this.leaveShip(playerId, by, hooks),
-    postGame: (msg, { playerId, hooks }) => this.submitPostGame(playerId, msg, hooks),
+    postGame: (msg, { playerId, hooks }) => this.postGame.submit(playerId, msg, hooks),
     spawnBot: (msg, { playerId }) => this.spawnBots(playerId, msg.character),
     chatPage: (msg, { connection, playerId, by }) => this.sendChatPage(connection, playerId, by, msg.channel, msg.page),
     chatSearch: ({ type: _, ...filter }, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, filter),
     // Read state (#400): stored per seat, never an input, and never answered, so a refusal, a rate limit and a count
     // that is no news look the same. Bot seats keep none.
-    chatRead: async (msg, { connection, playerId }) => {
-      if (this.allow(this.readLimiter, playerId) && !this.isBotSeat(playerId)) await this.raiseChatRead(playerId, msg.read, connection);
-    },
+    chatRead: (msg, { connection, playerId }) => this.sidecars.handleChatRead(playerId, msg.read, connection),
     // The room log's read point (#513): the same, under the same limit.
-    logRead: async (msg, { connection, playerId }) => {
-      if (this.allow(this.readLimiter, playerId) && !this.isBotSeat(playerId)) await this.raiseLogRead(playerId, msg.read, connection);
-    },
-    note: (msg, { connection, playerId }) => this.writeNote(playerId, (notes) => applyNoteEdit(notes, msg.tab, msg.text, msg.icon), connection),
-    noteDelete: (msg, { connection, playerId }) => this.writeNote(playerId, (notes) => applyNoteDelete(notes, msg.tab), connection),
+    logRead: (msg, { connection, playerId }) => this.sidecars.handleLogRead(playerId, msg.read, connection),
+    note: (msg, { connection, playerId }) => this.sidecars.writeNote(playerId, (notes) => applyNoteEdit(notes, msg.tab, msg.text, msg.icon), connection),
+    noteDelete: (msg, { connection, playerId }) => this.sidecars.writeNote(playerId, (notes) => applyNoteDelete(notes, msg.tab), connection),
     setModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     clearModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     action: (msg, { playerId, by, hooks }) => this.queueAction(playerId, by, msg, hooks),
@@ -1560,11 +1195,9 @@ export class GameRoom extends Server<Env> {
       this.clockRetry.succeed();
       this.clockFailures = 0;
     }
-    if (this.shipRetry.due()) await this.recordShip();
-    if (this.listRetry.due()) await this.recordFinished();
-    if (this.replayRetry.due()) await this.copyReplay();
-    if (this.postGameRetry.due()) await this.flushPostGame();
-    if (this.reclaim.due()) await this.reclaimStorage();
+    await this.archiver.runDueSync();
+    await this.postGame.runDueRetry();
+    await this.archiver.runDueReclaim();
     // Always set, never compared: inside the handler getAlarm may still return the alarm now firing, which the runtime
     // deletes once the handler returns, so an early fire that did nothing would otherwise leave no alarm at all.
     await this.scheduleTick(true);
@@ -1613,7 +1246,7 @@ export class GameRoom extends Server<Env> {
       return moderated.error;
     }
     const { input } = moderated;
-    // The sender's own messages this input appended (#589): chat, a thread's starter, a `shareReport` reply, an
+    // The sender's own messages this input appended (#589): chat, a thread's starter, an
     // announcement's entry. A Radio Piracy spoof (`as`) is posted as its target, so it is never among them.
     let own: readonly ChatMessage[] = [];
     const error = await this.act(input, moderated.raw, undefined, { ...hooks, onPosted: (posted) => (own = posted.filter((m) => m.from === by)) });
@@ -1624,12 +1257,7 @@ export class GameRoom extends Server<Env> {
       // (machineLines.ts) is for code to parse, not a message to answer: no router call, nobody woken.
       const machine = isMachineLine(m.text) || (input.type === "chat" && isMachineLine(input.text));
       if (m.announcement === undefined && !machine) await this.afterSave(input.type, () => this.botDriver.wakeBots(playerId, m.channel, depth));
-      // Posting reads only your own message (#513): the count moves past it when everything before it was read, and
-      // older unread messages stay unread. Otherwise the poster's client keeps it in its local set until the count
-      // catches up.
-      if (!this.isBotSeat(playerId) && (this.chatRead.get(playerId)?.[m.channel] ?? 0) >= m.seq) {
-        await this.afterSave(input.type, () => this.raiseChatRead(playerId, { [m.channel]: m.seq + 1 }));
-      }
+      await this.afterSave(input.type, () => this.sidecars.markPostedRead(playerId, m.channel, m.seq));
     }
     return null;
   }
@@ -1677,7 +1305,7 @@ export class GameRoom extends Server<Env> {
   }
 
   override async onClose(connection: Connection<SeatState>): Promise<void> {
-    this.lastPingAt.delete(connection.id);
+    this.dedup.clearConnection(connection.id);
     const playerId = connection.state?.playerId;
     if (!playerId) return;
     if (this.seatConnections(playerId, connection).length > 0) return;
@@ -1732,9 +1360,7 @@ export class GameRoom extends Server<Env> {
     }
     if (!next.ok) return next.error;
     const beforePhase = this.game.phase;
-    const beforePostGame = this.singlePlayer
-      ? null
-      : new Set([...this.getConnections<SeatState>()].map((c) => c.state?.playerId).filter((s): s is PlayerId => s !== undefined && this.canSeePostGame(s)));
+    const beforePostGame = this.postGame.eligibleConnected();
     // Commit: synchronous, and nothing on `this` changed before it.
     this.game = next.game;
     // The clock's cycle moves with the cycle input, never apart from it (#607).
@@ -1758,12 +1384,12 @@ export class GameRoom extends Server<Env> {
     const kind = input.type;
     if (onSaved) await this.afterSave(kind, onSaved);
     if (room !== null) await this.afterSave(kind, () => this.broadcastViews(room));
-    if (beforePostGame) await this.afterSave(kind, () => this.notifyPostGameAfterAct(beforePhase, beforePostGame));
+    if (beforePostGame) await this.afterSave(kind, () => this.postGame.notifyAfterAct(beforePhase, beforePostGame));
     if (input.type === "toggleCheckbox") await this.afterSave(kind, () => this.sendChatEdit(input.channel, input.seq));
     // Saved with the next input; until then a restart only repeats an idempotent write.
     await this.afterSave(kind, () => this.releaseAccounts());
-    await this.afterSave(kind, () => this.recordFinished());
-    await this.afterSave(kind, () => this.copyReplay());
+    await this.afterSave(kind, () => this.archiver.recordFinished());
+    await this.afterSave(kind, () => this.archiver.copyReplay());
     await this.afterSave(kind, () => this.botDriver.schedule());
     await this.afterSave(kind, () => this.scheduleTick());
     return null;
@@ -1784,7 +1410,7 @@ export class GameRoom extends Server<Env> {
     const outbox = takeChatOutbox(game);
     const starts = this.startsAfter(game);
     const endedAt = this.endedAt ?? (game.phase === "ended" ? now : null);
-    // The player messages the input appended (`chat`, a thread's starter, a reply appended by `shareReport`). A new
+    // The player messages the input appended (`chat`, a thread's starter). A new
     // message is always still in `game.chat`: sealing a page only moves out the ones before it.
     const posted = game.chat.filter((m) => m.id >= firstChatId && m.from !== null);
     const chatId = posted[0]?.id;
@@ -1837,14 +1463,11 @@ export class GameRoom extends Server<Env> {
   }
 
 
-  /** The post-game jobs the alarm retries (and the running-ships row): the alarm is set for the earliest due. */
-  private retries(): Backoff[] {
-    return [this.shipRetry, this.listRetry, this.replayRetry, this.postGameRetry, this.reclaim];
-  }
-
   /** The room is retired or reclaimed: nothing is retried. */
   private stopRetries(): void {
-    for (const r of [...this.retries(), this.clockRetry]) r.succeed();
+    this.archiver.stopRetries();
+    this.postGame.stopRetry();
+    this.clockRetry.succeed();
     this.clockFailures = 0;
   }
 
@@ -1856,7 +1479,11 @@ export class GameRoom extends Server<Env> {
     const cycle = this.game?.phase === "playing" ? this.nextCycleAt() : null;
     // A failed clock input waits out its backoff (#607); nothing on the clock once the game is over.
     const clock = earliest([bar, cycle]);
-    const due = earliest([clock === null ? null : Math.max(clock, this.clockRetry.dueAt ?? 0), ...this.retries().map((r) => r.dueAt)]);
+    const due = earliest([
+      clock === null ? null : Math.max(clock, this.clockRetry.dueAt ?? 0),
+      ...this.archiver.retryDueAts(),
+      this.postGame.retryDueAt,
+    ]);
     if (due === null) await this.ctx.storage.deleteAlarm();
     else if (force || (await this.ctx.storage.getAlarm()) !== due) await this.ctx.storage.setAlarm(due);
   }
@@ -1972,189 +1599,6 @@ export class GameRoom extends Server<Env> {
     return by === undefined ? undefined : this.game?.players.find((p) => p.id === by);
   }
 
-  /** Sends a seat's read counts (#400) for the channels its body reads now, to one connection: on connect, after the view. */
-  private sendChatRead(conn: Connection, seat: PlayerId): void {
-    const body = this.bodyState(seat);
-    if (this.game && body && !this.isBotSeat(seat)) this.send(conn, { type: "chatRead", read: chatReadFor(this.game, body, this.chatRead.get(seat) ?? {}) });
-  }
-
-  /**
-   * Raises a seat's read counts (#400) by `incoming` (`mergeChatRead`: only channels its body reads now, clamped, only
-   * up), dropping deleted channels (`pruneChatRead`). When any rose, they are saved and sent to the seat's connections,
-   * except `except` (the sender, which is never answered). Never to another seat. Synchronous up to the write, so the
-   * body can't change in between.
-   */
-  private async raiseChatRead(seat: PlayerId, incoming: ChatRead, except?: Connection): Promise<void> {
-    const body = this.bodyState(seat);
-    if (!this.game || !body) return;
-    const { read, raised } = mergeChatRead(this.game, body, pruneChatRead(this.game, this.chatRead.get(seat) ?? {}), incoming);
-    if (Object.keys(raised).length === 0) return;
-    this.chatRead.set(seat, read);
-    const msg: GameServerMessage = { type: "chatRead", read: chatReadFor(this.game, body, read) };
-    this.sendToSeat(seat, msg, except);
-    await this.ctx.storage.put(chatReadKey(seat), read);
-  }
-
-  /** Sends the seat's per-scope room log read counts to one connection (#513, `logReadFor`), after the view. */
-  private sendLogRead(conn: Connection<SeatState>, seat: PlayerId): void {
-    const body = this.bodyState(seat);
-    if (!this.game || !body || this.isBotSeat(seat)) return;
-    const record = logReadFor(this.logRead.get(seat), this.game, body);
-    this.send(conn, { type: "logUnread", read: record.read });
-  }
-
-  /**
-   * Raises a seat's room log read counts for its current readable scopes (#513, `mergeLogRead`: clamped, only up).
-   * When any scope rose, it is saved and sent to the seat's other connections, never the sender's and never another seat.
-   */
-  private async raiseLogRead(seat: PlayerId, incoming: Readonly<LogReadMap>, except: Connection): Promise<void> {
-    const body = this.bodyState(seat);
-    if (!this.game || !body) return;
-    const current = logReadFor(this.logRead.get(seat), this.game, body);
-    const { record, raised } = mergeLogRead(this.game, body, current, incoming);
-    if (Object.keys(raised).length === 0) return;
-    this.logRead.set(seat, record);
-    const msg: GameServerMessage = { type: "logUnread", read: record.read };
-    this.sendToSeat(seat, msg, except);
-    await this.ctx.storage.put(logReadKey(seat), record);
-  }
-
-  /**
-   * Changes a seat's private notes (#503: `applyNoteEdit` sets a tab, `applyNoteDelete` removes one), saves them and
-   * sends them to the seat's other connections, never the sender's (it has them) and never another seat. Bot seats keep
-   * none. No moderation: only the writer ever sees them. Last write wins across a seat's devices. Returns an error
-   * code, or null when stored. One seat's writes run one at a time, in the order they arrived (#591).
-   */
-  private writeNote(seat: PlayerId, change: (notes: readonly Note[]) => Note[] | null, from: Connection): Promise<string | null> {
-    if (this.isBotSeat(seat)) return Promise.resolve(NOTE_REFUSED);
-    let queue = this.noteQueues.get(seat);
-    if (!queue) this.noteQueues.set(seat, (queue = { tail: Promise.resolve() }));
-    const q = queue;
-    const result = q.tail.then(() => this.applyNote(seat, change, from, q));
-    // A failed write doesn't hold up the next one; the last to settle drops the queue.
-    const tail: Promise<void> = result.then(
-      () => this.dropNoteQueue(seat, q, tail),
-      () => this.dropNoteQueue(seat, q, tail),
-    );
-    q.tail = tail;
-    return result;
-  }
-
-  private dropNoteQueue(seat: PlayerId, q: { tail: Promise<void> }, tail: Promise<void>): void {
-    if (q.tail === tail && this.noteQueues.get(seat) === q) this.noteQueues.delete(seat);
-  }
-
-  /**
-   * One queued note write: saved first, then memory and the seat's other connections, so a failed put changes nothing
-   * (#591). `q` is the queue it was made in; once the seat or the room's storage is gone (`freeSeat`, `retire`,
-   * `reclaimStorage`), that queue is no longer the seat's and the write is dropped.
-   */
-  private async applyNote(seat: PlayerId, change: (notes: readonly Note[]) => Note[] | null, from: Connection, q: object): Promise<string | null> {
-    if (this.noteQueues.get(seat) !== q) return NOTE_REFUSED;
-    if (!this.allow(this.noteLimiter, seat)) return "slow_down";
-    const notes = change(this.notes.get(seat) ?? []);
-    if (!notes) return NOTE_REFUSED;
-    await this.ctx.storage.put(notesKey(seat), notes);
-    if (this.noteQueues.get(seat) !== q) return NOTE_REFUSED;
-    this.notes.set(seat, notes);
-    const msg: GameServerMessage = { type: "notes", notes };
-    this.sendToSeat(seat, msg, from);
-    return null;
-  }
-
-  /**
-   * Whether `seat` may see post-game commentary and upvote counts (#630): multiplayer only, non-bot and non-unclaimed,
-   * dead while playing (after pre-selection) or anyone once the game has ended. Never a living seat while playing.
-   */
-  private canSeePostGame(seat: PlayerId): boolean {
-    if (this.singlePlayer || !this.game || this.game.ending === "retired") return false;
-    const body = this.bodyState(seat);
-    if (!body || body.isBot || body.unclaimed) return false;
-    return this.game.phase === "ended" || (!this.game.preselection && !body.alive);
-  }
-
-  /** Sends the post-game standing to one connection if its seat is allowed to see it (#630). */
-  private sendPostGame(conn: Connection, seat: PlayerId): void {
-    if (!this.game || !this.canSeePostGame(seat)) return;
-    this.send(conn, { type: "postGame", ...postGameViewFor(this.game, seat, this.postGame) });
-  }
-
-  /** Sends the post-game standing to every connected eligible seat, except `exceptSeat` if given. */
-  private broadcastPostGame(exceptSeat?: PlayerId): void {
-    if (this.singlePlayer || !this.game) return;
-    for (const conn of this.getConnections<SeatState>()) {
-      const seat = conn.state?.playerId;
-      if (seat && seat !== exceptSeat && this.canSeePostGame(seat)) this.sendPostGame(conn, seat);
-    }
-  }
-
-  /**
-   * After an input commits, sends `postGame` to seats that just became eligible (died, or the game ended). Never on a
-   * Transfer while playing: a message right after one would reveal it to the dead.
-   */
-  private notifyPostGameAfterAct(beforePhase: GameState["phase"], beforeEligible: ReadonlySet<PlayerId>): void {
-    if (this.singlePlayer || !this.game) return;
-    if (beforePhase !== "ended" && this.game.phase === "ended") {
-      this.broadcastPostGame();
-      return;
-    }
-    for (const conn of this.getConnections<SeatState>()) {
-      const seat = conn.state?.playerId;
-      if (seat && !beforeEligible.has(seat) && this.canSeePostGame(seat)) this.sendPostGame(conn, seat);
-    }
-  }
-
-  /**
-   * One final post-game submission per player (#630, #631): multiplayer only, for dead players while the game runs
-   * (replacing `leaveShip` for the dead) or for anyone once the game has ended. Submitting always frees the seat's
-   * account and closes its sockets with 4001 so the player returns to the lobby. Commentary is moderated like chat;
-   * upvotes target other seats with a player (stored by mind, so they follow a Transfer).
-   */
-  private async submitPostGame(seat: PlayerId, msg: Extract<GameClientMessage, { type: "postGame" }>, hooks: ActHooks): Promise<string | null> {
-    if (!this.game) return "no_game";
-    if (this.singlePlayer) return "not_multiplayer";
-    if (this.game.ending === "retired") return "cant_submit_post_game";
-    const body = this.bodyState(seat);
-    if (!body || body.isBot || body.unclaimed) return "cant_submit_post_game";
-    if (this.game.phase === "playing" && (this.game.preselection || body.alive)) return "cant_submit_post_game";
-    if (this.postGame.has(seat)) return "already_submitted";
-    if (msg.upvotes.length > MAX_POST_GAME_UPVOTES) return "invalid_upvote";
-    const upvoteMinds: PlayerId[] = [];
-    for (const targetId of msg.upvotes) {
-      const target = this.game.players.find((p) => p.id === targetId);
-      if (!target || target.isBot || target.unclaimed || target.mind === seat) return "invalid_upvote";
-      if (upvoteMinds.includes(target.mind)) return "invalid_upvote";
-      upvoteMinds.push(target.mind);
-    }
-    let commentary: string | null = null;
-    if (msg.commentary.trim() !== "") {
-      const mod = moderateChat(
-        msg.commentary,
-        undefined,
-        { length: MAX_POST_GAME_COMMENTARY_LENGTH, lines: MAX_POST_GAME_COMMENTARY_LINES },
-        { keepSafeLinks: true },
-      );
-      if (!mod.ok) {
-        await this.recordBlocked(seat, "postGame", msg.commentary, mod.reason);
-        return mod.reason;
-      }
-      commentary = mod.text;
-    }
-    const submission: PostGameSubmission = { commentary, upvotes: upvoteMinds };
-    this.postGame.set(seat, submission);
-    try {
-      await this.ctx.storage.put(postGameKey(seat), submission);
-    } catch (e) {
-      this.postGame.delete(seat);
-      throw e;
-    }
-    hooks.onSaved?.();
-    this.broadcastPostGame(seat);
-    if (this.listed) await this.flushPostGame();
-    await this.freeSeat(seat);
-    return null;
-  }
-
   /** `playerId` is the seat; it gets its current body's view. */
   private sendView(conn: Connection, playerId: PlayerId): void {
     const by = this.body(playerId);
@@ -2196,12 +1640,9 @@ export class GameRoom extends Server<Env> {
       tokenSessions: this.tokenSessions,
       ...(this.language !== null && { language: this.language }),
       ...(this.starts !== null && { starts: this.starts }),
-      listed: this.listed,
-      shipRecorded: this.shipRecorded,
       ...(this.endedAt !== null && { endedAt: this.endedAt }),
-      replayReady: this.replayReady,
-      ...(this.reclaim.dueAt !== null && { reclaimAt: this.reclaim.dueAt }),
-      ackedIds: this.liveAckedIds(),
+      ...this.archiver.snapshotFields(),
+      ackedIds: this.dedup.liveAckedIds(),
     };
     const writes: Promise<unknown>[] = [];
     // Storage deletes at most 128 keys a call.

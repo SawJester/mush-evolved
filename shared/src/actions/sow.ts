@@ -18,9 +18,9 @@ function findEmptyPot(state: Readonly<GameState>, player: Readonly<PlayerState>)
 }
 
 /**
- * Sow (owner, 2026-10-22; updated 2026-11-14): 2 AP, or a garden point in the garden. Targets a fruit you can reach
- * (carried or on the floor) and plants it in an empty hydropot you can reach, which becomes a young plant of its
- * species (age 0, healthy). The fruit is used up. Public room log.
+ * Sow (owner, 2026-10-22; updated 2026-11-14; garden points anywhere 2026-12-09): 2 AP, or a garden point. Targets a
+ * fruit you can reach (carried or on the floor) and plants it in an empty hydropot you can reach, which becomes a
+ * young plant of its species (age 0, healthy). The fruit is used up. Public room log.
  */
 export class SowAction extends Action<SowActionData> {
   constructor() {
@@ -44,7 +44,7 @@ export class SowAction extends Action<SowActionData> {
 
   override getCost(state: Readonly<GameState>, player: Readonly<PlayerState>): ActionCost {
     const pot = findEmptyPot(state, player);
-    return paidWithGardenPoint(state, player, pot) ? { ap: 0, mp: 0, paidBy: "garden" } : { ap: state.config.botany.sow.cost.ap, mp: 0 };
+    return paidWithGardenPoint(player, pot) ? { ap: 0, mp: 0, paidBy: "garden" } : { ap: state.config.botany.sow.cost.ap, mp: 0 };
   }
 
   override dirtChance(state: Readonly<GameState>): number {

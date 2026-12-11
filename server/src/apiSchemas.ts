@@ -22,6 +22,21 @@ import {
   type MarkNotificationsReadResponse,
   NOTIFICATIONS_PAGE,
   SANCTION_KINDS,
+  APPEAL_STATUSES,
+  type AcknowledgeWarningResponse,
+  type MySanctionsResponse,
+  FREE_INACTIVITY_GAMES,
+  ISSUE_REFUSALS,
+  MAX_PLAYER_MATCHES,
+  MAX_SANCTION_TEXT_LENGTH,
+  type StaffIssueSanctionRequest,
+  type StaffIssueSanctionResponse,
+  type StaffPlayerResponse,
+  type StaffPlayerSearchResponse,
+  type StaffRetryRoomResponse,
+  type StaffRevokeSanctionRequest,
+  type StaffRevokeSanctionResponse,
+  type SiteBannedResponse,
   type NotificationsResponse,
   type TestNotificationResponse,
   MAX_NAME_LENGTH,
@@ -97,6 +112,24 @@ const AuthProviderSchema = named("AuthProvider", "A sign-in provider.", z.enum(A
 
 const StaffRoleSchema = named("StaffRole", "A staff role. Admins outrank moderators.", z.enum(STAFF_ROLES));
 
+const StandingBanSchema = named(
+  "StandingBan",
+  "An active ban as its player sees it: the code-of-conduct rule and reason it cites, and when it ends (`until` null: permanent).",
+  z.object({ sanctionId: z.int(), until: z.int().nullable(), ruleCode: z.string(), reason: z.string().nullable() }),
+);
+
+const AccountStandingSchema = named(
+  "AccountStanding",
+  "The signed-in account's own standing (#659). `siteBan`: the site is read-only for it. `gameBan`: no boarding a new multiplayer ship or setup voting. `pendingWarnings`: to acknowledge (POST /api/sanctions/{id}/acknowledge) before boarding or resuming a ship, oldest first. Never names a staff member.",
+  z.object({
+    siteBan: StandingBanSchema.nullable(),
+    gameBan: StandingBanSchema.nullable(),
+    pendingWarnings: z.array(
+      z.object({ sanctionId: z.int(), kind: z.enum(SANCTION_KINDS), ruleCode: z.string(), reason: z.string().nullable(), issuedAt: z.int() }),
+    ),
+  }),
+);
+
 export const MeResponseSchema = named(
   "MeResponse",
   "This browser's account. `signup`: back from a first sign-in with the name not confirmed yet (POST /api/signup); `suggestedName` is the provider's name when it is valid and free.",
@@ -113,6 +146,7 @@ export const MeResponseSchema = named(
         aboard: z.boolean().meta({ description: "Whether the account is aboard a multiplayer ship (the ship itself isn't named). It may have ended since." }),
         staffRoles: z.array(StaffRoleSchema).meta({ description: "The account's staff roles (#352); empty for a player. The server checks each staff command itself." }),
         unreadNotifications: z.int().meta({ description: "How many of the account's site notifications are unread (#22)." }),
+        standing: AccountStandingSchema,
       }),
     }),
   ]).and(
@@ -633,7 +667,240 @@ export const TestNotificationResponseSchema = named(
   z.union([z.object({ ok: z.literal(true) }), z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "rate_limited"]) })]),
 );
 
+// ---- The player's own sanctions (#659)
+
+const PlayerSanctionSchema = named(
+  "PlayerSanction",
+  "One of the caller's own sanctions: no staff member, no staff note.",
+  z.object({
+    id: z.int(),
+    kind: z.enum(SANCTION_KINDS),
+    ruleCode: z.string().meta({ description: "The code-of-conduct rule cited." }),
+    reason: z.string().nullable().meta({ description: "The reason written for the player, if any." }),
+    issuedAt: z.int(),
+    expiresAt: z.int().nullable().meta({ description: "Bans: when it ends; null if permanent or not a ban." }),
+    acknowledgedAt: z.int().nullable(),
+    revokedAt: z.int().nullable(),
+    resetName: z.string().nullable().meta({ description: "A name reset's new name." }),
+    kicked: z.boolean().meta({ description: "Whether the player was removed from a game." }),
+  }),
+);
+
+const PlayerAppealSchema = named(
+  "PlayerAppeal",
+  "One of the caller's own appeals: never who resolved it.",
+  z.object({ id: z.int(), sanctionId: z.int(), message: z.string(), status: z.enum(APPEAL_STATUSES), createdAt: z.int(), resolvedAt: z.int().nullable() }),
+);
+
+export const MySanctionsResponseSchema = named(
+  "MySanctionsResponse",
+  "The caller's own sanctions (newest first) and appeals.",
+  z.union([
+    z.object({ ok: z.literal(true), sanctions: z.array(PlayerSanctionSchema), appeals: z.array(PlayerAppealSchema) }),
+    z.object({ ok: z.literal(false), reason: z.literal("signed_out") }),
+  ]),
+);
+
+export const AcknowledgeWarningResponseSchema = named(
+  "AcknowledgeWarningResponse",
+  "`not_found`: not one of the caller's warnings, or already acknowledged or revoked.",
+  z.union([z.object({ ok: z.literal(true) }), z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "not_found"]) })]),
+);
+
+// ---- The staff player pages (#660)
+
+const accountIdSchema = z.string().min(1).max(64);
+const sanctionText = z.string().max(MAX_SANCTION_TEXT_LENGTH * 2);
+
+export const StaffPlayerSearchResponseSchema = named(
+  "StaffPlayerSearchResponse",
+  `Accounts matching the search, at most ${MAX_PLAYER_MATCHES}: the exact account ID, then the start of a current name, then the start of a past name (ignoring case). Staff only (\`view_sanctions\`); each search is audited.`,
+  z.union([
+    z.object({
+      ok: z.literal(true),
+      players: z.array(
+        z.object({
+          accountId: z.string(),
+          displayName: z.string(),
+          pastName: z.string().nullable().meta({ description: "The earlier name that matched, when the current one didn't." }),
+        }),
+      ),
+    }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "rate_limited"]) }),
+  ]),
+);
+
+const ActiveBanSchema = z.object({ sanctionId: z.int(), until: z.int().nullable().meta({ description: "Null: permanent." }) });
+
+const StaffSanctionSchema = named(
+  "StaffSanction",
+  "A sanction as staff see it, with who issued or revoked it (null: the operator) and the staff note.",
+  z.object({
+    id: z.int(),
+    kind: z.enum(SANCTION_KINDS),
+    ruleCode: z.string(),
+    reason: z.string().nullable(),
+    issuedAt: z.int(),
+    expiresAt: z.int().nullable(),
+    acknowledgedAt: z.int().nullable(),
+    revokedAt: z.int().nullable(),
+    resetName: z.string().nullable(),
+    kicked: z.boolean(),
+    accountId: z.string().nullable(),
+    staffNote: z.string().nullable(),
+    roomId: z.string().nullable(),
+    kickedRoomId: z.string().nullable(),
+    issuedBy: z.string().nullable(),
+    revokedBy: z.string().nullable(),
+    revokeReason: z.string().nullable(),
+    revokedViaAppealId: z.int().nullable(),
+    forgiven: z.boolean().meta({ description: "Past the forgiveness period: shown, no longer counted." }),
+  }),
+);
+
+export const StaffPlayerResponseSchema = named(
+  "StaffPlayerResponse",
+  "One account's moderation record (the dossier). Staff only (`view_sanctions`); each read is audited. `names` maps every account ID the record mentions to its current name.",
+  z.union([
+    z.object({
+      ok: z.literal(true),
+      player: z.object({
+        accountId: z.string(),
+        displayName: z.string(),
+        createdAt: z.int(),
+        staffRoles: z.array(StaffRoleSchema),
+        nameHistory: z.array(z.object({ oldName: z.string(), newName: z.string(), at: z.int() })),
+        activeShip: z.string().nullable(),
+        reports: z.array(
+          z.object({
+            id: z.int(),
+            roomId: z.string(),
+            reporterId: z.string(),
+            targetKind: z.string(),
+            reason: z.string(),
+            note: z.string().nullable(),
+            cycle: z.int().nullable(),
+            status: z.string(),
+            createdAt: z.int(),
+            closedAt: z.int().nullable(),
+            closedBy: z.string().nullable(),
+          }),
+        ),
+        names: z.record(z.string(), z.string()),
+        sanctions: z.array(StaffSanctionSchema),
+        appeals: z.array(
+          z.object({
+            id: z.int(),
+            sanctionId: z.int(),
+            accountId: z.string().nullable(),
+            message: z.string(),
+            status: z.enum(APPEAL_STATUSES),
+            createdAt: z.int(),
+            resolvedBy: z.string().nullable(),
+            resolvedAt: z.int().nullable(),
+            resolutionNote: z.string().nullable(),
+          }),
+        ),
+        disqualifications: z.array(
+          z.object({
+            id: z.int(),
+            roomId: z.string(),
+            seat: z.string().nullable(),
+            accountId: z.string().nullable(),
+            sanctionId: z.int().nullable(),
+            ruleCode: z.string().nullable(),
+            reason: z.string().nullable(),
+            issuedBy: z.string().nullable(),
+            issuedAt: z.int(),
+            reversedAt: z.int().nullable(),
+            reversedBy: z.string().nullable(),
+            reverseReason: z.string().nullable(),
+          }),
+        ),
+        standing: z.object({
+          status: z.enum(["ok", "unacknowledged_warning", "game_ban", "site_ban"]),
+          siteBan: ActiveBanSchema.nullable(),
+          gameBan: ActiveBanSchema.nullable(),
+          unacknowledgedWarning: z.object({ sanctionId: z.int() }).nullable(),
+        }),
+        suggestion: z.union([
+          z.object({ kind: z.literal("warning") }),
+          z.object({ kind: z.literal("game_ban"), durationMs: z.int().nullable() }),
+        ]).meta({ description: "The advisory next step from the record; staff may choose otherwise." }),
+        inactivityGames: z.int().meta({ description: `Games with an inactivity warning that count; above ${FREE_INACTIVITY_GAMES}, each is a violation.` }),
+      }),
+    }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "not_found", "rate_limited"]) }),
+  ]),
+);
+
+export const StaffIssueSanctionRequestSchema = named(
+  "StaffIssueSanctionRequest",
+  "Issue a sanction (`sanction`). Only on an account of a lower rank. A kick, a site ban, and a game ban with `alsoKick` remove the player from the ship they are aboard.",
+  z.object({
+    accountId: accountIdSchema,
+    kind: z.enum(SANCTION_KINDS),
+    ruleCode: z.string().max(32).meta({ description: "A code-of-conduct rule." }),
+    reason: sanctionText.optional().meta({ description: `Shown to the player; trimmed, cut to ${MAX_SANCTION_TEXT_LENGTH} characters.` }),
+    staffNote: sanctionText.optional().meta({ description: `Staff only; trimmed, cut to ${MAX_SANCTION_TEXT_LENGTH} characters.` }),
+    durationMs: z.int().positive().nullable().optional().meta({ description: "Bans only; omitted or null is permanent." }),
+    alsoKick: z.boolean().optional(),
+    roomId: z.string().max(64).optional().meta({ description: "The game the violation happened in." }),
+  }),
+);
+export type StaffIssueSanctionRequestBody = z.infer<typeof StaffIssueSanctionRequestSchema>;
+
+export function parseStaffIssueSanction(value: unknown): StaffIssueSanctionRequestBody | null {
+  const result = StaffIssueSanctionRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const StaffIssueSanctionResponseSchema = named(
+  "StaffIssueSanctionResponse",
+  "`roomActionFailed`: the sanction is recorded, but the running ship didn't do its part (kick, rename); retry it. `outranked`: the account ranks at or above the caller. `not_aboard`: a kick, with no ship to kick from.",
+  z.union([
+    z.object({ ok: z.literal(true), sanction: StaffSanctionSchema, roomActionFailed: z.boolean() }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "rate_limited", ...ISSUE_REFUSALS]) }),
+  ]),
+);
+
+export const StaffRevokeSanctionRequestSchema = named(
+  "StaffRevokeSanctionRequest",
+  "Lift a sanction (`sanction`). Only on an account of a lower rank.",
+  z.object({ reason: sanctionText.optional().meta({ description: `Staff only; trimmed, cut to ${MAX_SANCTION_TEXT_LENGTH} characters.` }) }),
+);
+export type StaffRevokeSanctionRequestBody = z.infer<typeof StaffRevokeSanctionRequestSchema>;
+
+export function parseStaffRevokeSanction(value: unknown): StaffRevokeSanctionRequestBody | null {
+  const result = StaffRevokeSanctionRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const StaffRevokeSanctionResponseSchema = named(
+  "StaffRevokeSanctionResponse",
+  "`outranked`: the sanctioned account ranks at or above the caller.",
+  z.union([
+    z.object({ ok: z.literal(true) }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "outranked", "not_found", "already_revoked", "rate_limited"]) }),
+  ]),
+);
+
+export const StaffRetryRoomResponseSchema = named(
+  "StaffRetryRoomResponse",
+  "Runs the sanction's kick or rename on the running ship again; issues nothing. `outranked`: the sanctioned account ranks at or above the caller. `revoked`: lifted. `ended`: a ban that has run out. `renamed`: a name reset whose account has picked another name since.",
+  z.union([
+    z.object({ ok: z.literal(true), roomActionFailed: z.boolean() }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "outranked", "not_found", "revoked", "ended", "renamed", "rate_limited"]) }),
+  ]),
+);
+
 // ---- Errors any route may answer
+
+export const SiteBannedSchema = named(
+  "SiteBanned",
+  "The account is site-banned (#659): refused on staff routes and on every mutating route but its notices and sanctions (403).",
+  z.object({ ok: z.literal(false), error: z.literal("site_banned"), reason: z.literal("site_banned") }),
+);
 
 export const RateLimitedSchema = named(
   "RateLimited",
@@ -678,4 +945,14 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof MarkNotificationsReadRequestSchema>, MarkNotificationsReadRequest>>,
   Expect<Same<z.infer<typeof MarkNotificationsReadResponseSchema>, MarkNotificationsReadResponse>>,
   Expect<Same<z.infer<typeof TestNotificationResponseSchema>, TestNotificationResponse>>,
+  Expect<Same<z.infer<typeof MySanctionsResponseSchema>, MySanctionsResponse>>,
+  Expect<Same<z.infer<typeof StaffPlayerSearchResponseSchema>, StaffPlayerSearchResponse>>,
+  Expect<Same<z.infer<typeof StaffPlayerResponseSchema>, StaffPlayerResponse>>,
+  Expect<Same<z.infer<typeof StaffIssueSanctionRequestSchema>, StaffIssueSanctionRequest>>,
+  Expect<Same<z.infer<typeof StaffIssueSanctionResponseSchema>, StaffIssueSanctionResponse>>,
+  Expect<Same<z.infer<typeof StaffRevokeSanctionRequestSchema>, StaffRevokeSanctionRequest>>,
+  Expect<Same<z.infer<typeof StaffRevokeSanctionResponseSchema>, StaffRevokeSanctionResponse>>,
+  Expect<Same<z.infer<typeof StaffRetryRoomResponseSchema>, StaffRetryRoomResponse>>,
+  Expect<Same<z.infer<typeof AcknowledgeWarningResponseSchema>, AcknowledgeWarningResponse>>,
+  Expect<Same<z.infer<typeof SiteBannedSchema>, SiteBannedResponse>>,
 ];

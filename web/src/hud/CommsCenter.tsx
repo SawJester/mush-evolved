@@ -5,15 +5,16 @@
 
 import { Tabs } from "@base-ui/react/tabs";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { type Action, type EquipmentView, isActiveSignal, type PlayerView, XYLOPH_IDS } from "@mush2/shared";
+import { type Action, type EquipmentView, isActiveSignal, type PlayerView, REBEL_BASES, type RebelBaseId, XYLOPH_IDS } from "@mush2/shared";
 import { useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { XYLOPH_DONE, XYLOPH_TODO } from "../art/assets.ts";
+import { REBEL_BASE_ICONS, XYLOPH_DONE, XYLOPH_TODO } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { ActionButton } from "./ActionButton.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { UnavailableButton } from "./CommandTerminal.tsx";
 import { Signals } from "./Signals.tsx";
+import { EntryTip } from "./TerminalDialog.tsx";
 import { signalStrength, solDb, Spectrogram } from "./Spectrogram.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
 import "./settings.css";
@@ -148,5 +149,43 @@ export function CommsCenter({ terminal, view, onAction, initialTab = "overview",
         </section>
       </Tabs.Panel>
     </Tabs.Root>
+  );
+}
+
+const REBEL_ORDER = { complete: 0, pending: 1, lost: 2 } as const;
+
+/**
+ * The Com center's rebel bases as the Comms tracker (#674), in the Signals tab's rows: every base with its outcome
+ * (`view.comms.rebels`, all the view has away from the terminal), decoded ones first, then the rest, the lost last.
+ * Read-only; hovering or tapping a name shows what the base gives.
+ */
+export function RebelBasesScreen({ view }: { view: PlayerView }) {
+  const { t } = useTranslation();
+  const names = useNames();
+  const status = (id: RebelBaseId) => view.comms.rebels[id] ?? "pending";
+  const ids = [...REBEL_BASES].sort((a, b) => REBEL_ORDER[status(a)] - REBEL_ORDER[status(b)]);
+  const title = t("itrackie.rebelTracker");
+  return (
+    <ul className="signal-list rebel-bases" aria-label={title}>
+      {ids.map((id) => {
+        const s = status(id);
+        const statusText = s === "complete" ? t("comms.rebelStatus.complete") : s === "lost" ? t("comms.rebelStatus.lost") : t("comms.rebelStatus.notComplete");
+        const label = names.rebelBase(id);
+        const desc = t(`comms.rebels.${id}.effect` as never, { defaultValue: "" }) || undefined;
+        return (
+          <li key={id} className="list-row signal-entry" data-status={s} aria-label={`${label}: ${statusText}`}>
+            <img className="signal-icon" src={REBEL_BASE_ICONS[id]} alt="" />
+            <span className="signal-entry-main">
+              <EntryTip name={label} desc={desc} trigger={<strong className="signal-entry-name" />}>
+                {label}
+              </EntryTip>
+              <span className="signal-entry-caption" aria-hidden>
+                {statusText}
+              </span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

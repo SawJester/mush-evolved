@@ -13,7 +13,7 @@ import type { Alerts } from "../reports.ts";
 import type { CapBreakdown, CapStat } from "../modifiers.ts";
 import type { JokeView } from "../jokes.ts";
 import type { Action, BotKind, DocumentState, ItemId, LogEntry, LogLine, LogParams, PlayerId, Role, RoomId, SpoilStage } from "../types.ts";
-import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedPlanetId, SharedPlantStatus, SharedReport, SharedReportId } from "./chat.ts";
+import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlanetId, SharedPlantStatus } from "./chat.ts";
 import type { ItemTypeId } from "../itemIds.ts";
 import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
@@ -69,10 +69,11 @@ export interface ItemView {
   /** For perishable food that has spoiled (spoilage.ts). Sent to living Chefs only. */
   spoil?: SpoilStage;
   /**
-   * For a planted hydropot. `sick` and `cyclesLeft` (cycle changes before a sick plant dies untreated: it dies at the
+   * For a planted hydropot. `outsideGarden` is true whenever the plant is not in the Hydroponic Garden (public: it
+   * makes no oxygen there). `sick` and `cyclesLeft` (cycle changes before a sick plant dies untreated: it dies at the
    * one after `cyclesLeft` reaches 1) are there only for the Botanist role; everyone else never gets them.
    */
-  plant?: { species: ItemTypeId; age: number | null; thirst: 0 | 1 | 2; sick?: boolean; cyclesLeft?: number };
+  plant?: { species: ItemTypeId; age: number | null; thirst: 0 | 1 | 2; outsideGarden?: true; sick?: boolean; cyclesLeft?: number };
   /** For a support drone (#411): its name, serial and upgrades, public to whoever can see it. Never its failure counts. */
   drone?: { name: string; serial: number; upgrades: string[] };
   /** For a document (#394): its kind and rows (characters and marks), public to whoever can see it. */
@@ -203,7 +204,7 @@ export interface PublicConfig {
   contactSolAp: number;
   rebelAp: number;
   neronAp: number;
-  /** The garden (`botany.gardenRoom`): where garden points pay, and where bots look for plants and bananas. */
+  /** The garden (`botany.gardenRoom`): where plants produce oxygen, and where bots look for plants and bananas. */
   gardenRoom: RoomId;
   /** Cycles in one day (24 / `cycleHours`), so the client can turn a log or chat entry's global `cycle` into day and cycle-of-day. */
   cyclesPerDay: number;
@@ -404,13 +405,13 @@ export interface PlayerView {
   /** Threads under global chat, when you can read it. */
   threads: ChatThread[];
   /** Planets shared in the Astrophysics feature, oldest first, when you can read it. Never which planet each came from. */
-  sharedPlanets: SharedPlanet[];
-  /** Expedition reports shared in the Expeditions feature (sharedReports.ts), to whoever can read that feature. */
-  sharedReports: SharedReport[];
+  sharedPlanets: SharedPlanetView[];
   /** Latest greenhouse plant status shared in the Botany feature (sharedPlants.ts), to whoever can read that feature. */
   sharedPlants: SharedPlantStatus | null;
   /** Latest PILGRED repair progress shared in the PILGRED feature (sharedPilgred.ts), to whoever can read that feature. */
   sharedPilgred: SharedPilgredStatus | null;
+  /** Latest NERON project share (sharedProjects.ts), to whoever can read the NERON feature, where it was posted. */
+  sharedProjects: SharedProjectsStatus | null;
   /** The current general announcement (announcement.ts, #393), to everyone, the dead included. Whether you saw it is `you.announcementSeen`. */
   announcement: Announcement | null;
   /** Where you may post a general announcement from now (`announceFrom`): iTrackie (Comms Officer access) and/or carried Megaphone. */
@@ -547,8 +548,6 @@ export interface PlayerView {
   planets: PlanetView[];
   /** Whether you may share your planets in the Astrophysics feature now (sharedPlanets.ts): alive at an Astro terminal with an iTrackie. */
   canSharePlanets: boolean;
-  /** Whether you may share the reports in `expeditions` now (sharedReports.ts): alive with an iTrackie. */
-  canShareReports: boolean;
   /** Whether you may share the greenhouse plant status in the Botany feature now (sharedPlants.ts): alive at a working Hydroponics center with an iTrackie. */
   canSharePlants: boolean;
   /** Whether you may share the PILGRED repair progress in the PILGRED feature now (sharedPilgred.ts): alive at a PILGRED terminal with an iTrackie. */
@@ -667,12 +666,18 @@ export interface CommsTerminalView {
 }
 
 /** An expedition report as its members see it (expeditions.ts). */
-export type ExpeditionReportView = Omit<ExpeditionReport, "members"> & {
+export type ExpeditionReportView = Omit<ExpeditionReport, "members" | "lostAt"> & {
   /** Still under way: more steps to come (phase 2). */
   away?: true;
-  /** Its entry in the Expeditions feature once a member shared it: sharing again appends to that entry's thread. */
-  shared?: SharedReportId;
 };
+
+/**
+ * A planet's entry in the Astrophysics feature, with the reports of the expeditions that explored it, published when
+ * each ended, oldest first (owner, 2026-12-09, #676). A reader who got lost on one sees it up to that line only.
+ */
+export interface SharedPlanetView extends SharedPlanet {
+  reports: ExpeditionReportView[];
+}
 
 /**
  * A seat's view with its log lines' and chat messages' ids, for the replay only (`perspective`, `seatViewFor`):

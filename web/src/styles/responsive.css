@@ -360,18 +360,11 @@
   .inspect-target .inspect-art {
     margin: 0;
   }
-  /* The skill slots stay on the portrait's top-right, as on desktop, but
-     smaller (31px, which still holds the 25px skill icons at 1x) so the four fit the portrait's
-     height (150px at 360px wide); status icons move closer to the top edge to match. */
-  .inspect-figure-art .status-icons {
-    top: 0.3rem;
-  }
-  .skill-slot {
-    width: 1.9375rem;
-    height: 1.9375rem;
-  }
-  .skill-slot-book {
-    margin-top: 0;
+  /* The skill slots stay on the portrait's top-right, as on desktop, but smaller (31px, which still holds the 25px
+     skill icons at 1x) with no extra gap above the book slot; the portrait's height follows them (inspect.css). */
+  .inspect-figure-art {
+    --skill-slot: 1.9375rem;
+    --skill-book-gap: 0px;
   }
   .inspect-target .inspect-sprite-box {
     --tile: 100cqw;
@@ -384,6 +377,31 @@
   .inspect-body > .inspect-scroll {
     flex: 30;
     max-height: 100%;
+  }
+  /* A character instead spans the panel's width (cropped to the skill slots' height, inspect.css), with the actions
+     scrolling underneath. */
+  .inspect-body:has(.inspect-figure-art .inspect-art) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .inspect-body:has(.inspect-figure-art .inspect-art) > .inspect-target {
+    flex: none;
+  }
+  .inspect-body:has(.inspect-figure-art .inspect-art) > .inspect-scroll {
+    flex: 1 1 0;
+  }
+  .inspect-body .inspect-figure:has(.inspect-figure-art .inspect-art),
+  .inspect-body .inspect-figure-art .inspect-art {
+    width: 100%;
+    max-width: 100%;
+  }
+  /* Crop so the visible part has the same centre point on the art as on desktop. Desktop shows the top 10.6rem of the
+     art at the panel's 13.5rem width, so its centre sits 5.3rem down, 0.3926 of that width; here the art is 100cqw
+     wide (the target column is a size container), so that point is 0.3926 * 100cqw down, moved to the box's middle. */
+  .inspect-body .inspect-figure-art .inspect-art {
+    object-position: 50% calc(
+      (2 * var(--figure-margin) + 4 * var(--skill-slot) + 3 * 4px + var(--skill-book-gap)) / 2 - 0.3926 * 100cqw
+    );
   }
   /* Beside the target, not under it, so its top lines up with the portrait's. */
   .inspect-scroll > :first-child,

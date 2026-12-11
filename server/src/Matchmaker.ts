@@ -12,6 +12,11 @@
 // becomes `nextSetup`, which the next launch passes to `GameRoom.join`, and a new round opens at once. So the round
 // open during ship N's pre-selection picks ship N+1's setup; with no ship open, the next ship's setup is already
 // picked and the round under way picks the one after it.
+//
+// Sanctions (#659): the account's standing is read from D1 on every join, resume and vote (`standingRefusal`), in the
+// same batch as the session's account. A site ban refuses all three; a game ban refuses boarding a new ship and voting,
+// never resuming; a warning not yet acknowledged refuses boarding and resuming. Single player is never refused. A game
+// or site ban also drops a vote already cast (`dropVote`).
 
 import { getServerByName, Server, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
 import {
@@ -31,11 +36,14 @@ import {
   type MatchmakerServerMessage,
   TOO_MANY_SOCKETS_CLOSE,
   type VoteRefusal,
+  standingRefusal,
+  type AccountStanding,
 } from "@mush2/shared";
-import { accountStoreFor, sha256Hex } from "./accountStore.ts";
+import { accountStoreFor, sha256Hex, type SqlDatabase } from "./accountStore.ts";
 import { sessionCookie } from "./auth.ts";
 import { DEV_RATE_SCALE, type JoinResult, type SeatAccount } from "./GameRoom.ts";
 import { allowSoloLaunch, clientKey, overSocketCap, RateLimiter } from "./rateLimit.ts";
+import { sanctionStoreFor, standingOfRows } from "./sanctionStore.ts";
 import { setupStoreFor } from "./setupStore.ts";
 import { failure, logWarn } from "./log.ts";
 
@@ -76,7 +84,7 @@ interface Boarder extends SeatAccount {
 }
 
 /** A join or single-player launch, which carries a name and a character (unlike `resume`). */
-type QueueMessage = Extract<MatchmakerClientMessage, { character: CharacterId }>;
+type QueueMessage = Extract<MatchmakerClientMessage, { type: "queue" | "singlePlayer" }>;
 
 export class Matchmaker extends Server<Env> {
   private limiter = new RateLimiter(5, 1000);
@@ -101,6 +109,8 @@ export class Matchmaker extends Server<Env> {
   private nextLineup: CharacterId[] = [];
   /** The round being counted; a launch waits for it, so it gets the winner. Never rejects. */
   private closing: Promise<void> = Promise.resolve();
+  /** The votes of closed rounds not tallied yet, so a ban can still drop one (`dropVote`). */
+  private counting = new Set<Map<string, string>>();
   /** Per connection, its signed-in account once known (on connect or a vote), to send `myVote` to. */
   private connAccounts = new Map<string, string>();
   /** Draws a tie's winner; tests replace it. */
@@ -251,10 +261,17 @@ export class Matchmaker extends Server<Env> {
    */
   private async resumeOrFail(connection: Connection<JoinState>): Promise<void> {
     try {
-      const boarder = await this.boarder(connection);
-      if (!boarder) {
+      const found = await this.boarderWithStanding(connection);
+      if (!found) {
         connection.setState({ joined: false });
         this.send(connection, { type: "error", message: "sign_in_required" });
+        return;
+      }
+      const { boarder, standing } = found;
+      const refused = standingRefusal(standing, "resume");
+      if (refused) {
+        connection.setState({ joined: false });
+        this.send(connection, { type: "error", message: refused });
         return;
       }
       const resumed = await this.resumeCurrent(boarder);
@@ -292,10 +309,26 @@ export class Matchmaker extends Server<Env> {
   private async boarder(connection: Connection<JoinState>): Promise<Boarder | null> {
     const sessionKey = await this.sessionKeys.get(connection.id);
     if (!sessionKey) return null;
-    const store = accountStoreFor(this.env);
-    const session = await store.getSessionByKey(sessionKey, Date.now());
-    const account = session && (await store.getAccount(session.accountId));
+    const account = await accountStoreFor(this.env).sessionAccount(sessionKey, Date.now());
     return account && { accountId: account.id, displayName: account.displayName, sessionKey };
+  }
+
+  /**
+   * `boarder`, with the account's standing now (#659): both in one D1 batch, so one round trip. Read each time, so a
+   * sanction or an acknowledgement applies at once.
+   */
+  private async boarderWithStanding(connection: Connection<JoinState>): Promise<{ boarder: Boarder; standing: AccountStanding } | null> {
+    const sessionKey = await this.sessionKeys.get(connection.id);
+    if (!sessionKey) return null;
+    const now = Date.now();
+    const db: SqlDatabase = this.env.DB;
+    const [account, sanctions] = await db.batch([
+      accountStoreFor(this.env).sessionAccountStatement(sessionKey, now),
+      sanctionStoreFor(this.env).inForceBySessionStatement(sessionKey, now),
+    ]);
+    const row = account?.results?.[0] as { id: string; displayName: string } | undefined;
+    if (!row) return null;
+    return { boarder: { accountId: row.id, displayName: row.displayName, sessionKey }, standing: standingOfRows(sanctions?.results ?? [], now) };
   }
 
   /**
@@ -303,13 +336,21 @@ export class Matchmaker extends Server<Env> {
    * launched one when there is none or it just closed. `msg.name` is ignored: the seat takes the account's name.
    */
   private async board(connection: Connection<JoinState>, msg: QueueMessage): Promise<void> {
-    const boarder = await this.boarder(connection);
-    if (!boarder) {
+    const found = await this.boarderWithStanding(connection);
+    if (!found) {
       connection.setState({ joined: false });
       this.send(connection, { type: "error", message: "sign_in_required" });
       return;
     }
+    const { boarder, standing } = found;
     const store = accountStoreFor(this.env);
+    const refuse = (message: string) => {
+      connection.setState({ joined: false });
+      this.send(connection, { type: "error", message });
+    };
+    // A site ban or a warning to acknowledge refuses resuming too, so it is checked first.
+    const notEvenResume = standingRefusal(standing, "resume");
+    if (notEvenResume) return refuse(notEvenResume);
     // The lobby sends `resume` for an account aboard (#320); this covers a lobby that didn't know yet.
     const resumed = await this.resumeCurrent(boarder);
     if (resumed === "unavailable") {
@@ -321,6 +362,9 @@ export class Matchmaker extends Server<Env> {
       this.send(connection, { type: "matched", ...resumed });
       return;
     }
+    // After resuming, which a game ban never blocks.
+    const notBoard = standingRefusal(standing, "board");
+    if (notBoard) return refuse(notBoard);
     // After resuming, which the cooldown never blocks (#627).
     const now = Date.now();
     const until = await store.joinCooldownUntil(boarder.accountId, now);
@@ -438,15 +482,20 @@ export class Matchmaker extends Server<Env> {
   private async vote(connection: Connection<JoinState>, setupId: string): Promise<void> {
     let voter: Boarder | null;
     let onBallot: boolean;
+    let refused: VoteRefusal | null = null;
     try {
-      voter = await this.boarder(connection);
-      onBallot = !voter || setupId === STANDARD_SETUP_ID || (await setupStoreFor(this.env).ballot([setupId])).length > 0;
+      const found = await this.boarderWithStanding(connection);
+      voter = found?.boarder ?? null;
+      // "vote" never answers warning_unacknowledged, so this is a VoteRefusal.
+      if (found) refused = standingRefusal(found.standing, "vote") as VoteRefusal | null;
+      onBallot = !voter || refused !== null || setupId === STANDARD_SETUP_ID || (await setupStoreFor(this.env).ballot([setupId])).length > 0;
     } catch (e) {
       logWarn("voting_failed", { language: this.name, ...failure(e) });
       this.refuseVote(connection, "vote_failed");
       return;
     }
     if (!voter) return this.refuseVote(connection, "sign_in_required");
+    if (refused) return this.refuseVote(connection, refused);
     if (!onBallot) return this.refuseVote(connection, "unknown_setup");
     const { accountId } = voter;
     this.connAccounts.set(connection.id, accountId);
@@ -456,6 +505,20 @@ export class Matchmaker extends Server<Env> {
       await this.ctx.storage.put(VOTE_PREFIX + accountId, setupId);
       this.broadcastVotes();
     }
+    this.sendMyVote(accountId);
+  }
+
+  /**
+   * A game or site ban drops the account's vote (owner, 2026-12-09): from the round open now, and from a closed round
+   * not tallied yet. A server RPC only (`enforceLive`, on every language's matchmaker), called once the ban is in D1,
+   * so any vote the account sends after it is refused. Idempotent.
+   */
+  async dropVote(accountId: string): Promise<void> {
+    for (const counted of this.counting) counted.delete(accountId);
+    const had = this.votes.delete(accountId);
+    await this.ctx.storage.delete(VOTE_PREFIX + accountId);
+    if (!had) return;
+    this.broadcastVotes();
     this.sendMyVote(accountId);
   }
 
@@ -478,8 +541,10 @@ export class Matchmaker extends Server<Env> {
     this.open = null;
     const counted = this.votes;
     this.votes = new Map();
+    this.counting.add(counted);
     this.closing = this.closing
       .then(() => this.closeRound(counted))
+      .finally(() => this.counting.delete(counted))
       .catch((e: unknown) => logWarn("vote_close_failed", { language: this.name, ...failure(e) }));
     return this.closing;
   }

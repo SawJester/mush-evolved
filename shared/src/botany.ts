@@ -37,9 +37,14 @@ export function potRoom(state: Readonly<GameState>, pot: Readonly<ItemState>): R
   return containerRoom(state, pot.at)!;
 }
 
-/** Garden points pay for a botany action only on a plant in the garden (owner, 2026-10-22), when the actor has one. */
-export function paidWithGardenPoint(state: Readonly<GameState>, player: Readonly<PlayerState>, pot: Readonly<ItemState> | undefined): boolean {
-  return player.resources.garden > 0 && pot !== undefined && potRoom(state, pot) === state.config.botany.gardenRoom;
+/** Whether a pot is in the Hydroponic Garden (`botany.gardenRoom`), on the floor or carried by someone standing there. */
+export function inGarden(state: Readonly<GameState>, pot: Readonly<ItemState>): boolean {
+  return potRoom(state, pot) === state.config.botany.gardenRoom;
+}
+
+/** Garden points pay for a botany action on any plant (owner, 2026-12-09), when the actor has one. */
+export function paidWithGardenPoint(player: Readonly<PlayerState>, pot: Readonly<ItemState> | undefined): boolean {
+  return player.resources.garden > 0 && pot !== undefined;
 }
 
 /**
@@ -50,10 +55,19 @@ export function diseaseCyclesLeft(state: Readonly<GameState>, plant: Readonly<Pl
   return Math.max(1, state.config.botany.diseaseDeathCycles - (plant.sickCycles ?? 1) + 1);
 }
 
-/** A pot's plant as `viewer` may see it: sickness and the cycles it has left only for the Botanist role. */
-export function plantView(state: Readonly<GameState>, plant: Readonly<PlantState>, viewer: Readonly<PlayerState>): NonNullable<ItemView["plant"]> {
-  const { species, age, thirst, sick } = plant;
-  return { species, age, thirst, ...(isBotanistRole(viewer) && { sick, ...(sick && { cyclesLeft: diseaseCyclesLeft(state, plant) }) }) };
+/**
+ * A pot's plant as `viewer` may see it: sickness and the cycles it has left only for the Botanist role;
+ * `outsideGarden` is public (owner, 2026-12-09) so the client never works out the garden rule itself.
+ */
+export function plantView(state: Readonly<GameState>, pot: Readonly<PlantedPot>, viewer: Readonly<PlayerState>): NonNullable<ItemView["plant"]> {
+  const { species, age, thirst, sick } = pot.plant;
+  return {
+    species,
+    age,
+    thirst,
+    ...(!inGarden(state, pot) && { outsideGarden: true as const }),
+    ...(isBotanistRole(viewer) && { sick, ...(sick && { cyclesLeft: diseaseCyclesLeft(state, pot.plant) }) }),
+  };
 }
 
 /** Working Hydroponics center terminals (`PLANT_CONTROLLER`) in `room`. */
@@ -78,7 +92,7 @@ export function botanyCycle(state: GameState): void {
     if (!isPlanted(pot)) continue;
     const { plant } = pot;
     if (plant.age !== null) {
-      const rate = incubatorActive && potRoom(state, pot) === botany.gardenRoom ? project.hydroponicIncubator.growthMultiplier : 1;
+      const rate = incubatorActive && inGarden(state, pot) ? project.hydroponicIncubator.growthMultiplier : 1;
       plant.age += rate;
     }
     if (!plant.sick) continue;
@@ -98,7 +112,7 @@ export function botanyCycle(state: GameState): void {
  */
 export function sickenablePlants(state: Readonly<GameState>): PlantedPot[] {
   const protectedGarden = projectActive(state, "PARASITE_ELIM") && plantControllerWorking(state);
-  return state.items.filter(isPlanted).filter((pot) => !pot.plant.sick && !(protectedGarden && potRoom(state, pot) === state.config.botany.gardenRoom));
+  return state.items.filter(isPlanted).filter((pot) => !pot.plant.sick && !(protectedGarden && inGarden(state, pot)));
 }
 
 /** The plant disease incident (owner, 2026-12-01, eMush's): every sickenable plant falls sick at once, and NERON announces it once. */
@@ -118,8 +132,9 @@ export function growCyclesFor(state: Readonly<GameState>, species: ItemTypeId): 
 
 /**
  * At day start, after `botanyCycle`: young plants that have had their cycles become adult; each adult plant that
- * is not thirsty, dried or sick gives oxygen (up to the ship's max) and one fruit of its species; then every plant
- * gets thirstier, stopping at dried. Mutates a state the caller already cloned.
+ * is not thirsty, dried or sick gives one fruit of its species, and oxygen (up to the ship's max) if it is in the
+ * Hydroponic Garden (owner, 2026-12-09); then every plant gets thirstier, stopping at dried. Mutates a state the
+ * caller already cloned.
  */
 export function botanyDay(state: GameState): void {
   const { botany, ship, project } = state.config;
@@ -127,17 +142,18 @@ export function botanyDay(state: GameState): void {
   for (const pot of state.items.filter(isPlanted)) {
     const { plant } = pot;
     const room = potRoom(state, pot);
+    const garden = inGarden(state, pot);
     if (plant.age !== null && plant.age >= growCyclesFor(state, plant.species)) {
       plant.age = null;
       if (pot.customName) logPublic(state, room, "namedPlantMatured", { plant: pot.customName });
       else logPublic(state, room, "plantMatured", { item: plant.species });
     }
     if (plant.age === null && plant.thirst === 0 && !plant.sick) {
-      state.ship.oxygen = Math.min(ship.oxygen.max, state.ship.oxygen + botany.oxygenPerPlant);
+      if (garden) state.ship.oxygen = Math.min(ship.oxygen.max, state.ship.oxygen + botany.oxygenPerPlant);
       produceFruit(state, pot);
       if (pot.customName) logPublic(state, room, "namedPlantProduced", { plant: pot.customName });
       else logPublic(state, room, "plantProduced", { item: plant.species });
-      if (heatLamp && room === botany.gardenRoom && rollFloat(state) < project.heatLamp.extraFruitChance) {
+      if (heatLamp && garden && rollFloat(state) < project.heatLamp.extraFruitChance) {
         produceFruit(state, pot);
         if (pot.customName) logPublic(state, room, "namedPlantExtraFruit", { plant: pot.customName });
         else logPublic(state, room, "plantExtraFruit", { item: plant.species });

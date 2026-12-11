@@ -59,6 +59,7 @@ import { canFly, canTakeoff, expeditionCraft, isLostPlace, lostPlace, onExpediti
 // In patrol.ts so actions/action.ts can read them without an import cycle.
 export { awayOnPlanet, expeditionCraft, onExpedition, withCrew } from "./patrol.ts";
 import { PLANET_TAGS, type PlanetTag } from "./planets.ts";
+import { publishReport } from "./sharedPlanets.ts";
 import { projectActive, projectDone } from "./projects.ts";
 import { combatDamage, itemLost } from "./modifiers.ts";
 import { roll, rollFloat, rollInt, rollWeighted } from "./rng.ts";
@@ -345,7 +346,7 @@ function returnExpedition(state: GameState): void {
   const back = report.members.some((id) => withCrew(state, state.players.find((p) => p.id === id)!));
   if (!back) recordShipStat(state, "expeditions_lost_or_stranded");
   deliver(state, away, report);
-  state.expedition = null;
+  endExpedition(state, away);
   // Vermin incident (owner, 2026-12-09): a crew back from a Forest, Swamp or Predators sector it resolved may bring
   // vermin to its bay at the next cycle change (incidents.ts).
   const sectors: readonly string[] = state.config.incidents.vermin.sectors;
@@ -503,7 +504,7 @@ export function abandonExpedition(state: GameState): void {
   if (away) {
     const report = state.expeditions.find((r) => r.id === away.report);
     const craft = expeditionCraft(state);
-    state.expedition = null;
+    endExpedition(state, away);
     recordShipStat(state, "expeditions_lost_or_stranded");
     if (!away.ship) {
       state.icarusLost = true;
@@ -530,7 +531,7 @@ function strandCrew(state: GameState): void {
     return;
   }
   const craft = expeditionCraft(state);
-  state.expedition = null;
+  endExpedition(state, away);
   recordShipStat(state, "expeditions_lost_or_stranded");
   // Its pilot's death loses a patrol ship, with its own NERON line (death.ts).
   if (!away.ship) {
@@ -543,6 +544,12 @@ function strandCrew(state: GameState): void {
     if (p.alive && p.room === craft) killPlayer(state, p, "abandoned");
   }
   state.items = state.items.filter((i) => !sameContainer(i.at, { kind: "room", id: craft }));
+}
+
+/** The expedition under way is over, however it ended: its report is published under its planet's entry (#676). */
+function endExpedition(state: GameState, away: Readonly<ActiveExpedition>): void {
+  state.expedition = null;
+  publishReport(state, away.planet, away.report);
 }
 
 /**

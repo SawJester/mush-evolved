@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, posix, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { VitestReport } from "../../src/dev/slowTests.ts";
@@ -142,8 +142,10 @@ describe("verifyCache: workspacesForSource", () => {
     const uncovered: string[] = [];
 
     for (const file of files) {
+      const fullPath = resolve(REPO_ROOT, file);
+      if (!existsSync(fullPath)) continue;
       const owner = file.split("/")[0] as Workspace;
-      const content = readFileSync(resolve(REPO_ROOT, file), "utf8");
+      const content = readFileSync(fullPath, "utf8");
       for (const m of content.matchAll(relPathRe)) {
         const rawTarget = m[1]!;
         const target = posix.normalize(posix.join(dirname(file), rawTarget));

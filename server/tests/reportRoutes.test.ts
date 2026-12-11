@@ -1,5 +1,6 @@
 import { baseLineup, createGame, DEFAULT_CONFIG, endGame, MAX_REPORTS_PER_DAY, MUSH_CHANNEL, type Seat } from "@mush2/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SanctionStore } from "../src/sanctionStore.ts";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
 import { handleAuth } from "../src/auth.ts";
 import { finishedEntry, GameStore } from "../src/gameStore.ts";
@@ -16,6 +17,7 @@ const ENV = {} as Env;
 
 let db: SqlDatabase;
 let accounts: AccountStore;
+let sanctions: SanctionStore;
 let games: GameStore;
 let ships: ShipStore;
 let reports: ReportStore;
@@ -43,6 +45,7 @@ function jsonReq(path: string, body: unknown, cookie?: string): Request {
 beforeEach(() => {
   db = migratedDatabase();
   accounts = new AccountStore(db);
+  sanctions = new SanctionStore(db);
   games = new GameStore(db);
   ships = new ShipStore(db);
   reports = new ReportStore(db);
@@ -53,7 +56,7 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
     const res = await handleAuth(
       jsonReq("/api/reports", { roomId: "room-1", targetKind: "player", target: "p1", reason: "spam" }),
       ENV,
-      { store: accounts, games, reports, now: 5000 } as never,
+      { store: accounts, sanctions, games, reports, now: 5000 } as never,
     );
     expect(res?.status).toBe(401);
     expect(await res?.json()).toEqual({ ok: false, reason: "signed_out" });
@@ -61,7 +64,7 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
     const seatsRes = await handleAuth(
       new Request(`${ORIGIN}/api/reports/seats?rooms=room-1`),
       ENV,
-      { store: accounts, games, reports, now: 5000 } as never,
+      { store: accounts, sanctions, games, reports, now: 5000 } as never,
     );
     expect(seatsRes?.status).toBe(401);
   });
@@ -99,7 +102,7 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
 
     const call = (cookie: string, body: unknown, now = 10_000) =>
       handleAuth(jsonReq("/api/reports", body, cookie), ENV, {
-        store: accounts,
+        store: accounts, sanctions,
         games,
         reports,
         now,
@@ -201,7 +204,7 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
     const res = await handleAuth(
       jsonReq("/api/reports", { roomId: "room-1", targetKind: "message", channel: "global", seq, reason: "spam" }, alice.cookie),
       ENV,
-      { store: accounts, games, reports, now: 10_000, resolveInRoom: (_roomId: string, id: string, input: never) => room.resolveReport(id, input) } as never,
+      { store: accounts, sanctions, games, reports, now: 10_000, resolveInRoom: (_roomId: string, id: string, input: never) => room.resolveReport(id, input) } as never,
     );
     expect(res?.status).toBe(200);
     const rows = await db.prepare("SELECT target_account_id FROM reports WHERE room_id = ?").bind("room-1").all<{ target_account_id: string }>();
@@ -236,7 +239,7 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
 
     const call = (body: unknown) =>
       handleAuth(jsonReq("/api/reports", body, alice.cookie), ENV, {
-        store: accounts,
+        store: accounts, sanctions,
         games,
         reports,
         now: 10_000,
@@ -260,7 +263,7 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
     let roomCalled = false;
     const call = (roomId: string) =>
       handleAuth(jsonReq("/api/reports", { roomId, targetKind: "player", target: "p1", reason: "spam" }, alice.cookie), ENV, {
-        store: accounts,
+        store: accounts, sanctions,
         games,
         reports,
         now: 10_000,
@@ -309,14 +312,14 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
     const aliceSeats = await handleAuth(
       new Request(`${ORIGIN}/api/reports/seats?rooms=room-done,room-unknown`),
       ENV,
-      { store: accounts, games, reports, now: 6000 } as never,
+      { store: accounts, sanctions, games, reports, now: 6000 } as never,
     );
     expect(aliceSeats?.status).toBe(401);
 
     const aliceSeatsAuthed = await handleAuth(
       new Request(`${ORIGIN}/api/reports/seats?rooms=room-done,room-unknown`, { headers: { Cookie: alice.cookie } }),
       ENV,
-      { store: accounts, games, reports, now: 6000 } as never,
+      { store: accounts, sanctions, games, reports, now: 6000 } as never,
     );
     expect(aliceSeatsAuthed?.status).toBe(200);
     expect(await aliceSeatsAuthed?.json()).toEqual({ ok: true, seats: { "room-done": "p0" } });
@@ -324,7 +327,7 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
     const outSeats = await handleAuth(
       new Request(`${ORIGIN}/api/reports/seats?rooms=room-done`, { headers: { Cookie: outsider.cookie } }),
       ENV,
-      { store: accounts, games, reports, now: 6000 } as never,
+      { store: accounts, sanctions, games, reports, now: 6000 } as never,
     );
     expect(await outSeats?.json()).toEqual({ ok: true, seats: {} });
 
@@ -346,7 +349,7 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
       ),
       ENV,
       {
-        store: accounts,
+        store: accounts, sanctions,
         games,
         reports,
         now: 7000,
@@ -368,7 +371,7 @@ describe("POST /api/reports & GET /api/reports/seats", () => {
 
     const post = (roomId: string, now: number) =>
       handleAuth(jsonReq("/api/reports", { roomId, targetKind: "player", target: "p1", reason: "spam" }, alice.cookie), ENV, {
-        store: accounts,
+        store: accounts, sanctions,
         games,
         reports,
         now,

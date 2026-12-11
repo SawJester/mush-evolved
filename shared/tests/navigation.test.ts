@@ -216,11 +216,11 @@ describe("ship navigation", () => {
     player(s, "p2").room = "CORRIDOR_A";
     const finder = viewFor(s, "p1");
     const picture = planetPicture({ name: "Name-planet-a" });
-    expect(finder.navigation).toEqual({ orbiting: true, traveling: false, orbitPicture: picture, orbitName: "Name-planet-a", heading: "north", lastTurn: null });
+    expect(finder.navigation).toEqual({ orbiting: true, traveling: false, orbitPicture: picture, orbitName: "Name-planet-a", orbitShared: "sp-1", heading: "north", lastTurn: null });
     expect(finder.planets).toMatchObject([{ id: "planet-a", orbited: true }]);
     // The name is public once in orbit (owner, 2026-10-31); the planet's id, sectors and finder are not.
     const other = viewFor(s, "p2");
-    expect(other.navigation).toEqual({ orbiting: true, traveling: false, orbitPicture: picture, orbitName: "Name-planet-a", heading: null, lastTurn: null });
+    expect(other.navigation).toEqual({ orbiting: true, traveling: false, orbitPicture: picture, orbitName: "Name-planet-a", orbitShared: "sp-1", heading: null, lastTurn: null });
     expect(other.planets).toEqual([]);
     expect(JSON.stringify(other)).not.toContain('"planet-a"');
     expect(viewFor(game(), "p1").planets[0]!.orbited).toBeUndefined();

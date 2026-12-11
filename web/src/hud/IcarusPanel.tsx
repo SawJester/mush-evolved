@@ -9,7 +9,6 @@
 // The panel has the room view to itself: no ID card, minimap or mobile peek bar over it, the iso view's star field and
 // orbited planet behind, and the seats resting on the bar. The floor's items are in the inventory panel as in any room.
 
-import type { Submitted } from "../reliableSubmit.ts";
 import { actionVisibility, type Action, type CharacterId, type PlayerView, type Target } from "@mush2/shared";
 import { useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,11 +34,9 @@ interface Props {
   planet: string | null;
   /** Leave the Icarus, while docked, as `view.actions` offers it. */
   leave?: PlayerView["actions"][number] | undefined;
-  /** Absent in a read-only view (a replay). */
-  onShareReport?: ((report: string, text: string) => Submitted) | undefined;
 }
 
-export function IcarusPanel({ view, expedition, selected, onSelect, onAction, planet, leave, onShareReport }: Props) {
+export function IcarusPanel({ view, expedition, selected, onSelect, onAction, planet, leave }: Props) {
   const { t } = useTranslation();
   const names = useNames();
   // Docked, the crew waits in the bay among everyone else there (#469): only the boarded are aboard.
@@ -140,7 +137,7 @@ export function IcarusPanel({ view, expedition, selected, onSelect, onAction, pl
       {(expedition || launch || leave) && (
         <TechnoBox className="space-bar icarus-bar">
           {expedition ? (
-            <Away view={view} expedition={expedition} onShareReport={onShareReport} />
+            <Away view={view} expedition={expedition} />
           ) : (
             <>
               {launch && <Launch view={view} option={launch} onAction={onAction} />}
@@ -157,7 +154,7 @@ export function IcarusPanel({ view, expedition, selected, onSelect, onAction, pl
   );
 }
 
-function Away({ view, expedition, onShareReport }: { view: PlayerView; expedition: NonNullable<PlayerView["expedition"]>; onShareReport: Props["onShareReport"] }) {
+function Away({ view, expedition }: { view: PlayerView; expedition: NonNullable<PlayerView["expedition"]> }) {
   const { t } = useTranslation();
   const [reading, setReading] = useState(false);
   const report = view.expeditions.find((r) => r.id === expedition.report);
@@ -167,7 +164,7 @@ function Away({ view, expedition, onShareReport }: { view: PlayerView; expeditio
       <button type="button" className="big icarus-main" disabled={!report} onClick={() => setReading(true)}>
         {t("expedition.read")}
       </button>
-      <ExpeditionReportDialog report={reading ? report : undefined} onClose={() => setReading(false)} canShare={view.canShareReports} onShare={onShareReport} />
+      <ExpeditionReportDialog report={reading ? report : undefined} onClose={() => setReading(false)} />
     </>
   );
 }

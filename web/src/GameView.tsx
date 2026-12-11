@@ -1,8 +1,8 @@
 // Thin view layer: renders a PlayerView and emits intents. No game logic here;
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
@@ -12,6 +12,8 @@ import { RoomList } from "./hud/RoomList.tsx";
 import { InspectPanel } from "./hud/InspectPanel.tsx";
 import { defaultRoomZoom, InventoryOverlay, stepZoom } from "./hud/InventoryOverlay.tsx";
 import { NotesOverlay } from "./hud/NotesOverlay.tsx";
+import { hasTrackers, TrackersOverlay } from "./hud/TrackersOverlay.tsx";
+import { loadTrackerTab, OpenTrackerContext, saveTrackerTab, type TrackedFeature } from "./hud/trackers.ts";
 import { ShipOverlay } from "./hud/ShipOverlay.tsx";
 import { Announcer } from "./hud/Announcer.tsx";
 import { ITrackie } from "./hud/ITrackie.tsx";
@@ -303,6 +305,44 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     setPanel(next);
     setFocus("none");
   };
+  // The tracker panel's picked tab, remembered per device (#673). Its feature threads in the iTrackie open it on their
+  // tab; on a phone that is another tab, so it switches to the room view first.
+  const [trackerTab, setTrackerTab] = useState(loadTrackerTab);
+  const pickTrackerTab = useCallback((tab: TrackedFeature) => {
+    setTrackerTab(tab);
+    saveTrackerTab(tab);
+  }, []);
+  const trackable = hasTrackers(view);
+  // The Astrophysics card a planet's thread asked for (#675), and the planet thread a card asks the iTrackie to open,
+  // with a count so asking twice for the same one opens it again.
+  const [trackerPlanet, setTrackerPlanet] = useState<SharedPlanetId | null>(null);
+  const [planetRequest, setPlanetRequest] = useState<{ id: SharedPlanetId; key: number } | null>(null);
+  const openPlanetThread = useCallback(
+    (id: SharedPlanetId) => {
+      setPlanetRequest((cur) => ({ id, key: (cur?.key ?? 0) + 1 }));
+      // A phone shows one panel at a time: go to the iTrackie, which closes the trackers. A desktop keeps them open.
+      if (mobile) {
+        setPanel("itrackie");
+        setFocus("none");
+      }
+    },
+    [mobile, setFocus],
+  );
+  // Stable, as the iTrackie's context value.
+  const openTracker = useCallback(
+    (tab: TrackedFeature, planet?: SharedPlanetId) => {
+      setTrackerPlanet(planet ?? null);
+      pickTrackerTab(tab);
+      if (mobile) setPanel("room");
+      setFocus("trackers");
+    },
+    [mobile, pickTrackerTab, setFocus],
+  );
+  // Losing global chat (dropping the iTrackie) takes the panel away, and closes it if open.
+  const closeTrackers = openChange.trackers;
+  useEffect(() => {
+    if (!trackable) closeTrackers(false);
+  }, [trackable, closeTrackers]);
   const selectedDoor = target.kind === "door" ? doorOtherRoom(target.id, you.room) ?? null : null;
   const brokenDoors = useMemo(() => new Set(view.doors.filter((d) => d.broken).map((d) => d.to)), [view.doors]);
   // Keyed by the ids themselves, so the set (and the room's scene) only changes when a report comes or goes.
@@ -414,7 +454,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             ) : turret ? (
               <TurretCockpit terminal={turret} view={view} layout={layout} onAction={act} onLeave={() => setTerminalId(null)} />
             ) : isLostPlace(you.room) ? (
-              <LostPanel view={view} onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })} />
+              <LostPanel view={view} />
             ) : inIcarus ? (
               <IcarusPanel
                 view={view}
@@ -424,7 +464,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onAction={act}
                 planet={orbitImage(view.navigation.orbitPicture)}
                 leave={leaveIcarus}
-                onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })}
               />
             ) : layout ? (
               <LeavingIsoRoom
@@ -510,6 +549,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             )}
             {/* Dead or alive (#503); nothing in a replay, which has no notes store. */}
             <NotesOverlay open={focus === "notes"} onOpenChange={openChange.notes} holdEscape={holdEscape} />
+            {/* Exactly while global chat is readable, the dead and replays included (#673). */}
+            <TrackersOverlay view={view} open={focus === "trackers" && trackable} onOpenChange={openChange.trackers} tab={trackerTab} onTab={pickTrackerTab} planet={trackerPlanet} onOpenPlanet={openPlanetThread} />
             {/* Bottom-left: one card (amber, red on fire, Mush pink on a spore trap or Fairy Ring) holding your room's name with the minimap under it.
                 Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
             {!inExpeditionScreen && (
@@ -575,14 +616,15 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           </div>
         </div>
 
+        <OpenTrackerContext.Provider value={trackable ? openTracker : null}>
         <ITrackie
           view={view}
           roomLogRequest={roomLogRequest}
+          planetRequest={planetRequest}
           quiet={readOnly}
           onChat={chat}
           onCreateThread={(name, from, text) => request({ type: "createThread", name, ...(from !== undefined && { from }), ...(text?.trim() && { text }) })}
           onToggle={(channel, seq, line) => noticeFailure(request({ type: "toggleCheckbox", channel, seq, line }, { reuse: false }))}
-          onShareReport={readOnly ? undefined : (report, text) => request({ type: "shareReport", report, text })}
           channels={
             readOnly
               ? undefined
@@ -597,6 +639,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 }
           }
         />
+        </OpenTrackerContext.Provider>
       </div>
       )}
 

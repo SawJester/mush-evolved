@@ -862,3 +862,97 @@
     outline-offset: -2px;
   }
 }
+
+/* `@` mention autocomplete popover (#638, MentionAutocomplete.tsx): portaled above the composer (fits above the phone's
+   on-screen keyboard at 360px without covering the textarea). Same panel card look as the emote picker (emotes.css). */
+.mention-popup-positioner {
+  z-index: 40;
+}
+.mention-popup {
+  --card-rim: var(--chrome-line);
+  --card-fill: var(--chrome-2);
+  --cut-tl: 8px;
+  --cut-tr: 8px;
+  position: relative;
+  box-sizing: border-box;
+  min-width: min(15rem, calc(100vw - 1rem));
+  width: min(19rem, max(15rem, var(--anchor-width, 15rem)), calc(100vw - 1rem));
+  max-height: min(14rem, var(--available-height, 14rem));
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1);
+  color: var(--text);
+}
+.mention-popup::after {
+  box-shadow:
+    inset 0 0 0 1px rgb(57 101 251 / 0.6),
+    inset 0 0 12px 2px rgb(57 101 251 / 0.55);
+}
+.mention-popup:focus {
+  outline: none;
+}
+.mention-listbox {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mention-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: 3px;
+  cursor: pointer;
+  user-select: none;
+  min-height: 2.25rem;
+  box-sizing: border-box;
+}
+.mention-option.active {
+  background: var(--pick-hover-bg);
+  outline: 1px solid var(--highlight);
+  outline-offset: -1px;
+}
+.mention-option.dead .mention-option-name,
+.mention-option.dead .mention-option-handle {
+  opacity: 0.7;
+}
+/* 16px pixel bust drawn at 2x (whole multiple, crisp pixels). */
+.mention-option-bust {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.mention-option-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+.mention-option-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.mention-option-handle {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.mention-option-dead {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.mention-option-dead-icon {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}

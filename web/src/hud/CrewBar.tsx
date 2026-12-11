@@ -3,9 +3,10 @@
 // (all of them with names for Mush; the anonymous living alpha Mush count for humans), the empty seats as cryo sleepers
 // (with, during pre-selection, the bodies whose player left, #529), the dead, then the dead Mush (all of them for everyone).
 // Who is Mush comes from the view's `mush` flag (sent to Mush for all Mush, and to everyone for dead Mush) plus
-// `livingAlphaMush` for a human's anonymous living Mush count.
+// `livingAlphaMush` for a human's anonymous living Mush count: Mush icons in the bar, unknown crew members (#576) in the popover.
 // Hover, focus or tap opens a popover with each group's count and who is in it: each member's standing sprite with
-// their given name underneath (for a human, the living section lists all living crewmates and the Mush section has no sprites).
+// their given name underneath (for a human, the living section lists all living crewmates and the Mush section shows one
+// unknown crew member per living alpha Mush, without names).
 // Phones get `compact` in the top strip: one living figure and how many are alive (human or Mush, not the cryo sleepers),
 // opening the same popover.
 
@@ -15,6 +16,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { CREW_ICONS, standingSprite } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
+import { UnknownFigure } from "./UnknownFigure.tsx";
 
 export type CrewGroup = keyof typeof CREW_ICONS;
 const GROUPS: readonly CrewGroup[] = ["alive", "mush", "cryo", "dead", "deadMush"];
@@ -27,7 +29,7 @@ export interface CrewProps {
   seats: number;
   /** Before the Mush are chosen, unclaimed bodies (#529) show as cryo; after, as the living they are. */
   preselection: boolean;
-  /** Living alpha Mush aboard: shown to humans as anonymous Mush icons in the bar and a sprite-less popover section. */
+  /** Living alpha Mush aboard: shown to humans as anonymous Mush icons in the bar and unknown crew members (#576) in the popover. */
   livingAlphaMush?: number;
 }
 
@@ -93,6 +95,15 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
                   <img src={CREW_ICONS[g]} alt="" />
                   <span>{t(`crew.count.${g}`, { count: popoverCount(g) })}</span>
                 </h3>
+                {g === "mush" && humanMush > 0 && (
+                  <ul className="crew-figures">
+                    {Array.from({ length: humanMush }, (_, i) => (
+                      <li key={i}>
+                        <UnknownFigure className="crew-figure" width={32} height={48} label={t("crew.unknown")} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {characters[g].length > 0 && (
                   <ul className="crew-figures">
                     {characters[g].map((c) => (

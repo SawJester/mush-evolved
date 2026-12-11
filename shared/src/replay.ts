@@ -17,7 +17,6 @@ import { sharePlanet } from "./sharedPlanets.ts";
 import { sharePlants } from "./sharedPlants.ts";
 import { sharePilgred } from "./sharedPilgred.ts";
 import { shareProjects } from "./sharedProjects.ts";
-import { shareReport } from "./sharedReports.ts";
 import { postPlan } from "./plans.ts";
 import { renameItem } from "./rename.ts";
 import { pruneReports } from "./reports.ts";
@@ -93,7 +92,7 @@ export type Input =
   | { type: "seen"; players: PlayerId[]; at: number }
   // The server: this body's player goes inactive at once (a banned account, #23). Nothing sends it until bans exist.
   | { type: "inactivate"; player: PlayerId }
-  // The server: a moderator kicked this body's player (#616). Nothing sends it until the kick tooling exists (#77).
+  // The server: a moderator kicked this body's player (#616). `GameRoom.kick` sends it (#659).
   | { type: "quarantine"; player: PlayerId }
   // The server: a moderator reset this seat's player's name (#658). Renames the body the seat plays now.
   | { type: "renamePlayer"; player: PlayerId; name: string }
@@ -158,8 +157,6 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
       return createThread(state, input.by, input.name, input.from, input.text);
     case "sharePlanet":
       return sharePlanet(state, input.by, input.planet, input.sectors, input.text);
-    case "shareReport":
-      return shareReport(state, input.by, input.report, input.text);
     case "sharePlants":
       return sharePlants(state, input.by, input.plants, input.text);
     case "sharePilgred":

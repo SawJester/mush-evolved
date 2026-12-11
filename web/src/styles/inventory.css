@@ -261,6 +261,54 @@ button.zoom-button {
 .room-view:not(:has(> .inventory-overlay)) .notes-controls {
   right: 0.5rem;
 }
+/* The trackers button (#673, TrackersOverlay): one slot left of the notes button, wherever that stands. */
+.trackers-controls {
+  position: absolute;
+  right: calc(0.5rem + 2 * (2.5rem + 0.5rem));
+  bottom: calc(0.5rem + var(--peek-clear, 0px));
+}
+.room-view:not(:has(> .inventory-overlay)) .trackers-controls {
+  right: calc(0.5rem + 2.5rem + 0.5rem);
+}
+.trackers-popup {
+  display: flex;
+  flex-direction: column;
+}
+/* The trackers are taller than the band on a short screen: an inner box scrolls, not the card, whose outline (an
+   absolute ::after layer, cut-card.css) would otherwise scroll with the contents. Never sideways. */
+.trackers-card {
+  padding: 0;
+}
+.trackers-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) calc(var(--space-2) + 3px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* The Botany and PILGRED trackers (#674): who shared the status and when, and their note. */
+.trackers-card .shared-by {
+  margin: 0;
+}
+.trackers-card .shared-note {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pilgred-repair > .shared-note {
+  grid-column: 1 / -1;
+}
+/* The Comms tracker's rebel bases: the ones not decoded dimmed like an ended signal, the lost ones fainter still. */
+.rebel-bases > .signal-entry[data-status="pending"] {
+  opacity: 0.7;
+}
+.rebel-bases > .signal-entry[data-status="lost"] {
+  opacity: 0.45;
+}
 .notes-popup {
   display: flex;
   flex-direction: column;
@@ -379,5 +427,19 @@ button.notes-icon-button {
   /* Dead, the sack's corner is free (the rule above the media query), so the ship button keeps its place. */
   .room-view:not(:has(> .inventory-overlay)) .notes-controls {
     right: 0.5rem;
+  }
+  /* The trackers button: left of the notes button, so four in a row (sack, ship, notes, trackers). */
+  .trackers-controls {
+    right: calc(0.5rem + 3 * (2.5rem + 0.5rem));
+  }
+  /* Stacked on the notes button where that stands on the ship button. */
+  .room-view:has(> .space-cockpit) .trackers-controls,
+  .room-view:has(> .icarus-cabin) .trackers-controls {
+    right: 0.5rem;
+    bottom: calc(0.5rem + 3 * (36px + 0.5rem) + var(--peek-clear, 0px));
+  }
+  /* Dead: notes in the corner, the ship button left of it, the trackers button left of that. */
+  .room-view:not(:has(> .inventory-overlay)) .trackers-controls {
+    right: calc(0.5rem + 2 * (2.5rem + 0.5rem));
   }
 }

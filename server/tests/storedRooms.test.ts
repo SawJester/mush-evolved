@@ -261,7 +261,7 @@ describe("stored room fixtures (#384)", () => {
     const [token] = Object.keys(f.raw.tokens);
     const conn = new FakeConnection<{ playerId: string }>("c");
     (room as unknown as FakeServer).connections.add(conn as never);
-    room.onConnect(conn as never, { request: new Request(`http://x/parties/game-room/r?token=${token}`) } as never);
+    await room.onConnect(conn as never, { request: new Request(`http://x/parties/game-room/r?token=${token}`) } as never);
     expect(conn.closed).toBeFalsy();
     expect(conn.messages<GameServerMessage>().some((m) => m.type === "view")).toBe(true);
 

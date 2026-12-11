@@ -86,7 +86,7 @@
     "alertsNone": "No se ha informado de incendios ni averías",
     "info": {
       "oxygen": {
-        "gain": "<b>Se gana:</b> cada día con las plantas maduras, sanas y regadas, en las expediciones y devolviendo cápsulas de oxígeno a un depósito.",
+        "gain": "<b>Se gana:</b> cada día con las plantas maduras, sanas y regadas del Centro hidropónico, en las expediciones y devolviendo cápsulas de oxígeno a un depósito.",
         "loss": "<b>Se pierde:</b> una parte se consume cada ciclo, cada depósito de oxígeno roto tiene fugas, y al sacar cápsulas de un depósito.",
         "zero": "<b>A 0:</b> un tripulante al azar se asfixia en cada cambio de ciclo."
       },
@@ -277,6 +277,8 @@
     },
     "difficultyLabel": "Dificultad: {{level}}",
     "taken": "Ocupado",
+    "random": "Aleatorio",
+    "randomDescription": "La nave te embarca como un tripulante que nadie ha elegido. Ves cuál después de embarcar.",
     "characterSkills": "Habilidades",
     "closeCharacter": "Cerrar la ficha del tripulante",
     "board": "Embarcar",
@@ -350,6 +352,13 @@
     "out": "Alejar",
     "recenter": "Volver a centrar en ti"
   },
+  "trackers": {
+    "button": "Seguimientos",
+    "tabs": "Pestañas de seguimiento",
+    "open": "Abrir el seguimiento",
+    "nothingShared": "Todavía no se ha compartido nada.",
+    "projectsSharedBy": "Último progreso compartido: {{by}}"
+  },
   "notes": {
     "button": "Notas",
     "tabs": "Pestañas de notas",
@@ -381,6 +390,7 @@
   },
   "crew": {
     "title": "Tripulación del Daedalus",
+    "unknown": "Tripulante desconocido",
     "label": "Tripulación: {{summary}}",
     "count": {
       "alive_one": "{{count}} con vida",
@@ -523,7 +533,7 @@
     },
     "garden": {
       "name": "Puntos de Jardinería",
-      "desc": "Los puntos de Jardinería te dan acciones gratuitas en el jardín hidropónico."
+      "desc": "Los puntos de Jardinería te dan acciones de botánica gratuitas en cualquier planta."
     },
     "core": {
       "name": "Puntos de Nexus",
@@ -1229,6 +1239,9 @@
     "join_cooldown_many": "Acabas de dejar una nave. Podrás unirte a otra en {{count}} minutos.",
     "sign_in_required": "Inicia sesión para unirte a una nave multijugador.",
     "already_aboard": "Ya estás a bordo de una nave. Reanuda para volver a ella.",
+    "site_banned": "Tu cuenta está bloqueada en el sitio. No puedes unirte a una nave ni reanudarla.",
+    "game_banned": "Tu cuenta está bloqueada en las partidas. No puedes unirte a una nave nueva.",
+    "warning_unacknowledged": "Confirma que has leído tu advertencia antes de unirte a una nave o reanudarla.",
     "ship_unavailable": "Tu nave no se puede cargar ahora mismo. Se conserva; inténtalo más tarde.",
     "nothing_to_acknowledge": "No hay nada que confirmar.",
     "share_forbidden": "Necesitas tu iTrackie en una terminal Astro para compartir un planeta.",
@@ -1339,6 +1352,58 @@
   "shipCard": {
     "triumph": "Triunfo",
     "highlightCount": "{{label}} ×{{n}}"
+  },
+  "sanctions": {
+    "title": "Tus sanciones",
+    "link": "Ver tus sanciones",
+    "loading": "Cargando tus sanciones…",
+    "error": "No se han podido cargar tus sanciones.",
+    "retry": "Reintentar",
+    "signedOut": "Inicia sesión para ver tus sanciones.",
+    "empty": "No tienes sanciones.",
+    "kinds": {
+      "warning": "Advertencia",
+      "inactivity_warning": "Advertencia por inactividad",
+      "name_reset": "Nombre restablecido",
+      "game_ban": "Bloqueo en las partidas",
+      "site_ban": "Bloqueo en el sitio",
+      "kick": "Expulsión de una partida"
+    },
+    "rules": {
+      "people": "Trato a los demás jugadores",
+      "fairness": "Juego limpio",
+      "pace": "Ritmo de la partida"
+    },
+    "rule": "Regla: {{rule}}",
+    "reason": "Motivo: {{reason}}",
+    "issued": "Fecha: {{time}}",
+    "status": {
+      "active": "Sanción vigente hasta el {{time}}",
+      "permanent": "Sanción permanente",
+      "ended": "Sanción terminada el {{time}}",
+      "revoked": "Sanción levantada el {{time}}",
+      "acknowledged": "Confirmaste su lectura el {{time}}",
+      "unacknowledged": "Aún no has confirmado su lectura"
+    },
+    "resetName": "Tu nombre se cambió a {{name}}.",
+    "kicked": "Se te retiró de una partida.",
+    "siteBan": {
+      "heading": "Tu cuenta está bloqueada en el sitio.",
+      "body": "No puedes unirte a una nave ni reanudarla, ni cambiar de nombre. Aún puedes consultar el sitio y tus sanciones."
+    },
+    "gameBan": {
+      "heading": "Tu cuenta está bloqueada en las partidas multijugador.",
+      "body": "No puedes unirte a una nave nueva. Aún puedes reanudar la nave en la que estás."
+    },
+    "until": "Hasta el {{time}}.",
+    "permanentBan": "Este bloqueo es permanente.",
+    "gate": {
+      "heading": "Antes de jugar",
+      "intro": "Confirma que has leído cada advertencia antes de unirte a una nave o reanudarla.",
+      "acknowledge": "La he leído",
+      "failed": "No se ha podido guardar. Inténtalo de nuevo."
+    },
+    "renameBanned": "Tu cuenta está bloqueada en el sitio, así que no puedes cambiar de nombre."
   },
   "games": {
     "title": "Partidas terminadas",
@@ -1608,12 +1673,9 @@
       "only": "Escribes como {{name}} (iTrackie pirateado). Ese mensaje no le llegará."
     },
     "send": "Enviar",
-    "researchTracker": "Seguimiento de investigaciones",
     "rebelTracker": "Seguimiento de bases rebeldes",
-    "projectTracker": "Seguimiento de proyectos de NERON",
     "globalPlaceholder": "Escribe a todos…",
     "featurePlaceholder": "Escribe en el hilo {{name}}…",
-    "needITrackieTrack": "Necesitas un iTrackie en tu inventario para rastrear algo.",
     "ago": {
       "lessThanMinute": "<1m",
       "minutes": "{{count}}m",
@@ -1632,7 +1694,13 @@
       "edit": "Ocultar vista previa",
       "previewEmpty": "Nada que previsualizar.",
       "grip": "Arrastra hacia arriba para ampliar el cuadro de mensaje",
-      "gripDown": "Arrastra hacia abajo para ampliar el cuadro de mensaje"
+      "gripDown": "Arrastra hacia abajo para ampliar el cuadro de mensaje",
+      "mentionList": "Sugerencias de mención",
+      "mentionEveryone": "Todos",
+      "mentionDead": "Muerto",
+      "mentionEntry": "{{name}} ({{username}})",
+      "mentionEntryDead": "{{name}} ({{username}}, muerto)",
+      "mentionEntryEveryone": "Todos ({{username}})"
     },
     "tabs": {
       "room": "Registro de la sala",
@@ -1669,7 +1737,6 @@
       "pilgred": "Reparación del PILGRED",
       "neron": "Proyectos de NERON",
       "astrophysics": "Astrofísica",
-      "expeditions": "Expediciones",
       "dirtiness": "Suciedad"
     },
     "messageMenu": {
@@ -1702,18 +1769,17 @@
       "firstPlaceholder": "Primer mensaje (opcional)…"
     },
     "sharedPlanets": {
-      "list": "Hilos de astrofísica",
+      "list": "Planetas",
       "general": "General",
       "by": "{{name}}, día {{day}}, ciclo {{cycle}}",
       "stale": "Ya no es aplicable",
       "showStale": "Mostrar los planetas que ya no son aplicables",
-      "placeholder": "Habla sobre este planeta…"
-    },
-    "sharedPlants": {
-      "title": "Hidroponía"
-    },
-    "sharedPilgred": {
-      "title": "Progreso compartido de PILGRED"
+      "placeholder": "Habla sobre este planeta…",
+      "notShared": "Aún no compartido",
+      "open": "Abrir {{name}}",
+      "empty": "Aún no hay planetas. Un planeta aparece aquí cuando se comparte desde el terminal Astro o cuando la nave entra en su órbita.",
+      "reports": "Informes de expedición",
+      "report": "Expedición {{n}}: {{crew}}"
     },
     "pages": {
       "label": "Páginas del chat",
@@ -1737,12 +1803,6 @@
       "chipMention_one": "{{count}} sin leer, incluye una mención",
       "chipMention_other": "{{count}} sin leer, incluye una mención",
       "chipMention_many": "{{count}} sin leer, incluye una mención"
-    },
-    "sharedReports": {
-      "mine": "Tus expediciones",
-      "isShared": "Compartido",
-      "list": "Hilos de las expediciones",
-      "placeholder": "Comentar esta expedición…"
     },
     "search": {
       "label": "Buscar en el chat",
@@ -1827,7 +1887,7 @@
     "smallpox_disease": "Viruela",
     "black_bite_disease": "Mordedura negra",
     "cat_allergy_disease": "Alergia a los gatos",
-    "rejuvenation_disease": "Rejuvenecimiento",
+    "rejuvenation_disease": "Verdidermis",
     "acid_reflux_disease": "Reflujo ácido",
     "mush_allergy_disease": "Alergia al Mush",
     "tapeworm_disease": "Solitaria",
@@ -2034,6 +2094,8 @@
     "sickCyclesLeft_one": "Enferma: muere en {{count}} ciclo",
     "sickCyclesLeft_many": "Enferma: muere en {{count}} ciclos",
     "sickCyclesLeft_other": "Enferma: muere en {{count}} ciclos",
+    "noOxygen": "Sin oxígeno",
+    "noOxygenDesc": "Esta planta debe estar en el Centro hidropónico para producir oxígeno.",
     "label": "Atributos del objeto",
     "heavy": "Pesado",
     "customized": "Personalizado",
@@ -2558,8 +2620,9 @@
     "assaySpoiled_many": "Ensayo de {{research}}: {{count}} muestras analizadas ({{tested}}), estropeadas: {{spoiled}} ({{spoiledBy}}).",
     "sampleCount": "{{name}} ×{{count}}",
     "contaminated": "{{name}} ha manipulado las muestras de {{research}}, que desprenden un ligero hilo de humo...",
-    "planetShared": "{{name}} ha compartido un planeta.",
-    "planetShareUpdated": "{{name}} ha actualizado un planeta compartido.",
+    "planetShared": "{{name}} ha compartido este planeta.",
+    "planetShareUpdated": "{{name}} ha actualizado este planeta.",
+    "planetOrbited": "La nave ha entrado en órbita alrededor de este planeta.",
     "channelRenamed": "{{name}} ha renombrado el canal a {{channelName}}.",
     "channelNameCleared": "{{name}} ha borrado el nombre del canal.",
     "channelJoined": "{{name}} se ha unido al chat.",
@@ -2626,8 +2689,6 @@
     "itemRepairFailed": "A pesar de tu tenacidad, tus intentos de reparación resultan infructuosos: {{item}}.",
     "fireExtinguished": "¡{{name}} ha apagado el incendio!",
     "extinguishFailed": "No has conseguido apagar el incendio.",
-    "reportShared": "{{name}} ha compartido el informe de la expedición a {{planet}}.",
-    "reportShareAppended": "{{name}} ha completado el informe compartido de la expedición a {{planet}}.",
     "missionIssued": "Has dado una orden a {{target}}.",
     "missionReceived": "El Comandante te ha dado una misión: +{{amount}} :ap:.",
     "lunchboxOpened": "Sacaste una Ración estándar de la canasta de comida.",
@@ -3619,13 +3680,6 @@
       "heading": "Te has perdido en {{planet}}",
       "text": "Has perdido a la tripulación. Una expedición a este planeta puede encontrarte; si el Daedalus se va, mueres aquí."
     },
-    "share": "Compartir el informe",
-    "shareAgain": "Completar el informe compartido",
-    "shareHint": "Este texto va a la sección Expediciones para toda la tripulación. Cámbialo como quieras.",
-    "shareAgainHint": "Este informe ya está compartido: este texto se añade a su hilo. Cámbialo como quieras.",
-    "shareLabel": "Texto que compartir",
-    "sharePost": "Compartir",
-    "shared": "Compartido en la sección Expediciones.",
     "hpLost": "−{{hp}} PV",
     "timeline": {
       "label": "Desarrollo de la expedición",
@@ -4171,6 +4225,7 @@
     "sections": {
       "roster": "Equipo",
       "ships": "Naves en curso",
+      "players": "Jugadores",
       "audit": "Registro de auditoría"
     },
     "loading": "Cargando el equipo…",
@@ -4267,6 +4322,109 @@
       "already_voted": "Ya has votado.",
       "rate_limited": "Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
       "network": "No se pudo contactar con el servidor. Inténtalo de nuevo."
+    },
+    "players": {
+      "searchLabel": "Nombre o ID de cuenta",
+      "searchHint": "Encuentra el ID de cuenta exacto, o los nombres que empiezan por el texto, incluidos los nombres anteriores.",
+      "search": "Buscar",
+      "searching": "Buscando…",
+      "noMatches": "No se encontró ningún jugador.",
+      "resultsLabel": "Jugadores encontrados",
+      "formerly": "Antes {{name}}",
+      "loading": "Cargando el expediente del jugador…",
+      "backToSearch": "Volver a la búsqueda de jugadores",
+      "operator": "el operador",
+      "accountId": "ID de cuenta: {{id}}",
+      "created": "Cuenta creada el {{time}}",
+      "notAboard": "No está a bordo de ninguna nave.",
+      "aboard": "A bordo de la nave {{roomId}}.",
+      "nameHistory": "Historial de nombres",
+      "renamed": "{{oldName}} → {{newName}}, {{time}}",
+      "standingTitle": "Situación",
+      "standingOk": "Ningún bloqueo ni advertencia sin confirmar.",
+      "siteBanPermanent": "Bloqueado en el sitio de forma permanente.",
+      "siteBanUntil": "Bloqueado en el sitio hasta el {{time}}.",
+      "gameBanPermanent": "Bloqueado en las partidas multijugador de forma permanente.",
+      "gameBanUntil": "Bloqueado en las partidas multijugador hasta el {{time}}.",
+      "warningPending": "Tiene una advertencia sin confirmar.",
+      "suggestWarning": "Siguiente paso sugerido: una advertencia.",
+      "suggestPermanentBan": "Siguiente paso sugerido: un bloqueo permanente en las partidas.",
+      "suggestBan_one": "Siguiente paso sugerido: un bloqueo en las partidas de {{count}} día.",
+      "suggestBan_many": "Siguiente paso sugerido: un bloqueo en las partidas de {{count}} días.",
+      "suggestBan_other": "Siguiente paso sugerido: un bloqueo en las partidas de {{count}} días.",
+      "inactivityCounts_one": "Advertencias por inactividad en {{count}} partida. A partir de {{free}} partidas, cada una cuenta como una infracción.",
+      "inactivityCounts_many": "Advertencias por inactividad en {{count}} partidas. A partir de {{free}} partidas, cada una cuenta como una infracción.",
+      "inactivityCounts_other": "Advertencias por inactividad en {{count}} partidas. A partir de {{free}} partidas, cada una cuenta como una infracción.",
+      "issueTitle": "Imponer una sanción",
+      "kind": "Sanción",
+      "rule": "Norma",
+      "permanent": "Permanente",
+      "days": "Duración en días",
+      "alsoKick": "Expulsar también de la nave en la que está a bordo",
+      "alsoKickNoShip": "El jugador no está a bordo de ninguna nave, así que nadie será expulsado.",
+      "siteBanKicks": "Un bloqueo en el sitio siempre expulsa al jugador de la nave en la que está a bordo.",
+      "kickNoShip": "El jugador no está a bordo de ninguna nave, así que no hay de dónde expulsarlo.",
+      "nameResetHint": "El nombre del jugador se cambia por uno aleatorio.",
+      "gameOptional": "ID de la partida en la que ocurrió (opcional)",
+      "reasonForPlayer": "Motivo que verá el jugador (opcional)",
+      "staffNoteLabel": "Nota del equipo, nunca visible para el jugador (opcional)",
+      "issue": "Imponer",
+      "issued": "Se impuso la sanción.",
+      "roomActionFailed": "La sanción quedó registrada, pero no se pudo actualizar la nave en curso. Inténtalo de nuevo.",
+      "retryRoom": "Actualizar de nuevo la nave en curso",
+      "retried": "Se actualizó la nave en curso.",
+      "sanctionsTitle": "Sanciones",
+      "noSanctions": "Ninguna sanción.",
+      "issuedBy": "Impuesta el {{time}} por {{name}}",
+      "liftedBy": "Levantada el {{time}} por {{name}}",
+      "liftedOnAppeal": "Levantada el {{time}} tras una apelación",
+      "forgiven": "Perdonada, ya no cuenta",
+      "lifted": "Levantada",
+      "staffNote": "Nota del equipo: {{note}}",
+      "inGame": "Partida: {{roomId}}",
+      "kickedFrom": "Expulsado de la partida {{roomId}}",
+      "resetTo": "Nombre cambiado a {{name}}",
+      "revokeReasonLine": "Motivo del levantamiento: {{reason}}",
+      "revoke": "Levantar",
+      "revoked": "Se levantó la sanción.",
+      "reportsTitle": "Denuncias contra este jugador",
+      "noReports": "Ninguna denuncia.",
+      "reportOpen": "Abierta",
+      "reportClosed": "Cerrada",
+      "reportedBy": "Denunciado el {{time}} por {{name}}",
+      "appealsTitle": "Apelaciones",
+      "noAppeals": "Ninguna apelación.",
+      "appealOf": "Apelación de la sanción {{id}}",
+      "appealed": "Enviada el {{time}}",
+      "appealStatus": {
+        "open": "Abierta",
+        "accepted": "Aceptada",
+        "rejected": "Rechazada",
+        "closed": "Cerrada"
+      },
+      "resolvedBy": "Resuelta el {{time}} por {{name}}",
+      "note": "Nota: {{note}}",
+      "disqualificationsTitle": "Descalificaciones",
+      "reversedBy": "Anulada el {{time}} por {{name}}",
+      "errors": {
+        "signed_out": "Inicia sesión primero.",
+        "forbidden": "No puedes hacer eso.",
+        "invalid": "Revisa los campos e inténtalo de nuevo.",
+        "not_found": "No se encontró ese jugador o esa sanción.",
+        "outranked": "Solo puedes actuar sobre jugadores de un rango inferior al tuyo.",
+        "not_aboard": "El jugador no está a bordo de ninguna nave.",
+        "self_sanction": "No puedes sancionarte a ti mismo.",
+        "no_account": "Esa cuenta ya no existe.",
+        "invalid_rule": "Elige una norma.",
+        "invalid_sanction": "Esa sanción no es válida. Revisa los campos e inténtalo de nuevo.",
+        "name_unavailable": "No se encontró ningún nombre libre para el restablecimiento. Inténtalo de nuevo.",
+        "already_revoked": "Esa sanción ya se levantó.",
+        "revoked": "Esa sanción se levantó, así que no hay nada que reintentar.",
+        "ended": "Ese bloqueo terminó, así que no hay nada que reintentar.",
+        "renamed": "El jugador eligió un nombre nuevo después del restablecimiento, así que no hay nada que reintentar.",
+        "rate_limited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+        "network": "No se pudo conectar con el servidor. Inténtalo de nuevo."
+      }
     }
   },
   "report": {

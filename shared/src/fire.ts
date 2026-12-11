@@ -3,7 +3,7 @@
 // 2026-11-01); only the living in a burning room see that it burns (`PlayerView.roomOnFire`). Fire burns no oxygen.
 // Putting one out is actions/extinguish.ts.
 
-import { isPlanted, plantControllerWorking } from "./botany.ts";
+import { inGarden, isPlanted, plantControllerWorking } from "./botany.ts";
 import { breakEquipment, breakItem, workingBreakable } from "./breakage.ts";
 import { isFireproof } from "./drones.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
@@ -101,13 +101,12 @@ export function fireCycle(state: GameState, gardenProtected = isGardenProtected(
     if (state.phase !== "playing") return;
     // Hydropots (`tree_pot`) are immune to fire and breakage, but fire kills the plant inside (leaving an empty pot)
     // unless the pot is in the garden room and the Hydroponics center was working before incidents and fire ran.
-    if (!(room === state.config.botany.gardenRoom && gardenProtected)) {
-      for (const pot of itemsIn(state, { kind: "room", id: room }).filter(isPlanted)) {
-        if (rollFloat(state) >= config.breakChance) continue;
-        const { species } = pot.plant;
-        delete (pot as ItemState).plant;
-        logPublic(state, room, "fireKilledPlant", { item: species });
-      }
+    for (const pot of itemsIn(state, { kind: "room", id: room }).filter(isPlanted)) {
+      if (gardenProtected && inGarden(state, pot)) continue;
+      if (rollFloat(state) >= config.breakChance) continue;
+      const { species } = pot.plant;
+      delete (pot as ItemState).plant;
+      logPublic(state, room, "fireKilledPlant", { item: species });
     }
     if (rollFloat(state) < config.hullChance) {
       const loss = roll(state, config.hullDamage);

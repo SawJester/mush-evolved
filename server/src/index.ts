@@ -8,6 +8,8 @@ import { gameStoreFor } from "./gameStore.ts";
 import { crossOriginUpgrade } from "./origin.ts";
 import { notificationStoreFor } from "./notificationStore.ts";
 import { reportStoreFor } from "./reportStore.ts";
+import type { LiveRoomDeps } from "./sanctionEnforcement.ts";
+import { sanctionStoreFor } from "./sanctionStore.ts";
 import { withSecurityHeaders } from "./securityHeaders.ts";
 import { setupStoreFor } from "./setupStore.ts";
 import { shipStoreFor } from "./shipStore.ts";
@@ -19,6 +21,20 @@ export { Matchmaker } from "./Matchmaker.ts";
 
 // /auth/* and /api/* are sign-in, accounts, setups, finished games and their replays (auth.ts, setupRoutes.ts,
 // gameRoutes.ts, replayRoutes.ts). /admin/* is operator tools, only where `ADMIN_TOKEN` is set (adminRoutes.ts). /parties/game-room/:id and /parties/matchmaker/:id go to the Durable Objects.
+/** The running rooms a sanction acts on (sanctionEnforcement.ts), for the staff sanction routes (#660). */
+function liveRoomDepsFor(env: Env): LiveRoomDeps {
+  const room = (roomId: string) => getServerByName(env.GameRoom, roomId);
+  return {
+    currentShip: (accountId) => accountStoreFor(env).currentShip(accountId),
+    kick: async (roomId, accountId) => (await room(roomId)).kick(accountId),
+    renameSeat: async (roomId, accountId, name) => (await room(roomId)).renameSeat(accountId, name),
+    checkStanding: async (roomId, accountId) => (await room(roomId)).checkStanding(accountId),
+    dropVote: async (accountId) => {
+      await Promise.all(LOBBY_LANGUAGES.map(async (lang) => (await getServerByName(env.Matchmaker, lang)).dropVote(accountId)));
+    },
+  };
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   if (crossOriginUpgrade(request)) return new Response("Forbidden", { status: 403 });
   const store = accountStoreFor(env);
@@ -61,6 +77,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     recheckLobbies,
     reports: reportStoreFor(env),
     notifications: notificationStoreFor(env),
+    sanctions: sanctionStoreFor(env),
+    liveRooms: liveRoomDepsFor(env),
     resolveInRoom,
     now: Date.now(),
     revokeSeats,

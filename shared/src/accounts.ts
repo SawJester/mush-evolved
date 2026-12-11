@@ -4,6 +4,7 @@
 
 import { moderateName, SLUR_FILTER, type WordFilter } from "./moderation.ts";
 import { MAX_NAME_LENGTH } from "./protocol.ts";
+import type { AccountStanding } from "./sanctions.ts";
 import type { StaffRole } from "./staff.ts";
 
 /** Why a display name was refused. Error codes, translated by the client. */
@@ -60,6 +61,8 @@ export type MeResponse = (
         staffRoles: StaffRole[];
         /** The account's unread site notifications (#22), for the site nav's badge (#665). */
         unreadNotifications: number;
+        /** The account's own standing (#659): active bans and warnings to acknowledge. Never who issued them. */
+        standing: AccountStanding;
       };
     }
 ) & {

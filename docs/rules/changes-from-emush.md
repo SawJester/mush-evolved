@@ -235,6 +235,8 @@ In eMush, Terrence gets −2 MP on AP-to-MP conversions and can exit any room fo
 
 ### How Diseases Work
 
+*(**Viscous Oozing** is eMush's Rejuvenation with only its English name changed (owner, 2026-12-09); French and Spanish use eMush's Verdoiement and Verdidermis, and the code key stays `rejuvenation_disease`.)*
+
 > [!NOTE]
 > 🟠 Diseases are private statuses that **run out on their own**. Each one lasts a set number of cycles, rolled when you catch it (for example Cold, Flu, Pink Eye and Migraine 8–12; Smallpox, Rubella and Tapeworm 12–20 or 20–32; Quincke's Oedema 1–3). Injuries are separate: they last until surgery. Disorders are separate too: they last forever (see below).
 
@@ -250,7 +252,7 @@ In eMush, Terrence gets −2 MP on AP-to-MP conversions and can exit any room fo
   - The Disease event (Forest, Swamp, Insects) gives one member a random disease. The report doesn't say who caught it.
   - After a lost fight, each member has a **5%** chance to catch one.
 - **Other sources:**
-  - **Rejuvenation** and a **Third-Degree Burn** give a **3%** chance per cycle to catch an incident disease.
+  - **Viscous Oozing** and a **Third-Degree Burn** give a **3%** chance per cycle to catch an incident disease.
   - A failed surgery gives **Sepsis**.
   - The Mush skill **Bacteriophilia** (1 AP, covert, no limit) gives a roommate a random disease: Space Rabies, Fungal Infection, Cold or Extreme Tinnitus.
 
@@ -295,13 +297,14 @@ Replaces eMush's independent per-trait rolls with a balanced per-species budget:
 
 Instead of swapping a plant for the fruit's species as in eMush, **Graft** creates a **hybrid** of the two alien species:
 
-- **Cost & risk:** **2 AP** (or 1 Garden point in the Hydroponic Garden), Botanist-only, **30% dirty chance**. On failure, both the fruit and the plant are destroyed (the empty pot remains).
+- **Cost & risk:** **2 AP** (or 1 Garden point), Botanist-only, **30% dirty chance**. On failure, both the fruit and the plant are destroyed (the empty pot remains).
 - **Hybrid stats:** one fixed hybrid per unordered pair of the 12 alien species per ship (66 possible), drawn at launch from both parents (AP, morale, and HP each taken from one parent at random; each parent buff and disease kept at 50%, up to 3 each) and fitted to a **4–9 point value budget**.
 - **Grow time & Green Thumb:** 4 cycles per point, capped at **32 cycles**. **Green Thumb** grafts start at **25%** of their grow time.
 - **Limits & secrecy:** a pair that cannot fit the budget has no graft; bananas and hybrids cannot be grafted. A hybrid's effects stay unknown to everyone until first grafted (then visible to fruit-lore holders only).
 
 | Impact | Mechanic | Difference in Mush: Evolved |
 | :--- | :--- | :--- |
+| 🟡 | **Garden-Only Oxygen & Plant Care** | Producing plants add **+1 oxygen** only in the **Hydroponic Garden** (floor or carried there; plants elsewhere still bear fruit and show a **No oxygen** status). **Treat** costs **1 AP** (down from 2 AP in eMush), and **Garden points** pay for Water, Treat, Sow, and Graft on a plant anywhere. |
 | 🟡 | **Plant Disease Cooldown** | Same incident as eMush, but it can strike **at most once every 8 cycles**. |
 | 🟡 | **Hydroponics Terminal** | New equipment in the **Hydroponic Garden** (not in eMush): starts **broken** at launch; while working, protects plants in the Garden from fire; can break, be sabotaged, and be repaired (12%). |
 | 🟡 | **Spacesuits Starting Location** | The **6 spacesuits** start in the **Icarus Bay** (instead of the ship-wide random pool). |
@@ -388,6 +391,6 @@ In eMush, only a few projects (such as Magnetic Net) have a BIOS switch. In **Mu
 | 🔵 | **Single-Player Mode** | None. | **9-seat solo mode** where you are always the sole Mush against 8 AI bots (scripted or LLM-backed with your own API key), with manual cycle advancement and instant expeditions. |
 | 🔵 | **Room Positions & Focused** | Abstract room presence only (accessing a terminal grants Focused). | Adds **tile walking** and **sitting on chairs** (visible to roommates). Opening a terminal physically seats/stands you at it while Focused. |
 | 🔵 | **Rich Chat, Checklists & Channels** | Plain chat with 200-message truncation. | Supports Markdown formatting, **author-editable task checklists** (tickable on any page without rewriting message text), Discord-style threads under global chat, and 9 crew-wide feature channels (*Botany, Research, Inventory, Space Battle, Comms, PILGRED, NERON, Astrophysics, Expeditions*). History uses **50-message pages** with **no 200-message truncation**. |
-| 🔵 | **Planet & Expedition Report Sharing** | Manual copy-paste into chat. | At the Astro terminal, share a planet into the Astrophysics channel with editable text plus **structured sector-slot icons** (true planet name and sector count are fixed; sector tags can be edited or faked). Shares automatically mark as *"no longer applicable"* when the ship jumps or leaves orbit (except the destination planet). Expedition members can likewise share editable reports into the Expeditions channel. |
+| 🔵 | **Planet & Expedition Report Sharing** | Manual copy-paste into chat. | At the Astro terminal, share a planet into the Astrophysics feature, where each planet has its own thread (also opened automatically when the ship orbits a planet nobody shared), with editable text plus **structured sector-slot icons** (true planet name and sector count are fixed; sector tags can be edited or faked). Shares automatically mark as *"no longer applicable"* when the ship jumps or leaves orbit (except the destination planet). Every finished expedition's report is published automatically, unchangeable, under its planet in the Astrophysics feature, for the whole crew to read and discuss in the planet's thread. |
 | 🔵 | **Unified Signals Tab (Comms Officer Only)** | Separate interfaces; visible at terminal. | Rebel base calls and merchant ships are combined into one **Signals** conversation UI at the Comms Center (Active/Inactive lists, live garbled-to-clear rebel transcriptions, 3-second cosmetic reply delay). **Only players with Comms Officer access** (holder, hacker, or cheat) can view the Signals tab; bystanders cannot see rebel decode progress or merchant deals. |
 | 🔵 | **Graveyard Channel** | No dedicated dead chat. | Dead players can read global and feature chat (and dead Mush read the Mush channel) and talk with other dead players in a dedicated **Graveyard** channel. |

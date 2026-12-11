@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { BLUEPRINTS } from "../src/blueprints.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
+import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { addDisease } from "../src/diseases.ts";
-import { aboardIcarus, pickSectors, runExpedition, winChance } from "../src/expeditions.ts";
+import { aboardIcarus, pickSectors, runExpedition, strandExpedition, winChance } from "../src/expeditions.ts";
+import { ensureOrbitEntry } from "../src/sharedPlanets.ts";
 import { killPlayer } from "../src/death.ts";
 import { nextDue } from "../src/queue.ts";
 import { projectStatus } from "../src/projects.ts";
@@ -2294,5 +2296,69 @@ describe("expeditions: the vermin incident's trigger (owner, 2026-12-09)", () =>
     expect(back.expeditions[0]!.events.some((e) => e.sector === "FOREST")).toBe(true);
     expect(back.players.filter((p) => ["p0", "p1", "p2", "p3"].includes(p.id)).some((p) => p.alive)).toBe(false);
     expect(back.verminRoom).toBeNull();
+  });
+});
+
+describe("expeditions: reports published under their planet (owner, 2026-12-09, #676)", () => {
+  const tickAt = (s: GameState, at: number) => must(applyInput(s, { type: "tick", at }));
+  /** The orbited planet's entry, as entering its orbit makes it, and another planet's entry; p5 has no iTrackie. */
+  const setUp = (s: GameState): GameState => {
+    ensureOrbitEntry(s, s.planets.p5![0]!);
+    s.sharedPlanets.push({ id: `sp-${s.nextSharedPlanetId++}`, planet: "planet-other", name: "Other", sectors: [null], text: "", by: null, day: 1, cycleOfDay: 1, stale: false, reports: [] });
+    s.items = s.items.filter((i) => !(i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p5"));
+    return s;
+  };
+  const published = (s: GameState, id: PlayerId) => viewFor(s, id).sharedPlanets.map((e) => e.reports);
+
+  it("a finished expedition's report is listed under its planet's entry for every Astrophysics reader, the dead included, and nowhere else", () => {
+    const t = go(setUp(game({ events: only({ kind: "nothing", weight: 1 }) })));
+    expect(t.expedition).toBeNull();
+    const report = t.expeditions[0]!;
+    expect(t.sharedPlanets.map((e) => e.reports)).toEqual([[report.id], []]);
+    const { members: _m, lostAt: _l, ...shown } = report;
+    // p4 went nowhere and reads it all; the other entry lists nothing.
+    for (const id of ["p0", "p1", "p4"]) expect(published(t, id)).toEqual([[shown], []]);
+    // Never who went by body, nor anything a member's own copy doesn't carry.
+    expect(JSON.stringify(published(t, "p4"))).not.toMatch(/"members"|"lostAt"|"p[0-5]"/);
+    // Non-members still have no report of their own.
+    expect(viewFor(t, "p4").expeditions).toEqual([]);
+    // Without global chat's access (no iTrackie), none; dead, the feature is readable again.
+    expect(viewFor(t, "p5").sharedPlanets).toEqual([]);
+    const dead = clone(t);
+    killPlayer(dead, player(dead, "p5"), "injury");
+    expect(published(dead, "p5")).toEqual([[shown], []]);
+  });
+
+  it("is published only when the expedition ends, not while it is away", () => {
+    const s = setUp(timedGame({ events: only({ kind: "nothing", weight: 1 }), config: { sectors: 1 } }));
+    let t = go(s);
+    expect(t.expedition).not.toBeNull();
+    expect(published(t, "p4")).toEqual([[], []]);
+    while (t.expedition) t = tickAt(t, t.expedition.nextAt);
+    expect(published(t, "p4")[0]!.map((r) => r.id)).toEqual([t.expeditions[0]!.id]);
+    // A second run is listed after the first.
+    t = go(t);
+    while (t.expedition) t = tickAt(t, t.expedition.nextAt);
+    expect(published(t, "p4")[0]!.map((r) => r.id)).toEqual(t.expeditions.map((r) => r.id));
+  });
+
+  it("an expedition stranded by the ship leaving is published too", () => {
+    const t = clone(go(setUp(timedGame({ events: only({ kind: "nothing", weight: 1 }) }))));
+    strandExpedition(t);
+    expect(t.expedition).toBeNull();
+    expect(t.sharedPlanets[0]!.reports).toEqual([t.expeditions[0]!.id]);
+  });
+
+  it("a reader who got lost on it reads the published report only up to the line where they got lost", () => {
+    const s = setUp(timedGame({ tags: ["COLD", "DESERT"], events: { ...only({ kind: "nothing", weight: 1 }), COLD: [{ kind: "lost", weight: 1 }], LOST: [{ kind: "again", weight: 1 }] } }));
+    let t = go(s);
+    t.expedition!.sectors = [0, 1];
+    t = tickAt(t, t.expedition!.nextAt);
+    const lost = t.players.find((p) => p.alive && p.room.startsWith("LOST:"))!.id;
+    t = tickAt(t, t.expedition!.nextAt);
+    expect(t.expedition).toBeNull();
+    expect(t.expeditions[0]!.events).toHaveLength(3);
+    expect(published(t, lost)[0]![0]!.events).toHaveLength(2);
+    expect(published(t, "p4")[0]![0]!.events).toHaveLength(3);
   });
 });

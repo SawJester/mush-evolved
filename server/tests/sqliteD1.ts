@@ -40,6 +40,12 @@ class Statement implements SqlStatement {
     return this.runSync();
   }
 
+  /** As D1's batch: a statement that selects returns its rows. */
+  batchSync(): { meta: SqlRunMeta; results?: unknown[] } {
+    if (this.stmt.columns().length === 0) return this.runSync();
+    return { meta: { changes: 0, last_row_id: 0 }, results: this.stmt.all(...this.values).map((row) => ({ ...row })) };
+  }
+
   runSync(): { meta: SqlRunMeta } {
     const { changes, lastInsertRowid } = this.stmt.run(...this.values);
     return { meta: { changes: Number(changes), last_row_id: Number(lastInsertRowid) } };
@@ -55,7 +61,7 @@ export function migratedDatabase(): SqlDatabase {
     async batch(statements) {
       sqlite.exec("BEGIN");
       try {
-        const results = statements.map((s) => (s as Statement).runSync());
+        const results = statements.map((s) => (s as Statement).batchSync());
         sqlite.exec("COMMIT");
         return results;
       } catch (e) {

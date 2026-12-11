@@ -3,7 +3,6 @@
 // names the planet, says how you get back, and opens the report of the expedition you got lost on, which stops at
 // that line, and shows its timeline up to there (ExpeditionTimeline.tsx, owner 2026-11-19). Your items are in the inventory panel as anywhere.
 
-import type { Submitted } from "../reliableSubmit.ts";
 import type { PlayerView } from "@mush2/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,11 +12,9 @@ import { ExpeditionTimeline } from "./ExpeditionTimeline.tsx";
 
 interface Props {
   view: PlayerView;
-  /** Absent in a read-only view (a replay). */
-  onShareReport?: ((report: string, text: string) => Submitted) | undefined;
 }
 
-export function LostPanel({ view, onShareReport }: Props) {
+export function LostPanel({ view }: Props) {
   const { t } = useTranslation();
   const names = useNames();
   const [reading, setReading] = useState(false);
@@ -32,7 +29,7 @@ export function LostPanel({ view, onShareReport }: Props) {
       <button type="button" className="big" disabled={!report} onClick={() => setReading(true)}>
         {t("expedition.read")}
       </button>
-      <ExpeditionReportDialog report={reading ? report : undefined} onClose={() => setReading(false)} canShare={view.canShareReports} onShare={onShareReport} />
+      <ExpeditionReportDialog report={reading ? report : undefined} onClose={() => setReading(false)} />
     </section>
   );
 }

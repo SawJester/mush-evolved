@@ -616,7 +616,7 @@ export interface GameConfig {
     graft: GraftConfig; // Graft and its hybrids (actions/graft.ts, fruits.ts, #438).
     oxygenPerPlant: number; // Oxygen each producing plant gives at day start.
     diseaseDeathCycles: number; // Cycle changes a sick plant survives untreated; at the next one it dies.
-    gardenRoom: RoomId; // Garden points pay for an action only on a plant here.
+    gardenRoom: RoomId; // Only plants here produce oxygen (and benefit from garden projects and fire protection).
     pointsPerDay: number; // Garden points the Botanist gains at each day start.
     capPoints: number; // Garden points held at most.
   };
@@ -1214,6 +1214,7 @@ export interface GameConfig {
   startItems: ({ type: ItemTypeId; builds?: string; buildsWeights?: Record<string, number>; teaches?: string; teachesWeights?: Record<string, number>; plant?: PlantState; atSelection?: boolean } & ({ room: RoomId } | { pool: "storage" | "daedalus" }))[];
   startInventory: ItemTypeId[]; // Item types every player starts carrying (one of each).
   startBrokenEquipment: string[]; // Equipment types that start the game broken (`createGame`), silently without a NERON chat line.
+  startBrokenDoors: number; // Random doors that start broken at ship creation, never splitting the ship (`breakStartDoors`).
   rooms: Record<RoomId, RoomId[]>; // Adjacency list. Movement is only allowed along these edges.
   equipment: Record<RoomId, Equipment[]>; // Equipment in each room at launch, copied into `GameState.equipment`. Types come from EQUIPMENT_TYPES in equipment.ts.
   diseases: DiseaseCatagories;

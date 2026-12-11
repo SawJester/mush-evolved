@@ -11,7 +11,6 @@ import type { BedMemory } from "../bedShare.ts";
 import type { MoraleMemory } from "../moraleShare.ts";
 import type { ItemMemory } from "../itemShare.ts";
 import type { JumpMemory } from "../planetShare.ts";
-import type { ReportMemory } from "../reportShare.ts";
 import type { Action, GameClientMessage, LobbyLanguage, PlanetDirection, PlayerView, RoomId } from "@mush2/shared";
 
 /**
@@ -19,7 +18,7 @@ import type { Action, GameClientMessage, LobbyLanguage, PlanetDirection, PlayerV
  * global-chat signal, creating a private channel, or posting a plan. It goes through the same path as a person's
  * (`GameRoom.social`: rate limit, moderation, the rules), and is recorded like one.
  */
-export type BotSocial = Extract<GameClientMessage, { type: "sharePlanet" | "shareReport" | "chat" | "createChannel" | "postPlan" }>;
+export type BotSocial = Extract<GameClientMessage, { type: "sharePlanet" | "chat" | "createChannel" | "postPlan" }>;
 
 /** Expedition prep state remembered across turns (including after dropping iTrackie before takeoff). */
 export interface ExpeditionPrepMemory {
@@ -108,8 +107,6 @@ export interface BotMemory {
   holdSince: number | null;
   /** The Commander's jump lines in global chat, folded in as read (`planetShare.ts`, #427). */
   readonly jump: JumpMemory;
-  /** Explored sectors from shared expedition reports, and which reports were seen or shared (`reportShare.ts`). */
-  readonly reports: ReportMemory;
   /** Last heading seen on a Command terminal (`null` until visited, #421). */
   heading: PlanetDirection | null;
   /** True when the Commander jumped or gave up while holding and still needs to post `"Jump: off"` (#421). */

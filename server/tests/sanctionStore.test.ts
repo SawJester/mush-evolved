@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
+import { accountStanding } from "@mush2/shared";
+import { AccountStore, sha256Hex, type SqlDatabase } from "../src/accountStore.ts";
 import { NotificationStore } from "../src/notificationStore.ts";
-import { SanctionStore } from "../src/sanctionStore.ts";
+import { IN_FORCE, SanctionStore, standingOfRows } from "../src/sanctionStore.ts";
 import { issueTicket } from "../src/staffStore.ts";
 import { migratedDatabase } from "./sqliteD1.ts";
 
@@ -297,5 +298,43 @@ describe("account deletion (#310)", () => {
     for (const table of ["sanctions", "sanction_appeals", "disqualifications"]) {
       expect(await db.prepare(`SELECT account_id AS a FROM ${table}`).first()).toEqual({ a: null });
     }
+  });
+});
+
+describe("the standing read (#659)", () => {
+  it("answers as the account's whole record does, reading only the sanctions in force", async () => {
+    const acked = await issue("warning", {}, T0);
+    expect(await store.acknowledgeWarning(player, acked.id, T0 + 1)).toBe(true);
+    const revoked = await issue("game_ban", { durationMs: null }, T0 + 2);
+    expect(await store.revokeSanction(asMod(otherMod, T0 + 3), revoked.id, null)).toBe("revoked");
+    await issue("game_ban", { durationMs: DAY }, T0 + 4);
+    await issue("site_ban", { durationMs: 3 * DAY }, T0 + 5);
+    await issue("kick", { kickedRoomId: "room-1" }, T0 + 6);
+    await issue("name_reset", {}, T0 + 7);
+    await issue("inactivity_warning", {}, T0 + 8);
+    for (const now of [T0 + 10, T0 + 2 * DAY, T0 + 4 * DAY]) {
+      expect(await store.accountStanding(player, now)).toEqual(accountStanding(await store.forPlayer(player), now));
+    }
+    const { results } = await db.prepare(`SELECT id FROM sanctions WHERE account_id = ? AND ${IN_FORCE}`).bind(player).all<{ id: number }>();
+    expect(results).toHaveLength(3);
+  });
+
+  it("reads the same through a session, in a batch with the session's account, and nothing for an expired session", async () => {
+    await issue("game_ban", { durationMs: null });
+    const sessionKey = await sha256Hex(await accounts.createSession(player, T0 + DAY));
+    const [account, sanctions] = await db.batch([accounts.sessionAccountStatement(sessionKey, T0), store.inForceBySessionStatement(sessionKey, T0)]);
+    expect(account!.results).toEqual([{ id: player, displayName: "Player" }]);
+    expect(standingOfRows(sanctions!.results ?? [], T0)).toEqual(await store.accountStanding(player, T0));
+    const [gone, none] = await db.batch([accounts.sessionAccountStatement(sessionKey, T0 + DAY), store.inForceBySessionStatement(sessionKey, T0 + DAY)]);
+    expect(gone!.results).toEqual([]);
+    expect(none!.results).toEqual([]);
+  });
+
+  it("uses the sanctions_in_force index, by account and by session", async () => {
+    const plan = async (sql: string) => JSON.stringify((await db.prepare(`EXPLAIN QUERY PLAN ${sql}`).bind("x", 0).all<{ detail: string }>()).results.map((r) => r.detail));
+    expect(await plan(`SELECT * FROM sanctions WHERE account_id = ? AND ${IN_FORCE} AND ? = 0`)).toContain("USING INDEX sanctions_in_force");
+    expect(await plan(`SELECT * FROM sanctions WHERE account_id = (SELECT account_id FROM sessions WHERE id_hash = ? AND expires_at > ?) AND ${IN_FORCE}`)).toContain(
+      "USING INDEX sanctions_in_force",
+    );
   });
 });

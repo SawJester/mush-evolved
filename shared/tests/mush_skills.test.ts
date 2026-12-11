@@ -59,9 +59,9 @@ describe("Mush skills", () => {
     expect(JSON.stringify(state)).toBe(before);
   });
 
-  it("never offers or accepts the disabled Mush skills (Slime Trap, Infector), leaving state unchanged", () => {
+  it("never offers or accepts the disabled Mush skills (Slime Trap, Infector, Anonymush), leaving state unchanged", () => {
     const state = ship();
-    expect([...DISABLED_MUSH_SKILLS]).toEqual(["slimetrap", "infectious_agent"]);
+    expect([...DISABLED_MUSH_SKILLS]).toEqual(["slimetrap", "infectious_agent", "anonymous"]);
     const before = JSON.stringify(state);
     for (const skill of DISABLED_MUSH_SKILLS) {
       expect(offered(state, "p0")).not.toContain(skill);
@@ -74,7 +74,7 @@ describe("Mush skills", () => {
   it("lets a human converted to Mush pick Mush skills", () => {
     const state = ship();
     state.players[2]!.role = "mush";
-    expect(must(pick(state, "p2", "anonymous")).players[2]!.mushSkills).toEqual(["anonymous"]);
+    expect(must(pick(state, "p2", "pyromane")).players[2]!.mushSkills).toEqual(["pyromane"]);
   });
 
   it("accepts Mush skill ids in untrusted messages", () => {

@@ -7692,12 +7692,30 @@ Follow-up (same day): the owner asked whether to write the sanction first and th
 - The plan said `stillAboard`/`resume` should refuse `deathCause === "quarantined"`, but bodies don't store a death cause. Freeing the seat from `aboard` (which both already read, and which is persisted) gives the same guarantee without a new field; `accounts[seat]` stays for the record.
 - Needed correction: making `sanctions` a required `AuthDeps` field broke three other route test files that build their own deps; the first full verify caught it.
 
+## 2026-12-08: Review of #659 (sanction enforcement) and follow-up fixes
+
+Inline review of the uncommitted #659 work found no correctness bugs. Fixed after review: an orphaned `JoinResult` doc comment, a note on why `GameRoom.kick` matches any `aboard` seat (unlike `renameSeat`), the OpenAPI 403s on staff routes and `POST /api/reports` (now `oneOf` the route's body or `SiteBanned`), and the site-ban guard folded into the rate-limit middleware so it reuses that account lookup, with a D1 failure logged (`site_ban_check_failed`) and let through rather than thrown. Open question raised, not changed: a warning issued mid-game doesn't reach an already-connected socket, because the Matchmaker only checks standing on join/resume and the client reconnects with its existing token.
+
 ## 2026-12-08: Clock digits in Jersey 10 instead of Pixel Square
 
 - Owner found Pixel Square's 5 odd; Claude suggested square OFL fonts on Fontsource. Tried Silkscreen and Pixelify Sans, settled on Jersey 10 (`@fontsource/jersey-10`, `--font-pixel`).
 - Worked: reading the font metrics with fontTools before looking: Jersey 10's digits are 0.54em tall (font-size 1.3em restores the old height) and 2/3/6/8/9 are wider than "0", so `.clock-digit` went from 1ch to 1.2ch. The old 0.2em padding was a Pixel Square clipping fix and went.
 - Needed correction: the owner asked for "a teensy bit" more spacing after the first pass.
 
+### 2026-12-08: Standing check on game socket connect (#659)
+
+Reviewing the uncommitted #659 work found that the Matchmaker's warning gate on resume was skipped by a reload, since the tab keeps its seat ticket and reconnects straight to the GameRoom. The owner asked for the check on connect: `GameRoom.onConnect` now reads standing before sending anything and closes with `STANDING_CLOSE` (4003); the client goes back to the lobby. The first try awaited for every seat and broke 162 tests that read views straight after a synchronous `connect`; awaiting only for seats with an account cut that to 23, and the harness's `send` now waits for `onConnect`, with a `connected()` helper for the rest. Caching standing was discussed: the recommendation was columns on `accounts` kept in the sanction batches rather than a TTL cache (which would delay bans), filed as #669.
+
+### 2026-12-09: #659 follow-up: cheaper standing reads, reconnect fix, a ban drops a vote
+
+- The owner asked whether standing reads (every join, resume, vote and game reconnect) would make D1 expensive. They don't, much: D1 bills rows read, and the read was already an index seek on the account's own rows. The real cost was a D1 round trip on each of those paths, and on the game socket that await had caused the reconnect bug the first review missed (messages sent while `onConnect` waited on D1 reached `onMessage` with no seat and were dropped).
+- Done: (1) standing reads only the sanctions in force (`IN_FORCE`, partial index `sanctions_in_force`, migration 0013; a test checks the query plan, since SQLite uses a partial index only when the query repeats its WHERE term for term); (2) the Matchmaker reads the session's account and its standing in one `batch` (one round trip instead of three); (3) push instead of poll on the game socket: `enforceLive` flags the current ship (`GameRoom.checkStanding`) for a warning or site ban, and only a flagged connect reads D1, after `setState` and the view, so the opening burst is handled.
+- Owner decision: a game or site ban drops a vote already cast (`Matchmaker.dropVote`, from `enforceLive` on every lobby), including from a closed round still being counted. The test for that case was checked to fail with the fix removed.
+- Tradeoffs: if the ship can't be flagged, a warned player isn't refused on the game socket until their next lobby join (`enforceLive` answers false, so staff can retry); a flagged warned player sees the view for a moment before the close. Not done: folding the site-ban check into the auth middleware's session read (it only runs on mutating routes).
+
+### 2026-12-09: #659 wrap-up
+
+An inline review of the finished #659 diff found no correctness bugs or leaks. It noted tradeoffs and did not change them: a flagged socket is live for one D1 round trip, a D1 failure lets requests through, every signed-in mutating /api request does one more read, and there is a narrow race between a vote and a ban. It also found an ordering risk: no client acknowledges a warning until #661, so #660 (which issues sanctions) should not ship before it. `verify` failed only on a lint error in `tools/src/play/shipTop.ts`, from another commit; the owner said it is fixed on the remote. Typecheck passed, the tests passed, and `build` passed. The wrap-up also fixed a stale line in `implemented-rules.md` (quarantine now has a sender).
 ### 2026-12-09: Hidden-symptoms status icon matches Bacteriophilia's skill icon
 
 The `hidden_symptoms` status pointed at `bacterial_contact.png` directly, but the skill-icon shuffle in `web/src/art/assets.ts` gives Bacteriophilia Mass Mushification's file (`massggedon.png`), so the two differed. The status now uses `massggedon.png`. Lesson: a status that "reuses the skill icon" should follow the skill's remapped art, not the skill's original filename.
@@ -7742,3 +7760,132 @@ Owner asked for the `hidden_symptoms` status icon to be grayscale in the status 
 - Owner asked for full pirates to head for the closest bay and for every hostile's random move to prefer rooms it hasn't been in. Claude added `HostileState.visited` (spawn room, own moves, throw-outs; never in a view), a filter in the base `HostileNpc.choose` when every option is a move, and `movesTowardBay` (BFS over unbroken doors via `paths.ts` `shortestPath`) in the pirate's fallback move.
 - Needed correction: `markVisited` first ran after `room` was updated, so a hostile stored before the field lost its starting room; a test for old saves caught it, and the call now runs before the room changes. The pirate test helper also had to allow rooms with no path to any bay.
 - Claude's readings, flagged to the owner: a full pirate heads for a bay without a pirate ship being out there; in a bay it moves as usual (it can step out and back); the unvisited preference also breaks ties in fire escapes, vermin moves and equal bay moves.
+### 2026-12-09: Inspect portrait margins and height cap
+
+Owner asked for the status column to sit at the same top/left margin as the skill slots' top/right, and for a character's portrait to be clipped to the height of the four skill slots with equal top, bottom and right margins. Done in CSS only: slot size, book-slot gap and margin became custom properties on `.inspect-figure-art` (phones override them in `responsive.css`), and `.inspect-art` gets a `max-height` computed from them with `object-fit: cover; object-position: top` so the bottom of the art is cropped rather than the portrait shrinking. Not checked in a browser (the `play` skill is manual-only); `verify:web` passed.
+
+### 2026-12-09: Tracker panel planned (#672)
+
+Owner asked how hard it would be to move the feature trackers out of the iTrackie into a panel like the notes panel, then decided the design and asked for issues only, no code. Filed epic #672 with stories #673 (the panel), #674 (terminal screens as read-only trackers), #675 (an Astrophysics entry per orbited planet, shown as planet cards) and #676 (expedition reports auto-published under their planet; Expeditions stops being a feature).
+- **What worked:** reading `readChannels` before proposing gating showed that "the same as global chat" is already a single check (`view.readChannels` includes `"global"`), covering the Rebel Blaster, the Luyten-Ceti probes and the dead.
+- **Correction:** the first plan split Astrophysics and Expeditions awkwardly (a list in the panel opening threads in the iTrackie); the owner replaced that with merging Expeditions into Astrophysics. The issue for that merge (#676) leaves open what publishing a report exposes (`lostAt`, timing) instead of guessing.
+
+Follow-up the same day: on phones the 300x212 art in the narrow target column came out shorter than the slot stack, so the cap did nothing there. Switched `max-height` to a fixed `height` (with `object-fit: cover`, so a narrow column crops the sides instead), and the status column now runs to the same bottom margin (`max-height: calc(100% - 2 * margin)` instead of `100% - 3rem`). `npm run screenshot` failed at the ship picker (`.pod-character` timeout, unrelated), so this was reasoned from the art size rather than seen.
+
+Second follow-up: on phones a character's portrait now spans the inspect panel's full width with the actions underneath (`.inspect-body:has(.inspect-figure-art .inspect-art)` switches to a column). Equipment and items keep the side-by-side layout. Not seen in a browser.
+
+### 2026-12-09: Rejuvenation renamed (Verdoiement / Verdidermis / Viscous Oozing)
+
+The owner asked why the disease was "Rejuvenation" / "Rajeunissement". The original's `disease.json` has it as `FLUO_CREEP`, "Verdoiement" (pulsating green glow, bad sleep). eMush keeps that in fr and calls it "Verdidermis" in es, but "Rejuvenation" in en. Our fr and es names had been translated back from the English instead of taken from eMush's translation files. Fixed fr/es to eMush's names; the owner chose "Viscous Oozing" for en. The code key stays `rejuvenation_disease`. Lesson: when translating a game term, take it from eMush's xlf files (`npm run emush -- find "<target>..."`), never translate it back from the English.
+
+Third follow-up: the phone portrait now crops around the art's centre (`object-position: center`) so it shows the same centre as desktop. On desktop the 15rem panel renders the 300x212 art at about the slot stack's height anyway, so cover crops only its sides there and the change is a no-op.
+
+Correction: the previous follow-up was wrong. I had read the JPEG header's height and width in the wrong order and assumed the art was landscape (it is 210x300, portrait), so I concluded `object-position: center` would not change desktop. It did. Desktop is back to `top`; phones instead get a computed `object-position` (container-query width times 0.3926, the desktop centre's depth as a fraction of the desktop art width) so the crop is centred on the same point of the art as desktop's. Lesson: check image dimensions against the rendered result before claiming a change is a no-op.
+
+Also centred the inspect panel's carried-item row (`justify-content: center` on `.inspect-carried`'s grid).
+
+## 2026-12-09: Tracker panel in the room view (#673)
+
+- Moved the Research, NERON projects, Comms, Botany and PILGRED trackers out of the iTrackie's feature threads into a new room overlay (`hud/TrackersOverlay.tsx`, a `RoomOverlay` beside the notes button), shown exactly while `view.readChannels` has `"global"`. One list, `TRACKED_FEATURES` in `hud/trackers.ts`, drives both the panel's tabs and the feature threads' Open tracker buttons; the buttons reach GameView through a small context (`OpenTrackerContext`) rather than a prop threaded through the iTrackie, and on a phone they switch to the room tab first.
+- Decided while building: replays show the panel (the trackers only read the view). The old "need an iTrackie" line is gone, since the panel exists only when global chat is readable. Botany and PILGRED with nothing shared show "Nothing shared yet."
+- Correction from the owner mid-task: the tabs were text labels; they are now the features' icons (`IconTab` with `FEATURE_ICONS`, exported from `FeatureRow.tsx`), with the feature name as tooltip and accessible name.
+- New browser test `tools/tests/browser/trackers.test.ts` (desktop and 360px phone): the corner row's buttons don't overlap each other or the minimap card, open/Escape/focus return, the remembered tab, and opening from a feature thread. First attempt hit the Mush role popup because seat p0 was Mush with that seed; it now takes a human seat. `npm run test:browser` has no test timeout, so the file sets 60s on its describe; `navigation.test.ts` was failing on its own at the time (not investigated).
+
+## 2026-12-09: Terminal screens as trackers (#674)
+
+- Each tab in the tracker panel now renders its terminal's own screen, read-only, in place of the sideways card strips and pinned cards. Research and NERON projects reuse `ProgressList` with a `readOnly` flag: one list without tabs, done first, progress only where `view.relay` has it, otherwise "Not complete", and no buttons or checklists. Passing `terminal: null` also stops every `view.actions` lookup, so a player standing at the lab still gets nothing they could act on from the tracker. Comms shows the rebel bases as Signals-tab rows; Botany and PILGRED show the terminal layouts filled from the shared snapshot, with "Nothing shared yet." when there is none.
+- Removed `ResearchTracker`, `ProjectTracker`, `RebelTracker`, `SharedPlantsCard` and `SharedPilgredCard`, their CSS and unused locale keys. Their tests were folded into `TrackerScreens.test.tsx`.
+- Correction: rewriting the locale JSON through Node moved the numeric `uiScale` keys ahead of the others (JS orders integer keys first). Caught in the diff and restored. Edit locales as text, or in Python, which keeps key order.
+
+## 2026-12-09: Five doors broken at ship creation
+
+Owner asked for 5 randomly broken doors at the very start. Asked three questions first (rule skill): when (owner: at ship creation, so pre-selection too), which doors (owner: keep the ship connected), visibility (owner: silent and unreported). `breakStartDoors` in `doors.ts` shuffles every Daedalus door on its own seeded stream (`start-doors`, so no other roll shifts) and breaks them one by one, undoing any that splits the ship; the count is `config.startBrokenDoors`. Shared tests passed untouched because `QUIET_CONFIG` got the knob at 0; 15 server bot-goal tests that build on `DEFAULT_CONFIG` with their own routes failed until their configs set it to 0 too, as they already did for `startBrokenEquipment`.
+
+- **2026-12-09, tracker panel fixes (#673/#674).** The tracker card scrolled itself, so `.cut-card`'s absolute `::after` outline (inset -1px) scrolled with the contents and its 1px overhang gave a sideways scrollbar; an inner `.trackers-scroll` box now scrolls (vertical only) inside a fixed card. The owner also asked for the NERON project share to feed the tracker: `shareProjects` now keeps the latest share in `GameState.sharedProjects` (filtered to NERON feature readers, the same audience as the chat message it already posts), and the tracker shows those percentages, plus who shared them and when, where the view has no live progress; a project completed since keeps its live "done". Worked: the fix came from reading cut-card.css rather than patching overflow on the card.
+## 2026-12-09: Sanctions 4, player standing banners, warning gate and /sanctions page (#661)
+
+- Built client-only on #659's API: `web/src/sanctions/` (`StandingBanner`, `WarningGate`, lazy `/sanctions` page), wired into the lobby's ship step, `SitePageHeader` and `AccountDetails`. Ships are shown disabled under a ban (the project prefers disabled over hidden), Resume only under a site ban; the gate replaces the multiplayer ships and Resume while warnings are pending, single player stays (the Matchmaker never refuses it). Matchmaker standing refusals now send the player back to the ship list, which refreshes `/api/me` and so shows the banner or gate.
+- Scope cut: the issue asks to link sanction notices from the notification list, but that list is #665 and not built, so the link and the `notifications.*` strings wait for it. No setup-voting UI exists yet, so nothing to disable there.
+- Rule "numbers" are still #658's placeholder codes; the page shows a translated name per code and an unknown code as stored. fr/es strings are drafts.
+
+### 2026-12-09: Staff player search, record and sanction actions (#660)
+
+- Built `server/src/staffSanctionRoutes.ts` (search, record, issue, lift, retry the running ship's part) and `/staff/players` plus `/staff/players/:id` in the web staff page, with en/fr/es strings. Picked up from a handoff note written by an earlier session.
+- Owner decisions: reuse the existing `sanction`/`resolve_appeal`/`disqualify` permissions and add only `view_sanctions`; staff act only on accounts of a lower rank (`maySanction`), for lifting as well as issuing, so a moderator can't lift a sanction on a peer or on themselves; retry is refused for a lifted sanction or an ended ban.
+- What needed correction: routing the sanction commands through `auth.ts` pulled `sanctionEnforcement.ts` into every auth test, and that file imported `partyserver` (Workers-only), so the tests failed to load. Moving `liveRoomDepsFor` into `index.ts` fixed it and removed a `vi.mock` from the enforcement test. The background leak-check skill ran against the main checkout instead of the worktree and found nothing; the leak review was done inline instead.
+- Not checked: the pages in a browser at 360px.
+
+### 2026-12-09: review fixes for the staff player pages (#660)
+
+A review of the uncommitted #660 work found three things worth fixing, all fixed here. (1) The past-name search compared `lower(h.old_name)`, and SQLite's `lower()` folds only A–Z, so "élo" missed "Élodie". Migration 0015 adds `name_history.old_key` (indexed), copied from `accounts.name_key` (computed in JS by `nameKey`) in both inserts (rename and the name-reset sanction); the search's upper bound moved from `key + U+FFFF` to `key + U+10FFFF`, since SQLite compares UTF-8 bytes and U+FFFF cut off a prefix followed by an emoji. (2) The dossier's issue form read the suggested next step only on mount, so after a warning it stayed on "warning" while the suggestion had moved to a ban; it is now keyed on the sanction count and the number lifted, so it rebuilds after either. (3) Retry skipped the rank check that issue and revoke have; it now refuses `outranked` (403, audited). Tests cover the accented and emoji past names and the retry refusal. Not fixed from the same review: retrying an old name reset after the player renamed, overlapping dossier loads, and nobody has looked at the pages at 360px.
+
+### 2026-12-09: more review fixes for the staff player pages (#660)
+
+Two more items from the same review. Retrying a name reset now refuses `renamed` (400, audited) when the account's current name isn't the reset name: a name reset never ends, so before this a retry could put the reset name back on the seat after the player had picked a new one. Comparing the current name was simpler than tracking rename times, because the reset itself sets the account's name. The dossier's loads now carry a request counter so only the newest one lands. An effect-cleanup flag like PlayerLookup's wasn't enough, because the dossier also reloads after issue, revoke and retry. The new web test was checked to fail with the guard removed. Still open: the lobby only notices a ban ending on the next `/api/me`, and nobody has checked the pages at 360px.
+
+### 2026-12-09: #660 and #661 closed
+
+The owner closed both stories with the pages not yet checked at 360px; they will review the pages themselves later. Gemini found the new fr/es `renamed` strings fine as written. The leak check found no leaks; it noted that any moderator can read an admin's dossier, staff notes included, since rank limits only acting on an account, not viewing it.
+
+## 2026-12-09: #611 redesigned (leave vs takeover race)
+
+Asked to design #611 without being bound by its sketch. Claude dropped the issue's `serialJoin` option in favour of moving the leave's room-field changes into `act()`'s `onCommit` (split `freeSeat` into a synchronous `releaseSeat` and an async `finishRelease`). Two problems the original issue missed came out of reading the code: the leaver's open socket could act as the new holder (`onMessage` trusts connect-time `playerId`, so a token check was added to the plan), and the game and room fields were saved in two separate writes, which is a crash-consistency gap. When the owner asked whether per-seat storage deletes would get hard to maintain, the answer was no broader redesign, just a released-state table plus a leftover-keys test, with a stated point at which to revisit. Issue rewritten; no code yet.
+
+## 2026-12-09: Astrophysics as one thread per planet (#675)
+
+- **Decision (owner):** Astrophysics has no general thread. A planet gets its entry and thread when it is first shared or, if never shared, when the ship enters its orbit (unknown sectors, no text, no sharer, with an "entered orbit" line). Share notices go in the planet's own thread. The feature lists entries as cards like the Astro terminal's, each with an arrow that opens it.
+- **What worked:** the owner's answer changed the issue's premise ("general thread stays reachable"), so Claude asked three follow-ups in one call (remove the general thread, where share notices go, an orbit notice) before coding. The rules change stayed small (`ensureOrbitEntry` in `arriveShip`, plus a `sendChat` refusal), so no channel-list refactor was needed.
+- **Needed correction:** a test regex matched `Name-planet-b` while looking for the bare id. The back arrow first kept the "All threads" label while it went to the planet list, so it got its own "All planets" label.
+- **Follow-up (owner correction, same day):** the first build missed the intent. The owner wanted no Astrophysics row at all: each applicable planet is its own row in the Threads list beside the other features and threads, its thread has only messages and an Open tracker button, and the planet cards moved to a new Astrophysics tab in the tracker panel, opened on (and highlighting) that planet's card, with each card's arrow opening its thread. Asked four layout questions up front (row icon, what the tracker shows, lost planets, the thread head) instead of guessing again.
+
+## 2026-12-09: Random pick and unknown crew member placeholder (#576)
+
+- Owner chose placeholder art (black box, white "?") instead of adapted Mush/ art, and that Random always counts as hard. Random is resolved server-side inside `GameRoom`'s serialized join (`randomFreeCharacter` in `lineup.ts`, crypto seed), so concurrent Random joins can't collide; single player picks from every character. The crew bar's anonymous alpha Mush now use the same figure. One existing CrewBar test needed updating for the bar no longer drawing `p_mush` icons for humans.
+
+### 2026-12-09: Unknown crew member follow-up (#576)
+
+The owner corrected the first pass: the crew bar keeps the plain Mush icon for a human's anonymous living alpha Mush (the 7x15 question-mark box was wrong there), and the popover's unknown figure uses the same fading black oval as the Random card, at the 32x48 standing-sprite size, instead of a solid black box. The oval moved from a lobby-only override into the base `.unknown-figure` style (doubled class so `.crew-card .crew-figure`'s `display: block` doesn't uncentre the mark). Lesson: a placeholder that replaces an existing icon should be confirmed per place it appears, not applied everywhere the concept shows up.
+
+### 2026-12-09 — Extract GameRoom subsystems (roomReport, requestDedup, seatSidecarStore, postGameManager, roomArchiver)
+- Extracted five cohesive subsystems out of `server/src/GameRoom.ts` (2,370 -> 1,664 lines) behind narrow host interfaces following the `BotDriver` pattern: `roomReport.ts`, `requestDedup.ts`, `seatSidecarStore.ts`, `postGameManager.ts`, and `roomArchiver.ts`.
+- Kept `act()`, `prepare()`, `persist()`, `onAlarm()`, `serialJoin()`, and seat/token/account ownership in `GameRoom.ts` so `act()` invariants and hidden-information boundaries remain local.
+- Updated white-box `GameRoom.*.test.ts` casts to point at the extracted fields (`dedup`, `sidecars`, `archiver`), matching how `botDriver` is already tested.
+
+## 2026-12-09: Anonymush disabled and hidden like Infector
+
+Owner asked to make Anonymush (`anonymous`) a disabled and hidden Mush skill like Infector. Added `"anonymous"` to `DISABLED_MUSH_SKILLS` in `shared/src/skills.ts` (keeping it in `MUSH_SKILLS` so the game version does not bump), updated `shared/tests/mush_skills.test.ts`, and updated `docs/rules/rules-design.md` and `docs/rules/implemented-rules.md`.
+
+## 2026-12-09: #611 design reviewed
+
+Claude reviewed the redesigned #611 against the code before any implementation. Two fixes went into the issue: D1 `leaveShip` closes only rows with `joined_at < leftAt` (`<=` could close the new row when two Workers' millisecond clocks agree), and a newly found gap is now a known leftover: a scripted rejoin in the window between the leave's commit and its D1 call can skip the #627 cooldown, because the matchmaker's `resume` path closes the stale row itself without one. Claude first proposed fixing it (the room remembers the pending cooldown and `resume` passes it on); asked whether that was over-engineered, it agreed it was for a private beta, and the fix is recorded in the issue for later instead. The issue also now notes the uncommitted sidecar refactor that already does part of the plan, the per-seat rate limiters that carry over to a takeover, the leave's dropped ack, and an older out-of-scope join race (`duplicate_seat` read by the matchmaker as a closed ship).
+
+### 2026-12-09 — Unify GameRoom teardown (`retire()` and `archiver.onReclaimed`)
+- Extracted `teardownInMemory(closeReason)` in `server/src/GameRoom.ts` so both `retire()` (`"Ship retired"`) and `archiver.onReclaimed` (`"Invalid seat token"`) run the same teardown sequence: stop `botDriver` and retries, mark `retired = true` and `unavailable = false`, null `game` and `lastFull`, clear `tokens`, `accounts`, `aboard`, `tokenSessions`, `standingChecks`, `dedup`, `sidecars`, and `postGame`, and close open sockets with `4001`.
+- Kept `await this.scheduleTick()` in `retire()` and kept `onReclaimed` synchronous (`onAlarm()` calls `scheduleTick(true)` after `runDueReclaim()`).
+- Added a test in `server/tests/GameRoom.accounts.test.ts` verifying both paths clear `standingChecks`, `lastFull`, and all per-seat in-memory state with their respective close reasons.
+
+## 2026-12-09: Expedition reports published under their planet (#676)
+
+- **Decision (owner, via four questions before building):** a report is published when the expedition ends, not sector by sector; it is the full report, except that a member who got lost still sees it only up to their line (#357 kept); it is published as members see it, with the new exposure of HP lost, rope carriers, fight numbers and the weak sabotage tell accepted; the members' own report list goes. Recorded in `rules-design.md`.
+- **Built:** the Expeditions feature, `shareReport` and `sharedReports.ts` are removed. `SharedPlanetState.reports` lists report ids, filled by `endExpedition` (all three ways an expedition ends go through it). `sharedPlanetsView(state, viewer)` sends the contents through one `reportView`, which members' own `view.expeditions` now uses too, so the `lostAt` cut has a single implementation. `STATE_VERSION` 125: `upgradeTo125` drops the feature's entries, messages, marks, mentions and unheard ranges, and publishes ended reports by planet name. Bots stopped parsing a text format and read explored sectors straight from the published reports (`bots/explored.ts`); `BotMemory.reports` is gone. On the web, each planet card lists its reports, and each one opens the existing dialog, which no longer has a Share form.
+- **What worked:** asking the four open questions in one go, with a short list of what a report carries, so "publish as-is" was an informed choice. Routing every way an expedition ends through one function, so publishing can't miss a path.
+- **Needed correction:** the first test assumed seats start without an iTrackie (everyone gets one at creation). The server's `tsc` doesn't cover its tests, so test fixtures missing `reports` surfaced only as runtime failures. `replayActivity`'s "stepActivity accuracy" test fails on HEAD too, so it isn't from this change.
+
+## 2026-12-09: GameRoom teardown review follow-ups
+
+Reviewed the uncommitted `teardownInMemory` refactor (retire and reclaim now share one teardown). No bugs found. Fixed two nits from the review: `retire()` now deletes the stored `standingCheck:*` flags in the same storage call as the snapshot, so a retired room doesn't reload them after eviction (memory had been cleared but storage kept them); and the teardown doc comment now lists what it clears and what it deliberately keeps for the archive, instead of claiming "all live in-memory state". The teardown test also checks storage.
+
+### 2026-12-09 — Fix queued `get_up` self-drop and `verifyCache` deleted-file ENOENT
+
+- `queueAction` in `shared/src/queue.ts` called `getUp(actor)` for every action except `lie_down` before `begin()` ran, so queuing `get_up` removed `lying_down` first and immediately failed its own validation with `actionDropped` instead of running `GetUpAction` and logging `gotUp`. Excluded `get_up` from the early `getUp(actor)` call and added a `queueAction` + `tick` regression test in `shared/tests/lie_down.test.ts` (caught by `shared/tests/replayActivity.test.ts`).
+- `tools/tests/dev/verifyCache.test.ts` called `readFileSync` on every path from `git ls-files`, throwing `ENOENT` when a tracked file was deleted in the working tree before staging. Added an `existsSync` guard.
+
+### 2026-12-10 — Garden points anywhere, garden-only oxygen, and 1 AP Treat (#677)
+- **Decision (owner, 2026-12-09):** Garden points pay for Water, Treat, Sow, and Graft on a plant anywhere (floor or carried); Treat costs 1 AP (down from 2); producing adult plants still bear fruit anywhere, but add +1 oxygen only in the Hydroponic Garden (floor or carried there); plants outside the garden show a public "No oxygen" status (`o2alert` icon, `ItemView.plant.outsideGarden`).
+- **What worked:** Centralizing the room check in `inGarden(state, pot)` simplified `botanyCycle`, `botanyDay`, `sickenablePlants`, `fire.ts`, and `plantView`. `MARK_VISIBILITY` in `shared/src/visibility.ts` and `shared/tests/visibility.test.ts` caught the new `noOxygen` plant status mark cleanly so visibility pills and wire views stay in sync.
+
+### 2026-12-10 — Mentions `@` autocomplete in chat composers (#638)
+
+- Extended `MentionsProvider` (`web/src/hud/mentionsContext.tsx`) with a memoized `crew` list (character, full name, given name, surname, username, alive) so `ChatInput` and `CreateThreadForm` read the game's crew without extra prop drilling or breaking `Thread` memoization.
+- Added pure trigger/filter/insert logic (`web/src/hud/mentionAutocomplete.ts`) and a Base UI `Popover` listbox (`web/src/hud/MentionAutocomplete.tsx`) that mounts nothing until `@` opens a non-empty list, offers `@everyone` in `everyoneChannel` channels for living senders (#639), uses `bustIcon` pixel busts with a dead marker, and keeps `role="combobox"` + `aria-activedescendant` focus in the textarea while preventing `Escape` from bubbling to `useRoomFocus`.
+- Updating `ChatInput`'s textarea to `role="combobox"` required updating four existing tests that queried it by `role="textbox"`. Verified with `npm run verify:web`.

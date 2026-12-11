@@ -111,7 +111,6 @@ describe("NERON screen-reader announcements (#176)", () => {
       threads: [{ id: "th-1", name: "Ops" }],
       privateChannels: [],
       sharedPlanets: [],
-      sharedReports: [],
     }) as unknown as PlayerView;
 
   it("prefixes NERON: and speaks urgent NERON announcements assertively even on another tab or in mentions mode", async () => {

@@ -6,11 +6,14 @@
 // when the planet is lost. Like chat, this is not an Action, and the server moderates the text first.
 // Structured shares (owner, 2026-11-19, docs/plans/archive/expedition-ui.md): an entry also carries the planet's true name
 // and one sector slot per sector of the planet (its true size), each any tag or unknown as the sharer chose.
+// One thread per planet (owner, 2026-12-09, #675): the feature has no general thread. A planet's entry is created by
+// its first share, or by entering its orbit if nobody shared it (no sharer, no text, every sector unknown). The game's
+// notices (shared, updated, orbit) go in that planet's thread.
 
 import { chatChannels, pushChat } from "./chat.ts";
 import { cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { astroTerminalsHere, PLANET_TAGS, planetsOf, type PlanetTag } from "./planets.ts";
-import type { GameState, PlayerId, PlayerState, SharedPlanetId } from "./types.ts";
+import type { GameState, Planet, PlayerId, PlayerState, SharedPlanetId } from "./types.ts";
 
 /** Longest shared planet text (owner, 2026-10-31). */
 export const MAX_SHARED_PLANET_LENGTH = 500;
@@ -44,14 +47,46 @@ export function sharePlanet(state: GameState, playerId: PlayerId, planetId: stri
   const next = cloneState(state);
   const when = dayOf(next);
   const entry = next.sharedPlanets.find((s) => s.planet === planetId);
+  // An entry orbit created has never been shared: this is its first share.
+  const update = entry !== undefined && entry.by !== null;
+  let id: SharedPlanetId;
   if (entry) {
     Object.assign(entry, { name: planet.name, sectors: [...sectors], text: body, by: playerId, ...when, stale: false });
+    id = entry.id;
   } else {
-    const id: SharedPlanetId = `sp-${next.nextSharedPlanetId++}`;
-    next.sharedPlanets.push({ id, planet: planetId, name: planet.name, sectors: [...sectors], text: body, by: playerId, ...when, stale: false });
+    id = `sp-${next.nextSharedPlanetId++}`;
+    next.sharedPlanets.push({ id, planet: planetId, name: planet.name, sectors: [...sectors], text: body, by: playerId, ...when, stale: false, reports: [] });
   }
-  pushChat(next, "astrophysics", { from: null, isBot: false, text: "", system: { key: entry ? "planetShareUpdated" : "planetShared", params: { name: p.character } } });
+  pushChat(next, id, { from: null, isBot: false, text: "", system: { key: update ? "planetShareUpdated" : "planetShared", params: { name: p.character } } });
   return { ok: true, state: next };
+}
+
+/**
+ * The ship enters `planet`'s orbit (owner, 2026-12-09, #675): the planet gets its entry if it has none, with its true
+ * name, one unknown slot per sector, no text and no sharer, and its thread opens with a notice. An entry it has (shared
+ * before) keeps its sectors and text and applies again. The orbited planet's name is already public, so this reveals
+ * nothing more than its size. Mutates a state the caller already cloned.
+ */
+export function ensureOrbitEntry(state: GameState, planet: Readonly<Planet>): void {
+  const entry = state.sharedPlanets.find((s) => s.planet === planet.id);
+  if (entry) {
+    entry.stale = false;
+    return;
+  }
+  const id: SharedPlanetId = `sp-${state.nextSharedPlanetId++}`;
+  const sectors = planet.sectors.map(() => null);
+  state.sharedPlanets.push({ id, planet: planet.id, name: planet.name, sectors, text: "", by: null, ...dayOf(state), stale: false, reports: [] });
+  pushChat(state, id, { from: null, isBot: false, text: "", system: { key: "planetOrbited" } });
+}
+
+/**
+ * An expedition ended (owner, 2026-12-09, #676): its report is published under the explored planet's entry, after the
+ * reports before it. The expedition landed on the orbited planet, whose entry orbit created (`ensureOrbitEntry`), so
+ * it has one. Mutates a state the caller already cloned.
+ */
+export function publishReport(state: GameState, planet: string, report: string): void {
+  const entry = state.sharedPlanets.find((s) => s.planet === planet);
+  if (entry && !entry.reports.includes(report)) entry.reports.push(report);
 }
 
 /**

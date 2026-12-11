@@ -85,10 +85,10 @@ import type {
   PrivateChannel,
   SealedChatPage,
   SharedPilgredStatus,
+  SharedProjectsStatus,
   SharedPlanetState,
   SharedPlantRow,
   SharedPlantStatus,
-  SharedReportState,
   ShipResources,
   SpaceDebris,
   Spot,
@@ -103,7 +103,7 @@ import type {
  * override key. A step lands in a deploy of its own (docs/ops/deploy.md: roll back only to the same version). Something
  * that never reached a deploy (test or production) is in no stored snapshot, so changing or removing it needs no step.
  */
-export const STATE_VERSION = 124;
+export const STATE_VERSION = 125;
 
 /**
  * The oldest stored version this build reads: 114, the shape the normalizers were written against. A snapshot below it
@@ -344,8 +344,47 @@ const upgradeTo124: UpgradeStep = {
   },
 };
 
+/**
+ * Before 125, members could share an expedition's report as free text in an Expeditions feature (`game.sharedReports`,
+ * `nextSharedReportId`), each entry a thread (`sr-N`). Now every report is published under its planet's entry (owner,
+ * 2026-12-09, #676): the feature, its entries and their messages are gone, and each ended report is listed under the
+ * entry whose planet has its name (the report keeps only the name), oldest first.
+ */
+const upgradeTo125: UpgradeStep = {
+  to: 125,
+  paths: ["game.sharedReports", "game.nextSharedReportId", "game.chat", "game.chatSeq", "game.chatMarks", "game.chatOutbox", "game.players[].unheard", "game.players[].chatMentions", "game.players[].radioHack", "game.sharedPlanets[].reports"],
+  run: (game) => {
+    delete game.sharedReports;
+    delete game.nextSharedReportId;
+    const gone = (channel: unknown) => channel === "expeditions" || (typeof channel === "string" && channel.startsWith("sr-"));
+    const dropKeys = (dict: unknown) => {
+      if (dict && typeof dict === "object") for (const key of Object.keys(dict)) if (gone(key)) delete (dict as Record<string, unknown>)[key];
+    };
+    if (Array.isArray(game.chat)) game.chat = game.chat.filter((m: { channel?: unknown }) => !gone(m.channel));
+    dropKeys(game.chatSeq);
+    if (game.chatMarks && typeof game.chatMarks === "object") {
+      for (const key of Object.keys(game.chatMarks)) if (gone(key.slice(0, key.lastIndexOf(":")))) delete (game.chatMarks as Record<string, unknown>)[key];
+    }
+    const outbox = game.chatOutbox as { sealed?: Array<{ channel?: unknown }>; dropped?: Array<{ channel?: unknown }> } | undefined;
+    if (outbox) {
+      if (Array.isArray(outbox.sealed)) outbox.sealed = outbox.sealed.filter((page) => !gone(page.channel));
+      if (Array.isArray(outbox.dropped)) outbox.dropped = outbox.dropped.filter((page) => !gone(page.channel));
+    }
+    const players = Array.isArray(game.players) ? (game.players as Array<Record<string, unknown>>) : [];
+    for (const p of players) {
+      dropKeys(p.unheard);
+      dropKeys(p.chatMentions);
+      dropKeys((p.radioHack as { chatSeq?: unknown } | undefined)?.chatSeq);
+    }
+    const away = game.expedition as { report?: unknown } | null | undefined;
+    const reports = Array.isArray(game.expeditions) ? (game.expeditions as Array<{ id: string; planet: string }>) : [];
+    const entries = Array.isArray(game.sharedPlanets) ? (game.sharedPlanets as Array<Record<string, unknown>>) : [];
+    for (const entry of entries) entry.reports = reports.filter((r) => r.planet === entry.name && r.id !== away?.report).map((r) => r.id);
+  },
+};
+
 /** Every step, in order of `to`: `upgradeTo115`, `upgradeTo116`, ... */
-export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124];
+export const UPGRADE_STEPS: readonly UpgradeStep[] = [upgradeTo115, upgradeTo116, upgradeTo117, upgradeTo118, upgradeTo119, upgradeTo120, upgradeTo121, upgradeTo122, upgradeTo123, upgradeTo124, upgradeTo125];
 
 /**
  * Brings a stored snapshot from version `from` to `STATE_VERSION`, before it is normalized: runs every step with
@@ -885,18 +924,6 @@ export function normalizePrivateChannel(raw: Partial<PrivateChannel>): PrivateCh
   });
 }
 
-export function normalizeSharedReport(raw: Partial<SharedReportState>): SharedReportState {
-  const t = "SharedReportState";
-  return stripUndefined<SharedReportState>({
-    id: need(raw, "id", t),
-    text: need(raw, "text", t),
-    by: need(raw, "by", t),
-    day: need(raw, "day", t),
-    cycleOfDay: need(raw, "cycleOfDay", t),
-    report: need(raw, "report", t),
-  });
-}
-
 export function normalizeSharedPlantRow(raw: Partial<SharedPlantRow>): SharedPlantRow {
   const t = "SharedPlantRow";
   return stripUndefined<SharedPlantRow>({
@@ -930,6 +957,16 @@ export function normalizeSharedPilgredStatus(raw: Partial<SharedPilgredStatus>):
   });
 }
 
+export function normalizeSharedProjectsStatus(raw: Partial<SharedProjectsStatus>): SharedProjectsStatus {
+  const t = "SharedProjectsStatus";
+  return {
+    cards: need(raw, "cards", t).map((c) => ({ project: c.project, percent: c.percent })),
+    by: need(raw, "by", t),
+    day: need(raw, "day", t),
+    cycleOfDay: need(raw, "cycleOfDay", t),
+  };
+}
+
 export function normalizeAnnouncement(raw: Partial<Announcement>): Announcement {
   const t = "Announcement";
   return stripUndefined<Announcement>({
@@ -960,6 +997,7 @@ export function normalizeSharedPlanet(raw: Partial<SharedPlanetState>): SharedPl
     cycleOfDay: need(raw, "cycleOfDay", t),
     stale: need(raw, "stale", t),
     planet: need(raw, "planet", t),
+    reports: [...added(raw, "reports", [])],
   });
 }
 
@@ -1486,12 +1524,12 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     expeditions: need(raw, "expeditions", t).map(normalizeExpedition),
     nextExpeditionId: need(raw, "nextExpeditionId", t),
     // Shared reports (#356): none in a game stored before them.
-    sharedReports: added(raw, "sharedReports", []).map(normalizeSharedReport),
-    nextSharedReportId: added(raw, "nextSharedReportId", 1),
     // Shared greenhouse plant status (owner, 2026-11-21): none in a game stored before it.
     sharedPlants: orNull(added(raw, "sharedPlants", null), normalizeSharedPlantStatus),
     // Shared PILGRED repair progress (owner, 2026-11-21): none in a game stored before it.
     sharedPilgred: orNull(added(raw, "sharedPilgred", null), normalizeSharedPilgredStatus),
+    // The NERON projects tracker (#674): no share kept in a game stored before it.
+    sharedProjects: orNull(added(raw, "sharedProjects", null), normalizeSharedProjectsStatus),
     // General announcements (#393): none in a game stored before them.
     announcement: orNull(added(raw, "announcement", null), normalizeAnnouncement),
     // Phase 2 (#356): none under way in a game stored before it, where every expedition was over at takeoff.

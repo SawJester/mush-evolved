@@ -57,19 +57,20 @@ describe("sharing planets", () => {
     const s = shared();
     const day = dayOf(s);
     expect(s.sharedPlanets).toEqual([
-      { id: "sp-1", planet: "planet-a", name: "Name-planet-a", sectors: ["FOREST"], text: "North, 3: forest", by: "p1", ...day, stale: false },
-      { id: "sp-2", planet: "planet-b", name: "Name-planet-b", sectors: [null], text: "East, 5", by: "p2", ...day, stale: false },
+      { id: "sp-1", planet: "planet-a", name: "Name-planet-a", sectors: ["FOREST"], text: "North, 3: forest", by: "p1", ...day, stale: false, reports: [] },
+      { id: "sp-2", planet: "planet-b", name: "Name-planet-b", sectors: [null], text: "East, 5", by: "p2", ...day, stale: false, reports: [] },
     ]);
     const view = viewFor(s, "p3");
     expect(view.sharedPlanets).toEqual([
-      { id: "sp-1", name: "Name-planet-a", sectors: ["FOREST"], text: "North, 3: forest", by: "p1", ...day, stale: false },
-      { id: "sp-2", name: "Name-planet-b", sectors: [null], text: "East, 5", by: "p2", ...day, stale: false },
+      { id: "sp-1", name: "Name-planet-a", sectors: ["FOREST"], text: "North, 3: forest", by: "p1", ...day, stale: false, reports: [] },
+      { id: "sp-2", name: "Name-planet-b", sectors: [null], text: "East, 5", by: "p2", ...day, stale: false, reports: [] },
     ]);
     // Which planet an entry came from never goes out, not even to its finder (the name is the planet's own, not its id).
     for (const id of ["p0", "p1", "p2", "p3"]) expect(JSON.stringify(viewFor(s, id).sharedPlanets)).not.toMatch(/"planet-|:"planet-/);
-    expect(s.chat.filter((m) => m.channel === "astrophysics").map((m) => m.system)).toEqual([
-      { key: "planetShared", params: { name: player(s, "p1").character } },
-      { key: "planetShared", params: { name: player(s, "p2").character } },
+    // Each notice goes in its planet's own thread (#675).
+    expect(s.chat.filter((m) => m.channel.startsWith("sp-")).map((m) => [m.channel, m.system])).toEqual([
+      ["sp-1", { key: "planetShared", params: { name: player(s, "p1").character } }],
+      ["sp-2", { key: "planetShared", params: { name: player(s, "p2").character } }],
     ]);
   });
 
@@ -106,7 +107,11 @@ describe("sharing planets", () => {
     expect(s.sharedPlanets).toHaveLength(2);
     expect(s.sharedPlanets[0]).toMatchObject({ id: "sp-1", sectors: ["RUINS"], text: "Actually ruins", stale: false, ...dayOf(s) });
     expect(s.chat.some((m) => m.channel === "sp-1" && m.text === "Nice")).toBe(true);
-    expect(s.chat.at(-1)!.system).toEqual({ key: "planetShareUpdated", params: { name: player(s, "p1").character } });
+    expect(s.chat.at(-1)).toMatchObject({ channel: "sp-1", system: { key: "planetShareUpdated", params: { name: player(s, "p1").character } } });
+  });
+
+  it("has no general thread: nobody posts in the Astrophysics channel itself (#675)", () => {
+    expect(sendChat(shared(), "p3", "astrophysics", "hello").ok).toBe(false);
   });
 
   it("needs a living player with an iTrackie at an Astro terminal, their own planet, and a text of up to 500 characters", () => {
@@ -180,6 +185,50 @@ describe("sharing planets", () => {
     const orbiting = nextCycle(s);
     orbiting.ship.combustion = orbiting.config.navigation.leaveOrbit.fuel;
     expect(must(applyAction(orbiting, "p0", leave)).sharedPlanets.every((e) => e.stale)).toBe(true);
+  });
+
+  it("entering orbit creates the planet's entry once, unshared, with every sector unknown and a notice in its thread (#675)", () => {
+    const s = game();
+    s.planets.p2![0]!.sectors = [{ tag: "FOREST", known: true }, { tag: "OXYGEN", known: false }];
+    s.navigation.heading = "east";
+    s.ship.combustion = 5;
+    const orbiting = nextCycle(must(applyAction(s, "p0", travel)));
+    expect(orbiting.navigation.orbit).toBe("planet-b");
+    const day = dayOf(orbiting);
+    expect(orbiting.sharedPlanets).toEqual([{ id: "sp-1", planet: "planet-b", name: "Name-planet-b", sectors: [null, null], text: "", by: null, ...day, stale: false, reports: [] }]);
+    expect(orbiting.chat.filter((m) => m.channel === "sp-1").map((m) => m.system)).toEqual([{ key: "planetOrbited" }]);
+    // Readers of the feature see it, without the planet's id or its finder; others don't.
+    expect(viewFor(orbiting, "p3").sharedPlanets).toEqual([{ id: "sp-1", name: "Name-planet-b", sectors: [null, null], text: "", by: null, ...day, stale: false, reports: [] }]);
+    expect(JSON.stringify(viewFor(orbiting, "p3").sharedPlanets)).not.toMatch(/"planet-b"|FOREST|OXYGEN|"p2"/);
+    expect(viewFor(orbiting, "p3").navigation.orbitShared).toBe("sp-1");
+    const mine = viewFor(orbiting, "p3").inventory.find((i) => i.type === ITRACKIE_ITEM)!.id;
+    expect(viewFor(must(applyAction(orbiting, "p3", { type: "drop", item: mine })), "p3").sharedPlanets).toEqual([]);
+    // Later cycles in orbit add nothing.
+    const later = nextCycle(orbiting);
+    expect(later.sharedPlanets).toHaveLength(1);
+    expect(later.chat.filter((m) => m.channel === "sp-1")).toHaveLength(1);
+    // Leaving orbit marks it no longer applicable.
+    later.ship.combustion = later.config.navigation.leaveOrbit.fuel;
+    expect(must(applyAction(later, "p0", leave)).sharedPlanets[0]!.stale).toBe(true);
+  });
+
+  it("orbiting a shared planet keeps its entry, text and sharer, adds no orbit notice, and makes it applicable again", () => {
+    const s = shared();
+    s.sharedPlanets[0]!.stale = true;
+    const orbiting = nextCycle(must(applyAction(s, "p0", travel)));
+    expect(orbiting.navigation.orbit).toBe("planet-a");
+    expect(orbiting.sharedPlanets).toHaveLength(2);
+    expect(orbiting.sharedPlanets[0]).toMatchObject({ id: "sp-1", text: "North, 3: forest", by: "p1", sectors: ["FOREST"], stale: false });
+    expect(orbiting.chat.some((m) => m.system?.key === "planetOrbited")).toBe(false);
+  });
+
+  it("sharing a planet whose entry orbit created fills that entry and its thread stays, as a first share", () => {
+    let s = nextCycle(must(applyAction(game(), "p0", travel)));
+    expect(s.sharedPlanets[0]).toMatchObject({ id: "sp-1", by: null, text: "" });
+    s = must(sendChat(s, "p3", "sp-1", "Who found this?"));
+    s = must(sharePlanet(s, "p1", "planet-a", ["FOREST"], "Mine"));
+    expect(s.sharedPlanets).toEqual([{ id: "sp-1", planet: "planet-a", name: "Name-planet-a", sectors: ["FOREST"], text: "Mine", by: "p1", ...dayOf(s), stale: false, reports: [] }]);
+    expect(s.chat.filter((m) => m.channel === "sp-1").map((m) => m.system?.key ?? m.text)).toEqual(["planetOrbited", "Who found this?", "planetShared"]);
   });
 
   it("a travel into empty space marks every entry", () => {

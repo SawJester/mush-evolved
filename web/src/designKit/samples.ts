@@ -213,7 +213,7 @@ export const expeditionSamples = (() => {
   ];
   const kuanti = humanView.players.find((p) => p.character === "kuanti")!.id;
   const sharedPlanets: PlayerView["sharedPlanets"] = [
-    { id: "sp-1", name: report.planet, sectors: ["OXYGEN", "FOREST", null, "RUINS", null, null, "MOUNTAIN"], text: "Sicyrus, east, 4 fuel. Ruins!", by: kuanti, day: 2, cycleOfDay: 3, stale: false },
+    { id: "sp-1", name: report.planet, sectors: ["OXYGEN", "FOREST", null, "RUINS", null, null, "MOUNTAIN"], text: "Sicyrus, east, 4 fuel. Ruins!", by: kuanti, day: 2, cycleOfDay: 3, stale: false, reports: [] },
   ];
   const expedition = { crew: report.crew, planet: report.planet, returnAt: now + 3 * 3600_000, report: report.id, steps: 3, nextAt: now + 372_000, hp, shared: "sp-1" as const };
   // Chun and Kuan Ti stand in the Icarus with you, on its podiums.

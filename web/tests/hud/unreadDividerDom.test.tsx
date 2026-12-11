@@ -182,7 +182,7 @@ describe("the unread bar", () => {
     act(() => store.markAll({ global: 60 }));
     renderThread(sampleView(sayMany(sampleState(), 101)));
     expect(bar()).not.toBeNull();
-    await user.type(screen.getByRole("textbox"), "hi{Enter}");
+    await user.type(screen.getByRole("combobox"), "hi{Enter}");
     expect(sent).toEqual(["hi"]);
     expect(bar()).not.toBeNull();
   });

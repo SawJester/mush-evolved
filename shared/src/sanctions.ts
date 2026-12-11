@@ -6,6 +6,8 @@
 // resolved something, and the internal staff note, never reach a player: the player-facing shapes below have no field
 // for them.
 
+import type { StaffRole } from "./staff.ts";
+
 /** Every sanction kind. There is no mute (owner, 2026-12-05). A ban that also kicks is one game_ban/site_ban with a kicked room. */
 export const SANCTION_KINDS = ["warning", "inactivity_warning", "name_reset", "game_ban", "site_ban", "kick"] as const;
 export type SanctionKind = (typeof SANCTION_KINDS)[number];
@@ -127,11 +129,17 @@ export const FREE_INACTIVITY_GAMES = 2;
  */
 export function countViolations(sanctions: readonly SanctionFacts[], now: number, period = FORGIVENESS_PERIOD_MS): number {
   const counted = sanctions.filter((s) => s.revokedAt === null && !isForgiven(s, now, period));
-  let violations = counted.filter((s) => s.kind === "warning" || isBan(s)).length;
-  // A warning without a game counts as its own game.
-  const inactiveGames = new Set(counted.filter((s) => s.kind === "inactivity_warning").map((s) => s.roomId ?? `#${s.id}`));
-  violations += Math.max(0, inactiveGames.size - FREE_INACTIVITY_GAMES);
-  return violations;
+  const violations = counted.filter((s) => s.kind === "warning" || isBan(s)).length;
+  return violations + Math.max(0, inactivityGames(sanctions, now, period) - FREE_INACTIVITY_GAMES);
+}
+
+/**
+ * How many distinct games hold an unforgiven, unrevoked inactivity warning (one without a game counts as its own).
+ * Above FREE_INACTIVITY_GAMES, each one is a violation: staff see it highlighted (#660).
+ */
+export function inactivityGames(sanctions: readonly SanctionFacts[], now: number, period = FORGIVENESS_PERIOD_MS): number {
+  const counted = sanctions.filter((s) => s.kind === "inactivity_warning" && s.revokedAt === null && !isForgiven(s, now, period));
+  return new Set(counted.map((s) => s.roomId ?? `#${s.id}`)).size;
 }
 
 /** The advisory next step from the history (moderators may always choose otherwise). */
@@ -291,4 +299,197 @@ export interface PlayerDossier {
   disqualifications: StaffDisqualification[];
   standing: Standing;
   suggestion: SuggestedSanction;
+  /** `inactivityGames`: above FREE_INACTIVITY_GAMES, inactivity counts toward the suggestion. */
+  inactivityGames: number;
+}
+
+// ---- The staff player pages (#660): GET /api/staff/players, GET /api/staff/players/<id>, and the sanction commands.
+
+/** Most matches one player search returns. */
+export const MAX_PLAYER_MATCHES = 20;
+/** Longest search text accepted. */
+export const MAX_PLAYER_QUERY_LENGTH = 64;
+
+/** One account a staff search found. `pastName`: the earlier name that matched, when the current one didn't. */
+export interface StaffPlayerMatch {
+  accountId: string;
+  displayName: string;
+  pastName: string | null;
+}
+
+/** `GET /api/staff/players?q=`: by account ID, by the start of a current name, or by the start of a past name. */
+export type StaffPlayerSearchResponse =
+  | { ok: true; players: StaffPlayerMatch[] }
+  | { ok: false; reason: "signed_out" | "forbidden" | "invalid" | "rate_limited" };
+
+/** A report against the account (#74), as staff see it on the dossier. */
+export interface StaffReportEntry {
+  id: number;
+  roomId: string;
+  reporterId: string;
+  targetKind: string;
+  reason: string;
+  note: string | null;
+  cycle: number | null;
+  status: string;
+  createdAt: number;
+  closedAt: number | null;
+  closedBy: string | null;
+}
+
+/** One rename in the account's history. */
+export interface StaffNameChange {
+  oldName: string;
+  newName: string;
+  at: number;
+}
+
+/**
+ * Everything the staff dossier page shows about one account. `names` maps every account ID the record mentions (who
+ * issued, revoked, resolved or reported) to its current display name.
+ */
+export interface StaffPlayerRecord extends PlayerDossier {
+  accountId: string;
+  displayName: string;
+  createdAt: number;
+  staffRoles: StaffRole[];
+  nameHistory: StaffNameChange[];
+  /** The multiplayer ship the account is aboard, if any. */
+  activeShip: string | null;
+  reports: StaffReportEntry[];
+  names: Record<string, string>;
+}
+
+/** `GET /api/staff/players/<id>`. `not_found`: no account with that ID (only ever told to staff). */
+export type StaffPlayerResponse =
+  | { ok: true; player: StaffPlayerRecord }
+  | { ok: false; reason: "signed_out" | "forbidden" | "not_found" | "rate_limited" };
+
+/**
+ * `POST /api/staff/sanctions`. `alsoKick`: a game ban also removes the player from the ship they are aboard. A kick
+ * removes them from it; a site ban always does. `durationMs`: bans only, omitted or null for permanent. `roomId`: the
+ * game the violation happened in, if any.
+ */
+export interface StaffIssueSanctionRequest {
+  accountId: string;
+  kind: SanctionKind;
+  ruleCode: string;
+  reason?: string;
+  staffNote?: string;
+  durationMs?: number | null;
+  alsoKick?: boolean;
+  roomId?: string;
+}
+
+/** Why issuing was refused. `outranked`: the account ranks at or above the caller. `not_aboard`: a kick, with no ship to kick from. */
+export const ISSUE_REFUSALS = ["invalid", "outranked", "not_aboard", "self_sanction", "no_account", "invalid_rule", "invalid_sanction", "name_unavailable"] as const;
+
+/**
+ * `roomActionFailed`: the sanction is recorded, but the running ship didn't do its part (kick, rename); retry it with
+ * `POST /api/staff/sanctions/<id>/retry-room`.
+ */
+export type StaffIssueSanctionResponse =
+  | { ok: true; sanction: StaffSanction; roomActionFailed: boolean }
+  | { ok: false; reason: "signed_out" | "forbidden" | "rate_limited" | (typeof ISSUE_REFUSALS)[number] };
+
+/** `POST /api/staff/sanctions/<id>/revoke`. */
+export interface StaffRevokeSanctionRequest {
+  reason?: string;
+}
+
+export type StaffRevokeSanctionResponse =
+  | { ok: true }
+  | { ok: false; reason: "signed_out" | "forbidden" | "invalid" | "outranked" | "not_found" | "already_revoked" | "rate_limited" };
+
+/** `POST /api/staff/sanctions/<id>/retry-room`: runs the sanction's part on running ships again. Issues nothing new. */
+export type StaffRetryRoomResponse =
+  | { ok: true; roomActionFailed: boolean }
+  | { ok: false; reason: "signed_out" | "forbidden" | "outranked" | "not_found" | "revoked" | "ended" | "renamed" | "rate_limited" };
+
+// ---- The player's own standing and record over the site API (#659). Nothing here names a staff member.
+
+/** An active ban as the player sees it: the rule and reason it cites and when it ends (`until` null: permanent). */
+export interface StandingBan {
+  sanctionId: number;
+  until: number | null;
+  ruleCode: string;
+  reason: string | null;
+}
+
+/** A warning the player hasn't acknowledged yet (`POST /api/sanctions/:id/acknowledge`). */
+export interface PendingWarning {
+  sanctionId: number;
+  kind: SanctionKind;
+  ruleCode: string;
+  reason: string | null;
+  issuedAt: number;
+}
+
+/**
+ * The signed-in account's standing, on `GET /api/me`: an active site ban (read-only site, no playing), an active game
+ * ban (no boarding a new multiplayer ship, no setup voting), and the warnings to acknowledge before boarding or resuming
+ * a ship (oldest first).
+ */
+export interface AccountStanding {
+  siteBan: StandingBan | null;
+  gameBan: StandingBan | null;
+  pendingWarnings: PendingWarning[];
+}
+
+/** The player's own appeal: its message and status, never who resolved it or their note. */
+export interface PlayerAppeal {
+  id: number;
+  sanctionId: number;
+  message: string;
+  status: AppealStatus;
+  createdAt: number;
+  resolvedAt: number | null;
+}
+
+/** `GET /api/sanctions/mine`: the caller's own sanctions (newest first) and appeals. */
+export type MySanctionsResponse = { ok: true; sanctions: PlayerSanction[]; appeals: PlayerAppeal[] } | { ok: false; reason: "signed_out" };
+
+/** `POST /api/sanctions/:id/acknowledge`. `not_found`: not one of the caller's warnings, or already acknowledged or revoked. */
+export type AcknowledgeWarningResponse = { ok: true } | { ok: false; reason: "signed_out" | "not_found" };
+
+/** Why a site-banned account's request was refused (403): every mutating route outside the allowlist, and staff routes. */
+export interface SiteBannedResponse {
+  ok: false;
+  error: "site_banned";
+  reason: "site_banned";
+}
+
+/**
+ * The account's standing as the player sees it, from their own sanctions: computeStanding's bans with the rule and
+ * reason they cite, and every warning still to acknowledge.
+ */
+export function accountStanding(sanctions: readonly PlayerSanction[], now: number): AccountStanding {
+  const standing = computeStanding(
+    sanctions.map((s) => ({ id: s.id, kind: s.kind, issuedAt: s.issuedAt, expiresAt: s.expiresAt, acknowledgedAt: s.acknowledgedAt, revokedAt: s.revokedAt, roomId: null })),
+    now,
+  );
+  const ban = (active: ActiveBan | null): StandingBan | null => {
+    const s = active && sanctions.find((x) => x.id === active.sanctionId);
+    return s ? { sanctionId: s.id, until: s.expiresAt, ruleCode: s.ruleCode, reason: s.reason } : null;
+  };
+  const pendingWarnings = sanctions
+    .filter((s) => WARNING_KINDS.includes(s.kind) && s.revokedAt === null && s.acknowledgedAt === null)
+    .sort((a, b) => a.issuedAt - b.issuedAt || a.id - b.id)
+    .map((s) => ({ sanctionId: s.id, kind: s.kind, ruleCode: s.ruleCode, reason: s.reason, issuedAt: s.issuedAt }));
+  return { siteBan: ban(standing.siteBan), gameBan: ban(standing.gameBan), pendingWarnings };
+}
+
+/** Why the Matchmaker refuses an account (#659), sent as its error (or `voteRefused`) message. */
+export type StandingRefusal = "site_banned" | "game_banned" | "warning_unacknowledged";
+
+/**
+ * Whether the account's standing blocks boarding a new multiplayer ship, resuming the one it is aboard, or voting for
+ * the next ship's setup (sanctions.md, decision 2). A site ban blocks all three. A game ban blocks boarding and voting,
+ * not resuming. A warning to acknowledge blocks boarding and resuming, not voting. Single player is never blocked.
+ */
+export function standingRefusal(standing: AccountStanding, what: "board" | "resume" | "vote"): StandingRefusal | null {
+  if (standing.siteBan) return "site_banned";
+  if (what !== "resume" && standing.gameBan) return "game_banned";
+  if (what !== "vote" && standing.pendingWarnings.length > 0) return "warning_unacknowledged";
+  return null;
 }

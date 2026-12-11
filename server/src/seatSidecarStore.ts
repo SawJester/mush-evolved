@@ -1,0 +1,234 @@
+// Per-seat sidecar state stored in Durable Object storage outside the snapshot, the record, and `viewFor`:
+// chat read counts (#400), room log read state (#513), and private notes (#503, #591).
+// Keyed by seat (the mind), so everything follows a Transfer. Bot seats keep none.
+
+import type { Connection } from "partyserver";
+import {
+  chatReadFor,
+  cleanNotes,
+  logReadFor,
+  mergeChatRead,
+  mergeLogRead,
+  pruneChatRead,
+  type ChannelId,
+  type ChatRead,
+  type GameServerMessage,
+  type GameState,
+  type LogRead,
+  type LogReadMap,
+  type Note,
+  type PlayerId,
+  type PlayerState,
+} from "@mush2/shared";
+import { RateLimiter } from "./rateLimit.ts";
+
+/** Where a seat's chat read counts are kept (#400): Durable Object storage, outside the snapshot and the record. */
+const CHAT_READ_PREFIX = "chatRead:";
+const chatReadKey = (seat: PlayerId) => `${CHAT_READ_PREFIX}${seat}`;
+/** Where a seat's room log read state is kept (#513, logRead.ts): beside chat's, outside the snapshot and the record. */
+const LOG_READ_PREFIX = "logRead:";
+const logReadKey = (seat: PlayerId) => `${LOG_READ_PREFIX}${seat}`;
+/** Where a seat's private notes are kept (#503): the same storage, outside the snapshot, the record and every view. */
+const NOTES_PREFIX = "notes:";
+const notesKey = (seat: PlayerId) => `${NOTES_PREFIX}${seat}`;
+/** The one refusal for a `note` the rules of notes.ts don't allow (a gap, a 17th tab). */
+const NOTE_REFUSED = "note_refused";
+
+/** What the sidecar store reads and calls on its room. */
+export interface SeatSidecarHost {
+  game(): GameState | null;
+  bodyState(seat: PlayerId): PlayerState | undefined;
+  isBotSeat(seat: PlayerId): boolean;
+  allow(limiter: RateLimiter, seat: PlayerId): boolean;
+  send(connection: Connection, msg: GameServerMessage): void;
+  sendToSeat(seat: PlayerId, msg: GameServerMessage, except?: Connection): void;
+  storage(): Pick<DurableObjectStorage, "list" | "put">;
+}
+
+export class SeatSidecarStore {
+  /**
+   * Per seat, read updates: chat's counts (#400) and the room log's point (#513). The client sends each at most once
+   * every 5 s per tab, so this is room for a few tabs.
+   */
+  private readLimiter = new RateLimiter(12, 10_000);
+  /** Per seat, note writes (#503). The client saves a tab a second after typing stops, so this is room for a few tabs. */
+  private noteLimiter = new RateLimiter(20, 10_000);
+  /**
+   * Each seat's chat read counts (#400), all loaded in `onStart` and saved under `chatReadKey` as they rise. Keyed by
+   * seat (the mind), so they follow a Transfer. Not game state: never in the snapshot, the record or a view.
+   */
+  private chatRead = new Map<PlayerId, ChatRead>();
+  /**
+   * Each seat's room log read state (#513, logRead.ts), all loaded in `onStart` and saved under `logReadKey`. Keyed by
+   * seat, but each record names the body it counts for and starts over when that changes. Never in the snapshot, the
+   * record or a view.
+   */
+  private logRead = new Map<PlayerId, LogRead>();
+  /**
+   * Each seat's private notes (#503), all loaded in `onStart` and saved under `notesKey` on every write. Keyed by seat
+   * (the mind), so they follow a Transfer. Not game state: never in the snapshot, the record or a view.
+   */
+  private notes = new Map<PlayerId, Note[]>();
+  /**
+   * Each seat's note writes in progress (#591), so they apply one at a time in the order sent: pipelined new tabs
+   * never leave a gap. In memory only (lost on hibernation with nothing in flight), dropped once settled, and cleared
+   * when the seat or the room's storage goes, so a write still queued then never lands.
+   */
+  private noteQueues = new Map<PlayerId, { tail: Promise<void> }>();
+
+  constructor(private readonly host: SeatSidecarHost) {}
+
+  /** Loads every seat's chat read counts, room log read state, and private notes from DO storage on start. */
+  async load(): Promise<void> {
+    const storage = this.host.storage();
+    const [chatEntries, logEntries, noteEntries] = await Promise.all([
+      storage.list<ChatRead>({ prefix: CHAT_READ_PREFIX }),
+      storage.list<LogRead>({ prefix: LOG_READ_PREFIX }),
+      storage.list({ prefix: NOTES_PREFIX }),
+    ]);
+    for (const [key, read] of chatEntries) this.chatRead.set(key.slice(CHAT_READ_PREFIX.length), read);
+    for (const [key, read] of logEntries) this.logRead.set(key.slice(LOG_READ_PREFIX.length), read);
+    for (const [key, raw] of noteEntries) this.notes.set(key.slice(NOTES_PREFIX.length), cleanNotes(raw));
+  }
+
+  /** Sends a human seat's chat read counts, log unread state, and private notes to one connection after its view. */
+  sendOnConnect(conn: Connection, seat: PlayerId): void {
+    const game = this.host.game();
+    const body = this.host.bodyState(seat);
+    if (this.host.isBotSeat(seat)) return;
+    if (game && body) {
+      this.host.send(conn, { type: "chatRead", read: chatReadFor(game, body, this.chatRead.get(seat) ?? {}) });
+      const record = logReadFor(this.logRead.get(seat), game, body);
+      this.host.send(conn, { type: "logUnread", read: record.read });
+    }
+    this.host.send(conn, { type: "notes", notes: this.notes.get(seat) ?? [] });
+  }
+
+  /** Handles a client `chatRead` message (#400): silently ignored if rate-limited or from a bot seat. */
+  async handleChatRead(seat: PlayerId, incoming: ChatRead, except: Connection): Promise<void> {
+    if (this.host.allow(this.readLimiter, seat) && !this.host.isBotSeat(seat)) {
+      await this.raiseChatRead(seat, incoming, except);
+    }
+  }
+
+  /** Handles a client `logRead` message (#513): silently ignored if rate-limited or from a bot seat. */
+  async handleLogRead(seat: PlayerId, incoming: Readonly<LogReadMap>, except: Connection): Promise<void> {
+    if (this.host.allow(this.readLimiter, seat) && !this.host.isBotSeat(seat)) {
+      await this.raiseLogRead(seat, incoming, except);
+    }
+  }
+
+  /**
+   * Posting reads only your own message (#513): the count moves past it when everything before it was read, and
+   * older unread messages stay unread. Otherwise the poster's client keeps it in its local set until the count
+   * catches up.
+   */
+  async markPostedRead(seat: PlayerId, channel: ChannelId, seq: number): Promise<void> {
+    if (!this.host.isBotSeat(seat) && (this.chatRead.get(seat)?.[channel] ?? 0) >= seq) {
+      await this.raiseChatRead(seat, { [channel]: seq + 1 });
+    }
+  }
+
+  /**
+   * Raises a seat's read counts (#400) by `incoming` (`mergeChatRead`: only channels its body reads now, clamped, only
+   * up), dropping deleted channels (`pruneChatRead`). When any rose, they are saved and sent to the seat's connections,
+   * except `except` (the sender, which is never answered). Never to another seat. Synchronous up to the write, so the
+   * body can't change in between.
+   */
+  private async raiseChatRead(seat: PlayerId, incoming: ChatRead, except?: Connection): Promise<void> {
+    const game = this.host.game();
+    const body = this.host.bodyState(seat);
+    if (!game || !body) return;
+    const { read, raised } = mergeChatRead(game, body, pruneChatRead(game, this.chatRead.get(seat) ?? {}), incoming);
+    if (Object.keys(raised).length === 0) return;
+    this.chatRead.set(seat, read);
+    const msg: GameServerMessage = { type: "chatRead", read: chatReadFor(game, body, read) };
+    this.host.sendToSeat(seat, msg, except);
+    await this.host.storage().put(chatReadKey(seat), read);
+  }
+
+  /**
+   * Raises a seat's room log read counts for its current readable scopes (#513, `mergeLogRead`: clamped, only up).
+   * When any scope rose, it is saved and sent to the seat's other connections, never the sender's and never another seat.
+   */
+  private async raiseLogRead(seat: PlayerId, incoming: Readonly<LogReadMap>, except: Connection): Promise<void> {
+    const game = this.host.game();
+    const body = this.host.bodyState(seat);
+    if (!game || !body) return;
+    const current = logReadFor(this.logRead.get(seat), game, body);
+    const { record, raised } = mergeLogRead(game, body, current, incoming);
+    if (Object.keys(raised).length === 0) return;
+    this.logRead.set(seat, record);
+    const msg: GameServerMessage = { type: "logUnread", read: record.read };
+    this.host.sendToSeat(seat, msg, except);
+    await this.host.storage().put(logReadKey(seat), record);
+  }
+
+  /**
+   * Changes a seat's private notes (#503: `applyNoteEdit` sets a tab, `applyNoteDelete` removes one), saves them and
+   * sends them to the seat's other connections, never the sender's (it has them) and never another seat. Bot seats keep
+   * none. No moderation: only the writer ever sees them. Last write wins across a seat's devices. Returns an error
+   * code, or null when stored. One seat's writes run one at a time, in the order they arrived (#591).
+   */
+  writeNote(seat: PlayerId, change: (notes: readonly Note[]) => Note[] | null, from: Connection): Promise<string | null> {
+    if (this.host.isBotSeat(seat)) return Promise.resolve(NOTE_REFUSED);
+    let queue = this.noteQueues.get(seat);
+    if (!queue) this.noteQueues.set(seat, (queue = { tail: Promise.resolve() }));
+    const q = queue;
+    const result = q.tail.then(() => this.applyNote(seat, change, from, q));
+    // A failed write doesn't hold up the next one; the last to settle drops the queue.
+    const tail: Promise<void> = result.then(
+      () => this.dropNoteQueue(seat, q, tail),
+      () => this.dropNoteQueue(seat, q, tail),
+    );
+    q.tail = tail;
+    return result;
+  }
+
+  private dropNoteQueue(seat: PlayerId, q: { tail: Promise<void> }, tail: Promise<void>): void {
+    if (q.tail === tail && this.noteQueues.get(seat) === q) this.noteQueues.delete(seat);
+  }
+
+  /**
+   * One queued note write: saved first, then memory and the seat's other connections, so a failed put changes nothing
+   * (#591). `q` is the queue it was made in; once the seat or the room's storage is gone (`freeSeat`, `retire`,
+   * `reclaimStorage`), that queue is no longer the seat's and the write is dropped.
+   */
+  private async applyNote(seat: PlayerId, change: (notes: readonly Note[]) => Note[] | null, from: Connection, q: object): Promise<string | null> {
+    if (this.noteQueues.get(seat) !== q) return NOTE_REFUSED;
+    if (!this.host.allow(this.noteLimiter, seat)) return "slow_down";
+    const notes = change(this.notes.get(seat) ?? []);
+    if (!notes) return NOTE_REFUSED;
+    await this.host.storage().put(notesKey(seat), notes);
+    if (this.noteQueues.get(seat) !== q) return NOTE_REFUSED;
+    this.notes.set(seat, notes);
+    const msg: GameServerMessage = { type: "notes", notes };
+    this.host.sendToSeat(seat, msg, from);
+    return null;
+  }
+
+  /**
+   * Drops one seat's sidecar state in memory synchronously and returns its storage keys to delete.
+   * Called in `freeSeat` before any await so a takeover never sees the leaver's state.
+   */
+  freeSeat(seat: PlayerId): string[] {
+    this.chatRead.delete(seat);
+    this.logRead.delete(seat);
+    this.notes.delete(seat);
+    this.noteQueues.delete(seat);
+    return [chatReadKey(seat), logReadKey(seat), notesKey(seat)];
+  }
+
+  /** Drops queued note writes before `deleteAll()` so a write queued meanwhile can't put its key back (#591). */
+  dropNoteQueues(): void {
+    this.noteQueues.clear();
+  }
+
+  /** Clears all in-memory sidecar state when the room is retired or reclaimed. */
+  clear(): void {
+    this.chatRead.clear();
+    this.logRead.clear();
+    this.notes.clear();
+    this.noteQueues.clear();
+  }
+}

@@ -51,6 +51,7 @@ import { InventoryPanel } from "./InventoryPanel.tsx";
 import { InventoryToggle } from "./InventoryOverlay.tsx";
 import { measureBand } from "./RoomOverlay.tsx";
 import { gainHint, RelayDetails, withGain } from "./RelayDetails.tsx";
+import { useSharedBy } from "./trackers.ts";
 import { BiosTerminal } from "./BiosTerminal.tsx";
 import { CommsCenter } from "./CommsCenter.tsx";
 import { TerminalCollapsible } from "./TerminalCollapsible.tsx";
@@ -229,6 +230,20 @@ function useRoomInventorySpot(active: boolean): CSSProperties | undefined {
 }
 
 type ListProps = Omit<Props, "onClose"> & { terminal: EquipmentView };
+/** A list that is also a tracker (#674): with no terminal it is read-only, offering nothing (no tabs, buttons or checklists). */
+type ScreenProps = Omit<ListProps, "terminal"> & { terminal: EquipmentView | null };
+
+const noAction = () => {};
+
+/** The research lab's list as the Research tracker (#674): read-only, completed first, progress only where the view has it. */
+export function ResearchScreen({ view }: { view: PlayerView }) {
+  return <ResearchList terminal={null} view={view} onAction={noAction} />;
+}
+
+/** NERON's core's list as the NERON projects tracker (#674): every implemented project, read-only, completed first. */
+export function ProjectScreen({ view }: { view: PlayerView }) {
+  return <ProjectList terminal={null} view={view} onAction={noAction} />;
+}
 
 /** What a terminal shows inside its frame, by type (blank for the rest). Exported for the design kit. */
 export function TerminalBody({ terminal, view, onAction, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects }: ListProps) {
@@ -269,15 +284,16 @@ function SuperCalc({ terminal, view, onAction }: ListProps) {
  * that turns every Progress button into that research's spoil, showing 0% (client-only; it starts off each time the
  * terminal opens).
  */
-function ResearchList({ terminal, view, onAction }: ListProps) {
+function ResearchList({ terminal, view, onAction }: ScreenProps) {
   const { t } = useTranslation();
   const names = useNames();
   const [spoiling, setSpoiling] = useState(false);
-  const spoilFor = (id: string) => view.actions.find(({ action: a }) => a.type === "spoil_research" && a.equipment === terminal.id && a.research === id);
-  const canSpoil = view.actions.some(({ action: a }) => a.type === "spoil_research" && a.equipment === terminal.id);
+  const spoilFor = (id: string) => view.actions.find(({ action: a }) => a.type === "spoil_research" && a.equipment === terminal?.id && a.research === id);
+  const canSpoil = !!terminal && view.actions.some(({ action: a }) => a.type === "spoil_research" && a.equipment === terminal.id);
   const spoilOn = spoiling && canSpoil;
   return (
     <ProgressList
+      readOnly={!terminal}
       intro={
         <>
           <TerminalCollapsible heading={t("research.basics")}>
@@ -323,7 +339,7 @@ function ResearchList({ terminal, view, onAction }: ListProps) {
                   : names.item(need.item);
         return { items: researchNeedOrder(req).map((need, i) => ({ label: label(need), met: met[i] ?? false })) };
       }}
-      option={(id) => view.actions.find(({ action: a }) => a.type === "research" && a.equipment === terminal.id && a.research === id)}
+      option={(id) => (terminal ? view.actions.find(({ action: a }) => a.type === "research" && a.equipment === terminal.id && a.research === id) : undefined)}
       work={(id, option) => {
         // With the toggle on, Progress sends a Mush's own spoil, a sample sure to fail its assay, so 0% (docs/plans/archive/research-sabotage.md).
         // Off, the odds the sample survives its assay.
@@ -333,7 +349,7 @@ function ResearchList({ terminal, view, onAction }: ListProps) {
       }}
       more={(id) => {
         // Saboteur's Contaminate, beside Progress when the view offers it.
-        const option = view.actions.find(({ action: a }) => a.type === "contaminate" && a.equipment === terminal.id && a.research === id);
+        const option = terminal && view.actions.find(({ action: a }) => a.type === "contaminate" && a.equipment === terminal.id && a.research === id);
         return option ? [{ option, label: t("research.contaminate"), hint: gainHint(t, undefined, option.chance) }] : [];
       }}
       view={view}
@@ -342,14 +358,19 @@ function ResearchList({ terminal, view, onAction }: ListProps) {
   );
 }
 
-function ProjectList({ terminal, view, onAction, onShareProjects }: ListProps) {
+function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps) {
   const { t } = useTranslation();
   const names = useNames();
   const discarded = new Set(view.discardedProjects);
-  const ids = PROJECT_IDS.filter((id) => (view.projects[id] ?? 0) >= PROJECT_COMPLETE || id in view.relay.projects || discarded.has(id));
+  // The terminal lists what it knows of (done, offered, discarded); the tracker, away from it, every project, the ones
+  // not done reading "not complete" (as the tracker before #674).
+  // Away from the core, the tracker shows the latest share's percentages (#674) where the view has no live progress.
+  const sharedProgress = !terminal ? Object.fromEntries((view.sharedProjects?.cards ?? []).map((c) => [c.project, c.percent])) : {};
+  const sharedBy = useSharedBy(terminal ? null : view.sharedProjects, view);
+  const ids = !terminal ? PROJECT_IDS : PROJECT_IDS.filter((id) => (view.projects[id] ?? 0) >= PROJECT_COMPLETE || id in view.relay.projects || discarded.has(id));
   // Shown whenever a project is on offer, at the end of each tab (as Botany's share); disabled with the reason when you
   // can't share (no iTrackie).
-  const share = onShareProjects && Object.keys(view.relay.projects).length > 0 && (
+  const share = terminal && onShareProjects && Object.keys(view.relay.projects).length > 0 && (
     <div className="project-share-actions">
       {view.canShareProjects ? (
         // Posts straight to NERON chat (no form), so a double press keeps a stray click from posting.
@@ -370,10 +391,13 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ListProps) {
   );
   return (
     <ProgressList
+      readOnly={!terminal}
+      known={(id) => id in view.relay.projects || id in sharedProgress}
+      intro={sharedBy ? <p className="sub shared-by">{t("trackers.projectsSharedBy", { by: sharedBy })}</p> : undefined}
       footer={share}
       label={t("projects.title")}
       ids={ids}
-      progress={view.projects}
+      progress={{ ...sharedProgress, ...view.projects }}
       relay={view.relay.projects}
       complete={PROJECT_COMPLETE}
       cards={PROJECT_CARDS}
@@ -389,7 +413,7 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ListProps) {
         // Only the worker's own skills speed up their work (relay.ts), so yours are the ones checked.
         return skills.length ? { items: skills.map((skill) => ({ label: names.skill(skill), met: hasSkill(view.you, skill), skill })) } : null;
       }}
-      option={(id) => view.actions.find(({ action: a }) => a.type === "project" && a.equipment === terminal.id && a.project === id)}
+      option={(id) => (terminal ? view.actions.find(({ action: a }) => a.type === "project" && a.equipment === terminal.id && a.project === id) : undefined)}
       view={view}
       onAction={onAction}
     />
@@ -460,6 +484,37 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * The PILGRED terminal's repair screen as the PILGRED tracker (#674): the latest shared status (`view.sharedPilgred`),
+ * which may be a lie, never the live progress; who shared it and when, and their note. Read-only.
+ */
+export function SharedPilgredScreen({ view }: { view: PlayerView }) {
+  const { t } = useTranslation();
+  const shared = view.sharedPilgred;
+  const byLine = useSharedBy(shared, view);
+  if (!shared) return <p className="sub">{t("trackers.nothingShared")}</p>;
+  const percent = shared.percent;
+  return (
+    <div className="pilgred-repair" role="group" aria-label={t("pilgred.label")}>
+      <EntryTip name={t("pilgred.label")} desc={t("pilgred.desc")} trigger={<img className="research-card" src={PILGRED_CARD} alt={t("pilgred.label")} />} />
+      <div className="pilgred-controls">
+        <p className="sub shared-by">{byLine}</p>
+        <div className="research-progress">
+          <ProgressBar
+            label={t("pilgred.label")}
+            percent={percent}
+            complete={PILGRED_COMPLETE}
+            pending={undefined}
+            style={{ "--value": Math.min(1, percent / PILGRED_COMPLETE) } as CSSProperties}
+          />
+          <span>{t("research.percent", { percent })}</span>
+        </div>
+      </div>
+      {shared.text && <p className="shared-note">{shared.text}</p>}
     </div>
   );
 }
@@ -628,6 +683,13 @@ interface ProgressListProps {
   more?: (id: string) => { option: ActionOption; label: string; hint?: string | undefined }[];
   view: PlayerView;
   onAction: (action: Action) => void;
+  /**
+   * The tracker (#674): one list with no tabs, done first, then the rest, then the discarded; unimplemented entries left
+   * out. Rows offer nothing and show progress only where it is known (`known`), otherwise "not complete".
+   */
+  readOnly?: boolean;
+  /** Read-only: whether an entry's progress is known. Defaults to the view's relay having it (filled at the terminal). */
+  known?: (id: string) => boolean;
 }
 
 /**
@@ -744,7 +806,7 @@ const PROGRESS_TABS: readonly ProgressTab[] = ["active", "blocked", "done", "dis
  * Unimplemented tab holding the entries the rules don't implement, which then appear in no other tab; on the phone
  * layout they are hidden. Within a tab the order is the list's own. Empty tabs other than Active are left out.
  */
-function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, flavor, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, more, view, onAction }: ProgressListProps) {
+function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, flavor, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, more, view, onAction, readOnly = false, known }: ProgressListProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [tab, setTab] = useState<ProgressTab>("active");
@@ -763,6 +825,13 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
   const current = shown.includes(tab) ? tab : "active";
   const tabLabel = (key: ProgressTab) =>
     key === "discarded" ? (discardedLabel ?? "") : (key === "unimplemented" && unimplementedLabel) || t(`research.tabs.${key}`);
+  if (readOnly)
+    return (
+      <>
+        {intro && <div className="progress-intro">{intro}</div>}
+        {renderRows([...groups.done, ...open.filter((r) => r.percent < complete), ...groups.discarded], label)}
+      </>
+    );
   return (
     <Tabs.Root className="settings-tabs" value={current} onValueChange={(value) => setTab(value as ProgressTab)}>
       <Tabs.List className={unimplemented ? "settings-tab-list progress-tab-list unimplemented-tab-list" : "settings-tab-list progress-tab-list"} aria-label={label}>
@@ -775,16 +844,24 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
       {shown.map((key) => (
         <Tabs.Panel key={key} value={key}>
           {intro && <div className="progress-intro">{intro}</div>}
-          {groups[key].length === 0 ? (
-            <p>{t("research.none")}</p>
-          ) : (
-            <ul className="research-list" aria-label={tabLabel(key)}>
-              {groups[key].map(({ id, percent, option, discarded: gone }) => {
+          {groups[key].length === 0 ? <p>{t("research.none")}</p> : renderRows(groups[key], tabLabel(key))}
+          {footer}
+        </Tabs.Panel>
+      ))}
+    </Tabs.Root>
+  );
+
+  function renderRows(list: typeof rows, listLabel: string) {
+    return (
+            <ul className="research-list" aria-label={listLabel}>
+              {list.map(({ id, percent, option, discarded: gone }) => {
                 const card = cards[id.toLowerCase()];
                 // The Unimplemented tab mixes them all, so each row takes its look from its own state.
                 const kind = gone ? "discarded" : percent >= complete ? "done" : option ? "active" : "blocked";
                 const finished = kind === "done" || kind === "discarded";
-                const needed = !finished ? needs?.(id) : null;
+                // Away from the terminal the view has no progress for an entry not done (#674).
+                const unknown = readOnly && !finished && !(known ? known(id) : relay[id] !== undefined);
+                const needed = !finished && !readOnly ? needs?.(id) : null;
                 const extras = !finished ? (more?.(id) ?? []) : [];
                 const caption = describeFinished ? desc?.(id) : undefined;
                 const button = option && (work ? work(id, option) : { option, chance: option.chance });
@@ -795,7 +872,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                       <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} trigger={<strong />}>{name(id)}</EntryTip>
                     </div>
                     {/* The percent at the title row's right edge. */}
-                    {!finished && <span className="research-percent">{t("research.percent", { percent })}</span>}
+                    {!finished && !unknown && <span className="research-percent">{t("research.percent", { percent })}</span>}
                     <div className="research-body">
                       {finished ? (
                         caption ? (
@@ -803,6 +880,8 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                         ) : (
                           kind === "done" && <span>{t("research.done")}</span>
                         )
+                      ) : unknown ? (
+                        <span>{t("research.notDone")}</span>
                       ) : (
                         <div className="research-progress">
                           {/* Research: solid for verified progress, striped for pending samples not yet assayed (docs/plans/archive/research-sabotage.md). */}
@@ -860,10 +939,6 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                 );
               })}
             </ul>
-          )}
-          {footer}
-        </Tabs.Panel>
-      ))}
-    </Tabs.Root>
-  );
+    );
+  }
 }

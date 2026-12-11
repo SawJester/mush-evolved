@@ -8,7 +8,7 @@ import { useOverlayDismiss } from "./useOverlayDismiss.ts";
 
 /** Your ID card: the desktop's (SelfHud) or the phone's (PlayerSummary in .room-top-left). */
 const ID_CARD = ".self-hud-top, .room-top-left > .nameplate";
-/** What the panel stays above: the bottom row of buttons (the sack, the phone's ship button, the notes button). It covers
+/** What the panel stays above: the bottom row of buttons (the sack, the phone's ship button, the notes and trackers buttons). It covers
  * the minimap's card and the zoom buttons, and an expanded minimap draws over it (iso.css). */
 const BELOW = ".inventory-toggle, .notes-controls";
 /** The panel's distance from the room view's edges and from the cards it sits between, in px (0.5rem). */

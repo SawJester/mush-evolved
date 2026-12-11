@@ -1,5 +1,5 @@
 // Right panel: the iTrackie. Tabs for the current room's log, global chat, the
-// Threads tab (the feature threads, then the threads under global chat, Discord-style;
+// Threads tab (the feature threads, each planet's thread and the threads under global chat, Discord-style;
 // one open at a time, picked from its list), plus a collapsible for private channels, and Search (#618). Chat input stays
 // in the DOM regardless of renderer (CLAUDE.md).
 
@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { Tabs } from "@base-ui/react/tabs";
-import { ANNOUNCEMENTS_CHANNEL, blurredVision, ITRACKIE_ITEM, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type SharedReportId, type ThreadId, unreadCount } from "@mush2/shared";
+import { ANNOUNCEMENTS_CHANNEL, blurredVision, GRAVEYARD_CHANNEL, MUSH_CHANNEL, roomChannel, type ChannelId, type ChatLine, type ChatRead, type FeatureChannel, type PlayerView, type PrivateChannelId, type SharedPlanetId, type ThreadId, unreadCount } from "@mush2/shared";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { featureOf, mentionsByFeature, mentionsByTab, readAllInFeature, readAllOn, tabOf, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
@@ -18,7 +18,7 @@ import { useReplayHud } from "./replayHud.tsx";
 import { MentionsProvider } from "./mentionsContext.tsx";
 import { ChatSearchPanel } from "./ChatSearch.tsx";
 import { useAnnouncements } from "./useAnnouncements.ts";
-import { loadThreadsTab, openThreadItem, resolveThread, saveThreadsTab, type OpenItem } from "../threadsTab.ts";
+import { loadThreadsTab, openThreadItem, resolvePlanet, resolveThread, saveThreadsTab, type OpenItem } from "../threadsTab.ts";
 import { Hint, IconTab } from "./IconButton.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { RoomLog } from "./RoomLog.tsx";
@@ -29,13 +29,8 @@ import { Thread, type ThreadLinks } from "./Thread.tsx";
 import { NewThreadButton, Threads, threadNameFrom } from "./Threads.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { spokenText } from "../emotes/spoken.ts";
-import { SharedPlanets } from "./SharedPlanets.tsx";
-import { SharedPlantsCard } from "./SharedPlantsCard.tsx";
-import { SharedPilgredCard } from "./SharedPilgredCard.tsx";
-import { SharedReports } from "./SharedReports.tsx";
-import { ResearchTracker } from "./ResearchTracker.tsx";
-import { ProjectTracker } from "./ProjectTracker.tsx";
-import { RebelTracker } from "./RebelTracker.tsx";
+import { PlanetThread } from "./SharedPlanets.tsx";
+import { isTracked, useOpenTracker } from "./trackers.ts";
 import { ExpeditionReportDialog } from "./ExpeditionReportDialog.tsx";
 import { TAB_ICONS } from "../art/assets.ts";
 import type { Submitted } from "../reliableSubmit.ts";
@@ -102,9 +97,9 @@ export function ITrackie({
   onChat,
   onCreateThread,
   onToggle,
-  onShareReport,
   channels,
   roomLogRequest,
+  planetRequest = null,
   quiet = false,
 }: {
   /** Nothing new is read out (a replay: stepping through frames isn't news). */
@@ -112,13 +107,13 @@ export function ITrackie({
   view: PlayerView;
   /** Bumped each time the player acts; switches to the Room tab to show the result. */
   roomLogRequest: number;
+  /** A planet's thread to open (a card in the tracker panel asked for it, #675); a new `key` opens it again. */
+  planetRequest?: { id: SharedPlanetId; key: number } | null;
   onChat: (channel: ChannelId, text: string, as?: string) => void;
   /** Starts a thread under global chat, from global message `from` or on its own, with its first message when `text` isn't blank (#589). */
   onCreateThread: (name: string, from: number | undefined, text: string) => Submitted;
   /** Tick or untick a checkbox in one of your own messages (`line` is 0-based). */
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
-  /** Share one of your expedition reports in the Expeditions feature. Absent in a read-only view (a replay). */
-  onShareReport?: ((report: string, text: string) => Submitted) | undefined;
   /** Absent in a read-only view (a replay): no leaving, inviting or creating private channels. */
   channels?: ChannelHandlers | undefined;
 }) {
@@ -144,6 +139,16 @@ export function ITrackie({
   const feature = threadsReadable && open?.kind === "feature" ? open.feature : null;
   const setFeature = (f: FeatureChannel | null) => setOpen(f && { kind: "feature", feature: f });
   const shownThread = resolveThread(open, view.threads);
+  // A planet's thread (#675): Astrophysics has no thread of its own, each planet has one.
+  const shownPlanet = threadsReadable ? resolvePlanet(open, view.sharedPlanets) : undefined;
+  const planetList = view.sharedPlanets;
+  const setOpenPlanet = useCallback(
+    (id: SharedPlanetId) => {
+      const p = planetList.find((x) => x.id === id);
+      if (p) setOpen({ kind: "planet", id: p.id, name: p.name });
+    },
+    [planetList, setOpen],
+  );
   const threadList = view.threads;
   const setOpenThread = useCallback(
     (id: ThreadId | null) => {
@@ -187,7 +192,6 @@ export function ITrackie({
   const readSnap = useReadSnapshot();
   const tabLabel = (tab: TabId, name: string) =>
     unread[tab] ? t(tabMentions[tab] ? "itrackie.unreadTabMention" : "itrackie.unreadTab", { name, count: unread[tab] }) : name;
-  const carrying = view.inventory.some((i) => i.type === ITRACKIE_ITEM);
   // Private tab: the open channel (null for the list). One left or deleted while open falls back to the list.
   // An open channel shows its messages or its plan; the composer for a new plan can be open over either.
   const [openChannel, setOpenChannelState] = useState<PrivateChannelId | null>(null);
@@ -199,27 +203,19 @@ export function ITrackie({
   }, []);
   const shownChannel = view.privateChannels.find((c) => c.id === openChannel);
   const channelPlanShown = !!shownChannel && channelPane === "plan" && !!planFor(view, shownChannel.id);
-  // Astrophysics: the shared planet picked (null for the feature's general thread), and whether the list shows the
-  // entries no longer applicable (client-only, off by default). A hidden entry falls back to the general thread.
-  const [sharedPlanet, setSharedPlanet] = useState<SharedPlanetId | null>(null);
-  const [showStale, setShowStale] = useState(false);
-  // Expeditions: the shared report picked (null for the feature's general thread).
-  const [sharedReport, setSharedReport] = useState<SharedReportId | null>(null);
-  const shownSharedReport = view.sharedReports.find((e) => e.id === sharedReport)?.id ?? null;
-  // The expedition report open from the room log or the Expeditions feature, by id (`view.expeditions`).
+  // The expedition report open from the room log, by id (`view.expeditions`).
   const [report, setReport] = useState<string | null>(null);
-  const shownSharedPlanet = view.sharedPlanets.find((e) => e.id === sharedPlanet && (showStale || !e.stale))?.id ?? null;
   // What Mark all read clears (#400): on the Room tab, what its mode covers (#578): Room the room's log lines and room
   // chat, Mine your private lines from every room, Both all of those. Inside an open thread
-  // (#516), private channel or feature, only what is open: the thread or channel, the picked shared planet or report,
-  // else the feature with its shared entries. On a list, every channel on the tab.
+  // (#516), planet, private channel or feature, only what is open: the thread, planet or channel, else the feature. On a list, every channel on the tab.
+  const openThreadId = activeTab === "threads" ? (shownThread?.id ?? shownPlanet?.id) : undefined;
   const openRead: ChatRead | null =
-    activeTab === "threads" && shownThread
-      ? { [shownThread.id]: view.chatCounts[shownThread.id] ?? 0 }
+    openThreadId
+      ? { [openThreadId]: view.chatCounts[openThreadId] ?? 0 }
       : activeTab === "private" && shownChannel
         ? { [shownChannel.id]: view.chatCounts[shownChannel.id] ?? 0 }
         : activeTab === "threads" && feature
-          ? readAllInFeature(view, feature, (feature === "astrophysics" && shownSharedPlanet) || (feature === "expeditions" && shownSharedReport) || null)
+          ? readAllInFeature(view, feature, null)
           : null;
   const roomChips = unreadByChip(view, logRead);
   const markable = openRead
@@ -248,14 +244,8 @@ export function ITrackie({
     if (to === "threads") {
       const f = featureOf(c);
       if (f === null) setOpenThread(c as ThreadId);
-      else {
-        setFeature(f);
-        if (f === "astrophysics") {
-          setSharedPlanet(c === f ? null : (c as SharedPlanetId));
-          if (view.sharedPlanets.some((e) => e.id === c && e.stale)) setShowStale(true);
-        }
-        if (f === "expeditions") setSharedReport(c === f ? null : (c as SharedReportId));
-      }
+      else if (f === "astrophysics") setOpenPlanet(c as SharedPlanetId);
+      else setFeature(f);
     }
     if (to === "private") setOpenChannel(c as PrivateChannelId);
     setTab(to);
@@ -270,6 +260,14 @@ export function ITrackie({
     openedRequest.current = openRequest.key;
     openHitRef.current({ channel: openRequest.channel, seq: openRequest.seq }, false);
   }, [openRequest]);
+  // A planet card in the tracker panel asks for its thread (#675): opened once per request.
+  const openedPlanet = useRef<number | null>(null);
+  useEffect(() => {
+    if (!planetRequest || openedPlanet.current === planetRequest.key) return;
+    openedPlanet.current = planetRequest.key;
+    setOpenPlanet(planetRequest.id);
+    setTab("threads");
+  }, [planetRequest, setOpenPlanet]);
   const jump = useMemo<ChatJump>(() => ({ target: jumpTarget, done: (id) => setJumpTarget((cur) => (cur?.id === id ? null : cur)) }), [jumpTarget]);
   const threadLinks: ThreadLinks = {
     open: (id) => {
@@ -292,7 +290,7 @@ export function ITrackie({
       : activeTab === "announcements" || activeTab === "global" || activeTab === "mush" || activeTab === "graveyard"
         ? activeTab
         : activeTab === "threads"
-          ? (shownThread?.id ?? ((feature === "astrophysics" && shownSharedPlanet) || (feature === "expeditions" && shownSharedReport) || feature))
+          ? (shownThread?.id ?? shownPlanet?.id ?? feature)
           : null;
   useAnnouncements(view, reading, quiet);
 
@@ -301,7 +299,7 @@ export function ITrackie({
     <ChatDraftsContext.Provider value={drafts}>
     <ChatJumpContext.Provider value={jump}>
     <div className={blurredVision(view) ? "hud-card itrackie blurred-vision" : "hud-card itrackie"}>
-      <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} canShare={view.canShareReports} onShare={onShareReport} />
+      <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} />
       <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as ITrackieTab)}>
         <Tabs.List className="itrackie-tabs">
           <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} badgeAlert={roomAlert} />
@@ -327,12 +325,12 @@ export function ITrackie({
               the list beside it; an open channel's Invite and Leave follow. The Threads list has its + before the title. */}
           <div className="itrackie-title-row">
             {/* The Threads list's +, left of its title, starts a thread. */}
-            {activeTab === "threads" && !shownThread && !feature && <NewThreadButton view={view} composing={composing} onComposing={setComposing} onCancel={closeComposer} />}
+            {activeTab === "threads" && !shownThread && !shownPlanet && !feature && <NewThreadButton view={view} composing={composing} onComposing={setComposing} onCancel={closeComposer} />}
             <h2 className="itrackie-title">
-              {activeTab === "threads" && shownThread ? <RichText text={shownThread.name} /> : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : activeTab === "private" && shownChannel ? <RichText text={channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)} /> : t(TAB_TITLES[activeTab])}
+              {activeTab === "threads" && shownThread ? <RichText text={shownThread.name} /> : activeTab === "threads" && shownPlanet ? shownPlanet.name : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : activeTab === "private" && shownChannel ? <RichText text={channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)} /> : t(TAB_TITLES[activeTab])}
               {activeTab === "room" && ` – ${names.room(here)}`}
             </h2>
-            {activeTab === "threads" && (shownThread || feature) && (
+            {activeTab === "threads" && (shownThread || shownPlanet || feature) && (
               <Hint label={t("itrackie.threads.back")}>
                 <button type="button" className="thread-back" aria-label={t("itrackie.threads.back")} onClick={() => setOpen(null)}>
                   ←
@@ -368,7 +366,7 @@ export function ITrackie({
             )}
             {/* An open channel's Mark all read is in its ⋯ menu. */}
             {!(activeTab === "private" && shownChannel) && (activeTab === "room" ? (logStore || readStore) : readStore) && markable > 0 && (
-              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
+              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : activeTab === "threads" && shownPlanet ? shownPlanet.name : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
                 {t("itrackie.markRead")}
               </button>
             )}
@@ -392,9 +390,10 @@ export function ITrackie({
               view={view}
               active={activeTab === "threads"}
               open={shownThread?.id ?? null}
-              featureOpen={feature !== null}
+              featureOpen={feature !== null || shownPlanet !== undefined}
               onOpen={setOpenThread}
               onOpenFeature={setFeature}
+              onOpenPlanet={setOpenPlanet}
               featureUnread={featureUnread}
               featureMention={featureMentions}
               composing={composing}
@@ -408,22 +407,14 @@ export function ITrackie({
               onChat={onChat}
               onToggle={onToggle}
             />
-            {/* Only the open feature is mounted; drafts, composer height and Post as live in ChatDraftsContext (#535). */}
+            {/* Only the open feature or planet is mounted; drafts, composer height and Post as live in ChatDraftsContext (#535). */}
+            {shownPlanet && <PlanetThread key={shownPlanet.id} view={view} planet={shownPlanet} active={activeTab === "threads"} onChat={onChat} onToggle={onToggle} />}
             {feature !== null && (
               <FeatureView
                 key={feature}
                 feature={feature}
                 view={view}
                 active={activeTab === "threads"}
-                alive={alive}
-                carrying={carrying}
-                sharedPlanet={shownSharedPlanet}
-                onPickPlanet={setSharedPlanet}
-                showStale={showStale}
-                onShowStale={setShowStale}
-                sharedReport={shownSharedReport}
-                onPickReport={setSharedReport}
-                onRead={setReport}
                 onChat={onChat}
                 onToggle={onToggle}
               />
@@ -475,66 +466,25 @@ function FeatureView({
   feature,
   view,
   active,
-  alive,
-  carrying,
-  sharedPlanet,
-  onPickPlanet,
-  showStale,
-  onShowStale,
-  sharedReport,
-  onPickReport,
-  onRead,
   onChat,
   onToggle,
 }: {
   feature: FeatureChannel;
   view: PlayerView;
   active: boolean;
-  alive: boolean;
-  carrying: boolean;
-  sharedPlanet: SharedPlanetId | null;
-  onPickPlanet: (id: SharedPlanetId | null) => void;
-  showStale: boolean;
-  onShowStale: (show: boolean) => void;
-  sharedReport: SharedReportId | null;
-  onPickReport: (id: SharedReportId | null) => void;
-  onRead: (report: string) => void;
   onChat: (channel: ChannelId, text: string, as?: string) => void;
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
 }) {
   const { t } = useTranslation();
+  const openTracker = useOpenTracker();
   const name = t(`itrackie.features.${feature}`);
-  // Astrophysics lists the shared planets, each with its own thread, as its tracker (owner, 2026-10-31).
-  if (feature === "astrophysics") {
-    return (
-      <div className="feature">
-        <SharedPlanets view={view} active={active} picked={sharedPlanet} onPick={onPickPlanet} showStale={showStale} onShowStale={onShowStale} onChat={onChat} onToggle={onToggle} />
-      </div>
-    );
-  }
-  // Expeditions lists your reports and the shared ones, each with its own thread (owner, 2026-11-07, #356).
-  if (feature === "expeditions") {
-    return (
-      <div className="feature">
-        <SharedReports view={view} active={active} picked={sharedReport} onPick={onPickReport} onRead={onRead} onChat={onChat} onToggle={onToggle} />
-      </div>
-    );
-  }
   return (
     <div className="feature">
-      {feature === "botany" && view.sharedPlants ? (
-        <SharedPlantsCard shared={view.sharedPlants} view={view} />
-      ) : feature === "pilgred" && view.sharedPilgred ? (
-        <SharedPilgredCard shared={view.sharedPilgred} view={view} />
-      ) : !alive || (feature !== "research" && feature !== "neron" && feature !== "comms") ? null : !carrying ? (
-        // Every feature will get its own tracker; the ones without one yet show none (owner, 2026-11-22).
-        <p className="sub">{t("itrackie.needITrackieTrack")}</p>
-      ) : feature === "research" ? (
-        <ResearchTracker view={view} />
-      ) : feature === "comms" ? (
-        <RebelTracker view={view} />
-      ) : (
-        <ProjectTracker view={view} />
+      {/* The trackers live in the room view's tracker panel (#673); a feature with one opens it on its tab. */}
+      {openTracker && isTracked(feature) && (
+        <button type="button" className="feature-tracker-open" onClick={() => openTracker(feature)}>
+          {t("trackers.open")}
+        </button>
       )}
       <Thread
         view={view}

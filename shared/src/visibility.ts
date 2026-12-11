@@ -40,6 +40,7 @@ export const MARK_VISIBILITY = {
   young: PUBLIC,
   thirsty: PUBLIC,
   dried: PUBLIC,
+  noOxygen: PUBLIC,
   // `plantView`: the Botanist role (Skilful included, `isBotanistRole`).
   sick: [{ kind: "expertise", skill: "botanic" }],
   // `seesSpoil`: living Chefs.

@@ -31,7 +31,7 @@ import { songAt } from "./jukebox.ts";
 import { jellyCycle, leakOxygen } from "./breakage.ts";
 import { spoilFood } from "./spoilage.ts";
 import { newProjectDeck } from "./projects.ts";
-import { doorsOf } from "./doors.ts";
+import { breakStartDoors, doorsOf } from "./doors.ts";
 import { fireCycle, ignitePending, isGardenProtected, isOnFire } from "./fire.ts";
 import { rabiesBite } from "./rabiesBite.ts";
 import { alertsFor, alertsInRoom, brokenDoors, doorsDetected, doorTouches, fireReported } from "./reports.ts";
@@ -78,9 +78,8 @@ import { planetsOf } from "./planets.ts";
 import { canSharePlanets } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
 import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
-import { canShareProjects } from "./sharedProjects.ts";
+import { canShareProjects, sharedProjectsView } from "./sharedProjects.ts";
 import { announceFrom } from "./announcement.ts";
-import { canShareReports } from "./sharedReports.ts";
 import { arriveShip, orbitName, orbitPicture } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
 import { biosTerminalsHere, canWorkResearch, newBios } from "./bios.ts";
@@ -117,6 +116,7 @@ import type {
   ChannelId,
   ChatLine,
   ChatMessage,
+  ExpeditionReport,
   ExpeditionReportView,
   RoomId,
   Role,
@@ -230,10 +230,9 @@ export function createGame(
     nextPlanetId: 1,
     sharedPlanets: [],
     nextSharedPlanetId: 1,
-    sharedReports: [],
-    nextSharedReportId: 1,
     sharedPlants: null,
     sharedPilgred: null,
+    sharedProjects: null,
     announcement: null,
     expeditions: [],
     nextExpeditionId: 1,
@@ -279,6 +278,7 @@ export function createGame(
   for (const equipment of Object.values(state.equipment).flat()) {
     if (config.startBrokenEquipment.includes(equipment.type)) equipment.broken = true;
   }
+  breakStartDoors(state, streamFor(seed, "start-doors"));
   // Mush selection: the first rebel base calls now (owner, 2026-10-21); in pre-selection, `selectMush` does it.
   if (!preselection) {
     for (const p of state.players) if (p.role === "mush") p.convertedNotice = true; // their goal's pop-up, as `selectMush` gives
@@ -938,14 +938,36 @@ export function threadsView(state: Readonly<Pick<GameState, "threads">>): Player
   return state.threads.map(({ id, name, from, createdBy, cycle }) => ({ id, name, ...(from !== undefined && { from }), createdBy, cycle }));
 }
 
-/** Every shared report, as a view carries it (for readers of the Expeditions feature). Never `report`: which report an entry came from stays its members'. */
-export function sharedReportsView(state: Readonly<Pick<GameState, "sharedReports">>): PlayerView["sharedReports"] {
-  return state.sharedReports.map(({ id, text, by, day, cycleOfDay }) => ({ id, text, by, day, cycleOfDay }));
+/**
+ * An expedition report as `viewer` may read it: never who went by body, and cut at the line where the viewer got lost,
+ * if they did (owner, 2026-11-08, #357). No viewer (the replay's full view) reads it all.
+ */
+function reportView(report: Readonly<ExpeditionReport>, viewer: PlayerId | null): ExpeditionReportView {
+  const { members: _members, lostAt, ...rest } = report;
+  const cut = viewer === null ? undefined : lostAt?.[viewer];
+  return clone({ ...rest, events: cut === undefined ? rest.events : rest.events.slice(0, cut) });
 }
 
-/** Every shared planet, as a view carries it (for readers of the Astrophysics feature). Never `planet`: which planet an entry came from stays its finder's. */
-export function sharedPlanetsView(state: Readonly<Pick<GameState, "sharedPlanets">>): PlayerView["sharedPlanets"] {
-  return state.sharedPlanets.map(({ id, name, sectors, text, by, day, cycleOfDay, stale }) => ({ id, name, sectors: [...sectors], text, by, day, cycleOfDay, stale }));
+/**
+ * Every shared planet, as a view carries it (for readers of the Astrophysics feature), with its published expedition
+ * reports (owner, 2026-12-09, #676) as `viewer` may read them. Never `planet`: which planet an entry came from stays
+ * its finder's.
+ */
+export function sharedPlanetsView(state: Readonly<Pick<GameState, "sharedPlanets" | "expeditions">>, viewer: PlayerId | null): PlayerView["sharedPlanets"] {
+  return state.sharedPlanets.map(({ id, name, sectors, text, by, day, cycleOfDay, stale, reports }) => ({
+    id,
+    name,
+    sectors: [...sectors],
+    text,
+    by,
+    day,
+    cycleOfDay,
+    stale,
+    reports: reports.flatMap((r) => {
+      const report = state.expeditions.find((e) => e.id === r);
+      return report ? [reportView(report, viewer)] : [];
+    }),
+  }));
 }
 
 /**
@@ -1193,10 +1215,10 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     ...(hack && { radioHack: { target: hack.target.id, channels: hack.channels } }),
     plans: plansView(state, own),
     threads: channels.includes("global") ? threadsView(state) : [],
-    sharedPlanets: channels.includes("astrophysics") ? sharedPlanetsView(state) : [],
-    sharedReports: channels.includes("expeditions") ? sharedReportsView(state) : [],
+    sharedPlanets: channels.includes("astrophysics") ? sharedPlanetsView(state, you.id) : [],
     sharedPlants: channels.includes("botany") ? sharedPlantsView(state) : null,
     sharedPilgred: channels.includes("pilgred") ? sharedPilgredView(state) : null,
+    sharedProjects: channels.includes("neron") ? sharedProjectsView(state) : null,
     // Public (#393): everyone gets it, the dead and those without an iTrackie included.
     announcement: state.announcement && { ...state.announcement },
     channelLimit: channelLimit(state, you),
@@ -1259,13 +1281,10 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
       !blind && you.alive
         ? state.expeditions
             .filter((r) => r.members.includes(you.id))
-            .map(({ members: _members, lostAt, ...report }): ExpeditionReportView => {
-              const shared = state.sharedReports.find((s) => s.report === report.id)?.id;
+            .map((report): ExpeditionReportView => {
               // A member who got lost sees the report up to that line (owner, 2026-11-08, #357), and no more of it.
-              const cut = lostAt?.[you.id];
-              const events = cut === undefined ? report.events : report.events.slice(0, cut);
-              const away = state.expedition?.report === report.id && cut === undefined;
-              return { ...clone({ ...report, events }), ...(away && { away: true as const }), ...(shared && { shared }) };
+              const away = state.expedition?.report === report.id && report.lostAt?.[you.id] === undefined;
+              return { ...reportView(report, you.id), ...(away && { away: true as const }) };
             })
         : [],
     expedition: blind ? null : expeditionView(state, you, channels.includes("astrophysics")),
@@ -1275,7 +1294,6 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     // Your own planets only, and only the tags an analysis revealed (owner, 2026-10-19).
     maxPlanets: state.config.astro.maxPlanets,
     canSharePlanets: canSharePlanets(state, you),
-    canShareReports: canShareReports(state, you),
     canSharePlants: canSharePlants(state, you),
     canSharePilgred: canSharePilgred(state, you),
     canShareProjects: canShareProjects(state, you),

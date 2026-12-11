@@ -2,15 +2,15 @@
 // Sharing the offered NERON projects' progress in the NERON feature (owner, 2026-11-30): at a working NERON core, a
 // living player with an iTrackie posts the true progress of the projects on offer, in one press. Unlike Botany's and
 // PILGRED's shares, nothing is editable, there is no note, and nothing is pinned: it is a chat message carrying the
-// cards (`ChatMessage.projects`). Every offered project goes out, those at 0% included.
+// cards (`ChatMessage.projects`). The latest share is also kept (`sharedProjects`) for the NERON projects tracker (#674). Every offered project goes out, those at 0% included.
 // Like chat, this is not an Action.
 
 import { canWorkProject } from "./bios.ts";
 import { chatChannels, pushChat } from "./chat.ts";
 import { equipmentHere } from "./equipment.ts";
-import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
+import { cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { offeredProjects } from "./projectEffects.ts";
-import type { GameState, PlayerId, PlayerState, SharedProjectCard } from "./types.ts";
+import type { GameState, PlayerId, PlayerState, SharedProjectCard, SharedProjectsStatus } from "./types.ts";
 
 /** The cards a share would post now: every offered project's true progress, 0% included. */
 export function projectShareCards(state: Readonly<GameState>): SharedProjectCard[] {
@@ -33,6 +33,16 @@ export function shareProjects(state: GameState, playerId: PlayerId): ActionResul
   const p = findPlayer(state, playerId);
   if (!p || !canShareProjects(state, p)) return fail("projects_share_forbidden");
   const next = cloneState(state);
-  pushChat(next, "neron", { from: null, isBot: false, text: "", system: { key: "projectsShared", params: { name: p.character } }, projects: projectShareCards(next) });
+  const cards = projectShareCards(next);
+  // Kept as well, so the NERON projects tracker shows these percentages away from the core (#674).
+  next.sharedProjects = { cards: cards.map((c) => ({ ...c })), by: playerId, ...dayOf(next) };
+  pushChat(next, "neron", { from: null, isBot: false, text: "", system: { key: "projectsShared", params: { name: p.character } }, projects: cards });
   return { ok: true, state: next };
+}
+
+/** Copy of the latest NERON project share for a view, or null if none was made. */
+export function sharedProjectsView(state: Readonly<Pick<GameState, "sharedProjects">>): SharedProjectsStatus | null {
+  if (!state.sharedProjects) return null;
+  const { cards, by, day, cycleOfDay } = state.sharedProjects;
+  return { cards: cards.map((c) => ({ ...c })), by, day, cycleOfDay };
 }

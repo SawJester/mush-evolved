@@ -17,7 +17,6 @@ import { newFuelMemory, observeFuel } from "./bots/fuelShare.ts";
 import { newBedMemory, observeBedAsks } from "./bots/bedShare.ts";
 import { newItemMemory, observeItems } from "./bots/itemShare.ts";
 import { holdStartCycle, isHoldingJump, newJumpMemory } from "./bots/planetShare.ts";
-import { newReportMemory, observeReports } from "./bots/reportShare.ts";
 import { readSnapshot, BOT_MEMORY_VERSION, type BotMemorySnapshot } from "./bots/memoryStore.ts";
 import { buildPrompt, describeLogEntry, observeShrinks, parseReply, type BotMessage } from "./prompt.ts";
 import type { ModelGate } from "./model.ts";
@@ -171,7 +170,6 @@ export class GoalBot implements Bot {
       combustion: null,
       holdSince: null,
       jump: newJumpMemory(),
-      reports: newReportMemory(),
       heading: null,
       cancelHold: false,
       justJumped: false,
@@ -212,7 +210,6 @@ export class GoalBot implements Bot {
       combustion: m.combustion,
       holdSince: m.holdSince,
       jump: { ...m.jump },
-      reports: { explored: [...m.reports.explored].map(([k, v]) => [k, [...v]]), seen: [...m.reports.seen], shared: [...m.reports.shared] },
       heading: m.heading,
       cancelHold: m.cancelHold,
       justJumped: m.justJumped,
@@ -254,11 +251,6 @@ export class GoalBot implements Bot {
     m.combustion = s.combustion;
     m.holdSince = s.holdSince;
     Object.assign(m.jump, s.jump);
-    Object.assign(m.reports, {
-      explored: new Map(s.reports.explored.map(([k, v]) => [k, [...v]])),
-      seen: new Set(s.reports.seen),
-      shared: new Set(s.reports.shared),
-    });
     m.heading = s.heading;
     m.cancelHold = s.cancelHold;
     m.justJumped = s.justJumped;
@@ -319,13 +311,12 @@ export class GoalBot implements Bot {
       this.goal.onInterrupt?.(this.memory);
       this.end(false);
     }
-    // Expedition reports (reportShare.ts) and shared items (itemShare.ts): likewise, one message a turn.
-    const sharedReport = observeReports(view, this.memory, !fires.post && !tanks.post);
+    // Shared items (itemShare.ts): likewise, one message a turn.
     // A request for comfort (moraleShare.ts, #452), when the bot's own morale just dropped low.
     const askComfort = observeMorale(view, this.memory);
     // Expeditions over (expeditionShare.ts, owner 2026-11-19): a disabled Board or Take off seen in the bay, for the Commander.
-    const expeditionEnd = observeExpeditionEnd(view, this.memory, !fires.post && !tanks.post && !askComfort && !sharedReport);
-    const report = fires.post ?? tanks.post ?? askComfort ?? sharedReport ?? expeditionEnd ?? observeItems(view, this.memory);
+    const expeditionEnd = observeExpeditionEnd(view, this.memory, !fires.post && !tanks.post && !askComfort);
+    const report = fires.post ?? tanks.post ?? askComfort ?? expeditionEnd ?? observeItems(view, this.memory);
     if (report) {
       this.social = report;
       return null;

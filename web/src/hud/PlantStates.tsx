@@ -1,4 +1,4 @@
-// A planted hydropot's states (young, thirsty, dried, sick) as the original's plant icons, styled like a
+// A planted hydropot's states (young, thirsty, dried, sick, noOxygen) as the original's icons, styled like a
 // player's statuses, plus maturation time for alien fruit species when `view.fruitEffects` exposes it.
 
 import type { ItemView, PlayerView } from "@mush2/shared";
@@ -14,6 +14,7 @@ export function plantStateIds(plant: NonNullable<ItemView["plant"]>): PlantState
     ...(plant.age !== null ? (["young"] as const) : []),
     ...(plant.thirst === 1 ? (["thirsty"] as const) : plant.thirst === 2 ? (["dried"] as const) : []),
     ...(plant.sick ? (["sick"] as const) : []),
+    ...(plant.outsideGarden ? (["noOxygen"] as const) : []),
   ];
 }
 

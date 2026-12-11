@@ -83,7 +83,7 @@
     "alertsNone": "No fires or breakdowns reported",
     "info": {
       "oxygen": {
-        "gain": "<b>Gained:</b> ripe, healthy, watered plants each day, expeditions, and oxygen capsules put back in a tank.",
+        "gain": "<b>Gained:</b> ripe, healthy, watered plants in the Hydroponic Garden each day, expeditions, and oxygen capsules put back in a tank.",
         "loss": "<b>Lost:</b> burned every cycle, leaked by each broken oxygen tank, and taken out of a tank as capsules.",
         "zero": "<b>At 0:</b> a random crew member suffocates at every cycle change."
       },
@@ -268,6 +268,8 @@
     },
     "difficultyLabel": "Difficulty: {{level}}",
     "taken": "Taken",
+    "random": "Random",
+    "randomDescription": "The ship boards you as a crew member nobody has taken. You see who after boarding.",
     "characterSkills": "Skills",
     "closeCharacter": "Close crew member details",
     "board": "Board ship",
@@ -340,6 +342,13 @@
     "out": "Zoom out",
     "recenter": "Recenter on you"
   },
+  "trackers": {
+    "button": "Trackers",
+    "tabs": "Tracker tabs",
+    "open": "Open tracker",
+    "nothingShared": "Nothing shared yet.",
+    "projectsSharedBy": "Progress last shared: {{by}}"
+  },
   "notes": {
     "button": "Notes",
     "tabs": "Note tabs",
@@ -370,6 +379,7 @@
   },
   "crew": {
     "title": "Daedalus crew",
+    "unknown": "Unknown crew member",
     "label": "Crew: {{summary}}",
     "count": {
       "alive_one": "{{count}} alive",
@@ -507,7 +517,7 @@
     },
     "garden": {
       "name": "Gardening points",
-      "desc": "Gardening points give you free actions in the hydroponic garden."
+      "desc": "Gardening points give you free botany actions on any plant."
     },
     "core": {
       "name": "Nexus points",
@@ -1211,6 +1221,9 @@
     "join_cooldown_other": "You left a ship a moment ago. You can join another in {{count}} minutes.",
     "sign_in_required": "Sign in to join a multiplayer ship.",
     "already_aboard": "You're already aboard a ship. Resume to return to it.",
+    "site_banned": "Your account is banned from the site. You can't join or resume a ship.",
+    "game_banned": "Your account is banned from games. You can't join a new ship.",
+    "warning_unacknowledged": "Acknowledge your warning before you join or resume a ship.",
     "ship_unavailable": "Your ship can't be loaded right now. It's kept safe; try again later.",
     "nothing_to_acknowledge": "There is nothing to acknowledge.",
     "share_forbidden": "You need your iTrackie at an Astro terminal to share a planet.",
@@ -1318,6 +1331,58 @@
   "shipCard": {
     "triumph": "Triumph",
     "highlightCount": "{{label}} ×{{n}}"
+  },
+  "sanctions": {
+    "title": "Your sanctions",
+    "link": "See your sanctions",
+    "loading": "Loading your sanctions…",
+    "error": "Your sanctions couldn't be loaded.",
+    "retry": "Try again",
+    "signedOut": "Sign in to see your sanctions.",
+    "empty": "You have no sanctions.",
+    "kinds": {
+      "warning": "Warning",
+      "inactivity_warning": "Inactivity warning",
+      "name_reset": "Name reset",
+      "game_ban": "Game ban",
+      "site_ban": "Site ban",
+      "kick": "Removed from a game"
+    },
+    "rules": {
+      "people": "Conduct toward other players",
+      "fairness": "Fair play",
+      "pace": "Pace of the game"
+    },
+    "rule": "Rule: {{rule}}",
+    "reason": "Reason: {{reason}}",
+    "issued": "Date: {{time}}",
+    "status": {
+      "active": "In force until {{time}}",
+      "permanent": "Permanent",
+      "ended": "Ended {{time}}",
+      "revoked": "Lifted {{time}}",
+      "acknowledged": "Acknowledged {{time}}",
+      "unacknowledged": "Not acknowledged yet"
+    },
+    "resetName": "Your name was changed to {{name}}.",
+    "kicked": "You were removed from a game.",
+    "siteBan": {
+      "heading": "Your account is banned from the site.",
+      "body": "You can't join or resume a ship or change your name. You can still read the site and your sanctions."
+    },
+    "gameBan": {
+      "heading": "Your account is banned from multiplayer games.",
+      "body": "You can't join a new ship. You can still resume a ship you're aboard."
+    },
+    "until": "Until {{time}}.",
+    "permanentBan": "This ban is permanent.",
+    "gate": {
+      "heading": "Before you play",
+      "intro": "Acknowledge each warning below before you join or resume a ship.",
+      "acknowledge": "Acknowledge",
+      "failed": "That couldn't be saved. Try again."
+    },
+    "renameBanned": "Your account is banned from the site, so you can't change your name."
   },
   "games": {
     "title": "Finished games",
@@ -1581,12 +1646,9 @@
       "only": "Posting as {{name}} (hacked iTrackie). They won't see it."
     },
     "send": "Send",
-    "researchTracker": "Research tracker",
     "rebelTracker": "Rebel base tracker",
-    "projectTracker": "NERON projects tracker",
     "globalPlaceholder": "Message everyone…",
     "featurePlaceholder": "Message the {{name}} thread…",
-    "needITrackieTrack": "You need an iTrackie in your inventory to track anything.",
     "ago": {
       "lessThanMinute": "<1m",
       "minutes": "{{count}}m",
@@ -1605,7 +1667,13 @@
       "edit": "Hide preview",
       "previewEmpty": "Nothing to preview yet.",
       "grip": "Drag up to enlarge the message box",
-      "gripDown": "Drag down to enlarge the message box"
+      "gripDown": "Drag down to enlarge the message box",
+      "mentionList": "Mention suggestions",
+      "mentionEveryone": "Everyone",
+      "mentionDead": "Dead",
+      "mentionEntry": "{{name}} ({{username}})",
+      "mentionEntryDead": "{{name}} ({{username}}, dead)",
+      "mentionEntryEveryone": "Everyone ({{username}})"
     },
     "tabs": {
       "room": "Room log",
@@ -1642,7 +1710,6 @@
       "pilgred": "PILGRED repair",
       "neron": "NERON projects",
       "astrophysics": "Astrophysics",
-      "expeditions": "Expeditions",
       "dirtiness": "Dirtiness"
     },
     "messageMenu": {
@@ -1674,18 +1741,17 @@
       "firstPlaceholder": "First message (optional)…"
     },
     "sharedPlanets": {
-      "list": "Astrophysics threads",
+      "list": "Planets",
       "general": "General",
       "by": "{{name}}, day {{day}}, cycle {{cycle}}",
       "stale": "No longer applicable",
       "showStale": "Show planets no longer applicable",
-      "placeholder": "Discuss this planet…"
-    },
-    "sharedPlants": {
-      "title": "Hydroponics"
-    },
-    "sharedPilgred": {
-      "title": "Shared PILGRED progress"
+      "placeholder": "Discuss this planet…",
+      "notShared": "Not shared yet",
+      "open": "Open {{name}}",
+      "empty": "No planets yet. A planet appears here when it is shared from the Astro terminal or when the ship enters its orbit.",
+      "reports": "Expedition reports",
+      "report": "Expedition {{n}}: {{crew}}"
     },
     "pages": {
       "label": "Chat pages",
@@ -1706,12 +1772,6 @@
       "chip_other": "{{count}} unread",
       "chipMention_one": "{{count}} unread, includes mention",
       "chipMention_other": "{{count}} unread, includes mention"
-    },
-    "sharedReports": {
-      "mine": "Your expeditions",
-      "isShared": "Shared",
-      "list": "Expedition threads",
-      "placeholder": "Discuss this expedition…"
     },
     "search": {
       "label": "Search chat",
@@ -1794,7 +1854,7 @@
     "gastroenteritis_disease": "Gastroenteritis",
     "smallpox_disease": "Smallpox",
     "cat_allergy_disease": "Cat Allergy",
-    "rejuvenation_disease": "Rejuvenation",
+    "rejuvenation_disease": "Viscous Oozing",
     "acid_reflux_disease": "Acid Reflux",
     "mush_allergy_disease": "Mush Allergy",
     "tapeworm_disease": "Tapeworm",
@@ -2000,6 +2060,8 @@
     "sickDesc": "This plant is sick: it makes neither fruit nor oxygen until it is treated. Untreated, it dies when the count runs out.",
     "sickCyclesLeft_one": "Sick: dies in {{count}} cycle",
     "sickCyclesLeft_other": "Sick: dies in {{count}} cycles",
+    "noOxygen": "No oxygen",
+    "noOxygenDesc": "This plant must be in the Hydroponic Garden to produce oxygen.",
     "label": "Item attributes",
     "heavy": "Heavy",
     "customized": "Customized",
@@ -2491,8 +2553,9 @@
     "assaySpoiled_other": "{{research}} assay: {{count}} samples tested ({{tested}}), {{spoiled}} spoiled ({{spoiledBy}}).",
     "sampleCount": "{{name}} ×{{count}}",
     "contaminated": "{{name}} tampered with the {{research}} samples, which give off a faint wisp of smoke...",
-    "planetShared": "{{name}} shared a planet.",
-    "planetShareUpdated": "{{name}} updated a shared planet.",
+    "planetShared": "{{name}} shared this planet.",
+    "planetShareUpdated": "{{name}} updated this planet.",
+    "planetOrbited": "The ship entered this planet's orbit.",
     "channelRenamed": "{{name}} renamed the channel to {{channelName}}.",
     "channelNameCleared": "{{name}} cleared the channel name.",
     "channelJoined": "{{name}} joined the discussion.",
@@ -2557,8 +2620,6 @@
     "itemRepairFailed": "Despite your tenacity, your attempts to repair the {{item}} remain fruitless.",
     "fireExtinguished": "{{name}} put out the fire!",
     "extinguishFailed": "You failed to put out the fire.",
-    "reportShared": "{{name}} shared the report of the expedition to {{planet}}.",
-    "reportShareAppended": "{{name}} added to the shared report of the expedition to {{planet}}.",
     "missionIssued": "You gave {{target}} an order.",
     "missionReceived": "The Commander gave you a mission: +{{amount}} :ap:.",
     "lunchboxOpened": "You took a Standard Ration out of the lunchbox.",
@@ -3632,13 +3693,6 @@
       "heading": "Lost on {{planet}}",
       "text": "You lost the crew. An expedition to this planet may find you; if the Daedalus leaves it, you die here."
     },
-    "share": "Share the report",
-    "shareAgain": "Add to the shared report",
-    "shareHint": "This text goes to the Expeditions feature for the whole crew. Change it as you like.",
-    "shareAgainHint": "This report is already shared: this text is added to its thread. Change it as you like.",
-    "shareLabel": "Text to share",
-    "sharePost": "Share",
-    "shared": "Shared in the Expeditions feature.",
     "hpLost": "−{{hp}} HP",
     "timeline": {
       "label": "Expedition timeline",
@@ -4170,6 +4224,7 @@
     "sections": {
       "roster": "Staff",
       "ships": "Running ships",
+      "players": "Players",
       "audit": "Audit log"
     },
     "loading": "Loading staff…",
@@ -4265,6 +4320,107 @@
       "already_voted": "You've already voted on this.",
       "rate_limited": "Too many requests. Wait a moment and try again.",
       "network": "The server couldn't be reached. Try again."
+    },
+    "players": {
+      "searchLabel": "Name or account ID",
+      "searchHint": "Finds the exact account ID, or names that start with the text, including past names.",
+      "search": "Search",
+      "searching": "Searching…",
+      "noMatches": "No players found.",
+      "resultsLabel": "Players found",
+      "formerly": "Formerly {{name}}",
+      "loading": "Loading the player's record…",
+      "backToSearch": "Back to the player search",
+      "operator": "the operator",
+      "accountId": "Account ID: {{id}}",
+      "created": "Account created {{time}}",
+      "notAboard": "Not aboard a ship.",
+      "aboard": "Aboard ship {{roomId}}.",
+      "nameHistory": "Name history",
+      "renamed": "{{oldName}} → {{newName}}, {{time}}",
+      "standingTitle": "Standing",
+      "standingOk": "No ban or unacknowledged warning.",
+      "siteBanPermanent": "Banned from the site permanently.",
+      "siteBanUntil": "Banned from the site until {{time}}.",
+      "gameBanPermanent": "Banned from multiplayer games permanently.",
+      "gameBanUntil": "Banned from multiplayer games until {{time}}.",
+      "warningPending": "Has a warning not acknowledged yet.",
+      "suggestWarning": "Suggested next step: a warning.",
+      "suggestPermanentBan": "Suggested next step: a permanent game ban.",
+      "suggestBan_one": "Suggested next step: a game ban for {{count}} day.",
+      "suggestBan_other": "Suggested next step: a game ban for {{count}} days.",
+      "inactivityCounts_one": "Inactivity warnings in {{count}} game. Past {{free}} games, each one counts as a violation.",
+      "inactivityCounts_other": "Inactivity warnings in {{count}} games. Past {{free}} games, each one counts as a violation.",
+      "issueTitle": "Issue a sanction",
+      "kind": "Sanction",
+      "rule": "Rule",
+      "permanent": "Permanent",
+      "days": "Length in days",
+      "alsoKick": "Also remove from the ship they are aboard",
+      "alsoKickNoShip": "The player isn't aboard a ship, so nobody will be removed.",
+      "siteBanKicks": "A site ban always removes the player from the ship they are aboard.",
+      "kickNoShip": "The player isn't aboard a ship, so there is nothing to remove them from.",
+      "nameResetHint": "The player's name is changed to a random one.",
+      "gameOptional": "Game ID where it happened (optional)",
+      "reasonForPlayer": "Reason shown to the player (optional)",
+      "staffNoteLabel": "Staff note, never shown to the player (optional)",
+      "issue": "Issue",
+      "issued": "The sanction was issued.",
+      "roomActionFailed": "The sanction was recorded, but the running ship couldn't be updated. Try again.",
+      "retryRoom": "Update the running ship again",
+      "retried": "The running ship was updated.",
+      "sanctionsTitle": "Sanctions",
+      "noSanctions": "No sanctions.",
+      "issuedBy": "Issued {{time}} by {{name}}",
+      "liftedBy": "Lifted {{time}} by {{name}}",
+      "liftedOnAppeal": "Lifted {{time}} after an appeal",
+      "forgiven": "Forgiven, no longer counted",
+      "lifted": "Lifted",
+      "staffNote": "Staff note: {{note}}",
+      "inGame": "Game: {{roomId}}",
+      "kickedFrom": "Removed from game {{roomId}}",
+      "resetTo": "Name changed to {{name}}",
+      "revokeReasonLine": "Reason for lifting: {{reason}}",
+      "revoke": "Lift",
+      "revoked": "The sanction was lifted.",
+      "reportsTitle": "Reports against this player",
+      "noReports": "No reports.",
+      "reportOpen": "Open",
+      "reportClosed": "Closed",
+      "reportedBy": "Reported {{time}} by {{name}}",
+      "appealsTitle": "Appeals",
+      "noAppeals": "No appeals.",
+      "appealOf": "Appeal of sanction {{id}}",
+      "appealed": "Sent {{time}}",
+      "appealStatus": {
+        "open": "Open",
+        "accepted": "Accepted",
+        "rejected": "Rejected",
+        "closed": "Closed"
+      },
+      "resolvedBy": "Resolved {{time}} by {{name}}",
+      "note": "Note: {{note}}",
+      "disqualificationsTitle": "Disqualifications",
+      "reversedBy": "Reversed {{time}} by {{name}}",
+      "errors": {
+        "signed_out": "Sign in first.",
+        "forbidden": "You can't do that.",
+        "invalid": "Check the fields and try again.",
+        "not_found": "That player or sanction wasn't found.",
+        "outranked": "You can only act on players of a lower rank than yours.",
+        "not_aboard": "The player isn't aboard a ship.",
+        "self_sanction": "You can't sanction yourself.",
+        "no_account": "That account no longer exists.",
+        "invalid_rule": "Pick a rule.",
+        "invalid_sanction": "That sanction isn't valid. Check the fields and try again.",
+        "name_unavailable": "No free name was found for the reset. Try again.",
+        "already_revoked": "That sanction was already lifted.",
+        "revoked": "That sanction was lifted, so there is nothing to retry.",
+        "ended": "That ban has ended, so there is nothing to retry.",
+        "renamed": "The player has picked a new name since the reset, so there is nothing to retry.",
+        "rate_limited": "Too many requests. Wait a moment and try again.",
+        "network": "The server couldn't be reached. Try again."
+      }
     }
   },
   "report": {

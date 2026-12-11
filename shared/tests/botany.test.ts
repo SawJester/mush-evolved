@@ -55,6 +55,10 @@ describe("botany: the decided numbers and the start", () => {
     expect(s.chat.some((m) => m.system?.key === "equipmentBroken")).toBe(false);
   });
 
+  it("uses the decided AP costs (water 1, treat 1, sow 2)", () => {
+    expect([cfg.water.cost.ap, cfg.treat.cost.ap, cfg.sow.cost.ap]).toEqual([1, 1, 2]);
+  });
+
   it("a banana gives +1 AP, satiety, morale and HP when eaten", () => {
     const s = ship();
     const p = player(s, "p0");
@@ -129,18 +133,49 @@ describe("botany: the day change", () => {
     expect(bananas(nextCycle(s))).toEqual([]);
   });
 
-  it("plants grow and produce outside the garden, and a carried plant's banana goes to its carrier", () => {
+  it("plants grow and produce outside the garden without adding oxygen, and a carried plant's banana goes to its carrier", () => {
     const s = lastCycleOfDay(ship());
     const [a, b] = planted(s);
     a!.at = { kind: "room", id: "REFECTORY" };
     b!.at = { kind: "player", id: "p0" };
     player(s, "p0").room = "LABORATORY";
+    const beforeO2 = s.ship.oxygen;
     const next = nextCycle(s);
+    expect(next.ship.oxygen).toBe(beforeO2 - s.config.ship.oxygen.perCycle);
     expect(bananas(next).map((i) => i.at)).toEqual([
       { kind: "room", id: "REFECTORY" },
       { kind: "player", id: "p0" },
     ]);
     expect(next.log.find((e) => e.key === "plantProduced" && e.room === "LABORATORY")).toBeDefined();
+  });
+
+  it("adds +1 oxygen only for producing plants in the garden (floor or carried there), while outside plants still bear fruit", () => {
+    const s = lastCycleOfDay(ship());
+    const [inGardenPot, labPot] = planted(s);
+    labPot!.at = { kind: "room", id: "LABORATORY" };
+    const beforeO2 = s.ship.oxygen;
+    const next = nextCycle(s);
+    expect(next.ship.oxygen).toBe(beforeO2 - s.config.ship.oxygen.perCycle + cfg.oxygenPerPlant);
+    expect(bananas(next).map((i) => i.at)).toEqual([
+      { kind: "room", id: GARDEN },
+      { kind: "room", id: "LABORATORY" },
+    ]);
+
+    // Carried pot in the garden produces oxygen; carried pot in the lab does not.
+    const carried = lastCycleOfDay(ship());
+    const [a, b] = planted(carried);
+    a!.at = { kind: "player", id: "p0" };
+    b!.at = { kind: "player", id: "p1" };
+    player(carried, "p0").room = GARDEN;
+    player(carried, "p1").room = "LABORATORY";
+    const carriedO2 = carried.ship.oxygen;
+    const afterCarried = nextCycle(carried);
+    expect(afterCarried.ship.oxygen).toBe(carriedO2 - carried.config.ship.oxygen.perCycle + cfg.oxygenPerPlant);
+    expect(bananas(afterCarried).map((i) => i.at)).toEqual([
+      { kind: "player", id: "p0" },
+      { kind: "player", id: "p1" },
+    ]);
+    expect(inGardenPot).toBeDefined();
   });
 
   it("a carrier with a full inventory finds the banana on the floor of their room", () => {
@@ -307,6 +342,30 @@ describe("botany: treat and hidden sickness", () => {
     sick!.at = { kind: "player", id: "p2" };
     expect(viewFor(s, "p2").inventory.find((i) => i.id === sick!.id)!.plant!.sick).toBe(true);
   });
+  it("marks plants outside the garden with outsideGarden equally for every seat, and never on garden plants", () => {
+    const s = ship({}, true);
+    player(s, "p1").skills.push("botanic");
+    const [adultPot, youngPot] = planted(s);
+    youngPot!.plant = adult({ age: 0 });
+    // In the garden (floor and carried): outsideGarden is absent for all seats.
+    adultPot!.at = { kind: "player", id: "p0" };
+    for (const viewer of ["p0", "p1", "p2"]) {
+      const v = viewFor(s, viewer);
+      const roomYoung = v.roomItems.find((i) => i.id === youngPot!.id)!.plant!;
+      expect(roomYoung.outsideGarden).toBeUndefined();
+    }
+    expect(viewFor(s, "p0").inventory.find((i) => i.id === adultPot!.id)!.plant!.outsideGarden).toBeUndefined();
+
+    // Outside the garden (floor young plant and carried adult plant): outsideGarden is true for every seat.
+    for (const p of s.players) p.room = "LABORATORY";
+    youngPot!.at = { kind: "room", id: "LABORATORY" };
+    for (const viewer of ["p0", "p1", "p2"]) {
+      const v = viewFor(s, viewer);
+      const roomYoung = v.roomItems.find((i) => i.id === youngPot!.id)!.plant!;
+      expect(roomYoung.outsideGarden).toBe(true);
+    }
+    expect(viewFor(s, "p0").inventory.find((i) => i.id === adultPot!.id)!.plant!.outsideGarden).toBe(true);
+  });
 });
 
 describe("botany: sow", () => {
@@ -359,21 +418,49 @@ describe("botany: garden points", () => {
     expect(player(s, "p1").resources.garden).toBe(0);
   });
 
-  it("pay for a botany action on a plant in the garden, and only there", () => {
-    const s = ship();
+  it("pay for water, treat, sow and graft on a plant anywhere (in or outside the garden, floor or carried)", () => {
+    // Water and treat on a lab floor plant, sow in the lab, and graft on a carried lab plant.
+    const s = ship({ dirtyChance: 0 });
     const p = player(s, "p0");
-    p.resources.garden = 1;
-    const pot: ItemState = planted(s)[0]!;
-    pot.plant!.thirst = 1;
-    expect(option(s, "p0", { type: "water", item: pot.id })!.cost).toEqual({ ap: 0, mp: 0, paidBy: "garden" });
-    const next = mustApply(s, "p0", { type: "water", item: pot.id });
-    expect([player(next, "p0").resources.garden, player(next, "p0").ap]).toEqual([0, p.ap]);
-
-    pot.at = { kind: "room", id: "LABORATORY" };
+    p.skills.push("botanic");
     p.room = "LABORATORY";
-    expect(costOf(s, "p0", { type: "water", item: pot.id })).toEqual({ ap: cfg.water.cost.ap, mp: 0 });
-    const away = mustApply(s, "p0", { type: "water", item: pot.id });
-    expect(player(away, "p0").resources.garden).toBe(1);
+    p.resources.garden = 4;
+
+    const pot: ItemState = planted(s)[0]!;
+    pot.at = { kind: "room", id: "LABORATORY" };
+    pot.plant = adult({ thirst: 1, sick: true });
+
+    // Water outside the garden
+    expect(option(s, "p0", { type: "water", item: pot.id })!.cost).toEqual({ ap: 0, mp: 0, paidBy: "garden" });
+    const watered = mustApply(s, "p0", { type: "water", item: pot.id });
+    expect([player(watered, "p0").resources.garden, player(watered, "p0").ap]).toEqual([3, p.ap]);
+
+    // Treat outside the garden
+    expect(option(watered, "p0", { type: "treat", item: pot.id })!.cost).toEqual({ ap: 0, mp: 0, paidBy: "garden" });
+    const treated = mustApply(watered, "p0", { type: "treat", item: pot.id });
+    expect([player(treated, "p0").resources.garden, player(treated, "p0").ap]).toEqual([2, p.ap]);
+
+    // Sow outside the garden
+    const empty = emptyPot(treated);
+    empty.at = { kind: "room", id: "LABORATORY" };
+    const banana = giveBanana(treated);
+    expect(option(treated, "p0", { type: "sow", item: banana })!.cost).toEqual({ ap: 0, mp: 0, paidBy: "garden" });
+    const sown = mustApply(treated, "p0", { type: "sow", item: banana });
+    expect([player(sown, "p0").resources.garden, player(sown, "p0").ap]).toEqual([1, p.ap]);
+
+    // Graft on a carried alien plant outside the garden
+    const alienPot = item(sown, pot.id);
+    alienPot.at = { kind: "player", id: "p0" };
+    alienPot.plant = { species: "fruit05", age: null, thirst: 0, sick: false };
+    const alienFruit = `item-${sown.nextItemId++}`;
+    sown.items.push({ id: alienFruit, type: "fruit01", at: { kind: "player", id: "p0" } });
+    expect(costOf(sown, "p0", { type: "graft", item: alienPot.id })).toEqual({ ap: 0, mp: 0, paidBy: "garden" });
+    const grafted = mustApply(sown, "p0", { type: "graft", item: alienPot.id, fruit: alienFruit });
+    expect([player(grafted, "p0").resources.garden, player(grafted, "p0").ap]).toEqual([0, p.ap]);
+
+    // Without a garden point, Treat costs 1 AP.
+    item(grafted, alienPot.id).plant!.sick = true;
+    expect(costOf(grafted, "p0", { type: "treat", item: alienPot.id })).toEqual({ ap: 1, mp: 0 });
   });
 });
 

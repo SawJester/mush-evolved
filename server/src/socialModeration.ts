@@ -88,15 +88,15 @@ export function moderateSocial(msg: SocialMessage, by: PlayerId): ModeratedSocia
     const changed = name.text !== msg.name || text.text !== rawText;
     return { ok: true, input: { ...rest, by, name: name.text, text: text.text }, raw: changed ? `${msg.name}\n---\n${rawText}` : undefined };
   }
-  if (msg.type !== "chat" && msg.type !== "announce" && msg.type !== "createChannel" && msg.type !== "sharePlanet" && msg.type !== "shareReport") {
+  if (msg.type !== "chat" && msg.type !== "announce" && msg.type !== "createChannel" && msg.type !== "sharePlanet") {
     return { ok: true, input: { ...msg, by } };
   }
   // A general announcement (#393) takes chat's limits and moderation.
   const raw = msg.type === "createChannel" ? (msg.name ?? "") : msg.text;
   // A private channel may be created without a name (it shows its day and cycle instead).
   if (msg.type === "createChannel" && !raw.trim()) return { ok: true, input: { ...msg, by, name: "" } };
-  // A shared planet's text is longer than a chat message (owner, 2026-10-31); a shared report's takes the same limits.
-  const sharing = msg.type === "sharePlanet" || msg.type === "shareReport";
+  // A shared planet's text is longer than a chat message (owner, 2026-10-31).
+  const sharing = msg.type === "sharePlanet";
   // Allowlisted links survive in text (#592), never in a channel or thread name.
   const keepSafeLinks = msg.type !== "createChannel";
   const mod = sharing

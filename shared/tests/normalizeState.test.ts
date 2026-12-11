@@ -127,9 +127,7 @@ function handFilled() {
     ],
   });
   game.planets[a.id] = [{ id: "pl-1", name: "Zed", direction: game.navigation.heading, distance: 3, sectors: [{ tag: "FOREST" as never, known: true, explored: true }] }];
-  game.sharedPlanets.push({ id: "sp-1", name: "Pila", sectors: ["OXYGEN", null], text: "nice", by: a.id, day: 1, cycleOfDay: 3, stale: true, planet: "pl-1" });
-  game.sharedReports.push({ id: "sr-1", text: "we won", by: a.id, day: 1, cycleOfDay: 4, report: "ex-1" });
-  game.nextSharedReportId = 2;
+  game.sharedPlanets.push({ id: "sp-1", name: "Pila", sectors: ["OXYGEN", null], text: "nice", by: a.id, day: 1, cycleOfDay: 3, stale: true, planet: "pl-1", reports: ["ex-1"] });
   game.sharedPlants = { plants: [{ species: "fruit_banana", effects: "+1 AP", thirst: 1, sickCycles: 2, young: false }], text: "water me", by: a.id, day: 1, cycleOfDay: 4 };
   game.trapSetBy = { LABORATORY: a.mind };
   game.fireBy = { LABORATORY: a.mind };
@@ -642,6 +640,39 @@ describe("upgrade", () => {
     upgrade({ game: raw, overrides }, 123);
     const g = normalizeGame(raw, overrides);
     expect(g.players[0]!.coupPending).toBe("commander");
+  });
+
+  it("upgradeTo125 drops the Expeditions feature, its entries and their messages, and lists ended reports under their planet (#676)", () => {
+    const { game, overrides } = fresh();
+    const raw = stored(game);
+    const p0 = raw.players[0].id;
+    raw.sharedReports = [{ id: "sr-1", text: "we won", by: p0, day: 1, cycleOfDay: 4, report: "ex-1" }];
+    raw.nextSharedReportId = 2;
+    const msg = (id: number, channel: string) => ({ id, channel, seq: 0, from: p0, isBot: false, text: "hi", cycle: 1 });
+    raw.chat.push(msg(900, "expeditions"), msg(901, "sr-1"), msg(902, "global"));
+    raw.chatSeq = { expeditions: 1, "sr-1": 1, global: 1 };
+    const mark = { from: p0, tasks: [0], checked: [0] };
+    raw.chatMarks = { "sr-1:0": mark, "global:0": mark };
+    raw.players[0].chatMentions = { "sr-1": [0], global: [0] };
+    raw.players[0].unheard = { expeditions: [[0, 1]] };
+    raw.expeditions = [
+      { id: "ex-1", members: [p0], crew: [raw.players[0].character], planet: "Pila", events: [] },
+      { id: "ex-2", members: [p0], crew: [raw.players[0].character], planet: "Zed", events: [] },
+      { id: "ex-3", members: [p0], crew: [raw.players[0].character], planet: "Pila", events: [] },
+    ];
+    raw.sharedPlanets = [{ id: "sp-1", planet: "pl-1", name: "Pila", sectors: [null], text: "", by: null, day: 1, cycleOfDay: 1, stale: false }];
+    // ex-3 is still away: not published yet.
+    raw.expedition = { report: "ex-3", planet: "pl-1", sectors: [], nextAt: 0, carried: {}, sabotaged: false, sabotageNext: false, diverted: false, hp: {}, ship: null, found: { oxygen: 0, fuel: 0 } };
+    upgrade({ game: raw, overrides }, 124);
+    const g = normalizeGame(raw, overrides);
+    expect(g).not.toHaveProperty("sharedReports");
+    expect(g).not.toHaveProperty("nextSharedReportId");
+    expect(g.chat.filter((m) => m.id >= 900).map((m) => m.channel)).toEqual(["global"]);
+    expect(g.chatSeq).toEqual({ global: 1 });
+    expect(Object.keys(g.chatMarks)).toEqual(["global:0"]);
+    expect(g.players[0]!.chatMentions).toEqual({ global: [0] });
+    expect(g.players[0]!.unheard).toEqual({});
+    expect(g.sharedPlanets[0]!.reports).toEqual(["ex-1"]);
   });
 });
 

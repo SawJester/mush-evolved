@@ -1,5 +1,6 @@
 // The central staff page (#352, #77), at /staff/*: URL-addressable sections filtered by the signed-in account's
-// permissions in shared's role table (starting with Staff at /staff and Audit log at /staff/audit). Showing a section
+// permissions in shared's role table (Staff at /staff, Running ships, Players with each player's record at
+// /staff/players/<id> (#660), and Audit log at /staff/audit). Showing a section
 // or control here is only for the layout: the server checks the permission on every call (server/src/staff.ts).
 
 import {
@@ -18,21 +19,24 @@ import { useTranslation } from "react-i18next";
 import { Navigate, NavLink, Route, Routes } from "react-router";
 import { api, useMe } from "../account/api.ts";
 import { AuditLog } from "./AuditLog.tsx";
+import { PlayerDossier } from "./PlayerDossier.tsx";
+import { PlayerLookup } from "./PlayerLookup.tsx";
 import { RunningShips } from "./RunningShips.tsx";
 import { SitePageHeader } from "../site/SitePageHeader.tsx";
 import "./staff.css";
 
 interface StaffSection {
-  id: "roster" | "ships" | "audit";
+  id: "roster" | "ships" | "players" | "audit";
   /** Path relative to /staff: "" for /staff, "ships" for /staff/ships, "audit" for /staff/audit. */
   path: string;
   permission: StaffPermission;
-  labelKey: "staff.sections.roster" | "staff.sections.ships" | "staff.sections.audit";
+  labelKey: "staff.sections.roster" | "staff.sections.ships" | "staff.sections.players" | "staff.sections.audit";
 }
 
 const STAFF_SECTIONS: readonly StaffSection[] = [
   { id: "roster", path: "", permission: "view_staff", labelKey: "staff.sections.roster" },
   { id: "ships", path: "ships", permission: "view_ships", labelKey: "staff.sections.ships" },
+  { id: "players", path: "players", permission: "view_sanctions", labelKey: "staff.sections.players" },
   { id: "audit", path: "audit", permission: "view_audit", labelKey: "staff.sections.audit" },
 ];
 
@@ -94,7 +98,14 @@ export default function StaffPage() {
           <Routes>
             {hasPermission(roles, "view_staff") && <Route index element={<StaffRoster roles={roles} myId={myId} />} />}
             {hasPermission(roles, "view_ships") && (
-              <Route path="ships" element={<RunningShips canRetire={hasPermission(roles, "retire_ship")} />} />
+              <Route
+                path="ships"
+                element={<RunningShips canRetire={hasPermission(roles, "retire_ship")} canViewPlayers={hasPermission(roles, "view_sanctions")} />}
+              />
+            )}
+            {hasPermission(roles, "view_sanctions") && <Route path="players" element={<PlayerLookup />} />}
+            {hasPermission(roles, "view_sanctions") && (
+              <Route path="players/:id" element={<PlayerDossier roles={roles} myId={myId} canSanction={hasPermission(roles, "sanction")} />} />
             )}
             {hasPermission(roles, "view_audit") && <Route path="audit" element={<AuditLog />} />}
             <Route path="*" element={<Navigate to={defaultPath} replace />} />

@@ -17,7 +17,7 @@ import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
 import { isComatose } from "./statuses.ts";
 import { recordStat } from "./stats.ts";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
-import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, SharedReportId, ThreadId } from "./types.ts";
+import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, ThreadId } from "./types.ts";
 
 /** Prefix of a room's verbal chat channel id (`room-BRIDGE`, ...). */
 export const ROOM_CHANNEL_PREFIX = "room-";
@@ -303,14 +303,10 @@ export function readChannels(state: Readonly<GameState>, player: Readonly<Player
 }
 
 /**
- * Threads go wherever global chat goes, and so do shared planets' and shared reports' threads: they have their
- * feature's access (owner, 2026-10-31 and 2026-11-07), which is global chat's.
+ * Threads go wherever global chat goes, and so do shared planets' threads: they have their feature's access (owner,
+ * 2026-10-31), which is global chat's.
  */
-const threadIds = (state: Readonly<GameState>): (ThreadId | SharedPlanetId | SharedReportId)[] => [
-  ...state.threads.map((t) => t.id),
-  ...state.sharedPlanets.map((s) => s.id),
-  ...state.sharedReports.map((s) => s.id),
-];
+const threadIds = (state: Readonly<GameState>): (ThreadId | SharedPlanetId)[] => [...state.threads.map((t) => t.id), ...state.sharedPlanets.map((s) => s.id)];
 
 /**
  * Channels a player may post to (and so read). The dead post only in the graveyard. Global chat and every feature thread
@@ -336,6 +332,8 @@ export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelI
   const p = findPlayer(state, playerId);
   if (!p) return { ok: false, error: "unknown_player" };
   if (!chatChannels(state, p).includes(channel)) return { ok: false, error: "cant_post" };
+  // Astrophysics has no general thread, only one per planet (owner, 2026-12-09, #675).
+  if (channel === "astrophysics") return { ok: false, error: "cant_post" };
   // Torn Tongue: no post in any channel (owner, 2026-11-17).
   if (isMute(p)) return { ok: false, error: "cant_speak" };
   if (text.trim().length > MAX_CHAT_LENGTH) return { ok: false, error: "message_too_long" };

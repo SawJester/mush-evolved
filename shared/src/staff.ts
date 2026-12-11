@@ -35,6 +35,8 @@ export const STAFF_PERMISSIONS = [
   "vote_revoke_admin",
   // Sanctions (#658): issuing and revoking them, resolving appeals, disqualifying games and players.
   "sanction",
+  // Sanctions (#660): finding players and reading their moderation record (the dossier).
+  "view_sanctions",
   "resolve_appeal",
   "disqualify",
 ] as const;
@@ -56,13 +58,13 @@ export interface RoleEntry {
 export const ROLE_TABLE: Record<StaffRole, RoleEntry> = {
   admin: {
     rank: 2,
-    permissions: ["view_staff", "view_audit", "view_ships", "retire_ship", "grant_moderator", "revoke_moderator", "vote_revoke_admin", "sanction", "resolve_appeal", "disqualify"],
+    permissions: ["view_staff", "view_audit", "view_ships", "retire_ship", "grant_moderator", "revoke_moderator", "vote_revoke_admin", "sanction", "view_sanctions", "resolve_appeal", "disqualify"],
     grantedWith: null,
     revokedWith: { permission: "vote_revoke_admin", votes: ADMIN_REVOKE_VOTES },
   },
   moderator: {
     rank: 1,
-    permissions: ["view_staff", "view_audit", "view_ships", "sanction", "resolve_appeal", "disqualify"],
+    permissions: ["view_staff", "view_audit", "view_ships", "sanction", "view_sanctions", "resolve_appeal", "disqualify"],
     grantedWith: "grant_moderator",
     revokedWith: { permission: "revoke_moderator", votes: 1 },
   },
@@ -86,6 +88,15 @@ export function rankOf(roles: readonly StaffRole[]): number {
 export function mayGrant(roles: readonly StaffRole[], role: StaffRole): boolean {
   const entry = ROLE_TABLE[role];
   return entry.grantedWith !== null && hasPermission(roles, entry.grantedWith) && entry.rank < rankOf(roles);
+}
+
+/**
+ * Whether staff holding `actorRoles` may sanction, or lift a sanction on, an account holding `targetRoles`: only
+ * someone of a lower rank (owner, 2026-12-09), so a moderator can't act on another moderator or an admin, an admin can't
+ * act on another admin, and nobody on themselves. `actorRoles` null is the operator, who may act on anyone.
+ */
+export function maySanction(actorRoles: readonly StaffRole[] | null, targetRoles: readonly StaffRole[]): boolean {
+  return actorRoles === null || rankOf(targetRoles) < rankOf(actorRoles);
 }
 
 /** Longest reason a grant or revocation may carry. Staff-only text, never shown to players. */

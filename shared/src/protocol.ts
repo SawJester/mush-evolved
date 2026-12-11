@@ -5,6 +5,7 @@ import { ACTIONS, type ActionType } from "./actions.ts";
 import { isCheat, isRoleCheat, type Cheat, type RoleCheat } from "./cheats.ts";
 import { isKubeOp, type KubeOpId } from "./kube.ts";
 import { isCharacterId, type CharacterId } from "./characters.ts";
+import { RANDOM_CHARACTER, type CharacterChoice } from "./lineup.ts";
 import { chatSearchFilter, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, privateChannelId, roomChannelId } from "./chat.ts";
 import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
@@ -36,7 +37,6 @@ import {
   type PrivateChannelId,
   type SharedPlanetId,
   type SharedPlantRow,
-  type SharedReportId,
   type ThreadId,
 } from "./types.ts";
 
@@ -51,7 +51,9 @@ export type LobbyLanguage = (typeof LOBBY_LANGUAGES)[number];
 // Any connection, joining or just watching, is sent `queued` on connect and whenever the count changes: `waiting` is
 // how many are aboard the language's open ship (in pre-selection), out of `seats`, and which characters they hold (`taken`). `queue` boards that ship at once
 // (`matched`); `character` is the crew member picked in the lobby, refused if someone aboard already has it. A
-// character in `unclaimed` is a body whose player left (#529): picking it takes that body over. `lineup` is the
+// character in `unclaimed` is a body whose player left (#529): picking it takes that body over. `character` may be
+// `"random"` (#576): the ship picks one of its free characters (unclaimed bodies included) when the join runs, so two
+// Random joins never race for one; `characterTaken` only when none is free. `lineup` is the
 // characters the open ship offers (lineup.ts), or with none open the lineup the matchmaker drew for the next ship;
 // null only for an open ship stored before lineups.
 // `singlePlayer` launches a new single-player game (singlePlayer.ts) instead, for this player alone (`matched`).
@@ -59,11 +61,14 @@ export type LobbyLanguage = (typeof LOBBY_LANGUAGES)[number];
 // the error `not_aboard` when it isn't on one any more (the game ended, the ship was retired, or it left), or
 // `ship_unavailable` when it is aboard a ship this build can't read (#384; also sent for `queue`, and the game socket
 // closes with code 4002).
+// Sanctions (#659) refuse with an error too: `site_banned` (queue, resume, vote), `game_banned` (queue onto a new
+// ship; resuming one the account is aboard still works) and `warning_unacknowledged` (queue and resume, until the
+// account acknowledges its warnings on the site).
 //
 // Vote round (#236, setups.ts "Voting"). `vote` casts or changes the signed-in account's vote for a setup on the ballot
 // (the standard setup, or a listed setup's newest version), for its lobby's queue; it works after joining too. Refused
-// with `voteRefused`: `sign_in_required`, `unknown_setup` (not on the ballot), or `vote_failed` (the server couldn't
-// check it; try again). Every connection gets `votes` on connect and whenever the counts or the round change: the
+// with `voteRefused`: `sign_in_required`, `unknown_setup` (not on the ballot), `vote_failed` (the server couldn't
+// check it; try again), or `site_banned` / `game_banned` (#659). Every connection gets `votes` on connect and whenever the counts or the round change: the
 // counts per setup id (only ever totals, never who voted what), when the round closes (the open ship's deadline, or
 // earlier if it fills; null while no ship is open: the round then closes with the next ship launched), and
 // `nextSetupId`, the setup already picked for the next ship to launch when no ship is open (null while one is: the
@@ -71,10 +76,10 @@ export type LobbyLanguage = (typeof LOBBY_LANGUAGES)[number];
 // in, when it votes, and null when a round closes (unless it has already voted in the new one). `queued` carries the
 // open ship's setup id (`openSetupId`, null when none is open), and `seats` is the next ship's when none is open.
 export type MatchmakerClientMessage =
-  | { type: "queue" | "singlePlayer"; name: string; character: CharacterId }
+  | { type: "queue" | "singlePlayer"; name: string; character: CharacterChoice }
   | { type: "resume" }
   | { type: "vote"; setupId: string };
-export type VoteRefusal = "sign_in_required" | "unknown_setup" | "vote_failed";
+export type VoteRefusal = "sign_in_required" | "unknown_setup" | "vote_failed" | "site_banned" | "game_banned";
 export type MatchmakerServerMessage =
   | { type: "queued"; waiting: number; seats: number; taken: CharacterId[]; unclaimed: CharacterId[]; lineup: CharacterId[] | null; openSetupId: string | null }
   | { type: "votes"; counts: Record<string, number>; closesAt: number | null; nextSetupId: string | null }
@@ -139,8 +144,6 @@ export type GameClientMessage =
   | { type: "createThread"; name: string; from?: number; text?: string }
   // Shares one of your planets in the Astrophysics feature: its sector slots and free text (sharedPlanets.ts).
   | { type: "sharePlanet"; planet: string; sectors: (PlanetTag | null)[]; text: string }
-  // Shares the report of an expedition you went on in the Expeditions feature, as free text (sharedReports.ts).
-  | { type: "shareReport"; report: string; text: string }
   // Shares the greenhouse plant status in the Botany feature: editable plant rows and optional free text (sharedPlants.ts).
   | { type: "sharePlants"; plants: SharedPlantRow[]; text: string }
   // Shares PILGRED's repair progress in the PILGRED feature: editable percent and optional free text (sharedPilgred.ts).
@@ -200,7 +203,6 @@ export const SOCIAL_TYPES = [
   "createChannel",
   "createThread",
   "sharePlanet",
-  "shareReport",
   "sharePlants",
   "sharePilgred",
   "shareProjects",
@@ -290,6 +292,11 @@ export const MAX_MESSAGE_BYTES = 32 * 1024;
 /** Close code for a socket refused because its address already has too many open in that room or lobby (#626). */
 export const TOO_MANY_SOCKETS_CLOSE = 4029;
 /**
+ * Close code for a game socket refused because the account's standing blocks resuming (#659): a site ban or a warning
+ * not acknowledged yet. The close reason is the `StandingRefusal`; the client goes back to the lobby, whose Resume says why.
+ */
+export const STANDING_CLOSE = 4003;
+/**
  * Message types never acked, so a `reqId` on one is `malformed_message` (#587): a ping is only ever `PING_FRAME`, reads and walks need no answer, and an
  * ack would turn `chatRead`/`logRead` into an oracle (they are never answered on purpose) or let `walk` churn the
  * remembered ids. The model key is held in memory only, so a resend is harmless.
@@ -339,15 +346,15 @@ export function parseMatchmakerMessage(raw: string): MatchmakerClientMessage | n
     const { setupId } = msg;
     return typeof setupId === "string" && setupId !== "" && setupId.length <= MAX_SETUP_ID_LENGTH ? { type: "vote", setupId } : null;
   }
-  if ((msg?.type !== "queue" && msg?.type !== "singlePlayer") || typeof msg.name !== "string" || !isCharacterId(msg.character)) return null;
+  if ((msg?.type !== "queue" && msg?.type !== "singlePlayer") || typeof msg.name !== "string" || (msg.character !== RANDOM_CHARACTER && !isCharacterId(msg.character))) return null;
   const name = msg.name.trim().slice(0, MAX_NAME_LENGTH);
   if (!name) return null;
-  return { type: msg.type, name, character: msg.character };
+  return { type: msg.type, name, character: msg.character as CharacterChoice };
 }
 
 /** A chat channel's id from untrusted input, or null. */
 function channelId(value: unknown): ChannelId | null {
-  return (value === MUSH_CHANNEL ? MUSH_CHANNEL : value === GRAVEYARD_CHANNEL ? GRAVEYARD_CHANNEL : value === ANNOUNCEMENTS_CHANNEL ? ANNOUNCEMENTS_CHANNEL : undefined) ?? CHAT_CHANNELS.find((c) => c === value) ?? privateChannelId(value) ?? threadId(value) ?? sharedPlanetId(value) ?? sharedReportId(value) ?? roomChannelId(value);
+  return (value === MUSH_CHANNEL ? MUSH_CHANNEL : value === GRAVEYARD_CHANNEL ? GRAVEYARD_CHANNEL : value === ANNOUNCEMENTS_CHANNEL ? ANNOUNCEMENTS_CHANNEL : undefined) ?? CHAT_CHANNELS.find((c) => c === value) ?? privateChannelId(value) ?? threadId(value) ?? sharedPlanetId(value) ?? roomChannelId(value);
 }
 
 /** A game room message without its envelope (no length cap, any `reqId` ignored). Kept for existing callers. */
@@ -422,11 +429,6 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     const sectors = msg.sectors;
     if (!Array.isArray(sectors) || sectors.length > 32 || !sectors.every((tag) => tag === null || (typeof tag === "string" && Object.hasOwn(PLANET_TAGS, tag)))) return null;
     return { type: "sharePlanet", planet: msg.planet, sectors: sectors as (PlanetTag | null)[], text: msg.text };
-  }
-  if (msg?.type === "shareReport") {
-    // Generous bound here, as for chat; moderation and the rules enforce the real limit.
-    if (typeof msg.report !== "string" || msg.report.length > 64 || typeof msg.text !== "string" || msg.text.length > MAX_SHARED_PLANET_LENGTH * 4) return null;
-    return { type: "shareReport", report: msg.report, text: msg.text };
   }
   if (msg?.type === "sharePlants") {
     if (!Array.isArray(msg.plants) || msg.plants.length > MAX_SHARED_PLANTS || typeof msg.text !== "string" || msg.text.length > MAX_SHARED_PLANT_TEXT_LENGTH * 4) return null;
@@ -547,10 +549,6 @@ function threadId(value: unknown): ThreadId | null {
 
 function sharedPlanetId(value: unknown): SharedPlanetId | null {
   return typeof value === "string" && /^sp-\d{1,9}$/.test(value) ? (value as SharedPlanetId) : null;
-}
-
-function sharedReportId(value: unknown): SharedReportId | null {
-  return typeof value === "string" && /^sr-\d{1,9}$/.test(value) ? (value as SharedReportId) : null;
 }
 
 function parseJson(raw: string): Record<string, unknown> | null {

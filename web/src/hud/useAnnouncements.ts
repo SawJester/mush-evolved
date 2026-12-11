@@ -23,8 +23,8 @@ export function useChannelLabel(view: PlayerView): (channel: ChannelId) => strin
     if (channel === MUSH_CHANNEL) return t("itrackie.tabs.mush");
     if (channel === GRAVEYARD_CHANNEL) return t("itrackie.tabs.graveyard");
     if ((FEATURE_CHANNELS as readonly string[]).includes(channel)) return t(`itrackie.features.${channel as FeatureChannel}`);
-    // A shared planet's thread goes by the planet's name, a report's by its text's first line, as in the features' lists.
-    const shared = view.sharedPlanets.find((e) => e.id === channel)?.name ?? view.sharedReports.find((e) => e.id === channel)?.text.split("\n", 1)[0];
+    // A planet's thread goes by the planet's name, as in the Threads list.
+    const shared = view.sharedPlanets.find((e) => e.id === channel)?.name;
     const named = view.threads.find((th) => th.id === channel)?.name ?? view.privateChannels.find((c) => c.id === channel)?.name ?? shared;
     // Player-chosen names may hold emotes: spoken by name, not "colon mush colon" (#536).
     return named === undefined ? channel : spokenText(named, t);

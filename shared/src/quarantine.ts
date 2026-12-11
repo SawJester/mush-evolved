@@ -5,7 +5,7 @@
 // line, and a NERON announcement with the role even when death announcements are off. Nobody loses morale or sanity,
 // as with a trade. The Soul pays a merchant for one inactive crew member (merchants.ts).
 //
-// A server input only, like `inactivate`: no client can send it. Nothing sends it until the kick tooling exists (#77).
+// A server input only, like `inactivate`: no client can send it. `GameRoom.kick` sends it (#659); a pre-selection kick sends `leave` instead.
 
 import { killPlayer } from "./death.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
