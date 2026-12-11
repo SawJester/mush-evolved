@@ -6,6 +6,8 @@
 			"server/src/**",
 			"web/src/**",
 			"tools/src/**",
+			"wiki/scripts/**",
+			"wiki/src/**/*.ts",
 			"!!.claude/worktrees"
 		]
 	},

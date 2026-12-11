@@ -3,7 +3,7 @@
   "name": "mush2-server",
   "main": "src/index.ts",
   "compatibility_date": "2026-09-01",
-  // The web client, built by `npm run build`. Asset requests are served without
+  // The web client and the wiki (under /wiki/), built by `npm run build`. Asset requests are served without
   // running the Worker; /parties/* (the WebSockets), /auth/*, /api/* (sign-in
   // and accounts) and /admin/* (operator tools) always go to the Worker.
   "assets": {

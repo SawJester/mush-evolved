@@ -1,7 +1,7 @@
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { userInfo } from "node:os";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { shipMapEditor } from "../tools/src/editor/vitePlugin.ts";
 
@@ -30,34 +30,58 @@ function rulesVersion(command: string): string {
 }
 
 /**
- * The `/*` block of public/_headers (the CSP and other security headers a deployment sends), so `vite preview` sends
- * them too and a CSP break shows locally. Not the dev server: React's refresh preamble is an inline script.
+ * The security headers a deployment sends, from the built `dist/_headers` (the game's `public/_headers` plus the wiki's
+ * `/wiki/*` rule, written by wiki/scripts/headers.ts), applied per path as Cloudflare does, so `vite preview` sends them
+ * too and a CSP break shows locally. Supports what that file uses: `/*`-style splat paths, and `! Name` to detach a
+ * header an earlier rule set. Not the dev server: React's refresh preamble is an inline script.
  */
-function securityHeaders(): Record<string, string> {
-  const lines = readFileSync(new URL("public/_headers", import.meta.url), "utf8").split("\n");
-  const headers: Record<string, string> = {};
-  let inBlock = false;
-  for (const line of lines) {
-    if (!line.trim() || line.startsWith("#")) continue;
-    if (!/^\s/.test(line)) inBlock = line.trim() === "/*";
-    else if (inBlock) {
-      const colon = line.indexOf(":");
-      headers[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
-    }
-  }
-  return headers;
+function staticHeaders(): Plugin {
+  type Rule = { prefix: string; exact: boolean; set: [string, string][]; detach: string[] };
+  const rules: Rule[] = [];
+  return {
+    name: "mush2-static-headers",
+    configurePreviewServer(server) {
+      const built = new URL("dist/_headers", import.meta.url);
+      const file = existsSync(built) ? built : new URL("public/_headers", import.meta.url);
+      for (const line of readFileSync(file, "utf8").split("\n")) {
+        if (!line.trim() || line.startsWith("#")) continue;
+        if (!/^\s/.test(line)) {
+          const path = line.trim();
+          rules.push({ prefix: path.replace(/\*$/, ""), exact: !path.endsWith("*"), set: [], detach: [] });
+          continue;
+        }
+        const rule = rules.at(-1);
+        if (!rule) continue;
+        const text = line.trim();
+        if (text.startsWith("!")) rule.detach.push(text.slice(1).trim());
+        else {
+          const colon = text.indexOf(":");
+          rule.set.push([text.slice(0, colon).trim(), text.slice(colon + 1).trim()]);
+        }
+      }
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? "/").split("?")[0] ?? "/";
+        for (const rule of rules) {
+          if (rule.exact ? path !== rule.prefix : !path.startsWith(rule.prefix)) continue;
+          for (const name of rule.detach) res.removeHeader(name);
+          for (const [name, value] of rule.set) res.setHeader(name, value);
+        }
+        next();
+      });
+    },
+  };
 }
 
 export default defineConfig(({ command }) => ({
   // shipMapEditor: the ship map editor's save (dev server only; web/src/editor/).
-  plugins: [react(), shipMapEditor()],
+  plugins: [react(), shipMapEditor(), staticHeaders()],
   // The OS username prefills the dev sign-in box (#287). Dev server only: a production build never embeds it.
   define: {
     __DEV_SIGN_IN_NAME__: JSON.stringify(command === "serve" ? userInfo().username : ""),
     __RULES_VERSION__: JSON.stringify(rulesVersion(command)),
   },
   server: { proxy },
-  preview: { proxy, headers: securityHeaders() },
+  preview: { proxy },
   build: {
     // Never inline Mush/ art as base64: 152 small item icons alone doubled the JS bundle.
     // Everything else keeps Vite's default (inline under 4 KB).

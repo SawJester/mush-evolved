@@ -7884,8 +7884,44 @@ Reviewed the uncommitted `teardownInMemory` refactor (retire and reclaim now sha
 - **Decision (owner, 2026-12-09):** Garden points pay for Water, Treat, Sow, and Graft on a plant anywhere (floor or carried); Treat costs 1 AP (down from 2); producing adult plants still bear fruit anywhere, but add +1 oxygen only in the Hydroponic Garden (floor or carried there); plants outside the garden show a public "No oxygen" status (`o2alert` icon, `ItemView.plant.outsideGarden`).
 - **What worked:** Centralizing the room check in `inGarden(state, pot)` simplified `botanyCycle`, `botanyDay`, `sickenablePlants`, `fire.ts`, and `plantView`. `MARK_VISIBILITY` in `shared/src/visibility.ts` and `shared/tests/visibility.test.ts` caught the new `noOxygen` plant status mark cleanly so visibility pills and wire views stay in sync.
 
+## 2026-12-10: Turret cockpit shows all six turrets
+
+- The owner asked for every turret in the turret cockpit: yours full size in the lower left, the other five half-size stacked above it, none swaying (turrets don't fly). `TurretCockpit` now draws one `TurretSeat` per key of `view.hunters.turrets` (already in the gunner's view, so no new information), the others with the chair empty since the view does not say who mans them.
+- Half size is a CSS `scale(0.5)` on the pixel art, a deliberate exception to "art is never scaled" at the owner's request; it drops every other pixel row and column.
+
 ### 2026-12-10 — Mentions `@` autocomplete in chat composers (#638)
 
 - Extended `MentionsProvider` (`web/src/hud/mentionsContext.tsx`) with a memoized `crew` list (character, full name, given name, surname, username, alive) so `ChatInput` and `CreateThreadForm` read the game's crew without extra prop drilling or breaking `Thread` memoization.
 - Added pure trigger/filter/insert logic (`web/src/hud/mentionAutocomplete.ts`) and a Base UI `Popover` listbox (`web/src/hud/MentionAutocomplete.tsx`) that mounts nothing until `@` opens a non-empty list, offers `@everyone` in `everyoneChannel` channels for living senders (#639), uses `bustIcon` pixel busts with a dead marker, and keeps `role="combobox"` + `aria-activedescendant` focus in the textarea while preventing `Escape` from bubbling to `useRoomFocus`.
 - Updating `ChatInput`'s textarea to `role="combobox"` required updating four existing tests that queried it by `role="textbox"`. Verified with `npm run verify:web`.
+
+## 2026-12-10: Replay viewer given names and mobile transport placement
+
+- **What:** Switched the replay perspective switcher (`web/src/replay/Transport.tsx`) from `characterName` to `characterGivenName` (trigger and seat list, including transferred seats), and moved `.game-transport` below `BottomNav` in `web/src/GameView.tsx` so replay controls sit at the bottom on mobile (desktop unchanged).
+- **Process:** Clarified "chosen names" with the owner first (given names vs account names vs dropping the prefix) before editing. `npm run verify:web` passed (typecheck, lint, 998 tests, build).
+
+## 2026-12-10: Peek bar broken icon, inspect equipment art scaled to portrait height
+
+- Phone peek bar: a broken door, piece of equipment or item now shows the original's broken icon (alt text "Broken") in the note slot instead of the word; equipment and items didn't show breakage there before at all.
+- Inspect panel: equipment art used to draw at its native width; it now scales up keeping its aspect ratio, as wide as the column but no taller than roughly the character portrait (10.6rem desktop, 9.1rem phone, hard-coded approximations of the skill-slot-based portrait height).
+- Correction: the first try put a `title` on the icon, which the a11y test bans; alt text alone covers it.
+- Follow-up the same day (owner): turrets' charges and who sits in each now go to every gunner (turret rooms and pilots in flight) as `hunters.gunners` by character; only someone on a turret's chair counts, not someone standing at it. The cockpit seats them in the small turrets with a charge icon and count to the right. Asked four questions first (who counts as seated, patrol display, your own turret's count, charge style); the server's existing Focused `occupancy` spot made "seated" well-defined, so no new state.
+
+## 2026-12-10: Wiki approach and breakdown (#54)
+
+- Decided with the owner: our own static wiki, not a hosted wiki engine. Facts (costs, stats, skills) are generated from `shared/` at build time so they can't drift; hand-written prose is checked by a stale-reference test and a sync skill instead of relying on an AI to remember to update numbers. Ad-funded hosts like Fandom were ruled out because of the NC asset license.
+- Astro Starlight chosen over VitePress mainly for English fallback on untranslated fr/es pages (ID-based links from the inspect panel never 404), plus built-in Pagefind search and React islands. The owner preferred linking from the inspect panel over in-game reference panels.
+- Broke the epic into #678–#682 and updated #171 and the epic body.
+
+## 2026-12-10: Space scenes made the same; six-turret grid
+
+- The owner asked for the turret window to match the patrol cockpit instead of mirroring it: the hunters in the same places, and nothing where the patrol ship flies. Both scenes now draw all six turrets in a 3x2 grid in the lower right, Bravo's turrets on the left with their charges on the left and Alpha's on the right with theirs on the right. Each turret is half size and drawn from its own room's art and chair, with the sitter seated and clipped at a sunken turret's rim as in the room view (`ShipTurrets` in `web/src/hud/TurretSeat.tsx`).
+- Follow-ups from the owner during the task: leave out the struts under Center Bravo's turret; line up each column's seats (each turret is drawn centred on its seat, in centred grid cells); have the scene's art grow with the UI scale (`zoom: var(--ui-zoom)` on the ship, aimed hunter, pack and turret groups, with px sizes inside so text isn't scaled twice); stack the pack's kinds vertically.
+- Needed correction: I read "draw the turrets the same way" as Center Alpha's art for every turret at first. It needed to be each turret's own room. I also first placed the grid under the ship, which would have moved it when the ship is absent, so it now has a position of its own.
+
+## 2026-12-10: Wiki scaffold (#678)
+
+- Added the `wiki` workspace: Astro 7.5 + Starlight 0.43 (owner approved the dependencies by asking for #678; `@astrojs/react` left out until a story needs it). Installing them bumped the hoisted Vite from 8.3.1 to 8.4.2; the web build and tests pass on it. Builds into `web/dist/wiki/`, served by the same Worker under `/wiki/`; en/fr/es all prefixed, with Starlight's English fallback (checked: `/wiki/fr/about/` exists with only an English page and shows the notice). `wikiUrl` in `shared/src/wiki.ts` is the only URL builder.
+- Needed correction: the site's CSP (`script-src 'self'`, `style-src 'self'`) blocks Starlight's 9 inline scripts and its `style` attributes. Astro's `security.csp` hashed only processed scripts, not Starlight's `is:inline` ones, and doesn't cover style attributes, so it was dropped for a post-build script that hashes every inline script and style attribute in the built pages and writes a `/wiki/*` rule into `web/dist/_headers` (detaching the game's CSP there). `vite preview` now applies `_headers` per path like Cloudflare, so the wiki's CSP is checked locally; a headless Chromium pass at 1280 and 360 px showed no CSP errors, working Pagefind search (`'wasm-unsafe-eval'`) and no sideways scroll.
+- Known gap: a missing `/wiki/...` page falls to the Worker's single-page fallback (the game), not Starlight's 404; #681's coverage test keeps the game's links from hitting it.
+- Later the same day: the owner tried the target's name and HP above its sprite, didn't like it, and had it moved back. The scene is now a two-row CSS grid (the aimed hunter on top, centred, and the turret grid below), so the target can't overlap the turrets. Each turret column's charges line up (left-aligned, the number in a fixed two-digit, tabular-figure box), and each row's charges are centred on that row.

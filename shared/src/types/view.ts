@@ -496,8 +496,9 @@ export interface PlayerView {
   cpuPriority: CpuPriority | null;
   /**
    * Hunters attacking the ship (owner, 2026-10-24): how many, to everyone. `list` (each hunter's hp) only while you are
-   * alive in a turret room or flying a ship (owner, 2026-10-28), with its kind and an asteroid's countdown (#388); `turrets` (charges by turret equipment id) only while
-   * you are alive in a turret room. Otherwise null.
+   * alive in a turret room or flying a ship (owner, 2026-10-28), with its kind and an asteroid's countdown (#388); `turrets` (charges by turret equipment id)
+   * and `gunners` (the character on each turret's chair, by turret equipment id; an empty chair is absent) to the same viewers (owner, 2026-12-10).
+   * Otherwise null.
    */
   /** `targeting`: how many of `count` have picked a target (public, like the count; owner, 2026-12-05). Asteroids never do. */
   hunters: {
@@ -506,6 +507,7 @@ export interface PlayerView {
     list: HunterView[] | null;
     merchants: MerchantTargetView[] | null;
     turrets: Record<string, number> | null;
+    gunners: Record<string, CharacterId> | null;
     /** How many hostile NPCs (hostiles.ts) are aboard, every kind, to everyone like `count` (owner, 2026-12-06). Never where. */
     hostilesAboard: number;
   };

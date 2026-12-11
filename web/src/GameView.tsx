@@ -643,8 +643,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
       </div>
       )}
 
-      {transport && <div className="game-transport">{transport}</div>}
       {mobile && !comatose && <BottomNav panel={panel} onChange={showPanel} view={view} />}
+      {transport && <div className="game-transport">{transport}</div>}
     </main>
     </MentionsProvider>
     </BackdropContext>

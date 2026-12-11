@@ -211,7 +211,7 @@
   .room-view:has(> .peek-bar) {
     --peek-clear: calc(2rem + 2 * var(--space-2) + 1px);
   }
-  /* No name (the selection pulses in the room): only the AI tag, or why a door can't be used. */
+  /* No name (the selection pulses in the room): only the AI tag, the broken icon, or why a door can't be used. */
   .peek-note {
     flex: none;
     display: flex;
@@ -220,6 +220,11 @@
     max-width: 8rem;
     overflow: hidden;
     white-space: nowrap;
+  }
+  .peek-note .peek-broken {
+    width: 1.5rem;
+    height: 1.5rem;
+    image-rendering: pixelated;
   }
   .peek-note .sub {
     overflow: hidden;
@@ -368,6 +373,7 @@
   }
   .inspect-target .inspect-sprite-box {
     --tile: 100cqw;
+    --max-h: 9.1rem; /* the phone portrait's height, with its smaller skill slots */
     margin: 0 auto;
   }
   .inspect-target .inspect-item {

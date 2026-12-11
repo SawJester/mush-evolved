@@ -3578,6 +3578,8 @@
     "boarding_many": "Abordage dans {{count}} cycles",
     "boarding_other": "Abordage dans {{count}} cycles",
     "charges": "Charges restantes : {{charges}}",
+    "seatEmpty": "{{room}}, vide. Charges restantes : {{charges}}",
+    "seatManned": "{{room}}, {{name}} aux commandes. Charges restantes : {{charges}}",
     "merchantConfirm": "Tirer sur {{name}} ? Un tir réussi met fin à tout échange et le fait fuir.",
     "merchantConfirmYes": "Tirer",
     "merchantConfirmBack": "Cessez le feu",

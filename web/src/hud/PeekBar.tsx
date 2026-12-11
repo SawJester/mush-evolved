@@ -5,7 +5,7 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
-import { TAB_ICONS } from "../art/assets.ts";
+import { BROKEN_ICON, TAB_ICONS } from "../art/assets.ts";
 import { actionItemType, actionVisibility, ITEM_TYPES, isRenameableType, SUPERKUBE, type Action, type ActionOption, type ItemId, type PlayerView, type RoomId, type Target } from "@mush2/shared";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { ActionButton } from "./ActionButton.tsx";
@@ -87,7 +87,8 @@ export function PeekBar({
     return (
       <Bar
         heading={t("peek.doorTo", { room: names.room(door.to) })}
-        sub={door.broken ? t("roomList.broken") : canGo ? undefined : t("peek.noAccess")}
+        broken={door.broken}
+        sub={door.broken || canGo ? undefined : t("peek.noAccess")}
         onMore={onMore}
       >
         {canGo && <DoublePressButton onPress={() => onMove(door.to)}>{t("common.go")}</DoublePressButton>}
@@ -138,6 +139,7 @@ export function PeekBar({
                 : undefined
         }
         isBot={isBot}
+        broken={resolved.kind === "equipment" ? resolved.equipment.broken : resolved.kind === "item" ? resolved.item.broken === true : false}
         onMore={onMore}
       >
         {onKube && resolved.kind === "equipment" && resolved.equipment.type === SUPERKUBE && <SuperkubeOpener view={view} onKube={onKube} onSpawnBot={onSpawnBot} />}
@@ -210,12 +212,15 @@ function Bar({
   heading,
   sub,
   isBot = false,
+  broken = false,
   onMore,
   children,
 }: {
   heading: string;
   sub?: string | undefined;
   isBot?: boolean;
+  /** Shown as the broken icon, not text, to leave the row to the actions; its alt text says it. */
+  broken?: boolean;
   /** More is always shown after the actions, however many of them fit; it opens them all in Inspect. */
   onMore: () => void;
   children: ReactNode;
@@ -225,12 +230,13 @@ function Bar({
   const root = useRef<HTMLDivElement>(null);
   useKeepFocus(root);
   // The name isn't shown (the selection pulses in the room instead, to leave the actions the room); screen readers get it
-  // from the bar's label. The AI tag and a short note (a broken door, no access) still show, as they change what you can do.
+  // from the bar's label. The AI tag, the broken icon and a short note (no access) still show, as they change what you can do.
   return (
     <div className="peek-bar" ref={root} tabIndex={-1} role="region" aria-label={t("peek.selectionOf", { name: heading })}>
-      {(isBot || sub) && (
+      {(isBot || broken || sub) && (
         <div className="peek-note">
           {isBot && <span className="tag">{t("common.ai")}</span>}
+          {broken && <img className="peek-broken" src={BROKEN_ICON} alt={t("roomList.broken")} />}
           {sub && <span className="sub">{sub}</span>}
         </div>
       )}

@@ -1,5 +1,5 @@
 // What the room view shows while you fly a patrol ship (docs/plans/archive/patrol.md; owner, 2026-11-10): a space scene.
-// The scene itself (`SpaceScene`) is shared with the turret, which shows it mirrored (TurretCockpit.tsx). Your
+// The scene itself (`SpaceScene`) is shared with the turret, which shows it without the ship (TurretCockpit.tsx). Your
 // ship, drawn with its docked sprite, sits in the upper right with its nose to the lower left; the star field streams
 // the other way to show the speed. The hunter you aim at is drawn large just ahead of the ship's nose, inside a reticle;
 // the rest wait in the lower left as one small sprite per kind with a count (so 99 hunters take the room of one), and
@@ -11,9 +11,12 @@
 // debris floats nearby (the view leaves the count out while a patrol ship can't collect); when the rules refuse it (no debris, or a patrol ship while the Pasiphae exists) it shows disabled with why.
 // The merchants in space are targets too, after the hunters (`view.hunters.merchants`; owner, 2026-11-21), drawn with the
 // original's trading ship sprites and named as in the Signals tab; firing at one asks for confirmation first.
+// The ship's six turrets are in a grid in the lower right, half size and each as it stands in its room, with whoever
+// sits on its chair and its charges (`ShipTurrets` in TurretSeat.tsx; owner, 2026-12-10). They don't sway. The turret's
+// window shows this same scene without the ship. Nothing in the scene goes under your ID card (`useBand`, as the room overlays).
 
 import { HUNTER_TYPES, PROJECT_COMPLETE, actionVisibility, patrolShip, type Action, type ActionOption, type HunterView, type MerchantTargetView, type PlayerView, type ShipLayout } from "@mush2/shared";
-import { Children, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { Children, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FX_CHARGE, FX_SHIELD, HUNTER_SPRITES, HUNTER_SPRITES_SMALL, MERCHANT_SPRITES, MERCHANT_SPRITES_SMALL } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
@@ -25,7 +28,9 @@ import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { NO_FORMATION, aimedSlot, hunterIn, nextOfKind, stepAim, track } from "./hunterSlots.ts";
 import { spaceSky } from "./spaceSky.ts";
 import { useSignalName } from "./Signals.tsx";
+import { useBand } from "./RoomOverlay.tsx";
 import { optionsOn } from "./targets.ts";
+import { ShipTurrets } from "./TurretSeat.tsx";
 import { TechnoBox } from "./TechnoBox.tsx";
 
 interface Props {
@@ -65,6 +70,7 @@ export function PatrolCockpit({ view, ship, layout, onAction }: Props) {
   return (
     <SpaceScene
       view={view}
+      layout={layout}
       className="patrol-cockpit"
       label={t("patrol.flying", { ship: names.room(ship.id) })}
       craft={
@@ -96,11 +102,13 @@ export function PatrolCockpit({ view, ship, layout, onAction }: Props) {
 
 interface SceneProps {
   view: PlayerView;
-  /** `patrol-cockpit` or `turret-cockpit`: which corner your craft and the pack take (space.css). */
+  /** The ship's art, for the turrets' sprites. */
+  layout: ShipLayout | undefined;
+  /** `patrol-cockpit` or `turret-cockpit`. */
   className: string;
   label: string;
-  /** Your craft, in its corner: the patrol ship and its readout, or the turret. */
-  craft: ReactNode;
+  /** Your craft in the upper right: the patrol ship and its readout. None at a turret. */
+  craft?: ReactNode;
   charges: number | null;
   /** The Shoot option on a target, if the view offers one. */
   shootFor: (target: string) => ActionOption | undefined;
@@ -110,8 +118,8 @@ interface SceneProps {
   onKeyDown?: (e: KeyboardEvent) => void;
 }
 
-/** The space scene shared by the patrol cockpit and the turret (TurretCockpit.tsx): the targets, the pack and the bar. */
-export function SpaceScene({ view, className, label, craft, charges, shootFor, onAction, children, onKeyDown: onSceneKeyDown }: SceneProps) {
+/** The space scene shared by the patrol cockpit and the turret (TurretCockpit.tsx): the targets, the pack, the turrets and the bar. */
+export function SpaceScene({ view, layout, className, label, craft, charges, shootFor, onAction, children, onKeyDown: onSceneKeyDown }: SceneProps) {
   const { t } = useTranslation();
   const kindName = (type: SpaceTarget["type"]): string =>
     (HUNTER_TYPES as readonly string[]).includes(type) ? t(`turret.kinds.${type as HunterView["type"]}`) : t(`comms.merchants.kinds.${type as MerchantTargetView["kind"]}`);
@@ -145,20 +153,25 @@ export function SpaceScene({ view, className, label, craft, charges, shootFor, o
   };
 
   const [sky] = useState(spaceSky);
+  // The scene starts under your ID card, as the room overlays' panels do; only the sky goes behind it.
+  const ref = useRef<HTMLElement>(null);
+  const band = useBand(true, ref);
   // The pack: how many of each kind are not the target, in `HUNTER_TYPES` order.
   const pack = KINDS.map((type) => ({ type, count: list.filter((h) => h.type === type && h !== target).length })).filter((k) => k.count > 0);
 
   return (
     <section
+      ref={ref}
       className={`iso-room space-cockpit ${className}`}
       aria-label={label}
       onKeyDown={onSceneKeyDown}
-      style={sky ? ({ "--sky": `url(${sky.sky})`, "--stars": `url(${sky.stars})` } as CSSProperties) : undefined}
+      style={{ ...(sky && { "--sky": `url(${sky.sky})`, "--stars": `url(${sky.stars})` }), ...(band && { "--card-clear": `${band.top}px` }) } as CSSProperties}
     >
       <div className="space-sky" aria-hidden="true" />
       <div className="space-sky space-stars" aria-hidden="true" />
       <div className="space-scene">
-        <div className="space-ship">{craft}</div>
+        {craft && <div className="space-ship">{craft}</div>}
+        <ShipTurrets view={view} layout={layout} />
         {target && slot !== undefined && (
           <div className="space-aim" aria-live="polite">
             <div className="space-sway" aria-hidden="true">

@@ -61,7 +61,8 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 0.85rem;
+  letter-spacing: normal;
+  font-size: 0.75rem;
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -76,8 +77,8 @@
   display: none;
 }
 .room-icons > * {
-  width: 16px;
-  height: 16px;
+  width: 0.75rem;
+  height: 0.75rem;
   image-rendering: pixelated;
 }
 /* Over the map, the name takes the map's width and wraps a long name rather than widening the card. */

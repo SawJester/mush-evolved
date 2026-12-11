@@ -1,6 +1,7 @@
 /* The patrol cockpit's space scene (hud/PatrolCockpit.tsx): a streaming star field, your ship in the upper right, the
    hunter you aim at ahead of its nose, the rest of the pack in the lower left, and the controls in a bar under it. Art
-   at 1x, but for the aimed hunter at 2x. The turret (hud/TurretCockpit.tsx) is the same scene mirrored, at the end. */
+   at 1x, but for the aimed hunter at 2x and the turrets at half size. The turret (hud/TurretCockpit.tsx) is the same
+   scene without the ship. */
 .iso-room.space-cockpit {
   padding: 0;
   overflow: hidden;
@@ -9,7 +10,7 @@
 .space-cockpit p {
   margin: 0;
 }
-/* The ship's rooms are out of reach in flight, the turret stands where the room's card was, and nothing here zooms. */
+/* The ship's rooms are out of reach in flight and nothing here zooms. */
 .room-view:has(> .space-cockpit) .room-corner,
 .room-view:has(> .space-cockpit) .zoom-controls {
   display: none;
@@ -31,7 +32,13 @@
   position: relative;
   flex: 1;
   min-height: 15rem;
+  /* Under your ID card (PatrolCockpit's useBand measures it): nothing in the scene goes behind it, only the sky. */
+  margin-top: var(--card-clear, 0px);
   overflow: hidden;
+  /* The aimed hunter in the top row, the turrets in the bottom one, so the two never overlap. Your ship and the pack
+     are laid over the scene in their corners. */
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 /* The sky tiles every 512px (spaceSky.ts). Each layer overhangs the scene by the distance it travels, up and to the
    right (away from the ship's nose), and that distance is whole tiles both ways, so the loop has no seam. */
@@ -56,16 +63,25 @@
   }
 }
 
+/* The scene's art (your ship, the aimed hunter, the pack and the turrets) grows with the UI scale (uiScale.ts):
+   each group is zoomed by --ui-zoom, so the sizes inside it are in px (rem would grow twice), 1rem being 16px at 100%. */
+.space-ship,
+.space-aim,
+.space-pack,
+.space-turrets {
+  zoom: var(--ui-zoom);
+}
+
 /* Your ship, its name and shield readout under it. On desktop the nameplate is in the other top corner. */
 .space-ship {
   position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
+  top: 12px;
+  right: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
-  font-size: 0.85rem;
+  gap: 4px;
+  font-size: 13.6px;
   text-shadow: 0 1px 2px #000;
 }
 .space-ship > strong,
@@ -75,10 +91,10 @@
 }
 /* The shield stack and hp number under a craft (CraftReadout). */
 .space-stat {
-  max-width: 12rem;
+  max-width: 192px;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 8px;
   white-space: nowrap;
 }
 /* One icon a point, each laid over most of the one before (IconStack), so a high count still fits on the line. */
@@ -89,6 +105,41 @@
 }
 .space-stack .fx-sprite + .fx-sprite {
   margin-left: var(--overlap, -8px);
+}
+
+/* The ship's six turrets (TurretSeat.tsx), in the lower right in both cockpits, under the aimed hunter: three rows, Bravo's turrets on the left
+   with their charges to their left, Alpha's on the right with their charges to their right, so four columns. Each
+   turret is centred in its column and drawn centred on its seat, so a column's seats line up. Half size, and still. */
+.space-turrets {
+  grid-row: 2;
+  justify-self: end;
+  margin: 0 8px calc(8px + var(--peek-clear, 0px) / var(--ui-zoom)) 0;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  align-items: end;
+  gap: 4px;
+  font-size: 12.8px;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.space-turret {
+  display: contents;
+}
+.space-turret > .turret-seat {
+  justify-self: center;
+}
+/* A column's charges line up: the icons on one edge, the numbers in a box two digits wide. A row's are centred on it. */
+.space-turret-charges {
+  justify-self: start;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: bold;
+}
+.space-turret-count {
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The chase: each craft weaves on two beats of different lengths, so the path takes over a minute to repeat. The ship
@@ -137,18 +188,17 @@
   }
 }
 
-/* The hunter you aim at: centred in the scene (aligned over the Shoot button), at twice its size inside the reticle's
-   four corner brackets, with its name and shields underneath. */
+/* The hunter you aim at: centred across the scene above the turrets (aligned over the Shoot button), at twice its size inside the reticle's
+   four corner brackets, with its name and shields above it. */
 .space-aim {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  grid-row: 1;
+  place-self: center;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
-  font-size: 0.85rem;
+  gap: 4px;
+  font-size: 13.6px;
   text-shadow: 0 1px 2px #000;
   pointer-events: none;
 }
@@ -183,13 +233,18 @@
   }
 }
 
-/* The hunters you are not aiming at, in the bottom-left corner: one sprite a kind with how many, however big the wave. */
+/* The hunters you are not aiming at, in the bottom-left corner: one sprite a kind with how many, however big the wave,
+   the kinds stacked one over another (a second column if they run out of height). */
 .space-pack {
   position: absolute;
-  left: 0.5rem;
-  bottom: calc(0.5rem + var(--peek-clear, 0px));
+  left: 8px;
+  bottom: calc(8px + var(--peek-clear, 0px) / var(--ui-zoom));
+  max-height: calc(100% - 16px);
   display: flex;
-  gap: var(--space-2);
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 8px;
 }
 /* Not a plain button: the sprite is the control, so it drops the Mush button art (as tabs do). */
 button.space-hunter {
@@ -203,7 +258,7 @@ button.space-hunter {
   align-items: center;
   gap: 2px;
   background: none;
-  font-size: 0.8rem;
+  font-size: 12.8px;
   line-height: 1;
   text-shadow: 0 1px 2px #000;
 }
@@ -278,7 +333,7 @@ button.space-hunter:focus-visible {
    so its centre stays over Shoot's. */
 @media (max-width: 1023px) {
   .space-aim {
-    left: calc(50% - 1.5rem);
+    left: -24px;
   }
   .space-bar {
     align-self: stretch;
@@ -286,36 +341,6 @@ button.space-hunter:focus-visible {
     margin: 0 3.5rem var(--space-2) var(--space-2);
   }
 }
-/* The turret: the patrol scene mirrored. The turret in the lower left, just above the bar and aiming up and to the
-   right, the pack in the upper right, and the stars streaming down and to the left (the overhang flips with them). */
-.turret-cockpit .space-ship {
-  top: auto;
-  right: auto;
-  bottom: 0;
-  left: 0.5rem;
-}
-.turret-cockpit .space-pack {
-  top: 0.5rem;
-  right: 0.5rem;
-  bottom: auto;
-  left: auto;
-  max-width: calc(100% - 1rem);
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-.turret-cockpit .space-sky {
-  top: -512px;
-  right: -1024px;
-  bottom: 0;
-  left: 0;
-  animation-name: space-drift-back;
-}
-@keyframes space-drift-back {
-  to {
-    transform: translate(-1024px, 512px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .space-sky,
   .space-sway,
@@ -323,11 +348,18 @@ button.space-hunter:focus-visible {
     animation: none;
   }
 }
-/* The turret, its chair and you on it (TurretCockpit's TurretSeat), laid out as in Center Alpha's turret room. */
+/* A turret, its chair and whoever sits on it (TurretSeat.tsx), laid out as in its turret room, at half size. */
 .turret-seat {
   position: relative;
   display: block;
 }
-.turret-seat > .fx-sprite {
+.turret-seat-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(0.5);
+  transform-origin: 0 0;
+}
+.turret-seat-art > .fx-sprite {
   position: absolute;
 }

@@ -536,9 +536,10 @@ function EquipmentSprite({ view, layout, equipment }: { view: PlayerView; layout
   if (!tile || !slice || !sheet || !url) return null;
   const { sx, sy } = frameRect(slice, tile.frame);
   const w = slice.width;
-  // Drawn at the art's own size, not stretched to the column, so a tall one (a shower) doesn't push the text far down.
+  // Scaled up keeping its aspect ratio, but no taller than about a character's portrait (inspect.css), so a tall one (a
+  // shower) doesn't push the text far down.
   return (
-    <div className="inspect-sprite-box" style={{ "--w": `${w}px` } as CSSProperties}>
+    <div className="inspect-sprite-box" style={{ "--ar": w / slice.height } as CSSProperties}>
       <div
         className="inspect-sprite"
         role="img"

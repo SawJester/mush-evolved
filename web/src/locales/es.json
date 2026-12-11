@@ -3535,6 +3535,8 @@
     "boarding_many": "Abordaje en {{count}} ciclos",
     "boarding_other": "Abordaje en {{count}} ciclos",
     "charges": "Cargas restantes: {{charges}}",
+    "seatEmpty": "{{room}}, vacía. Cargas restantes: {{charges}}",
+    "seatManned": "{{room}}, {{name}} al mando. Cargas restantes: {{charges}}",
     "merchantConfirm": "¿Disparar a {{name}}? Un impacto pone fin a cualquier trato y la hace huir.",
     "merchantConfirmYes": "Disparar",
     "merchantConfirmBack": "Alto el fuego",

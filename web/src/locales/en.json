@@ -3553,6 +3553,8 @@
     "boarding_one": "Boarding in {{count}} cycle",
     "boarding_other": "Boarding in {{count}} cycles",
     "charges": "Charges left: {{charges}}",
+    "seatEmpty": "{{room}}, empty. Charges left: {{charges}}",
+    "seatManned": "{{room}}, {{name}} at it. Charges left: {{charges}}",
     "merchantConfirm": "Fire on {{name}}? A hit ends any deal with it and makes it flee.",
     "merchantConfirmYes": "Fire",
     "merchantConfirmBack": "Hold fire",
