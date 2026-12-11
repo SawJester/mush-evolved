@@ -22,7 +22,8 @@ Decided:
 - TypeScript everywhere; React for the web client, with Base UI (`@base-ui/react`, unstyled) for widgets like tabs and scroll areas.
 - **PartyServer** (Cloudflare Durable Objects) for the realtime server, with custom authoritative rooms.
 - **PixiJS** (`pixi.js@8.22.0`, 2D WebGL) renders the iso view. The original DOM renderer stays in the tree, switched by `ROOM_RENDERER` in `web/src/rendererChoice.ts`. three.js is not planned.
-- Monorepo with `web`, `server`, and `shared` packages. Vite for the client; Vitest for tests.
+- Monorepo with `web`, `server`, `shared` and `wiki` packages. Vite for the client; Vitest for tests.
+- **Astro Starlight** for the wiki (`wiki/`, decided 2026-12-10, #678): a static site built into `web/dist/wiki/` and served by the same Worker under `/wiki/`. Map in `docs/code-map/wiki.md`.
 
 Rejected (see `docs/process/ai-workflow.md`):
 
@@ -85,7 +86,7 @@ Node is on `PATH` via nvm (pinned in the user settings `env`); if `node` isn't f
 - `npm test -w shared -- rules.test.ts -t "name"`: one file or test, while iterating.
 - `npm run verify`: typecheck, lint and all tests in one call, quiet unless something fails. Run it once, at the very end.
 - `npm run verify:web`: typecheck, lint, `web` tests, the `tools` tests that scan `web/src` (i18n, a11y, editor checks) and `build` in one call, for `web`-only UI changes.
-- `npm run build`: production build of `web`, if `web` changed.
+- `npm run build`: production build of `web` and the wiki, if `web` or `wiki` changed.
 - `npm run dev-state`: the local dev game's state, read-only (`--path players.0` for a part; see the `dev-state` skill). Shows hidden info: debugging only.
 - `npm run layout-query -- <regex>`: search `ship-art.json` and `ship-map.json` (reading them directly is denied).
 - `npm run emush -- <check|find|outline|spec>`: clean-room query/spec tool for upstream eMush in `reference/emush` (reading `reference/**` directly is denied).

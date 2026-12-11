@@ -51,6 +51,8 @@ const steps: [name: string, run: () => { ok: boolean; output: string; summary?: 
   ["typecheck", () => npm(["run", "typecheck"])],
   ["lint", () => npm(["run", "lint"])],
   ["test", runTests],
+  // The wiki's build (#678): Starlight's content checks, then its CSP headers. `--web` covers it through `build`.
+  ...(webOnly ? [] : [["wiki", () => npm(["run", "build", "-w", "@mush2/wiki"])] as [string, () => { ok: boolean; output: string }]]),
   ...(webOnly ? [["build", () => npm(["run", "build"])] as [string, () => { ok: boolean; output: string }]] : []),
 ];
 

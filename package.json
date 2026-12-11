@@ -8,7 +8,8 @@
     "shared",
     "server",
     "web",
-    "tools"
+    "tools",
+    "wiki"
   ],
   "scripts": {
     "dev": "npm run dev -w tools",
@@ -26,7 +27,7 @@
     "lint:md": "markdownlint-cli2",
     "verify": "node tools/src/dev/verify.ts",
     "verify:web": "node tools/src/dev/verify.ts --web",
-    "build": "npm run build -w web",
+    "build": "npm run build -w web && npm run build -w @mush2/wiki",
     "deploy": "echo 'Pick a target: npm run deploy:production, deploy:staging or deploy:test' >&2 && exit 1",
     "deploy:production": "node tools/src/ops/deployGuard.ts --env production && npm run build && npm run deploy:production -w server",
     "deploy:staging": "node tools/src/ops/deployGuard.ts --env staging && npm run build && npm run deploy:staging -w server",
@@ -46,7 +47,8 @@
     "ship-top": "npm run ship-top -w tools --",
     "contact-sheet": "npm run contact-sheet -w tools --",
     "wiki": "npm run wiki -w tools --",
-    "emush": "npm run emush -w tools --"
+    "emush": "npm run emush -w tools --",
+    "wiki:dev": "npm run dev -w @mush2/wiki"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

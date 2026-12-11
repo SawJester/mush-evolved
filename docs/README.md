@@ -29,7 +29,7 @@ Feature designs in `plans/`, one per file. Decided rules are in `rules/rules-des
 
 ## Code map
 
-- `code-map/README.md`: index; per-package maps in `code-map/shared.md`, `server.md`, `web.md`, `tools.md`.
+- `code-map/README.md`: index; per-package maps in `code-map/shared.md`, `server.md`, `web.md`, `tools.md`, `wiki.md`.
 
 ## Assets
 

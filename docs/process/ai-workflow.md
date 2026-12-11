@@ -7895,3 +7895,15 @@ Reviewed the uncommitted `teardownInMemory` refactor (retire and reclaim now sha
 - Phone peek bar: a broken door, piece of equipment or item now shows the original's broken icon (alt text "Broken") in the note slot instead of the word; equipment and items didn't show breakage there before at all.
 - Inspect panel: equipment art used to draw at its native width; it now scales up keeping its aspect ratio, as wide as the column but no taller than roughly the character portrait (10.6rem desktop, 9.1rem phone, hard-coded approximations of the skill-slot-based portrait height).
 - Correction: the first try put a `title` on the icon, which the a11y test bans; alt text alone covers it.
+
+## 2026-12-10: Wiki approach and breakdown (#54)
+
+- Decided with the owner: our own static wiki, not a hosted wiki engine. Facts (costs, stats, skills) are generated from `shared/` at build time so they can't drift; hand-written prose is checked by a stale-reference test and a sync skill instead of relying on an AI to remember to update numbers. Ad-funded hosts like Fandom were ruled out because of the NC asset license.
+- Astro Starlight chosen over VitePress mainly for English fallback on untranslated fr/es pages (ID-based links from the inspect panel never 404), plus built-in Pagefind search and React islands. The owner preferred linking from the inspect panel over in-game reference panels.
+- Broke the epic into #678–#682 and updated #171 and the epic body.
+
+## 2026-12-10: Wiki scaffold (#678)
+
+- Added the `wiki` workspace: Astro 7.5 + Starlight 0.43 (owner approved the dependencies by asking for #678; `@astrojs/react` left out until a story needs it). Installing them bumped the hoisted Vite from 8.3.1 to 8.4.2; the web build and tests pass on it. Builds into `web/dist/wiki/`, served by the same Worker under `/wiki/`; en/fr/es all prefixed, with Starlight's English fallback (checked: `/wiki/fr/about/` exists with only an English page and shows the notice). `wikiUrl` in `shared/src/wiki.ts` is the only URL builder.
+- Needed correction: the site's CSP (`script-src 'self'`, `style-src 'self'`) blocks Starlight's 9 inline scripts and its `style` attributes. Astro's `security.csp` hashed only processed scripts, not Starlight's `is:inline` ones, and doesn't cover style attributes, so it was dropped for a post-build script that hashes every inline script and style attribute in the built pages and writes a `/wiki/*` rule into `web/dist/_headers` (detaching the game's CSP there). `vite preview` now applies `_headers` per path like Cloudflare, so the wiki's CSP is checked locally; a headless Chromium pass at 1280 and 360 px showed no CSP errors, working Pagefind search (`'wasm-unsafe-eval'`) and no sideways scroll.
+- Known gap: a missing `/wiki/...` page falls to the Worker's single-page fallback (the game), not Starlight's 404; #681's coverage test keeps the game's links from hitting it.

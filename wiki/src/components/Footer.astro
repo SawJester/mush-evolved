@@ -1,0 +1,43 @@
+---
+// Starlight's footer plus the asset attribution and the non-commercial promise on every page (#678). The wording is the
+// game's own (`credits` in web/src/locales/*.json), imported so the two never drift.
+import Default from "@astrojs/starlight/components/Footer.astro";
+import en from "../../../web/src/locales/en.json";
+import es from "../../../web/src/locales/es.json";
+import fr from "../../../web/src/locales/fr.json";
+
+const credits = { en: en.credits, fr: fr.credits, es: es.credits };
+const lang = Astro.locals.starlightRoute.lang;
+const c = credits[lang as keyof typeof credits] ?? credits.en;
+
+// The locale strings mark links and emphasis with named tags, as react-i18next's <Trans> reads them.
+const tags: Record<string, [string, string]> = {
+  mush: ["<em>", "</em>"],
+  archive: ['<a href="https://github.com/motion-twin/WebGamesArchives">', "</a>"],
+  license: ['<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">', "</a>"],
+  emush: ['<a href="https://emush.eternaltwin.org/">', "</a>"],
+  respored: ['<a href="https://mushrespored.miraheze.org/">', "</a>"],
+};
+const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function render(text: string): string {
+  return escape(text).replace(/&lt;(\/?)(\w+)&gt;/g, (whole, close, name) => {
+    const tag = tags[name];
+    return tag ? tag[close ? 1 : 0] : whole;
+  });
+}
+---
+
+<Default {...Astro.props}><slot /></Default>
+<p class="credits">
+  <Fragment set:html={render(c.text)} />
+  {" "}{c.nonCommercial}{" "}
+  <Fragment set:html={render(c.mechanics)} />
+</p>
+
+<style>
+  .credits {
+    margin-top: 2rem;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+</style>

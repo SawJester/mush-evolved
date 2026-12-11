@@ -1,4 +1,4 @@
-// `npm run preview`: build the web client for production, then serve it with
+// `npm run preview`: build the web client and the wiki for production, then serve it with
 // `vite preview` beside the local wrangler server, which vite preview proxies to
 // (MUSH2_SERVER_PORT, see web/vite.config.ts).
 
@@ -11,7 +11,7 @@ ensureDevVars();
 const root = resolve(import.meta.dirname, "../../..");
 const env = { ...process.env, MUSH2_SERVER_PORT: String(p.server) };
 
-const build = spawnSync("npm", ["run", "build", "-w", "web"], { stdio: "inherit", cwd: root, env });
+const build = spawnSync("npm", ["run", "build"], { stdio: "inherit", cwd: root, env });
 if (build.status !== 0) process.exit(build.status ?? 1);
 
 console.log(`preview: web http://localhost:${p.web}  server http://localhost:${p.server}${p.slot ? "  (worktree)" : ""}`);

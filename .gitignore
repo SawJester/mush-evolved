@@ -8,3 +8,5 @@ dist/
 .claude/worktrees/
 # Upstream eMush reference (clean-room specification only)
 reference/
+# The wiki's generated types (astro sync)
+wiki/.astro/
