@@ -365,10 +365,18 @@ describe("shooting from a patrol ship", () => {
     expect(s.patrolShips[PASIPHAE.id]!.charges).toBe(0);
   });
 
-  it("the pilot sees each hunter's hp but no turret's charges; nobody on the ground does", () => {
+  it("the pilot sees each hunter's hp and the turrets' charges and gunners; nobody on the ground does", () => {
     const s = flying();
-    expect(viewFor(s, "p0").hunters).toEqual({ count: 2, targeting: 0, list: [{ id: "h1", type: "hunter", hp: 6, countdown: null }, { id: "h2", type: "hunter", hp: 6, countdown: null }], merchants: [], turrets: null, hostilesAboard: 0 });
-    expect(viewFor(s, "p1").hunters).toEqual({ count: 2, targeting: 0, list: null, merchants: null, turrets: null, hostilesAboard: 0 });
+    expect(viewFor(s, "p0").hunters).toEqual({
+      count: 2,
+      targeting: 0,
+      list: [{ id: "h1", type: "hunter", hp: 6, countdown: null }, { id: "h2", type: "hunter", hp: 6, countdown: null }],
+      merchants: [],
+      turrets: expect.objectContaining({ "LASER_TURRET_A_0:TURRET_COMMAND": s.config.turrets.charges }),
+      gunners: {},
+      hostilesAboard: 0,
+    });
+    expect(viewFor(s, "p1").hunters).toEqual({ count: 2, targeting: 0, list: null, merchants: null, turrets: null, gunners: null, hostilesAboard: 0 });
   });
 
   it("parses from the wire", () => {

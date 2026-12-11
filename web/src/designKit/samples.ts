@@ -72,9 +72,16 @@ export const terminalSamples: { view: PlayerView; terminal: EquipmentView }[] = 
 /** Hunters attacking: six, every kind once and a second plain hunter, at full hp and a little less. */
 const HUNTERS = 6;
 
-/** At a turret, alone and while hunters attack (each hunter's hp and every turret's charges are in the view there). */
+/** At a turret, alone and while hunters attack (each hunter's hp and every turret's charges are in the view there); with
+    hunters, someone else sits in another turret, which has spent two charges. */
 const atTurret = (hunters: number) => {
-  const s = moveToEquipment(atTerminals, "TURRET_COMMAND");
+  const s = structuredClone(moveToEquipment(atTerminals, "TURRET_COMMAND"));
+  const other = s.players.find((p) => p.alive && p.id !== SAMPLE_SEAT);
+  if (hunters && other) {
+    other.room = "LASER_TURRET_B_2";
+    other.spot = { kind: "occupancy", equipment: "LASER_TURRET_B_2:TURRET_COMMAND", chair: 0 };
+    s.turrets["LASER_TURRET_B_2:TURRET_COMMAND"] = 2;
+  }
   const view = sampleView(hunters ? addHunters(s, hunters, true) : s);
   const terminal = view.roomEquipment.find((e) => e.type === "TURRET_COMMAND");
   if (!terminal) throw new Error("No TURRET_COMMAND in the sample room");

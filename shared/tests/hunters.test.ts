@@ -269,7 +269,7 @@ describe("shooting from a turret", () => {
     expect(refusal(s, "p2", { type: "patrol_attack", equipment: "PATROL_SHIP_A_0:PATROL_COMMAND", hunter: "h1" })).toBeNull();
   });
 
-  it("each hunter's hp and the turrets' charges go only to the living in a turret room; the count to everyone", () => {
+  it("each hunter's hp and the turrets' charges go only to the living in a turret room (or flying); the count to everyone", () => {
     const s = ship();
     s.turrets[TURRET] = 2;
     expect(viewFor(s, "p0").hunters).toEqual({
@@ -278,12 +278,26 @@ describe("shooting from a turret", () => {
       list: [{ id: "h1", type: "hunter", hp: 6, countdown: null }],
       merchants: [],
       turrets: expect.objectContaining({ [TURRET]: 2, "LASER_TURRET_B_2:TURRET_COMMAND": 4 }),
+      gunners: {},
       hostilesAboard: 0,
     });
     expect(Object.keys(viewFor(s, "p0").hunters.turrets!)).toHaveLength(6);
-    expect(viewFor(s, "p2").hunters).toEqual({ count: 1, targeting: 0, list: null, merchants: null, turrets: null, hostilesAboard: 0 });
+    expect(viewFor(s, "p2").hunters).toEqual({ count: 1, targeting: 0, list: null, merchants: null, turrets: null, gunners: null, hostilesAboard: 0 });
     player(s, "p1").alive = false;
-    expect(viewFor(s, "p1").hunters).toEqual({ count: 1, targeting: 0, list: null, merchants: null, turrets: null, hostilesAboard: 0 });
+    expect(viewFor(s, "p1").hunters).toEqual({ count: 1, targeting: 0, list: null, merchants: null, turrets: null, gunners: null, hostilesAboard: 0 });
+  });
+
+  it("gunners see who sits on each turret's chair, by character; someone standing at one, the dead and others' rooms see nothing", () => {
+    const s = ship();
+    const other = "LASER_TURRET_B_2:TURRET_COMMAND";
+    player(s, "p1").room = "LASER_TURRET_B_2";
+    player(s, "p1").spot = { kind: "occupancy", equipment: other, chair: 0 };
+    player(s, "p0").spot = { kind: "occupancy", equipment: TURRET }; // standing: the chair is not taken
+    expect(viewFor(s, "p0").hunters.gunners).toEqual({ [other]: player(s, "p1").character });
+    expect(viewFor(s, "p1").hunters.gunners).toEqual({ [other]: player(s, "p1").character });
+    expect(viewFor(s, "p2").hunters.gunners).toBeNull();
+    player(s, "p1").alive = false;
+    expect(viewFor(s, "p0").hunters.gunners).toEqual({});
   });
 
   it("parses from the wire", () => {
