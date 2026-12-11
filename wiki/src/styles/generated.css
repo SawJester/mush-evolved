@@ -1,0 +1,33 @@
+/* The generated character and skill pages (#679). */
+.wiki-card {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.wiki-card p {
+  margin: 0;
+}
+.wiki-skill-icon {
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+.wiki-bust {
+  width: 64px;
+  height: auto;
+  image-rendering: pixelated;
+}
+.wiki-list {
+  list-style: none;
+  padding-left: 0;
+}
+.wiki-list li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.wiki-list img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}

@@ -19,10 +19,10 @@ export type Gender = "male" | "female" | "neutral";
 
 export const CHARACTERS = [
   // Andie Graham is non-binary here (owner, 2026-12-03; the original let the player choose): gender-free log wording.
-  { id: "andie", name: "Andie Graham", given: "Andie", gender: "neutral", difficulty: 1 },
+  { id: "andie", name: "Andie Graham", given: "Andie", gender: "neutral", difficulty: 2 },
   { id: "chao", name: "Wang Chao", given: "Chao", gender: "male", difficulty: 3 },
   { id: "chun", name: "Zhong Chun", given: "Chun", gender: "female", difficulty: 3 },
-  { id: "derek", name: "Derek Hogan", given: "Derek", gender: "male", difficulty: 2 },
+  { id: "derek", name: "Derek Hogan", given: "Derek", gender: "male", difficulty: 1 },
   { id: "eleesha", name: "Eleesha Williams", given: "Eleesha", gender: "female", difficulty: 3 },
   { id: "finola", name: "Finola Keegan", given: "Finola", gender: "female", difficulty: 1 },
   { id: "frieda", name: "Frieda Bergmann", given: "Frieda", gender: "female", difficulty: 1 },
