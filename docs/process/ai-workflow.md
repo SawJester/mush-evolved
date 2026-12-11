@@ -7932,3 +7932,7 @@ Reviewed the uncommitted `teardownInMemory` refactor (retire and reclaim now sha
 - **Built:** `modifiers/skills/unconcerned.ts` (success hook, `onCycle`, `onPick`), `PlayerState.independentStacks` and `metThisCycle` (own reach, normalized), a derived private `independent` status with a stack count on its icon (Inspect's `stacksOf`), `independentMeet` called from `setRoom` for both the room left and the room entered, since every player room change goes through it; `independentSucceeded` in `performAction`.
 - **What worked:** copying Cold Blooded's stack pattern; hooking `setRoom` instead of `enterRoom` (only three callers) caught every way of changing rooms, and checking the room being left covers players who started the cycle together.
 - **Needed correction:** a test read the stored `you.statuses` instead of the view's derived `statuses`.
+
+## 2026-12-11: Famine alert counts Mush who would be starving
+
+Owner asked that the famine alert also check Mush. `isHungry` stays humans-only (only humans take starvation damage); a new `wouldBeHungry` in `statuses.ts` is the same satiety test without the role check, and `shipCrises` counts living players with it. Mush satiety already tracked `satietyZeroSince`, so no state change was needed. This also closes a small tell: before, four starving crew without the alert meant one of them was Mush. Test added in `crisisAlerts.test.ts`.

@@ -139,8 +139,15 @@ export function isFullBelly(state: Readonly<Pick<GameState, "config">>, p: Reado
  * count restarts whenever satiety reaches 0 again.
  */
 export function isHungry(state: Readonly<Pick<GameState, "config" | "cycle">>, p: Readonly<PlayerState>): boolean {
+  return p.role === "human" && wouldBeHungry(state, p);
+}
+
+/**
+ * Whether the player's satiety has sat at 0 long enough to be hungry, whatever their role. Mush never get hungry, but
+ * the famine alert counts them as if they did, so it can't tell them apart from starving humans.
+ */
+export function wouldBeHungry(state: Readonly<Pick<GameState, "config" | "cycle">>, p: Readonly<PlayerState>): boolean {
   return (
-    p.role === "human" &&
     p.satiety === 0 &&
     p.satietyZeroSince !== null &&
     state.cycle - p.satietyZeroSince >=

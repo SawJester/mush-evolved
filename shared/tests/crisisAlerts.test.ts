@@ -54,6 +54,16 @@ describe("low oxygen, low hull and famine alerts", () => {
     expect(viewFor(s, "p5").alerts.famine).toBe(false);
   });
 
+  it("counts a Mush whose satiety would leave a human hungry towards famine", () => {
+    const s = ship();
+    const hungry = s.players.slice(0, famineHungry);
+    for (const p of hungry) starve(s, p);
+    hungry[0]!.role = "mush";
+    expect(viewFor(s, "p5").alerts.famine).toBe(true);
+    hungry[0]!.satietyZeroSince = s.cycle;
+    expect(viewFor(s, "p5").alerts.famine).toBe(false);
+  });
+
   it("shows them to a living player without an iTrackie, wherever the ship's problems are", () => {
     const s = ship();
     s.ship.oxygen = 0;
