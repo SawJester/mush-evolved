@@ -9,6 +9,7 @@
     "layout-query": "node src/shipLayout/query.ts",
     "ship-check": "node src/shipLayout/check.ts",
     "pip-bar": "node src/pipBar/pipBar.ts",
+    "chat-button": "node src/chatButton/chatButton.ts",
     "webp-sheets": "node src/webpSheets/webpSheets.ts",
     "asset-index": "node src/assetIndex/assetIndex.ts",
     "ods-data": "node src/odsData/odsData.ts",
@@ -38,6 +39,7 @@
   "devDependencies": {
     "@types/node": "^24.19.2",
     "playwright": "^1.64.0",
+    "sharp": "^0.35.4",
     "vite": "^8.3.1"
   }
 }

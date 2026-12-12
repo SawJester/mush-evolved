@@ -363,3 +363,126 @@
   width: auto;
   align-items: center;
 }
+
+/* Icon button proposals (IconButtonsSection). Layout only, except the strip, which drops the inner caps. */
+.m2k-icon-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.m2k-icon-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.m2k-icon-row-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.m2k-icon-row-items > button {
+  margin: 0;
+}
+/* Option 1: as wide as tall. Small is the standard 21px button with the 16px art at 1x; large is the 40px thumb size
+   of the sack and notes buttons with the art at 2x. The global caps stay 5px either way. */
+button.m2k-icon-button {
+  display: inline-grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+}
+.m2k-icon-button img {
+  display: block;
+  image-rendering: pixelated;
+}
+button.m2k-icon-small,
+.m2k-icon-small button.m2k-icon-button {
+  width: 1.5rem;
+  height: 1.3125rem;
+}
+.m2k-icon-small .m2k-icon-button img,
+button.m2k-icon-small img {
+  width: 16px;
+  height: 16px;
+}
+button.m2k-icon-large,
+.m2k-icon-large button.m2k-icon-button {
+  width: 2.75rem;
+  height: 2.5rem;
+}
+.m2k-icon-large .m2k-icon-button img,
+button.m2k-icon-large img {
+  width: 32px;
+  height: 32px;
+}
+/* Option 2: one strip. The first button keeps its left cap, the last its right cap, the ones between only the middle;
+   a 1px dark line separates neighbours. Each button still swaps its own sprites on hover and press. */
+.m2k-icon-strip {
+  display: inline-flex;
+}
+.m2k-icon-strip > button.m2k-icon-button {
+  background:
+    var(--btn-left) left / 5px 100% no-repeat,
+    var(--btn-mid) right / calc(100% - 5px) 100% no-repeat;
+}
+.m2k-icon-strip > button.m2k-icon-button:last-child {
+  background:
+    var(--btn-right) right / 5px 100% no-repeat,
+    var(--btn-mid) left / calc(100% - 5px) 100% no-repeat;
+}
+.m2k-icon-strip > button.m2k-icon-button:not(:first-child, :last-child) {
+  background: var(--btn-mid) center / 100% 100% no-repeat;
+}
+.m2k-icon-strip > button.m2k-icon-button + button.m2k-icon-button {
+  box-shadow: inset 1px 0 rgb(0 0 30 / 0.55);
+}
+
+/* Option 1b: the original's small rounded button (the chat and mute buttons in www/img/design), as the blank 9-slice
+   images in Mush/derived/ui (`npm run chat-button`). border-image keeps the 5px corners and edges at their own size and
+   stretches the rest, so one image draws any size: 24px and 32px squares, or a button with a label. The original has no
+   pressed art, so pressed shows the hover art with the content 1px lower. */
+button.m2k-icon-chat {
+  --ib: url("../../../Mush/derived/ui/chat-button.png");
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 5px solid transparent;
+  border-image: var(--ib) 5 fill / 5px stretch;
+  image-rendering: pixelated;
+}
+button.m2k-icon-chat32 {
+  width: 32px;
+  height: 32px;
+}
+button.m2k-icon-chat-text {
+  width: auto;
+  height: 32px;
+  padding: 0 var(--space-2);
+}
+button.m2k-icon-chat img {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+@media (hover: hover) {
+  button.m2k-icon-chat:hover:not(:disabled) {
+    --ib: url("../../../Mush/derived/ui/chat-button-over.png");
+  }
+}
+button.m2k-icon-chat:active:not(:disabled),
+button.m2k-icon-chat[data-armed] {
+  --ib: url("../../../Mush/derived/ui/chat-button-over.png");
+}
+button.m2k-icon-chat:active:not(:disabled) > *,
+button.m2k-icon-chat[data-armed] > * {
+  position: relative;
+  top: 1px;
+}

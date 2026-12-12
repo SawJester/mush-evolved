@@ -8,6 +8,7 @@ All under `tools/src/`.
 - `sims/`: headless balance models, not wired to `config.ts`. `readings.ts` (`npm run sim-readings -w tools`): honest readers against liars at the False Eden fork (`docs/plans/balance.md`).
 - `assetIndex/assetIndex.ts`: `npm run asset-index`.
 - `pipBar/pipBar.ts`: `npm run pip-bar`, regenerates `Mush/derived/pip-bar/*.svg` from the original pip bar sprite (a test fails if they are stale).
+- `chatButton/chatButton.ts`: `npm run chat-button`, builds `Mush/derived/ui/chat-button.png` and `chat-button-over.png` (blank 11x24 9-slice images of the original's small rounded chat/mute button) with `sharp`.
 - `wiki/wiki.ts`: `npm run wiki`, reads eMushpedia (see the `wiki` skill).
 - `odsData/`: `npm run ods-data` (`odsData.ts`; `ods.ts` reads the spreadsheets).
 - `dev/`: `npm run dev` (`dev.ts`), `npm run preview` (`preview.ts`) per-worktree ports (`ports.ts`), `npm run verify` (`verify.ts`: typecheck, lint and tests, quiet unless something fails) and `npm run dev-state` (`devState.ts`: reads the local dev game state from wrangler's Durable Object storage, read-only).
