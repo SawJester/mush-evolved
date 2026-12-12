@@ -14,14 +14,11 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   meaning (`fogged`, `foggedLifted`, `hover`, `doorHover`, `selected`), plus see-through outlines.
   A renderer is a component taking `{ scene, ref }` (`SceneRendererProps`): it draws the scene at
   exactly 1x and takes per-frame camera and walker offsets through `ref.setFrame`, with no input
-  and no game state. The DOM one is `dom/DomScene.tsx` (one absolutely positioned div per sprite,
-  effects as `fx-*` classes in `styles/iso.css`). The Pixi one (`pixi/`, the default; `ROOM_RENDERER` in
-  `rendererChoice.ts` picks) is an imperative class behind a thin component,
+  and no game state. The only one is Pixi's (`pixi/`; the DOM renderer was removed 2026-12-11): an imperative class behind a thin component,
   lazy-loaded; only `pixi/` (and the lobby's `web/src/lobby/pixi/`) may import `pixi.js` (a Biome rule). Its effects are hand-written GLSL
-  filters (`pixi/filters.ts`) drawing the looks in `pixi/effects.ts`, which copies the numbers from
-  `styles/iso.css`: change a look in both. On desktop its canvas lives in the screen-wide `SpaceBackdrop` (`backdrop.ts`), so the stars fill the viewport; the world is placed at the panel's spot, clipped to it, and scaled by the panel's zoom there. The world is drawn into a canvas-sized texture only when the room changes; a frame where only the sky moves draws the sky and that one texture (#560), so anything that changes the world must set `worldDirty` (or call `requestRender`), not just `dirty`. It survives a lost WebGL context (stops drawing, redraws
+  filters (`pixi/filters.ts`) drawing the looks in `pixi/effects.ts` (numbers written as CSS filters). On desktop its canvas lives in the screen-wide `SpaceBackdrop` (`backdrop.ts`), so the stars fill the viewport; the world is placed at the panel's spot, clipped to it, and scaled by the panel's zoom there. The world is drawn into a canvas-sized texture only when the room changes; a frame where only the sky moves draws the sky and that one texture (#560), so anything that changes the world must set `worldDirty` (or call `requestRender`), not just `dirty`. It survives a lost WebGL context (stops drawing, redraws
   when the context is back) and a StrictMode or hot-reload remount (one canvas, one context at a
-  time). `IsoRoom` picks one from `RENDERERS`. Effect
+  time). Effect
   precedence (which wins when hovered and selected) is decided in `describeScene`, not in CSS.
   Badges, action bars and speech bubbles stay DOM whatever the renderer (`SceneOverlay.tsx`, in its
   own world above the scene, moved by the same frames). Keep renderer-specific code out of
@@ -43,7 +40,7 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   server at once, mid-walk or not; you sit on a chair only once you reach it. The tiles are sorted
   once per room and fog depth (`prepareScene`, about 13 ms); each cell change re-places only the
   people (`placeActors`, about 2 ms, 5 ms with whole-ship fog), with the same result `placeScene`
-  gives. The DOM layers (`useDomFrame.ts`) shift the `data-walker` elements found at their last
+  gives. The DOM overlay (`useDomFrame.ts`) shifts the `data-walker` elements found at their last
   commit, not a fresh query. With the instant actions cheat on,
   you teleport instead (`teleport`: your walks jump, and leaving a room switches at once); others still walk.
   Pushing a wheelchair, your clicks steer it (`walkTo`: its spot is the cell, yours the cell before it on its way), and the
@@ -78,7 +75,7 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   someone who left stays drawn walking out until they're through, and isn't drawn in the room they
   went to (with ACTOPI on) until then. Without Tracker the view's lines are `enteredRoom`/`leftRoom`,
   with no room, and others' door spots are left out (owner, 2026-11-21): they fade in and out where
-  they stand (`SceneSprite.fade`, `FADE_MS`; Pixi steps the alpha, the DOM renderer a CSS animation),
+  they stand (`SceneSprite.fade`, `FADE_MS`; Pixi steps the alpha),
   so no door gives their direction away. Without a log entry they still appear and vanish in place.
 - Doors open and shut (`stepWalkers`, pure, one frame): a door starts opening when someone is about
   to walk through it, timed so it is open as they reach it; nobody steps into a doorway before it is
@@ -94,19 +91,17 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   Walls and doors cover whatever stands behind them, people included; footprints diagonally apart
   get no constraint. Front-edge doors (`DOOR_BL`/`DOOR_BR`) are left out once the room behind them
   is drawn.
-- People a wall covers (`PlacedSprite.occluded`) get a glowing outline (`Scene.outlines`; an SVG
-  filter in the DOM renderer) in a layer above the scene, so nobody can hide behind a wall: fixed scenery only, plus whoever the view
+- People a wall covers (`PlacedSprite.occluded`) get a glowing outline (`Scene.outlines`) in a layer above the scene, so nobody can hide behind a wall: fixed scenery only, plus whoever the view
   places there. The client adds no ACTOPI check of its own.
 
 - Items drawn on the floor are actors placed on floor spots after the people: bodies (`corpses`, lying down) and support
   drones (`drones`, #411). A drone is two pictures from `base_drone`'s frame 0 (`fx.png`): its shadow, still, and the
-  drone above it with `bob`, which the Pixi renderer floats up and down (the DOM one draws it still). `DRONE_SHIFT`
+  drone above it with `bob`, which the Pixi renderer floats up and down. `DRONE_SHIFT`
   puts the shadow's centre on the cell's centre. Both count as one placed sprite, so `describeScene` maps fire slots
   through `firstSprite`.
 
 - Anything animated on its own clock (the walk cycle, the camera's swivel, a door) is a `SceneAnim`
-  the renderer plays; in the DOM renderer each keeps its timer in its own small component
-  (`useAnimFrame`): a timer in `IsoRoom` re-renders every sprite in the scene. A renderer restarts
+  the renderer plays (never a timer in `IsoRoom`, which would re-render every sprite in the scene). A renderer restarts
   an animation when its `animId` changes; one with `loops: "hold"` rests on its last frame.
 - Scenery that loops on its own all the time is listed in `AMBIENT_SLICES` (`scene.ts`): the engine
   room's three reactors, PILGRED's core once repaired, the placed MidFill/MidFill2 equipment with an
@@ -135,7 +130,6 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   room's order (`SlotCell.scene`), as its own fire. Your room burns at the full rate; the neighbours share at most
   one large room's worth (`emitterBudget`, `NEIGHBOR_EMITTERS`), so many fires at whole-ship fog stay cheap.
   The slots cost up to about 2.6 ms per re-placement (the engine room, 382 cells), only while burning.
-  The DOM renderer draws no fire.
 
 ## Where the animations are
 
@@ -157,7 +151,7 @@ on hover (`Select.hx`). The floor-level front doors (`DOOR_BL`, `DOOR_BR`) only 
 `npm run ship-view` (needs `npm run dev` running) joins a ship, sets the fog to "whole ship", makes
 the iso panel fill a large window, and saves one screenshot to `.screenshots/ship.png`. Use it for
 anything that spans rooms (walls, fog, neighbour placement); `npm run screenshot` only shows one room
-at panel size. Have the `visual-check` subagent read the PNG and actually look (see the `play` skill). Both work with either renderer (headless Chromium
+at panel size. Have the `visual-check` subagent read the PNG and actually look (see the `play` skill). Both work in headless Chromium (it
 has WebGL through SwiftShader): they find things through the dev-only `isoProbe` that `IsoRoom`
 puts on `.iso-viewport` (clickable things with their boxes, and the hover key), and wait for the Pixi
 host's `data-art="ready"` (`tools/src/play/isoProbe.ts`). Keep both up to date when changing what

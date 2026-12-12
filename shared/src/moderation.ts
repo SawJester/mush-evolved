@@ -13,7 +13,7 @@ import {
   resolveConfusablesTransformer,
   toAsciiLowerCaseTransformer,
 } from "obscenity";
-import { MAX_CHAT_LENGTH, MAX_CHAT_LINES } from "./chat.ts";
+import { MAX_CHAT_LENGTH, MAX_CHAT_LINES } from "./chatLimits.ts";
 import { LINK_CANDIDATE, safeLinkHref, trimLink } from "./safeLinks.ts";
 import { SLURS, TEST_WORD, type SlurEntry } from "./slurList.ts";
 

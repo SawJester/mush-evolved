@@ -74,7 +74,7 @@ button.inventory-toggle {
   zoom: var(--ui-zoom); /* the art's own size, times the UI scale (base.css) */
   image-rendering: pixelated;
 }
-/* A selected item (InventoryOverlay): the scene's pulsing selection glow (iso.css's .fx-selected) on the sack. */
+/* A selected item (InventoryOverlay): the scene's pulsing selection glow (sel-pulse in iso.css; the Pixi renderer's selectionPulse) on the sack. */
 .inventory-toggle[data-selection] img {
   --sel: var(--highlight);
   filter: drop-shadow(0 0 1px var(--sel)) drop-shadow(0 0 1px var(--sel)) drop-shadow(0 0 2px var(--sel));

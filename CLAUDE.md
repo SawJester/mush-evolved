@@ -21,7 +21,7 @@ Decided:
 
 - TypeScript everywhere; React for the web client, with Base UI (`@base-ui/react`, unstyled) for widgets like tabs and scroll areas.
 - **PartyServer** (Cloudflare Durable Objects) for the realtime server, with custom authoritative rooms.
-- **PixiJS** (`pixi.js@8.22.0`, 2D WebGL) renders the iso view. The original DOM renderer stays in the tree, switched by `ROOM_RENDERER` in `web/src/rendererChoice.ts`. three.js is not planned.
+- **PixiJS** (`pixi.js@8.22.0`, 2D WebGL) renders the iso view (the old DOM renderer was removed 2026-12-11). three.js is not planned.
 - Monorepo with `web`, `server`, `shared` and `wiki` packages. Vite for the client; Vitest for tests.
 - **Astro Starlight** for the wiki (`wiki/`, decided 2026-12-10, #678): a static site built into `web/dist/wiki/` and served by the same Worker under `/wiki/`. Map in `docs/code-map/wiki.md`.
 

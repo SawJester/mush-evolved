@@ -14,7 +14,7 @@
 // Streamer status (#350) will be a grant too, but not a staff role: it must never count as staff.
 
 import type { FinishedGame } from "./finishedGames.ts";
-import type { LobbyLanguage } from "./protocol.ts";
+import type { LobbyLanguage } from "./lobby.ts";
 
 /** Staff roles. The server stores them in the `grants` table's `kind` column. */
 export const STAFF_ROLES = ["admin", "moderator"] as const;

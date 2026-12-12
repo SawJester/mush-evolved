@@ -3,7 +3,7 @@
 // translating something never changes its URL. The game and the wiki's page generators build URLs only through
 // `wikiUrl`, so the scheme lives here alone.
 
-import { LOBBY_LANGUAGES, type LobbyLanguage } from "./protocol.ts";
+import { LOBBY_LANGUAGES, type LobbyLanguage } from "./lobby.ts";
 
 /** Where the wiki is served, on the game's own origin. Matches `base` in `wiki/astro.config.mjs`. */
 export const WIKI_BASE = "/wiki";

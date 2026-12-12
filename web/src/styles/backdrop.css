@@ -18,7 +18,7 @@
   image-rendering: pixelated;
 }
 /* FTL CSS fallback layers (#480): animate streaked 512px tiles down-right at the 2:1 iso slope when Pixi isn't
-   drawing into the backdrop (DOM renderer, death notice, Icarus, or phone DOM room). Hidden whenever Pixi's canvas
+   drawing into the backdrop (death notice, Icarus). Hidden whenever Pixi's canvas
    covers the backdrop so the compositor doesn't animate covered layers. */
 .space-backdrop-layer {
   position: absolute;

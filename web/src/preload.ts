@@ -1,9 +1,8 @@
 // What the game needs before the wake-up can play smoothly, fetched while the player is still picking a character:
-// the game screen's code, the ship layout, the room renderer's code, and (for Pixi) the star field, made in a worker
+// the game screen's code, the ship layout, the room renderer's code, and the star field, made in a worker
 // (it takes about 0.1 s). The lobby waits for it before boarding and shows how far along it is.
 
 import { useSyncExternalStore } from "react";
-import { ROOM_RENDERER } from "./rendererChoice.ts";
 
 /** The game screen's chunk; App.tsx lazy-loads it from here so both share one request. */
 export const loadGameScreen = () => import("./GameScreen.tsx");
@@ -20,17 +19,14 @@ export function prefetchGameScreen(): void {
 
 const loadShipLayout = () => import("./iso/shipLayout.ts").then((m) => m.gameShipLayout());
 /** Each step settles (loaded or failed) once; a failure doesn't block boarding, the game just loads it later itself. */
-const STEPS: readonly (() => Promise<unknown>)[] =
-  ROOM_RENDERER === "pixi"
-    ? [
-        loadGameScreen,
-        loadShipLayout,
-        () => import("./iso/pixi/PixiScene.tsx"),
-        // The same module PixiScene uses, so the textures it caches are the ones the room draws with. The tiles are
-        // made in a worker; only turning them into textures is on the main thread.
-        () => import("./iso/pixi/PixiRenderer.ts").then((m) => m.warmSky()),
-      ]
-    : [loadGameScreen, loadShipLayout];
+const STEPS: readonly (() => Promise<unknown>)[] = [
+  loadGameScreen,
+  loadShipLayout,
+  () => import("./iso/pixi/PixiScene.tsx"),
+  // The same module PixiScene uses, so the textures it caches are the ones the room draws with. The tiles are
+  // made in a worker; only turning them into textures is on the main thread.
+  () => import("./iso/pixi/PixiRenderer.ts").then((m) => m.warmSky()),
+];
 
 export interface PreloadProgress {
   done: number;

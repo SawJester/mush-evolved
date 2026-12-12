@@ -40,12 +40,10 @@ import {
   type ThreadId,
 } from "./types.ts";
 
-export const MAX_NAME_LENGTH = 24;
+import { LOBBY_LANGUAGES, MAX_NAME_LENGTH, type LobbyLanguage } from "./lobby.ts";
+export { LOBBY_LANGUAGES, MAX_NAME_LENGTH, type LobbyLanguage };
 /** A setup's id (setups.ts): a UUID, or "standard". */
 export const MAX_SETUP_ID_LENGTH = 64;
-
-export const LOBBY_LANGUAGES = ["en", "fr", "es"] as const;
-export type LobbyLanguage = (typeof LOBBY_LANGUAGES)[number];
 
 // Matchmaker ("matchmaker" party). One room per language: "en", "fr", "es" (LOBBY_LANGUAGES).
 // Any connection, joining or just watching, is sent `queued` on connect and whenever the count changes: `waiting` is

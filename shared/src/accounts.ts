@@ -3,7 +3,8 @@
 // for feedback before sending.
 
 import { moderateName, SLUR_FILTER, type WordFilter } from "./moderation.ts";
-import { MAX_NAME_LENGTH } from "./protocol.ts";
+import type { AuthProvider } from "./authProviders.ts";
+import { MAX_NAME_LENGTH } from "./lobby.ts";
 import type { AccountStanding } from "./sanctions.ts";
 import type { StaffRole } from "./staff.ts";
 
@@ -26,13 +27,7 @@ export function checkDisplayName(
   return { ok: true, name };
 }
 
-/** Sign-in providers. */
-export const AUTH_PROVIDERS = ["google", "discord"] as const;
-export type AuthProvider = (typeof AUTH_PROVIDERS)[number];
-
-export function isAuthProvider(value: string): value is AuthProvider {
-  return (AUTH_PROVIDERS as readonly string[]).includes(value);
-}
+export { AUTH_PROVIDERS, isAuthProvider, type AuthProvider } from "./authProviders.ts";
 
 /**
  * `GET /api/me`. `signup`: back from a first sign-in, the name isn't confirmed
