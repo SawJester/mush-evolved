@@ -1,5 +1,4 @@
-// Per-frame updates for a DOM layer of the room view (the DOM renderer, and the overlay of badges and
-// bubbles every renderer keeps): the camera moves `world` with a transform, and each `data-walker`
+// Per-frame updates for the room view's DOM overlay of badges and bubbles: the camera moves `world` with a transform, and each `data-walker`
 // element inside it is shifted by its walker's offset. React placed them at their cell; this only
 // adds the pixels in between, so walking costs no re-render.
 

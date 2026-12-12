@@ -1,6 +1,6 @@
-// What the scene's effects look like in the Pixi renderer, as numbers: the same looks as the fx-*,
-// shadow-* and iso-esp rules in styles/iso.css, which stay the reference. Pure (no Pixi), so it is
-// tested; filters.ts turns a Look into a shader.
+// What the scene's effects look like in the Pixi renderer, as numbers, written as the CSS filters they
+// were first drawn with (the old DOM renderer's). Pure (no Pixi), so it is tested; filters.ts turns a
+// Look into a shader.
 //
 // CSS blur radii are converted to Gaussian sigmas as radius / 2, the way browsers draw drop-shadow().
 
@@ -85,7 +85,7 @@ export function paddingOf(look: Look): number {
 }
 
 /**
- * The selection glow's opacity: from 0.5 to 1 and back every 1.2s (sel-pulse in iso.css, ease-in-out, alternate), held
+ * The selection glow's opacity: from 0.5 to 1 and back every 1.2s (like sel-pulse in iso.css, ease-in-out, alternate), held
  * at 1 with reduced motion. Quicker than the see-through outline's, so the selection is what draws the eye.
  */
 export function selectionPulse(now: number, reducedMotion: boolean): number {

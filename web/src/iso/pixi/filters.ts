@@ -62,7 +62,7 @@ float blurred(vec2 uv, float sigma, int channel) {
 `;
 
 // drop-shadow() under the sprite, then brightness(), then a glow (a colored drop-shadow with no offset),
-// in that order as in styles/iso.css.
+// in the order CSS filter lists apply them.
 const lookFragment = `#version 300 es
 in vec2 vTextureCoord;
 out vec4 finalColor;

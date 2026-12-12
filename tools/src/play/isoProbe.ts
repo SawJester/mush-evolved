@@ -76,15 +76,13 @@ export async function pointOn(page: Page, target: Target): Promise<{ x: number; 
 
 /**
  * Waits until the room is drawn: the Pixi renderer marks its host `data-art="ready"` once every
- * image is in and a frame is drawn; the DOM one draws crew sprites as CSS backgrounds set once
- * they are keyed.
+ * image is in and a frame is drawn.
  */
 export async function waitForArt(page: Page): Promise<void> {
   await page.locator(VIEWPORT).waitFor();
   await page.waitForLoadState("networkidle");
   // Strings, so this Node-only package doesn't need DOM types; they run in the page.
   await page.waitForFunction(
-    `document.querySelector(".iso-pixi[data-art], .iso-sprite") && [...document.querySelectorAll(".iso-pixi")].every((el) => el.dataset.art === "ready")`,
+    `document.querySelector(".iso-pixi[data-art]") && [...document.querySelectorAll(".iso-pixi")].every((el) => el.dataset.art === "ready")`,
   );
-  await page.waitForFunction(`[...document.querySelectorAll(".crew-sprite")].every((el) => el.style.backgroundImage)`);
 }

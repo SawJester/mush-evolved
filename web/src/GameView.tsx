@@ -45,7 +45,6 @@ import { type DoorMove, recentDoorMoves } from "./iso/doorMoves.ts";
 import { useCheatRoom, useShipLayout } from "./iso/shipLayout.ts";
 import { useActingOn } from "./iso/useActingOn.ts";
 import { useFogDepth } from "./fogDepth.ts";
-import { ROOM_RENDERER } from "./rendererChoice.ts";
 import { useSpeechBubbles } from "./scene/useSpeechBubbles.ts";
 import type { Bar } from "./scene/ActionBar.tsx";
 import { WakeUpAnnouncement } from "./WakeUp.tsx";
@@ -479,7 +478,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 drones={drones}
                 hostiles={hostiles}
                 fogDepth={fogDepth}
-                renderer={ROOM_RENDERER}
                 zoom={zoom}
                 onZoomStep={(dir) => setZoom((z) => stepZoom(z, dir) ?? z)}
                 pan={pan}

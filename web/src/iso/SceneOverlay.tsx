@@ -1,5 +1,5 @@
 // Status badges, action bars and speech bubbles over the heads of the people in this room. Always
-// DOM, whatever renders the scene (chat text stays in the DOM), in a world of its own above the
+// DOM over the Pixi canvas (chat text stays in the DOM), in a world of its own above the
 // renderer's that moves with the same camera and walker offsets, so nothing in the scene can cover it.
 
 import { useRef, type CSSProperties, type Ref } from "react";

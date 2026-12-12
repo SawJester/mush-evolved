@@ -239,7 +239,7 @@ export function doorAnim(slice: SliceInfo | undefined, state: DoorState | undefi
  */
 export type SceneEffect = "fogged" | "foggedLifted" | "hover" | "doorHover" | "selected" | "broken";
 
-/** What a sprite is, for renderers that label their output (the DOM one keeps the class names the screenshot tools look for). */
+/** What a sprite is. */
 export type SceneRole = "tile" | "door" | "equipment" | "person" | "corpse" | "drone";
 
 /** Something drawn at (x, y) in world pixels (the scene's own box, top-left at 0,0), the size of its image frame. */

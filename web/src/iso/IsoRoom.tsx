@@ -18,7 +18,7 @@
 // a wall is drawn over (PlacedSprite.occluded) also gets a see-through outline
 // above everything. People in this room still take clicks through it.
 
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type MouseEvent, type PointerEvent } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { CAMERA_EQUIPMENT, CORPSE_ITEM, DYNARCADE_EQUIPMENT, EQUIPMENT_TYPES, PROJECT_COMPLETE, RESEARCH_COMPLETE, SUPPORT_DRONE_ITEM, SUPER_CALC_EQUIPMENT, doorOtherRoom, placedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot, type Target } from "@mush2/shared";
@@ -29,8 +29,6 @@ import { SLICE_OUTLINES, insideOutline } from "./outlines.ts";
 import { opaqueAt, preloadImage } from "./hitMask.ts";
 import { useWalkers, type Goal } from "./useWalkers.ts";
 import type { ActingOn } from "./useActingOn.ts";
-import type { RendererChoice } from "../rendererChoice.ts";
-import { DomScene } from "./dom/DomScene.tsx";
 import { SceneOverlay, type Anchor } from "./SceneOverlay.tsx";
 import {
   CORPSE_PREFIX,
@@ -51,7 +49,6 @@ import {
   type Hostile,
   type FrameTarget,
   type Occupant,
-  type SceneRendererProps,
   type Seat,
   type ShipPace,
   type ShipTurn,
@@ -79,11 +76,8 @@ import {
   type SlotCell,
 } from "./placement.ts";
 
-/** What can draw the scene. Pixi is loaded only when picked, so it stays out of the main bundle. */
-const RENDERERS: Record<RendererChoice, ComponentType<SceneRendererProps>> = {
-  dom: DomScene,
-  pixi: lazy(() => import("./pixi/PixiScene.tsx")),
-};
+/** What draws the scene. Pixi is lazy-loaded, so it stays out of the main bundle. */
+const Renderer = lazy(() => import("./pixi/PixiScene.tsx"));
 
 /** Something in this room that can be clicked, with its box in client (viewport) pixels. */
 interface IsoTarget {
@@ -200,7 +194,6 @@ export function IsoRoom({
   occupants,
   nearby,
   fogDepth,
-  renderer,
   corpses,
   drones,
   hostiles = [],
@@ -248,8 +241,6 @@ export function IsoRoom({
   nearby: Partial<Record<RoomId, Occupant[]>>;
   /** How many rooms out from this one are drawn (fogged): 1 is just those behind its doors, "all" is the whole ship. */
   fogDepth: 1 | 2 | "all";
-  /** Which renderer draws the room (a viewer setting). */
-  renderer: RendererChoice;
   /** Magnification of the drawn room (a viewer setting, 1 = one screen pixel per source pixel). */
   zoom: number;
   /** One zoom step in (1) or out (-1), from the + and - keys while the room view has focus. */
@@ -841,10 +832,8 @@ export function IsoRoom({
     return person ? [{ key: s.key, x: s.x, y: s.y, width: s.width, height: s.height, person }] : [];
   });
 
-  const Renderer = RENDERERS[renderer];
-
-  // Dev builds only: what the screenshot tools need to find things to click, whichever renderer draws
-  // the room (the Pixi one has no element per sprite). Rebuilt every render, so it reads what's current.
+  // Dev builds only: what the screenshot tools need to find things to click (the Pixi renderer has no
+  // element per sprite). Rebuilt every render, so it reads what's current.
   useEffect(() => {
     const el = viewportRef.current as (HTMLElement & { isoProbe?: IsoProbe }) | null;
     if (!import.meta.env.DEV || !el) return;
