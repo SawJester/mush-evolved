@@ -8085,3 +8085,9 @@ Follow-up 8: the Personal box opens with the character's full illustration (`cha
 - Changed from eMush's text to match the implemented rules: dropped the "becomes less frequent after N gains" sentences (no regressive factor here); Ambitious and Naturalist say "the first time … each". Added two lines eMush has no text for, written as plain mechanical sentences: Raluca's +16 when PILGRED is fully repaired, and Ian's Eden per-species bonus.
 - Derek and Andie have no character glory implemented, so their popover shows no list, even though eMush has text for them.
 - Needed correction: the first desktop screenshot was taken during the wake-up intro and showed nothing; it had to wait for `.wake` to detach. Picking a character that wasn't free stalled the run.
+
+## 2026-12-12: Inventory selection as a glow; selection pulses fixed in Firefox
+
+- The selected item tile's 2px outline sat outside the tile and was clipped by the zone's scroll edge (worst beside a terminal). Selection is now a pulsing rim on an `::after` layer over the icon, inside the tile; keyboard focus keeps an inset ring.
+- Needed correction: the first try (an inset box-shadow on the face plus a drop-shadow on the icon) showed nothing, because the item icons are opaque and fill the face.
+- The owner then saw the pulses (this one, the sack, the phone ship button's alarm) show only their end states. Cause: Firefox steps a registered custom property (`@property --sel`) whose keyframes use `color-mix()` instead of interpolating it; Chromium fades it, so a headless Chromium check passed. `sel-pulse` now animates `filter` directly (both ends written as `color-mix`, or Chromium produces out-of-range mid-frames), the tile's rim animates `opacity`, and `@property --sel` is gone. Checked by sampling computed styles over time in Playwright Firefox and Chromium. Lesson: check CSS animation in Firefox too; the owner uses it.

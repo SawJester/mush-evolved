@@ -55,9 +55,32 @@
 .item-tile.dragging {
   opacity: 0.4;
 }
-.item-tile:focus-visible,
-.item-tile.selected {
+/* Drawn inside the tile: an outline outside it was clipped by the zone's scroll edge. */
+.item-tile:focus-visible {
   outline: 2px solid var(--highlight);
+  outline-offset: -2px;
+}
+/* The selected item: the scene's pulsing selection glow (the Pixi renderer's selectionPulse, 50% to full) as a rim
+   on a layer over the icon (the icons are opaque and fill the face, so anything under them is hidden). It sits inside the
+   tile, so the zone's edge never clips it. */
+.item-tile.selected::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--highlight), inset 0 0 8px 2px var(--highlight);
+  pointer-events: none;
+  animation: sel-fade 0.6s ease-in-out infinite alternate;
+}
+@keyframes sel-fade {
+  from {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .item-tile.selected::after {
+    animation: none;
+  }
 }
 /* A touch drag's tile under the finger (InventoryPanel), centred on it and lifted above it so the finger doesn't hide it. */
 .item-drag-ghost {
