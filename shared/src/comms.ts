@@ -21,13 +21,9 @@ import { addSignal, loseSignal, officerSays, type Signal, signalsView, say } fro
 import { hasSkill, rollBookSkill } from "./skills.ts";
 import { hasTitleAccess } from "./titles.ts";
 import type { CommsTerminalView, DeepReadonly, GameConfig, GameState, ItemState, PlayerState, RoomId } from "./types.ts";
+import { REBEL_BASES, type RebelBaseId } from "./rebelBases.ts";
 
-/**
- * The rebel bases, in the order they call (owner, 2026-10-21: the original's `rebel_center.json` order). Centauri
- * adds strength to expedition fights (expeditions.ts); Wolf gives the crew glory (#544) and nothing else.
- */
-export const REBEL_BASES = ["WOLF", "SIRIUS", "CENTAURI", "KALADAAN", "LUYTEN_CETI", "CYGNI"] as const;
-export type RebelBaseId = (typeof REBEL_BASES)[number];
+export { REBEL_BASES, type RebelBaseId };
 
 /** The Xyloph database's live entries and their draw weights (the original's `xyloph_database.json`, above `$EOF`). */
 export const XYLOPH_ENTRIES = {

@@ -22,6 +22,9 @@ import { hasSkill } from "./skills.ts";
 import { isComatose } from "./statuses.ts";
 import { recordStat } from "./stats.ts";
 import type { GameState, LogEntry, LogLevel, LogParams, PlayerId, PlayerState, RoomId } from "./types.ts";
+import { DELOGGED_KEY, SOMEONE } from "./logSentinels.ts";
+
+export { DELOGGED_KEY, SOMEONE };
 
 /** Appends `entry` with the next id, per-scope seq, and current cycle. Every log line goes through here. Mutates a state the caller already cloned. */
 export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "seq" | "cycle">): void {
@@ -58,9 +61,6 @@ export function pushLog(state: GameState, entry: Omit<LogEntry, "id" | "seq" | "
     else if (seesLine(state, line, p)) p.logSeen += 1;
   }
 }
-
-/** The notice a defaced room shows for the rest of the cycle (Defacer, `deface`). */
-export const DELOGGED_KEY = "delogged";
 
 /** Whether `room` is defaced this cycle (Defacer): nothing is written there until the cycle ends. */
 export function isDefaced(state: Readonly<GameState>, room: RoomId): boolean {
@@ -215,9 +215,6 @@ export function withLogActor<T>(actor: PlayerId | null, fn: () => T): T {
     logActorId = prev;
   }
 }
-
-/** The sentinel a ninja's name becomes in a log line's character params; the client shows it as "Someone". */
-export const SOMEONE = "someone";
 
 /** The log params that name a character (the client's `logLine` resolves the same ones). */
 const CHARACTER_PARAMS = ["name", "target", "body"] as const;

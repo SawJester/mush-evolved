@@ -18,6 +18,9 @@ import { isComatose } from "./statuses.ts";
 import { recordStat } from "./stats.ts";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL } from "./types.ts";
 import type { ChannelId, ChatMark, ChatMessage, ChatOutbox, GameState, LogParams, PlayerId, PlayerState, PrivateChannelId, RoomChannelId, RoomId, SeqRange, SharedPlanetId, ThreadId } from "./types.ts";
+import { MAX_CHAT_LENGTH, MAX_CHAT_LINES } from "./chatLimits.ts";
+
+export { MAX_CHAT_LENGTH, MAX_CHAT_LINES };
 
 /** Prefix of a room's verbal chat channel id (`room-BRIDGE`, ...). */
 export const ROOM_CHANNEL_PREFIX = "room-";
@@ -41,11 +44,6 @@ export function roomChannelId(value: unknown): RoomChannelId | null {
 export function privateChannelId(value: unknown): PrivateChannelId | null {
   return typeof value === "string" && /^pc-\d{1,9}$/.test(value) ? (value as PrivateChannelId) : null;
 }
-
-export const MAX_CHAT_LENGTH = 300;
-
-/** Longest chat message in lines (moderation enforces it; messages are markdown and may span lines). */
-export const MAX_CHAT_LINES = 12;
 
 /** Messages in a chat page (owner, 2026-11-04, #355). A full page is sealed: nothing is added to it or removed again. */
 export const CHAT_PAGE = 50;
