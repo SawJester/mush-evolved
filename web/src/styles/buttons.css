@@ -181,6 +181,40 @@ button:active:not(:disabled) > .icon-small,
 button:active:not(:disabled) > .icon-regular {
   --ib: url("../../../Mush/derived/ui/chat-button-over.png");
 }
+/* A vertical strip of regular icon buttons (the room view's zoom buttons): one rounded frame, its corners only at the
+   strip's top and bottom, a 1px dark line between buttons. Each button still swaps its own art on hover and press. */
+.icon-strip-vertical {
+  display: inline-flex;
+  flex-direction: column;
+}
+.icon-strip-vertical > .icon-regular:not(:last-child) {
+  border-bottom-width: 0;
+  border-image-width: calc(5px * var(--art-1)) calc(5px * var(--art-1)) 0;
+}
+.icon-strip-vertical > .icon-regular:not(:first-child) {
+  position: relative;
+  border-top-width: 0;
+  border-image-width: 0 calc(5px * var(--art-1)) calc(5px * var(--art-1));
+}
+.icon-strip-vertical > .icon-regular:not(:first-child, :last-child) {
+  border-image-width: 0 calc(5px * var(--art-1));
+}
+.icon-strip-vertical > .icon-regular:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgb(0 0 30 / 0.55);
+}
+/* StrokeIcon (IconButton.tsx): 16px art at the UI scale, like the icon images. */
+.stroke-icon {
+  position: relative;
+  display: block;
+  width: calc(16px * var(--ui-art-1));
+  height: calc(16px * var(--ui-art-1));
+}
 button.icon-small:active:not(:disabled) > *,
 button.icon-regular:active:not(:disabled) > *,
 button.icon-small[data-armed] > *,

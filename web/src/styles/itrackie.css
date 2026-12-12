@@ -568,6 +568,8 @@
 .thread-create textarea {
   display: block;
   resize: none;
+  /* Three lines, in rem so it follows the UI scale; the grip (ComposerGrip) drags it taller. */
+  min-height: calc(3 * 1.125rem + 12px);
 }
 .thread-create-message {
   position: relative;
@@ -580,10 +582,6 @@
   gap: var(--space-2);
 }
 .thread-create-actions button {
-  flex: none;
-  margin: 0;
-}
-.thread-back {
   flex: none;
   margin: 0;
 }

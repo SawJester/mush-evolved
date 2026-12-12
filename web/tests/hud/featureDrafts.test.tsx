@@ -149,10 +149,10 @@ describe("ITrackie feature mounting and drafts (#535)", () => {
     const draggedHeight = (within(featuresPanel()).getByLabelText("Chat message") as HTMLTextAreaElement).style.height;
     expect(Number.parseFloat(draggedHeight)).toBeGreaterThan(66);
 
-    // Research has its own default height.
+    // Research has its own default height: none inline, so the box sits at its CSS minimum (in rem, for the UI scale).
     await openFeature(user, /^Research/);
     const researchHeight = (within(featuresPanel()).getByLabelText("Chat message") as HTMLTextAreaElement).style.height;
-    expect(researchHeight).toBe("66px");
+    expect(researchHeight).toBe("");
 
     // Botany comes back with the dragged height.
     await openFeature(user, /^Botany/);

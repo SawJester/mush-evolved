@@ -9,7 +9,7 @@ import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 import type { Action, PlayerView, Target } from "@mush2/shared";
 import { TAB_ICONS } from "../art/assets.ts";
-import { Hint } from "./IconButton.tsx";
+import { Hint, StrokeIcon } from "./IconButton.tsx";
 import { InventoryPanel } from "./InventoryPanel.tsx";
 import { RoomOverlay } from "./RoomOverlay.tsx";
 
@@ -25,6 +25,10 @@ export const WIDE_ROOM_QUERY = "(min-width: 2000px) and (min-height: 900px)";
 /** Starts the room at 2x on wide desktop monitors, 1x elsewhere (including mobile). */
 export const defaultRoomZoom = (): number =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(WIDE_ROOM_QUERY).matches ? 2 : 1;
+
+/** The zoom buttons' plus and minus (StrokeIcon). */
+const ZOOM_IN_PATH = "M2 8h12M8 2v12";
+const ZOOM_OUT_PATH = "M2 8h12";
 
 /** The peek bar's Take and Drop (ActionButton tags each button with its action): the panel stays open for them, so you can
  * keep moving items. */
@@ -64,14 +68,14 @@ export function InventoryOverlay({
       panel={() => <InventoryPanel view={view} selected={selected} onAction={onAction} onSelect={onSelect} />}
       controls={(panelId) => (
         <>
-          <div className="zoom-controls">
+          <div className="zoom-controls icon-strip-vertical">
             {(["in", "out"] as const).map((way) => {
               const next = stepZoom(zoom, way === "in" ? 1 : -1);
               return (
                 <Hint key={way} label={`${t(`zoom.${way}`)} (${way === "in" ? "+" : "−"})`}>
                   {/* Hidden from screen readers and out of the Tab order: the + and - keys on the room view do the same. */}
-                  <button type="button" className="zoom-button" aria-hidden="true" tabIndex={-1} aria-label={t(`zoom.${way}`)} disabled={next === undefined} onClick={() => next && onZoom(next)}>
-                    {way === "in" ? "+" : "−"}
+                  <button type="button" className="icon-regular" aria-hidden="true" tabIndex={-1} aria-label={t(`zoom.${way}`)} disabled={next === undefined} onClick={() => next && onZoom(next)}>
+                    <StrokeIcon d={way === "in" ? ZOOM_IN_PATH : ZOOM_OUT_PATH} />
                   </button>
                 </Hint>
               );
@@ -79,7 +83,7 @@ export function InventoryOverlay({
             {onRecenter && (
               <Hint label={t("zoom.recenter")}>
                 {/* Free and undone by panning again, so one press, like the zoom buttons. */}
-                <button type="button" className="zoom-button" aria-label={t("zoom.recenter")} onClick={onRecenter}>
+                <button type="button" className="icon-regular" aria-label={t("zoom.recenter")} onClick={onRecenter}>
                   ⌖
                 </button>
               </Hint>
@@ -118,7 +122,7 @@ export function InventoryToggle({
   const label = roomCount > 0 ? t("inventory.buttonCount", { count: roomCount }) : t("inventory.button");
   return (
     <Hint label={label}>
-      <button ref={ref} type="button" className="inventory-toggle" data-selection={glow ? "" : undefined} aria-label={label} aria-expanded={open} aria-controls={controls} onClick={onClick}>
+      <button ref={ref} type="button" className="inventory-toggle icon-regular" data-selection={glow ? "" : undefined} aria-label={label} aria-expanded={open} aria-controls={controls} onClick={onClick}>
         <img src={TAB_ICONS.inventory} alt="" />
         {roomCount > 0 && (
           <span className="inventory-badge" aria-hidden="true">

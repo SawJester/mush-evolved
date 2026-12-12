@@ -11,7 +11,7 @@ import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
 import { featureActivity, lastActivity, threadsTabRows, type Activity } from "./chatTabs.ts";
 import { FeatureRow } from "./FeatureRow.tsx";
-import { CHAT_MIN_HEIGHT, ComposerGrip, insertEmote } from "./ChatInput.tsx";
+import { ComposerGrip, insertEmote } from "./ChatInput.tsx";
 import { MentionPopup, useMentionAutocomplete } from "./MentionAutocomplete.tsx";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { RichText } from "../emotes/Emote.tsx";
@@ -259,7 +259,7 @@ function NewThreadForm({
   failure: SubmitFailure | null;
 }) {
   const { t } = useTranslation();
-  const [height, setHeight] = useState(CHAT_MIN_HEIGHT);
+  const [height, setHeight] = useState<number>();
   const nameRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   // Opened from the +, or from "start a thread" under a global message: the name is next.
@@ -316,14 +316,14 @@ function NewThreadForm({
               submit();
             }
           }}
-          style={{ height }}
+          style={height === undefined ? undefined : { height }}
           maxLength={MAX_CHAT_LENGTH}
           placeholder={t("itrackie.threads.firstPlaceholder")}
           aria-label={t("itrackie.threads.firstLabel")}
           {...mention.ariaProps}
         />
         <MentionPopup mention={mention} anchorRef={messageRef} side="bottom" />
-        <ComposerGrip height={height} onHeight={setHeight} grow="down" />
+        <ComposerGrip box={messageRef} height={height} onHeight={setHeight} grow="down" />
       </div>
       <SubmitError failure={failure} />
       <div className="thread-create-actions">

@@ -21,7 +21,7 @@ import { MentionsProvider } from "./mentionsContext.tsx";
 import { ChatSearchPanel } from "./ChatSearch.tsx";
 import { useAnnouncements } from "./useAnnouncements.ts";
 import { loadThreadsTab, openThreadItem, resolvePlanet, resolveThread, saveThreadsTab, type OpenItem } from "../threadsTab.ts";
-import { Hint, IconButton, IconTab } from "./IconButton.tsx";
+import { ArrowIcon, IconButton, IconTab } from "./IconButton.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { RoomLog } from "./RoomLog.tsx";
 import { hasUnreadDanger, unreadByChip, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
@@ -366,25 +366,17 @@ export function ITrackie({
               {titleRich ? <RichText text={titleText} /> : titleText}
             </h2>
             {activeTab === "threads" && (shownThread || shownPlanet || feature) && (
-              <Hint label={t("itrackie.threads.back")}>
-                <button type="button" className="thread-back" aria-label={t("itrackie.threads.back")} onClick={() => setOpen(null)}>
-                  ←
-                </button>
-              </Hint>
+              <IconButton className="icon-regular" icon={<ArrowIcon direction="left" />} label={t("itrackie.threads.back")} onClick={() => setOpen(null)} />
             )}
             {activeTab === "private" && shownChannel && (
               <>
                 {/* From the plan, back to the channel's messages; from the messages, back to the list. */}
-                <Hint label={channelPlanShown ? t("channels.backToMessages") : t("channels.back")}>
-                  <button
-                    type="button"
-                    className="thread-back"
-                    aria-label={channelPlanShown ? t("channels.backToMessages") : t("channels.back")}
-                    onClick={() => (channelPlanShown ? setChannelPane("messages") : setOpenChannel(null))}
-                  >
-                    ←
-                  </button>
-                </Hint>
+                <IconButton
+                  className="icon-regular"
+                  icon={<ArrowIcon direction="left" />}
+                  label={channelPlanShown ? t("channels.backToMessages") : t("channels.back")}
+                  onClick={() => (channelPlanShown ? setChannelPane("messages") : setOpenChannel(null))}
+                />
                 <ChannelMenu
                   view={view}
                   channel={shownChannel}

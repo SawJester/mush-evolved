@@ -31,6 +31,8 @@ export interface EmotePickerProps {
   closeOnPick?: boolean;
   /** Offers a "none" button above the emotes, which calls this and closes (clearing a note tab's icon). */
   clear?: { label: string; onClear: () => void };
+  /** Keep the desktop popover above the trigger rather than flipping below it (the iTrackie chat composer). */
+  keepAbove?: boolean;
 }
 
 /** Each category tab's icon (#523), from the original's art; the category name is its aria-label and tooltip. */
@@ -45,7 +47,7 @@ const CATEGORY_ICONS: Readonly<Record<EmoteCategory, string>> = {
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName, returnFocus, trigger, closeOnPick = false, clear }: EmotePickerProps) {
+export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName, returnFocus, trigger, closeOnPick = false, clear, keepAbove = false }: EmotePickerProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [open, setOpen] = useState(false);
@@ -130,7 +132,14 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
       </Popover.Trigger>
       {open && (
         <Popover.Portal>
-          <Popover.Positioner className="emote-picker-positioner" side="top" align="end" sideOffset={6} collisionPadding={8}>
+          <Popover.Positioner
+            className="emote-picker-positioner"
+            side="top"
+            align="end"
+            sideOffset={6}
+            collisionPadding={8}
+            {...(keepAbove ? { collisionAvoidance: { side: "none" as const, align: "shift" as const, fallbackAxisSide: "none" as const } } : {})}
+          >
             <Popover.Popup
               className="hud-card emote-picker-popup"
               aria-label={t("emotes.picker.title")}

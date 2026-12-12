@@ -32,17 +32,16 @@
   image-rendering: pixelated;
 }
 
-/* Stacked above the 29x24 chat send button in ChatInput. */
+/* The emote and send buttons inside ChatInput's field (chat.css's .chat-box). */
 .chat-side {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-1);
+  flex: none;
 }
 
+/* The new-thread form's emote button (Threads.tsx), beside its text buttons: 29x24 at the UI scale. */
 .chat-emote-trigger {
-  width: 29px;
-  height: 24px;
+  width: calc(29px * var(--ui-art-1));
+  height: calc(24px * var(--ui-art-1));
   min-width: 0;
   padding: 0;
 }
@@ -63,7 +62,7 @@
   position: relative;
   box-sizing: border-box;
   width: min(22rem, calc(100vw - 1rem));
-  max-height: min(26rem, calc(100dvh - 2rem));
+  max-height: min(26rem, var(--available-height, calc(100dvh - 2rem)));
   display: flex;
   flex-direction: column;
   padding: var(--space-3);

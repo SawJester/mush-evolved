@@ -38,13 +38,10 @@ export function hudPixelVars(dpr: number, uiZoom: number): Record<string, string
   const int = isIntegerDpr(safeDpr);
 
   // Item icons are 50x50 art. At integer DPR, keep the existing rem tile sizes unchanged; at fractional DPR,
-  // snap the tile to an exact whole multiple of 50 device pixels near today's size without swelling past the
-  // Inspect panel's 3-slot carried row.
+  // snap the tile to an exact whole multiple of 50 device pixels near today's size.
   const itemTile = int ? "4.75rem" : `${fmt((50 * Math.max(1, Math.floor((76 / 50) * safeZoom * safeDpr + 0.4))) / safeDpr)}px`;
   const itemTileCompact = int ? "3.25rem" : `${fmt((50 * Math.max(1, Math.floor((52 / 50) * safeZoom * safeDpr + 1e-3))) / safeDpr)}px`;
   const itemTilePhone = int ? "3.5rem" : `${fmt((50 * snapDevicePixels((56 / 50) * safeZoom * safeDpr)) / safeDpr)}px`;
-  // Inspect carried row (3 slots in ~245px column): fit without CSS grid shrinking past the snapped size.
-  const itemTileCarried = int ? "4.75rem" : `${fmt((50 * Math.max(1, Math.floor((72 / 50) * safeDpr + 1e-3))) / safeDpr)}px`;
 
   // Phone nameplate bust (16x16 art in a 40px box): 40px at integer DPR, snapped down to a whole multiple of 16 dpx otherwise.
   const avatarPhone = int ? "40px" : `${fmt((16 * Math.max(1, Math.floor(2.5 * safeDpr + 1e-3))) / safeDpr)}px`;
@@ -65,7 +62,6 @@ export function hudPixelVars(dpr: number, uiZoom: number): Record<string, string
     "--item-tile": itemTile,
     "--item-tile-compact": itemTileCompact,
     "--item-tile-phone": itemTilePhone,
-    "--item-tile-carried": itemTileCarried,
     "--avatar-phone": avatarPhone,
     "--minimap-cell-phone": minimapCellPhone,
     "--minimap-cell-phone-expanded": minimapCellPhoneExpanded,

@@ -59,20 +59,24 @@
 .inventory-popup h2 {
   margin: 0 0 var(--space-2);
 }
-/* Square, sized for a finger; the 3-slice art stretches to fit. The icon stays at 1x. */
-button.inventory-toggle {
+/* The corner buttons are regular icon buttons (.icon-regular, styles/buttons.css, which sizes the icon); this holds their
+   badges. */
+.inventory-toggle {
   position: relative;
-  flex: none;
-  width: 2.5rem;
-  height: 2.25rem;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  place-items: center;
 }
-.inventory-toggle img {
-  zoom: var(--ui-art-1); /* the art's own size, times the UI scale (base.css), snapped to device pixels */
-  image-rendering: pixelated;
+/* Their icons are 12 to 16px: each at its art's own size times the UI scale, not stretched to .icon-regular's 16px. */
+.inventory-toggle.icon-regular img {
+  width: auto;
+  height: auto;
+  zoom: var(--ui-art-1);
+}
+/* A corner button's count (the sack's room items, the ship's alerts) sits over its top-right corner. Placed with
+   translate from the padding box's corner (inside the button art's 5px edge), since .icon-regular's pressed state sets
+   `top` on its children. */
+.inventory-toggle > :is(.inventory-badge, .tab-badge) {
+  top: 0;
+  right: 0;
+  translate: calc(0.375rem + 5px * var(--art-1)) calc(-0.375rem - 5px * var(--art-1));
 }
 /* A selected item (InventoryOverlay): the scene's pulsing selection glow (sel-pulse in iso.css; the Pixi renderer's selectionPulse) on the sack. */
 .inventory-toggle[data-selection] img {
@@ -85,26 +89,16 @@ button.inventory-toggle {
     animation: none;
   }
 }
-/* Zoom buttons stacked above the sack, half its size, flush with its right edge. */
+/* Zoom in, zoom out (and recenter while panned) above the sack: one vertical strip of regular icon buttons
+   (.icon-strip-vertical, styles/buttons.css), flush with its right edge. */
 .zoom-controls {
-  display: flex;
-  flex-direction: column;
   align-self: flex-end;
-  gap: 0.125rem;
 }
-button.zoom-button {
-  width: 1.25rem;
-  height: 1.125rem;
-  margin: 0;
-  padding: 0;
-  font-size: 0.8rem;
-  line-height: 1;
-}
-/* Phones: the ship button in the lower-right corner, just left of the sack (40px wide). Its card (a RoomOverlay panel)
+/* Phones: the ship button in the lower-right corner, just left of the sack. Its card (a RoomOverlay panel)
    flows from the top: the counters, the titles, then the alerts, a divider between each. */
 .ship-controls {
   position: absolute;
-  right: calc(0.5rem + 2.5rem + 0.5rem);
+  right: calc(0.5rem + var(--corner-button) + 0.5rem);
   bottom: calc(0.5rem + var(--peek-clear, 0px));
 }
 .ship-popup {
@@ -166,8 +160,6 @@ button.zoom-button {
 /* How many items are on the floor here. */
 .inventory-badge {
   position: absolute;
-  top: -0.375rem;
-  right: -0.375rem;
   min-width: 1rem;
   height: 1rem;
   padding: 0 3px;
@@ -254,7 +246,7 @@ button.zoom-button {
    button), and a panel in the shared band. */
 .notes-controls {
   position: absolute;
-  right: calc(0.5rem + 2.5rem + 0.5rem);
+  right: calc(0.5rem + var(--corner-button) + 0.5rem);
   bottom: calc(0.5rem + var(--peek-clear, 0px));
 }
 /* Dead, there is no sack: the corner is the notes button's. */
@@ -264,11 +256,11 @@ button.zoom-button {
 /* The trackers button (#673, TrackersOverlay): one slot left of the notes button, wherever that stands. */
 .trackers-controls {
   position: absolute;
-  right: calc(0.5rem + 2 * (2.5rem + 0.5rem));
+  right: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem));
   bottom: calc(0.5rem + var(--peek-clear, 0px));
 }
 .room-view:not(:has(> .inventory-overlay)) .trackers-controls {
-  right: calc(0.5rem + 2.5rem + 0.5rem);
+  right: calc(0.5rem + var(--corner-button) + 0.5rem);
 }
 .trackers-popup {
   display: flex;
@@ -390,7 +382,7 @@ button.zoom-button {
   align-items: center;
   gap: var(--space-1);
 }
-/* The 16px art drawn at exactly 2x (32x32), in a button as tall as the room view's sack and notes buttons. */
+/* The 16px art drawn at exactly 2x (32x32). */
 button.notes-icon-button {
   flex: none;
   display: grid;
@@ -415,14 +407,14 @@ button.notes-icon-button {
 @media (max-width: 1023px) {
   /* Phones: left of the ship button, which sits left of the sack. */
   .notes-controls {
-    right: calc(0.5rem + 2 * (2.5rem + 0.5rem));
+    right: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem));
   }
   /* Where the ship button stands on the sack instead (the patrol cockpit, the turret, the Icarus), the notes button stands on the
      ship button, so the corner stays one button wide and the panel keeps the width. */
   .room-view:has(> .space-cockpit) .notes-controls,
   .room-view:has(> .icarus-cabin) .notes-controls {
     right: 0.5rem;
-    bottom: calc(0.5rem + 2 * (36px + 0.5rem) + var(--peek-clear, 0px));
+    bottom: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem) + var(--peek-clear, 0px));
   }
   /* Dead, the sack's corner is free (the rule above the media query), so the ship button keeps its place. */
   .room-view:not(:has(> .inventory-overlay)) .notes-controls {
@@ -430,16 +422,16 @@ button.notes-icon-button {
   }
   /* The trackers button: left of the notes button, so four in a row (sack, ship, notes, trackers). */
   .trackers-controls {
-    right: calc(0.5rem + 3 * (2.5rem + 0.5rem));
+    right: calc(0.5rem + 3 * (var(--corner-button) + 0.5rem));
   }
   /* Stacked on the notes button where that stands on the ship button. */
   .room-view:has(> .space-cockpit) .trackers-controls,
   .room-view:has(> .icarus-cabin) .trackers-controls {
     right: 0.5rem;
-    bottom: calc(0.5rem + 3 * (36px + 0.5rem) + var(--peek-clear, 0px));
+    bottom: calc(0.5rem + 3 * (var(--corner-button) + 0.5rem) + var(--peek-clear, 0px));
   }
   /* Dead: notes in the corner, the ship button left of it, the trackers button left of that. */
   .room-view:not(:has(> .inventory-overlay)) .trackers-controls {
-    right: calc(0.5rem + 2 * (2.5rem + 0.5rem));
+    right: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem));
   }
 }

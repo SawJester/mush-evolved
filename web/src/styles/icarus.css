@@ -127,6 +127,6 @@
   }
   .room-view:has(> .icarus-cabin) .ship-controls {
     right: 0.5rem;
-    bottom: calc(0.5rem + 36px + 0.5rem + var(--peek-clear, 0px));
+    bottom: calc(0.5rem + var(--corner-button) + 0.5rem + var(--peek-clear, 0px));
   }
 }

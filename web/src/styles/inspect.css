@@ -683,7 +683,7 @@ button.inspect-head-report:active > img {
   padding: var(--space-2) 2px 2px;
   border-top: 1px solid var(--panel-rim);
   display: grid;
-  grid-template-columns: repeat(var(--slots), minmax(0, var(--item-tile-carried)));
+  grid-template-columns: repeat(var(--slots), minmax(0, var(--item-tile)));
   justify-content: center;
   gap: 6px;
 }
@@ -702,4 +702,15 @@ button.inspect-head-report:active > img {
   padding: 0.45rem 0.6rem;
   font: inherit;
   resize: vertical;
+}
+/* The carried tiles' attribute icons and counts (items.css draws them at 1x for the compact room tiles) follow the UI
+   scale (uiScale.ts) here, like the tiles. */
+.inspect-carried .item-attr-host .status-icons img {
+  width: calc(16px * var(--ui-art-1));
+  height: calc(16px * var(--ui-art-1));
+}
+.inspect-carried .item-attr-host .status-icons .status-count span {
+  min-width: 0.6875rem;
+  font-size: 0.5625rem;
+  line-height: 0.6875rem;
 }

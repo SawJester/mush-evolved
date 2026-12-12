@@ -115,9 +115,9 @@
   .top-bar-actions {
     display: contents;
   }
-  /* The location plate (room name and minimap) keeps clear of the ship button and the sack in the lower-right corner (2.5rem each). */
+  /* The location plate (room name and minimap) keeps clear of the ship button and the sack in the lower-right corner (--corner-button each). */
   .room-corner {
-    max-width: calc(100% - 1rem - 2 * (2.5rem + 0.5rem));
+    max-width: calc(100% - 1rem - 2 * (var(--corner-button) + 0.5rem));
   }
 
   .three-panel {
