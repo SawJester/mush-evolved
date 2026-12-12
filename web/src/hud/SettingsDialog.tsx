@@ -81,8 +81,8 @@ export function SettingsDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {!hideTrigger && (
         <Hint label={t("settings.open")}>
-          <Dialog.Trigger className="settings-button" aria-label={t("settings.open")}>
-            <img className="settings-icon" src={SETTINGS_ICON} alt="" />
+          <Dialog.Trigger className="icon-regular" aria-label={t("settings.open")}>
+            <img src={SETTINGS_ICON} alt="" />
           </Dialog.Trigger>
         </Hint>
       )}

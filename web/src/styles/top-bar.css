@@ -10,7 +10,7 @@
 }
 /*
  * Desktop top bar, three zones (UI coherence step 5): time on the left (.cycle), the ship in the middle (.ship-resources,
- * between thin dividers), the actions on the right (.top-bar-actions; End cycle is its only blue). Phones hide .cycle
+ * between thin dividers), the actions on the right (.top-bar-actions: End cycle and Settings as regular icon buttons). Phones hide .cycle
  * and show a different composition (responsive.css).
  */
 .top-bar .cycle {
@@ -250,11 +250,6 @@
 }
 .summary-strip .alert-bar {
   height: auto;
-}
-.summary-strip .menu-button {
-  height: auto;
-  margin: 0;
-  padding: 0 var(--space-2);
 }
 .nameplate-faction {
   max-width: 100%;
@@ -499,11 +494,7 @@
   gap: var(--space-2) var(--space-3);
   max-width: 14rem;
 }
-/* Phone hamburger menu (End cycle, Leave). Buttons keep the global Mush style; only layout here. */
-.menu-button {
-  margin: 0;
-  padding: 0 var(--space-2);
-}
+/* Phone hamburger menu (End cycle, Settings): its trigger is a regular icon button (styles/buttons.css). */
 .menu-positioner {
   z-index: 22;
 }

@@ -1,8 +1,4 @@
 /* Kept out of styles.css on purpose. Buttons use the global Mush style; only layout here. */
-.settings-button {
-  margin: 0;
-}
-
 .settings-backdrop {
   position: fixed;
   inset: 0;
@@ -92,14 +88,6 @@ button.dialog-header-close:active:not(:disabled, .action-disabled) {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-}
-
-/* The 16x16 art: 1x at 100% UI scale, growing with it. */
-.settings-icon {
-  display: block;
-  width: 1rem;
-  height: 1rem;
-  image-rendering: pixelated;
 }
 
 /* Development cheats: native checkboxes, with rows tall enough to tap. */

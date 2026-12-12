@@ -8140,3 +8140,8 @@ Correction (same day): the owner meant the game's existing version number, `STAT
 - The owner asked for the 32px chat-button style on the iTrackie's title-row ⋯ menus, the Threads list's + (moved right, ⋯ always rightmost) and the free private channel slot's +, the tracker panel's icon as `learned.png`, and feature threads' Open tracker as a 32px icon button left of the ⋯. They also asked to name the sizes for voice sessions: small = 24px, regular = 32px.
 - The kit's 24/32px rounded buttons became global `.icon-small` / `.icon-regular` in `styles/buttons.css`. That clashed with the existing 21px `button.icon-small` (per-message ⋯), so that one was renamed `icon-tiny`. The private slot stays one row button; its + is a `span.icon-regular` that takes the row's hover and press art (a nested button would be invalid HTML).
 - Open tracker moved from the top of the feature/planet thread body into the ITrackie title row, so it now shows only on the active Threads tab. One test had passed only because the button lived in a hidden panel; the tests now open the Threads tab first.
+
+## 2026-12-12: Top bar buttons as regular icon buttons
+
+- Desktop top bar: End cycle is now a regular (32px) icon button with a → glyph, its label ("End cycle" / "Waiting for others…") moved to the tooltip and accessible name; the Settings trigger is a regular icon button with the gear art. The phone strip's hamburger trigger is a regular icon button too. Old `.settings-button`, `.settings-icon` and `.menu-button` layout rules removed.
+- Needed correction: "cycle buttons" was ambiguous (the replay transport also has cycle stepping); took it as the top bar's End cycle button.
