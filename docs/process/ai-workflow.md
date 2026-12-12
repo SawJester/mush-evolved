@@ -7979,3 +7979,8 @@ NERON's `doorReported` announcement passes the door's far room as an `other` par
 ## 2026-12-11: Lobby buttons wait for a fresh /api/me
 
 - The lobby's ship step showed the (disabled) ships while `/api/me` was unknown and then swapped to Resume or sign-in, and on returning from `/play` it rendered from the cached answer before the refetch. `useMe` now returns `fresh` (this mount's request has answered); the lobby shows a Connecting line until `fresh && me`, then the right buttons once. Chosen over optimistically patching the cache on boarding, which would miss other changes (a ship ending, a sign-out elsewhere).
+
+## 2026-12-11: API errors are toasted; no-flash rule in web/CLAUDE.md
+
+- `/api/me` errors were silently turned into "signed out", so a server error looked like being logged out. Now every site API call goes through `reportingFetch` (Hono client's `fetch` option), which toasts no answer, any 5xx and a 400; other 4xx stay with callers, since replay (404/409), staff (401/403) and rate limits (429) already show those in place and a blanket 4xx toast would double them. `useMe` gained `failed` (keeps the last answer); the lobby shows a message and Try again instead of guessing.
+- Codified "loading / failed / ready, rendered explicitly, as one discriminated union" in web/CLAUDE.md, so future UI waits for its answer instead of showing a default that looks like one. A generic `useLoad` hook was considered and left out: the pages that load already use the same union, and a rule is what reaches future sessions.

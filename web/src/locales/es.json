@@ -264,7 +264,8 @@
     "connecting": "Conectando…",
     "reconnecting": "Reconectando…",
     "chair": "Silla",
-    "toilet": "Inodoro"
+    "toilet": "Inodoro",
+    "retry": "Reintentar"
   },
   "lobby": {
     "tagline": "Sueño criogénico. Elige una nave en la que despertar.",
@@ -1282,7 +1283,10 @@
     "not_multiplayer": "El comentario y los votos de fin de partida solo están disponibles en multijugador.",
     "cant_submit_post_game": "Solo puedes enviar tu comentario y tus votos cuando hayas muerto o la partida haya terminado.",
     "already_submitted": "Ya has enviado tu comentario y tus votos de fin de partida.",
-    "invalid_upvote": "Uno de los votos seleccionados no es válido."
+    "invalid_upvote": "Uno de los votos seleccionados no es válido.",
+    "request_unreachable": "No se pudo conectar con el servidor. Comprueba tu conexión y vuelve a intentarlo.",
+    "request_server": "El servidor tuvo un error ({{status}}). Vuelve a intentarlo en un momento.",
+    "request_bad": "El servidor rechazó la solicitud por estar mal formada ({{status}})."
   },
   "terminal": {
     "close": "Cerrar",
@@ -3820,7 +3824,8 @@
     "signedOutInGame": "No has iniciado sesión.",
     "signIn": "Iniciar sesión",
     "signInWith": "Iniciar sesión con {{provider}}",
-    "loading": "Cargando…"
+    "loading": "Cargando…",
+    "meFailed": "No se pudo comprobar si has iniciado sesión."
   },
   "tips": {
     "label": "Consejo",
