@@ -9,7 +9,7 @@ export const creative: Modifier = {
   onActionFailed(next, player, apSpent) {
     if (apSpent <= 0) return;
     if (rollFloat(next) >= next.config.creative.refundOdds) return;
-    changeAP(next, player, 1);
+    changeAP(next, player, next.config.creative.refundAp);
     logPrivate(next, player.id, "creativeRefund");
   },
 };

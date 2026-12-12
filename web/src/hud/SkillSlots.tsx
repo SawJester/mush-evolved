@@ -17,6 +17,7 @@ import { isMushSkill, legalIn, MUSH_SKILL_SLOTS, SKILL_SLOTS, skillStatus, type 
 import { GOLD_PLUS_ICON, MUSH_ICON, skillIcon } from "../art/assets.ts";
 import { RichText } from "../emotes/Emote.tsx";
 import { useNames } from "../i18n/names.ts";
+import { skillEffectLines } from "../i18n/skillText.ts";
 import "./settings.css";
 import "./terminal.css";
 
@@ -183,9 +184,8 @@ export function SkillPopover({
 }) {
   const { t } = useTranslation();
   const names = useNames();
-  const text = (group: "effects" | "desc"): string => t(`skills.${group}.${skill}` as never, { defaultValue: "" });
-  const effects = text("effects").split("\n").filter(Boolean);
-  const description = text("desc");
+  const effects = skillEffectLines(t, skill);
+  const description: string = t(`skills.desc.${skill}` as never, { defaultValue: "" });
   return (
     <Popover.Root>
       <Popover.Trigger openOnHover delay={200} className={className} aria-label={ariaLabel}>
@@ -221,7 +221,7 @@ export function SkillPopover({
 function SkillCard({ skill, onSelect }: { skill: string; onSelect?: () => void }) {
   const { t } = useTranslation();
   const names = useNames();
-  const effects = String(t(`skills.effects.${skill}` as never, { defaultValue: "" })).split("\n").filter(Boolean);
+  const effects = skillEffectLines(t, skill);
   const status = skillStatus(skill);
   const interactive = onSelect
     ? {
