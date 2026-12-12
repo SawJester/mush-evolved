@@ -718,14 +718,14 @@ export function cheatRoomCheat(state: GameState, playerId: PlayerId): ActionResu
  * ready or not. Without `at` (tests) the inactivity check is skipped. `seen` are the bodies connected as it ends: they
  * were there for all of it, so they are marked seen at `at` first (#607).
  */
-export function newCycle(state: GameState, at?: number, seen?: readonly PlayerId[]): ActionResult {
+export function newCycle(state: GameState, at?: number, seen?: readonly PlayerId[], doubled?: readonly PlayerId[]): ActionResult {
   if (state.phase !== "playing") return fail("game_over");
   const next = cloneState(state);
   // Only forward: someone who connected after the boundary (a cycle retried after a failure) keeps that later time.
   if (seen !== undefined && at !== undefined) {
     markSeen(next, seen.filter((id) => (findPlayer(next, id)?.lastSeenAt ?? -Infinity) < at), at);
   }
-  advanceCycle(next, at);
+  advanceCycle(next, at, doubled);
   return { ok: true, state: next };
 }
 
@@ -736,9 +736,10 @@ function chargesFor(config: DeepReadonly<GameConfig>, type: ItemTypeId): { charg
 
 /**
  * Mutates a state that the caller already cloned. `at` is the clock cycle's server time; a cycle ended by everyone
- * being ready (single player) has none, and no inactivity check: whoever ended it was there.
+ * being ready (single player) has none, and no inactivity check: whoever ended it was there. `doubled`: the seats with
+ * two tickets if this cycle picks the Mush (`selectMush`).
  */
-function advanceCycle(state: GameState, at?: number): void {
+function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId[]): void {
   // Intergalactic travel under way (#480, owner 2026-11-22): the game ends at the cycle change with no processing at all.
   if (state.launched !== null) {
     const winner = state.launched.destination === "eden" ? "humans" : winnerOnArrival(state);
@@ -851,7 +852,7 @@ function advanceCycle(state: GameState, at?: number): void {
   jellyCycle(state);
   npcCycle(state);
   hostileCycle(state);
-  preselectionCycle(state);
+  preselectionCycle(state, doubled);
   strikeSlots(state);
   hopelessCycle(state, hopeless);
   // After hunters and incidents, so a new day's first cycle change still weighs the whole day before (#241, as eMush).

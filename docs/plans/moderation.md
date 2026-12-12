@@ -104,6 +104,10 @@ There are two separate pages:
 - **The code of conduct** covers gameplay: numbered rules, each with example consequences ([#290](https://github.com/nearbear/mush-evolved/issues/290)).
 - **The terms of use** are the legal text for the site ([#84](https://github.com/nearbear/mush-evolved/issues/84)).
 
+Player rules decided so far, for the code of conduct to include:
+
+- **Don't share your double Mush odds setting** ([#690](https://github.com/nearbear/mush-evolved/issues/690)): telling others whether your account enters its name twice in the Mush draw, or asking someone about theirs, is against the rules. The code doesn't enforce it; nothing in the game shows the setting to anyone else.
+
 ## Open questions
 
 1. **Inactivity warnings:** who issues them is not decided. The owner leans towards moderators rather than the game.

@@ -5,13 +5,34 @@
 // own route types, so a server change that breaks a call here fails `npm run typecheck`.
 
 import { createContext, createElement, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { AuthOutcome, AuthProvider, MeResponse, RenameResponse, SignupResponse } from "@mush2/shared";
+import type { AuthOutcome, AuthProvider, DoubleMushOddsResponse, MeResponse, RenameResponse, SignupResponse } from "@mush2/shared";
 // Types only, from declarations emitted by `npm run api-types -w server` (web's typecheck runs it first).
 import type { ApiType } from "@mush2/server/api";
 import { hc } from "hono/client";
+import i18n from "i18next";
+import { showError } from "../Toasts.tsx";
+
+/**
+ * `fetch` for every site API call: a failure the caller can't have planned for shows an error toast, so it never just
+ * looks like an empty or signed-out page. That is no answer at all (offline, server down), any 5xx, and a 400 (a
+ * request the server's validator refused: a client bug). Other 4xx (401, 403, 404, 409, 429) are part of a route's
+ * contract and each caller shows them itself. The response or error still reaches the caller unchanged.
+ */
+export async function reportingFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  let response: Response;
+  try {
+    response = await fetch(input, init);
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === "AbortError")) showError(i18n.t("errors.request_unreachable"));
+    throw error;
+  }
+  if (response.status >= 500) showError(i18n.t("errors.request_server", { status: response.status }));
+  else if (response.status === 400) showError(i18n.t("errors.request_bad", { status: response.status }));
+  return response;
+}
 
 /** The site API, on the page's own origin. */
-export const api = hc<ApiType>("/");
+export const api = hc<ApiType>("/", { fetch: reportingFetch });
 
 /** Provider names are brands: the same in every language. */
 export const PROVIDER_NAMES: Record<AuthProvider, string> = { google: "Google", discord: "Discord" }; // i18n-ignore: brand names
@@ -30,6 +51,11 @@ export async function rename(name: string): Promise<RenameResponse> {
   return (await api.api.rename.$post({ json: { name } })).json();
 }
 
+/** Turns the account's double Mush odds on or off (#688). */
+export async function setDoubleMushOdds(on: boolean): Promise<DoubleMushOddsResponse> {
+  return (await api.api.me["double-mush-odds"].$post({ json: { on } })).json();
+}
+
 export async function logout(): Promise<void> {
   await api.auth.logout.$post();
 }
@@ -46,8 +72,16 @@ function retryAfterMs(response: { headers: Headers }): number {
   return Number.isFinite(seconds) && seconds >= 1 ? seconds * 1000 : 60_000;
 }
 
-type MeState = { me: MeResponse | null; rateLimited: boolean; refresh: () => Promise<void> };
-type MeStore = MeState & { /** Asks `/api/me` unless a request is already on its way. */ load: () => Promise<void> };
+type MeState = {
+  me: MeResponse | null;
+  rateLimited: boolean;
+  /** The last ask failed (no answer, or an error status; `reportingFetch` toasted it). `me` keeps what was known. */
+  failed: boolean;
+  refresh: () => Promise<void>;
+  /** An answer (or a 429) has come back since this component mounted, so `me` isn't a leftover from an earlier page. */
+  fresh: boolean;
+};
+type MeStore = Omit<MeState, "fresh"> & { /** Asks `/api/me` unless a request is already on its way. */ load: () => Promise<void> };
 
 const MeContext = createContext<MeStore | null>(null);
 
@@ -58,6 +92,7 @@ const MeContext = createContext<MeStore | null>(null);
 export function MeProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [rateLimited, setRateLimited] = useState(false);
+  const [failed, setFailed] = useState(false);
   const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const inFlight = useRef<Promise<void> | null>(null);
   const mounted = useRef(true);
@@ -72,10 +107,16 @@ export function MeProvider({ children }: { children: ReactNode }) {
           return;
         }
         setRateLimited(false);
-        setMe(response.ok ? await response.json() : { status: "signed_out", singlePlayer: false });
+        // An error status isn't "signed out": the session may be fine. Keep what was known and say it failed.
+        if (!response.ok) {
+          setFailed(true);
+          return;
+        }
+        setMe(await response.json());
+        setFailed(false);
       } catch {
         setRateLimited(false);
-        setMe({ status: "signed_out", singlePlayer: false });
+        setFailed(true);
       }
     })().finally(() => {
       if (inFlight.current === request) inFlight.current = null;
@@ -91,22 +132,32 @@ export function MeProvider({ children }: { children: ReactNode }) {
       clearTimeout(retry.current);
     };
   }, []);
-  const value = useMemo(() => ({ me, rateLimited, refresh, load }), [me, rateLimited, refresh, load]);
+  const value = useMemo(() => ({ me, rateLimited, failed, refresh, load }), [me, rateLimited, failed, refresh, load]);
   return createElement(MeContext.Provider, { value }, children);
 }
 
 /**
- * The shared account state (`MeProvider`). `me` is `null` until the first answer. A server that can't be reached
- * counts as signed out. Over the rate limit (#305, a 429) says nothing about the session, so `me` keeps what was last
+ * The shared account state (`MeProvider`). `me` is `null` until the first answer. A server that can't be reached, or
+ * an error status, sets `failed` and keeps `me` as it was (never "signed out": that would be a guess). Over the rate limit (#305, a 429) says nothing about the session, so `me` keeps what was last
  * known, `rateLimited` is set (for a message), and it asks again once the server allows. Each component using it asks
- * again when it mounts (components mounting together share one request); `refresh` always asks.
+ * again when it mounts (components mounting together share one request); `refresh` always asks. `fresh` says that
+ * mount's answer has arrived, for a page that must not show a choice based on what was known before (the lobby's Resume).
  */
 export function useMe(): MeState {
   const store = useContext(MeContext);
   if (!store) throw new Error("useMe needs a MeProvider"); // i18n-ignore: developer error
-  const { me, rateLimited, refresh, load } = store;
-  useEffect(() => void load(), [load]);
-  return { me, rateLimited, refresh };
+  const { me, rateLimited, failed, refresh, load } = store;
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void load().then(() => {
+      if (live) setFresh(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [load]);
+  return { me, rateLimited, failed, refresh, fresh };
 }
 
 const OUTCOMES: readonly AuthOutcome[] = ["signup", "linked", "identity_taken", "provider_linked", "denied", "failed", "rate_limited"];

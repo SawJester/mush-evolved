@@ -72,6 +72,7 @@ async function openAboardLobby(options: object, locale: string): Promise<Page> {
           aboard: true,
           staffRoles: [],
           unreadNotifications: 0,
+          doubleMushOdds: false,
           standing: { siteBan: null, gameBan: null, pendingWarnings: [] },
         },
         singlePlayer: true,

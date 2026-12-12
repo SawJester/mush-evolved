@@ -7950,3 +7950,43 @@ Owner asked that the famine alert also check Mush. `isHungry` stays humans-only 
 - What worked: converting by script in dry-run mode first, checking each number against its config value per language. Every number matched config except the NERON project-bonus counts, which were the original's (engineer 16, Skilful 5...) and not this game's project tags (21, 7...). Those lines became one plural string (`skills.projectBonus_*`) added from `projectCountFor`, which also gives Scrapper and Nurse the line their project tags earn. fr/es used words for two numbers ("un fruit de plus") that became placeholders, and fr's "2 fois" became "deux fois" to match en's "double".
 - Needed correction: rewriting the locale JSON through `JSON.stringify` reordered integer-like keys (`uiScale`); redone as a line edit. A `sed` aimed at one skill's line hit the trait description with the same key first; caught by reading the result.
 - Left as is: number words in en ("double", "twice", "two extra hydropots", "one extra inventory slot"), the trait descriptions in `status.desc` (shown on wiki character pages), and the three unimplemented skills' numbers (Opportunist, NERON's Depression, Slime Trap) have no rule to read from.
+### 2026-12-11: Character picker waits for the lineup
+
+- The picker showed every character free (no lineup) until the matchmaker's first `queued` message, then switched. `useTakenCharacters` now reports `ready` (keyed by language, cleared when the picker closes so a stale list never shows first); the picker stays mounted but hidden (`data-pending`, `inert`, keeping its size) with a Connecting line until then. Single player has no queue, so it is ready at once.
+
+## 2026-12-11: Door report announcement showed a room id
+
+NERON's `doorReported` announcement passes the door's far room as an `other` param; the client's `logPieces` (`web/src/i18n/names.ts`) translated `room` but not `other`, so the second room showed as its raw id. Fixed by translating `other` as a room there (no server change, so stored announcements render correctly too). `verify:web` passed.
+
+## 2026-12-11: Double Mush odds account setting (#688)
+
+- Added the account's private "enter my name twice in the Mush draw" setting: migration 0016 (`accounts.double_mush_odds`), `AccountStore.setDoubleMushOdds` / `doubleMushOddsFor` (one query for a list, for #690), `doubleMushOdds` in `/api/me`, and `POST /api/me/double-mush-odds { on }` (schema, OpenAPI, typed client), plus a checkbox in `AccountDetails` (lobby dialog and in-game Account tab) with en/fr/es strings.
+- What worked: the existing middleware already gives every `/api` route the rate limit and site-ban guard, so the route only needed the session check and a body parser; the shared-type/zod `Same<>` check caught nothing because the schema was written alongside the type.
+- Judgment calls: a bad body answers `bad_request` (400) after the signed-out check, like rename's ordering; a site-banned account sees the box disabled, since the server refuses its change anyway; the box shows the new value while the request runs and reverts with a message on refusal. New terms "tirage des Mush" / "sorteo de los Mush" are drafts for review.
+
+## 2026-12-11: Double ticket in the Mush draw (#689)
+
+- **Decision (owner, in the issue):** at Mush selection each eligible human holds one ticket, two if their seat is doubled; the tickets are shuffled with the seeded RNG and names taken in order, skipping repeats. With nobody doubled the picks are unchanged for every seed. `doubled` rides on the selecting `join` or deadline `cycle` input and is never stored in the state; `inputSelectsMush` tells the server (#690) when to attach it.
+- **What worked:** keeping the ticket list's prefix equal to the old eligible list made "same picks with nobody doubled" hold by construction, and the RNG consumption stays one shuffle. The random replay games now carry `doubled` on their filling join, so the rebuild tests cover it.
+- **Needed correction:** the first draft's loop (`picked.length >= wanted`) differed from the old `slice` when the count was NaN (a test config without `mushCount`), making every player Mush; verify caught it. The loop now breaks on `!(picked.length < wanted)`, as `slice` behaves.
+
+## 2026-12-11: Reading the double-ticket setting at Mush selection (#690)
+
+- `GameRoom.withDoubled` reads `doubleMushOddsFor` for the accounts aboard plus the joiner, only when `inputSelectsMush` says the `join` or deadline `cycle` will pick the Mush, and attaches the seats with it on as `doubled`. Multiplayer only; a D1 failure logs `double_mush_odds_failed` and the draw goes ahead with one ticket each. The deadline cycle now runs through `clockAct`, which does the read and `act()` inside `serialJoin`, so no join lands between them; joins already ran there. The Superkube's bot joins attach it too, so a dev ship filled by bots behaves like a real one.
+- `doubled` stays in the room's `input:<seq>` record only: replay chunks carry `at` and `history`, never the raw input. Tests in `GameRoom.doubleMush.test.ts` cover the single read, both selecting inputs, the failure path, single player, and the leak check (no `doubled` in any view, the full view, the state, history or a chunk).
+- Not covered: End cycle (`ready`) on a cheats-on multiplayer ship can also reach the deadline; it gets no `doubled`. Testing only, so left as is.
+- The "don't share your setting" player rule went into `docs/plans/moderation.md` under the code of conduct section, since the code of conduct page (#290) isn't written yet.
+
+## 2026-12-11: Double Mush odds refactor: decision in shared, one query for /api/me
+
+- `GameRoom.withDoubled` decided which accounts to read and which seats to double inside the room. That decision is now pure in `preselection.ts` (`doubleTicketAccounts`, `doubledSeats`, unit tested); the room keeps only the D1 read, its try/catch and the `serialJoin` placement. `inputSelectsMush(state, input)` became `selectsMush(state, kind)`, which dropped `preselection.ts`'s type import of `replay.ts` (an import loop) and the `leave` case the type no longer allows.
+- `/api/me` read the setting with a second query right after `getAccount` read the same row. `getAccount` now selects `double_mush_odds` too and returns `AccountWithSettings`, a getAccount-only type, so `Account`, `createAccount` and the other lookups stay as they were; two store tests that compared `getAccount` with the created account now expect `doubleMushOdds: false`. `doubleMushOddsFor` stays for the room. No behaviour change; the general version is #691.
+
+## 2026-12-11: Lobby buttons wait for a fresh /api/me
+
+- The lobby's ship step showed the (disabled) ships while `/api/me` was unknown and then swapped to Resume or sign-in, and on returning from `/play` it rendered from the cached answer before the refetch. `useMe` now returns `fresh` (this mount's request has answered); the lobby shows a Connecting line until `fresh && me`, then the right buttons once. Chosen over optimistically patching the cache on boarding, which would miss other changes (a ship ending, a sign-out elsewhere).
+
+## 2026-12-11: API errors are toasted; no-flash rule in web/CLAUDE.md
+
+- `/api/me` errors were silently turned into "signed out", so a server error looked like being logged out. Now every site API call goes through `reportingFetch` (Hono client's `fetch` option), which toasts no answer, any 5xx and a 400; other 4xx stay with callers, since replay (404/409), staff (401/403) and rate limits (429) already show those in place and a blanket 4xx toast would double them. `useMe` gained `failed` (keeps the last answer); the lobby shows a message and Try again instead of guessing.
+- Codified "loading / failed / ready, rendered explicitly, as one discriminated union" in web/CLAUDE.md, so future UI waits for its answer instead of showing a default that looks like one. A generic `useLoad` hook was considered and left out: the pages that load already use the same union, and a rule is what reaches future sessions.

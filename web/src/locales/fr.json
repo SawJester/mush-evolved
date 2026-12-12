@@ -264,7 +264,8 @@
     "connecting": "Connexion…",
     "reconnecting": "Reconnexion…",
     "chair": "Chaise",
-    "toilet": "Toilettes"
+    "toilet": "Toilettes",
+    "retry": "Réessayer"
   },
   "lobby": {
     "tagline": "Sommeil cryogénique. Choisissez un vaisseau où vous réveiller.",
@@ -1282,7 +1283,10 @@
     "not_multiplayer": "Le commentaire et les votes de fin de partie ne sont disponibles qu'en multijoueur.",
     "cant_submit_post_game": "Vous ne pouvez envoyer votre commentaire et vos votes qu'une fois mort ou la partie terminée.",
     "already_submitted": "Vous avez déjà envoyé votre commentaire et vos votes de fin de partie.",
-    "invalid_upvote": "L'un des votes sélectionnés n'est pas valide."
+    "invalid_upvote": "L'un des votes sélectionnés n'est pas valide.",
+    "request_unreachable": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "request_server": "Le serveur a rencontré une erreur ({{status}}). Réessayez dans un instant.",
+    "request_bad": "Le serveur a refusé la requête car elle est mal formée ({{status}})."
   },
   "terminal": {
     "close": "Fermer",
@@ -3860,11 +3864,14 @@
     "cancel": "Annuler",
     "renamedInGame": "Nom changé. Ce vaisseau garde votre ancien nom ; le nouveau s'appliquera à partir de votre prochain vaisseau.",
     "renameNextShip": "Ce vaisseau garde le nom sous lequel vous avez embarqué. Le nouveau nom s'appliquera à partir de votre prochain vaisseau.",
+    "doubleMushOdds": "Inscrire mon nom deux fois au tirage des Mush.",
+    "settingFailed": "Impossible d'enregistrer le réglage. Réessayez.",
     "logoutInGame": "Vous déconnecter vous ramène au menu principal. Votre personnage reste à bord : reconnectez-vous, sur cet appareil ou un autre, pour reprendre votre vaisseau.",
     "signedOutInGame": "Vous n'êtes pas connecté.",
     "signIn": "Se connecter",
     "signInWith": "Se connecter avec {{provider}}",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "meFailed": "Impossible de vérifier si vous êtes connecté."
   },
   "tips": {
     "label": "Astuce",

@@ -57,6 +57,7 @@ import {
   type PostSetupRequest,
   type PostSetupResponse,
   type RenameResponse,
+  type DoubleMushOddsResponse,
   type ReplayIndex,
   REPORT_REASONS,
   type ReportSeatsResponse,
@@ -147,6 +148,7 @@ export const MeResponseSchema = named(
         staffRoles: z.array(StaffRoleSchema).meta({ description: "The account's staff roles (#352); empty for a player. The server checks each staff command itself." }),
         unreadNotifications: z.int().meta({ description: "How many of the account's site notifications are unread (#22)." }),
         standing: AccountStandingSchema,
+        doubleMushOdds: z.boolean().meta({ description: "The account's private setting to enter its name twice in the Mush draw (#688)." }),
       }),
     }),
   ]).and(
@@ -172,6 +174,28 @@ export const RenameResponseSchema = named(
       ok: z.literal(false),
       reason: z.enum([...DISPLAY_NAME_ERRORS, "name_taken", "name_unchanged", "too_soon", "signed_out", "rate_limited"]),
     }),
+  ]),
+);
+
+export const DoubleMushOddsRequestSchema = named(
+  "DoubleMushOddsRequest",
+  "The body of /api/me/double-mush-odds. Other fields are ignored.",
+  z.object({ on: z.boolean().meta({ description: "Whether to enter the account's name twice in the Mush draw." }) }),
+);
+export type DoubleMushOddsRequest = z.infer<typeof DoubleMushOddsRequestSchema>;
+
+/** `{ on }` with a boolean (other fields dropped), or null. */
+export function parseDoubleMushOddsRequest(value: unknown): DoubleMushOddsRequest | null {
+  const result = DoubleMushOddsRequestSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export const DoubleMushOddsResponseSchema = named(
+  "DoubleMushOddsResponse",
+  "`on`: the setting's new value. `bad_request`: the body isn't `{ on: boolean }`.",
+  z.union([
+    z.object({ ok: z.literal(true), on: z.boolean() }),
+    z.object({ ok: z.literal(false), reason: z.enum(["bad_request", "signed_out", "rate_limited"]) }),
   ]),
 );
 
@@ -921,6 +945,7 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof MeResponseSchema>, MeResponse>>,
   Expect<Same<z.infer<typeof SignupResponseSchema>, SignupResponse>>,
   Expect<Same<z.infer<typeof RenameResponseSchema>, RenameResponse>>,
+  Expect<Same<z.infer<typeof DoubleMushOddsResponseSchema>, DoubleMushOddsResponse>>,
   Expect<Same<z.infer<typeof SetupListResponseSchema>, SetupListResponse>>,
   Expect<Same<z.infer<typeof SetupLookupResponseSchema>, SetupLookupResponse>>,
   Expect<Same<z.infer<typeof PostSetupRequestSchema>, PostSetupRequest>>,

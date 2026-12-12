@@ -255,7 +255,8 @@
     "connecting": "Connecting…",
     "reconnecting": "Reconnecting…",
     "chair": "Chair",
-    "toilet": "Toilet"
+    "toilet": "Toilet",
+    "retry": "Try again"
   },
   "lobby": {
     "tagline": "Cryo sleep. Pick a ship to wake aboard.",
@@ -1264,7 +1265,10 @@
     "not_multiplayer": "Post-game commentary and upvotes are only available in multiplayer.",
     "cant_submit_post_game": "You can only submit post-game commentary and upvotes once you are dead or the game has ended.",
     "already_submitted": "You have already submitted your post-game commentary and upvotes.",
-    "invalid_upvote": "One of the selected upvotes is not valid."
+    "invalid_upvote": "One of the selected upvotes is not valid.",
+    "request_unreachable": "Couldn't reach the server. Check your connection and try again.",
+    "request_server": "The server had an error ({{status}}). Try again in a moment.",
+    "request_bad": "The server refused the request as malformed ({{status}})."
   },
   "terminal": {
     "close": "Close",
@@ -3823,11 +3827,14 @@
     "cancel": "Cancel",
     "renamedInGame": "Name changed. This ship keeps your old name; the new one applies from your next ship.",
     "renameNextShip": "This ship keeps the name you boarded with. The new name applies from your next ship.",
+    "doubleMushOdds": "Enter my name twice in the Mush draw.",
+    "settingFailed": "Couldn't save the setting. Try again.",
     "logoutInGame": "Logging out takes you back to the main menu. Your character stays aboard: sign in again, on this device or another, to resume your ship.",
     "signedOutInGame": "You're not signed in.",
     "signIn": "Sign in",
     "signInWith": "Sign in with {{provider}}",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "meFailed": "Couldn't check whether you're signed in."
   },
   "tips": {
     "label": "Tip",

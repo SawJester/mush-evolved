@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { AUTH_PROVIDERS, type MeResponse } from "@mush2/shared";
-import { logout, PROVIDER_NAMES, rename, startSignIn } from "./api.ts";
+import { logout, PROVIDER_NAMES, rename, setDoubleMushOdds, startSignIn } from "./api.ts";
 import { NameForm } from "./NameForm.tsx";
 import "./account.css";
 
@@ -10,8 +10,9 @@ export type Account = Extract<MeResponse, { status: "signed_in" }>["account"];
 
 /**
  * The account's details and controls (#66), shared by the lobby's account dialog and the in-game settings (#321):
- * the display name and renaming (once a day, #284), adding the sign-in method not linked yet, and logging out.
- * `onChange` reloads the account after a rename; `onLoggedOut` runs after logging out. A site-banned account can't
+ * the display name and renaming (once a day, #284), adding the sign-in method not linked yet, the private double Mush
+ * odds setting (#688), and logging out.
+ * `onChange` reloads the account after a rename or a setting change; `onLoggedOut` runs after logging out. A site-banned account can't
  * rename (#661), and outside a game the details link to the player's sanctions.
  */
 export function AccountDetails({
@@ -93,6 +94,7 @@ export function AccountDetails({
           ))}
         </ul>
       </section>
+      <DoubleMushOddsToggle account={account} onChange={onChange} />
       {!inGame && (
         <section className="account-section">
           <Link to="/sanctions" onClick={onNavigate}>{t("sanctions.link")}</Link>
@@ -112,5 +114,44 @@ export function AccountDetails({
         </button>
       </section>
     </>
+  );
+}
+
+/**
+ * The account's private "enter my name twice in the Mush draw" setting (#688). It applies on change, like the rest of
+ * Settings: the box shows the new value at once and goes back if the server refuses. A site-banned account can't change
+ * it (the server refuses every such change), so the box is disabled.
+ */
+function DoubleMushOddsToggle({ account, onChange }: { account: Account; onChange: () => Promise<void> }) {
+  const { t } = useTranslation();
+  const [pending, setPending] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState<"rate_limited" | "other" | null>(null);
+  const checked = pending ?? account.doubleMushOdds;
+  return (
+    <section className="account-section">
+      <label className="account-toggle">
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={pending !== null || account.standing.siteBan !== null}
+          onChange={async (e) => {
+            const on = e.target.checked;
+            setPending(on);
+            setFailed(null);
+            try {
+              const result = await setDoubleMushOdds(on);
+              if (!result.ok) setFailed(result.reason === "rate_limited" ? "rate_limited" : "other");
+              await onChange();
+            } catch {
+              setFailed("other");
+            } finally {
+              setPending(null);
+            }
+          }}
+        />
+        {t("account.doubleMushOdds")}
+      </label>
+      {failed !== null && <p role="alert" className="account-note">{t(failed === "rate_limited" ? "account.errors.rate_limited" : "account.settingFailed")}</p>}
+    </section>
   );
 }

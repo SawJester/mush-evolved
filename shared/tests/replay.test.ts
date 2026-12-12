@@ -41,6 +41,7 @@ describe("replay", () => {
     expect(count("leave"), "someone left the ship").toBeGreaterThan(0);
     expect(count("join") - count("leave")).toBe(8);
     expect(state.preselection, "the ship filled and picked its Mush").toBeFalsy();
+    expect(record.some((r) => r.input.type === "join" && r.input.doubled !== undefined), "the filling join carried doubled seats (#689)").toBe(true);
     expect(replayGame(preselectionSetup, JSON.parse(JSON.stringify(record.map((r) => r.input))) as Input[])).toEqual(state);
   });
 

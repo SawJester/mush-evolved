@@ -62,7 +62,7 @@ it("runs every store statement on D1", async () => {
   expect(await store.addIdentity(account.id, "discord", "d-1", 2000)).toBe("ok");
   expect(await store.addIdentity(account.id, "discord", "d-1", 3000)).toBe("identity_taken");
   expect(await store.addIdentity(account.id, "discord", "d-9", 3000)).toBe("provider_linked");
-  expect(await store.getAccount(account.id)).toEqual(account);
+  expect(await store.getAccount(account.id)).toEqual({ ...account, doubleMushOdds: false });
   expect(await store.findAccountByIdentity("discord", "d-1")).toEqual(account);
   expect(await store.identities(account.id)).toHaveLength(2);
 
@@ -71,6 +71,8 @@ it("runs every store statement on D1", async () => {
   expect(await store.rename(account.id, "Paola", 5000)).toBe("ok");
   expect(await store.rename(account.id, "Kuan Ti", 5500)).toBe("too_soon");
   expect(await store.nameHistory(account.id)).toEqual([{ oldName: "Chun", newName: "Paola", at: 5000 }]);
+  expect(await store.setDoubleMushOdds(account.id, true)).toBe(true);
+  expect(await store.doubleMushOddsFor([account.id, "nobody"])).toEqual(new Set([account.id]));
 
   const session = await store.createSession(account.id, 10_000);
   expect(await store.getSession(session, 9000)).toEqual({ accountId: account.id, expiresAt: 10_000 });
