@@ -8055,3 +8055,8 @@ Follow-up to the lobby bundle commit `f933a3a5`. Measured the entry's static clo
 
 - **Decision:** Split `web/src/locales/{en,fr,es}.json` into `site.json` (19 top-level keys used by lobby, account, games list, sanctions, staff, and site chrome) and `game.json` (78 game/replay top-level keys) under one `translation` i18next namespace. Startup loads only `site.json` + shared `names.*.json`; `loadGameLocale()` deep-merges `game.json` (without overwriting shared `skills.names`) from `loadGameScreen` (`web/src/preload.ts`) and the `/replay/:id` lazy loader (`web/src/main.tsx`), and evicts any previously loaded site-only locales so switching back to them in-game fetches both parts before resolving.
 - **Result:** Startup English UI catalog dropped from 271.72 kB raw (96.15 kB gzip) to 23.91 kB raw (8.53 kB gzip) — 91% smaller (French 108.10 -> 9.74 kB gzip, Spanish 104.25 -> 9.57 kB gzip). Per-part parity checks in `tools/tests/i18n/i18n.test.ts` also caught and removed a stale duplicate `skills.names` block left over in `en/game.json`.
+
+## 2026-12-12: Report button moved into the inspect panel's name row
+
+- Moved a player's Report from the end of the inspect actions to the inspect head, right after the character's name, as a bare `att.png` icon (`WARNING_ICON`) with a tooltip and aria-label, no button sprite, styled like the close ×.
+- Needed correction: the first attempt used `IconButton`, which keeps the rectangular Mush button sprite; the owner wanted a plain icon like the close button.

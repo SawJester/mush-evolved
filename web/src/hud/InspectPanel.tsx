@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
 import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterName, INDEPENDENT, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
-import { BROKEN_ICON, characterImage, hostileSprite, portrait } from "../art/assets.ts";
+import { BROKEN_ICON, characterImage, WARNING_ICON, hostileSprite, portrait } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { equipmentByTileKey, roomAsBuilt } from "../iso/equipmentTiles.ts";
 import { frameRect } from "../iso/placement.ts";
@@ -155,6 +155,27 @@ export function InspectPanel({
           <strong>{targetName}</strong>
           {targetSub && <span className="sub inspect-head-sub">{targetSub}</span>}
         </span>
+        {/* Report sits right after a (human) player's name, not with the actions. */}
+        {canReportPlayer && resolved?.kind === "player" && (
+          <Hint label={t("report.reportPlayer")}>
+            <button
+              type="button"
+              className="inspect-head-report"
+              aria-label={t("report.reportPlayer")}
+              onClick={() =>
+                reportActions.reportPlayer({
+                  target: resolved.person.id,
+                  targetBy: "body",
+                  label: names.character(resolved.person.character),
+                  maxCycle: view.cycle,
+                  cyclesPerDay: view.config.cyclesPerDay,
+                })
+              }
+            >
+              <img src={WARNING_ICON} alt="" />
+            </button>
+          </Hint>
+        )}
         <button
           type="button"
           className="dialog-header-close"
@@ -177,7 +198,7 @@ export function InspectPanel({
           <Details part="info" view={view} layout={layout} resolved={resolved} onAction={onAction} />
         </div>
       )}
-      {(options.length > 0 || doc || kube || canRename || announce || canReportPlayer) && (
+      {(options.length > 0 || doc || kube || canRename || announce) && (
         <div className="inspect-actions" role="group" aria-label={targetName}>
           {doc && <DocumentReader document={doc} />}
           {kube && <SuperkubeOpener view={view} onKube={kube} onSpawnBot={onSpawnBot} />}
@@ -209,23 +230,6 @@ export function InspectPanel({
               {labelFor(o)}
             </ActionButton>
           ))}
-          {canReportPlayer && resolved?.kind === "player" && (
-            <button
-              type="button"
-              className="inspect-report-button"
-              onClick={() =>
-                reportActions.reportPlayer({
-                  target: resolved.person.id,
-                  targetBy: "body",
-                  label: names.character(resolved.person.character),
-                  maxCycle: view.cycle,
-                  cyclesPerDay: view.config.cyclesPerDay,
-                })
-              }
-            >
-              {t("report.reportPlayer")}
-            </button>
-          )}
         </div>
       )}
       </div>

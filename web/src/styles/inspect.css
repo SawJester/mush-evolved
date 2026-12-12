@@ -579,6 +579,39 @@
   flex: none;
   max-width: 100%;
 }
+/* A player's Report: the bare att.png icon right after the name, no button sprite (like the close ×), with an invisible
+   hit-area expansion for touch. The auto margin keeps the close at the far right. */
+button.inspect-head-report {
+  position: relative;
+  flex: none;
+  display: flex;
+  height: auto;
+  margin: 0 auto 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+button.inspect-head-report::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+button.inspect-head-report > img {
+  display: block;
+  image-rendering: pixelated;
+}
+button.inspect-head-report:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  button.inspect-head-report:hover > img {
+    filter: brightness(1.25);
+  }
+}
+button.inspect-head-report:active > img {
+  filter: brightness(1.25);
+}
 
 /* "Broken" under a piece of equipment's name (breakage.ts). */
 .inspect-broken {
