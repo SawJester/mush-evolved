@@ -24,6 +24,8 @@ import { RichText } from "../emotes/Emote.tsx";
  * own disorders a Shrink's Comfort has calmed for now, drawn grayed out. `satiety` is set only for your own character:
  * above 0 it shows as one belly status with the count on its corner, in place of Full belly, grayscale while you can
  * still eat (no `full_belly` in the view's statuses). `stacks` puts a count on a status's corner (Cold Blooded's buff, yours only).
+ * `ofOther` marks another player's statuses: a card then reads `status.descOther.<id>` (third person) where one exists,
+ * else the holder's own `status.desc.<id>` (second person, or the only version for statuses only others see).
  */
 export function StatusIcons({
   statuses,
@@ -33,6 +35,7 @@ export function StatusIcons({
   calmed = [],
   satiety,
   stacks = {},
+  ofOther = false,
 }: {
   statuses: readonly string[];
   calmed?: readonly string[];
@@ -41,6 +44,7 @@ export function StatusIcons({
   protectedBy?: string | undefined;
   satiety?: number | undefined;
   stacks?: Readonly<Record<string, number | undefined>>;
+  ofOther?: boolean;
 }) {
   const { t } = useTranslation();
   const fullBelly = statuses.includes("full_belly");
@@ -49,9 +53,11 @@ export function StatusIcons({
   const known = statusIdsFor(DEFAULT_CONFIG.diseases.allDiseases, DEFAULT_CONFIG.diseases.allInjuries, DEFAULT_CONFIG.diseases.allDisorders).filter(shows);
   if (known.length === 0 && contamination === undefined) return null;
   const descriptionFor = (id: string): string | undefined => {
-    if (id === "protecting" && protecting) return t("status.desc.protectingTarget", { name: protecting });
-    if (id === "protected" && protectedBy) return t("status.desc.protectedBy", { name: protectedBy });
-    return t(`status.desc.${id}`, { defaultValue: "" }) || undefined;
+    // The Bodyguard lines name the other person; without the name (design kit, an all-seeing replay) there is no text.
+    const name = id === "protecting" ? protecting : id === "protected" ? protectedBy : undefined;
+    if ((id === "protecting" || id === "protected") && !name) return undefined;
+    const other = ofOther ? t(`status.descOther.${id}`, { name, defaultValue: "" }) : "";
+    return other || t(`status.desc.${id}`, { name, defaultValue: "" }) || undefined;
   };
   return (
     <ul className="status-icons" aria-label={t("status.label")}>
