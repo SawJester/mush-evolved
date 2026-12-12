@@ -370,7 +370,7 @@ function RenameChannelDialog({
             <input value={name} onChange={(e) => setName(clipName(e.target.value, MAX_CHANNEL_NAME_LENGTH))} maxLength={nameRawCap(MAX_CHANNEL_NAME_LENGTH)} placeholder={t("channels.namePlaceholder")} autoFocus />
           </label>
           <SubmitError failure={saving.failure} />
-          <button type="submit" disabled={saving.pending}>
+          <button type="submit" className="big" disabled={saving.pending}>
             {t("channels.renameSubmit")}
           </button>
         </form>
@@ -464,7 +464,7 @@ function ChannelDialog({
             </div>
           </fieldset>
           <SubmitError failure={submitting.failure} />
-          <button type="submit" disabled={(!creating && members.length === 0) || submitting.pending}>
+          <button type="submit" className="big" disabled={(!creating && members.length === 0) || submitting.pending}>
             {t(creating ? "channels.create" : "channels.invite")}
           </button>
         </form>

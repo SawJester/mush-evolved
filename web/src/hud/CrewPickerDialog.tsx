@@ -122,7 +122,7 @@ export function CrewPickerDialog({
               })}
             </div>
           </fieldset>
-          <button type="submit" disabled={!pickedOption}>
+          <button type="submit" className="big" disabled={!pickedOption}>
             {texts.confirm}
           </button>
         </form>

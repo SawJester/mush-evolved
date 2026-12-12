@@ -8186,3 +8186,8 @@ Fixed the six tests `npm run test:seeds` flagged in `server/tests/goals.test.ts`
 ### 2026-12-12: Player changelog from commit trailers (#702)
 
 The owner asked for automated changelogs that tell players about gameplay changes but skip UI and DevOps work. The assistant pointed out that #702's planned `gh release create --generate-notes` lists merged PRs, not commits, so it would miss most of the owner's work, which lands on `main` without a PR. It recommended a `Changelog:` git trailer on player-facing commits, collected between release tags. It weighed this against path-based filtering (catches refactors, misses data-only changes), a shared CHANGELOG.md (merge conflicts across sessions) and diffing the rules docs (written for developers). The owner approved. #702's invariants and sketch now build the Release notes from trailers, and the `wrap-up` skill suggests a trailer when a commit changes play.
+
+## 2026-12-12: Crew picker tiles follow the UI scale; big centred submit
+
+- The character picker shared by Issue mission / Premonition / Radio Piracy (`CrewPickerDialog`) and the private channel create/invite dialog drew its tiles in px (54px wide, the standing sprite at 1x), so they ignored the UI scale. The tile width is now 3.375rem and the sprite is zoomed by `--ui-zoom`, the existing pattern for pixel art at its own size.
+- The submit button in those dialogs (and in the rename-channel dialog, which shares `.channel-create-form`) is now `button.big`, centred instead of right-aligned.

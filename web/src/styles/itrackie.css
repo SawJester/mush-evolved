@@ -302,7 +302,7 @@
   gap: 1rem;
 }
 .channel-create-form > button {
-  align-self: flex-end;
+  align-self: center;
   margin: 0;
 }
 .channel-create-name input {
@@ -406,11 +406,15 @@
   justify-content: center;
   gap: var(--space-1) 2px;
 }
-/* The 32px sprite plus room for most given names; the 2px pressed edge sits inside this width. */
+/* The 32px sprite plus room for most given names; the 2px pressed edge sits inside this width. In rem (54px at 100%) and
+   the sprite zoomed by --ui-zoom (base.css), so the tiles follow the UI scale (uiScale.ts). */
 .channel-pick {
-  width: 54px;
+  width: 3.375rem;
   padding: 2px 0;
   gap: 2px;
+}
+.channel-pick > [aria-hidden="true"] {
+  zoom: var(--ui-zoom);
 }
 .channel-pick-name {
   max-width: 100%;
