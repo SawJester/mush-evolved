@@ -31,7 +31,7 @@ import { useTitleFit } from "./useTitleFit.ts";
 import { ChannelMenu, PrivateChannels, channelLabel, planFor, type ChannelHandlers, type ChannelPane } from "./PrivateChannels.tsx";
 import { Thread, type ThreadLinks } from "./Thread.tsx";
 import { NewThreadButton, Threads, threadNameFrom } from "./Threads.tsx";
-import { RichText } from "../emotes/Emote.tsx";
+import { InlineMarkdown } from "./Markdown.tsx";
 import { spokenText } from "../emotes/spoken.ts";
 import { PlanetThread } from "./SharedPlanets.tsx";
 import { isTracked, useOpenTracker } from "./trackers.ts";
@@ -363,7 +363,7 @@ export function ITrackie({
               the list beside it; an open channel's Invite and Leave follow. The Threads list has its + before the title. */}
           <div className="itrackie-title-row">
             <h2 className="itrackie-title" ref={titleRef}>
-              {titleRich ? <RichText text={titleText} /> : titleText}
+              {titleRich ? <InlineMarkdown text={titleText} /> : titleText}
             </h2>
             {activeTab === "threads" && (shownThread || shownPlanet || feature) && (
               <IconButton className="icon-regular" icon={<ArrowIcon direction="left" />} label={t("itrackie.threads.back")} onClick={() => setOpen(null)} />

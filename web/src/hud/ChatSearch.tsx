@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_SEARCH_MAX, CHAT_SEARCH_MIN, characterName, chatSearchFilter, dayOf, GRAVEYARD_CHANNEL, isRoomChannel, jsonEqual, MUSH_CHANNEL, roomFromChannel, type CharacterId, type ChatLine, type PlayerView } from "@mush2/shared";
 import { announce } from "../announce.ts";
 import { useChatSearch } from "../chatSearchClient.tsx";
-import { RichText } from "../emotes/Emote.tsx";
+import { InlineMarkdown } from "./Markdown.tsx";
 import { spokenText } from "../emotes/spoken.ts";
 import { useNames } from "../i18n/names.ts";
 import { featureOf } from "./chatTabs.ts";
@@ -169,7 +169,7 @@ const SearchHit = memo(
       <li className="chat-search-hit" onClick={(e) => onOpen(m, e.detail === 0)}>
         <button type="button" className="list-row chat-search-place" aria-label={t("itrackie.search.goTo", { place: spokenText(place, t), when })}>
           <span className="chat-search-where">
-            <RichText text={place} />
+            <InlineMarkdown text={place} />
           </span>
           <span className="sub">{when}</span>
         </button>

@@ -14,7 +14,7 @@ import { FeatureRow } from "./FeatureRow.tsx";
 import { ComposerGrip, insertEmote } from "./ChatInput.tsx";
 import { MentionPopup, useMentionAutocomplete } from "./MentionAutocomplete.tsx";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
-import { RichText } from "../emotes/Emote.tsx";
+import { InlineMarkdown } from "./Markdown.tsx";
 import { useSubmitState, type SubmitFailure, type Submitted } from "../reliableSubmit.ts";
 import { SubmitError } from "./SubmitError.tsx";
 
@@ -184,7 +184,7 @@ export function Threads({
                   bust={!!author}
                   stacked
                   when={when(last.get(th.id))}
-                  name={<RichText text={th.name} />}
+                  name={<InlineMarkdown text={th.name} />}
                   detail={t("itrackie.threads.messages", { count: counts.get(th.id) ?? 0 })}
                   unread={<UnreadChip channel={th.id} total={view.chatCounts[th.id] ?? 0} unheard={view.chatUnheard?.[th.id]} mentions={view.you.mentions[th.id]} />}
                   onOpen={() => onOpen(th.id)}

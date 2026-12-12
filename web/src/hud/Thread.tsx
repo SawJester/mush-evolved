@@ -6,10 +6,9 @@ import { useChatDraft, useChatDrafts } from "../chatDrafts.ts";
 import { pageItems, useChatPages } from "../chatPages.tsx";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
-import { Markdown } from "./Markdown.tsx";
+import { InlineMarkdown, Markdown } from "./Markdown.tsx";
 import { useMentions } from "./mentionsContext.tsx";
 import { ProjectShareCards } from "./ProjectShareCards.tsx";
-import { RichText } from "../emotes/Emote.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { dividerAt, dividerPlacement } from "./unreadDivider.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
@@ -690,7 +689,7 @@ const ChatRow = memo(
         {threadId !== undefined && (
           <button type="button" className="thread-link" onClick={() => actions.open(threadId)}>
             <img className="tab-icon" src={TAB_ICONS.threads} alt="" />
-            <span className="thread-name">{threadName !== undefined && <RichText text={threadName} />}</span>
+            <span className="thread-name">{threadName !== undefined && <InlineMarkdown text={threadName} />}</span>
             <span className="thread-count">{t("itrackie.threads.messages", { count: threadCount ?? 0 })}</span>
           </button>
         )}

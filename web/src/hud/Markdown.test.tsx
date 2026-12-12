@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import en from "../locales/en/game.json";
 import es from "../locales/es/game.json";
 import fr from "../locales/fr/game.json";
-import { Markdown } from "./Markdown.tsx";
+import { InlineMarkdown, Markdown } from "./Markdown.tsx";
 import { MentionsProvider } from "./mentionsContext.tsx";
 
 const anchors = (html: string) => html.match(/<a [^>]*>/g) ?? [];
@@ -100,5 +100,30 @@ describe("Markdown mentions (#637)", () => {
     const html = renderMentions(`\`@${crewUser}\` and\n\n\`\`\`\n@${selfUser}\n\`\`\`\n\nhttps://en.wikipedia.org/wiki/@${crewUser}`);
     expect(html).not.toContain('class="mention"');
     expect(html).toContain(`<code>@${crewUser}</code>`);
+  });
+});
+
+describe("InlineMarkdown (thread and channel titles)", () => {
+  it("renders bold, italics, combined emphasis, and emotes with no block wrapper", () => {
+    const html = renderToStaticMarkup(<InlineMarkdown text="**Urgent** *hull* _check_ ***now*** :ap:" />);
+    expect(html).toContain("<strong>Urgent</strong>");
+    expect(html).toContain("<em>hull</em>");
+    expect(html).toContain("<em>check</em>");
+    expect(html).toContain("<em><strong>now</strong></em>");
+    expect(html).toContain('data-emote="ap"');
+    expect(html).not.toMatch(/<(div|p)\b/);
+  });
+
+  it("keeps block syntax and non-emphasis markdown literal", () => {
+    expect(renderToStaticMarkup(<InlineMarkdown text="1. First plan" />)).toBe("1. First plan");
+    expect(renderToStaticMarkup(<InlineMarkdown text="- Fix hull" />)).toBe("- Fix hull");
+    expect(renderToStaticMarkup(<InlineMarkdown text="# Priority" />)).toBe("# Priority");
+    expect(renderToStaticMarkup(<InlineMarkdown text="> Quote" />)).toBe("&gt; Quote");
+    expect(renderToStaticMarkup(<InlineMarkdown text="---" />)).toBe("---");
+    expect(renderToStaticMarkup(<InlineMarkdown text="`code` [a](https://example.com)" />)).toBe("`code` [a](https://example.com)");
+  });
+
+  it("leaves intraword underscores plain", () => {
+    expect(renderToStaticMarkup(<InlineMarkdown text="bay_alpha_2" />)).toBe("bay_alpha_2");
   });
 });

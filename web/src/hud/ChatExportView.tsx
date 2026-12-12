@@ -10,9 +10,8 @@ import { dayOf, isNeronMessage, type CharacterId, type ChatLine, type PlayerView
 import { EXPORT_OFFLINE, useChatExport, type ChatExportState } from "../chatExportClient.tsx";
 import { refusalText } from "../reliableSubmit.ts";
 import { LogText } from "../emotes/LogText.tsx";
-import { RichText } from "../emotes/Emote.tsx";
 import { useNames } from "../i18n/names.ts";
-import { Markdown } from "./Markdown.tsx";
+import { InlineMarkdown, Markdown } from "./Markdown.tsx";
 import { ProjectShareCards } from "./ProjectShareCards.tsx";
 import { NeronName } from "./FeedEntry.tsx";
 import "./chatExport.css";
@@ -76,7 +75,7 @@ function ExportPage({ state, view, onClose, onRetry }: { state: ChatExportState;
       </div>
       <header className="chat-export-header">
         <h1>
-          <RichText text={state.name} />
+          <InlineMarkdown text={state.name} />
         </h1>
         {ready && <p>{t("itrackie.export.exported", { date })}</p>}
       </header>

@@ -8246,3 +8246,7 @@ The owner asked for automated changelogs that tell players about gameplay change
 
 - **Inspect carried tiles:** `--item-tile-carried` in `web/src/hudPixels.ts` snapped to `floor((72/50) * dpr)` without multiplying by `uiZoom`, which shrunk carried slots to 40px at 1.25 DPR even at 150% UI scale. Switched `.inspect-carried` to `--item-tile` and removed `--item-tile-carried`, so the carried row scales with UI scale and fills the column at every DPR.
 - **iTrackie chat composer buttons:** Moved `.chat-side` (emote and send) to the top right of `.chat-box` (`align-items: flex-start`, `align-self: flex-start`), added `keepAbove` on `EmotePicker` (`collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}`) for `ChatInput`, and constrained `.emote-picker-popup` `max-height` to `var(--available-height, calc(100dvh - 2rem))` so the emote picker always opens above the text box without flipping over it.
+
+### 2026-12-12: Bold and italic Markdown in thread and private channel titles
+
+Added `InlineMarkdown` in `web/src/hud/Markdown.tsx` and wired it into thread and private channel title sites (`Threads.tsx`, `ITrackie.tsx`, `Thread.tsx`, `ChatSearch.tsx`, `ChatExportView.tsx`, `PrivateChannels.tsx`). Used a micromark `disable.null` plugin so single-line titles keep block syntax (`1. Plan`, `- Hull`, `# Priority`, `> Quote`, `---`) and non-emphasis constructs literal while rendering `**bold**`, `*italic*`, `_italic_`, `:emotes:`, and moderation redactions inline with no block wrappers. Verified with `npm run verify:web`.

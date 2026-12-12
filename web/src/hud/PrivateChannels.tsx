@@ -13,7 +13,7 @@ import { Scroller } from "./Scroller.tsx";
 import { Thread } from "./Thread.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
-import { RichText } from "../emotes/Emote.tsx";
+import { InlineMarkdown } from "./Markdown.tsx";
 import { TAB_ICONS, bustIcon, skillIcon, standingSprite } from "../art/assets.ts";
 import { Popover } from "@base-ui/react/popover";
 import { Menu } from "@base-ui/react/menu";
@@ -123,7 +123,7 @@ export function PrivateChannels({
       key={c.id}
       icon={c.tapped ? skillIcon("radio_piracy") : TAB_ICONS.private}
       iconAlt={c.tapped ? t("actions.radioPiracy") : ""}
-      name={<RichText text={channelLabel(t, c)} />}
+      name={<InlineMarkdown text={channelLabel(t, c)} />}
       detail={t("channels.memberCount", { count: c.members.length })}
       unread={<UnreadChip channel={c.id} total={view.chatCounts[c.id] ?? 0} unheard={view.chatUnheard?.[c.id]} mentions={view.you.mentions[c.id]} />}
       onOpen={() => onOpen(c.id)}
