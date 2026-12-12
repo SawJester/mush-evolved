@@ -8225,3 +8225,24 @@ The owner asked for automated changelogs that tell players about gameplay change
   - Set `away.role = "human"` explicitly in `merchants.test.ts` so the traded-player role doesn't depend on the Mush draw.
   - Filtered `gloryGained` out of `s.log` in `hunters.test.ts` and `patrol.test.ts` so the last non-glory log entry check works whether `p0` is rolled as human or Mush.
 - Verified with `npm run test:seeds` on all 12 files (0 failures) and `npm run verify`.
+
+### 2026-12-12: More UI scale fixes; room view corner buttons as regular icon buttons; vertical zoom strip
+
+- Owner's list: the visibility badge, the chat box's height, the composer's emote/send as small icon buttons, the Inspect panel's carried row, the room view's corner buttons as regular icon buttons, and the zoom buttons as a vertical strip.
+- Chat box: line height and a three-line `min-height` in rem; no inline height until the grip is dragged. `ComposerGrip` now takes the textarea and reads its drawn height and CSS min-height at pointer down, so `CHAT_MIN_HEIGHT` (px) is gone. Test `featureDrafts` updated: an undragged box has no inline height.
+- Send stays a plain `<button>` (icon-small with the arrow): wrapping it in IconButton's Base UI tooltip trigger dropped the native `disabled`, which `reliableSends.test.tsx` caught.
+- Corner buttons (sack, notes, trackers, phone ship) take `.icon-regular`; their 12–16px icons keep their own proportions (`zoom: var(--ui-art-1)`); a `--corner-button` token (2rem) replaces the 2.5rem/36px offsets in inventory, space, icarus and responsive CSS. Badges are placed with `translate`, since the icon button's pressed state sets `top` on its children.
+- `.icon-strip-vertical` (buttons.css): regular icon buttons joined with per-side `border-image-width` (no bottom edge on the top button, no top edge on the bottom one) and a 1px divider. A vertical version of the kit's 3-slice strip would show each sprite's top and bottom bevel at every seam, so it's built from the 9-slice art instead. Added to the design kit. `ArrowIcon` became `StrokeIcon` plus `ArrowIcon`; zoom uses a thick plus and minus.
+- Inspect's carried row: the tiles were already rem; the attribute icons and counts there now follow the UI scale too (the room grids keep 1x for compact tiles).
+
+### 2026-12-12 — Lucky seeds: consumables, diseases, contamination and research tests (#705)
+
+- Fixed all 24 flagged tests across 15 files in `shared/tests/` to pass under `npm run test:seeds` (salts 1–4) and `npm run verify` without hard-coding new seeds:
+  - Assigned explicit roles in `createGame` (or set `role`) where tests assumed a human seat (`dispense`, `skills`, `research`, `cold_disease`, `organic_waste`, `vermin`, `ceasefire`, `infection`, plus clearing `convertedNotice` on setup in `infection.test.ts`), and avoided picking immune Chun in `cheatRoom.test.ts`.
+  - Zeroed unrelated random rolls in test configs: `research.spoilChance: 0` (`research.test.ts`), `cook.dirtyChance: 0` (`organic_waste.test.ts`), `heal.dirtyChance: 0` (`mycologist.test.ts`), `punch.dirtyChance: 0` (`mycoalarm.test.ts`), `share.pregnancy.chance: 0` (`bonds.test.ts`), and `research.dirtyChance: 0` (`statsCounters.test.ts`).
+  - Removed support drones from `fruits.test.ts`'s Perception test so a repair drone couldn't fix the camera across `nextCycle`, and searched for a non-haemorrhage `rng` roll in `finger_injury.test.ts` so Missing Finger's 20% Haemorrhage wouldn't stack another `-1 maxHp`.
+
+### 2026-12-12: Inspect carried tile sizing and top-aligned chat composer buttons
+
+- **Inspect carried tiles:** `--item-tile-carried` in `web/src/hudPixels.ts` snapped to `floor((72/50) * dpr)` without multiplying by `uiZoom`, which shrunk carried slots to 40px at 1.25 DPR even at 150% UI scale. Switched `.inspect-carried` to `--item-tile` and removed `--item-tile-carried`, so the carried row scales with UI scale and fills the column at every DPR.
+- **iTrackie chat composer buttons:** Moved `.chat-side` (emote and send) to the top right of `.chat-box` (`align-items: flex-start`, `align-self: flex-start`), added `keepAbove` on `EmotePicker` (`collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}`) for `ChatInput`, and constrained `.emote-picker-popup` `max-height` to `var(--available-height, calc(100dvh - 2rem))` so the emote picker always opens above the text box without flipping over it.
