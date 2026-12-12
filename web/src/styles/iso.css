@@ -323,14 +323,20 @@
   margin-bottom: 39px;
 }
 
-/* The Pixi renderer's canvas (iso/pixi/), filling the viewport. It takes no pointer events: the
-   viewport under it hit-tests the art (IsoRoom). */
+/* The Pixi renderer's host (iso/pixi/), in the zoom layer: the renderer measures it for the panel's place and zoom.
+   Its canvas fills the viewport (phones) or the space backdrop (desktop), outside the zoom layer's CSS scale, with a
+   backing store of exactly the device pixels it covers (#696). It takes no pointer events: the viewport under it
+   hit-tests the art (IsoRoom). */
 .iso-pixi {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.iso-pixi canvas {
+.iso-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: block;
   pointer-events: none;
   image-rendering: pixelated;

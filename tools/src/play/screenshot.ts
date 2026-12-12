@@ -5,6 +5,7 @@
 //   npm run screenshot -- --only mobile  # just the phone pass
 //   npm run screenshot -- --name Alice --out /tmp/shots
 //   npm run screenshot -- --scale 3      # the phone at its real pixel ratio (slower)
+//   npm run screenshot -- --desktop-scale 1.25  # the desktop at 125% scaling (fractional ratios, #696)
 //
 // Prints each screenshot path and any browser console errors; exits non-zero
 // if a step failed or the page logged errors.
@@ -30,6 +31,7 @@ const { values: args } = parseArgs({
     // The phone's devicePixelRatio. Headless Chromium draws WebGL on the CPU (SwiftShader), so the
     // phone pass takes about as long as its pixel count: the S8's own 3 is about twice as slow as 2.
     scale: { type: "string", default: "2" },
+    "desktop-scale": { type: "string", default: "1" },
   },
 });
 
@@ -51,8 +53,9 @@ async function main(): Promise<number> {
     return 2;
   }
   const scale = Number(args.scale);
-  if (!(scale > 0)) {
-    console.error(`--scale must be a positive number, not "${args.scale}".`);
+  const desktopScale = Number(args["desktop-scale"]);
+  if (!(scale > 0) || !(desktopScale > 0)) {
+    console.error(`--scale and --desktop-scale must be positive numbers, not "${args.scale}" and "${args["desktop-scale"]}".`);
     return 2;
   }
   mkdirSync(args.out!, { recursive: true });
@@ -106,7 +109,7 @@ async function main(): Promise<number> {
   };
 
   try {
-    const desktop = args.only === "mobile" ? null : await open({ viewport: { width: 1600, height: 1000 } });
+    const desktop = args.only === "mobile" ? null : await open({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: desktopScale });
     const mobile = args.only === "desktop" ? null : await open({ ...devices[args.phone!], deviceScaleFactor: scale });
 
     // Both queue at once so they land in the same match.
