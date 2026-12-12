@@ -27,6 +27,8 @@ const PARALLEL = 4;
 const EXPECTED: Record<string, string> = {
   "shared/tests/rng.test.ts > createGame's setup draws > leave the main stream as the role shuffle and the first rebel call leave it":
     "compares createGame's rng with shuffle(seats, seed) on the unsalted seed",
+  "shared/tests/lostAnalysis.test.ts > Finola's lost analysis (#394) is the same for a seed, and comes from its own stream":
+    "compares createGame's lostAnalysis with streamFor(seed, 'lost-analysis') on the unsalted seed",
 };
 
 const argv = process.argv.slice(2);

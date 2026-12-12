@@ -8191,3 +8191,8 @@ The owner asked for automated changelogs that tell players about gameplay change
 
 - The character picker shared by Issue mission / Premonition / Radio Piracy (`CrewPickerDialog`) and the private channel create/invite dialog drew its tiles in px (54px wide, the standing sprite at 1x), so they ignored the UI scale. The tile width is now 3.375rem and the sprite is zoomed by `--ui-zoom`, the existing pattern for pixel art at its own size.
 - The submit button in those dialogs (and in the rename-channel dialog, which shares `.channel-create-form`) is now `button.big`, centred instead of right-aligned.
+
+### 2026-12-12 — Lucky seeds in expedition and Icarus tests (#704)
+
+- Fixed the lucky-seed failures in `shared/tests/critical.test.ts` and `shared/tests/expeditions.test.ts` by forcing outcomes rather than picking new seeds: forced `nothing` events where loot/`again`/`lost` interfered, set `injuryChance: 0` and human roles in `expeditions.test.ts`'s `game()` helper (which also caught two extra failures under salts 5–8 where `p4` and `p5` were both randomly Mush), searched for a qualifying `rng` at test time in the Plastenite Armor fight test, and used `["COLD", "COLD", "HOT"]` in the U-turn lost test so `COLD` is never solely last.
+- Added `shared/tests/lostAnalysis.test.ts > Finola's lost analysis (#394) is the same for a seed, and comes from its own stream` to `EXPECTED` in `tools/src/dev/seedSalt/testSeeds.ts` because it compares `createGame`'s `lostAnalysis` against `streamFor(seed, "lost-analysis")` on the unsalted seed.
