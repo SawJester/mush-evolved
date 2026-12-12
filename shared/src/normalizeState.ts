@@ -1493,6 +1493,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
       ai_inhibitors: added(bios, "ai_inhibitors", true),
       cpu_priority: added(bios, "cpu_priority", "none"),
       crew_lock: added(bios, "crew_lock", "piloting"),
+      food_destruction: added(bios, "food_destruction", "never"),
       disabledProjects: copy(added(bios, "disabledProjects", [])),
     } satisfies AllKeys<GameCore["bios"]>,
     bonds: dict(need(raw, "bonds", t)),

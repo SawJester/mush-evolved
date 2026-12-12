@@ -29,7 +29,7 @@ import { researchNeedsView } from "./actions/research.ts";
 import { equipmentHere, JUKEBOX_EQUIPMENT } from "./equipment.ts";
 import { songAt } from "./jukebox.ts";
 import { jellyCycle, leakOxygen } from "./breakage.ts";
-import { spoilFood } from "./spoilage.ts";
+import { neronDestroyFood, spoilFood } from "./spoilage.ts";
 import { newProjectDeck } from "./projects.ts";
 import { breakStartDoors, doorsOf } from "./doors.ts";
 import { fireCycle, ignitePending, isGardenProtected, isOnFire } from "./fire.ts";
@@ -825,6 +825,7 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
     rechargeMicrowaves(state);
     botanyDay(state);
     spoilFood(state);
+    neronDestroyFood(state);
     expirePlans(state);
   }
   for (const p of state.players) {

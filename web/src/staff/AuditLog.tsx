@@ -3,10 +3,11 @@
 // entries (hidden by default). Reading or paging this view never writes an audit row.
 
 import { DEFAULT_AUDIT_PAGE, type StaffAuditEntry } from "@mush2/shared";
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { api } from "../account/api.ts";
+import { api, throwIfRateLimited } from "../account/api.ts";
+import { LoadedView, useLoad } from "../useLoad.tsx";
 
 interface AuditFilters {
   actor: string;
@@ -18,13 +19,9 @@ interface AuditFilters {
 
 const EMPTY_FILTERS: AuditFilters = { actor: "", target: "", room: "", action: "", includeListed: false };
 
-type Load =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "forbidden" }
-  | { status: "ok"; entries: StaffAuditEntry[]; next: string | null };
+type AuditPage = { entries: StaffAuditEntry[]; next: string | null } | "forbidden";
 
-async function fetchAudit(filters: AuditFilters, before: string | undefined): Promise<Load> {
+async function fetchAudit(filters: AuditFilters, before: string | undefined, signal: AbortSignal): Promise<AuditPage> {
   const query: Record<string, string> = { limit: String(DEFAULT_AUDIT_PAGE) };
   if (before !== undefined) query.before = before;
   if (filters.actor.trim()) query.actor = filters.actor.trim();
@@ -32,11 +29,13 @@ async function fetchAudit(filters: AuditFilters, before: string | undefined): Pr
   if (filters.room.trim()) query.room = filters.room.trim();
   if (filters.action.trim()) query.action = filters.action.trim();
   if (filters.includeListed) query.includeListed = "1";
-  const response = await api.api.staff.audit.$get({ query });
-  if (response.status === 401 || response.status === 403) return { status: "forbidden" };
-  if (!response.ok) return { status: "error" };
+  const response = await api.api.staff.audit.$get({ query }, { init: { signal } });
+  throwIfRateLimited(response);
+  if (response.status === 401 || response.status === 403) return "forbidden";
+  if (!response.ok) throw new Error(String(response.status));
   const body = await response.json();
-  return body.ok ? { status: "ok", entries: body.entries, next: body.next } : { status: "error" };
+  if (!body.ok) throw new Error("not ok"); // i18n-ignore: never shown
+  return { entries: body.entries, next: body.next };
 }
 
 const hasActiveFilters = (f: AuditFilters) => Boolean(f.actor.trim() || f.target.trim() || f.room.trim() || f.action.trim() || f.includeListed);
@@ -47,19 +46,8 @@ export function AuditLog() {
   const [draft, setDraft] = useState<AuditFilters>(EMPTY_FILTERS);
   const [applied, setApplied] = useState<AuditFilters>(EMPTY_FILTERS);
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-
-  useEffect(() => {
-    let live = true;
-    setLoad({ status: "loading" });
-    fetchAudit(applied, cursors.at(-1)).then(
-      (result) => live && setLoad(result),
-      () => live && setLoad({ status: "error" }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [applied, cursors]);
+  const cursor = cursors.at(-1);
+  const load = useLoad((signal) => fetchAudit(applied, cursor, signal), [applied, cursor]);
 
   const applyFilters = (e: FormEvent) => {
     e.preventDefault();
@@ -83,7 +71,7 @@ export function AuditLog() {
     window.scrollTo?.({ top: 0 });
   }, []);
 
-  const next = load.status === "ok" ? load.next : null;
+  const next = load.status === "ok" && load.value !== "forbidden" ? load.value.next : null;
 
   return (
     <section className="staff-audit">
@@ -139,24 +127,21 @@ export function AuditLog() {
         </div>
       </form>
 
-      {load.status === "loading" && <p className="sub loading">{t("staff.audit.loading")}</p>}
-      {load.status === "forbidden" && <p className="sub">{t("staff.notStaff")}</p>}
-      {load.status === "error" && (
-        <p className="sub" role="alert">
-          {t("staff.audit.error")}{" "}
-          <button type="button" onClick={() => setCursors((c) => [...c])}>
-            {t("staff.retry")}
-          </button>
-        </p>
-      )}
-      {load.status === "ok" && load.entries.length === 0 && <p className="sub">{t("staff.audit.empty")}</p>}
-      {load.status === "ok" && load.entries.length > 0 && (
-        <ol className="staff-list">
-          {load.entries.map((entry) => (
-            <AuditRow key={entry.id} entry={entry} dateFormat={dateFormat} />
-          ))}
-        </ol>
-      )}
+      <LoadedView state={load} loading={t("staff.audit.loading")} error={t("staff.audit.error")}>
+        {(page) =>
+          page === "forbidden" ? (
+            <p className="sub">{t("staff.notStaff")}</p>
+          ) : page.entries.length === 0 ? (
+            <p className="sub">{t("staff.audit.empty")}</p>
+          ) : (
+            <ol className="staff-list">
+              {page.entries.map((entry) => (
+                <AuditRow key={entry.id} entry={entry} dateFormat={dateFormat} />
+              ))}
+            </ol>
+          )
+        }
+      </LoadedView>
       {(cursors.length > 1 || next) && (
         <nav className="staff-paging" aria-label={t("staff.audit.pagingLabel")}>
           <button type="button" disabled={cursors.length <= 1} onClick={newer}>

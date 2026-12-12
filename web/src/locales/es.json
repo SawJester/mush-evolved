@@ -265,7 +265,8 @@
     "reconnecting": "Reconectando…",
     "chair": "Silla",
     "toilet": "Inodoro",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "rateLimited": "Demasiadas solicitudes, reintentando…"
   },
   "lobby": {
     "tagline": "Sueño criogénico. Elige una nave en la que despertar.",
@@ -1362,7 +1363,6 @@
     "link": "Ver tus sanciones",
     "loading": "Cargando tus sanciones…",
     "error": "No se han podido cargar tus sanciones.",
-    "retry": "Reintentar",
     "signedOut": "Inicia sesión para ver tus sanciones.",
     "empty": "No tienes sanciones.",
     "kinds": {
@@ -1415,7 +1415,6 @@
     "loading": "Cargando partidas…",
     "empty": "Todavía no ha terminado ninguna partida.",
     "error": "No se pudieron cargar las partidas. Inténtalo más tarde.",
-    "retry": "Reintentar",
     "older": "Partidas anteriores",
     "newer": "Partidas más recientes",
     "cycles_one": "{{count}} ciclo",
@@ -2567,6 +2566,10 @@
     "biosLockPiloting": "Has bloqueado el pilotaje para los pilotos.",
     "biosLockProjects": "Has bloqueado los proyectos de NERON para los diseñadores.",
     "biosLockResearch": "Has bloqueado la investigación del laboratorio para biólogos y médicos.",
+    "biosFoodNever": "Has configurado la destrucción de víveres de NERON en nunca.",
+    "biosFoodDecomposing": "Has configurado la destrucción de víveres de NERON para los alimentos en descomposición.",
+    "biosFoodHazardous": "Has configurado la destrucción de víveres de NERON para los alimentos nocivos y en descomposición.",
+    "biosFoodUnstable": "Has configurado la destrucción de víveres de NERON para los alimentos sospechosos, nocivos y en descomposición.",
     "biosProjectOn": "Has vuelto a activar el proyecto «{{project}}».",
     "biosProjectOff": "Has desactivado el proyecto «{{project}}»: su efecto queda suspendido.",
     "fungalCooked": "Has preparado un pequeño tentempié fúngico: {{item}}. Nivel de contagio: {{level}}.",
@@ -2668,6 +2671,7 @@
     "shellExplodedCritical": "¡El Proyectil invertebrado explota en una lluvia de llamas que se propagan por toda la sala! ¡Fuego! ¡Qué carnicería!",
     "fireKilledPlant": "El fuego ha matado la planta: {{item}}... ¡snif!",
     "plantDied": "La planta de {{item}} ha sucumbido a su enfermedad...",
+    "foodDestroyedByNeron": "N.E.R.O.N. destruyó {{item}} de acuerdo con su programación.",
     "repaired": "Enhorabuena, {{name}}. El equipo «{{equipment}}» vuelve a funcionar.",
     "repairFailed": "{{equipment}} o no {{equipment}}... Esa es la cuestión... y las reparaciones fracasan.",
     "hacked": "¡Entras en el sistema! Has tomado el control del equipo «{{equipment}}».",
@@ -3356,6 +3360,16 @@
         "piloting": "Pilotaje",
         "projects": "Proyectos",
         "research": "Investigación"
+      }
+    },
+    "food_destruction": {
+      "name": "Destrucción de víveres",
+      "desc": "Activa la destrucción programada de alimentos perecidos en la noche. Cada nivel destruye también los estados más avanzados.",
+      "values": {
+        "never": "Nunca",
+        "unstable": "Sospechoso",
+        "hazardous": "Nocivo",
+        "decomposing": "Descomposición"
       }
     },
     "actopi": {
@@ -4244,7 +4258,6 @@
     },
     "loading": "Cargando el equipo…",
     "error": "No se pudo cargar la lista del equipo. Inténtalo más tarde.",
-    "retry": "Reintentar",
     "notStaff": "Esta página es solo para el equipo.",
     "ships": {
       "loading": "Cargando naves en curso…",
@@ -4342,6 +4355,8 @@
       "searchHint": "Encuentra el ID de cuenta exacto, o los nombres que empiezan por el texto, incluidos los nombres anteriores.",
       "search": "Buscar",
       "searching": "Buscando…",
+      "searchError": "No se pudo hacer la búsqueda. Inténtalo más tarde.",
+      "loadError": "No se pudo cargar el expediente del jugador. Inténtalo más tarde.",
       "noMatches": "No se encontró ningún jugador.",
       "resultsLabel": "Jugadores encontrados",
       "formerly": "Antes {{name}}",

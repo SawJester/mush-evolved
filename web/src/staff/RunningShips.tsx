@@ -12,45 +12,41 @@ import {
   type StaffRetireShipResponse,
   type StaffRunningShip,
 } from "@mush2/shared";
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { api } from "../account/api.ts";
+import { api, throwIfRateLimited } from "../account/api.ts";
 import { LOCALE_NAMES } from "../i18n/locale.ts";
+import { LoadedView, loadAgain, useLoad } from "../useLoad.tsx";
 
-type Load =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "forbidden" }
-  | { status: "ok"; ships: StaffRunningShip[] };
-
-type RetiredLoad =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "forbidden" }
-  | { status: "ok"; games: FinishedGame[]; next: string | null };
+type RetiredPage = { games: FinishedGame[]; next: string | null };
 
 type RetireFailure = Extract<StaffRetireShipResponse, { ok: false }>["reason"] | "network";
 
 /** A 429 from the rate limit isn't in the routes' types (it comes from middleware), so it is read from the status. */
 const RATE_LIMITED = 429;
 
-async function fetchRunningShips(language: LobbyLanguage | null): Promise<Load> {
-  const response = await api.api.staff.ships.$get({ query: language ? { language } : {} });
-  if (response.status === 401 || response.status === 403) return { status: "forbidden" };
-  if (!response.ok) return { status: "error" };
+async function fetchRunningShips(language: LobbyLanguage | null, signal: AbortSignal): Promise<StaffRunningShip[] | "forbidden"> {
+  const response = await api.api.staff.ships.$get({ query: language ? { language } : {} }, { init: { signal } });
+  throwIfRateLimited(response);
+  if (response.status === 401 || response.status === 403) return "forbidden";
+  if (!response.ok) throw new Error(String(response.status));
   const body = await response.json();
-  return body.ok ? { status: "ok", ships: body.ships } : { status: "error" };
+  if (!body.ok) throw new Error("not ok"); // i18n-ignore: never shown
+  return body.ships;
 }
 
-async function fetchRetiredShips(before: string | undefined): Promise<RetiredLoad> {
-  const response = await api.api.staff.ships.retired.$get({
-    query: { limit: String(MAX_GAMES_PAGE), ...(before !== undefined && { before }) },
-  });
-  if (response.status === 401 || response.status === 403) return { status: "forbidden" };
-  if (!response.ok) return { status: "error" };
+async function fetchRetiredShips(before: string | undefined, signal: AbortSignal): Promise<RetiredPage | "forbidden"> {
+  const response = await api.api.staff.ships.retired.$get(
+    { query: { limit: String(MAX_GAMES_PAGE), ...(before !== undefined && { before }) } },
+    { init: { signal } },
+  );
+  throwIfRateLimited(response);
+  if (response.status === 401 || response.status === 403) return "forbidden";
+  if (!response.ok) throw new Error(String(response.status));
   const body = await response.json();
-  return body.ok ? { status: "ok", games: body.games, next: body.next } : { status: "error" };
+  if (!body.ok) throw new Error("not ok"); // i18n-ignore: never shown
+  return { games: body.games, next: body.next };
 }
 
 async function postRetireShip(roomId: string, reason: string): Promise<StaffRetireShipResponse> {
@@ -68,62 +64,25 @@ export function RunningShips({ canRetire = false, canViewPlayers = false }: { ca
     [i18n.resolvedLanguage],
   );
   const [showAll, setShowAll] = useState(false);
-  const [load, setLoad] = useState<Load>({ status: "loading" });
   const [notice, setNotice] = useState<{ kind: "status" | "error"; text: string } | null>(null);
   const [retiredCursors, setRetiredCursors] = useState<(string | undefined)[]>([undefined]);
-  const [retiredLoad, setRetiredLoad] = useState<RetiredLoad>({ status: "loading" });
-  const requestId = useRef(0);
 
   const filterLanguage = showAll ? null : uiLanguage;
+  const load = useLoad((signal) => fetchRunningShips(filterLanguage, signal), [filterLanguage]);
+  const retiredCursor = retiredCursors.at(-1);
+  const retiredLoad = useLoad((signal) => fetchRetiredShips(retiredCursor, signal), [retiredCursor]);
 
-  const reloadRunning = useCallback(() => {
-    const id = ++requestId.current;
-    setLoad({ status: "loading" });
-    fetchRunningShips(filterLanguage).then(
-      (result) => {
-        if (requestId.current === id) setLoad(result);
-      },
-      () => {
-        if (requestId.current === id) setLoad({ status: "error" });
-      },
-    );
-  }, [filterLanguage]);
+  // Both lists again, the retired one from its newest page.
+  const reloadAll = () => {
+    loadAgain(load);
+    if (retiredCursor === undefined) loadAgain(retiredLoad);
+    else setRetiredCursors([undefined]);
+  };
 
-  const reloadRetired = useCallback(() => {
-    setRetiredCursors([undefined]);
-  }, []);
-
-  const reloadAll = useCallback(() => {
-    reloadRunning();
-    reloadRetired();
-  }, [reloadRunning, reloadRetired]);
-
-  useEffect(() => {
-    reloadRunning();
-    return () => {
-      requestId.current += 1;
-    };
-  }, [reloadRunning]);
-
-  useEffect(() => {
-    let live = true;
-    setRetiredLoad({ status: "loading" });
-    fetchRetiredShips(retiredCursors.at(-1)).then(
-      (result) => live && setRetiredLoad(result),
-      () => live && setRetiredLoad({ status: "error" }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [retiredCursors]);
-
-  const onRetired = useCallback(
-    (roomId: string) => {
-      setNotice({ kind: "status", text: t("staff.ships.retired", { roomId }) });
-      reloadAll();
-    },
-    [t, reloadAll],
-  );
+  const onRetired = (roomId: string) => {
+    setNotice({ kind: "status", text: t("staff.ships.retired", { roomId }) });
+    reloadAll();
+  };
 
   const onFailed = useCallback(
     (reason: RetireFailure) => {
@@ -140,7 +99,7 @@ export function RunningShips({ canRetire = false, canViewPlayers = false }: { ca
     setRetiredCursors((c) => (c.length > 1 ? c.slice(0, -1) : c));
   }, []);
 
-  const retiredNext = retiredLoad.status === "ok" ? retiredLoad.next : null;
+  const retiredNext = retiredLoad.status === "ok" && retiredLoad.value !== "forbidden" ? retiredLoad.value.next : null;
 
   return (
     <section className="staff-ships">
@@ -159,65 +118,59 @@ export function RunningShips({ canRetire = false, canViewPlayers = false }: { ca
         </button>
       </div>
 
-      {load.status === "loading" && <p className="sub loading">{t("staff.ships.loading")}</p>}
-      {load.status === "forbidden" && <p className="sub">{t("staff.notStaff")}</p>}
-      {load.status === "error" && (
-        <p className="sub" role="alert">
-          {t("staff.ships.error")}{" "}
-          <button type="button" onClick={reloadRunning}>
-            {t("staff.retry")}
-          </button>
-        </p>
-      )}
-      {load.status === "ok" && load.ships.length === 0 && <p className="sub">{t("staff.ships.empty")}</p>}
-      {load.status === "ok" && load.ships.length > 0 && (
-        <ul className="staff-list">
-          {load.ships.map((ship) => (
-            <RunningShipRow
-              key={ship.roomId}
-              ship={ship}
-              dateFormat={dateFormat}
-              canRetire={canRetire}
-              canViewPlayers={canViewPlayers}
-              onRetired={onRetired}
-              onFailed={onFailed}
-            />
-          ))}
-        </ul>
-      )}
+      <LoadedView state={load} loading={t("staff.ships.loading")} error={t("staff.ships.error")}>
+        {(ships) =>
+          ships === "forbidden" ? (
+            <p className="sub">{t("staff.notStaff")}</p>
+          ) : ships.length === 0 ? (
+            <p className="sub">{t("staff.ships.empty")}</p>
+          ) : (
+            <ul className="staff-list">
+              {ships.map((ship) => (
+                <RunningShipRow
+                  key={ship.roomId}
+                  ship={ship}
+                  dateFormat={dateFormat}
+                  canRetire={canRetire}
+                  canViewPlayers={canViewPlayers}
+                  onRetired={onRetired}
+                  onFailed={onFailed}
+                />
+              ))}
+            </ul>
+          )
+        }
+      </LoadedView>
 
       <section className="staff-retired-ships" aria-labelledby="staff-retired-ships-heading">
         <h2 id="staff-retired-ships-heading" className="staff-section-heading">
           {t("staff.ships.retiredTitle")}
         </h2>
-        {retiredLoad.status === "loading" && <p className="sub loading">{t("staff.ships.retiredLoading")}</p>}
-        {retiredLoad.status === "forbidden" && <p className="sub">{t("staff.notStaff")}</p>}
-        {retiredLoad.status === "error" && (
-          <p className="sub" role="alert">
-            {t("staff.ships.retiredError")}{" "}
-            <button type="button" onClick={() => setRetiredCursors((c) => [...c])}>
-              {t("staff.retry")}
-            </button>
-          </p>
-        )}
-        {retiredLoad.status === "ok" && retiredLoad.games.length === 0 && <p className="sub">{t("staff.ships.retiredEmpty")}</p>}
-        {retiredLoad.status === "ok" && retiredLoad.games.length > 0 && (
-          <ol className="staff-list">
-            {retiredLoad.games.map((game) => (
-              <li key={game.id} className="staff-card staff-ship-row">
-                <div className="staff-ship-head">
-                  <code className="staff-ship-room">{game.id}</code>
-                  <span className="staff-ship-lang">{game.language ? LOCALE_NAMES[game.language] : t("staff.ships.noLanguage")}</span>
-                </div>
-                <p className="sub staff-ship-meta">
-                  <span>{t("staff.ships.endedAt", { date: dateFormat.format(game.endedAt) })}</span>
-                  <span>{t("games.cycles", { count: game.cycles })}</span>
-                  <Link to={`/replay/${encodeURIComponent(game.id)}`}>{t("staff.ships.watchReplay")}</Link>
-                </p>
-              </li>
-            ))}
-          </ol>
-        )}
+        <LoadedView state={retiredLoad} loading={t("staff.ships.retiredLoading")} error={t("staff.ships.retiredError")}>
+          {(page) =>
+            page === "forbidden" ? (
+              <p className="sub">{t("staff.notStaff")}</p>
+            ) : page.games.length === 0 ? (
+              <p className="sub">{t("staff.ships.retiredEmpty")}</p>
+            ) : (
+              <ol className="staff-list">
+                {page.games.map((game) => (
+                  <li key={game.id} className="staff-card staff-ship-row">
+                    <div className="staff-ship-head">
+                      <code className="staff-ship-room">{game.id}</code>
+                      <span className="staff-ship-lang">{game.language ? LOCALE_NAMES[game.language] : t("staff.ships.noLanguage")}</span>
+                    </div>
+                    <p className="sub staff-ship-meta">
+                      <span>{t("staff.ships.endedAt", { date: dateFormat.format(game.endedAt) })}</span>
+                      <span>{t("games.cycles", { count: game.cycles })}</span>
+                      <Link to={`/replay/${encodeURIComponent(game.id)}`}>{t("staff.ships.watchReplay")}</Link>
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            )
+          }
+        </LoadedView>
         {(retiredCursors.length > 1 || retiredNext) && (
           <nav className="staff-paging" aria-label={t("staff.ships.retiredPagingLabel")}>
             <button type="button" disabled={retiredCursors.length <= 1} onClick={retiredNewer}>

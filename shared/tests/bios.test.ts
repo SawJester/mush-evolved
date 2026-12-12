@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionVisibility } from "../src/actions.ts";
+import { ACTIONS, actionVisibility } from "../src/actions.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { killPlayer } from "../src/death.ts";
 import { analysisSectors } from "../src/modifiers.ts";
@@ -9,7 +9,7 @@ import { parseGameMessage } from "../src/protocol.ts";
 import { tokenBase } from "../src/relay.ts";
 import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, researchProgressConfig } from "../src/research.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
-import type { BiosOption, CpuPriority, CrewLock } from "../src/bios.ts";
+import type { BiosOption, CpuPriority, CrewLock, FoodDestruction } from "../src/bios.ts";
 import type { Action, GameState } from "../src/types.ts";
 import { clone, costOf, makeSeats, must, nextDay, noHunters, noIncidents, offered, player } from "./support.ts";
 
@@ -17,6 +17,7 @@ const TERMINAL = "NEXUS_ROOM:NERON_BIOS_TERM";
 const set = (option: BiosOption, value: boolean): Action => ({ type: "set_bios", equipment: TERMINAL, option, value });
 const setCpu = (value: CpuPriority): Action => ({ type: "set_bios", equipment: TERMINAL, option: "cpu_priority", value });
 const setLock = (value: CrewLock): Action => ({ type: "set_bios", equipment: TERMINAL, option: "crew_lock", value });
+const setFood = (value: FoodDestruction): Action => ({ type: "set_bios", equipment: TERMINAL, option: "food_destruction", value });
 
 /** Three players in the Nexus; p0 is the NERON Admin. */
 function ship(): GameState {
@@ -38,6 +39,7 @@ describe("NERON's BIOS", () => {
       ai_inhibitors: true,
       cpu_priority: "none",
       crew_lock: "piloting",
+      food_destruction: "never",
       disabledProjects: [],
     });
     expect(costOf(s, "p0", set("death_announcements", false))).toEqual({ ap: 0, mp: 0 });
@@ -76,6 +78,9 @@ describe("NERON's BIOS", () => {
       setCpu("research"),
       setLock("projects"),
       setLock("research"),
+      setFood("decomposing"),
+      setFood("hazardous"),
+      setFood("unstable"),
     ]);
     const before = clone(s);
     expect(applyAction(s, "p0", set("actopi", true))).toEqual({ ok: false, error: "illegal_action" });
@@ -94,6 +99,9 @@ describe("NERON's BIOS", () => {
       setCpu("research"),
       setLock("projects"),
       setLock("research"),
+      setFood("decomposing"),
+      setFood("hazardous"),
+      setFood("unstable"),
     ]);
     s.bios.actopi = false;
     s.bios.cpu_priority = "projects";
@@ -108,6 +116,9 @@ describe("NERON's BIOS", () => {
       setCpu("research"),
       setLock("piloting"),
       setLock("projects"),
+      setFood("decomposing"),
+      setFood("hazardous"),
+      setFood("unstable"),
     ]);
   });
 
@@ -202,6 +213,24 @@ describe("NERON's BIOS", () => {
     expect(s3.log.at(-1)).toMatchObject({ key: "biosLockPiloting", visibleTo: ["p0"] });
   });
 
+  it("changes foodstuff destruction freely, any number of times a day, NERON Admin only, privately and unrecorded (#461)", () => {
+    expect(costOf(ship(), "p0", setFood("hazardous"))).toEqual({ ap: 0, mp: 0 });
+    expect(ACTIONS.set_bios.recorded).toBe(false);
+    const s1 = must(applyAction(ship(), "p0", setFood("hazardous")));
+    expect(s1.bios.food_destruction).toBe("hazardous");
+    expect(s1.log.at(-1)).toMatchObject({ key: "biosFoodHazardous", visibleTo: ["p0"] });
+    expect(viewFor(s1, "p1").log.some((e) => e.key.startsWith("bios"))).toBe(false);
+    expect(viewFor(s1, "p1").bios?.food_destruction).toBe("hazardous");
+    const s2 = must(applyAction(s1, "p0", setFood("never")));
+    expect(s2.bios.food_destruction).toBe("never");
+    expect(s2.log.at(-1)).toMatchObject({ key: "biosFoodNever", visibleTo: ["p0"] });
+    expect(must(applyAction(s2, "p0", setFood("unstable"))).bios.food_destruction).toBe("unstable");
+    expect(applyAction(s2, "p0", setFood("never"))).toEqual({ ok: false, error: "illegal_action" });
+    expect(applyAction(s2, "p1", setFood("unstable"))).toEqual({ ok: false, error: "illegal_action" });
+    expect(parseGameMessage(JSON.stringify({ type: "action", action: setFood("decomposing") }))).toEqual({ type: "action", action: setFood("decomposing") });
+    expect(parseGameMessage(JSON.stringify({ type: "action", action: { ...setFood("never"), value: "always" } }))).toBeNull();
+  });
+
   it("evicts unqualified occupants from locked terminals when crew lock changes", () => {
     const s = ship();
     // p0 at BIOS, p1 (non-Designer) at NERON_CORE, p2 (Designer) at NERON_CORE.
@@ -248,6 +277,7 @@ describe("NERON's BIOS", () => {
       ai_inhibitors: true,
       cpu_priority: "projects",
       crew_lock: "piloting",
+      food_destruction: "never",
       disabledProjects: [],
     });
     expect(viewFor(s, "p1").cpuPriority).toBe("projects");

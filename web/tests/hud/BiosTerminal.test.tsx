@@ -62,9 +62,9 @@ describe("BiosTerminal", () => {
       value: false,
     });
 
-    // Multi-choice options render as radio groups with "None" hidden from CPU priority.
+    // Multi-choice options (CPU priority, crew lock, foodstuff destruction) render as radio groups with "None" hidden from CPU priority.
     expect(screen.getAllByRole("switch")).toHaveLength(4);
-    expect(screen.getAllByRole("radiogroup")).toHaveLength(2);
+    expect(screen.getAllByRole("radiogroup")).toHaveLength(3);
     expect(screen.queryByRole("radio", { name: "None" })).toBeNull();
     const astro = screen.getByRole("radio", { name: "Astronavigation" });
     expect(astro.getAttribute("aria-checked")).toBe("false");

@@ -1,4 +1,4 @@
-// The BIOS terminal's window: NERON's switches, CPU priority, and crew lock on the Settings tab, and a switch per
+// The BIOS terminal's window: NERON's switches, CPU priority, crew lock and foodstuff destruction on the Settings tab, and a switch per
 // finished ongoing project on the Projects tab (#539). The settings (`view.bios`) are read-only for anyone at the
 // terminal; the buttons come from view.actions, which offer them only to the NERON Admin.
 
@@ -8,6 +8,7 @@ import {
   BIOS_OPTIONS,
   CPU_PRIORITIES,
   CREW_LOCKS,
+  FOOD_DESTRUCTIONS,
   toggleableProjects,
   type Action,
   type ActionOption,
@@ -74,7 +75,7 @@ function BiosSwitchRow({
   );
 }
 
-/** A radio group for a multi-choice BIOS setting (CPU priority, crew lock). */
+/** A radio group for a multi-choice BIOS setting (CPU priority, crew lock, foodstuff destruction). */
 function BiosRadioGroup({
   name,
   desc,
@@ -145,6 +146,12 @@ export function BiosTerminal({ terminal, view, onAction }: Props) {
     selected: settings.crew_lock === value,
     offer: find((a) => a.option === "crew_lock" && a.value === value),
   }));
+  const foodChoices = FOOD_DESTRUCTIONS.map((value) => ({
+    value,
+    label: t(`bios.food_destruction.values.${value}`),
+    selected: settings.food_destruction === value,
+    offer: find((a) => a.option === "food_destruction" && a.value === value),
+  }));
   const projects = toggleableProjects(view).map((project) => ({
     project,
     on: !settings.disabledProjects.includes(project),
@@ -162,6 +169,7 @@ export function BiosTerminal({ terminal, view, onAction }: Props) {
           {adminNote}
           <BiosRadioGroup name={t("bios.cpu_priority.name")} desc={t("bios.cpu_priority.desc")} choices={cpuChoices} view={view} onAction={onAction} />
           <BiosRadioGroup name={t("bios.crew_lock.name")} desc={t("bios.crew_lock.desc")} choices={lockChoices} view={view} onAction={onAction} />
+          <BiosRadioGroup name={t("bios.food_destruction.name")} desc={t("bios.food_destruction.desc")} choices={foodChoices} view={view} onAction={onAction} />
           {options.map(({ option, on, offer }) => (
             <BiosSwitchRow
               key={option}
