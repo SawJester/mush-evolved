@@ -74,7 +74,7 @@ export function InventoryOverlay({
               return (
                 <Hint key={way} label={`${t(`zoom.${way}`)} (${way === "in" ? "+" : "−"})`}>
                   {/* Hidden from screen readers and out of the Tab order: the + and - keys on the room view do the same. */}
-                  <button type="button" className="icon-regular" aria-hidden="true" tabIndex={-1} aria-label={t(`zoom.${way}`)} disabled={next === undefined} onClick={() => next && onZoom(next)}>
+                  <button type="button" className="icon-small" aria-hidden="true" tabIndex={-1} aria-label={t(`zoom.${way}`)} disabled={next === undefined} onClick={() => next && onZoom(next)}>
                     <StrokeIcon d={way === "in" ? ZOOM_IN_PATH : ZOOM_OUT_PATH} />
                   </button>
                 </Hint>
@@ -83,7 +83,7 @@ export function InventoryOverlay({
             {onRecenter && (
               <Hint label={t("zoom.recenter")}>
                 {/* Free and undone by panning again, so one press, like the zoom buttons. */}
-                <button type="button" className="icon-regular" aria-label={t("zoom.recenter")} onClick={onRecenter}>
+                <button type="button" className="icon-small" aria-label={t("zoom.recenter")} onClick={onRecenter}>
                   ⌖
                 </button>
               </Hint>

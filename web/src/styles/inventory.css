@@ -89,7 +89,7 @@
     animation: none;
   }
 }
-/* Zoom in, zoom out (and recenter while panned) above the sack: one vertical strip of regular icon buttons
+/* Zoom in, zoom out (and recenter while panned) above the sack: one vertical strip of small icon buttons
    (.icon-strip-vertical, styles/buttons.css), flush with its right edge. */
 .zoom-controls {
   align-self: flex-end;

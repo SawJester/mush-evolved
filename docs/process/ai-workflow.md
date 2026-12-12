@@ -8250,3 +8250,13 @@ The owner asked for automated changelogs that tell players about gameplay change
 ### 2026-12-12: Bold and italic Markdown in thread and private channel titles
 
 Added `InlineMarkdown` in `web/src/hud/Markdown.tsx` and wired it into thread and private channel title sites (`Threads.tsx`, `ITrackie.tsx`, `Thread.tsx`, `ChatSearch.tsx`, `ChatExportView.tsx`, `PrivateChannels.tsx`). Used a micromark `disable.null` plugin so single-line titles keep block syntax (`1. Plan`, `- Hull`, `# Priority`, `> Quote`, `---`) and non-emphasis constructs literal while rendering `**bold**`, `*italic*`, `_italic_`, `:emotes:`, and moderation redactions inline with no block wrappers. Verified with `npm run verify:web`.
+
+### 2026-12-12 — Small zoom buttons and full-width vertical strip divider
+
+- Switched the room view's zoom/recenter buttons (`web/src/hud/InventoryOverlay.tsx`) and the design kit's vertical strip sample (`web/src/designKit/IconButtonsSection.tsx`) from `.icon-regular` (32px) to `.icon-small` (24px).
+- Updated `.icon-strip-vertical` (`web/src/styles/buttons.css`) to support both `.icon-small` and `.icon-regular`, keep icons centered when inner borders are dropped (matching padding), and extend the `::before` 1px divider to `calc(-4px * var(--art-1))` on left/right so it spans straight across from rim to rim instead of stopping inside the 5px `border-image` padding box.
+
+## 2026-12-12: Skill picker icons and description emotes UI scaling
+
+- Scoped `.skill-pick-card img` in `web/src/styles/inspect.css` to `.skill-pick-card header img` and switched it from `zoom: var(--art-1)` to `zoom: var(--ui-art-1)` (matching `.skill-slot img`), so picker card skill icons follow the UI scale and snap cleanly to device pixels.
+- Overrode `.skill-pick-card .emote` and `.skill-card .emote` to `height: auto; vertical-align: -2px; zoom: var(--ui-art-1);` instead of `.emote`'s `height: 1.25em` (which previously also stacked with `.skill-pick-card img`'s `zoom: var(--art-1)`), eliminating aliasing on inline stat/resource icons in skill descriptions.

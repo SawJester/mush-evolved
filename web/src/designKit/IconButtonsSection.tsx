@@ -119,10 +119,10 @@ function IconButtons() {
           <span>Favourite</span>
         </button>
       </Row>
-      <Row label="Strip, vertical, regular (.icon-strip-vertical; the room view's zoom buttons)">
+      <Row label="Strip, vertical, small (.icon-strip-vertical; the room view's zoom buttons)">
         <div className="icon-strip-vertical" role="group" aria-label="Zoom">
           {ZOOM.map((icon) => (
-            <SquareButton key={icon.label} icon={icon} size="regular" />
+            <SquareButton key={icon.label} icon={icon} size="small" />
           ))}
         </div>
       </Row>
