@@ -224,9 +224,12 @@ export async function listRunningShips(deps: StaffShipsDeps, actor: Authorized, 
   }));
 }
 
+/** What `GameRoom.staffRetire` answers; `retired_unread` and `unreadable` are for a room this build can't load. */
+export type RoomRetireOutcome = "retired" | "retired_unread" | "unreadable" | "not_found";
+
 export interface StaffRetireDeps extends StaffDeps {
   /** Force-ends a running multiplayer ship (`GameRoom.staffRetire`). */
-  retireShip: (roomId: string) => Promise<"retired" | "not_found">;
+  retireShip: (roomId: string, unreadable: boolean) => Promise<RoomRetireOutcome>;
   /** Lets each lobby forget a retired open ship at once. */
   recheckLobbies: () => Promise<void>;
 }
@@ -240,17 +243,18 @@ export async function retireShipByStaff(
   actor: Authorized,
   roomId: string,
   reason: string,
-): Promise<"retired" | "not_found" | "failed"> {
-  let outcome: "retired" | "not_found";
+  unreadable = false,
+): Promise<RoomRetireOutcome | "failed"> {
+  let outcome: RoomRetireOutcome;
   try {
-    outcome = await deps.retireShip(roomId);
+    outcome = await deps.retireShip(roomId, unreadable);
   } catch (e) {
     logWarn("retire_failed", { roomId, ...failure(e) });
     await deps.staff.audit(actor.ticket, { outcome: "failed", targetRoom: roomId, detail: reason });
     return "failed";
   }
   await deps.staff.audit(actor.ticket, { outcome, targetRoom: roomId, detail: reason });
-  if (outcome === "retired") {
+  if (outcome === "retired" || outcome === "retired_unread") {
     try {
       await deps.recheckLobbies();
     } catch (e) {

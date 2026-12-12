@@ -55,10 +55,14 @@ export interface StaffRouteDeps extends StaffDeps {
 
 export interface StaffShipsRouteDeps extends StaffShipsDeps {
   session: () => Promise<CurrentSession | null>;
+  /** This deployment's name (`env.DEPLOYMENT`), shown so an admin can type it to confirm a retire. */
+  deployment: string;
 }
 
 export interface StaffRetireRouteDeps extends StaffRetireDeps {
   session: () => Promise<CurrentSession | null>;
+  /** This deployment's name (`env.DEPLOYMENT`): a retire names it, so one typed for another deployment does nothing. */
+  deployment: string;
 }
 
 export interface StaffRetiredShipsRouteDeps extends StaffRetiredShipsDeps {
@@ -110,7 +114,7 @@ export async function staffShipsRoute(
     language = trimmed;
   }
   const ships = await listRunningShips(deps, actor, language);
-  return reply({ ok: true, ships }, 200);
+  return reply({ ok: true, ships, deployment: deps.deployment }, 200);
 }
 
 export async function staffRetiredShipsRoute(
@@ -144,8 +148,11 @@ export async function staffRetireShipRoute(
   const reason = cleanReason(body?.reason);
   // i18n-ignore: API reason code
   if (!body || !reason) return reply({ ok: false, reason: "invalid" }, 400);
-  const outcome = await retireShipByStaff(deps, actor, body.roomId, reason);
+  // i18n-ignore: API reason code
+  if (body.deployment.trim() !== deps.deployment) return reply({ ok: false, reason: "wrong_deployment" }, 400);
+  const outcome = await retireShipByStaff(deps, actor, body.roomId, reason, body.unreadable === true);
   if (outcome === "retired") return reply({ ok: true }, 200);
+  if (outcome === "retired_unread") return reply({ ok: true, withoutReplay: true }, 200);
   return reply({ ok: false, reason: outcome }, outcome === "failed" ? 500 : 400);
 }
 

@@ -743,8 +743,18 @@ export class GameRoom extends Server<Env> {
    * operator's `retire()` (which drops the snapshot with no replay), this applies the `retire` input through `act()`:
    * no winner, no glory, no role reveal (`viewFor` sends `crew: null`), accounts freed immediately, recorded in `games`
    * with `ending: "retired"` (hidden from the public list, visible to moderators), and copied to R2 as a replay.
+   *
+   * A room this build can't load (`unavailable`, #384: usually saved by a newer build) has no game to end, so it answers
+   * `unreadable` until the admin confirms (`unreadable`), then falls back to the operator's `retire()`: accounts freed,
+   * snapshot deleted, no record and no replay (`retired_unread`).
    */
-  async staffRetire(): Promise<"retired" | "not_found"> {
+  async staffRetire(unreadable = false): Promise<"retired" | "retired_unread" | "unreadable" | "not_found"> {
+    if (this.unavailable && !this.retired) {
+      // `singlePlayer` is only set by a load that succeeded, so it is read from the stored room.
+      if ((await this.ctx.storage.get<StoredRoom>("game"))?.singlePlayer) return "not_found";
+      if (!unreadable) return "unreadable";
+      return (await this.retire()) ? "retired_unread" : "not_found";
+    }
     if (this.retired || this.unavailable || !this.game || this.game.phase !== "playing" || this.singlePlayer) return "not_found";
     const error = await this.act({ type: "retire" });
     if (error) return "not_found";

@@ -26,14 +26,17 @@ type RetireFailure = Extract<StaffRetireShipResponse, { ok: false }>["reason"] |
 /** A 429 from the rate limit isn't in the routes' types (it comes from middleware), so it is read from the status. */
 const RATE_LIMITED = 429;
 
-async function fetchRunningShips(language: LobbyLanguage | null, signal: AbortSignal): Promise<StaffRunningShip[] | "forbidden"> {
+/** The running ships, and the deployment's name that an admin types to confirm a retire. */
+type RunningPage = { ships: StaffRunningShip[]; deployment: string };
+
+async function fetchRunningShips(language: LobbyLanguage | null, signal: AbortSignal): Promise<RunningPage | "forbidden"> {
   const response = await api.api.staff.ships.$get({ query: language ? { language } : {} }, { init: { signal } });
   throwIfRateLimited(response);
   if (response.status === 401 || response.status === 403) return "forbidden";
   if (!response.ok) throw new Error(String(response.status));
   const body = await response.json();
   if (!body.ok) throw new Error("not ok"); // i18n-ignore: never shown
-  return body.ships;
+  return { ships: body.ships, deployment: body.deployment };
 }
 
 async function fetchRetiredShips(before: string | undefined, signal: AbortSignal): Promise<RetiredPage | "forbidden"> {
@@ -49,8 +52,9 @@ async function fetchRetiredShips(before: string | undefined, signal: AbortSignal
   return { games: body.games, next: body.next };
 }
 
-async function postRetireShip(roomId: string, reason: string): Promise<StaffRetireShipResponse> {
-  const response = await api.api.staff.ships.retire.$post({ json: { roomId, reason } });
+/** `unreadable`: the admin confirmed retiring a ship this build can't load, with no record or replay. */
+async function postRetireShip(roomId: string, reason: string, deployment: string, unreadable: boolean): Promise<StaffRetireShipResponse> {
+  const response = await api.api.staff.ships.retire.$post({ json: { roomId, reason, deployment, ...(unreadable && { unreadable: true as const }) } });
   if ((response.status as number) === RATE_LIMITED) return { ok: false, reason: "rate_limited" };
   return response.json();
 }
@@ -79,8 +83,8 @@ export function RunningShips({ canRetire = false, canViewPlayers = false }: { ca
     else setRetiredCursors([undefined]);
   };
 
-  const onRetired = (roomId: string) => {
-    setNotice({ kind: "status", text: t("staff.ships.retired", { roomId }) });
+  const onRetired = (roomId: string, withoutReplay: boolean) => {
+    setNotice({ kind: "status", text: t(withoutReplay ? "staff.ships.retiredUnreadable" : "staff.ships.retired", { roomId }) });
     reloadAll();
   };
 
@@ -119,17 +123,18 @@ export function RunningShips({ canRetire = false, canViewPlayers = false }: { ca
       </div>
 
       <LoadedView state={load} loading={t("staff.ships.loading")} error={t("staff.ships.error")}>
-        {(ships) =>
-          ships === "forbidden" ? (
+        {(page) =>
+          page === "forbidden" ? (
             <p className="sub">{t("staff.notStaff")}</p>
-          ) : ships.length === 0 ? (
+          ) : page.ships.length === 0 ? (
             <p className="sub">{t("staff.ships.empty")}</p>
           ) : (
             <ul className="staff-list">
-              {ships.map((ship) => (
+              {page.ships.map((ship) => (
                 <RunningShipRow
                   key={ship.roomId}
                   ship={ship}
+                  deployment={page.deployment}
                   dateFormat={dateFormat}
                   canRetire={canRetire}
                   canViewPlayers={canViewPlayers}
@@ -188,6 +193,7 @@ export function RunningShips({ canRetire = false, canViewPlayers = false }: { ca
 
 function RunningShipRow({
   ship,
+  deployment,
   dateFormat,
   canRetire,
   canViewPlayers,
@@ -195,28 +201,45 @@ function RunningShipRow({
   onFailed,
 }: {
   ship: StaffRunningShip;
+  /** This deployment's name: the admin types it to confirm, and the server checks it again. */
+  deployment: string;
   dateFormat: Intl.DateTimeFormat;
   canRetire: boolean;
   canViewPlayers: boolean;
-  onRetired: (roomId: string) => void;
+  onRetired: (roomId: string, withoutReplay: boolean) => void;
   onFailed: (reason: RetireFailure) => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
+  // The server answered `unreadable`: the next submit confirms retiring it with no record or replay.
+  const [unreadable, setUnreadable] = useState(false);
+
+  const confirmed = typed.trim() === deployment;
+  const ready = reason.trim() !== "" && confirmed;
+
+  const close = () => {
+    setOpen(false);
+    setUnreadable(false);
+    setTyped("");
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!reason.trim() || busy) return;
+    if (!ready || busy) return;
     setBusy(true);
-    postRetireShip(ship.roomId, reason.trim())
+    postRetireShip(ship.roomId, reason.trim(), typed.trim(), unreadable)
       .then(
         (result) => {
-          if (!result.ok) return onFailed(result.reason);
-          setOpen(false);
+          if (!result.ok) {
+            if (result.reason === "unreadable") return setUnreadable(true);
+            return onFailed(result.reason);
+          }
+          close();
           setReason("");
-          onRetired(ship.roomId);
+          onRetired(ship.roomId, result.withoutReplay === true);
         },
         () => onFailed("network"),
       )
@@ -256,13 +279,37 @@ function RunningShipRow({
         <form className="staff-revoke-form" onSubmit={submit}>
           <label className="field">
             <span className="field-label">{t("staff.ships.retireReason")}</span>
-            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={MAX_STAFF_REASON_LENGTH} autoComplete="off" required />
+            <input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={MAX_STAFF_REASON_LENGTH}
+              disabled={unreadable}
+              autoComplete="off"
+              required
+            />
           </label>
+          <label className="field">
+            <span className="field-label">{t("staff.ships.typeDeployment", { deployment })}</span>
+            <input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              disabled={unreadable}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              required
+            />
+          </label>
+          {unreadable && (
+            <p className="staff-notice" role="alert">
+              {t("staff.ships.unreadableWarning")}
+            </p>
+          )}
           <div className="staff-buttons">
-            <button type="submit" className="warning" disabled={busy || !reason.trim()}>
-              {t("staff.ships.retireConfirm")}
+            <button type="submit" className="warning" disabled={busy || !ready}>
+              {t(unreadable ? "staff.ships.retireUnreadable" : "staff.ships.retireConfirm")}
             </button>
-            <button type="button" onClick={() => setOpen(false)}>
+            <button type="button" onClick={close}>
               {t("staff.cancel")}
             </button>
           </div>

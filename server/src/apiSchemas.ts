@@ -334,7 +334,11 @@ export const StaffShipsResponseSchema = named(
   "StaffShipsResponse",
   "Running multiplayer ships, newest first (#433). Staff only (`view_ships`); each view is audited.",
   z.union([
-    z.object({ ok: z.literal(true), ships: z.array(StaffRunningShipSchema) }),
+    z.object({
+      ok: z.literal(true),
+      ships: z.array(StaffRunningShipSchema),
+      deployment: z.string().meta({ description: "This deployment's name, which a retire must repeat (`deployment`)." }),
+    }),
     z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid_language", "rate_limited"]) }),
   ]),
 );
@@ -345,6 +349,14 @@ export const StaffRetireShipRequestSchema = named(
   z.object({
     roomId: z.string().regex(/^[A-Za-z0-9-]{1,64}$/),
     reason: staffReason.meta({ description: `Required. Kept in the audit log, staff only; cut to ${MAX_STAFF_REASON_LENGTH} characters.` }),
+    deployment: z.string().max(64).meta({ description: "The deployment's name as typed by the admin; must match the running-ships list's `deployment`." }),
+    unreadable: z
+      .literal(true)
+      .optional()
+      .meta({
+        description:
+          "Confirms retiring a ship this build can't load (answered `unreadable` before): its accounts are freed and its snapshot deleted, with no record and no replay.",
+      }),
   }),
 );
 export type StaffRetireShipRequestBody = z.infer<typeof StaffRetireShipRequestSchema>;
@@ -356,10 +368,10 @@ export function parseStaffRetireShip(value: unknown): StaffRetireShipRequestBody
 
 export const StaffRetireShipResponseSchema = named(
   "StaffRetireShipResponse",
-  "`not_found`: no running multiplayer ship with that ID (ended, already retired, never launched, or single player). `failed`: the room could not be reached or failed to persist.",
+  "`wrong_deployment`: `deployment` doesn't name this deployment. `not_found`: no running multiplayer ship with that ID (ended, already retired, never launched, or single player). `unreadable`: the ship was saved by a build this one can't read; resend with `unreadable: true` to retire it without a record or replay (`withoutReplay` on success). `failed`: the room could not be reached or failed to persist.",
   z.union([
-    z.object({ ok: z.literal(true) }),
-    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "not_found", "failed", "rate_limited"]) }),
+    z.object({ ok: z.literal(true), withoutReplay: z.literal(true).optional() }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "wrong_deployment", "not_found", "unreadable", "failed", "rate_limited"]) }),
   ]),
 );
 

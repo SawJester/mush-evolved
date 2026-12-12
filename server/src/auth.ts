@@ -51,8 +51,9 @@ import type { GameStore } from "./gameStore.ts";
 import { allowAuthRequest } from "./rateLimit.ts";
 import { gameSummaryRoute, replayChunkRoute, replayIndexRoute, type ReplayReader, type ReplayRouteDeps } from "./replayRoutes.ts";
 import type { SetupStore } from "./setupStore.ts";
-import type { StaffStore } from "./staffStore.ts";
 import type { ShipStore } from "./shipStore.ts";
+import type { RoomRetireOutcome } from "./staff.ts";
+import type { StaffStore } from "./staffStore.ts";
 import {
   type StaffRetiredShipsRouteDeps,
   type StaffRetireRouteDeps,
@@ -125,7 +126,7 @@ export interface AuthDeps {
   /** Room IDs currently boarding in any lobby's pre-selection phase (#433). */
   boardingRooms?: () => Promise<ReadonlySet<string>>;
   /** Force-ends a running multiplayer ship (#353, `GameRoom.staffRetire`). */
-  retireShip?: (roomId: string) => Promise<"retired" | "not_found">;
+  retireShip?: (roomId: string, unreadable: boolean) => Promise<RoomRetireOutcome>;
   /** Lets each lobby forget a retired open ship at once (#353). */
   recheckLobbies?: () => Promise<void>;
   /** Player & message reports (#74), under /api/reports. */
@@ -365,11 +366,15 @@ const staffDeps = (request: Request, { env, deps }: ApiBindings): StaffRouteDeps
   session: () => currentSession(request, env, deps.store, deps.now),
 });
 
+/** The deployment's name (wrangler.jsonc `DEPLOYMENT`); `dev` where it isn't set (tests, an old `.dev.vars`). */
+const deploymentOf = (env: Env): string => env.DEPLOYMENT ?? "dev";
+
 /** The staff running-ships route's view of a request (staffRoutes.ts, #433). */
 const staffShipsDeps = (request: Request, bindings: ApiBindings): StaffShipsRouteDeps => ({
   ...staffDeps(request, bindings),
   ships: bindings.deps.ships,
   boardingRooms: bindings.deps.boardingRooms ?? (async () => new Set<string>()),
+  deployment: deploymentOf(bindings.env),
 });
 
 /** The staff retired-ships route's view of a request (staffRoutes.ts, #353). */
@@ -383,6 +388,7 @@ const staffRetireDeps = (request: Request, bindings: ApiBindings): StaffRetireRo
   ...staffDeps(request, bindings),
   retireShip: bindings.deps.retireShip ?? (async () => "not_found"),
   recheckLobbies: bindings.deps.recheckLobbies ?? (async () => {}),
+  deployment: deploymentOf(bindings.env),
 });
 
 /** The report routes' view of a request (reportRoutes.ts). */

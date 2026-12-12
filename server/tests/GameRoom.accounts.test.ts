@@ -59,7 +59,7 @@ describe("GameRoom accounts (#285)", () => {
       tokens.push(joined.token);
     }
     const game = () => (room as unknown as { game: GameState }).game;
-    return { room, store, storage, ids, tokens, game };
+    return { room, db, store, storage, ids, tokens, game };
   }
 
   it("stores each seat's account beside the game, never in it or a view", async () => {
@@ -535,6 +535,42 @@ describe("GameRoom accounts (#285)", () => {
       }
       error.mockRestore();
     }
+  });
+
+  it("staff-retires a ship it can't read only once confirmed, freeing its accounts with no record or replay (#353, #384)", async () => {
+    const { db, store, storage, ids, tokens } = await shipWithAccounts();
+    (storage.data.get("game") as { version: number }).version = STATE_VERSION + 1;
+    const before = structuredClone(storage.data);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const unreadable = new GameRoom({ storage } as never, { RULES_VERSION: "test", DB: db } as never);
+    await unreadable.onStart();
+    error.mockRestore();
+    const c = connect(unreadable, tokens[0]!);
+    // Unconfirmed: nothing changes.
+    expect(await unreadable.staffRetire()).toBe("unreadable");
+    expect(storage.data).toEqual(before);
+    expect(await store.currentShip(ids[0]!)).not.toBeNull();
+    // Confirmed: the operator's retire, so the snapshot goes and the record stays.
+    expect(await unreadable.staffRetire(true)).toBe("retired_unread");
+    expect(storage.data.has("game")).toBe(false);
+    expect([...storage.data.keys()].some((k) => k.startsWith("input:"))).toBe(true);
+    expect(await store.currentShip(ids[0]!)).toBeNull();
+    expect(await store.currentShip(ids[1]!)).toBeNull();
+    expect(c.closed).not.toBeNull();
+    expect(await unreadable.staffRetire(true)).toBe("not_found");
+  });
+
+  it("never staff-retires an unreadable single-player room (#353)", async () => {
+    const storage = new FakeStorage();
+    const room = asRoom(storage);
+    await room.setupSinglePlayer("Solo", "chun", "en");
+    (storage.data.get("game") as { version: number }).version = STATE_VERSION + 1;
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const unreadable = new GameRoom({ storage } as never, { RULES_VERSION: "test", DB: migratedDatabase() } as never);
+    await unreadable.onStart();
+    error.mockRestore();
+    expect(await unreadable.staffRetire(true)).toBe("not_found");
+    expect(storage.data.has("game")).toBe(true);
   });
 
   it("revokes a signed-out session's tokens in a snapshot it can't read, so they stay revoked once it can (#384)", async () => {

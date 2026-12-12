@@ -211,22 +211,29 @@ export interface StaffRunningShip {
 
 /** `GET /api/staff/ships`: running multiplayer ships, newest first. */
 export type StaffShipsResponse =
-  | { ok: true; ships: StaffRunningShip[] }
+  | { ok: true; ships: StaffRunningShip[]; deployment: string }
   | { ok: false; reason: "signed_out" | "forbidden" | "invalid_language" | "rate_limited" };
 
 /** `POST /api/staff/ships/retire` (#353): admin-only control to force-end a running multiplayer ship. `reason` is required. */
 export interface StaffRetireShipRequest {
   roomId: string;
   reason: string;
+  /** The deployment's name as the admin typed it (the list's `deployment`). */
+  deployment: string;
+  /** Confirms retiring a ship this build can't load, with no record or replay (after `unreadable`). */
+  unreadable?: true;
 }
 
 /**
  * `not_found`: no running multiplayer ship with that ID (ended, already retired, never launched, or single player).
+ * `wrong_deployment`: `deployment` isn't this deployment's name (the list's `deployment`).
+ * `unreadable`: the ship was saved by a build this one can't read; resent with `unreadable: true`, it is retired with
+ * no record or replay (`withoutReplay`, #384).
  * `failed`: the room could not be reached or failed to persist; safe to retry.
  */
 export type StaffRetireShipResponse =
-  | { ok: true }
-  | { ok: false; reason: "signed_out" | "forbidden" | "invalid" | "not_found" | "failed" | "rate_limited" };
+  | { ok: true; withoutReplay?: true }
+  | { ok: false; reason: "signed_out" | "forbidden" | "invalid" | "wrong_deployment" | "not_found" | "unreadable" | "failed" | "rate_limited" };
 
 /** `GET /api/staff/ships/retired` (#353): retired multiplayer ships, newest first, for staff to view their replays. */
 export type StaffRetiredShipsResponse =
