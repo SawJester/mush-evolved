@@ -7947,3 +7947,7 @@ Owner asked that the famine alert also check Mush. `isHungry` stays humans-only 
 ### 2026-12-11: Character picker waits for the lineup
 
 - The picker showed every character free (no lineup) until the matchmaker's first `queued` message, then switched. `useTakenCharacters` now reports `ready` (keyed by language, cleared when the picker closes so a stale list never shows first); the picker stays mounted but hidden (`data-pending`, `inert`, keeping its size) with a Connecting line until then. Single player has no queue, so it is ready at once.
+
+## 2026-12-11: Door report announcement showed a room id
+
+NERON's `doorReported` announcement passes the door's far room as an `other` param; the client's `logPieces` (`web/src/i18n/names.ts`) translated `room` but not `other`, so the second room showed as its raw id. Fixed by translating `other` as a room there (no server change, so stored announcements render correctly too). `verify:web` passed.

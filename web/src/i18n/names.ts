@@ -307,7 +307,7 @@ export function useNames() {
     return logPiecesOf(new Intl.ListFormat(i18n.language, { type: "unit" }).format(markers), entries);
   };
 
-  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `item`, `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character; `flavour` (Examine's flavour text, #574) is appended after the line. */
+  /** A log entry as text and emote pieces (#521): emotes only from the template, params always as text (bold for player and item names). `room`, `other` (a door's far room), `item`, `research`, `project`, `equipment`, `action`, `title`, `skill`, `status`, `base` (a rebel base), `direction` (a heading), `entry` (a Xyloph entry), `cause` (a cause of death) and `song`/`song1`..`song3` (a jukebox song, by character) params are ids and get translated; `drone` and `serial` make a drone's name, and `upgrade` is a drone upgrade, `hostile` a hostile NPC's kind; `name`, `target` and `body` are character ids; `tested` and `spoiledBy` are an assay's counts by character; `flavour` (Examine's flavour text, #574) is appended after the line. */
   const logPieces = ({ key, params = {}, maskedActor, line: moodLine, quips = [] }: LogLike): LogPiece[] => {
     if (key === DELOGGED_KEY && maskedActor) {
       const { marked, values } = markParams({ name: characterGivenName(maskedActor) });
@@ -315,6 +315,8 @@ export function useNames() {
     }
     const resolved: Record<string, string | number | readonly LogPiece[]> = { ...params };
     if (typeof params.room === "string") resolved.room = room(params.room);
+    // A door's far side (`doorReported`, shared/src/actions/report.ts).
+    if (typeof params.other === "string") resolved.other = room(params.other);
     if (typeof params.item === "string") resolved.item = item(params.item, typeof params.builds === "string" ? params.builds : undefined);
     if (typeof params.research === "string") resolved.research = research(params.research);
     if (typeof params.project === "string") resolved.project = project(params.project);
