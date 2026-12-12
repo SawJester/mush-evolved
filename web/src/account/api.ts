@@ -51,8 +51,14 @@ function retryAfterMs(response: { headers: Headers }): number {
   return Number.isFinite(seconds) && seconds >= 1 ? seconds * 1000 : 60_000;
 }
 
-type MeState = { me: MeResponse | null; rateLimited: boolean; refresh: () => Promise<void> };
-type MeStore = MeState & { /** Asks `/api/me` unless a request is already on its way. */ load: () => Promise<void> };
+type MeState = {
+  me: MeResponse | null;
+  rateLimited: boolean;
+  refresh: () => Promise<void>;
+  /** An answer (or a 429) has come back since this component mounted, so `me` isn't a leftover from an earlier page. */
+  fresh: boolean;
+};
+type MeStore = Omit<MeState, "fresh"> & { /** Asks `/api/me` unless a request is already on its way. */ load: () => Promise<void> };
 
 const MeContext = createContext<MeStore | null>(null);
 
@@ -104,14 +110,24 @@ export function MeProvider({ children }: { children: ReactNode }) {
  * The shared account state (`MeProvider`). `me` is `null` until the first answer. A server that can't be reached
  * counts as signed out. Over the rate limit (#305, a 429) says nothing about the session, so `me` keeps what was last
  * known, `rateLimited` is set (for a message), and it asks again once the server allows. Each component using it asks
- * again when it mounts (components mounting together share one request); `refresh` always asks.
+ * again when it mounts (components mounting together share one request); `refresh` always asks. `fresh` says that
+ * mount's answer has arrived, for a page that must not show a choice based on what was known before (the lobby's Resume).
  */
 export function useMe(): MeState {
   const store = useContext(MeContext);
   if (!store) throw new Error("useMe needs a MeProvider"); // i18n-ignore: developer error
   const { me, rateLimited, refresh, load } = store;
-  useEffect(() => void load(), [load]);
-  return { me, rateLimited, refresh };
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void load().then(() => {
+      if (live) setFresh(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [load]);
+  return { me, rateLimited, refresh, fresh };
 }
 
 const OUTCOMES: readonly AuthOutcome[] = ["signup", "linked", "identity_taken", "provider_linked", "denied", "failed", "rate_limited"];

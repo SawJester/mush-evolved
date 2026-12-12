@@ -7975,3 +7975,7 @@ NERON's `doorReported` announcement passes the door's far room as an `other` par
 
 - `GameRoom.withDoubled` decided which accounts to read and which seats to double inside the room. That decision is now pure in `preselection.ts` (`doubleTicketAccounts`, `doubledSeats`, unit tested); the room keeps only the D1 read, its try/catch and the `serialJoin` placement. `inputSelectsMush(state, input)` became `selectsMush(state, kind)`, which dropped `preselection.ts`'s type import of `replay.ts` (an import loop) and the `leave` case the type no longer allows.
 - `/api/me` read the setting with a second query right after `getAccount` read the same row. `getAccount` now selects `double_mush_odds` too and returns `AccountWithSettings`, a getAccount-only type, so `Account`, `createAccount` and the other lookups stay as they were; two store tests that compared `getAccount` with the created account now expect `doubleMushOdds: false`. `doubleMushOddsFor` stays for the room. No behaviour change; the general version is #691.
+
+## 2026-12-11: Lobby buttons wait for a fresh /api/me
+
+- The lobby's ship step showed the (disabled) ships while `/api/me` was unknown and then swapped to Resume or sign-in, and on returning from `/play` it rendered from the cached answer before the refetch. `useMe` now returns `fresh` (this mount's request has answered); the lobby shows a Connecting line until `fresh && me`, then the right buttons once. Chosen over optimistically patching the cache on boarding, which would miss other changes (a ship ending, a sign-out elsewhere).

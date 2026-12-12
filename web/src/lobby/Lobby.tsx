@@ -120,7 +120,10 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   const sticker = useRef<HTMLDivElement>(null);
   // Without WebGL2 the game can't be drawn, so there is nothing to join.
   const [webgl] = useState(hasWebGL2);
-  const { me, rateLimited, refresh } = useMe();
+  const { me, rateLimited, refresh, fresh } = useMe();
+  // Which buttons the ship step shows (sign-in, Resume or the ships) waits for this visit's `/api/me` answer: the one
+  // cached from an earlier page can be out of date (boarded or left a ship since), and switching in view is a flash.
+  const known = fresh && me !== null;
   const account = me?.status === "signed_in" ? me.account : null;
   // Aboard a multiplayer ship (#320): the lobby offers Resume instead of the ships, and resuming skips both pickers.
   const [resuming, setResuming] = useState(false);
@@ -232,7 +235,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   const siteBanned = standing?.siteBan != null;
   const noBoarding = siteBanned || standing?.gameBan != null;
   const warnings = standing?.pendingWarnings ?? [];
-  const shipCounts = useShipCounts(webgl && name === null && !resuming && !aboard);
+  const shipCounts = useShipCounts(webgl && known && name === null && !resuming && !aboard);
   // Single player: any character, nobody else aboard.
   const { taken, unclaimed, lineup, ready: charactersReady } = useTakenCharacters(ship === SINGLE_PLAYER ? undefined : ship?.language, name !== null && character === null);
   const step = !webgl ? "noWebgl" : me?.status === "signup" ? "signup" : resuming ? "waiting" : name === null ? "ship" : character === null ? "character" : "waiting";
@@ -322,8 +325,10 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
           </div>
           <div className="pod-state" inert={step !== "ship"}>
             <p className="pod-subtitle">{t("lobby.tagline")}</p>
-            {standing && <StandingBanner standing={standing} />}
-            {warnings.length > 0 && <WarningGate warnings={warnings} onAcknowledged={refresh} />}
+            {known && standing && <StandingBanner standing={standing} />}
+            {known && warnings.length > 0 && <WarningGate warnings={warnings} onAcknowledged={refresh} />}
+            {!known && <p className="loading pod-status">{t("common.connecting")}</p>}
+            {known && (
             <ul className="pod-ships">
               {me?.status === "signed_out" ? (
                 <li className="pod-signin">
@@ -399,6 +404,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
               </li>
               )}
             </ul>
+            )}
           </div>
         </div>
         </section>
