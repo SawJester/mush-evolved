@@ -9,10 +9,12 @@ import { emoteFor } from "../../src/emotes/emotes.ts";
 import { Hint } from "../../src/hud/IconButton.tsx";
 import { SkillPopover } from "../../src/hud/SkillPopover.tsx";
 import { StatusIcon } from "../../src/hud/StatusIcons.tsx";
-import i18n from "../../src/i18n/index.ts";
-import en from "../../src/locales/en.json" with { type: "json" };
-import es from "../../src/locales/es.json" with { type: "json" };
-import fr from "../../src/locales/fr.json" with { type: "json" };
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+import en from "../../src/locales/en/game.json" with { type: "json" };
+import es from "../../src/locales/es/game.json" with { type: "json" };
+import fr from "../../src/locales/fr/game.json" with { type: "json" };
+
+await loadGameLocale();
 
 afterEach(cleanup);
 

@@ -16,7 +16,8 @@ vi.hoisted(() => {
     disconnect() {}
   };
 });
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { SuperkubeOpener } from "../../src/hud/Superkube.tsx";
 import { SAMPLE_SEAT, sampleState } from "../../src/designKit/sampleView.ts";
 

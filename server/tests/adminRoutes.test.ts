@@ -52,6 +52,24 @@ describe("/admin/ routes", () => {
     expect((await handleAdmin(post("/admin/nope", `Bearer ${TOKEN}`), env, () => deps))?.status).toBe(404);
   });
 
+  it("logs test errors, and throws an uncaught exception when asked", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const env = { ADMIN_TOKEN: TOKEN };
+    const testPost = (body?: unknown) =>
+      new Request("https://x/admin/test-errors", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${TOKEN}`, ...(body !== undefined && { "Content-Type": "application/json", "Content-Length": String(JSON.stringify(body).length) }) },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      });
+    expect(await (await handleAdmin(testPost(), env, () => deps))!.json()).toEqual({ logged: 1 });
+    expect(await (await handleAdmin(testPost({ count: 3 }), env, () => deps))!.json()).toEqual({ logged: 3 });
+    expect(error).toHaveBeenCalledTimes(4);
+    expect(JSON.parse(error.mock.calls[3]?.[0] as string)).toEqual({ level: "error", event: "test_error", attempt: 3 });
+    for (const count of [0, 21, 1.5, "3"]) expect((await handleAdmin(testPost({ count }), env, () => deps))?.status).toBe(400);
+    await expect(handleAdmin(testPost({ throw: true }), env, () => deps)).rejects.toThrow("test_exception");
+    error.mockRestore();
+  });
+
   it("retires with the right token", async () => {
     const res = await handleAdmin(post("/admin/retire-ships", `Bearer ${TOKEN}`), { ADMIN_TOKEN: TOKEN }, () => deps);
     expect(res?.status).toBe(200);

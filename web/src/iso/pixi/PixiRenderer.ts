@@ -3,9 +3,11 @@
 // sprites. It draws the Scene it is given over a star field (starfield.ts) and nothing else: no input (the canvas ignores pointer
 // events; IsoRoom hit-tests), no game state. Pixi stays inside this folder.
 //
-// Pixel-exact at 1x: nearest-neighbour textures, the canvas at an integer resolution (rounded
-// devicePixelRatio, so fractional DPI like 125% doesn't misalign filter render targets) with CSS size equal
-// to the panel, and whole-pixel positions, rounded here rather than left to Pixi's roundPixels. That
+// Pixel-exact: nearest-neighbour textures; a canvas whose backing store is exactly the device pixels it covers, at
+// a whole-number resolution (`pixelBase`: devicePixelRatio rounded down, #696), so a fractional ratio like 125%
+// neither misaligns filter render targets nor gets the canvas stretched by the browser; the panel's zoom
+// (IsoRoom's `cssZoom`) is then a whole number of those pixels per art pixel; and whole-pixel positions, rounded
+// here rather than left to Pixi's roundPixels. That
 // rounds each sprite corner on the GPU after a float round trip, so a half pixel (placement centres
 // odd-sized slices on one; the camera and walkers move by fractions) rounds up at some screen heights
 // and down at others: neighbouring tiles come apart by 1px in bands across the screen. It renders on demand, not on a ticker: on
@@ -18,7 +20,8 @@
 //
 // On desktop the canvas lives in the screen-wide backdrop (iso/backdrop.ts) instead of the panel, so the star field
 // fills the viewport: the room is drawn at the panel's place on it, clipped to the panel, with the camera it always had.
-// The panel's zoom (a CSS scale on the host) is then the world's scale, and the stars stay at 1x.
+// On phones it lives in the room's viewport, outside the zoom layer's CSS scale. Either way the panel's zoom (a CSS
+// scale on the host) is the world's scale, and the stars stay at 1x.
 //
 // WebGL context loss (a phone backgrounding the tab, a GPU reset): Pixi keeps the context restorable
 // and rebuilds its textures and programs when it comes back. This only stops drawing while it is lost
@@ -288,7 +291,7 @@ export class PixiRenderer {
   private ftl = false;
   private lastTick = 0;
   private camera = { x: 0, y: 0 };
-  /** Where the room panel is on the canvas (all of it without a backdrop), and its zoom (1 without a backdrop: CSS scales the canvas). */
+  /** Where the room panel is on the canvas (all of it without a backdrop), and its zoom, in the renderer's pixels (`base` device pixels each). */
   private panel = { x: 0, y: 0, width: 0, height: 0 };
   private zoom = 1;
   /** With a backdrop: the panel's rectangle, which the world is clipped to. */
@@ -326,6 +329,8 @@ export class PixiRenderer {
   private loading = 0;
   private raf = 0;
   private resize: ResizeObserver | null = null;
+  /** The canvas's size in device pixels, as the resize observer last measured it (null where the browser can't say). */
+  private device: { width: number; height: number } | null = null;
   /** Filters by look (filterKey), cutaway filters by axis+padding, and the outlines' two, made once the renderer is up. */
   private readonly looks = new Map<string, Filter>();
   private readonly cutaways = new Map<string, Filter>();
@@ -343,25 +348,32 @@ export class PixiRenderer {
   private selecting = false;
   private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  /** Where the canvas goes and what it fills: the backdrop if there is one, else the panel (`host`). */
+  /**
+   * Where the canvas goes and what it fills: the backdrop if there is one, else the room's viewport, the zoom layer's
+   * parent, so the canvas isn't CSS-scaled with the host inside that layer.
+   */
   private readonly surface: HTMLElement;
 
   constructor(
     private readonly host: HTMLElement,
     private readonly backdrop: HTMLElement | null = null,
+    /** Device pixels per renderer pixel (`pixelBase`), the canvas's resolution. */
+    private readonly base = 1,
   ) {
-    this.surface = backdrop ?? host;
+    this.surface = backdrop ?? host.closest(".iso-zoom")?.parentElement ?? host;
     this.init().catch((e: unknown) => console.error("Pixi renderer failed to start", e));
   }
 
   private async init() {
+    const size = this.deviceSize();
     await this.app.init({
-      width: Math.max(1, this.surface.clientWidth),
-      height: Math.max(1, this.surface.clientHeight),
+      width: size.width / this.base,
+      height: size.height / this.base,
       backgroundAlpha: 0,
       antialias: false,
-      resolution: Math.max(1, Math.round(window.devicePixelRatio || 1)),
-      autoDensity: true,
+      resolution: this.base,
+      // The canvas's CSS size is its surface's (iso.css's .iso-canvas); its backing store is set in fit().
+      autoDensity: false,
       roundPixels: true,
       autoStart: false,
       preference: "webgl",
@@ -415,37 +427,66 @@ export class PixiRenderer {
     }
     this.app.canvas.addEventListener("webglcontextlost", this.onContextLost);
     this.app.canvas.addEventListener("webglcontextrestored", this.onContextRestored);
-    this.surface.appendChild(this.app.canvas);
-    this.resize = new ResizeObserver(() => this.fit());
+    this.app.canvas.classList.add("iso-canvas");
+    // First in the viewport, so the zoom layer's badges and bubbles stay over it.
+    if (this.backdrop) this.surface.appendChild(this.app.canvas);
+    else this.surface.prepend(this.app.canvas);
+    this.resize = new ResizeObserver((entries) => {
+      for (const e of entries) {
+        if (e.target !== this.app.canvas) continue;
+        // The exact device pixels, which can differ from the CSS size times the ratio by a pixel's rounding. Taken
+        // only when they agree to within that: emulated ratios (devtools, Playwright) report CSS pixels here.
+        const box = e.devicePixelContentBoxSize?.[0];
+        const dpr = window.devicePixelRatio || 1;
+        const near = box && Math.abs(box.inlineSize - e.contentRect.width * dpr) < 2 && Math.abs(box.blockSize - e.contentRect.height * dpr) < 2;
+        this.device = near ? { width: box.inlineSize, height: box.blockSize } : null;
+      }
+      this.fit();
+    });
+    // The canvas's size in device pixels (not in Safari, which falls back to rounding its CSS size in deviceSize()).
+    try {
+      this.resize.observe(this.app.canvas, { box: "device-pixel-content-box" });
+    } catch {
+      this.resize.observe(this.app.canvas);
+    }
     this.resize.observe(this.host);
-    if (this.backdrop) this.resize.observe(this.backdrop);
     this.ready = true;
     if (this.scene) this.setScene(this.scene);
     if (this.lastFrame) this.setFrame(this.lastFrame);
     this.fit();
   }
 
+  /** The canvas's size in device pixels: measured by the resize observer, else its surface's CSS size times the ratio. */
+  private deviceSize(): { width: number; height: number } {
+    if (this.device) return this.device;
+    const dpr = window.devicePixelRatio || 1;
+    const { width, height } = this.surface.getBoundingClientRect();
+    return { width: Math.max(1, Math.round(width * dpr)), height: Math.max(1, Math.round(height * dpr)) };
+  }
+
   /**
-   * Match the canvas to what it fills (the panel, or the backdrop), and find the panel on it. A panel hidden with CSS
-   * (phone tabs) measures 0: leave it be.
+   * Match the canvas to what it fills (the backdrop, or the room's viewport), and find the panel on it. A panel hidden
+   * with CSS (phone tabs) measures 0: leave it be.
    */
   private fit() {
-    const { clientWidth: w, clientHeight: h } = this.surface;
-    if (!this.ready || !w || !h || !this.host.clientWidth || !this.host.clientHeight) return;
-    if (this.app.renderer.width !== w || this.app.renderer.height !== h) {
+    if (!this.ready || !this.surface.clientWidth || !this.surface.clientHeight || !this.host.clientWidth || !this.host.clientHeight) return;
+    const device = this.deviceSize();
+    const w = device.width / this.base;
+    const h = device.height / this.base;
+    if (this.app.canvas.width !== device.width || this.app.canvas.height !== device.height) {
       this.app.renderer.resize(w, h);
-      this.worldTexture?.resize(w, h, this.app.renderer.resolution);
+      this.worldTexture?.resize(w, h, this.base);
     }
     for (const l of this.sky) l.sprite.setSize(w, h);
-    if (this.backdrop) {
-      const at = this.host.getBoundingClientRect();
-      const on = this.backdrop.getBoundingClientRect();
-      this.panel = { x: Math.round(at.left - on.left), y: Math.round(at.top - on.top), width: Math.round(at.width), height: Math.round(at.height) };
-      this.zoom = at.width / this.host.clientWidth;
-      this.clip?.clear().rect(this.panel.x, this.panel.y, this.panel.width, this.panel.height).fill(0xffffff);
-    } else {
-      this.panel = { x: 0, y: 0, width: w, height: h };
-    }
+    // CSS pixels to renderer pixels; positions round to whole renderer pixels, so to whole device pixels.
+    const k = (window.devicePixelRatio || 1) / this.base;
+    const at = this.host.getBoundingClientRect();
+    const on = this.app.canvas.getBoundingClientRect();
+    this.panel = { x: Math.round((at.left - on.left) * k), y: Math.round((at.top - on.top) * k), width: Math.round(at.width * k), height: Math.round(at.height * k) };
+    // The host's CSS scale in renderer pixels: a zoom step (IsoRoom's cssZoom), so a whole number, or ½. clientWidth is
+    // rounded to a whole CSS pixel, hence rounding back to the step.
+    this.zoom = Math.max(0.5, Math.round(((at.width / this.host.clientWidth) * k) * 2) / 2);
+    this.clip?.clear().rect(this.panel.x, this.panel.y, this.panel.width, this.panel.height).fill(0xffffff);
     this.placeWorld();
     this.placeSky();
     this.placePlanet();

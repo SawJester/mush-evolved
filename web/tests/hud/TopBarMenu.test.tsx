@@ -7,7 +7,8 @@ import { createGame, DEFAULT_CONFIG, viewFor } from "@mush2/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MeProvider } from "../../src/account/api.ts";
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { TopBar } from "../../src/hud/TopBar.tsx";
 
 vi.hoisted(() => {

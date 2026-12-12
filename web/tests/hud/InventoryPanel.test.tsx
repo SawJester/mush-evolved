@@ -18,7 +18,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { InventoryPanel } from "../../src/hud/InventoryPanel.tsx";
 import { SAMPLE_SEAT, sampleState } from "../../src/designKit/sampleView.ts";
 

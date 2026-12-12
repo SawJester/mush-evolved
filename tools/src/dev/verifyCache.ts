@@ -112,7 +112,7 @@ const SERVER_API_FILES = new Set([
  *
  * - `shared/`, `Mush/derived/`, `Mush/package.json`, and root config files affect all workspaces.
  * - `server/` affects `server` and `tools` (plus `web` for server API type files).
- * - `web/` affects `web` and `tools` (plus `server` for `web/src/locales/en.json`, read by `storedRooms.test.ts`).
+ * - `web/` affects `web` and `tools` (plus `server` for `web/src/locales/en/game.json`, read by `storedRooms.test.ts`).
  * - `tools/` affects `tools` (plus `web` for `tools/src/editor/` and `tools/src/shipLayout/`, imported by `web/vite.config.ts`).
  */
 export function workspacesForSource(relPath: string): readonly Workspace[] {
@@ -120,7 +120,7 @@ export function workspacesForSource(relPath: string): readonly Workspace[] {
     return SERVER_API_FILES.has(relPath) ? ["server", "web", "tools"] : ["server", "tools"];
   }
   if (relPath.startsWith("web/")) {
-    return relPath === "web/src/locales/en.json" ? ["web", "server", "tools"] : ["web", "tools"];
+    return relPath === "web/src/locales/en/game.json" ? ["web", "server", "tools"] : ["web", "tools"];
   }
   if (relPath.startsWith("tools/")) {
     if (relPath.startsWith("tools/src/editor/") || relPath.startsWith("tools/src/shipLayout/")) {

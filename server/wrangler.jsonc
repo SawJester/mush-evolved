@@ -40,6 +40,9 @@
   // seat token (?token=), which would otherwise be stored with every connection. Issues groups uncaught exceptions,
   // a backstop for crashes log.ts never sees.
   "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
+  // Each invocation's logs go to the Tail Worker (#432, server/tail/), which forwards error and warn lines to
+  // Grafana. Deploy it first. Removing this field does not detach it: set it to [] instead.
+  "tail_consumers": [{ "service": "mush2-tail-production" }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Matchmaker"] }],
   // The top level above is production. Wrangler does not inherit bindings, vars,
   // or migrations into an environment, so staging and test repeat them. Their
@@ -77,6 +80,7 @@
       "vars": { "RULES_VERSION": "dev" },
       "triggers": { "crons": ["17 4 * * *"] },
       "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
+      "tail_consumers": [{ "service": "mush2-tail-staging" }],
       "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Matchmaker"] }]
     },
     "test": {
@@ -108,6 +112,7 @@
       "vars": { "RULES_VERSION": "dev", "ALLOW_CHEATS": "true" },
       "triggers": { "crons": ["17 4 * * *"] },
       "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
+      "tail_consumers": [{ "service": "mush2-tail-test" }],
       "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Matchmaker"] }]
     }
   }

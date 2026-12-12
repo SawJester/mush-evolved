@@ -3,9 +3,9 @@ import { I18nextProvider } from "react-i18next";
 import { createInstance } from "i18next";
 import { characterUsername } from "@mush2/shared";
 import { describe, expect, it } from "vitest";
-import en from "../locales/en.json";
-import es from "../locales/es.json";
-import fr from "../locales/fr.json";
+import en from "../locales/en/game.json";
+import es from "../locales/es/game.json";
+import fr from "../locales/fr/game.json";
 import { Markdown } from "./Markdown.tsx";
 import { MentionsProvider } from "./mentionsContext.tsx";
 

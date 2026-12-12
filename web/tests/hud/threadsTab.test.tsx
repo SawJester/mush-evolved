@@ -24,7 +24,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { loadThreadsTab, resolveThread, saveThreadsTab } from "../../src/threadsTab.ts";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import type { SubmitOutcome } from "../../src/reliableSubmit.ts";

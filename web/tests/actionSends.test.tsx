@@ -22,7 +22,8 @@ vi.hoisted(() => {
 const toasts = vi.hoisted(() => ({ showError: vi.fn() }));
 vi.mock("../src/Toasts.tsx", async (original) => ({ ...(await original<object>()), showError: toasts.showError }));
 
-import "../src/i18n/index.ts";
+import { loadGameLocale } from "../src/i18n/index.ts";
+await loadGameLocale();
 import { createActionSends } from "../src/actionSends.ts";
 import { addAckListener, type GameTransport } from "../src/gameTransport.ts";
 import { GameTransportProvider } from "../src/gameTransportContext.tsx";

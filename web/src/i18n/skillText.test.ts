@@ -2,9 +2,9 @@
 // rules through `skillTextValues`, so the skill picker and the wiki can't drift from the config.
 import { DEFAULT_CONFIG, MUSH_SKILLS, SKILLS, skillStatus, skillTextValues } from "@mush2/shared";
 import { describe, expect, it } from "vitest";
-import en from "../locales/en.json";
-import es from "../locales/es.json";
-import fr from "../locales/fr.json";
+import en from "../locales/en/game.json";
+import es from "../locales/es/game.json";
+import fr from "../locales/fr/game.json";
 
 const LOCALES = { en, fr, es } as const;
 const ALL_SKILLS: readonly string[] = [...SKILLS, ...MUSH_SKILLS, "mankind_only_hope"];

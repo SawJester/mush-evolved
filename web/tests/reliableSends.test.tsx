@@ -19,7 +19,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../src/i18n/index.ts";
+import { loadGameLocale } from "../src/i18n/index.ts";
+await loadGameLocale();
 import { useChatPageCache } from "../src/chatPages.tsx";
 import type { GameTransport } from "../src/gameTransport.ts";
 import { GameTransportProvider } from "../src/gameTransportContext.tsx";

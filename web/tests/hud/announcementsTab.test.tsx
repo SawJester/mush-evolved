@@ -21,7 +21,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { announceSourceOf } from "../../src/hud/GeneralAnnouncement.tsx";
 import { giveItems, giveTitle, kill, sampleState, sampleView } from "../../src/designKit/sampleView.ts";

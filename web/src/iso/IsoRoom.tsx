@@ -30,6 +30,7 @@ import { opaqueAt, preloadImage } from "./hitMask.ts";
 import { useWalkers, type Goal } from "./useWalkers.ts";
 import type { ActingOn } from "./useActingOn.ts";
 import { SceneOverlay, type Anchor } from "./SceneOverlay.tsx";
+import { cssZoom, useDevicePixelRatio } from "./devicePixels.ts";
 import {
   CORPSE_PREFIX,
   DRONE_PREFIX,
@@ -220,7 +221,7 @@ export function IsoRoom({
   onOpenInventory,
   inventoryOpen = false,
   bubbles,
-  zoom,
+  zoom: zoomLevel,
   onZoomStep,
   pan = null,
   onPan,
@@ -241,7 +242,7 @@ export function IsoRoom({
   nearby: Partial<Record<RoomId, Occupant[]>>;
   /** How many rooms out from this one are drawn (fogged): 1 is just those behind its doors, "all" is the whole ship. */
   fogDepth: 1 | 2 | "all";
-  /** Magnification of the drawn room (a viewer setting, 1 = one screen pixel per source pixel). */
+  /** The zoom step (`ZOOM_STEPS`, a viewer setting): 1 is one device pixel per art pixel at 100%, `cssZoom` at other ratios. */
   zoom: number;
   /** One zoom step in (1) or out (-1), from the + and - keys while the room view has focus. */
   onZoomStep: (dir: 1 | -1) => void;
@@ -318,6 +319,8 @@ export function IsoRoom({
 }) {
   const names = useNames();
   const { t } = useTranslation();
+  // The CSS scale that puts each art pixel on whole device pixels (#696); everything below works in CSS pixels.
+  const zoom = cssZoom(zoomLevel, useDevicePixelRatio());
   // Built equipment (a sofa, the MycoScan) is drawn at the room's spot; only here, like the camera.
   const builtKey = equipment
     .filter((e) => EQUIPMENT_TYPES[e.type]?.builtOnly)

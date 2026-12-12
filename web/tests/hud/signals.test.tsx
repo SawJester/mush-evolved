@@ -15,8 +15,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { AudioWave, spectrumForText } from "../../src/hud/AudioWave.tsx";
 import { CommsCenter } from "../../src/hud/CommsCenter.tsx";
 import { garble } from "../../src/hud/garble.ts";

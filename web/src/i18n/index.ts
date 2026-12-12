@@ -1,20 +1,21 @@
 // Sets up i18next for the whole client. Import this once, before rendering
 // (main.tsx). Components then call `useTranslation()` from react-i18next.
 //
-// Each locale's UI catalog and shared name catalog are dynamic-imported on
-// demand so startup only downloads the active language, and switching languages
-// loads the new locale via i18next's backend.
+// Each locale is split into a `site.json` part (loaded at startup with shared's
+// name catalog) and a `game.json` part (loaded on demand when entering a game or
+// a replay via `loadGameLocale()`). Switching languages loads only the site part
+// until `loadGameLocale()` has been called, and both parts once it has.
 
 import i18n, { type BackendModule } from "i18next";
 import { initReactI18next } from "react-i18next";
 import type { NameCatalog } from "@mush2/shared";
 import { LOCALES, type Locale, loadSavedLocale, matchLocale, pickLocale, saveLocale } from "./locale.ts";
 
-/** A UI catalog with shared's names merged in: `rooms`, `equipment` and `items` whole, and `skills.names`. */
-const withNames = <T extends { skills: object }>(ui: T, names: NameCatalog) => ({ ...ui, ...names, skills: { ...ui.skills, ...names.skills } });
-
-type EnCatalog = typeof import("../locales/en.json");
-type MergedCatalog = ReturnType<typeof withNames<EnCatalog>>;
+type EnSite = typeof import("../locales/en/site.json");
+type EnGame = typeof import("../locales/en/game.json");
+type MergedCatalog = Omit<EnSite & EnGame & NameCatalog, "skills"> & {
+  skills: EnGame["skills"] & NameCatalog["skills"];
+};
 
 // Gives `t("...")` autocomplete and a compile error for keys that aren't in English.
 declare module "i18next" {
@@ -24,13 +25,19 @@ declare module "i18next" {
   }
 }
 
-type UiModule = { default: { skills: object } };
+type PartModule = { default: Record<string, unknown> };
 type NamesModule = { default: NameCatalog };
 
-const UI_LOADERS: Record<Locale, () => Promise<UiModule>> = {
-  en: () => import("../locales/en.json"),
-  fr: () => import("../locales/fr.json"),
-  es: () => import("../locales/es.json"),
+const SITE_LOADERS: Record<Locale, () => Promise<PartModule>> = {
+  en: () => import("../locales/en/site.json"),
+  fr: () => import("../locales/fr/site.json"),
+  es: () => import("../locales/es/site.json"),
+};
+
+const GAME_LOADERS: Record<Locale, () => Promise<PartModule>> = {
+  en: () => import("../locales/en/game.json"),
+  fr: () => import("../locales/fr/game.json"),
+  es: () => import("../locales/es/game.json"),
 };
 
 const NAME_LOADERS: Record<Locale, () => Promise<NamesModule>> = {
@@ -39,9 +46,57 @@ const NAME_LOADERS: Record<Locale, () => Promise<NamesModule>> = {
   es: () => import("@mush2/shared/src/locales/names.es.json"),
 };
 
-async function loadCatalog(locale: Locale) {
-  const [ui, names] = await Promise.all([UI_LOADERS[locale](), NAME_LOADERS[locale]()]);
-  return withNames(ui.default, names.default);
+/** True once anything needing the game UI catalog (GameScreen, ReplayPage, dev kit) has requested it. */
+let gameNeeded = false;
+/** Locales whose `game.json` part is already merged into i18next's `translation` bundle. */
+const gameLoaded = new Set<Locale>();
+/** In-flight `game.json` loads, shared across concurrent callers. */
+const gameLoading = new Map<Locale, Promise<void>>();
+
+async function loadCatalog(locale: Locale, includeGame: boolean): Promise<Record<string, unknown>> {
+  const [site, names, game] = await Promise.all([
+    SITE_LOADERS[locale](),
+    NAME_LOADERS[locale](),
+    includeGame ? GAME_LOADERS[locale]() : Promise.resolve(null),
+  ]);
+  const merged: Record<string, unknown> = { ...site.default, ...names.default };
+  if (game) {
+    // Shared's `names` takes precedence over `game.json` for `skills.names`, matching `addResourceBundle(..., true, false)`.
+    const gameSkills = (game.default["skills"] ?? {}) as Record<string, unknown>;
+    Object.assign(merged, game.default, names.default, { skills: { ...gameSkills, ...names.default.skills } });
+    gameLoaded.add(locale);
+  }
+  return merged;
+}
+
+/**
+ * Loads the game UI catalog for the active language and marks it needed so later language switches load both parts
+ * before showing the new language. Safe to call repeatedly; concurrent calls share one request.
+ */
+export function loadGameLocale(): Promise<void> {
+  gameNeeded = true;
+  const locale = matchLocale(i18n.language) ?? initialLocale;
+  // Evict any other language previously loaded site-only so switching back to it fetches both parts via the backend.
+  for (const other of LOCALES) {
+    if (other !== locale && !gameLoaded.has(other) && i18n.hasResourceBundle(other, "translation")) {
+      i18n.removeResourceBundle(other, "translation");
+    }
+  }
+  if (gameLoaded.has(locale)) return Promise.resolve();
+  let pending = gameLoading.get(locale);
+  if (!pending) {
+    pending = GAME_LOADERS[locale]()
+      .then((mod) => {
+        // Deep-merge without overwriting so shared's `skills.names` keeps precedence.
+        i18n.addResourceBundle(locale, "translation", mod.default, true, false);
+        gameLoaded.add(locale);
+      })
+      .finally(() => {
+        gameLoading.delete(locale);
+      });
+    gameLoading.set(locale, pending);
+  }
+  return pending;
 }
 
 const localeBackend: BackendModule = {
@@ -53,7 +108,7 @@ const localeBackend: BackendModule = {
       callback(null, {});
       return;
     }
-    loadCatalog(locale).then(
+    loadCatalog(locale, gameNeeded).then(
       (catalog) => callback(null, catalog),
       (err: unknown) => callback(err instanceof Error ? err : new Error(String(err)), false),
     );
@@ -72,7 +127,8 @@ await i18n
     fallbackLng: false,
     supportedLngs: [...LOCALES],
     load: "languageOnly",
-    react: { useSuspense: false },
+    // Re-render mounted components (e.g. CharacterPicker's SkillPopover) when `game.json` is merged in.
+    react: { useSuspense: false, bindI18nStore: "added" },
     // React already escapes what it renders.
     interpolation: { escapeValue: false },
   });
@@ -82,7 +138,10 @@ await i18n
 i18n.on("languageChanged", (language) => {
   document.documentElement.lang = language;
   const locale = matchLocale(language);
-  if (locale) saveLocale(locale);
+  if (locale) {
+    saveLocale(locale);
+    if (gameNeeded && !gameLoaded.has(locale)) void loadGameLocale();
+  }
 });
 document.documentElement.lang = i18n.language;
 

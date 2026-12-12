@@ -15,8 +15,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { COLLAPSE_ICON, EXPAND_ICON } from "../../src/art/assets.ts";
 import { PlantTerminal } from "../../src/hud/PlantTerminal.tsx";
 import { sampleState } from "../../src/designKit/sampleView.ts";

@@ -15,8 +15,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { CommsCenter } from "../../src/hud/CommsCenter.tsx";
 import { PlanetList } from "../../src/hud/PlanetList.tsx";
 import { ShipNavigation } from "../../src/hud/ShipNavigation.tsx";

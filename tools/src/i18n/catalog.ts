@@ -1,4 +1,4 @@
-// Checks on translation catalogs (web/src/locales/<lang>.json merged with shared/src/locales/names.<lang>.json, i18next JSON v4).
+// Checks on translation catalogs (web/src/locales/<lang>/{site,game}.json merged with shared/src/locales/names.<lang>.json, i18next JSON v4).
 // English is the reference; every other language must have the same keys, the
 // same placeholders, and every plural form its language needs. Gendered variants
 // (`key_female`, `key_male`, #505) are optional per language, but each needs a

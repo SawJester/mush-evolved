@@ -6,7 +6,8 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { viewFor, type FruitEffect, type PlayerView } from "@mush2/shared";
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { ConsumeEffects } from "../../src/hud/ConsumeEffects.tsx";
 import { PlantStates } from "../../src/hud/PlantStates.tsx";
 import { SAMPLE_SEAT, sampleState } from "../../src/designKit/sampleView.ts";

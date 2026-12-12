@@ -14,7 +14,8 @@ vi.hoisted(() => {
   };
 });
 
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { expeditionSamples } from "../../src/designKit/samples.ts";
 import { ExpeditionTimeline } from "../../src/hud/ExpeditionTimeline.tsx";
 import { GameView } from "../../src/GameView.tsx";

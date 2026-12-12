@@ -34,8 +34,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { saveThreadsTab } from "../../src/threadsTab.ts";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { TrackersOverlay } from "../../src/hud/TrackersOverlay.tsx";

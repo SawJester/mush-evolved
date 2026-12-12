@@ -42,7 +42,8 @@ import { RECENT_EMOTES_KEY } from "../../src/emotes/recentEmotes.ts";
 import { ChatInput } from "../../src/hud/ChatInput.tsx";
 import { NotesOverlay } from "../../src/hud/NotesOverlay.tsx";
 import { useRoomFocus } from "../../src/hud/useRoomFocus.ts";
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { NotesProvider, createNotesStore } from "../../src/notes.ts";
 
 beforeEach(async () => {

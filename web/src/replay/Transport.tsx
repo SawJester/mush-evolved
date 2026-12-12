@@ -1,11 +1,11 @@
 // The replay's playback controls (#370, docs/plans/replay-viewer.md, story 4), in GameView's `transport` slot. A
 // desktop bar with every control, or a phone strip (the timeline over step back, play, step forward, the cycle, the
-// switcher) with the rest in a "⋯" menu. Where each button goes is worked out by the page (transport.ts); this only draws and reports.
+// switcher, the channel picker as an icon) with the rest in a "⋯" menu. Where each button goes is worked out by the page (transport.ts); this only draws and reports.
 
 import { Menu } from "@base-ui/react/menu";
 import { Select } from "@base-ui/react/select";
 import { Slider } from "@base-ui/react/slider";
-import { characterGivenName, type MarkKind, type PlayerId, type ReplayIndex, type SeatAt } from "@mush2/shared";
+import { type ChannelId, characterGivenName, type MarkKind, type PlayerId, type ReplayIndex, type SeatAt } from "@mush2/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CHECK_ICON, UNCHECK_ICON } from "../art/assets.ts";
@@ -36,6 +36,11 @@ export interface TransportProps {
   /** "Only this player" (#653). */
   only: boolean;
   onOnly: (only: boolean) => void;
+  /** The channel followed (#655), or null. */
+  channel: ChannelId | null;
+  /** The channels the picker offers: those this perspective reads at the step, and the followed one. */
+  channels: readonly ChannelOption[];
+  onChannel: (channel: ChannelId | null) => void;
   /** A filtered search is loading cycles ahead (or behind) for the next stop. */
   searching: boolean;
   allSeeing: boolean;
@@ -48,7 +53,13 @@ export interface TransportProps {
   onSkip: (skip: boolean) => void;
 }
 
-/** A pip on the timeline: a mark, or a followed seat's own step. */
+/** A channel in the picker, named for this perspective. */
+export interface ChannelOption {
+  id: ChannelId;
+  name: string;
+}
+
+/** A pip on the timeline: a mark, a followed seat's own step, or a followed channel's message ("chat"). */
 export interface Pip {
   step: number;
   kind: MarkKind | "own";
@@ -58,7 +69,16 @@ export function Transport(props: TransportProps) {
   const { t } = useTranslation();
   const { replay, index, cyclesPerDay, mobile, targets, go, playing, onPlayPause } = props;
   const timeline = (
-    <Timeline index={index} chunks={replay.chunks} pips={props.pips} only={props.only} position={replay.position} clock={props.clock} cyclesPerDay={cyclesPerDay} seek={replay.seek} />
+    <Timeline
+      index={index}
+      chunks={replay.chunks}
+      pips={props.pips}
+      pipsLabel={props.only ? t("replay.pipsOwn") : props.channel !== null ? t("replay.pipsChannel") : t("replay.pips")}
+      position={replay.position}
+      clock={props.clock}
+      cyclesPerDay={cyclesPerDay}
+      seek={replay.seek}
+    />
   );
   const day = dayAt(index, replay.position, { cyclesPerDay });
   const label = day ? t("replay.dayCycle", { day: day.day, cycle: day.cycleOfDay }) : "";
@@ -94,6 +114,7 @@ export function Transport(props: TransportProps) {
               {props.searching ? t("replay.searching") : label}
             </span>
             <Perspective {...props} />
+            <ChannelSelect {...props} />
             <MoreMenu {...props} />
           </div>
         </>
@@ -119,6 +140,7 @@ export function Transport(props: TransportProps) {
               <img className="log-chip-box" src={props.only ? CHECK_ICON : UNCHECK_ICON} alt="" />
               {t("replay.only")}
             </button>
+            <ChannelSelect {...props} />
             {searching}
             {replay.olderBuild && <OlderBuildBadge />}
             <Summary summary={replay.summary} />
@@ -176,7 +198,8 @@ interface TimelineProps {
   index: ReplayIndex;
   chunks: Replay["chunks"];
   pips: readonly Pip[];
-  only: boolean;
+  /** What the pips are, for a screen reader. */
+  pipsLabel: string;
   position: number;
   /** The step on screen's time, and while playing the glide to the next stop's (`ReplayPage`'s frozen clock). */
   clock: ReplayClock;
@@ -207,7 +230,7 @@ function useGlide({ frozen, step }: ReplayClock): number {
  * state (the glide, a drag) re-renders only itself. Dragging seeks to the last input at the thumb's time; over a cycle
  * not loaded yet it seeks to the cycle's start (the page dims the stage) and, once that loads, on to the time.
  */
-function Timeline({ index, chunks, pips, only, position, clock, cyclesPerDay, seek }: TimelineProps) {
+function Timeline({ index, chunks, pips, pipsLabel, position, clock, cyclesPerDay, seek }: TimelineProps) {
   const { t } = useTranslation();
   const chunkLabel = useChunkLabel(index, cyclesPerDay);
   const shown = useGlide(clock);
@@ -249,7 +272,7 @@ function Timeline({ index, chunks, pips, only, position, clock, cyclesPerDay, se
       <Slider.Control className="replay-scrubber-control">
         <Slider.Track className="replay-scrubber-track">
           <Slider.Indicator className="replay-scrubber-fill" />
-          <Pips index={index} chunks={chunks} pips={pips} only={only} chunk={chunkOf(index, position)} start={span.start} length={length} />
+          <Pips index={index} chunks={chunks} pips={pips} label={pipsLabel} chunk={chunkOf(index, position)} start={span.start} length={length} />
           <Slider.Thumb
             className="replay-scrubber-thumb"
             aria-label={t("replay.timeline")}
@@ -262,18 +285,18 @@ function Timeline({ index, chunks, pips, only, position, clock, cyclesPerDay, se
 }
 
 /**
- * The current cycle's marks (#371), or the followed seat's steps (#653), as pips on the timeline, at their inputs'
- * times and coloured by kind. They are drawn under the thumb and take no pointer, so dragging works through them; a
+ * The current cycle's marks (#371), the followed seat's steps (#653) or the followed channel's (#655), as pips on the
+ * timeline, at their inputs' times and coloured by kind. They are drawn under the thumb and take no pointer, so dragging works through them; a
  * screen reader reads them as a list.
  */
-function Pips({ index, chunks, pips: list, only, chunk, start, length }: { index: ReplayIndex; chunks: Replay["chunks"]; pips: readonly Pip[]; only: boolean; chunk: number; start: number; length: number }) {
+function Pips({ index, chunks, pips: list, label, chunk, start, length }: { index: ReplayIndex; chunks: Replay["chunks"]; pips: readonly Pip[]; label: string; chunk: number; start: number; length: number }) {
   const { t, i18n } = useTranslation();
   const loaded = chunks[chunk];
   const info = index.chunks[chunk];
   if (!list.length || !loaded || !info || length <= 0) return null;
   const time = new Intl.DateTimeFormat(i18n.language, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   return (
-    <ul className="replay-pips" aria-label={only ? t("replay.pipsOwn") : t("replay.pips")}>
+    <ul className="replay-pips" aria-label={label}>
       {list.map((m) => {
         const at = loaded.at[m.step - info.firstInput] ?? info.from;
         return (
@@ -354,6 +377,44 @@ function Perspective({ replay, allSeeing, onPerspective, mobile }: TransportProp
         </Select.Portal>
       </Select.Root>
     </div>
+  );
+}
+
+/** The value for "no channel followed" in the picker (channel ids never are empty). */
+const NO_CHANNEL = "";
+
+/**
+ * The channel picker (#655): follow one of the channels this perspective reads, or none. On a phone the trigger is an
+ * icon, outlined while a channel is followed (the followed channel is open in the iTrackie).
+ */
+function ChannelSelect({ channel, channels, onChannel, mobile }: TransportProps) {
+  const { t } = useTranslation();
+  const current = channels.find((c) => c.id === channel);
+  const shown = current ? t("replay.followingChannel", { name: current.name }) : t("replay.noChannel");
+  return (
+    <Select.Root value={channel ?? NO_CHANNEL} onValueChange={(v) => v !== null && onChannel(v === NO_CHANNEL ? null : (v as ChannelId))}>
+      <Select.Trigger className="replay-select replay-channel" aria-label={t("replay.channel")} data-following={current ? "" : undefined}>
+        <Select.Value>{() => (mobile ? <span aria-hidden="true">💬</span> : shown)}</Select.Value>
+        {mobile && <span className="sr-only">{shown}</span>}
+        <Select.Icon aria-hidden="true">▾</Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Positioner sideOffset={4} alignItemWithTrigger={false} className="feature-select-positioner">
+          <Select.Popup className="feature-select-popup replay-select-popup">
+            <Select.List>
+              <Select.Item value={NO_CHANNEL} className="feature-select-item">
+                <Select.ItemText>{t("replay.noChannel")}</Select.ItemText>
+              </Select.Item>
+              {channels.map((c) => (
+                <Select.Item key={c.id} value={c.id} className="feature-select-item">
+                  <Select.ItemText>{c.name}</Select.ItemText>
+                </Select.Item>
+              ))}
+            </Select.List>
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
   );
 }
 

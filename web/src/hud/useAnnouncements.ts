@@ -13,7 +13,7 @@ import { useNames } from "../i18n/names.ts";
 import { isNeronMessage } from "./FeedEntry.tsx";
 
 /** The channel's name for a reader: "Global chat", "Botany", the thread's or private channel's own name. */
-export function useChannelLabel(view: PlayerView): (channel: ChannelId) => string {
+export function useChannelLabel(view: Pick<PlayerView, "sharedPlanets" | "threads" | "privateChannels">): (channel: ChannelId) => string {
   const { t } = useTranslation();
   const names = useNames();
   return (channel) => {
@@ -25,9 +25,13 @@ export function useChannelLabel(view: PlayerView): (channel: ChannelId) => strin
     if ((FEATURE_CHANNELS as readonly string[]).includes(channel)) return t(`itrackie.features.${channel as FeatureChannel}`);
     // A planet's thread goes by the planet's name, as in the Threads list.
     const shared = view.sharedPlanets.find((e) => e.id === channel)?.name;
-    const named = view.threads.find((th) => th.id === channel)?.name ?? view.privateChannels.find((c) => c.id === channel)?.name ?? shared;
+    // An unnamed private channel goes by its day and cycle, as in its list (`channelLabel`).
+    const own = view.privateChannels.find((c) => c.id === channel);
+    const named = view.threads.find((th) => th.id === channel)?.name ?? (own && (own.name || t("channels.defaultName", { day: own.day, cycle: own.cycleOfDay }))) ?? shared;
     // Player-chosen names may hold emotes: spoken by name, not "colon mush colon" (#536).
-    return named === undefined ? channel : spokenText(named, t);
+    if (named !== undefined) return spokenText(named, t);
+    // Not in this view (a replay following a channel from before it was made): its kind.
+    return channel.startsWith("pc-") ? t("channels.tab") : t("itrackie.tabs.threads");
   };
 }
 

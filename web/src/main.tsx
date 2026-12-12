@@ -6,7 +6,7 @@ import { MeProvider } from "./account/api.ts";
 import { App } from "./App.tsx";
 import { EmoteLayer } from "./emotes/Emote.tsx";
 import { ToastProvider } from "./Toasts.tsx";
-import "./i18n/index.ts";
+import { loadGameLocale } from "./i18n/index.ts";
 import { SiteNav } from "./site/SiteNav.tsx";
 import "./styles.css";
 import "./uiScale.ts";
@@ -17,11 +17,11 @@ import "./uiScale.ts";
 // The ship map editor, in dev builds only (`npm run dev`, then /editor): never in a production bundle.
 const ShipEditor = import.meta.env.DEV ? lazy(() => import("./editor/ShipEditor.tsx")) : null;
 // The mush2 design kit, a showcase of our own components, also dev builds only (/design-kit-mush2, one page per component).
-const Mush2Kit = import.meta.env.DEV ? lazy(() => import("./designKit/Mush2Kit.tsx")) : null;
+const Mush2Kit = import.meta.env.DEV ? lazy(() => Promise.all([import("./designKit/Mush2Kit.tsx"), loadGameLocale()]).then(([mod]) => mod)) : null;
 // The finished games list (#155), at /games: loaded only when first visited.
 const GamesPage = lazy(() => import("./games/GamesPage.tsx"));
-// A finished game's replay (#370), at /replay/<id>: also loaded only when first visited.
-const ReplayPage = lazy(() => import("./replay/ReplayPage.tsx"));
+// A finished game's replay (#370), at /replay/<id>: loaded only when first visited, alongside the game UI text.
+const ReplayPage = lazy(() => Promise.all([import("./replay/ReplayPage.tsx"), loadGameLocale()]).then(([mod]) => mod));
 // The staff page (#352, #77), at /staff/*: also loaded only when first visited. The server checks every staff call.
 const StaffPage = lazy(() => import("./staff/StaffPage.tsx"));
 // The player's own sanctions (#661), at /sanctions: also loaded only when first visited.

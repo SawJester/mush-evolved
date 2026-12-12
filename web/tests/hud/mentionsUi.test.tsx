@@ -37,8 +37,8 @@ vi.mock("../../src/announce.ts", async (actual) => ({
   getVerbosity: () => verbosity,
 }));
 
-import "../../src/i18n/index.ts";
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { ChatReadProvider, createChatReadStore } from "../../src/chatRead.ts";
 import { BottomNav } from "../../src/hud/BottomNav.tsx";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";

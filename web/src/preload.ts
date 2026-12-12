@@ -3,9 +3,10 @@
 // (it takes about 0.1 s). The lobby waits for it before boarding and shows how far along it is.
 
 import { useSyncExternalStore } from "react";
+import { loadGameLocale } from "./i18n/index.ts";
 
-/** The game screen's chunk; App.tsx lazy-loads it from here so both share one request. */
-export const loadGameScreen = () => import("./GameScreen.tsx");
+/** The game screen's chunk and game UI text; App.tsx lazy-loads from here so both arrive before the first frame. */
+export const loadGameScreen = () => Promise.all([import("./GameScreen.tsx"), loadGameLocale()]).then(([mod]) => mod);
 
 let gamePrefetched = false;
 /** Warm the GameScreen chunk before navigating to /play (ship hover, Resume); safe to call repeatedly. */

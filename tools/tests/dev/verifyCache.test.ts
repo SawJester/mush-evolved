@@ -118,8 +118,8 @@ describe("verifyCache: workspacesForSource", () => {
     // Web changes skip shared and server (except en.json, read by server/tests/storedRooms.test.ts).
     expect(sorted("web/src/App.tsx")).toEqual(["tools", "web"]);
     expect(sorted("web/src/styles/app.css")).toEqual(["tools", "web"]);
-    expect(sorted("web/src/locales/fr.json")).toEqual(["tools", "web"]);
-    expect(sorted("web/src/locales/en.json")).toEqual(["server", "tools", "web"]);
+    expect(sorted("web/src/locales/fr/game.json")).toEqual(["tools", "web"]);
+    expect(sorted("web/src/locales/en/game.json")).toEqual(["server", "tools", "web"]);
 
     // Tools changes skip shared and server (and skip web except editor/shipLayout imported by web/vite.config.ts).
     expect(sorted("tools/src/dev/verify.ts")).toEqual(["tools"]);

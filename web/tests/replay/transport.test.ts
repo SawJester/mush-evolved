@@ -1,4 +1,22 @@
-import { type ChunkInfo, type FullView, type HistoryFrame, type Mark, type ReplayIndex } from "@mush2/shared";
+import {
+  applyInput,
+  baseLineup,
+  type ChannelId,
+  type ChunkInfo,
+  createGame,
+  DEFAULT_CONFIG,
+  type FullView,
+  fullViewFor,
+  type GameState,
+  type HistoryFrame,
+  type Input,
+  type Mark,
+  type ReplayIndex,
+  roomChannel,
+  seatStarts,
+  STATE_VERSION,
+  stampEntries,
+} from "@mush2/shared";
 import { describe, expect, it } from "vitest";
 import type { LoadedChunk } from "../../src/replay/replayState.ts";
 import {
@@ -9,8 +27,10 @@ import {
   cycleStart,
   dayAt,
   filteredSteps,
+  followableChannel,
   glideAt,
   keepActivity,
+  keepSeen,
   lineSeq,
   marksOf,
   nextCycle,
@@ -24,6 +44,7 @@ import {
   prevFiltered,
   prevStop,
   replayParams,
+  seenOf,
   seqAtTime,
   timeSpan,
   transportKey,
@@ -223,25 +244,100 @@ describe("only this player (#653)", () => {
   });
 });
 
+describe("follow a channel (#655)", () => {
+  // Per-step activity: "global" gets messages at 3 and 14, "pc-1" at 4 and 25.
+  const add: Record<number, string[]> = { 3: ["global"], 4: ["pc-1"], 14: ["global"], 25: ["pc-1"] };
+  const steps = (n: number) => Array.from({ length: 10 }, (_, i) => ({ step: n * 10 + i, seats: [], rooms: [], channels: (add[n * 10 + i] ?? []) as ChannelId[] }));
+  const activity: ChunkActivity = { 0: steps(0), 1: steps(1), 2: steps(2) };
+  const walk = (filter: Parameters<typeof nextFiltered>[3]) => {
+    const stops: number[] = [];
+    for (let pos: number | null = -1; typeof pos === "number"; pos = nextFiltered(index, activity, pos, filter)) stops.push(pos);
+    return stops;
+  };
+
+  it("all-seeing: steps through every step that adds to the channel, then to the end", () => {
+    expect(walk({ channel: "global" })).toEqual([-1, 3, 14, 29]);
+    expect(walk({ channel: "pc-1" })).toEqual([-1, 4, 25, 29]);
+    expect(prevFiltered(index, activity, 25, { channel: "global" })).toBe(14);
+    expect(filteredSteps(activity, 1, { channel: "global" })).toEqual([14]);
+  });
+
+  it("seat view: only the steps the seat could read, and a chunk not known for the seat is searched", () => {
+    // The seat read the global message at 14, not the one at 3.
+    const seen = { 0: [], 1: [14], 2: [] };
+    expect(walk({ channel: "global", seen })).toEqual([-1, 14, 29]);
+    expect(filteredSteps(activity, 0, { channel: "global", seen })).toEqual([]);
+    // Activity known but not what this seat saw (a chunk dropped before following): load it.
+    expect(nextFiltered(index, activity, 5, { channel: "global", seen: { 0: [] } })).toEqual({ load: 1 });
+    expect(prevFiltered(index, activity, 25, { channel: "global", seen: { 2: [] } })).toEqual({ load: 1 });
+  });
+
+  it("offers every channel but rooms'", () => {
+    for (const c of ["global", "botany", "announcements", "mush", "graveyard", "pc-3", "th-12", "sp-1"]) expect(followableChannel(c)).toBe(true);
+    for (const c of ["room-BRIDGE", "pc-", "nope", ""]) expect(followableChannel(c)).toBe(false);
+  });
+
+  it("seenOf: the steps a seat heard the channel in, cached per chunk, seat and channel", () => {
+    const build = { stateVersion: STATE_VERSION, rulesVersion: "test" };
+    const seats = Array.from({ length: 3 }, (_, i) => ({ id: `p${i}`, name: `Player ${i}`, isBot: false, character: baseLineup(DEFAULT_CONFIG)[i]! }));
+    let state: GameState = createGame(seats, { ...DEFAULT_CONFIG, manualCycles: true }, 42);
+    const [p0, p1, p2] = state.players as [GameState["players"][0], GameState["players"][0], GameState["players"][0]];
+    p1.room = p0.room;
+    p2.room = state.config.rooms[p0.room]![0]!;
+    const starts = seatStarts(state);
+    const before = fullViewFor(state, starts);
+    const frames: HistoryFrame[] = [];
+    const step = (input: Input) => {
+      const res = applyInput(state, input);
+      if (!res.ok) throw new Error(res.error);
+      state = stampEntries(res.state, state.now + 100);
+      frames.push({ view: fullViewFor(state, starts), build });
+    };
+    const here = roomChannel(p0.room);
+    step({ by: p0.id, type: "chat", channel: here, text: "one" });
+    step({ by: p0.id, type: "chat", channel: "global", text: "two" });
+    step({ by: p0.id, type: "chat", channel: here, text: "three" });
+    const chunks = { 1: { frames, at: frames.map(() => 0) } };
+    const idx = { chunks: [{ cycle: 1, firstInput: 0, inputs: 0, from: 0, to: 0 }, { cycle: 1, firstInput: 10, inputs: 3, from: 0, to: 0 }] };
+    // Chunk 0's last frame is the ship before the first message, which chunk 1's first step is compared with.
+    const withBefore = { 0: { frames: [{ view: before, build }], at: [0] }, ...chunks };
+    const p1Seen = seenOf(withBefore, idx, p1.mind, here);
+    expect(p1Seen[1]).toEqual([10, 12]);
+    expect(seenOf(withBefore, idx, p2.mind, here)[1]).toEqual([]);
+    expect(seenOf(withBefore, idx, p2.mind, "global")[1]).toEqual([11]);
+    // Cached while the chunk before is the same.
+    expect(seenOf(withBefore, idx, p1.mind, here)[1]).toBe(p1Seen[1]);
+    expect(keepSeen(p1Seen, seenOf(withBefore, idx, p1.mind, here))).toBe(p1Seen);
+  });
+});
+
 describe("URL", () => {
   it("round-trips a moment", () => {
     for (const moment of [
-      { input: -1, seat: "p0", allSeeing: true, only: false },
-      { input: 42, seat: "p12", allSeeing: false, only: true },
+      { input: -1, seat: "p0", allSeeing: true, only: false, channel: null },
+      { input: 42, seat: "p12", allSeeing: false, only: true, channel: null },
+      { input: 7, seat: "p3", allSeeing: false, only: false, channel: "pc-2" as const },
+      { input: 7, seat: "p3", allSeeing: true, only: false, channel: "mush" as const },
     ]) {
       expect(parseReplayParams(replayParams(moment).toString())).toEqual(moment);
     }
     expect(replayParams({ input: 3, seat: "p1", allSeeing: false }).toString()).toBe("input=3&seat=p1");
     expect(replayParams({ input: 3, seat: "p1", allSeeing: true }).toString()).toBe("input=3&seat=p1&reveal=1");
     expect(replayParams({ input: 3, seat: "p1", allSeeing: false, only: true }).toString()).toBe("input=3&seat=p1&only=1");
+    expect(replayParams({ input: 3, seat: "p1", allSeeing: false, channel: "th-4" }).toString()).toBe("input=3&seat=p1&channel=th-4");
   });
 
   it("defaults to all-seeing at the launch state, and drops junk", () => {
-    expect(parseReplayParams("")).toEqual({ seat: null, allSeeing: true, only: false });
-    expect(parseReplayParams("?input=abc&seat=<script>&reveal=yes&only=yes")).toEqual({ seat: null, allSeeing: true, only: false });
-    expect(parseReplayParams("?input=-5&seat=p1&reveal=0")).toEqual({ seat: "p1", allSeeing: false, only: false });
-    expect(parseReplayParams("?input=1.5")).toEqual({ seat: null, allSeeing: true, only: false });
-    expect(parseReplayParams("?input=99999999999")).toEqual({ seat: null, allSeeing: true, only: false });
+    expect(parseReplayParams("")).toEqual({ seat: null, allSeeing: true, only: false, channel: null });
+    expect(parseReplayParams("?input=abc&seat=<script>&reveal=yes&only=yes")).toEqual({ seat: null, allSeeing: true, only: false, channel: null });
+    expect(parseReplayParams("?input=-5&seat=p1&reveal=0")).toEqual({ seat: "p1", allSeeing: false, only: false, channel: null });
+    expect(parseReplayParams("?input=1.5")).toEqual({ seat: null, allSeeing: true, only: false, channel: null });
+    expect(parseReplayParams("?input=99999999999")).toEqual({ seat: null, allSeeing: true, only: false, channel: null });
+    // A room's channel isn't followed (#654 follows a room), nor junk; with "only this player" on, no channel.
+    expect(parseReplayParams("?channel=room-BRIDGE").channel).toBeNull();
+    expect(parseReplayParams("?channel=pc-x").channel).toBeNull();
+    expect(parseReplayParams("?channel=global&only=1")).toMatchObject({ only: true, channel: null });
+    expect(parseReplayParams("?channel=botany").channel).toBe("botany");
   });
 });
 

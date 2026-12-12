@@ -17,7 +17,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { deadView, edenView } from "../../src/designKit/samples.ts";
 import { EndScreen } from "../../src/hud/EndScreen.tsx";
 import { SettingsDialog } from "../../src/hud/SettingsDialog.tsx";

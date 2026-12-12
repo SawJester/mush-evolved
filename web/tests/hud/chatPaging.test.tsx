@@ -20,7 +20,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { ChatPagesProvider } from "../../src/chatPages.tsx";
 import { Thread } from "../../src/hud/Thread.tsx";
 import { sampleState, sampleView, say } from "../../src/designKit/sampleView.ts";

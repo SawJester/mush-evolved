@@ -1,16 +1,23 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import en from "../locales/en.json";
-import es from "../locales/es.json";
-import fr from "../locales/fr.json";
+import enGame from "../locales/en/game.json";
+import enSite from "../locales/en/site.json";
+import esGame from "../locales/es/game.json";
+import esSite from "../locales/es/site.json";
+import frGame from "../locales/fr/game.json";
+import frSite from "../locales/fr/site.json";
 import namesEn from "@mush2/shared/src/locales/names.en.json";
 import namesEs from "@mush2/shared/src/locales/names.es.json";
 import namesFr from "@mush2/shared/src/locales/names.fr.json";
 import { EMOTES, PICKER_CATEGORIES, emoteFor, emoteToken, insertEmoteToken } from "./emotes.ts";
 import { tokenize } from "@mush2/shared";
 
-const catalogs = { en: { ...en, ...namesEn, skills: { ...en.skills, ...namesEn.skills } }, fr: { ...fr, ...namesFr, skills: { ...fr.skills, ...namesFr.skills } }, es: { ...es, ...namesEs, skills: { ...es.skills, ...namesEs.skills } } };
+const catalogs = {
+  en: { ...enSite, ...enGame, ...namesEn, skills: { ...enGame.skills, ...namesEn.skills } },
+  fr: { ...frSite, ...frGame, ...namesFr, skills: { ...frGame.skills, ...namesFr.skills } },
+  es: { ...esSite, ...esGame, ...namesEs, skills: { ...esGame.skills, ...namesEs.skills } },
+};
 const lookup = (catalog: object, key: string): unknown => key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], catalog);
 
 describe("emote list", () => {

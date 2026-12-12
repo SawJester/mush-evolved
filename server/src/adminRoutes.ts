@@ -7,6 +7,9 @@
 //   POST /admin/staff/grant  { name, role, reason? }  grants a role; the only way an admin is made
 //   POST /admin/staff/revoke { name, role, reason }   revokes one at once, with no vote (never the last admin)
 //
+//   POST /admin/test-errors  { count?, throw? }      logs `count` (1-20, default 1) `test_error` lines, then throws an
+//                                                   uncaught exception if `throw` is true: tries the alerts (#432)
+//
 // The staff routes run the same commands as the staff page (staff.ts), as the operator: audited with a null actor.
 //
 // A deployment without the `ADMIN_TOKEN` secret has no /admin/ routes at all (404), so setting it is what turns them
@@ -16,7 +19,7 @@ import { isStaffRole } from "@mush2/shared";
 import { readJsonBody } from "./http.ts";
 import type { ShipStore } from "./shipStore.ts";
 import { asOperator, cleanReason, grantRole, listAudit, listStaff, parseAuditQuery, revokeRole, type StaffDeps } from "./staff.ts";
-import { failure, logWarn } from "./log.ts";
+import { failure, logError, logWarn } from "./log.ts";
 
 declare global {
   interface Env {
@@ -83,6 +86,7 @@ export async function handleAdmin(request: Request, env: Pick<Env, "ADMIN_TOKEN"
   if (!route) return new Response("Not found", { status: 404 });
   if (request.method !== route) return new Response("Method not allowed", { status: 405, headers: { Allow: route } });
   if (pathname === "/admin/retire-ships") return reply(await retireShips(deps()));
+  if (pathname === "/admin/test-errors") return testErrors(request, reply);
   return staffRoute(pathname, request, deps().staff, reply);
 }
 
@@ -92,7 +96,19 @@ const ADMIN_ROUTES: Record<string, "GET" | "POST"> = {
   "/admin/staff/audit": "GET",
   "/admin/staff/grant": "POST",
   "/admin/staff/revoke": "POST",
+  "/admin/test-errors": "POST",
 };
+
+/** A deliberate error spike for trying the alerts (#432, docs/ops/observability.md): no game, account or room touched. */
+async function testErrors(request: Request, reply: (body: unknown, status?: number) => Response): Promise<Response> {
+  const body = (await readJsonBody(request, 256)) as { count?: unknown; throw?: unknown } | undefined;
+  const count = body?.count ?? 1;
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > 20) return reply({ error: "invalid_count" }, 400);
+  for (let attempt = 1; attempt <= count; attempt++) logError("test_error", { attempt });
+  // Uncaught on purpose: the Tail Worker forwards its name only.
+  if (body?.throw === true) throw new Error("test_exception");
+  return reply({ logged: count });
+}
 
 /** The operator's staff commands. The body is `{ name, role, reason }`; answers carry display names and outcomes. */
 async function staffRoute(pathname: string, request: Request, deps: StaffDeps, reply: (body: unknown, status?: number) => Response): Promise<Response> {
