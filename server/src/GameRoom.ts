@@ -356,7 +356,7 @@ export class GameRoom extends Server<Env> {
     storage: () => this.ctx.storage,
   });
   /** Post-game commentary & upvotes (#630, #631, #634): eligibility, broadcasting, storage, and D1 flushing. */
-  private readonly postGame = new PostGameManager({
+  private readonly postGame: PostGameManager = new PostGameManager({
     roomId: () => this.name,
     env: () => this.env,
     game: () => this.game,
@@ -372,7 +372,7 @@ export class GameRoom extends Server<Env> {
     storage: () => this.ctx.storage,
   });
   /** D1/R2 archival and 48-hour storage reclamation (#155, #336, #339, #431). */
-  private readonly archiver = new RoomArchiver({
+  private readonly archiver: RoomArchiver = new RoomArchiver({
     roomId: () => this.name,
     env: () => this.env,
     game: () => this.game,
