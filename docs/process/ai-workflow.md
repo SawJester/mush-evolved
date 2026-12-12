@@ -8268,3 +8268,13 @@ Added `InlineMarkdown` in `web/src/hud/Markdown.tsx` and wired it into thread an
   - Set `bios.crazyChance: 0` in `death.test.ts`, `preselection.test.ts`, and `titles.test.ts` so NERON's mood roll doesn't attach `mood`/`line` fields to announcements checked for exact equality.
   - Added an optional `cycleEvery` interval to `play` in `randomGame.ts`; used it in `invariants.test.ts` (`shortDays`) so the 400-step game always crosses a day boundary, and in `replayView.test.ts` alongside `noHunters(noIncidents(...))` so the 16-seat recorded game always exceeds 1,200 inputs and 8 cycles.
 - Verified with `npm run test:seeds` on salts 1–4 and 5–8 and `npm run verify`.
+
+### 2026-12-12 — Preload button hover/active sprites in the background
+- Investigated why button hover states briefly flashed transparent on first hover: browsers defer fetching CSS `:hover`/`:active` `background-image`/`border-image` URLs until first trigger, and `web/vite.config.ts` disables base64 inlining for `/Mush/` assets (plus dev never inlines).
+- Added `web/src/preloadUiStates.ts` and called `scheduleUiStatePreload()` from `web/src/main.tsx` via `requestIdleCallback` (with `setTimeout` fallback) to fetch, `decode()`, and retain the 13 hover/active UI sprites (`buttons.css`, `settings.css`, `tips.css`) in the background after startup.
+- Verified with `npm run verify:web`.
+
+### 2026-12-12 — Stacked private channel rows with icon-button styling
+
+- Converted occupied private channel rows in `web/src/hud/PrivateChannels.tsx` to use the same `stacked` `ThreadRow` layout as global threads (message count via `itrackie.threads.messages`, most recent message day/cycle via `lastActivity` + `dayOf`, and `iconButton` for the `.icon-regular` frame matching "New channel").
+- Removed unused `channels.memberCount` keys from `en`/`fr`/`es` catalogs and added a DOM test in `web/tests/hud/renameChannel.test.tsx`.

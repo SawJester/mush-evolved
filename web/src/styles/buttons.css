@@ -4,6 +4,8 @@
  * The original site's 3-slice button (5px caps + a 1px middle stretched to fit),
  * with its hover (*over) and pressed (*_on) variants. Components that aren't
  * plain buttons (tabs) replace the whole background.
+ * Hover/pressed sprites are preloaded in the background by preloadUiStates.ts;
+ * add new state-swap sprites there too so the first hover doesn't flash blank.
  */
 button {
   --btn-left: url("../../../Mush/www/img/design/butleft.png");
