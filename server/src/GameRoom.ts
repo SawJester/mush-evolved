@@ -778,8 +778,8 @@ export class GameRoom extends Server<Env> {
    * the client to the lobby).
    */
   private async leaveShip(seat: PlayerId, by: PlayerId, hooks: ActHooks): Promise<string | null> {
-    // Leaving the queue starts a cooldown on boarding another multiplayer ship (#627).
-    if (this.game?.preselection) return this.leavePreselection(seat, by, hooks, this.singlePlayer ? undefined : Date.now() + JOIN_COOLDOWN_MS);
+    // Leaving the queue starts a cooldown on boarding another multiplayer ship (#627); `npm run dev` skips it.
+    if (this.game?.preselection) return this.leavePreselection(seat, by, hooks, this.singlePlayer || this.devServer ? undefined : Date.now() + JOIN_COOLDOWN_MS);
     const deadInSinglePlayer = this.singlePlayer && this.bodyState(seat)?.alive === false;
     const retiredByStaff = this.game?.ending === "retired";
     if (!this.cheatsAllowed && !deadInSinglePlayer && !retiredByStaff) return "cant_leave_ship";

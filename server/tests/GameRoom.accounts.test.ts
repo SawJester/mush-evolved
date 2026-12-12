@@ -282,6 +282,15 @@ describe("GameRoom accounts (#285)", () => {
     expect(await store.boardShip(ids[0]!, "other-room", Date.now())).not.toBe("already_aboard");
   });
 
+  it("Leave ship in pre-selection on the local dev server (DEV_SERVER) starts no join cooldown", async () => {
+    const { room, store, ids, tokens } = await shipWithAccounts();
+    (room as unknown as { env: Record<string, string> }).env.DEV_SERVER = "true";
+    const ann = connect(room, tokens[0]!);
+    await send(room, ann, { type: "leaveShip" });
+    expect(await store.currentShip(ids[0]!)).toBeNull();
+    expect(await store.joinCooldownUntil(ids[0]!, Date.now())).toBeNull();
+  });
+
   it("Leave ship closes the leaver out before waiting on D1, so a takeover meanwhile is left alone (#529)", async () => {
     const { room, store, tokens } = await shipWithAccounts();
     const inner = room as unknown as Inner;
