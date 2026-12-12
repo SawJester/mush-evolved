@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG, PRESELECTION, resolveConfig } from "../src/config.ts";
 import type { ConfigOverrides } from "../src/types.ts";
+import { ACTIONS_CONFIG } from "../src/config/actions.ts";
+import { BOTANY_CONFIG } from "../src/config/botany.ts";
+import { COMBAT_CONFIG } from "../src/config/combat.ts";
+import { CORE_CONFIG } from "../src/config/core.ts";
+import { CREATURES_CONFIG } from "../src/config/creatures.ts";
+import { DISEASES_CONFIG } from "../src/config/diseases.ts";
+import { EXPEDITION_CONFIG } from "../src/config/expedition.ts";
+import { GLORY_CONFIG } from "../src/config/glory.ts";
+import { INCIDENTS_CONFIG } from "../src/config/incidents.ts";
+import { ITEMS_CONFIG } from "../src/config/items.ts";
+import { MUSH_CONFIG } from "../src/config/mush.ts";
+import { PROJECTS_CONFIG } from "../src/config/projects.ts";
+import { SHIP_SETUP_CONFIG } from "../src/config/shipSetup.ts";
+import { SKILLS_CONFIG } from "../src/config/skills.ts";
+import { SPACE_CONFIG } from "../src/config/space.ts";
+import { TRAITS_CONFIG } from "../src/config/traits.ts";
 
 describe("resolveConfig", () => {
   it("is DEFAULT_CONFIG without overrides, with no pre-selection", () => {
@@ -51,5 +67,22 @@ describe("resolveConfig", () => {
     expect(() => {
       (c as { mushCount: number }).mushCount = 3;
     }).toThrow(TypeError);
+  });
+});
+
+describe("config sections", () => {
+  // DEFAULT_CONFIG spreads these, so a key in two of them would be silently overwritten by the later one.
+  const SECTIONS: Record<string, object> = { actions: ACTIONS_CONFIG, botany: BOTANY_CONFIG, combat: COMBAT_CONFIG, core: CORE_CONFIG, creatures: CREATURES_CONFIG, diseases: DISEASES_CONFIG, expedition: EXPEDITION_CONFIG, glory: GLORY_CONFIG, incidents: INCIDENTS_CONFIG, items: ITEMS_CONFIG, mush: MUSH_CONFIG, projects: PROJECTS_CONFIG, shipSetup: SHIP_SETUP_CONFIG, skills: SKILLS_CONFIG, space: SPACE_CONFIG, traits: TRAITS_CONFIG };
+
+  it("put each top-level key in exactly one file, and together make up DEFAULT_CONFIG", () => {
+    const owner = new Map<string, string>();
+    const twice: string[] = [];
+    for (const [file, section] of Object.entries(SECTIONS))
+      for (const key of Object.keys(section)) {
+        if (owner.has(key)) twice.push(`${key}: ${owner.get(key)} and ${file}`);
+        owner.set(key, file);
+      }
+    expect(twice).toEqual([]);
+    expect([...owner.keys()].sort()).toEqual(Object.keys(DEFAULT_CONFIG).sort());
   });
 });

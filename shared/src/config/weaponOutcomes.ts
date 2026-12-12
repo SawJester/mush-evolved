@@ -1,4 +1,4 @@
-import type { WeaponHitOutcome, WeaponMissOutcome } from "./types.ts";
+import type { WeaponHitOutcome, WeaponMissOutcome } from "../types.ts";
 
 export interface WeaponOutcomes {
   hitOutcomes: WeaponHitOutcome[];

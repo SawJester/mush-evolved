@@ -10,7 +10,7 @@ import {
   NATAMY_RIFLE_OUTCOMES,
   OLD_FAITHFUL_OUTCOMES,
   STUN_STICK_OUTCOMES,
-} from "../src/configHitOutcomes.ts";
+} from "../src/config/weaponOutcomes.ts";
 import { addDisease, INJURY_UPGRADES } from "../src/diseases.ts";
 import { dropWeapon, removeItemIfPresent } from "../src/items.ts";
 import { MODIFIERS } from "../src/modifiers.ts";
