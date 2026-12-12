@@ -667,6 +667,11 @@ export interface GameConfig {
   fuel: { cost: { ap: number }; dirtyChance: number, injuryChance: number }; // Taking a capsule from a tank, loading it into the chamber, unloading it back.
   holoTv: { cost: { ap: number }; morale: number }; // Alien Holographic TV's Public projection (owner, 2026-11-29): its price and the morale each new viewer gains.
   alienOil: { ultraheal: { cost: { ap: number }; dirtyChance: number }; fuel: number }; // Jar of Alien Oil (owner, 2026-11-28): Ultraheal's price and dirt chance (1: always), and the fuel one jar injects (inject_fuel, the rest of its price is `fuel`'s).
+  drugOptions: {
+    base: number; // Drug Dispenser options every alive player is shown (owner, 2026-11-11).
+    nurse: number; // More with Nurse (`first_aid`).
+    biologist: number; // More with Biologist or Skilful (who counts as one; they don't stack). Stacks with Nurse.
+  };
   dispense: {
     dirtyChance: number; // Chance of getting the dirty status after dispensing an item.
     coffeeCycles: number[]; // Base coffee regeneration cycles of each day (owner, 2026-11-02; the original's C1).
@@ -1166,7 +1171,11 @@ export interface GameConfig {
     gunRechargePerCycle: number; // Charges each working gun regains at every cycle change, up to its `charges` (owner, 2026-12-04).
   };
   creative: {
-    refundOdds: number; // Chance that the Creative skill refunds 1 AP after a failed action that cost AP (confirmed 2026-10-15).
+    refundOdds: number; // Chance that the Creative skill refunds `refundAp` after a failed action that cost AP (confirmed 2026-10-15).
+    refundAp: number; // AP the Creative skill gives back on a refund (1).
+  };
+  expert: {
+    factor: number; // The Expert skill's multiplier on every action's success, dirt and injury chances (owner, 2026-10-18: +20%).
   };
   anticPerfume: {
     immuneCycles: number; // Cycles of infection immunity the antic_perfume skill grants after each shower (confirmed 2026-10-16); a new shower resets it, no stacking.

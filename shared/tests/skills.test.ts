@@ -15,7 +15,7 @@ const config = testConfig({ startSkills: ["creative"] });
 /** Everyone starts in the same room; p0 carries a camera to dismantle (3 AP). */
 function withCamera(dismantleOdds: number, creativeRefundOdds: number): GameState {
   forceDismantleOdds(dismantleOdds); // file-wide; each test calls this right before it dismantles
-  const state = createGame(seats, { ...config, dismantle: { ...config.dismantle, successChance: dismantleOdds }, creative: { refundOdds: creativeRefundOdds } }, 42);
+  const state = createGame(seats, { ...config, dismantle: { ...config.dismantle, successChance: dismantleOdds }, creative: { ...config.creative, refundOdds: creativeRefundOdds } }, 42);
   state.items.push({ id: "item-camera", type: "camera", at: { kind: "player", id: "p0" } });
   state.players[0]!.skills = ["creative", "engineer"];
   return state;

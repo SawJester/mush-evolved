@@ -9,6 +9,8 @@ import {
   DEFAULT_CONFIG,
   SKILLS,
   WIKI_DEFAULT_LANGUAGE,
+  projectCountFor,
+  skillTextValues,
   wikiLanguage,
   type CharacterId,
   type SkillId,
@@ -65,9 +67,25 @@ export function skillDescription(lang: string, id: string): string | undefined {
   return gameText(lang, `skills.desc.${id}`);
 }
 
-/** A skill's effects, one line each, as the skill picker lists them. */
+/** Fills a game string's `{{name}}` placeholders, as i18next does. */
+function fill(text: string, values: Readonly<Record<string, number | string>>): string {
+  return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+}
+
+/**
+ * A skill's effects, one line each, as the skill picker lists them (`skillEffectLines` in web/src/i18n/skillText.ts):
+ * the numbers filled from the rules, then the NERON project line in the language's plural form.
+ */
 export function skillEffects(lang: string, id: string): string[] {
-  return (gameText(lang, `skills.effects.${id}`) ?? "").split("\n").filter(Boolean);
+  const text = fill(gameText(lang, `skills.effects.${id}`) ?? "", skillTextValues(id, DEFAULT_CONFIG));
+  const lines = text.split("\n").filter(Boolean);
+  const count = projectCountFor(id);
+  if (count > 0) {
+    const form = new Intl.PluralRules(wikiLanguage(lang)).select(count);
+    const line = gameText(lang, `skills.projectBonus_${form}`) ?? gameText(lang, "skills.projectBonus_other");
+    if (line) lines.push(fill(line, { count }));
+  }
+  return lines;
 }
 
 export function profession(lang: string, id: CharacterId): string | undefined {

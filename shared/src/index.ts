@@ -31,6 +31,7 @@ export * from "./itemView.ts";
 export * from "./rename.ts";
 export * from "./fruits.ts";
 export * from "./protocol.ts";
+export * from "./skillText.ts";
 export * from "./wiki.ts";
 export * from "./moderation.ts";
 export * from "./safeLinks.ts";
