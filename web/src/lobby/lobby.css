@@ -121,6 +121,17 @@ body:has(.pod) {
 /* The picker scrolls only its crew list, so the prompt and the selected character's pane stay put. */
 .pod-state:has(> .pod-picker) {
   overflow: hidden;
+  position: relative;
+}
+/* Until the ship's taken list and lineup arrive, the picker keeps its size but stays hidden, so it never switches in view. */
+.pod-picker[data-pending] {
+  visibility: hidden;
+}
+.pod-picker-wait {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
 }
 .pod-state[inert] {
   visibility: hidden;

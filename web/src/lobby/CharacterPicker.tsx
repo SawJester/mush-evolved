@@ -57,11 +57,14 @@ export function CharacterPicker({
   taken,
   unclaimed = [],
   lineup = null,
+  pending = false,
   onBoard,
 }: {
   taken: readonly CharacterId[];
   unclaimed?: readonly CharacterId[];
   lineup?: readonly CharacterId[] | null;
+  /** Still waiting for the ship's taken list and lineup: the picker is hidden (keeping its size) so it doesn't switch once they arrive. */
+  pending?: boolean;
   onBoard: (character: CharacterChoice) => void;
 }) {
   const mobile = useMobile();
@@ -69,7 +72,7 @@ export function CharacterPicker({
   const freeCharacter = (id: CharacterId) => !taken.includes(id) && (lineup === null || lineup.includes(id));
   const free = (id: CharacterChoice) => (id === RANDOM_CHARACTER ? CHARACTERS.some((c) => freeCharacter(c.id)) : freeCharacter(id));
   const left = (id: CharacterChoice) => id !== RANDOM_CHARACTER && unclaimed.includes(id);
-  const props = { tiers, free, left, onBoard };
+  const props = { tiers, free, left, onBoard, pending };
   return mobile ? <PhonePicker {...props} /> : <DesktopPicker {...props} />;
 }
 
@@ -89,9 +92,10 @@ type PickerProps = {
   free: (id: CharacterChoice) => boolean;
   left: (id: CharacterChoice) => boolean;
   onBoard: (character: CharacterChoice) => void;
+  pending: boolean;
 };
 
-function DesktopPicker({ tiers, free, left, onBoard }: PickerProps) {
+function DesktopPicker({ tiers, free, left, onBoard, pending }: PickerProps) {
   const { t } = useTranslation();
   const order = tiers.flatMap((tier) => tier.crew);
   const [selected, setSelected] = useState<CharacterChoice | null>(null);
@@ -101,7 +105,7 @@ function DesktopPicker({ tiers, free, left, onBoard }: PickerProps) {
   const random = current === RANDOM_CHARACTER;
 
   return (
-    <div className="pod-picker">
+    <div className="pod-picker" inert={pending} data-pending={pending || undefined}>
       <div className="pod-tiers">
         {tiers.map(({ difficulty, crew }) => (
           <section key={difficulty} className="pod-tier" aria-labelledby={`pod-tier-${difficulty}`}>
@@ -149,7 +153,7 @@ function DesktopPicker({ tiers, free, left, onBoard }: PickerProps) {
   );
 }
 
-function PhonePicker({ tiers, free, left, onBoard }: PickerProps) {
+function PhonePicker({ tiers, free, left, onBoard, pending }: PickerProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<CharacterChoice | null>(null);
   // Someone may take the one you're looking at: the modal closes.
@@ -157,7 +161,7 @@ function PhonePicker({ tiers, free, left, onBoard }: PickerProps) {
   const shown = live && live !== RANDOM_CHARACTER ? CHARACTERS.find((c) => c.id === live) : undefined;
 
   return (
-    <div className="pod-picker">
+    <div className="pod-picker" inert={pending} data-pending={pending || undefined}>
       <Prompt />
       <Tabs.Root className="pod-tabs" defaultValue={tiers[0]?.difficulty}>
         <Tabs.List className="settings-tab-list">

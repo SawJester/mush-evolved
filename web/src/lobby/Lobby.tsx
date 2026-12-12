@@ -57,19 +57,28 @@ interface Characters {
 }
 const NO_CHARACTERS: Characters = { taken: [], unclaimed: [], lineup: null };
 
-/** Characters already chosen aboard the ship's open queue, and unclaimed ones, live, while the picker is showing. */
-function useTakenCharacters(language: LobbyLanguage | undefined, active: boolean): Characters {
-  const [characters, setCharacters] = useState<Characters>(NO_CHARACTERS);
+/**
+ * Characters already chosen aboard the ship's open queue, and unclaimed ones, live, while the picker is showing.
+ * `ready` is false until the queue's first message for this language arrives, so the picker can wait instead of
+ * showing every character free and then switching (single player has no queue to wait for).
+ */
+function useTakenCharacters(language: LobbyLanguage | undefined, active: boolean): Characters & { ready: boolean } {
+  const [state, setState] = useState<{ language: LobbyLanguage; characters: Characters } | null>(null);
   useEffect(() => {
     if (!active || !language) return;
     const socket = matchmakerSocket(language);
     socket.addEventListener("message", (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as MatchmakerServerMessage;
-      if (msg.type === "queued") setCharacters({ taken: msg.taken, unclaimed: msg.unclaimed, lineup: msg.lineup });
+      if (msg.type === "queued") setState({ language, characters: { taken: msg.taken, unclaimed: msg.unclaimed, lineup: msg.lineup } });
     });
-    return () => socket.close();
+    return () => {
+      socket.close();
+      // Forget the list, so coming back to the picker waits for a fresh one instead of showing a stale one first.
+      setState(null);
+    };
   }, [language, active]);
-  return characters;
+  if (!language) return { ...NO_CHARACTERS, ready: true };
+  return state?.language === language ? { ...state.characters, ready: true } : { ...NO_CHARACTERS, ready: false };
 }
 
 /** How long the pod takes to fade to dark before the game takes over; matches `pod-sleep` in lobby.css. */
@@ -225,7 +234,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   const warnings = standing?.pendingWarnings ?? [];
   const shipCounts = useShipCounts(webgl && name === null && !resuming && !aboard);
   // Single player: any character, nobody else aboard.
-  const { taken, unclaimed, lineup } = useTakenCharacters(ship === SINGLE_PLAYER ? undefined : ship?.language, name !== null && character === null);
+  const { taken, unclaimed, lineup, ready: charactersReady } = useTakenCharacters(ship === SINGLE_PLAYER ? undefined : ship?.language, name !== null && character === null);
   const step = !webgl ? "noWebgl" : me?.status === "signup" ? "signup" : resuming ? "waiting" : name === null ? "ship" : character === null ? "character" : "waiting";
   // Multiplayer seats take the account's name (the server's, whatever is sent); single player doesn't need an account.
   const singlePlayerName = () => account?.displayName ?? nextGuestName();
@@ -279,11 +288,13 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
               taken={taken}
               unclaimed={unclaimed}
               lineup={lineup}
+              pending={!charactersReady}
               onBoard={(id) => {
                 setError("");
                 setCharacter(id);
               }}
             />
+            {!charactersReady && <p className="loading pod-status pod-picker-wait">{t("common.connecting")}</p>}
             {error && <p className="pod-status">{error}</p>}
           </div>
           <div className="pod-state" inert={step !== "signup"}>
