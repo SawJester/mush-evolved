@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
 import { attackWithHeldWeapon, type AttackActionData } from "../src/actions/attack.ts";
-import { STUN_STICK_OUTCOMES } from "../src/configHitOutcomes.ts";
+import { STUN_STICK_OUTCOMES } from "../src/config/weaponOutcomes.ts";
 import { addDisease } from "../src/diseases.ts";
 import { INTRUDER, spawnHostile } from "../src/hostiles.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
