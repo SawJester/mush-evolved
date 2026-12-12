@@ -105,3 +105,21 @@ button.big[data-armed] {
   image-rendering: pixelated;
   zoom: var(--ui-zoom);
 }
+
+/* A small square icon button (the design kit's "Square, small", designKit/IconButtonsSection.tsx): the standard 21px
+   button, about as wide as tall, its icon (16px art at 1x, or a glyph like the ⋯ of a menu) centred. */
+button.icon-small {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.3125rem;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+}
+button.icon-small img {
+  display: block;
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}

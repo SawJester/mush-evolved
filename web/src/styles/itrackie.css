@@ -575,12 +575,11 @@ button.feature-tracker-open {
   flex: none;
   margin: 0;
 }
-/* An open private channel's ⋯ menu (ChannelMenu), right of its back button in the title row. */
-.channel-menu-button {
+/* The title row's ⋯ menus: an open private channel's (ChannelMenu), right of its back button, and every other tab's
+   (TabMenu), at the right. */
+.channel-menu-button,
+.tab-menu-button {
   flex: none;
-  margin: 0;
-  padding: 0 var(--space-2);
-  line-height: 21px;
 }
 /* The starter message, set apart at the top of an open thread. */
 .feed > li.thread-head {
@@ -840,12 +839,6 @@ button.shared-planet-open {
 }
 .shared-planet-text .shared-planet-title {
   font-weight: bold;
-}
-/* Mark all read (#400), at the right of the title row while the tab has unread. */
-.mark-read {
-  flex: none;
-  margin: 0;
-  padding: 0 var(--space-2);
 }
 
 /* Pink Eye (blurredVision): the iTrackie's text and the action buttons are blurred. Visual only; screen readers still read them. */

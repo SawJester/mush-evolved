@@ -24,6 +24,7 @@ import { TabOutline } from "./TabOutline.tsx";
 import { RoomLog } from "./RoomLog.tsx";
 import { hasUnreadDanger, unreadByChip, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
 import { useRoomLogMode } from "../roomLogMode.ts";
+import { TabMenu } from "./TabMenu.tsx";
 import { ChannelMenu, PrivateChannels, channelLabel, planFor, type ChannelHandlers, type ChannelPane } from "./PrivateChannels.tsx";
 import { Thread, type ThreadLinks } from "./Thread.tsx";
 import { NewThreadButton, Threads, threadNameFrom } from "./Threads.tsx";
@@ -364,11 +365,12 @@ export function ITrackie({
                 />
               </>
             )}
-            {/* An open channel's Mark all read is in its ⋯ menu. */}
-            {!(activeTab === "private" && shownChannel) && (activeTab === "room" ? (logStore || readStore) : readStore) && markable > 0 && (
-              <button type="button" className="mark-read" aria-label={t("itrackie.markReadIn", { name: activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : activeTab === "threads" && shownPlanet ? shownPlanet.name : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : t(TAB_TITLES[activeTab]) })} onClick={markAllRead}>
-                {t("itrackie.markRead")}
-              </button>
+            {/* An open channel's Mark all read is in its own ⋯ menu (ChannelMenu). */}
+            {!(activeTab === "private" && shownChannel) && (
+              <TabMenu
+                tabName={activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : activeTab === "threads" && shownPlanet ? shownPlanet.name : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : t(TAB_TITLES[activeTab])}
+                onMarkRead={(activeTab === "room" ? (logStore || readStore) : readStore) && markable > 0 ? markAllRead : undefined}
+              />
             )}
           </div>
 

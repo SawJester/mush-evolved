@@ -305,7 +305,8 @@ describe("no provider", () => {
 describe("Mark all read", () => {
   const renderITrackie = (view: PlayerView, provider = true) =>
     render(withStore(<ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />, provider));
-  const markRead = () => document.querySelector<HTMLButtonElement>("button.mark-read");
+  /** The title row's ⋯ menu (TabMenu): it holds Mark all read, so it shows only while there is something to mark. */
+  const markRead = () => document.querySelector<HTMLButtonElement>("button.tab-menu-button");
 
   it("shows only while the active tab has unread, and raises every channel on that tab", async () => {
     const user = userEvent.setup();
@@ -320,6 +321,7 @@ describe("Mark all read", () => {
     const button = markRead();
     expect(button).not.toBeNull();
     await user.click(button as HTMLButtonElement);
+    await user.click(await screen.findByRole("menuitem", { name: /Mark all read/i }));
     expect(read("botany")).toBe(1);
     expect(read("research")).toBe(1);
     expect(read("global")).toBe(0);
@@ -357,7 +359,7 @@ describe("no unread badges in a replay or an ended game (#400)", () => {
   it("shows none once the game has ended, with nothing read", () => {
     renderITrackie(sampleView(ended(unreadView(), "humans", "eden")), true);
     expect(badges()).toHaveLength(0);
-    expect(document.querySelector("button.mark-read")).toBeNull();
+    expect(document.querySelector("button.tab-menu-button")).toBeNull();
   });
 });
 

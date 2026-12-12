@@ -1397,6 +1397,7 @@
     "noMessages": "No messages yet.",
     "markRead": "Mark read",
     "markReadIn": "Mark all read in {{name}}",
+    "tabMenu": "Options",
     "chatNeedsITrackie": "Needs an iTrackie",
     "chatMessage": "Chat message",
     "postAs": {

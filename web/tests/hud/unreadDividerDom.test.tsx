@@ -174,7 +174,8 @@ describe("the unread bar", () => {
     render(withStore(<ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />));
     await user.click(screen.getByRole("tab", { name: /global/i }));
     expect(bar()?.textContent).toContain("41 new messages");
-    await user.click(document.querySelector("button.mark-read") as HTMLButtonElement);
+    await user.click(document.querySelector("button.tab-menu-button") as HTMLButtonElement);
+    await user.click(await screen.findByRole("menuitem", { name: /Mark all read/i }));
     expect(bar()).toBeNull();
   });
 

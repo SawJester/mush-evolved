@@ -288,7 +288,7 @@ export function ChannelMenu({
   return (
     <>
       <Menu.Root>
-        <Menu.Trigger className="channel-menu-button" aria-label={t("channels.menu")}>
+        <Menu.Trigger className="channel-menu-button icon-small" aria-label={t("channels.menu")}>
           ⋯
         </Menu.Trigger>
         <Menu.Portal>

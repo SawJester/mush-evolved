@@ -8127,3 +8127,10 @@ Correction (same day): the owner meant the game's existing version number, `STAT
 ## 2026-12-12: typecheck broke on a regenerated `worker-configuration.d.ts`
 
 `wrangler types` reads the gitignored `server/.dev.vars`, so once it was rerun (54addc67, 1bf000a0) on a machine whose `.dev.vars` has `ADMIN_TOKEN`, the generated `Env` got `ADMIN_TOKEN: string` (required). That clashed with the `ADMIN_TOKEN?: string` global augmentation in `adminRoutes.ts`, and the broken `Env` made every Durable Object stub untyped (dozens of follow-on errors). Fix: follow the existing `MODEL_API_KEY` pattern in `model.ts` and don't declare `ADMIN_TOKEN` on `Env`; `handleAdmin` takes a local `{ ADMIN_TOKEN?: string }`, which typechecks whether or not the generated file has the key. What worked: reading the first error instead of the cascade.
+
+## 2026-12-12: Room log chips as a button strip, ⋯ menus as small icon buttons, Mark all read in a tab menu
+
+- The Room log's Room and Personal toggles now use the design kit's small button strip (option 2): joined 21px buttons, end caps only on the outer edges, a 1px divider. CSS only (`styles/chat.css`); the checkbox icons and unread counts stay.
+- Promoted the kit's "Square, small" icon button to a global `button.icon-small` (`styles/buttons.css`) and put every iTrackie ⋯ trigger on it (message menu, channel menu). The replay transport's ⋯ (`replay-icon-button`) was left alone.
+- Mark all read moved from a text button into a new ⋯ menu at the right of the iTrackie title row (`hud/TabMenu.tsx`), so more tab-level actions can join it. It renders only while it has an item, as the button did. The menu item keeps the old spoken label ("Mark all read in {tab}"). Four DOM tests now open the menu first.
+- What needed correction: nothing; the owner stopped a screenshot run partway, so there was no visual check.

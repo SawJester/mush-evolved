@@ -1419,6 +1419,7 @@
     "noMessages": "Aún no hay mensajes.",
     "markRead": "Marcar leído",
     "markReadIn": "Marcar todo como leído en {{name}}",
+    "tabMenu": "Opciones",
     "chatNeedsITrackie": "Requiere un iTrackie",
     "chatMessage": "Mensaje",
     "postAs": {
