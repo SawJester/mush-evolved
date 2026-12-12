@@ -17,8 +17,8 @@ List recent deployments and inspect the currently live version and the version y
 
 ```sh
 cd server
-npx wrangler deployments list                 # add --env staging or --env test
-npx wrangler versions view <version-id>       # check RULES_VERSION (the commit hash)
+npx wrangler deployments list --env production   # or --env staging, --env test
+npx wrangler versions view <version-id> --env production   # check RULES_VERSION (the commit hash)
 ```
 
 Before running `wrangler rollback`, check two things:
@@ -38,7 +38,7 @@ From `server/`:
 
 ```sh
 # Production
-npx wrangler rollback -m "why we are rolling back"
+npx wrangler rollback --env production -m "why we are rolling back"
 
 # Staging
 npx wrangler rollback --env staging -m "why we are rolling back"
@@ -97,10 +97,10 @@ When you do need to roll back D1, use **D1 Time Travel** (`d1-runbook.md`) **aft
 
    npx wrangler deployments list --env test
    npx wrangler deployments list --env staging
-   npx wrangler deployments list                 # production (top-level wrangler.jsonc config, no --env)
+   npx wrangler deployments list --env production
    ```
 
-2. Watch logs for errors or `UNAVAILABLE` rooms (`observability.md`): check Workers Logs in the Cloudflare dashboard or run `npx wrangler tail` (with `--env` for staging/test).
+2. Watch logs for errors or `UNAVAILABLE` rooms (`observability.md`): check Workers Logs in the Cloudflare dashboard or run `npx wrangler tail --env <production|staging|test>`.
 3. Check running ships: `npm run ships -- --env <production|staging|test>`.
 4. Smoke-test the deployment in a browser (client loads, lobby and game socket connect).
 5. Revert or fix the bad commit on `main` so the next manual or CI deploy does not re-ship it.

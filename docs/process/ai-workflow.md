@@ -8078,6 +8078,13 @@ Follow-up 6: character pages set `tableOfContents: false` (no "On this page" col
 Follow-up 7: prose frontmatter `profession` overrides the game's profession text in the Personal box only (owner's call: not the card, not the lobby). Jin Su's is "Explorer of the unknown" / "Explorateur de l'inconnu", eMushpedia's wording.
 Follow-up 8: the Personal box opens with the character's full illustration (`characterImage`, www/img/art/char/<name>.jpg, already used by the game; the owner picked it over the portrait icon from a list of names).
 
+## 2026-12-12: Production moved into `env.production` in wrangler.jsonc
+
+- **Why:** `npm run dev` printed "sending Tail events to mush2-tail-production [not connected]" because the top level of `server/wrangler.jsonc` was production, so local dev inherited its `tail_consumers` (#432). The owner didn't want to just document it.
+- **What:** production is now `env.production` (keeping the Worker name `mush2-server`, so its Durable Object storage, secrets and URL are unchanged); the top level is local dev only, with an all-zero D1 ID and dev-only bucket and rate-limit namespaces, so a wrangler command without `--env` reaches nothing real. Same for the Tail Worker config. `deploy:production`, `deployGuard.ts`, `ships.ts`, `retireShips.ts` and `rollback.md` now always pass `--env`.
+- **Checked:** `wrangler deploy --dry-run --env production` output matches the old top-level dry run (minus wrangler's "no environment specified" warning), and the new block is JSON-identical to the old top level. Local D1 data was copied to the new local database file (its name hashes the database ID).
+- **Correction:** `wrangler types` reads `.dev.vars`, so a local-only secret name (ADMIN_TOKEN) leaked into the generated types; regenerated with an env file holding only the committed names.
+
 ## 2026-12-12: Character glory lines in the ID card's glory popover
 
 - Asked whether the original has text explaining how each character earns glory. It does: the original's `glory_event.json` has a French-only `brief` per character cause. eMush has fuller `personal_description` lines in en/fr/es (`npm run emush -- translations triumph <lang>`), so the popover uses those. None had to be written from scratch.

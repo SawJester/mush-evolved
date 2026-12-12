@@ -36,8 +36,8 @@ function init(): void {
     console.log("Wrote ADMIN_TOKEN to server/.dev.vars. Restart `npm run dev` to load it.");
     return;
   }
-  // Production is wrangler.jsonc's top level; staging and test are named environments.
-  const args = ["wrangler", "secret", "put", "ADMIN_TOKEN", ...(env === "production" ? [] : ["--env", env])];
+  // Every deployment is a named environment in wrangler.jsonc (the top level is local dev).
+  const args = ["wrangler", "secret", "put", "ADMIN_TOKEN", "--env", env];
   const run = spawnSync("npx", args, { cwd: SERVER_DIR, input: token, stdio: ["pipe", "inherit", "inherit"] });
   if (run.status !== 0) process.exit(run.status ?? 1);
   mkdirSync(TOKEN_DIR, { recursive: true, mode: 0o700 });

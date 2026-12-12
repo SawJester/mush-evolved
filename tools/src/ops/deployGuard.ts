@@ -37,7 +37,7 @@ function run(cmd: string, args: string[], cwd = ROOT): { ok: boolean; out: strin
 }
 
 function wrangler(args: string[]): unknown {
-  const envArgs = env === "production" ? [] : ["--env", env!];
+  const envArgs = ["--env", env!];
   const r = run("npx", ["wrangler", ...args, ...envArgs, "--json"], SERVER_DIR);
   if (!r.ok) return undefined;
   try {
