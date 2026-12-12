@@ -31,7 +31,7 @@
   image-rendering: pixelated;
 }
 .resource img {
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 /* A title's line of succession: holder in bold, anyone who lost it or is dead struck through, anyone without it muted. */
@@ -70,7 +70,7 @@
 }
 .title-section-heading img {
   flex: none;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 /*

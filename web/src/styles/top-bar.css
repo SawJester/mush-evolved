@@ -743,17 +743,17 @@
 .crew-card .crew-group {
   margin-top: var(--space-1);
 }
-/* Wider than a plain tooltip (16rem) so six figures fit a row: 6 x 50px + gaps + padding, about 334px, inside a 360px
-   phone with an 8px gutter each side. */
+/* Wider than a plain tooltip (16rem) so six figures fit a row: 6 x 3.125rem (50px at 100% UI scale) + gaps + padding,
+   about 334px at 100%, inside a 360px phone with an 8px gutter each side. */
 .crew-card.tooltip {
-  max-width: calc(100vw - 16px);
+  max-width: calc(100vw - 1rem);
 }
-/* Each group's members, six to a row: a standing sprite (32x48 at 1x) with the given name as a caption underneath. */
+/* Each group's members, six to a row: a standing sprite (32x48 at 1x, scaled with the UI) with the given name as a caption underneath. */
 .crew-card .crew-figures {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 50px));
-  gap: var(--space-1) 2px;
-  margin: 2px 0 0;
+  grid-template-columns: repeat(6, minmax(0, 3.125rem));
+  gap: var(--space-1) 0.125rem;
+  margin: 0.125rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -764,8 +764,10 @@
   min-width: 0;
 }
 .crew-card .crew-figure {
+  --art-1: 1; /* standingSprite uses --art-1; zoom below handles the snapped UI scale */
   display: block;
   flex: none;
+  zoom: var(--ui-art-1);
 }
 .crew-card .crew-figure-name {
   max-width: 100%;
