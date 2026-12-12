@@ -8,7 +8,7 @@ import { treatDisease } from "./diseases.ts";
 import { drugTaken } from "./modifiers.ts";
 import { skillsOf } from "./skills.ts";
 import { type HasRng, rollInt, rollShuffle } from "./rng.ts";
-import type { GameState, PlayerState } from "./types.ts";
+import type { DeepReadonly, GameConfig, GameState, PlayerState } from "./types.ts";
 
 export interface DrugEffect {
   /** Morale gained (negative: lost); 0 for none. */
@@ -101,15 +101,16 @@ export interface DrugDispenserState {
   used: boolean;
 }
 
-/** Drug options an alive player is shown: 1, +1 with Nurse (`first_aid`), +2 with Biologist or Skilful (who counts as one; they don't stack), stacking (owner, 2026-11-11). */
-export function drugOptionCount(player: Readonly<PlayerState>): number {
+/** Drug options an alive player is shown (`config.drugOptions`): the base, more with Nurse (`first_aid`), more with Biologist or Skilful (who counts as one; they don't stack), stacking (owner, 2026-11-11). */
+export function drugOptionCount(config: DeepReadonly<GameConfig>, player: Readonly<PlayerState>): number {
   const skills = skillsOf(player);
-  return 1 + (skills.includes("first_aid") ? 1 : 0) + (skills.includes("biologist") || skills.includes("skilful") ? 2 : 0);
+  const { base, nurse, biologist } = config.drugOptions;
+  return base + (skills.includes("first_aid") ? nurse : 0) + (skills.includes("biologist") || skills.includes("skilful") ? biologist : 0);
 }
 
 /** The first `drugOptionCount` drugs of the dispenser's list: what this player may choose from. */
 export function drugOptions(state: Readonly<GameState>, player: Readonly<PlayerState>): ItemTypeId[] {
-  return state.drugDispenser.list.slice(0, drugOptionCount(player));
+  return state.drugDispenser.list.slice(0, drugOptionCount(state.config, player));
 }
 
 /** A new random list of every drug type, the same for all players, and the dispenser unused. Mutates a state the caller cloned. */

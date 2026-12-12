@@ -440,6 +440,8 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   consume: { dirtyChance: 0.15 },
   // Owner, 2026-11-18, from eMush: unstable food is harmless, hazardous makes you sick half the time, decomposing 90%; always Food Poisoning.
   spoilage: { sickChance: { unstable: 0, hazardous: 0.5, decomposing: 0.9 }, disease: "food_poisoning_disease" },
+  // Owner, 2026-11-11: Drug Dispenser options: 1, +1 with Nurse, +2 with Biologist or Skilful (no stacking between those two).
+  drugOptions: { base: 1, nurse: 1, biologist: 2 },
   dispense: { dirtyChance: 0.05, coffeeCycles: [1] },
   // Owner, 2026-10-23, the wiki: fuel moves by hand, tank to chamber, 0 AP each. The 25% dirt chance is a placeholder (the wiki says only "dirty-prone").
   // Owner, 2026-10-24: oxygen capsules move by hand like fuel, with the same numbers.
@@ -954,7 +956,9 @@ export const DEFAULT_CONFIG: GameConfig = deepFreeze({
   // Owner, 2026-11-24: every non-traded crewmate death (human or Mush) costs every living player 1 morale, or 2 when
   // Chun dies. Replaces the old Hopeless-only loss and stacks with pregnant death loss.
   death: { moraleLoss: 1, chunMoraleLoss: 2 },
-  creative: { refundOdds: 0.5 },
+  creative: { refundOdds: 0.5, refundAp: 1 },
+  // Owner, 2026-10-18: the Expert skill raises every action's success, dirt and injury chances by 20%.
+  expert: { factor: 1.2 },
   anticPerfume: { immuneCycles: 2 },
   strongSkin: { resistOdds: 0.5 },
   // Owner, 2026-12-05: Cold Blooded gains 3 AP per Mush or hostile death in the room; a combat hit gives x1.25 on the next attack.

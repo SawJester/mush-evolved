@@ -1,8 +1,8 @@
 import type { Modifier } from "../../modifiers.ts";
 
-// The Expert Skill (owner, 2026-10-18): every action has 20% increase to success, dirty chance and Injury chance.
+// The Expert Skill (owner, 2026-10-18): every action's success, dirt and injury chances times `config.expert.factor` (x1.2).
 export const expert: Modifier = {
- actionSucessRate: (chance, { tags, state }) => (chance*1.2),
- actionDirtRate: (chance, { tags, state }) => (chance*1.2),
- actionInjuryRate: (chance, { tags, state }) => (chance*1.2),
+  actionSucessRate: (chance, { state }) => chance * state.config.expert.factor,
+  actionDirtRate: (chance, { state }) => chance * state.config.expert.factor,
+  actionInjuryRate: (chance, { state }) => chance * state.config.expert.factor,
 };
