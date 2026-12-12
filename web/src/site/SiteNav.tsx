@@ -1,5 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useState } from "react";
+import { STATE_VERSION } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router";
 import { AccountButton } from "../account/AccountButton.tsx";
@@ -39,6 +40,7 @@ function SiteNavShown() {
         {accountButton}
         <NavLinks staff={staff} />
         <LanguageSwitcher inline />
+        <BuildInfo />
       </nav>
     );
   return (
@@ -62,9 +64,38 @@ function SiteNavShown() {
             <NavLinks staff={staff} onNavigate={() => setOpen(false)} />
           </nav>
           <LanguageSwitcher inline />
+          <BuildInfo />
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+const REPO = "https://github.com/nearbear/mush-evolved";
+
+/**
+ * A small line under the language picker: the game's version (`STATE_VERSION`, the stored state's version), the build (the commit, shortened, linking to it; "dev" on
+ * the dev server) and a link to the repository on GitHub.
+ */
+function BuildInfo() {
+  const { t } = useTranslation();
+  const commit = /^[0-9a-f]{40}/.exec(__RULES_VERSION__)?.[0];
+  return (
+    <p className="site-nav-build">
+      {t("siteNav.version", { version: STATE_VERSION })}
+      {" · "}
+      {commit ? (
+        <a href={`${REPO}/commit/${commit}`} target="_blank" rel="noreferrer">
+          {__RULES_VERSION__.replace(commit, commit.slice(0, 7))}
+        </a>
+      ) : (
+        __RULES_VERSION__
+      )}
+      {" · "}
+      <a href={REPO} target="_blank" rel="noreferrer">
+        {t("siteNav.source")}
+      </a>
+    </p>
   );
 }
 

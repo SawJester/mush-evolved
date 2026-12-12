@@ -11,7 +11,9 @@
   "siteNav": {
     "label": "Site navigation",
     "close": "Close menu",
-    "lobby": "Lobby"
+    "lobby": "Lobby",
+    "version": "v{{version}}",
+    "source": "GitHub"
   },
   "language": {
     "label": "Language"

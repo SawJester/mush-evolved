@@ -99,6 +99,22 @@ body:has(.site-nav-sidebar) .pod-window {
   margin-top: auto;
   width: 100%;
 }
+/* The version, build and GitHub link under the language picker: a small, dim subtitle. */
+.site-nav-build {
+  margin: calc(-1 * var(--space-1)) 0 0;
+  color: rgb(255 255 255 / 0.55);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.site-nav-build a {
+  color: inherit;
+}
+.site-nav-build a:hover,
+.site-nav-build a:focus-visible {
+  color: var(--gold-mid);
+}
 
 /* Phones: the menu button in the top-left corner opens the drawer. Layout only; the global button rule draws it. */
 .site-nav-trigger {
