@@ -287,6 +287,14 @@
   outline: 2px solid var(--id-faction);
   outline-offset: 2px;
 }
+.glory-path-heading {
+  display: block;
+  margin-top: var(--space-2);
+}
+.glory-paths {
+  margin: var(--space-1) 0 0;
+  padding-left: 1.1em;
+}
 .glory-as-human {
   font-weight: bold;
   margin-top: var(--space-1);

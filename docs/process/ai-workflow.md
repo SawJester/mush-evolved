@@ -8077,3 +8077,11 @@ Follow-up 5: Biography section at the bottom of character pages, from a new `bio
 Follow-up 6: character pages set `tableOfContents: false` (no "On this page" column, and so no mobile dropdown either) and widen `--sl-content-width` to 60rem through `:root:has(.wiki-character)`. Skill pages keep theirs.
 Follow-up 7: prose frontmatter `profession` overrides the game's profession text in the Personal box only (owner's call: not the card, not the lobby). Jin Su's is "Explorer of the unknown" / "Explorateur de l'inconnu", eMushpedia's wording.
 Follow-up 8: the Personal box opens with the character's full illustration (`characterImage`, www/img/art/char/<name>.jpg, already used by the game; the owner picked it over the portrait icon from a list of names).
+
+## 2026-12-12: Character glory lines in the ID card's glory popover
+
+- Asked whether the original has text explaining how each character earns glory. It does: the original's `glory_event.json` has a French-only `brief` per character cause. eMush has fuller `personal_description` lines in en/fr/es (`npm run emush -- translations triumph <lang>`), so the popover uses those. None had to be written from scratch.
+- The glory badge popover (`web/src/hud/PlayerSummary.tsx`) now lists every cause whose `config.glory[…].character` is your character, under "Personal glory", with the point value filled in from `DEFAULT_CONFIG` (`glory.paths.*`).
+- Changed from eMush's text to match the implemented rules: dropped the "becomes less frequent after N gains" sentences (no regressive factor here); Ambitious and Naturalist say "the first time … each". Added two lines eMush has no text for, written as plain mechanical sentences: Raluca's +16 when PILGRED is fully repaired, and Ian's Eden per-species bonus.
+- Derek and Andie have no character glory implemented, so their popover shows no list, even though eMush has text for them.
+- Needed correction: the first desktop screenshot was taken during the wake-up intro and showed nothing; it had to wait for `.wake` to detach. Picking a character that wasn't free stalled the run.
