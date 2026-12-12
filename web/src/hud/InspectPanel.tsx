@@ -320,6 +320,7 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
               calmed={(seat?.you ?? (isYou ? view.you : undefined))?.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) ?? []}
               satiety={seat ? seat.you.satiety : isYou ? view.you.satiety : undefined}
               stacks={seat ? stacksOf(seat.statuses, seat.you) : isYou ? stacksOf(view.statuses, view.you) : undefined}
+              ofOther={!isYou}
             />
           </div>
         </div>
