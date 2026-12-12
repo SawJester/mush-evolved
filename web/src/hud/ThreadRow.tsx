@@ -1,8 +1,8 @@
 // One row in a list that opens a thread-like view: a global chat thread, a private channel, a feature. A `.list-row`
-// (primitives.css) with an icon, the name, an optional detail (a message or member count) and the unread chip.
-// A `stacked` row (a global chat thread or a feature, in the Threads tab) puts the name across the top and, under it, the
+// (primitives.css) with an icon, the name, an optional detail (a message count) and the unread chip.
+// A `stacked` row (a global chat thread, feature or private channel) puts the name across the top and, under it, the
 // detail on the left with the unread chip beside it, and when it was last posted in on the right; its icon is 32×32
-// like an author's bust, so every row in the list lines up.
+// like an author's bust or an icon button, so every row in the list lines up.
 
 import type { ReactNode } from "react";
 
@@ -24,7 +24,7 @@ export function ThreadRow({
   iconAlt?: string;
   /** The icon is a character's bust (a thread's author, #516), shown larger than a UI icon. */
   bust?: boolean;
-  /** The icon is drawn as a regular (32px) icon button, so a row that does something (a free channel slot) reads as
+  /** The icon is drawn as a regular (32px) icon button, so a row (a private channel or a free channel slot) reads as
    * clickable. The whole row is still the one button. */
   iconButton?: boolean;
   name: ReactNode;

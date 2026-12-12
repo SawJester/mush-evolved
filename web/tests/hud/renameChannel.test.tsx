@@ -174,3 +174,46 @@ describe("PrivateChannels create (#589)", () => {
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith(newId));
   });
 });
+
+describe("PrivateChannels list rows", () => {
+  it("matches stacked thread rows with message count, last message cycle, and icon-regular button style", () => {
+    const { state, channel } = makeChannelShip();
+    const second = createChannel(state, "p0", "Quiet");
+    if (!second.ok) throw new Error(second.error);
+    const base = viewFor(second.state, "p0");
+    const nextSeq = base.chatCounts[channel] ?? 0;
+    const view = {
+      ...base,
+      chat: [...base.chat, { channel, seq: nextSeq, from: "p0", text: "Hello", cycle: 5 }],
+      chatCounts: { ...base.chatCounts, [channel]: nextSeq + 1 },
+    };
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <PrivateChannels
+          view={view}
+          open={null}
+          onOpen={() => {}}
+          pane="messages"
+          onPane={() => {}}
+          composing={false}
+          onComposing={() => {}}
+          onChat={() => {}}
+          onToggle={() => {}}
+        />
+      </I18nextProvider>,
+    );
+
+    const activeRow = screen.getByRole("button", { name: /Ops/ });
+    expect(activeRow.classList.contains("stacked")).toBe(true);
+    expect(activeRow.querySelector("span.icon-regular img")).not.toBeNull();
+    expect(activeRow.querySelector(".thread-count")?.textContent).toBe(`${nextSeq + 1} messages`);
+    expect(activeRow.querySelector(".thread-when")?.textContent).toBe("Day 1 · Cycle 5");
+
+    const quietRow = screen.getByRole("button", { name: /Quiet/ });
+    expect(quietRow.classList.contains("stacked")).toBe(true);
+    expect(quietRow.querySelector("span.icon-regular img")).not.toBeNull();
+    expect(quietRow.querySelector(".thread-count")?.textContent).toBe("0 messages");
+    expect(quietRow.querySelector(".thread-when")).toBeNull();
+  });
+});

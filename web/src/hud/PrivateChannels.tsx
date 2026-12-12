@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Dialog } from "@base-ui/react/dialog";
 import { useNames } from "../i18n/names.ts";
-import { MAX_CHANNEL_NAME_LENGTH, clipName, nameRawCap, type Action, type ChannelId, type Plan, type PlanDraft, type PlayerId, type PlayerView, type PrivateChannel, type PrivateChannelId } from "@mush2/shared";
+import { MAX_CHANNEL_NAME_LENGTH, clipName, dayOf, nameRawCap, type Action, type ChannelId, type Plan, type PlanDraft, type PlayerId, type PlayerView, type PrivateChannel, type PrivateChannelId } from "@mush2/shared";
 import { FramedDialog } from "./FramedDialog.tsx";
 import { PlanCard } from "./PlanCard.tsx";
 import { PlanComposer } from "./PlanComposer.tsx";
@@ -13,6 +13,7 @@ import { Scroller } from "./Scroller.tsx";
 import { Thread } from "./Thread.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
+import { lastActivity, type Activity } from "./chatTabs.ts";
 import { InlineMarkdown } from "./Markdown.tsx";
 import { TAB_ICONS, bustIcon, skillIcon, standingSprite } from "../art/assets.ts";
 import { Popover } from "@base-ui/react/popover";
@@ -118,13 +119,24 @@ export function PrivateChannels({
     onOpen(made.id);
   }, [pendingPick, view.privateChannels, view.you.id, onOpen]);
 
+  // When each channel was last posted in: its newest message in the view (the view holds each channel's latest page).
+  const last = lastActivity(view.chat);
+  const when = (activity: Activity | undefined) => {
+    if (activity === undefined) return undefined;
+    const { day, cycleOfDay } = dayOf({ cycle: activity.cycle, config: view.config });
+    return t("itrackie.cycleDivider", { day, cycle: cycleOfDay });
+  };
+
   const row = (c: ViewChannel) => (
     <ThreadRow
       key={c.id}
       icon={c.tapped ? skillIcon("radio_piracy") : TAB_ICONS.private}
       iconAlt={c.tapped ? t("actions.radioPiracy") : ""}
+      iconButton
+      stacked
+      when={when(last.get(c.id))}
       name={<InlineMarkdown text={channelLabel(t, c)} />}
-      detail={t("channels.memberCount", { count: c.members.length })}
+      detail={t("itrackie.threads.messages", { count: view.chatCounts[c.id] ?? 0 })}
       unread={<UnreadChip channel={c.id} total={view.chatCounts[c.id] ?? 0} unheard={view.chatUnheard?.[c.id]} mentions={view.you.mentions[c.id]} />}
       onOpen={() => onOpen(c.id)}
     />
