@@ -1487,7 +1487,11 @@
     },
     "only": "Solo este jugador",
     "searching": "Buscando el siguiente paso…",
-    "pipsOwn": "Pasos de este jugador en este ciclo"
+    "pipsOwn": "Pasos de este jugador en este ciclo",
+    "channel": "Seguir un canal",
+    "noChannel": "Ningún canal seguido",
+    "followingChannel": "Siguiendo: {{name}}",
+    "pipsChannel": "Mensajes de este canal en este ciclo"
   },
   "superCalc": {
     "computed": "Las coordenadas del Edén están calculadas. El Comandante puede fijar el rumbo desde la terminal de mando."

@@ -8024,3 +8024,9 @@ Follow-up to the lobby bundle commit `f933a3a5`. Measured the entry's static clo
 
 - **Worked:** mapping imports to closures with a small script instead of guessing from the handoff. It found the moderation → chat chain the handoff had missed, and showed why inlining `REBEL_BASES` alone changed nothing (the other two chains still pulled in the same modules).
 - **AI choice, not asked:** the three module names.
+
+## 2026-12-11: Replay follow a channel (#655)
+
+- **What:** a channel picker in the replay transport (desktop beside the seat switcher, an icon in the phone strip) with `channel=<id>` in the URL. Following a channel makes Next, Previous, play, the step keys and the pips use only the steps that add a message to it, searching ahead across unloaded cycles like #653, and opens the channel in the iTrackie at each step. In all-seeing every step that adds to it counts; in a seat's own view only those whose message that seat could read and hear (`seenOf` in `web/src/replay/transport.ts`, over #651's `seatSawChannelStep`, cached per chunk, seat and channel, and kept for dropped chunks like activity). The picker lists the channels the perspective reads at the step.
+- **Owner decisions:** room channels can't be followed (the iTrackie shows only the camera's room; a room's talk is left to #654), and one filter at a time (picking a channel turns "Only this player" off and the other way round). The moderator raw-text invariant waits on #157, which isn't built.
+- **What needed correction:** a new `channel` variable clashed with a local of the same name inside #653's `openChannel` memo (TDZ error caught by typecheck), and `Array.findLast` isn't in the web lib target. `useChannelLabel` returned "" for an unnamed private channel; it now uses the day/cycle default name, which also fixes that channel's screen-reader announcements.

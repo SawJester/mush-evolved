@@ -1463,7 +1463,11 @@
     },
     "only": "Only this player",
     "searching": "Looking for the next step…",
-    "pipsOwn": "This player's steps this cycle"
+    "pipsOwn": "This player's steps this cycle",
+    "channel": "Follow a channel",
+    "noChannel": "No channel followed",
+    "followingChannel": "Following {{name}}",
+    "pipsChannel": "This channel's messages this cycle"
   },
   "superCalc": {
     "computed": "Eden's coordinates are computed. The Commander can set course from the Command terminal."

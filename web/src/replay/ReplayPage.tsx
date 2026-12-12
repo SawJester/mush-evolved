@@ -10,10 +10,13 @@
 //   same in either mode (a seat always saw its own actions). A stop in a cycle not loaded yet is searched for: the
 //   page keeps fetching cycles (`lookAhead`) while the position stays put, then jumps. A step where that seat posted
 //   opens the channel in the iTrackie.
+// - Following a channel (#655): the same, through only the steps that add a message to it; in a seat's own view only
+//   those whose message that seat could read and hear (`seenOf`). The channel is opened in the iTrackie at each step.
+//   One filter at a time: picking a channel turns "only this player" off, and the other way round.
 // - The HUD's replay additions (#371, `replayHud`): all-seeing's hidden side when following in that mode, and on every
 //   log line and message a button that jumps to the step that wrote it (loading older cycles first when needed).
 
-import type { PlayerId, ReplayIndex, ReportTargetBy } from "@mush2/shared";
+import type { ChannelId, PlayerId, PlayerView, ReplayIndex, ReportTargetBy } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -21,17 +24,21 @@ import { api, useMe } from "../account/api.ts";
 import { GameView } from "../GameView.tsx";
 import { ReportProvider } from "../hud/ReportDialog.tsx";
 import type { ReplayHud } from "../hud/replayHud.tsx";
+import { useChannelLabel } from "../hud/useAnnouncements.ts";
 import { useMobile } from "../useMobile.ts";
 import { ReplayNotice } from "./ReplayNotice.tsx";
 import { chunkOf, lastSeq, type Step, stepAt } from "./replayState.ts";
-import { type Pip, type ReplayClock, Transport, type TransportProps } from "./Transport.tsx";
+import { type ChannelOption, type Pip, type ReplayClock, Transport, type TransportProps } from "./Transport.tsx";
 import {
   activityOf,
   type ChunkActivity,
+  type ChunkSeen,
   cycleStart,
   type FilteredStop,
   filteredSteps,
+  followableChannel,
   keepActivity,
+  keepSeen,
   lineSeq,
   marksOf,
   nextCycle,
@@ -44,12 +51,17 @@ import {
   prevFiltered,
   prevStop,
   replayParams,
+  seenOf,
   type Speed,
+  type StopFilter,
   type TransportKey,
   transportKey,
 } from "./transport.ts";
 import { useReplay } from "./useReplay.ts";
 import "./replay.css";
+
+/** Names for the channel picker before any view is shown. */
+const NO_NAMES: Pick<PlayerView, "threads" | "privateChannels" | "sharedPlanets"> = { threads: [], privateChannels: [], sharedPlanets: [] };
 
 /** Whether moving from `from` to `to` should snap walkers instead of animating: anything but one step forward. */
 function snaps(from: { seq: number; seat: PlayerId | null } | null, to: Step | null, seat: PlayerId | null): boolean {
@@ -71,15 +83,25 @@ export default function ReplayPage() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [skip, setSkip] = useState(true);
-  const [only, setOnly] = useState(initial.only);
+  const [only, setOnlyState] = useState(initial.only);
+  const [channel, setChannelState] = useState<ChannelId | null>(initial.channel);
+  // One filter at a time (owner, 2026-12-11).
+  const setOnly = useCallback((on: boolean) => {
+    setOnlyState(on);
+    if (on) setChannelState(null);
+  }, []);
+  const setChannel = useCallback((c: ChannelId | null) => {
+    setChannelState(c);
+    if (c !== null) setOnlyState(false);
+  }, []);
   // A filtered search under way: which way, until a stop is found (or the user moves elsewhere).
   const [searching, setSearching] = useState<1 | -1 | null>(null);
 
   // The moment on screen, in the URL; `replace`, so Back leaves the page instead of undoing steps.
   useEffect(() => {
     if (status !== "ready" || followed === null) return;
-    setSearch(replayParams({ input: position, seat: followed, allSeeing, only }), { replace: true });
-  }, [status, position, followed, allSeeing, only, setSearch]);
+    setSearch(replayParams({ input: position, seat: followed, allSeeing, only, channel }), { replace: true });
+  }, [status, position, followed, allSeeing, only, channel, setSearch]);
 
   // Walks: decided once per frame shown (the derived-state pattern), so other renders don't snap a walk under way.
   const [walk, setWalk] = useState<{ step: Step | null; seat: PlayerId | null; snap: boolean }>({ step: null, seat: null, snap: true });
@@ -128,29 +150,42 @@ export default function ReplayPage() {
     keptActivity.current = { index, activity: keepActivity(kept, activityOf(replay.chunks, index)) };
     return keptActivity.current.activity;
   }, [index, replay.chunks]);
-  // "Only this player": the followed seat, or null with the filter off.
-  const filterSeat = only ? followed : null;
+  // Following a channel in a seat's own view: the steps that seat could read its message in, kept like activity (for
+  // this seat and channel only).
+  const seenKey = channel !== null && !allSeeing && followed !== null ? `${followed}|${channel}` : null;
+  const keptSeen = useRef<{ index: ReplayIndex | null; key: string | null; seen: ChunkSeen }>({ index: null, key: null, seen: {} });
+  const seen = useMemo(() => {
+    if (!index || seenKey === null || channel === null || followed === null) return null;
+    const kept = keptSeen.current.index === index && keptSeen.current.key === seenKey ? keptSeen.current.seen : {};
+    keptSeen.current = { index, key: seenKey, seen: keepSeen(kept, seenOf(replay.chunks, index, followed, channel)) };
+    return keptSeen.current.seen;
+  }, [index, replay.chunks, seenKey, channel, followed]);
+  // The step filter: "only this player" (the followed seat), a channel, or none.
+  const filter = useMemo((): StopFilter | null => {
+    if (only) return followed === null ? null : { seat: followed };
+    if (channel === null) return null;
+    return seen ? { channel, seen } : { channel };
+  }, [only, followed, channel, seen]);
   const targets = useMemo((): TransportProps["targets"] => {
     if (!index) return { stepBack: null, stepForward: null, eventBack: null, eventForward: null, cycleBack: null, cycleForward: null };
     const mode = skip ? "skip" : "raw";
     // Nothing before `start` (the empty ship waiting for its crew): a stop before it goes to it, or nowhere from it.
     const back = <T extends FilteredStop>(to: T): T | number | null => (to === null || typeof to !== "number" || to >= start ? to : position > start ? start : null);
-    const seat = filterSeat;
     return {
-      stepBack: back(seat !== null ? prevFiltered(index, activity, position, { seat }) : prevStop(index, marks, position, mode)),
-      stepForward: seat !== null ? nextFiltered(index, activity, position, { seat }) : nextStop(index, marks, position, mode),
+      stepBack: back(filter !== null ? prevFiltered(index, activity, position, filter) : prevStop(index, marks, position, mode)),
+      stepForward: filter !== null ? nextFiltered(index, activity, position, filter) : nextStop(index, marks, position, mode),
       eventBack: back(prevStop(index, marks, position, "event")),
       eventForward: nextStop(index, marks, position, "event"),
       cycleBack: back(prevCycle(index, position)),
       cycleForward: nextCycle(index, position),
     };
-  }, [index, marks, activity, position, start, skip, filterSeat]);
+  }, [index, marks, activity, position, start, skip, filter]);
   const pips = useMemo((): Pip[] => {
     if (!index) return [];
     const n = chunkOf(index, position);
-    if (filterSeat !== null) return filteredSteps(activity, n, { seat: filterSeat }).map((s) => ({ step: s, kind: "own" }));
+    if (filter !== null) return filteredSteps(activity, n, filter).map((s) => ({ step: s, kind: "seat" in filter ? "own" : "chat" }));
     return [...(marks[n] ?? [])];
-  }, [index, position, marks, activity, filterSeat]);
+  }, [index, position, marks, activity, filter]);
 
   // A move the user asked for ends any search.
   const userSeek = useCallback(
@@ -180,9 +215,9 @@ export default function ReplayPage() {
     }
     lookAhead(searchTarget.load);
   }, [searching, searchTarget, seek, lookAhead]);
-  // Turning the filter off, or another seat, ends it too.
+  // Turning the filter off, another channel, another seat or mode, ends it too.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a trigger: the search was for the old filter.
-  useEffect(() => setSearching(null), [only, followed]);
+  useEffect(() => setSearching(null), [only, channel, followed, allSeeing]);
 
   const playPause = useCallback(() => {
     if (!index) return;
@@ -249,18 +284,41 @@ export default function ReplayPage() {
   // "Only this player": a step where that seat posted opens the channel, at its newest message (the step's). Keyed by
   // the step, so the iTrackie opens it once and browsing other channels meanwhile isn't undone.
   const chatCounts = shown?.view.chatCounts;
+  const shownChat = shown?.view.chat;
+  const readChannels = shown?.view.readChannels;
   const openChannel = useMemo(() => {
+    // Following a channel: open it at every step, at its newest message (the step's, on one of its stops), if this
+    // perspective reads it.
+    if (channel !== null) {
+      if (!step || stale || !shownChat || !readChannels?.includes(channel)) return null;
+      let seq = Math.max(0, (chatCounts?.[channel] ?? 0) - 1);
+      for (let i = shownChat.length - 1; i >= 0; i--) {
+        if (shownChat[i]!.channel !== channel) continue;
+        seq = shownChat[i]!.seq;
+        break;
+      }
+      return { channel, seq, key: `channel:${channel}:${step.seq}` };
+    }
     if (!only || !index || !step || stale || followed === null || !chatCounts) return null;
     const info = index.chunks[step.chunk];
     const own = info && activity[step.chunk]?.[step.seq - info.firstInput];
     if (!own || own.step !== step.seq || !own.seats.includes(followed)) return null;
-    const channel = own.channels.find((c) => (chatCounts[c] ?? 0) > 0);
-    return channel ? { channel, seq: chatCounts[channel]! - 1, key: `${followed}:${step.seq}` } : null;
-  }, [only, index, step, stale, followed, chatCounts, activity]);
+    const posted = own.channels.find((c) => (chatCounts[c] ?? 0) > 0);
+    return posted ? { channel: posted, seq: chatCounts[posted]! - 1, key: `${followed}:${step.seq}` } : null;
+  }, [channel, shownChat, readChannels, only, index, step, stale, followed, chatCounts, activity]);
   const replayHud = useMemo<ReplayHud | undefined>(
     () => (shown ? { reveal: shown.reveal, channels: shown.view.privateChannels, jump, openChannel } : undefined),
     [shown, jump, openChannel],
   );
+
+  // The channel picker: the channels this perspective reads at the step (the seat's own, or every one in all-seeing),
+  // rooms' left out, and the followed one even where it can't be read here (before it was made, say).
+  const channelLabel = useChannelLabel(shown?.view ?? NO_NAMES);
+  const channelOptions = useMemo((): ChannelOption[] => {
+    const ids = (readChannels ?? []).filter(followableChannel);
+    if (channel !== null && !ids.includes(channel)) ids.push(channel);
+    return ids.map((c) => ({ id: c, name: channelLabel(c) }));
+  }, [readChannels, channel, channelLabel]);
 
   const onPerspective = useCallback((s: PlayerId, all: boolean) => {
     setSeat(s);
@@ -301,6 +359,9 @@ export default function ReplayPage() {
       pips={pips}
       only={only}
       onOnly={setOnly}
+      channel={channel}
+      channels={channelOptions}
+      onChannel={setChannel}
       searching={searching !== null}
       allSeeing={allSeeing}
       onPerspective={onPerspective}

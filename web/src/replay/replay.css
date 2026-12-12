@@ -317,3 +317,16 @@
   font-size: 0.85rem;
   white-space: nowrap;
 }
+
+/* Following a channel (#655): the picker's trigger stays narrow; on a phone, an icon outlined while one is followed. */
+.replay-channel {
+  min-width: 0;
+  max-width: 14rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.replay-transport[data-mobile] .replay-channel[data-following] {
+  outline: 2px solid var(--highlight);
+  outline-offset: -2px;
+}

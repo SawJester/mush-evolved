@@ -1487,7 +1487,11 @@
     },
     "only": "Seulement ce joueur",
     "searching": "Recherche de l'étape suivante…",
-    "pipsOwn": "Étapes de ce joueur pendant ce cycle"
+    "pipsOwn": "Étapes de ce joueur pendant ce cycle",
+    "channel": "Suivre un canal",
+    "noChannel": "Aucun canal suivi",
+    "followingChannel": "Suivi : {{name}}",
+    "pipsChannel": "Messages de ce canal pendant ce cycle"
   },
   "superCalc": {
     "computed": "Les coordonnées d'Éden sont calculées. Le Commandant peut mettre le cap depuis le terminal de Commandement."
