@@ -28,10 +28,60 @@ Each request the Worker runs gets an automatic entry. Checked on staging: Cloudf
 
 ### Issues view: on, as a backstop (owner, 2026-11-14)
 
-`"issues": { "enabled": true }` on all three deployments (Worker > Observability > Issues). Tried on test: it groups **uncaught exceptions only** (five throws became one issue with five events, message and stack), not our `logError` lines. So it catches crashes `log.ts` never sees, such as a bug in the request handler or the cron, and shows how often each happens and since which version. It is not the error tracker: almost every known failure is caught and logged as a line, so alerts (#432) search our `level: "error"` and `"warn"` lines in Workers Logs.
+`"issues": { "enabled": true }` on all three deployments (Worker > Observability > Issues). Tried on test: it groups **uncaught exceptions only** (five throws became one issue with five events, message and stack), not our `logError` lines. So it catches crashes `log.ts` never sees, such as a bug in the request handler or the cron, and shows how often each happens and since which version. It is not the error tracker: almost every known failure is caught and logged as a line, so alerts (#432, below) count our `level: "error"` lines, forwarded by the Tail Worker, plus uncaught exception names.
 
 - An uncaught error's message and stack are stored unfiltered. Workers Logs stores the same text anyway, so Issues adds no new exposure, but no thrown message should quote game state.
 - Not tried: whether a throw inside a Durable Object, or one PartyServer catches, appears there.
+
+## Alerts (#432)
+
+Discord is told when the error rate jumps, through Grafana Cloud (EU region, free tier). Decided by the owner 2026-11-26 and 2026-12-08.
+
+- **Spike:** 10 or more `error` lines (ours and uncaught exceptions) in 5 minutes, per environment. **Quiet period:** 1 hour, so one incident sends one alert. `warn` lines are forwarded for context but don't count.
+- **Environments:** production and staging alert. Test forwards (`env="test"`) but the rules leave it out.
+- **Heartbeat:** every run of the daily cron sends one; no heartbeat for over 25 hours alerts, so a broken Tail Worker isn't mistaken for "no errors".
+
+### The Tail Worker
+
+`server/src/tail.ts`, one Worker per deployment (`server/tail/wrangler.jsonc`: `mush2-tail-production`, `-staging`, `-test`). Cloudflare hands it each finished invocation of the game Worker (`tail_consumers` in `server/wrangler.jsonc`), Durable Objects included (checked on staging 2026-12-08: Matchmaker and GameRoom fetch, GameRoom RPC and alarm). It runs after the invocation, off the request path, and sends one POST to Loki's push endpoint only when something is left, labelled `{ service="mush2", env, level }`.
+
+What it forwards, and nothing else:
+
+| What | `level` label | Line |
+| --- | --- | --- |
+| Our `log.ts` lines at `error` and `warn` | `error`, `warn` | `event` (must be in `LOG_EVENTS`) and the `LogFields` keys of the right type, every string cut to 200 characters |
+| Uncaught exceptions | `error` | `event: "uncaught_exception"`, the exception's **name** and the entrypoint (`GameRoom`, `default`, …) |
+| Logs Cloudflare cut (`truncated`) | `warn` | `event: "logs_truncated"` and the entrypoint |
+| Each cron run | `info` | `event: "heartbeat"` and Cloudflare's outcome (`ok`, `exception`) |
+
+**Never forwarded:** IPs, URLs, headers, account IDs, any other console output, an exception's message or stack. `tests/tail.test.ts` covers this. Nothing personal leaves Cloudflare; invocation logs stay on in Cloudflare as before. The privacy notice (Public beta readiness) must say that operational logs, with no personal data, are processed by Grafana Labs (EU).
+
+A refused push throws, which shows in the Tail Worker's own Issues view; the missing heartbeat then raises the alert. Without `GRAFANA_USER` and `GRAFANA_TOKEN` it forwards nothing (`config.md`).
+
+**Socket messages may arrive late.** GameRoom doesn't use hibernation, so each socket is one long `fetch` invocation, and a Tail Worker only gets it when it ends. A line logged while handling a socket message (`message_failed`, or `act_prepare_failed` from a player's input) probably reaches Grafana only when that socket closes, and a long socket can go over the per-invocation log limit (`logs_truncated`). Lines from alarms, RPCs, HTTP requests and the cron arrive within seconds. Not yet tested with a real line; if confirmed, either accept and keep this note or move GameRoom to hibernation (its own issue: it touches the `act()` invariants and in-memory model keys).
+
+### Deploying
+
+- The `deploy:*` scripts deploy the Tail Worker before the game Worker, which names it.
+- **`tail_consumers` sticks:** removing it from `server/wrangler.jsonc` doesn't detach the Tail Worker (wrangler leaves the field out and Cloudflare keeps the old value). To detach, deploy with `"tail_consumers": []` or remove it in the dashboard.
+- Secrets, once per Tail Worker: `npx wrangler secret put GRAFANA_USER --name mush2-tail-<env>` and the same for `GRAFANA_TOKEN`.
+
+### Trying it: `POST /admin/test-errors`
+
+With the deployment's `ADMIN_TOKEN` (`npm run retire-ships -- --init` sets it):
+
+```bash
+curl -X POST https://<worker>/admin/test-errors -H "Authorization: Bearer $(cat ~/.config/mush2/admin-token-staging)" \
+  -H "Content-Type: application/json" -d '{"count": 10}'
+```
+
+It logs `count` (1 to 20) `test_error` lines at `error` level; `"throw": true` then throws an uncaught exception (its name, `Error`, is what reaches Grafana). It touches no game, room or account.
+
+### Grafana (set up by hand)
+
+- **Spike rule:** `sum by (env) (count_over_time({service="mush2", env=~"production|staging", level="error"}[5m])) >= 10`.
+- **Heartbeat rule**, one per alerting environment: `absent_over_time({service="mush2", env="production", level="info"}[25h])`.
+- **Contact point:** Discord, one channel; repeat interval 1 hour. The message template carries the environment, the count and the event names (`sum by (env, event) (count_over_time({service="mush2", level="error"} | json [5m]))`).
 
 ## Running ships (#431)
 

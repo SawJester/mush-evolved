@@ -4,56 +4,62 @@
  * names, account IDs or tokens can't be passed by mistake: a new key is a deliberate change here, checked for leaks.
  */
 
-export type LogEvent =
+/** Every event name. The Tail Worker (`tail.ts`, #432) forwards only lines whose event is listed here. */
+export const LOG_EVENTS = [
   // Matchmaker
-  | "vote_read_failed"
-  | "boarding_failed"
-  | "resume_failed"
-  | "single_player_launch_failed"
-  | "voting_failed"
-  | "vote_close_failed"
-  | "vote_count_failed"
+  "vote_read_failed",
+  "boarding_failed",
+  "resume_failed",
+  "single_player_launch_failed",
+  "voting_failed",
+  "vote_close_failed",
+  "vote_count_failed",
   // GameRoom
-  | "UNAVAILABLE"
-  | "setup_invalid"
-  | "leave_ship_failed"
-  | "kick_failed"
-  | "rename_seat_failed"
-  | "standing_check_failed"
-  | "matchmaker_refresh_failed"
-  | "message_failed"
-  | "after_save_failed"
-  | "act_prepare_failed"
-  | "persist_failed"
-  | "view_failed"
-  | "free_accounts_failed"
-  | "list_finished_failed"
-  | "post_game_save_failed"
-  | "post_game_save_stuck"
-  | "post_game_blocks_reclaim"
-  | "record_ship_failed"
-  | "replay_copy_failed"
-  | "reclaim_failed"
-  | "clock_failed"
-  | "alarm_stuck"
-  | "chat_router_failed"
-  | "chat_page_missing"
-  | "bot_channel_failed"
-  | "bot_private_unreachable"
-  | "bot_chat_refused"
-  | "bot_social_refused"
-  | "bot_action_illegal"
-  | "bot_failed"
-  | "bot_memory_dropped"
+  "UNAVAILABLE",
+  "setup_invalid",
+  "leave_ship_failed",
+  "kick_failed",
+  "rename_seat_failed",
+  "standing_check_failed",
+  "matchmaker_refresh_failed",
+  "message_failed",
+  "after_save_failed",
+  "act_prepare_failed",
+  "persist_failed",
+  "view_failed",
+  "free_accounts_failed",
+  "list_finished_failed",
+  "post_game_save_failed",
+  "post_game_save_stuck",
+  "post_game_blocks_reclaim",
+  "record_ship_failed",
+  "replay_copy_failed",
+  "reclaim_failed",
+  "clock_failed",
+  "alarm_stuck",
+  "chat_router_failed",
+  "chat_page_missing",
+  "bot_channel_failed",
+  "bot_private_unreachable",
+  "bot_chat_refused",
+  "bot_social_refused",
+  "bot_action_illegal",
+  "bot_failed",
+  "bot_memory_dropped",
   // Other modules
-  | "live_sanction_failed"
-  | "drop_vote_failed"
-  | "site_ban_check_failed"
-  | "model_call_failed"
-  | "seat_revoke_failed"
-  | "sweep_ask_failed"
-  | "retire_failed"
-  | "double_mush_odds_failed";
+  "live_sanction_failed",
+  "drop_vote_failed",
+  "site_ban_check_failed",
+  "model_call_failed",
+  "seat_revoke_failed",
+  "sweep_ask_failed",
+  "retire_failed",
+  "double_mush_odds_failed",
+  // Operator test (adminRoutes.ts: POST /admin/test-errors, #432)
+  "test_error",
+] as const;
+
+export type LogEvent = (typeof LOG_EVENTS)[number];
 
 /** The keys a line may carry. Never add one that could hold game state, chat, a name, an account ID or a secret. */
 export type LogFields = {
@@ -78,7 +84,25 @@ export type LogFields = {
   message?: string;
 };
 
-type Level = "warn" | "error";
+const TEXT = "string";
+const NUMBER = "number";
+/** Each `LogFields` key's type, for the Tail Worker's re-check (#432). A key missing here fails to compile. */
+export const LOG_FIELD_TYPES = {
+  roomId: TEXT,
+  language: TEXT,
+  seat: TEXT,
+  status: NUMBER,
+  attempt: NUMBER,
+  page: NUMBER,
+  stateVersion: NUMBER,
+  storedVersion: NUMBER,
+  code: TEXT,
+  kind: TEXT,
+  errorName: TEXT,
+  message: TEXT,
+} as const satisfies { [K in keyof Required<LogFields>]: Required<LogFields>[K] extends string ? "string" : "number" };
+
+export type Level = "warn" | "error";
 
 /** A rule error is a snake_case code; anything else is replaced, so free text can't reach the log through `code`. */
 const CODE = /^[a-z][a-z0-9_]*$/;

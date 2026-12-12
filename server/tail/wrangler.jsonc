@@ -1,0 +1,36 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // The Tail Worker (#432, server/src/tail.ts, docs/ops/observability.md): forwards the game Worker's error and warn
+  // lines, uncaught exception names and the cron heartbeat to Grafana Loki. The top level is production; each
+  // deployment's game Worker names its own in `tail_consumers` (server/wrangler.jsonc), so deploy this one first.
+  // Secrets per Worker: GRAFANA_USER (the Loki user ID) and GRAFANA_TOKEN (a logs:write token).
+  "name": "mush2-tail-production",
+  "main": "../src/tail.ts",
+  "compatibility_date": "2026-09-01",
+  "vars": {
+    "DEPLOYMENT": "production",
+    "LOKI_URL": "https://logs-prod-051-prod-eu-west-8.aws-eu-west-3-0.grafana.net/loki/api/v1/push"
+  },
+  // Its own failures (a refused push) show in its Issues view. No invocation entries: it runs once per game Worker
+  // invocation, and those entries would only repeat that count.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false }, "issues": { "enabled": true } },
+  "env": {
+    "staging": {
+      "name": "mush2-tail-staging",
+      "vars": {
+        "DEPLOYMENT": "staging",
+        "LOKI_URL": "https://logs-prod-051-prod-eu-west-8.aws-eu-west-3-0.grafana.net/loki/api/v1/push"
+      },
+      "observability": { "enabled": true, "logs": { "invocation_logs": false }, "issues": { "enabled": true } }
+    },
+    // Forwards with env="test"; the Grafana alert rules leave test out, so it never alerts.
+    "test": {
+      "name": "mush2-tail-test",
+      "vars": {
+        "DEPLOYMENT": "test",
+        "LOKI_URL": "https://logs-prod-051-prod-eu-west-8.aws-eu-west-3-0.grafana.net/loki/api/v1/push"
+      },
+      "observability": { "enabled": true, "logs": { "invocation_logs": false }, "issues": { "enabled": true } }
+    }
+  }
+}

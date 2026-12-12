@@ -11,6 +11,8 @@ Every variable the server reads. Secrets never go in the repo. Locally they live
 | `DEV_SERVER` | Dev flag | Passed by `npm run dev`; never a deployment | Spawning bots from the Superkube during pre-selection, looser rate limits, the dev model key. |
 | `ALLOW_CHEATS` | Var | `wrangler.jsonc`: test and local dev only | Cheats, End cycle, `/api/docs`, single player (the lobby hides it otherwise, via `/api/me`). |
 | `ADMIN_TOKEN` | Secret | Only where you want `/admin/` routes (set by `npm run retire-ships -- --env <env> --init`; `.dev.vars` for dev) | Bearer token for `POST /admin/retire-ships` and the operator's staff commands (`/admin/staff*`, `npm run staff`). Unset: no `/admin/` routes (404). |
+| `GRAFANA_USER`, `GRAFANA_TOKEN` | Secret | Each Tail Worker (`mush2-tail-<env>`, `server/tail/`), one token per deployment | Grafana Cloud Loki user ID and a `logs:write` token (`observability.md`, #432). Without both, the Tail Worker forwards nothing and the heartbeat alert fires. |
+| `DEPLOYMENT`, `LOKI_URL` | Var | `server/tail/wrangler.jsonc` | The `env` label and Loki's push endpoint. |
 | `CYCLE_SECONDS` | Var | Optional, dev | Overrides the cycle length (`server/src/cycleClock.ts`). |
 | `RULES_VERSION` | Var | `wrangler.jsonc`; deploy scripts set the commit hash | Stored in each game's replay record. |
 
