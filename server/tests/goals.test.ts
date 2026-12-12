@@ -54,6 +54,10 @@ import { seats } from "../src/testing/fakes.ts";
 // End cycle on, as on the dev server, so a bot with nothing to do ends its cycle instead of waiting for the clock.
 const config = { ...DEFAULT_CONFIG, manualCycles: true, startBrokenEquipment: [], startBrokenDoors: 0, hunters: { ...DEFAULT_CONFIG.hunters, openingWave: 0 } };
 const ICARUS_BAY = DEFAULT_CONFIG.expedition.room;
+/** No random incidents (fires, breakdowns), so a test's outcome doesn't depend on the seed's rolls. */
+const noIncidents = <C extends GameState["config"]>(cfg: C): C => ({ ...cfg, incidents: { ...cfg.incidents, rollPoints: Number.MAX_SAFE_INTEGER } });
+/** No hunter waves, so the only hunters are the ones a test places. */
+const noHunters = <C extends GameState["config"]>(cfg: C): C => ({ ...cfg, hunters: { ...cfg.hunters, waveChance: 0, openingWave: 0 } });
 /** The game with the first spacesuit on the ship moved into `id`'s hands. */
 function suited(game: GameState, id: string): GameState {
   const suit = game.items.find((i) => i.type === "space_suit")!;
@@ -775,10 +779,10 @@ describe("the coffee relay (owner, 2026-11-18)", () => {
   const coffeeGoals = [deliverCoffee, coffeeRun];
   /** The ship with no coffee lying about, Gioele's id, and another crewmate's, both with AP to spare. */
   function ship() {
-    const { game: start } = setup();
+    const { game: start } = setup(1, noIncidents(config));
     let game = start;
     const gioele = game.players.find((p) => p.character === COFFEE_DRINKER)!.id;
-    const crew = game.players.find((p) => p.character !== COFFEE_DRINKER && p.alive)!.id;
+    const crew = game.players.find((p) => p.character !== COFFEE_DRINKER && p.alive && p.role === "human")!.id;
     for (const id of [gioele, crew]) game = edit(game, id, (p) => ((p.ap = 6), (p.satiety = 0)));
     game.items = game.items.filter((i) => i.type !== "coffee");
     return { game, gioele, crew };
@@ -2087,7 +2091,7 @@ describe("travel holds & escape jumps (#421)", () => {
   };
 
   function commander(planets: Planet[] = []) {
-    const { game: start, id } = setup();
+    const { game: start, id } = setup(1, noHunters(noIncidents(config)));
     const game = edit(start, id, (p) => {
       p.ap = 8;
       p.mp = 12;
@@ -2703,8 +2707,8 @@ describe("item sharing (itemShare.ts) and walking to scrap", () => {
     expect(repairHull.options(viewFor(start, id), m)).toEqual([]);
     // End to end: told by a line in chat, the bot walks there and tries until the AP reserve.
     start.ship.hull = 40;
-    // No dirt roll, so the seeded repair rolls stay the ones this test was written against.
-    start.config = { ...start.config, hullRepair: { ...start.config.hullRepair, dirtyChance: 0 } };
+    // Every repair fails (and never dirties or injures), so the hull stays below 50 and it keeps trying to the reserve.
+    start.config = { ...start.config, hullRepair: { ...start.config.hullRepair, chance: 0, dirtyChance: 0, injuryChance: 0 } };
     const told = applyInput(start, { type: "chat", channel: "global", text: formatItemLine({ type: "metal_scraps", room: scrapRoom, present: true }), by: id });
     expect(told.ok).toBe(true);
     if (!told.ok) return;
@@ -2820,18 +2824,22 @@ describe("fires (fireShare.ts, extinguish goal, #429)", () => {
     }
     // Someone reported the fire; the extinguisher in CORRIDOR_A it sees itself.
     game.reports.push({ kind: "fire", room: fire, by: game.players.find((p) => p.id !== id)!.id });
-    // No dirt or injury rolls, so the seeded extinguish rolls stay the ones this test was written against.
-    game.config = { ...game.config, extinguish: { ...game.config.extinguish, dirtyChance: 0, injuryChance: 0 } };
+    // The first try fails and the second puts the fire out, whatever the seed: no fireman skill, odds of 0 until the
+    // first try has spent its AP (6 - 1 to walk - 1 to try), then 1. No dirt or injury rolls.
+    const odds = (g: GameState, chance: number): GameState => ({ ...g, config: { ...g.config, extinguish: { ...g.config.extinguish, chance, dirtyChance: 0, injuryChance: 0 } } });
+    const unskilled = edit(game, id, (p) => (p.skills = p.skills.filter((s) => s !== "fireman")));
     const bot = new GoalBot(3, 2, [extinguish]);
-    const { game: end, taken } = await play(game, id, bot, 40);
+    const first = await play(odds(unskilled, 0), id, bot, 40, (g) => g.players.find((p) => p.id === id)!.ap <= 4);
+    // The rest of the cycle: only the first round is pinned down (later cycles end with the ship out of oxygen).
+    const rest = await untilReady(odds(first.game, 1), id, bot);
+    const end = rest.game;
+    const taken = [...first.taken, ...rest.taken];
     expect(taken.some((a) => a.type === "take")).toBe(true);
     expect(taken.some((a) => a.type === "extinguish")).toBe(true);
     // Back in a corridor and dropped once the fire is out.
     expect(taken.slice(0, 6).map((a) => a.type)).toEqual(["take", "move", "extinguish", "extinguish", "move", "drop"]);
     expect(taken[4]).toEqual({ type: "move", to: "CORRIDOR_A" });
-    // Later cycles bring new random fires, so only the first round is pinned down. Hunters may still destroy the
-    // ship in 40 turns (the seed decides), which isn't the bot's doing.
-    if (!end.chat.some((m) => m.channel === "announcements" && m.system?.key === "shipDestroyed")) expect(end.players.find((p) => p.id === id)!.alive).toBe(true);
+    expect(end.players.find((p) => p.id === id)!.alive).toBe(true);
   });
 
   it("searches only above the AP reserve", () => {
@@ -3172,6 +3180,9 @@ describe("expeditionPrep: priority claiming, gear rules, drop iTrackie, and ICAR
       p.ap = 10;
       p.mp = 12;
     });
+    // The drill is where the chat line below says, wherever the seed put it.
+    game.items = game.items.filter((i) => i.type !== "drill");
+    game.items.push({ id: "test-drill", type: "drill", at: { kind: "room", id: "STORAGE_FRONT" } });
     const bot = new GoalBot(1, 2, [expeditionPrep]);
     // Teach botA that drill is in STORAGE_FRONT via itemShare global chat.
     const shared = applyInput(game, { type: "chat", channel: "global", text: "Item: drill in STORAGE_FRONT", by: botA });
