@@ -143,7 +143,9 @@
   opacity: 1;
 }
 /* The active tab's name, since the tabs themselves are icons. */
-/* The panel's title, and on an open thread the back button at its right; a title too long for the row ends in "…". */
+/* The panel's title, and on an open thread the back button at its right. The title is about as tall as the row's
+   regular (32px) icon buttons, in the display font, centred on the row; one too long for the row at that size drops
+   to one smaller size (data-long, set by useTitleFit) and wraps onto a second row, and past two rows ends in "…". */
 .itrackie-title-row {
   flex: none;
   display: flex;
@@ -155,10 +157,20 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 0.9rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.375rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.itrackie-title[data-long] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .itrackie-tabs-root {
   position: relative;

@@ -27,6 +27,7 @@ import { RoomLog } from "./RoomLog.tsx";
 import { hasUnreadDanger, unreadByChip, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
 import { useRoomLogMode } from "../roomLogMode.ts";
 import { TabMenu } from "./TabMenu.tsx";
+import { useTitleFit } from "./useTitleFit.ts";
 import { ChannelMenu, PrivateChannels, channelLabel, planFor, type ChannelHandlers, type ChannelPane } from "./PrivateChannels.tsx";
 import { Thread, type ThreadLinks } from "./Thread.tsx";
 import { NewThreadButton, Threads, threadNameFrom } from "./Threads.tsx";
@@ -318,6 +319,18 @@ export function ITrackie({
       ? () => chatExport.request(exportChannel, exportName)
       : undefined;
 
+  // The title row's title: an open thread or private channel is titled by its own name (it may hold emotes), anything
+  // else by its tab. Drawn as large as the row's icon buttons, smaller if that doesn't fit (useTitleFit).
+  const titleRich = activeTab === "threads" ? !!shownThread : activeTab === "private" && !!shownChannel;
+  const titleText =
+    activeTab === "threads" && shownThread ? shownThread.name
+    : activeTab === "threads" && shownPlanet ? shownPlanet.name
+    : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`)
+    : activeTab === "private" && shownChannel ? (channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel))
+    : activeTab === "room" ? `${t(TAB_TITLES.room)} – ${names.room(here)}`
+    : t(TAB_TITLES[activeTab]);
+  const titleRef = useTitleFit<HTMLHeadingElement>(titleText);
+
   return (
     <MentionsProvider view={view}>
     <ChatDraftsContext.Provider value={drafts}>
@@ -349,9 +362,8 @@ export function ITrackie({
           {/* An open thread or private channel is titled by its own name (the tab already says which), with the way back to
               the list beside it; an open channel's Invite and Leave follow. The Threads list has its + before the title. */}
           <div className="itrackie-title-row">
-            <h2 className="itrackie-title">
-              {activeTab === "threads" && shownThread ? <RichText text={shownThread.name} /> : activeTab === "threads" && shownPlanet ? shownPlanet.name : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : activeTab === "private" && shownChannel ? <RichText text={channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)} /> : t(TAB_TITLES[activeTab])}
-              {activeTab === "room" && ` – ${names.room(here)}`}
+            <h2 className="itrackie-title" ref={titleRef}>
+              {titleRich ? <RichText text={titleText} /> : titleText}
             </h2>
             {activeTab === "threads" && (shownThread || shownPlanet || feature) && (
               <Hint label={t("itrackie.threads.back")}>
