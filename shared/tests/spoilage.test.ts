@@ -3,7 +3,9 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { ALIEN_FRUIT_ITEMS } from "../src/itemIds.ts";
 import { createGame, viewFor } from "../src/rules.ts";
-import { nextSpoilStage, spoilFood } from "../src/spoilage.ts";
+import { FOOD_DESTRUCTIONS, type FoodDestruction } from "../src/bios.ts";
+import { INTRUDER, spawnHostile } from "../src/hostiles.ts";
+import { neronDestroyFood, nextSpoilStage, spoilFood } from "../src/spoilage.ts";
 import type { GameState, PlayerId, SpoilStage } from "../src/types.ts";
 import { makeSeats, mustApply, nextCycle, nextDay, noCharacterModifiers, player, testConfig } from "./support.ts";
 
@@ -106,5 +108,80 @@ describe("spoilage", () => {
     for (const id of ["p0", "p1"]) expect(JSON.stringify({ ...viewFor(s, id), actions: [] })).not.toContain('"spoil"');
     player(s, "p2").alive = false;
     expect(JSON.stringify({ ...viewFor(s, "p2"), actions: [] })).not.toContain('"spoil"');
+  });
+
+  // #461 (owner, 2026-12-11): NERON's Foodstuff destruction BIOS setting.
+  describe("NERON's foodstuff destruction", () => {
+    const STAGES: (SpoilStage | undefined)[] = [undefined, "unstable", "hazardous", "decomposing"];
+    const DESTROYS: Record<FoodDestruction, SpoilStage[]> = {
+      never: [],
+      decomposing: ["decomposing"],
+      hazardous: ["hazardous", "decomposing"],
+      unstable: ["unstable", "hazardous", "decomposing"],
+    };
+
+    it("starts on never, and each level destroys exactly its stages", () => {
+      expect(ship().bios.food_destruction).toBe("never");
+      for (const level of FOOD_DESTRUCTIONS) {
+        const s = ship();
+        s.bios.food_destruction = level;
+        const ids = STAGES.map((stage) => give(s, "p1", "cooked_ration", stage));
+        neronDestroyFood(s);
+        const left = STAGES.filter((_, i) => s.items.some((item) => item.id === ids[i]));
+        expect(left).toEqual(STAGES.filter((stage) => stage === undefined || !DESTROYS[level].includes(stage)));
+      }
+    });
+
+    it("destroys food in the same day change that spoils it to a matching stage", () => {
+      let s = ship();
+      s.bios.food_destruction = "unstable";
+      const ration = give(s, "p1", "cooked_ration");
+      s = nextCycle(s);
+      expect(s.items.some((i) => i.id === ration)).toBe(true);
+      s = nextDay(s);
+      expect(s.items.some((i) => i.id === ration)).toBe(false);
+    });
+
+    it("destroys a hyperfrozen ration that kept a matching stage", () => {
+      const s = ship();
+      s.bios.food_destruction = "hazardous";
+      const frozen = give(s, "p1", "uncooked_ration", "hazardous");
+      const fresh = give(s, "p1", "uncooked_ration");
+      neronDestroyFood(s);
+      expect(s.items.map((i) => i.id)).not.toContain(frozen);
+      expect(s.items.map((i) => i.id)).toContain(fresh);
+    });
+
+    it("destroys it wherever it is, with a public line in its room naming only the item type", () => {
+      const s = ship();
+      s.bios.food_destruction = "decomposing";
+      const room = player(s, "p1").room;
+      const other = room === "REFECTORY" ? "NEXUS_ROOM" : "REFECTORY";
+      player(s, "p2").room = other;
+      const carried = give(s, "p1", "cooked_ration", "decomposing");
+      s.items[s.items.length - 1]!.spores = 2;
+      s.items.push({ id: "floor", type: "coffee", at: { kind: "room", id: other }, spoil: "decomposing" });
+      s.items.push({ id: "hidden", type: "fruit_banana", at: { kind: "room", id: other }, spoil: "decomposing", hiddenBy: "p2" });
+      const intruder = spawnHostile(s, INTRUDER, room);
+      s.items.push({ id: "held", type: "alien_steak", at: { kind: "hostile", id: intruder.id }, spoil: "decomposing" });
+      neronDestroyFood(s);
+      expect(s.items.filter((i) => ["floor", "hidden", "held", carried].includes(i.id))).toEqual([]);
+      const lines = s.log.filter((e) => e.key === "foodDestroyedByNeron");
+      expect(lines.map((e) => [e.room, e.params, e.visibleTo])).toEqual([
+        [room, { item: "cooked_ration" }, "all"],
+        [other, { item: "coffee" }, "all"],
+        [other, { item: "fruit_banana" }, "all"],
+        [room, { item: "alien_steak" }, "all"],
+      ]);
+      expect(viewFor(s, "p0").log.filter((e) => e.key === "foodDestroyedByNeron")).toHaveLength(2);
+    });
+
+    it("destroys nothing on never", () => {
+      let s = ship();
+      const ids = STAGES.map((stage) => give(s, "p1", "cooked_ration", stage));
+      s = nextDay(s);
+      for (const id of ids) expect(s.items.some((i) => i.id === id)).toBe(true);
+      expect(s.log.some((e) => e.key === "foodDestroyedByNeron")).toBe(false);
+    });
   });
 });

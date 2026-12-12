@@ -275,6 +275,13 @@ describe("normalizeGame", () => {
     expect(missing((raw) => (raw.ship.hull = undefined))).toThrow(new NormalizeError("ShipResources.hull missing"));
   });
 
+  it("loads a game from before foodstuff destruction with it set to never (#461)", () => {
+    const { game, overrides } = fresh();
+    const raw = stored(game);
+    delete raw.bios.food_destruction;
+    expect(normalizeGame(raw, overrides).bios.food_destruction).toBe("never");
+  });
+
   it("throws on an item type ITEM_TYPES doesn't know (a rename without an upgrade step)", () => {
     const { game, overrides } = fresh();
     const raw = stored(game);

@@ -7,12 +7,15 @@ import {
   canChangeBios,
   CPU_PRIORITIES,
   CREW_LOCKS,
+  FOOD_DESTRUCTIONS,
   isBiosOption,
   isCpuPriority,
   isCrewLock,
+  isFoodDestruction,
   type BiosOption,
   type CpuPriority,
   type CrewLock,
+  type FoodDestruction,
 } from "../bios.ts";
 import { hasSkill } from "../skills.ts";
 import { neronAnnounce } from "../chat.ts";
@@ -26,6 +29,7 @@ export type SetBiosActionData =
   | { type: "set_bios"; equipment: string; option: BiosOption; value: boolean }
   | { type: "set_bios"; equipment: string; option: "cpu_priority"; value: CpuPriority }
   | { type: "set_bios"; equipment: string; option: "crew_lock"; value: CrewLock }
+  | { type: "set_bios"; equipment: string; option: "food_destruction"; value: FoodDestruction }
   | { type: "set_bios"; equipment: string; option: "project"; project: ProjectId; value: boolean };
 
 const isProjectId = (value: unknown): value is ProjectId => PROJECT_IDS.some((id) => id === value);
@@ -34,7 +38,7 @@ const isProjectId = (value: unknown): value is ProjectId => PROJECT_IDS.some((id
  * Change one of NERON's BIOS settings at the BIOS terminal (owner, 2026-10-21, 2026-11-21): free, NERON Admin only
  * (bios.ts), Mush included. Private: only the actor gets a log line; the settings themselves show to anyone at the
  * terminal (`cpu_priority` is also visible ship-wide to living players). Changing `cpu_priority` is limited to once per
- * player per day (`AT_CAPACITY`), except for NERON's Only Friend (owner, 2026-12-08); `crew_lock` and the boolean switches have no daily limit. `option: "project"` switches a
+ * player per day (`AT_CAPACITY`), except for NERON's Only Friend (owner, 2026-12-08); `crew_lock`, `food_destruction` (#461) and the boolean switches have no daily limit. `option: "project"` switches a
  * finished ongoing project's effect off (`value: false`) or back on (#539); only `isToggleableProject` ones.
  */
 export class SetBiosAction extends Action<SetBiosActionData> {
@@ -48,8 +52,8 @@ export class SetBiosAction extends Action<SetBiosActionData> {
   constructor() {
     super("set_bios", {
       equipment: isString,
-      option: (v) => isBiosOption(v) || v === "cpu_priority" || v === "crew_lock" || v === "project",
-      value: (v) => isBoolean(v) || isCpuPriority(v) || isCrewLock(v),
+      option: (v) => isBiosOption(v) || v === "cpu_priority" || v === "crew_lock" || v === "food_destruction" || v === "project",
+      value: (v) => isBoolean(v) || isCpuPriority(v) || isCrewLock(v) || isFoodDestruction(v),
     });
   }
 
@@ -63,6 +67,9 @@ export class SetBiosAction extends Action<SetBiosActionData> {
     }
     if (raw.option === "crew_lock" && isCrewLock(raw.value)) {
       return { type: "set_bios", equipment: raw.equipment, option: "crew_lock", value: raw.value };
+    }
+    if (raw.option === "food_destruction" && isFoodDestruction(raw.value)) {
+      return { type: "set_bios", equipment: raw.equipment, option: "food_destruction", value: raw.value };
     }
     if (raw.option === "project" && isProjectId(raw.project) && isBoolean(raw.value)) {
       return { type: "set_bios", equipment: raw.equipment, option: "project", project: raw.project, value: raw.value };
@@ -79,6 +86,9 @@ export class SetBiosAction extends Action<SetBiosActionData> {
       ),
       ...CREW_LOCKS.filter((value) => value !== state.bios.crew_lock).map(
         (value): SetBiosActionData => ({ type: "set_bios", equipment: terminal.id, option: "crew_lock", value }),
+      ),
+      ...FOOD_DESTRUCTIONS.filter((value) => value !== state.bios.food_destruction).map(
+        (value): SetBiosActionData => ({ type: "set_bios", equipment: terminal.id, option: "food_destruction", value }),
       ),
       ...toggleableProjects(state).map(
         (project): SetBiosActionData => ({ type: "set_bios", equipment: terminal.id, option: "project", project, value: !projectActive(state, project) }),
@@ -125,6 +135,11 @@ export class SetBiosAction extends Action<SetBiosActionData> {
       logPrivate(state, player.id, CREW_LOCK_LOG_KEYS[target.value]);
       return;
     }
+    if (target.option === "food_destruction") {
+      state.bios.food_destruction = target.value;
+      logPrivate(state, player.id, FOOD_DESTRUCTION_LOG_KEYS[target.value]);
+      return;
+    }
     state.bios[target.option] = target.value;
     logPrivate(state, player.id, LOG_KEYS[target.option][target.value ? "on" : "off"]);
     // NERON reacts to its AI inhibitors in the announcements (NERON_TRANSITION, #555), without naming who did it.
@@ -151,4 +166,11 @@ const CREW_LOCK_LOG_KEYS: Record<CrewLock, string> = {
   piloting: "biosLockPiloting",
   projects: "biosLockProjects",
   research: "biosLockResearch",
+};
+
+const FOOD_DESTRUCTION_LOG_KEYS: Record<FoodDestruction, string> = {
+  never: "biosFoodNever",
+  decomposing: "biosFoodDecomposing",
+  hazardous: "biosFoodHazardous",
+  unstable: "biosFoodUnstable",
 };

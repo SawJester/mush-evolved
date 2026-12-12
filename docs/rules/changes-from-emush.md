@@ -375,6 +375,13 @@ New NERON project (not in eMush; efficiency 6, Engineer + Designer), inspired by
 - **Print blueprint:** on **even days**, anyone (including Mush) can spend **0 AP** once per day ship-wide to print a random blueprint from the start-of-ship weighted table (public room log naming the blueprint).
 - **Cooldown display:** shown disabled on odd days and after the day's print is used.
 
+#### 🟡 NERON's Foodstuff Destruction
+
+In eMush, the BIOS Foodstuff destruction setting starts on **Unstable** (NERON destroys unstable, hazardous and decomposing food at each day change), and food destroyed while carried gets a private line. In **Mush: Evolved**:
+
+- **Default:** the setting starts on **Never**; the NERON Admin can raise it at the BIOS terminal.
+- **Public line:** every destroyed item gets a **public line in its room**, carried or hidden ones included, naming only the item.
+
 #### 🟡 Switching Projects Off at the BIOS
 
 In eMush, only a few projects (such as Magnetic Net) have a BIOS switch. In **Mush: Evolved**:

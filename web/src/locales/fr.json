@@ -2610,6 +2610,10 @@
     "biosLockPiloting": "Vous avez verrouillé le pilotage pour les pilotes.",
     "biosLockProjects": "Vous avez verrouillé les projets NERON pour les concepteurs.",
     "biosLockResearch": "Vous avez verrouillé la recherche du laboratoire pour les biologistes et médecins.",
+    "biosFoodNever": "Vous avez réglé la destruction des denrées de NERON sur jamais.",
+    "biosFoodDecomposing": "Vous avez réglé la destruction des denrées de NERON sur les denrées en décomposition.",
+    "biosFoodHazardous": "Vous avez réglé la destruction des denrées de NERON sur les denrées avariées et en décomposition.",
+    "biosFoodUnstable": "Vous avez réglé la destruction des denrées de NERON sur les denrées instables, avariées et en décomposition.",
     "biosProjectOn": "Vous avez réactivé le projet « {{project}} ».",
     "biosProjectOff": "Vous avez désactivé le projet « {{project}} » : son effet est suspendu.",
     "fungalCooked": "Vous avez préparé un petit encas fongique : {{item}}. Niveau de contamination : {{level}}.",
@@ -2711,6 +2715,7 @@
     "shellExplodedCritical": "Le Cartouche Invertébré explose dans une gerbe de flammes... qui se propagent dans toute la pièce. Au feu ! Quelle boucherie !",
     "fireKilledPlant": "Le feu a tué le plant : {{item}}... snif !",
     "plantDied": "Le plant : {{item}} a succombé à sa maladie...",
+    "foodDestroyedByNeron": "Une denrée a été détruite par NERON en accord avec sa programmation : {{item}}.",
     "repaired": "Félicitations {{name}}. L'équipement « {{equipment}} » fonctionne à nouveau.",
     "repairFailed": "{{equipment}} ou pas {{equipment}}... Telle est la question... et les réparations échouent.",
     "hacked": "Vous rentrez dans le système ! Vous avez pris le contrôle de l'équipement « {{equipment}} ».",
@@ -3396,6 +3401,16 @@
         "piloting": "Pilotage",
         "projects": "Projets",
         "research": "Recherche"
+      }
+    },
+    "food_destruction": {
+      "name": "Destruction des Denrées",
+      "desc": "Règle la destruction programmée des denrées périmées qui s'enclenche à chaque changement de jour. Chaque niveau détruit aussi les stades plus avancés.",
+      "values": {
+        "never": "Jamais",
+        "unstable": "Instable",
+        "hazardous": "Avariée",
+        "decomposing": "Décomposition"
       }
     },
     "actopi": {

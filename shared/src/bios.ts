@@ -8,7 +8,7 @@ import { RESEARCH_COMPLETE } from "./research.ts";
 import { awayOnPlanet } from "./patrol.ts";
 import { hasSkill } from "./skills.ts";
 import { hasTitleAccess } from "./titles.ts";
-import type { Equipment, GameState, PlayerState } from "./types.ts";
+import type { Equipment, GameState, PlayerState, SpoilStage } from "./types.ts";
 
 export const BIOS_OPTIONS = ["actopi", "death_announcements", "plasma_shield", "ai_inhibitors"] as const;
 export type BiosOption = (typeof BIOS_OPTIONS)[number];
@@ -22,6 +22,19 @@ export const CREW_LOCKS = ["piloting", "projects", "research"] as const;
 export type CrewLock = (typeof CREW_LOCKS)[number];
 export const isCrewLock = (value: unknown): value is CrewLock => CREW_LOCKS.some((l) => l === value);
 
+/** Foodstuff destruction levels (#461, owner, 2026-12-11), eMush's four: each destroys its stage and every later one. */
+export const FOOD_DESTRUCTIONS = ["never", "decomposing", "hazardous", "unstable"] as const;
+export type FoodDestruction = (typeof FOOD_DESTRUCTIONS)[number];
+export const isFoodDestruction = (value: unknown): value is FoodDestruction => FOOD_DESTRUCTIONS.some((l) => l === value);
+
+/** The spoil stages NERON destroys at `level`. */
+export const FOOD_DESTRUCTION_STAGES: Readonly<Record<FoodDestruction, readonly SpoilStage[]>> = {
+  never: [],
+  decomposing: ["decomposing"],
+  hazardous: ["hazardous", "decomposing"],
+  unstable: ["unstable", "hazardous", "decomposing"],
+};
+
 /**
  * - `actopi`: starts off (owner, 2026-11-24). Completing the `WHOS_WHO` research switches it on and unlocks the BIOS
  *   toggle. While on, everyone sees who is in which room; while off, only how many people are in each other room.
@@ -34,6 +47,8 @@ export const isCrewLock = (value: unknown): value is CrewLock => CREW_LOCKS.some
  *   announcement; while off, NERON is uninhibited (neronMood.ts). Switching it posts NERON's transition line.
  * - `cpu_priority`: boosts astronavigation, NERON projects, or lab research (owner, 2026-11-21). Visible ship-wide to
  *   living players (`PlayerView.cpuPriority`).
+ * - `food_destruction`: which spoil stages NERON destroys at each day change, right after food spoils (#461, spoilage.ts).
+ *   Starts `never`.
  * - `crew_lock`: restricts piloting, NERON projects, or lab research to qualified crew (owner, 2026-11-21).
  * - `disabledProjects`: finished ongoing projects the NERON Admin switched off (#539). A finished project is on until
  *   switched off; switching it off stops its effect (`projectActive`) but it stays finished. Only toggleable projects
@@ -42,10 +57,11 @@ export const isCrewLock = (value: unknown): value is CrewLock => CREW_LOCKS.some
 export type BiosState = Record<BiosOption, boolean> & {
   cpu_priority: CpuPriority;
   crew_lock: CrewLock;
+  food_destruction: FoodDestruction;
   disabledProjects: ProjectId[];
 };
 
-/** Death announcements and AI inhibitors start on; ACTOPI (until WHOS_WHO research completes; owner, 2026-11-24) and plasma shield (owner, 2026-11-23) start off; CPU priority none, crew lock piloting. */
+/** Death announcements and AI inhibitors start on; ACTOPI (until WHOS_WHO research completes; owner, 2026-11-24) and plasma shield (owner, 2026-11-23) start off; CPU priority none, crew lock piloting, foodstuff destruction never (#461). */
 export const newBios = (): BiosState => ({
   actopi: false,
   death_announcements: true,
@@ -53,6 +69,7 @@ export const newBios = (): BiosState => ({
   ai_inhibitors: true,
   cpu_priority: "none",
   crew_lock: "piloting",
+  food_destruction: "never",
   disabledProjects: [],
 });
 
