@@ -6,7 +6,7 @@ import { CHARACTERS, CHARACTER_SKILLS, DIFFICULTIES, RANDOM_CHARACTER, type Char
 import { STAR_ICON, characterImage, skillIcon } from "../art/assets.ts";
 import { DialogHeader } from "../hud/DialogHeader.tsx";
 import { Podium } from "../hud/Podium.tsx";
-import { SkillPopover } from "../hud/SkillSlots.tsx";
+import { SkillPopover } from "../hud/SkillPopover.tsx";
 import { UnknownFigure } from "../hud/UnknownFigure.tsx";
 import { useNames } from "../i18n/names.ts";
 import { useMobile } from "../useMobile.ts";

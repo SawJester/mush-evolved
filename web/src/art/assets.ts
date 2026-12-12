@@ -1,7 +1,7 @@
 // Maps game ids to Motion Twin art in Mush/ (CC BY-NC-SA 4.0, see
 // Mush/ATTRIBUTION.md). Vite bundles only the files matched here.
 
-import { CURSE_IDS, DEFAULT_CONFIG, REBEL_BASES, hybridParents, type CharacterId, type RebelBaseId, type Ending, type ItemTypeId, type ItemView, type MerchantTargetView, type ResourceId, type SpoilStage, type TitleId } from "@mush2/shared";
+import { ALL_DISEASES, ALL_DISORDERS, ALL_INJURIES, CURSE_IDS, REBEL_BASES, hybridParents, type CharacterId, type RebelBaseId, type Ending, type ItemTypeId, type ItemView, type MerchantTargetView, type ResourceId, type SpoilStage, type TitleId } from "@mush2/shared";
 
 type UrlMap = Record<string, string>;
 const urls = (map: UrlMap) =>
@@ -465,13 +465,13 @@ const statusIconFiles = urls(
 export const TREATED_DISEASE_ICON = urls(
   import.meta.glob<string>("../../../Mush/derived/ui/status/disease_treated.png", { eager: true, query: "?url", import: "default" }),
 )["disease_treated"]!;
-const diseaseStatusIcons = Object.fromEntries(DEFAULT_CONFIG.diseases.allDiseases.map((id) => [id, statusIconFiles["disease"]!]));
+const diseaseStatusIcons = Object.fromEntries(ALL_DISEASES.map((id) => [id, statusIconFiles["disease"]!]));
 /** The hunger countdown (cycles until Hungry), in the resource chips: the full-belly status icon. */
 export const HUNGER_ICON = statusIconFiles["belly_full"]!;
 /** Sanity (shared/src/sanity.ts), in the resource chips: the disorder status icon. */
 export const SANITY_ICON = statusIconFiles["psy_disease"]!;
-const disorderStatusIcons = Object.fromEntries(DEFAULT_CONFIG.diseases.allDisorders.map((id) => [id, statusIconFiles["psy_disease"]!]));
-const injuryStatusIcons = Object.fromEntries(DEFAULT_CONFIG.diseases.allInjuries.map((id) => [id, statusIconFiles["hurt"]!]));
+const disorderStatusIcons = Object.fromEntries(ALL_DISORDERS.map((id) => [id, statusIconFiles["psy_disease"]!]));
+const injuryStatusIcons = Object.fromEntries(ALL_INJURIES.map((id) => [id, statusIconFiles["hurt"]!]));
 // Mankind's Only Hope has no status icon in the original (it was a skill there), so its skill icon stands in;
 // Bodyguard's statuses (protecting/protected) use Bodyguard's brick-wall skill icon (`unconcerned.png`).
 const traitSkillIcons = urls(

@@ -3,7 +3,7 @@
 // (#332 lists them to their own player). An entry never holds an account ID: `name` is the player's name at the time.
 
 import type { CharacterId } from "./characters.ts";
-import type { LobbyLanguage } from "./protocol.ts";
+import type { LobbyLanguage } from "./lobby.ts";
 import type { Ending, PlayerId, Role, Winner } from "./types.ts";
 
 /** Most games one page holds; also the default. */

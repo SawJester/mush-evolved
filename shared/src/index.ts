@@ -45,6 +45,9 @@ export { KUBE_OPS, isKubeOp, kubeChoices, type KubeArgKind, type KubeChoiceSourc
 export * from "./statuses.ts";
 export * from "./curses.ts";
 export { blurredVision } from "./diseases.ts";
+export * from "./diseaseIds.ts";
+export * from "./lobby.ts";
+export * from "./authProviders.ts";
 export * from "./resources.ts";
 export * from "./skills.ts";
 export * from "./research.ts";

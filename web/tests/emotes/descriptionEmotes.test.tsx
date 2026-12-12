@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { emoteFor } from "../../src/emotes/emotes.ts";
 import { Hint } from "../../src/hud/IconButton.tsx";
-import { SkillPopover } from "../../src/hud/SkillSlots.tsx";
+import { SkillPopover } from "../../src/hud/SkillPopover.tsx";
 import { StatusIcon } from "../../src/hud/StatusIcons.tsx";
 import i18n from "../../src/i18n/index.ts";
 import en from "../../src/locales/en.json" with { type: "json" };

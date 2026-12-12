@@ -8,7 +8,7 @@ import { isLostPlace } from "./patrol.ts";
 import en from "./locales/names.en.json";
 import es from "./locales/names.es.json";
 import fr from "./locales/names.fr.json";
-import type { LobbyLanguage } from "./protocol.ts";
+import type { LobbyLanguage } from "./lobby.ts";
 import type { ItemView } from "./types.ts";
 
 export type NameCatalog = typeof en;

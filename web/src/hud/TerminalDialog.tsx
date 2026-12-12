@@ -59,7 +59,7 @@ import { TerminalFrame } from "./TerminalFrame.tsx";
 import { useLazyPopup } from "./lazyPopup.ts";
 import { terminalLogin } from "./terminalUsername.ts";
 import { PlanetList } from "./PlanetList.tsx";
-import { SkillPopover } from "./SkillSlots.tsx";
+import { SkillPopover } from "./SkillPopover.tsx";
 import { PlantTerminal } from "./PlantTerminal.tsx";
 import { CommandTerminal } from "./CommandTerminal.tsx";
 import "./settings.css";

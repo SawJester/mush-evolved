@@ -17,7 +17,8 @@ import { nameFits, nameRawCap } from "./emoteTokens.ts";
 import { PRESELECTION } from "./config.ts";
 import { isRecord } from "./helpers.ts";
 import { moderateChat } from "./moderation.ts";
-import { LOBBY_LANGUAGES, type LobbyLanguage, MAX_NAME_LENGTH, MAX_SETUP_ID_LENGTH } from "./protocol.ts";
+import { LOBBY_LANGUAGES, type LobbyLanguage, MAX_NAME_LENGTH } from "./lobby.ts";
+import { MAX_SETUP_ID_LENGTH } from "./protocol.ts";
 import type { ConfigOverrides } from "./types.ts";
 
 export const MIN_SEATS = 4;
