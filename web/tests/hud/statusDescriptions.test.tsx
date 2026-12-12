@@ -6,7 +6,9 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { StatusIcons } from "../../src/hud/StatusIcons.tsx";
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+
+await loadGameLocale();
 
 afterEach(cleanup);
 
