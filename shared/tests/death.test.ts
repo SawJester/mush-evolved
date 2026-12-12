@@ -12,8 +12,8 @@ import { ANNOUNCEMENTS_CHANNEL, CHAT_CHANNELS, GRAVEYARD_CHANNEL, MUSH_CHANNEL, 
 import { makeSeats, player, must, nextCycle, offered, testConfig, withoutDrugs } from "./support.ts";
 
 const seats = makeSeats(4);
-// Punches always land, so the deaths here don't hang on a lucky seed.
-const config = testConfig({ startInventory: [ITRACKIE_ITEM], manualCycles: true, punch: { successChance: 1 } });
+// Punches always land and NERON stays neutral, so the deaths and announcements here don't hang on a lucky seed.
+const config = testConfig({ startInventory: [ITRACKIE_ITEM], manualCycles: true, punch: { successChance: 1 }, bios: { crazyChance: 0 } });
 const punch = (target: PlayerId): Action => ({ type: "punch", target });
 
 /** p0 (Mush) and p1 (human) share the sick bay; p2 and p3 (humans) are in the refectory. Everyone has an iTrackie. */

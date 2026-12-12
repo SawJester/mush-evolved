@@ -376,6 +376,7 @@ describe("iTrackie and feature threads", () => {
 
   it("closes global chat and every thread, reading and posting, once you drop your iTrackie", () => {
     let state = mustChat(newGame(), "p1", "global", "hello");
+    player(state, "p0").role = "human";
     state = mustChat(state, "p1", "botany", "plants");
     state = mustApply(state, "p0", { type: "drop", item: myITrackie(state, "p0") });
 

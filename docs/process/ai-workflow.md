@@ -8260,3 +8260,11 @@ Added `InlineMarkdown` in `web/src/hud/Markdown.tsx` and wired it into thread an
 
 - Scoped `.skill-pick-card img` in `web/src/styles/inspect.css` to `.skill-pick-card header img` and switched it from `zoom: var(--art-1)` to `zoom: var(--ui-art-1)` (matching `.skill-slot img`), so picker card skill icons follow the UI scale and snap cleanly to device pixels.
 - Overrode `.skill-pick-card .emote` and `.skill-card .emote` to `height: auto; vertical-align: -2px; zoom: var(--ui-art-1);` instead of `.emote`'s `height: 1.25em` (which previously also stacked with `.skill-pick-card img`'s `zoom: var(--art-1)`), eliminating aliasing on inline stat/resource icons in skill descriptions.
+
+### 2026-12-12 — Lucky seeds: chat, roles and random-game tests (#707)
+- Fixed all 8 tests flagged by `npm run test:seeds` in #707 without picking new seeds or changing rules:
+  - Set `p2`/`p0` explicitly to `"human"` in `announcementsChannel.test.ts` and `rules.test.ts` so random Mush selection doesn't change the expected death announcement or open the Mush channel.
+  - Set `startBrokenDoors: 0` in `channels.test.ts` so the lab door isn't randomly broken before the invite-from-another-room move.
+  - Set `bios.crazyChance: 0` in `death.test.ts`, `preselection.test.ts`, and `titles.test.ts` so NERON's mood roll doesn't attach `mood`/`line` fields to announcements checked for exact equality.
+  - Added an optional `cycleEvery` interval to `play` in `randomGame.ts`; used it in `invariants.test.ts` (`shortDays`) so the 400-step game always crosses a day boundary, and in `replayView.test.ts` alongside `noHunters(noIncidents(...))` so the 16-seat recorded game always exceeds 1,200 inputs and 8 cycles.
+- Verified with `npm run test:seeds` on salts 1–4 and 5–8 and `npm run verify`.

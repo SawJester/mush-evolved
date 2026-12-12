@@ -7,7 +7,7 @@ import { SUCCESSION, TITLE_IDS, refreshTitles, successionLine, successor } from 
 import type { GameState, Seat } from "../src/types.ts";
 import { mustApply, pickSkill, player, testConfig } from "./support.ts";
 
-const config = testConfig({ manualCycles: true });
+const config = testConfig({ manualCycles: true, bios: { crazyChance: 0 } });
 
 /** One seat per character, `p-<character>`. */
 function crew(...characters: CharacterId[]): Seat[] {

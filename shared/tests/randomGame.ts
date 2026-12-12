@@ -121,6 +121,7 @@ export function play(
   rng: RngState,
   from = setup,
   onStep?: (state: GameState, input: Input, step: number) => void,
+  cycleEvery?: number,
 ): { state: GameState; record: RecordedInput[] } {
   let state = startGame(from);
   const record: RecordedInput[] = [];
@@ -130,7 +131,8 @@ export function play(
     let wait: number;
     [wait, rng] = nextInt(rng, 400);
     now += wait;
-    [input, rng] = randomInput(state, rng, now);
+    if (cycleEvery && i > 0 && i % cycleEvery === 0) input = { type: "cycle", at: now };
+    else [input, rng] = randomInput(state, rng, now);
     const result = applyInput(state, input);
     if (!result.ok) continue;
     state = result.state;
