@@ -321,9 +321,20 @@
 .skill-status-none {
   color: var(--danger);
 }
-.skill-pick-card img {
-  zoom: var(--art-1);
+/* The skill icon (25x25) follows the UI scale, snapped to whole device pixels like .skill-slot img. */
+.skill-pick-card header img {
+  display: block;
+  flex: none;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
+}
+/* Inline stat/resource icons in skill descriptions (SkillCard and SkillPopover): natural pixel size at --ui-art-1
+   rather than .emote's 1.25em height, so pixel art scales with the UI without aliasing. */
+.skill-pick-card .emote,
+.skill-card .emote {
+  height: auto;
+  vertical-align: -2px;
+  zoom: var(--ui-art-1);
 }
 .skill-pick-card ul {
   margin: 0;
