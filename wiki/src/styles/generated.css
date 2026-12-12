@@ -31,3 +31,76 @@
   height: 24px;
   image-rendering: pixelated;
 }
+.wiki-card {
+  flex-wrap: wrap;
+}
+/* Title priority, in the card's upper right (wraps under the bust on a narrow screen). */
+.wiki-titles {
+  margin-left: auto;
+  align-self: flex-start;
+  font-size: var(--sl-text-sm);
+}
+.wiki-titles p {
+  font-weight: 600;
+}
+.wiki-titles dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 1rem;
+  margin: 0;
+}
+.wiki-titles dt,
+.wiki-titles dd {
+  margin: 0;
+}
+.wiki-titles dd {
+  text-align: right;
+}
+.wiki-intro {
+  font-style: italic;
+}
+/* The Personal box, at the side of the page from Skills down; full width on a narrow screen. */
+.wiki-personal {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-size: var(--sl-text-sm);
+}
+.wiki-personal .wiki-box-label {
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+.wiki-personal dl {
+  margin: 0;
+}
+.wiki-personal dt {
+  font-weight: 600;
+}
+.wiki-personal dd {
+  margin: 0 0 0.5rem;
+}
+@media (min-width: 50rem) {
+  .wiki-personal {
+    float: right;
+    width: 16rem;
+    margin: 0 0 1rem 1.5rem;
+  }
+}
+.wiki-resume {
+  margin-top: 0.5rem;
+}
+/* The Biography starts below the Personal box, not beside it. */
+.wiki-biography {
+  clear: both;
+}
+/* Character pages have no "On this page" column (tableOfContents: false), so the text column takes the room. */
+:root:has(.wiki-character) {
+  --sl-content-width: 60rem;
+}
+.wiki-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.75rem;
+  border-radius: 0.25rem;
+}

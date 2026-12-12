@@ -10,9 +10,25 @@ export const collections = {
   // the game already has a string, the pages use the game's (`gameText`), so these hold only what the game lacks.
   i18n: defineCollection({
     loader: i18nLoader(),
-    schema: i18nSchema({ extend: z.object({ "wiki.traits": z.string(), "wiki.pickedBy": z.string() }).partial() }),
+    schema: i18nSchema({ extend: z.object({
+          "wiki.traits": z.string(),
+          "wiki.pickedBy": z.string(),
+          "wiki.personal": z.string(),
+          "wiki.age": z.string(),
+          "wiki.profession": z.string(),
+          "wiki.favouriteSong": z.string(),
+          "wiki.resume": z.string(),
+          "wiki.biography": z.string(),
+        }).partial() }),
   }),
   // Hand-written prose beside a generated page (#679): src/content/prose/<lang>/<section>/<id>.md, shown under the
   // generated facts when present (the English one when the language has none). Rebuilds never touch these files.
-  prose: defineCollection({ loader: glob({ pattern: "*/*/*.md", base: "./src/content/prose" }) }),
+  // Optional frontmatter: `intro`, a short line shown at the top of the page; `age`, which turns on the Personal box; `profession`, which replaces the game's profession text in the Personal box.
+  prose: defineCollection({
+    loader: glob({ pattern: "*/*/*.md", base: "./src/content/prose" }),
+    schema: z.object({ intro: z.string().optional(), age: z.number().optional(), profession: z.string().optional() }),
+  }),
+  // A character's biography: src/content/biography/<lang>/<id>.md, under a Biography heading at the bottom of the page
+  // (the English one when the language has none).
+  biography: defineCollection({ loader: glob({ pattern: "*/*.md", base: "./src/content/biography" }) }),
 };

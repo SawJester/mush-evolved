@@ -1,4 +1,10 @@
 {
   "wiki.traits": "Traits",
-  "wiki.pickedBy": "Characters who can pick it"
+  "wiki.pickedBy": "Characters who can pick it",
+  "wiki.personal": "Personal",
+  "wiki.age": "Age",
+  "wiki.profession": "Profession",
+  "wiki.favouriteSong": "Favourite song",
+  "wiki.resume": "Resume",
+  "wiki.biography": "Biography"
 }

@@ -1,4 +1,10 @@
 {
   "wiki.traits": "Rasgos",
-  "wiki.pickedBy": "Personajes que pueden elegirla"
+  "wiki.pickedBy": "Personajes que pueden elegirla",
+  "wiki.personal": "Información personal",
+  "wiki.age": "Edad",
+  "wiki.profession": "Profesión",
+  "wiki.favouriteSong": "Canción favorita",
+  "wiki.resume": "Currículum",
+  "wiki.biography": "Biografía"
 }
