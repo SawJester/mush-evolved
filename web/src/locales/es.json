@@ -265,7 +265,8 @@
     "reconnecting": "Reconectando…",
     "chair": "Silla",
     "toilet": "Inodoro",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "rateLimited": "Demasiadas solicitudes, reintentando…"
   },
   "lobby": {
     "tagline": "Sueño criogénico. Elige una nave en la que despertar.",
@@ -1362,7 +1363,6 @@
     "link": "Ver tus sanciones",
     "loading": "Cargando tus sanciones…",
     "error": "No se han podido cargar tus sanciones.",
-    "retry": "Reintentar",
     "signedOut": "Inicia sesión para ver tus sanciones.",
     "empty": "No tienes sanciones.",
     "kinds": {
@@ -1415,7 +1415,6 @@
     "loading": "Cargando partidas…",
     "empty": "Todavía no ha terminado ninguna partida.",
     "error": "No se pudieron cargar las partidas. Inténtalo más tarde.",
-    "retry": "Reintentar",
     "older": "Partidas anteriores",
     "newer": "Partidas más recientes",
     "cycles_one": "{{count}} ciclo",
@@ -4256,7 +4255,6 @@
     },
     "loading": "Cargando el equipo…",
     "error": "No se pudo cargar la lista del equipo. Inténtalo más tarde.",
-    "retry": "Reintentar",
     "notStaff": "Esta página es solo para el equipo.",
     "ships": {
       "loading": "Cargando naves en curso…",
@@ -4354,6 +4352,8 @@
       "searchHint": "Encuentra el ID de cuenta exacto, o los nombres que empiezan por el texto, incluidos los nombres anteriores.",
       "search": "Buscar",
       "searching": "Buscando…",
+      "searchError": "No se pudo hacer la búsqueda. Inténtalo más tarde.",
+      "loadError": "No se pudo cargar el expediente del jugador. Inténtalo más tarde.",
       "noMatches": "No se encontró ningún jugador.",
       "resultsLabel": "Jugadores encontrados",
       "formerly": "Antes {{name}}",

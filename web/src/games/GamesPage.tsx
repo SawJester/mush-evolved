@@ -4,42 +4,30 @@
 // are never here. Each entry links to its replay (#372).
 
 import { crewRoleLabel, type FinishedCrewMember, type FinishedGame, type FinishedGamesResponse, type LobbyLanguage, MAX_GAMES_PAGE } from "@mush2/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { api } from "../account/api.ts";
+import { api, throwIfRateLimited } from "../account/api.ts";
 import { DEAD_ICON, STAR_ICON, bustIcon } from "../art/assets.ts";
 import { verdictKey } from "../hud/EndScreen.tsx";
 import { useNames } from "../i18n/names.ts";
 import { SitePageHeader } from "../site/SitePageHeader.tsx";
+import { LoadedView, useLoad } from "../useLoad.tsx";
 import "./games.css";
 
-type Load = { status: "loading" } | { status: "error" } | { status: "ok"; page: FinishedGamesResponse };
-
-async function fetchGames(before: string | undefined): Promise<FinishedGamesResponse> {
-  const response = await api.api.games.$get({ query: { limit: String(MAX_GAMES_PAGE), ...(before !== undefined && { before }) } });
+async function fetchGames(before: string | undefined, signal: AbortSignal): Promise<FinishedGamesResponse> {
+  const response = await api.api.games.$get({ query: { limit: String(MAX_GAMES_PAGE), ...(before !== undefined && { before }) } }, { init: { signal } });
+  throwIfRateLimited(response);
   if (!response.ok) throw new Error(String(response.status));
   return (await response.json()) as FinishedGamesResponse;
 }
 
 export default function GamesPage() {
   const { t } = useTranslation();
-  // The cursor of each page shown so far: the first is the newest games (no cursor). Newer goes back one; a new array
-  // (even a copy, for Try again) loads the last one's page.
+  // The cursor of each page shown so far: the first is the newest games (no cursor). Newer goes back one.
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-
-  useEffect(() => {
-    let live = true;
-    setLoad({ status: "loading" });
-    fetchGames(cursors.at(-1)).then(
-      (page) => live && setLoad({ status: "ok", page }),
-      () => live && setLoad({ status: "error" }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [cursors]);
+  const cursor = cursors.at(-1);
+  const load = useLoad((signal) => fetchGames(cursor, signal), [cursor]);
 
   const older = useCallback((next: string) => {
     setCursors((c) => [...c, next]);
@@ -50,27 +38,23 @@ export default function GamesPage() {
     window.scrollTo({ top: 0 });
   }, []);
 
-  const next = load.status === "ok" ? load.page.next : null;
+  const next = load.status === "ok" ? load.value.next : null;
   return (
     <main className="games-page">
       <SitePageHeader heading={t("games.title")} />
-      {load.status === "loading" && <p className="games-status loading">{t("games.loading")}</p>}
-      {load.status === "error" && (
-        <p className="games-status" role="alert">
-          {t("games.error")}{" "}
-          <button type="button" onClick={() => setCursors((c) => [...c])}>
-            {t("games.retry")}
-          </button>
-        </p>
-      )}
-      {load.status === "ok" && load.page.games.length === 0 && <p className="games-status">{t("games.empty")}</p>}
-      {load.status === "ok" && load.page.games.length > 0 && (
-        <ol className="games-list">
-          {load.page.games.map((game) => (
-            <GameCard key={game.id} game={game} replay />
-          ))}
-        </ol>
-      )}
+      <LoadedView state={load} loading={t("games.loading")} error={t("games.error")} className="games-status">
+        {(page) =>
+          page.games.length === 0 ? (
+            <p className="games-status">{t("games.empty")}</p>
+          ) : (
+            <ol className="games-list">
+              {page.games.map((game) => (
+                <GameCard key={game.id} game={game} replay />
+              ))}
+            </ol>
+          )
+        }
+      </LoadedView>
       {(cursors.length > 1 || next) && (
         <nav className="games-paging">
           <button type="button" disabled={cursors.length <= 1} onClick={newer}>

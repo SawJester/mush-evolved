@@ -6,13 +6,13 @@ import { MAX_PLAYER_QUERY_LENGTH, type StaffPlayerMatch, type StaffPlayerSearchR
 import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
-import { api } from "../account/api.ts";
+import { api, throwIfRateLimited } from "../account/api.ts";
+import { LoadedView, useLoad } from "../useLoad.tsx";
 
-type Load = { status: "idle" } | { status: "loading" } | { status: "error"; reason: string } | { status: "ok"; players: StaffPlayerMatch[] };
-
-async function search(q: string): Promise<StaffPlayerSearchResponse> {
-  const response = await api.api.staff.players.$get({ query: { q } });
-  if ((response.status as number) === 429) return { ok: false, reason: "rate_limited" };
+async function search(q: string, signal: AbortSignal): Promise<StaffPlayerSearchResponse> {
+  const response = await api.api.staff.players.$get({ query: { q } }, { init: { signal } });
+  throwIfRateLimited(response);
+  if ((response.status as number) >= 500) throw new Error(String(response.status));
   return (await response.json()) as StaffPlayerSearchResponse;
 }
 
@@ -21,21 +21,8 @@ export function PlayerLookup() {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const [text, setText] = useState(q);
-  const [load, setLoad] = useState<Load>({ status: "idle" });
 
-  useEffect(() => {
-    setText(q);
-    if (!q) return setLoad({ status: "idle" });
-    let live = true;
-    setLoad({ status: "loading" });
-    search(q).then(
-      (r) => live && setLoad(r.ok ? { status: "ok", players: r.players } : { status: "error", reason: r.reason }),
-      () => live && setLoad({ status: "error", reason: "network" }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [q]);
+  useEffect(() => setText(q), [q]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -55,21 +42,33 @@ export function PlayerLookup() {
           {t("staff.players.search")}
         </button>
       </form>
-      {load.status === "loading" && <p className="sub loading">{t("staff.players.searching")}</p>}
-      {load.status === "error" && <p role="alert">{t(`staff.players.errors.${load.reason}` as "staff.players.errors.network")}</p>}
-      {load.status === "ok" &&
-        (load.players.length === 0 ? (
+      {q && <Results q={q} />}
+    </>
+  );
+}
+
+/** One search's results; mounted only while there is a query, so there is no idle state to load. */
+function Results({ q }: { q: string }) {
+  const { t } = useTranslation();
+  const load = useLoad((signal) => search(q, signal), [q]);
+  return (
+    <LoadedView state={load} loading={t("staff.players.searching")} error={t("staff.players.searchError")}>
+      {(r) =>
+        !r.ok ? (
+          <p role="alert">{t(`staff.players.errors.${r.reason}`)}</p>
+        ) : r.players.length === 0 ? (
           <p className="sub">{t("staff.players.noMatches")}</p>
         ) : (
           <ul className="staff-list" aria-label={t("staff.players.resultsLabel")}>
-            {load.players.map((p) => (
+            {r.players.map((p: StaffPlayerMatch) => (
               <li key={p.accountId} className="staff-card staff-row">
                 <Link to={`/staff/players/${encodeURIComponent(p.accountId)}`}>{p.displayName}</Link>
                 {p.pastName !== null && <p className="sub">{t("staff.players.formerly", { name: p.pastName })}</p>}
               </li>
             ))}
           </ul>
-        ))}
-    </>
+        )
+      }
+    </LoadedView>
   );
 }

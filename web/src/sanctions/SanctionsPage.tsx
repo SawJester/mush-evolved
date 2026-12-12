@@ -3,18 +3,18 @@
 // no field for who issued or lifted a sanction or for the staff note, so none can show here. Appeals are #662.
 
 import { BAN_KINDS, type MySanctionsResponse, type PlayerSanction, WARNING_KINDS } from "@mush2/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { api, useMe } from "../account/api.ts";
+import { api, throwIfRateLimited, useMe } from "../account/api.ts";
 import { SitePageHeader } from "../site/SitePageHeader.tsx";
 import { acknowledgeWarning } from "./WarningGate.tsx";
 import { formatTime, ruleName } from "./text.ts";
+import { LoadedView, useLoad } from "../useLoad.tsx";
 import "./sanctions.css";
 
-type Load = { status: "loading" } | { status: "error" } | { status: "signed_out" } | { status: "ok"; sanctions: PlayerSanction[] };
-
-async function fetchMine(): Promise<MySanctionsResponse> {
-  const response = await api.api.sanctions.mine.$get();
+async function fetchMine(signal: AbortSignal): Promise<MySanctionsResponse> {
+  const response = await api.api.sanctions.mine.$get(undefined, { init: { signal } });
+  throwIfRateLimited(response);
   if (response.status === 401) return { ok: false, reason: "signed_out" };
   if (!response.ok) throw new Error(String(response.status));
   return (await response.json()) as MySanctionsResponse;
@@ -26,50 +26,34 @@ const isBan = (s: PlayerSanction) => BAN_KINDS.includes(s.kind);
 export default function SanctionsPage() {
   const { t } = useTranslation();
   const { refresh } = useMe();
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let live = true;
-    void attempt;
-    fetchMine().then(
-      (r) => live && setLoad(r.ok ? { status: "ok", sanctions: r.sanctions } : { status: "signed_out" }),
-      () => live && setLoad({ status: "error" }),
-    );
-    return () => {
-      live = false;
-    };
-  }, [attempt]);
-
-  // After acknowledging here, the list and the account's standing (the lobby's gate) both change.
-  const reload = useCallback(async () => {
-    setAttempt((n) => n + 1);
-    await refresh();
-  }, [refresh]);
+  const load = useLoad(fetchMine, []);
 
   return (
     <main className="sanctions-page">
       <SitePageHeader heading={t("sanctions.title")} />
-      {load.status === "loading" && <p className="sub loading">{t("sanctions.loading")}</p>}
-      {load.status === "signed_out" && <p className="sub">{t("sanctions.signedOut")}</p>}
-      {load.status === "error" && (
-        <p role="alert">
-          {t("sanctions.error")}{" "}
-          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-            {t("sanctions.retry")}
-          </button>
-        </p>
-      )}
-      {load.status === "ok" &&
-        (load.sanctions.length === 0 ? (
-          <p className="sub">{t("sanctions.empty")}</p>
-        ) : (
-          <ul className="sanction-list">
-            {load.sanctions.map((s) => (
-              <SanctionCard key={s.id} sanction={s} onAcknowledged={reload} />
-            ))}
-          </ul>
-        ))}
+      <LoadedView state={load} loading={t("sanctions.loading")} error={t("sanctions.error")}>
+        {(mine, reload) =>
+          !mine.ok ? (
+            <p className="sub">{t("sanctions.signedOut")}</p>
+          ) : mine.sanctions.length === 0 ? (
+            <p className="sub">{t("sanctions.empty")}</p>
+          ) : (
+            <ul className="sanction-list">
+              {mine.sanctions.map((s) => (
+                <SanctionCard
+                  key={s.id}
+                  sanction={s}
+                  // After acknowledging here, the list and the account's standing (the lobby's gate) both change.
+                  onAcknowledged={async () => {
+                    reload();
+                    await refresh();
+                  }}
+                />
+              ))}
+            </ul>
+          )
+        }
+      </LoadedView>
     </main>
   );
 }

@@ -25,24 +25,25 @@ import {
   WARNING_KINDS,
 } from "@mush2/shared";
 import type { TFunction } from "i18next";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
-import { api } from "../account/api.ts";
+import { api, throwIfRateLimited } from "../account/api.ts";
 import { formatTime, ruleName } from "../sanctions/text.ts";
+import { LoadedView, useLoad } from "../useLoad.tsx";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RATE_LIMITED = 429;
 
-type Load = { status: "loading" } | { status: "error"; reason: string } | { status: "ok"; player: StaffPlayerRecord };
 /** Every refusal the dossier's commands can show (`staff.players.errors.*`). */
 type Failure =
   | Extract<StaffIssueSanctionResponse | StaffRevokeSanctionResponse | StaffRetryRoomResponse | StaffPlayerResponse, { ok: false }>["reason"]
   | "network";
 
-async function fetchPlayer(id: string): Promise<StaffPlayerResponse> {
-  const response = await api.api.staff.players[":id"].$get({ param: { id } });
-  if ((response.status as number) === RATE_LIMITED) return { ok: false, reason: "rate_limited" };
+async function fetchPlayer(id: string, signal: AbortSignal): Promise<StaffPlayerResponse> {
+  const response = await api.api.staff.players[":id"].$get({ param: { id } }, { init: { signal } });
+  throwIfRateLimited(response);
+  if ((response.status as number) >= 500) throw new Error(String(response.status));
   return (await response.json()) as StaffPlayerResponse;
 }
 
@@ -82,41 +83,38 @@ function nameOf(t: TFunction, player: StaffPlayerRecord, id: string | null): str
 export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]; myId: string | null; canSanction: boolean }) {
   const { t, i18n } = useTranslation();
   const { id = "" } = useParams();
-  const [load, setLoad] = useState<Load>({ status: "loading" });
+  // Moving quickly between players, an earlier answer that arrives late never replaces a newer one (`useLoad`).
+  const load = useLoad((signal) => fetchPlayer(id, signal), [id]);
   const [notice, setNotice] = useState<string | null>(null);
   /** A sanction whose kick or rename didn't reach the running ship, in this visit (not stored anywhere). */
   const [retryId, setRetryId] = useState<number | null>(null);
   const [retrying, setRetrying] = useState(false);
 
-  // Only the newest load may land: moving quickly between players (or reloading after an action), an earlier answer
-  // that arrives late must not replace a newer one.
-  const latest = useRef(0);
-  const reload = useCallback(() => {
-    const request = ++latest.current;
-    fetchPlayer(id).then(
-      (r) => request === latest.current && setLoad(r.ok ? { status: "ok", player: r.player } : { status: "error", reason: r.reason }),
-      () => request === latest.current && setLoad({ status: "error", reason: "network" }),
-    );
-  }, [id]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `id` is a trigger: another player starts without notices.
   useEffect(() => {
-    setLoad({ status: "loading" });
     setNotice(null);
     setRetryId(null);
-    reload();
-  }, [reload]);
+  }, [id]);
 
   const failed = useCallback((reason: Failure) => setNotice(failureText(t, reason)), [t]);
 
-  if (load.status === "loading") return <p className="sub loading">{t("staff.players.loading")}</p>;
-  if (load.status === "error") {
+  if (load.status !== "ok") {
+    return (
+      <LoadedView state={load} loading={t("staff.players.loading")} error={t("staff.players.loadError")}>
+        {() => null}
+      </LoadedView>
+    );
+  }
+  if (!load.value.ok) {
     return (
       <p role="alert">
-        {failureText(t, load.reason as Failure)} <Link to="/staff/players">{t("staff.players.backToSearch")}</Link>
+        {failureText(t, load.value.reason)} <Link to="/staff/players">{t("staff.players.backToSearch")}</Link>
       </p>
     );
   }
 
-  const p = load.player;
+  const p = load.value.player;
+  const { reload } = load;
   const time = (ms: number) => formatTime(i18n.resolvedLanguage, ms);
   const mayAct = canSanction && p.accountId !== myId && maySanction(roles, p.staffRoles);
 

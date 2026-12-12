@@ -72,6 +72,18 @@ function retryAfterMs(response: { headers: Headers }): number {
   return Number.isFinite(seconds) && seconds >= 1 ? seconds * 1000 : 60_000;
 }
 
+/** Thrown by a `useLoad` loader over the rate limit (#305), with how long the server asks to wait. */
+export class RateLimited extends Error {
+  constructor(readonly retryAfterMs: number) {
+    super("rate_limited"); // i18n-ignore: an error name, never shown
+  }
+}
+
+/** For a `useLoad` loader: a 429 throws `RateLimited`, so the page says so and asks again once the server allows. */
+export function throwIfRateLimited(response: { status: number; headers: Headers }): void {
+  if (isRateLimited(response)) throw new RateLimited(retryAfterMs(response));
+}
+
 type MeState = {
   me: MeResponse | null;
   rateLimited: boolean;

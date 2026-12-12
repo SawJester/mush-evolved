@@ -256,7 +256,8 @@
     "reconnecting": "Reconnecting…",
     "chair": "Chair",
     "toilet": "Toilet",
-    "retry": "Try again"
+    "retry": "Try again",
+    "rateLimited": "Too many requests, retrying…"
   },
   "lobby": {
     "tagline": "Cryo sleep. Pick a ship to wake aboard.",
@@ -1341,7 +1342,6 @@
     "link": "See your sanctions",
     "loading": "Loading your sanctions…",
     "error": "Your sanctions couldn't be loaded.",
-    "retry": "Try again",
     "signedOut": "Sign in to see your sanctions.",
     "empty": "You have no sanctions.",
     "kinds": {
@@ -1394,7 +1394,6 @@
     "loading": "Loading games…",
     "empty": "No game has ended yet.",
     "error": "The games couldn't be loaded. Try again later.",
-    "retry": "Try again",
     "older": "Older games",
     "newer": "Newer games",
     "cycles_one": "{{count}} cycle",
@@ -4255,7 +4254,6 @@
     },
     "loading": "Loading staff…",
     "error": "The staff list couldn't be loaded. Try again later.",
-    "retry": "Try again",
     "notStaff": "This page is for staff only.",
     "ships": {
       "loading": "Loading running ships…",
@@ -4352,6 +4350,8 @@
       "searchHint": "Finds the exact account ID, or names that start with the text, including past names.",
       "search": "Search",
       "searching": "Searching…",
+      "searchError": "The search couldn't be done. Try again later.",
+      "loadError": "The player's record couldn't be loaded. Try again later.",
       "noMatches": "No players found.",
       "resultsLabel": "Players found",
       "formerly": "Formerly {{name}}",

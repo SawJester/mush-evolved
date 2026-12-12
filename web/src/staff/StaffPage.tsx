@@ -14,15 +14,16 @@ import {
   type StaffRevokeResponse,
   type StaffRole,
 } from "@mush2/shared";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, NavLink, Route, Routes } from "react-router";
-import { api, useMe } from "../account/api.ts";
+import { api, throwIfRateLimited, useMe } from "../account/api.ts";
 import { AuditLog } from "./AuditLog.tsx";
 import { PlayerDossier } from "./PlayerDossier.tsx";
 import { PlayerLookup } from "./PlayerLookup.tsx";
 import { RunningShips } from "./RunningShips.tsx";
 import { SitePageHeader } from "../site/SitePageHeader.tsx";
+import { LoadedView, useLoad } from "../useLoad.tsx";
 import "./staff.css";
 
 interface StaffSection {
@@ -40,18 +41,19 @@ const STAFF_SECTIONS: readonly StaffSection[] = [
   { id: "audit", path: "audit", permission: "view_audit", labelKey: "staff.sections.audit" },
 ];
 
-type Load = { status: "loading" } | { status: "error" } | { status: "forbidden" } | { status: "ok"; grants: StaffGrant[] };
 type Failure = Extract<StaffGrantResponse | StaffRevokeResponse, { ok: false }>["reason"];
 
 /** A 429 from the rate limit isn't in the routes' types (it comes from middleware), so it is read from the status. */
 const RATE_LIMITED = 429;
 
-async function fetchStaff(): Promise<Load> {
-  const response = await api.api.staff.$get();
-  if (response.status === 401 || response.status === 403) return { status: "forbidden" };
-  if (!response.ok) return { status: "error" };
+/** The staff list, or "forbidden" when the account isn't staff (any more). */
+async function fetchStaff(signal: AbortSignal): Promise<StaffGrant[] | "forbidden"> {
+  const response = await api.api.staff.$get(undefined, { init: { signal } });
+  throwIfRateLimited(response);
+  if (response.status === 401 || response.status === 403) return "forbidden";
+  if (!response.ok) throw new Error(String(response.status));
   const body = await response.json();
-  return body.ok ? { status: "ok", grants: body.grants } : { status: "forbidden" };
+  return body.ok ? body.grants : "forbidden";
 }
 
 async function postGrant(name: string, reason: string): Promise<StaffGrantResponse> {
@@ -118,14 +120,8 @@ export default function StaffPage() {
 
 function StaffRoster({ roles, myId }: { roles: StaffRole[]; myId: string | null }) {
   const { t } = useTranslation();
-  const [load, setLoad] = useState<Load>({ status: "loading" });
+  const load = useLoad(fetchStaff, []);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const reload = useCallback(() => {
-    setLoad({ status: "loading" });
-    fetchStaff().then(setLoad, () => setLoad({ status: "error" }));
-  }, []);
-  useEffect(reload, [reload]);
 
   const failed = useCallback((reason: Failure | "network") => setNotice(t(`staff.errors.${reason}`)), [t]);
 
@@ -136,43 +132,39 @@ function StaffRoster({ roles, myId }: { roles: StaffRole[]; myId: string | null 
           {notice}
         </p>
       )}
-      {load.status === "loading" && <p className="sub loading">{t("staff.loading")}</p>}
-      {load.status === "forbidden" && <p className="sub">{t("staff.notStaff")}</p>}
-      {load.status === "error" && (
-        <p className="sub" role="alert">
-          {t("staff.error")}{" "}
-          <button type="button" onClick={reload}>
-            {t("staff.retry")}
-          </button>
-        </p>
-      )}
-      {load.status === "ok" && (
-        <>
-          {hasPermission(roles, "grant_moderator") && (
-            <GrantForm
-              onDone={(name) => {
-                setNotice(t("staff.granted", { name }));
-                reload();
-              }}
-              onFailed={failed}
-            />
-          )}
-          <ul className="staff-list">
-            {load.grants.map((grant) => (
-              <GrantRow
-                key={grant.grantId}
-                grant={grant}
-                canRevoke={grant.accountId !== myId && hasPermission(roles, ROLE_TABLE[grant.role].revokedWith.permission)}
-                onDone={(result) => {
-                  setNotice(result.revoked ? t("staff.revoked", { name: grant.displayName }) : t("staff.voted", { votes: result.votes, needed: result.needed }));
-                  reload();
-                }}
-                onFailed={failed}
-              />
-            ))}
-          </ul>
-        </>
-      )}
+      <LoadedView state={load} loading={t("staff.loading")} error={t("staff.error")}>
+        {(grants, reload) =>
+          grants === "forbidden" ? (
+            <p className="sub">{t("staff.notStaff")}</p>
+          ) : (
+            <>
+              {hasPermission(roles, "grant_moderator") && (
+                <GrantForm
+                  onDone={(name) => {
+                    setNotice(t("staff.granted", { name }));
+                    reload();
+                  }}
+                  onFailed={failed}
+                />
+              )}
+              <ul className="staff-list">
+                {grants.map((grant) => (
+                  <GrantRow
+                    key={grant.grantId}
+                    grant={grant}
+                    canRevoke={grant.accountId !== myId && hasPermission(roles, ROLE_TABLE[grant.role].revokedWith.permission)}
+                    onDone={(result) => {
+                      setNotice(result.revoked ? t("staff.revoked", { name: grant.displayName }) : t("staff.voted", { votes: result.votes, needed: result.needed }));
+                      reload();
+                    }}
+                    onFailed={failed}
+                  />
+                ))}
+              </ul>
+            </>
+          )
+        }
+      </LoadedView>
     </>
   );
 }
