@@ -14,7 +14,7 @@ export function TabMenu({ tabName, onMarkRead }: {
   if (!onMarkRead) return null;
   return (
     <Menu.Root>
-      <Menu.Trigger className="tab-menu-button icon-small" aria-label={t("itrackie.tabMenu")}>
+      <Menu.Trigger className="tab-menu-button icon-regular" aria-label={t("itrackie.tabMenu")}>
         ⋯
       </Menu.Trigger>
       <Menu.Portal>

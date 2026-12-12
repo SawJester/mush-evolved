@@ -8134,3 +8134,9 @@ Correction (same day): the owner meant the game's existing version number, `STAT
 - Promoted the kit's "Square, small" icon button to a global `button.icon-small` (`styles/buttons.css`) and put every iTrackie ⋯ trigger on it (message menu, channel menu). The replay transport's ⋯ (`replay-icon-button`) was left alone.
 - Mark all read moved from a text button into a new ⋯ menu at the right of the iTrackie title row (`hud/TabMenu.tsx`), so more tab-level actions can join it. It renders only while it has an item, as the button did. The menu item keeps the old spoken label ("Mark all read in {tab}"). Four DOM tests now open the menu first.
 - What needed correction: nothing; the owner stopped a screenshot run partway, so there was no visual check.
+
+### 2026-12-12: Named icon button sizes; iTrackie title row buttons at 32px
+
+- The owner asked for the 32px chat-button style on the iTrackie's title-row ⋯ menus, the Threads list's + (moved right, ⋯ always rightmost) and the free private channel slot's +, the tracker panel's icon as `learned.png`, and feature threads' Open tracker as a 32px icon button left of the ⋯. They also asked to name the sizes for voice sessions: small = 24px, regular = 32px.
+- The kit's 24/32px rounded buttons became global `.icon-small` / `.icon-regular` in `styles/buttons.css`. That clashed with the existing 21px `button.icon-small` (per-message ⋯), so that one was renamed `icon-tiny`. The private slot stays one row button; its + is a `span.icon-regular` that takes the row's hover and press art (a nested button would be invalid HTML).
+- Open tracker moved from the top of the feature/planet thread body into the ITrackie title row, so it now shows only on the active Threads tab. One test had passed only because the button lived in a hidden panel; the tests now open the Threads tab first.

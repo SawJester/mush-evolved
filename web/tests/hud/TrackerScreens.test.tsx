@@ -319,7 +319,10 @@ describe("feature threads (#673)", () => {
       </I18nextProvider>,
     );
     expect(screen.queryByRole("list", { name: "NERON projects", hidden: true })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open tracker", hidden: true }));
+    // The button is in the title row, which shows the active tab's controls only.
+    expect(screen.queryByRole("button", { name: "Open tracker", hidden: true })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /^Threads/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Open tracker" }));
     expect(openTracker).toHaveBeenCalledWith("neron");
   });
 
@@ -331,6 +334,8 @@ describe("feature threads (#673)", () => {
         <ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />
       </I18nextProvider>,
     );
+    fireEvent.click(screen.getByRole("tab", { name: /^Threads/ }));
+    expect(screen.getByRole("heading", { name: "NERON projects" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Open tracker", hidden: true })).toBeNull();
     bare.unmount();
     saveThreadsTab({ kind: "feature", feature: "dirtiness" });
@@ -341,6 +346,7 @@ describe("feature threads (#673)", () => {
         </OpenTrackerContext.Provider>
       </I18nextProvider>,
     );
+    fireEvent.click(screen.getByRole("tab", { name: /^Threads/ }));
     expect(screen.queryByRole("button", { name: "Open tracker", hidden: true })).toBeNull();
   });
 });

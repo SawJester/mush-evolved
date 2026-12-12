@@ -219,12 +219,6 @@
 .feature[hidden] {
   display: none;
 }
-/* Opens the room view's tracker panel on this feature's tab (#673), above the thread. */
-button.feature-tracker-open {
-  flex: none;
-  align-self: flex-start;
-  margin: var(--space-2);
-}
 /* A NERON project share in chat (ProjectShareCards.tsx): the (at most 3) cards in one row, centred, percent above
    and name under each. They shrink rather than wrap when the column is narrow. */
 .project-share-cards {
@@ -535,7 +529,8 @@ button.feature-tracker-open {
   margin: 0 0 var(--space-1);
 }
 /* The Threads list's +, left of the iTrackie title. */
-.itrackie-title-row > .icon-button {
+.itrackie-title-row > .icon-button,
+.itrackie-title-row > .icon-regular {
   flex: none;
   margin: 0;
 }

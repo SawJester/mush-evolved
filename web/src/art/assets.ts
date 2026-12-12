@@ -669,6 +669,8 @@ export const TAB_ICONS = {
   astrophysics: uiIcons["planet"]!,
   spaceCombat: uiIcons["shield"]!,
   features: uiIcons["basicplus"]!,
+  /** The tracker panel (#673): its room view button and each feature thread's Open tracker button. */
+  trackers: uiIcons["learned"]!,
   comms: uiIcons["comm"]!,
   inventory: uiIcons["stock"]!,
   books: uiIcons["learned"]!,

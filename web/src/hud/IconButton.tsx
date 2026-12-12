@@ -14,6 +14,7 @@ export function IconButton({
   onClick,
   disabled,
   type = "button",
+  className = "icon-button",
 }: {
   icon?: string;
   src?: string;
@@ -21,19 +22,21 @@ export function IconButton({
   onClick?: () => void;
   disabled?: boolean;
   type?: "button" | "submit";
+  /** Defaults to the emoji button's layout; `icon-regular` or `icon-small` for the sized icon buttons (styles/buttons.css). */
+  className?: string;
 }) {
   return (
     <Tooltip.Provider delay={300}>
       <Tooltip.Root>
         <Tooltip.Trigger
-          className="icon-button"
+          className={className}
           type={type}
           aria-label={label}
           onClick={onClick}
           disabled={disabled}
           render={<button type={type} />}
         >
-          {src ? <img className="tab-icon" src={src} alt="" /> : <span aria-hidden="true">{icon}</span>}
+          {src ? <img className={className === "icon-button" ? "tab-icon" : undefined} src={src} alt="" /> : <span aria-hidden="true">{icon}</span>}
         </Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Positioner sideOffset={6}>

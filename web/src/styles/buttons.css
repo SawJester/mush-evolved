@@ -106,9 +106,13 @@ button.big[data-armed] {
   zoom: var(--ui-zoom);
 }
 
-/* A small square icon button (the design kit's "Square, small", designKit/IconButtonsSection.tsx): the standard 21px
-   button, about as wide as tall, its icon (16px art at 1x, or a glyph like the ⋯ of a menu) centred. */
-button.icon-small {
+/* Icon button sizes (owner, 2026-12-12), named so they can be said aloud: tiny (21px, the 3-slice sprite square), small
+   (24px) and regular (32px), the last two the original's rounded chat-button art. All shown in the design kit's
+   "Icon buttons" section (designKit/IconButtonsSection.tsx). */
+
+/* Tiny: the standard 21px button, about as wide as tall, its icon (16px art at 1x, or a glyph like the ⋯ of a menu)
+   centred. */
+button.icon-tiny {
   display: inline-grid;
   place-items: center;
   width: 1.5rem;
@@ -117,9 +121,71 @@ button.icon-small {
   padding: 0;
   line-height: 1;
 }
-button.icon-small img {
+button.icon-tiny img {
   display: block;
   width: 16px;
   height: 16px;
   image-rendering: pixelated;
+}
+
+/* Small (24px) and regular (32px): the original's small rounded button (its chat and mute buttons), from the blank
+   9-slice images in Mush/derived/ui (`npm run chat-button`). border-image keeps the 5px corners and edges at their own
+   size and stretches the rest. The original has no pressed art, so pressed shows the hover art with the content 1px
+   lower. Not limited to <button>: a row that is itself the button draws its icon in a span with this class, so it reads
+   as clickable (the hover and press art then follow the row, below). */
+.icon-small,
+.icon-regular {
+  --ib: url("../../../Mush/derived/ui/chat-button.png");
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 5px solid transparent;
+  border-image: var(--ib) 5 fill / 5px stretch;
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1;
+  image-rendering: pixelated;
+}
+.icon-regular {
+  width: 2rem;
+  height: 2rem;
+}
+.icon-small img,
+.icon-regular img {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+  opacity: 1;
+  image-rendering: pixelated;
+}
+@media (hover: hover) {
+  button.icon-small:hover:not(:disabled),
+  button.icon-regular:hover:not(:disabled),
+  button:hover:not(:disabled) > .icon-small,
+  button:hover:not(:disabled) > .icon-regular {
+    --ib: url("../../../Mush/derived/ui/chat-button-over.png");
+  }
+}
+button.icon-small:active:not(:disabled),
+button.icon-regular:active:not(:disabled),
+button.icon-small[data-armed],
+button.icon-regular[data-armed],
+button:active:not(:disabled) > .icon-small,
+button:active:not(:disabled) > .icon-regular {
+  --ib: url("../../../Mush/derived/ui/chat-button-over.png");
+}
+button.icon-small:active:not(:disabled) > *,
+button.icon-regular:active:not(:disabled) > *,
+button.icon-small[data-armed] > *,
+button.icon-regular[data-armed] > *,
+button:active:not(:disabled) > .icon-small > *,
+button:active:not(:disabled) > .icon-regular > * {
+  top: 1px;
 }

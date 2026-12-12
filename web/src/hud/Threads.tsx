@@ -226,7 +226,7 @@ export function Threads({
 export function NewThreadButton({ view, composing, onComposing, onCancel }: { view: PlayerView; composing: boolean; onComposing: (open: boolean) => void; onCancel: () => void }) {
   const { t } = useTranslation();
   if (!view.readChannels.includes("global") || !view.chatChannels.includes("global")) return null;
-  return <IconButton src={TAB_ICONS.newChannel} label={composing ? t("itrackie.threads.cancel") : t("itrackie.threads.start")} onClick={() => (composing ? onCancel() : onComposing(true))} />;
+  return <IconButton src={TAB_ICONS.newChannel} label={composing ? t("itrackie.threads.cancel") : t("itrackie.threads.start")} onClick={() => (composing ? onCancel() : onComposing(true))} className="icon-regular" />;
 }
 
 /**

@@ -10,6 +10,7 @@ export function ThreadRow({
   icon,
   iconAlt = "",
   bust,
+  iconButton,
   name,
   detail,
   unread,
@@ -23,6 +24,9 @@ export function ThreadRow({
   iconAlt?: string;
   /** The icon is a character's bust (a thread's author, #516), shown larger than a UI icon. */
   bust?: boolean;
+  /** The icon is drawn as a regular (32px) icon button, so a row that does something (a free channel slot) reads as
+   * clickable. The whole row is still the one button. */
+  iconButton?: boolean;
   name: ReactNode;
   detail?: ReactNode;
   /** An `UnreadChip` or `UnreadCount`, last in the row. */
@@ -37,7 +41,13 @@ export function ThreadRow({
   return (
     <li>
       <button type="button" className={stacked ? "list-row thread-row stacked" : "list-row thread-row"} disabled={disabled} onClick={onOpen}>
-        <img className={bust ? "tab-icon thread-bust" : "tab-icon"} src={icon} alt={iconAlt} />
+        {iconButton ? (
+          <span className="icon-regular">
+            <img src={icon} alt={iconAlt} />
+          </span>
+        ) : (
+          <img className={bust ? "tab-icon thread-bust" : "tab-icon"} src={icon} alt={iconAlt} />
+        )}
         {stacked ? (
           <span className="thread-text">
             <span className="thread-name">{name}</span>

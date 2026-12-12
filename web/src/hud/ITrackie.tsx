@@ -19,7 +19,7 @@ import { MentionsProvider } from "./mentionsContext.tsx";
 import { ChatSearchPanel } from "./ChatSearch.tsx";
 import { useAnnouncements } from "./useAnnouncements.ts";
 import { loadThreadsTab, openThreadItem, resolvePlanet, resolveThread, saveThreadsTab, type OpenItem } from "../threadsTab.ts";
-import { Hint, IconTab } from "./IconButton.tsx";
+import { Hint, IconButton, IconTab } from "./IconButton.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { RoomLog } from "./RoomLog.tsx";
 import { hasUnreadDanger, unreadByChip, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
@@ -119,6 +119,7 @@ export function ITrackie({
   channels?: ChannelHandlers | undefined;
 }) {
   const { t } = useTranslation();
+  const openTracker = useOpenTracker();
   const names = useNames();
   const [tab, setTab] = useState<ITrackieTab>("room");
   // Search needs the socket: a replay has none, so no tab (replay search is #606).
@@ -325,8 +326,6 @@ export function ITrackie({
           {/* An open thread or private channel is titled by its own name (the tab already says which), with the way back to
               the list beside it; an open channel's Invite and Leave follow. The Threads list has its + before the title. */}
           <div className="itrackie-title-row">
-            {/* The Threads list's +, left of its title, starts a thread. */}
-            {activeTab === "threads" && !shownThread && !shownPlanet && !feature && <NewThreadButton view={view} composing={composing} onComposing={setComposing} onCancel={closeComposer} />}
             <h2 className="itrackie-title">
               {activeTab === "threads" && shownThread ? <RichText text={shownThread.name} /> : activeTab === "threads" && shownPlanet ? shownPlanet.name : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : activeTab === "private" && shownChannel ? <RichText text={channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel)} /> : t(TAB_TITLES[activeTab])}
               {activeTab === "room" && ` – ${names.room(here)}`}
@@ -365,7 +364,15 @@ export function ITrackie({
                 />
               </>
             )}
-            {/* An open channel's Mark all read is in its own ⋯ menu (ChannelMenu). */}
+            {/* The Threads list's + starts a thread. */}
+            {activeTab === "threads" && !shownThread && !shownPlanet && !feature && <NewThreadButton view={view} composing={composing} onComposing={setComposing} onCancel={closeComposer} />}
+            {/* An open feature or planet thread opens the room view's tracker panel on its tab (#673). */}
+            {activeTab === "threads" && openTracker && (shownPlanet ? (
+              <IconButton src={TAB_ICONS.trackers} label={t("trackers.open")} className="icon-regular" onClick={() => openTracker("astrophysics", shownPlanet.id)} />
+            ) : feature && isTracked(feature) ? (
+              <IconButton src={TAB_ICONS.trackers} label={t("trackers.open")} className="icon-regular" onClick={() => openTracker(feature)} />
+            ) : null)}
+            {/* The ⋯ menu is always rightmost. An open channel's Mark all read is in its own ⋯ menu (ChannelMenu). */}
             {!(activeTab === "private" && shownChannel) && (
               <TabMenu
                 tabName={activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : activeTab === "threads" && shownPlanet ? shownPlanet.name : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : t(TAB_TITLES[activeTab])}
@@ -478,16 +485,9 @@ function FeatureView({
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
 }) {
   const { t } = useTranslation();
-  const openTracker = useOpenTracker();
   const name = t(`itrackie.features.${feature}`);
   return (
     <div className="feature">
-      {/* The trackers live in the room view's tracker panel (#673); a feature with one opens it on its tab. */}
-      {openTracker && isTracked(feature) && (
-        <button type="button" className="feature-tracker-open" onClick={() => openTracker(feature)}>
-          {t("trackers.open")}
-        </button>
-      )}
       <Thread
         view={view}
         channel={feature}

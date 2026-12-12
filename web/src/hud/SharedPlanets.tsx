@@ -16,7 +16,6 @@ import { ExpeditionReportDialog } from "./ExpeditionReportDialog.tsx";
 import { Hint } from "./IconButton.tsx";
 import { SharedSectors } from "./SharedSectors.tsx";
 import { Thread } from "./Thread.tsx";
-import { useOpenTracker } from "./trackers.ts";
 import { UnreadChip } from "./UnreadChip.tsx";
 
 /** One planet's thread in the Threads tab: its messages, with the way to its card in the tracker panel. */
@@ -35,14 +34,8 @@ export function PlanetThread({
   onToggle: (channel: ChannelId, seq: number, line: number) => void;
 }) {
   const { t } = useTranslation();
-  const openTracker = useOpenTracker();
   return (
     <div className="feature">
-      {openTracker && (
-        <button type="button" className="feature-tracker-open" onClick={() => openTracker("astrophysics", planet.id)}>
-          {t("trackers.open")}
-        </button>
-      )}
       <Thread
         key={planet.id}
         view={view}

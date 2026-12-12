@@ -142,6 +142,7 @@ export function PrivateChannels({
                 <ThreadRow
                   key={`free-${i}`}
                   icon={TAB_ICONS.newChannel}
+                  iconButton
                   name={canCreate ? t("channels.newSlot") : t("channels.newSlotNeedsITrackie")}
                   disabled={!onCreate || !canCreate}
                   onOpen={() => setCreating(true)}
@@ -288,7 +289,7 @@ export function ChannelMenu({
   return (
     <>
       <Menu.Root>
-        <Menu.Trigger className="channel-menu-button icon-small" aria-label={t("channels.menu")}>
+        <Menu.Trigger className="channel-menu-button icon-regular" aria-label={t("channels.menu")}>
           ⋯
         </Menu.Trigger>
         <Menu.Portal>

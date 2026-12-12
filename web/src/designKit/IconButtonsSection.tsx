@@ -1,7 +1,8 @@
 // The kit's icon button proposals: icon-only buttons built from the global Mush button sprites (styles/buttons.css),
 // so they keep its bevel, hover and pressed art. Option 1 is a square button (layout only); option 2 joins several
 // into one strip, with end caps only at the outer edges. Option 1b is the original's small rounded chat
-// button, from the blank 9-slice images in Mush/derived/ui. Not used in the game yet: the styles live in mush2Kit.css.
+// button, from the blank 9-slice images in Mush/derived/ui. Tiny (21px), small (24px) and regular (32px) are in the game,
+// styled globally in styles/buttons.css; the large square and the strips are still proposals in mush2Kit.css.
 
 import type { ReactNode } from "react";
 import { BIN_ICON, CHECK_ICON, COLLAPSE_ICON, EXPAND_ICON, STAR_ICON } from "../art/assets.ts";
@@ -21,12 +22,12 @@ const ZOOM: Icon[] = [
   { src: EXPAND_ICON, label: "Zoom in" },
 ];
 
-type Size = "small" | "large" | "chat" | "chat32";
+type Size = "tiny" | "large" | "small" | "regular";
 const SIZE_CLASS: Record<Size, string> = {
-  small: "m2k-icon-small",
-  large: "m2k-icon-large",
-  chat: "m2k-icon-chat",
-  chat32: "m2k-icon-chat m2k-icon-chat32",
+  tiny: "icon-tiny",
+  large: "m2k-icon-button m2k-icon-large",
+  small: "icon-small",
+  regular: "icon-regular",
 };
 
 /** One icon-only sprite button; the label is its accessible name and tooltip. */
@@ -35,7 +36,7 @@ function SquareButton({ icon, size, armed, disabled }: { icon: Icon; size: Size;
     <Hint label={icon.label}>
       <button
         type="button"
-        className={`m2k-icon-button ${SIZE_CLASS[size]}`}
+        className={SIZE_CLASS[size]}
         aria-label={icon.label}
         data-armed={armed ? "" : undefined}
         disabled={disabled}
@@ -83,9 +84,9 @@ function IconButtons() {
           Delete
         </button>
       </Row>
-      <Row label="1. Square, small (21px, 1x icon)">
+      <Row label="Tiny: 21px square (button.icon-tiny)">
         {ICONS.map((icon) => (
-          <SquareButton key={icon.label} icon={icon} size="small" />
+          <SquareButton key={icon.label} icon={icon} size="tiny" />
         ))}
       </Row>
       <Row label="1. Square, large (40px, 2x icon)">
@@ -94,27 +95,27 @@ function IconButtons() {
         ))}
       </Row>
       <Row label="1. States: armed, disabled">
-        <SquareButton icon={ICONS[0]!} size="small" armed />
-        <SquareButton icon={ICONS[1]!} size="small" disabled />
+        <SquareButton icon={ICONS[0]!} size="tiny" armed />
+        <SquareButton icon={ICONS[1]!} size="tiny" disabled />
         <SquareButton icon={ICONS[0]!} size="large" armed />
         <SquareButton icon={ICONS[1]!} size="large" disabled />
       </Row>
-      <Row label="1b. Chat button style, 24px (1x icon)">
+      <Row label="Small: 24px (.icon-small)">
         {ICONS.map((icon) => (
-          <SquareButton key={icon.label} icon={icon} size="chat" />
+          <SquareButton key={icon.label} icon={icon} size="small" />
         ))}
       </Row>
-      <Row label="1b. Chat button style, 32px (1x icon)">
+      <Row label="Regular: 32px (.icon-regular)">
         {ICONS.map((icon) => (
-          <SquareButton key={icon.label} icon={icon} size="chat32" />
+          <SquareButton key={icon.label} icon={icon} size="regular" />
         ))}
       </Row>
-      <Row label="1b. States: armed, disabled; with a label">
-        <SquareButton icon={ICONS[0]!} size="chat" armed />
-        <SquareButton icon={ICONS[1]!} size="chat" disabled />
-        <SquareButton icon={ICONS[0]!} size="chat32" armed />
-        <SquareButton icon={ICONS[1]!} size="chat32" disabled />
-        <button type="button" className="m2k-icon-chat m2k-icon-chat-text" onClick={noop}>
+      <Row label="Small and regular: armed, disabled; with a label">
+        <SquareButton icon={ICONS[0]!} size="small" armed />
+        <SquareButton icon={ICONS[1]!} size="small" disabled />
+        <SquareButton icon={ICONS[0]!} size="regular" armed />
+        <SquareButton icon={ICONS[1]!} size="regular" disabled />
+        <button type="button" className="icon-regular m2k-icon-chat-text" onClick={noop}>
           <span>Favourite</span>
         </button>
       </Row>
@@ -143,7 +144,8 @@ export function IconButtonsSection() {
           chat-button</code>) drawn with <code>border-image</code>, so the corners stay crisp at any size. Hover art is
           the original&apos;s; it has no pressed art, so the content drops 1px instead. Option 2 joins
           buttons into one strip: caps only on the outer ends, a 1px divider between buttons. Each button&apos;s label is
-          its accessible name and a tooltip. Styles are in <code>designKit/mush2Kit.css</code> until one is chosen.
+          its accessible name and a tooltip. Sizes by name: tiny (21px square), small (24px) and regular (32px), all global
+          in <code>styles/buttons.css</code>; the large square and the strips are still proposals in <code>designKit/mush2Kit.css</code>.
         </>
       }
     >
