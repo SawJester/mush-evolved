@@ -205,6 +205,7 @@ describe("caffeinomaniac", () => {
   function drink(skills: string[], ap: number, type = "coffee"): GameState {
     const state = createGame(seats, { ...config, startSkills: [] }, 7);
     const p = state.players[0]!;
+    p.role = "human";
     p.skills = skills;
     p.ap = ap;
     state.items.push({ id: "item-drink", type, at: { kind: "player", id: "p0" } });

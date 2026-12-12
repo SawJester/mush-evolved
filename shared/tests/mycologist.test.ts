@@ -4,7 +4,7 @@ import { MUSH_CHANNEL, type Action, type GameState, type PlayerId } from "../src
 import { makeSeats, mustApply, player, withoutDrugs, testConfig } from "./support.ts";
 
 const seats = makeSeats(3);
-const config = testConfig();
+const config = testConfig({ heal: { dirtyChance: 0 } });
 const heal = (target: PlayerId): Action => ({ type: "heal", target });
 const bandage = (target: PlayerId): Action => ({ type: "use_bandage", target });
 const { mycologistSpores } = config.heal.effect;

@@ -88,6 +88,7 @@ describe("vermin", () => {
   it("a Mush vermin's bite gives a human a spore at most once every 2 cycles", () => {
     const { s, id } = ship(sureBite({ sporeChance: 1 }));
     player(s, "p1").room = ELSEWHERE;
+    player(s, "p0").role = "human";
     player(s, "p0").hp = 99;
     vermin(s, id).mush = true;
     turn(s, id);

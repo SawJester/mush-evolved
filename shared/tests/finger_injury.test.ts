@@ -33,8 +33,14 @@ describe("finger injuries", () => {
   it("a Missing Finger lowers max HP by 1; a Broken Finger doesn't", () => {
     const plain = ship();
     for (const [injury, loss] of [[BROKEN, 0], [MISSING, 1]] as const) {
-      const s = ship();
-      addDisease(s, player(s, "p0"), injury);
+      let s: GameState;
+      for (let rng = 0; ; rng++) {
+        s = ship();
+        s.rng = rng;
+        addDisease(s, player(s, "p0"), injury);
+        // Skip rolls that also add Missing Finger's 20% Haemorrhage, which lowers maxHp too.
+        if (!player(s, "p0").modifiers.includes("haemorrhage_injury")) break;
+      }
       expect(player(s, "p0").maxHp, injury).toBe(player(plain, "p0").maxHp - loss);
     }
   });

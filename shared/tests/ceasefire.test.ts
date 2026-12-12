@@ -8,7 +8,7 @@ import { makeSeats, must, nextCycle, offered, player, testConfig } from "./suppo
 const ceasefire: Action = { type: "ceasefire" };
 
 function ship(room = "LABORATORY"): GameState {
-  const s = createGame(makeSeats(4, "others"), testConfig(), 7);
+  const s = createGame(makeSeats(4, "others"), testConfig(), 7, { p2: "mush" });
   for (const p of s.players) p.room = room;
   player(s, "p0").skills = ["diplomacy"];
   return s;

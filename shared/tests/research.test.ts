@@ -18,7 +18,7 @@ const AP = DEFAULT_CONFIG.research.cost.ap;
 const researches = (s: Parameters<typeof offered>[0], id: string) => offered(s, id).flatMap((a) => (a.type === "research" ? [a.research] : []));
 
 function game(room = "LABORATORY") {
-  const state = createGame(seats, testConfig(), 7);
+  const state = createGame(seats, testConfig({ research: { spoilChance: 0 } }), 7, { p0: "human", p1: "human", p2: "mush" });
   for (const p of state.players) p.room = room;
   return state;
 }
