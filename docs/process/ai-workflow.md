@@ -8135,26 +8135,27 @@ Correction (same day): the owner meant the game's existing version number, `STAT
 - Mark all read moved from a text button into a new ⋯ menu at the right of the iTrackie title row (`hud/TabMenu.tsx`), so more tab-level actions can join it. It renders only while it has an item, as the button did. The menu item keeps the old spoken label ("Mark all read in {tab}"). Four DOM tests now open the menu first.
 - What needed correction: nothing; the owner stopped a screenshot run partway, so there was no visual check.
 
+## 2026-12-12: Chat export planned (#701)
+
+Planned how players export chat. Chat is stored in 50-message pages fetched one by one under a 5-per-10 s limit, so "pagination" meant both fetching every page and splitting the output. Owner chose a bulk `chatExport` request (same access checks as `chatPage`, own limiter) over reusing `chatPage`, PDF through the browser's print dialog (no dependency), one channel at a time, and skipped image export for now. Replays are a follow-on, since they have no full chat source until #606's chat file exists.
+
 ### 2026-12-12: Named icon button sizes; iTrackie title row buttons at 32px
 
 - The owner asked for the 32px chat-button style on the iTrackie's title-row ⋯ menus, the Threads list's + (moved right, ⋯ always rightmost) and the free private channel slot's +, the tracker panel's icon as `learned.png`, and feature threads' Open tracker as a 32px icon button left of the ⋯. They also asked to name the sizes for voice sessions: small = 24px, regular = 32px.
 - The kit's 24/32px rounded buttons became global `.icon-small` / `.icon-regular` in `styles/buttons.css`. That clashed with the existing 21px `button.icon-small` (per-message ⋯), so that one was renamed `icon-tiny`. The private slot stays one row button; its + is a `span.icon-regular` that takes the row's hover and press art (a nested button would be invalid HTML).
 - Open tracker moved from the top of the feature/planet thread body into the ITrackie title row, so it now shows only on the active Threads tab. One test had passed only because the button lived in a hidden panel; the tests now open the Threads tab first.
 
-## 2026-12-12: Top bar buttons as regular icon buttons
-
-- Desktop top bar: End cycle is now a regular (32px) icon button with a → glyph, its label ("End cycle" / "Waiting for others…") moved to the tooltip and accessible name; the Settings trigger is a regular icon button with the gear art. The phone strip's hamburger trigger is a regular icon button too. Old `.settings-button`, `.settings-icon` and `.menu-button` layout rules removed.
-- Needed correction: "cycle buttons" was ambiguous (the replay transport also has cycle stepping); took it as the top bar's End cycle button.
-
-## 2026-12-12: Chat export planned (#701)
-
-Planned how players export chat. Chat is stored in 50-message pages fetched one by one under a 5-per-10 s limit, so "pagination" meant both fetching every page and splitting the output. Owner chose a bulk `chatExport` request (same access checks as `chatPage`, own limiter) over reusing `chatPage`, PDF through the browser's print dialog (no dependency), one channel at a time, and skipped image export for now. Replays are a follow-on, since they have no full chat source until #606's chat file exists.
-
 ## 2026-12-12: Chat export backend (#701)
 
 - Added `chatExport { channel }` (read-only, never recorded, never acked) answered with the whole channel, oldest first, built page by page through `chatPageView` so it shows exactly what paging back shows. Pure parts in `shared/src/chatExport.ts`; `GameRoom.sendChatExport` has its own limiter (1 per 30 s per seat) and one refusal code, `chat_export_unavailable`, checked before any storage read.
 - **Needed correction:** the first version copied every page held in the state before the storage reads, as `chatSearch` does. A test caught that the open page can be partial at the start, then fill and seal during the reads, so the copy would lose its later lines. Fixed by copying only full held pages and asking `chatExportWanted` again after each read round.
 - Leak check (subagent) found no leaks. No reply-size cap: a long global chat is a few thousand lines; flagged for the frontend story.
+
+### 2026-12-12: `npm run test:seeds` finds lucky-seed tests (#408)
+
+- Added `npm run test:seeds` (`tools/src/dev/seedSalt/`). A setup file `vi.mock`s `shared/src/rules.ts` and mixes `TEST_SEED_SALT` into `createGame`'s seed. Because the mock replaces the module for every importer, `startGame` and the server's rooms are salted too, without a separate wrapper. Vitest 5 has no `--setupFiles` flag, so the runner passes `--config` (a config next to the setup file) with `--root <workspace>`. `shared` and `server` still have no config of their own, and `npm test`/`verify` run exactly as before.
+- The first run flagged 66 tests. Four were timeouts from running four suites in parallel, which rerunning those files alone showed. One (`rng.test.ts`) checks `createGame` against the unsalted seed on purpose and is listed in `EXPECTED`. The other 62 are split into #703–#707 by area instead of being fixed in this session (owner's choice).
+- What worked: putting each failure's first error line in the report separated real failures from load timeouts with no extra digging.
 
 ### 2026-12-12: Chat export UI (#701)
 
@@ -8165,6 +8166,11 @@ Planned how players export chat. Chat is stored in 50-message pages fetched one 
 ## 2026-12-12: Dev skips the join cooldown
 
 - Asked to let `npm run dev` bypass the 5-minute wait after leaving a ship in pre-selection (#627). `GameRoom.leaveShip` now passes no `cooldownUntil` when `DEV_SERVER` is set, the same flag that already loosens dev rate limits; chose `DEV_SERVER` over `ALLOW_CHEATS` so the shared test deployment keeps the real cooldown. One test in `GameRoom.accounts.test.ts`; `implemented-rules.md` notes the exception.
+
+## 2026-12-12: Top bar buttons as regular icon buttons
+
+- Desktop top bar: End cycle is now a regular (32px) icon button with a → glyph, its label ("End cycle" / "Waiting for others…") moved to the tooltip and accessible name; the Settings trigger is a regular icon button with the gear art. The phone strip's hamburger trigger is a regular icon button too. Old `.settings-button`, `.settings-icon` and `.menu-button` layout rules removed.
+- Needed correction: "cycle buttons" was ambiguous (the replay transport also has cycle stepping); took it as the top bar's End cycle button.
 
 ## 2026-12-12: Release process story; CI deploy to test removed
 
