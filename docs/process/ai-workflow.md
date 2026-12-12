@@ -8165,3 +8165,10 @@ Planned how players export chat. Chat is stored in 50-message pages fetched one 
 ## 2026-12-12: Dev skips the join cooldown
 
 - Asked to let `npm run dev` bypass the 5-minute wait after leaving a ship in pre-selection (#627). `GameRoom.leaveShip` now passes no `cooldownUntil` when `DEV_SERVER` is set, the same flag that already loosens dev rate limits; chose `DEV_SERVER` over `ALLOW_CHEATS` so the shared test deployment keeps the real cooldown. One test in `GameRoom.accounts.test.ts`; `implemented-rules.md` notes the exception.
+
+## 2026-12-12: Release process story; CI deploy to test removed
+
+- Asked how to promote staging to production on Cloudflare. Claude checked the live account first: production's Worker doesn't exist yet, staging runs an untagged `6a2ae566`, and production has no Worker secrets. Its answer was "deploy the commit staging runs, from a clean worktree", since separate Workers can't share a version.
+- The owner chose a tag-based flow: date tags (`YYYY.MM.DD`) deploy to staging and create a GitHub Release, production promotion takes no input and deploys whatever staging runs, and the local `deploy:staging`/`deploy:production` scripts go. Written up as #702 under the DevOps epic.
+- Found along the way: CI's `deploy-test` job checked `github.repository == 'nearbear/mush2'`, but the repo had been renamed to `mush-evolved`, so the job never ran. The owner deploys test by hand, so the job was deleted instead of fixed, and `deploy.md`, `r2.md` and `commands.md` were updated to match.
+- Also found: `rollback.md` and `config.md` still say "omit `--env` for production", stale since `env.production` was added. Folded into #702 rather than fixed here.
