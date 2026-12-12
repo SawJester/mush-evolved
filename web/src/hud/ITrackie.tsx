@@ -13,6 +13,8 @@ import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { useChatReadStore, useReadSnapshot } from "../chatRead.ts";
 import { featureOf, mentionsByFeature, mentionsByTab, readAllInFeature, readAllOn, tabOf, unreadByFeature, unreadByTab, type TabId } from "./chatTabs.ts";
 import { useChatSearch } from "../chatSearchClient.tsx";
+import { useChatExport } from "../chatExportClient.tsx";
+import { ChatExportView } from "./ChatExportView.tsx";
 import { ChatJumpContext, type ChatJump, type JumpTarget } from "./chatJump.ts";
 import { useReplayHud } from "./replayHud.tsx";
 import { MentionsProvider } from "./mentionsContext.tsx";
@@ -295,12 +297,33 @@ export function ITrackie({
           ? (shownThread?.id ?? shownPlanet?.id ?? feature)
           : null;
   useAnnouncements(view, reading, quiet);
+  // Export as PDF (#701): the one channel open on the tab, while it is readable and has messages. A private channel
+  // counts here too. None on a list, on Search or in a replay (no socket, so no `useChatExport`).
+  const chatExport = useChatExport();
+  const exportChannel: ChannelId | null = activeTab === "private" ? (shownChannel?.id ?? null) : reading;
+  const exportName =
+    activeTab === "room"
+      ? `${t(TAB_TITLES.room)} – ${names.room(here)}`
+      : activeTab === "threads" && shownThread
+        ? shownThread.name
+        : activeTab === "threads" && shownPlanet
+          ? shownPlanet.name
+          : activeTab === "threads" && feature
+            ? t(`itrackie.features.${feature}`)
+            : activeTab === "private" && shownChannel
+              ? channelLabel(t, shownChannel)
+              : t(TAB_TITLES[activeTab]);
+  const onExport =
+    chatExport && exportChannel && view.readChannels.includes(exportChannel) && (view.chatCounts[exportChannel] ?? 0) > 0
+      ? () => chatExport.request(exportChannel, exportName)
+      : undefined;
 
   return (
     <MentionsProvider view={view}>
     <ChatDraftsContext.Provider value={drafts}>
     <ChatJumpContext.Provider value={jump}>
     <div className={blurredVision(view) ? "hud-card itrackie blurred-vision" : "hud-card itrackie"}>
+      <ChatExportView view={view} />
       <ExpeditionReportDialog report={view.expeditions.find((r) => r.id === report)} onClose={() => setReport(null)} />
       <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as ITrackieTab)}>
         <Tabs.List className="itrackie-tabs">
@@ -361,6 +384,7 @@ export function ITrackie({
                   onRename={channels?.onRename}
                   onLeave={channels?.onLeave}
                   onMarkRead={readStore && markable > 0 ? markAllRead : undefined}
+                  onExport={onExport}
                 />
               </>
             )}
@@ -377,6 +401,7 @@ export function ITrackie({
               <TabMenu
                 tabName={activeTab === "threads" && shownThread ? spokenText(shownThread.name, t) : activeTab === "threads" && shownPlanet ? shownPlanet.name : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`) : t(TAB_TITLES[activeTab])}
                 onMarkRead={(activeTab === "room" ? (logStore || readStore) : readStore) && markable > 0 ? markAllRead : undefined}
+                onExport={onExport}
               />
             )}
           </div>

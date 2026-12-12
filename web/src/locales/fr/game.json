@@ -1420,6 +1420,16 @@
     "markRead": "Tout lu",
     "markReadIn": "Tout marquer comme lu dans {{name}}",
     "tabMenu": "Options",
+    "exportPdf": "Exporter en PDF",
+    "export": {
+      "label": "Export du chat",
+      "exported": "Exporté le {{date}}",
+      "preparing": "Préparation de l'export…",
+      "print": "Imprimer ou enregistrer en PDF",
+      "close": "Fermer",
+      "retry": "Réessayer",
+      "offline": "Pas de connexion. Réessayez une fois la connexion revenue."
+    },
     "chatNeedsITrackie": "Nécessite un iTrackie",
     "chatMessage": "Message",
     "postAs": {

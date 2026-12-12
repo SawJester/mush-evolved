@@ -258,6 +258,7 @@ export function ChannelMenu({
   onLeave,
   canPlan,
   onMarkRead,
+  onExport,
 }: {
   view: PlayerView;
   channel: ViewChannel;
@@ -268,6 +269,8 @@ export function ChannelMenu({
   canPlan: boolean;
   /** Absent while there is nothing unread on the tab. */
   onMarkRead?: (() => void) | undefined;
+  /** Export as PDF (#701); absent while the channel has nothing to export, and in a replay. */
+  onExport?: (() => void) | undefined;
 } & Partial<Pick<ChannelHandlers, "onInvite" | "onRename" | "onLeave">>) {
   const { t } = useTranslation();
   const [inviting, setInviting] = useState(false);
@@ -279,7 +282,7 @@ export function ChannelMenu({
   const invite = !!onInvite && invitable.length > 0;
   const rename = !!onRename && !channel.tapped && view.phase === "playing" && view.you.alive && view.you.id === channel.createdBy;
   const leave = !!onLeave && !channel.tapped;
-  if (!showPlan && !newPlan && !invite && !rename && !onMarkRead && !leave) return null;
+  if (!showPlan && !newPlan && !invite && !rename && !onMarkRead && !onExport && !leave) return null;
   const item = (label: string, onClick: () => void, icon?: string) => (
     <Menu.Item nativeButton render={<button type="button" />} onClick={onClick}>
       {icon && <img className="menu-item-icon" src={icon} alt="" />}
@@ -300,6 +303,7 @@ export function ChannelMenu({
               {invite && item(t("channels.invite"), () => setInviting(true), TAB_ICONS.invite)}
               {rename && item(t("channels.rename"), () => setRenaming(true))}
               {onMarkRead && item(t("itrackie.markRead"), onMarkRead)}
+              {onExport && item(t("itrackie.exportPdf"), onExport)}
               {leave && item(t("channels.leave"), () => onLeave?.(channel.id))}
             </Menu.Popup>
           </Menu.Positioner>

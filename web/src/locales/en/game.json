@@ -1398,6 +1398,16 @@
     "markRead": "Mark read",
     "markReadIn": "Mark all read in {{name}}",
     "tabMenu": "Options",
+    "exportPdf": "Export as PDF",
+    "export": {
+      "label": "Chat export",
+      "exported": "Exported {{date}}",
+      "preparing": "Preparing the export…",
+      "print": "Print or save as PDF",
+      "close": "Close",
+      "retry": "Try again",
+      "offline": "Not connected. Try again once the connection is back."
+    },
     "chatNeedsITrackie": "Needs an iTrackie",
     "chatMessage": "Chat message",
     "postAs": {

@@ -8145,3 +8145,19 @@ Correction (same day): the owner meant the game's existing version number, `STAT
 
 - Desktop top bar: End cycle is now a regular (32px) icon button with a → glyph, its label ("End cycle" / "Waiting for others…") moved to the tooltip and accessible name; the Settings trigger is a regular icon button with the gear art. The phone strip's hamburger trigger is a regular icon button too. Old `.settings-button`, `.settings-icon` and `.menu-button` layout rules removed.
 - Needed correction: "cycle buttons" was ambiguous (the replay transport also has cycle stepping); took it as the top bar's End cycle button.
+
+## 2026-12-12: Chat export planned (#701)
+
+Planned how players export chat. Chat is stored in 50-message pages fetched one by one under a 5-per-10 s limit, so "pagination" meant both fetching every page and splitting the output. Owner chose a bulk `chatExport` request (same access checks as `chatPage`, own limiter) over reusing `chatPage`, PDF through the browser's print dialog (no dependency), one channel at a time, and skipped image export for now. Replays are a follow-on, since they have no full chat source until #606's chat file exists.
+
+## 2026-12-12: Chat export backend (#701)
+
+- Added `chatExport { channel }` (read-only, never recorded, never acked) answered with the whole channel, oldest first, built page by page through `chatPageView` so it shows exactly what paging back shows. Pure parts in `shared/src/chatExport.ts`; `GameRoom.sendChatExport` has its own limiter (1 per 30 s per seat) and one refusal code, `chat_export_unavailable`, checked before any storage read.
+- **Needed correction:** the first version copied every page held in the state before the storage reads, as `chatSearch` does. A test caught that the open page can be partial at the start, then fill and seal during the reads, so the copy would lose its later lines. Fixed by copying only full held pages and asking `chatExportWanted` again after each read round.
+- Leak check (subagent) found no leaks. No reply-size cap: a long global chat is a few thousand lines; flagged for the frontend story.
+
+### 2026-12-12: Chat export UI (#701)
+
+- Built the client half on the server half already in the tree: `chatExportClient.tsx` (one `chatExport` request; loading / failed / ready, with `offline` when the socket is down or drops), `hud/ChatExportView.tsx` (a plain black-on-white page over the app, portalled to `body`; print CSS hides every other `body` child, `break-inside: avoid` per message; `window.print()` once its images decode) and Export as PDF in the ⋯ menus (`TabMenu`, `ChannelMenu`), as the owner asked mid-task (the first plan was a button in the thread's page bar).
+- Export is offered only for the one channel open on the tab, while it is readable and has messages, so the server's uniform refusal is rare; the refusal and the 30 s limit show in the export view with a retry instead of a toast. Hidden in replays (no socket, so no context), as the issue says.
+- The transcript draws messages with its own plain row (time, name, AI tag, Markdown or translated system line, project cards) rather than `MessageEntry`, which brings menus, unread state and avatars that don't belong on paper.

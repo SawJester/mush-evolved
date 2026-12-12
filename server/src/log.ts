@@ -38,6 +38,7 @@ export const LOG_EVENTS = [
   "clock_failed",
   "alarm_stuck",
   "chat_router_failed",
+  "chat_export_missing",
   "chat_page_missing",
   "bot_channel_failed",
   "bot_private_unreachable",

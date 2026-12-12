@@ -98,6 +98,8 @@
     "note_refused": "That note couldn't be saved.",
     "too_many_messages": "You're sending messages too quickly.",
     "too_many_searches": "Wait a few seconds before searching again.",
+    "too_many_exports": "Wait half a minute before exporting again.",
+    "chat_export_unavailable": "There is nothing to export in this channel.",
     "malformed_message": "That request wasn't understood.",
     "server_error": "Something went wrong on the server, so that may not have gone through. Check before sending it again.",
     "no_game": "There is no game running.",

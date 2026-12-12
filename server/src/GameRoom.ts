@@ -20,6 +20,10 @@ import {
   takeChatOutbox,
   chatPageKey,
   chatMarkKey,
+  chatExportHeld,
+  chatExportPages,
+  chatExportView,
+  chatExportWanted,
   chatPageSource,
   chatPageView,
   chatSearchResults,
@@ -135,6 +139,8 @@ type MessageHandlers = {
 };
 /** The one refusal for a `chatPage` request (#355), whatever the reason. */
 const CHAT_PAGE_UNAVAILABLE = "chat_page_unavailable";
+/** The one refusal for a `chatExport` request (#701), whatever the reason. */
+const CHAT_EXPORT_UNAVAILABLE = "chat_export_unavailable";
 
 /** `standingCheck:<accountId>`: that account's next game socket reads its standing from D1 first (#659, `checkStanding`). */
 const STANDING_CHECK_PREFIX = "standingCheck:";
@@ -345,6 +351,8 @@ export class GameRoom extends Server<Env> {
   private pageLimiter = new RateLimiter(5, 10_000);
   /** Per seat, chat searches (#617): one per 10 s, since one may read every stored page of the game. */
   private searchLimiter = new RateLimiter(1, 10_000);
+  /** Per seat, chat exports (#701): one per 30 s, since one reads a whole channel's stored pages. */
+  private exportLimiter = new RateLimiter(1, 30_000);
   /** Per-seat sidecar state outside the snapshot: chat read counts (#400), room log read state (#513), and private notes (#503). */
   private readonly sidecars = new SeatSidecarStore({
     game: () => this.game,
@@ -1185,6 +1193,7 @@ export class GameRoom extends Server<Env> {
     spawnBot: (msg, { playerId }) => this.spawnBots(playerId, msg.character),
     chatPage: (msg, { connection, playerId, by }) => this.sendChatPage(connection, playerId, by, msg.channel, msg.page),
     chatSearch: ({ type: _, ...filter }, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, filter),
+    chatExport: (msg, { connection, playerId, by }) => this.sendChatExport(connection, playerId, by, msg.channel),
     // Read state (#400): stored per seat, never an input, and never answered, so a refusal, a rate limit and a count
     // that is no news look the same. Bot seats keep none.
     chatRead: (msg, { connection, playerId }) => this.sidecars.handleChatRead(playerId, msg.read, connection),
@@ -1622,6 +1631,45 @@ export class GameRoom extends Server<Env> {
     const now = this.body(seat);
     const { hits, more } = this.game && now ? chatSearchResults(this.game, now, candidates) : { hits: [], more: false };
     this.send(conn, { type: "chatSearch", ...filter, hits, more });
+  }
+
+  /**
+   * Answers a `chatExport` (#701, chatExport.ts): whether the body the seat plays now may read the channel is checked
+   * before any storage read. Full pages held in the state are copied first; then the stored pages still wanted are read
+   * in rounds, 128 keys a call, asking again after each round since pages may seal meanwhile. The answer is built for
+   * the body the seat plays at the end (`chatExportView`). Every refusal is the same error; the rate limit has its own.
+   * Not an input: nothing is recorded and no view changes.
+   */
+  private async sendChatExport(conn: Connection, seat: PlayerId, by: PlayerId, channel: ChannelId): Promise<void> {
+    if (!this.allow(this.exportLimiter, seat)) {
+      this.send(conn, { type: "error", message: "too_many_exports" });
+      return;
+    }
+    if (!this.game || !chatExportPages(this.game, by, channel)) {
+      this.send(conn, { type: "error", message: CHAT_EXPORT_UNAVAILABLE });
+      return;
+    }
+    const have: Map<number, readonly ChatMessage[]> = chatExportHeld(this.game, channel);
+    // Each round reads every page wanted then; a later round only meets pages sealed during the reads.
+    for (let round = 0; round < 4; round++) {
+      const body = this.body(seat);
+      const wanted = this.game && body ? chatExportWanted(this.game, body, channel, have) : [];
+      if (wanted.length === 0) break;
+      for (let i = 0; i < wanted.length; i += 128) {
+        const pages = wanted.slice(i, i + 128);
+        const got = await this.ctx.storage.get<ChatMessage[]>(pages.map((page) => chatPageKey(channel, page)));
+        for (const page of pages) {
+          const messages = got.get(chatPageKey(channel, page));
+          // Not the channel: a private channel's existence is hidden.
+          if (!messages) logWarn("chat_export_missing", { roomId: this.name, page });
+          have.set(page, messages ?? []);
+        }
+      }
+    }
+    // The body again: a Transfer may have moved the seat while storage was read.
+    const body = this.body(seat);
+    const messages = this.game && body ? chatExportView(this.game, body, channel, have) : null;
+    this.send(conn, messages ? { type: "chatExport", channel, messages } : { type: "error", message: CHAT_EXPORT_UNAVAILABLE });
   }
 
   /** A seat's open connections, except `except`. */

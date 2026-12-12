@@ -125,6 +125,9 @@ export type GameClientMessage =
   // `chatSearch`. `query` is 2 to 100 characters, or empty with an `author`: the body that posted (#619,
   // `chatSearchFilter`). Read-only: not an input, never recorded.
   | { type: "chatSearch"; query: string; author?: PlayerId }
+  // Every message of one channel the seat can read now, oldest first (#701, chatExport.ts), answered with
+  // `chatExport`. Read-only: not an input, never recorded.
+  | { type: "chatExport"; channel: ChannelId }
   // How far the seat has read each channel (#400, chatRead.ts). Never answered: a refusal, a rate limit and a count
   // that is no news all look the same. Not an input, never recorded.
   | { type: "chatRead"; read: ChatRead }
@@ -189,7 +192,7 @@ export type GameClientMessage =
 // dispatches by group. Add a new message type to one of them.
 
 /** Handled by the room itself and never an input (so never recorded): reads, private notes, post-game, the model key, Leave ship, bot spawning. */
-export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatRead", "logRead", "note", "noteDelete", "spawnBot"] as const;
+export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatExport", "chatRead", "logRead", "note", "noteDelete", "spawnBot"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
 export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "acknowledgeConversion", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
@@ -256,6 +259,9 @@ export type GameServerMessage =
   // view carries chat (no `id`), and whether there were more. `query` and `author` are the filter asked, so a client can
   // drop an answer to an older one. A channel the seat can't read just gives no hits: there is no refusal to tell channels apart.
   | { type: "chatSearch"; query: string; author?: PlayerId; hits: ChatLine[]; more: boolean }
+  // The answer to a `chatExport` (#701): the whole channel as `chatPage` would show it, page by page, oldest first.
+  // Every refusal is the one error `chat_export_unavailable`, so a channel you can't read looks like an empty one.
+  | { type: "chatExport"; channel: ChannelId; messages: ChatLine[] }
   // The seat's read counts for the channels its body reads now (#400, `chatReadFor`): on connect after the view, and to
   // the seat's other connections when they rise. Only ever to that seat.
   | { type: "chatRead"; read: ChatRead }
@@ -299,7 +305,7 @@ export const STANDING_CLOSE = 4003;
  * ack would turn `chatRead`/`logRead` into an oracle (they are never answered on purpose) or let `walk` churn the
  * remembered ids. The model key is held in memory only, so a resend is harmless.
  */
-export const NEVER_ACKED_TYPES = ["ping", "walk", "chatRead", "logRead", "chatPage", "setModel", "clearModel"] as const satisfies readonly (GameClientMessage["type"] | "ping")[];
+export const NEVER_ACKED_TYPES = ["ping", "walk", "chatRead", "logRead", "chatPage", "chatExport", "setModel", "clearModel"] as const satisfies readonly (GameClientMessage["type"] | "ping")[];
 /** A client message the server acks, so one that may carry a `reqId` (#590: never a `walk`). */
 export type AckedClientMessage = Exclude<GameClientMessage, { type: (typeof NEVER_ACKED_TYPES)[number] }>;
 /** A request id: what a client sends as `reqId` and gets back in its `ack`. */
@@ -379,6 +385,10 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
   if (msg?.type === "chatPage") {
     const channel = channelId(msg.channel);
     return channel && Number.isSafeInteger(msg.page) && (msg.page as number) >= 0 ? { type: "chatPage", channel, page: msg.page as number } : null;
+  }
+  if (msg?.type === "chatExport") {
+    const channel = channelId(msg.channel);
+    return channel ? { type: "chatExport", channel } : null;
   }
   if (msg?.type === "chatSearch") {
     const filter = chatSearchFilter(msg.query, msg.author);

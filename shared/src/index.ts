@@ -12,6 +12,7 @@ export { inReadableBounds, readableCount, readableFrom, type ReadableBounds } fr
 export * from "./mentions.ts";
 export * from "./chatRead.ts";
 export * from "./chatSearch.ts";
+export * from "./chatExport.ts";
 export * from "./emoteTokens.ts";
 export * from "./logRead.ts";
 export * from "./notes.ts";
