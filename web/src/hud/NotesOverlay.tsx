@@ -134,7 +134,7 @@ export function NotesOverlay({
             <Tabs.Panel className="cut-card notes-card" value={tab}>
               <div className="notes-tools">
                 <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} returnFocus={textareaRef} />
-                <div className="notes-mode" role="group" aria-label={t("notes.mode")}>
+                <div className="button-strip notes-mode" role="group" aria-label={t("notes.mode")}>
                   <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
                     {t("notes.raw")}
                   </button>

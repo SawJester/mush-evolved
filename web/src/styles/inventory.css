@@ -332,8 +332,19 @@
   display: flex;
   gap: 2px;
 }
+.notes-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.0625rem;
+  padding-inline: 0.25rem;
+}
 .notes-tab .emote {
   height: 1.125rem;
+  max-width: 100%;
+  object-fit: contain;
   vertical-align: middle;
 }
 .notes-card {
@@ -352,13 +363,6 @@
   justify-content: flex-end;
   align-items: center;
   gap: var(--space-1);
-}
-.notes-mode {
-  display: flex;
-  gap: var(--space-1);
-}
-.notes-mode button {
-  margin: 0;
 }
 .notes-text,
 .notes-preview {

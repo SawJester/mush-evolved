@@ -117,6 +117,7 @@ button.big[data-armed] {
 button.icon-tiny {
   display: inline-grid;
   place-items: center;
+  place-content: center;
   width: 1.5rem;
   height: 1.3125rem;
   margin: 0;
@@ -140,6 +141,8 @@ button.icon-tiny img {
   --ib: url("../../../Mush/derived/ui/chat-button.png");
   display: inline-grid;
   place-items: center;
+  /* .icon-small's 14px content box (24px minus the 5px border-image) is narrower than its 16px icon; centre the overflowing track symmetrically. */
+  place-content: center;
   flex: none;
   box-sizing: border-box;
   width: 1.5rem;
@@ -183,6 +186,35 @@ button:active:not(:disabled) > .icon-small,
 button:active:not(:disabled) > .icon-regular {
   --ib: url("../../../Mush/derived/ui/chat-button-over.png");
 }
+/* A horizontal strip of 3-slice Mush buttons: left cap only on the first, right cap only on the last, a 1px dark line
+   between neighbours. Each button still swaps its own sprites on hover, press and aria-pressed. */
+.button-strip {
+  display: inline-flex;
+}
+.button-strip > button {
+  margin: 0;
+}
+.button-strip > button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+.button-strip > button:first-child:not(:last-child) {
+  background:
+    var(--btn-left) left / calc(5px * var(--art-1)) 100% no-repeat,
+    var(--btn-mid) right / calc(100% - 5px * var(--art-1)) 100% no-repeat;
+}
+.button-strip > button:last-child:not(:first-child) {
+  background:
+    var(--btn-right) right / calc(5px * var(--art-1)) 100% no-repeat,
+    var(--btn-mid) left / calc(100% - 5px * var(--art-1)) 100% no-repeat;
+}
+.button-strip > button:not(:first-child, :last-child) {
+  background: var(--btn-mid) center / 100% 100% no-repeat;
+}
+.button-strip > button + button {
+  box-shadow: inset 1px 0 rgb(0 0 30 / 0.55);
+}
+
 /* A vertical strip of small or regular icon buttons (the room view's zoom buttons): one rounded frame, its corners
    only at the strip's top and bottom, a 1px dark line between buttons. Each button still swaps its own art on hover
    and press. */
