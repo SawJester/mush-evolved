@@ -116,6 +116,7 @@ export function traitName(lang: string, id: string): string {
   return gameText(lang, `status.${id}`) ?? id;
 }
 
+/** The trait as another player reads it (`status.descOther`, third person), since the wiki reader isn't the character. */
 export function traitDescription(lang: string, id: string): string | undefined {
-  return gameText(lang, `status.desc.${id}`);
+  return gameText(lang, `status.descOther.${id}`) ?? gameText(lang, `status.desc.${id}`);
 }
