@@ -16,7 +16,7 @@ export interface SkillRule {
   needs?: SkillId;
 }
 
-/** In the owner's order. Display names in comments where the id differs (web/src/locales/en.json). */
+/** In the owner's order. Display names in comments where the id differs (shared/src/locales/names.en.json). */
 export const BOT_SKILL_RULES: readonly SkillRule[] = [
   { skill: "logistics", tier: "always" }, // Logistics Expert
   { skill: "pilot", tier: "always", preferredFor: ["frieda", "terrence"] },

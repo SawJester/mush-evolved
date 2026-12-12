@@ -18,20 +18,28 @@ import {
 import namesEn from "@mush2/shared/src/locales/names.en.json";
 import namesEs from "@mush2/shared/src/locales/names.es.json";
 import namesFr from "@mush2/shared/src/locales/names.fr.json";
-import en from "../../web/src/locales/en.json";
-import es from "../../web/src/locales/es.json";
-import fr from "../../web/src/locales/fr.json";
+import enGame from "../../web/src/locales/en/game.json";
+import enSite from "../../web/src/locales/en/site.json";
+import esGame from "../../web/src/locales/es/game.json";
+import esSite from "../../web/src/locales/es/site.json";
+import frGame from "../../web/src/locales/fr/game.json";
+import frSite from "../../web/src/locales/fr/site.json";
 
 /**
- * Each language's catalog as the game builds it (`withNames` in web/src/i18n/index.ts): shared's names merged over
- * the UI strings, `rooms`, `equipment` and `items` whole, and `skills.names`. Skill names live only in shared.
+ * Each language's catalog as the game builds it (web/src/i18n/index.ts): site + game UI strings with shared's names
+ * merged over (`rooms`, `equipment` and `items` whole, and `skills.names`). Skill names live only in shared.
  */
-const withNames = <T extends { skills: object }, N extends { skills: object }>(ui: T, names: N) => ({
-  ...ui,
+const mergeLocale = <S extends object, G extends { skills: object }, N extends { skills: object }>(site: S, game: G, names: N) => ({
+  ...site,
+  ...game,
   ...names,
-  skills: { ...ui.skills, ...names.skills },
+  skills: { ...game.skills, ...names.skills },
 });
-const LOCALES: Record<string, unknown> = { en: withNames(en, namesEn), fr: withNames(fr, namesFr), es: withNames(es, namesEs) };
+const LOCALES: Record<string, unknown> = {
+  en: mergeLocale(enSite, enGame, namesEn),
+  fr: mergeLocale(frSite, frGame, namesFr),
+  es: mergeLocale(esSite, esGame, namesEs),
+};
 
 /**
  * The game's string at a dotted key (`skills.names.pilot`) in a language, falling back to English as the game does,

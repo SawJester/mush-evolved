@@ -5,7 +5,8 @@
 
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { useNames } from "../../src/i18n/names.ts";
 
 const line = () => renderHook(() => useNames()).result.current.logLine;

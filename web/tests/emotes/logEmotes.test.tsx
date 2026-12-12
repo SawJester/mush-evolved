@@ -7,11 +7,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { emoteFor } from "../../src/emotes/emotes.ts";
 import { LogText } from "../../src/emotes/LogText.tsx";
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
 import { useNames } from "../../src/i18n/names.ts";
-import en from "../../src/locales/en.json" with { type: "json" };
-import es from "../../src/locales/es.json" with { type: "json" };
-import fr from "../../src/locales/fr.json" with { type: "json" };
+import en from "../../src/locales/en/game.json" with { type: "json" };
+import es from "../../src/locales/es/game.json" with { type: "json" };
+import fr from "../../src/locales/fr/game.json" with { type: "json" };
+
+await loadGameLocale();
 
 const html = (entry: Parameters<typeof LogText>[0]["entry"]) => renderToStaticMarkup(<LogText entry={entry} />);
 const emotes = (out: string) => [...out.matchAll(/data-emote="([a-z_]+)"/g)].map((m) => m[1]);

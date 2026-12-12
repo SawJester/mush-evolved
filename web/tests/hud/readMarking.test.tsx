@@ -35,7 +35,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { ChatReadProvider, createChatReadStore, type ChatReadStore } from "../../src/chatRead.ts";
 import { BottomNav } from "../../src/hud/BottomNav.tsx";
 import { MessageEntry, Thread } from "../../src/hud/Thread.tsx";

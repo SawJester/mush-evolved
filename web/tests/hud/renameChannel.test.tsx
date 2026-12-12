@@ -25,8 +25,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { ChannelMenu, PrivateChannels } from "../../src/hud/PrivateChannels.tsx";
 import type { SubmitOutcome } from "../../src/reliableSubmit.ts";
 import { sampleState } from "../../src/designKit/sampleView.ts";

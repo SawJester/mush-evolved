@@ -19,7 +19,8 @@ vi.hoisted(() => {
   }
 });
 
-import "../i18n/index.ts";
+import { loadGameLocale } from "../i18n/index.ts";
+await loadGameLocale();
 import { bustIcon } from "../art/assets.ts";
 import { ChatDraftsContext, createDraftStore } from "../chatDrafts.ts";
 import { ChatInput } from "./ChatInput.tsx";

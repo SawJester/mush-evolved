@@ -75,7 +75,7 @@ const REGISTRIES: Record<string, () => readonly string[]> = {
   // Log lines are ids the client names (`logEvent.<key>`); plural forms share one key.
   LOG_EVENTS: () => [...new Set(Object.keys(englishLog()).map((k) => k.replace(/_(zero|one|two|few|many|other)$/, "")))],
 };
-const englishLog = (): Record<string, string> => JSON.parse(readFileSync(new URL("../../web/src/locales/en.json", import.meta.url), "utf8")).logEvent;
+const englishLog = (): Record<string, string> => JSON.parse(readFileSync(new URL("../../web/src/locales/en/game.json", import.meta.url), "utf8")).logEvent;
 
 /**
  * Where the ids in a stored game come from, by path: values, and dictionary keys. Not exhaustive (best effort, #384):

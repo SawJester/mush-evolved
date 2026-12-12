@@ -15,7 +15,8 @@ vi.hoisted(() => {
   };
 });
 
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { StatInfo, type Stat } from "../../src/hud/StatInfo.tsx";
 import { sampleState } from "../../src/designKit/sampleView.ts";
 

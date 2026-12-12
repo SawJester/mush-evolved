@@ -1,4 +1,4 @@
-// The numbers in a skill's effect text (`skills.effects.<id>` in web/src/locales/*.json). The strings hold
+// The numbers in a skill's effect text (`skills.effects.<id>` in web/src/locales/*/game.json). The strings hold
 // `{{placeholders}}`, never typed numbers, and these fill them from the rules' own data: the config the game runs on,
 // and the NERON project tags. The in-game skill picker and the wiki both render through here, so the text can't drift
 // from the rules. A percentage is given as its whole number (0.25 is 25); the string adds the `%`.

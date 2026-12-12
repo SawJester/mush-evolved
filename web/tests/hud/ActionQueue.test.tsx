@@ -2,7 +2,8 @@
 import { createGame, DEFAULT_CONFIG, viewFor, type PlayerView } from "@mush2/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 
 const mediaState = vi.hoisted(() => {
   const matches = { mobile: false, coarse: false };

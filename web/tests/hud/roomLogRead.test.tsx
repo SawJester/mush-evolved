@@ -19,7 +19,8 @@ vi.hoisted(() => {
   };
 });
 
-import "../../src/i18n/index.ts";
+import { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { LogReadProvider, createLogReadStore, type LogReadStore } from "../../src/logRead.ts";
 import { setRoomLogMode } from "../../src/roomLogMode.ts";
 import { BottomNav } from "../../src/hud/BottomNav.tsx";

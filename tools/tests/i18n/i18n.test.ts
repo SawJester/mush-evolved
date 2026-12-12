@@ -201,22 +201,61 @@ function sourceFiles(dir: string, extensions: string[]): string[] {
 }
 
 const read = (file: string) => readFileSync(join(ROOT, file), "utf8");
-/** Web's UI catalog with shared's names merged in, as web/src/i18n/index.ts does. */
+/** The JSON part files under `web/src/locales/<locale>/`, sorted. */
+const localePartFiles = (locale: string): string[] =>
+  readdirSync(join(ROOT, `web/src/locales/${locale}`))
+    .filter((f) => f.endsWith(".json"))
+    .sort();
+const readPart = (locale: string, part: string): Catalog => JSON.parse(read(`web/src/locales/${locale}/${part}`)) as Catalog;
+
+/** Web's split UI catalogs merged with shared's names, as web/src/i18n/index.ts does. */
 const loadCatalog = (locale: string): Catalog => {
-  const ui = JSON.parse(read(`web/src/locales/${locale}.json`)) as Catalog & { skills: Catalog };
+  const ui: Catalog = {};
+  for (const part of localePartFiles(locale)) Object.assign(ui, readPart(locale, part));
   const names = JSON.parse(read(`shared/src/locales/names.${locale}.json`)) as Catalog & { skills: Catalog };
-  return { ...ui, ...names, skills: { ...ui.skills, ...names.skills } };
+  return { ...ui, ...names, skills: { ...((ui["skills"] ?? {}) as Catalog), ...names.skills } };
 };
 
 describe("catalogs in web/src/locales and shared/src/locales", () => {
+  const enParts = localePartFiles("en");
   const en = loadCatalog("en");
 
-  it("English is internally consistent", () => {
+  it("every language has the same split files and no key is duplicated across parts", () => {
+    expect(enParts.length).toBeGreaterThan(0);
+    for (const locale of LOCALES) {
+      const parts = localePartFiles(locale);
+      expect(parts, `${locale} part files`).toEqual(enParts);
+      const seen = new Map<string, string>();
+      const dupes: string[] = [];
+      for (const part of parts) {
+        for (const key of Object.keys(readPart(locale, part))) {
+          const prev = seen.get(key);
+          if (prev) dupes.push(`${locale}: "${key}" in both ${prev} and ${part}`);
+          else seen.set(key, part);
+        }
+      }
+      expect(dupes).toEqual([]);
+    }
+  });
+
+  for (const part of enParts) {
+    const enPart = readPart("en", part);
+    it(`en/${part} is internally consistent`, () => {
+      expect(checkCatalog(enPart, enPart, "en")).toEqual([]);
+    });
+    for (const locale of LOCALES.filter((l) => l !== "en")) {
+      it(`${locale}/${part} matches en/${part}: same keys, placeholders and plural forms`, () => {
+        expect(checkCatalog(enPart, readPart(locale, part), locale)).toEqual([]);
+      });
+    }
+  }
+
+  it("English (merged with shared names) is internally consistent", () => {
     expect(checkCatalog(en, en, "en")).toEqual([]);
   });
 
   for (const locale of LOCALES.filter((l) => l !== "en")) {
-    it(`${locale} matches English: same keys, placeholders and plural forms`, () => {
+    it(`${locale} (merged with shared names) matches English: same keys, placeholders and plural forms`, () => {
       expect(checkCatalog(en, loadCatalog(locale), locale)).toEqual([]);
     });
   }

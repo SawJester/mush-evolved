@@ -15,7 +15,8 @@ vi.hoisted(() => {
   };
 });
 
-import i18n from "../../src/i18n/index.ts";
+import i18n, { loadGameLocale } from "../../src/i18n/index.ts";
+await loadGameLocale();
 import { TerminalBody } from "../../src/hud/TerminalDialog.tsx";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
