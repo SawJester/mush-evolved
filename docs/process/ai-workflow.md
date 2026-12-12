@@ -8210,3 +8210,18 @@ The owner asked for automated changelogs that tell players about gameplay change
 - Checked `SceneOverlay` inside `.iso-zoom` before touching `.status-badges img`: it already inherits `cssZoom(step, dpr)`, so scaling it again would have double-scaled it.
 - Owner feedback on 2560x1440 @ 125% scaling (Auto UI scale 150%): `.icon-regular` (Settings) looked tiny because it used unscaled `--art-1` inside a `2rem` button; switched icon buttons and other `rem`-scaled HUD icons to `--ui-art-1`, and scaled `TabOutline`'s gold outline stroke widths and hamburger SVGs with `--ui-art-1` so SVG strokes thicken with higher UI scales.
 - Added unit tests (`web/tests/hudPixels.test.ts`) and a real-browser Playwright audit (`tools/tests/browser/hudPixels.test.ts`) at 125% and 150% DPR on desktop and 360px phone, which caught four remaining unsnapped icons (`.glory-badge img` with `object-fit: scale-down`, `.tab-icon`, `.log-chip-box`, and `.inspect-carried` slots).
+
+### 2026-12-12: Chat composer buttons inside the field; thicker arrows; back as a regular icon button
+
+- Owner asked for the chat emote and send buttons to follow the UI scale and sit inside the text box (Discord style), the End cycle and thread/channel back arrows to be thicker, and the back button to be a regular icon button.
+- ChatInput wraps the textarea and buttons in `.chat-box`, which takes the field's `--field-*` frame (and the focus ring, disabled fade and Radio Piracy outline); the textarea draws none. Emote and send are 29x24 art times `--ui-art-1`.
+- New `ArrowIcon` (IconButton.tsx): a 16px SVG with 2.5px strokes, scaled with the UI, replacing the → / ← glyphs. Both back buttons are now `IconButton` with `icon-regular` (it brings the tooltip), so `.thread-back` is gone.
+- Left alone: the textarea's height and line height are still px (`CHAT_LINE_PX`), so the text box itself does not grow with the UI scale.
+
+### 2026-12-12 — Lucky seeds in ship event, hunter, equipment and merchant tests (#706)
+- Fixed all 14 tests flagged under `npm run test:seeds` (salts 1–4) across 12 `shared/tests/` files without changing assertions or hard-coding new seeds:
+  - Disabled random NERON crazy-mood rolls (`bios: { crazyChance: 0 }`) in `autoWatering.test.ts`, `oxyMore.test.ts`, `gravity.test.ts`, `reports.test.ts`, `merchants.test.ts`, and `signals.test.ts`.
+  - Disabled unrelated random events in `pyromane.test.ts` (`fire: { spreadChance: 0 }`), `incidents.test.ts` (`merchants: { arrivalChance: 0 }` for stuck door), `doors.test.ts` (`startBrokenDoors: 0` in `devShip`), and `stun_stick.test.ts` (`dirtyChance: 0`).
+  - Set `away.role = "human"` explicitly in `merchants.test.ts` so the traded-player role doesn't depend on the Mush draw.
+  - Filtered `gloryGained` out of `s.log` in `hunters.test.ts` and `patrol.test.ts` so the last non-glory log entry check works whether `p0` is rolled as human or Mush.
+- Verified with `npm run test:seeds` on all 12 files (0 failures) and `npm run verify`.

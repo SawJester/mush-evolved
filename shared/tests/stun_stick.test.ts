@@ -156,7 +156,7 @@ describe("Stunned", () => {
     const punches = (s: GameState) => s.log.filter((e) => e.key.startsWith("hostilePunch"));
 
     it("a stun cancels its counter-punch, unpaid", () => {
-      const { s, id } = withIntruder(onHit(CRIT_STUN));
+      const { s, id } = withIntruder(tuned({ accuracy: 1, dirtyChance: 0, hitOutcomes: [CRIT_STUN] }));
       const ap = intruder(s, id).ap;
       const next = must(applyAction(s, "p0", swing(id)));
       expect(punches(next)).toEqual([]);

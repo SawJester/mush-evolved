@@ -12,7 +12,7 @@ const ELSEWHERE = "MEDLAB";
 const globalSystem = (s: Readonly<GameState>) => s.chat.filter((m) => m.channel === "announcements" && m.system !== undefined).map((m) => m.system);
 
 function ship(autoWatering?: Partial<GameConfig["project"]["autoWatering"]>, fire?: Partial<GameConfig["fire"]>): GameState {
-  const config = testConfig({ project: { autoWatering }, fire: { spreadChance: 0, breakChance: 0, hullChance: 0, ...fire } });
+  const config = testConfig({ bios: { crazyChance: 0 }, project: { autoWatering }, fire: { spreadChance: 0, breakChance: 0, hullChance: 0, ...fire } });
   const s = createGame(makeSeats(3, "others"), config, 7);
   player(s, "p0").room = HERE;
   player(s, "p2").room = ELSEWHERE;

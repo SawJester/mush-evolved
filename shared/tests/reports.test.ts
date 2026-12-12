@@ -22,7 +22,7 @@ const COFFEE = "REFECTORY:COFFEE_DISPENSER";
 
 /** A quiet ship of 3, everyone with an iTrackie: p0 and p1 in the refectory, p2 in the laboratory. */
 function ship(): GameState {
-  const s = createGame(makeSeats(3), testConfig(), 3);
+  const s = createGame(makeSeats(3), testConfig({ bios: { crazyChance: 0 } }), 3);
   for (const p of s.players) p.room = p.id === "p2" ? ELSEWHERE : HERE;
   return giveITrackies(s);
 }

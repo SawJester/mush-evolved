@@ -10,7 +10,7 @@ import { makeSeats, must, setProgress, testConfig } from "./support.ts";
 const globalSystem = (s: Readonly<GameState>) => s.chat.filter((m) => m.channel === "announcements" && m.system !== undefined).map((m) => m.system);
 
 function ship(oxyMore?: Partial<GameConfig["project"]["oxyMore"]>): GameState {
-  const config = testConfig({ startInventory: [ITRACKIE_ITEM], project: { oxyMore }, fire: { spreadChance: 0, breakChance: 0, hullChance: 0 } });
+  const config = testConfig({ bios: { crazyChance: 0 }, startInventory: [ITRACKIE_ITEM], project: { oxyMore }, fire: { spreadChance: 0, breakChance: 0, hullChance: 0 } });
   return createGame(makeSeats(3, "others"), config, 7);
 }
 

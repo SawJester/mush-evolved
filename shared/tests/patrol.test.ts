@@ -309,7 +309,7 @@ describe("shooting from a patrol ship", () => {
     s.hunters.list[0]!.hp = 1;
     s = mustApply(s, "p0", shoot("h1"));
     expect(s.hunters.list.map((h) => h.id)).toEqual(["h2"]);
-    expect(s.log.at(-1)).toMatchObject({ key: "patrolKill", visibleTo: ["p0"] });
+    expect(s.log.filter((e) => e.key !== "gloryGained").at(-1)).toMatchObject({ key: "patrolKill", visibleTo: ["p0"] });
     for (const id of ["p1", "p2"]) {
       expect(lines(s, id, "patrolKill")).toEqual([]);
       expect(viewFor(s, id).hunters.count).toBe(1);
