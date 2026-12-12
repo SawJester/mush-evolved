@@ -1167,7 +1167,7 @@ export interface GameConfig {
   // Weapons (owner, 2026-10-22, from the English wiki). Using one is the `attack` action.
   weapons: {
     cost: { ap: number }; // AP spent per use, any weapon (the original's SHOOT and ATTACK: 1).
-    types: Partial<Record<ItemTypeId, WeaponStats>>; // By item type.
+    types: Partial<Record<ItemTypeId | "bare_hands", WeaponStats>>; // By item type, plus `bare_hands` (unarmed, not wired to an action yet).
     gunRechargePerCycle: number; // Charges each working gun regains at every cycle change, up to its `charges` (owner, 2026-12-04).
   };
   creative: {

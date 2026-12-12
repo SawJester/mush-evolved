@@ -1,7 +1,7 @@
 // The Stun Gun (owner, 2026-12-06): a gun dealing 1 damage that stuns, with the Blaster's other numbers.
 
 import { describe, expect, it } from "vitest";
-import { STUN_GUN_OUTCOMES } from "../src/configHitOutcomes.ts";
+import { STUN_GUN_OUTCOMES } from "../src/config/weaponOutcomes.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { applyAction, createGame } from "../src/rules.ts";
 import type { WeaponHitOutcome, WeaponMissOutcome, WeaponStats } from "../src/types/config.ts";

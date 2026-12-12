@@ -1,7 +1,7 @@
 import type { Modifier } from "../../../modifiers.ts";
 import type { PlayerState } from "../../../types.ts";
 
-/** The Stun Stick's injury id (configHitOutcomes.ts). On a hostile NPC it is `HostileState.stunned` instead. */
+/** The Stun Stick's injury id (config/weaponOutcomes.ts). On a hostile NPC it is `HostileState.stunned` instead. */
 export const STUNNED = "stunned_injury";
 
 export const isStunned = (player: Readonly<PlayerState>): boolean => player.modifiers.includes(STUNNED);
