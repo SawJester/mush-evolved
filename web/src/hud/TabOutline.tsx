@@ -5,12 +5,11 @@
 // it measures the DOM it sits in (the Tabs.Root) and redraws when anything there moves or resizes.
 
 import { useLayoutEffect, useRef, useState } from "react";
+import { useDevicePixelRatio } from "../iso/devicePixels.ts";
+import { useUiScale } from "../uiScale.ts";
 
-/** Centre of the 3px band: the outline is drawn inside the shapes' edges, as the CSS borders were. */
-const D = 1.5;
 /** The selected tab's top corner radius (itrackie.css's .itrackie-tab border-radius). */
 const TAB_RADIUS = 8;
-const DIAG = D * Math.SQRT2 - D;
 /** The terminals' tabs' cut top corners (settings.css's .settings-tab, from kit.css's .kit-tab). */
 const TAB_CUT = 13;
 
@@ -27,44 +26,47 @@ interface Box {
 /**
  * The outline's centreline, clockwise from the card's top-left corner. `cut` is the card's bottom corner cut and `radius`
  * its top-right corner radius (cut-card.css); `tab` is the selected tab, whose bottom overlaps the card's top.
+ * `unit` scales the 3px band (1px edge, 1px gold, 1px edge) with the UI scale, snapped to device pixels.
  */
-export function outlinePath(card: Box, tab: Box | null, cut: number, radius: number, shape: TabShape = "round"): string {
+export function outlinePath(card: Box, tab: Box | null, cut: number, radius: number, shape: TabShape = "round", unit = 1): string {
   const { left: l, top: t, right: r, bottom: b } = card;
+  const d = 1.5 * unit;
+  const diag = d * Math.SQRT2 - d;
   const f = (n: number) => +n.toFixed(2);
-  const p: string[] = [`M${f(l + D)} ${f(t + D)}`];
+  const p: string[] = [`M${f(l + d)} ${f(t + d)}`];
   if (tab && shape === "cut") {
-    const c = TAB_CUT + DIAG;
+    const c = TAB_CUT + diag;
     p.push(
-      `L${f(tab.left + D)} ${f(t + D)}`,
-      `L${f(tab.left + D)} ${f(tab.top + c)}`,
-      `L${f(tab.left + c)} ${f(tab.top + D)}`,
-      `L${f(tab.right - c)} ${f(tab.top + D)}`,
-      `L${f(tab.right - D)} ${f(tab.top + c)}`,
-      `L${f(tab.right - D)} ${f(t + D)}`,
+      `L${f(tab.left + d)} ${f(t + d)}`,
+      `L${f(tab.left + d)} ${f(tab.top + c)}`,
+      `L${f(tab.left + c)} ${f(tab.top + d)}`,
+      `L${f(tab.right - c)} ${f(tab.top + d)}`,
+      `L${f(tab.right - d)} ${f(tab.top + c)}`,
+      `L${f(tab.right - d)} ${f(t + d)}`,
     );
   } else if (tab) {
-    const tr = TAB_RADIUS - D;
+    const tr = Math.max(TAB_RADIUS - d, 0);
     p.push(
-      `L${f(tab.left + D)} ${f(t + D)}`,
-      `L${f(tab.left + D)} ${f(tab.top + TAB_RADIUS)}`,
-      `A${tr} ${tr} 0 0 1 ${f(tab.left + TAB_RADIUS)} ${f(tab.top + D)}`,
-      `L${f(tab.right - TAB_RADIUS)} ${f(tab.top + D)}`,
-      `A${tr} ${tr} 0 0 1 ${f(tab.right - D)} ${f(tab.top + TAB_RADIUS)}`,
-      `L${f(tab.right - D)} ${f(t + D)}`,
+      `L${f(tab.left + d)} ${f(t + d)}`,
+      `L${f(tab.left + d)} ${f(tab.top + TAB_RADIUS)}`,
+      `A${tr} ${tr} 0 0 1 ${f(tab.left + TAB_RADIUS)} ${f(tab.top + d)}`,
+      `L${f(tab.right - TAB_RADIUS)} ${f(tab.top + d)}`,
+      `A${tr} ${tr} 0 0 1 ${f(tab.right - d)} ${f(tab.top + TAB_RADIUS)}`,
+      `L${f(tab.right - d)} ${f(t + d)}`,
     );
   }
-  const cr = Math.max(radius - D, 0);
+  const cr = Math.max(radius - d, 0);
   p.push(
-    `L${f(r - Math.max(radius, D))} ${f(t + D)}`,
-    cr > 0 ? `A${cr} ${cr} 0 0 1 ${f(r - D)} ${f(t + radius)}` : `L${f(r - D)} ${f(t + D)}`,
+    `L${f(r - Math.max(radius, d))} ${f(t + d)}`,
+    cr > 0 ? `A${cr} ${cr} 0 0 1 ${f(r - d)} ${f(t + radius)}` : `L${f(r - d)} ${f(t + d)}`,
     ...(cut > 0
       ? [
-          `L${f(r - D)} ${f(b - cut + D - D * Math.SQRT2)}`,
-          `L${f(r - cut - DIAG)} ${f(b - D)}`,
-          `L${f(l + cut + DIAG)} ${f(b - D)}`,
-          `L${f(l + D)} ${f(b - cut + D - D * Math.SQRT2)}`,
+          `L${f(r - d)} ${f(b - cut + d - d * Math.SQRT2)}`,
+          `L${f(r - cut - diag)} ${f(b - d)}`,
+          `L${f(l + cut + diag)} ${f(b - d)}`,
+          `L${f(l + d)} ${f(b - cut + d - d * Math.SQRT2)}`,
         ]
-      : [`L${f(r - D)} ${f(b - D)}`, `L${f(l + D)} ${f(b - D)}`]),
+      : [`L${f(r - d)} ${f(b - d)}`, `L${f(l + d)} ${f(b - d)}`]),
     "Z",
   );
   return p.join("");
@@ -82,7 +84,10 @@ interface Props {
 /** Put it after the card, in the element holding the card and its tabs (the iTrackie's Tabs.Root, a terminal's popup). */
 export function TabOutline({ shape = "round", line }: Props) {
   const ref = useRef<SVGSVGElement>(null);
-  const [d, setD] = useState("");
+  const [state, setState] = useState({ d: "", unit: 1 });
+  const dpr = useDevicePixelRatio();
+  const uiScale = useUiScale();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: dpr and uiScale are triggers to re-measure --ui-art-1 when scaling changes.
   useLayoutEffect(() => {
     const root = ref.current?.parentElement;
     const card = root?.querySelector<HTMLElement>(".cut-card");
@@ -90,6 +95,8 @@ export function TabOutline({ shape = "round", line }: Props) {
     const measure = () => {
       const o = root.getBoundingClientRect();
       if (o.width === 0) return; // hidden (another phone panel is showing)
+      const rawUnit = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui-art-1"));
+      const unit = Number.isFinite(rawUnit) && rawUnit > 0 ? rawUnit : 1;
       const rel = (e: Element): Box => {
         const b = e.getBoundingClientRect();
         return { left: b.left - o.left, top: b.top - o.top, right: b.right - o.left, bottom: b.bottom - o.top };
@@ -112,7 +119,7 @@ export function TabOutline({ shape = "round", line }: Props) {
       // cut-card.css's --c: the panel's cut less the padding's share of it, to a whole pixel; none when the panel is square (phones).
       const cut = Math.max(0, Math.round(parseFloat(panel.getPropertyValue("--cut")) - parseFloat(panel.getPropertyValue("--pad")) * 0.5858));
       const radius = parseFloat(getComputedStyle(card).borderTopRightRadius) || 0;
-      setD(outlinePath(box, tab, cut, radius, shape));
+      setState({ d: outlinePath(box, tab, cut, radius, shape, unit), unit });
     };
     const resized = new ResizeObserver(measure);
     // Tabs come and go (Mush, graveyard) and change width (unread badges), so watch each one, and re-watch when the list changes.
@@ -138,11 +145,11 @@ export function TabOutline({ shape = "round", line }: Props) {
       changed.disconnect();
       strip?.removeEventListener("scroll", measure);
     };
-  }, [shape, line]);
+  }, [shape, line, dpr, uiScale]);
   return (
     <svg ref={ref} className="tab-outline" aria-hidden="true">
-      <path d={d} fill="none" stroke="var(--gold-edge)" strokeWidth={3} />
-      <path d={d} fill="none" stroke="var(--gold-mid)" strokeWidth={1} />
+      <path d={state.d} fill="none" stroke="var(--gold-edge)" strokeWidth={3 * state.unit} />
+      <path d={state.d} fill="none" stroke="var(--gold-mid)" strokeWidth={state.unit} />
     </svg>
   );
 }

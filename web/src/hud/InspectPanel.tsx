@@ -8,6 +8,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterName, INDEPENDENT, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
 import { BROKEN_ICON, characterImage, WARNING_ICON, hostileSprite, portrait } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
+import { useDevicePixelRatio } from "../iso/devicePixels.ts";
+import { isIntegerDpr } from "../hudPixels.ts";
+import { useMobile } from "../useMobile.ts";
 import { equipmentByTileKey, roomAsBuilt } from "../iso/equipmentTiles.ts";
 import { frameRect } from "../iso/placement.ts";
 import { ItemFace } from "./ItemFace.tsx";
@@ -546,13 +549,22 @@ function EquipmentSprite({ view, layout, equipment }: { view: PlayerView; layout
   const slice = sliceName ? layout?.slices[sliceName] : undefined;
   const sheet = slice && layout?.sheets[slice.sheet];
   const url = layout && slice && atlasUrl(layout, slice.sheet);
+  const dpr = useDevicePixelRatio();
+  const mobile = useMobile();
   if (!tile || !slice || !sheet || !url) return null;
   const { sx, sy } = frameRect(slice, tile.frame);
   const w = slice.width;
   // Scaled up keeping its aspect ratio, but no taller than about a character's portrait (inspect.css), so a tall one (a
-  // shower) doesn't push the text far down.
+  // shower) doesn't push the text far down. At fractional DPR (#697), snap to a whole number of device pixels per art pixel.
+  const boxStyle: CSSProperties = { "--ar": w / slice.height } as CSSProperties;
+  if (!isIntegerDpr(dpr)) {
+    const maxW = mobile ? 145 : 210;
+    const maxH = mobile ? 145 : 169;
+    const k = Math.max(1, Math.floor(Math.min(maxW / w, maxH / slice.height) * dpr + 1e-3));
+    (boxStyle as Record<string, string | number>)["--size"] = `min(var(--tile), ${Number(((k * w) / dpr).toFixed(6))}px)`;
+  }
   return (
-    <div className="inspect-sprite-box" style={{ "--ar": w / slice.height } as CSSProperties}>
+    <div className="inspect-sprite-box" style={boxStyle}>
       <div
         className="inspect-sprite"
         role="img"

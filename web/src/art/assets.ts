@@ -134,17 +134,21 @@ export function hostileFrame(kind: string, facing: "face" | "back" = "face") {
   return { url: castSheet, sx: facing === "face" ? 0 : 32, sy: row * LYING.h, width: 32, height: 48 };
 }
 
+const artScaleVar = (scale: number) =>
+  scale === 1 || scale === 2 || scale === 3 || scale === 4 ? `var(--art-${scale})` : `${scale}`;
+
 /** A hostile NPC standing, facing the camera, as CSS for a `scale`x pixel-exact crop (like `standingSprite`). */
 export function hostileSprite(kind: string, scale = 1) {
   const frame = hostileFrame(kind);
   if (!frame) return undefined;
   const size = OWN_SHEET[kind]?.size ?? CAST_SHEET_SIZE;
+  const s = artScaleVar(scale);
   return {
-    width: 32 * scale,
-    height: 48 * scale,
+    width: `calc(32px * ${s})`,
+    height: `calc(48px * ${s})`,
     backgroundImage: `url(${frame.url})`,
-    backgroundSize: `${size.w * scale}px ${size.h * scale}px`,
-    backgroundPosition: `${-frame.sx * scale}px ${-frame.sy * scale}px`,
+    backgroundSize: `calc(${size.w}px * ${s}) calc(${size.h}px * ${s})`,
+    backgroundPosition: `calc(${-frame.sx}px * ${s}) calc(${-frame.sy}px * ${s})`,
     imageRendering: "pixelated" as const,
   };
 }
@@ -180,12 +184,13 @@ export function sittingFrame(character: CharacterId | undefined, facing: "face" 
 /** The character standing, facing the camera (first 32x48 frame of its cast-sheet row), as CSS for a `scale`x pixel-exact crop. */
 export function standingSprite(character: CharacterId | undefined, scale = 1) {
   if (!character) return undefined;
+  const s = artScaleVar(scale);
   return {
-    width: 32 * scale,
-    height: 48 * scale,
+    width: `calc(32px * ${s})`,
+    height: `calc(48px * ${s})`,
     backgroundImage: `url(${castSheet})`,
-    backgroundSize: `${CAST_SHEET_SIZE.w * scale}px ${CAST_SHEET_SIZE.h * scale}px`,
-    backgroundPosition: `0 ${-CAST_ROW[character] * 48 * scale}px`,
+    backgroundSize: `calc(${CAST_SHEET_SIZE.w}px * ${s}) calc(${CAST_SHEET_SIZE.h}px * ${s})`,
+    backgroundPosition: `0 calc(${-CAST_ROW[character] * 48}px * ${s})`,
     imageRendering: "pixelated" as const,
   };
 }

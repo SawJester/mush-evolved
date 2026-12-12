@@ -56,7 +56,7 @@ button.dialog-header-close {
   margin: 0;
   padding: 0;
   border: 0;
-  background: url("../../../Mush/www/img/icons/ui/close.png") center / 16px 16px no-repeat;
+  background: url("../../../Mush/www/img/icons/ui/close.png") center / calc(16px * var(--ui-art-1)) calc(16px * var(--ui-art-1)) no-repeat;
   image-rendering: pixelated;
 }
 button.dialog-header-close::before {
@@ -164,9 +164,9 @@ button.bios-radio {
 button.bios-radio::before {
   content: "";
   flex: none;
-  width: 11px;
-  height: 13px;
-  background: url("../../../Mush/derived/ui/pa_empty.png") center / 11px 13px no-repeat;
+  width: calc(11px * var(--art-1));
+  height: calc(13px * var(--art-1));
+  background: url("../../../Mush/derived/ui/pa_empty.png") center / calc(11px * var(--art-1)) calc(13px * var(--art-1)) no-repeat;
   image-rendering: pixelated;
 }
 button.bios-radio[aria-checked="false"]:not(:disabled, .action-disabled) {
@@ -304,7 +304,7 @@ li.research-item .research-title {
   width: 50px;
   height: 75px;
   image-rendering: pixelated;
-  zoom: var(--ui-zoom); /* the art's own size, times the UI scale (base.css) */
+  zoom: var(--ui-art-1); /* the art's own size, times the UI scale (base.css), snapped to device pixels */
 }
 
 .research-body {
@@ -357,6 +357,7 @@ li.research-item .research-title {
   white-space: nowrap;
 }
 .research-title > img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 /* A rebel base's art in its conversation's header (SignalConversation.tsx), the effect in its tooltip. */
@@ -419,8 +420,8 @@ li.research-item .research-title {
 }
 .relay-tokens li img {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: calc(16px * var(--art-2));
+  height: calc(16px * var(--art-2));
   image-rendering: pixelated;
 }
 /* A research sample waiting for its assay: a strip down the disk's left edge in the striped bar's pattern. It sits in
@@ -466,6 +467,7 @@ li.research-item .research-title {
   gap: 0.25rem;
 }
 .research-needs img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 /* A project's skills are icons, so they sit tighter than text needs: with two of them, the checklist and the work button
@@ -768,6 +770,7 @@ li.signal-next {
 .signal-icon {
   flex: none;
   display: block;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .signal-entry-main {
@@ -831,6 +834,7 @@ li.signal-next {
 .signal-head-art {
   flex: none;
   display: block;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .signal-head-text {
@@ -939,6 +943,7 @@ li.signal-next {
   font-size: 1.2em;
 }
 .signal-deal-skill {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .signal-deal-skill:not([data-met]) {
@@ -1023,8 +1028,8 @@ li.signal-next {
 
 .xyloph-grid img {
   display: block;
-  width: 72px;
-  height: 56px;
+  width: calc(72px * var(--art-1));
+  height: calc(56px * var(--art-1));
   image-rendering: pixelated;
 }
 
@@ -1120,7 +1125,7 @@ li.signal-next {
 .confirm-heading-icon {
   width: 16px;
   height: 16px;
-  zoom: var(--ui-zoom);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .confirm-popup p {
@@ -1198,8 +1203,8 @@ li.signal-next {
 
 .document-row img {
   /* The 16x16 bust at exactly 2x, so its pixels stay crisp. */
-  width: 32px;
-  height: 32px;
+  width: calc(16px * var(--art-2));
+  height: calc(16px * var(--art-2));
   image-rendering: pixelated;
 }
 
@@ -1237,8 +1242,8 @@ li.signal-next {
 
 /* The Crew tab (dev servers in pre-selection): the 16px pixel busts (never the chibi portraits), drawn at 3x. */
 .kube-item.kube-crew > img {
-  width: 48px;
-  height: 48px;
+  width: calc(16px * var(--art-3));
+  height: calc(16px * var(--art-3));
   image-rendering: pixelated;
 }
 

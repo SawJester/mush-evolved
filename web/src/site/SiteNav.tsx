@@ -46,7 +46,7 @@ function SiteNavShown() {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger className="site-nav-trigger" aria-label={t("menu.open")}>
-        <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
+        <svg className="menu-trigger-icon" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
           <path d="M0 1h16M0 6h16M0 11h16" stroke="currentColor" strokeWidth="2" />
         </svg>
       </Dialog.Trigger>

@@ -20,10 +20,10 @@
   flex: none;
   margin: 0 auto;
 }
-/* The item face (see .item-face) at inspect size. */
+/* The item face (see .item-face) at inspect size: 4x the 50px item art, snapped to whole device pixels. */
 .inspect-item {
   position: relative;
-  --tile: 200px;
+  --tile: calc(50px * var(--art-4));
   width: var(--tile);
   max-width: 100%;
   margin: 0 auto;
@@ -116,8 +116,8 @@
 }
 .status-icons img {
   display: block;
-  width: 2rem;
-  height: 2rem;
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
   image-rendering: pixelated;
 }
 /* A disorder a Shrink's Comfort has calmed for now: it does nothing, so it is grayed out. */
@@ -214,9 +214,10 @@
    the max too, so it is divided back out. */
 .skill-slot img {
   display: block;
-  zoom: var(--ui-zoom);
-  max-width: calc(1.75rem / var(--ui-zoom));
-  max-height: calc(1.75rem / var(--ui-zoom));
+  zoom: var(--ui-art-1);
+  max-width: calc(1.75rem / var(--ui-art-1));
+  max-height: calc(1.75rem / var(--ui-art-1));
+  image-rendering: pixelated;
 }
 /* Your own empty slot: an amber socket (the gold outline, inset) around the plus that opens the picker. On the Mush
    stack the red edge stays outside it. Disabled (nothing to pick) it fades like any disabled button. */
@@ -321,6 +322,7 @@
   color: var(--danger);
 }
 .skill-pick-card img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .skill-pick-card ul {
@@ -500,6 +502,7 @@
 }
 .action-risks img {
   justify-self: center;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .action-risks span {
@@ -598,6 +601,7 @@ button.inspect-head-report::before {
 }
 button.inspect-head-report > img {
   display: block;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 button.inspect-head-report:focus-visible {
@@ -620,6 +624,7 @@ button.inspect-head-report:active > img {
   gap: var(--space-1);
 }
 .inspect-broken img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 
@@ -657,6 +662,7 @@ button.inspect-head-report:active > img {
 }
 .stat-amounts .stat-amount-icon {
   justify-self: start;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 
@@ -677,7 +683,7 @@ button.inspect-head-report:active > img {
   padding: var(--space-2) 2px 2px;
   border-top: 1px solid var(--panel-rim);
   display: grid;
-  grid-template-columns: repeat(var(--slots), minmax(0, 4.75rem));
+  grid-template-columns: repeat(var(--slots), minmax(0, var(--item-tile-carried)));
   justify-content: center;
   gap: 6px;
 }

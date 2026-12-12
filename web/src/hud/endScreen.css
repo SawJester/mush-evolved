@@ -107,6 +107,7 @@
 
 .end-crew-dead {
   flex: none;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 
@@ -131,6 +132,7 @@
 .end-crew-glory img,
 .end-crew-upvotes img {
   flex: none;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 
@@ -157,6 +159,7 @@
 }
 .end-upvote-icon {
   flex: none;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .end-upvote-icon.off {

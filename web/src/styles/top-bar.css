@@ -39,6 +39,7 @@
 }
 .cycle-clock img {
   display: block;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .cycle-countdown {
@@ -95,6 +96,7 @@
   gap: var(--space-1);
 }
 .alert-popup-head img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .alert-bar.on {
@@ -137,8 +139,8 @@
   border-color: var(--text);
 }
 .avatar {
-  width: 40px;
-  height: 40px;
+  width: var(--avatar-phone);
+  height: var(--avatar-phone);
   image-rendering: pixelated;
 }
 /* Outlined cards: the resource stack, and the ship card (on phones; in the desktop top bar it is flat, below). The flat quote-box look (fill, 1px rim, soft shadow). */
@@ -285,7 +287,7 @@
 }
 /* AP / MP / HP / morale bars: a sideways slotted frame drawn in SVG from the sprite's pixels (see PipBar.tsx). */
 .pip-bar {
-  --s: 0.125rem; /* screen px per sprite px: 2 at 100% UI scale */
+  --s: calc(1px * var(--ui-art-2)); /* screen px per sprite px: 2 at 100% UI scale */
   display: flex;
   align-items: center;
   gap: 2px;
@@ -307,12 +309,12 @@
   justify-content: center;
 }
 .pip-label img {
-  height: 0.625rem; /* 2x the 5px sprites, whole pixels */
+  height: calc(5px * var(--ui-art-2)); /* 2x the 5px sprites, whole pixels */
   width: auto;
   image-rendering: pixelated;
 }
 .pip-label img.big {
-  height: 1.625rem; /* 2x the 11x13 sprite, whole pixels */
+  height: calc(13px * var(--ui-art-2)); /* 2x the 11x13 sprite, whole pixels */
 }
 .pip-bar .sub {
   margin-left: var(--space-2);
@@ -367,13 +369,13 @@
   font-variant-numeric: tabular-nums;
 }
 .stat-chip img {
-  height: 0.625rem; /* 2x the 5px sprites, whole pixels */
+  height: calc(5px * var(--ui-art-2)); /* 2x the 5px sprites, whole pixels */
   width: auto;
   image-rendering: pixelated;
 }
 /* The heart and face are 11x13 sprites, already readable at 1x. */
 .stat-chip img.big {
-  height: 0.8125rem;
+  height: calc(13px * var(--ui-art-1));
 }
 /* A dark column the card's full height, top edge to bottom edge, ruled off from the stock by the card's outline. */
 .resource-grid {
@@ -403,9 +405,10 @@
 }
 /* Every icon gets a 16x16 box at 1x (overriding .stat-chip img's 10px): smaller sprites sit centred in it at their own size, larger ones shrink to fit. */
 .resource-cell img {
-  width: 1rem;
-  height: 1rem;
+  width: 16px;
+  height: 16px;
   object-fit: scale-down;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 /* Past the card's edge: still laid out, so measuring never moves anything, but not drawn. */
@@ -460,9 +463,10 @@
   gap: var(--space-1);
 }
 .stat-cap li img {
-  width: 1rem;
-  height: 1rem;
+  width: 16px;
+  height: 16px;
   flex: none;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 /* Static rules help at the bottom of the stat card: caption-styled, with a divider below any cap breakdown. */
@@ -495,6 +499,11 @@
   max-width: 14rem;
 }
 /* Phone hamburger menu (End cycle, Settings): its trigger is a regular icon button (styles/buttons.css). */
+.menu-trigger-icon {
+  display: block;
+  width: calc(16px * var(--ui-art-1));
+  height: calc(12px * var(--ui-art-1));
+}
 .menu-positioner {
   z-index: 22;
 }
@@ -523,6 +532,7 @@
   flex: none;
   width: auto;
   height: auto;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 
@@ -573,7 +583,7 @@
 }
 .ship-titles-button img {
   display: block;
-  zoom: var(--ui-zoom);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .ship-titles-button:hover img,
@@ -591,7 +601,7 @@
 }
 .ship-resource img {
   display: block;
-  zoom: var(--ui-zoom); /* the art's own size, times the UI scale (base.css) */
+  zoom: var(--ui-art-1); /* the art's own size, times the UI scale (base.css), snapped to device pixels */
   image-rendering: pixelated;
 }
 /* Light current value, muted maximum; tabular figures in a fixed-width slot (its width is set inline). */
@@ -638,6 +648,7 @@
 }
 .ship-status-trigger img {
   display: block;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .ship-status-popup {
@@ -716,7 +727,7 @@
 }
 .crew-bar img {
   display: block;
-  zoom: var(--ui-zoom); /* 1x at 100% UI scale (base.css) */
+  zoom: var(--ui-art-1); /* 1x at 100% UI scale (base.css), snapped to device pixels */
   image-rendering: pixelated;
 }
 /* Phones' crew button (CrewBar `compact`, in the summary strip): one living figure and the living count. */
@@ -778,6 +789,7 @@
 }
 .alert-gravity img,
 .alert-sol img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .alert-gravity p,

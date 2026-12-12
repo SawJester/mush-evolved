@@ -71,7 +71,7 @@ button.inventory-toggle {
   place-items: center;
 }
 .inventory-toggle img {
-  zoom: var(--ui-zoom); /* the art's own size, times the UI scale (base.css) */
+  zoom: var(--ui-art-1); /* the art's own size, times the UI scale (base.css), snapped to device pixels */
   image-rendering: pixelated;
 }
 /* A selected item (InventoryOverlay): the scene's pulsing selection glow (sel-pulse in iso.css; the Pixi renderer's selectionPulse) on the sack. */
@@ -219,27 +219,27 @@ button.zoom-button {
   overflow-y: auto;
   overscroll-behavior: contain;
   align-content: start;
-  grid-auto-rows: var(--tile, 4.75rem);
+  grid-auto-rows: var(--tile, var(--item-tile));
 }
 .self-cards .item-zone[data-zone="inventory"] .item-grid {
   grid-auto-flow: column;
   grid-template-columns: none;
-  grid-template-rows: repeat(3, var(--tile, 4.75rem));
-  grid-auto-columns: var(--tile, 4.75rem);
+  grid-template-rows: repeat(3, var(--tile, var(--item-tile)));
+  grid-auto-columns: var(--tile, var(--item-tile));
 }
 
 /* Phone: the two zones sit side by side; tiles stay at a finger's size (no smaller tiles), and the room zone scrolls
    past the rows that fit. */
 @media (max-width: 1023px) {
   .inventory-overlay {
-    --tile: 3.5rem;
+    --tile: var(--item-tile-phone);
   }
   .self-cards {
     flex-direction: row;
   }
   .self-cards .item-grid,
   .self-cards .item-grid[data-compact] {
-    --tile: 3.5rem;
+    --tile: var(--item-tile-phone);
   }
 }
 
@@ -402,8 +402,8 @@ button.notes-icon-button {
 }
 .notes-icon-button img {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
   image-rendering: pixelated;
 }
 .notes-count {

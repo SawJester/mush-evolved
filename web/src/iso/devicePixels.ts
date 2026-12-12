@@ -14,7 +14,7 @@ export const cssZoom = (step: number, dpr: number): number => (step * pixelBase(
 const ratio = (): number => (typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
 
 /** Calls `onChange` whenever devicePixelRatio changes (a move to another monitor, browser zoom). */
-function subscribe(onChange: () => void): () => void {
+export function subscribeDevicePixelRatio(onChange: () => void): () => void {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
   let query: MediaQueryList | null = null;
   const changed = () => {
@@ -33,5 +33,5 @@ function subscribe(onChange: () => void): () => void {
 
 /** The current devicePixelRatio, re-rendering when it changes. */
 export function useDevicePixelRatio(): number {
-  return useSyncExternalStore(subscribe, ratio, () => 1);
+  return useSyncExternalStore(subscribeDevicePixelRatio, ratio, () => 1);
 }

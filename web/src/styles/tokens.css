@@ -84,5 +84,24 @@
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  /* Device-pixel snapping for DOM pixel art (#697; updated by hudPixels.ts). At integer DPR (100%, 200%) these
+     keep today's sizes; at fractional DPR (125%, 150%) they snap each art pixel to a whole number of device pixels. */
+  --dpx: 1px;
+  --art-1: 1;
+  --art-2: 2;
+  --art-3: 3;
+  --art-4: 4;
+  --ui-art-1: var(--ui-zoom, 1);
+  --ui-art-2: calc(2 * var(--ui-zoom, 1));
+  --item-tile: 4.75rem;
+  --item-tile-compact: 3.25rem;
+  --item-tile-phone: 3.5rem;
+  --item-tile-carried: 4.75rem;
+  --avatar-phone: 40px;
+  --minimap-cell-phone: 1.5px;
+  --minimap-cell-phone-expanded: 4px;
+  --glory-icon: 0.875rem;
+  --tab-icon-h: 1.125rem;
+  --tab-icon-zoom: 1;
   color-scheme: dark;
 }

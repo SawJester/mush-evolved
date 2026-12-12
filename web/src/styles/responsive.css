@@ -175,10 +175,10 @@
 
   /* At 360px the expanded plan is capped by max-width. */
   .minimap {
-    --cell: 1.5px;
+    --cell: var(--minimap-cell-phone);
   }
   .minimap.expanded {
-    --cell: 4px;
+    --cell: var(--minimap-cell-phone-expanded);
   }
 
   .peek-bar {
@@ -377,7 +377,7 @@
     margin: 0 auto;
   }
   .inspect-target .inspect-item {
-    --tile: min(6.25rem, 100cqw);
+    --tile: min(calc(50px * var(--ui-art-2)), 100cqw);
     margin: 0 auto;
   }
   .inspect-body > .inspect-scroll {

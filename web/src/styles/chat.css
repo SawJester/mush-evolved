@@ -444,12 +444,13 @@
 }
 /* The first frame of the walk strip, unscaled like the iso view. */
 .entry-avatar {
+  --art-1: 1; /* standingSprite uses --art-1; zoom below handles the snapped UI scale */
   width: 32px;
   height: 48px;
   background-size: 192px 48px;
   background-repeat: no-repeat;
   image-rendering: pixelated;
-  zoom: var(--ui-zoom);
+  zoom: var(--ui-art-1);
 }
 /* Full-size NERON chat icon (38x38), times the UI scale. */
 .entry-neron {
@@ -685,6 +686,7 @@
 }
 .unread-bar-icon {
   flex: none;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .unread-bar-text {
@@ -727,6 +729,7 @@
   top: 50%;
   right: calc(-1 * var(--space-2));
   transform: translateY(-50%);
+  zoom: var(--art-1);
   image-rendering: pixelated;
   pointer-events: none;
 }
@@ -768,9 +771,10 @@
   box-shadow: inset 1px 0 rgb(0 0 30 / 0.55);
 }
 .log-chip-box {
-  width: 16px;
-  height: 16px;
-  zoom: var(--ui-zoom);
+  width: auto;
+  height: auto;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
 }
 .log-chip-count {
   font-weight: bold;
@@ -931,8 +935,8 @@
 /* 16px pixel bust drawn at 2x (whole multiple, crisp pixels). */
 .mention-option-bust {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: calc(16px * var(--art-2));
+  height: calc(16px * var(--art-2));
   object-fit: contain;
   image-rendering: pixelated;
 }
@@ -962,7 +966,7 @@
   font-size: 0.72rem;
 }
 .mention-option-dead-icon {
-  width: 16px;
-  height: 16px;
+  width: calc(16px * var(--art-1));
+  height: calc(16px * var(--art-1));
   image-rendering: pixelated;
 }

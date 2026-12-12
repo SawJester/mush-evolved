@@ -19,13 +19,13 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, var(--tile, 4.75rem));
+  grid-template-columns: repeat(auto-fill, var(--tile, var(--item-tile)));
   gap: 6px;
 }
 .item-slot {
   position: relative;
-  width: var(--tile, 4.75rem);
-  height: var(--tile, 4.75rem);
+  width: var(--tile, var(--item-tile));
+  height: var(--tile, var(--item-tile));
 }
 .item-tile {
   all: unset;
@@ -99,7 +99,7 @@
   box-sizing: border-box;
   width: 1em;
   height: 1em;
-  font-size: var(--tile, 4.75rem);
+  font-size: var(--tile, var(--item-tile));
   overflow: hidden;
   border-radius: 4px;
   background: url("../../../Mush/www/img/design/slot.png") 0 0 / 100% 100% no-repeat;
@@ -152,6 +152,7 @@
   height: 100%;
 }
 .item-face-ui > img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 /* A tile's slot that carries its attribute icons (charges and the rest) over the tile: the inventory panel's grids and
@@ -177,8 +178,8 @@
 .item-attr-host .status-icons img {
   position: relative;
   z-index: 1;
-  width: 16px;
-  height: 16px;
+  width: calc(16px * var(--art-1));
+  height: calc(16px * var(--art-1));
 }
 .item-attr-host .status-icons .status-count span {
   z-index: 2;
@@ -189,7 +190,7 @@
 }
 /* Desktop room zone: more items than fit its space at full size shrink to smaller tiles; beyond that it scrolls. */
 .item-grid[data-compact] {
-  --tile: 3.25rem;
+  --tile: var(--item-tile-compact);
 }
 /* A corpse's icon: the owner's lying pose cropped from the cast sheet, centered and unsmoothed. */
 .corpse-icon {

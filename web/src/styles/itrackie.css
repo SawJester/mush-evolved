@@ -132,7 +132,8 @@
   background: #2c4698;
 }
 .tab-icon {
-  height: 1.125rem; /* 18px at 100% UI scale */
+  height: var(--tab-icon-h); /* 18px at 100% UI scale; natural size * --ui-art-1 at fractional DPR */
+  zoom: var(--tab-icon-zoom);
   image-rendering: pixelated;
   vertical-align: middle;
   opacity: 0.8;
@@ -258,7 +259,7 @@
   width: 50px;
   height: 75px;
   image-rendering: pixelated;
-  zoom: var(--ui-zoom); /* the art's own size, times the UI scale (base.css) */
+  zoom: var(--ui-art-1); /* the art's own size, times the UI scale (base.css), snapped to device pixels */
 }
 .project-share-card strong {
   font-size: 0.8rem;
@@ -398,8 +399,8 @@
 }
 .channel-member img {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: calc(16px * var(--art-2));
+  height: calc(16px * var(--art-2));
   image-rendering: pixelated;
 }
 .channel-empty {
@@ -903,6 +904,7 @@ button.blurred-vision {
 }
 .plant-row-icon {
   display: block;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .plant-row-side {
@@ -953,6 +955,7 @@ button.blurred-vision {
 }
 .plant-status-state img {
   flex: none;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .plant-status-sick,
@@ -979,6 +982,7 @@ button.blurred-vision {
 }
 .plant-status-icon {
   display: block;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .plant-status-name {

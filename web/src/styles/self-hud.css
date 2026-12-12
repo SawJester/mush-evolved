@@ -27,9 +27,11 @@
 /* A stat's gem in a line of help text ("1 [AP gem]"), at its own pixel size, sitting on the text's baseline. */
 .inline-stat-icon {
   vertical-align: -2px;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .resource img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 /* A title's line of succession: holder in bold, anyone who lost it or is dead struck through, anyone without it muted. */
@@ -68,6 +70,7 @@
 }
 .title-section-heading img {
   flex: none;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 /*
@@ -198,8 +201,8 @@
   border: 1px solid var(--terminal-rule);
 }
 .id-card .avatar {
-  width: 2rem;
-  height: 2rem;
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
   image-rendering: pixelated;
 }
 /* Your given name, then the icon-only glory > titles row beneath it. */
@@ -259,6 +262,7 @@
 }
 .id-title-badge img {
   display: block;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .id-title-badge:focus-visible {
@@ -278,9 +282,9 @@
   cursor: help;
 }
 .glory-badge img {
-  width: 0.875rem;
-  height: 0.875rem;
-  object-fit: scale-down;
+  width: var(--glory-icon);
+  height: var(--glory-icon);
+  object-fit: contain;
   image-rendering: pixelated;
 }
 .glory-badge:focus-visible {
@@ -349,16 +353,18 @@
     linear-gradient(var(--gold-edge), var(--gold-edge)) center / 100% 3px no-repeat;
 }
 .id-card .pip-bar {
-  --s: 0.0625rem; /* 1px per sprite px at 100% UI scale */
+  --s: calc(1px * var(--ui-art-1)); /* 1px per sprite px at 100% UI scale */
   gap: 2px;
   min-height: 0.8125rem; /* the heart and face's height, so the two columns' rows line up */
 }
 .id-card .pip-icon {
   margin-right: 1px;
+  zoom: var(--ui-art-1);
 }
 .id-card .pip-icon.big {
-  height: 0.8125rem; /* 1x the 11x13 heart and face */
+  height: calc(13px * var(--ui-art-1)); /* 1x the 11x13 heart and face */
   width: auto;
+  zoom: 1;
 }
 .id-card .pip-label {
   min-width: 2.5ch; /* AP and MP's bars start together */

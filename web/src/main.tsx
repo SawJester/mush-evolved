@@ -10,6 +10,7 @@ import { loadGameLocale } from "./i18n/index.ts";
 import { SiteNav } from "./site/SiteNav.tsx";
 import "./styles.css";
 import "./uiScale.ts";
+import "./hudPixels.ts";
 
 // Client-side routes (React Router, declarative mode). The Worker serves index.html for any unknown path
 // (`not_found_handling` in server/wrangler.jsonc) and Vite does the same in dev, so a reload on any route works.

@@ -355,8 +355,8 @@
 .terminal-collapsible-icon {
   flex: none;
   display: block;
-  width: 16px;
-  height: 16px;
+  width: calc(16px * var(--ui-art-1));
+  height: calc(16px * var(--ui-art-1));
   image-rendering: pixelated;
 }
 .terminal-collapsible-heading {
