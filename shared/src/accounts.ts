@@ -63,6 +63,8 @@ export type MeResponse = (
         unreadNotifications: number;
         /** The account's own standing (#659): active bans and warnings to acknowledge. Never who issued them. */
         standing: AccountStanding;
+        /** The account's private setting to enter its name twice in the Mush draw (#688). Only ever its own. */
+        doubleMushOdds: boolean;
       };
     }
 ) & {
@@ -77,6 +79,9 @@ export type SignupResponse = { ok: true } | { ok: false; reason: DisplayNameErro
 export type RenameResponse =
   | { ok: true }
   | { ok: false; reason: DisplayNameError | "name_taken" | "name_unchanged" | "too_soon" | "signed_out" | "rate_limited" };
+
+/** `POST /api/me/double-mush-odds` with `{ on }`: sets the account's double Mush odds (#688); `on` is the new value. */
+export type DoubleMushOddsResponse = { ok: true; on: boolean } | { ok: false; reason: "bad_request" | "signed_out" | "rate_limited" };
 
 /**
  * Where an OAuth callback sends the browser back: `/` on a sign-in, otherwise

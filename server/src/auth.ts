@@ -7,6 +7,7 @@
 //   GET  /api/me                           MeResponse
 //   POST /api/signup  { name }             confirms the name of a first sign-in: creates the account
 //   POST /api/rename  { name }             at most once a day
+//   POST /api/me/double-mush-odds { on }   the account's private double Mush odds setting (#688)
 //   GET  /auth/dev?name=<name>             dev sign-in for tooling (#287): `npm run dev` on localhost only
 //   GET  /api/setups, /api/setups/<id>     and POST /api/setups: posted setups (#233), in setupRoutes.ts
 //   GET  /api/staff, /api/staff/audit, /api/staff/ships, POST /api/staff/grant, /api/staff/revoke   staff roles, audit log & running ships (#352, #77, #433), in staffRoutes.ts
@@ -34,13 +35,14 @@ import {
   isAuthProvider,
   type AuthOutcome,
   type AuthProvider,
+  type DoubleMushOddsResponse,
   type MeResponse,
   type RenameResponse,
   type SignupResponse,
 } from "@mush2/shared";
 import { type Context, Hono } from "hono";
 import { type AccountStore, nameKey, RENAME_INTERVAL_MS, sha256Hex } from "./accountStore.ts";
-import { type NameRequest, parseNameRequest } from "./apiSchemas.ts";
+import { type DoubleMushOddsRequest, type NameRequest, parseDoubleMushOddsRequest, parseNameRequest } from "./apiSchemas.ts";
 import { json, type JsonResponse, jsonBody } from "./http.ts";
 import { authorizeUrl, fetchProfile, oauthCredentials, randomToken, usesPkce } from "./oauth.ts";
 import { DOCUMENT_PATH, docsPageRoute, docsWrongMethodRoute, documentRoute } from "./openapi.ts";
@@ -469,6 +471,10 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/signup", methodNotAllowed)
   .post("/api/rename", jsonBody(MAX_BODY, parseNameRequest), (c) => rename(c.req.raw, c.env.env, c.env.deps, c.req.valid("json").body))
   .all("/api/rename", methodNotAllowed)
+  .post("/api/me/double-mush-odds", jsonBody(MAX_BODY, parseDoubleMushOddsRequest), (c) =>
+    setDoubleMushOdds(c.req.raw, c.env.env, c.env.deps, c.req.valid("json").body),
+  )
+  .all("/api/me/double-mush-odds", methodNotAllowed)
   .get("/api/staff", (c) => staffListRoute(staffDeps(c.req.raw, c.env)))
   .all("/api/staff", methodNotAllowed)
   .get("/api/staff/audit", (c) =>
@@ -693,6 +699,7 @@ async function me(request: Request, env: Env, deps: AuthDeps): Promise<JsonRespo
         staffRoles,
         unreadNotifications,
         standing,
+        doubleMushOdds: account.doubleMushOdds,
       },
       singlePlayer,
     };
@@ -745,4 +752,24 @@ async function rename(request: Request, env: Env, deps: AuthDeps, body: NameRequ
   if (checked.name === account.displayName) return reply({ ok: false, reason: "name_unchanged" }, cookies);
   const result = await deps.store.rename(account.id, checked.name, deps.now);
   return reply(result === "ok" ? { ok: true } : { ok: false, reason: result }, cookies);
+}
+
+/**
+ * Turns the account's double Mush odds on or off (#688). Only the session's own account: the route takes no account
+ * from the request. Rate limited and site-ban guarded by the middleware, like rename.
+ */
+async function setDoubleMushOdds(
+  request: Request,
+  env: Env,
+  deps: AuthDeps,
+  body: DoubleMushOddsRequest | null,
+): Promise<JsonResponse<DoubleMushOddsResponse, 200 | 400>> {
+  const reply = (body: DoubleMushOddsResponse, cookies: string[] = []) => json(body, body.ok ? 200 : 400, cookies);
+  const session = await currentSession(request, env, deps.store, deps.now);
+  if (!session) return reply({ ok: false, reason: "signed_out" });
+  const cookies = session.renewedCookie ? [session.renewedCookie] : [];
+  if (!body) return reply({ ok: false, reason: "bad_request" }, cookies);
+  // The account went while the session outlived it: answered as signed out.
+  if (!(await deps.store.setDoubleMushOdds(session.accountId, body.on))) return reply({ ok: false, reason: "signed_out" }, cookies);
+  return reply({ ok: true, on: body.on }, cookies);
 }

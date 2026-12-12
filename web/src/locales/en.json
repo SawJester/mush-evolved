@@ -3821,6 +3821,8 @@
     "cancel": "Cancel",
     "renamedInGame": "Name changed. This ship keeps your old name; the new one applies from your next ship.",
     "renameNextShip": "This ship keeps the name you boarded with. The new name applies from your next ship.",
+    "doubleMushOdds": "Enter my name twice in the Mush draw.",
+    "settingFailed": "Couldn't save the setting. Try again.",
     "logoutInGame": "Logging out takes you back to the main menu. Your character stays aboard: sign in again, on this device or another, to resume your ship.",
     "signedOutInGame": "You're not signed in.",
     "signIn": "Sign in",

@@ -47,6 +47,11 @@ export interface Account {
   renamedAt: number | null;
 }
 
+/** An account as `getAccount` reads it. */
+export interface AccountWithSettings extends Account {
+  doubleMushOdds: boolean;
+}
+
 export interface Session {
   accountId: string;
   expiresAt: number;
@@ -147,8 +152,13 @@ export class AccountStore {
     return "ok";
   }
 
-  getAccount(id: string): Promise<Account | null> {
-    return this.db.prepare(`SELECT ${ACCOUNT_COLUMNS} FROM accounts WHERE id = ?`).bind(id).first<Account>();
+  /** The account, with its private double Mush odds setting (#688) for `/api/me`. */
+  async getAccount(id: string): Promise<AccountWithSettings | null> {
+    const row = await this.db
+      .prepare(`SELECT ${ACCOUNT_COLUMNS}, double_mush_odds AS doubleMushOdds FROM accounts WHERE id = ?`)
+      .bind(id)
+      .first<Account & { doubleMushOdds: number }>();
+    return row && { ...row, doubleMushOdds: row.doubleMushOdds === 1 };
   }
 
   /** The account with this display name, ignoring case. */
@@ -255,6 +265,25 @@ export class AccountStore {
       .bind(accountId)
       .all<{ oldName: string; newName: string; at: number }>();
     return results;
+  }
+
+  // ---- Settings. Private to the account (#688): never in a view or a public route.
+
+  /** Turns the account's "enter my name twice in the Mush draw" setting on or off. False if there is no such account. */
+  async setDoubleMushOdds(accountId: string, on: boolean): Promise<boolean> {
+    const { meta } = await this.db.prepare("UPDATE accounts SET double_mush_odds = ? WHERE id = ?").bind(on ? 1 : 0, accountId).run();
+    return meta.changes === 1;
+  }
+
+  /** Which of these accounts have the setting on, in one query (the room's Mush draw, #690). Unknown IDs count as off. */
+  async doubleMushOddsFor(accountIds: readonly string[]): Promise<Set<string>> {
+    const unique = [...new Set(accountIds)];
+    if (unique.length === 0) return new Set();
+    const { results } = await this.db
+      .prepare(`SELECT id FROM accounts WHERE double_mush_odds = 1 AND id IN (${unique.map(() => "?").join(", ")})`)
+      .bind(...unique)
+      .all<{ id: string }>();
+    return new Set(results.map((r) => r.id));
   }
 
   // ---- Sessions. Callers hold the session ID; only its SHA-256 is stored.

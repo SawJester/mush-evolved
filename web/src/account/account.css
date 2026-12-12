@@ -113,3 +113,10 @@
   margin: 0;
   white-space: nowrap; /* English only (dev servers), so it can't grow in translation */
 }
+
+/* The double Mush odds setting (#688): a checkbox with its label, wrapping on narrow screens. */
+.account-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}

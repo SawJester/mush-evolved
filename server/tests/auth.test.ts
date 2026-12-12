@@ -221,7 +221,7 @@ describe("sign-up", () => {
     const me = await browser.me();
     expect(me).toEqual({
       status: "signed_in",
-      account: { id: expect.any(String), displayName: "Chun Lee", providers: ["google"], renameAllowedAt: null, aboard: false, staffRoles: [], unreadNotifications: 0, standing: { siteBan: null, gameBan: null, pendingWarnings: [] } },
+      account: { id: expect.any(String), displayName: "Chun Lee", providers: ["google"], renameAllowedAt: null, aboard: false, staffRoles: [], unreadNotifications: 0, standing: { siteBan: null, gameBan: null, pendingWarnings: [] }, doubleMushOdds: false },
       singlePlayer: false,
     });
     expect([...browser.cookies.keys()]).toEqual(["__Host-mush2_session"]);
@@ -495,6 +495,40 @@ describe("rename", () => {
   });
 });
 
+describe("double Mush odds (#688)", () => {
+  const odds = async (browser: Browser) => {
+    const me = await browser.me();
+    return me.status === "signed_in" ? me.account.doubleMushOdds : null;
+  };
+
+  it("is off by default, turns on and off, and is only the account's own", async () => {
+    const browser = new Browser();
+    const id = await browser.signUp("google", "g-1", "Chun");
+    const other = new Browser();
+    const otherId = await other.signUp("google", "g-2", "Kuan Ti");
+    expect(await odds(browser)).toBe(false);
+    expect(await (await browser.post("/api/me/double-mush-odds", { on: true })).json()).toEqual({ ok: true, on: true });
+    expect(await odds(browser)).toBe(true);
+    expect(await odds(other)).toBe(false);
+    expect(await store.doubleMushOddsFor([id, otherId])).toEqual(new Set([id]));
+    expect(await (await browser.post("/api/me/double-mush-odds", { on: false })).json()).toEqual({ ok: true, on: false });
+    expect(await odds(browser)).toBe(false);
+  });
+
+  it("refuses a bad body and a signed-out request", async () => {
+    const browser = new Browser();
+    await browser.signUp("google", "g-1", "Chun");
+    for (const body of [{}, { on: "yes" }, { on: 1 }, "not an object"]) {
+      const response = await browser.post("/api/me/double-mush-odds", body);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ ok: false, reason: "bad_request" });
+    }
+    expect(await odds(browser)).toBe(false);
+    expect(await (await new Browser().post("/api/me/double-mush-odds", { on: true })).json()).toEqual({ ok: false, reason: "signed_out" });
+    expect(await (await new Browser().post("/api/me/double-mush-odds", "not an object")).json()).toEqual({ ok: false, reason: "signed_out" });
+  });
+});
+
 it("leaves other paths alone", async () => {
   expect(await handleAuth(new Request(`${ORIGIN}/parties/matchmaker/en`), ENV, { store, now })).toBeNull();
   expect(await handleAuth(new Request(`${ORIGIN}/`), ENV, { store, now })).toBeNull();
@@ -513,6 +547,7 @@ describe("routing (#324)", () => {
       ["/api/me", "POST"],
       ["/api/signup", "GET"],
       ["/api/rename", "DELETE"],
+      ["/api/me/double-mush-odds", "GET"],
     ]) {
       const response = await handleAuth(new Request(`${ORIGIN}${path}`, { method }), ENV, { store, setups, now });
       expect([path, response?.status]).toEqual([path, 405]);
@@ -521,7 +556,7 @@ describe("routing (#324)", () => {
   });
 
   it("answers unknown providers, trailing slashes, extra segments and other case 404", async () => {
-    for (const path of ["/auth/github/start", "/auth/Google/start", "/auth/google/start/", "/api/me/", "/api/ME", "/api/me/x"]) {
+    for (const path of ["/auth/github/start", "/auth/Google/start", "/auth/google/start/", "/api/me/", "/api/ME", "/api/me/x", "/api/me/double-mush-odds/"]) {
       expect([path, await status(path)]).toEqual([path, 404]);
     }
   });

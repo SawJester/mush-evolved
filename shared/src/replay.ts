@@ -84,8 +84,10 @@ export type Input =
   | (Extract<GameClientMessage, { type: "action" }> & { by: PlayerId; at: number })
   | { type: "tick"; at: number }
   // `seen`: the bodies connected as the cycle ends (#607), marked seen at `at` before it ends, in the same input.
-  | { type: "cycle"; at: number; seen?: PlayerId[] }
-  | { type: "join"; seat: Seat }
+  // `doubled` (on `cycle` and `join`, #689): the seats with two tickets in the Mush draw, attached by the server only to
+  // an input that selects (`selectsMush`). Server-only: the rules never store it.
+  | { type: "cycle"; at: number; seen?: PlayerId[]; doubled?: PlayerId[] }
+  | { type: "join"; seat: Seat; doubled?: PlayerId[] }
   // The server: this seat's player leaves the ship during pre-selection, leaving the body unclaimed (#529).
   | { type: "leave"; player: PlayerId }
   // The server: these bodies are connected now (inactivity.ts, #145).
@@ -129,9 +131,9 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
     case "tick":
       return tick(state, input.at);
     case "cycle":
-      return newCycle(state, input.at, input.seen);
+      return newCycle(state, input.at, input.seen, input.doubled);
     case "join":
-      return joinShip(state, input.seat);
+      return joinShip(state, input.seat, input.doubled);
     case "leave":
       return leaveShip(state, input.player);
     case "seen":

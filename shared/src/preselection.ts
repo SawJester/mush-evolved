@@ -47,10 +47,10 @@ export function claimedPlayers(state: Readonly<GameState>): PlayerState[] {
 }
 
 /**
- * A player boards the ship. Only in pre-selection, with a seat free and a character of its lineup nobody aboard plays. Picking the
+ * A player boards the ship. `doubled`: the seats with two tickets if this join fills the ship (`selectMush`). Only in pre-selection, with a seat free and a character of its lineup nobody aboard plays. Picking the
  * character of an unclaimed body takes that body over (#529): `seat.id` must be the body's.
  */
-export function joinShip(state: GameState, seat: Seat): ActionResult {
+export function joinShip(state: GameState, seat: Seat, doubled?: readonly PlayerId[]): ActionResult {
   const rules = state.config.preselection;
   if (!rules || !state.preselection || state.phase !== "playing" || claimedPlayers(state).length >= rules.seats) return fail("ship_closed");
   // A character the ship's lineup doesn't offer (an alternate not rolled in, or the one it replaced) is as good as
@@ -68,7 +68,7 @@ export function joinShip(state: GameState, seat: Seat): ActionResult {
     startLogSeen(next, player);
     for (const item of [...startInventory(next.config, seat.id), ...catArrival(next.config, seat.character, seat.id)]) next.items.push({ id: newItemId(next), ...item });
   }
-  if (claimedPlayers(next).length >= rules.seats) selectMush(next);
+  if (claimedPlayers(next).length >= rules.seats) selectMush(next, doubled);
   return { ok: true, state: next };
 }
 
@@ -124,10 +124,42 @@ export function preselectionDeadline(state: Readonly<GameState>, rules: Preselec
   return (rules.endsOn.day - 1) * state.config.cyclesPerDay + rules.endsOn.cycle;
 }
 
-/** Called as each cycle begins: picks the Mush once the deadline cycle has come. Mutates a state the caller already cloned. */
-export function preselectionCycle(state: GameState): void {
+/**
+ * Called as each cycle begins: picks the Mush once the deadline cycle has come, with `doubled` as in `selectMush`.
+ * Mutates a state the caller already cloned.
+ */
+export function preselectionCycle(state: GameState, doubled?: readonly PlayerId[]): void {
   const rules = state.config.preselection;
-  if (rules && state.preselection && state.phase === "playing" && state.cycle >= preselectionDeadline(state, rules)) selectMush(state);
+  if (rules && state.preselection && state.phase === "playing" && state.cycle >= preselectionDeadline(state, rules)) selectMush(state, doubled);
+}
+
+/**
+ * Whether a `join` or `cycle` applied to `state` now would pick the Mush (#689): a join that fills the last seat, or the
+ * cycle that reaches the deadline. May say yes for one the rules then refuse; never no for one that picks.
+ */
+export function selectsMush(state: Readonly<GameState>, kind: "join" | "cycle"): boolean {
+  const rules = state.config.preselection;
+  if (!rules || !state.preselection || state.phase !== "playing") return false;
+  // A join always adds a claimed player, new or taking over an unclaimed body.
+  if (kind === "join") return claimedPlayers(state).length + 1 >= rules.seats;
+  return state.cycle + 1 >= preselectionDeadline(state, rules);
+}
+
+/**
+ * The accounts whose double-ticket setting the Mush draw needs (#690) if a `kind` input applied to `state` picks the
+ * Mush; null when it doesn't, or when no seat has an account. `seatAccounts`: each seat's account, a joining one included.
+ */
+export function doubleTicketAccounts(state: Readonly<GameState>, kind: "join" | "cycle", seatAccounts: Readonly<Record<PlayerId, string>>): string[] | null {
+  if (!selectsMush(state, kind)) return null;
+  const ids = [...new Set(Object.values(seatAccounts))];
+  return ids.length > 0 ? ids : null;
+}
+
+/** The seats whose account is in `on`: the selecting input's `doubled`. */
+export function doubledSeats(seatAccounts: Readonly<Record<PlayerId, string>>, on: ReadonlySet<string>): PlayerId[] {
+  return Object.entries(seatAccounts)
+    .filter(([, accountId]) => on.has(accountId))
+    .map(([seat]) => seat);
 }
 
 /** How many Mush `selectMush` makes from `aboard` players (`PreselectionRules.mushCount`). */
@@ -137,11 +169,30 @@ export function mushWanted(rules: PreselectionRules, aboard: number): number {
 }
 
 /**
- * Ends pre-selection: picks the Mush with the seeded RNG from the living humans, issues the titles, and the first
+ * The Mush draw (#689): one ticket for each eligible human, two for those in `doubled` (the accounts with the
+ * double-ticket setting on, read by the server; ids that aren't eligible get nothing). The tickets are shuffled with the
+ * seeded RNG and names are taken in order, skipping one already picked. With none doubled the tickets are exactly the
+ * eligible list, so every seed picks what it did before.
+ */
+export function drawMush(state: GameState, eligible: readonly PlayerState[], wanted: number, doubled: readonly PlayerId[]): PlayerState[] {
+  const twice = new Set(doubled);
+  const tickets = [...eligible, ...eligible.filter((p) => twice.has(p.id))];
+  const picked: PlayerState[] = [];
+  for (const p of rollShuffle(state, tickets)) {
+    // Not `>=`: like the `slice` this replaced, a count that isn't a number (a malformed stored config) picks nobody.
+    if (!(picked.length < wanted)) break;
+    if (!picked.includes(p)) picked.push(p);
+  }
+  return picked;
+}
+
+/**
+ * Ends pre-selection: picks the Mush with the seeded RNG from the living humans (`drawMush`, `doubled` getting two
+ * tickets each; it is never stored), issues the titles, and the first
  * rebel base calls. Each new Mush is told privately; the crew gets a system message in global chat that the Mush
  * have been chosen, without names. Mutates a state the caller already cloned.
  */
-export function selectMush(state: GameState): void {
+export function selectMush(state: GameState, doubled: readonly PlayerId[] = []): void {
   const rules = state.config.preselection;
   if (!rules || !state.preselection) return;
   state.preselection = false;
@@ -150,11 +201,8 @@ export function selectMush(state: GameState): void {
   const wanted = mushWanted(rules, aboard.length);
   // A Mush made by the dev role cheat already counts.
   const already = aboard.filter((p) => p.role === "mush").length;
-  const order = rollShuffle(
-    state,
-    aboard.filter((p) => p.role === "human" && !hasImmunityTrait(p)),
-  );
-  for (const p of order.slice(0, Math.max(0, wanted - already))) {
+  const eligible = aboard.filter((p) => p.role === "human" && !hasImmunityTrait(p));
+  for (const p of drawMush(state, eligible, Math.max(0, wanted - already), doubled)) {
     p.role = "mush";
     p.alpha = true;
     // Hunger is human-only; the empty-stomach count restarts from now, for the satiety card.

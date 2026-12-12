@@ -34,6 +34,9 @@ import {
   CHEAT_ROOM,
   DEFAULT_CONFIG,
   nextDue,
+  doubledSeats,
+  doubleTicketAccounts,
+  selectsMush,
   preselectionDeadline,
   resolveConfig,
   setupOverrides,
@@ -220,6 +223,9 @@ interface StoredRoom {
 //   "holder:<seq>"  { seat, accountId, at } (#531): a later account taking over a seat that already has
 //                   "account:<seat>" (a body left behind, #529), written with that `join` input ("input:<seq>"). Leaving
 //                   writes nothing. Who held a seat at an input or a time: `holderAt` (seatHolders.ts). Moderators only.
+//                   A `join` or `cycle` that picks the Mush can carry `doubled` (#690): the seats whose accounts had
+//                   the double-ticket setting on. Server-only: never in a view, and the R2 replay is built from
+//                   `history`, not raw inputs (this storage is deleted 48 hours after the game ends).
 //   "sender:<id>"   the seat that sent player message `<id>` (#74), written with its input, so a report credits the
 //                   sender even after a Transfer moved the body to another seat. Never sent to a client or copied to
 //                   the replay.
@@ -534,7 +540,7 @@ export class GameRoom extends Server<Env> {
       const token = crypto.randomUUID();
       // Set in the join's commit, saved with it: the seat never exists without its token or account, and a refused
       // join (or one that failed to prepare) changes none of them. A takeover (#529) replaces the seat's account.
-      const error = await this.act({ type: "join", seat }, undefined, undefined, {
+      const error = await this.act(await this.withDoubled({ type: "join", seat }, account?.accountId), undefined, undefined, {
         joinAccount: account?.accountId,
         onCommit: () => {
           this.tokens[token] = seat.id;
@@ -550,6 +556,36 @@ export class GameRoom extends Server<Env> {
       if (error) return { ok: false, error };
       return { ok: true, token, ...this.status() };
     });
+  }
+
+  /**
+   * `input` with `doubled` (#690) when it picks the Mush on a multiplayer ship, read from D1 now so only the setting's
+   * value at selection counts. `joinAccount`: a join's account, not in `aboard` until it commits. Called inside
+   * `serialJoin` right before `act()`, so no join lands between the read and the commit. A failed read logs and
+   * attaches nothing.
+   */
+  private async withDoubled<T extends Extract<Input, { type: "join" | "cycle" }>>(input: T, joinAccount?: string): Promise<T> {
+    const seatAccounts = input.type === "join" && joinAccount !== undefined ? { ...this.aboard, [input.seat.id]: joinAccount } : this.aboard;
+    const ids = this.singlePlayer || !this.game ? null : doubleTicketAccounts(this.game, input.type, seatAccounts);
+    if (!ids) return input;
+    let on: Set<string>;
+    try {
+      on = await accountStoreFor(this.env).doubleMushOddsFor(ids);
+    } catch (e) {
+      logError("double_mush_odds_failed", { roomId: this.name, kind: input.type, ...failure(e) });
+      return input;
+    }
+    const doubled = doubledSeats(seatAccounts, on);
+    return doubled.length > 0 ? { ...input, doubled } : input;
+  }
+
+  /**
+   * A clock input. The deadline `cycle` that picks the Mush reads the double-ticket setting (`withDoubled`) inside the
+   * join queue, so a join can't land between the read and the commit.
+   */
+  private clockAct(input: Input): Promise<string | null> {
+    if (input.type !== "cycle" || this.singlePlayer || !this.game || !selectsMush(this.game, "cycle")) return this.act(input);
+    return this.serialJoin(async () => this.act(await this.withDoubled(input)));
   }
 
   /** Runs `task` after every seat pick and join queued before it (`joining`). */
@@ -586,7 +622,7 @@ export class GameRoom extends Server<Env> {
         // Bots are always labeled as AI to players.
         // i18n-ignore: a player name; the client marks bots as AI from isBot
         const seat: Seat = { id: this.seatIdFor(pick), name: `Bot ${number} (AI)`, isBot: true, botKind: "logParrot", character: pick };
-        return this.act({ type: "join", seat });
+        return this.act(await this.withDoubled({ type: "join", seat }));
       });
       if (error || closed) break;
     }
@@ -1186,7 +1222,7 @@ export class GameRoom extends Server<Env> {
       // resets, Cloudflare retries the failed alarm handler (a few times, with its own backoff), and the room reloaded
       // from storage applies the input then. If saves keep failing past those retries, the clock waits for the next
       // start (a connection), whose `scheduleTick` sets the alarm again. The backoff below is for prepare failures.
-      const error = await this.act(input);
+      const error = await this.clockAct(input);
       if (error) {
         logError("clock_failed", { roomId: this.name, kind: input.type, code: error });
         this.clockFailed();

@@ -40,6 +40,8 @@ import {
   MySanctionsResponseSchema,
   SiteBannedSchema,
   RenameResponseSchema,
+  DoubleMushOddsRequestSchema,
+  DoubleMushOddsResponseSchema,
   ReplayChunkSchema,
   ReplayIndexSchema,
   ReportSeatsResponseSchema,
@@ -203,6 +205,19 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
           responses: {
             "200": jsonResponse("Renamed.", RenameResponseSchema),
             "400": jsonResponse("Refused; see `reason`.", RenameResponseSchema),
+            ...rateLimited,
+            ...siteBanned,
+          },
+        },
+      },
+      "/api/me/double-mush-odds": {
+        post: {
+          summary: "Set double Mush odds",
+          description: "Turns the signed-in account's private setting to enter its name twice in the Mush draw on or off (#688).",
+          requestBody: requestBody(DoubleMushOddsRequestSchema, maxBodies.name),
+          responses: {
+            "200": jsonResponse("Set.", DoubleMushOddsResponseSchema),
+            "400": jsonResponse("Refused; see `reason`.", DoubleMushOddsResponseSchema),
             ...rateLimited,
             ...siteBanned,
           },

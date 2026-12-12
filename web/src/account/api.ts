@@ -5,7 +5,7 @@
 // own route types, so a server change that breaks a call here fails `npm run typecheck`.
 
 import { createContext, createElement, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { AuthOutcome, AuthProvider, MeResponse, RenameResponse, SignupResponse } from "@mush2/shared";
+import type { AuthOutcome, AuthProvider, DoubleMushOddsResponse, MeResponse, RenameResponse, SignupResponse } from "@mush2/shared";
 // Types only, from declarations emitted by `npm run api-types -w server` (web's typecheck runs it first).
 import type { ApiType } from "@mush2/server/api";
 import { hc } from "hono/client";
@@ -28,6 +28,11 @@ export async function signup(name: string): Promise<SignupResponse> {
 
 export async function rename(name: string): Promise<RenameResponse> {
   return (await api.api.rename.$post({ json: { name } })).json();
+}
+
+/** Turns the account's double Mush odds on or off (#688). */
+export async function setDoubleMushOdds(on: boolean): Promise<DoubleMushOddsResponse> {
+  return (await api.api.me["double-mush-odds"].$post({ json: { on } })).json();
 }
 
 export async function logout(): Promise<void> {

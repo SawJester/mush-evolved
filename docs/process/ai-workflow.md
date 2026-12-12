@@ -7951,3 +7951,27 @@ Owner asked that the famine alert also check Mush. `isHungry` stays humans-only 
 ## 2026-12-11: Door report announcement showed a room id
 
 NERON's `doorReported` announcement passes the door's far room as an `other` param; the client's `logPieces` (`web/src/i18n/names.ts`) translated `room` but not `other`, so the second room showed as its raw id. Fixed by translating `other` as a room there (no server change, so stored announcements render correctly too). `verify:web` passed.
+
+## 2026-12-11: Double Mush odds account setting (#688)
+
+- Added the account's private "enter my name twice in the Mush draw" setting: migration 0016 (`accounts.double_mush_odds`), `AccountStore.setDoubleMushOdds` / `doubleMushOddsFor` (one query for a list, for #690), `doubleMushOdds` in `/api/me`, and `POST /api/me/double-mush-odds { on }` (schema, OpenAPI, typed client), plus a checkbox in `AccountDetails` (lobby dialog and in-game Account tab) with en/fr/es strings.
+- What worked: the existing middleware already gives every `/api` route the rate limit and site-ban guard, so the route only needed the session check and a body parser; the shared-type/zod `Same<>` check caught nothing because the schema was written alongside the type.
+- Judgment calls: a bad body answers `bad_request` (400) after the signed-out check, like rename's ordering; a site-banned account sees the box disabled, since the server refuses its change anyway; the box shows the new value while the request runs and reverts with a message on refusal. New terms "tirage des Mush" / "sorteo de los Mush" are drafts for review.
+
+## 2026-12-11: Double ticket in the Mush draw (#689)
+
+- **Decision (owner, in the issue):** at Mush selection each eligible human holds one ticket, two if their seat is doubled; the tickets are shuffled with the seeded RNG and names taken in order, skipping repeats. With nobody doubled the picks are unchanged for every seed. `doubled` rides on the selecting `join` or deadline `cycle` input and is never stored in the state; `inputSelectsMush` tells the server (#690) when to attach it.
+- **What worked:** keeping the ticket list's prefix equal to the old eligible list made "same picks with nobody doubled" hold by construction, and the RNG consumption stays one shuffle. The random replay games now carry `doubled` on their filling join, so the rebuild tests cover it.
+- **Needed correction:** the first draft's loop (`picked.length >= wanted`) differed from the old `slice` when the count was NaN (a test config without `mushCount`), making every player Mush; verify caught it. The loop now breaks on `!(picked.length < wanted)`, as `slice` behaves.
+
+## 2026-12-11: Reading the double-ticket setting at Mush selection (#690)
+
+- `GameRoom.withDoubled` reads `doubleMushOddsFor` for the accounts aboard plus the joiner, only when `inputSelectsMush` says the `join` or deadline `cycle` will pick the Mush, and attaches the seats with it on as `doubled`. Multiplayer only; a D1 failure logs `double_mush_odds_failed` and the draw goes ahead with one ticket each. The deadline cycle now runs through `clockAct`, which does the read and `act()` inside `serialJoin`, so no join lands between them; joins already ran there. The Superkube's bot joins attach it too, so a dev ship filled by bots behaves like a real one.
+- `doubled` stays in the room's `input:<seq>` record only: replay chunks carry `at` and `history`, never the raw input. Tests in `GameRoom.doubleMush.test.ts` cover the single read, both selecting inputs, the failure path, single player, and the leak check (no `doubled` in any view, the full view, the state, history or a chunk).
+- Not covered: End cycle (`ready`) on a cheats-on multiplayer ship can also reach the deadline; it gets no `doubled`. Testing only, so left as is.
+- The "don't share your setting" player rule went into `docs/plans/moderation.md` under the code of conduct section, since the code of conduct page (#290) isn't written yet.
+
+## 2026-12-11: Double Mush odds refactor: decision in shared, one query for /api/me
+
+- `GameRoom.withDoubled` decided which accounts to read and which seats to double inside the room. That decision is now pure in `preselection.ts` (`doubleTicketAccounts`, `doubledSeats`, unit tested); the room keeps only the D1 read, its try/catch and the `serialJoin` placement. `inputSelectsMush(state, input)` became `selectsMush(state, kind)`, which dropped `preselection.ts`'s type import of `replay.ts` (an import loop) and the `leave` case the type no longer allows.
+- `/api/me` read the setting with a second query right after `getAccount` read the same row. `getAccount` now selects `double_mush_odds` too and returns `AccountWithSettings`, a getAccount-only type, so `Account`, `createAccount` and the other lookups stay as they were; two store tests that compared `getAccount` with the created account now expect `doubleMushOdds: false`. `doubleMushOddsFor` stays for the room. No behaviour change; the general version is #691.

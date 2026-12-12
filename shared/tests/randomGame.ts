@@ -6,6 +6,7 @@ import { DEFAULT_CONFIG, PRESELECTION } from "../src/config.ts";
 import { takeChatOutbox } from "../src/chat.ts";
 import { applyInput, startGame, type GameSetup, type Input, type RecordedInput } from "../src/replay.ts";
 import { nextDue } from "../src/queue.ts";
+import { selectsMush } from "../src/preselection.ts";
 import { legalActions } from "../src/rules.ts";
 import { nextInt, type RngState } from "../src/rng.ts";
 import { MAX_SPOT_CELL } from "../src/spot.ts";
@@ -50,7 +51,11 @@ export function randomInput(state: GameState, rng: RngState, at: number): [Input
   if (state.preselection && state.players.filter((p) => !p.unclaimed).length < 8) {
     [pick, rng] = nextInt(rng, 5);
     const unclaimed = state.players.find((p) => p.unclaimed);
-    if (pick === 0 || state.players.length === 0) return [{ type: "join", seat: unclaimed ? { ...seat(Number(unclaimed.id.slice(1))), character: unclaimed.character } : { ...seat(state.players.length), character: state.lineup[state.players.length]! } }, rng];
+    if (pick === 0 || state.players.length === 0) {
+      const join: Input = { type: "join", seat: unclaimed ? { ...seat(Number(unclaimed.id.slice(1))), character: unclaimed.character } : { ...seat(state.players.length), character: state.lineup[state.players.length]! } };
+      // As the server does (#690): the double-ticket seats ride on the join that picks the Mush.
+      return [selectsMush(state, "join") ? { ...join, doubled: ["p0", "p2"] } : join, rng];
+    }
     if (pick === 1) {
       [pick, rng] = nextInt(rng, 4 * state.players.length);
       const leaver = state.players[pick];

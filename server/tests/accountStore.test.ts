@@ -34,7 +34,7 @@ describe("accounts", () => {
   it("creates an account and finds it by its identity", async () => {
     const account = await newAccount("Chun", "g-1", 5);
     expect(account).toEqual({ id: expect.any(String), displayName: "Chun", createdAt: 5, renamedAt: null });
-    expect(await store.getAccount(account.id)).toEqual(account);
+    expect(await store.getAccount(account.id)).toEqual({ ...account, doubleMushOdds: false });
     expect(await store.findAccountByIdentity("google", "g-1")).toEqual(account);
     expect(await store.findAccountByIdentity("discord", "g-1")).toBeNull();
   });
@@ -71,6 +71,23 @@ describe("accounts", () => {
 
   it("lower-cases name keys", () => {
     expect(nameKey("Kuan Ti")).toBe("kuan ti");
+  });
+});
+
+describe("double Mush odds (#688)", () => {
+  it("is off by default and set per account", async () => {
+    const chun = await newAccount("Chun");
+    const kuan = await newAccount("Kuan Ti");
+    expect(await store.doubleMushOddsFor([chun.id, kuan.id])).toEqual(new Set());
+    expect(await store.setDoubleMushOdds(chun.id, true)).toBe(true);
+    expect(await store.doubleMushOddsFor([chun.id, kuan.id, chun.id, "nobody"])).toEqual(new Set([chun.id]));
+    expect(await store.setDoubleMushOdds(chun.id, false)).toBe(true);
+    expect(await store.doubleMushOddsFor([chun.id])).toEqual(new Set());
+    expect(await store.doubleMushOddsFor([])).toEqual(new Set());
+  });
+
+  it("reports an account that doesn't exist", async () => {
+    expect(await store.setDoubleMushOdds("nobody", true)).toBe(false);
   });
 });
 
