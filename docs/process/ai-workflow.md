@@ -8350,3 +8350,9 @@ The owner asked how to release twice in a day (tag `.2`, `.3`) and said yes to a
 
 Owner asked for the planet pictures to be the one exception to pixelated thread-tab icons. Added a `smooth` prop to `ThreadRow` (class `smooth-icon`, `image-rendering: auto`) and set it only on planet rows in `Threads.tsx`. Small, no correction needed.
 - Owner correction after trying it: Inspect no longer resizes (no real use), so `panelWidths.ts` holds one iTrackie width and `ThreePanel` one handle. The iTrackie's gold outline (`TabOutline`) trailed the card while dragging: it redrew through React state, which commits after the frame the card was laid out in. It now writes the path into the SVG directly from its ResizeObserver callback, which runs after layout and before paint.
+
+## 2026-12-12: Terminal frame at 125% (DPR and UI scale)
+
+- **Problem:** at 125% Windows scaling with the UI scale above 100%, a tabbed terminal's title-bar cyan stopped short of the tab line, the icon sat high instead of on the tab line, and the close button's art was cropped. The cyan band and the icon's offset assumed a fixed 39px tab row (tabs grow with the UI scale), the icon was a float whose negative margin never actually moved it down, and the close button drew `16px * --ui-art-1` art (snapped to 1.6 at 125%/125%) inside a fixed 16px box.
+- **Fix:** `TerminalFrame` measures the tab list with a ResizeObserver into `--tab-row` on the card; the icon's span stays a float to hold its room beside the login, and the picture is its `::before`, pinned to the header's bottom-right (past the tab row when tabbed); the close button's box is the art's size.
+- **Needed correction:** the first version kept the observed list in a ref and skipped re-observing it, so React StrictMode's mount/unmount/remount left the observer disconnected; the cleanup now clears the ref. Checked in the design kit at 125%/125% with forced taller tabs, and at 100% and phone width.

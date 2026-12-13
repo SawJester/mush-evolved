@@ -16,6 +16,11 @@
   border: 0;
 }
 /* The card itself is a .cut-card (styles/cut-card.css); corner art (NERON's core) goes on a layer of its own. */
+/* The tab row's height, measured by TerminalFrame (useTabRowHeight) since the tabs grow with the UI scale; this is the
+   kit tab's own height, until it is measured. */
+.terminal-card {
+  --tab-row: 39px;
+}
 .terminal-card::before {
   content: "";
   position: absolute;
@@ -37,8 +42,6 @@
 }
 /* The deeper cyan of the title bar runs down to the tab line, so the card's own colour starts only below it. */
 .terminal-top {
-  /* The tab row's height (settings.css's .settings-tab min-height). */
-  --tab-row: 39px;
   flex: none;
   padding-bottom: 1rem;
   background: var(--terminal-header-bg);
@@ -116,35 +119,43 @@
   color: var(--danger);
 }
 
-/* The terminal's icon in the title bar, at its own size (never scaled); terminals without one leave it out. */
+/* The terminal's icon in the title bar, at its own size (never scaled); terminals without one leave it out. The span
+   holds the icon's room in the title bar; the picture is its ::before, pinned to the bar's bottom-right corner. */
 .terminal-icon {
   display: none;
   flex: none;
-  background: center no-repeat;
+}
+.terminal-icon::before {
+  content: "";
+  position: absolute;
+  width: inherit;
+  height: inherit;
+  background: var(--terminal-icon) center no-repeat;
+  pointer-events: none;
 }
 .terminal-astro_module .terminal-icon {
   display: block;
   width: 92px;
   height: 73px;
-  background-image: url("../../../Mush/www/img/design/astro_bg.png");
+  --terminal-icon: url("../../../Mush/www/img/design/astro_bg.png");
 }
 .terminal-com_center .terminal-icon {
   display: block;
   width: 56px;
   height: 54px;
-  background-image: url("../../../Mush/www/img/design/sensor_bg.png");
+  --terminal-icon: url("../../../Mush/www/img/design/sensor_bg.png");
 }
 .terminal-neron_bios_term .terminal-icon {
   display: block;
   width: 77px;
   height: 84px;
-  background-image: url("../../../Mush/www/img/design/bios_bg.png");
+  --terminal-icon: url("../../../Mush/www/img/design/bios_bg.png");
 }
 .terminal-neron_core .terminal-icon {
   display: block;
   width: 67px;
   height: 81px;
-  background-image: url("../../../Mush/www/img/design/neroncore_bg.png");
+  --terminal-icon: url("../../../Mush/www/img/design/neroncore_bg.png");
 }
 .terminal-card.terminal-neron_core::before {
   background-image: url("../../../Mush/www/img/design/neroncorecorner.png");
@@ -153,7 +164,7 @@
   display: block;
   width: 71px;
   height: 73px;
-  background-image: url("../../../Mush/www/img/design/nav_bg.png");
+  --terminal-icon: url("../../../Mush/www/img/design/nav_bg.png");
 }
 
 /* The Command terminal's steering (ShipNavigation). Rows wrap so the buttons fit a phone-width window. */
@@ -216,8 +227,8 @@
   min-width: 0;
 }
 /* A terminal's (TerminalFrame): a flex row of the name, its actions (the phone's sack) and close, then the login below
-   across the whole bar. The icon floats right beside the login (the login wraps around it) and hangs down to the tab
-   line (the tabs may run over it). flow-root makes the bar tall enough for the float. */
+   across the whole bar. The icon floats right beside the login (the login wraps around it), and its picture hangs down to
+   the tab line (the tabs may run over it). flow-root makes the bar tall enough for the float. */
 .terminal-header.terminal-frame-header {
   display: flow-root;
 }
@@ -241,6 +252,16 @@
 .terminal-top:has(+ .terminal-body > .settings-tabs) .terminal-icon {
   /* And past the tab row, stopping above its 3px gold rule. */
   margin-bottom: calc(-1.5rem - var(--tab-row) + 3px);
+}
+/* The picture, placed from the header (sticky, so its containing block): right at the gold outline, as the float's
+   margin-right puts the span, and down past .terminal-top's bottom padding to the tab line, or past the tab row to its
+   gold rule. */
+.terminal-frame-header > .terminal-icon::before {
+  right: calc(1rem + 3px - 1.3rem);
+  bottom: -1rem;
+}
+.terminal-top:has(+ .terminal-body > .settings-tabs) .terminal-icon::before {
+  bottom: calc(-1rem - var(--tab-row) + 3px);
 }
 .terminal-title,
 .terminal-login {
