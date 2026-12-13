@@ -8278,3 +8278,8 @@ Added `InlineMarkdown` in `web/src/hud/Markdown.tsx` and wired it into thread an
 
 - Converted occupied private channel rows in `web/src/hud/PrivateChannels.tsx` to use the same `stacked` `ThreadRow` layout as global threads (message count via `itrackie.threads.messages`, most recent message day/cycle via `lastActivity` + `dayOf`, and `iconButton` for the `.icon-regular` frame matching "New channel").
 - Removed unused `channels.memberCount` keys from `en`/`fr`/`es` catalogs and added a DOM test in `web/tests/hud/renameChannel.test.tsx`.
+
+### 2026-12-12: Hide sprinkler and Icarus auto-return scenery until their projects complete
+
+- The ship art draws `auto_watering*` decals in ~25 rooms and `auto_return_icarus*` in the Icarus bay unconditionally. Added `PROJECT_SCENERY` / `unbuiltScenery` in `web/src/iso/IsoRoom.tsx`: those slices are filtered out of the placed scene until `view.projects` shows `AUTO_WATERING` / `AUTO_RETURN_ICARUS` at 100 (completed projects are public in every view, so no leak). Same pattern as the Dynarcade swap; test in `web/tests/iso/projectScenery.test.ts`.
+- Worked: the layout-query tool found every placement at once; the existing `spaceship_broken` filter was the obvious precedent. A new test file avoided touching `scene.test.ts`, which another session had uncommitted edits in.

@@ -117,7 +117,9 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   `pilgredRepaired` is true, `human_tank` becomes `human_tank_full` once `humanTankFull` is true (a Mush
   has died on the ship), `auxiliary_terminal_neron` uses `auxiliary_terminal_neron_upgrade_a` or `_b`
   (`NERON_PROJECT_THREAD`), `bay_window` becomes `bay_window_upgrade` (`BAY_DOOR_XXL`), and
-  `plasma_shield` becomes `plasma_shield_upgrade` (`PLASMA_SHIELD`).
+  `plasma_shield` becomes `plasma_shield_upgrade` (`PLASMA_SHIELD`). Scenery that only exists once a project
+  completes is left out of the scene until then (`PROJECT_SCENERY`, `unbuiltScenery` in `IsoRoom.tsx`): the
+  sprinklers (`auto_watering*`, `AUTO_WATERING`) and the Icarus return gear (`auto_return_icarus*`, `AUTO_RETURN_ICARUS`).
 - Room fire (`pixi/fire.ts`, after the original's `CellFire`): when the room is on fire (`PlayerView.roomOnFire`),
   every floor cell gets a slot in the paint order (`placeWithSlots`: sorted after the sprites, as a one-cell
   thing would be against what overlaps it, so it moves nothing else; someone standing on the cell is drawn
