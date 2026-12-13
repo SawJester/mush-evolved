@@ -8383,3 +8383,7 @@ The phone layout hid the bottom nav and peek bar whenever a chat field had focus
 ### 2026-12-12: Drop the "Equipment" subtitle from the inspect header
 
 Owner found the "Equipment" line under an equipment's name in the inspect header unhelpful; removed it and the now-unused `inspect.equipment` key (en/fr/es). The subtitle slot still shows "Hostile" for hostiles and a drone's or renamed item's name for items.
+
+### 2026-12-12: Item attribute icons follow the UI scale
+
+The attribute icons and count badges on item tiles (`.item-attr-host` in `items.css`, used by the inventory panel's grids and Inspect's carried row) were drawn at a fixed `--art-1` with px badges, while the tiles themselves are in rem and grow with the UI scale; only Inspect's carried row had an override. The shared rule now uses `--ui-art-1` and rem, and the override is gone. Worked first time; no correction needed.

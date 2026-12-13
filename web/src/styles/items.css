@@ -160,7 +160,8 @@
 .item-attr-host {
   position: relative;
 }
-/* Item attributes along the tile's top edge, at 1x pixel size so they fit compact tiles too. */
+/* Item attributes along the tile's top edge, at 1x pixel size so they fit compact tiles too, scaled with the UI scale
+   (uiScale.ts) like the rem-sized tiles. */
 .item-attr-host .status-icons {
   position: absolute;
   top: 2px;
@@ -178,15 +179,15 @@
 .item-attr-host .status-icons img {
   position: relative;
   z-index: 1;
-  width: calc(16px * var(--art-1));
-  height: calc(16px * var(--art-1));
+  width: calc(16px * var(--ui-art-1));
+  height: calc(16px * var(--ui-art-1));
 }
 .item-attr-host .status-icons .status-count span {
   z-index: 2;
-  min-width: 11px;
+  min-width: 0.6875rem;
   padding: 0 2px;
-  font-size: 9px;
-  line-height: 11px;
+  font-size: 0.5625rem;
+  line-height: 0.6875rem;
 }
 /* Desktop room zone: more items than fit its space at full size shrink to smaller tiles; beyond that it scrolls. */
 .item-grid[data-compact] {
