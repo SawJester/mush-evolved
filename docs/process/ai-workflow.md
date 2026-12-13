@@ -8361,3 +8361,10 @@ Owner asked for the planet pictures to be the one exception to pixelated thread-
 
 - The owner asked how to hand-tune where someone lies on sofas and beds. Beds already had the ship map editor's "Sleepers in beds" nudges (`ofsx`/`ofsy` binding data); built sofas have no binding data, so `lyingPose` centres them on the footprint and the editor can't nudge them.
 - Chose one shared constant over per-sofa data: all 20 sofas use the same art in two mirrored slices (`sofa` 1x3, `sofaReverse` 3x1), so `SOFA_SHIFT` in `web/src/iso/placement.ts` is set for `sofa` and its x is negated on a mirrored sofa. Per-sofa data was the alternative but would have needed the editor to seed data matching the footprint centre first, since data switches `lyingPose` to the tile's own cell. The owner tuned it by eye to (-1, 8).
+
+### 2026-12-12: Settings menu's title bar fitted to the UI scale too
+
+- The previous commit (3f0179f) measured the tab row only in TerminalFrame, so the settings menu (FramedDialog), which
+  shares terminal.css's `--tab-row`, kept the 39px fallback. The owner caught it. The hook moved to
+  `web/src/hud/useTabRowHeight.ts`, and FramedDialog uses it from an inner card component so it runs once the popup has
+  mounted the card. Lesson: when fixing a shared CSS variable, grep for every frame that uses it.
