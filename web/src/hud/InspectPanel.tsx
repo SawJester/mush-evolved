@@ -139,13 +139,11 @@ export function InspectPanel({
             : undefined;
   // The line that sits under the name in the details; on phones it follows the name in the header row instead.
   const targetSub =
-    resolved?.kind === "equipment"
-      ? t("inspect.equipment")
-      : resolved?.kind === "hostile"
-        ? t("hostiles.sub")
-        : resolved?.kind === "item"
-          ? itemSubtitle(resolved.item, names)
-          : undefined;
+    resolved?.kind === "hostile"
+      ? t("hostiles.sub")
+      : resolved?.kind === "item"
+        ? itemSubtitle(resolved.item, names)
+        : undefined;
 
   return (
     <aside className="panel inspect" ref={root} tabIndex={-1}>

@@ -8375,3 +8375,7 @@ Owner asked for the planet pictures to be the one exception to pixelated thread-
 - A docked patrol ship's armor and charges show as the shield and charge icons with counts and tooltips (`ThingMarks`), replacing the "Armor: x/y" line. Charges are newly on the interface's `EquipmentView` (owner, 2026-12-12: anyone in the bay, like armor; the Pasiphae has none), with tests in `patrol.test.ts`.
 - `names.equipmentOf` names a patrol interface for its ship ("Patrol ship Longane", "Pasiphae") in the inspect header, peek bar, room hover, room list and action text.
 - Correction: the first pass missed that the panel only said "Patrol ship"; the owner pointed it out.
+
+### 2026-12-12: Drop the "Equipment" subtitle from the inspect header
+
+Owner found the "Equipment" line under an equipment's name in the inspect header unhelpful; removed it and the now-unused `inspect.equipment` key (en/fr/es). The subtitle slot still shows "Hostile" for hostiles and a drone's or renamed item's name for items.
