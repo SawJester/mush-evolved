@@ -2,9 +2,11 @@
 // cut bottom corners, its top rim, and the selected tab rising out of the rim. In a terminal the rim is the tab line,
 // under the title bar and login banner, which have no outline; a terminal without tabs gets a flat rim there. Drawing it as one shape is the point: separate elements round their
 // 1px lines independently at a fractional zoom, so the tab's outline never met the card's rim flush. Purely decorative;
-// it measures the DOM it sits in (the Tabs.Root) and redraws when anything there moves or resizes.
+// it measures the DOM it sits in (the Tabs.Root) and redraws when anything there moves or resizes. It writes the path
+// straight into the SVG from the ResizeObserver callback (after layout, before paint) rather than through React state,
+// which would paint a frame after the card, so the outline trailed the card while the iTrackie was dragged wider (#710).
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useDevicePixelRatio } from "../iso/devicePixels.ts";
 import { useUiScale } from "../uiScale.ts";
 
@@ -84,14 +86,15 @@ interface Props {
 /** Put it after the card, in the element holding the card and its tabs (the iTrackie's Tabs.Root, a terminal's popup). */
 export function TabOutline({ shape = "round", line }: Props) {
   const ref = useRef<SVGSVGElement>(null);
-  const [state, setState] = useState({ d: "", unit: 1 });
   const dpr = useDevicePixelRatio();
   const uiScale = useUiScale();
   // biome-ignore lint/correctness/useExhaustiveDependencies: dpr and uiScale are triggers to re-measure --ui-art-1 when scaling changes.
   useLayoutEffect(() => {
-    const root = ref.current?.parentElement;
+    const svg = ref.current;
+    const root = svg?.parentElement;
     const card = root?.querySelector<HTMLElement>(".cut-card");
-    if (!root || !card) return;
+    if (!svg || !root || !card) return;
+    const [edge, gold] = svg.querySelectorAll("path");
     const measure = () => {
       const o = root.getBoundingClientRect();
       if (o.width === 0) return; // hidden (another phone panel is showing)
@@ -119,7 +122,11 @@ export function TabOutline({ shape = "round", line }: Props) {
       // cut-card.css's --c: the panel's cut less the padding's share of it, to a whole pixel; none when the panel is square (phones).
       const cut = Math.max(0, Math.round(parseFloat(panel.getPropertyValue("--cut")) - parseFloat(panel.getPropertyValue("--pad")) * 0.5858));
       const radius = parseFloat(getComputedStyle(card).borderTopRightRadius) || 0;
-      setState({ d: outlinePath(box, tab, cut, radius, shape, unit), unit });
+      const d = outlinePath(box, tab, cut, radius, shape, unit);
+      edge?.setAttribute("d", d);
+      edge?.setAttribute("stroke-width", String(3 * unit));
+      gold?.setAttribute("d", d);
+      gold?.setAttribute("stroke-width", String(unit));
     };
     const resized = new ResizeObserver(measure);
     // Tabs come and go (Mush, graveyard) and change width (unread badges), so watch each one, and re-watch when the list changes.
@@ -148,8 +155,9 @@ export function TabOutline({ shape = "round", line }: Props) {
   }, [shape, line, dpr, uiScale]);
   return (
     <svg ref={ref} className="tab-outline" aria-hidden="true">
-      <path d={state.d} fill="none" stroke="var(--gold-edge)" strokeWidth={3 * state.unit} />
-      <path d={state.d} fill="none" stroke="var(--gold-mid)" strokeWidth={state.unit} />
+      {/* d and stroke-width are set by measure, not React. */}
+      <path fill="none" stroke="var(--gold-edge)" />
+      <path fill="none" stroke="var(--gold-mid)" />
     </svg>
   );
 }

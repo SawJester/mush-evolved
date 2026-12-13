@@ -272,7 +272,8 @@
     "panels": "Panels",
     "inspect": "Inspect",
     "room": "Room",
-    "itrackie": "iTrackie"
+    "itrackie": "iTrackie",
+    "itrackieWidth": "iTrackie width"
   },
   "zoom": {
     "in": "Zoom in",

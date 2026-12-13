@@ -282,7 +282,8 @@
     "panels": "Panneaux",
     "inspect": "Inspecter",
     "room": "Salle",
-    "itrackie": "iTrackie"
+    "itrackie": "iTrackie",
+    "itrackieWidth": "Largeur de l'iTrackie"
   },
   "zoom": {
     "in": "Zoom avant",

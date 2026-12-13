@@ -8340,6 +8340,13 @@ Caught along the way: `git describe --always`, used for `RULES_VERSION` by the d
 
 The owner asked how to release twice in a day (tag `.2`, `.3`) and said yes to a helper. `npm run release [-- <commit>] [--yes]` (`release.ts tag`) fetches, refuses a commit not on `origin/main`, picks today's next free tag by local date, prints the notes, and creates and pushes the annotated tag after a `y`. Tried against a throwaway bare remote: first tag, a second on the same commit, an unpushed commit (refused), and no terminal without `--yes` (refused). Writing it exposed a mistake in the earlier notes code: it looked for the previous release from the tag's parent, so a second release of the same commit would have repeated the earlier notes instead of "No gameplay changes", which I had already told the owner it would say. The notes now look from the tag's own commit.
 
+## 2026-12-12: Resizable Inspect and iTrackie panels (#710)
+
+- One `ThreePanel` component (`web/src/hud/ThreePanel.tsx`) now renders the desktop grid for both `GameView` and the design kit's `GameFrame`, with two absolutely positioned `role="separator"` handles over the grid gaps, so the 3-column template and the phone rules stayed unchanged. Widths are in rem (follow the UI scale); today's widths are the minimums and defaults; the room view keeps at least 20rem, and when the window shrinks both widened panels give up the same share of their extra width, so the saved wish comes back when it grows. The game saves to localStorage, the kit keeps state only. Handles are skipped by the outside-click deselect.
+- Pure width maths went into `panelWidths.ts` with unit tests; the component only measures and drags.
+- Needed correction: the i18n ratchet doesn't recognise `t(cond ? "a" : "b")`, so the label is two `t()` calls; and `noUncheckedIndexedAccess` caught a key-map lookup. Not checked in a browser (no visual check was requested); Firefox drag behaviour is still to be looked at.
+
 ### 2026-12-12: Planet icons in the Threads tab drawn smooth
 
 Owner asked for the planet pictures to be the one exception to pixelated thread-tab icons. Added a `smooth` prop to `ThreadRow` (class `smooth-icon`, `image-rendering: auto`) and set it only on planet rows in `Threads.tsx`. Small, no correction needed.
+- Owner correction after trying it: Inspect no longer resizes (no real use), so `panelWidths.ts` holds one iTrackie width and `ThreePanel` one handle. The iTrackie's gold outline (`TabOutline`) trailed the card while dragging: it redrew through React state, which commits after the frame the card was laid out in. It now writes the path into the SVG directly from its ResizeObserver callback, which runs after layout and before paint.

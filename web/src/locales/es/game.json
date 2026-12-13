@@ -282,7 +282,8 @@
     "panels": "Paneles",
     "inspect": "Inspeccionar",
     "room": "Sala",
-    "itrackie": "iTrackie"
+    "itrackie": "iTrackie",
+    "itrackieWidth": "Ancho del iTrackie"
   },
   "zoom": {
     "in": "Acercar",
