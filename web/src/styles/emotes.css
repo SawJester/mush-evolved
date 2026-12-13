@@ -196,9 +196,10 @@ button.emote-picker-clear {
   cursor: pointer;
 }
 
+/* Icons at their art's own size, scaled with the UI scale (uiScale.ts) like the rem-sized tabs and cells. */
 .emote-picker-tab img {
   display: block;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 
@@ -266,7 +267,7 @@ button.emote-cell img {
   max-height: 24px;
   width: auto;
   height: auto;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 

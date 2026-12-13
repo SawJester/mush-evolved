@@ -8387,3 +8387,9 @@ Owner found the "Equipment" line under an equipment's name in the inspect header
 ### 2026-12-12: Item attribute icons follow the UI scale
 
 The attribute icons and count badges on item tiles (`.item-attr-host` in `items.css`, used by the inventory panel's grids and Inspect's carried row) were drawn at a fixed `--art-1` with px badges, while the tiles themselves are in rem and grow with the UI scale; only Inspect's carried row had an override. The shared rule now uses `--ui-art-1` and rem, and the override is gone. Worked first time; no correction needed.
+
+### 2026-12-12: Emote picker icons follow the UI scale
+
+The emote picker's tabs and cells are rem-sized, so they grew with the UI scale, but the emote and category icons
+inside them used `zoom: var(--art-1)` and stayed at 1x. Both now use `--ui-art-1`, as the item tiles' attribute icons
+do. One-line CSS fix found by grepping for `--art-1` in the picker's rules.
