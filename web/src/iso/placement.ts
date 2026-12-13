@@ -986,7 +986,7 @@ export function lyingPose(layout: ShipLayout, room: RoomLayout, tile: number): {
   }
   const [w, h] = layout.slices[t.slice]?.footprint ?? [1, 1];
   const flip = w > h;
-  const shift = { x: flip ? -SOFA_SHIFT.x : SOFA_SHIFT.x, y: SOFA_SHIFT.y };
+  const shift: { x: number; y: number } = { x: flip ? -SOFA_SHIFT.x : SOFA_SHIFT.x, y: SOFA_SHIFT.y };
   return { cell: { x: t.x - Math.floor((w - 1) / 2), y: t.y - Math.floor((h - 1) / 2) }, ...((shift.x !== 0 || shift.y !== 0) && { shift }), flip };
 }
 
