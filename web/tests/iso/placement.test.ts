@@ -8,6 +8,7 @@ import {
   doorPassage,
   doorSpot,
   lyingPose,
+  SOFA_SHIFT,
   gridToPx,
   hitTest,
   neighborRooms,
@@ -641,7 +642,15 @@ describe("lyingPose", () => {
 
   it("puts someone on a bed with no binding data in the middle of its footprint", () => {
     const room: RoomLayout = { id: "R", tiles: [{ x: 5, y: 5, kind: "entity", layer: 2, slice: "sofa", frame: 0 }], equipment: [{ id: "SOFA", tile: "sofa" }] } as RoomLayout;
-    expect(lyingPose(ship, room, 0)).toEqual({ cell: { x: 5, y: 4 }, flip: false });
+    expect(lyingPose(ship, room, 0)).toMatchObject({ cell: { x: 5, y: 4 }, flip: false });
+  });
+
+  it("moves a sofa's sleeper by SOFA_SHIFT, with x mirrored on a mirrored sofa", () => {
+    const sofa = (slice: string) =>
+      lyingPose(ship, { id: "R", tiles: [{ x: 5, y: 5, kind: "entity", layer: 2, slice, frame: 0 }], equipment: [{ id: "SOFA", tile: slice }] } as RoomLayout, 0)!;
+    expect(sofa("sofa").shift ?? { x: 0, y: 0 }).toEqual(SOFA_SHIFT);
+    expect(sofa("sofaReverse")).toMatchObject({ flip: true });
+    expect(sofa("sofaReverse").shift ?? { x: 0, y: 0 }).toEqual({ x: -SOFA_SHIFT.x || 0, y: SOFA_SHIFT.y });
   });
 });
 
