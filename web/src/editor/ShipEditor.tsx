@@ -21,6 +21,7 @@ import { lyingFrame } from "../art/assets.ts";
 import { bounds, gridToPx, lyingPose, type PlacedSprite } from "../iso/placement.ts";
 import { describeScene, type FrameTarget, type FrameUpdate, imageOf, LYING_SIZE, type Scene, type SceneImage } from "../iso/scene.ts";
 import { loadShip } from "../iso/shipLayout.ts";
+import { cssZoom, useDevicePixelRatio } from "../iso/devicePixels.ts";
 import {
   ARROWS,
   deleteTile,
@@ -354,11 +355,16 @@ function Editor({ art, initial, restored, place: start }: { art: ShipArt; initia
   }, []);
   const [zoom, setZoom] = useState(start.zoom ?? 2);
   const [cam, setCam] = useState<{ x: number; y: number } | null>(start.cam ?? null);
+  // The world's CSS scale for the zoom step: whole device pixels per art pixel, as the game's room (#696). The Pixi
+  // renderer rounds its own scale to that, so scaling by the bare step at a fractional ratio (125%, browser zoom)
+  // drew the art at a different size from the grid and the hit-testing.
+  const dpr = useDevicePixelRatio();
+  const scale = cssZoom(zoom, dpr);
   // Where the editor is looking and what's selected, remembered for the next load.
   useEffect(() => {
     writeStored(PLACE_KEY, JSON.stringify({ zoom, cam, view, selected, roomSel } satisfies EditorPlace));
   }, [zoom, cam, view, selected, roomSel]);
-  const camera = cam ?? { x: Math.round((panel.width / zoom - box.width) / 2), y: Math.round((panel.height / zoom - box.height) / 2) };
+  const camera = cam ?? { x: Math.round((panel.width / scale - box.width) / 2), y: Math.round((panel.height / scale - box.height) / 2) };
 
   const frame = useRef<FrameUpdate>({ camera, offsetOf: STILL });
   frame.current = { camera, offsetOf: STILL };
@@ -374,7 +380,7 @@ function Editor({ art, initial, restored, place: start }: { art: ShipArt; initia
   /** Placement pixels under the pointer. */
   const pointIn = (clientX: number, clientY: number) => {
     const rect = viewport.current!.getBoundingClientRect();
-    return { x: (clientX - rect.left) / zoom - camera.x + box.minX, y: (clientY - rect.top) / zoom - camera.y + box.minY };
+    return { x: (clientX - rect.left) / scale - camera.x + box.minX, y: (clientY - rect.top) / scale - camera.y + box.minY };
   };
   const opaque = (s: PlacedSprite, px: number, py: number) => {
     const { url, frame, keyed } = imageFor(s);
@@ -416,7 +422,7 @@ function Editor({ art, initial, restored, place: start }: { art: ShipArt; initia
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
-    if (d) setCam({ x: Math.round(d.from.x + (e.clientX - d.x) / zoom), y: Math.round(d.from.y + (e.clientY - d.y) / zoom) });
+    if (d) setCam({ x: Math.round(d.from.x + (e.clientX - d.x) / scale), y: Math.round(d.from.y + (e.clientY - d.y) / scale) });
     else if (e.pointerType === "mouse") hoverAt(e.clientX, e.clientY);
   };
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -433,7 +439,8 @@ function Editor({ art, initial, restored, place: start }: { art: ShipArt; initia
     const rect = viewport.current!.getBoundingClientRect();
     const sx = clientX === undefined ? rect.width / 2 : clientX - rect.left;
     const sy = clientY === undefined ? rect.height / 2 : clientY - rect.top;
-    setCam({ x: Math.round(sx / z - (sx / zoom - camera.x)), y: Math.round(sy / z - (sy / zoom - camera.y)) });
+    const next = cssZoom(z, dpr);
+    setCam({ x: Math.round(sx / next - (sx / scale - camera.x)), y: Math.round(sy / next - (sy / scale - camera.y)) });
     setZoom(z);
   };
   const onWheel = (e: WheelEvent<HTMLDivElement>) => zoomTo(zoom + (e.deltaY < 0 ? 1 : -1), e.clientX, e.clientY);
@@ -487,7 +494,7 @@ function Editor({ art, initial, restored, place: start }: { art: ShipArt; initia
   /** Puts cell (x, y) in the middle of the view. */
   const centreOn = (x: number, y: number) => {
     const at = gridToPx(x + 0.5, y + 0.5);
-    setCam({ x: Math.round(panel.width / zoom / 2 + box.minX - at.x), y: Math.round(panel.height / zoom / 2 + box.minY - at.y) });
+    setCam({ x: Math.round(panel.width / scale / 2 + box.minX - at.x), y: Math.round(panel.height / scale / 2 + box.minY - at.y) });
   };
   /** Frames the selected tile, or the room picked, as a game engine's F does. */
   const frameSelection = () => {
@@ -496,7 +503,7 @@ function Editor({ art, initial, restored, place: start }: { art: ShipArt; initia
     if (!r?.at) return;
     if (t) return centreOn(t.x + r.at.x, t.y + r.at.y);
     const o = outlines.find((o) => o.id === r.id);
-    if (o) setCam({ x: Math.round(panel.width / zoom / 2 + box.minX - o.x), y: Math.round(panel.height / zoom / 2 + box.minY - o.y) });
+    if (o) setCam({ x: Math.round(panel.width / scale / 2 + box.minX - o.x), y: Math.round(panel.height / scale / 2 + box.minY - o.y) });
   };
   // The picked problem as it is now: gone once it is fixed.
   const pickedNow = picked && checks.problems ? (checks.problems.find((p) => p.id === picked.id) ?? null) : picked;
@@ -796,7 +803,8 @@ function Editor({ art, initial, restored, place: start }: { art: ShipArt; initia
               onPointerLeave={() => !drag.current && setHover(undefined)}
               onWheel={onWheel}
             >
-              <div className="editor-world" style={{ width: panel.width / zoom, height: panel.height / zoom, transform: `scale(${zoom})` }}>
+              {/* iso-zoom: the Pixi renderer puts its canvas in this layer's parent, unscaled, and applies the scale itself. */}
+              <div className="editor-world iso-zoom" style={{ width: panel.width / scale, height: panel.height / scale, transform: `scale(${scale})` }}>
                 <Suspense fallback={null}>
                   <PixiScene scene={scene} ref={rendererRef} />
                 </Suspense>
@@ -813,7 +821,7 @@ function Editor({ art, initial, restored, place: start }: { art: ShipArt; initia
                       <path className="grid-minor" d={grid.minor} />
                       <path className="grid-major" d={grid.major} />
                       {labels.map((l) => (
-                        <text key={`${l.x},${l.y}`} className="grid-label" x={l.at.x} y={l.at.y - 2} fontSize={11 / zoom}>
+                        <text key={`${l.x},${l.y}`} className="grid-label" x={l.at.x} y={l.at.y - 2} fontSize={11 / scale}>
                           {l.x},{l.y}
                         </text>
                       ))}
@@ -823,7 +831,7 @@ function Editor({ art, initial, restored, place: start }: { art: ShipArt; initia
                     outlines.map((o) => (
                       <g key={o.id}>
                         <path className={o.id === roomSel ? "room-outline selected" : "room-outline"} d={o.path} />
-                        <text className="room-label" x={o.x} y={o.y} fontSize={12 / zoom}>
+                        <text className="room-label" x={o.x} y={o.y} fontSize={12 / scale}>
                           {o.label}
                         </text>
                       </g>
