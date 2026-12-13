@@ -130,6 +130,8 @@ const PROJECT_SCENERY: Readonly<Record<string, string>> = {
   auto_watering_2_bay: "AUTO_WATERING",
   auto_return_icarus: "AUTO_RETURN_ICARUS",
   auto_return_icarus2: "AUTO_RETURN_ICARUS",
+  magnetic_net: "MAGNETIC_NET",
+  magnetic_net_2: "MAGNETIC_NET",
 };
 
 /** Slices left out of the scene because their project isn't complete yet (`PROJECT_SCENERY`). */
@@ -493,7 +495,7 @@ export function IsoRoom({
   const flownKey = [...equipmentByKey].filter(([, e]) => e.out).map(([key]) => key).join(",");
   // Once CALL_OF_DIRTY completes, the Dynarcade replaces the broken patrol ship in Alpha Bay 2.
   const dynarcadeDone = (projects?.CALL_OF_DIRTY ?? 0) >= PROJECT_COMPLETE || equipment.some((e) => e.type === DYNARCADE_EQUIPMENT);
-  // Sprinklers and the Icarus return gear aren't drawn until their projects complete.
+  // Sprinklers, the Icarus return gear and the magnetic net aren't drawn until their projects complete.
   const unbuiltKey = [...unbuiltScenery(projects)].join(",");
   const tileOf = new Map([...equipmentByKey].map(([key, e]) => [e.id, Number(key.slice(1))]));
   for (const o of occupants) {

@@ -8297,3 +8297,8 @@ A sprite flashes red (~350 ms) when a new public combat line in your room says i
 - Fix: the editor scales by `cssZoom(step, dpr)` like IsoRoom, and uses that scale for hit-testing, panning, zoom-about-pointer, centring and label sizes; the step itself stays whole. Reproduced and confirmed with Playwright at `deviceScaleFactor: 1.875` plus the visual-check agent.
 - Worked: measuring element rects first ruled out the UI-scale theory cheaply before chasing the DPR one.
 - Correction (same day): the cssZoom change alone didn't fix it; the owner's screenshot still showed the selection far off in space. The real cause: since #696 the Pixi renderer puts its canvas in the parent of the `.iso-zoom` layer (unscaled) and applies the zoom itself, but the editor's scaled layer lacked that class, so the canvas sat inside the CSS-scaled world and the zoom was applied twice (art 2x the grid at DPR 1). Fix: `editor-world iso-zoom`. Lesson: the visual-check agent called the broken DPR-1 shot "aligned" because it had no ground truth; for alignment, click a tile and look at the crop myself, in Firefox too.
+
+### 2026-12-12: Hide the magnetic net scenery until MAGNETIC_NET completes
+
+- Added `magnetic_net` (Bay B) and `magnetic_net_2` (Bays A and AA) to `PROJECT_SCENERY` in `web/src/iso/IsoRoom.tsx`, so they are left out of the scene until `view.projects` shows `MAGNETIC_NET` at 100. Test extended in `web/tests/iso/projectScenery.test.ts`.
+- Worked: the previous commit's table made this a two-line change. The owner named only `magnetic_net_2`; `magnetic_net` was included too because it is the same net in Bay B.
