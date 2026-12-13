@@ -24,13 +24,14 @@ export type AttackActionData = { type: "attack"; weapon: string; target: string 
  * (`mushDamage` on a Mush). An area weapon (the grenade) has no target and hits every other living person in the room
  * with a roll each. A weapon with `selfDamage` (rocket launcher, grenade) also hurts the attacker on a hit. The rolled
  * outcome's effects go to whom they name: the target only (an instant kill, "2 random wounds"), the splash (every other
- * living person in the room, owner 2026-11-17), or the attacker. Hit or miss, it spends a charge, and a `consumed` weapon
+ * living person in the room, owner 2026-11-17, and its splash damage every hostile there too, owner 2026-12-12), or the
+ * attacker. Hit or miss, it spends a charge, and a `consumed` weapon
  * is used up. Hits and misses are public room history.
  *
  * A hostile NPC in the room (hostiles.ts) can be aimed at too, and an area weapon hits the hostiles in the room as well.
  * A hostile takes the weapon's `damage` range (`mushDamage` only for a Mush vermin, owner 2026-12-08), has no armor, and dies to an instant kill; the
- * outcome's other effects on the target (injuries, AP loss) don't apply to it, while those on the attacker and the
- * splash do. Its hits and misses log with the hostile's kind instead of the outcome's own line. Hit or miss, once the
+ * outcome's other effects on the target (injuries, AP loss) don't apply to it, while those on the attacker do, and so
+ * does splash damage (on top of the hit, as for a targeted player); splash injuries skip it. Its hits and misses log with the hostile's kind instead of the outcome's own line. Hit or miss, once the
  * attack and all its effects are done, it may answer (`hostileAttacked`: the intruder punches back at a melee weapon).
  * A Stun Stick's stun does reach it: each one cancels its next action (`HostileState.stunned`), a counter-punch included.
  */
@@ -98,18 +99,18 @@ export class AttackAction extends Action<AttackActionData> {
     const armored = armoredHit(!!outcome.critical);
 
     const splash = peopleHere(state, player);
+    const splashHostiles = hostilesHere(state, player);
     let victim: PlayerState | undefined;
     const hostile = "target" in target ? hostileHere(state, player, target.target) : undefined;
     if (stats.area) {
       logPublic(state, player.room, outcome.log, { name: player.character, item: type });
       const range = adjustedDamageRange(stats.damage, effects);
-      const hostiles = hostilesHere(state, player);
       for (const v of splash) {
         const dealt = armored(state, v, roll(state, range));
         damage(state, v, dealt, "assassinated", player);
         coldBloodHit(v, dealt);
       }
-      for (const h of hostiles) {
+      for (const h of splashHostiles) {
         const hit = roll(state, range);
         damageHostile(state, h, outcome.critical ? hit : hostileCombatDamage(state, h, hit), player);
       }
@@ -139,7 +140,7 @@ export class AttackAction extends Action<AttackActionData> {
       }
     }
     if (stats.selfDamage) damage(state, player, roll(state, stats.selfDamage), "assassinated");
-    applyOutcomeEffects(state, { player }, weapon, charged, { target: victim, hostile, splash }, effects);
+    applyOutcomeEffects(state, { player }, weapon, charged, { target: victim, hostile, splash, splashHostiles }, effects);
     if (hostile && player.alive) hostileAttacked(state, hostile.id, player, !!stats.melee);
   }
 
@@ -153,6 +154,7 @@ export class AttackAction extends Action<AttackActionData> {
     const outcome = stats.missOutcomes[rollWeighted(state, weights)]!;
 
     const splash = peopleHere(state, player);
+    const splashHostiles = hostilesHere(state, player);
     const hostile = "target" in target ? hostileHere(state, player, target.target) : undefined;
     const victim = "target" in target && !hostile ? state.players.find((o) => o.id === target.target)! : undefined;
     if (hostile) {
@@ -164,7 +166,7 @@ export class AttackAction extends Action<AttackActionData> {
     } else {
       logPublic(state, player.room, outcome.log, { name: player.character, item: type });
     }
-    applyOutcomeEffects(state, { player }, weapon, charged, { target: victim, splash }, outcome.effects);
+    applyOutcomeEffects(state, { player }, weapon, charged, { target: victim, splash, splashHostiles }, outcome.effects);
     if (hostile && player.alive) hostileAttacked(state, hostile.id, player, !!stats.melee);
   }
 }
@@ -226,14 +228,15 @@ export type Attacker = { player: PlayerState } | { hostile: HostileState };
  * Applies secondary combat outcome effects to the target, the splash or the attacker (backfire kill, splash damage, AP
  * loss, injuries, weapon drop/break/destroy, room item breakage). A hostile attacker (owner, 2026-12-06) takes every
  * effect aimed at the attacker but injuries, which it can't have: a backfire kills it, AP loss comes off its AP, and a
- * dropped weapon lands on its room's floor.
+ * dropped weapon lands on its room's floor. Splash damage hits `splashHostiles` too (owner, 2026-12-12): the hostiles in
+ * the room, the targeted one included, but never a hostile attacker itself; splash injuries skip them.
  */
 export function applyOutcomeEffects(
   state: GameState,
   attacker: Attacker,
   weapon: ItemState,
   charged: boolean,
-  hit: { target?: PlayerState; hostile?: HostileState; splash: readonly PlayerState[] },
+  hit: { target?: PlayerState; hostile?: HostileState; splash: readonly PlayerState[]; splashHostiles: readonly HostileState[] },
   effects: DeepReadonly<WeaponOutcomeEffects> | undefined,
 ): void {
   if (!effects) return;
@@ -252,6 +255,7 @@ export function applyOutcomeEffects(
       damage(state, v, effects.splashDamage.amount, "assassinated", player);
       coldBloodHit(v, effects.splashDamage.amount);
     }
+    for (const h of hit.splashHostiles) damageHostile(state, h, effects.splashDamage.amount, player);
   }
   if (effects.apLoss) {
     for (const p of group(effects.apLoss.who)) changeAP(state, p, -effects.apLoss.amount);

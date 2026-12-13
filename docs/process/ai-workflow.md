@@ -8302,3 +8302,9 @@ A sprite flashes red (~350 ms) when a new public combat line in your room says i
 
 - Added `magnetic_net` (Bay B) and `magnetic_net_2` (Bays A and AA) to `PROJECT_SCENERY` in `web/src/iso/IsoRoom.tsx`, so they are left out of the scene until `view.projects` shows `MAGNETIC_NET` at 100. Test extended in `web/tests/iso/projectScenery.test.ts`.
 - Worked: the previous commit's table made this a two-line change. The owner named only `magnetic_net_2`; `magnetic_net` was included too because it is the same net in Bay B.
+
+## 2026-12-12: Splash damage reaches hostiles
+
+- A review flagged that the damage-flash code flashed hostiles on a rocket's splash although the server never hurt them. The suggested fix was on the client (a separate `splash` flag, players only). The owner ruled the other way: the rocket launcher should hurt hostiles, so the server was wrong and the client flash was already right.
+- Built: `applyOutcomeEffects` takes `splashHostiles` beside `splash`. Player attacks pass the hostiles in the room (the targeted one included, as a targeted player is in `splash`); a hostile attacker passes the other hostiles in its room. Splash damage uses `damageHostile` with the shooter as killer; splash injuries still skip hostiles. Tests in `attack.test.ts` and `pirates.test.ts`; decision in `rules-design.md`.
+- Correction worth noting: the first plan treated the review's "fix the flash" framing as given; asking which side was wrong (rule or display) flipped the fix. The `applyOutcomeEffects` hit shape (single target player, single target hostile, player list, hostile list) is due a refactor into one list of victims tagged by role.

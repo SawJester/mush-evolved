@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ACTIONS } from "../src/actions.ts";
 import { INJURY_UPGRADES } from "../src/diseases.ts";
 import { attackWithHeldWeapon } from "../src/actions/attack.ts";
+import { INTRUDER, spawnHostile } from "../src/hostiles.ts";
 import { carriesHeavy } from "../src/items.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { startCharges } from "../src/charges.ts";
@@ -261,6 +262,75 @@ describe("area weapons", () => {
     expect(player(r, "p2").statuses).not.toContain("damaged_ears_injury");
     for (const id of ["p1", "p2"]) expect(hp(r, id)).toBe(base.startHp - 6);
     expect(hp(r, "p0")).toBe(base.startHp);
+  });
+
+  describe("splash damage reaches hostiles (owner, 2026-12-12)", () => {
+    const splashHit = (amount: number, chance?: number) => tuned("missile_launcher", {
+      accuracy: 1,
+      damage: [2, 2],
+      selfDamage: [0, 0],
+      hitOutcomes: [{ weight: 1, log: "ROCKET_LAUNCHER_SUCCESSFUL_HIT_2_RANDOM_WOUNDS_4_ITEMS_6_SPLASH", effects: { splashDamage: { amount, ...(chance !== undefined && { chance }) } } }],
+    });
+    /** `ship` with two intruders at 20 HP in the sick bay and one in the refectory. */
+    const withIntruders = (config: GameConfig, seed?: number) => {
+      const s = ship("missile_launcher", config, seed);
+      s.items = s.items.filter((i) => i.at.kind !== "hostile");
+      const ids = ["SICK_BAY", "SICK_BAY", "REFECTORY"].map((room) => {
+        const h = spawnHostile(s, INTRUDER, room);
+        h.hp = 20;
+        return h.id;
+      });
+      return { s, ids };
+    };
+    const hostileHp = (s: GameState, id: string) => s.hostiles.find((h) => h.id === id)?.hp;
+
+    it("a rocket aimed at a player splashes every hostile in the room, and none elsewhere", () => {
+      const { s, ids: [a, b, away] } = withIntruders(splashHit(6));
+      const r = must(applyAction(s, "p0", shoot("p1")));
+      expect([hostileHp(r, a!), hostileHp(r, b!), hostileHp(r, away!)]).toEqual([14, 14, 20]);
+      expect([hp(r, "p1"), hp(r, "p2")]).toEqual([base.startHp - 8, base.startHp - 6]);
+    });
+
+    it("a hostile aimed at takes the splash on top of the hit, as a targeted player does", () => {
+      const { s, ids: [a, b] } = withIntruders(splashHit(6));
+      const r = must(applyAction(s, "p0", shoot(a!)));
+      expect([hostileHp(r, a!), hostileHp(r, b!)]).toEqual([12, 14]);
+      for (const id of ["p1", "p2"]) expect(hp(r, id)).toBe(base.startHp - 6);
+    });
+
+    it("a hostile the splash kills dies, credited to the shooter", () => {
+      const { s, ids: [a, b] } = withIntruders(splashHit(6));
+      s.hostiles.find((h) => h.id === b)!.hp = 6;
+      const r = must(applyAction(s, "p0", shoot(a!)));
+      expect(hostileHp(r, b!)).toBeUndefined();
+      expect(r.log.some((e) => e.key === "hostileDied")).toBe(true);
+      expect(player(r, "p0").stats.hostiles_killed).toBe(1);
+    });
+
+    it("a hostile the hit kills is skipped by the splash", () => {
+      const { s, ids: [a, b] } = withIntruders(splashHit(6));
+      s.hostiles.find((h) => h.id === a)!.hp = 2;
+      const r = must(applyAction(s, "p0", shoot(a!)));
+      expect(hostileHp(r, a!)).toBeUndefined();
+      expect(hostileHp(r, b!)).toBe(14);
+      expect(r.log.filter((e) => e.key === "hostileDied")).toHaveLength(1);
+    });
+
+    it("the 50% fumble splash reaches the hostiles when it lands, and nobody when it doesn't", () => {
+      const fumble = (seed: number) => withIntruders(tuned("missile_launcher", {
+        accuracy: 0,
+        missOutcomes: [{ weight: 1, fumble: true, log: "ROCKET_LAUNCHER_FUMBLE_8_SPLASH_50_PERCENT_4_ITEMS", effects: { splashDamage: { amount: 8, chance: 0.5 } } }],
+      }), seed);
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 20; seed++) {
+        const { s, ids: [a, b, away] } = fumble(seed);
+        const r = must(applyAction(s, "p0", shoot("p1")));
+        const landed = hp(r, "p1") < base.startHp;
+        seen.add(String(landed));
+        expect([hostileHp(r, a!), hostileHp(r, b!), hostileHp(r, away!)]).toEqual(landed ? [12, 12, 20] : [20, 20, 20]);
+      }
+      expect(seen).toEqual(new Set(["true", "false"]));
+    });
   });
 
   it("a missed rocket hurts no one on a plain miss", () => {

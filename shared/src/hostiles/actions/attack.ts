@@ -82,11 +82,11 @@ class AttackAction extends HostileAction<AttackHostileData> {
     const who = hostileWho(self);
     const item = weapon.type;
     const splash = peopleNear(state, self);
+    const others = state.hostiles.filter((h) => h !== self && h.room === self.room);
     let victim: PlayerState | undefined;
     if (!("target" in data)) {
       logPublic(state, self.room, "hostileAttackArea", { ...who, item });
       const range = adjustedDamageRange(stats.damage, effects);
-      const others = state.hostiles.filter((h) => h !== self && h.room === self.room);
       for (const v of splash) {
         const dealt = armored(state, v, roll(state, range));
         damage(state, v, dealt, "assassinated");
@@ -113,7 +113,7 @@ class AttackAction extends HostileAction<AttackHostileData> {
       }
     }
     if (stats.selfDamage) damageHostile(state, self, roll(state, stats.selfDamage));
-    applyOutcomeEffects(state, { hostile: self }, weapon, charged, { target: victim, splash }, effects);
+    applyOutcomeEffects(state, { hostile: self }, weapon, charged, { target: victim, splash, splashHostiles: others }, effects);
   }
 
   override fail(state: GameState, self: HostileState, data: AttackHostileData): void {
@@ -123,6 +123,7 @@ class AttackAction extends HostileAction<AttackHostileData> {
     const who = hostileWho(self);
     const item = weapon.type;
     const splash = peopleNear(state, self);
+    const others = state.hostiles.filter((h) => h !== self && h.room === self.room);
     const victim = "target" in data ? state.players.find((p) => p.id === data.target)! : undefined;
     if (victim) {
       logPublic(state, self.room, "hostileAttackMissed", { ...who, target: victim.character, item });
@@ -131,7 +132,7 @@ class AttackAction extends HostileAction<AttackHostileData> {
       logPublic(state, self.room, "hostileAttackAreaMissed", { ...who, item });
       for (const v of splash) dragFromBed(state, v);
     }
-    applyOutcomeEffects(state, { hostile: self }, weapon, charged, { target: victim, splash }, outcome.effects);
+    applyOutcomeEffects(state, { hostile: self }, weapon, charged, { target: victim, splash, splashHostiles: others }, outcome.effects);
   }
 }
 

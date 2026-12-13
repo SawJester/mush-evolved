@@ -121,7 +121,7 @@ export interface WeaponOutcomeEffects {
   injuries?: WeaponInjuryEffect[];
   weaponEffect?: "drop" | "break" | "destroy";
   breakRandomItems?: number;
-  splashDamage?: { amount: number; chance?: number }; // To every other living person in the room, the target included.
+  splashDamage?: { amount: number; chance?: number }; // To every other living person and every hostile in the room (not a hostile attacker), the target included.
 }
 
 export interface WeaponHitOutcome {
