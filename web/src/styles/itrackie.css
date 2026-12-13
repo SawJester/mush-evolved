@@ -506,6 +506,10 @@
   height: 2rem;
   object-fit: contain;
 }
+/* A planet's picture is the one thread icon drawn with regular scaling, not pixelated. */
+.thread-row .smooth-icon {
+  image-rendering: auto;
+}
 .thread-name {
   flex: 1;
   min-width: 0;

@@ -165,6 +165,7 @@ export function Threads({
                   <ThreadRow
                     key={p.id}
                     icon={PLANET_IMAGES[planetPicture(p)]!}
+                    smooth
                     stacked
                     when={when(last.get(p.id))}
                     name={p.name}

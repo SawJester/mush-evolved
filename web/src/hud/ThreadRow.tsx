@@ -10,6 +10,7 @@ export function ThreadRow({
   icon,
   iconAlt = "",
   bust,
+  smooth,
   iconButton,
   name,
   detail,
@@ -24,6 +25,8 @@ export function ThreadRow({
   iconAlt?: string;
   /** The icon is a character's bust (a thread's author, #516), shown larger than a UI icon. */
   bust?: boolean;
+  /** The icon is drawn with regular (smoothed) scaling instead of pixelated, like a planet's picture. */
+  smooth?: boolean;
   /** The icon is drawn as a regular (32px) icon button, so a row (a private channel or a free channel slot) reads as
    * clickable. The whole row is still the one button. */
   iconButton?: boolean;
@@ -46,7 +49,7 @@ export function ThreadRow({
             <img src={icon} alt={iconAlt} />
           </span>
         ) : (
-          <img className={bust ? "tab-icon thread-bust" : "tab-icon"} src={icon} alt={iconAlt} />
+          <img className={`tab-icon${bust ? " thread-bust" : ""}${smooth ? " smooth-icon" : ""}`} src={icon} alt={iconAlt} />
         )}
         {stacked ? (
           <span className="thread-text">

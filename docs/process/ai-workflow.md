@@ -8339,3 +8339,7 @@ Caught along the way: `git describe --always`, used for `RULES_VERSION` by the d
 ### 2026-12-12: `npm run release` (#702)
 
 The owner asked how to release twice in a day (tag `.2`, `.3`) and said yes to a helper. `npm run release [-- <commit>] [--yes]` (`release.ts tag`) fetches, refuses a commit not on `origin/main`, picks today's next free tag by local date, prints the notes, and creates and pushes the annotated tag after a `y`. Tried against a throwaway bare remote: first tag, a second on the same commit, an unpushed commit (refused), and no terminal without `--yes` (refused). Writing it exposed a mistake in the earlier notes code: it looked for the previous release from the tag's parent, so a second release of the same commit would have repeated the earlier notes instead of "No gameplay changes", which I had already told the owner it would say. The notes now look from the tag's own commit.
+
+### 2026-12-12: Planet icons in the Threads tab drawn smooth
+
+Owner asked for the planet pictures to be the one exception to pixelated thread-tab icons. Added a `smooth` prop to `ThreadRow` (class `smooth-icon`, `image-rendering: auto`) and set it only on planet rows in `Threads.tsx`. Small, no correction needed.
