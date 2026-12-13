@@ -38,8 +38,8 @@ import { gridToPx } from "../placement.ts";
 import { ftlStarfield, ftlStarLayer, STAR_REACH, starfield, type StarfieldImage, starLayer, starPoints, type StarPoint, starStamp } from "../starfield.ts";
 import type { SkyLayerName, SkyReply, SkyRequest } from "../starfield.worker.ts";
 import { CELLS_PER_SECOND } from "../useWalkers.ts";
-import { ESP, espPulse, filterKey, lookOf, selectionPulse } from "./effects.ts";
-import { cutawayFilter, EspFilters, lookFilter } from "./filters.ts";
+import { ESP, espPulse, FLASH, filterKey, flashAmount, lookOf, selectionPulse } from "./effects.ts";
+import { cutawayFilter, EspFilters, FlashFilter, lookFilter } from "./filters.ts";
 import { RoomFire } from "./fire.ts";
 import { RoomSmoke } from "./smoke.ts";
 import { sceneDrawn } from "../../sceneDrawn.ts";
@@ -174,6 +174,10 @@ interface Drawn {
   fade?: { dir: "in" | "out"; start: number };
   /** The sprite's mask for `SceneSprite.clip`, kept beside it in its layer and moved with it. */
   clip?: Graphics;
+  /** The last `SceneSprite.flash` count seen: a rise plays a flash. */
+  flashSeen?: number;
+  /** A damage flash under way: when it began, and its filter (first in the sprite's filters), dropped once it is over. */
+  flash?: { start: number; filter: FlashFilter };
 }
 
 /** How opaque a fading sprite is at `now`: 0 to 1 over `FADE_MS` coming in, 1 to 0 going out. */
@@ -317,6 +321,7 @@ export class PixiRenderer {
   private animated: Drawn[] = [];
   private bobbing: Drawn[] = [];
   private fading: Drawn[] = [];
+  private flashing: Drawn[] = [];
   private scene: Scene | null = null;
   private lastFrame: FrameUpdate | null = null;
   private ready = false;
@@ -562,6 +567,7 @@ export class PixiRenderer {
       if (seen.has(key)) continue;
       d.focus?.box.destroy({ children: true });
       d.clip?.destroy();
+      d.flash?.filter.destroy();
       d.sprite.destroy();
       this.drawn.delete(key);
     }
@@ -573,6 +579,7 @@ export class PixiRenderer {
     this.animated = all.filter((d) => d.pic.anim);
     this.bobbing = sprites.filter((d) => (d.pic as SceneSprite).bob);
     this.fading = sprites.filter((d) => d.fade);
+    this.flashing = sprites.filter((d) => d.flash);
     this.pulsing = scene.outlines.some((o) => o.occluded && !o.faint);
     this.selecting = scene.sprites.some((s) => s.effect === "selected");
     this.requestRender();
@@ -588,7 +595,9 @@ export class PixiRenderer {
       let d = this.drawn.get(key);
       const fade = (pic as ScenePicture & Pick<SceneSprite, "fade">).fade;
       if (!d) {
-        d = { sprite: new Sprite(Texture.EMPTY), pic, frame: -1, animStart: now, textureKey: "", ...(fade === "in" && { fade: { dir: "in" as const, start: now } }) };
+        // A flash count first seen plays nothing: only a rise does (a remount or a newcomer replays no hit).
+        const flashSeen = (pic as ScenePicture & Pick<SceneSprite, "flash">).flash ?? 0;
+        d = { sprite: new Sprite(Texture.EMPTY), pic, frame: -1, animStart: now, textureKey: "", flashSeen, ...(fade === "in" && { fade: { dir: "in" as const, start: now } }) };
         this.drawn.set(key, d);
       } else if (animId(d.pic.anim) !== animId(pic.anim)) {
         d.animStart = now;
@@ -858,6 +867,7 @@ export class PixiRenderer {
     }
     // Textures stay cached for the next renderer; only this one's sprites and filters go.
     if (this.ready) this.app.destroy({ removeView: true }, { children: true });
+    for (const d of this.drawn.values()) d.flash?.filter.destroy();
     // Off the stage, so the app's destroy doesn't reach them.
     this.world.destroy({ children: true });
     this.worldTexture?.destroy(true);
@@ -917,13 +927,40 @@ export class PixiRenderer {
     const focused = filter && s.outline;
     this.setFocus(d, focused ? s.outline : undefined, filter);
     this.setClip(d, s.clip);
+    this.noteFlash(d, s);
     const next: Filter[] = [];
+    // The flash goes first, so the shadow and glow the look adds after it aren't reddened.
+    if (d.flash) next.push(d.flash.filter.filter);
     if (filter && !focused) next.push(filter);
     if (s.cutaway && this.esp) next.push(this.getCutawayFilter(s.cutaway));
     const cur = d.sprite.filters ?? [];
     if (cur.length !== next.length || cur.some((f, i) => f !== next[i])) {
       d.sprite.filters = next;
     }
+  }
+
+  /**
+   * Starts a damage flash when the sprite's flash count rises (`SceneSprite.flash`), or restarts one under way. None
+   * with reduced motion, or without WebGL effects (`esp`).
+   */
+  private noteFlash(d: Drawn, s: SceneSprite) {
+    const n = s.flash ?? 0;
+    const rose = n > (d.flashSeen ?? 0);
+    d.flashSeen = n;
+    if (!rose || !this.esp || this.reducedMotion.matches) return;
+    const now = performance.now();
+    d.flash ??= { start: now, filter: new FlashFilter(FLASH.color, this.app.renderer.resolution) };
+    d.flash.start = now;
+    d.flash.filter.amount = flashAmount(0, false);
+  }
+
+  /** Drops a finished flash's filter from the sprite. */
+  private endFlash(d: Drawn) {
+    if (!d.flash) return;
+    const f = d.flash.filter;
+    d.sprite.filters = (d.sprite.filters ?? []).filter((x) => x !== f.filter);
+    f.destroy();
+    delete d.flash;
   }
 
   /** Masks the sprite to its clip polygon (`SceneSprite.clip`), or drops the mask. */
@@ -1079,6 +1116,18 @@ export class PixiRenderer {
       this.worldDirty = true;
     }
     if (!fades) this.fading = this.fading.filter((d) => d.fade);
+    // Damage flashes fade from red each frame, then give the sprite back its shared filters.
+    let flashes = false;
+    for (const d of this.flashing) {
+      if (!d.flash) continue;
+      const amount = flashAmount(now - d.flash.start, this.reducedMotion.matches);
+      if (amount > 0) {
+        d.flash.filter.amount = amount;
+        flashes = true;
+      } else this.endFlash(d);
+      this.worldDirty = true;
+    }
+    if (!flashes) this.flashing = this.flashing.filter((d) => d.flash);
     const dt = this.lastTick ? Math.min(0.1, (now - this.lastTick) / 1000) : 0;
     this.lastTick = now;
     const turning = this.turning();
@@ -1137,6 +1186,6 @@ export class PixiRenderer {
     }
     // Only the sky moved: the world is drawn from its texture.
     if (this.worldDirty || this.dirty) this.renderNow(this.worldDirty);
-    if (playing || pulse || selecting || streams || bobs || particles || fades) this.raf = requestAnimationFrame(this.tick);
+    if (playing || pulse || selecting || streams || bobs || particles || fades || flashes) this.raf = requestAnimationFrame(this.tick);
   };
 }

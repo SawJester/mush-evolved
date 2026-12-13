@@ -60,6 +60,7 @@ import { noticeFailure, refusalText, requestReliably, type RequestOptions, type 
 import { createActionSends } from "./actionSends.ts";
 import { showError } from "./Toasts.tsx";
 import { useChatOutbox } from "./chatOutbox.ts";
+import { useDamageFlashes } from "./fx/useDamageFlashes.ts";
 
 export interface GameViewProps {
   view: PlayerView;
@@ -284,6 +285,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     .map((i) => ({ id: i.id, character: [you, ...view.players].find((p) => p.id === i.of)?.character }));
   // Support drones on the floor here (#411), floating over their shadows.
   const drones: Drone[] = view.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id }));
+  // Who was just hit in combat here (#708): their sprites flash red. Nothing replays on a replay's jump.
+  const flashes = useDamageFlashes(view, snapWalks);
   // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
   const hostiles: Hostile[] = view.hostiles.map(({ id, kind, name }) => ({ id, kind, ...(name !== undefined && { name }) }));
   const move = (to: string) => act({ type: "move", to });
@@ -510,6 +513,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 pace={shipPace(view.navigation, view.launched !== null)}
                 planet={view.launched ? null : orbitImage(view.navigation.orbitPicture)}
                 turn={view.navigation.lastTurn}
+                flashes={flashes}
               />
             ) : (
               <section className="iso-room loading">{t("common.loadingShip")}</section>

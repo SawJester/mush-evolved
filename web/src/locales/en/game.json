@@ -207,6 +207,9 @@
     "singlePress": {
       "label": "Act on a single press"
     },
+    "damageFlash": {
+      "label": "Damage flash"
+    },
     "leaveShip": {
       "button": "Leave ship",
       "confirm": "Leave this ship for good? Your character stays aboard, unclaimed, keeping what you've built so far, and the next player to pick them carries on from there. You can then join another ship.",

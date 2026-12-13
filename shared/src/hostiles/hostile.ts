@@ -58,11 +58,13 @@ export const HOSTILE_ID_PREFIX = "hostile:";
 export const isHostileId = (id: string): boolean => id.startsWith(HOSTILE_ID_PREFIX);
 
 /**
- * Who a hostile is in a log line's params: `hostile`, its kind, and `hostileName`, its own name if it has one (the
- * client writes "Pirate (Steve)" from both). Every log line that names a hostile spreads this.
+ * Who a hostile is in a log line's params: `hostile`, its kind, `hostileName`, its own name if it has one (the
+ * client writes "Pirate (Steve)" from both), and `hostileId`, which hostile it is (#708: the client flashes that one
+ * when it is hit; the id is already public to the room in `view.hostiles`). Every log line that names a hostile spreads
+ * this. Lines recorded before #708 have no `hostileId`.
  */
-export const hostileWho = (h: Readonly<HostileState>): { hostile: string; hostileName?: string } =>
-  h.name === undefined ? { hostile: h.kind } : { hostile: h.kind, hostileName: h.name };
+export const hostileWho = (h: Readonly<HostileState>): { hostile: string; hostileName?: string; hostileId: string } =>
+  h.name === undefined ? { hostile: h.kind, hostileId: h.id } : { hostile: h.kind, hostileName: h.name, hostileId: h.id };
 
 /** The highest odds a roll can have, as for a player's action (`actionSuccessRate`). */
 const MAX_CHANCE = 0.99;

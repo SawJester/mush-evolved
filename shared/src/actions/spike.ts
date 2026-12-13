@@ -67,7 +67,10 @@ export class SpikeAction extends Action<SpikeActionData> {
     const vermin = state.hostiles.find((h) => h.id === target.target);
     if (vermin) {
       vermin.mush = true;
-      logCovert(state, player.id, "spikedVermin", { name: player.character, ...hostileWho(vermin) });
+      // Its kind and name, never its `hostileId` (#708): a camera or an Outcast makes this line public, and the id would
+      // say which vermin is now Mush, which only Mush may know.
+      const { hostileId: _, ...who } = hostileWho(vermin);
+      logCovert(state, player.id, "spikedVermin", { name: player.character, ...who });
       return;
     }
     const victim = state.players.find((o) => o.id === target.target)!; // checked, so it exists

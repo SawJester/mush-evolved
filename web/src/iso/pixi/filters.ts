@@ -128,6 +128,22 @@ void main(void) {
 }
 `;
 
+// A damage flash (#708): the sprite's colour mixed toward red by uAmount, keeping its alpha. It runs before the look
+// filter, so the shadow and selection glow drawn after it stay their own colours.
+const flashFragment = `#version 300 es
+in vec2 vTextureCoord;
+out vec4 finalColor;
+
+uniform sampler2D uTexture;
+uniform vec3 uColor;
+uniform float uAmount;
+
+void main(void) {
+  vec4 c = texture(uTexture, vTextureCoord);
+  finalColor = vec4(mix(c.rgb, uColor * c.a, uAmount), c.a);
+}
+`;
+
 const program = (name: string, fragment: string) => GlProgram.from({ vertex, fragment, name });
 
 const rgba = (css: string, alpha: number): number[] => [...new Color(css).toArray().slice(0, 3), alpha];
@@ -262,4 +278,26 @@ export function cutawayFilter(cut: Cutaway, camera: UniformGroup, resolution: nu
     resolution,
     antialias: "off",
   });
+}
+
+/** One sprite's damage flash: its own filter, as each flash fades on its own clock; dropped once the flash is over. */
+export class FlashFilter {
+  readonly filter: Filter;
+  private readonly uniforms: UniformGroup;
+
+  constructor(color: string, resolution: number) {
+    this.uniforms = new UniformGroup({
+      uColor: { value: new Float32Array(new Color(color).toArray().slice(0, 3)), type: "vec3<f32>" },
+      uAmount: { value: 0, type: "f32" },
+    });
+    this.filter = new Filter({ glProgram: program("iso-flash", flashFragment), resources: { flash: this.uniforms }, padding: 0, resolution, antialias: "off" });
+  }
+
+  set amount(amount: number) {
+    this.uniforms.uniforms.uAmount = amount;
+  }
+
+  destroy() {
+    this.filter.destroy();
+  }
 }

@@ -226,6 +226,15 @@ describe("describeScene", () => {
     expect(fades).toEqual(["in", "out", undefined]);
   });
 
+  it("passes damage flash counts to living people and hostiles here, not to corpses or the rooms around", () => {
+    const people = new Map([["a", person("a")], ["b", person("b")], ["n", person("n")]]);
+    const hostiles = [{ id: "h1", kind: "rat" }];
+    const corpses = [{ id: "c1" as never, character: "kuanti" as const }];
+    const flashes = new Map([["a", 2], ["n", 1], ["npc:h1", 3], ["c1", 1]]);
+    const s = scene([actor("a"), actor("b"), actor("npc:h1"), actor("corpse:c1"), actor("n", { room: NEXT })], { people, hostiles, corpses, flashes });
+    expect(s.sprites.map((x) => x.flash)).toEqual([2, undefined, 3, undefined, undefined]);
+  });
+
   it("draws someone in bed lying, mirrored along the bed", () => {
     const people = new Map([["p1", person("p1", { lying: "bed1" })]]);
     expect(only(scene([actor("p1", { width: 50 })], { people, beds: new Map([["p1", { flip: true }]]) }))).toMatchObject({ shadow: "lying", flipX: true, image: { keyed: false } });

@@ -246,6 +246,7 @@ export function IsoRoom({
   pace,
   planet,
   turn,
+  flashes,
   onFire,
   titleId,
 }: {
@@ -330,6 +331,8 @@ export function IsoRoom({
   planet: string | null;
   /** The ship's latest turn (public): the stars turn the other way. */
   turn: ShipTurn | null;
+  /** Damage flash counts by actor id (`SceneInput.flashes`, #708). */
+  flashes?: ReadonlyMap<string, number>;
 }) {
   const names = useNames();
   const { t } = useTranslation();
@@ -844,8 +847,9 @@ export function IsoRoom({
         planet,
         turn,
         fireSlots,
+        flashes,
       }),
-    [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots],
+    [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots, flashes],
   );
   // Badges and bubbles go over the people in this room.
   const anchors = drawn.sprites.flatMap((s): Anchor[] => {

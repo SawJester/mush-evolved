@@ -214,6 +214,9 @@
     "singlePress": {
       "label": "Agir d'un seul appui"
     },
+    "damageFlash": {
+      "label": "Flash de dégâts"
+    },
     "leaveShip": {
       "button": "Quitter le vaisseau",
       "confirm": "Quitter ce vaisseau pour de bon ? Votre personnage reste à bord, inoccupé, avec tout ce que vous avez construit, et le prochain joueur à le choisir reprendra à partir de là. Vous pourrez ensuite rejoindre un autre vaisseau.",

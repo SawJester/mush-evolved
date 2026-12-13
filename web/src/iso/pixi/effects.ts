@@ -108,3 +108,16 @@ export function espPulse(now: number, reducedMotion: boolean): number {
   const p = t <= 1 ? t : 2 - t;
   return 0.65 + 0.35 * (0.5 - 0.5 * Math.cos(Math.PI * p));
 }
+
+/** A damage flash (`SceneSprite.flash`, #708): how long it lasts, its red, and how far the sprite's colour goes to it at first. */
+export const FLASH = { ms: 350, color: "#ff2020", peak: 0.75 } as const;
+
+/**
+ * How red a flashing sprite is `elapsed` ms into its flash: `FLASH.peak` at once, easing out to 0 at `FLASH.ms` (one
+ * smooth fade, no blink). Always 0 with reduced motion.
+ */
+export function flashAmount(elapsed: number, reducedMotion: boolean): number {
+  if (reducedMotion || elapsed < 0 || elapsed >= FLASH.ms) return 0;
+  const left = 1 - elapsed / FLASH.ms;
+  return FLASH.peak * left * left;
+}

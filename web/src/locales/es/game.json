@@ -214,6 +214,9 @@
     "singlePress": {
       "label": "Actuar con una sola pulsación"
     },
+    "damageFlash": {
+      "label": "Destello de daño"
+    },
     "leaveShip": {
       "button": "Abandonar la nave",
       "confirm": "¿Abandonar esta nave para siempre? Tu personaje se queda a bordo, desocupado, con todo lo que has construido, y el próximo jugador que lo elija seguirá desde ahí. Después podrás unirte a otra nave.",
