@@ -8369,6 +8369,10 @@ Owner asked for the planet pictures to be the one exception to pixelated thread-
   `web/src/hud/useTabRowHeight.ts`, and FramedDialog uses it from an inner card component so it runs once the popup has
   mounted the card. Lesson: when fixing a shared CSS variable, grep for every frame that uses it.
 
+## 2026-12-12: Bottom nav back when the phone keyboard closes over a focused chat field
+
+The phone layout hid the bottom nav and peek bar whenever a chat field had focus (`:has(... :focus)`), so closing the keyboard with Android's back button, which keeps the field focused, left no nav. `useKeyboardOverRoom` now also sets `data-keyboard` on `main.game` only while a text field has focus and the visible height (visualViewport, scaled for pinch zoom) is 150px or more below the height taken with nothing focused, and the CSS rule requires it. The keyboard-less height is now taken only while no text field has focus (it used to be retaken while typing in chat). Worked: one hook already tracked the keyboard-less height. Needs a real phone to confirm; jsdom can't show a keyboard.
+
 ## 2026-12-12: Inspect panel game state as body text; patrol ship names, armor and charges
 
 - Owner rule, now in `web/CLAUDE.md`: in the inspect panel, text that reads this game's state is body text, never `.sub`; static text (type descriptions, recipes) stays `.sub`. Applied to broken, out/destroyed, the jukebox song, hostile hp and Mush mark, drone upgrades and a revealed seat's stats.

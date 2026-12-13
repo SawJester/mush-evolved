@@ -288,8 +288,9 @@
     border-radius: 6px;
   }
 
-  /* Typing: give the feed and the input everything above the keyboard. */
-  main.game:has(.chat-input :is(input, textarea):focus) :is(.bottom-nav, .peek-bar) {
+  /* Typing: give the feed and the input everything above the keyboard. Only while the keyboard is up
+     (data-keyboard, useKeyboardOverRoom): closing it leaves the field focused, and the nav has to come back. */
+  main.game[data-keyboard]:has(.chat-input :is(input, textarea):focus) :is(.bottom-nav, .peek-bar) {
     display: none;
   }
 
