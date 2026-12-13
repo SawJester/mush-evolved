@@ -150,13 +150,17 @@ describe("GameRoom replay copy to R2 (#336)", () => {
     expect(JSON.stringify(index)).not.toContain("Human 0");
     // Launch to the first cycle, then the cycle onward.
     expect(index.chunks).toHaveLength(2);
-    expect(bucket.puts, "written once").toBe(index.chunks.length + 2);
+    expect(bucket.puts, "written once").toBe(index.chunks.length + 3);
     const inputs = (await storage.list({ prefix: "input:" })).size;
     expect(index.chunks.reduce((n, c) => n + c.inputs, 0)).toBe(inputs);
     const chunk = bucket.objects.get(replayKeys.chunk("test-room", 1))!;
     expect(chunk.httpMetadata).toEqual({ contentType: "application/json", contentEncoding: "gzip" });
     const entries = await bucket.json<ChunkEntry[]>(replayKeys.chunk("test-room", 1));
     expect(rebuildHistory(entries.map((e) => e.history)).at(-1)!.view).toEqual(last);
+    const chatObj = bucket.objects.get(replayKeys.chat("test-room"))!;
+    expect(chatObj.httpMetadata).toEqual({ contentType: "application/json", contentEncoding: "gzip" });
+    const chat = await bucket.json<ChatMessage[]>(replayKeys.chat("test-room"));
+    expect(chat.filter((m) => m.from !== null).map((m) => m.text)).toEqual(["hello", "after"]);
     // Each entry is only its time and history: no input, raw text or chat id.
     for (const e of entries) expect(Object.keys(e).sort()).toEqual(["at", "history"]);
     expect(await bucket.json<ReplayModeration>(replayKeys.moderation("test-room"))).toEqual({
@@ -187,12 +191,13 @@ describe("GameRoom replay copy to R2 (#336)", () => {
     expect(ready(storage)).toBe(false);
     expect(bucket.objects.has(replayKeys.moderation("test-room"))).toBe(false);
     expect(bucket.objects.has(replayKeys.index("test-room"))).toBe(false);
-    // Then only the index fails.
-    bucket.failAfter = bucket.puts + 3;
+    // Then only the index fails (chunks + moderation.json + chat.json.gz succeed).
+    bucket.failAfter = bucket.puts + 4;
     vi.setSystemTime(storage.alarm!);
     await room.onAlarm();
     expect(ready(storage)).toBe(false);
     expect(bucket.objects.has(replayKeys.moderation("test-room"))).toBe(true);
+    expect(bucket.objects.has(replayKeys.chat("test-room"))).toBe(true);
     expect(bucket.objects.has(replayKeys.index("test-room"))).toBe(false);
     bucket.failAfter = null;
     vi.setSystemTime(storage.alarm!);
@@ -235,6 +240,9 @@ describe("GameRoom replay copy to R2 (#336)", () => {
     const replayChatId = fullAfter.chat.find((m) => m.text === "what the ********")!.id;
     expect(JSON.stringify(chunkEntries)).not.toContain("what the zorblaxt");
     expect(JSON.stringify(chunkEntries)).not.toContain("http://example.com");
+    const replayChat = await bucket.json<ChatMessage[]>(replayKeys.chat("test-room"));
+    expect(replayChat.some((m) => m.text === "what the ********")).toBe(true);
+    expect(JSON.stringify(replayChat)).not.toContain("what the zorblaxt");
 
     const mod = await bucket.json<ReplayModeration>(replayKeys.moderation("test-room"));
     expect(mod).toMatchObject({
@@ -267,6 +275,19 @@ describe("GameRoom replay copy to R2 (#336)", () => {
     expect(bucket.objects.has(replayKeys.index("test-room"))).toBe(true);
     expect((await storage.list({ prefix: "input:" })).size).toBeGreaterThan(0);
     expect(storage.data.has("setup")).toBe(true);
+  });
+
+  it("merges stored sealed chat pages with the state tail into chat.json.gz without duplicates (#606)", async () => {
+    const { inner, storage, bucket } = await endedRoom();
+    const sealedMsg: ChatMessage = { id: 0, seq: 0, cycle: 1, at: 1, channel: "botany", from: "p0", isBot: false, text: "older sealed" };
+    const dup = inner.game.chat.find((m) => m.text === "hello")!;
+    await storage.put("chat:botany:0", [sealedMsg]);
+    await storage.put("chat:global:0", [dup]);
+    await inner.archiver.copyReplay();
+    const chat = await bucket.json<ChatMessage[]>(replayKeys.chat("test-room"));
+    expect(chat.map((m) => m.id)).toEqual([...chat.map((m) => m.id)].sort((a, b) => a - b));
+    expect(chat.filter((m) => m.id === dup.id)).toHaveLength(1);
+    expect(chat.find((m) => m.id === sealedMsg.id)?.text).toBe("older sealed");
   });
 
   it("skips the copy for a single-player game played without an account", async () => {
@@ -809,6 +830,20 @@ describe("GameRoom storage reclamation (#339)", () => {
     const mod = await bucket!.json<ReplayModeration>(replayKeys.moderation("test-room"));
     expect(Object.values(mod.raw)).toEqual(["what the zorblaxt"]);
     expect(mod.blocked).toHaveLength(1);
+  });
+
+  it("writes just chat.json.gz before reclaiming when it is missing (a copy from before #606)", async () => {
+    const { room, storage, bucket, tokens } = await launchedShip();
+    const c0 = connect(room, tokens[0]!);
+    await endViaKube(room, c0);
+    const reclaimAt = storage.alarm!;
+    bucket!.objects.delete(replayKeys.chat("test-room"));
+    const puts = bucket!.puts;
+    vi.setSystemTime(reclaimAt);
+    await room.onAlarm();
+    expect(bucket!.objects.has(replayKeys.chat("test-room"))).toBe(true);
+    expect(bucket!.puts, "only the chat file is written").toBe(puts + 1);
+    expect([...storage.data.keys()]).toEqual(["reclaimed"]);
   });
 
   it("refuses to delete and retries with backoff if R2 verification or deleteAll fails", async () => {

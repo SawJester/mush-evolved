@@ -20,7 +20,7 @@ import { dividerRow, windowDividers, type WindowDivider } from "./logWindowDivid
 import { FeedEntry, InfoMarker, NeronAvatar, NeronName, WarningMarker, isNeronMessage } from "./FeedEntry.tsx";
 import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
 import { Scroller } from "./Scroller.tsx";
-import { MessageEntry, senderOf } from "./Thread.tsx";
+import { MessageEntry, PagesError, senderOf } from "./Thread.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { revealJumped, useJumpTarget, type JumpTarget } from "./chatJump.ts";
 import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
@@ -317,6 +317,8 @@ export function RoomLog({
     }
   }
   const roomChat = mode !== "mine" && olderChat.length > 0 ? [...olderChat, ...liveChat] : liveChat;
+  // A replay whose chat file is missing or didn't load (#606): said once older pages are wanted, in place of the button.
+  const pagesError = readable && mode !== "mine" && (oldestShown < liveStartPage || missingLivePages.length > 0) ? pages?.error : undefined;
 
   const logState = useLogRead();
   const chatStore = useChatReadStore();
@@ -359,7 +361,8 @@ export function RoomLog({
       <Scroller items={rows.length + unsent} scrollKey={`${here}:${mode}`}>
         {/* aria-live is off here: new entries are spoken by the announcer (announce.ts), so a hidden tab still announces and bursts are batched. */}
         <div role="log" aria-live="off" aria-label={t("itrackie.tabs.room")}>
-          {readable && mode !== "mine" && pages && oldestShown > 0 && (
+          {pagesError && <p className="sub chat-pages-error"><PagesError error={pagesError} /></p>}
+          {readable && mode !== "mine" && pages && oldestShown > 0 && !pagesError && (
             <button
               type="button"
               className="room-load-older"

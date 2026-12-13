@@ -3,6 +3,7 @@
 //
 //   GET /api/games/<id>              FinishedGame: the game's summary (#368), from D1 only
 //   GET /api/games/<id>/replay       ReplayIndex: the game's index
+//   GET /api/games/<id>/replay/chat  ChatMessage[]: every moderated message of the game (#606), as gzipped JSON
 //   GET /api/games/<id>/replay/<n>   ChunkEntry[]: chunk n, as gzipped JSON
 //
 // A replay is served only when both are true (server-side, on every request):
@@ -23,7 +24,7 @@
 // immutable. A single-player answer is never stored (`no-store`), so another account on the same browser can't read it
 // from the cache.
 
-import { type ChunkEntry, type FinishedGame, type ReplayIndex, replayKeys } from "@mush2/shared";
+import { type ChatMessage, type ChunkEntry, type FinishedGame, type ReplayIndex, replayKeys } from "@mush2/shared";
 import type { GameStore } from "./gameStore.ts";
 import { json, type JsonResponse } from "./http.ts";
 
@@ -118,6 +119,36 @@ export async function replayIndexRoute(roomId: string, deps: ReplayRouteDeps): P
   return response;
 }
 
+/** Serves a gzipped JSON object from R2 as-is when the client accepts gzip, or decompressed otherwise. */
+function gzippedJson<T>(object: ReplayObject, acceptEncoding: string | null, isPublic: boolean): JsonResponse<T> {
+  const headers = new Headers({
+    "Content-Type": "application/json",
+    "Cache-Control": isPublic ? IMMUTABLE : "no-store",
+    Vary: "Accept-Encoding",
+  });
+  const gzip = /\bgzip\b/.test(acceptEncoding ?? "");
+  if (gzip) headers.set("Content-Encoding", "gzip");
+  const body = gzip ? object.body : object.body.pipeThrough(new DecompressionStream("gzip"));
+  // `encodeBody` is the Workers runtime's (ResponseInit); elsewhere it is ignored. The cast only adds the body type.
+  return new Response(body, { headers, encodeBody: gzip ? "manual" : "automatic" } as ResponseInit) as JsonResponse<T>;
+}
+
+/**
+ * `GET /api/games/<id>/replay/chat` (#606). Every moderated chat message of the finished game, stored gzipped.
+ * Refused for a running game (404) or an unconfirmed copy (409); older games without `chat.json.gz` answer 404.
+ */
+export async function replayChatRoute(
+  roomId: string,
+  acceptEncoding: string | null,
+  deps: ReplayRouteDeps,
+): Promise<JsonResponse<ChatMessage[]> | NotFound | NotReady> {
+  const opened = await openReplay(roomId, deps);
+  if (opened instanceof Response) return opened;
+  const object = await deps.replays.get(replayKeys.chat(roomId));
+  if (!object) return notFound();
+  return gzippedJson<ChatMessage[]>(object, acceptEncoding, opened.isPublic);
+}
+
 /**
  * `GET /api/games/<id>/replay/<n>`. The chunk is stored gzipped and goes out as it is (`Content-Encoding: gzip`, the
  * runtime told not to compress it again); a client that doesn't accept gzip gets it unzipped.
@@ -134,10 +165,5 @@ export async function replayChunkRoute(
   const object = await deps.replays.get(replayKeys.chunk(roomId, Number(n)));
   // Listed in a confirmed index but gone: removed by hand (or by retention, later).
   if (!object) return notFound();
-  const headers = new Headers({ "Content-Type": "application/json", "Cache-Control": opened.isPublic ? IMMUTABLE : "no-store", Vary: "Accept-Encoding" });
-  const gzip = /\bgzip\b/.test(acceptEncoding ?? "");
-  if (gzip) headers.set("Content-Encoding", "gzip");
-  const body = gzip ? object.body : object.body.pipeThrough(new DecompressionStream("gzip"));
-  // `encodeBody` is the Workers runtime's (ResponseInit); elsewhere it is ignored. The cast only adds the body type.
-  return new Response(body, { headers, encodeBody: gzip ? "manual" : "automatic" } as ResponseInit) as JsonResponse<ChunkEntry[]>;
+  return gzippedJson<ChunkEntry[]>(object, acceptEncoding, opened.isPublic);
 }

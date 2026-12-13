@@ -1532,7 +1532,10 @@
       "page": "Page {{page}}",
       "of": "{{page}} / {{pages}}",
       "latest": "Latest page",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "unavailable": "Chat history is not available for this replay.",
+      "failed": "Could not load chat history.",
+      "retry": "Try again"
     },
     "unread": {
       "bar_one": "{{count}} new message",
@@ -1557,7 +1560,9 @@
       "count_other": "{{count}} messages found",
       "countMore": "{{shown}}+ messages found: the newest {{shown}} are shown.",
       "results": "Search results",
-      "goTo": "Go to the message in {{place}}, {{when}}"
+      "goTo": "Go to the message in {{place}}, {{when}}",
+      "unavailable": "Chat history is not available for this replay.",
+      "failed": "Could not load chat history. Try again."
     }
   },
   "bond": {

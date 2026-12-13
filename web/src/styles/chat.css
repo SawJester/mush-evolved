@@ -858,11 +858,20 @@
 .chat-search-status {
   margin: 0 0 var(--space-1);
 }
+/* Chat history that can't come (a replay's chat file missing or not loaded, #606): in the danger colour. */
+.sub.chat-pages-error {
+  color: var(--danger);
+}
 /* Each hit is a .list-row naming where and when, over the message as chat draws it. */
 .feed > li.chat-search-hit {
   display: block;
   padding: var(--space-1) 0;
   cursor: pointer;
+}
+/* A hit whose channel this view can't open (all-seeing: another room's chat, a deleted private channel; #606): the
+   same row, as plain text. */
+.feed > li.chat-search-hit[data-static] {
+  cursor: default;
 }
 .chat-search-place {
   justify-content: space-between;

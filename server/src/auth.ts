@@ -49,7 +49,7 @@ import { DOCUMENT_PATH, docsPageRoute, docsWrongMethodRoute, documentRoute } fro
 import { listGames } from "./gameRoutes.ts";
 import type { GameStore } from "./gameStore.ts";
 import { allowAuthRequest } from "./rateLimit.ts";
-import { gameSummaryRoute, replayChunkRoute, replayIndexRoute, type ReplayReader, type ReplayRouteDeps } from "./replayRoutes.ts";
+import { gameSummaryRoute, replayChatRoute, replayChunkRoute, replayIndexRoute, type ReplayReader, type ReplayRouteDeps } from "./replayRoutes.ts";
 import type { SetupStore } from "./setupStore.ts";
 import type { ShipStore } from "./shipStore.ts";
 import type { RoomRetireOutcome } from "./staff.ts";
@@ -538,6 +538,10 @@ export const api = new Hono<{ Bindings: ApiBindings }>()
   .all("/api/games/:id", methodNotAllowed)
   .get("/api/games/:id/replay", (c) => replayIndexRoute(c.req.param("id"), replayDeps(c.req.raw, c.env)))
   .all("/api/games/:id/replay", methodNotAllowed)
+  .get("/api/games/:id/replay/chat", (c) =>
+    replayChatRoute(c.req.param("id"), c.req.header("Accept-Encoding") ?? null, replayDeps(c.req.raw, c.env)),
+  )
+  .all("/api/games/:id/replay/chat", methodNotAllowed)
   .get("/api/games/:id/replay/:n", (c) =>
     replayChunkRoute(c.req.param("id"), c.req.param("n"), c.req.header("Accept-Encoding") ?? null, replayDeps(c.req.raw, c.env)),
   )

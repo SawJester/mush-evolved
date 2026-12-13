@@ -95,3 +95,28 @@ describe("chat page navigation", () => {
     expect(viewport()?.scrollTop).toBe(1000);
   });
 });
+
+describe("an older page that can't load (#606)", () => {
+  const renderOlder = (pages: Parameters<typeof ChatPagesProvider>[0]["value"]) => {
+    render(
+      <ChatPagesProvider value={pages}>
+        <Thread view={sampleView(sayMany(sampleState(), 151))} channel="global" placeholder="Say something" onSend={() => {}} onToggle={() => {}} />
+      </ChatPagesProvider>,
+    );
+    go("Earliest page");
+  };
+
+  it("offers Try again after a failed load", () => {
+    const retry = vi.fn();
+    renderOlder({ get: () => [], request: () => {}, error: "failed", retry });
+    expect(screen.getByText("Could not load chat history.", { exact: false })).toBeTruthy();
+    go("Try again");
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("offers no retry when the chat file is unavailable", () => {
+    renderOlder({ get: () => [], request: () => {}, error: "unavailable" });
+    expect(screen.getByText("Chat history is not available for this replay.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+});

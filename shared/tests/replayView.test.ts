@@ -182,7 +182,7 @@ describe("revealFor", () => {
   const full = game.views.findLast((v) => new Set(v.players.filter((p) => p.alive).map((p) => p.room)).size > 2)!;
   const seats = full.players.map((p) => p.mind);
   /** The view without what all-seeing replaces. */
-  const rest = ({ log: _l, chat: _c, readChannels: _r, privateChannels: _p, plans: _pl, threads: _t, sharedPlanets: _s, ...v }: PlayerView) => v;
+  const rest = ({ log: _l, chat: _c, chatCounts: _cc, readChannels: _r, privateChannels: _p, plans: _pl, threads: _t, sharedPlanets: _s, ...v }: PlayerView) => v;
 
   it("is the seat's own view plus lines and messages only", () => {
     for (const s of seats) {

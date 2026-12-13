@@ -1,10 +1,10 @@
 // The replay routes (#337): what is served, to whom, and that a running game, an unconfirmed copy and another
 // account's single-player game return nothing.
 
-import { CHARACTERS, createGame, DEFAULT_CONFIG, endGame, type ChunkEntry, HISTORY_VERSION, type ReplayIndex, replayKeys, retireGame, type Seat } from "@mush2/shared";
+import { CHARACTERS, type ChatMessage, createGame, DEFAULT_CONFIG, endGame, type ChunkEntry, HISTORY_VERSION, type ReplayIndex, replayKeys, retireGame, type Seat } from "@mush2/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccountStore } from "../src/accountStore.ts";
-import { FinishedGameSchema, NotFoundSchema, NotReadySchema, ReplayChunkSchema, ReplayIndexSchema } from "../src/apiSchemas.ts";
+import { FinishedGameSchema, NotFoundSchema, NotReadySchema, ReplayChatSchema, ReplayChunkSchema, ReplayIndexSchema } from "../src/apiSchemas.ts";
 import { handleAuth } from "../src/auth.ts";
 import { finishedEntry, GameStore } from "../src/gameStore.ts";
 import { asOperator, grantRole } from "../src/staff.ts";
@@ -42,14 +42,22 @@ const CHUNKS: ChunkEntry[][] = [
   [{ at: 20, history: { v: HISTORY_VERSION, full: { cycle: 1 } as never } }],
 ];
 
+const CHAT: ChatMessage[] = [
+  { id: 1, seq: 0, cycle: 1, at: 10, channel: "global", from: "p0", isBot: false, text: "hello" },
+  { id: 2, seq: 1, cycle: 1, at: 20, channel: "global", from: "p1", isBot: false, text: "world" },
+];
+
 async function gzip(text: string): Promise<ArrayBuffer> {
   return new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
 }
 
-/** Writes the chunks, and the index unless `confirmed` is false (a copy that stopped before its index). */
-async function copy(roomId: string, confirmed = true): Promise<ReplayIndex> {
+/** Writes the chunks, chat.json.gz, and the index unless `confirmed` is false (a copy that stopped before its index). */
+async function copy(roomId: string, confirmed = true, withChat = true): Promise<ReplayIndex> {
   for (const [n, entries] of CHUNKS.entries()) {
     await bucket.put(replayKeys.chunk(roomId, n), await gzip(JSON.stringify(entries)), { httpMetadata: { contentType: "application/json", contentEncoding: "gzip" } });
+  }
+  if (withChat) {
+    await bucket.put(replayKeys.chat(roomId), await gzip(JSON.stringify(CHAT)), { httpMetadata: { contentType: "application/json", contentEncoding: "gzip" } });
   }
   const index: ReplayIndex = {
     v: HISTORY_VERSION,
@@ -107,14 +115,33 @@ describe("GET /api/games/<id>/replay (#337)", () => {
     const entries = await gunzip(chunk);
     expect(entries).toEqual(CHUNKS[1]);
     expect(ReplayChunkSchema.safeParse(entries).success).toBe(true);
+
+    const chat = await get("/api/games/room-1/replay/chat");
+    expect(chat.status).toBe(200);
+    expect(chat.headers.get("Content-Encoding")).toBe("gzip");
+    expect(chat.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    const messages = await gunzip(chat);
+    expect(messages).toEqual(CHAT);
+    expect(ReplayChatSchema.safeParse(messages).success).toBe(true);
   });
 
-  it("unzips a chunk for a client that doesn't accept gzip", async () => {
+  it("unzips a chunk and chat file for a client that doesn't accept gzip", async () => {
     await copy("room-1");
     await list("room-1");
     const chunk = await get("/api/games/room-1/replay/0", { gzip: false });
     expect(chunk.headers.get("Content-Encoding")).toBeNull();
     expect(await chunk.json()).toEqual(CHUNKS[0]);
+    const chat = await get("/api/games/room-1/replay/chat", { gzip: false });
+    expect(chat.headers.get("Content-Encoding")).toBeNull();
+    expect(await chat.json()).toEqual(CHAT);
+  });
+
+  it("answers 404 for replay chat on an older replay that has no chat.json.gz", async () => {
+    await copy("room-old", true, false);
+    await list("room-old");
+    const chat = await get("/api/games/room-old/replay/chat");
+    expect(chat.status).toBe(404);
+    expect(NotFoundSchema.parse(await chat.json())).toEqual({ error: "not_found" });
   });
 
   it("answers 404 for a chunk the index doesn't list, or a malformed one, and never serves moderation.json", async () => {
@@ -127,7 +154,7 @@ describe("GET /api/games/<id>/replay (#337)", () => {
 
   it("serves nothing of a running game, even one with objects in the bucket", async () => {
     await copy("running");
-    for (const path of ["/api/games/running/replay", "/api/games/running/replay/0"]) {
+    for (const path of ["/api/games/running/replay", "/api/games/running/replay/0", "/api/games/running/replay/chat"]) {
       const response = await get(path);
       expect(response.status).toBe(404);
       expect(NotFoundSchema.parse(await response.json())).toEqual({ error: "not_found" });
@@ -137,7 +164,7 @@ describe("GET /api/games/<id>/replay (#337)", () => {
   it("answers not_ready, and no chunk, for a listed game whose copy isn't confirmed", async () => {
     await copy("room-1", false);
     await list("room-1");
-    for (const path of ["/api/games/room-1/replay", "/api/games/room-1/replay/0"]) {
+    for (const path of ["/api/games/room-1/replay", "/api/games/room-1/replay/0", "/api/games/room-1/replay/chat"]) {
       const response = await get(path);
       expect(response.status).toBe(409);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -150,7 +177,7 @@ describe("GET /api/games/<id>/replay (#337)", () => {
     const bob = await signedIn("Bob");
     await copy("solo");
     await list("solo", true, { p0: ann.id });
-    for (const path of ["/api/games/solo/replay", "/api/games/solo/replay/0"]) {
+    for (const path of ["/api/games/solo/replay", "/api/games/solo/replay/0", "/api/games/solo/replay/chat"]) {
       expect([path, (await get(path)).status]).toEqual([path, 404]);
       const other = await get(path, { session: bob.session });
       expect([path, other.status]).toEqual([path, 404]);

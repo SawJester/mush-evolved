@@ -11,13 +11,14 @@
 // Log and chat are streams (plan, "Prerequisites"): entries leave the front (a trim, a sealed chat page) while new
 // ones append at the end, so everything here keys entries by id, never by position or length.
 
-import { heardBy, isRoomChannel, roomChannel, roomFromChannel } from "./chat.ts";
+import { chatPageOf, heardBy, isRoomChannel, roomChannel, roomFromChannel, type ChatSearchFilter } from "./chat.ts";
+import { canSeeChat, CHAT_SEARCH_HITS, chatMatcher, matchesChat, type SearchableChat } from "./chatSearch.ts";
 import type { CharacterId } from "./characters.ts";
 import { moderateName } from "./moderation.ts";
 import { plansView } from "./plans.ts";
 import { perspective, stateOfFull, type FullView } from "./fullView.ts";
 import { bodyOf } from "./mind.ts";
-import { inReadableBounds, readableFrom } from "./radioPiracy.ts";
+import { inReadableBounds, readableFrom, type ReadableBounds } from "./radioPiracy.ts";
 import type { ReplayIndex } from "./replayChunks.ts";
 import { messageView, sharedPlanetsView, threadsView } from "./rules.ts";
 import { sharedPlantsView } from "./sharedPlants.ts";
@@ -136,6 +137,12 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
     log,
     // The text as typed, with the ticks of this frame (chatMarks).
     chat: chat.map((m) => messageView(m, full.chatMarks)),
+    chatCounts: Object.fromEntries(
+      readable.flatMap((c) => {
+        const count = full.chatSeq[c] ?? 0;
+        return count > 0 ? [[c, count]] : [];
+      }),
+    ),
     readChannels: readable,
     privateChannels: full.channels.map((c) => ({ ...c, members: [...c.members] })),
     plans: plansView(full, readable),
@@ -618,4 +625,79 @@ export function seatsAt(full: Readonly<FullView>, index: Readonly<Pick<ReplayInd
     // A body's id is the id of the seat that boarded in it, so a seat elsewhere was moved by a Transfer.
     return p ? [{ seat, body: p.id, character: p.character, start, moved: p.id !== seat }] : [];
   });
+}
+
+// ---- Replay chat search and paging (#606) --------------------------------------
+
+/** A replay search's answer: the newest hits, newest first, with `id` kept for replay badges, and whether there were more. */
+export interface ReplayChatSearchResults {
+  hits: ChatMessage[];
+  more: boolean;
+}
+
+/**
+ * Which chat a replay frame shows: `"all"` in all-seeing, or the followed body and its readable channel bounds at
+ * that frame. Worked out once per frame and passed to `replayChatSearch` and `replayChatPage`.
+ */
+export type ReplayChatAccess = "all" | { body: PlayerState; readable: Map<ChannelId, ReadableBounds> };
+
+/** The chat access at `full` for `seat` (null if that seat isn't aboard), or `"all"` when `allSeeing`. */
+export function replayChatAccess(full: Readonly<FullView>, seat: PlayerId, allSeeing: boolean): ReplayChatAccess | null {
+  if (allSeeing) return "all";
+  const state = stateOfFull(full);
+  const bodyId = bodyOf(state, seat);
+  const body = bodyId === undefined ? undefined : state.players.find((p) => p.id === bodyId);
+  return body ? { body, readable: readableFrom(state, body) } : null;
+}
+
+/**
+ * Searches `chat` (from `chat.json.gz`, folded by `searchableChat`) at frame `full` (#606): only messages posted up to
+ * `full` (`id < nextChatId`, no spoilers). When following (`access` from `replayChatAccess`), only messages the body
+ * the seat plays at `full` can read and hear (`readableFrom` with its Radio Piracy start point and death cutoff,
+ * `heardBy`); a Transfer before `full` uses the new body. In all-seeing, every channel is searched; with no access
+ * (seat not aboard), nothing. Applies `full.chatMarks` so checklist ticks match the frame.
+ */
+export function replayChatSearch(
+  full: Readonly<FullView>,
+  chat: readonly SearchableChat[],
+  filter: Readonly<ChatSearchFilter>,
+  access: ReplayChatAccess | null,
+): ReplayChatSearchResults {
+  const matcher = chatMatcher(filter);
+  if (!matcher || !access) return { hits: [], more: false };
+  const limit = full.nextChatId;
+  const unique = new Map<number, ChatMessage>();
+  for (const { message: m, folded } of chat) {
+    if (m.id >= limit) continue;
+    if (!matchesChat(m, matcher, folded)) continue;
+    if (access !== "all" && !canSeeChat(access.body, access.readable, m)) continue;
+    unique.set(m.id, m);
+  }
+  const sorted = [...unique.values()].sort((a, b) => b.id - a.id);
+  const hits = sorted.slice(0, CHAT_SEARCH_HITS).map((m) => messageView(m, full.chatMarks));
+  return { hits, more: sorted.length > CHAT_SEARCH_HITS };
+}
+
+/**
+ * One page of `channel` at frame `full` from `messages` (from `chat.json.gz`, #606): only messages up to `full`
+ * (`id < nextChatId`), filtered by `access` (`replayChatAccess`; nothing with none), with `full.chatMarks` applied, in
+ * `seq` order. Used by the replay viewer's `ChatPages` source for older pages and jumping to search hits.
+ */
+export function replayChatPage(
+  full: Readonly<FullView>,
+  messages: readonly ChatMessage[],
+  channel: ChannelId,
+  page: number,
+  access: ReplayChatAccess | null,
+): ChatMessage[] {
+  if (!access || (access !== "all" && !access.readable.has(channel))) return [];
+  const limit = full.nextChatId;
+  const out: ChatMessage[] = [];
+  for (const m of messages) {
+    if (m.id >= limit) continue;
+    if (m.channel !== channel || chatPageOf(m.seq) !== page) continue;
+    if (access !== "all" && !canSeeChat(access.body, access.readable, m)) continue;
+    out.push(messageView(m, full.chatMarks));
+  }
+  return out.sort((a, b) => a.seq - b.seq);
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, chatPageOf, dayOf, clipName, nameRawCap, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView, type SharedPlanetId, type ThreadId, planetPicture } from "@mush2/shared";
 import { IconButton } from "./IconButton.tsx";
-import { MessageEntry, Thread, messageCounts, senderOf } from "./Thread.tsx";
+import { MessageEntry, Thread, messageCounts, PagesError, senderOf } from "./Thread.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { PLANET_IMAGES, TAB_ICONS, bustIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
@@ -205,10 +205,12 @@ export function Threads({
               onSend={(text, as) => onChat(th.id, text, as)}
               onToggle={onToggle}
               active={active && th.id === open}
-              headKey={from ?? "loading"}
+              headKey={from ?? pages?.error ?? "loading"}
               head={
                 th.from === undefined || !(from || pages) ? undefined : from ? (
                   <MessageEntry character={senderOf(view, from)} mine={from.from === view.you.id} message={from} className="thread-head" />
+                ) : pages?.error ? (
+                  <li className="sub thread-head chat-pages-error"><PagesError error={pages.error} /></li>
                 ) : (
                   // Global messages are never deleted: a starter not here is on a page still on its way.
                   <li className="sub thread-head">{t("itrackie.pages.loading")}</li>

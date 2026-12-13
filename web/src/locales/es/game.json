@@ -1554,7 +1554,10 @@
       "page": "Página {{page}}",
       "of": "{{page}} / {{pages}}",
       "latest": "Última página",
-      "loading": "Cargando…"
+      "loading": "Cargando…",
+      "unavailable": "El historial del chat no está disponible para esta repetición.",
+      "failed": "No se pudo cargar el historial del chat.",
+      "retry": "Reintentar"
     },
     "unread": {
       "bar_one": "{{count}} mensaje nuevo",
@@ -1583,7 +1586,9 @@
       "count_other": "{{count}} mensajes encontrados",
       "countMore": "{{shown}}+ mensajes encontrados: se muestran los {{shown}} más recientes.",
       "results": "Resultados de la búsqueda",
-      "goTo": "Ir al mensaje en {{place}}, {{when}}"
+      "goTo": "Ir al mensaje en {{place}}, {{when}}",
+      "unavailable": "El historial del chat no está disponible para esta repetición.",
+      "failed": "No se pudo cargar el historial del chat. Inténtalo de nuevo."
     }
   },
   "bond": {

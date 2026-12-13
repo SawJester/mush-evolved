@@ -125,7 +125,7 @@ export function ITrackie({
   const openTracker = useOpenTracker();
   const names = useNames();
   const [tab, setTab] = useState<ITrackieTab>("room");
-  // Search needs the socket: a replay has none, so no tab (replay search is #606).
+  // Search is offered when a search provider is mounted (live game or replay, #606).
   const searchable = useChatSearch() !== null;
   // Per-channel drafts live as long as the game's iTrackie stays mounted (not a module singleton, never localStorage).
   const [drafts] = useState(createDraftStore);
@@ -481,6 +481,7 @@ export function ITrackie({
                 threads={view.threads}
                 privateChannels={view.privateChannels}
                 players={view.players}
+                readChannels={view.readChannels}
                 youId={view.you.id}
                 youCharacter={view.you.character}
                 cyclesPerDay={view.config.cyclesPerDay}

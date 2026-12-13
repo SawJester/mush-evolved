@@ -1554,7 +1554,10 @@
       "page": "Page {{page}}",
       "of": "{{page}} / {{pages}}",
       "latest": "Dernière page",
-      "loading": "Chargement…"
+      "loading": "Chargement…",
+      "unavailable": "L'historique des discussions n'est pas disponible pour ce replay.",
+      "failed": "Impossible de charger l'historique des discussions.",
+      "retry": "Réessayer"
     },
     "unread": {
       "bar_one": "{{count}} nouveau message",
@@ -1583,7 +1586,9 @@
       "count_other": "{{count}} messages trouvés",
       "countMore": "{{shown}}+ messages trouvés : les {{shown}} plus récents sont affichés.",
       "results": "Résultats de la recherche",
-      "goTo": "Aller au message dans {{place}}, {{when}}"
+      "goTo": "Aller au message dans {{place}}, {{when}}",
+      "unavailable": "L'historique des discussions n'est pas disponible pour ce replay.",
+      "failed": "Impossible de charger l'historique des discussions. Réessayez."
     }
   },
   "bond": {

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { chatPageOf, everyoneChannel, jsonEqual, mentionsEveryone, mentionsUsername, type CharacterId, type ChannelId, type ChatLine, type PlayerId, type PlayerView, type SeqRange, type ThreadId } from "@mush2/shared";
 import { useChatDraft, useChatDrafts } from "../chatDrafts.ts";
-import { pageItems, useChatPages } from "../chatPages.tsx";
+import { pageItems, useChatPages, type ChatPagesError } from "../chatPages.tsx";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
 import { InlineMarkdown, Markdown } from "./Markdown.tsx";
@@ -138,7 +138,8 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           {readable && head}
           {!readable && <li className="sub">{t("itrackie.needITrackieRead")}</li>}
           {readable && paging.loading && <li className="sub">{t("itrackie.pages.loading")}</li>}
-          {readable && !paging.loading && messages.length === 0 && !unsent && <li className="sub">{t("itrackie.noMessages")}</li>}
+          {readable && paging.error && <li className="sub chat-pages-error"><PagesError error={paging.error} /></li>}
+          {readable && !paging.loading && !paging.error && messages.length === 0 && !unsent && <li className="sub">{t("itrackie.noMessages")}</li>}
           {messages.map((m, i) => {
             const thread = threadLinks && !m.system ? view.threads.find((th) => th.from === m.seq) : undefined;
             const mine = m.from === view.you.id;
@@ -214,10 +215,30 @@ function usePaging(view: PlayerView, channel: ChannelId) {
     setPicked(next);
   };
   const latest = page === null;
-  return { page: shown, latest, fromTop: !latest && !back, first, last, messages, loading: older && !fetched, go };
+  return { page: shown, latest, fromTop: !latest && !back, first, last, messages, loading: older && !fetched, error: older ? pages?.error : undefined, go };
 }
 
 type Paging = ReturnType<typeof usePaging>;
+
+/**
+ * What a feed says when an older chat page can't come (a replay's chat file missing or not loaded, #606), with a
+ * Try again button after a failed load.
+ */
+export function PagesError({ error }: { error: ChatPagesError }) {
+  const { t } = useTranslation();
+  const retry = useChatPages()?.retry;
+  if (error === "unavailable") return <>{t("itrackie.pages.unavailable")}</>;
+  return (
+    <>
+      {t("itrackie.pages.failed")}{" "}
+      {retry && (
+        <button type="button" className="chat-pages-retry" onClick={retry}>
+          {t("itrackie.pages.retry")}
+        </button>
+      )}
+    </>
+  );
+}
 
 /**
  * Whether a message shows as unread (#513): past the channel's count and not read one at a time. Your own messages

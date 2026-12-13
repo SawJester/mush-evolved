@@ -42,6 +42,7 @@ import {
   RenameResponseSchema,
   DoubleMushOddsRequestSchema,
   DoubleMushOddsResponseSchema,
+  ReplayChatSchema,
   ReplayChunkSchema,
   ReplayIndexSchema,
   ReportSeatsResponseSchema,
@@ -476,6 +477,20 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
           responses: {
             "200": jsonResponse("The index.", ReplayIndexSchema),
             "404": jsonResponse("No such finished game, or not yours.", NotFoundSchema),
+            "409": jsonResponse("Finished, but the replay isn't ready yet.", NotReadySchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/games/{id}/replay/chat": {
+        get: {
+          summary: "Every moderated chat message of a replay",
+          description:
+            "All moderated chat messages of the finished game, in `id` order (#606). Sent gzipped (`Content-Encoding: gzip`) when the request accepts it. A public copy never changes and is cached as immutable; older replays without one answer 404.",
+          parameters: [param("path", "id")],
+          responses: {
+            "200": jsonResponse("The chat messages.", ReplayChatSchema),
+            "404": jsonResponse("No such finished game or chat file, or not yours.", NotFoundSchema),
             "409": jsonResponse("Finished, but the replay isn't ready yet.", NotReadySchema),
             ...rateLimited,
           },

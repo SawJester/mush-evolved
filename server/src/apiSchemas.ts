@@ -561,6 +561,12 @@ export const ReplayChunkSchema = named(
   z.array(z.object({ at: z.int(), history: z.record(z.string(), z.unknown()).meta({ description: "A history step (shared `HistoryStep`)." }) })),
 );
 
+export const ReplayChatSchema = named(
+  "ReplayChat",
+  "Every moderated chat message of a finished game, in `id` order (#606). Same fields the replay chunks carry; raw text stays in moderator-only storage.",
+  z.array(z.record(z.string(), z.unknown()).meta({ description: "A moderated chat message (shared `ChatMessage`)." })),
+);
+
 export const NotReadySchema = named(
   "NotReady",
   "The game has ended but its replay isn't copied yet; try again later.",

@@ -79,19 +79,53 @@ export function chatSearchSources(state: Readonly<GameState>, body: Readonly<Pla
 }
 
 /** What a scan matches: the folded text (empty with an author: everything they said), and the author if any. */
-interface Matcher {
+export interface ChatMatcher {
   needle: string;
   author: PlayerId | undefined;
+}
+
+/**
+ * Compiles `filter` into a matcher, or null when it can match nothing (only an empty query with an author matches every
+ * message; a query of only emphasis markers matches none).
+ */
+export function chatMatcher(filter: Readonly<ChatSearchFilter>): ChatMatcher | null {
+  const needle = searchFold(plainText(filter.query));
+  if (needle === "" && (filter.query !== "" || filter.author === undefined)) return null;
+  return { needle, author: filter.author };
+}
+
+/**
+ * Whether `m` is a player-written message matching `matcher` (author and folded plain text). `folded` is
+ * `searchFold(plainText(m.text))`, passed in when the caller folded it ahead of time (replays, `searchableChat`).
+ */
+export function matchesChat(m: Readonly<ChatMessage>, { needle, author }: Readonly<ChatMatcher>, folded?: string): boolean {
+  if (m.system || m.text === "") return false;
+  if (author !== undefined && m.from !== author) return false;
+  return needle === "" || (folded ?? searchFold(plainText(m.text))).includes(needle);
+}
+
+/** A message with its text folded for matching once, so a replay doesn't refold the whole game on every frame (#606). */
+export interface SearchableChat {
+  message: ChatMessage;
+  folded: string;
+}
+
+/** Folds every message of `messages` once (replay chat search, #606). */
+export function searchableChat(messages: readonly ChatMessage[]): SearchableChat[] {
+  return messages.map((message) => ({ message, folded: searchFold(plainText(message.text)) }));
+}
+
+/** Whether `body` may read and hear `m` given their `readableFrom` bounds. */
+export function canSeeChat(body: Readonly<PlayerState>, readable: ReadonlyMap<ChannelId, ReadableBounds>, m: Readonly<ChatMessage>): boolean {
+  return inReadableBounds(readable.get(m.channel), m.seq) && heardBy(body, m);
 }
 
 /**
  * Whether `body` may see `m` as a hit: readable from `from` on, heard, and written by a player; then, only narrowing,
  * posted by `author` (the body, as the message shows it) and containing the needle.
  */
-function isHit(body: Readonly<PlayerState>, bounds: ReadableBounds, m: Readonly<ChatMessage>, { needle, author }: Matcher): boolean {
-  if (!(inReadableBounds(bounds, m.seq) && !m.system && m.text !== "" && heardBy(body, m))) return false;
-  if (author !== undefined && m.from !== author) return false;
-  return needle === "" || searchFold(plainText(m.text)).includes(needle);
+function isHit(body: Readonly<PlayerState>, bounds: ReadableBounds, m: Readonly<ChatMessage>, matcher: Readonly<ChatMatcher>): boolean {
+  return inReadableBounds(bounds, m.seq) && heardBy(body, m) && matchesChat(m, matcher);
 }
 
 /** What the scan asks for between rounds: stored page keys (`chatPageKey`). It is then given what storage holds for them. */
@@ -105,12 +139,11 @@ export type ChatSearchScan = Generator<string[], ChatMessage[], ReadonlyMap<stri
  * ones in it can't be among the newest overall. Filter the candidates with `chatSearchResults` before sending.
  */
 export function chatSearchScan(state: Readonly<GameState>, body: Readonly<PlayerState>, filter: Readonly<ChatSearchFilter>): ChatSearchScan {
-  const matcher: Matcher = { needle: searchFold(plainText(filter.query)), author: filter.author };
-  // Only an empty query (allowed with an author) matches every message; one of only markers matches none, as without.
-  const empty = matcher.needle === "" && (filter.query !== "" || filter.author === undefined);
-  const sources = empty ? [] : chatSearchSources(state, body);
+  const matcher = chatMatcher(filter);
+  const sources = matcher ? chatSearchSources(state, body) : [];
   const held = state.chat.slice();
   return (function* () {
+    if (!matcher) return [];
     const hits: ChatMessage[] = [];
     const found = new Map<ChannelId, number>();
     const cursor = new Map<ChannelId, number>(sources.map((s) => [s.channel, 0]));
