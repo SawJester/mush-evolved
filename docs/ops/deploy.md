@@ -4,11 +4,50 @@ Three Workers, each with the client as static assets and its own D1 database, R2
 
 | Target | Worker | How it deploys |
 | --- | --- | --- |
-| Test | `mush2-server-test`, cheats on, public (not behind Cloudflare Access, by choice, 2026-11-08) | By hand: `npm run deploy:test` |
-| Staging | `mush2-server-staging` | By hand: `npm run deploy:staging` |
-| Production | `mush2-server` | By hand: `npm run deploy:production` |
+| Test | `mush2-server-test`, cheats on, public (not behind Cloudflare Access, by choice, 2026-11-08) | By hand, from any commit: `npm run deploy:test` |
+| Staging | `mush2-server-staging` | Pushing a release tag (below) |
+| Production | `mush2-server` | Promoting staging's release (below), after the owner approves |
 
-Every deploy, by hand or from CI, runs the same script: build `web`, apply that environment's D1 migrations, then `wrangler deploy` with `RULES_VERSION` set to the commit hash (see `d1-runbook.md` for why migrations go first and must stay backward-compatible).
+Every deploy runs the same script, `tools/src/ops/deploy.ts`: the deploy guard (below), the build, that environment's Tail Worker (`observability.md`), its D1 migrations (`d1-runbook.md` says why they go first and must stay backward-compatible), then `wrangler deploy` with `RULES_VERSION` set to the commit hash and, for a release, `--tag <release>` on the Worker version.
+
+## Releases (#702)
+
+A release is an annotated git tag on a commit on `main`, named by date: `YYYY.MM.DD` for the day's first release, then `YYYY.MM.DD.2`, `YYYY.MM.DD.3`. Only releases reach staging and production. Any other tag deploys nothing. The workflow is `.github/workflows/release.yml`, and its checks are in `tools/src/ops/release.ts`.
+
+**Release to staging:** `npm run release` (or `npm run release -- <commit>`; the default is HEAD). It fetches, refuses a commit that isn't on `origin/main` yet, picks today's next free tag (local date: `2026.12.12`, then `2026.12.12.2`, ...), shows the commit and the release notes, and creates and pushes the annotated tag once you answer `y` (`--yes` skips the question). By hand, the same is:
+
+```sh
+git tag -a 2026.12.12 -m 2026.12.12 <commit>   # the day's next free tag
+git push origin 2026.12.12
+```
+
+The workflow refuses a tag in the wrong format, a lightweight tag, or one whose commit is not on `origin/main`. It then runs CI (`ci.yml`) on the tagged commit and deploys it to staging. Once that deploy succeeds it creates the tag's GitHub Release, so a refused or failed tag has no Release. Two tag pushes queue: a running deploy is never cancelled, but a newer tag replaces one that is still waiting, and the replaced tag gets no deploy or Release (push it again to retry).
+
+**Promote to production:** Actions tab > Release > Run workflow on `main`, or `gh workflow run Release`. It takes no input. The `resolve` job reads which release staging runs (`release.ts live --env staging`: the live Worker version's tag, which must be a release tag whose commit matches its `RULES_VERSION`) and names it in the run summary. The `promote-production` job then waits for the owner's approval of the `production` environment, checks out that tag and deploys it. If staging runs an untagged version, as after `npm run deploy:staging`, promotion refuses and says to deploy a release to staging first.
+
+**Which release is live:** `npx wrangler deployments list --env <staging|production>` (in `server/`) shows each version's tag, and `wrangler versions view <id>` shows its `RULES_VERSION`.
+
+**Release notes:** the GitHub Release lists the player-facing changes since the previous release tag: one bullet per `Changelog:` git trailer, in commit order, with the trailer text unchanged (`release.ts notes <tag>`). Commits without the trailer (UI restyles, refactors, DevOps) don't appear. If no commit in the range has one, the notes say "No gameplay changes in this release." That includes releasing the same commit again, since a release tag on the same commit counts as the previous release. The first release covers the whole history. When to write a trailer and how is in the `wrap-up` skill. git reads a trailer only from the message's last paragraph, so keep a blank line between `Fixes #<n>` and the `Changelog:` line. For a contributor's PR, put the trailer in the merge commit message. To fix a wrong line after the push, edit the GitHub Release text.
+
+**A game-version change:** without a terminal the deploy guard stops unless `ALLOW_VERSION_CHANGE` names the environment (below). Set it as a repository variable, re-run the failed job, then delete it. The deploy jobs warn while it is set.
+
+```sh
+gh variable set ALLOW_VERSION_CHANGE --body staging   # or production
+gh run rerun <run-id> --failed
+gh variable delete ALLOW_VERSION_CHANGE
+```
+
+**The first production deploy** goes through this flow too, so production never runs an untagged version. The `mush2-server` Worker doesn't exist yet, so the guard can't read what is live and stops: set `ALLOW_VERSION_CHANGE=production` for that run. Set its Worker secrets after it exists (`sign-in.md`, `config.md`).
+
+**`npm run deploy:staging` and `deploy:production`** still exist, to be removed under #702 once this flow has been proven. They deploy untagged versions from the working tree, so promotion refuses until a release is deployed to staging again. The emergency path is `rollback.md`.
+
+### Setup (once)
+
+- **GitHub environments** (Settings > Environments):
+  - `staging`: secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Deployment branches and tags: the release tag pattern `20*` and the branch `main`. The promotion's `resolve` job reads staging from `main` with `deployment: false`, so it records no staging deployment.
+  - `production`: its own `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, available only to the promotion job. Required reviewer: the owner. Deployment branches: `main` only. The promotion runs on `main` and checks out the tag itself, so this keeps a workflow edited on another branch or tag from deploying production.
+- **Cloudflare API tokens**, one per environment: Account > Workers Scripts: Edit, D1: Edit and Workers R2 Storage: Edit, on this account only.
+- **A tag ruleset** (Settings > Rules > Rulesets, target tags `20*`) limiting who can create release tags is worth adding, since a pushed tag deploys to staging.
 
 ## Live games across deploys (`STATE_VERSION`)
 
@@ -18,11 +57,11 @@ Games in progress survive a deploy (#384): on start, each room runs its stored s
 - **A breaking step lands in a deploy of its own**, not bundled with rule changes you might want to undo, so undoing those never means rolling back across the step. Check with `git log -p -S STATE_VERSION -- shared/src/normalizeState.ts` between the deployed commit (`RULES_VERSION`) and the one going out.
 - **An unreadable snapshot is kept, never deleted.** If the normalizers reject one, or it is newer than the build, the room logs an `UNAVAILABLE` event at level `error` (`observability.md`; search the Worker's logs or `wrangler tail` for it; `npm run ships` lists it with the running ships), refuses players with "Ship unavailable", and changes nothing. The fix is forward: deploy a build whose normalizer or step reads it, and the room loads it on its next start. The one exception is an admin's Retire ship on `/staff/ships` (#353; every retire there asks for the deployment's name, the `DEPLOYMENT` var in `wrangler.jsonc`): for such a room it then warns that the ship has no replay and can't be restored, and once confirmed it frees the accounts and deletes the snapshot, keeping the input record (`GameRoom.staffRetire`, audited as `retired_unread`).
 - **Ending every live game on purpose** means raising `MIN_STATE_VERSION`: older snapshots are then dropped on start, their records kept for the replay. The owner decides that.
-- **The deploy guard** (`tools/src/ops/deployGuard.ts`) runs first in every `npm run deploy:*`. It reads the live Worker's `RULES_VERSION` with `wrangler versions view`, compares `STATE_VERSION` and `MIN_STATE_VERSION` at that commit with the build going out, and when either moves (or `STATE_VERSION` goes down, or it can't tell what is live) prints a large warning and stops unless you type the environment's name. Without a terminal, as in CI, it stops unless `ALLOW_VERSION_CHANGE=<env>` is set.
+- **The deploy guard** (`tools/src/ops/deployGuard.ts`) runs first in every deploy (`deploy.ts`). It reads the live Worker's `RULES_VERSION` with `wrangler versions view`, compares `STATE_VERSION` and `MIN_STATE_VERSION` at that commit with the build going out, and when either moves (or `STATE_VERSION` goes down, or it can't tell what is live) prints a large warning and stops unless you type the environment's name. Without a terminal, as in CI, it stops unless `ALLOW_VERSION_CHANGE=<env>` is set (in the Release workflow, a repository variable; see "Releases").
 
 ## When to deploy
 
-Every deploy is by hand; CI only checks (`.github/workflows/ci.yml`; the CI deploy to test was removed 2026-12-12, and tagged releases to staging and production are #702).
+Test is deployed by hand; staging and production only get releases (above). CI on `main` only checks (`.github/workflows/ci.yml`; the CI deploy to test was removed 2026-12-12).
 
 - **Not on every push.** A deploy restarts every game room (everyone reconnects, and any action under way or queued is dropped, so players press again) and runs the new rules under games in progress. Stored games carry over (#384): each room normalizes its snapshot on load. Deploy when nobody is mid-test, or when you mean to.
 - **Failure.** A failed migration stops the deploy before the Worker is uploaded, so the previous version keeps running. For rolling back a bad deploy (code and, if needed, D1), see `rollback.md`.

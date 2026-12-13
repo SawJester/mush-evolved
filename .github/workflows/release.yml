@@ -1,0 +1,162 @@
+# Releases (#702, docs/ops/deploy.md "Releases"). A release is an annotated tag YYYY.MM.DD (then YYYY.MM.DD.2, .3)
+# on a commit on main.
+#
+# - Pushing a release tag checks it, runs CI on it, deploys it to staging and creates its GitHub Release, whose notes
+#   are the commits' `Changelog:` trailers since the previous release.
+# - Running this workflow by hand (Actions tab > Release > Run workflow, or `gh workflow run Release`) promotes the
+#   release staging is running to production, after the owner approves the `production` environment. It takes no
+#   input: what staging runs is what production gets.
+#
+# Test is deployed by hand (`npm run deploy:test`), never from here.
+name: Release
+
+on:
+  push:
+    tags:
+      - "[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]"
+      - "[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9].*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # A tag that fails here deploys nothing and creates no Release. The trigger's patterns are loose; release.ts holds
+  # the exact format.
+  verify:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.21.0
+      # Re-fetch the tags so an annotated tag is seen as annotated.
+      - name: Check the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git fetch --force --tags origin
+          node tools/src/ops/release.ts check "$TAG"
+
+  # The same checks as every push to main, on the tagged commit.
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  deploy-staging:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    # Never cancel a running deploy: migrations run before the Worker is uploaded.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    permissions:
+      contents: write # gh release create
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.21.0
+          cache: npm
+      - run: npm ci
+      - name: Warn about ALLOW_VERSION_CHANGE
+        if: vars.ALLOW_VERSION_CHANGE != ''
+        env:
+          ALLOW: ${{ vars.ALLOW_VERSION_CHANGE }}
+        run: echo "::warning::ALLOW_VERSION_CHANGE is set to '$ALLOW'. Delete it after this deploy (gh variable delete ALLOW_VERSION_CHANGE)."
+      - name: Deploy to staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ALLOW_VERSION_CHANGE: ${{ vars.ALLOW_VERSION_CHANGE }}
+        run: |
+          git fetch --force --tags origin
+          node tools/src/ops/deploy.ts --env staging --tag "$TAG"
+      # After the deploy, so a release that never reached staging has no Release. A re-run keeps the existing one.
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "The Release $TAG already exists."
+            exit 0
+          fi
+          node tools/src/ops/release.ts notes "$TAG" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+
+  # Reads which release staging runs before the approval, so the owner approves a known tag. Uses staging's token
+  # without recording a staging deployment.
+  resolve:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: staging
+      deployment: false
+    outputs:
+      tag: ${{ steps.live.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.21.0
+          cache: npm
+      - run: npm ci
+      - name: Read staging's release
+        id: live
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          git fetch --force --tags origin
+          tag=$(node tools/src/ops/release.ts live --env staging)
+          node tools/src/ops/release.ts check "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Promoting **$tag** (what staging runs) to production." >> "$GITHUB_STEP_SUMMARY"
+
+  promote-production:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      TAG: ${{ needs.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ needs.resolve.outputs.tag }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.21.0
+          cache: npm
+      - run: npm ci
+      - name: Warn about ALLOW_VERSION_CHANGE
+        if: vars.ALLOW_VERSION_CHANGE != ''
+        env:
+          ALLOW: ${{ vars.ALLOW_VERSION_CHANGE }}
+        run: echo "::warning::ALLOW_VERSION_CHANGE is set to '$ALLOW'. Delete it after this deploy (gh variable delete ALLOW_VERSION_CHANGE)."
+      - name: Deploy to production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ALLOW_VERSION_CHANGE: ${{ vars.ALLOW_VERSION_CHANGE }}
+        run: |
+          git fetch --force --tags origin
+          node tools/src/ops/release.ts check "$TAG"
+          node tools/src/ops/deploy.ts --env production --tag "$TAG"

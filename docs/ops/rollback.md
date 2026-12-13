@@ -1,6 +1,8 @@
 # Rollback
 
-How to roll back a bad deploy on `production`, `staging`, or `test` (#129). Every command below runs from `server/` unless noted; omit `--env` for production, or pass `--env staging` / `--env test`.
+How to roll back a bad deploy on `production`, `staging`, or `test` (#129). Every command below runs from `server/` unless noted, and passes `--env production`, `--env staging` or `--env test`. Never omit `--env`: the top level of `server/wrangler.jsonc` is local dev only.
+
+Rollback is the one way production changes without going through staging (`deploy.md`, "Releases"): the version you roll back to already ran in production.
 
 | Component | Reverts with `wrangler rollback`? | Notes |
 | --- | --- | --- |
@@ -18,7 +20,7 @@ List recent deployments and inspect the currently live version and the version y
 ```sh
 cd server
 npx wrangler deployments list --env production   # or --env staging, --env test
-npx wrangler versions view <version-id> --env production   # check RULES_VERSION (the commit hash)
+npx wrangler versions view <version-id> --env production   # check RULES_VERSION (the commit hash) and Tag (the release)
 ```
 
 Before running `wrangler rollback`, check two things:
@@ -57,7 +59,15 @@ Rolling back creates a new deployment pointing at the chosen version and restart
 
 ### If `wrangler rollback` cannot be used
 
-If the last known-good build is older than the 10 versions wrangler retains, or a binding/config change blocks `wrangler rollback`, check out the known-good commit in a clean checkout (or temporary git worktree) and re-deploy from it with `npm run deploy:production` / `deploy:staging` / `deploy:test`. D1 skips migrations that are already recorded in `d1_migrations`.
+If the last known-good build is older than the 10 versions wrangler retains, or a binding/config change blocks `wrangler rollback`, check out the known-good release in a clean temporary git worktree and deploy it from there with the deploy script, which checks that the checkout is exactly that tag and labels the Worker version with it:
+
+```sh
+git worktree add ../mush2-rollback <release>   # e.g. 2026.12.12
+cd ../mush2-rollback && npm ci
+node tools/src/ops/deploy.ts --env production --tag <release>   # or --env staging; test: npm run deploy:test
+```
+
+This is the emergency path, done by hand with your own wrangler login. D1 skips migrations that are already recorded in `d1_migrations`. Remove the worktree afterwards (`git worktree remove ../mush2-rollback`).
 
 ## 3. D1: leave it alone unless data or schema broke
 
@@ -71,19 +81,19 @@ When you do need to roll back D1, use **D1 Time Travel** (`d1-runbook.md`) **aft
 
    ```sh
    cd server
-   npx wrangler d1 time-travel info mush2-production   # or mush2-staging / mush2-test (+ --env)
+   npx wrangler d1 time-travel info mush2-production --env production   # or mush2-staging --env staging, mush2-test --env test
    ```
 
 2. Find the bookmark for a moment just before the bad deploy:
 
    ```sh
-   npx wrangler d1 time-travel info mush2-production --timestamp="2026-11-22T17:30:00+00:00"
+   npx wrangler d1 time-travel info mush2-production --env production --timestamp="2026-11-22T17:30:00+00:00"
    ```
 
 3. Restore to that bookmark (save the undo bookmark wrangler prints):
 
    ```sh
-   npx wrangler d1 time-travel restore mush2-production --bookmark=<bookmark>
+   npx wrangler d1 time-travel restore mush2-production --env production --bookmark=<bookmark>
    ```
 
 4. Account for the Durable Object drift documented in `d1-runbook.md` (`account_ships`, accounts/identities created after that timestamp, sessions, and renames). Restoring D1 also restores `d1_migrations` to that point, so the next deploy will re-apply any migrations after it.
@@ -103,5 +113,5 @@ When you do need to roll back D1, use **D1 Time Travel** (`d1-runbook.md`) **aft
 2. Watch logs for errors or `UNAVAILABLE` rooms (`observability.md`): check Workers Logs in the Cloudflare dashboard or run `npx wrangler tail --env <production|staging|test>`.
 3. Check running ships: `npm run ships -- --env <production|staging|test>`.
 4. Smoke-test the deployment in a browser (client loads, lobby and game socket connect).
-5. Revert or fix the bad commit on `main` so the next manual or CI deploy does not re-ship it.
+5. Revert or fix the bad commit on `main` so the next release does not re-ship it.
 

@@ -1,6 +1,7 @@
 # Install, typecheck, lint, test, and build on every push to main (issue #120),
 # or when run by hand. No deploys: test is deployed by hand (`npm run
-# deploy:test`); staging and production releases are #702.
+# deploy:test`); staging and production get releases (release.yml, #702),
+# which call this workflow on the tagged commit before deploying.
 name: CI
 
 on:
@@ -8,6 +9,8 @@ on:
     branches: [main]
   # Actions tab > CI > Run workflow, or `gh workflow run CI`.
   workflow_dispatch:
+  # release.yml, on a release tag.
+  workflow_call:
 
 permissions:
   contents: read

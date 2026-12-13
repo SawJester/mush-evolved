@@ -16,14 +16,15 @@ const proxy = {
 };
 
 /**
- * The build's `RULES_VERSION`, as the server's deploy scripts stamp it (server/package.json): the commit, so a replay
- * frame recorded by another build gets a badge (#369). "dev" on the dev server, like the server's own default.
+ * The build's `RULES_VERSION`, as the deploy script stamps it (tools/src/ops/deploy.ts passes it in): the commit, so a
+ * replay frame recorded by another build gets a badge (#369). "dev" on the dev server, like the server's own default.
+ * `--exclude '*'` keeps it a commit hash once release tags exist (#702).
  */
 function rulesVersion(command: string): string {
   if (command === "serve") return "dev";
   if (process.env.RULES_VERSION) return process.env.RULES_VERSION;
   try {
-    return execSync("git describe --always --dirty --abbrev=40", { encoding: "utf8" }).trim();
+    return execSync("git describe --exclude '*' --always --dirty --abbrev=40", { encoding: "utf8" }).trim();
   } catch {
     return "dev";
   }

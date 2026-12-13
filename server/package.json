@@ -7,10 +7,7 @@
   "scripts": {
     "dev": "node -e \"require('node:fs').mkdirSync('../web/dist', { recursive: true })\" && wrangler d1 migrations apply DB --local && wrangler dev --var ALLOW_CHEATS:true --var DEV_SERVER:true",
     "types": "wrangler types",
-    "deploy": "echo 'Pick a target: npm run deploy:production, deploy:staging or deploy:test' >&2 && exit 1",
-    "deploy:production": "wrangler deploy -c tail/wrangler.jsonc --env production && wrangler d1 migrations apply DB --remote --env production && wrangler deploy --env production --var RULES_VERSION:$(git describe --always --dirty --abbrev=40)",
-    "deploy:staging": "wrangler deploy -c tail/wrangler.jsonc --env staging && wrangler d1 migrations apply DB --remote --env staging && wrangler deploy --env staging --var RULES_VERSION:$(git describe --always --dirty --abbrev=40)",
-    "deploy:test": "wrangler deploy -c tail/wrangler.jsonc --env test && wrangler d1 migrations apply DB --remote --env test && wrangler deploy --env test --var RULES_VERSION:$(git describe --always --dirty --abbrev=40)",
+    "deploy": "echo 'Deploy from the repository root: npm run deploy:test (staging and production deploy from releases, docs/ops/deploy.md)' >&2 && exit 1",
     "test": "vitest run --fsModuleCache --testTimeout=30000",
     "typecheck": "tsc --noEmit",
     "model-trial": "node scripts/run-trial.mjs",
