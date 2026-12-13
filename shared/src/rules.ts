@@ -1361,7 +1361,8 @@ function equipmentView(state: GameState, { id, type, broken, jelly, shield }: Eq
   // so Renovate being offered tells nothing new (owner, 2026-10-28).
   const ship = type === PATROL_INTERFACE ? PATROL_SHIPS.find((s) => interfaceId(s) === id) : undefined;
   const shipState = ship && state.patrolShips[ship.id];
-  const docked = shipState && !shipState.out && !shipState.destroyed && { armor: shipState.armor, maxArmor: state.config.patrol.armor[ship.kind] };
+  // Its charges too (owner, 2026-12-12), except the unarmed Pasiphae's.
+  const docked = shipState && !shipState.out && !shipState.destroyed && { armor: shipState.armor, maxArmor: state.config.patrol.armor[ship.kind], ...(ship.kind !== "pasiphae" && { charges: shipState.charges }) };
   // The Icarus is missing from its bay while away or once lost (owner, 2026-11-07); both are public anyway.
   const out = shipState?.out || (type === ICARUS_EQUIPMENT && ((state.expedition !== null && state.expedition.ship === null) || state.icarusLost));
   // The song playing this cycle, to anyone in the jukebox's room (they hear it); a broken jukebox plays nothing.

@@ -105,7 +105,7 @@ export function PeekBar({
     resolved.kind === "player"
       ? names.characterGiven(resolved.person.character)
       : resolved.kind === "equipment"
-        ? names.equipment(resolved.equipment.type)
+        ? names.equipmentOf(resolved.equipment)
         : resolved.kind === "hostile"
           ? names.hostileName(resolved.hostile.kind, resolved.hostile.name)
           : names.itemOf(resolved.item);

@@ -913,7 +913,7 @@ export function IsoRoom({
     if (!eq && s.kind === "entity" && isLockerSlice(layout, s.slice)) {
       return { kind: "locker" as const, title: t("inventory.title") };
     }
-    return eq ? { kind: "equipment" as const, equipment: eq, title: names.equipment(eq.type) } : null;
+    return eq ? { kind: "equipment" as const, equipment: eq, title: names.equipmentOf(eq) } : null;
   };
 
   /** Room-pixel point under the pointer: the viewport holds the world at the camera's offset. */

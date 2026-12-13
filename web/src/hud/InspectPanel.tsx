@@ -5,8 +5,8 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
-import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterName, INDEPENDENT, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
-import { BROKEN_ICON, characterImage, WARNING_ICON, hostileSprite, portrait } from "../art/assets.ts";
+import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, INDEPENDENT, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
+import { BROKEN_ICON, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, hostileSprite, portrait } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { useDevicePixelRatio } from "../iso/devicePixels.ts";
 import { isIntegerDpr } from "../hudPixels.ts";
@@ -14,7 +14,7 @@ import { useMobile } from "../useMobile.ts";
 import { equipmentByTileKey, roomAsBuilt } from "../iso/equipmentTiles.ts";
 import { frameRect } from "../iso/placement.ts";
 import { ItemFace } from "./ItemFace.tsx";
-import { ItemAttrIcons, thingMarkIcons } from "./ItemAttrIcons.tsx";
+import { ItemAttrIcons, thingMarkIcons, type ThingMarkIcon } from "./ItemAttrIcons.tsx";
 import { PlantStates } from "./PlantStates.tsx";
 import { ConsumeEffects, ItemTooltipLabel } from "./ConsumeEffects.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
@@ -24,7 +24,7 @@ import { DocumentReader } from "./DocumentDialog.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { SkillSlots } from "./SkillSlots.tsx";
-import { StatusIcon, StatusIcons } from "./StatusIcons.tsx";
+import { markPills, StatusIcon, StatusIcons, visibilityPills } from "./StatusIcons.tsx";
 import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
@@ -129,7 +129,7 @@ export function InspectPanel({
     resolved?.kind === "player"
       ? names.character(resolved.person.character)
       : resolved?.kind === "equipment"
-        ? names.equipment(resolved.equipment.type)
+        ? names.equipmentOf(resolved.equipment)
         : resolved?.kind === "door"
           ? t("peek.doorTo", { room: names.room(resolved.door.to) })
           : resolved?.kind === "hostile"
@@ -345,14 +345,13 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
               </p>
             )}
             {resolved.equipment.broken && (
-              <div className="sub inspect-broken">
+              <div className="inspect-broken">
                 <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
               </div>
             )}
-            <ThingMarks jelly={resolved.equipment.jelly} shield={resolved.equipment.shield} />
-            {resolved.equipment.out && <div className="sub">{t(resolved.equipment.type === "ICARUS_COMMAND" ? "expedition.icarusAway" : resolved.equipment.destroyed ? "patrol.destroyed" : "patrol.out")}</div>}
-            {resolved.equipment.song !== undefined && <div className="sub">{t("jukebox.nowPlaying", { song: names.jukeboxSong(resolved.equipment.song) })}</div>}
-            {resolved.equipment.armor !== undefined && <div className="sub">{t("patrol.armor", { armor: resolved.equipment.armor, max: resolved.equipment.maxArmor })}</div>}
+            <ThingMarks jelly={resolved.equipment.jelly} shield={resolved.equipment.shield} armor={resolved.equipment.armor} maxArmor={resolved.equipment.maxArmor} charges={resolved.equipment.charges} />
+            {resolved.equipment.out && <div>{t(resolved.equipment.type === "ICARUS_COMMAND" ? "expedition.icarusAway" : resolved.equipment.destroyed ? "patrol.destroyed" : "patrol.out")}</div>}
+            {resolved.equipment.song !== undefined && <div>{t("jukebox.nowPlaying", { song: names.jukeboxSong(resolved.equipment.song) })}</div>}
           </div>
         </>
       );
@@ -384,7 +383,7 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
             </p>
           )}
           {resolved.item.broken && (
-            <div className="sub inspect-broken">
+            <div className="inspect-broken">
               <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
             </div>
           )}
@@ -405,9 +404,9 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
       }
       return (
         <div className="inspect-name">
-          <div className="sub">{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
+          <div>{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
           {/* A Mush vermin: the view says so only to a Mush (owner, 2026-12-08). */}
-          {hostile.mush && <div className="sub">{t("hostiles.mush")}</div>}
+          {hostile.mush && <div>{t("hostiles.mush")}</div>}
         </div>
       );
     }
@@ -416,7 +415,7 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
       return (
         <>
           {resolved.door.broken && (
-            <div className="sub inspect-broken">
+            <div className="inspect-broken">
               <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
             </div>
           )}
@@ -493,9 +492,9 @@ function CarriedRow({ view, target, onSelect }: { view: PlayerView; target: Targ
 function DroneUpgrades({ upgrades }: { upgrades: readonly string[] }) {
   const { t, i18n } = useTranslation();
   const names = useNames();
-  if (upgrades.length === 0) return <div className="sub inspect-drone-upgrades">{t("itemAttr.droneNoUpgrades")}</div>;
+  if (upgrades.length === 0) return <div className="inspect-drone-upgrades">{t("itemAttr.droneNoUpgrades")}</div>;
   const list = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(upgrades.map((id) => names.droneUpgrade(id)));
-  return <div className="sub inspect-drone-upgrades">{t("itemAttr.droneUpgrades", { upgrades: list })}</div>;
+  return <div className="inspect-drone-upgrades">{t("itemAttr.droneUpgrades", { upgrades: list })}</div>;
 }
 
 /** What a blueprint's recipe consumes (shared/src/blueprints.ts), repeats counted: "Ingredients: Metal Scraps ×4 and Plastic Scraps". */
@@ -515,16 +514,34 @@ function BlueprintNeeds({ builds }: { builds: string }) {
 /**
  * Icons with a count badge and a popover for what only some players see on an item or equipment (the server sends each
  * field only to them): spores on food and green jelly (Mush), shielding (Technicians and Mush). Like the status icons.
+ * A docked patrol ship's armor and charges (public to anyone in its bay) come first, the same way.
  */
-function ThingMarks({ jelly, shield, spores }: { jelly?: number | undefined; shield?: number | undefined; spores?: number | undefined }) {
+function ThingMarks({
+  jelly,
+  shield,
+  spores,
+  armor,
+  maxArmor,
+  charges,
+}: {
+  jelly?: number | undefined;
+  shield?: number | undefined;
+  spores?: number | undefined;
+  armor?: number | undefined;
+  maxArmor?: number | undefined;
+  charges?: number | undefined;
+}) {
   const { t } = useTranslation();
-  const marks = thingMarkIcons({ jelly, shield, spores }, t);
+  const ship: ThingMarkIcon[] = [];
+  if (armor !== undefined) ship.push({ key: "armor", icon: SHIELD_ICON, count: armor, name: t("patrol.armor", { armor, max: maxArmor }), description: "", tags: visibilityPills(PUBLIC) });
+  if (charges !== undefined) ship.push({ key: "charges", icon: CHARGES_ICON, count: charges, name: t("turret.charges", { charges }), description: "", tags: markPills("charges") });
+  const marks = [...ship, ...thingMarkIcons({ jelly, shield, spores }, t)];
   if (marks.length === 0) return null;
   return (
     <ul className="status-icons" aria-label={t("itemAttr.label")}>
       {marks.map((mark) => (
         <li key={mark.key} className="status-count">
-          <StatusIcon icon={mark.icon} name={mark.name} description={mark.description} tags={mark.tags}>
+          <StatusIcon icon={mark.icon} name={mark.name} description={mark.description || undefined} tags={mark.tags}>
             <span aria-hidden="true">{mark.count}</span>
           </StatusIcon>
         </li>
@@ -568,7 +585,7 @@ function EquipmentSprite({ view, layout, equipment }: { view: PlayerView; layout
       <div
         className="inspect-sprite"
         role="img"
-        aria-label={names.equipment(equipment.type)}
+        aria-label={names.equipmentOf(equipment)}
         style={{
           aspectRatio: `${w} / ${slice.height}`,
           backgroundImage: `url(${url})`,

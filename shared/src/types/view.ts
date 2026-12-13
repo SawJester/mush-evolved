@@ -40,6 +40,8 @@ export interface EquipmentView {
   /** A docked patrol ship's armor, on its interface: shown to anyone in its bay (owner, 2026-10-28). Absent while it is out. */
   armor?: number;
   maxArmor?: number;
+  /** A docked patrol ship's charges, on its interface: shown to anyone in its bay, like its armor (owner, 2026-12-12). Absent while it is out, and for the Pasiphae, which has no guns. */
+  charges?: number;
   /** The jukebox's song this cycle (jukebox.ts), as the character whose favourite it is: to anyone in its room, unless broken. */
   song?: string;
 }

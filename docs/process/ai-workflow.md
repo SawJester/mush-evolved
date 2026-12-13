@@ -8368,3 +8368,10 @@ Owner asked for the planet pictures to be the one exception to pixelated thread-
   shares terminal.css's `--tab-row`, kept the 39px fallback. The owner caught it. The hook moved to
   `web/src/hud/useTabRowHeight.ts`, and FramedDialog uses it from an inner card component so it runs once the popup has
   mounted the card. Lesson: when fixing a shared CSS variable, grep for every frame that uses it.
+
+## 2026-12-12: Inspect panel game state as body text; patrol ship names, armor and charges
+
+- Owner rule, now in `web/CLAUDE.md`: in the inspect panel, text that reads this game's state is body text, never `.sub`; static text (type descriptions, recipes) stays `.sub`. Applied to broken, out/destroyed, the jukebox song, hostile hp and Mush mark, drone upgrades and a revealed seat's stats.
+- A docked patrol ship's armor and charges show as the shield and charge icons with counts and tooltips (`ThingMarks`), replacing the "Armor: x/y" line. Charges are newly on the interface's `EquipmentView` (owner, 2026-12-12: anyone in the bay, like armor; the Pasiphae has none), with tests in `patrol.test.ts`.
+- `names.equipmentOf` names a patrol interface for its ship ("Patrol ship Longane", "Pasiphae") in the inspect header, peek bar, room hover, room list and action text.
+- Correction: the first pass missed that the panel only said "Patrol ship"; the owner pointed it out.

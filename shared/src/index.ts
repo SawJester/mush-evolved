@@ -62,7 +62,7 @@ export * from "./pilgred.ts";
 export * from "./eden.ts";
 export * from "./dispense.ts";
 export * from "./planets.ts";
-export { ICARUS_CRAFT, inCraft, isLostPlace, lostPlace, patrolShip } from "./patrol.ts";
+export { ICARUS_CRAFT, inCraft, isLostPlace, lostPlace, patrolShip, PATROL_INTERFACE, PATROL_SHIPS, interfaceId } from "./patrol.ts";
 export * from "./sharedPlanets.ts";
 export * from "./sharedPlants.ts";
 export * from "./sharedPilgred.ts";
