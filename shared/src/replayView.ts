@@ -291,6 +291,7 @@ const SHARE_SYSTEM_KEYS = new Set([
   "pilgredShared",
   "pilgredShareUpdated",
   "projectsShared",
+  "tradeShared",
 ]);
 
 const RECALL_SYSTEM_KEYS = new Set(["patrolRecalled", "icarusRecalled"]);

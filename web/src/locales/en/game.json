@@ -2364,6 +2364,7 @@
     "pilgredShared": "{{name}} shared the PILGRED progress.",
     "pilgredShareUpdated": "{{name}} updated the PILGRED progress.",
     "projectsShared": "Shared by {{name}}",
+    "tradeShared": "Shared by {{name}}",
     "bricBrocPrevented": "Announcement: false ceilings successfully reinforced; your physical integrity has been preserved.",
     "neronProjectCompleted": "Installing module \"{{project}}\"... Protocols validated. Installation: success.",
     "equipmentBroken": "Equipment malfunctioning: {{equipment}}. Repair required.",
@@ -3116,6 +3117,7 @@
     },
     "merchants": {
       "dealsLabel": "Deals",
+      "share": "Share deals",
       "give": "You give",
       "receive": "You get",
       "item": "{{count}} × {{item}}",

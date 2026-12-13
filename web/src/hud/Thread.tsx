@@ -9,6 +9,7 @@ import { LogText } from "../emotes/LogText.tsx";
 import { InlineMarkdown, Markdown } from "./Markdown.tsx";
 import { useMentions } from "./mentionsContext.tsx";
 import { ProjectShareCards } from "./ProjectShareCards.tsx";
+import { TradeShareCard } from "./TradeShareCard.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { dividerAt, dividerPlacement } from "./unreadDivider.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
@@ -559,10 +560,12 @@ export function MessageEntry({
       );
     }
     // A NERON project share: the cards, then only a "Shared by" caption, without the info marker of a log event.
-    if (m.projects) {
+    // A merchant trade share likewise: the merchant's name and deals, then "Shared by".
+    if (m.projects || m.trade) {
       return (
         <FeedEntry marker={null} at={m.at} className={[className, "entry-project-share"].filter(Boolean).join(" ")} seq={seq} pos={pos} unread={unread}>
-          <ProjectShareCards cards={m.projects} />
+          {m.projects && <ProjectShareCards cards={m.projects} />}
+          {m.trade && <TradeShareCard trade={m.trade} />}
           <p className="sub project-share-caption">
             <LogText entry={m.system} />
           </p>

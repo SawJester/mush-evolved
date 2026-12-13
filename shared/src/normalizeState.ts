@@ -905,6 +905,7 @@ export function normalizeChatMessage(raw: Partial<ChatMessage>): ChatMessage {
     system: opt(raw.system, normalizeSystemMessage),
     announcement: raw.announcement,
     projects: opt(raw.projects, (cards) => cards.map((c) => ({ project: need(c, "project", "SharedProjectCard"), percent: need(c, "percent", "SharedProjectCard") }))),
+    trade: opt(raw.trade, (trade) => ({ name: normalizeSystemMessage(need(trade, "name", "SharedTrade")), deals: need(trade, "deals", "SharedTrade").map(normalizeMerchantDeal) })),
   });
 }
 

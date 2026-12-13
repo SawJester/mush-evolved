@@ -80,6 +80,7 @@ import { canSharePlanets } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
 import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
 import { canShareProjects, sharedProjectsView } from "./sharedProjects.ts";
+import { canShareTrades, copySharedTrade } from "./sharedTrades.ts";
 import { announceFrom } from "./announcement.ts";
 import { arriveShip, orbitName, orbitPicture } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
@@ -878,10 +879,10 @@ function grantCarePoints(state: GameState): void {
  * A chat message as a view carries it: field by field, so a name stored by an older build never goes out, with its
  * ticks from `marks` (`GameState.chatMarks`) drawn into the text (`markedText`).
  */
-export function messageView({ id, seq, cycle, at, channel, from, isBot, text, system, announcement, projects }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>): ChatMessage {
+export function messageView({ id, seq, cycle, at, channel, from, isBot, text, system, announcement, projects, trade }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>): ChatMessage {
   const key = chatMarkKey(channel, seq);
   const shown = markedText(text, Object.hasOwn(marks, key) ? marks[key] : undefined);
-  return { id, seq, cycle, ...(at !== undefined && { at }), channel, from, isBot, text: shown, ...(system && { system }), ...(announcement !== undefined && { announcement }), ...(projects && { projects: projects.map((c) => ({ ...c })) }) };
+  return { id, seq, cycle, ...(at !== undefined && { at }), channel, from, isBot, text: shown, ...(system && { system }), ...(announcement !== undefined && { announcement }), ...(projects && { projects: projects.map((c) => ({ ...c })) }), ...(trade && { trade: copySharedTrade(trade) }) };
 }
 
 /**
@@ -1311,6 +1312,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     canSharePlants: canSharePlants(state, you),
     canSharePilgred: canSharePilgred(state, you),
     canShareProjects: canShareProjects(state, you),
+    canShareTrades: canShareTrades(state, you),
     announceFrom: announceFrom(state, you),
     planets: blind
       ? []

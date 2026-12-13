@@ -151,6 +151,8 @@ export type GameClientMessage =
   | { type: "sharePilgred"; percent: number; text: string }
   // Posts the offered NERON projects' true progress to the NERON feature as cards (sharedProjects.ts). No free text.
   | { type: "shareProjects" }
+  // Posts a contacted merchant's deals to the Comms feature as a card (sharedTrades.ts). No free text.
+  | { type: "shareTrade"; signal: string }
   | { type: "invite"; channel: PrivateChannelId; player: PlayerId }
   | { type: "leaveChannel"; channel: PrivateChannelId }
   | { type: "renameChannel"; channel: PrivateChannelId; name: string }
@@ -207,6 +209,7 @@ export const SOCIAL_TYPES = [
   "sharePlants",
   "sharePilgred",
   "shareProjects",
+  "shareTrade",
   "invite",
   "leaveChannel",
   "renameChannel",
@@ -454,6 +457,7 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     return { type: "sharePilgred", percent, text: msg.text };
   }
   if (msg?.type === "shareProjects") return { type: "shareProjects" };
+  if (msg?.type === "shareTrade") return typeof msg.signal === "string" && msg.signal.length <= 64 ? { type: "shareTrade", signal: msg.signal } : null;
   if (msg?.type === "invite") {
     const channel = privateChannelId(msg.channel);
     return channel && typeof msg.player === "string" ? { type: "invite", channel, player: msg.player } : null;

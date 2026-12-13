@@ -133,6 +133,7 @@
     "share_plants_invalid": "The plant status you tried to share is invalid.",
     "share_pilgred_invalid": "The PILGRED progress you tried to share must be between 0% and 100%.",
     "projects_share_forbidden": "You need your iTrackie at a working NERON core to share the projects.",
+    "trade_share_forbidden": "You need your iTrackie and Comms Officer access at a Comms Center to share the deals.",
     "report_share_forbidden": "You need your iTrackie to share a report.",
     "report_not_found": "You weren't on that expedition.",
     "not_in_cheat_room": "You need to be in the cheat room.",

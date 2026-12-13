@@ -13,6 +13,7 @@ import { LogText } from "../emotes/LogText.tsx";
 import { useNames } from "../i18n/names.ts";
 import { InlineMarkdown, Markdown } from "./Markdown.tsx";
 import { ProjectShareCards } from "./ProjectShareCards.tsx";
+import { TradeShareCard } from "./TradeShareCard.tsx";
 import { NeronName } from "./FeedEntry.tsx";
 import "./chatExport.css";
 
@@ -131,6 +132,7 @@ function ExportMessage({ message: m, character, time }: { message: ChatLine; cha
         {m.system ? (
           <>
             {m.projects && <ProjectShareCards cards={m.projects} />}
+            {m.trade && <TradeShareCard trade={m.trade} />}
             <p>
               <LogText entry={m.system} />
             </p>

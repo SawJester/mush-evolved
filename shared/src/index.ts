@@ -67,6 +67,7 @@ export * from "./sharedPlanets.ts";
 export * from "./sharedPlants.ts";
 export * from "./sharedPilgred.ts";
 export * from "./sharedProjects.ts";
+export * from "./sharedTrades.ts";
 export * from "./announcement.ts";
 export * from "./navigation.ts";
 export * from "./ship.ts";

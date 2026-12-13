@@ -134,6 +134,7 @@
     "share_plants_invalid": "El estado de las plantas que intentaste compartir no es válido.",
     "share_pilgred_invalid": "El progreso de PILGRED que intentaste compartir debe estar entre 0 % y 100 %.",
     "projects_share_forbidden": "Necesitas tu iTrackie en un núcleo de NERON operativo para compartir los proyectos.",
+    "trade_share_forbidden": "Necesitas tu iTrackie y el acceso de Responsable de Comunicaciones en un centro de comunicaciones para compartir los tratos.",
     "report_share_forbidden": "Necesitas tu iTrackie para compartir un informe.",
     "report_not_found": "No estabas en esa expedición.",
     "not_in_cheat_room": "Tienes que estar en la sala de trucos.",

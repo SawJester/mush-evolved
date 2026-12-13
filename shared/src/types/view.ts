@@ -558,6 +558,8 @@ export interface PlayerView {
   canSharePilgred: boolean;
   /** Whether you may share the offered NERON projects' progress in the NERON feature now (sharedProjects.ts): alive at a working NERON core with an iTrackie. */
   canShareProjects: boolean;
+  /** Whether you may share a contacted merchant's deals in the Comms feature now (sharedTrades.ts): alive at a Com center with Comms Officer access and an iTrackie. */
+  canShareTrades: boolean;
   /** How many planets one player can hold (a config constant, public). */
   maxPlanets: number;
   /**

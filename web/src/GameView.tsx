@@ -395,6 +395,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onSharePlants={(plants, text) => request({ type: "sharePlants", plants, text })}
           onSharePilgred={(percent, text) => request({ type: "sharePilgred", percent, text })}
           onShareProjects={() => noticeFailure(request({ type: "shareProjects" }))}
+          onShareTrade={(signal) => noticeFailure(request({ type: "shareTrade", signal }))}
         />
       )}
       <EndScreen

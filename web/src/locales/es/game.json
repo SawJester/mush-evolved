@@ -2425,6 +2425,7 @@
     "pilgredShared": "{{name}} ha compartido el progreso de PILGRED.",
     "pilgredShareUpdated": "{{name}} ha actualizado el progreso de PILGRED.",
     "projectsShared": "Compartido por {{name}}",
+    "tradeShared": "Compartido por {{name}}",
     "bricBrocPrevented": "Anuncio: consolidación de los falsos techos completada, vuestra integridad física ha sido preservada.",
     "neronProjectCompleted": "Instalación del módulo «{{project}}»... Protocolos validados. Instalación: éxito.",
     "equipmentBroken": "Equipo averiado: {{equipment}}. Se requiere reparación.",
@@ -3182,6 +3183,7 @@
     },
     "merchants": {
       "dealsLabel": "Tratos",
+      "share": "Compartir los tratos",
       "give": "Entregas",
       "receive": "Recibes",
       "item": "{{count}} × {{item}}",
