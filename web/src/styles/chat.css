@@ -742,28 +742,31 @@
   color: var(--muted);
 }
 
-/* What sits above the feed (the page bar, the unread bar), ruled off from it so the scrolling area's top edge is
-   plain. Empty, as on a one-page channel with nothing unread, it takes no room. */
-.thread-head {
+/* A feed's controls (the Room chips, the page bar) above it when it isn't in an iTrackie, whose header holds them
+   (itrackieHead.tsx). */
+.feed-tools {
   flex: none;
-  margin: 0 0 var(--space-1);
-  border-bottom: 1px solid rgb(255 255 255 / 0.2);
 }
-.thread-head:empty {
-  display: none;
-}
-/* The unread bar's own border already rules the head off from the feed, so the line goes, and the gap from the bar to
-   the first cycle band is the head's margin plus the band's: the same as from a band to the messages either side. */
-.thread-head:has(> .unread-bar:last-child) {
-  border-bottom: 0;
+/* The feed and the unread bar floating over its top. */
+.thread-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
-/* "12 new messages · Jump", between the page bar and the feed while the oldest unread message is out of sight. The
-   whole bar is one button (owner, 2026-12-13), in the unread marker's amber inside its 1px #ac3f22 border: a left-to-right row of
-   the recent icon, the count right after it, and Jump pushed to the right end. At 360px the text may wrap; Jump never
-   shrinks. */
+/* "12 new messages · Jump", over the top of the feed while the oldest unread message is out of sight. It overlays the
+   feed rather than taking room above it, and its amber is see-through, so messages stay visible as they scroll under it
+   (owner, 2026-12-13). The whole bar is one button, in the unread marker's amber inside its 1px #ac3f22 border: a
+   left-to-right row of the recent icon, the count right after it, and Jump pushed to the right end. At 360px the text
+   may wrap; Jump never shrinks. Its right edge stops short of the scroll bar. */
 button.unread-bar {
-  flex: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: var(--space-2);
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -773,7 +776,8 @@ button.unread-bar {
   margin: 0;
   padding: var(--space-1) var(--space-2);
   border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
-  background: var(--tint-warning); /* the unread marker's amber as a tint (tokens.css) */
+  /* The unread marker's amber tint (tokens.css), partly see-through. */
+  background: color-mix(in srgb, var(--tint-warning) 80%, transparent);
   color: #171b5c; /* dark text: white or the accent blue don't read on the amber */
   text-align: left;
   text-shadow: none;
@@ -820,14 +824,11 @@ button.unread-bar:focus-visible .unread-bar-jump {
   outline-offset: -2px;
 }
 
-/* An unread message (#513): an amber bar and icon absolutely positioned at the left of the row, in the gutter the
-   feeds that mark unread rows reserve (.unread-gutter), so the marker doesn't squish text or shift it when read. The
-   icon's art is an 11x11 box at (2, 3) in a 16x16 PNG, so its visible centre is (7.5, 8.5) art pixels. The bar is 3 art
-   pixels wide (1 amber inside a 1px #ac3f22 border), odd like the art, so it sits under art columns 6-8 with 4 on
-   each side. Everything follows the UI scale; sized with width/height, not zoom, so the offsets are plain CSS pixels. A mouse over the row reads it at once (useFeedReading.ts). */
-.feed.unread-gutter {
-  padding-left: calc(14px * var(--ui-art-1-up));
-}
+/* An unread message (#513): an amber bar and icon absolutely positioned at the left edge of the row, over its marker
+   column, so they take no room and the row looks the same read or unread (owner, 2026-12-13). The bar is 3 art pixels
+   wide (1 amber inside a 1px #ac3f22 border), in the 3px between the column's edge and a centred crew sprite; the icon
+   covers the bar and the sprite's left side. Everything follows the UI scale; sized with width/height, not zoom, so
+   the offsets are plain CSS pixels. A mouse over the row reads it at once (useFeedReading.ts). */
 .feed > li.entry.unread {
   position: relative;
   isolation: isolate;
@@ -837,7 +838,7 @@ button.unread-bar:focus-visible .unread-bar-jump {
   position: absolute;
   top: var(--space-1);
   bottom: var(--space-1);
-  left: calc(-8px * var(--ui-art-1-up));
+  left: 0;
   width: calc(3px * var(--ui-art-1-up));
   box-sizing: border-box;
   border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
@@ -848,7 +849,8 @@ button.unread-bar:focus-visible .unread-bar-jump {
 .feed > li.entry > .entry-unread {
   position: absolute;
   top: calc(50% - 8.5px * var(--ui-art-1-up));
-  left: calc(-14px * var(--ui-art-1-up));
+  left: 0; /* not further left: the scroll area would clip it */
+  z-index: 1;
   width: calc(16px * var(--ui-art-1-up));
   height: calc(16px * var(--ui-art-1-up));
   image-rendering: pixelated;

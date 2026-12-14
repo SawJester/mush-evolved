@@ -25,6 +25,7 @@ import { useFeedReading } from "./useFeedReading.ts";
 import { revealJumped, useJumpTarget, type JumpTarget } from "./chatJump.ts";
 import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
 import { MessageMenu } from "./MessageMenu.tsx";
+import { HeadTools } from "./itrackieHead.tsx";
 import { entryId, useLogSeenBy, useReplayHud } from "./replayHud.tsx";
 
 const CHAT_POS_PREFIX = "chat:";
@@ -245,7 +246,10 @@ export function RoomLog({
   onSend,
   onToggle,
   roomChatUnread = 0,
+  active = true,
 }: {
+  /** The Room tab is on screen: its chips show in the iTrackie's header. */
+  active?: boolean;
   view: Pick<
     PlayerView,
     "log" | "logWindows" | "cycle" | "chat" | "chatCounts" | "chatUnheard" | "chatChannels" | "readChannels" | "players" | "you" | "expeditions" | "config"
@@ -357,7 +361,10 @@ export function RoomLog({
 
   return (
     <div className="thread">
-      <ModeChips counts={{ room: chipCounts.room + roomChatUnread, mine: chipCounts.mine }} />
+      {/* In the iTrackie's header while the Room tab is on screen (itrackieHead.tsx). */}
+      <HeadTools active={active}>
+        <ModeChips counts={{ room: chipCounts.room + roomChatUnread, mine: chipCounts.mine }} />
+      </HeadTools>
       <Scroller items={rows.length + unsent} scrollKey={`${here}:${mode}`}>
         {/* aria-live is off here: new entries are spoken by the announcer (announce.ts), so a hidden tab still announces and bursts are batched. */}
         <div role="log" aria-live="off" aria-label={t("itrackie.tabs.room")}>
@@ -380,7 +387,7 @@ export function RoomLog({
           ) : (
             // The feed is one tab stop; arrow keys move between lines (feedKeys.ts), as in chat.
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a keyboard-navigable feed, as chat's (Thread.tsx).
-            <ol ref={feedRef} className="feed unread-gutter" tabIndex={0} {...marking}>
+            <ol ref={feedRef} className="feed" tabIndex={0} {...marking}>
               {rows.map((row, i) => (
                 <Fragment key={row.pos}>
                   {dividersAt(i)}

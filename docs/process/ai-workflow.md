@@ -8477,3 +8477,10 @@ Correction: I first named the wrapper `.speech-bubble`, which the iso view's ove
 - Needed correction: "terminal background" and "the divider messages use" were ambiguous (the card was already `--terminal-bg`); asked which area, then read it as the terminal title-bar colour and the feed rows' `--terminal-rule` line.
 - Follow-up: the full-strength red was too saturated. The bubble is now the red at 50% mixed over the card's cyan (`color-mix`, so it stays opaque) with the default navy text, and both iTrackie tab badges use the same kind of 50% mix (red, or the amber) with black text.
 - Follow-up: one shared tint strength, `--tint-alpha: 35%` in `tokens.css`, with `--tint-danger` (NERON red), `--tint-warning` (amber) and `--tint-info` (terminal header cyan), each mixed over `--terminal-bg`. Used by the NERON bubble, the iTrackie tab badges, the unread "Jump" bar, and the info badges (`.tab-badge` default, the floor-items `.inventory-badge`, the phone's More badge), which now have the plain `--terminal-rule` edge and black text.
+
+## 2026-12-13: iTrackie header holds the feed controls; unread bar and marker overlay
+
+- Owner asked for one header band (title row, then the Room/Personal chips, then the page bar, always last), an unread bar that floats over the feed instead of taking room above it, an unread marker that reserves no gutter, and a plain outline on cycle bands.
+- The controls live in each feed component but render in the header: `HeadTools` (`web/src/hud/itrackieHead.tsx`) portals them into a slot the iTrackie provides, only for the feed that is `active` (on screen). Outside an iTrackie they render in place. Chosen over a CSS-only trick (styling the panel's first child to look like the header), which would have depended on every panel's DOM order and `:has` across hidden panels.
+- The unread icon can't hang left of the feed any more: the scroll viewport clips anything past its edge, so it now sits at the row's left edge over the marker column, partly covering the sprite.
+- One test read the page bar inside the tab panel; it now finds it by its navigation label.

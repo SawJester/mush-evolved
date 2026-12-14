@@ -20,6 +20,7 @@ import { useReportActions } from "./ReportDialog.tsx";
 import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
 import { RECENT_ICON, TAB_ICONS } from "../art/assets.ts";
 import { revealJumped, useJumpTarget } from "./chatJump.ts";
+import { HeadTools } from "./itrackieHead.tsx";
 import type { ReactNode } from "react";
 import { entryId, MessageReplayBadge } from "./replayHud.tsx";
 
@@ -119,16 +120,20 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   const rows = readable && (messages.length > 0 || unsent);
   return (
     <div className="thread">
-      {/* Ruled off from the feed (chat.css); hidden while empty. */}
-      <div className="thread-head">
-        {readable && <PageBar paging={paging} />}
-        {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
-      </div>
+      {/* The page bar goes in the iTrackie's header while this channel is on screen (itrackieHead.tsx). */}
+      {readable && paging.last > paging.first && (
+        <HeadTools active={active}>
+          <PageBar paging={paging} />
+        </HeadTools>
+      )}
+      {/* The unread bar floats over the top of the feed, so the messages scroll on under it (owner, 2026-12-13). */}
+      <div className="thread-body">
+      {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
       <Scroller items={messages.length + (unsent ? outboxCount : 0)} scrollKey={paging.page} top={paging.fromTop}>
         {/* One tab stop per feed; arrow keys move between messages (owner, 2026-11-08). The rows' own controls stay tabbable. */}
         <ol
           ref={marking.feed}
-          className="feed chat-feed unread-gutter"
+          className="feed chat-feed"
           tabIndex={rows ? 0 : undefined}
           onPointerOver={marking.onPointerOver}
           onFocus={marking.onFocus}
@@ -164,6 +169,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           {unsent && <OutboxRows channel={channel} characterOf={(as) => (as === undefined ? view.you.character : view.players.find((p) => p.id === as)?.character)} />}
         </ol>
       </Scroller>
+      </div>
       {onSend && hackTarget !== undefined && <PostAs view={view} target={hackTarget} own={own} asTarget={postAs !== undefined} onChange={setAsTarget} />}
       {onSend && (
         readable && !enabled ? (

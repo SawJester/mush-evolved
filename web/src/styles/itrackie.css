@@ -78,14 +78,10 @@
   justify-content: center;
   margin: var(--space-1) calc(-1 * var(--space-2)) var(--space-1) 0;
   padding: 3px var(--space-2);
+  border: 1px solid var(--terminal-rule); /* a plain divider outline (owner, 2026-12-13) */
   background: var(--terminal-header-bg);
   color: #171b5c;
   font-weight: 400;
-}
-/* A band is never read or unread, so in a feed with an unread gutter it covers the gutter too: as wide as the unread
-   bar above the feed, every band's left edge in line with it. */
-.itrackie-card .feed.unread-gutter > li.cycle-divider {
-  margin-left: calc(-14px * var(--ui-art-1-up));
 }
 .itrackie-card .feed > li.cycle-divider::before,
 .itrackie-card .feed > li.cycle-divider::after,
@@ -190,16 +186,36 @@
 /* The panel's title, and on an open thread the back button at its right. The title is about as tall as the row's
    regular (32px) icon buttons, in the display font, centred on the row; one too long for the row at that size drops
    to one smaller size (data-long, set by useTitleFit) and wraps onto a second row, and past two rows ends in "…". */
-/* The part above the scrolling panel is a terminal title bar (--terminal-header-bg), ruled off from the panel by the
-   line between feed rows (owner, 2026-12-13). */
-.itrackie-title-row {
+/* The header above the scrolling panel is one terminal title bar (--terminal-header-bg), ruled off from the panel by
+   the line between feed rows (owner, 2026-12-13): the title row, then the open feed's controls (itrackieHead.tsx), the
+   Room tab's chips before a channel's page bar, which is always last. */
+.itrackie-head {
   flex: none;
+  background: var(--terminal-header-bg);
+  border-bottom: 1px solid var(--terminal-rule);
+}
+.itrackie-title-row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  background: var(--terminal-header-bg);
-  border-bottom: 1px solid var(--terminal-rule);
+}
+.itrackie-head-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-3) var(--space-2);
+}
+.itrackie-head-tools:empty {
+  display: none;
+}
+.itrackie-head-tools > .log-chips {
+  order: 1;
+  padding: 0;
+}
+.itrackie-head-tools > .chat-pages {
+  order: 2;
+  margin: 0;
 }
 .itrackie-title {
   flex: 1;

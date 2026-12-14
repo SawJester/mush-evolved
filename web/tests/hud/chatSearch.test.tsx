@@ -144,7 +144,8 @@ describe("the Search tab", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Go to the message in Global chat/ }));
     expect(screen.getByRole("tab", { name: /Global chat/ }).getAttribute("aria-selected")).toBe("true");
     const panel = screen.getByRole("tabpanel", { name: "Global chat" });
-    expect(panel.querySelector(".chat-page-current")?.textContent).toBe(String(chatPageOf(10) + 1));
+    // The page bar is in the iTrackie's header, above the panels (itrackieHead.tsx).
+    expect(screen.getByRole("navigation", { name: "Chat pages" }).querySelector(".chat-page-current")?.textContent).toBe(String(chatPageOf(10) + 1));
     expect(panel.querySelector('li[data-seq="10"]')?.hasAttribute("data-jumped")).toBe(true);
   });
 

@@ -27,6 +27,7 @@ import { RoomLog } from "./RoomLog.tsx";
 import { hasUnreadDanger, unreadByChip, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
 import { useRoomLogMode } from "../roomLogMode.ts";
 import { TabMenu } from "./TabMenu.tsx";
+import { ITrackieHeadSlot } from "./itrackieHead.tsx";
 import { useTitleFit } from "./useTitleFit.ts";
 import { ChannelMenu, PrivateChannels, channelLabel, planFor, type ChannelHandlers, type ChannelPane } from "./PrivateChannels.tsx";
 import { Thread, type ThreadLinks } from "./Thread.tsx";
@@ -330,6 +331,7 @@ export function ITrackie({
     : activeTab === "room" ? `${t(TAB_TITLES.room)} – ${names.room(here)}`
     : t(TAB_TITLES[activeTab]);
   const titleRef = useTitleFit<HTMLHeadingElement>(titleText);
+  const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
 
   return (
     <MentionsProvider view={view}>
@@ -361,6 +363,8 @@ export function ITrackie({
         <div className="cut-card itrackie-card">
           {/* An open thread or private channel is titled by its own name (the tab already says which), with the way back to
               the list beside it; an open channel's Invite and Leave follow. The Threads list has its + before the title. */}
+          {/* The header: the title row, then the open feed's chips and page bar, portaled into the slot (itrackieHead.tsx). */}
+          <div className="itrackie-head">
           <div className="itrackie-title-row">
             <h2 className="itrackie-title" ref={titleRef}>
               {titleRich ? <InlineMarkdown text={titleText} /> : titleText}
@@ -409,10 +413,13 @@ export function ITrackie({
               />
             )}
           </div>
+          <div className="itrackie-head-tools" ref={setHeadSlot} />
+          </div>
 
+          <ITrackieHeadSlot.Provider value={headSlot}>
           {/* keepMounted: hidden with CSS, so chat drafts survive switching tabs. */}
           <Tabs.Panel className="itrackie-panel" value="room" aria-label={t(TAB_TITLES.room)} keepMounted>
-            <RoomLog view={view} roomChatUnread={chatUnread.room} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
+            <RoomLog view={view} active={activeTab === "room"} roomChatUnread={chatUnread.room} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
           </Tabs.Panel>
 
           <Tabs.Panel className="itrackie-panel" value="announcements" aria-label={t(TAB_TITLES.announcements)} keepMounted>
@@ -490,6 +497,7 @@ export function ITrackie({
               />
             </Tabs.Panel>
           )}
+          </ITrackieHeadSlot.Provider>
         </div>
         <TabOutline />
       </Tabs.Root>
