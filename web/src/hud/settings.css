@@ -358,7 +358,7 @@ li.research-item .research-title {
   white-space: nowrap;
 }
 .research-title > img {
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 /* A rebel base's art in its conversation's header (SignalConversation.tsx), the effect in its tooltip. */
@@ -468,7 +468,7 @@ li.research-item .research-title {
   gap: 0.25rem;
 }
 .research-needs img {
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 /* A project's skills are icons, so they sit tighter than text needs: with two of them, the checklist and the work button
@@ -771,7 +771,7 @@ li.signal-next {
 .signal-icon {
   flex: none;
   display: block;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .signal-entry-main {
@@ -835,7 +835,7 @@ li.signal-next {
 .signal-head-art {
   flex: none;
   display: block;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .signal-head-text {
@@ -948,7 +948,7 @@ li.signal-next {
   font-size: 1.2em;
 }
 .signal-deal-skill {
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .signal-deal-skill:not([data-met]) {
