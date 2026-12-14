@@ -188,7 +188,7 @@
    to one smaller size (data-long, set by useTitleFit) and wraps onto a second row, and past two rows ends in "…". */
 /* The header above the scrolling panel is one terminal title bar (--terminal-header-bg), ruled off from the panel by
    the line between feed rows (owner, 2026-12-13): the title row, then the open feed's controls (itrackieHead.tsx), the
-   Room tab's chips before a channel's page bar, which is always last. */
+   Room tab's chips or a private channel's members before a channel's page bar, which is always last. */
 .itrackie-head {
   flex: none;
   background: var(--terminal-header-bg);
@@ -212,6 +212,10 @@
 .itrackie-head-tools > .log-chips {
   order: 1;
   padding: 0;
+}
+.itrackie-head-tools > .channel-members {
+  order: 1;
+  margin: 0;
 }
 .itrackie-head-tools > .chat-pages {
   order: 2;

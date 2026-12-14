@@ -11,6 +11,7 @@ import { PlanCard } from "./PlanCard.tsx";
 import { PlanComposer } from "./PlanComposer.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { Thread } from "./Thread.tsx";
+import { HeadTools } from "./itrackieHead.tsx";
 import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
 import { lastActivity, type Activity } from "./chatTabs.ts";
@@ -172,7 +173,10 @@ export function PrivateChannels({
         const planShown = pane === "plan" && !!plan;
         return (
           <div key={c.id} className="feature" hidden={c.id !== current?.id}>
-            <ChannelMembers view={view} members={c.members} />
+            {/* In the iTrackie's header while this channel is on screen, before the page bar (itrackieHead.tsx). */}
+            <HeadTools active={active && c.id === current?.id}>
+              <ChannelMembers view={view} members={c.members} />
+            </HeadTools>
             <div className="plan-pane" hidden={!planShown}>
               {plan && <PlanCard view={view} plan={plan} onAction={onPlanAction} onNewPlan={canPost ? () => onComposing(true) : undefined} />}
             </div>

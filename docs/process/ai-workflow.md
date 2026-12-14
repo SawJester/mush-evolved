@@ -8553,3 +8553,6 @@ Second follow-up: the open notes tab's number was invisible because it was a bar
 - **Decision (owner):** a player may consume one drug per cycle, Mush included (otherwise a second drug would expose a Mush); a second drug shows disabled with a reason; no status icon. Built as `PlayerState.drugCycle` (the cycle of the last drug, like `jukeboxDay`), checked in `ConsumeAction.validate`, refusal `drug_taken` → `lacks: ["drugTaken"]`.
 - **What worked:** confirming first that `consume` is the only path that applies a drug, and copying the jukebox once-a-day pattern (optional field, owner-only, no reset, no `STATE_VERSION` bump).
 - **Needed correction:** the eMush comparison couldn't be verified because `reference/emush` isn't in the checkout, so `changes-from-emush.md` was left alone. Per the owner, only drug/consume tests were run.
+- **2026-12-14: private channel members move into the iTrackie header.** The open channel's row of member busts now
+  portals into the header's tools slot through `HeadTools` (as the Room chips and page bar do), before the page bar,
+  and shows on the plan pane too. Small change on top of yesterday's header slot; no correction needed.
