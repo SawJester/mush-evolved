@@ -21,6 +21,8 @@ export type ConsumeActionData = { type: "consume"; item: string };
 
 /** Refusal for eating food while full: shown disabled with the reason (owner, 2026-11-28). */
 export const FULL_BELLY = "full_belly";
+/** One drug per cycle, Mush included (owner, 2026-12-14): `PlayerState.drugCycle`. */
+export const DRUG_TAKEN = "drug_taken";
 
 export class ConsumeAction extends Action<ConsumeActionData> {
   // Allowed on a planet (owner, 2026-12-01; action.ts `refusedOnPlanet`).
@@ -40,7 +42,7 @@ export class ConsumeAction extends Action<ConsumeActionData> {
     if (!ITEM_TYPES[item.type]?.consume || !canReachItem(state, player, item)) return "cant_consume";
     // On a planet, only what you carry (owner, 2026-12-01): the craft's floor is off limits there.
     if (awayOnPlanet(state, player) && !(item.at.kind === "player" && item.at.id === player.id)) return ON_EXPEDITION;
-    if (ITEM_TYPES[item.type]!.drug) return null;
+    if (ITEM_TYPES[item.type]!.drug) return player.drugCycle === state.cycle ? DRUG_TAKEN : null;
     // Food Poisoning (owner, 2026-11-15; drugs allowed, owner, 2026-11-30): a human with it can't eat food.
     if (player.role === "human" && player.modifiers.includes("food_poisoning_disease")) return "cant_eat";
     return isFullBelly(state, player) ? FULL_BELLY : null;
@@ -56,6 +58,7 @@ export class ConsumeAction extends Action<ConsumeActionData> {
     if (item.type === "uncooked_ration" || item.type === "cooked_ration") recordStat(state, player, "rations_eaten");
     if (item.type === "coffee") recordStat(state, player, "coffees_drunk");
     if (item.spores && item.spores > 0) recordStat(state, player, "spiked_food_eaten");
+    if (ITEM_TYPES[item.type]!.drug) player.drugCycle = state.cycle;
     if (player.role !== "human") {
       // Mush get no food effects, but the meal still fills them (owner, 2026-11-05). The one exception is morale, the
       // food's and a drug's, so a Mush's morale follows a human's and they never have to track it (owner, 2026-11-11).
