@@ -8548,6 +8548,11 @@ Second follow-up: the open notes tab's number was invisible because it was a bar
 
 - I had read "line the icon up with the bar" backwards and moved the bar right under the icon; the owner wanted the bar left where it was and the icon moved left. The icon was clipped by the scroll area, so `.scroll-viewport` now reaches 6 art pixels into the panel's padding (negative margin, equal padding back), which moves the clipping edge without moving the content.
 
+## 2026-12-14: One drug per cycle
+
+- **Decision (owner):** a player may consume one drug per cycle, Mush included (otherwise a second drug would expose a Mush); a second drug shows disabled with a reason; no status icon. Built as `PlayerState.drugCycle` (the cycle of the last drug, like `jukeboxDay`), checked in `ConsumeAction.validate`, refusal `drug_taken` → `lacks: ["drugTaken"]`.
+- **What worked:** confirming first that `consume` is the only path that applies a drug, and copying the jukebox once-a-day pattern (optional field, owner-only, no reset, no `STATE_VERSION` bump).
+- **Needed correction:** the eMush comparison couldn't be verified because `reference/emush` isn't in the checkout, so `changes-from-emush.md` was left alone. Per the owner, only drug/consume tests were run.
 - **2026-12-14: private channel members move into the iTrackie header.** The open channel's row of member busts now
   portals into the header's tools slot through `HeadTools` (as the Room chips and page bar do), before the page bar,
   and shows on the plan pane too. Small change on top of yesterday's header slot; no correction needed.

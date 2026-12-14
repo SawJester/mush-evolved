@@ -236,6 +236,8 @@ export function DisabledActionButton({
       ? t("actions.lacksImmune")
       : lacks[0] === "fullBelly"
       ? t("actions.lacksFullBelly")
+      : lacks[0] === "drugTaken"
+      ? t("actions.lacksDrugTaken")
       : lacks[0] === "notYourSong"
       ? t("actions.lacksNotYourSong")
       : lacks[0] === "listenedToday"

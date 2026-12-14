@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createGame, viewFor } from "../src/rules.ts";
-import { makeSeats } from "./support.ts";
+import { applyAction, createGame, viewFor } from "../src/rules.ts";
+import type { GameState, PlayerId } from "../src/types.ts";
+import { makeSeats, mustApply, nextCycle, offered, option, player, testConfig } from "./support.ts";
 import { drawDrugs, MAX_TREATED, START_DRUG_EXTRAS, START_DRUG_TYPES } from "../src/drugs.ts";
 import { DRUG_ITEMS } from "../src/itemIds.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
@@ -67,5 +68,48 @@ describe("who sees the drugs' effects", () => {
     for (const p of state.players) p.role = "human";
     state.players[0]!.skills.push("medic");
     expect(JSON.stringify(viewFor(state, state.players[1]!.id))).not.toContain('"treats"');
+  });
+});
+
+describe("one drug per cycle (owner, 2026-12-14)", () => {
+  const config = testConfig({ consume: { dirtyChance: 0 }, maxAp: 99, startAp: 50, moralePerDay: 0 });
+  /** p0 is Mush, the rest human. */
+  function ship(): GameState {
+    const s = createGame(makeSeats(3), config, 3);
+    s.ship.oxygen = 99;
+    s.players.forEach((p, i) => (p.role = i === 0 ? "mush" : "human"));
+    return s;
+  }
+  function give(s: GameState, id: PlayerId, type: string): string {
+    const itemId = `t${s.items.length}`;
+    s.items.push({ id: itemId, type, at: { kind: "player", id } });
+    return itemId;
+  }
+  const [drugA, drugB] = [DRUG_ITEMS[0]!, DRUG_ITEMS[1]!];
+
+  for (const id of ["p1", "p0"] as const) {
+    it(`refuses a second drug in the same cycle, shown disabled, and allows one next cycle (${id === "p0" ? "Mush" : "human"})`, () => {
+      const s = ship();
+      const first = mustApply(s, id, { type: "consume", item: give(s, id, drugA) });
+      const second = give(first, id, drugB);
+      const consume = { type: "consume" as const, item: second };
+      expect(applyAction(first, id, consume)).toEqual({ ok: false, error: "illegal_action" });
+      expect(offered(first, id)).not.toContainEqual(consume);
+      expect(option(first, id, consume)?.lacks).toEqual(["drugTaken"]);
+      // Food is unaffected.
+      const coffee = give(first, id, "coffee");
+      expect(offered(first, id)).toContainEqual({ type: "consume", item: coffee });
+      const next = nextCycle(first);
+      expect(offered(next, id)).toContainEqual(consume);
+      mustApply(next, id, consume);
+    });
+  }
+
+  it("keeps the drug cycle private to its owner", () => {
+    const s = ship();
+    const after = mustApply(s, "p1", { type: "consume", item: give(s, "p1", drugA) });
+    expect(player(after, "p1").drugCycle).toBe(after.cycle);
+    expect(viewFor(after, "p1").you.drugCycle).toBe(after.cycle);
+    expect(JSON.stringify(viewFor(after, "p2").players)).not.toContain("drugCycle");
   });
 });

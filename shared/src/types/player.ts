@@ -320,6 +320,8 @@ export interface PlayerState extends Seat {
   solTriedToday?: boolean;
   /** The day this character last got Listen's morale at the jukebox (actions/listen_jukebox.ts): once a day, so no reset is needed; stays with the body. Sent to the owner only. */
   jukeboxDay?: number;
+  /** The cycle this character last took a drug (actions/consume.ts): one drug per cycle, Mush included, so no reset is needed; stays with the body. Sent to the owner only. */
+  drugCycle?: number;
   /** True once this player has changed NERON's CPU priority today (bios.ts); cleared at day start. Sent to the owner only. */
   cpuPriorityChangedToday: boolean;
   /**
