@@ -8495,3 +8495,9 @@ Correction: I first named the wrapper `.speech-bubble`, which the iso view's ove
 ### 2026-12-13: unread marker bar re-centred under its icon
 
 When the unread marker stopped reserving a gutter, both the bar and the recent icon moved to `left: 0`, which lost the old 6px offset between them: the icon's visible centre is 7.5 art px into its 16px PNG, so it sat right of the 3px bar. The icon can't move left (the scroll area clips it), so the bar moved right to art columns 6-8 instead. Needed correction: the earlier change dropped an offset whose reason was only recorded in a comment it also rewrote.
+
+### 2026-12-13: Notes panel header and foot polish
+
+Owner asked for the Raw / Preview switch to match the ⋯ button's height and stop shifting as the bold label moves, and for the notes foot to put the count on the left and a small emote icon button on the right. Raw / Preview are 2rem tall; each label lays out a hidden bold copy in the same grid cell (`BoldSized`) so each button keeps its bold width. The text emote picker uses `icon-small`. Not checked in a browser screenshot (dev server not running).
+Follow-up: the owner moved Raw / Preview (back to the normal button height) and the emote button into a controls row under the title (`.notes-tools`: switch left, emote right), and the character count into the text box's lower-right corner, hidden in preview. A first scripted CSS edit replaced an empty string and blew up inventory.css; restored from git and redone with asserted replacements.
+Second follow-up: the open notes tab's number was invisible because it was a bare text node under the selected tab's cyan ::before (the z-index lift only reaches child elements); it is now a span in the card's dark ink. Raw / Preview are 1.5rem, matching the small emote button.

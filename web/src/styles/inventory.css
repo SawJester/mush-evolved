@@ -341,6 +341,10 @@
   height: 2.0625rem;
   padding-inline: 0.25rem;
 }
+/* The open tab is the title bar's light cyan, so its number takes the card's dark ink (cut-card.css's --text). */
+.notes-tab[aria-selected="true"] {
+  color: #171b5c;
+}
 .notes-tab .emote {
   height: 1.125rem;
   max-width: 100%;
@@ -360,8 +364,35 @@
   min-height: 0;
   padding: var(--space-2);
 }
-.notes-title-row > .notes-mode {
+/* The note's controls, under the title: Raw / Preview on the left, the emote picker on the right. */
+.notes-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-2);
+}
+.notes-tools > .notes-mode {
   flex: none;
+}
+/* As tall as the small (24px) emote button beside it. */
+.notes-mode > button {
+  height: 1.5rem;
+}
+.notes-tools > .emote-trigger {
+  padding: 0;
+}
+/* Each label also lays out a hidden bold copy in the same cell, so a button is its bold width either way and the
+   switch doesn't shift when the bold moves (BoldSized). */
+.bold-sized {
+  display: inline-grid;
+}
+.bold-sized > * {
+  grid-area: 1 / 1;
+}
+.bold-sized > [aria-hidden] {
+  font-weight: bold;
+  visibility: hidden;
 }
 .notes-title {
   flex: 1;
@@ -408,32 +439,37 @@ button.notes-title-button {
   --btn-right: url("../../../Mush/www/img/design/butrightover.png");
   font-weight: bold;
 }
-.notes-text,
+.notes-field,
 .notes-preview {
   flex: 1 1 0;
   min-height: 0;
   box-sizing: border-box;
   width: 100%;
 }
+/* The text box with its character count in the lower-right corner, over the box's bottom padding (kept clear for
+   it) so it never covers the last line. */
+.notes-field {
+  position: relative;
+  display: flex;
+}
 .notes-text {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-bottom: 1.5rem;
   resize: none;
   font: inherit;
+}
+.notes-count {
+  position: absolute;
+  right: calc(var(--space-2) + 1px);
+  bottom: calc(var(--space-1) + 1px);
+  font-size: 0.6875rem;
+  pointer-events: none;
 }
 .notes-preview {
   overflow-y: auto;
   overflow-wrap: anywhere;
-}
-/* Under the text: the emote picker that types into it on the left, the character count on the right. */
-.notes-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.notes-count {
-  flex: 1;
-  margin: 0;
-  text-align: right;
 }
 
 @media (max-width: 1023px) {

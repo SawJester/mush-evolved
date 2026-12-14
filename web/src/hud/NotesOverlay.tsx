@@ -3,10 +3,11 @@
 // Up to 16 numbered tabs of free text, styled as the iTrackie's tabs and card. The card's header is the iTrackie's
 // title row: the tab's title (pressed, it becomes a text box: Enter or leaving it saves, Escape cancels; blank goes back
 // to "Note 3"), the Raw / Preview switch, and a ⋯ menu with Change tab icon and Delete (asking first unless the tab is
-// empty). Pressing the open tab again also picks its icon, an emote shown on the tab in place of its number. The
+// empty). Under it, the note's controls: Raw / Preview, and the emote picker that types emotes into the text. Pressing
+// the open tab again also picks its icon, an emote shown on the tab in place of its number. The
 // preview is chat's markdown, its checkboxes clickable. Saved by the store (notes.ts) a second after typing stops, and
-// on switching tabs, closing or hiding the page. Readable and editable while dead. Under the text: the emote picker
-// that types emotes into it, and the character count. Closes on the button, Escape, or a press elsewhere in the room
+// on switching tabs, closing or hiding the page. Readable and editable while dead. The character count
+// sits in the text box's lower-right corner (not in preview). Closes on the button, Escape, or a press elsewhere in the room
 // view; GameView owns whether it is open (useRoomFocus).
 
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -154,7 +155,8 @@ export function NotesOverlay({
                         if (i === tab && performance.now() - iconPickerClosedAt.current > REOPEN_AFTER_MS) openIconPicker();
                       }}
                     >
-                      {url ? <img className="emote" src={url} alt="" draggable={false} /> : i + 1}
+                      {/* An element either way: the selected tab's cyan (a ::before) covers bare text. */}
+                      {url ? <img className="emote" src={url} alt="" draggable={false} /> : <span>{i + 1}</span>}
                     </Tabs.Tab>
                   );
                 })}
@@ -179,14 +181,6 @@ export function NotesOverlay({
               <div className="itrackie-head">
                 <div className="itrackie-title-row notes-title-row">
                   <NoteTitle key={tab} name={name} saved={notes[tab]?.title} disabled={!loaded} onRename={(next) => store.setTitle(tab, next)} />
-                  <div className="button-strip notes-mode" role="group" aria-label={t("notes.mode")}>
-                    <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
-                      {t("notes.raw")}
-                    </button>
-                    <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
-                      {t("notes.preview")}
-                    </button>
-                  </div>
                   <Menu.Root
                     onOpenChangeComplete={(isOpen) => {
                       if (isOpen || !iconAfterMenu.current) return;
@@ -217,29 +211,41 @@ export function NotesOverlay({
                     </Menu.Portal>
                   </Menu.Root>
                 </div>
+                {/* The note's controls: Raw / Preview on the left, the emote picker that types into the text on the right. */}
+                <div className="notes-tools">
+                  <div className="button-strip notes-mode" role="group" aria-label={t("notes.mode")}>
+                    <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
+                      <BoldSized text={t("notes.raw")} />
+                    </button>
+                    <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
+                      <BoldSized text={t("notes.preview")} />
+                    </button>
+                  </div>
+                  <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} returnFocus={textareaRef} triggerClassName="icon-small" />
+                </div>
               </div>
               <div className="notes-body">
                 {preview ? (
                   <div className="notes-preview">{text.trim() ? <Markdown text={text} onToggle={(line) => edit(toggleNoteTask(text, line))} /> : <p className="sub">{t("notes.empty")}</p>}</div>
                 ) : (
-                  <textarea
-                    ref={textareaRef}
-                    className="notes-text"
-                    value={text}
-                    maxLength={MAX_NOTE_LENGTH}
-                    disabled={!loaded}
-                    placeholder={loaded ? t("notes.placeholder") : t("common.connecting")}
-                    aria-label={name}
-                    onChange={(e) => edit(e.target.value)}
-                    onBlur={() => store.flush()}
-                  />
+                  // The count sits in the box's lower-right corner, over the end of its padding.
+                  <div className="notes-field">
+                    <textarea
+                      ref={textareaRef}
+                      className="notes-text"
+                      value={text}
+                      maxLength={MAX_NOTE_LENGTH}
+                      disabled={!loaded}
+                      placeholder={loaded ? t("notes.placeholder") : t("common.connecting")}
+                      aria-label={name}
+                      onChange={(e) => edit(e.target.value)}
+                      onBlur={() => store.flush()}
+                    />
+                    <span className="sub notes-count">
+                      {t("notes.count", { length: text.length, max: MAX_NOTE_LENGTH })}
+                    </span>
+                  </div>
                 )}
-                <div className="notes-foot">
-                  <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} returnFocus={textareaRef} />
-                  <p className="sub notes-count" aria-live="off">
-                    {t("notes.count", { length: text.length, max: MAX_NOTE_LENGTH })}
-                  </p>
-                </div>
               </div>
               {/* The tab's icon: opened by pressing the open tab, or from the ⋯ menu; it sits under the tab. */}
               <EmotePicker
@@ -273,6 +279,16 @@ export function NotesOverlay({
         </Hint>
       )}
     />
+  );
+}
+
+/** A label that keeps its bold width when not bold, so the Raw / Preview switch doesn't shift as the bold moves. */
+function BoldSized({ text }: { text: string }) {
+  return (
+    <span className="bold-sized">
+      <span>{text}</span>
+      <span aria-hidden="true">{text}</span>
+    </span>
   );
 }
 
