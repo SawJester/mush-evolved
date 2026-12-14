@@ -122,7 +122,7 @@ describe("the unread bar", () => {
     act(() => store.markAll({ global: 60 }));
     renderThread(sampleView(sayMany(sampleState(), 101)));
     expect(bar()?.textContent).toContain("41 new messages");
-    fireEvent.click(screen.getByRole("button", { name: "Jump to the first new message" }));
+    fireEvent.click(screen.getByRole("button", { name: /Jump to the first new message/ }));
     expect(rows().some((r) => r.dataset.seq === "60")).toBe(true);
     expect(bar()).toBeNull();
   });

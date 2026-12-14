@@ -630,11 +630,10 @@
   margin: 0 0 var(--space-2);
   font-size: 0.8rem;
 }
-/* « ‹ › » and the unread bar's Jump: bold text links in the accent, like the page numbers but easier to aim at. The
+/* « ‹ › »: bold text links in the accent, like the page numbers but easier to aim at. The
    ::before widens the tap target past the text without making the bar taller. The arrows are larger so the thin
    glyphs read. */
-.chat-pages button.chat-page-step,
-.unread-bar button.unread-bar-jump {
+.chat-pages button.chat-page-step {
   position: relative;
   flex: none;
   height: auto;
@@ -651,8 +650,7 @@
   min-width: 24px;
   font-size: 1.2rem;
 }
-.chat-pages button.chat-page-step::before,
-.unread-bar button.unread-bar-jump::before {
+.chat-pages button.chat-page-step::before {
   content: "";
   position: absolute;
   inset: -4px 0;
@@ -663,12 +661,11 @@
 }
 @media (hover: hover) {
   .chat-pages button.chat-page-step:hover:not(:disabled),
-  .unread-bar button.unread-bar-jump:hover {
+  button.unread-bar:hover .unread-bar-jump {
     text-decoration: underline;
   }
 }
-.chat-pages button.chat-page-step:focus-visible,
-.unread-bar button.unread-bar-jump:focus-visible {
+.chat-pages button.chat-page-step:focus-visible {
   text-decoration: underline;
   outline: 1px solid var(--accent);
   outline-offset: 0;
@@ -731,11 +728,7 @@
   .chat-pages button.chat-page-step {
     min-width: 36px;
   }
-  .unread-bar button.unread-bar-jump {
-    padding: 0 var(--space-2);
-  }
-  .chat-pages button.chat-page-step::before,
-  .unread-bar button.unread-bar-jump::before {
+  .chat-pages button.chat-page-step::before {
     inset: -6px 0;
   }
 }
@@ -765,31 +758,28 @@
   border-bottom: 0;
 }
 
-/* "12 new messages · Jump", between the page bar and the feed while the oldest unread message is out of sight. At
-   360px the text may wrap; Jump never shrinks. At its left, the unread message marker (an amber bar under the recent
-   icon, as on the rows below), so it reads as being about them. */
-.unread-bar {
-  position: relative;
-  isolation: isolate;
+/* "12 new messages · Jump", between the page bar and the feed while the oldest unread message is out of sight. The
+   whole bar is one button (owner, 2026-12-13), in the unread marker's amber inside its 1px #ac3f22 border: a left-to-right row of
+   the recent icon, the count right after it, and Jump pushed to the right end. At 360px the text may wrap; Jump never
+   shrinks. */
+button.unread-bar {
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: 0;
-  font-size: 0.8rem;
-}
-.unread-bar::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(6px * var(--ui-art-1-up)); /* centred under the icon's art (see .entry-unread below) */
-  width: calc(3px * var(--ui-art-1-up));
   box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
   border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
-  background: var(--gold-mid);
-  z-index: -1;
-  pointer-events: none;
+  background: var(--gold-mid); /* the unread marker's amber, as on the rows below */
+  color: #171b5c; /* dark text: white or the accent blue don't read on the amber */
+  text-align: left;
+  text-shadow: none;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.2;
 }
 .unread-bar-icon {
   flex: none;
@@ -797,9 +787,26 @@
   image-rendering: pixelated;
 }
 .unread-bar-text {
-  flex: 1;
   min-width: 0;
   font-weight: bold;
+}
+.unread-bar-jump {
+  flex: none;
+  margin-left: auto;
+  font-weight: bold;
+}
+button.unread-bar:focus-visible {
+  outline: 1px solid var(--highlight);
+  outline-offset: 1px;
+}
+button.unread-bar:focus-visible .unread-bar-jump {
+  text-decoration: underline;
+}
+/* A thumb-sized target on touch screens. */
+@media (pointer: coarse) {
+  button.unread-bar {
+    min-height: 36px;
+  }
 }
 /* A message focused from the keyboard (#400: focusing marks it read). A click focuses it too, without the ring. */
 .feed > li[data-seq]:focus,

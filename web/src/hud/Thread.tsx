@@ -430,17 +430,21 @@ function reveal(row: HTMLElement, focus: boolean) {
   if (focus) row.focus({ preventScroll: true });
 }
 
-/** "12 new messages · Jump", above the feed while the oldest unread message is out of sight. Jump only (owner, 2026-11-09). */
+/**
+ * "12 new messages · Jump", above the feed while the oldest unread message is out of sight. Jump only (owner,
+ * 2026-11-09). The whole bar is the button (owner, 2026-12-13); its name reads the count, then the jump label.
+ */
 function UnreadBar({ count, onJump }: { count: number; onJump: (focus: boolean) => void }) {
   const { t } = useTranslation();
   return (
-    <div className="unread-bar">
+    <button type="button" className="unread-bar" onClick={(e) => onJump(e.currentTarget.matches(":focus-visible"))}>
       <img className="unread-bar-icon" src={RECENT_ICON} width={16} height={16} alt="" aria-hidden="true" />
-      <span className="unread-bar-text">{t("itrackie.unread.bar", { count })}</span>
-      <button type="button" className="unread-bar-jump" aria-label={t("itrackie.unread.jumpLabel")} onClick={(e) => onJump(e.currentTarget.matches(":focus-visible"))}>
+      <span className="unread-bar-text">{t("itrackie.unread.bar", { count })}</span>{" "}
+      <span className="unread-bar-jump" aria-hidden="true">
         {t("itrackie.unread.jump")}
-      </button>
-    </div>
+      </span>
+      <span className="sr-only">{t("itrackie.unread.jumpLabel")}</span>
+    </button>
   );
 }
 
