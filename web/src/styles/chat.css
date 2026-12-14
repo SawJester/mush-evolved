@@ -8,6 +8,10 @@
 .scroll-viewport {
   height: 100%;
   overscroll-behavior: contain;
+  /* Reaches 6 art pixels left into the panel's padding, padded back by as much, so the content stays put but the unread
+     icon (.entry-unread), which hangs that far left of its row, isn't clipped by the scroll edge. */
+  margin-left: calc(-6px * var(--ui-art-1-up));
+  padding-left: calc(6px * var(--ui-art-1-up));
 }
 /* Clips the thumb: when the viewport shrinks (the new-thread form opening above the list), Base UI resizes the thumb a
    frame later, and the stale, taller thumb would poke out of the bar for that frame and give the page a scroll bar. */
@@ -827,8 +831,8 @@ button.unread-bar:focus-visible .unread-bar-jump {
 /* An unread message (#513): an amber bar and icon absolutely positioned at the left edge of the row, over its marker
    column, so they take no room and the row looks the same read or unread (owner, 2026-12-13). The bar is 3 art pixels
    wide (1 amber inside a 1px #ac3f22 border). The icon's art is an 11x11 box at (2, 3) in a 16x16 PNG, so its visible
-   centre is (7.5, 8.5) art pixels; the icon can't move left of the row (the scroll area would clip it), so the bar
-   moves right instead, to art columns 6-8, centred under it. Everything follows the UI scale; sized with width/height, not zoom, so
+   centre is (7.5, 8.5) art pixels, so the icon sits 6 art pixels left of the row to centre it over the bar (owner,
+   2026-12-14). Everything follows the UI scale; sized with width/height, not zoom, so
    the offsets are plain CSS pixels. A mouse over the row reads it at once (useFeedReading.ts). */
 .feed > li.entry.unread {
   position: relative;
@@ -839,7 +843,7 @@ button.unread-bar:focus-visible .unread-bar-jump {
   position: absolute;
   top: var(--space-1);
   bottom: var(--space-1);
-  left: calc(6px * var(--ui-art-1-up));
+  left: 0;
   width: calc(3px * var(--ui-art-1-up));
   box-sizing: border-box;
   border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
@@ -850,7 +854,7 @@ button.unread-bar:focus-visible .unread-bar-jump {
 .feed > li.entry > .entry-unread {
   position: absolute;
   top: calc(50% - 8.5px * var(--ui-art-1-up));
-  left: 0; /* not further left: the scroll area would clip it */
+  left: calc(-6px * var(--ui-art-1-up));
   z-index: 1;
   width: calc(16px * var(--ui-art-1-up));
   height: calc(16px * var(--ui-art-1-up));
