@@ -75,8 +75,8 @@ export function TrackersOverlay({
       )}
       controls={(panelId) => (
         <Hint label={label}>
-          <button type="button" className="inventory-toggle" aria-label={label} aria-expanded={open} aria-controls={panelId} onClick={() => onOpenChange(!open)}>
-            <img src={TAB_ICONS.features} alt="" />
+          <button type="button" className="inventory-toggle icon-regular" aria-label={label} aria-expanded={open} aria-controls={panelId} onClick={() => onOpenChange(!open)}>
+            <img src={TAB_ICONS.trackers} alt="" />
           </button>
         </Hint>
       )}

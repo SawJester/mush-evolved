@@ -8,6 +8,10 @@
 .scroll-viewport {
   height: 100%;
   overscroll-behavior: contain;
+  /* Reaches 6 art pixels left into the panel's padding, padded back by as much, so the content stays put but the unread
+     icon (.entry-unread), which hangs that far left of its row, isn't clipped by the scroll edge. */
+  margin-left: calc(-6px * var(--ui-art-1-up));
+  padding-left: calc(6px * var(--ui-art-1-up));
 }
 /* Clips the thumb: when the viewport shrinks (the new-thread form opening above the list), Base UI resizes the thumb a
    frame later, and the stale, taller thumb would poke out of the bar for that frame and give the page a scroll bar. */
@@ -71,29 +75,44 @@
   background: url("../../../Mush/www/img/design/chatbox.png") 0 0 / 100% 100% no-repeat;
   color: var(--ink);
 }
-.chat-input input:disabled,
-.chat-input textarea:disabled {
+.chat-input input:disabled {
   opacity: 0.6;
 }
-/* The original send button: an enter-key icon, 29x24. */
-.chat-input .chat-send {
-  flex: none;
-  margin: 0;
-  width: 29px;
-  height: 24px;
-  padding: 0;
-  background: url("../../../Mush/www/img/design/buttonchat.png") 0 0 / 100% 100% no-repeat;
-}
-.chat-input .chat-send:hover:not(:disabled) {
-  background-image: url("../../../Mush/www/img/design/buttonchatover.png");
-}
 
-/* The message box: the preview toggle on top, then a textarea (three lines by default; a grip above drags it taller) with send beside it at the bottom, as in the one-line input. */
+/* The message box: the preview toggle on top, then the field (three lines by default; a grip above drags it taller)
+   with the emote and send buttons inside its frame at the top right so the emote picker always opens above the box. */
 .chat-compose {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: end;
+}
+/* The field's frame (its surface's --field-* tokens, as base.css gives a bare textarea); the textarea inside draws none. */
+.chat-box {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  background: var(--field-bg);
+  border: 1px solid var(--field-edge);
+  border-radius: var(--field-radius);
+  box-shadow: var(--field-shadow);
+}
+.chat-box:has(textarea:focus) {
+  outline: auto;
+}
+.chat-box:has(textarea:disabled) {
+  opacity: 0.6;
+}
+/* Emote and send: small icon buttons (styles/buttons.css), side by side at the top right. */
+.chat-box .chat-side {
+  flex-direction: row;
+  align-items: center;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+}
+.chat-box .emote-trigger {
+  padding: 0;
 }
 .chat-compose .chat-tools,
 .chat-compose .chat-preview {
@@ -101,17 +120,25 @@
 }
 /* The light card's field look (cut-card.css's --field-* tokens, via base.css): a sharp, bevelled edge like chatbox.png's. */
 .chat-compose textarea {
+  flex: 1;
   min-width: 0;
   box-sizing: border-box;
   resize: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
   padding: 3px 6px;
   font: inherit;
   font-size: 0.85rem;
-  line-height: 18px;
+  /* In rem, with the minimum of three lines, so the box follows the UI scale (uiScale.ts); 18px and 66px at 100%. A
+     dragged height (ComposerGrip) is inline, in px. */
+  line-height: 1.125rem;
+  min-height: calc(3 * 1.125rem + 12px);
   color: var(--ink);
 }
 /* Radio Piracy: posting as someone else (ChatInput.tsx). Outline in the Mush ID-card colour, kept on focus too. */
-.chat-compose.posting-as textarea {
+.chat-compose.posting-as .chat-box {
   border-color: var(--mush);
   outline: 2px solid var(--mush);
   outline-offset: -1px;
@@ -162,6 +189,9 @@
   padding: var(--space-1) var(--space-2);
   font-size: 0.85rem;
   border-bottom: 1px solid rgb(255 255 255 / 0.15);
+}
+.chat-previewing .chat-box {
+  align-items: stretch;
 }
 .chat-previewing textarea {
   align-self: stretch;
@@ -352,7 +382,7 @@
 /* An entry: marker (info icon, NERON eye, or crew sprite) on the left; name and recency on top, body below. */
 .feed > li.entry {
   display: grid;
-  grid-template-columns: calc(38px * var(--ui-zoom)) minmax(0, 1fr);
+  grid-template-columns: calc(38px * var(--ui-art-1-up)) minmax(0, 1fr);
   grid-template-areas:
     "marker head"
     "marker body";
@@ -362,11 +392,16 @@
 /* Ship and room log messages: marker (info icon or visibility badge) with the recency stamp under it on the left, body
    on the right. The column matches chat entries' 38px so every body starts at the same edge. */
 .feed > li.entry-inline {
-  grid-template-columns: calc(38px * var(--ui-zoom)) minmax(0, 1fr);
+  grid-template-columns: calc(38px * var(--ui-art-1-up)) minmax(0, 1fr);
   grid-template-areas: "marker body";
   column-gap: var(--space-2);
   /* The body centres on the icon-and-stamp stack (and the stack on a body that wraps past it). */
   align-items: center;
+}
+/* A report shared into chat (chatShares.tsx): no marker column; one card the row's full width (.entry-wide-card below). */
+.feed > li.entry-wide {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "card";
 }
 .entry-inline > .entry-marker {
   grid-area: marker;
@@ -383,7 +418,7 @@
 }
 .entry-inline .visibility-badge {
   display: inline-flex;
-  min-width: 22px;
+  min-width: calc(22px * var(--ui-art-1));
   justify-content: center;
 }
 .entry-inline .entry-info:not(.info) {
@@ -402,8 +437,10 @@
   background: none;
   cursor: help;
 }
+/* The art's own size times the UI scale (base.css), snapped to device pixels. */
 .visibility-badge img {
   display: block;
+  zoom: var(--ui-art-1);
   /* image-rendering: pixelated; */
 }
 /* Compact inline tag on a log line swallowed by Defacer, shown only in all-seeing replays (#486). */
@@ -442,14 +479,16 @@
   width: 22px;
   height: 20px;
 }
-/* The first frame of the walk strip, unscaled like the iso view. */
+/* The first frame of the walk strip, times the UI scale rounded up to whole device pixels (--ui-art-1-up), so it
+   never shrinks below the text at a fractional DPR. */
 .entry-avatar {
+  --art-1: 1; /* standingSprite uses --art-1; zoom below handles the snapped UI scale */
   width: 32px;
   height: 48px;
   background-size: 192px 48px;
   background-repeat: no-repeat;
   image-rendering: pixelated;
-  zoom: var(--ui-zoom);
+  zoom: var(--ui-art-1-up);
 }
 /* Full-size NERON chat icon (38x38), times the UI scale. */
 .entry-neron {
@@ -457,19 +496,85 @@
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  zoom: var(--ui-zoom);
+  zoom: var(--ui-art-1-up);
 }
 .entry-head {
   grid-area: head;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  /* The "⋯" menu button is taller than the text, so the row centres on it. */
+  align-items: center;
   gap: var(--space-2);
   min-height: 1rem;
 }
 .entry-body {
   grid-area: body;
   min-width: 0;
+}
+/* A line a character spoke (FeedEntry's `speech` layout: Thread.tsx, OutboxRows.tsx, SignalConversation.tsx): the
+   speaker's sprite at the top right of the left column, then a white speech bubble holding the name row and the body,
+   its tail pointing left at the sprite. Announcements (a general one, or NERON's beside his eye) are bubbles too, in
+   their own colours (itrackie.css); other system lines have none. A report shared into chat (chatShares.tsx) gets the
+   same white card round its title and body, without the tail. */
+.feed > li.entry.entry-speech {
+  grid-template-areas: "marker bubble";
+}
+.entry-speech > .entry-marker {
+  justify-content: flex-end;
+}
+.entry-bubble,
+.entry-wide-card {
+  --bubble-edge: rgb(23 27 92 / 0.45);
+  --bubble-bg: #fff;
+  position: relative;
+  padding: var(--space-1) var(--space-2);
+  background: var(--bubble-bg);
+  color: #171b5c;
+  border: 1px solid var(--bubble-edge);
+  border-radius: 8px;
+}
+.entry-bubble,
+.entry-wide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.entry-bubble {
+  grid-area: bubble;
+}
+.entry-wide-card {
+  grid-area: card;
+}
+/* A shared report's title and stamp centre in the card, like the report under them. The two outer columns are equal,
+   so the "⋯" menu at the right doesn't push the title off centre. */
+.entry-wide-card > .entry-head {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+}
+.entry-wide-card .entry-name {
+  grid-column: 2;
+  justify-content: center;
+  text-align: center;
+}
+.entry-wide-card .entry-head > :not(.entry-name) {
+  grid-column: 3;
+  justify-self: end;
+}
+/* The tail: a square in the bubble's colour turned 45° with the edge on its two outer sides, centred on the bubble's left border so
+   its inner half covers that border (no line between tail and bubble). */
+.entry-bubble::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: -6px;
+  width: 9px;
+  height: 9px;
+  background: var(--bubble-bg);
+  border-bottom: 1px solid var(--bubble-edge);
+  border-left: 1px solid var(--bubble-edge);
+  transform: rotate(45deg);
+  pointer-events: none;
 }
 /* The sender's name, then the recency caption; any small buttons (the message menu) sit at the right. */
 .entry-name {
@@ -485,11 +590,6 @@
 }
 /* The message's "⋯" menu button. With a mouse it shows only while the message is hovered or focused, or its menu is
    open; touch screens can't hover, so there it always shows. */
-.message-menu-button {
-  margin: 0;
-  padding: 0 var(--space-2);
-  line-height: 21px;
-}
 @media (hover: hover) {
   .entry .message-menu-button:not([data-popup-open]) {
     opacity: 0;
@@ -534,11 +634,10 @@
   margin: 0 0 var(--space-2);
   font-size: 0.8rem;
 }
-/* « ‹ › » and the unread bar's Jump: bold text links in the accent, like the page numbers but easier to aim at. The
+/* « ‹ › »: bold text links in the accent, like the page numbers but easier to aim at. The
    ::before widens the tap target past the text without making the bar taller. The arrows are larger so the thin
    glyphs read. */
-.chat-pages button.chat-page-step,
-.unread-bar button.unread-bar-jump {
+.chat-pages button.chat-page-step {
   position: relative;
   flex: none;
   height: auto;
@@ -555,8 +654,7 @@
   min-width: 24px;
   font-size: 1.2rem;
 }
-.chat-pages button.chat-page-step::before,
-.unread-bar button.unread-bar-jump::before {
+.chat-pages button.chat-page-step::before {
   content: "";
   position: absolute;
   inset: -4px 0;
@@ -567,12 +665,11 @@
 }
 @media (hover: hover) {
   .chat-pages button.chat-page-step:hover:not(:disabled),
-  .unread-bar button.unread-bar-jump:hover {
+  button.unread-bar:hover .unread-bar-jump {
     text-decoration: underline;
   }
 }
-.chat-pages button.chat-page-step:focus-visible,
-.unread-bar button.unread-bar-jump:focus-visible {
+.chat-pages button.chat-page-step:focus-visible {
   text-decoration: underline;
   outline: 1px solid var(--accent);
   outline-offset: 0;
@@ -635,11 +732,7 @@
   .chat-pages button.chat-page-step {
     min-width: 36px;
   }
-  .unread-bar button.unread-bar-jump {
-    padding: 0 var(--space-2);
-  }
-  .chat-pages button.chat-page-step::before,
-  .unread-bar button.unread-bar-jump::before {
+  .chat-pages button.chat-page-step::before {
     inset: -6px 0;
   }
 }
@@ -653,49 +746,75 @@
   color: var(--muted);
 }
 
-/* What sits above the feed (the page bar, the unread bar), ruled off from it so the scrolling area's top edge is
-   plain. Empty, as on a one-page channel with nothing unread, it takes no room. */
-.thread-head {
+/* A feed's controls (the Room chips, the page bar) above it when it isn't in an iTrackie, whose header holds them
+   (itrackieHead.tsx). */
+.feed-tools {
   flex: none;
-  margin: 0 0 var(--space-1);
-  border-bottom: 1px solid rgb(255 255 255 / 0.2);
 }
-.thread-head:empty {
-  display: none;
+/* The feed and the unread bar floating over its top. */
+.thread-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
-/* "12 new messages · Jump", between the page bar and the feed while the oldest unread message is out of sight. At
-   360px the text may wrap; Jump never shrinks. At its left, the unread message marker (an amber bar under the recent
-   icon, as on the rows below), so it reads as being about them. */
-.unread-bar {
-  position: relative;
-  isolation: isolate;
-  flex: none;
+/* "12 new messages · Jump", over the top of the feed while the oldest unread message is out of sight. It overlays the
+   feed rather than taking room above it, and its amber is see-through, so messages stay visible as they scroll under it
+   (owner, 2026-12-13). The whole bar is one button, in the unread marker's amber inside its 1px #ac3f22 border: a
+   left-to-right row of the recent icon, the count right after it, and Jump pushed to the right end. At 360px the text
+   may wrap; Jump never shrinks. Its right edge stops short of the scroll bar. */
+button.unread-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: var(--space-2);
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: 0 0 var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
+  /* The unread marker's amber tint (tokens.css), partly see-through. */
+  background: color-mix(in srgb, var(--tint-warning) 80%, transparent);
+  color: #171b5c; /* dark text: white or the accent blue don't read on the amber */
+  text-align: left;
+  text-shadow: none;
+  font: inherit;
   font-size: 0.8rem;
-}
-.unread-bar::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 6.5px;
-  width: 3px;
-  background: var(--gold-mid);
-  z-index: -1;
-  pointer-events: none;
+  line-height: 1.2;
 }
 .unread-bar-icon {
   flex: none;
+  zoom: var(--ui-art-1-up);
   image-rendering: pixelated;
 }
 .unread-bar-text {
-  flex: 1;
   min-width: 0;
   font-weight: bold;
+}
+.unread-bar-jump {
+  flex: none;
+  margin-left: auto;
+  font-weight: bold;
+}
+button.unread-bar:focus-visible {
+  outline: 1px solid var(--highlight);
+  outline-offset: 1px;
+}
+button.unread-bar:focus-visible .unread-bar-jump {
+  text-decoration: underline;
+}
+/* A thumb-sized target on touch screens. */
+@media (pointer: coarse) {
+  button.unread-bar {
+    min-height: 36px;
+  }
 }
 /* A message focused from the keyboard (#400: focusing marks it read). A click focuses it too, without the ring. */
 .feed > li[data-seq]:focus,
@@ -709,9 +828,12 @@
   outline-offset: -2px;
 }
 
-/* An unread message (#513): a 3px amber bar and icon absolutely positioned at the far right of the feed (into
-   .feed's right padding), so it doesn't reserve a gutter or squish text. A mouse over the row reads it at once
-   (useFeedReading.ts). */
+/* An unread message (#513): an amber bar and icon absolutely positioned at the left edge of the row, over its marker
+   column, so they take no room and the row looks the same read or unread (owner, 2026-12-13). The bar is 3 art pixels
+   wide (1 amber inside a 1px #ac3f22 border). The icon's art is an 11x11 box at (2, 3) in a 16x16 PNG, so its visible
+   centre is (7.5, 8.5) art pixels, so the icon sits 6 art pixels left of the row to centre it over the bar (owner,
+   2026-12-14). Everything follows the UI scale; sized with width/height, not zoom, so
+   the offsets are plain CSS pixels. A mouse over the row reads it at once (useFeedReading.ts). */
 .feed > li.entry.unread {
   position: relative;
   isolation: isolate;
@@ -721,17 +843,21 @@
   position: absolute;
   top: var(--space-1);
   bottom: var(--space-1);
-  right: calc(-1 * var(--space-2) + 6.5px);
-  width: 3px;
+  left: 0;
+  width: calc(3px * var(--ui-art-1-up));
+  box-sizing: border-box;
+  border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
   background: var(--gold-mid);
   z-index: -1;
   pointer-events: none;
 }
 .feed > li.entry > .entry-unread {
   position: absolute;
-  top: 50%;
-  right: calc(-1 * var(--space-2));
-  transform: translateY(-50%);
+  top: calc(50% - 8.5px * var(--ui-art-1-up));
+  left: calc(-6px * var(--ui-art-1-up));
+  z-index: 1;
+  width: calc(16px * var(--ui-art-1-up));
+  height: calc(16px * var(--ui-art-1-up));
   image-rendering: pixelated;
   pointer-events: none;
 }
@@ -742,12 +868,11 @@
   padding: 0 var(--space-3);
 }
 
-/* The Room log's Room and Mine chips (#578): Base UI Toggles drawn as plain Mush buttons, a checkbox icon at the left
-   showing whether each is on. */
+/* The Room log's Room and Mine chips (#578): Base UI Toggles drawn as the design kit's small button strip
+   (designKit/mush2Kit.css, option 2): the standard 21px Mush button, joined, with end caps only on the outer edges and a
+   1px dark line between neighbours. A checkbox icon at the left of each shows whether it is on. */
 .log-chips {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
   padding: 0 0 var(--space-1);
 }
 .log-chips .log-chip {
@@ -755,12 +880,29 @@
   align-items: center;
   gap: var(--space-1);
   margin: 0;
-  min-height: 1.75rem;
+  height: 1.3125rem;
+}
+.log-chips .log-chip:first-child {
+  background:
+    var(--btn-left) left / 5px 100% no-repeat,
+    var(--btn-mid) right / calc(100% - 5px) 100% no-repeat;
+}
+.log-chips .log-chip:last-child {
+  background:
+    var(--btn-right) right / 5px 100% no-repeat,
+    var(--btn-mid) left / calc(100% - 5px) 100% no-repeat;
+}
+.log-chips .log-chip:not(:first-child, :last-child) {
+  background: var(--btn-mid) center / 100% 100% no-repeat;
+}
+.log-chips .log-chip + .log-chip {
+  box-shadow: inset 1px 0 rgb(0 0 30 / 0.55);
 }
 .log-chip-box {
-  width: 16px;
-  height: 16px;
-  zoom: var(--ui-zoom);
+  width: auto;
+  height: auto;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
 }
 .log-chip-count {
   font-weight: bold;
@@ -816,11 +958,20 @@
 .chat-search-status {
   margin: 0 0 var(--space-1);
 }
+/* Chat history that can't come (a replay's chat file missing or not loaded, #606): in the danger colour. */
+.sub.chat-pages-error {
+  color: var(--danger);
+}
 /* Each hit is a .list-row naming where and when, over the message as chat draws it. */
 .feed > li.chat-search-hit {
   display: block;
   padding: var(--space-1) 0;
   cursor: pointer;
+}
+/* A hit whose channel this view can't open (all-seeing: another room's chat, a deleted private channel; #606): the
+   same row, as plain text. */
+.feed > li.chat-search-hit[data-static] {
+  cursor: default;
 }
 .chat-search-place {
   justify-content: space-between;
@@ -921,8 +1072,8 @@
 /* 16px pixel bust drawn at 2x (whole multiple, crisp pixels). */
 .mention-option-bust {
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: calc(16px * var(--art-2));
+  height: calc(16px * var(--art-2));
   object-fit: contain;
   image-rendering: pixelated;
 }
@@ -952,7 +1103,7 @@
   font-size: 0.72rem;
 }
 .mention-option-dead-icon {
-  width: 16px;
-  height: 16px;
+  width: calc(16px * var(--art-1));
+  height: calc(16px * var(--art-1));
   image-rendering: pixelated;
 }

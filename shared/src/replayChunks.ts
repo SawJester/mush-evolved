@@ -202,6 +202,7 @@ export function replayIndex(
 export const replayKeys = {
   prefix: (roomId: string) => `replays/${roomId}/`,
   chunk: (roomId: string, n: number) => `${replayKeys.prefix(roomId)}chunk-${String(n).padStart(6, "0")}.json.gz`,
+  chat: (roomId: string) => `${replayKeys.prefix(roomId)}chat.json.gz`,
   moderation: (roomId: string) => `${replayKeys.prefix(roomId)}moderation.json`,
   index: (roomId: string) => `${replayKeys.prefix(roomId)}index.json`,
 };

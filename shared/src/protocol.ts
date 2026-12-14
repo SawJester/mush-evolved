@@ -10,7 +10,7 @@ import { chatSearchFilter, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_
 import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
-import { isNoteIcon, MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
+import { isNoteIcon, isNoteTitle, MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
 import { MAX_POST_GAME_COMMENTARY_LENGTH, MAX_POST_GAME_UPVOTES, type PostGameEntry, type PostGameSubmissionView } from "./postGame.ts";
 import { isRecord } from "./helpers.ts";
 import { parsePlanDraft } from "./plans.ts";
@@ -125,6 +125,9 @@ export type GameClientMessage =
   // `chatSearch`. `query` is 2 to 100 characters, or empty with an `author`: the body that posted (#619,
   // `chatSearchFilter`). Read-only: not an input, never recorded.
   | { type: "chatSearch"; query: string; author?: PlayerId }
+  // Every message of one channel the seat can read now, oldest first (#701, chatExport.ts), answered with
+  // `chatExport`. Read-only: not an input, never recorded.
+  | { type: "chatExport"; channel: ChannelId }
   // How far the seat has read each channel (#400, chatRead.ts). Never answered: a refusal, a rate limit and a count
   // that is no news all look the same. Not an input, never recorded.
   | { type: "chatRead"; read: ChatRead }
@@ -133,7 +136,7 @@ export type GameClientMessage =
   | { type: "logRead"; read: LogReadMap }
   // Sets one tab of the seat's private notes (#503, notes.ts), its text and icon (an emote id; none when absent);
   // `tab` one past the last adds a tab. Not answered when stored. Not an input, never recorded.
-  | { type: "note"; tab: number; text: string; icon?: string }
+  | { type: "note"; tab: number; text: string; icon?: string; title?: string }
   // Deletes one tab of the seat's private notes; the later tabs move up one. Not answered when done. Not an input.
   | { type: "noteDelete"; tab: number }
   | { type: "createChannel"; name?: string; members?: PlayerId[] }
@@ -148,6 +151,8 @@ export type GameClientMessage =
   | { type: "sharePilgred"; percent: number; text: string }
   // Posts the offered NERON projects' true progress to the NERON feature as cards (sharedProjects.ts). No free text.
   | { type: "shareProjects" }
+  // Posts a contacted merchant's deals to the Comms feature as a card (sharedTrades.ts). No free text.
+  | { type: "shareTrade"; signal: string }
   | { type: "invite"; channel: PrivateChannelId; player: PlayerId }
   | { type: "leaveChannel"; channel: PrivateChannelId }
   | { type: "renameChannel"; channel: PrivateChannelId; name: string }
@@ -189,7 +194,7 @@ export type GameClientMessage =
 // dispatches by group. Add a new message type to one of them.
 
 /** Handled by the room itself and never an input (so never recorded): reads, private notes, post-game, the model key, Leave ship, bot spawning. */
-export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatRead", "logRead", "note", "noteDelete", "spawnBot"] as const;
+export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatExport", "chatRead", "logRead", "note", "noteDelete", "spawnBot"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
 export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "acknowledgeConversion", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
@@ -204,6 +209,7 @@ export const SOCIAL_TYPES = [
   "sharePlants",
   "sharePilgred",
   "shareProjects",
+  "shareTrade",
   "invite",
   "leaveChannel",
   "renameChannel",
@@ -256,6 +262,9 @@ export type GameServerMessage =
   // view carries chat (no `id`), and whether there were more. `query` and `author` are the filter asked, so a client can
   // drop an answer to an older one. A channel the seat can't read just gives no hits: there is no refusal to tell channels apart.
   | { type: "chatSearch"; query: string; author?: PlayerId; hits: ChatLine[]; more: boolean }
+  // The answer to a `chatExport` (#701): the whole channel as `chatPage` would show it, page by page, oldest first.
+  // Every refusal is the one error `chat_export_unavailable`, so a channel you can't read looks like an empty one.
+  | { type: "chatExport"; channel: ChannelId; messages: ChatLine[] }
   // The seat's read counts for the channels its body reads now (#400, `chatReadFor`): on connect after the view, and to
   // the seat's other connections when they rise. Only ever to that seat.
   | { type: "chatRead"; read: ChatRead }
@@ -299,7 +308,7 @@ export const STANDING_CLOSE = 4003;
  * ack would turn `chatRead`/`logRead` into an oracle (they are never answered on purpose) or let `walk` churn the
  * remembered ids. The model key is held in memory only, so a resend is harmless.
  */
-export const NEVER_ACKED_TYPES = ["ping", "walk", "chatRead", "logRead", "chatPage", "setModel", "clearModel"] as const satisfies readonly (GameClientMessage["type"] | "ping")[];
+export const NEVER_ACKED_TYPES = ["ping", "walk", "chatRead", "logRead", "chatPage", "chatExport", "setModel", "clearModel"] as const satisfies readonly (GameClientMessage["type"] | "ping")[];
 /** A client message the server acks, so one that may carry a `reqId` (#590: never a `walk`). */
 export type AckedClientMessage = Exclude<GameClientMessage, { type: (typeof NEVER_ACKED_TYPES)[number] }>;
 /** A request id: what a client sends as `reqId` and gets back in its `ack`. */
@@ -380,6 +389,10 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     const channel = channelId(msg.channel);
     return channel && Number.isSafeInteger(msg.page) && (msg.page as number) >= 0 ? { type: "chatPage", channel, page: msg.page as number } : null;
   }
+  if (msg?.type === "chatExport") {
+    const channel = channelId(msg.channel);
+    return channel ? { type: "chatExport", channel } : null;
+  }
   if (msg?.type === "chatSearch") {
     const filter = chatSearchFilter(msg.query, msg.author);
     return filter === null ? null : { type: "chatSearch", ...filter };
@@ -393,10 +406,11 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     return read && { type: "logRead", read };
   }
   if (msg?.type === "note") {
-    const { tab, text, icon } = msg;
+    const { tab, text, icon, title } = msg;
     if (icon !== undefined && !isNoteIcon(icon)) return null;
+    if (title !== undefined && !isNoteTitle(title)) return null;
     return Number.isSafeInteger(tab) && (tab as number) >= 0 && (tab as number) < MAX_NOTE_TABS && typeof text === "string" && text.length <= MAX_NOTE_LENGTH
-      ? { type: "note", tab: tab as number, text, ...(icon !== undefined && { icon }) }
+      ? { type: "note", tab: tab as number, text, ...(icon !== undefined && { icon }), ...(title !== undefined && { title }) }
       : null;
   }
   if (msg?.type === "noteDelete") {
@@ -444,6 +458,7 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     return { type: "sharePilgred", percent, text: msg.text };
   }
   if (msg?.type === "shareProjects") return { type: "shareProjects" };
+  if (msg?.type === "shareTrade") return typeof msg.signal === "string" && msg.signal.length <= 64 ? { type: "shareTrade", signal: msg.signal } : null;
   if (msg?.type === "invite") {
     const channel = privateChannelId(msg.channel);
     return channel && typeof msg.player === "string" ? { type: "invite", channel, player: msg.player } : null;

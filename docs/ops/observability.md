@@ -79,9 +79,16 @@ It logs `count` (1 to 20) `test_error` lines at `error` level; `"throw": true` t
 
 ### Grafana (set up by hand)
 
-- **Spike rule:** `sum by (env) (count_over_time({service="mush2", env=~"production|staging", level="error"}[5m])) >= 10`.
-- **Heartbeat rule**, one per alerting environment: `absent_over_time({service="mush2", env="production", level="info"}[25h])`.
-- **Contact point:** Discord, one channel; repeat interval 1 hour. The message template carries the environment, the count and the event names (`sum by (env, event) (count_over_time({service="mush2", level="error"} | json [5m]))`).
+Alerting > Alert rules > New alert rule, in folder and evaluation group `mush2` (every 1m, pending period 0s).
+
+- **Spike rule:** Loki data source, Code mode, query type **Instant**: `sum by (env) (count_over_time({service="mush2", env=~"production|staging", level="error"}[5m]))`, with Grafana's Threshold step set to **Is above 9** (the limit lives there, not in the query, so the alert can show the count). Preview only shows rows for errors in the last 5 minutes, so run a spike test first.
+- **Heartbeat rule**, one per alerting environment: `absent_over_time({service="mush2", env="production", level="info"}[25h])`, threshold **Is above 0**.
+- **No data → Normal** on both rules. With no errors (or while heartbeats arrive) the query returns no series, which Grafana's default would alert on.
+- **Contact point:** Discord, one channel; group by `alertname`, `env`; repeat interval 1 hour. The message template carries the environment, the count and the event names (`sum by (env, event) (count_over_time({service="mush2", level="error"} | json [5m]))`).
+
+### When nothing reaches Grafana
+
+The Tail Worker has no invocation logs, so a failing push is easy to miss. Watch it live while sending a test spike: `npx wrangler tail mush2-tail-<env> --format json`. An exception `Loki push failed: 401` means the credentials are wrong. `GRAFANA_USER` must be the **Loki** user ID (Grafana Cloud portal > stack > Loki > Details), not the stack or Grafana instance ID, and the token needs `logs:write` on an access policy covering this stack (hit on staging 2026-12-12).
 
 ## Running ships (#431)
 

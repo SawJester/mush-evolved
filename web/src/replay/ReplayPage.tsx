@@ -21,6 +21,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, useMe } from "../account/api.ts";
+import { ChatPagesProvider } from "../chatPages.tsx";
+import { ChatSearchProvider } from "../chatSearchClient.tsx";
 import { GameView } from "../GameView.tsx";
 import { ReportProvider } from "../hud/ReportDialog.tsx";
 import type { ReplayHud } from "../hud/replayHud.tsx";
@@ -58,6 +60,7 @@ import {
   transportKey,
 } from "./transport.ts";
 import { useReplay } from "./useReplay.ts";
+import { useReplayChat } from "./useReplayChat.ts";
 import "./replay.css";
 
 /** Names for the channel picker before any view is shown. */
@@ -80,6 +83,7 @@ export default function ReplayPage() {
   const [allSeeing, setAllSeeing] = useState(initial.allSeeing);
   const replay = useReplay(id, { ...(initial.input !== undefined && { start: initial.input }), seat, allSeeing });
   const { index, position, start, step, stale, followed, seek, lookAhead, status } = replay;
+  const replayChat = useReplayChat(id, replay.full, followed, allSeeing);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [skip, setSkip] = useState(true);
@@ -393,15 +397,19 @@ export default function ReplayPage() {
       maxCycle={index.chunks[index.chunks.length - 1]?.cycle}
       resolvePlayerTarget={resolveReportTarget}
     >
-      <GameView
-        view={replay.view.view}
-        onLeave={leave}
-        clock={clock}
-        nextCycleAt={index.realTime ? (index.chunks[step.chunk + 1]?.from ?? null) : null}
-        transport={transport}
-        snapWalks={walk.snap}
-        replayHud={replayHud}
-      />
+      <ChatPagesProvider value={replayChat.pages}>
+        <ChatSearchProvider value={replayChat.search}>
+          <GameView
+            view={replay.view.view}
+            onLeave={leave}
+            clock={clock}
+            nextCycleAt={index.realTime ? (index.chunks[step.chunk + 1]?.from ?? null) : null}
+            transport={transport}
+            snapWalks={walk.snap}
+            replayHud={replayHud}
+          />
+        </ChatSearchProvider>
+      </ChatPagesProvider>
     </ReportProvider>
   );
 }

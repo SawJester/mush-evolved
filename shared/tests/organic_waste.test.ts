@@ -7,10 +7,10 @@ import { makeSeats, mustApply, offered, player, testConfig } from "./support.ts"
 
 // Owner, 2026-12-05: a Chef's Cook (never Express cook) turns a corpse into Organic waste, eaten like a ration with the
 // original's stats.
-const config = testConfig({ startItems: [{ type: "microwave", room: "REFECTORY" }] });
+const config = testConfig({ startItems: [{ type: "microwave", room: "REFECTORY" }], cook: { dirtyChance: 0 } });
 
 function ship(): GameState {
-  const s = createGame(makeSeats(3), config, 1);
+  const s = createGame(makeSeats(3), config, 1, { p0: "human", p1: "mush", p2: "human" });
   player(s, "p0").room = "REFECTORY";
   player(s, "p0").skills.push("cook"); // Chef
   player(s, "p1").room = "REFECTORY";

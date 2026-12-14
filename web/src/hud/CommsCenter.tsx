@@ -23,6 +23,8 @@ interface Props {
   terminal: EquipmentView;
   view: PlayerView;
   onAction: (action: Action) => void;
+  /** Posts a contacted merchant's deals to the Comms feature (sharedTrades.ts). */
+  onShareTrade?: ((signal: string) => void) | undefined;
   /** The tab and the signal's conversation it opens on (the design kit's Signals figures); the game opens on Overview. */
   initialTab?: CommsTab;
   initialSignal?: string;
@@ -30,7 +32,7 @@ interface Props {
 
 type CommsTab = "overview" | "xyloph" | "signals";
 
-export function CommsCenter({ terminal, view, onAction, initialTab = "overview", initialSignal }: Props) {
+export function CommsCenter({ terminal, view, onAction, onShareTrade, initialTab = "overview", initialSignal }: Props) {
   const { t } = useTranslation();
   const names = useNames();
   const [tab, setTab] = useState<CommsTab>(initialTab);
@@ -145,7 +147,7 @@ export function CommsCenter({ terminal, view, onAction, initialTab = "overview",
       </Tabs.Panel>
       <Tabs.Panel value="signals" className="signals-panel">
         <section className="signals-section" aria-label={t("signals.title")}>
-          <Signals signals={screen.signals} nextRebel={screen.nextRebel} terminalId={terminal.id} view={view} onAction={onAction} initialOpen={initialSignal} />
+          <Signals signals={screen.signals} nextRebel={screen.nextRebel} terminalId={terminal.id} view={view} onAction={onAction} onShareTrade={onShareTrade} initialOpen={initialSignal} />
         </section>
       </Tabs.Panel>
     </Tabs.Root>

@@ -5,13 +5,16 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
-import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, characterName, INDEPENDENT, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
-import { BROKEN_ICON, characterImage, hostileSprite, portrait } from "../art/assets.ts";
+import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, INDEPENDENT, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
+import { BROKEN_ICON, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, hostileSprite, portrait } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
+import { useDevicePixelRatio } from "../iso/devicePixels.ts";
+import { isIntegerDpr } from "../hudPixels.ts";
+import { useMobile } from "../useMobile.ts";
 import { equipmentByTileKey, roomAsBuilt } from "../iso/equipmentTiles.ts";
 import { frameRect } from "../iso/placement.ts";
 import { ItemFace } from "./ItemFace.tsx";
-import { ItemAttrIcons, thingMarkIcons } from "./ItemAttrIcons.tsx";
+import { ItemAttrIcons, thingMarkIcons, type ThingMarkIcon } from "./ItemAttrIcons.tsx";
 import { PlantStates } from "./PlantStates.tsx";
 import { ConsumeEffects, ItemTooltipLabel } from "./ConsumeEffects.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
@@ -21,7 +24,7 @@ import { DocumentReader } from "./DocumentDialog.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
 import { SkillSlots } from "./SkillSlots.tsx";
-import { StatusIcon, StatusIcons } from "./StatusIcons.tsx";
+import { markPills, StatusIcon, StatusIcons, visibilityPills } from "./StatusIcons.tsx";
 import { ActionButton } from "./ActionButton.tsx";
 import { collapsePickers, CrewPickerDialog, isPickerAction, type PickerAction } from "./CrewPickerDialog.tsx";
 import { collapseThrowOut, ThrowOutDialog } from "./ThrowOutDialog.tsx";
@@ -126,7 +129,7 @@ export function InspectPanel({
     resolved?.kind === "player"
       ? names.character(resolved.person.character)
       : resolved?.kind === "equipment"
-        ? names.equipment(resolved.equipment.type)
+        ? names.equipmentOf(resolved.equipment)
         : resolved?.kind === "door"
           ? t("peek.doorTo", { room: names.room(resolved.door.to) })
           : resolved?.kind === "hostile"
@@ -136,13 +139,11 @@ export function InspectPanel({
             : undefined;
   // The line that sits under the name in the details; on phones it follows the name in the header row instead.
   const targetSub =
-    resolved?.kind === "equipment"
-      ? t("inspect.equipment")
-      : resolved?.kind === "hostile"
-        ? t("hostiles.sub")
-        : resolved?.kind === "item"
-          ? itemSubtitle(resolved.item, names)
-          : undefined;
+    resolved?.kind === "hostile"
+      ? t("hostiles.sub")
+      : resolved?.kind === "item"
+        ? itemSubtitle(resolved.item, names)
+        : undefined;
 
   return (
     <aside className="panel inspect" ref={root} tabIndex={-1}>
@@ -155,6 +156,27 @@ export function InspectPanel({
           <strong>{targetName}</strong>
           {targetSub && <span className="sub inspect-head-sub">{targetSub}</span>}
         </span>
+        {/* Report sits right after a (human) player's name, not with the actions. */}
+        {canReportPlayer && resolved?.kind === "player" && (
+          <Hint label={t("report.reportPlayer")}>
+            <button
+              type="button"
+              className="inspect-head-report"
+              aria-label={t("report.reportPlayer")}
+              onClick={() =>
+                reportActions.reportPlayer({
+                  target: resolved.person.id,
+                  targetBy: "body",
+                  label: names.character(resolved.person.character),
+                  maxCycle: view.cycle,
+                  cyclesPerDay: view.config.cyclesPerDay,
+                })
+              }
+            >
+              <img src={WARNING_ICON} alt="" />
+            </button>
+          </Hint>
+        )}
         <button
           type="button"
           className="dialog-header-close"
@@ -177,7 +199,7 @@ export function InspectPanel({
           <Details part="info" view={view} layout={layout} resolved={resolved} onAction={onAction} />
         </div>
       )}
-      {(options.length > 0 || doc || kube || canRename || announce || canReportPlayer) && (
+      {(options.length > 0 || doc || kube || canRename || announce) && (
         <div className="inspect-actions" role="group" aria-label={targetName}>
           {doc && <DocumentReader document={doc} />}
           {kube && <SuperkubeOpener view={view} onKube={kube} onSpawnBot={onSpawnBot} />}
@@ -209,23 +231,6 @@ export function InspectPanel({
               {labelFor(o)}
             </ActionButton>
           ))}
-          {canReportPlayer && resolved?.kind === "player" && (
-            <button
-              type="button"
-              className="inspect-report-button"
-              onClick={() =>
-                reportActions.reportPlayer({
-                  target: resolved.person.id,
-                  targetBy: "body",
-                  label: names.character(resolved.person.character),
-                  maxCycle: view.cycle,
-                  cyclesPerDay: view.config.cyclesPerDay,
-                })
-              }
-            >
-              {t("report.reportPlayer")}
-            </button>
-          )}
         </div>
       )}
       </div>
@@ -338,14 +343,13 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
               </p>
             )}
             {resolved.equipment.broken && (
-              <div className="sub inspect-broken">
+              <div className="inspect-broken">
                 <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
               </div>
             )}
-            <ThingMarks jelly={resolved.equipment.jelly} shield={resolved.equipment.shield} />
-            {resolved.equipment.out && <div className="sub">{t(resolved.equipment.type === "ICARUS_COMMAND" ? "expedition.icarusAway" : resolved.equipment.destroyed ? "patrol.destroyed" : "patrol.out")}</div>}
-            {resolved.equipment.song !== undefined && <div className="sub">{t("jukebox.nowPlaying", { song: names.jukeboxSong(resolved.equipment.song) })}</div>}
-            {resolved.equipment.armor !== undefined && <div className="sub">{t("patrol.armor", { armor: resolved.equipment.armor, max: resolved.equipment.maxArmor })}</div>}
+            <ThingMarks jelly={resolved.equipment.jelly} shield={resolved.equipment.shield} armor={resolved.equipment.armor} maxArmor={resolved.equipment.maxArmor} charges={resolved.equipment.charges} />
+            {resolved.equipment.out && <div>{t(resolved.equipment.type === "ICARUS_COMMAND" ? "expedition.icarusAway" : resolved.equipment.destroyed ? "patrol.destroyed" : "patrol.out")}</div>}
+            {resolved.equipment.song !== undefined && <div>{t("jukebox.nowPlaying", { song: names.jukeboxSong(resolved.equipment.song) })}</div>}
           </div>
         </>
       );
@@ -377,7 +381,7 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
             </p>
           )}
           {resolved.item.broken && (
-            <div className="sub inspect-broken">
+            <div className="inspect-broken">
               <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
             </div>
           )}
@@ -398,9 +402,9 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
       }
       return (
         <div className="inspect-name">
-          <div className="sub">{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
+          <div>{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
           {/* A Mush vermin: the view says so only to a Mush (owner, 2026-12-08). */}
-          {hostile.mush && <div className="sub">{t("hostiles.mush")}</div>}
+          {hostile.mush && <div>{t("hostiles.mush")}</div>}
         </div>
       );
     }
@@ -409,7 +413,7 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
       return (
         <>
           {resolved.door.broken && (
-            <div className="sub inspect-broken">
+            <div className="inspect-broken">
               <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
             </div>
           )}
@@ -486,9 +490,9 @@ function CarriedRow({ view, target, onSelect }: { view: PlayerView; target: Targ
 function DroneUpgrades({ upgrades }: { upgrades: readonly string[] }) {
   const { t, i18n } = useTranslation();
   const names = useNames();
-  if (upgrades.length === 0) return <div className="sub inspect-drone-upgrades">{t("itemAttr.droneNoUpgrades")}</div>;
+  if (upgrades.length === 0) return <div className="inspect-drone-upgrades">{t("itemAttr.droneNoUpgrades")}</div>;
   const list = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(upgrades.map((id) => names.droneUpgrade(id)));
-  return <div className="sub inspect-drone-upgrades">{t("itemAttr.droneUpgrades", { upgrades: list })}</div>;
+  return <div className="inspect-drone-upgrades">{t("itemAttr.droneUpgrades", { upgrades: list })}</div>;
 }
 
 /** What a blueprint's recipe consumes (shared/src/blueprints.ts), repeats counted: "Ingredients: Metal Scraps ×4 and Plastic Scraps". */
@@ -508,16 +512,34 @@ function BlueprintNeeds({ builds }: { builds: string }) {
 /**
  * Icons with a count badge and a popover for what only some players see on an item or equipment (the server sends each
  * field only to them): spores on food and green jelly (Mush), shielding (Technicians and Mush). Like the status icons.
+ * A docked patrol ship's armor and charges (public to anyone in its bay) come first, the same way.
  */
-function ThingMarks({ jelly, shield, spores }: { jelly?: number | undefined; shield?: number | undefined; spores?: number | undefined }) {
+function ThingMarks({
+  jelly,
+  shield,
+  spores,
+  armor,
+  maxArmor,
+  charges,
+}: {
+  jelly?: number | undefined;
+  shield?: number | undefined;
+  spores?: number | undefined;
+  armor?: number | undefined;
+  maxArmor?: number | undefined;
+  charges?: number | undefined;
+}) {
   const { t } = useTranslation();
-  const marks = thingMarkIcons({ jelly, shield, spores }, t);
+  const ship: ThingMarkIcon[] = [];
+  if (armor !== undefined) ship.push({ key: "armor", icon: SHIELD_ICON, count: armor, name: t("patrol.armor", { armor, max: maxArmor }), description: "", tags: visibilityPills(PUBLIC) });
+  if (charges !== undefined) ship.push({ key: "charges", icon: CHARGES_ICON, count: charges, name: t("turret.charges", { charges }), description: "", tags: markPills("charges") });
+  const marks = [...ship, ...thingMarkIcons({ jelly, shield, spores }, t)];
   if (marks.length === 0) return null;
   return (
     <ul className="status-icons" aria-label={t("itemAttr.label")}>
       {marks.map((mark) => (
         <li key={mark.key} className="status-count">
-          <StatusIcon icon={mark.icon} name={mark.name} description={mark.description} tags={mark.tags}>
+          <StatusIcon icon={mark.icon} name={mark.name} description={mark.description || undefined} tags={mark.tags}>
             <span aria-hidden="true">{mark.count}</span>
           </StatusIcon>
         </li>
@@ -542,17 +564,26 @@ function EquipmentSprite({ view, layout, equipment }: { view: PlayerView; layout
   const slice = sliceName ? layout?.slices[sliceName] : undefined;
   const sheet = slice && layout?.sheets[slice.sheet];
   const url = layout && slice && atlasUrl(layout, slice.sheet);
+  const dpr = useDevicePixelRatio();
+  const mobile = useMobile();
   if (!tile || !slice || !sheet || !url) return null;
   const { sx, sy } = frameRect(slice, tile.frame);
   const w = slice.width;
   // Scaled up keeping its aspect ratio, but no taller than about a character's portrait (inspect.css), so a tall one (a
-  // shower) doesn't push the text far down.
+  // shower) doesn't push the text far down. At fractional DPR (#697), snap to a whole number of device pixels per art pixel.
+  const boxStyle: CSSProperties = { "--ar": w / slice.height } as CSSProperties;
+  if (!isIntegerDpr(dpr)) {
+    const maxW = mobile ? 145 : 210;
+    const maxH = mobile ? 145 : 169;
+    const k = Math.max(1, Math.floor(Math.min(maxW / w, maxH / slice.height) * dpr + 1e-3));
+    (boxStyle as Record<string, string | number>)["--size"] = `min(var(--tile), ${Number(((k * w) / dpr).toFixed(6))}px)`;
+  }
   return (
-    <div className="inspect-sprite-box" style={{ "--ar": w / slice.height } as CSSProperties}>
+    <div className="inspect-sprite-box" style={boxStyle}>
       <div
         className="inspect-sprite"
         role="img"
-        aria-label={names.equipment(equipment.type)}
+        aria-label={names.equipmentOf(equipment)}
         style={{
           aspectRatio: `${w} / ${slice.height}`,
           backgroundImage: `url(${url})`,

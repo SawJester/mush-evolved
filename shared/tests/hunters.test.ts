@@ -246,7 +246,7 @@ describe("shooting from a turret", () => {
     s.hunters.list[0]!.hp = 1;
     s = must(applyAction(s, "p0", shoot("h1")));
     expect(s.hunters.list).toEqual([]);
-    expect(s.log.at(-1)).toMatchObject({ key: "hunterDestroyed", room: TURRET_ROOM, visibleTo: "all", params: { name: player(s, "p0").character } });
+    expect(s.log.filter((e) => e.key !== "gloryGained").at(-1)).toMatchObject({ key: "hunterDestroyed", room: TURRET_ROOM, visibleTo: "all", params: { name: player(s, "p0").character } });
     expect(viewFor(s, "p1").log.at(-1)?.key).toBe("hunterDestroyed");
     expect(viewFor(s, "p2").log.some((e) => e.key === "hunterDestroyed")).toBe(false);
   });

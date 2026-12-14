@@ -4,6 +4,10 @@
 // - Ship and room log messages (no sender): marker (info/warning icon, or visibility
 //   badge for secret/covert actions) with the recency caption beside it on the left,
 //   and the body beside it.
+// - Speech (`layout="speech"`, a line a character spoke): the sprite on the left, then a speech bubble holding the
+//   name row and the body, its tail pointing at the sprite.
+// - Wide (`layout="wide"`, a report shared into chat, chatShares.tsx): no marker column; a card the row's full width
+//   holding the name (the report's title) and recency caption, centred, and the body under them.
 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +19,7 @@ import { RecencyStamp } from "./RecencyStamp.tsx";
 export function FeedEntry({
   marker,
   name,
+  layout,
   at,
   tools,
   className,
@@ -23,8 +28,14 @@ export function FeedEntry({
   unread = false,
   children,
 }: {
-  marker: ReactNode;
+  /** Not drawn in the wide layout. */
+  marker?: ReactNode;
   name?: ReactNode;
+  /**
+   * `wide`: no marker column, the head and body in a card the full row wide (needs `name`). `speech`: the head and body inside a
+   * speech bubble beside the marker (needs `name`).
+   */
+  layout?: "wide" | "speech" | undefined;
   at: number | undefined;
   /** Small buttons at the right of the name row (entries with a name only). */
   tools?: ReactNode;
@@ -43,28 +54,43 @@ export function FeedEntry({
   unread?: boolean;
   children: ReactNode;
 }) {
+  const wide = layout === "wide";
+  const speech = layout === "speech" && name !== undefined;
+  const head = name !== undefined && (
+    <div className="entry-head">
+      <span className="entry-name">
+        {name}
+        <RecencyStamp at={at} />
+      </span>
+      {tools}
+    </div>
+  );
+  const body = <div className="entry-body">{children}</div>;
   return (
     <li
-      className={["entry", name === undefined && "entry-inline", unread && "unread", className].filter(Boolean).join(" ")}
+      className={["entry", wide ? "entry-wide" : speech ? "entry-speech" : name === undefined && "entry-inline", unread && "unread", className].filter(Boolean).join(" ")}
       data-seq={seq}
       data-pos={pos}
       tabIndex={seq === undefined && pos === undefined ? undefined : -1}
     >
       {unread && <img className="entry-unread" src={RECENT_ICON} width={16} height={16} alt="" aria-hidden="true" />}
-      <div className="entry-marker">
-        {marker}
-        {name === undefined && <RecencyStamp at={at} />}
-      </div>
-      {name !== undefined && (
-        <div className="entry-head">
-          <span className="entry-name">
-            {name}
-            <RecencyStamp at={at} />
-          </span>
-          {tools}
+      {!wide && (
+        <div className="entry-marker">
+          {marker}
+          {name === undefined && <RecencyStamp at={at} />}
         </div>
       )}
-      <div className="entry-body">{children}</div>
+      {speech || wide ? (
+        <div className={speech ? "entry-bubble" : "entry-wide-card"}>
+          {head}
+          {body}
+        </div>
+      ) : (
+        <>
+          {head}
+          {body}
+        </>
+      )}
     </li>
   );
 }

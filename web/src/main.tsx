@@ -10,6 +10,8 @@ import { loadGameLocale } from "./i18n/index.ts";
 import { SiteNav } from "./site/SiteNav.tsx";
 import "./styles.css";
 import "./uiScale.ts";
+import "./hudPixels.ts";
+import { scheduleUiStatePreload } from "./preloadUiStates.ts";
 
 // Client-side routes (React Router, declarative mode). The Worker serves index.html for any unknown path
 // (`not_found_handling` in server/wrangler.jsonc) and Vite does the same in dev, so a reload on any route works.
@@ -26,6 +28,8 @@ const ReplayPage = lazy(() => Promise.all([import("./replay/ReplayPage.tsx"), lo
 const StaffPage = lazy(() => import("./staff/StaffPage.tsx"));
 // The player's own sanctions (#661), at /sanctions: also loaded only when first visited.
 const SanctionsPage = lazy(() => import("./sanctions/SanctionsPage.tsx"));
+// The account's site notifications (#665).
+const NotificationsPage = lazy(() => import("./notifications/NotificationsPage.tsx"));
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -42,6 +46,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/replay/:id" element={<ReplayPage />} />
                 <Route path="/staff/*" element={<StaffPage />} />
                 <Route path="/sanctions" element={<SanctionsPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 {ShipEditor && <Route path="/editor" element={<ShipEditor />} />}
                 {Mush2Kit && <Route path="/design-kit-mush2/*" element={<Mush2Kit />} />}
                 {/* Everything else: the lobby at / and the game at /play (App has its own routes), and unknown paths. */}
@@ -55,3 +60,5 @@ createRoot(document.getElementById("root")!).render(
     </CSPProvider>
   </StrictMode>,
 );
+
+scheduleUiStatePreload();

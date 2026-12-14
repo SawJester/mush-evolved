@@ -59,20 +59,24 @@
 .inventory-popup h2 {
   margin: 0 0 var(--space-2);
 }
-/* Square, sized for a finger; the 3-slice art stretches to fit. The icon stays at 1x. */
-button.inventory-toggle {
+/* The corner buttons are regular icon buttons (.icon-regular, styles/buttons.css, which sizes the icon); this holds their
+   badges. */
+.inventory-toggle {
   position: relative;
-  flex: none;
-  width: 2.5rem;
-  height: 2.25rem;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  place-items: center;
 }
-.inventory-toggle img {
-  zoom: var(--ui-zoom); /* the art's own size, times the UI scale (base.css) */
-  image-rendering: pixelated;
+/* Their icons are 12 to 16px: each at its art's own size times the UI scale, not stretched to .icon-regular's 16px. */
+.inventory-toggle.icon-regular img {
+  width: auto;
+  height: auto;
+  zoom: var(--ui-art-1);
+}
+/* A corner button's count (the sack's room items, the ship's alerts) sits over its top-right corner. Placed with
+   translate from the padding box's corner (inside the button art's 5px edge), since .icon-regular's pressed state sets
+   `top` on its children. */
+.inventory-toggle > :is(.inventory-badge, .tab-badge) {
+  top: 0;
+  right: 0;
+  translate: calc(0.375rem + 5px * var(--art-1)) calc(-0.375rem - 5px * var(--art-1));
 }
 /* A selected item (InventoryOverlay): the scene's pulsing selection glow (sel-pulse in iso.css; the Pixi renderer's selectionPulse) on the sack. */
 .inventory-toggle[data-selection] img {
@@ -85,26 +89,16 @@ button.inventory-toggle {
     animation: none;
   }
 }
-/* Zoom buttons stacked above the sack, half its size, flush with its right edge. */
+/* Zoom in, zoom out (and recenter while panned) above the sack: one vertical strip of small icon buttons
+   (.icon-strip-vertical, styles/buttons.css), flush with its right edge. */
 .zoom-controls {
-  display: flex;
-  flex-direction: column;
   align-self: flex-end;
-  gap: 0.125rem;
 }
-button.zoom-button {
-  width: 1.25rem;
-  height: 1.125rem;
-  margin: 0;
-  padding: 0;
-  font-size: 0.8rem;
-  line-height: 1;
-}
-/* Phones: the ship button in the lower-right corner, just left of the sack (40px wide). Its card (a RoomOverlay panel)
+/* Phones: the ship button in the lower-right corner, just left of the sack. Its card (a RoomOverlay panel)
    flows from the top: the counters, the titles, then the alerts, a divider between each. */
 .ship-controls {
   position: absolute;
-  right: calc(0.5rem + 2.5rem + 0.5rem);
+  right: calc(0.5rem + var(--corner-button) + 0.5rem);
   bottom: calc(0.5rem + var(--peek-clear, 0px));
 }
 .ship-popup {
@@ -163,19 +157,17 @@ button.zoom-button {
   padding: 0;
   border: 0;
 }
-/* How many items are on the floor here. */
+/* How many items are on the floor here: an info badge like the tab badges (itrackie.css). */
 .inventory-badge {
   position: absolute;
-  top: -0.375rem;
-  right: -0.375rem;
   min-width: 1rem;
   height: 1rem;
   padding: 0 3px;
   box-sizing: border-box;
   border-radius: 0.5rem;
-  background: var(--badge);
-  border: 1px solid var(--glow-rim);
-  color: #fff;
+  background: var(--tint-info);
+  border: 1px solid var(--terminal-rule);
+  color: #000;
   font-size: 0.65rem;
   font-weight: bold;
   line-height: 0.875rem;
@@ -219,27 +211,27 @@ button.zoom-button {
   overflow-y: auto;
   overscroll-behavior: contain;
   align-content: start;
-  grid-auto-rows: var(--tile, 4.75rem);
+  grid-auto-rows: var(--tile, var(--item-tile));
 }
 .self-cards .item-zone[data-zone="inventory"] .item-grid {
   grid-auto-flow: column;
   grid-template-columns: none;
-  grid-template-rows: repeat(3, var(--tile, 4.75rem));
-  grid-auto-columns: var(--tile, 4.75rem);
+  grid-template-rows: repeat(3, var(--tile, var(--item-tile)));
+  grid-auto-columns: var(--tile, var(--item-tile));
 }
 
 /* Phone: the two zones sit side by side; tiles stay at a finger's size (no smaller tiles), and the room zone scrolls
    past the rows that fit. */
 @media (max-width: 1023px) {
   .inventory-overlay {
-    --tile: 3.5rem;
+    --tile: var(--item-tile-phone);
   }
   .self-cards {
     flex-direction: row;
   }
   .self-cards .item-grid,
   .self-cards .item-grid[data-compact] {
-    --tile: 3.5rem;
+    --tile: var(--item-tile-phone);
   }
 }
 
@@ -254,7 +246,7 @@ button.zoom-button {
    button), and a panel in the shared band. */
 .notes-controls {
   position: absolute;
-  right: calc(0.5rem + 2.5rem + 0.5rem);
+  right: calc(0.5rem + var(--corner-button) + 0.5rem);
   bottom: calc(0.5rem + var(--peek-clear, 0px));
 }
 /* Dead, there is no sack: the corner is the notes button's. */
@@ -264,11 +256,11 @@ button.zoom-button {
 /* The trackers button (#673, TrackersOverlay): one slot left of the notes button, wherever that stands. */
 .trackers-controls {
   position: absolute;
-  right: calc(0.5rem + 2 * (2.5rem + 0.5rem));
+  right: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem));
   bottom: calc(0.5rem + var(--peek-clear, 0px));
 }
 .room-view:not(:has(> .inventory-overlay)) .trackers-controls {
-  right: calc(0.5rem + 2.5rem + 0.5rem);
+  right: calc(0.5rem + var(--corner-button) + 0.5rem);
 }
 .trackers-popup {
   display: flex;
@@ -340,13 +332,105 @@ button.zoom-button {
   display: flex;
   gap: 2px;
 }
+.notes-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 2.25rem;
+  height: 2.0625rem;
+  padding-inline: 0.25rem;
+}
+/* The open tab is the title bar's light cyan, so its number takes the card's dark ink (cut-card.css's --text). */
+.notes-tab[aria-selected="true"] {
+  color: #171b5c;
+}
 .notes-tab .emote {
   height: 1.125rem;
+  max-width: 100%;
+  object-fit: contain;
   vertical-align: middle;
 }
+/* The card: the iTrackie's header band (title, Raw / Preview, ⋯), then the text and its foot. */
 .notes-card {
+  gap: 0;
+  padding: 0;
+}
+.notes-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
+  min-height: 0;
   padding: var(--space-2);
+}
+/* The note's controls, under the title: Raw / Preview on the left, the emote picker on the right. */
+.notes-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-2);
+}
+.notes-tools > .notes-mode {
+  flex: none;
+}
+/* As tall as the small (24px) emote button beside it. */
+.notes-mode > button {
+  height: 1.5rem;
+}
+.notes-tools > .emote-trigger {
+  padding: 0;
+}
+/* Each label also lays out a hidden bold copy in the same cell, so a button is its bold width either way and the
+   switch doesn't shift when the bold moves (BoldSized). */
+.bold-sized {
+  display: inline-grid;
+}
+.bold-sized > * {
+  grid-area: 1 / 1;
+}
+.bold-sized > [aria-hidden] {
+  font-weight: bold;
+  visibility: hidden;
+}
+.notes-title {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+/* The title is text, pressed to rename it (as a Confluence page title), so not the button art: a deliberate exception
+   like the chat page bar's numbers. A light tint on hover says it can be pressed. */
+button.notes-title-button {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0 var(--space-1);
+  background: none;
+  border-radius: 3px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-shadow: none;
+  cursor: text;
+}
+@media (hover: hover) {
+  button.notes-title-button:hover:not(:disabled) {
+    background: rgb(0 0 0 / 0.08);
+  }
+}
+.notes-title-button > .itrackie-title:not([data-long]) {
+  display: block;
+}
+.notes-title-input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
 }
 /* The picked mode uses the (static) hover sprite, as the private channel slots do. */
 .notes-mode button[aria-pressed="true"] {
@@ -355,74 +439,50 @@ button.zoom-button {
   --btn-right: url("../../../Mush/www/img/design/butrightover.png");
   font-weight: bold;
 }
-.notes-tools {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--space-1);
-}
-.notes-mode {
-  display: flex;
-  gap: var(--space-1);
-}
-.notes-mode button {
-  margin: 0;
-}
-.notes-text,
+.notes-field,
 .notes-preview {
   flex: 1 1 0;
   min-height: 0;
   box-sizing: border-box;
   width: 100%;
 }
+/* The text box with its character count in the lower-right corner, over the box's bottom padding (kept clear for
+   it) so it never covers the last line. */
+.notes-field {
+  position: relative;
+  display: flex;
+}
 .notes-text {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-bottom: 1.5rem;
   resize: none;
   font: inherit;
+}
+.notes-count {
+  position: absolute;
+  right: calc(var(--space-2) + 1px);
+  bottom: calc(var(--space-1) + 1px);
+  font-size: 0.6875rem;
+  pointer-events: none;
 }
 .notes-preview {
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
-/* Under the text: the bin and the tab icon picker in the bottom-left corner, the character count on the right. */
-.notes-foot {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-/* The 16px art drawn at exactly 2x (32x32), in a button as tall as the room view's sack and notes buttons. */
-button.notes-icon-button {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.5rem;
-  margin: 0;
-  padding: 0;
-}
-.notes-icon-button img {
-  display: block;
-  width: 32px;
-  height: 32px;
-  image-rendering: pixelated;
-}
-.notes-count {
-  flex: 1;
-  margin: 0;
-  text-align: right;
-}
 
 @media (max-width: 1023px) {
   /* Phones: left of the ship button, which sits left of the sack. */
   .notes-controls {
-    right: calc(0.5rem + 2 * (2.5rem + 0.5rem));
+    right: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem));
   }
   /* Where the ship button stands on the sack instead (the patrol cockpit, the turret, the Icarus), the notes button stands on the
      ship button, so the corner stays one button wide and the panel keeps the width. */
   .room-view:has(> .space-cockpit) .notes-controls,
   .room-view:has(> .icarus-cabin) .notes-controls {
     right: 0.5rem;
-    bottom: calc(0.5rem + 2 * (36px + 0.5rem) + var(--peek-clear, 0px));
+    bottom: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem) + var(--peek-clear, 0px));
   }
   /* Dead, the sack's corner is free (the rule above the media query), so the ship button keeps its place. */
   .room-view:not(:has(> .inventory-overlay)) .notes-controls {
@@ -430,16 +490,16 @@ button.notes-icon-button {
   }
   /* The trackers button: left of the notes button, so four in a row (sack, ship, notes, trackers). */
   .trackers-controls {
-    right: calc(0.5rem + 3 * (2.5rem + 0.5rem));
+    right: calc(0.5rem + 3 * (var(--corner-button) + 0.5rem));
   }
   /* Stacked on the notes button where that stands on the ship button. */
   .room-view:has(> .space-cockpit) .trackers-controls,
   .room-view:has(> .icarus-cabin) .trackers-controls {
     right: 0.5rem;
-    bottom: calc(0.5rem + 3 * (36px + 0.5rem) + var(--peek-clear, 0px));
+    bottom: calc(0.5rem + 3 * (var(--corner-button) + 0.5rem) + var(--peek-clear, 0px));
   }
   /* Dead: notes in the corner, the ship button left of it, the trackers button left of that. */
   .room-view:not(:has(> .inventory-overlay)) .trackers-controls {
-    right: calc(0.5rem + 2 * (2.5rem + 0.5rem));
+    right: calc(0.5rem + 2 * (var(--corner-button) + 0.5rem));
   }
 }

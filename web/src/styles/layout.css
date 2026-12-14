@@ -3,11 +3,41 @@
 /* Three panels: inspect | world | iTrackie */
 
 .three-panel {
+  position: relative; /* for the resize handles */
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr) 20rem;
+  /* The iTrackie's width is set by ThreePanel.tsx (#710); the default is also the minimum (panelWidths.ts). */
+  grid-template-columns: 15rem minmax(0, 1fr) var(--itrackie-w, 20rem);
   gap: var(--space-4);
   margin: var(--space-4) 0;
   align-items: start;
+}
+/* Desktop only (phones hide every .three-panel child but the shown panel, and ThreePanel renders none): a handle over
+   the iTrackie's gap, the gap's full width and height, showing a line while hovered, focused or dragged. */
+.panel-resizer {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  width: var(--space-4);
+  cursor: col-resize;
+  touch-action: none;
+  right: var(--itrackie-w, 20rem);
+}
+.panel-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--chrome-line);
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.panel-resizer:hover::after,
+.panel-resizer:focus-visible::after,
+.panel-resizer[data-dragging]::after {
+  opacity: 1;
 }
 .world {
   display: flex;

@@ -173,6 +173,22 @@ describe("pirates", () => {
     expect(next.items.some((i) => i.id === grenade.id)).toBe(false);
   });
 
+  it("its rocket's splash hits the players and the other hostiles in the room, not itself (owner, 2026-12-12)", () => {
+    const { s, id } = ship({ weapons: { types: { missile_launcher: {
+      accuracy: 1,
+      damage: [2, 2],
+      selfDamage: [0, 0],
+      hitOutcomes: [{ weight: 1, log: "x", effects: { splashDamage: { amount: 6 } } }],
+    } } } } as DeepPartial<GameConfig>);
+    const rocket = arm(s, id, "missile_launcher");
+    const other = spawnHostile(s, INTRUDER, ROOM);
+    const away = spawnHostile(s, INTRUDER, ELSEWHERE);
+    for (const h of [pirate(s, id)!, other, away]) h.hp = 20;
+    HOSTILE_ATTACK.apply(s, pirate(s, id)!, { type: "attack", weapon: rocket.id, target: "p0" });
+    expect([pirate(s, id)!.hp, other.hp, away.hp]).toEqual([20, 14, 20]);
+    expect([player(s, "p0").hp, player(s, "p1").hp, player(s, "p2").hp]).toEqual([91, 93, 99]);
+  });
+
   it("takes a weapon's self-damage, and can die of it, dropping what it holds", () => {
     const { s, id } = ship(plainHits);
     const rocket = arm(s, id, "missile_launcher");

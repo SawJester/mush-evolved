@@ -103,7 +103,8 @@ describe("buildPrompt", () => {
 });
 
 describe("parseReply", () => {
-  const view = viewFor(game(), "p0");
+  // A human seat, so the Mush channel is one it can't post in.
+  const view = viewFor(startGame({ seats: seats(0), config, seed: 1, rulesVersion: "test", forcedRoles: { p0: "human" } }), "p0");
   const other = view.players.find((p) => p.id !== view.you.id)!;
   const offered = { goals: 5, keep: false, tasks: ["heal", "comfort"] as const };
   const parse = (reply: string, o: Partial<typeof offered> & { keep?: boolean; language?: LobbyLanguage } = {}) => parseReply(reply, view, { ...offered, ...o });

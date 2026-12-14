@@ -9,6 +9,7 @@
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TabOutline } from "./TabOutline.tsx";
+import { useTabRowHeight } from "./useTabRowHeight.ts";
 import type { TerminalLogin } from "./terminalUsername.ts";
 import "./settings.css";
 import "./terminal.css";
@@ -35,6 +36,7 @@ export function TerminalFrame({ name, type, login, onClose, titleId, actions, ov
   const cardRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const overlayTop = useOverlayTop(overlay != null, cardRef, topRef);
+  useTabRowHeight(cardRef);
   return (
     <>
       <div ref={cardRef} className={`cut-card cut-top terminal-card terminal-outlined terminal-${type.toLowerCase()}`}>

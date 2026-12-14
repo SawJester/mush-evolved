@@ -4,6 +4,8 @@
  * The original site's 3-slice button (5px caps + a 1px middle stretched to fit),
  * with its hover (*over) and pressed (*_on) variants. Components that aren't
  * plain buttons (tabs) replace the whole background.
+ * Hover/pressed sprites are preloaded in the background by preloadUiStates.ts;
+ * add new state-swap sprites there too so the first hover doesn't flash blank.
  */
 button {
   --btn-left: url("../../../Mush/www/img/design/butleft.png");
@@ -12,9 +14,9 @@ button {
   margin: var(--space-1);
   height: 1.3125rem;
   background:
-    var(--btn-left) left / 5px 100% no-repeat,
-    var(--btn-right) right / 5px 100% no-repeat,
-    var(--btn-mid) center / calc(100% - 10px) 100% no-repeat;
+    var(--btn-left) left / calc(5px * var(--art-1)) 100% no-repeat,
+    var(--btn-right) right / calc(5px * var(--art-1)) 100% no-repeat,
+    var(--btn-mid) center / calc(100% - 10px * var(--art-1)) 100% no-repeat;
   color: #fff;
   border: 0;
   padding: 0 var(--space-3);
@@ -80,9 +82,9 @@ button.big {
   font-size: 1rem;
   font-weight: bold;
   background:
-    var(--btn-left) left / 2.1875rem 100% no-repeat,
-    var(--btn-right) right / 2.1875rem 100% no-repeat,
-    var(--btn-mid) center / calc(100% - 4.375rem) 100% no-repeat;
+    var(--btn-left) left / calc(35px * var(--ui-art-1)) 100% no-repeat,
+    var(--btn-right) right / calc(35px * var(--ui-art-1)) 100% no-repeat,
+    var(--btn-mid) center / calc(100% - 70px * var(--ui-art-1)) 100% no-repeat;
 }
 button.big:hover:not(:disabled),
 button.big:active:not(:disabled),
@@ -103,5 +105,160 @@ button.big[data-armed] {
 }
 .action-label img {
   image-rendering: pixelated;
-  zoom: var(--ui-zoom);
+  zoom: var(--ui-art-1);
+}
+
+/* Icon button sizes (owner, 2026-12-12), named so they can be said aloud: tiny (21px, the 3-slice sprite square), small
+   (24px) and regular (32px), the last two the original's rounded chat-button art. All shown in the design kit's
+   "Icon buttons" section (designKit/IconButtonsSection.tsx). */
+
+/* Tiny: the standard 21px button, about as wide as tall, its icon (16px art at 1x, or a glyph like the ⋯ of a menu)
+   centred. */
+button.icon-tiny {
+  display: inline-grid;
+  place-items: center;
+  place-content: center;
+  width: 1.5rem;
+  height: 1.3125rem;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+}
+button.icon-tiny img {
+  display: block;
+  width: calc(16px * var(--ui-art-1));
+  height: calc(16px * var(--ui-art-1));
+  image-rendering: pixelated;
+}
+
+/* Small (24px) and regular (32px): the original's small rounded button (its chat and mute buttons), from the blank
+   9-slice images in Mush/derived/ui (`npm run chat-button`). border-image keeps the 5px corners and edges at their own
+   size and stretches the rest. The original has no pressed art, so pressed shows the hover art with the content 1px
+   lower. Not limited to <button>: a row that is itself the button draws its icon in a span with this class, so it reads
+   as clickable (the hover and press art then follow the row, below). */
+.icon-small,
+.icon-regular {
+  --ib: url("../../../Mush/derived/ui/chat-button.png");
+  display: inline-grid;
+  place-items: center;
+  /* .icon-small's 14px content box (24px minus the 5px border-image) is narrower than its 16px icon; centre the overflowing track symmetrically. */
+  place-content: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: calc(5px * var(--art-1)) solid transparent;
+  border-image: var(--ib) 5 fill / calc(5px * var(--art-1)) stretch;
+  color: #fff;
+  font-size: 0.8rem;
+  line-height: 1;
+  image-rendering: pixelated;
+}
+.icon-regular {
+  width: 2rem;
+  height: 2rem;
+}
+.icon-small img,
+.icon-regular img {
+  position: relative;
+  display: block;
+  width: calc(16px * var(--ui-art-1));
+  height: calc(16px * var(--ui-art-1));
+  opacity: 1;
+  image-rendering: pixelated;
+}
+@media (hover: hover) {
+  button.icon-small:hover:not(:disabled),
+  button.icon-regular:hover:not(:disabled),
+  button:hover:not(:disabled) > .icon-small,
+  button:hover:not(:disabled) > .icon-regular {
+    --ib: url("../../../Mush/derived/ui/chat-button-over.png");
+  }
+}
+button.icon-small:active:not(:disabled),
+button.icon-regular:active:not(:disabled),
+button.icon-small[data-armed],
+button.icon-regular[data-armed],
+button:active:not(:disabled) > .icon-small,
+button:active:not(:disabled) > .icon-regular {
+  --ib: url("../../../Mush/derived/ui/chat-button-over.png");
+}
+/* A horizontal strip of 3-slice Mush buttons: left cap only on the first, right cap only on the last, a 1px dark line
+   between neighbours. Each button still swaps its own sprites on hover, press and aria-pressed. */
+.button-strip {
+  display: inline-flex;
+}
+.button-strip > button {
+  margin: 0;
+}
+.button-strip > button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+.button-strip > button:first-child:not(:last-child) {
+  background:
+    var(--btn-left) left / calc(5px * var(--art-1)) 100% no-repeat,
+    var(--btn-mid) right / calc(100% - 5px * var(--art-1)) 100% no-repeat;
+}
+.button-strip > button:last-child:not(:first-child) {
+  background:
+    var(--btn-right) right / calc(5px * var(--art-1)) 100% no-repeat,
+    var(--btn-mid) left / calc(100% - 5px * var(--art-1)) 100% no-repeat;
+}
+.button-strip > button:not(:first-child, :last-child) {
+  background: var(--btn-mid) center / 100% 100% no-repeat;
+}
+.button-strip > button + button {
+  box-shadow: inset 1px 0 rgb(0 0 30 / 0.55);
+}
+
+/* A vertical strip of small or regular icon buttons (the room view's zoom buttons): one rounded frame, its corners
+   only at the strip's top and bottom, a 1px dark line between buttons. Each button still swaps its own art on hover
+   and press. */
+.icon-strip-vertical {
+  display: inline-flex;
+  flex-direction: column;
+}
+.icon-strip-vertical > :is(.icon-small, .icon-regular):not(:last-child) {
+  border-bottom-width: 0;
+  padding-bottom: calc(5px * var(--art-1));
+  border-image-width: calc(5px * var(--art-1)) calc(5px * var(--art-1)) 0;
+}
+.icon-strip-vertical > :is(.icon-small, .icon-regular):not(:first-child) {
+  position: relative;
+  border-top-width: 0;
+  padding-top: calc(5px * var(--art-1));
+  border-image-width: 0 calc(5px * var(--art-1)) calc(5px * var(--art-1));
+}
+.icon-strip-vertical > :is(.icon-small, .icon-regular):not(:first-child, :last-child) {
+  border-image-width: 0 calc(5px * var(--art-1));
+}
+.icon-strip-vertical > :is(.icon-small, .icon-regular):not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  /* Padding box is inset by the 5px border-image; extend to the inner edge of the 1px outer rim so the divider is one straight line across. */
+  left: calc(-4px * var(--art-1));
+  right: calc(-4px * var(--art-1));
+  height: 1px;
+  background: rgb(0 0 30 / 0.55);
+  pointer-events: none;
+}
+/* StrokeIcon (IconButton.tsx): 16px art at the UI scale, like the icon images. */
+.stroke-icon {
+  position: relative;
+  display: block;
+  width: calc(16px * var(--ui-art-1));
+  height: calc(16px * var(--ui-art-1));
+}
+button.icon-small:active:not(:disabled) > *,
+button.icon-regular:active:not(:disabled) > *,
+button.icon-small[data-armed] > *,
+button.icon-regular[data-armed] > *,
+button:active:not(:disabled) > .icon-small > *,
+button:active:not(:disabled) > .icon-regular > * {
+  top: 1px;
 }

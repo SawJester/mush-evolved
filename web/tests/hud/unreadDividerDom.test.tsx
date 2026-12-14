@@ -122,7 +122,7 @@ describe("the unread bar", () => {
     act(() => store.markAll({ global: 60 }));
     renderThread(sampleView(sayMany(sampleState(), 101)));
     expect(bar()?.textContent).toContain("41 new messages");
-    fireEvent.click(screen.getByRole("button", { name: "Jump to the first new message" }));
+    fireEvent.click(screen.getByRole("button", { name: /Jump to the first new message/ }));
     expect(rows().some((r) => r.dataset.seq === "60")).toBe(true);
     expect(bar()).toBeNull();
   });
@@ -174,7 +174,8 @@ describe("the unread bar", () => {
     render(withStore(<ITrackie view={view} roomLogRequest={0} onChat={() => {}} onCreateThread={() => {}} onToggle={() => {}} quiet />));
     await user.click(screen.getByRole("tab", { name: /global/i }));
     expect(bar()?.textContent).toContain("41 new messages");
-    await user.click(document.querySelector("button.mark-read") as HTMLButtonElement);
+    await user.click(document.querySelector("button.tab-menu-button") as HTMLButtonElement);
+    await user.click(await screen.findByRole("menuitem", { name: /Mark all read/i }));
     expect(bar()).toBeNull();
   });
 

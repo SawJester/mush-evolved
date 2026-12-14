@@ -32,7 +32,7 @@ let deps: StaffDeps;
 let ships: ShipStore;
 let games: GameStore;
 let boardingRooms: Set<string>;
-let retireShipMock: (roomId: string) => Promise<"retired" | "not_found">;
+let retireShipMock: (roomId: string, unreadable: boolean) => Promise<"retired" | "retired_unread" | "unreadable" | "not_found">;
 let recheckCalls: number;
 let ids: Record<string, string>;
 
@@ -283,7 +283,7 @@ describe("the staff routes", () => {
       ships,
       games,
       boardingRooms: async () => boardingRooms,
-      retireShip: (roomId: string) => retireShipMock(roomId),
+      retireShip: (roomId: string, unreadable: boolean) => retireShipMock(roomId, unreadable),
       recheckLobbies: async () => {
         recheckCalls++;
       },
@@ -427,6 +427,7 @@ describe("the staff routes", () => {
     expect(allRes.status).toBe(200);
     expect(allRes.json).toEqual({
       ok: true,
+      deployment: "dev",
       ships: [
         {
           roomId: "ship-fr",
@@ -520,22 +521,36 @@ describe("the staff routes", () => {
       status: 401,
       json: { ok: false, reason: "signed_out" },
     });
-    expect(await call("/api/staff/ships/retire", cat, { roomId: "ship-1", reason: "griefing" })).toEqual({
+    expect(await call("/api/staff/ships/retire", cat, { roomId: "ship-1", reason: "griefing", deployment: "dev" })).toEqual({
       status: 403,
       json: { ok: false, reason: "forbidden" },
     });
-    expect(await call("/api/staff/ships/retire", bob, { roomId: "ship-1", reason: "griefing" })).toEqual({
+    expect(await call("/api/staff/ships/retire", bob, { roomId: "ship-1", reason: "griefing", deployment: "dev" })).toEqual({
       status: 403,
       json: { ok: false, reason: "forbidden" },
     });
     expect((await auditRows()).length).toBe(rowsBefore);
 
     // Blank reason or invalid roomId is 400 invalid with no audit row.
-    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-1", reason: "   " })).toEqual({
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-1", reason: "   ", deployment: "dev" })).toEqual({
       status: 400,
       json: { ok: false, reason: "invalid" },
     });
-    expect(await call("/api/staff/ships/retire", ann, { roomId: "bad room!", reason: "griefing" })).toEqual({
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "bad room!", reason: "griefing", deployment: "dev" })).toEqual({
+      status: 400,
+      json: { ok: false, reason: "invalid" },
+    });
+    // The deployment's name must be typed as this deployment's: refused with no audit row and no room call.
+    retireShipMock = async () => {
+      throw new Error("never called");
+    };
+    for (const deployment of ["production", "", "Dev"]) {
+      expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-1", reason: "griefing", deployment })).toEqual({
+        status: 400,
+        json: { ok: false, reason: "wrong_deployment" },
+      });
+    }
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-1", reason: "griefing" })).toEqual({
       status: 400,
       json: { ok: false, reason: "invalid" },
     });
@@ -543,7 +558,7 @@ describe("the staff routes", () => {
 
     // Not found: audited with target_room and detail, does not recheck lobbies.
     retireShipMock = async () => "not_found";
-    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-missing", reason: "stuck ship" })).toEqual({
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-missing", reason: "stuck ship", deployment: "dev" })).toEqual({
       status: 400,
       json: { ok: false, reason: "not_found" },
     });
@@ -555,18 +570,35 @@ describe("the staff routes", () => {
       retiredIds.push(id);
       return "retired";
     };
-    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-42", reason: "coordinated OGI" })).toEqual({
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-42", reason: "coordinated OGI", deployment: "dev" })).toEqual({
       status: 200,
       json: { ok: true },
     });
     expect(retiredIds).toEqual(["ship-42"]);
     expect(recheckCalls).toBe(1);
 
+    // A ship this build can't read: refused until confirmed, then retired without a replay (#384).
+    retireShipMock = async (_id, unreadable) => (unreadable ? "retired_unread" : "unreadable");
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-new", reason: "stuck", deployment: "dev" })).toEqual({
+      status: 400,
+      json: { ok: false, reason: "unreadable" },
+    });
+    expect(recheckCalls).toBe(1);
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-new", reason: "stuck", deployment: "dev", unreadable: true })).toEqual({
+      status: 200,
+      json: { ok: true, withoutReplay: true },
+    });
+    expect(recheckCalls).toBe(2);
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-new", reason: "stuck", deployment: "dev", unreadable: false })).toEqual({
+      status: 400,
+      json: { ok: false, reason: "invalid" },
+    });
+
     // Failure: 500 failed, audited.
     retireShipMock = async () => {
       throw new Error("DO unreachable");
     };
-    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-err", reason: "broken" })).toEqual({
+    expect(await call("/api/staff/ships/retire", ann, { roomId: "ship-err", reason: "broken", deployment: "dev" })).toEqual({
       status: 500,
       json: { ok: false, reason: "failed" },
     });
@@ -574,6 +606,8 @@ describe("the staff routes", () => {
     const audit = (await call("/api/staff/audit?action=retire_ship", bob)).json as { ok: true; entries: StaffAuditEntry[] };
     expect(audit.entries.map((e) => ({ room: e.targetRoom, outcome: e.outcome, detail: e.detail, actor: e.actorName }))).toEqual([
       { room: "ship-err", outcome: "failed", detail: "broken", actor: "Ann" },
+      { room: "ship-new", outcome: "retired_unread", detail: "stuck", actor: "Ann" },
+      { room: "ship-new", outcome: "unreadable", detail: "stuck", actor: "Ann" },
       { room: "ship-42", outcome: "retired", detail: "coordinated OGI", actor: "Ann" },
       { room: "ship-missing", outcome: "not_found", detail: "stuck ship", actor: "Ann" },
     ]);

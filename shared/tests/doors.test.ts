@@ -234,7 +234,7 @@ describe("hidden information", () => {
 
 describe("the Superkube's Break a door", () => {
   const devShip = (): GameState => {
-    const s = createGame(makeSeats(3), { ...resolveConfig({ cheatRoom: true }), mushCount: 1 }, 7);
+    const s = createGame(makeSeats(3), { ...resolveConfig({ cheatRoom: true }), mushCount: 1, startBrokenDoors: 0 }, 7);
     s.players.find((p) => p.role === "human")!.room = CHEAT_ROOM;
     return s;
   };

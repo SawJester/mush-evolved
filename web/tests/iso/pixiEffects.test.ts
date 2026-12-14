@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { espPulse, filterKey, lookOf, selectionPulse } from "../../src/iso/pixi/effects.ts";
+import { espPulse, filterKey, FLASH, flashAmount, lookOf, selectionPulse } from "../../src/iso/pixi/effects.ts";
 import type { SceneSprite } from "../../src/iso/scene.ts";
 
 // What a look costs, not how it looks: tints, glows and timings are tuned by eye (`npm run screenshot`), so they aren't
@@ -54,5 +54,25 @@ describe("selectionPulse", () => {
     const b = filterKey(lookOf(sprite({ role: "person", shadow: "standing", effect: "selected" })));
     expect(a).toBe(b);
     expect(a).not.toBe(filterKey(lookOf(sprite({ role: "person", shadow: "standing", effect: "broken" }))));
+  });
+});
+
+describe("damage flash", () => {
+  it("fades once from its peak to nothing over FLASH.ms, never rising again", () => {
+    expect(flashAmount(0, false)).toBe(FLASH.peak);
+    let last = Infinity;
+    for (let t = 0; t < FLASH.ms; t += 10) {
+      const a = flashAmount(t, false);
+      expect(a).toBeLessThanOrEqual(last);
+      expect(a).toBeGreaterThan(0);
+      last = a;
+    }
+    expect(flashAmount(FLASH.ms, false)).toBe(0);
+    expect(flashAmount(-1, false)).toBe(0);
+  });
+
+  it("is nothing with reduced motion", () => {
+    expect(flashAmount(0, true)).toBe(0);
+    expect(flashAmount(100, true)).toBe(0);
   });
 });

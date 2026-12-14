@@ -121,7 +121,7 @@ export interface WeaponOutcomeEffects {
   injuries?: WeaponInjuryEffect[];
   weaponEffect?: "drop" | "break" | "destroy";
   breakRandomItems?: number;
-  splashDamage?: { amount: number; chance?: number }; // To every other living person in the room, the target included.
+  splashDamage?: { amount: number; chance?: number }; // To every other living person and every hostile in the room (not a hostile attacker), the target included.
 }
 
 export interface WeaponHitOutcome {
@@ -224,6 +224,9 @@ export interface CreatureLoot {
 export interface PreselectionRules {
   seats: number; // The ship is full, and Mush are chosen, at this many players.
   endsOn: { day: number; cycle: number }; // Mush are chosen when this cycle begins, if the ship hasn't filled.
+  // From the change into this cycle until the one before `endsOn`, a player already inactive when the previous cycle
+  // began is taken off the ship as by Leave ship (#714, owner 2026-12-13; preselection.ts `kickInactive`).
+  inactiveKickFrom: { day: number; cycle: number };
   // "auto": more than `twoMushAbove` players get 2 Mush, otherwise 1. A fixed count is lowered to the players aboard
   // minus 2, with at least 1 (owner, 2026-10-24, #229).
   mushCount: "auto" | number;
@@ -518,6 +521,7 @@ export interface GameConfig {
       nursePointsPerDay: number; // Care points the nurse skill (`first_aid`) grants at the start of each day (owner, 2026-10-15).
       mycologistSpores: number; // Contamination removed per heal/bandage by a human Mycologist (owner, 2026-11-14).
     };
+    capPoints: number; // Most care points a player can hold (owner, 2026-12-13).
     rooms: string[]; // Rooms where anyone can heal without a medikit (confirmed 2026-10-15: the sick bay).
     dirtyChance: number; // Chance of getting the dirty status after healing.
   };

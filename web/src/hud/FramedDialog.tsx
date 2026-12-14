@@ -6,9 +6,10 @@
 // Terminals use TerminalFrame instead, whose title bar also has the login and the terminal's icon.
 
 import { Dialog } from "@base-ui/react/dialog";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { DialogHeader } from "./DialogHeader.tsx";
 import { TabOutline } from "./TabOutline.tsx";
+import { useTabRowHeight } from "./useTabRowHeight.ts";
 import "./settings.css";
 import "./terminal.css";
 
@@ -31,14 +32,25 @@ export function FramedDialog({
     <Dialog.Portal>
       <Dialog.Backdrop className={backdropClassName ? `settings-backdrop ${backdropClassName}` : "settings-backdrop"} />
       <Dialog.Popup className={className ? `settings-popup terminal-popup kit-panel ${className}` : "settings-popup terminal-popup kit-panel"}>
-        <div className="cut-card cut-top terminal-card terminal-outlined">
-          <div className="terminal-top">
-            <DialogHeader className="terminal-header" heading={heading} closeLabel={closeLabel} />
-          </div>
-          <div className="terminal-body">{children}</div>
-        </div>
+        <FramedCard heading={heading} closeLabel={closeLabel}>
+          {children}
+        </FramedCard>
         <TabOutline shape="cut" line=".terminal-body" />
       </Dialog.Popup>
     </Dialog.Portal>
+  );
+}
+
+/** The card, a component of its own so its tab row is measured once the popup has mounted it. */
+function FramedCard({ heading, closeLabel, children }: { heading: string; closeLabel: string; children: ReactNode }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useTabRowHeight(cardRef);
+  return (
+    <div ref={cardRef} className="cut-card cut-top terminal-card terminal-outlined">
+      <div className="terminal-top">
+        <DialogHeader className="terminal-header" heading={heading} closeLabel={closeLabel} />
+      </div>
+      <div className="terminal-body">{children}</div>
+    </div>
   );
 }

@@ -22,7 +22,7 @@ const sureRepairs = (config: GameConfig): GameConfig => ({
 });
 
 /** A ship of 3 in the laboratory, where the Gravity Simulator is. */
-function ship(config: GameConfig = sureRepairs(testConfig())): GameState {
+function ship(config: GameConfig = sureRepairs(testConfig({ bios: { crazyChance: 0 } }))): GameState {
   const s = createGame(makeSeats(3), config, 3);
   for (const p of s.players) p.room = LAB;
   return s;

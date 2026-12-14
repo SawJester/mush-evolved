@@ -451,7 +451,7 @@ describe("incidents", () => {
 
   it("stuck door: costs 3 with weight 10, breaks one working door silently, and skips when none is left", () => {
     expect(DEFAULT_CONFIG.incidents.catalog.stuck_door).toEqual({ cost: 3, weight: 10 });
-    const config = only("stuck_door");
+    const config = only("stuck_door", testConfig({ merchants: { arrivalChance: 0 } }));
     const s = ship(config);
     s.incidentPoints = config.incidents.catalog.stuck_door.cost - 1;
     const after = nextCycle(s);

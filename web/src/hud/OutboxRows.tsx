@@ -50,6 +50,7 @@ function OutboxRow({ item, character }: { item: OutboxItem; character: Character
       marker={<CrewAvatar character={character} />}
       name={<strong className="me">{names.character(character ?? "")}</strong>}
       at={undefined}
+      layout="speech"
       className={failed ? "entry-outbox entry-failed" : "entry-outbox entry-pending"}
       tools={failed ? <MessageMenu onRetry={() => outbox?.retry(item.id)} onEdit={drafts ? edit : undefined} /> : undefined}
     >

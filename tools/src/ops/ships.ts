@@ -19,8 +19,8 @@ if (!env || !ENVS.includes(env)) {
   process.exit(1);
 }
 
-// Production is wrangler.jsonc's top level; staging and test are named environments (the deploy:* scripts do the same).
-const args = ["wrangler", "d1", "execute", "DB", "--remote", "--json", "--command", SHIPS_QUERY, ...(env === "production" ? [] : ["--env", env])];
+// Every deployment is a named environment in wrangler.jsonc (the top level is local dev).
+const args = ["wrangler", "d1", "execute", "DB", "--remote", "--json", "--command", SHIPS_QUERY, "--env", env];
 const run = spawnSync("npx", args, { cwd: SERVER_DIR, encoding: "utf8", stdio: ["inherit", "pipe", "inherit"] });
 if (run.status !== 0) {
   console.error(run.stdout);

@@ -1,11 +1,14 @@
 // Chat search (#617, epic #596): player-written chat across every channel a seat reads now, stored pages included,
 // with the access rules of a chat page, checked at the start and again on the state the answer is built from.
 import { describe, expect, it } from "vitest";
-import { CHAT_PAGE, chatSearchFilter, createChannel, leaveChannel, pushChat, sendChat, takeChatOutbox } from "../src/chat.ts";
-import { CHAT_SEARCH_HITS, chatSearchResults, chatSearchScan, plainText, searchChatNow, searchFold } from "../src/chatSearch.ts";
+import { CHAT_PAGE, type ChatSearchFilter, chatSearchFilter, createChannel, leaveChannel, pushChat, sendChat, takeChatOutbox, toggleCheckbox } from "../src/chat.ts";
+import { CHAT_SEARCH_HITS, chatSearchResults, chatSearchScan, plainText, searchableChat, searchChatNow, searchFold } from "../src/chatSearch.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
+import { type FullView, fullViewFor, seatStarts } from "../src/fullView.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { parseGameMessage } from "../src/protocol.ts";
+import { placeHack } from "../src/radioPiracy.ts";
+import { replayChatAccess, replayChatPage as chatPageWith, replayChatSearch as searchWith } from "../src/replayView.ts";
 import { swapMinds } from "../src/mind.ts";
 import { createGame } from "../src/rules.ts";
 import { GRAVEYARD_CHANNEL, MUSH_CHANNEL, type ChannelId, type ChatMessage, type GameState, type PlayerId } from "../src/types.ts";
@@ -255,5 +258,125 @@ describe("chat search never leaks", () => {
     const bare = clone(g.state);
     bare.items = bare.items.filter((i) => !(i.type === ITRACKIE_ITEM && i.at.kind === "player" && i.at.id === "p2"));
     expect(texts(g.search("p2", "word", bare))).toEqual([]);
+  });
+});
+
+describe("replay chat search and paging (#606)", () => {
+  // By seat and mode, as the replay page asks: fold the file and work out the frame's access, then search or page.
+  const replayChatSearch = (full: FullView, chat: ChatMessage[], filter: ChatSearchFilter, seat: PlayerId, allSeeing: boolean) =>
+    searchWith(full, searchableChat(chat), filter, replayChatAccess(full, seat, allSeeing));
+  const replayChatPage = (full: FullView, chat: ChatMessage[], channel: ChannelId, page: number, seat: PlayerId, allSeeing: boolean) =>
+    chatPageWith(full, chat, channel, page, replayChatAccess(full, seat, allSeeing));
+  /** Collects every message ever posted in `g` (sealed pages + state tail), as `chat.json.gz` holds them. */
+  const allChat = (g: ReturnType<typeof game>): ChatMessage[] => {
+    const byId = new Map<number, ChatMessage>();
+    for (const msgs of g.store.values()) for (const m of msgs) byId.set(m.id, m);
+    for (const m of g.state.chat) byId.set(m.id, m);
+    return [...byId.values()].sort((a, b) => a.id - b.id);
+  };
+
+  it("finds nothing posted after the step shown, in following or all-seeing", () => {
+    const g = game();
+    g.say("p0", "global", "alpha early");
+    const earlyFrame = fullViewFor(g.state, seatStarts(g.state));
+    g.say("p0", "global", "alpha later");
+    const lateFrame = fullViewFor(g.state, seatStarts(g.state));
+    const chat = allChat(g);
+
+    expect(texts(replayChatSearch(earlyFrame, chat, { query: "alpha" }, "p1", false))).toEqual(["alpha early"]);
+    expect(texts(replayChatSearch(earlyFrame, chat, { query: "alpha" }, "p1", true))).toEqual(["alpha early"]);
+    expect(texts(replayChatSearch(lateFrame, chat, { query: "alpha" }, "p1", false))).toEqual(["alpha later", "alpha early"]);
+  });
+
+  it("hides a private channel the followed player isn't in, and shows it in all-seeing", () => {
+    const g = game();
+    g.state = must(createChannel(g.state, "p0", "", ["p1"]));
+    const channel = g.state.channels.at(-1)!.id;
+    g.say("p0", channel, "secret code");
+    const frame = fullViewFor(g.state, seatStarts(g.state));
+    const chat = allChat(g);
+
+    expect(texts(replayChatSearch(frame, chat, { query: "secret" }, "p1", false))).toEqual(["secret code"]);
+    expect(texts(replayChatSearch(frame, chat, { query: "secret" }, "p2", false))).toEqual([]);
+    expect(texts(replayChatSearch(frame, chat, { query: "secret" }, "p2", true))).toEqual(["secret code"]);
+  });
+
+  it("hides unheard messages when following, and shows them in all-seeing", () => {
+    const g = game();
+    g.say("p0", "global", "whisper one");
+    g.say("p0", "global", "whisper two");
+    const s = clone(g.state);
+    player(s, "p1").unheard = { global: [[1, 2]] };
+    const frame = fullViewFor(s, seatStarts(s));
+    const chat = allChat(g);
+
+    expect(texts(replayChatSearch(frame, chat, { query: "whisper" }, "p1", false))).toEqual(["whisper one"]);
+    expect(texts(replayChatSearch(frame, chat, { query: "whisper" }, "p1", true))).toEqual(["whisper two", "whisper one"]);
+  });
+
+  it("respects the Radio Piracy start point when following", () => {
+    const g = game();
+    const mush = g.state.players.find((p) => p.role === "mush")!;
+    const humans = g.state.players.filter((p) => p.role !== "mush");
+    const [target, other] = humans;
+    g.state = must(createChannel(g.state, target!.id, "", [other!.id]));
+    const channel = g.state.channels.at(-1)!.id;
+    g.say(target!.id, channel, "piracy before hack");
+    const s = clone(g.state);
+    const hacker = player(s, mush.id);
+    if (!hacker.skills.includes("radio_piracy")) hacker.skills.push("radio_piracy");
+    placeHack(s, hacker, target!.id);
+    g.state = s;
+    g.say(target!.id, channel, "piracy after hack");
+    const frame = fullViewFor(g.state, seatStarts(g.state));
+    const chat = allChat(g);
+
+    expect(texts(replayChatSearch(frame, chat, { query: "piracy" }, mush.id, false))).toEqual(["piracy after hack"]);
+    expect(texts(replayChatSearch(frame, chat, { query: "piracy" }, mush.id, true))).toEqual(["piracy after hack", "piracy before hack"]);
+  });
+
+  it("follows the seat's new body after a Transfer before the step", () => {
+    const g = game();
+    g.state = must(createChannel(g.state, "p0", "", ["p1"]));
+    const oldChan = g.state.channels.at(-1)!.id;
+    g.say("p0", oldChan, "transfer old body");
+    g.state = must(createChannel(g.state, "p2", "", ["p3"]));
+    const newChan = g.state.channels.at(-1)!.id;
+    g.say("p2", newChan, "transfer new body");
+
+    // Seat p1 swaps minds into body p2: seat p1 now reads newChan, not oldChan.
+    const s = clone(g.state);
+    swapMinds(s, player(s, "p1"), player(s, "p2"));
+    const frame = fullViewFor(s, seatStarts(s));
+    const chat = allChat(g);
+
+    expect(texts(replayChatSearch(frame, chat, { query: "transfer" }, "p1", false))).toEqual(["transfer new body"]);
+    expect(texts(replayChatSearch(frame, chat, { query: "transfer" }, "p2", false))).toEqual(["transfer old body"]);
+  });
+
+  it("applies the frame's checklist ticks and pages older sealed messages", () => {
+    const g = game();
+    g.say("p0", "global", "- [ ] check oxygen");
+    for (let i = 0; i < 2 * CHAT_PAGE; i++) g.say("p0", "global", `filler ${i}`);
+    const beforeTick = fullViewFor(g.state, seatStarts(g.state));
+    g.state = must(toggleCheckbox(g.state, "p0", "global", 0, 0));
+    const afterTick = fullViewFor(g.state, seatStarts(g.state));
+    const chat = allChat(g);
+
+    expect(g.state.chat.some((m) => m.seq === 0)).toBe(false);
+    expect(texts(replayChatSearch(beforeTick, chat, { query: "check oxygen" }, "p1", false))).toEqual(["- [ ] check oxygen"]);
+    expect(texts(replayChatSearch(afterTick, chat, { query: "check oxygen" }, "p1", false))).toEqual(["- [x] check oxygen"]);
+
+    const page0Before = replayChatPage(beforeTick, chat, "global", 0, "p1", false);
+    const page0After = replayChatPage(afterTick, chat, "global", 0, "p1", false);
+    expect(page0Before).toHaveLength(CHAT_PAGE);
+    expect(page0Before[0]!.text).toBe("- [ ] check oxygen");
+    expect(page0After[0]!.text).toBe("- [x] check oxygen");
+    // Respects the step cutoff: at seq 0 alone, page 0 has only 1 message.
+    const g2 = game();
+    g2.say("p0", "global", "first");
+    const firstFrame = fullViewFor(g2.state, seatStarts(g2.state));
+    g2.say("p0", "global", "second");
+    expect(replayChatPage(firstFrame, allChat(g2), "global", 0, "p1", false).map((m) => m.text)).toEqual(["first"]);
   });
 });

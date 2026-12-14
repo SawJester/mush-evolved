@@ -81,9 +81,11 @@ interface Props {
   onSharePilgred?: (percent: number, text: string) => Submitted;
   /** Posts the offered NERON projects' progress to the NERON feature, from NERON's core. */
   onShareProjects?: () => void;
+  /** Posts a contacted merchant's deals to the Comms feature, from the Com center. */
+  onShareTrade?: (signal: string) => void;
 }
 
-export function TerminalDialog({ terminal, view, onAction, onClose, selected, onSelect, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects }: Props) {
+export function TerminalDialog({ terminal, view, onAction, onClose, selected, onSelect, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects, onShareTrade }: Props) {
   const { t } = useTranslation();
   const names = useNames();
   const mobile = useMobile();
@@ -168,7 +170,7 @@ export function TerminalDialog({ terminal, view, onAction, onClose, selected, on
               actions={mobile ? sack : undefined}
               overlay={inventory && !inventorySpot ? inventory : undefined}
             >
-              <TerminalBody terminal={terminal} view={view} onAction={onAction} onSharePlanet={onSharePlanet} onSharePlants={onSharePlants} onSharePilgred={onSharePilgred} onShareProjects={onShareProjects} />
+              <TerminalBody terminal={terminal} view={view} onAction={onAction} onSharePlanet={onSharePlanet} onSharePlants={onSharePlants} onSharePilgred={onSharePilgred} onShareProjects={onShareProjects} onShareTrade={onShareTrade} />
             </TerminalFrame>
           )}
           {inventorySpot && inventory}
@@ -246,7 +248,7 @@ export function ProjectScreen({ view }: { view: PlayerView }) {
 }
 
 /** What a terminal shows inside its frame, by type (blank for the rest). Exported for the design kit. */
-export function TerminalBody({ terminal, view, onAction, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects }: ListProps) {
+export function TerminalBody({ terminal, view, onAction, onSharePlanet, onSharePlants, onSharePilgred, onShareProjects, onShareTrade }: ListProps) {
   return (
     <>
       {terminal.type === "RESEARCH_LAB" && <ResearchList terminal={terminal} view={view} onAction={onAction} />}
@@ -255,7 +257,7 @@ export function TerminalBody({ terminal, view, onAction, onSharePlanet, onShareP
       {terminal.type === "PLANT_CONTROLLER" && <PlantTerminal terminal={terminal} view={view} onShare={onSharePlants} />}
       {terminal.type === "DRUG_DISP" && <DrugDispenser terminal={terminal} view={view} onAction={onAction} />}
       {terminal.type === "PILGRED" && <PilgredRepair terminal={terminal} view={view} onAction={onAction} onSharePilgred={onSharePilgred} />}
-      {terminal.type === "COM_CENTER" && <CommsCenter terminal={terminal} view={view} onAction={onAction} />}
+      {terminal.type === "COM_CENTER" && <CommsCenter terminal={terminal} view={view} onAction={onAction} onShareTrade={onShareTrade} />}
       {terminal.type === "NERON_BIOS_TERM" && <BiosTerminal terminal={terminal} view={view} onAction={onAction} />}
       {terminal.type === SUPER_CALC_EQUIPMENT && <SuperCalc terminal={terminal} view={view} onAction={onAction} />}
       {terminal.type === "PILOT_MODULE" && <CommandTerminal key={terminal.id} terminal={terminal} view={view} onAction={onAction} />}

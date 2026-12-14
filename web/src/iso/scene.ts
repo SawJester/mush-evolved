@@ -298,6 +298,11 @@ export interface SceneSprite extends ScenePicture {
    * and the fade runs its course even if it's gone from the next scene; `out` fades them away and keeps them unseen.
    */
   fade?: "in" | "out";
+  /**
+   * Hit in combat (#708): counts this sprite's flashes, so a renderer plays one red flash each time it rises and none
+   * for the count it first sees, like `Scene.turn.n`. Only living people and hostiles in this room have it.
+   */
+  flash?: number;
 }
 
 /** How long a fade in or out takes (`SceneSprite.fade`), in ms. */
@@ -447,6 +452,8 @@ export interface SceneInput {
   turn?: ShipTurn | null;
   /** Burning floor cells (this room's, and reported fires' next door): their places in the paint order (`placeWithSlots`, orders into `placed`). */
   fireSlots?: readonly CellSlot[];
+  /** Damage flash counts by actor id (a person's id, or `HOSTILE_PREFIX` and a hostile's): `SceneSprite.flash`. */
+  flashes?: ReadonlyMap<string, number>;
 }
 
 /** The corpse an actor sprite draws, if it is one. */
@@ -674,7 +681,8 @@ export function describeScene(input: SceneInput): Scene {
     }
     if (hostile) {
       const effect = isSelected("hostile", hostile.id) ? "selected" : hover ? "hover" : undefined;
-      sprites.push({ ...base, image: imageOf(s, input), role: "person", effect, shadow: "standing", kind: s.kind, slice: s.slice });
+      const flash = input.flashes?.get(HOSTILE_PREFIX + hostile.id);
+      sprites.push({ ...base, image: imageOf(s, input), role: "person", effect, shadow: "standing", ...(flash && { flash }), kind: s.kind, slice: s.slice });
       continue;
     }
     if (s.kind === "actor") {
@@ -682,6 +690,7 @@ export function describeScene(input: SceneInput): Scene {
       const fade = input.fading?.get(s.key.slice(2));
       const turret = o && input.seats.has(o.id) ? sunken.get(`${s.cell.x},${s.cell.y}`) : undefined;
       const clip = turret && aboveRim(turret, s.left, s.top);
+      const flash = o && input.flashes?.get(o.id);
       sprites.push({
         ...personPicture(s, input, base),
         role: "person",
@@ -690,6 +699,7 @@ export function describeScene(input: SceneInput): Scene {
         effect: o && isSelected("player", o.id) ? "selected" : undefined,
         ...(fade && { fade }),
         ...(clip && { clip }),
+        ...(flash && { flash }),
         kind: s.kind,
         slice: s.slice,
       });

@@ -207,6 +207,9 @@
     "singlePress": {
       "label": "Act on a single press"
     },
+    "damageFlash": {
+      "label": "Damage flash"
+    },
     "leaveShip": {
       "button": "Leave ship",
       "confirm": "Leave this ship for good? Your character stays aboard, unclaimed, keeping what you've built so far, and the next player to pick them carries on from there. You can then join another ship.",
@@ -240,7 +243,6 @@
   "inspect": {
     "self": "{{character}} (you): inspect",
     "deselect": "Deselect",
-    "equipment": "Equipment",
     "fruitUnknown": "Effects are unknown: only a Botanist, Chef or Polyvalent knows this species.",
     "fruitBuffs": {
       "treat_disease": "Treat Disease (diseases heal 1 cycle faster per cycle for 4 cycles)",
@@ -269,7 +271,8 @@
     "panels": "Panels",
     "inspect": "Inspect",
     "room": "Room",
-    "itrackie": "iTrackie"
+    "itrackie": "iTrackie",
+    "itrackieWidth": "iTrackie width"
   },
   "zoom": {
     "in": "Zoom in",
@@ -294,13 +297,16 @@
     "empty": "Nothing written yet.",
     "placeholder": "Private notes, only you can see them. Markdown works: **bold**, - [ ] checklists…",
     "count": "{{length}} / {{max}}",
-    "delete": "Delete this note tab",
+    "delete": "Delete note",
     "deleteHeading": "Delete note?",
-    "deleteMessage": "Note {{n}} and everything written in it will be deleted. This can't be undone.",
+    "deleteMessage": "“{{name}}” and everything written in it will be deleted. This can't be undone.",
     "deleteYes": "Delete",
     "deleteBack": "Cancel",
-    "icon": "Tab icon",
-    "noIcon": "No icon"
+    "icon": "Change tab icon",
+    "noIcon": "No icon",
+    "menu": "Note options",
+    "rename": "Rename note: {{name}}",
+    "titleField": "Note title"
   },
   "inventory": {
     "inRoom": "In this room",
@@ -355,6 +361,30 @@
     "aria": "Glory: {{score}}",
     "description": "Your personal score for this ship, revealed to everyone at the end.",
     "asHuman": "As a human: {{score}}",
+    "pathHeading": "Personal glory",
+    "paths": {
+      "CHUN_LIVES": "Chun earns {{points}} :triumph: for each day survived.",
+      "PRECIOUS_BODY": "Chun earns {{points}} :triumph: for every time a piece of research requiring her presence is completed.",
+      "MUSH_SPECIALIST": "Finola earns {{points}} :triumph: for every completed piece of Mush research.",
+      "PILGRED_MOTHER": "Raluca earns {{points}} :triumph: for every 20% of the PILGRED repairs successfully completed.",
+      "PILGRED_MOTHER_DONE": "Raluca earns {{points}} :triumph: when PILGRED is fully repaired.",
+      "MAGELLAN_ARK": "Kuan Ti earns {{points}} :triumph: for every NERON project taken to completion.",
+      "NATURALIST": "Ian earns {{points}} :triumph: the first time he plants each alien fruit species.",
+      "EDEN_ALIEN_PLANT_PLUS": "Ian earns {{points}} :triumph: for each alien plant species growing aboard when the ship reaches Eden.",
+      "ROBOTIC_GRAAL": "Terrence earns {{points}} :triumph: each time he upgrades a drone.",
+      "REBEL_CONTACT": "Eleesha earns {{points}} :triumph: each time a rebel base is contacted.",
+      "LOOKING_FOR_KIVANC": "Paola earns {{points}} :triumph: when contact with Kivanç is restored at the Communication Center.",
+      "PLANET_SEARCHER": "Frieda earns {{points}} :triumph: for every planet you discover using the Astro Terminal.",
+      "PLANET_FINDER": "Frieda earns {{points}} :triumph: for every time you arrive in the orbit of a new planet.",
+      "FAST_FORWARD": "Jin Su earns {{points}} :triumph: for each interstellar journey completed under his command.",
+      "HUNTER_NEMESIS": "Roland earns {{points}} :triumph: for every hunter he destroys.",
+      "EXPLORATOR": "Hua earns {{points}} :triumph: each time she explores a planet.",
+      "PSYCHOPAT": "Chao earns {{points}} :triumph: for each fatal blow dealt.",
+      "MUSH_FEAR": "Gioele earns {{points}} :triumph: every time a Mush is killed.",
+      "AMBITIOUS": "Stephen earns {{points}} :triumph: the first time he receives each title.",
+      "PRETTY_COOK": "Stephen earns {{points}} :triumph: for every alien fought while on an expedition.",
+      "ALIEN_FRIEND": "Janice earns {{points}} :triumph: every time you make contact with an extra-terrestrial."
+    },
     "causes": {
       "CYCLE_HUMAN": "Cycle survived",
       "INFECT": "Infection",
@@ -1234,8 +1264,6 @@
     "leave": "Leave channel",
     "backToMessages": "Back to messages",
     "back": "All channels",
-    "memberCount_one": "{{count}} member",
-    "memberCount_other": "{{count}} members",
     "full": "Their private channels are full.",
     "fullPick": "{{name}} (private channels full)"
   },
@@ -1373,6 +1401,17 @@
     "noMessages": "No messages yet.",
     "markRead": "Mark read",
     "markReadIn": "Mark all read in {{name}}",
+    "tabMenu": "Options",
+    "exportPdf": "Export as PDF",
+    "export": {
+      "label": "Chat export",
+      "exported": "Exported {{date}}",
+      "preparing": "Preparing the export…",
+      "print": "Print or save as PDF",
+      "close": "Close",
+      "retry": "Try again",
+      "offline": "Not connected. Try again once the connection is back."
+    },
     "chatNeedsITrackie": "Needs an iTrackie",
     "chatMessage": "Chat message",
     "postAs": {
@@ -1496,7 +1535,10 @@
       "page": "Page {{page}}",
       "of": "{{page}} / {{pages}}",
       "latest": "Latest page",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "unavailable": "Chat history is not available for this replay.",
+      "failed": "Could not load chat history.",
+      "retry": "Try again"
     },
     "unread": {
       "bar_one": "{{count}} new message",
@@ -1521,7 +1563,9 @@
       "count_other": "{{count}} messages found",
       "countMore": "{{shown}}+ messages found: the newest {{shown}} are shown.",
       "results": "Search results",
-      "goTo": "Go to the message in {{place}}, {{when}}"
+      "goTo": "Go to the message in {{place}}, {{when}}",
+      "unavailable": "Chat history is not available for this replay.",
+      "failed": "Could not load chat history. Try again."
     }
   },
   "bond": {
@@ -2323,6 +2367,7 @@
     "pilgredShared": "{{name}} shared the PILGRED progress.",
     "pilgredShareUpdated": "{{name}} updated the PILGRED progress.",
     "projectsShared": "Shared by {{name}}",
+    "tradeShared": "Shared by {{name}}",
     "bricBrocPrevented": "Announcement: false ceilings successfully reinforced; your physical integrity has been preserved.",
     "neronProjectCompleted": "Installing module \"{{project}}\"... Protocols validated. Installation: success.",
     "equipmentBroken": "Equipment malfunctioning: {{equipment}}. Repair required.",
@@ -3075,6 +3120,7 @@
     },
     "merchants": {
       "dealsLabel": "Deals",
+      "share": "Share deals",
       "give": "You give",
       "receive": "You get",
       "item": "{{count}} × {{item}}",

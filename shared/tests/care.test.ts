@@ -120,11 +120,19 @@ describe("healing in the sick bay", () => {
 describe("nurse skill (first_aid)", () => {
   const pick = pickSkill;
 
-  it("grants 4 care points when picked, then 2 each day", () => {
+  it("grants 4 care points when picked, and none past the cap the next day", () => {
     let s = createGame(seats, config, 3);
     s = pick(s, "p0", "first_aid");
     expect(player(s, "p0").resources.heal).toBe(4);
-    expect(player(nextDay(s), "p0").resources.heal).toBe(6);
+    expect(player(nextDay(s), "p0").resources.heal).toBe(4);
+  });
+
+  it("caps care points at 4, twice the daily grant", () => {
+    expect([config.heal.capPoints, config.heal.effect.nursePointsPerDay]).toEqual([4, 2]);
+    let s = pick(createGame(seats, config, 3), "p0", "first_aid");
+    player(s, "p0").resources.heal = 3;
+    s = nextDay(s);
+    expect(player(s, "p0").resources.heal).toBe(config.heal.capPoints);
   });
 
   it("grants 2 at game start when the player starts with it", () => {

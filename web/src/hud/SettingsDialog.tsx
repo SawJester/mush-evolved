@@ -15,6 +15,7 @@ import { parseVerbosity, setVerbosity, useVerbosity } from "../announce.ts";
 import { parseFogDepth, setFogDepth, useFogDepth } from "../fogDepth.ts";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { resetDoublePressCount, setSinglePress, useDoublePressesDone, useSinglePress } from "../pressMode.ts";
+import { setDamageFlash, useDamageFlashPref } from "../fx/prefs.ts";
 import { resetTips, setTipsOn, useTipPrefs } from "../tips.ts";
 import { parseUiScale, setUiScale, UI_SCALES, useUiScale } from "../uiScale.ts";
 import "./settings.css";
@@ -75,14 +76,15 @@ export function SettingsDialog({
   const verbosity = useVerbosity();
   const tips = useTipPrefs();
   const singlePress = useSinglePress();
+  const damageFlash = useDamageFlashPref();
   const pressesDone = useDoublePressesDone();
   const allOn = CHEATS.every((c) => activeCheats.includes(c));
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {!hideTrigger && (
         <Hint label={t("settings.open")}>
-          <Dialog.Trigger className="settings-button" aria-label={t("settings.open")}>
-            <img className="settings-icon" src={SETTINGS_ICON} alt="" />
+          <Dialog.Trigger className="icon-regular" aria-label={t("settings.open")}>
+            <img src={SETTINGS_ICON} alt="" />
           </Dialog.Trigger>
         </Hint>
       )}
@@ -125,6 +127,12 @@ export function SettingsDialog({
         <div className="settings-row">
           <label>
             <input type="checkbox" checked={singlePress} onChange={(e) => setSinglePress(e.target.checked)} /> {t("settings.singlePress.label")}
+          </label>
+        </div>
+        {/* Off, or with reduced motion on, nobody hit in combat flashes red (#708). */}
+        <div className="settings-row">
+          <label>
+            <input type="checkbox" checked={damageFlash} onChange={(e) => setDamageFlash(e.target.checked)} /> {t("settings.damageFlash.label")}
           </label>
         </div>
         <div className="settings-row">

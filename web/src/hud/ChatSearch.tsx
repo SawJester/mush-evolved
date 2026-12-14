@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ANNOUNCEMENTS_CHANNEL, CHAT_SEARCH_MAX, CHAT_SEARCH_MIN, characterName, chatSearchFilter, dayOf, GRAVEYARD_CHANNEL, isRoomChannel, jsonEqual, MUSH_CHANNEL, roomFromChannel, type CharacterId, type ChatLine, type PlayerView } from "@mush2/shared";
 import { announce } from "../announce.ts";
 import { useChatSearch } from "../chatSearchClient.tsx";
-import { RichText } from "../emotes/Emote.tsx";
+import { InlineMarkdown } from "./Markdown.tsx";
 import { spokenText } from "../emotes/spoken.ts";
 import { useNames } from "../i18n/names.ts";
 import { featureOf } from "./chatTabs.ts";
@@ -15,17 +15,17 @@ import { channelLabel } from "./PrivateChannels.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { MessageEntry } from "./Thread.tsx";
 
-type SearchViewProps = Pick<PlayerView, "threads" | "privateChannels" | "players"> & {
+type SearchViewProps = Pick<PlayerView, "threads" | "privateChannels" | "players" | "readChannels"> & {
   youId: string;
   youCharacter: CharacterId;
   cyclesPerDay: number;
-  /** Nothing is read out (kept for symmetry with the other tabs; a replay has no Search tab). */
+  /** Nothing is read out (in replays, stepping through frames isn't news). */
   quiet: boolean;
   /** Go to a hit. Must be stable. `focus`: picked from the keyboard. */
   onOpen: (hit: ChatLine, focus: boolean) => void;
 };
 
-export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateChannels, players, youId, youCharacter, cyclesPerDay, quiet, onOpen }: SearchViewProps) {
+export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateChannels, players, readChannels, youId, youCharacter, cyclesPerDay, quiet, onOpen }: SearchViewProps) {
   const { t } = useTranslation();
   const names = useNames();
   const search = useChatSearch();
@@ -35,6 +35,7 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
   const [tooShort, setTooShort] = useState(false);
   const state = search?.state ?? null;
   const hits = state?.hits ?? null;
+  const errorText = state?.error === "unavailable" ? t("itrackie.search.unavailable") : state?.error === "failed" ? t("itrackie.search.failed") : null;
   const count = !hits ? null : hits.length === 0 ? t("itrackie.search.none") : state?.more ? t("itrackie.search.countMore", { shown: hits.length }) : t("itrackie.search.count", { count: hits.length });
 
   // The count is read out once per answer (the announcer's live region; nothing in quiet mode).
@@ -120,8 +121,8 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
         </p>
       )}
       {state && !tooShort && (
-        <p className="sub chat-search-status">
-          {count ?? t("itrackie.search.searching")}
+        <p className={errorText ? "sub chat-search-status chat-pages-error" : "sub chat-search-status"}>
+          {errorText ?? count ?? t("itrackie.search.searching")}
         </p>
       )}
       <Scroller items={hits?.length ?? 0} scrollKey={state?.answer ?? 0} top>
@@ -134,7 +135,7 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
               when={t("itrackie.cycleDivider", dayOfCycle(m.cycle, cyclesPerDay))}
               character={characterOf(m.from)}
               mine={m.from === youId}
-              onOpen={onOpen}
+              onOpen={readChannels.includes(m.channel) ? onOpen : undefined}
             />
           ))}
         </ol>
@@ -154,7 +155,11 @@ interface SearchHitProps {
   when: string;
   character: CharacterId | undefined;
   mine: boolean;
-  onOpen: (hit: ChatLine, focus: boolean) => void;
+  /**
+   * Go to the hit; missing when this view can't show its channel (all-seeing: another room's chat, a private channel
+   * deleted since; #606). Such a hit is drawn without a link. Opening those waits on the room view (#652).
+   */
+  onOpen: ((hit: ChatLine, focus: boolean) => void) | undefined;
 }
 
 /**
@@ -164,18 +169,34 @@ interface SearchHitProps {
 const SearchHit = memo(
   function SearchHit({ message: m, place, when, character, mine, onOpen }: SearchHitProps) {
     const { t } = useTranslation();
+    const where = (
+      <>
+        <span className="chat-search-where">
+          <InlineMarkdown text={place} />
+        </span>
+        <span className="sub">{when}</span>
+      </>
+    );
+    const body = (
+      <ul className="feed chat-search-body">
+        <MessageEntry character={character} mine={mine} message={m} />
+      </ul>
+    );
+    if (!onOpen) {
+      return (
+        <li className="chat-search-hit" data-static="">
+          <div className="list-row chat-search-place">{where}</div>
+          {body}
+        </li>
+      );
+    }
     return (
       // biome-ignore lint/a11y/useKeyWithClickEvents: a mouse shortcut; the row's button is the keyboard's way.
       <li className="chat-search-hit" onClick={(e) => onOpen(m, e.detail === 0)}>
         <button type="button" className="list-row chat-search-place" aria-label={t("itrackie.search.goTo", { place: spokenText(place, t), when })}>
-          <span className="chat-search-where">
-            <RichText text={place} />
-          </span>
-          <span className="sub">{when}</span>
+          {where}
         </button>
-        <ul className="feed chat-search-body">
-          <MessageEntry character={character} mine={mine} message={m} />
-        </ul>
+        {body}
       </li>
     );
   },

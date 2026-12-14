@@ -13,6 +13,9 @@
 // room, except its private and owned items (the iTrackie, an owned blaster). The next joiner who picks that character takes the body over where it was left (`joinShip`). Unclaimed bodies
 // don't count toward the seats, the Mush count or the stopgap, are never chosen as Mush, and one left at selection
 // stays aboard for good as an inactive human.
+//
+// Kicked for inactivity (#714, owner 2026-12-13): from day 3, cycle 2 until the deadline cycle, a player already
+// inactive when the previous cycle began leaves as with Leave ship, at the cycle change (`kickInactive`).
 
 import { updateMaxValues } from "./adjustStats.ts";
 import { neronAnnounce, pushChat } from "./chat.ts";
@@ -80,6 +83,7 @@ export function joinShip(state: GameState, seat: Seat, doubled?: readonly Player
 function takeOver(state: GameState, body: PlayerState, seat: Seat): void {
   delete body.unclaimed;
   delete body.inactivity;
+  delete body.inactiveFrom;
   // The new player's absence counts from their own first sighting (inactivity.ts).
   delete body.lastSeenAt;
   body.name = seat.name;
@@ -103,9 +107,19 @@ export function leaveShip(state: GameState, id: PlayerId): ActionResult {
   if (!p.alive) return fail("dead");
   if (isUnclaimed(p)) return fail("unclaimed");
   const next = cloneState(state);
-  const body = findPlayer(next, id)!;
+  vacate(next, findPlayer(next, id)!, next.cycle + 1);
+  return { ok: true, state: next };
+}
+
+/**
+ * The body changes of leaving the ship (`leaveShip`, `kickInactive`): unclaimed and inactive (`inactiveFrom` as in
+ * `goInactive`), what it carries dropped into its room but its own items, its action and queue gone, and the room's
+ * `leftShip` line naming only the character. Mutates a state the caller already cloned.
+ */
+function vacate(state: GameState, body: PlayerState, inactiveFrom: number): void {
+  const id = body.id;
   const mine = { kind: "player", id } as const;
-  for (const item of next.items) {
+  for (const item of state.items) {
     // Its own items stay on the body for whoever takes it over (owner, 2026-11-28): the iTrackie, an owned blaster.
     if (!sameContainer(item.at, mine) || item.privateTo === id || item.owner === id) continue;
     delete item.hiddenBy;
@@ -114,14 +128,36 @@ export function leaveShip(state: GameState, id: PlayerId): ActionResult {
   body.current = null;
   body.queue = [];
   body.unclaimed = true;
-  goInactive(body, "inactive");
-  logPublic(next, body.room, "leftShip", { name: body.character });
-  return { ok: true, state: next };
+  // A super inactive player kicked for inactivity (#714) stays super inactive.
+  goInactive(body, body.inactivity ?? "inactive", inactiveFrom);
+  logPublic(state, body.room, "leftShip", { name: body.character });
+}
+
+/**
+ * Called as each clock cycle begins, after the inactivity check (#714, owner 2026-12-13): from `inactiveKickFrom` until
+ * the cycle before the deadline, every living, claimed player already inactive when the previous cycle began
+ * (`inactiveFrom` at most the previous cycle) leaves the ship as with `leaveShip`, and the room sees the same line. So
+ * each one shows as inactive for a whole cycle first. Never at the deadline cycle or after selection, and never in single
+ * player, which has no clock cycles. Returns the bodies left, in seat order, for the server to free their seats.
+ * Mutates a state the caller already cloned.
+ */
+export function kickInactive(state: GameState): PlayerId[] {
+  const rules = state.config.preselection;
+  if (!rules || !state.preselection || state.phase !== "playing") return [];
+  if (state.cycle < cycleNumber(state, rules.inactiveKickFrom) || state.cycle >= preselectionDeadline(state, rules)) return [];
+  const kicked = state.players.filter((p) => p.alive && !isUnclaimed(p) && p.inactiveFrom !== undefined && p.inactiveFrom <= state.cycle - 1);
+  for (const p of kicked) vacate(state, p, p.inactiveFrom!);
+  return kicked.map((p) => p.id);
+}
+
+/** The global cycle number of a day and cycle of the game's calendar (day 1, cycle 1 is cycle 1). */
+function cycleNumber(state: Readonly<GameState>, at: { day: number; cycle: number }): number {
+  return (at.day - 1) * state.config.cyclesPerDay + at.cycle;
 }
 
 /** The global cycle at whose start Mush are chosen, if the ship hasn't filled first. */
 export function preselectionDeadline(state: Readonly<GameState>, rules: PreselectionRules): number {
-  return (rules.endsOn.day - 1) * state.config.cyclesPerDay + rules.endsOn.cycle;
+  return cycleNumber(state, rules.endsOn);
 }
 
 /**

@@ -5,13 +5,10 @@ import { createDraftStore, useChatDraft, useChatDrafts } from "../chatDrafts.ts"
 import { useConnected } from "../gameTransportContext.tsx";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
 import { insertEmoteToken } from "../emotes/emotes.ts";
-import { Hint } from "./IconButton.tsx";
+import { ArrowIcon, Hint } from "./IconButton.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { MentionPopup, useMentionAutocomplete } from "./MentionAutocomplete.tsx";
 
-const CHAT_MIN_LINES = 3;
-const CHAT_LINE_PX = 18;
-export const CHAT_MIN_HEIGHT = CHAT_MIN_LINES * CHAT_LINE_PX + 12;
 /** The markdown preview toggle. TODO(preview): off for now. */
 const CHAT_PREVIEW: boolean = false;
 /** The key of a composer's own draft, when it has no channel in `ChatDraftsContext`. */
@@ -34,13 +31,24 @@ export function insertEmote(box: RefObject<HTMLTextAreaElement | null>, text: st
 }
 
 /**
- * The drag handle that resizes a composer's text box, between `CHAT_MIN_HEIGHT` and 60% of the window. It sits above
- * the box and drags up (a chat composer, which sits at the bottom of its thread), or with `grow="down"` below the box
- * and drags down (the new-thread form, which sits at the top of the list).
+ * The drag handle that resizes a composer's text box (`box`), between its CSS min-height (three lines, in rem so it
+ * follows the UI scale) and 60% of the window. It sits above the box and drags up (a chat composer, which sits at the
+ * bottom of its thread), or with `grow="down"` below the box and drags down (the new-thread form, which sits at the top
+ * of the list). `height` is the dragged height in px, undefined until the first drag (the box then sits at its minimum).
  */
-export function ComposerGrip({ height, onHeight, grow = "up" }: { height: number; onHeight: (height: number) => void; grow?: "up" | "down" }) {
+export function ComposerGrip({
+  box,
+  height,
+  onHeight,
+  grow = "up",
+}: {
+  box: RefObject<HTMLTextAreaElement | null>;
+  height: number | undefined;
+  onHeight: (height: number) => void;
+  grow?: "up" | "down";
+}) {
   const { t } = useTranslation();
-  const drag = useRef<{ startY: number; startHeight: number } | null>(null);
+  const drag = useRef<{ startY: number; startHeight: number; min: number } | null>(null);
   return (
     <div
       className={grow === "down" ? "chat-grip grow-down" : "chat-grip"}
@@ -48,14 +56,19 @@ export function ComposerGrip({ height, onHeight, grow = "up" }: { height: number
       aria-orientation="horizontal"
       aria-label={grow === "down" ? t("itrackie.composer.gripDown") : t("itrackie.composer.grip")}
       onPointerDown={(e) => {
+        const el = box.current;
+        if (!el) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { startY: e.clientY, startHeight: height };
+        const min = parseFloat(getComputedStyle(el).minHeight) || 0;
+        // From what is drawn: a height dragged at a smaller UI scale can sit under today's minimum.
+        drag.current = { startY: e.clientY, startHeight: Math.max(min, height ?? el.offsetHeight), min };
       }}
       onPointerMove={(e) => {
         if (!drag.current) return;
-        const max = Math.max(CHAT_MIN_HEIGHT, window.innerHeight * 0.6);
+        const { min } = drag.current;
+        const max = Math.max(min, window.innerHeight * 0.6);
         const moved = grow === "down" ? e.clientY - drag.current.startY : drag.current.startY - e.clientY;
-        onHeight(Math.min(max, Math.max(CHAT_MIN_HEIGHT, drag.current.startHeight + moved)));
+        onHeight(Math.min(max, Math.max(min, drag.current.startHeight + moved)));
       }}
       onPointerUp={() => {
         drag.current = null;
@@ -67,7 +80,7 @@ export function ComposerGrip({ height, onHeight, grow = "up" }: { height: number
   );
 }
 
-/** A three-line text area that grows upward (drag the grip above it to make it taller), the preview toggle above it (stubbed out, see CHAT_PREVIEW) and send beside it. */
+/** A three-line text area that grows upward (drag the grip above it to make it taller), the preview toggle above it (stubbed out, see CHAT_PREVIEW), and the emote and send buttons inside its frame. */
 export function ChatInput({
   enabled,
   placeholder,
@@ -97,7 +110,7 @@ export function ChatInput({
   const key = draftKey ?? OWN_DRAFT;
   const draft = useChatDraft(drafts, key);
   const text = draft?.text ?? "";
-  const height = draft?.height ?? CHAT_MIN_HEIGHT;
+  const height = draft?.height;
   // Previewing: the thread area splits, rendered markdown above and the text box below (see .chat-previewing).
   const [previewing, setPreviewing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -134,7 +147,7 @@ export function ChatInput({
         submit();
       }}
     >
-      <ComposerGrip height={height} onHeight={setHeight} />
+      <ComposerGrip box={textareaRef} height={height} onHeight={setHeight} />
       {/* TODO(preview): stubbed out for now, to be revisited; flip CHAT_PREVIEW to bring the toggle back. */}
       {CHAT_PREVIEW && (
         <div className="chat-tools">
@@ -148,36 +161,41 @@ export function ChatInput({
           {text.trim() ? <Markdown text={text} /> : <p className="sub">{t("itrackie.composer.previewEmpty")}</p>}
         </div>
       )}
-      <textarea
-        ref={textareaRef}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          mention.syncCaret(e.currentTarget);
-        }}
-        onSelect={(e) => mention.syncCaret(e.currentTarget)}
-        onClick={(e) => mention.syncCaret(e.currentTarget)}
-        onBlur={mention.onBlur}
-        onKeyDown={(e) => {
-          if (mention.onKeyDown(e)) return;
-          // Enter sends; Shift+Enter adds a line. Ignore Enter while an IME is composing.
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            submit();
-          }
-        }}
-        style={previewing ? undefined : { height }}
-        maxLength={MAX_CHAT_LENGTH}
-        placeholder={enabled ? placeholder : (disabledPlaceholder ?? t("itrackie.chatNeedsITrackie"))}
-        disabled={!enabled}
-        aria-label={t("itrackie.chatMessage")}
-        {...mention.ariaProps}
-      />
-      <MentionPopup mention={mention} anchorRef={textareaRef} />
-      <div className="chat-side">
-        <EmotePicker disabled={!enabled} onPick={pickEmote} returnFocus={textareaRef} triggerClassName="chat-emote-trigger" />
-        <button className="chat-send" type="submit" disabled={!canSend || !text.trim()} aria-label={t("itrackie.send")} />
+      {/* The field's frame holds the text and, at its top right, the emote and send buttons so the emote picker always opens above the box. */}
+      <div className="chat-box">
+        <textarea
+          ref={textareaRef}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            mention.syncCaret(e.currentTarget);
+          }}
+          onSelect={(e) => mention.syncCaret(e.currentTarget)}
+          onClick={(e) => mention.syncCaret(e.currentTarget)}
+          onBlur={mention.onBlur}
+          onKeyDown={(e) => {
+            if (mention.onKeyDown(e)) return;
+            // Enter sends; Shift+Enter adds a line. Ignore Enter while an IME is composing.
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          style={previewing || height === undefined ? undefined : { height }}
+          maxLength={MAX_CHAT_LENGTH}
+          placeholder={enabled ? placeholder : (disabledPlaceholder ?? t("itrackie.chatNeedsITrackie"))}
+          disabled={!enabled}
+          aria-label={t("itrackie.chatMessage")}
+          {...mention.ariaProps}
+        />
+        <div className="chat-side">
+          <EmotePicker disabled={!enabled} onPick={pickEmote} returnFocus={textareaRef} triggerClassName="icon-small" keepAbove />
+          <button className="icon-small chat-send" type="submit" disabled={!canSend || !text.trim()} aria-label={t("itrackie.send")}>
+            <ArrowIcon direction="right" />
+          </button>
+        </div>
       </div>
+      <MentionPopup mention={mention} anchorRef={textareaRef} />
     </form>
   );
 }

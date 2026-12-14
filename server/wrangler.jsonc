@@ -3,6 +3,10 @@
   "name": "mush2-server",
   "main": "src/index.ts",
   "compatibility_date": "2026-09-01",
+  // The top level is local dev only (`npm run dev`, and the D1 test's platform proxy): every deployment is a named
+  // environment below, so a wrangler command without --env reaches no real Worker, database or bucket. The name
+  // stays mush2-server so the local Durable Object state keeps its path (tools/src/dev/devState.ts). No
+  // tail_consumers here: no Tail Worker runs locally.
   // The web client and the wiki (under /wiki/), built by `npm run build`. Asset requests are served without
   // running the Worker; /parties/* (the WebSockets), /auth/*, /api/* (sign-in
   // and accounts) and /admin/* (operator tools) always go to the Worker.
@@ -16,41 +20,70 @@
       { "name": "GameRoom", "class_name": "GameRoom" },
       { "name": "Matchmaker", "class_name": "Matchmaker" }
     ],
-    // Reset active DOs onto the new build immediately on deploy instead of waiting up to 5 minutes for hibernation.
     "code_update_strategy": { "mode": "immediate" }
   },
   "ratelimits": [
-    // Per client IP or account, all of /auth/* and /api/*; sign-ups (new accounts, per IP) and setup posts (per account, #233) also count against tighter ones; single-player launches (per account or IP, #625) have their own (rateLimit.ts).
-    { "name": "AUTH_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
-    { "name": "SIGNUP_LIMIT", "namespace_id": "1002", "simple": { "limit": 3, "period": 60 } },
-    { "name": "SETUP_POST_LIMIT", "namespace_id": "1003", "simple": { "limit": 3, "period": 60 } },
-    { "name": "SOLO_LAUNCH_LIMIT", "namespace_id": "1004", "simple": { "limit": 3, "period": 60 } }
+    { "name": "AUTH_LIMIT", "namespace_id": "9001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "SIGNUP_LIMIT", "namespace_id": "9002", "simple": { "limit": 3, "period": 60 } },
+    { "name": "SETUP_POST_LIMIT", "namespace_id": "9003", "simple": { "limit": 3, "period": 60 } },
+    { "name": "SOLO_LAUNCH_LIMIT", "namespace_id": "9004", "simple": { "limit": 3, "period": 60 } }
   ],
+  // Local only: the all-zero ID matches no remote database, so a forgotten --env with --remote fails.
   "d1_databases": [
-    { "binding": "DB", "database_name": "mush2-production", "database_id": "9021775b-89ea-49f6-93d4-f1d5ed218ac4", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "mush2-dev", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ],
-  // Finished games' history for replays (#336, docs/ops/r2.md). The bucket must exist before a deploy.
-  "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "mush2-replays-production" }],
-  // Which rules build ran a game, stored in its replay record. "dev" locally;
-  // The deploy:* scripts override it with the commit hash.
-  "vars": { "RULES_VERSION": "dev" },
-  // Daily: deletes expired sessions and sign-ups (the scheduled handler in src/index.ts).
+  "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "mush2-replays-dev" }],
+  "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "dev" },
   "triggers": { "crons": ["17 4 * * *"] },
-  // Workers Logs (#430, docs/ops/observability.md). The redaction is required: the game socket's URL carries the
-  // seat token (?token=), which would otherwise be stored with every connection. Issues groups uncaught exceptions,
-  // a backstop for crashes log.ts never sees.
-  "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
-  // Each invocation's logs go to the Tail Worker (#432, server/tail/), which forwards error and warn lines to
-  // Grafana. Deploy it first. Removing this field does not detach it: set it to [] instead.
-  "tail_consumers": [{ "service": "mush2-tail-production" }],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Matchmaker"] }],
-  // The top level above is production. Wrangler does not inherit bindings, vars,
-  // or migrations into an environment, so staging and test repeat them. Their
-  // different Worker names give them their own Durable Object storage and secrets.
+  // Wrangler does not inherit bindings, vars, or migrations into an environment, so each one repeats them.
+  // Production keeps the Worker name mush2-server (its Durable Object storage, secrets and workers.dev URL belong
+  // to that name); staging and test have their own names, so their own storage and secrets.
   // Test is staging with cheats and End cycle on (ALLOW_CHEATS), public since
   // 2026-11-08 (docs/ops/deploy.md). Never DEV_SERVER or MODEL_API_KEY on any deployment: no bot spawning,
   // normal rate limits, no dev model key.
   "env": {
+    "production": {
+      "name": "mush2-server",
+      "assets": {
+        "directory": "../web/dist",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/parties/*", "/auth/*", "/api/*", "/admin/*"]
+      },
+      "durable_objects": {
+        "bindings": [
+          { "name": "GameRoom", "class_name": "GameRoom" },
+          { "name": "Matchmaker", "class_name": "Matchmaker" }
+        ],
+        // Reset active DOs onto the new build immediately on deploy instead of waiting up to 5 minutes for hibernation.
+        "code_update_strategy": { "mode": "immediate" }
+      },
+      "ratelimits": [
+        // Per client IP or account, all of /auth/* and /api/*; sign-ups (new accounts, per IP) and setup posts (per account, #233) also count against tighter ones; single-player launches (per account or IP, #625) have their own (rateLimit.ts).
+        { "name": "AUTH_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+        { "name": "SIGNUP_LIMIT", "namespace_id": "1002", "simple": { "limit": 3, "period": 60 } },
+        { "name": "SETUP_POST_LIMIT", "namespace_id": "1003", "simple": { "limit": 3, "period": 60 } },
+        { "name": "SOLO_LAUNCH_LIMIT", "namespace_id": "1004", "simple": { "limit": 3, "period": 60 } }
+      ],
+      "d1_databases": [
+        { "binding": "DB", "database_name": "mush2-production", "database_id": "9021775b-89ea-49f6-93d4-f1d5ed218ac4", "migrations_dir": "migrations" }
+      ],
+      // Finished games' history for replays (#336, docs/ops/r2.md). The bucket must exist before a deploy.
+      "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "mush2-replays-production" }],
+      // Which rules build ran a game, stored in its replay record. "dev" locally;
+      // The deploy:* scripts override it with the commit hash.
+      "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "production" },
+      // Daily: deletes expired sessions and sign-ups (the scheduled handler in src/index.ts).
+      "triggers": { "crons": ["17 4 * * *"] },
+      // Workers Logs (#430, docs/ops/observability.md). The redaction is required: the game socket's URL carries the
+      // seat token (?token=), which would otherwise be stored with every connection. Issues groups uncaught exceptions,
+      // a backstop for crashes log.ts never sees.
+      "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
+      // Each invocation's logs go to the Tail Worker (#432, server/tail/), which forwards error and warn lines to
+      // Grafana. Deploy it first. Removing this field does not detach it: set it to [] instead.
+      "tail_consumers": [{ "service": "mush2-tail-production" }],
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Matchmaker"] }]
+    },
     "staging": {
       "name": "mush2-server-staging",
       "assets": {
@@ -77,7 +110,7 @@
       ],
       // Finished games' history for replays (#336, docs/ops/r2.md). The bucket must exist before a deploy.
       "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "mush2-replays-staging" }],
-      "vars": { "RULES_VERSION": "dev" },
+      "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "staging" },
       "triggers": { "crons": ["17 4 * * *"] },
       "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
       "tail_consumers": [{ "service": "mush2-tail-staging" }],
@@ -109,7 +142,7 @@
       ],
       // Finished games' history for replays (#336, docs/ops/r2.md). The bucket must exist before a deploy.
       "r2_buckets": [{ "binding": "REPLAYS", "bucket_name": "mush2-replays-test" }],
-      "vars": { "RULES_VERSION": "dev", "ALLOW_CHEATS": "true" },
+      "vars": { "RULES_VERSION": "dev", "DEPLOYMENT": "test", "ALLOW_CHEATS": "true" },
       "triggers": { "crons": ["17 4 * * *"] },
       "observability": { "enabled": true, "redact_query_string": true, "issues": { "enabled": true } },
       "tail_consumers": [{ "service": "mush2-tail-test" }],

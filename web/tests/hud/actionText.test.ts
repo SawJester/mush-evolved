@@ -17,6 +17,7 @@ const fakeNames: Names = {
   action: (type: string) => type,
   itemOf: (item: { type: string }) => item.type,
   equipment: (type: string) => type,
+  equipmentOf: ({ type }: { type: string }) => type,
   character: (character: string) => character,
   room: (room: string) => room,
 } as unknown as Names;

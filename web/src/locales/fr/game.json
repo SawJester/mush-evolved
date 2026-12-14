@@ -214,6 +214,9 @@
     "singlePress": {
       "label": "Agir d'un seul appui"
     },
+    "damageFlash": {
+      "label": "Flash de dégâts"
+    },
     "leaveShip": {
       "button": "Quitter le vaisseau",
       "confirm": "Quitter ce vaisseau pour de bon ? Votre personnage reste à bord, inoccupé, avec tout ce que vous avez construit, et le prochain joueur à le choisir reprendra à partir de là. Vous pourrez ensuite rejoindre un autre vaisseau.",
@@ -249,7 +252,6 @@
   "inspect": {
     "self": "{{character}} (vous) : inspecter",
     "deselect": "Désélectionner",
-    "equipment": "Équipement",
     "fruitUnknown": "Les effets sont inconnus : seul un Botaniste, Cuistot ou Polyvalent connaît cette espèce.",
     "fruitBuffs": {
       "treat_disease": "Soin des maladies (les maladies guérissent d'un cycle de plus par cycle pendant 4 cycles)",
@@ -279,7 +281,8 @@
     "panels": "Panneaux",
     "inspect": "Inspecter",
     "room": "Salle",
-    "itrackie": "iTrackie"
+    "itrackie": "iTrackie",
+    "itrackieWidth": "Largeur de l'iTrackie"
   },
   "zoom": {
     "in": "Zoom avant",
@@ -304,13 +307,16 @@
     "empty": "Rien d'écrit pour l'instant.",
     "placeholder": "Notes privées, vous seul les voyez. Le Markdown fonctionne : **gras**, - [ ] listes à cocher…",
     "count": "{{length}} / {{max}}",
-    "delete": "Supprimer cet onglet de notes",
+    "delete": "Supprimer la note",
     "deleteHeading": "Supprimer la note ?",
-    "deleteMessage": "La note {{n}} et tout ce qui y est écrit seront supprimés. C'est irréversible.",
+    "deleteMessage": "« {{name}} » et tout ce qui y est écrit seront supprimés. C'est irréversible.",
     "deleteYes": "Supprimer",
     "deleteBack": "Annuler",
-    "icon": "Icône de l'onglet",
-    "noIcon": "Aucune icône"
+    "icon": "Changer l'icône de l'onglet",
+    "noIcon": "Aucune icône",
+    "menu": "Options de la note",
+    "rename": "Renommer la note : {{name}}",
+    "titleField": "Titre de la note"
   },
   "inventory": {
     "inRoom": "Dans cette pièce",
@@ -371,6 +377,30 @@
     "aria": "Triomphe : {{score}}",
     "description": "Votre score personnel pour ce vaisseau, révélé à tous à la fin.",
     "asHuman": "En tant qu'humain : {{score}}",
+    "pathHeading": "Triomphe personnel",
+    "paths": {
+      "CHUN_LIVES": "Chun gagne {{points}} :triumph: à chaque jour de survie.",
+      "PRECIOUS_BODY": "Chun gagne {{points}} :triumph: à chaque fois qu'une recherche nécessitant sa présence aboutit.",
+      "MUSH_SPECIALIST": "Finola gagne {{points}} :triumph: pour chaque recherche sur le Mush complétée.",
+      "PILGRED_MOTHER": "Raluca gagne {{points}} :triumph: pour chaque tranche de 20 % de réparation de PILGRED effectuée.",
+      "PILGRED_MOTHER_DONE": "Raluca gagne {{points}} :triumph: lorsque PILGRED est entièrement réparé.",
+      "MAGELLAN_ARK": "Kuan Ti gagne {{points}} :triumph: pour chaque projet NERON complété.",
+      "NATURALIST": "Ian gagne {{points}} :triumph: la première fois qu'il plante chaque espèce de fruit alien.",
+      "EDEN_ALIEN_PLANT_PLUS": "Ian gagne {{points}} :triumph: pour chaque espèce de plante alien cultivée à bord quand le vaisseau atteint Eden.",
+      "ROBOTIC_GRAAL": "Terrence gagne {{points}} :triumph: à chaque fois qu'il améliore un drone.",
+      "REBEL_CONTACT": "Eleesha gagne {{points}} :triumph: à chaque fois qu'une base rebelle est contactée.",
+      "LOOKING_FOR_KIVANC": "Paola gagne {{points}} :triumph: lorsque le contact avec Kivanç est rétabli au Centre de Communication.",
+      "PLANET_SEARCHER": "Frieda gagne {{points}} :triumph: à chaque planète qu'elle découvre sur le Terminal Astro.",
+      "PLANET_FINDER": "Frieda gagne {{points}} :triumph: à chaque fois qu'elle arrive en orbite d'une nouvelle planète.",
+      "FAST_FORWARD": "Jin Su gagne {{points}} :triumph: à chaque voyage interstellaire effectué sous son commandement.",
+      "HUNTER_NEMESIS": "Roland gagne {{points}} :triumph: à chaque hunter qu'il abat.",
+      "EXPLORATOR": "Hua gagne {{points}} :triumph: à chaque fois qu'elle part en exploration sur une planète.",
+      "PSYCHOPAT": "Chao gagne {{points}} :triumph: à chaque coup fatal porté.",
+      "MUSH_FEAR": "Gioele gagne {{points}} :triumph: à chaque fois qu'un Mush meurt.",
+      "AMBITIOUS": "Stephen gagne {{points}} :triumph: la première fois qu'il reçoit chaque titre.",
+      "PRETTY_COOK": "Stephen gagne {{points}} :triumph: à chaque alien combattu.",
+      "ALIEN_FRIEND": "Janice gagne {{points}} :triumph: à chaque fois qu'elle rencontre des extra-terrestres sensibles."
+    },
     "causes": {
       "CYCLE_HUMAN": "Cycle survécu",
       "INFECT": "Infection",
@@ -1253,9 +1283,6 @@
     "leave": "Quitter le canal",
     "backToMessages": "Retour aux messages",
     "back": "Tous les canaux",
-    "memberCount_one": "{{count}} membre",
-    "memberCount_other": "{{count}} membres",
-    "memberCount_many": "{{count}} membres",
     "full": "Ses canaux privés sont pleins.",
     "fullPick": "{{name}} (canaux privés pleins)"
   },
@@ -1395,6 +1422,17 @@
     "noMessages": "Aucun message pour l'instant.",
     "markRead": "Tout lu",
     "markReadIn": "Tout marquer comme lu dans {{name}}",
+    "tabMenu": "Options",
+    "exportPdf": "Exporter en PDF",
+    "export": {
+      "label": "Export du chat",
+      "exported": "Exporté le {{date}}",
+      "preparing": "Préparation de l'export…",
+      "print": "Imprimer ou enregistrer en PDF",
+      "close": "Fermer",
+      "retry": "Réessayer",
+      "offline": "Pas de connexion. Réessayez une fois la connexion revenue."
+    },
     "chatNeedsITrackie": "Nécessite un iTrackie",
     "chatMessage": "Message",
     "postAs": {
@@ -1519,7 +1557,10 @@
       "page": "Page {{page}}",
       "of": "{{page}} / {{pages}}",
       "latest": "Dernière page",
-      "loading": "Chargement…"
+      "loading": "Chargement…",
+      "unavailable": "L'historique des discussions n'est pas disponible pour ce replay.",
+      "failed": "Impossible de charger l'historique des discussions.",
+      "retry": "Réessayer"
     },
     "unread": {
       "bar_one": "{{count}} nouveau message",
@@ -1548,7 +1589,9 @@
       "count_other": "{{count}} messages trouvés",
       "countMore": "{{shown}}+ messages trouvés : les {{shown}} plus récents sont affichés.",
       "results": "Résultats de la recherche",
-      "goTo": "Aller au message dans {{place}}, {{when}}"
+      "goTo": "Aller au message dans {{place}}, {{when}}",
+      "unavailable": "L'historique des discussions n'est pas disponible pour ce replay.",
+      "failed": "Impossible de charger l'historique des discussions. Réessayez."
     }
   },
   "bond": {
@@ -2428,6 +2471,7 @@
     "pilgredShared": "{{name}} a partagé la progression de PILGRED.",
     "pilgredShareUpdated": "{{name}} a mis à jour la progression de PILGRED.",
     "projectsShared": "Partagé par {{name}}",
+    "tradeShared": "Partagé par {{name}}",
     "bricBrocPrevented": "Annonce : consolidation des faux plafonds réussie, votre intégrité physique a été préservée.",
     "neronProjectCompleted": "Installation du module « {{project}} »... Protocoles validés. Installation : succès.",
     "equipmentBroken": "Équipement dysfonctionnel : {{equipment}}. Réparation requise.",
@@ -3185,6 +3229,7 @@
     },
     "merchants": {
       "dealsLabel": "Affaires",
+      "share": "Partager les affaires",
       "give": "Vous donnez",
       "receive": "Vous recevez",
       "item": "{{count}} × {{item}}",

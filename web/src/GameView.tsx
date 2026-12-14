@@ -60,6 +60,11 @@ import { noticeFailure, refusalText, requestReliably, type RequestOptions, type 
 import { createActionSends } from "./actionSends.ts";
 import { showError } from "./Toasts.tsx";
 import { useChatOutbox } from "./chatOutbox.ts";
+import { useDamageFlashes } from "./fx/useDamageFlashes.ts";
+import { RESIZER_CLASS, ThreePanel } from "./hud/ThreePanel.tsx";
+
+/** Where the game keeps the desktop's Inspect and iTrackie widths (#710). The design kit never reads it. */
+const PANEL_WIDTHS_KEY = "mush2.panelWidths";
 
 export interface GameViewProps {
   view: PlayerView;
@@ -205,7 +210,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     const reset = (e: MouseEvent) => {
       if (selectedByThisClick.current) return;
       // A window opened from the panel (the Superkube, a document) is portaled outside it; clicks inside it count as inside.
-      if (e.target instanceof Element && !e.target.closest(".inspect, [role='dialog']")) setSelected(null);
+      if (e.target instanceof Element && !e.target.closest(`.inspect, [role='dialog'], .${RESIZER_CLASS}`)) setSelected(null);
     };
     document.addEventListener("click", reset);
     return () => document.removeEventListener("click", reset);
@@ -284,6 +289,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     .map((i) => ({ id: i.id, character: [you, ...view.players].find((p) => p.id === i.of)?.character }));
   // Support drones on the floor here (#411), floating over their shadows.
   const drones: Drone[] = view.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id }));
+  // Who was just hit in combat here (#708): their sprites flash red. Nothing replays on a replay's jump.
+  const flashes = useDamageFlashes(view, snapWalks);
   // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
   const hostiles: Hostile[] = view.hostiles.map(({ id, kind, name }) => ({ id, kind, ...(name !== undefined && { name }) }));
   const move = (to: string) => act({ type: "move", to });
@@ -388,6 +395,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onSharePlants={(plants, text) => request({ type: "sharePlants", plants, text })}
           onSharePilgred={(percent, text) => request({ type: "sharePilgred", percent, text })}
           onShareProjects={() => noticeFailure(request({ type: "shareProjects" }))}
+          onShareTrade={(signal) => noticeFailure(request({ type: "shareTrade", signal }))}
         />
       )}
       <EndScreen
@@ -428,8 +436,10 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           <ComaNotice view={view} />
         </div>
       ) : (
-        <div className="three-panel" data-panel={panel}>
-        <div className="left-column">
+        <ThreePanel
+          panel={panel}
+          storageKey={PANEL_WIDTHS_KEY}
+          left={
           <InspectPanel
             view={view}
             layout={layout}
@@ -442,9 +452,34 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             onAnnounce={readOnly ? undefined : (text, source) => request({ type: "announce", text, source })}
             onSelect={select}
           />
-        </div>
-
-        <div className="world">
+          }
+          right={
+        <OpenTrackerContext.Provider value={trackable ? openTracker : null}>
+        <ITrackie
+          view={view}
+          roomLogRequest={roomLogRequest}
+          planetRequest={planetRequest}
+          quiet={readOnly}
+          onChat={chat}
+          onCreateThread={(name, from, text) => request({ type: "createThread", name, ...(from !== undefined && { from }), ...(text?.trim() && { text }) })}
+          onToggle={(channel, seq, line) => noticeFailure(request({ type: "toggleCheckbox", channel, seq, line }, { reuse: false }))}
+          channels={
+            readOnly
+              ? undefined
+              : {
+                  onCreate: (name, members) => request({ type: "createChannel", name, members }),
+                  onInvite: (channel, player) => noticeFailure(request({ type: "invite", channel, player })),
+                  onRename: (channel, name) => request({ type: "renameChannel", channel, name }),
+                  onLeave: (channel) => noticeFailure(request({ type: "leaveChannel", channel })),
+                  onPostPlan: (plan) => request({ type: "postPlan", plan }),
+                  // Plan actions stay on the Private tab (no room-log switch or character walk-up).
+                  onPlanAction: (action) => tactical({ type: "action", action }),
+                }
+          }
+        />
+        </OpenTrackerContext.Provider>
+          }
+        >
           <div className="room-view">
             {!you.alive ? (
               <DeathNotice view={view} />
@@ -510,6 +545,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 pace={shipPace(view.navigation, view.launched !== null)}
                 planet={view.launched ? null : orbitImage(view.navigation.orbitPicture)}
                 turn={view.navigation.lastTurn}
+                flashes={flashes}
               />
             ) : (
               <section className="iso-room loading">{t("common.loadingShip")}</section>
@@ -612,33 +648,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
               />
             )}
           </div>
-        </div>
-
-        <OpenTrackerContext.Provider value={trackable ? openTracker : null}>
-        <ITrackie
-          view={view}
-          roomLogRequest={roomLogRequest}
-          planetRequest={planetRequest}
-          quiet={readOnly}
-          onChat={chat}
-          onCreateThread={(name, from, text) => request({ type: "createThread", name, ...(from !== undefined && { from }), ...(text?.trim() && { text }) })}
-          onToggle={(channel, seq, line) => noticeFailure(request({ type: "toggleCheckbox", channel, seq, line }, { reuse: false }))}
-          channels={
-            readOnly
-              ? undefined
-              : {
-                  onCreate: (name, members) => request({ type: "createChannel", name, members }),
-                  onInvite: (channel, player) => noticeFailure(request({ type: "invite", channel, player })),
-                  onRename: (channel, name) => request({ type: "renameChannel", channel, name }),
-                  onLeave: (channel) => noticeFailure(request({ type: "leaveChannel", channel })),
-                  onPostPlan: (plan) => request({ type: "postPlan", plan }),
-                  // Plan actions stay on the Private tab (no room-log switch or character walk-up).
-                  onPlanAction: (action) => tactical({ type: "action", action }),
-                }
-          }
-        />
-        </OpenTrackerContext.Provider>
-      </div>
+        </ThreePanel>
       )}
 
       {mobile && !comatose && <BottomNav panel={panel} onChange={showPanel} view={view} />}

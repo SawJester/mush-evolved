@@ -199,7 +199,7 @@ describe("Engineering, Maintenance & Fire stats", () => {
 
 describe("Science, Research, Projects, PILGRED & Botany stats", () => {
   it("tracks research, projects, pilgred, plants_watered, and fruits_harvested", () => {
-    let s = ship();
+    let s = ship({ research: { dirtyChance: 0 } });
     const lab = findEquip(s, "RESEARCH_LAB");
     player(s, "p1").room = lab.room;
     player(s, "p1").ap = 12;

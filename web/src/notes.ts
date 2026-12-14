@@ -18,7 +18,7 @@
 // sent before those edits.
 
 import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
-import { applyNoteDelete, MAX_NOTE_LENGTH, MAX_NOTE_TABS, type AckedClientMessage, type Note } from "@mush2/shared";
+import { applyNoteDelete, MAX_NOTE_LENGTH, MAX_NOTE_TABS, MAX_NOTE_TITLE_LENGTH, type AckedClientMessage, type Note } from "@mush2/shared";
 import { newReqId } from "./reqId.ts";
 
 /** How long after the last keystroke a tab is saved. */
@@ -45,6 +45,8 @@ export interface NotesStore {
   edit: (tab: number, text: string) => void;
   /** Sets tab `tab`'s icon (an emote id), or clears it with undefined. Only for a tab that exists. */
   setIcon: (tab: number, icon: string | undefined) => void;
+  /** Sets tab `tab`'s title (trimmed and clamped to MAX_NOTE_TITLE_LENGTH), or clears it when blank. Only for a tab that exists. */
+  setTitle: (tab: number, title: string) => void;
   /** Deletes tab `tab`; the later tabs move up one. Deleting the only tab leaves one empty tab. */
   remove: (tab: number) => void;
   /** The server's copy: on connect, and when another device of this seat saves. */
@@ -109,7 +111,8 @@ export function createNotesStore(request: NotesRequest): NotesStore {
       if (at(sentRev, tab) >= at(editRev, tab)) continue;
       const note = state.notes[tab]!;
       const reqId = newReqId();
-      if (!request({ type: "note", tab, text: note.text, ...(note.icon !== undefined && { icon: note.icon }) }, reqId)) return;
+      const message = { type: "note", tab, text: note.text, ...(note.icon !== undefined && { icon: note.icon }), ...(note.title !== undefined && { title: note.title }) } as const;
+      if (!request(message, reqId)) return;
       pending.set(reqId, { tab, rev: at(editRev, tab) });
       sentRev[tab] = at(editRev, tab);
     }
@@ -155,6 +158,15 @@ export function createNotesStore(request: NotesRequest): NotesStore {
       if (!state.loaded || !note || note.icon === icon) return;
       const { icon: _, ...rest } = note;
       write(tab, icon === undefined ? rest : { ...rest, icon });
+      flush();
+    },
+    setTitle: (tab, raw) => {
+      const note = state.notes[tab];
+      // Clamped before trimming again, so a cut never leaves a trailing space the server would refuse.
+      const title = raw.trim().slice(0, MAX_NOTE_TITLE_LENGTH).trim() || undefined;
+      if (!state.loaded || !note || note.title === title) return;
+      const { title: _, ...rest } = note;
+      write(tab, title === undefined ? rest : { ...rest, title });
       flush();
     },
     remove: (tab) => {

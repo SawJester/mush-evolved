@@ -2,7 +2,7 @@
 // for it. A producer (sanctions, #76) batches `insertStatement` with its own writes, so a sanction and its notice are
 // written together or not at all.
 
-import { NOTIFICATIONS_PAGE, type NewNotification, readNotification, type SiteNotification } from "@mush2/shared";
+import { NOTIFICATIONS_PAGE, type NewNotification, type NotificationKind, readNotification, type SiteNotification } from "@mush2/shared";
 import type { SqlDatabase, SqlGuard, SqlStatement, SqlValue } from "./accountStore.ts";
 
 interface NotificationRow {
@@ -64,12 +64,22 @@ export class NotificationStore {
    * Marks the account's unread notices with `id <= upTo` read, and answers how many stay unread. A notice that
    * arrived after the client fetched its list has a higher id, so it stays unread.
    */
-  async markRead(accountId: string, upTo: number, now: number): Promise<number> {
+  async markRead(accountId: string, upTo: number, now: number, kind?: NotificationKind): Promise<number> {
+    const ofKind = kind === undefined ? "" : " AND kind = ?";
     await this.db
-      .prepare("UPDATE notifications SET read_at = ? WHERE account_id = ? AND id <= ? AND read_at IS NULL")
-      .bind(now, accountId, upTo)
+      .prepare(`UPDATE notifications SET read_at = ? WHERE account_id = ? AND id <= ? AND read_at IS NULL${ofKind}`)
+      .bind(now, accountId, upTo, ...(kind === undefined ? [] : [kind]))
       .run();
     return this.unreadCount(accountId);
+  }
+
+  /** The id of the account's newest unread notice of `kind`, or null. */
+  async newestUnread(accountId: string, kind: NotificationKind): Promise<number | null> {
+    const row = await this.db
+      .prepare("SELECT MAX(id) AS id FROM notifications WHERE account_id = ? AND kind = ? AND read_at IS NULL")
+      .bind(accountId, kind)
+      .first<{ id: number | null }>();
+    return row?.id ?? null;
   }
 }
 

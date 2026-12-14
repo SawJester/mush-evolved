@@ -15,6 +15,7 @@ export const ACTIONS_CONFIG = {
   heal: {
     cost: { apOther: 2, apSelf: 3 },
     effect: { hp: 3, medicBonusHp: 2, ointmentBonusHp: 1, nursePointsPerDay: 2, mycologistSpores: 1 },
+    capPoints: 4, // Owner, 2026-12-13: care points cap at twice the daily grant, like the other skill points.
     rooms: ["SICK_BAY"],
     dirtyChance: 0.05,
   },

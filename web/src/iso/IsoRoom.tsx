@@ -123,6 +123,22 @@ export function chairAt(layout: ShipLayout, room: RoomLayout | undefined, cell: 
   return t ? layout.slices[t.slice]?.dir ?? "" : undefined;
 }
 
+/** Scenery the ship art draws that only exists once a NERON project is complete, by slice id. */
+const PROJECT_SCENERY: Readonly<Record<string, string>> = {
+  auto_watering: "AUTO_WATERING",
+  auto_watering_2: "AUTO_WATERING",
+  auto_watering_2_bay: "AUTO_WATERING",
+  auto_return_icarus: "AUTO_RETURN_ICARUS",
+  auto_return_icarus2: "AUTO_RETURN_ICARUS",
+  magnetic_net: "MAGNETIC_NET",
+  magnetic_net_2: "MAGNETIC_NET",
+};
+
+/** Slices left out of the scene because their project isn't complete yet (`PROJECT_SCENERY`). */
+export function unbuiltScenery(projects: Readonly<Record<string, number>> | undefined): Set<string> {
+  return new Set(Object.entries(PROJECT_SCENERY).filter(([, id]) => (projects?.[id] ?? 0) < PROJECT_COMPLETE).map(([slice]) => slice));
+}
+
 /** Scenery swaps (`looks`) from completed ship projects, researches, and stateful equipment. */
 export function roomLooks(
   pilgredRepaired: boolean,
@@ -232,6 +248,7 @@ export function IsoRoom({
   pace,
   planet,
   turn,
+  flashes,
   onFire,
   titleId,
 }: {
@@ -316,6 +333,8 @@ export function IsoRoom({
   planet: string | null;
   /** The ship's latest turn (public): the stars turn the other way. */
   turn: ShipTurn | null;
+  /** Damage flash counts by actor id (`SceneInput.flashes`, #708). */
+  flashes?: ReadonlyMap<string, number>;
 }) {
   const names = useNames();
   const { t } = useTranslation();
@@ -476,6 +495,8 @@ export function IsoRoom({
   const flownKey = [...equipmentByKey].filter(([, e]) => e.out).map(([key]) => key).join(",");
   // Once CALL_OF_DIRTY completes, the Dynarcade replaces the broken patrol ship in Alpha Bay 2.
   const dynarcadeDone = (projects?.CALL_OF_DIRTY ?? 0) >= PROJECT_COMPLETE || equipment.some((e) => e.type === DYNARCADE_EQUIPMENT);
+  // Sprinklers, the Icarus return gear and the magnetic net aren't drawn until their projects complete.
+  const unbuiltKey = [...unbuiltScenery(projects)].join(",");
   const tileOf = new Map([...equipmentByKey].map(([key, e]) => [e.id, Number(key.slice(1))]));
   for (const o of occupants) {
     const tile = o.lying ? tileOf.get(o.lying) : undefined;
@@ -611,7 +632,9 @@ export function IsoRoom({
       for (const t of n.tiles) if (t.kind === "ground") burning.push({ x: t.x + dx, y: t.y + dy, scene: i + 1, room: n.id });
     });
     const placed = placeWithSlots(prepared.scene, [actors, ...neighbors.map((n) => n.actors)], burning);
+    const unbuilt = new Set(unbuiltKey.split(","));
     const scene = placed.sprites
+      .filter((s) => !unbuilt.has(s.slice))
       .filter((s) => !CAMERA_SLICES.has(s.slice) || (hasCamera && s.room === room))
       .filter((s) => !(dynarcadeDone && s.slice === "spaceship_broken"))
       .filter((s) => s.room !== room || !flown.has(s.key))
@@ -631,7 +654,7 @@ export function IsoRoom({
       for (const [ax, ay] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) ownCells.add(`${ax},${ay}`);
     }
     return { scene, sprites, neighborSprites, neighbors, box: bounds(sprites), ownCells, fireSlots: burning.length ? placed.slots : undefined };
-  }, [prepared, spots, walkersKey, occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, hasCamera, dynarcadeDone, flownKey, leavers, onFire, burningNeighbors]);
+  }, [prepared, spots, walkersKey, occupantKey, corpseKey, droneKey, hostileKey, nearbyKey, hasCamera, dynarcadeDone, unbuiltKey, flownKey, leavers, onFire, burningNeighbors]);
 
   // Sprites draw at exactly one screen pixel per source pixel, so art stays crisp.
   // The camera keeps you centred, even near a room's edges (the neighbours fill the space around it,
@@ -826,8 +849,9 @@ export function IsoRoom({
         planet,
         turn,
         fireSlots,
+        flashes,
       }),
-    [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots],
+    [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots, flashes],
   );
   // Badges and bubbles go over the people in this room.
   const anchors = drawn.sprites.flatMap((s): Anchor[] => {
@@ -889,7 +913,7 @@ export function IsoRoom({
     if (!eq && s.kind === "entity" && isLockerSlice(layout, s.slice)) {
       return { kind: "locker" as const, title: t("inventory.title") };
     }
-    return eq ? { kind: "equipment" as const, equipment: eq, title: names.equipment(eq.type) } : null;
+    return eq ? { kind: "equipment" as const, equipment: eq, title: names.equipmentOf(eq) } : null;
   };
 
   /** Room-pixel point under the pointer: the viewport holds the world at the camera's offset. */

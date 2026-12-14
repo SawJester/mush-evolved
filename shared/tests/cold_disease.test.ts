@@ -30,7 +30,7 @@ describe("Cold disease", () => {
 
   it("uses a seeded 1-in-3 roll to remove 1 MP and logs only the affected player", () => {
     for (let seed = 0; seed < 30; seed++) {
-      const state = createGame(makeSeats(4), config, seed);
+      const state = createGame(makeSeats(4), config, seed, { p0: "human", p1: "human", p2: "human", p3: "mush" });
       state.rng = seed;
       const sick = player(state, "p0");
       sick.modifiers.push("cold_disease");
@@ -50,7 +50,7 @@ describe("Cold disease", () => {
   it("does not reduce MP below zero", () => {
     const seed = Array.from({ length: 30 }, (_, value) => value).find((value) => nextInt(value, 3)[0] === 0);
     if (seed === undefined) throw new Error("Expected a seed that rolls the cold effect");
-    const state = createGame(makeSeats(4), config, seed);
+    const state = createGame(makeSeats(4), config, seed, { p0: "human", p1: "human", p2: "human", p3: "mush" });
     state.rng = seed;
     const sick = player(state, "p0");
     sick.modifiers.push("cold_disease");

@@ -964,9 +964,15 @@ export function aboveRim(turret: Pick<PlacedSprite, "slice" | "left" | "top" | "
 }
 
 /**
+ * Screen pixels a sleeper on a bed with no binding data (every built sofa) is moved from the middle of its footprint,
+ * as for a `sofa` (1x3). A mirrored one (`sofaReverse`, 3x1) takes x the other way, so one tweak suits both.
+ */
+export const SOFA_SHIFT = { x: -1, y: 8 } as const;
+
+/**
  * Where someone lying in the bed drawn by tile `tile` goes, as the original did (HumanNPC.layDown): on the bed tile's
  * cell, shifted by its binding's `ofsx`/`ofsy` pixels, mirrored when the binding says `flipped`. A bed with no such data
- * (a built sofa) has them in the middle of its footprint, mirrored to run along it. Display only.
+ * (a built sofa) has them in the middle of its footprint, mirrored to run along it, then moved by `SOFA_SHIFT`. Display only.
  */
 export function lyingPose(layout: ShipLayout, room: RoomLayout, tile: number): { cell: { x: number; y: number }; shift?: { x: number; y: number }; flip: boolean } | undefined {
   const t = room.tiles[tile];
@@ -979,7 +985,9 @@ export function lyingPose(layout: ShipLayout, room: RoomLayout, tile: number): {
     return { cell: { x: t.x, y: t.y }, shift: { x: num("ofsx"), y: num("ofsy") }, flip: parts.includes("flipped") };
   }
   const [w, h] = layout.slices[t.slice]?.footprint ?? [1, 1];
-  return { cell: { x: t.x - Math.floor((w - 1) / 2), y: t.y - Math.floor((h - 1) / 2) }, flip: w > h };
+  const flip = w > h;
+  const shift: { x: number; y: number } = { x: flip ? -SOFA_SHIFT.x : SOFA_SHIFT.x, y: SOFA_SHIFT.y };
+  return { cell: { x: t.x - Math.floor((w - 1) / 2), y: t.y - Math.floor((h - 1) / 2) }, ...((shift.x !== 0 || shift.y !== 0) && { shift }), flip };
 }
 
 /**

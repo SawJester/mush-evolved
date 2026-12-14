@@ -61,7 +61,7 @@ describe("myco alarm", () => {
     def.tags = ["spore"];
     try {
       const s = ship();
-      s.config = { ...s.config, punch: { ...s.config.punch, successChance: 0 } };
+      s.config = { ...s.config, punch: { ...s.config.punch, successChance: 0, dirtyChance: 0 } };
       addAlarm(s, { kind: "room", id: "SICK_BAY" });
       const keys = must(applyAction(s, "p0", { type: "punch", target: "p1" })).log.map((e) => e.key);
       expect(keys.slice(-2)).toEqual(["punchMissed", "mycoAlarmRang"]);

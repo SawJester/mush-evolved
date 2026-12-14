@@ -3,7 +3,7 @@
 // helpers turn ids into the player's language. Call `useNames()` in a
 // component so it re-renders when the language changes.
 
-import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, tokenize, characterGivenName, characterName, hybridParents, itemDescriptionKey, neronLinePools, type SystemMessage, type ActionType, isLostPlace, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
+import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, tokenize, characterGivenName, characterName, hybridParents, itemDescriptionKey, neronLinePools, type SystemMessage, type ActionType, isLostPlace, interfaceId, PATROL_INTERFACE, PATROL_SHIPS, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
 import { spokenPieces } from "../emotes/spoken.ts";
@@ -242,6 +242,11 @@ export function useNames() {
   const room = (id: RoomId) => lookup("rooms", isLostPlace(id) ? LOST_PLACE_NAME : id);
   const skill = (id: string) => t(`skills.names.${id}` as never, { defaultValue: id });
   const equipment = (type: string) => lookup("equipment", type);
+  /** One piece of equipment by name: a patrol ship's interface is named for its ship ("Patrol ship Longane", "Pasiphae"). */
+  const equipmentOf = ({ id, type }: { id: string; type: string }) => {
+    const ship = type === PATROL_INTERFACE ? PATROL_SHIPS.find((s) => interfaceId(s) === id) : undefined;
+    return ship ? room(ship.id) : equipment(type);
+  };
   const equipmentDescription = (type: string): string | undefined => {
     const key = `equipmentDescriptions.${type}`;
     return i18n.exists(key) ? t(key as never) : undefined;
@@ -378,5 +383,5 @@ export function useNames() {
   const logLine = (entry: LogLike): string =>
     spokenPieces(logPieces(entry), t);
 
-  return { room, equipment, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, gloryCause, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
+  return { room, equipment, equipmentOf, equipmentDescription, item, itemDescription, built, itemOf, itemLabel, drone, droneUpgrade, hostile, hostileName, jukeboxSong, research, project, skill, title, gloryCause, rebelBase, action, character: characterName, characterGiven: characterGivenName, logLine, logPieces };
 }

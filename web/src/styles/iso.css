@@ -101,16 +101,20 @@
   left: 0;
   top: 0;
 }
-/* The selection pulse, for the inventory sack (inventory.css); the Pixi renderer's selectionPulse matches it.
-   Registered so the pulse fades the colour instead of flipping it. */
-@property --sel {
-  syntax: "<color>";
-  inherits: false;
-  initial-value: transparent;
-}
+/* The selection pulse (the inventory sack and the ship button's alarm, inventory.css); the Pixi renderer's selectionPulse
+   matches it. The element sets --sel to the glow colour. It animates the filter itself: Firefox steps a registered custom
+   property whose value uses color-mix() instead of fading it, so animating --sel showed only the two end states. */
 @keyframes sel-pulse {
   from {
-    --sel: color-mix(in srgb, var(--highlight) 50%, transparent);
+    filter: drop-shadow(0 0 1px color-mix(in srgb, var(--sel) 50%, transparent))
+      drop-shadow(0 0 1px color-mix(in srgb, var(--sel) 50%, transparent))
+      drop-shadow(0 0 2px color-mix(in srgb, var(--sel) 50%, transparent));
+  }
+  /* Both ends as color-mix, so Chromium fades between like colours (a plain var(--sel) here gives out-of-range mid-frames). */
+  to {
+    filter: drop-shadow(0 0 1px color-mix(in srgb, var(--sel) 100%, transparent))
+      drop-shadow(0 0 1px color-mix(in srgb, var(--sel) 100%, transparent))
+      drop-shadow(0 0 2px color-mix(in srgb, var(--sel) 100%, transparent));
   }
 }
 .iso-layer {
@@ -150,7 +154,8 @@
   position: absolute;
   pointer-events: none;
 }
-/* Status icons over a head (StatusBadges). Native 16px art, never scaled; they bob gently so a
+/* Status icons over a head (StatusBadges). Native 16px art inside .iso-zoom, which already scales by
+   cssZoom(step, dpr) so each art pixel is a whole number of device pixels (#696); they bob gently so a
    new one catches the eye. */
 .status-badges {
   position: absolute;
@@ -280,7 +285,7 @@
 }
 /* The lying pose, doubled (a whole multiple, so the pixels stay crisp). */
 .death-notice-sprite {
-  width: 100px;
+  width: calc(50px * var(--art-2));
   background-repeat: no-repeat;
   image-rendering: pixelated;
 }

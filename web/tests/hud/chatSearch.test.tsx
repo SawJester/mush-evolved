@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
 // Chat search on the client (#618): the Search tab sends on Enter only, never shows an answer to an older query,
-// shows "50+" when the server had more, is absent without a socket (a replay), and a hit goes to its message: the
-// right tab at the message's page, with the message highlighted.
+// shows "50+" when the server had more, is absent without a search provider, and a hit goes to its message: the
+// right tab at the message's page, with the message highlighted (or, in a channel the view can't open, has no link).
 
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -74,15 +74,15 @@ describe("useChatSearchClient", () => {
   });
 });
 
-function renderITrackie(search: ChatSearch | null, state = sampleState(), pages?: (page: number) => ChatLine[]) {
+function renderITrackie(search: ChatSearch | null, state = sampleState(), pages?: (page: number) => ChatLine[], pagesError?: "unavailable" | "failed") {
   const view = sampleView(state);
   const ui = <ITrackie view={view} roomLogRequest={0} onChat={vi.fn()} onCreateThread={vi.fn()} onToggle={() => {}} quiet />;
   const withSearch = search ? <ChatSearchProvider value={search}>{ui}</ChatSearchProvider> : ui;
-  return render(pages ? <ChatPagesProvider value={{ get: (_c, p) => pages(p), request: () => {} }}>{withSearch}</ChatPagesProvider> : withSearch);
+  return render(pages ? <ChatPagesProvider value={{ get: (_c, p) => pages(p), request: () => {}, ...(pagesError && { error: pagesError }) }}>{withSearch}</ChatPagesProvider> : withSearch);
 }
 
 describe("the Search tab", () => {
-  it("is absent without a socket (a replay)", () => {
+  it("is absent without a search provider", () => {
     renderITrackie(null);
     expect(screen.queryByRole("tab", { name: "Search" })).toBeNull();
   });
@@ -144,7 +144,8 @@ describe("the Search tab", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Go to the message in Global chat/ }));
     expect(screen.getByRole("tab", { name: /Global chat/ }).getAttribute("aria-selected")).toBe("true");
     const panel = screen.getByRole("tabpanel", { name: "Global chat" });
-    expect(panel.querySelector(".chat-page-current")?.textContent).toBe(String(chatPageOf(10) + 1));
+    // The page bar is in the iTrackie's header, above the panels (itrackieHead.tsx).
+    expect(screen.getByRole("navigation", { name: "Chat pages" }).querySelector(".chat-page-current")?.textContent).toBe(String(chatPageOf(10) + 1));
     expect(panel.querySelector('li[data-seq="10"]')?.hasAttribute("data-jumped")).toBe(true);
   });
 
@@ -160,6 +161,31 @@ describe("the Search tab", () => {
     const panel = screen.getByRole("tabpanel", { name: "Room log" });
     expect(panel.querySelector(`li[data-pos="chat:${line.seq}"]`)?.hasAttribute("data-jumped")).toBe(true);
     setRoomLogMode("both");
+  });
+
+  it("draws a hit in a channel the view can't open without a link (all-seeing: another room, #606)", async () => {
+    const state = sampleState();
+    const me = state.players.find((p) => p.id === "p0")!;
+    const elsewhere = state.players.find((p) => p.room !== me.room)?.room ?? (me.room === "bridge" ? "laboratory" : "bridge");
+    const line = { channel: roomChannel(elsewhere), seq: 0, from: "p1", cycle: 1, text: "far away" } as ChatLine;
+    renderITrackie({ state: { filter: { query: "far" }, hits: [line], more: false, answer: 1 }, search: vi.fn() }, state);
+    await userEvent.click(screen.getByRole("tab", { name: "Search" }));
+    const results = screen.getByRole("list", { name: "Search results" });
+    expect(within(results).getByText("far away")).toBeTruthy();
+    expect(within(results).queryByRole("button", { name: /^Go to the message in / })).toBeNull();
+    fireEvent.click(within(results).getByText("far away"));
+    expect(screen.getByRole("tab", { name: "Search" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("says in red that an older page can't come when the replay's chat file is missing (#606)", async () => {
+    const state = sayMany(sampleState(), 151);
+    renderITrackie({ state: { filter: { query: "message 10" }, hits: [hit(10)], more: false, answer: 1 }, search: vi.fn() }, state, () => [], "unavailable");
+    await userEvent.click(screen.getByRole("tab", { name: "Search" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Go to the message in Global chat/ }));
+    const panel = screen.getByRole("tabpanel", { name: "Global chat" });
+    const line = within(panel).getByText("Chat history is not available for this replay.");
+    expect(line.classList.contains("chat-pages-error")).toBe(true);
+    expect(within(panel).queryByText("No messages yet.")).toBeNull();
   });
 
   it("clicking the message itself goes there too", async () => {

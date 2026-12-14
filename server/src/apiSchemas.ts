@@ -20,6 +20,7 @@ import {
   LOBBY_LANGUAGES,
   type MarkNotificationsReadRequest,
   type MarkNotificationsReadResponse,
+  NOTIFICATION_KINDS,
   NOTIFICATIONS_PAGE,
   SANCTION_KINDS,
   APPEAL_STATUSES,
@@ -147,6 +148,7 @@ export const MeResponseSchema = named(
         aboard: z.boolean().meta({ description: "Whether the account is aboard a multiplayer ship (the ship itself isn't named). It may have ended since." }),
         staffRoles: z.array(StaffRoleSchema).meta({ description: "The account's staff roles (#352); empty for a player. The server checks each staff command itself." }),
         unreadNotifications: z.int().meta({ description: "How many of the account's site notifications are unread (#22)." }),
+        inactiveKick: z.int().nullable().meta({ description: "The newest unread `inactive_kick` notice's id (#714), for the lobby's banner; null when none." }),
         standing: AccountStandingSchema,
         doubleMushOdds: z.boolean().meta({ description: "The account's private setting to enter its name twice in the Mush draw (#688)." }),
       }),
@@ -334,7 +336,11 @@ export const StaffShipsResponseSchema = named(
   "StaffShipsResponse",
   "Running multiplayer ships, newest first (#433). Staff only (`view_ships`); each view is audited.",
   z.union([
-    z.object({ ok: z.literal(true), ships: z.array(StaffRunningShipSchema) }),
+    z.object({
+      ok: z.literal(true),
+      ships: z.array(StaffRunningShipSchema),
+      deployment: z.string().meta({ description: "This deployment's name, which a retire must repeat (`deployment`)." }),
+    }),
     z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid_language", "rate_limited"]) }),
   ]),
 );
@@ -345,6 +351,14 @@ export const StaffRetireShipRequestSchema = named(
   z.object({
     roomId: z.string().regex(/^[A-Za-z0-9-]{1,64}$/),
     reason: staffReason.meta({ description: `Required. Kept in the audit log, staff only; cut to ${MAX_STAFF_REASON_LENGTH} characters.` }),
+    deployment: z.string().max(64).meta({ description: "The deployment's name as typed by the admin; must match the running-ships list's `deployment`." }),
+    unreadable: z
+      .literal(true)
+      .optional()
+      .meta({
+        description:
+          "Confirms retiring a ship this build can't load (answered `unreadable` before): its accounts are freed and its snapshot deleted, with no record and no replay.",
+      }),
   }),
 );
 export type StaffRetireShipRequestBody = z.infer<typeof StaffRetireShipRequestSchema>;
@@ -356,10 +370,10 @@ export function parseStaffRetireShip(value: unknown): StaffRetireShipRequestBody
 
 export const StaffRetireShipResponseSchema = named(
   "StaffRetireShipResponse",
-  "`not_found`: no running multiplayer ship with that ID (ended, already retired, never launched, or single player). `failed`: the room could not be reached or failed to persist.",
+  "`wrong_deployment`: `deployment` doesn't name this deployment. `not_found`: no running multiplayer ship with that ID (ended, already retired, never launched, or single player). `unreadable`: the ship was saved by a build this one can't read; resend with `unreadable: true` to retire it without a record or replay (`withoutReplay` on success). `failed`: the room could not be reached or failed to persist.",
   z.union([
-    z.object({ ok: z.literal(true) }),
-    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "not_found", "failed", "rate_limited"]) }),
+    z.object({ ok: z.literal(true), withoutReplay: z.literal(true).optional() }),
+    z.object({ ok: z.literal(false), reason: z.enum(["signed_out", "forbidden", "invalid", "wrong_deployment", "not_found", "unreadable", "failed", "rate_limited"]) }),
   ]),
 );
 
@@ -549,6 +563,12 @@ export const ReplayChunkSchema = named(
   z.array(z.object({ at: z.int(), history: z.record(z.string(), z.unknown()).meta({ description: "A history step (shared `HistoryStep`)." }) })),
 );
 
+export const ReplayChatSchema = named(
+  "ReplayChat",
+  "Every moderated chat message of a finished game, in `id` order (#606). Same fields the replay chunks carry; raw text stays in moderator-only storage.",
+  z.array(z.record(z.string(), z.unknown()).meta({ description: "A moderated chat message (shared `ChatMessage`)." })),
+);
+
 export const NotReadySchema = named(
   "NotReady",
   "The game has ended but its replay isn't copied yet; try again later.",
@@ -648,6 +668,7 @@ const SiteNotificationSchema = named(
         params: z.object({ sanctionId: z.int(), sanctionKind: z.enum(SANCTION_KINDS), viaAppeal: z.boolean() }),
       }),
       z.object({ kind: z.literal("appeal_rejected"), params: z.object({ sanctionId: z.int(), sanctionKind: z.enum(SANCTION_KINDS) }) }),
+      z.object({ kind: z.literal("inactive_kick"), params: noParams }),
       z.object({ kind: z.literal("unknown"), params: noParams }),
     ])
     .and(
@@ -670,8 +691,8 @@ export const NotificationsResponseSchema = named(
 
 export const MarkNotificationsReadRequestSchema = named(
   "MarkNotificationsReadRequest",
-  "Marks the account's unread notices with `id <= upTo` read: send the newest id in the list fetched, so a notice that arrived since stays unread.",
-  z.object({ upTo: z.int().min(0) }),
+  "Marks the account's unread notices with `id <= upTo` read: send the newest id in the list fetched, so a notice that arrived since stays unread. With `kind`, only notices of that kind.",
+  z.object({ upTo: z.int().min(0), kind: z.enum(NOTIFICATION_KINDS).optional() }),
 );
 
 export function parseMarkNotificationsRead(value: unknown): MarkNotificationsReadRequest | null {

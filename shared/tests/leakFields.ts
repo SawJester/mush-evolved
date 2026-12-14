@@ -175,6 +175,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   statuses: { reach: "room", test: "leaks.test.ts", note: "Public statuses only; private ones are your own." },
   diseaseTrackers: { reach: "own", test: "leaks.test.ts" },
   lastSeenAt: { reach: "never", test: "leaks.test.ts", note: "Only the public `inactive` and `super_inactive` statuses it leads to go out." },
+  inactiveFrom: { reach: "never", test: "leaks.test.ts", note: "When the player went inactive, for pre-selection's kick (#714); the public statuses go out instead." },
   inactivity: { reach: "never", test: "inactivity.test.ts", note: "The field itself; the public `inactive` and `super_inactive` statuses go out instead." },
   unclaimed: { reach: "public", test: "leaveShip.test.ts", note: "Its player left during pre-selection (#529); public to the whole ship (`OtherPlayerView.unclaimed` and the `unclaimed` status)." },
   outcastBy: { reach: "never", test: "anathema.test.ts", note: "Who cursed them is never sent; only the public `outcast` status is." },

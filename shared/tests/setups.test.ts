@@ -229,7 +229,7 @@ describe("cyclesPerDayFor", () => {
 describe("setupOverrides", () => {
   it("sets the seats and pre-selection deadline, keeping the other pre-selection rules", () => {
     const p = setupOverrides(knobs({ seats: 6, preselectionDays: 2 }) as SetupKnobs).preselection;
-    expect(p).toEqual({ ...PRESELECTION, seats: 6, endsOn: { day: 2, cycle: 8 } });
+    expect(p).toEqual({ ...PRESELECTION, seats: 6, endsOn: { day: 2, cycle: 8 }, inactiveKickFrom: { day: 2, cycle: 2 } });
   });
 
   it("ends pre-selection on the last cycle of its last day, for each cycle length", () => {

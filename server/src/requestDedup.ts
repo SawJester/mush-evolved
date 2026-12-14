@@ -3,9 +3,9 @@
 import type { Connection } from "partyserver";
 import { PONG_FRAME, type GameClientMessage, type PlayerId } from "@mush2/shared";
 
-/** What `act()` runs in its commit block (`onCommit`) and once the input is saved, before any view (`onSaved`). */
+/** What `act()` runs in its commit block (`onCommit`, optionally returning storage keys to delete with the save) and once the input is saved, before any view (`onSaved`). */
 export interface ActHooks {
-  onCommit?: () => void;
+  onCommit?: () => readonly string[] | void;
   onSaved?: () => void;
 }
 

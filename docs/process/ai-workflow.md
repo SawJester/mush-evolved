@@ -8062,6 +8062,10 @@ Follow-up (owner, option 2): the nameless Bodyguard lines (`protecting`, `protec
 - **Decision:** Split `web/src/locales/{en,fr,es}.json` into `site.json` (19 top-level keys used by lobby, account, games list, sanctions, staff, and site chrome) and `game.json` (78 game/replay top-level keys) under one `translation` i18next namespace. Startup loads only `site.json` + shared `names.*.json`; `loadGameLocale()` deep-merges `game.json` (without overwriting shared `skills.names`) from `loadGameScreen` (`web/src/preload.ts`) and the `/replay/:id` lazy loader (`web/src/main.tsx`), and evicts any previously loaded site-only locales so switching back to them in-game fetches both parts before resolving.
 - **Result:** Startup English UI catalog dropped from 271.72 kB raw (96.15 kB gzip) to 23.91 kB raw (8.53 kB gzip) — 91% smaller (French 108.10 -> 9.74 kB gzip, Spanish 104.25 -> 9.57 kB gzip). Per-part parity checks in `tools/tests/i18n/i18n.test.ts` also caught and removed a stale duplicate `skills.names` block left over in `en/game.json`.
 
+## 2026-12-12: Report button moved into the inspect panel's name row
+
+- Moved a player's Report from the end of the inspect actions to the inspect head, right after the character's name, as a bare `att.png` icon (`WARNING_ICON`) with a tooltip and aria-label, no button sprite, styled like the close ×.
+- Needed correction: the first attempt used `IconButton`, which keeps the rectangular Mush button sprite; the owner wanted a plain icon like the close button.
 ## 2026-12-12: Jin Su's biography on the wiki
 
 Added the first hand-written wiki prose: Jin Su's biography from Motion Twin's `char_desc.json` (`full` field). The French original went in as-is (HTML to Markdown) and Claude wrote the English translation. Spanish falls back to English. eMushpedia's English wording was checked but not copied; the translation follows the French source directly.
@@ -8116,3 +8120,430 @@ Owner's rule change: `config.drugDispenser.resetCycles` is now `[1, 5]`. Updated
 (`dispense_drug`, the "nothing to take" line and the research description), `implemented-rules.md`, the action's doc
 comment and `drugDispenser.test.ts`. Ran only the distiller tests, as the owner asked (`drugDispenser.test.ts`, plus
 the drug/dispenser tests in the other files that mention it); the full verify was not run.
+## 2026-12-12: Production moved into `env.production` in wrangler.jsonc
+
+- **Why:** `npm run dev` printed "sending Tail events to mush2-tail-production [not connected]" because the top level of `server/wrangler.jsonc` was production, so local dev inherited its `tail_consumers` (#432). The owner didn't want to just document it.
+- **What:** production is now `env.production` (keeping the Worker name `mush2-server`, so its Durable Object storage, secrets and URL are unchanged); the top level is local dev only, with an all-zero D1 ID and dev-only bucket and rate-limit namespaces, so a wrangler command without `--env` reaches nothing real. Same for the Tail Worker config. `deploy:production`, `deployGuard.ts`, `ships.ts`, `retireShips.ts` and `rollback.md` now always pass `--env`.
+- **Checked:** `wrangler deploy --dry-run --env production` output matches the old top-level dry run (minus wrangler's "no environment specified" warning), and the new block is JSON-identical to the old top level. Local D1 data was copied to the new local database file (its name hashes the database ID).
+- **Correction:** `wrangler types` reads `.dev.vars`, so a local-only secret name (ADMIN_TOKEN) leaked into the generated types; regenerated with an env file holding only the committed names.
+
+## 2026-12-12: Character glory lines in the ID card's glory popover
+
+- Asked whether the original has text explaining how each character earns glory. It does: the original's `glory_event.json` has a French-only `brief` per character cause. eMush has fuller `personal_description` lines in en/fr/es (`npm run emush -- translations triumph <lang>`), so the popover uses those. None had to be written from scratch.
+- The glory badge popover (`web/src/hud/PlayerSummary.tsx`) now lists every cause whose `config.glory[…].character` is your character, under "Personal glory", with the point value filled in from `DEFAULT_CONFIG` (`glory.paths.*`).
+- Changed from eMush's text to match the implemented rules: dropped the "becomes less frequent after N gains" sentences (no regressive factor here); Ambitious and Naturalist say "the first time … each". Added two lines eMush has no text for, written as plain mechanical sentences: Raluca's +16 when PILGRED is fully repaired, and Ian's Eden per-species bonus.
+- Derek and Andie have no character glory implemented, so their popover shows no list, even though eMush has text for them.
+- Needed correction: the first desktop screenshot was taken during the wake-up intro and showed nothing; it had to wait for `.wake` to detach. Picking a character that wasn't free stalled the run.
+
+## 2026-12-12: Inventory selection as a glow; selection pulses fixed in Firefox
+
+- The selected item tile's 2px outline sat outside the tile and was clipped by the zone's scroll edge (worst beside a terminal). Selection is now a pulsing rim on an `::after` layer over the icon, inside the tile; keyboard focus keeps an inset ring.
+- Needed correction: the first try (an inset box-shadow on the face plus a drop-shadow on the icon) showed nothing, because the item icons are opaque and fill the face.
+- The owner then saw the pulses (this one, the sack, the phone ship button's alarm) show only their end states. Cause: Firefox steps a registered custom property (`@property --sel`) whose keyframes use `color-mix()` instead of interpolating it; Chromium fades it, so a headless Chromium check passed. `sel-pulse` now animates `filter` directly (both ends written as `color-mix`, or Chromium produces out-of-range mid-frames), the tile's rim animates `opacity`, and `@property --sel` is gone. Checked by sampling computed styles over time in Playwright Firefox and Chromium. Lesson: check CSS animation in Firefox too; the owner uses it.
+
+## 2026-12-12: Version, build and GitHub line in the site nav
+
+Added a small subtitle under the site nav's language picker (sidebar and phone drawer): `v{version} · {short commit} · GitHub`, the hash linking to its commit and "GitHub" to the repo. The version comes from `web/package.json` (bumped 0.0.0 → 0.1.0) through a new Vite define, `__GAME_VERSION__`; the build reuses `__RULES_VERSION__`. Correction: a first draft used `title` tooltips, which the a11y scan (`noTitleAttr`) forbids.
+
+Correction (same day): the owner meant the game's existing version number, `STATE_VERSION` (125), not a semantic version; semver waits for a proper release process. Reverted the `web/package.json` bump and the `__GAME_VERSION__` define; the site nav now shows `v{STATE_VERSION}`. The repo is public now, so the footer's AGPL source link (`Credits.tsx`) is restored and CLAUDE.md updated.
+
+## 2026-12-12: Staff retire for ships this build can't load, with a typed deployment name (#353, #384)
+
+- **Problem:** Retire ship on `/staff/ships` gave a 400 for a local ship. The cause was in wrangler's log, not the response: the room was saved at `STATE_VERSION` 126 by a dev server on the `threads-from-channels` branch, `main` reads 125, so the room was `UNAVAILABLE` and `staffRetire` reported it as `not_found`.
+- **Decision (owner):** an unloadable room can be staff-retired, behind a confirmation that names the cost. It falls back to the operator's `retire()`: accounts freed, snapshot deleted, input record kept, no `games` row or replay. The first request answers `unreadable`; the resend with `unreadable: true` is audited as `retired_unread`.
+- **Decision (owner):** every staff retire also needs the deployment's name typed out. That is a new `DEPLOYMENT` var per env in `wrangler.jsonc`, sent with the running-ships list and checked again by the server (`wrong_deployment`).
+- **What needed correction:** the first diagnosis guessed at a missing Content-Type because a grep for the URL path missed the typed Hono client call in `RunningShips.tsx`. Reading wrangler's log file (`~/.config/.wrangler/logs`) settled it. An optional `DEPLOYMENT?` in the global `Env` would have clashed with the generated required one, the same mismatch `ADMIN_TOKEN` already has (pre-existing typecheck failure, left alone).
+
+## 2026-12-12: Icon button proposals in the design kit
+
+- Added a kit page, `/design-kit-mush2/icon-buttons` (`web/src/designKit/IconButtonsSection.tsx`, styles in `mush2Kit.css`), comparing icon-only button styles on the dark panel and the light card: (1) a square button from the global 3-slice sprites (21px with a 1x icon, 40px with a 2x icon), (1b) a 24x24 button cut in CSS from the original's chat/mute button art, and (2) a joined toolbar strip with caps only on the outer ends.
+- 1b needs no new files. A pixel check found that `buttonmute.png` columns 0-4 match `buttonchat.png` and mirror the right edge, and that column 7 is plain fill; the art's right edge has the mute glyph over it, so the right cap is the left cap mirrored. `buttonmuteover.png` has no alpha channel, so the hover caps come from `buttonchatover.png` (about 3 levels off in colour). There is no pressed art, so pressed reuses hover and drops the icon 1px.
+- Owner steer: avoid a Material look; a circle was considered and set aside (no round art in `Mush/`, and circles alias badly at 20-24px). 24x24 chosen as the touch size for 1b.
+
+## 2026-12-12: Chat-button 9-slice and sharp
+
+- Owner approved `sharp` as a `tools` dev dependency (pinned to 0.35.4, the version wrangler already pulled in) for deriving images. `npm run chat-button` (`tools/src/chatButton/chatButton.ts`) writes blank 11x24 9-slice images of the original's small rounded button to `Mush/derived/ui/` (normal and hover). The design kit's option 1b now draws them with `border-image` (5px slice) at 24px, 32px and with a text label, replacing the pseudo-element CSS crop, which could only stretch sideways.
+- Why a derived file: CSS cannot crop a source image, and `border-image` on the original would stretch its glyph. A fractional 1.33x scale to 32px was rejected because 1px bevel lines would draw unevenly.
+- The fill has a two-tone gloss (rows 5-11 lighter, 13-18 darker, row 12 between); stretching rows 5-18 keeps the split in proportion. Attribution, `mush-assets.md`, the tools code map and the asset index are updated.
+
+## 2026-12-12: typecheck broke on a regenerated `worker-configuration.d.ts`
+
+`wrangler types` reads the gitignored `server/.dev.vars`, so once it was rerun (54addc67, 1bf000a0) on a machine whose `.dev.vars` has `ADMIN_TOKEN`, the generated `Env` got `ADMIN_TOKEN: string` (required). That clashed with the `ADMIN_TOKEN?: string` global augmentation in `adminRoutes.ts`, and the broken `Env` made every Durable Object stub untyped (dozens of follow-on errors). Fix: follow the existing `MODEL_API_KEY` pattern in `model.ts` and don't declare `ADMIN_TOKEN` on `Env`; `handleAdmin` takes a local `{ ADMIN_TOKEN?: string }`, which typechecks whether or not the generated file has the key. What worked: reading the first error instead of the cascade.
+
+## 2026-12-12: Room log chips as a button strip, ⋯ menus as small icon buttons, Mark all read in a tab menu
+
+- The Room log's Room and Personal toggles now use the design kit's small button strip (option 2): joined 21px buttons, end caps only on the outer edges, a 1px divider. CSS only (`styles/chat.css`); the checkbox icons and unread counts stay.
+- Promoted the kit's "Square, small" icon button to a global `button.icon-small` (`styles/buttons.css`) and put every iTrackie ⋯ trigger on it (message menu, channel menu). The replay transport's ⋯ (`replay-icon-button`) was left alone.
+- Mark all read moved from a text button into a new ⋯ menu at the right of the iTrackie title row (`hud/TabMenu.tsx`), so more tab-level actions can join it. It renders only while it has an item, as the button did. The menu item keeps the old spoken label ("Mark all read in {tab}"). Four DOM tests now open the menu first.
+- What needed correction: nothing; the owner stopped a screenshot run partway, so there was no visual check.
+
+## 2026-12-12: Chat export planned (#701)
+
+Planned how players export chat. Chat is stored in 50-message pages fetched one by one under a 5-per-10 s limit, so "pagination" meant both fetching every page and splitting the output. Owner chose a bulk `chatExport` request (same access checks as `chatPage`, own limiter) over reusing `chatPage`, PDF through the browser's print dialog (no dependency), one channel at a time, and skipped image export for now. Replays are a follow-on, since they have no full chat source until #606's chat file exists.
+
+### 2026-12-12: Named icon button sizes; iTrackie title row buttons at 32px
+
+- The owner asked for the 32px chat-button style on the iTrackie's title-row ⋯ menus, the Threads list's + (moved right, ⋯ always rightmost) and the free private channel slot's +, the tracker panel's icon as `learned.png`, and feature threads' Open tracker as a 32px icon button left of the ⋯. They also asked to name the sizes for voice sessions: small = 24px, regular = 32px.
+- The kit's 24/32px rounded buttons became global `.icon-small` / `.icon-regular` in `styles/buttons.css`. That clashed with the existing 21px `button.icon-small` (per-message ⋯), so that one was renamed `icon-tiny`. The private slot stays one row button; its + is a `span.icon-regular` that takes the row's hover and press art (a nested button would be invalid HTML).
+- Open tracker moved from the top of the feature/planet thread body into the ITrackie title row, so it now shows only on the active Threads tab. One test had passed only because the button lived in a hidden panel; the tests now open the Threads tab first.
+
+## 2026-12-12: Chat export backend (#701)
+
+- Added `chatExport { channel }` (read-only, never recorded, never acked) answered with the whole channel, oldest first, built page by page through `chatPageView` so it shows exactly what paging back shows. Pure parts in `shared/src/chatExport.ts`; `GameRoom.sendChatExport` has its own limiter (1 per 30 s per seat) and one refusal code, `chat_export_unavailable`, checked before any storage read.
+- **Needed correction:** the first version copied every page held in the state before the storage reads, as `chatSearch` does. A test caught that the open page can be partial at the start, then fill and seal during the reads, so the copy would lose its later lines. Fixed by copying only full held pages and asking `chatExportWanted` again after each read round.
+- Leak check (subagent) found no leaks. No reply-size cap: a long global chat is a few thousand lines; flagged for the frontend story.
+
+### 2026-12-12: `npm run test:seeds` finds lucky-seed tests (#408)
+
+- Added `npm run test:seeds` (`tools/src/dev/seedSalt/`). A setup file `vi.mock`s `shared/src/rules.ts` and mixes `TEST_SEED_SALT` into `createGame`'s seed. Because the mock replaces the module for every importer, `startGame` and the server's rooms are salted too, without a separate wrapper. Vitest 5 has no `--setupFiles` flag, so the runner passes `--config` (a config next to the setup file) with `--root <workspace>`. `shared` and `server` still have no config of their own, and `npm test`/`verify` run exactly as before.
+- The first run flagged 66 tests. Four were timeouts from running four suites in parallel, which rerunning those files alone showed. One (`rng.test.ts`) checks `createGame` against the unsalted seed on purpose and is listed in `EXPECTED`. The other 62 are split into #703–#707 by area instead of being fixed in this session (owner's choice).
+- What worked: putting each failure's first error line in the report separated real failures from load timeouts with no extra digging.
+
+### 2026-12-12: Chat export UI (#701)
+
+- Built the client half on the server half already in the tree: `chatExportClient.tsx` (one `chatExport` request; loading / failed / ready, with `offline` when the socket is down or drops), `hud/ChatExportView.tsx` (a plain black-on-white page over the app, portalled to `body`; print CSS hides every other `body` child, `break-inside: avoid` per message; `window.print()` once its images decode) and Export as PDF in the ⋯ menus (`TabMenu`, `ChannelMenu`), as the owner asked mid-task (the first plan was a button in the thread's page bar).
+- Export is offered only for the one channel open on the tab, while it is readable and has messages, so the server's uniform refusal is rare; the refusal and the 30 s limit show in the export view with a retry instead of a toast. Hidden in replays (no socket, so no context), as the issue says.
+- The transcript draws messages with its own plain row (time, name, AI tag, Markdown or translated system line, project cards) rather than `MessageEntry`, which brings menus, unread state and avatars that don't belong on paper.
+
+## 2026-12-12: Dev skips the join cooldown
+
+- Asked to let `npm run dev` bypass the 5-minute wait after leaving a ship in pre-selection (#627). `GameRoom.leaveShip` now passes no `cooldownUntil` when `DEV_SERVER` is set, the same flag that already loosens dev rate limits; chose `DEV_SERVER` over `ALLOW_CHEATS` so the shared test deployment keeps the real cooldown. One test in `GameRoom.accounts.test.ts`; `implemented-rules.md` notes the exception.
+
+## 2026-12-12: Top bar buttons as regular icon buttons
+
+- Desktop top bar: End cycle is now a regular (32px) icon button with a → glyph, its label ("End cycle" / "Waiting for others…") moved to the tooltip and accessible name; the Settings trigger is a regular icon button with the gear art. The phone strip's hamburger trigger is a regular icon button too. Old `.settings-button`, `.settings-icon` and `.menu-button` layout rules removed.
+- Needed correction: "cycle buttons" was ambiguous (the replay transport also has cycle stepping); took it as the top bar's End cycle button.
+
+## 2026-12-12: Release process story; CI deploy to test removed
+
+- Asked how to promote staging to production on Cloudflare. Claude checked the live account first: production's Worker doesn't exist yet, staging runs an untagged `6a2ae566`, and production has no Worker secrets. Its answer was "deploy the commit staging runs, from a clean worktree", since separate Workers can't share a version.
+- The owner chose a tag-based flow: date tags (`YYYY.MM.DD`) deploy to staging and create a GitHub Release, production promotion takes no input and deploys whatever staging runs, and the local `deploy:staging`/`deploy:production` scripts go. Written up as #702 under the DevOps epic.
+- Found along the way: CI's `deploy-test` job checked `github.repository == 'nearbear/mush2'`, but the repo had been renamed to `mush-evolved`, so the job never ran. The owner deploys test by hand, so the job was deleted instead of fixed, and `deploy.md`, `r2.md` and `commands.md` were updated to match.
+- Also found: `rollback.md` and `config.md` still say "omit `--env` for production", stale since `env.production` was added. Folded into #702 rather than fixed here.
+
+## 2026-12-12: Lucky seeds in the server's bot goal and model tests (#703)
+
+Fixed the six tests `npm run test:seeds` flagged in `server/tests/goals.test.ts` and `model.test.ts` by forcing each outcome, not by picking a new seed: a forced human seat for the parseReply test (`forcedRoles`) and the coffee crewmate (filtered on role), no incidents for the coffee relay (a random fire burned the dropped coffee), no hunter waves for the escape-jump hold (a wave pushed 4 hunters past the trigger), hull repairs at chance 0 so the hull can't reach 50 early, the drill placed where the chat line says, and for the extinguisher test, odds of 0 for the first try and 1 after it (and no fireman skill), so it fails once then succeeds. That last test also stopped playing 40 turns: with the fixed odds every seed ran on until the ship ran out of oxygen; it now checks the rest of the first cycle, which is all it pinned down anyway. What worked: a temporary `console.log` under one salt found each cause in one run. None needed `EXPECTED`.
+
+### 2026-12-12: Player changelog from commit trailers (#702)
+
+The owner asked for automated changelogs that tell players about gameplay changes but skip UI and DevOps work. The assistant pointed out that #702's planned `gh release create --generate-notes` lists merged PRs, not commits, so it would miss most of the owner's work, which lands on `main` without a PR. It recommended a `Changelog:` git trailer on player-facing commits, collected between release tags. It weighed this against path-based filtering (catches refactors, misses data-only changes), a shared CHANGELOG.md (merge conflicts across sessions) and diffing the rules docs (written for developers). The owner approved. #702's invariants and sketch now build the Release notes from trailers, and the `wrap-up` skill suggests a trailer when a commit changes play.
+
+## 2026-12-12: Crew picker tiles follow the UI scale; big centred submit
+
+- The character picker shared by Issue mission / Premonition / Radio Piracy (`CrewPickerDialog`) and the private channel create/invite dialog drew its tiles in px (54px wide, the standing sprite at 1x), so they ignored the UI scale. The tile width is now 3.375rem and the sprite is zoomed by `--ui-zoom`, the existing pattern for pixel art at its own size.
+- The submit button in those dialogs (and in the rename-channel dialog, which shares `.channel-create-form`) is now `button.big`, centred instead of right-aligned.
+
+### 2026-12-12 — Lucky seeds in expedition and Icarus tests (#704)
+
+- Fixed the lucky-seed failures in `shared/tests/critical.test.ts` and `shared/tests/expeditions.test.ts` by forcing outcomes rather than picking new seeds: forced `nothing` events where loot/`again`/`lost` interfered, set `injuryChance: 0` and human roles in `expeditions.test.ts`'s `game()` helper (which also caught two extra failures under salts 5–8 where `p4` and `p5` were both randomly Mush), searched for a qualifying `rng` at test time in the Plastenite Armor fight test, and used `["COLD", "COLD", "HOT"]` in the U-turn lost test so `COLD` is never solely last.
+- Added `shared/tests/lostAnalysis.test.ts > Finola's lost analysis (#394) is the same for a seed, and comes from its own stream` to `EXPECTED` in `tools/src/dev/seedSalt/testSeeds.ts` because it compares `createGame`'s `lostAnalysis` against `streamFor(seed, "lost-analysis")` on the unsalted seed.
+
+### 2026-12-12: iTrackie title sized to its icon buttons
+
+- The owner asked for titles beside a ⋯ menu to be as tall as the button, in Days One, with one smaller size before an ellipsis. Done for the iTrackie title (the only title with a ⋯ in line): 22px Days One on a 32px line (the regular icon button), dropping to 16px via `data-long` from a small `useTitleFit` hook, then "…". Measuring in headless Chromium caught that the fit ran before the web font loaded (a title cut off without shrinking), so it also refits on `document.fonts` `loadingdone`.
+- The owner's second idea, making the message ⋯ the small icon button "so it's smaller than a name", was checked against real sizes first: small is 24px, tiny (current) 21px, the name line about 20px, so the change would make it bigger. Raised with the owner instead of done.
+- Follow-up: "ROOM LOG – LABORATORY" was cut even at the 16px step, because every `h2` was uppercase with letter spacing and Days One capitals are wide (277px of text in 230px). The owner chose mixed case for all titles (the base `h2` rule), then had the title's fixed 32px line height removed so it is centred on its row at its natural height.
+- Follow-up: the owner expected a title too long at 22px to wrap onto a second row at the smaller size, not cut off on one line. The 16px step now wraps (line-clamped to two rows, "…" past that); the fit is still measured unwrapped at 22px.
+
+## 2026-12-12 — Pixel-exact HUD art at fractional DPR (#697)
+
+- Added `web/src/hudPixels.ts` (wired in `main.tsx` with default fallbacks in `tokens.css`) to compute device-pixel-snapped scale variables (`--dpx`, `--art-1..4`, `--ui-art-1..2`, plus tile/minimap/glory/tab-icon tokens) on `<html>` via CSSOM (`setProperty`, allowed under `style-src 'self'`) and update them on DPR, UI scale, and resize changes. Integer DPRs (100%, 200%) keep every size identical to before; fractional DPRs (125%, 150%, 175%, 187.5%) snap each art pixel to a whole number of device pixels, rounding exact halves down so icons don't overflow fixed slots.
+- Checked `SceneOverlay` inside `.iso-zoom` before touching `.status-badges img`: it already inherits `cssZoom(step, dpr)`, so scaling it again would have double-scaled it.
+- Owner feedback on 2560x1440 @ 125% scaling (Auto UI scale 150%): `.icon-regular` (Settings) looked tiny because it used unscaled `--art-1` inside a `2rem` button; switched icon buttons and other `rem`-scaled HUD icons to `--ui-art-1`, and scaled `TabOutline`'s gold outline stroke widths and hamburger SVGs with `--ui-art-1` so SVG strokes thicken with higher UI scales.
+- Added unit tests (`web/tests/hudPixels.test.ts`) and a real-browser Playwright audit (`tools/tests/browser/hudPixels.test.ts`) at 125% and 150% DPR on desktop and 360px phone, which caught four remaining unsnapped icons (`.glory-badge img` with `object-fit: scale-down`, `.tab-icon`, `.log-chip-box`, and `.inspect-carried` slots).
+
+### 2026-12-12: Chat composer buttons inside the field; thicker arrows; back as a regular icon button
+
+- Owner asked for the chat emote and send buttons to follow the UI scale and sit inside the text box (Discord style), the End cycle and thread/channel back arrows to be thicker, and the back button to be a regular icon button.
+- ChatInput wraps the textarea and buttons in `.chat-box`, which takes the field's `--field-*` frame (and the focus ring, disabled fade and Radio Piracy outline); the textarea draws none. Emote and send are 29x24 art times `--ui-art-1`.
+- New `ArrowIcon` (IconButton.tsx): a 16px SVG with 2.5px strokes, scaled with the UI, replacing the → / ← glyphs. Both back buttons are now `IconButton` with `icon-regular` (it brings the tooltip), so `.thread-back` is gone.
+- Left alone: the textarea's height and line height are still px (`CHAT_LINE_PX`), so the text box itself does not grow with the UI scale.
+
+### 2026-12-12 — Lucky seeds in ship event, hunter, equipment and merchant tests (#706)
+- Fixed all 14 tests flagged under `npm run test:seeds` (salts 1–4) across 12 `shared/tests/` files without changing assertions or hard-coding new seeds:
+  - Disabled random NERON crazy-mood rolls (`bios: { crazyChance: 0 }`) in `autoWatering.test.ts`, `oxyMore.test.ts`, `gravity.test.ts`, `reports.test.ts`, `merchants.test.ts`, and `signals.test.ts`.
+  - Disabled unrelated random events in `pyromane.test.ts` (`fire: { spreadChance: 0 }`), `incidents.test.ts` (`merchants: { arrivalChance: 0 }` for stuck door), `doors.test.ts` (`startBrokenDoors: 0` in `devShip`), and `stun_stick.test.ts` (`dirtyChance: 0`).
+  - Set `away.role = "human"` explicitly in `merchants.test.ts` so the traded-player role doesn't depend on the Mush draw.
+  - Filtered `gloryGained` out of `s.log` in `hunters.test.ts` and `patrol.test.ts` so the last non-glory log entry check works whether `p0` is rolled as human or Mush.
+- Verified with `npm run test:seeds` on all 12 files (0 failures) and `npm run verify`.
+
+### 2026-12-12: More UI scale fixes; room view corner buttons as regular icon buttons; vertical zoom strip
+
+- Owner's list: the visibility badge, the chat box's height, the composer's emote/send as small icon buttons, the Inspect panel's carried row, the room view's corner buttons as regular icon buttons, and the zoom buttons as a vertical strip.
+- Chat box: line height and a three-line `min-height` in rem; no inline height until the grip is dragged. `ComposerGrip` now takes the textarea and reads its drawn height and CSS min-height at pointer down, so `CHAT_MIN_HEIGHT` (px) is gone. Test `featureDrafts` updated: an undragged box has no inline height.
+- Send stays a plain `<button>` (icon-small with the arrow): wrapping it in IconButton's Base UI tooltip trigger dropped the native `disabled`, which `reliableSends.test.tsx` caught.
+- Corner buttons (sack, notes, trackers, phone ship) take `.icon-regular`; their 12–16px icons keep their own proportions (`zoom: var(--ui-art-1)`); a `--corner-button` token (2rem) replaces the 2.5rem/36px offsets in inventory, space, icarus and responsive CSS. Badges are placed with `translate`, since the icon button's pressed state sets `top` on its children.
+- `.icon-strip-vertical` (buttons.css): regular icon buttons joined with per-side `border-image-width` (no bottom edge on the top button, no top edge on the bottom one) and a 1px divider. A vertical version of the kit's 3-slice strip would show each sprite's top and bottom bevel at every seam, so it's built from the 9-slice art instead. Added to the design kit. `ArrowIcon` became `StrokeIcon` plus `ArrowIcon`; zoom uses a thick plus and minus.
+- Inspect's carried row: the tiles were already rem; the attribute icons and counts there now follow the UI scale too (the room grids keep 1x for compact tiles).
+
+### 2026-12-12 — Lucky seeds: consumables, diseases, contamination and research tests (#705)
+
+- Fixed all 24 flagged tests across 15 files in `shared/tests/` to pass under `npm run test:seeds` (salts 1–4) and `npm run verify` without hard-coding new seeds:
+  - Assigned explicit roles in `createGame` (or set `role`) where tests assumed a human seat (`dispense`, `skills`, `research`, `cold_disease`, `organic_waste`, `vermin`, `ceasefire`, `infection`, plus clearing `convertedNotice` on setup in `infection.test.ts`), and avoided picking immune Chun in `cheatRoom.test.ts`.
+  - Zeroed unrelated random rolls in test configs: `research.spoilChance: 0` (`research.test.ts`), `cook.dirtyChance: 0` (`organic_waste.test.ts`), `heal.dirtyChance: 0` (`mycologist.test.ts`), `punch.dirtyChance: 0` (`mycoalarm.test.ts`), `share.pregnancy.chance: 0` (`bonds.test.ts`), and `research.dirtyChance: 0` (`statsCounters.test.ts`).
+  - Removed support drones from `fruits.test.ts`'s Perception test so a repair drone couldn't fix the camera across `nextCycle`, and searched for a non-haemorrhage `rng` roll in `finger_injury.test.ts` so Missing Finger's 20% Haemorrhage wouldn't stack another `-1 maxHp`.
+
+### 2026-12-12: Inspect carried tile sizing and top-aligned chat composer buttons
+
+- **Inspect carried tiles:** `--item-tile-carried` in `web/src/hudPixels.ts` snapped to `floor((72/50) * dpr)` without multiplying by `uiZoom`, which shrunk carried slots to 40px at 1.25 DPR even at 150% UI scale. Switched `.inspect-carried` to `--item-tile` and removed `--item-tile-carried`, so the carried row scales with UI scale and fills the column at every DPR.
+- **iTrackie chat composer buttons:** Moved `.chat-side` (emote and send) to the top right of `.chat-box` (`align-items: flex-start`, `align-self: flex-start`), added `keepAbove` on `EmotePicker` (`collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}`) for `ChatInput`, and constrained `.emote-picker-popup` `max-height` to `var(--available-height, calc(100dvh - 2rem))` so the emote picker always opens above the text box without flipping over it.
+
+### 2026-12-12: Bold and italic Markdown in thread and private channel titles
+
+Added `InlineMarkdown` in `web/src/hud/Markdown.tsx` and wired it into thread and private channel title sites (`Threads.tsx`, `ITrackie.tsx`, `Thread.tsx`, `ChatSearch.tsx`, `ChatExportView.tsx`, `PrivateChannels.tsx`). Used a micromark `disable.null` plugin so single-line titles keep block syntax (`1. Plan`, `- Hull`, `# Priority`, `> Quote`, `---`) and non-emphasis constructs literal while rendering `**bold**`, `*italic*`, `_italic_`, `:emotes:`, and moderation redactions inline with no block wrappers. Verified with `npm run verify:web`.
+
+### 2026-12-12 — Small zoom buttons and full-width vertical strip divider
+
+- Switched the room view's zoom/recenter buttons (`web/src/hud/InventoryOverlay.tsx`) and the design kit's vertical strip sample (`web/src/designKit/IconButtonsSection.tsx`) from `.icon-regular` (32px) to `.icon-small` (24px).
+- Updated `.icon-strip-vertical` (`web/src/styles/buttons.css`) to support both `.icon-small` and `.icon-regular`, keep icons centered when inner borders are dropped (matching padding), and extend the `::before` 1px divider to `calc(-4px * var(--art-1))` on left/right so it spans straight across from rim to rim instead of stopping inside the 5px `border-image` padding box.
+
+## 2026-12-12: Skill picker icons and description emotes UI scaling
+
+- Scoped `.skill-pick-card img` in `web/src/styles/inspect.css` to `.skill-pick-card header img` and switched it from `zoom: var(--art-1)` to `zoom: var(--ui-art-1)` (matching `.skill-slot img`), so picker card skill icons follow the UI scale and snap cleanly to device pixels.
+- Overrode `.skill-pick-card .emote` and `.skill-card .emote` to `height: auto; vertical-align: -2px; zoom: var(--ui-art-1);` instead of `.emote`'s `height: 1.25em` (which previously also stacked with `.skill-pick-card img`'s `zoom: var(--art-1)`), eliminating aliasing on inline stat/resource icons in skill descriptions.
+
+### 2026-12-12 — Lucky seeds: chat, roles and random-game tests (#707)
+- Fixed all 8 tests flagged by `npm run test:seeds` in #707 without picking new seeds or changing rules:
+  - Set `p2`/`p0` explicitly to `"human"` in `announcementsChannel.test.ts` and `rules.test.ts` so random Mush selection doesn't change the expected death announcement or open the Mush channel.
+  - Set `startBrokenDoors: 0` in `channels.test.ts` so the lab door isn't randomly broken before the invite-from-another-room move.
+  - Set `bios.crazyChance: 0` in `death.test.ts`, `preselection.test.ts`, and `titles.test.ts` so NERON's mood roll doesn't attach `mood`/`line` fields to announcements checked for exact equality.
+  - Added an optional `cycleEvery` interval to `play` in `randomGame.ts`; used it in `invariants.test.ts` (`shortDays`) so the 400-step game always crosses a day boundary, and in `replayView.test.ts` alongside `noHunters(noIncidents(...))` so the 16-seat recorded game always exceeds 1,200 inputs and 8 cycles.
+- Verified with `npm run test:seeds` on salts 1–4 and 5–8 and `npm run verify`.
+
+### 2026-12-12 — Preload button hover/active sprites in the background
+- Investigated why button hover states briefly flashed transparent on first hover: browsers defer fetching CSS `:hover`/`:active` `background-image`/`border-image` URLs until first trigger, and `web/vite.config.ts` disables base64 inlining for `/Mush/` assets (plus dev never inlines).
+- Added `web/src/preloadUiStates.ts` and called `scheduleUiStatePreload()` from `web/src/main.tsx` via `requestIdleCallback` (with `setTimeout` fallback) to fetch, `decode()`, and retain the 13 hover/active UI sprites (`buttons.css`, `settings.css`, `tips.css`) in the background after startup.
+- Verified with `npm run verify:web`.
+
+### 2026-12-12 — Stacked private channel rows with icon-button styling
+
+- Converted occupied private channel rows in `web/src/hud/PrivateChannels.tsx` to use the same `stacked` `ThreadRow` layout as global threads (message count via `itrackie.threads.messages`, most recent message day/cycle via `lastActivity` + `dayOf`, and `iconButton` for the `.icon-regular` frame matching "New channel").
+- Removed unused `channels.memberCount` keys from `en`/`fr`/`es` catalogs and added a DOM test in `web/tests/hud/renameChannel.test.tsx`.
+
+## 2026-12-12: Red damage flash on hit sprites (#708)
+
+A sprite flashes red (~350 ms) when a new public combat line in your room says it was hit. Driven only by log lines, never HP, so unseen damage never flashes and the server sends nothing new except `hostileId` in hostile log params (already public via `view.hostiles`). Pure `web/src/fx/damageFlash.ts` reads weapon outcomes from config (target, area, `selfDamage`, splash, backfire), merges hits under 400 ms (WCAG 2.3.1), and skips the first view, Transfers, room changes and replay snaps. A per-sprite Pixi `FlashFilter` sits before the look filter; off with reduced motion and behind a General setting (en/fr/es). Work was split across two sessions with a handoff note; the second session wrote the tests and found a missed case while reading `attack.ts` (a player's rocket on a hostile self-damages but didn't flash the shooter), and fixed a typecheck error from indexing the weapon table by string. AI choices not asked: separate filter rather than a uniform in the look shader, fixed `#ff2020` colour, splash flashes even when its chance roll may have failed (the client can't tell).
+
+### 2026-12-12: Hide sprinkler and Icarus auto-return scenery until their projects complete
+
+- The ship art draws `auto_watering*` decals in ~25 rooms and `auto_return_icarus*` in the Icarus bay unconditionally. Added `PROJECT_SCENERY` / `unbuiltScenery` in `web/src/iso/IsoRoom.tsx`: those slices are filtered out of the placed scene until `view.projects` shows `AUTO_WATERING` / `AUTO_RETURN_ICARUS` at 100 (completed projects are public in every view, so no leak). Same pattern as the Dynarcade swap; test in `web/tests/iso/projectScenery.test.ts`.
+- Worked: the layout-query tool found every placement at once; the existing `spaceship_broken` filter was the obvious precedent. A new test file avoided touching `scene.test.ts`, which another session had uncommitted edits in.
+
+- **2026-12-12, #708 review fixes (Claude Code, Opus 5.5).** An inline review of the uncommitted damage flash found four gaps in `web/src/fx/damageFlash.ts`; the owner chose three to fix. Each log line's hits are now worked out on their own before merging, so an area attack that spares its attacker can no longer cancel an earlier line's hit on them. `attackArmor` and `hostileAttackArmor` now flash the shooter when the weapon hurts its user (that self-damage applies even when armour blocks the target). `hostileAttackArea` no longer always counts as hurting its attacker; the weapon's `selfDamage` decides. Needed correction: the review called rocket splash flashing hostiles a client bug, but the owner sees it as the game's bug (splash should hurt hostiles), to fix in shared in another session, so the flash keeps covering them.
+- **2026-12-12, #708 leak caught at wrap-up.** The `leak-check` skill found that adding `hostileId` to every hostile log line leaked through `spikedVermin`: a covert line that a camera or an Outcast makes public, where the id says which vermin a Mush just turned. Neither the original #708 session nor the inline review caught it, because they followed only the combat lines. Fixed by leaving `hostileId` off that line, with a camera test in `shared/tests/vermin.test.ts`. Lesson: when a shared helper gains a field, check every caller's visibility, not just the lines the feature reads.
+
+## 2026-12-12: Ship editor grid misaligned at fractional DPR
+
+- Owner reported the editor's grid and selection drawn far off the art "since the UI scale update". The UI scale (root font size) wasn't it: at DPR 1 the canvas and SVG overlay agreed at every UI scale. The cause was #696: the Pixi renderer rounds its world scale to whole device pixels, but the editor still CSS-scaled its world by the bare zoom step, so at 1.875 (125% OS × 150% browser) the art drew at 4 renderer px per art px against the overlay's 3.75, an error growing with distance from the origin.
+- Fix: the editor scales by `cssZoom(step, dpr)` like IsoRoom, and uses that scale for hit-testing, panning, zoom-about-pointer, centring and label sizes; the step itself stays whole. Reproduced and confirmed with Playwright at `deviceScaleFactor: 1.875` plus the visual-check agent.
+- Worked: measuring element rects first ruled out the UI-scale theory cheaply before chasing the DPR one.
+- Correction (same day): the cssZoom change alone didn't fix it; the owner's screenshot still showed the selection far off in space. The real cause: since #696 the Pixi renderer puts its canvas in the parent of the `.iso-zoom` layer (unscaled) and applies the zoom itself, but the editor's scaled layer lacked that class, so the canvas sat inside the CSS-scaled world and the zoom was applied twice (art 2x the grid at DPR 1). Fix: `editor-world iso-zoom`. Lesson: the visual-check agent called the broken DPR-1 shot "aligned" because it had no ground truth; for alignment, click a tile and look at the crop myself, in Firefox too.
+
+### 2026-12-12: Hide the magnetic net scenery until MAGNETIC_NET completes
+
+- Added `magnetic_net` (Bay B) and `magnetic_net_2` (Bays A and AA) to `PROJECT_SCENERY` in `web/src/iso/IsoRoom.tsx`, so they are left out of the scene until `view.projects` shows `MAGNETIC_NET` at 100. Test extended in `web/tests/iso/projectScenery.test.ts`.
+- Worked: the previous commit's table made this a two-line change. The owner named only `magnetic_net_2`; `magnetic_net` was included too because it is the same net in Bay B.
+
+## 2026-12-12: Splash damage reaches hostiles
+
+- A review flagged that the damage-flash code flashed hostiles on a rocket's splash although the server never hurt them. The suggested fix was on the client (a separate `splash` flag, players only). The owner ruled the other way: the rocket launcher should hurt hostiles, so the server was wrong and the client flash was already right.
+- Built: `applyOutcomeEffects` takes `splashHostiles` beside `splash`. Player attacks pass the hostiles in the room (the targeted one included, as a targeted player is in `splash`); a hostile attacker passes the other hostiles in its room. Splash damage uses `damageHostile` with the shooter as killer; splash injuries still skip hostiles. Tests in `attack.test.ts` and `pirates.test.ts`; decision in `rules-design.md`.
+- Correction worth noting: the first plan treated the review's "fix the flash" framing as given; asking which side was wrong (rule or display) flipped the fix. The `applyOutcomeEffects` hit shape (single target player, single target hostile, player list, hostile list) is due a refactor into one list of victims tagged by role.
+### 2026-12-12 — Replay viewer: chat search & older chat paging (#606)
+- **What we did:** Added `replays/<roomId>/chat.json.gz` to `copyReplay` (merging stored `chat:*` pages and `game.chat` by `id`, moderated text only, verified by `verifyReplay` before storage reclamation) and `GET /api/games/:id/replay/chat` (same `openReplay` privacy/caching/rate-limit rules as chunks, mounted before `:n` and documented in OpenAPI). Split `shared/src/chatSearch.ts` into matcher (`chatMatcher`/`matchesChat`) and access (`canSeeChat`), added `replayChatSearch` and `replayChatPage` in `shared/src/replayView.ts` (enforcing `id < full.nextChatId`, `readableFrom`/`heardBy` via `bodyOf` when following, and `full.chatMarks`), fixed `revealFor` to populate `chatCounts` for all readable channels so all-seeing paging works across every channel, and wired `useReplayChat` into `ReplayPage` via `ChatPagesProvider` and `ChatSearchProvider` (lazy-fetching once on first search or older-page request, with `unavailable`/`failed` i18n states in en/fr/es).
+- **What worked:** Reusing `ChatPages` and `ChatSearch` contexts meant `ITrackie`, `ChatSearchPanel`, `Thread`, `RoomLog`, and phone layout all worked out of the box without duplicating UI or jump logic.
+
+### 2026-12-12: Review fixes for replay chat search (#606)
+
+- **What:** An inline review of the #606 worktree found two real problems. (1) The replay `ChatPages` object changes every frame, and feeds re-request pages on each change, so a `failed` chat load re-fetched once per step during playback. Page requests now do nothing after a failure; only a new search retries. (2) `verifyReplay` now requires `chat.json.gz`, but a room copied before the deploy never copies again, so its reclaim would fail forever. Reclaim now reruns the whole copy (`writeReplay`, extracted from `tryCopyReplay`) when the chat file is missing, since room storage still exists then. Also: replay search folds each message's text once on load (`searchableChat`), and the frame's chat access is worked out once per frame (`replayChatAccess`) rather than on every page read.
+- **Worked:** For (2), the owner chose rerunning the full copy over writing just the chat file: less code, and the cost is small.
+- **Needed correction:** A Python find-and-replace anchored on a `try { … get("setup")` prefix matched an earlier method (`tryRecordShip`) and deleted two methods. Caught in the diff, then restored and redone with anchors asserted to be unique. A shell `verify | tail` also hid verify's exit code, so it had to be rerun to confirm.
+
+### 2026-12-12: Second review pass on replay chat search (#606)
+
+- **What:** Owner decisions on the review's findings. (1) In all-seeing, hits in another room's chat or a deleted private channel can't open (the iTrackie only shows the followed room and existing channels): they are now listed without a link (`ChatSearchPanel` checks `view.readChannels`), with the fix filed as #711 after the room camera view (#652). (2) A missing or failed chat file now shows in red in the feeds through a new `ChatPages.error`, instead of empty older pages. (3) The replay page source filters each page once per frame and shares unchanged pages across frames with `shareUnchanged`. (4) A search with nobody aboard says nothing was found instead of searching forever. Reclaim now writes just `chat.json.gz` (`copyReplayChat`) instead of rerunning the whole copy, reversing the earlier entry's choice.
+- **Worked:** Making the error an optional field on the existing `ChatPages` interface kept the live cache untouched and gave all three feeds one flag to read.
+
+### Replay chat review follow-ups: retry, load union, live-search note (#606, 2026-12-12)
+
+- **What:** Three fixes from a review before landing. (1) The feeds' "Could not load chat history." had no way to retry (web/CLAUDE.md asks for one): `ChatPages` gained an optional `retry`, set only after a failed replay load, and `PagesError` (`hud/Thread.tsx`) draws a Try again button beside the message in the room log, thread pages and thread heads. Page requests from effects still never retry. (2) The replay chat load state is now one discriminated union (`ReplayChat`), with the messages only on `ready`, and an idle constant so memos don't rerun. (3) Documented that the search panel's unlinked hits apply to the live game too (old room's hits after moving).
+- **Worked:** Putting `retry` on the same `ChatPages` object as `error` meant the three feeds needed no new props; the button reads it from context.
+
+### 2026-12-12: Release tags to staging, promotion to production (#702)
+
+The owner asked for #702 without removing `npm run deploy:staging` / `deploy:production` yet. Built `.github/workflows/release.yml`: a pushed `YYYY.MM.DD[.N]` annotated tag on `main` is checked (`tools/src/ops/release.ts check`), runs `ci.yml` (now also `workflow_call`) on the tagged commit, deploys to staging with `wrangler deploy --tag`, then creates the GitHub Release from `Changelog:` trailers. A by-hand run reads staging's live tag in a `staging` job with `deployment: false` (so the owner approves a known tag) and deploys it to production behind the `production` environment's reviewer. All environments now deploy through one script, `tools/src/ops/deploy.ts`; the guard shares the live-version reader in `releaseInfo.ts` (tested).
+
+Choices made by the assistant: run CI again on the tag instead of looking up the push run (a run cancelled by a newer push would otherwise block that commit); create the Release only after the staging deploy succeeds; `ALLOW_VERSION_CHANGE` is a repository variable set for one re-run, so promotion still takes no input; production's environment allows `main` only, since the promotion runs on `main` and checks out the tag.
+
+Caught along the way: `git describe --always`, used for `RULES_VERSION` by the deploy scripts and the web build, returns the tag name once an annotated tag is at HEAD, which would have broken the guard (it expects a hash) and the client's build check. `deploy.ts` now uses `git rev-parse` and passes `RULES_VERSION` to the build, and `vite.config.ts` uses `--exclude '*'`. A scratch-clone test also showed that git ignores a `Changelog:` line in the same paragraph as `Fixes #n`; the wrap-up skill now asks for a blank line before the trailer block. Not yet exercised against GitHub or Cloudflare: the environments and tokens need setting up first.
+
+### 2026-12-12: `npm run release` (#702)
+
+The owner asked how to release twice in a day (tag `.2`, `.3`) and said yes to a helper. `npm run release [-- <commit>] [--yes]` (`release.ts tag`) fetches, refuses a commit not on `origin/main`, picks today's next free tag by local date, prints the notes, and creates and pushes the annotated tag after a `y`. Tried against a throwaway bare remote: first tag, a second on the same commit, an unpushed commit (refused), and no terminal without `--yes` (refused). Writing it exposed a mistake in the earlier notes code: it looked for the previous release from the tag's parent, so a second release of the same commit would have repeated the earlier notes instead of "No gameplay changes", which I had already told the owner it would say. The notes now look from the tag's own commit.
+
+## 2026-12-12: Resizable Inspect and iTrackie panels (#710)
+
+- One `ThreePanel` component (`web/src/hud/ThreePanel.tsx`) now renders the desktop grid for both `GameView` and the design kit's `GameFrame`, with two absolutely positioned `role="separator"` handles over the grid gaps, so the 3-column template and the phone rules stayed unchanged. Widths are in rem (follow the UI scale); today's widths are the minimums and defaults; the room view keeps at least 20rem, and when the window shrinks both widened panels give up the same share of their extra width, so the saved wish comes back when it grows. The game saves to localStorage, the kit keeps state only. Handles are skipped by the outside-click deselect.
+- Pure width maths went into `panelWidths.ts` with unit tests; the component only measures and drags.
+- Needed correction: the i18n ratchet doesn't recognise `t(cond ? "a" : "b")`, so the label is two `t()` calls; and `noUncheckedIndexedAccess` caught a key-map lookup. Not checked in a browser (no visual check was requested); Firefox drag behaviour is still to be looked at.
+
+### 2026-12-12: Planet icons in the Threads tab drawn smooth
+
+Owner asked for the planet pictures to be the one exception to pixelated thread-tab icons. Added a `smooth` prop to `ThreadRow` (class `smooth-icon`, `image-rendering: auto`) and set it only on planet rows in `Threads.tsx`. Small, no correction needed.
+- Owner correction after trying it: Inspect no longer resizes (no real use), so `panelWidths.ts` holds one iTrackie width and `ThreePanel` one handle. The iTrackie's gold outline (`TabOutline`) trailed the card while dragging: it redrew through React state, which commits after the frame the card was laid out in. It now writes the path into the SVG directly from its ResizeObserver callback, which runs after layout and before paint.
+
+## 2026-12-12: Terminal frame at 125% (DPR and UI scale)
+
+- **Problem:** at 125% Windows scaling with the UI scale above 100%, a tabbed terminal's title-bar cyan stopped short of the tab line, the icon sat high instead of on the tab line, and the close button's art was cropped. The cyan band and the icon's offset assumed a fixed 39px tab row (tabs grow with the UI scale), the icon was a float whose negative margin never actually moved it down, and the close button drew `16px * --ui-art-1` art (snapped to 1.6 at 125%/125%) inside a fixed 16px box.
+- **Fix:** `TerminalFrame` measures the tab list with a ResizeObserver into `--tab-row` on the card; the icon's span stays a float to hold its room beside the login, and the picture is its `::before`, pinned to the header's bottom-right (past the tab row when tabbed); the close button's box is the art's size.
+- **Needed correction:** the first version kept the observed list in a ref and skipped re-observing it, so React StrictMode's mount/unmount/remount left the observer disconnected; the cleanup now clears the ref. Checked in the design kit at 125%/125% with forced taller tabs, and at 100% and phone width.
+
+## 2026-12-12: shared sofa sleeper shift
+
+- The owner asked how to hand-tune where someone lies on sofas and beds. Beds already had the ship map editor's "Sleepers in beds" nudges (`ofsx`/`ofsy` binding data); built sofas have no binding data, so `lyingPose` centres them on the footprint and the editor can't nudge them.
+- Chose one shared constant over per-sofa data: all 20 sofas use the same art in two mirrored slices (`sofa` 1x3, `sofaReverse` 3x1), so `SOFA_SHIFT` in `web/src/iso/placement.ts` is set for `sofa` and its x is negated on a mirrored sofa. Per-sofa data was the alternative but would have needed the editor to seed data matching the footprint centre first, since data switches `lyingPose` to the tile's own cell. The owner tuned it by eye to (-1, 8).
+
+### 2026-12-12: Settings menu's title bar fitted to the UI scale too
+
+- The previous commit (3f0179f) measured the tab row only in TerminalFrame, so the settings menu (FramedDialog), which
+  shares terminal.css's `--tab-row`, kept the 39px fallback. The owner caught it. The hook moved to
+  `web/src/hud/useTabRowHeight.ts`, and FramedDialog uses it from an inner card component so it runs once the popup has
+  mounted the card. Lesson: when fixing a shared CSS variable, grep for every frame that uses it.
+
+## 2026-12-12: Bottom nav back when the phone keyboard closes over a focused chat field
+
+The phone layout hid the bottom nav and peek bar whenever a chat field had focus (`:has(... :focus)`), so closing the keyboard with Android's back button, which keeps the field focused, left no nav. `useKeyboardOverRoom` now also sets `data-keyboard` on `main.game` only while a text field has focus and the visible height (visualViewport, scaled for pinch zoom) is 150px or more below the height taken with nothing focused, and the CSS rule requires it. The keyboard-less height is now taken only while no text field has focus (it used to be retaken while typing in chat). Worked: one hook already tracked the keyboard-less height. Needs a real phone to confirm; jsdom can't show a keyboard.
+
+## 2026-12-12: Inspect panel game state as body text; patrol ship names, armor and charges
+
+- Owner rule, now in `web/CLAUDE.md`: in the inspect panel, text that reads this game's state is body text, never `.sub`; static text (type descriptions, recipes) stays `.sub`. Applied to broken, out/destroyed, the jukebox song, hostile hp and Mush mark, drone upgrades and a revealed seat's stats.
+- A docked patrol ship's armor and charges show as the shield and charge icons with counts and tooltips (`ThingMarks`), replacing the "Armor: x/y" line. Charges are newly on the interface's `EquipmentView` (owner, 2026-12-12: anyone in the bay, like armor; the Pasiphae has none), with tests in `patrol.test.ts`.
+- `names.equipmentOf` names a patrol interface for its ship ("Patrol ship Longane", "Pasiphae") in the inspect header, peek bar, room hover, room list and action text.
+- Correction: the first pass missed that the panel only said "Patrol ship"; the owner pointed it out.
+
+### 2026-12-12: Drop the "Equipment" subtitle from the inspect header
+
+Owner found the "Equipment" line under an equipment's name in the inspect header unhelpful; removed it and the now-unused `inspect.equipment` key (en/fr/es). The subtitle slot still shows "Hostile" for hostiles and a drone's or renamed item's name for items.
+
+### 2026-12-12: Item attribute icons follow the UI scale
+
+The attribute icons and count badges on item tiles (`.item-attr-host` in `items.css`, used by the inventory panel's grids and Inspect's carried row) were drawn at a fixed `--art-1` with px badges, while the tiles themselves are in rem and grow with the UI scale; only Inspect's carried row had an override. The shared rule now uses `--ui-art-1` and rem, and the override is gone. Worked first time; no correction needed.
+
+### 2026-12-12: Emote picker icons follow the UI scale
+
+The emote picker's tabs and cells are rem-sized, so they grew with the UI scale, but the emote and category icons
+inside them used `zoom: var(--art-1)` and stayed at 1x. Both now use `--ui-art-1`, as the item tiles' attribute icons
+do. One-line CSS fix found by grepping for `--art-1` in the picker's rules.
+
+## 2026-12-13: Sharing merchant trades in the Comms feature
+
+Built from a handoff (shared side done by an earlier session, web side by this one). A Com center officer with an iTrackie can post a contacted merchant's deals to Comms chat, drawn like the terminal's deal list without Deal! buttons. The rules calls (channel, who may share, only while the merchant is in orbit and contacted) were AI proposals that the owner then approved. What worked: pulling the deal rows out of `MerchantOptions` into one `DealList` so the terminal and the chat card can't drift apart, and leaving the viewer-specific `blocked` field out of the share. A missed spot the earlier session caught: `messageView` copies chat fields one by one, so a new `ChatMessage` field is dropped from views unless it is added there too. The leak check found nothing.
+
+## 2026-12-13: Care points get a cap
+
+- Decision (owner): the Nurse's care points cap at 4 (`config.heal.capPoints`), twice the 2-a-day grant, like every other skill point; they used to stack without limit. Picking Nurse still grants 4.
+- What worked: every point kind already went through `addPoints`/`pointsCap`, so the change was one config field and one `case` in `pointsCap`, plus a test pinning the numbers. A player already holding more than 4 is trimmed to 4 at the next day start, as the other kinds already behave.
+
+### 2026-12-13: Shared reports span the chat row, timestamp after the title
+- NERON project shares and merchant trade shares in chat used the log-line layout (marker column with the recency stamp in it), so the stamp pushed the cards right. They now use a new `wide` FeedEntry layout: the title, then the stamp, on top; the report full width under it. Project shares got a visible title, the existing "NERON projects" string (owner's pick over writing new text).
+- Structure for maintenance: one registry, `web/src/hud/chatShares.tsx`. `shareOf(line)` returns a discriminated `Share`; `SHARES` maps each kind to a title and body component through a mapped type, so a new kind without an entry fails typecheck. `MessageEntry` and the chat export both go through it, replacing the duplicated `m.projects && … m.trade && …` checks; `TradeShareCard.tsx` was removed (the registry's trade body is `DealList` directly).
+- Planned in a reviewed plan file with three questions asked up front (title text, menu, caption placement); the owner took the recommended option for each. No visual check run (not requested; web/CLAUDE.md says screenshots only on request).
+
+### 2026-12-13: speech bubbles on character chat lines
+
+Owner asked for a white, rounded speech bubble with a tail pointing at the speaker on every line a character spoke (not announcements or system lines). Done with one `entry-speech` class on the `FeedEntry` rows that have a crew sprite (chat messages in `Thread.tsx` except general announcements, outbox rows, the comms officer's lines in a signal conversation) and CSS in `chat.css`: the body becomes a fit-content white bubble, and two border triangles (edge colour, then white 1px in) draw the tail into the gap beside the sprite. No visual check was run (not requested).
+- Follow-up the same day: the owner saw leftover empty space (a stale browser cache; a hard reload fixed it) and deal icons that ignored the UI scale. The non-item icons in a deal tile (`.item-face-ui > img`) used `zoom: var(--art-1)`, which snaps to device pixels but skips the UI scale; switched to `--ui-art-1`. The owner asked for a guard. I recommended a CSS scan test over an icon component that bans raw `<img>` (about 150 tags in 68 files, and it would still miss CSS background art), and the owner agreed. `tools/tests/uiScale/fixedArtScale.test.ts` fails on any `var(--art-N)` declaration without a `/* fixed scale: <why> */` comment, beyond a per-file `UNREVIEWED` count of the 49 older uses that can only go down. The owner reviews those one by one; I gave them a list with my guess for each (button sprite edges deliberate, most icons beside text probably the same bug). The rule is in web/CLAUDE.md.
+Follow-up (same day): the two-triangle tail left a visible line where it met the bubble, so the tail is now one white square turned 45° with the edge on its outer sides, centred on the border so it covers it. Owner asked for the speaker's sprite at the row's top right (the tail now points right, the bubble takes the full width) and for shared reports (projects, merchant deals) to get the same white card without a tail.
+Second follow-up: I misread "top right" as the right of the row; the owner meant the sprite stays in the left column, aligned to that column's top right, with the bubble after it (tail back on the left). Also dropped the line between messages in chat channels and the Signals conversation (`chat-feed` class on their lists); the Room channel keeps it.
+Third follow-up: the owner wanted the name row above the sprite, not beside it. The speech row's grid is now "head head" / "marker body" (CSS only); I kept the sprite in its own grid cell rather than moving it into `.entry-body` as suggested, since the body is the bubble and the sprite would land inside it.
+Fourth follow-up: the name row (name, stamp, "⋯") moved inside the bubble. `FeedEntry` gained a `speech` layout that wraps `.entry-head` and `.entry-body` in a `.speech-bubble` flex column next to the sprite (callers pass `layout="speech"` instead of a class). The message menu's "⋯" trigger is now the original's small icon button (`icon-small`) everywhere it appears.
+Correction: I first named the wrapper `.speech-bubble`, which the iso view's overhead bubbles already use (`iso.css`), so the chat bubble took their dark fill and 5s fade-out. Renamed to `.entry-bubble`; I should have grepped the class name before using it.
+
+## 2026-12-13: Top bar and chat alignment touch-ups
+
+- Asked to centre the phone top bar's hamburger button, centre chat entry heads on their "⋯" button, and move a shared report's title and timestamp into its white card, centred. The hamburger (2rem) sat at the top of the 2.5rem stretched strip; it now uses `align-self: center`. `.entry-head` centres on the menu button everywhere (previously only inside speech bubbles). The wide layout in `FeedEntry` now wraps head and body in an `.entry-card`, and the head there is a three-column grid with equal outer columns so the "⋯" menu doesn't push the title off centre. Checked with `verify:web` only; no screenshot, since a shared report is hard to get on screen headlessly.
+- Follow-up: NERON project share percents are muted (`.sub`) at 0% and in `--accent` (the colour of your own name in chat, `.feed .me`) above 0%. Caught a class clash from the step above: `.entry-card` was already a tooltip class (`TerminalDialog.tsx`, `self-hud.css`), so the shared-report card is now `.entry-wide-card`.
+
+## 2026-12-13: Kick inactive players in pre-selection (#714)
+
+- Built across two sessions, with a handoff file in between. Rules: `PlayerState.inactiveFrom` (first cycle inactive at its start), `kickInactive` in `advanceCycle` sharing `vacate` with `leaveShip`, and a `preselection.inactiveKickFrom` window (day 3 cycle 2; a custom setup's deadline day, cycle 2). Server: `cycleWithKicks` frees each kicked seat with no cooldown and writes an `inactive_kick` site notice; the lobby shows it as a dismissable banner.
+- Owner decisions: the same `leftShip` room line as a voluntary leave, and a site notice plus lobby banner for the kicked player. AI choices that weren't asked: the custom-setup window, and old saves counting inactivity from the cycle after loading so nobody is kicked straight after the deploy.
+- Needed correction: the first pass forgot to strip `inactiveFrom` in `viewFor`. The leak test's per-field sentinel caught it before it shipped, which shows why every new `PlayerState` field gets an entry in `leakFields.ts`. Test literals for `PreselectionRules` (normalizeState, setups) also had to gain the new field.
+- Process slip: running `npm run build` alongside `verify` broke the wiki build, because both write to `wiki/.astro`. Run them one after the other.
+
+- **2026-12-13, #714 review fixes.** A review of the inactivity kick found two gaps: the kick downgraded super inactive players to inactive (Leave ship's `goInactive(..., "inactive")`, harmless for an active leaver, wrong for a kicked one, so the status flickered and `leaveBehind` ran twice), and the server wrote the `inactive_kick` notice in the same `try` as `freeSeat`, so a storage failure skipped it and sent the player back to the lobby with no reason. Fixed by keeping the player's level in `vacate` and giving the notice its own `try`. An existing test had asserted the downgrade; it now expects the pre-kick level.
+
+### 2026-12-13: Unread marker moved to the left of feed rows
+
+- Owner asked for the unread-message icon on the left of the message, centred on the amber bar. The icon PNG is 16x16 with its art in an 11x11 box at (2, 3), so the bar and vertical offset now centre on the visible art (7.5, 8.5 art px), not the PNG box; the unread bar above the feed got the same half-pixel correction.
+- The scroll viewport clips outside the feed, so the chat and Room log feeds reserve a 14-art-px left gutter (`.unread-gutter`). The icon is sized with width/height instead of `zoom` so its offsets stay plain CSS pixels.
+- Follow-up: the bar is now 5 art px (3 amber inside a 1px #ac3f22 border), odd like the icon's 11px art, so it sits centred under art columns 5-9. Icon, bar and gutter use `--ui-art-1` instead of `--art-1`; the icon looked small at 125% because `--art-1` skips the UI scale.
+- Follow-up 2: the unread bar is 3 art px (1 amber in a 1px #ac3f22 border), under art columns 6-8. General and NERON announcements are now speech bubbles (head + body, NERON's eye in the sprite column) in a lighter tone of their old band colour with their old bar colour as the edge; the bubble's colour moved to a `--bubble-bg` var so the tail follows.
+- Sprite scaling at 125%: the cause was the device-pixel snapping in `hudPixels.ts` rounding 1.25 device px per art px down to 1, so chat sprites drew at 0.8x while text grew (my earlier `--art-1` to `--ui-art-1` switch changed nothing at a 100% UI scale; I'd claimed it fixed the icon). Owner chose round-up over unsnapped: a new `--ui-art-1-up` (`snapArtScaleUp`) for chat sprites, NERON's eye, the unread marker and the marker column, 1.6x at 125%.
+
+### 2026-12-13 — Atomic pre-selection leave and live-socket guard (#611)
+
+- Split `GameRoom.freeSeat` into synchronous `releaseSeat` (memory cleanup + storage delete keys + captured tokens/account/`leftAt`) and async `finishRelease` (close captured tokens with 4001 + D1 `leaveShip` guarded by `joined_at < leftAt`), running `releaseSeat` inside `act()`'s `onCommit` for `leavePreselection` so the `leave` input, room fields, and per-seat storage deletes land in one `persist()`.
+- Added a `releasedState` table in `SeatSidecarStore` so per-seat maps and storage keys stay in one place, and a `live(connection)` check in `GameRoom.onMessage`, `send()`, and connection loops so released or revoked sockets are inert immediately on commit.
+- Updated `GameRoom.acks.test.ts` and `GameRoom.postGame.test.ts` where tests previously sent/read messages on sockets whose tokens had already been released, and added concurrency, snapshot, refusal, leftover-key, and same-account rejoin tests in `GameRoom.accounts.test.ts` and `accountStore.test.ts`.
+- What worked: the issue's implementation sketch was detailed enough to follow almost line by line, and its test list was written to fail on the old code. A review swapped the old `GameRoom.ts` back in: tests 1&2a, 3, 4 and 6 fail there (1&2b and 5 pass, as the issue predicted for 1b), so they guard the fix.
+- What needed correction (from review): the worktree had branched one commit before #714, whose inactivity kick (`cycleWithKicks`) still freed seats with `freeSeat` after the cycle's save, two writes and the same crash gap this issue closes. After a rebase the kick releases each seat in the cycle's `onCommit` and calls `finishRelease` after the save, with a test that the cycle makes exactly one save with the seat already released. Also: `send()` repeated `live()`'s check inline (now calls it), the code map and `server/CLAUDE.md` didn't describe the release-in-commit rule or the live-socket guard, and two older tests (`acks`, `postGame`) had been sending on sockets whose seats were already released, which the live check now drops.
+## 2026-12-13: Site notifications nav entry, badge and page (#665)
+
+- Built in a worktree from local `main`, because `origin/main` was 3 commits behind and the default worktree base would have missed them. The site nav's head is now one row. On the left is the account button, drawn as a nav link chip with "Account" over the name, which the owner asked for. On the right is a link to `/notifications`, drawn as a regular icon button (`icon-regular`, `private.png`) with the red `tab-badge` count. The page marks what it lists read `upTo` the newest id, then refreshes `/api/me`. `MeProvider` asks again on `visibilitychange`, with no polling timer.
+- What needed a second look: the first screenshot pass showed the desktop badge still set after visiting the page. On a cold dev server the lazy page chunk took longer than the script's wait, so this was not a bug: a network-logged rerun showed the POST and the badge clearing.
+- The icon is imported straight from `Mush/` (`?url`) rather than through `art/assets.ts`, so the site nav doesn't pull the game's eager asset globs into the main bundle.
+
+- 2026-12-13, unread bar as one button: the whole "N new messages · Jump" bar is now a single button inside a 1px #ac3f22 border (replacing the vertical amber marker strip), laid out as a flex row with icon, count right after it, and Jump pushed right with margin-left: auto. Its accessible name is the count plus an sr-only "Jump to the first new message"; the visible "Jump" is aria-hidden so it isn't read twice. Touch screens get a 36px minimum height.
+- 2026-12-13, unread bar fill: the bar now uses the unread marker's amber (--gold-mid) as its background, with dark #171b5c text (Jump included) since the accent blue doesn't read on amber; the focus outline moved to --highlight.
+
+### 2026-12-13 — Unified combatant outcome path (#712)
+- Added `shared/src/combatant.ts` with `Combatant` (`{ player } | { hostile }`) and per-kind helpers (`combatantArmor`, `hurt`, `kill`, `loseAp`, `canInjure`, `injure`, `dropHeld`, `alive`, `combatantRoom`, `killerOf`) so `applyOutcomeEffects` and area-weapon hits in `shared/src/actions/attack.ts` and `shared/src/hostiles/actions/attack.ts` run through one combatant list without kind branches.
+- Guarding injury rolls with `canInjure(recipient, inj.injury)` before rolling `rollFloat`/`rollInt` kept RNG roll order identical for hostiles; verified against `npm run verify` (7,144 tests) and 5 fixed survival harness seeds compared against `main`.
+- 2026-12-13, iTrackie unread badges in amber: the iTrackie tab badges (scoped to .itrackie-tab so the bottom nav, ship overlay and site nav keep --badge blue) and the per-channel unread chips now use --gold-mid with dark #171b5c text, matching the unread bar; mention/danger badges stay red.
+
+## 2026-12-13: cycle bands as wide as the unread bar
+
+- In the iTrackie's gutter feeds (chat channels, Room log) the cycle band now covers the 14px unread gutter, so it is as wide as the unread bar above the feed and every band's left edge lines up with it (a band is never read or unread, so it needs no gutter). While the unread bar shows, the head's rule under it goes and the bar loses its bottom margin, so the gap from the bar to the first band equals the gap from a band to the messages on either side.
+- Needed correction: I first read "the same leftness as the message dividers" as the gutter edge, where the CSS already put the band, and burned time looking for a mismatch; the owner meant the unread bar's width. Ask which edge to line up with before measuring.
+- 2026-12-13, iTrackie tab sizing (#715, sizing part only) and badge placement: following a review of #715's sketch, tabs are `flex: 0 1 2.25rem; min-width: 0; padding-inline: 0` (equal basis and shrink, so they stay equal and shrink instead of overflowing with 8 tabs or at 125%/150% on 360px) rather than the sketch's fixed width with `flex: none`, plus a set `height: 2.0625rem` so mismatched icon sizes can't change tab height at fractional DPR; Notes tabs keep `flex: none`. The review's third point (the tab row's padding-inline doubling the card's padding) was left alone: removing it puts the first tab flush with the card's left edge, a visual change to decide by eye. Tab badges are centred on the tab's top edge (overflow clip removed) and amber ones get the unread bar's #ac3f22 border. Swipe and the a11y width check from #715 are not done. Screenshots couldn't run (another session's dev server was stuck on the picker).
+- 2026-12-13, iTrackie badges over the outline, red badge contrast: the tabs no longer set z-index (so they're not stacking contexts); the selected tab's cyan moved to a z-index 2 ::before with its icon above, so the badge (z-index 4) draws over TabOutline (z-index 3) while idle tabs stay under the card. Red badges get black text (white is 4.7:1, black 4.4:1 on #d8332f; the owner found white poor) and a #790108 border derived in OKLCH from the amber→#ac3f22 shift (L x0.63, C x0.89, gamut-clipped), deliberately not copying that shift's -59° hue turn, which would make red magenta.
+
+### 2026-12-13: iTrackie tab badge raised to 2/3 above the tab; tip.png nudged to centre
+- Owner: badges two-thirds floating above the tabs' top edge (`translate(-50%, -66.667%)`; 16px badge in the 12px panel padding), and the announcements icon looked off centre because tip.png's art sits at x 4-14 of 16. Measured every tab icon's alpha bbox: only tip.png is a whole source pixel off (the rest at most half), so only it gets `.tip-tab .tab-icon { translate: -6.25% }` (1/16 of its own width, so it holds at any UI scale or fractional-DPR zoom). Not checked by eye.
+
+## 2026-12-13: NERON bubble colours, red tab badge text, iTrackie title bar
+
+- NERON announcement bubbles now use the eye's cherry red (#d0003a, sampled from `neron_chat.png`) with the eye rim's dark steel (#353432) as the edge, and white text. The red iTrackie tab badge (mentions, danger lines) has amber text. The iTrackie title row is a terminal title bar (`--terminal-header-bg`) with the feed-row rule under it; the selected tab now uses the same colour so it still opens into the bar.
+- Needed correction: "terminal background" and "the divider messages use" were ambiguous (the card was already `--terminal-bg`); asked which area, then read it as the terminal title-bar colour and the feed rows' `--terminal-rule` line.
+- Follow-up: the full-strength red was too saturated. The bubble is now the red at 50% mixed over the card's cyan (`color-mix`, so it stays opaque) with the default navy text, and both iTrackie tab badges use the same kind of 50% mix (red, or the amber) with black text.
+- Follow-up: one shared tint strength, `--tint-alpha: 35%` in `tokens.css`, with `--tint-danger` (NERON red), `--tint-warning` (amber) and `--tint-info` (terminal header cyan), each mixed over `--terminal-bg`. Used by the NERON bubble, the iTrackie tab badges, the unread "Jump" bar, and the info badges (`.tab-badge` default, the floor-items `.inventory-badge`, the phone's More badge), which now have the plain `--terminal-rule` edge and black text.
+
+## 2026-12-13: iTrackie header holds the feed controls; unread bar and marker overlay
+
+- Owner asked for one header band (title row, then the Room/Personal chips, then the page bar, always last), an unread bar that floats over the feed instead of taking room above it, an unread marker that reserves no gutter, and a plain outline on cycle bands.
+- The controls live in each feed component but render in the header: `HeadTools` (`web/src/hud/itrackieHead.tsx`) portals them into a slot the iTrackie provides, only for the feed that is `active` (on screen). Outside an iTrackie they render in place. Chosen over a CSS-only trick (styling the panel's first child to look like the header), which would have depended on every panel's DOM order and `:has` across hidden panels.
+- The unread icon can't hang left of the feed any more: the scroll viewport clips anything past its edge, so it now sits at the row's left edge over the marker column, partly covering the sprite.
+- One test read the page bar inside the tab panel; it now finds it by its navigation label.
+
+## 2026-12-13: Notes panel gets the iTrackie's header (title, Raw/Preview, ⋯ menu)
+
+- Owner asked for the notes card to look like the iTrackie: a header with the note's title on the left, edited Confluence-style (press it, a text box replaces it), the Raw/Preview switch beside it and a ⋯ menu with Delete (confirmed) and Change tab icon. The footer's tab icon button went; pressing the open tab again picks its icon. The character count stayed in the footer.
+- A title had to be saved, so `Note` gained an optional `title` (shared `isNoteTitle`: trimmed, non-empty, at most 40), carried by the existing `note` message and `applyNoteEdit`; old stored notes read back unchanged. Blank means untitled ("Note 3").
+- The icon picker reuses `EmotePicker` with a new `controlled` mode (no trigger, anchored under the tab). A press outside an open Base UI popover closes it before the click lands, so a press on the open tab right after a close is ignored (300ms) rather than reopening it. From the ⋯ menu, the picker opens in `onOpenChangeComplete` so the menu's focus return doesn't fight it.
+- The title is a text-styled button (no button art), a deliberate exception like the chat page numbers; flagged to the owner.
+
+### 2026-12-13: unread marker bar re-centred under its icon
+
+When the unread marker stopped reserving a gutter, both the bar and the recent icon moved to `left: 0`, which lost the old 6px offset between them: the icon's visible centre is 7.5 art px into its 16px PNG, so it sat right of the 3px bar. The icon can't move left (the scroll area clips it), so the bar moved right to art columns 6-8 instead. Needed correction: the earlier change dropped an offset whose reason was only recorded in a comment it also rewrote.
+
+### 2026-12-13: Notes panel header and foot polish
+
+Owner asked for the Raw / Preview switch to match the ⋯ button's height and stop shifting as the bold label moves, and for the notes foot to put the count on the left and a small emote icon button on the right. Raw / Preview are 2rem tall; each label lays out a hidden bold copy in the same grid cell (`BoldSized`) so each button keeps its bold width. The text emote picker uses `icon-small`. Not checked in a browser screenshot (dev server not running).
+Follow-up: the owner moved Raw / Preview (back to the normal button height) and the emote button into a controls row under the title (`.notes-tools`: switch left, emote right), and the character count into the text box's lower-right corner, hidden in preview. A first scripted CSS edit replaced an empty string and blew up inventory.css; restored from git and redone with asserted replacements.
+Second follow-up: the open notes tab's number was invisible because it was a bare text node under the selected tab's cyan ::before (the z-index lift only reaches child elements); it is now a span in the card's dark ink. Raw / Preview are 1.5rem, matching the small emote button.
+
+### 2026-12-14: Unread icon hangs left over the bar instead of the bar moving right
+
+- I had read "line the icon up with the bar" backwards and moved the bar right under the icon; the owner wanted the bar left where it was and the icon moved left. The icon was clipped by the scroll area, so `.scroll-viewport` now reaches 6 art pixels into the panel's padding (negative margin, equal padding back), which moves the clipping edge without moving the content.

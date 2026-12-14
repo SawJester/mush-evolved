@@ -10,7 +10,7 @@ import { gfmStrikethroughFromMarkdown } from "mdast-util-gfm-strikethrough";
 import { gfmTaskListItemFromMarkdown } from "mdast-util-gfm-task-list-item";
 import { gfmStrikethrough } from "micromark-extension-gfm-strikethrough";
 import { gfmTaskListItem } from "micromark-extension-gfm-task-list-item";
-import { createContext, useContext } from "react";
+import { createContext, memo, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { EVERYONE, safeLinkHref } from "@mush2/shared";
 import ReactMarkdown, { type Components } from "react-markdown";
@@ -33,6 +33,59 @@ function remarkChatGfm(this: { data(): object }) {
 }
 
 const REMARK_PLUGINS = [remarkChatGfm, remarkSafeLinks, remarkRedactions, remarkEmotes, remarkMentions];
+
+const INLINE_ALLOWED = ["strong", "em", "emote", "redacted"];
+
+/**
+ * Disables block syntax and non-emphasis inline syntax so single-line titles ("1. Plan", "- Hull", "#1",
+ * "> quote", "---") stay literal while `**bold**`, `*italic*`, `_italic_`, and `***both***` still work.
+ */
+function remarkInlineOnly(this: { data(): object }) {
+  const data = this.data() as { micromarkExtensions?: unknown[] };
+  (data.micromarkExtensions ??= []).push({
+    disable: {
+      null: [
+        "autolink",
+        "blockQuote",
+        "characterReference",
+        "codeFenced",
+        "codeIndented",
+        "codeText",
+        "definition",
+        "hardBreakEscape",
+        "headingAtx",
+        "htmlFlow",
+        "htmlText",
+        "labelStartImage",
+        "labelStartLink",
+        "list",
+        "setextUnderline",
+        "thematicBreak",
+      ],
+    },
+  });
+}
+
+const INLINE_PLUGINS = [remarkInlineOnly, remarkRedactions, remarkEmotes];
+
+const INLINE_COMPONENTS: Components = {
+  ...({
+    emote: ({ token }: { token: string }) => <Emote token={token} />,
+    redacted: ({ kind }: { kind: string }) => <Redacted kind={kind} />,
+  } as Components),
+};
+
+/**
+ * Single-line title formatting (thread and private channel names): bold, italics, `:emotes:`, and
+ * translated moderation placeholders, with no block wrappers or block syntax.
+ */
+export const InlineMarkdown = memo(function InlineMarkdown({ text }: { text: string }) {
+  return (
+    <ReactMarkdown remarkPlugins={INLINE_PLUGINS} allowedElements={INLINE_ALLOWED} unwrapDisallowed components={INLINE_COMPONENTS}>
+      {text}
+    </ReactMarkdown>
+  );
+});
 
 /** Source line (0-based) of the list item being rendered. The checkbox element itself carries no position. */
 const ItemLine = createContext(-1);

@@ -18,16 +18,18 @@ interface Props {
   terminalId: string;
   view: PlayerView;
   onAction: (action: Action) => void;
+  /** Posts a contacted merchant's deals to the Comms feature (sharedTrades.ts). */
+  onShareTrade?: ((signal: string) => void) | undefined;
   /** The signal whose conversation is open at first (the design kit); none in the game. */
   initialOpen?: string;
 }
 
-export function Signals({ signals, nextRebel, terminalId, view, onAction, initialOpen }: Props) {
+export function Signals({ signals, nextRebel, terminalId, view, onAction, onShareTrade, initialOpen }: Props) {
   const { t } = useTranslation();
   const [openId, setOpenId] = useState<string | null>(initialOpen ?? null);
   if (!signals) return <p>{t("signals.accessOnly")}</p>;
   const open = openId === null ? undefined : signals.find((s) => s.id === openId);
-  if (open) return <SignalConversation key={open.id} signal={open} terminalId={terminalId} view={view} onAction={onAction} onBack={() => setOpenId(null)} />;
+  if (open) return <SignalConversation key={open.id} signal={open} terminalId={terminalId} view={view} onAction={onAction} onShareTrade={onShareTrade} onBack={() => setOpenId(null)} />;
   if (signals.length === 0 && !nextRebel) return <p>{t("signals.none")}</p>;
   // Active: the soonest to leave first. Inactive: the latest first, since that's the history read most.
   const active = signals.filter(isActiveSignal).sort((a, b) => a.endsAt - b.endsAt);

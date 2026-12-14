@@ -34,13 +34,13 @@ export function MessageMenu({ onStartThread, onReport, onRetry, onEdit, jump }: 
   if (!onStartThread && !onReport && !onRetry && !onEdit && !onJump) return null;
   if (!lazy.armed)
     return (
-      <button type="button" className="message-menu-button" aria-label={t("itrackie.messageMenu.open")} aria-haspopup="menu" {...lazy.standIn}>
+      <button type="button" className="message-menu-button icon-small" aria-label={t("itrackie.messageMenu.open")} aria-haspopup="menu" {...lazy.standIn}>
         ⋯
       </button>
     );
   return (
     <Menu.Root>
-      <Menu.Trigger ref={lazy.triggerRef} className="message-menu-button" aria-label={t("itrackie.messageMenu.open")}>
+      <Menu.Trigger ref={lazy.triggerRef} className="message-menu-button icon-small" aria-label={t("itrackie.messageMenu.open")}>
         ⋯
       </Menu.Trigger>
       <Menu.Portal>

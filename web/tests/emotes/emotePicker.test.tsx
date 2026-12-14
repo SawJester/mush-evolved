@@ -174,4 +174,41 @@ describe("EmotePicker", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Preview" })));
     expect((screen.getByRole("button", { name: "Insert emote" }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it("renames a note in place, and picks a tab's icon by pressing the open tab again", async () => {
+    const store = createNotesStore(vi.fn());
+    store.fromServer([{ text: "a" }, { text: "b" }]);
+    function RoomNotes() {
+      const { focus, setFocus, openChange, holdEscape } = useRoomFocus({ active: false, back: () => {} });
+      useLayoutEffect(() => setFocus("notes"), [setFocus]);
+      return <NotesOverlay open={focus === "notes"} onOpenChange={openChange.notes} holdEscape={holdEscape} />;
+    }
+    wrap(
+      <NotesProvider value={store}>
+        <RoomNotes />
+      </NotesProvider>,
+    );
+
+    // Pressing the title opens a box; Escape puts it back and leaves the notes open; Enter saves.
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Rename note: Note 1" })));
+    const box = screen.getByRole("textbox", { name: "Note title" });
+    await act(async () => fireEvent.change(box, { target: { value: "Nope" } }));
+    await act(async () => fireEvent.keyDown(box, { key: "Escape" }));
+    expect(store.snapshot().notes[0]!.title).toBeUndefined();
+    expect(screen.queryByRole("textbox", { name: "Note title" })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Rename note: Note 1" })));
+    const again = screen.getByRole("textbox", { name: "Note title" });
+    await act(async () => fireEvent.change(again, { target: { value: " Plan " } }));
+    await act(async () => fireEvent.keyDown(again, { key: "Enter" }));
+    expect(store.snapshot().notes[0]!.title).toBe("Plan");
+    expect(screen.getByRole("tab", { name: "Plan" })).toBeTruthy();
+
+    // A press on another tab only opens it; a press on the open tab opens the icon picker.
+    await act(async () => fireEvent.click(screen.getByRole("tab", { name: "Note 2" })));
+    expect(screen.queryByRole("dialog", { name: "Emotes" })).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("tab", { name: "Note 2" })));
+    await act(async () => fireEvent.click(screen.getByRole("tab", { name: "Game" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Mush (:mush:)" })));
+    expect(store.snapshot().notes[1]!.icon).toBe("mush");
+  });
 });

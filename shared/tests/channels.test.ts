@@ -21,8 +21,8 @@ const error = (r: ActionResult): string => {
   return r.error;
 };
 
-/** Default config without the opening hunter wave, so global chat starts empty. */
-const CONFIG = { ...DEFAULT_CONFIG, hunters: { ...DEFAULT_CONFIG.hunters, openingWave: 0 } };
+/** Default config without the opening hunter wave or broken starting doors, so global chat starts empty and moves succeed. */
+const CONFIG = { ...DEFAULT_CONFIG, startBrokenDoors: 0, hunters: { ...DEFAULT_CONFIG.hunters, openingWave: 0 } };
 
 /** p0 has made "Secret plans"; p1 has been invited. Nobody else is in. */
 function withChannel(): { state: GameState; id: PrivateChannelId } {

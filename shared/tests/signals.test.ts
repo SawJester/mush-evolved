@@ -16,7 +16,7 @@ const close = (signal: string, deal: number): Action => ({ type: "close_deal", e
 
 /** Four players on the bridge; p0 is the Comms Officer. Merchants arrive only when a test calls `arriveMerchant`. */
 function ship(): GameState {
-  const s = createGame(makeSeats(4), testConfig({ merchants: { arrivalChance: 0 } }), 7);
+  const s = createGame(makeSeats(4), testConfig({ bios: { crazyChance: 0 }, merchants: { arrivalChance: 0 } }), 7);
   for (const p of s.players) p.room = "COMMAND_CENTER";
   s.titles.comms_officer = "p0";
   return s;

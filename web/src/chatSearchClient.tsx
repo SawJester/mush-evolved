@@ -1,6 +1,6 @@
-// Chat search on the client (#618, epic #596): what the Search tab last asked and the answer it got. GameScreen owns
-// it (it owns the socket), as it does the page cache; a view with no socket (a replay) gets none, so the iTrackie
-// hides the tab (replay search is #606).
+// Chat search on the client (#618, epic #596; replay #606): what the Search tab last asked and the answer it got.
+// GameScreen owns the live client (over the socket), and ReplayPage owns the replay one (over `chat.json.gz`); a view
+// with neither hides the tab.
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { sameChatSearch, type ChatLine, type ChatSearchFilter, type GameClientMessage, type GameServerMessage } from "@mush2/shared";
@@ -8,11 +8,13 @@ import { sameChatSearch, type ChatLine, type ChatSearchFilter, type GameClientMe
 /** The latest search: its filter, and the answer once it came (`hits` newest first, `more` past the 50 shown). */
 export interface ChatSearchState {
   filter: ChatSearchFilter;
-  /** Null while the answer is on its way. */
+  /** Null while the answer is on its way (or when `error` is set). */
   hits: readonly ChatLine[] | null;
   more: boolean;
   /** Bumped by each answer shown, so a repeated search with the same hits still reads its count out. */
   answer: number;
+  /** Replay chat load error (#606): missing file on an older replay (`unavailable`) or a fetch failure (`failed`). */
+  error?: "unavailable" | "failed";
 }
 
 export interface ChatSearch {

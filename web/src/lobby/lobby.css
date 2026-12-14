@@ -653,3 +653,8 @@ button.pod-skill:focus-visible {
     display: block;
   }
 }
+
+/* The inactivity notice's OK (#714): its own width, not the banner's. */
+.inactive-kick-dismiss {
+  justify-self: start;
+}

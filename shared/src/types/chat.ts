@@ -1,5 +1,6 @@
 import type { CharacterId } from "../characters.ts";
 import type { ItemTypeId } from "../itemIds.ts";
+import type { MerchantDeal } from "../merchants.ts";
 import type { PlanetTag } from "../planets.ts";
 import type { ProjectId } from "../projects.ts";
 import type { LogParams, PlayerId, RoomId } from "../types.ts";
@@ -179,6 +180,17 @@ export interface ChatMessage {
    * `shareProjects` sets it.
    */
   projects?: SharedProjectCard[];
+  /**
+   * A merchant trade share's card (sharedTrades.ts): the merchant's name and its deals when shared, with the system
+   * message naming the sharer. Only `shareTrade` sets it.
+   */
+  trade?: SharedTrade;
+}
+
+/** A merchant's deals as shared in the Comms feature (sharedTrades.ts): its name and every deal, in order. */
+export interface SharedTrade {
+  name: { key: string; params?: LogParams };
+  deals: MerchantDeal[];
 }
 
 /** One project card in a NERON project share (sharedProjects.ts): its true progress when shared. */

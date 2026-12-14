@@ -1,6 +1,6 @@
 # Configuration and secrets
 
-Every variable the server reads. Secrets never go in the repo. Locally they live in `server/.dev.vars` (gitignored); on a deployment, `npx wrangler secret put <NAME> --env <staging|test>` run in `server/` (no `--env` for production). A deploy keeps them.
+Every variable the server reads. Secrets never go in the repo. Locally they live in `server/.dev.vars` (gitignored); on a deployment, `npx wrangler secret put <NAME> --env <production|staging|test>` run in `server/` (always pass `--env`: the top level of `server/wrangler.jsonc` is local dev only). A deploy keeps them.
 
 | Name | Kind | Where | Purpose |
 | --- | --- | --- | --- |

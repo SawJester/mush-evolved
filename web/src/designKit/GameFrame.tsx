@@ -5,6 +5,7 @@
 
 import { useState, type ReactNode } from "react";
 import { BottomNav, type MobilePanel } from "../hud/BottomNav.tsx";
+import { ThreePanel } from "../hud/ThreePanel.tsx";
 import { humanView } from "./samples.ts";
 
 /** A grey placeholder for a part of the screen a page doesn't show: its name and a few bars. */
@@ -32,29 +33,32 @@ export function GameFrame({ panel, topBar, inspect, room, itrackie }: { panel: M
           <Bones label="Top bar" rows={0} />
         </div>
       )}
-      <div className="three-panel" data-panel={shown}>
-        <div className="left-column">
-          {inspect ?? (
+      {/* No storage key: the kit's widths last for the page only and never touch the game's saved ones. */}
+      <ThreePanel
+        panel={shown}
+        left={
+          inspect ?? (
             <aside className="panel inspect">
               <Bones label="Inspect" rows={6} />
             </aside>
+          )
+        }
+        right={
+          itrackie ?? (
+            <aside className="itrackie m2k-skel-itrackie">
+              <Bones label="iTrackie" rows={10} />
+            </aside>
+          )
+        }
+      >
+        <div className="room-view">
+          {room ?? (
+            <section className="iso-room">
+              <Bones label="Room" rows={0} />
+            </section>
           )}
         </div>
-        <div className="world">
-          <div className="room-view">
-            {room ?? (
-              <section className="iso-room">
-                <Bones label="Room" rows={0} />
-              </section>
-            )}
-          </div>
-        </div>
-        {itrackie ?? (
-          <aside className="itrackie m2k-skel-itrackie">
-            <Bones label="iTrackie" rows={10} />
-          </aside>
-        )}
-      </div>
+      </ThreePanel>
       <BottomNav panel={shown} onChange={setShown} view={humanView} />
     </div>
   );

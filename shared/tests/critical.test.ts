@@ -98,6 +98,7 @@ describe("critical items on the Icarus", () => {
     const config = noIncidents(noHunters(structuredClone(DEFAULT_CONFIG)));
     config.startItems = [];
     config.instantExpeditions = true;
+    config.expedition.events = { ...config.expedition.events, LANDING: [{ kind: "nothing", weight: 1 }], OXYGEN: [{ kind: "nothing", weight: 1 }], FOREST: [{ kind: "nothing", weight: 1 }] };
     const s = createGame(makeSeats(3), config, 11);
     for (const p of s.players) p.role = "human";
     player(s, "p1").role = "mush";

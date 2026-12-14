@@ -12,9 +12,9 @@ import { HostileAction } from "./action.ts";
 import type { ActionTag } from "../../actions/action.ts";
 import { adjustedDamageRange, applyOutcomeEffects, armoredHit, spend } from "../../actions/attack.ts";
 import { dragFromBed } from "../../bed.ts";
+import { asHostile, asPlayer, combatantArmor, hurt, type Combatant } from "../../combatant.ts";
 import { damage } from "../../death.ts";
 import { damageHostile } from "../../hostiles.ts";
-import { hostileCombatDamage } from "../gear.ts";
 import { isWorking } from "../../items.ts";
 import { logPublic } from "../../log.ts";
 import { coldBloodHit } from "../../modifiers/skills/cold_blood.ts";
@@ -81,22 +81,17 @@ class AttackAction extends HostileAction<AttackHostileData> {
     const armored = armoredHit(!!outcome.critical);
     const who = hostileWho(self);
     const item = weapon.type;
-    const splash = peopleNear(state, self);
+    const people = peopleNear(state, self);
+    const others = state.hostiles.filter((h) => h !== self && h.room === self.room);
+    const splash: Combatant[] = [...people.map(asPlayer), ...others.map(asHostile)];
     let victim: PlayerState | undefined;
     if (!("target" in data)) {
       logPublic(state, self.room, "hostileAttackArea", { ...who, item });
       const range = adjustedDamageRange(stats.damage, effects);
-      const others = state.hostiles.filter((h) => h !== self && h.room === self.room);
-      for (const v of splash) {
-        const dealt = armored(state, v, roll(state, range));
-        damage(state, v, dealt, "assassinated");
-        coldBloodHit(v, dealt);
+      for (const c of splash) {
+        hurt(state, c, combatantArmor(state, c, roll(state, range), !!outcome.critical));
       }
-      for (const h of others) {
-        const hit = roll(state, range);
-        damageHostile(state, h, outcome.critical ? hit : hostileCombatDamage(state, h, hit));
-      }
-      for (const v of splash) dragFromBed(state, v);
+      for (const v of people) dragFromBed(state, v);
     } else {
       victim = state.players.find((p) => p.id === data.target)!; // a candidate, so it exists
       const params = { ...who, target: victim.character, item };
@@ -113,7 +108,7 @@ class AttackAction extends HostileAction<AttackHostileData> {
       }
     }
     if (stats.selfDamage) damageHostile(state, self, roll(state, stats.selfDamage));
-    applyOutcomeEffects(state, { hostile: self }, weapon, charged, { target: victim, splash }, effects);
+    applyOutcomeEffects(state, weapon, charged, { attacker: asHostile(self), target: victim ? asPlayer(victim) : undefined, splash }, effects);
   }
 
   override fail(state: GameState, self: HostileState, data: AttackHostileData): void {
@@ -122,16 +117,18 @@ class AttackAction extends HostileAction<AttackHostileData> {
     const outcome = stats.missOutcomes[rollWeighted(state, stats.missOutcomes.map((o) => o.weight))]!;
     const who = hostileWho(self);
     const item = weapon.type;
-    const splash = peopleNear(state, self);
+    const people = peopleNear(state, self);
+    const others = state.hostiles.filter((h) => h !== self && h.room === self.room);
+    const splash: Combatant[] = [...people.map(asPlayer), ...others.map(asHostile)];
     const victim = "target" in data ? state.players.find((p) => p.id === data.target)! : undefined;
     if (victim) {
       logPublic(state, self.room, "hostileAttackMissed", { ...who, target: victim.character, item });
       if (outcome.effects?.instantKill === "target") damage(state, victim, victim.hp, "assassinated");
     } else {
       logPublic(state, self.room, "hostileAttackAreaMissed", { ...who, item });
-      for (const v of splash) dragFromBed(state, v);
+      for (const v of people) dragFromBed(state, v);
     }
-    applyOutcomeEffects(state, { hostile: self }, weapon, charged, { target: victim, splash }, outcome.effects);
+    applyOutcomeEffects(state, weapon, charged, { attacker: asHostile(self), target: victim ? asPlayer(victim) : undefined, splash }, outcome.effects);
   }
 }
 

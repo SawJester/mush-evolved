@@ -11,7 +11,16 @@ export interface ChatPages {
   get: (channel: ChannelId, page: number) => readonly ChatLine[] | undefined;
   /** Ask the server for a page, once: a page already held or on its way is not asked for again; one that never arrived is asked for again on reconnect. */
   request: (channel: ChannelId, page: number) => void;
+  /**
+   * Set when no older page can come: a replay whose chat file is missing (`unavailable`) or failed to load (`failed`,
+   * #606). `get` then answers `[]`, and a feed showing an older page says this instead. The live cache never sets it.
+   */
+  error?: ChatPagesError;
+  /** Load again after a `failed` error (the feeds' Try again button); absent otherwise. */
+  retry?: () => void;
 }
+
+export type ChatPagesError = "unavailable" | "failed";
 
 const ChatPagesContext = createContext<ChatPages | null>(null);
 

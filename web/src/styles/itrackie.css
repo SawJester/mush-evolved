@@ -56,6 +56,11 @@
 .signal-conversation .feed > li {
   border-bottom-color: var(--terminal-rule);
 }
+/* Chat channels (Thread.tsx) and the Signals conversation have no line between messages: the speech bubbles already
+   separate them. The Room channel, which mixes chat with log lines, keeps its lines. */
+.feed.chat-feed > li {
+  border-bottom: 0;
+}
 /* The cycle band already separates the last row of a cycle from the next, so that row drops its own line. */
 .itrackie-card .feed > li:has(+ li.cycle-divider),
 .signal-conversation .feed > li:has(+ li.cycle-divider) {
@@ -73,6 +78,7 @@
   justify-content: center;
   margin: var(--space-1) calc(-1 * var(--space-2)) var(--space-1) 0;
   padding: 3px var(--space-2);
+  border: 1px solid var(--terminal-rule); /* a plain divider outline (owner, 2026-12-13) */
   background: var(--terminal-header-bg);
   color: #171b5c;
   font-weight: 400;
@@ -107,15 +113,26 @@
   box-shadow: inset 0 0 0 1px var(--gold-edge), inset 0 0 0 2px var(--gold-mid), inset 0 0 0 3px var(--gold-edge);
 }
 /* iTrackie tabs are kit.css's .kit-minitab (selected = on, light cyan); the card below takes the selected color. The gold outline colours are in tokens.css. */
+/* Every tab is the same width (#715): one rem basis (36px at 100%, so it grows with the UI scale), the icon centred.
+   They shrink equally rather than overflow when the row is tight (8 tabs in an all-seeing replay, or a 360px phone at
+   125% or 150% UI scale): same basis, same shrink, no min-width and no inline padding, so they stay within 0.5px of
+   each other. The Notes tabs, which scroll sideways instead, keep a fixed width (.notes-tab below). No overflow clip,
+   so the unread badge can sit across the tab's top edge. */
 .itrackie-tab {
-  flex: none;
+  flex: 0 1 2.25rem;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Positioned for the badge, but no z-index: a tab is no stacking context of its own, so its badge can stack above the
+     gold outline (TabOutline, z-index 3) while an idle tab's background stays under the card (z-index 1). */
   position: relative;
-  z-index: 0;
-  overflow: hidden;
-  /* Idle tabs run 3px under the card (which is above them) so its rim stays whole; the extra height keeps the icon clear of the gold rim. */
-  /* rem, so the tabs grow with the UI scale (uiScale.ts); 31px and 6px 8px 9px at 100%. */
-  min-height: 1.9375rem;
-  padding: 0.375rem 0.5rem 0.5625rem;
+  /* Idle tabs run 3px under the card (which is above them) so its rim stays whole; the extra bottom padding keeps the icon clear of the gold rim. */
+  /* A set height, not a min-height, so tabs whose icons differ in size (talk.gif is 12x12, most are 16x16) stay level
+     when --tab-icon-h is auto at a fractional DPR. 33px and 6px 0 9px at 100%. */
+  box-sizing: border-box;
+  height: 2.0625rem;
+  padding: 0.375rem 0 0.5625rem;
   margin: 0;
   border: 0;
   border-radius: 8px 8px 0 0;
@@ -123,19 +140,42 @@
   text-shadow: none;
   cursor: pointer;
 }
-/* Selected: the card's light cyan, so the tab opens into the card. Its gold outline is part of the card's (TabOutline). */
+/* The Notes overlay's tabs (TrackersOverlay.tsx) scroll sideways across up to 16, so they keep their fixed width (inventory.css). */
+.itrackie-tab.notes-tab {
+  flex: none;
+}
+/* Selected: the card's light cyan, so the tab opens into the card. Its gold outline is part of the card's (TabOutline).
+   The cyan is a ::before above the card (z-index 2), the icon over it, rather than a z-index on the tab, which would
+   trap the badge below the outline. */
 .itrackie-tab[aria-selected="true"] {
+  background: transparent;
+}
+.itrackie-tab[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   z-index: 2;
-  background: #c2f3fc;
+  border-radius: inherit;
+  background: var(--terminal-header-bg); /* the title row's, so the tab opens into it */
+}
+.itrackie-tab[aria-selected="true"] > :not(.tab-badge) {
+  position: relative;
+  z-index: 2;
 }
 .itrackie-tab:hover:not([aria-selected="true"]) {
   background: #2c4698;
 }
 .tab-icon {
-  height: 1.125rem; /* 18px at 100% UI scale */
+  height: var(--tab-icon-h); /* 18px at 100% UI scale; natural size * --ui-art-1 at fractional DPR */
+  zoom: var(--tab-icon-zoom);
   image-rendering: pixelated;
   vertical-align: middle;
   opacity: 0.8;
+}
+/* tip.png's art is 10px wide at x 4 to 14 of its 16px canvas, one source pixel right of centre; a percentage of its own
+   width (1/16) moves it back one source pixel at any UI scale or DPR. */
+.tip-tab .tab-icon {
+  translate: -6.25% 0;
 }
 .itrackie-tab:hover .tab-icon,
 .itrackie-tab[aria-selected="true"] .tab-icon,
@@ -143,22 +183,58 @@
   opacity: 1;
 }
 /* The active tab's name, since the tabs themselves are icons. */
-/* The panel's title, and on an open thread the back button at its right; a title too long for the row ends in "…". */
-.itrackie-title-row {
+/* The panel's title, and on an open thread the back button at its right. The title is about as tall as the row's
+   regular (32px) icon buttons, in the display font, centred on the row; one too long for the row at that size drops
+   to one smaller size (data-long, set by useTitleFit) and wraps onto a second row, and past two rows ends in "…". */
+/* The header above the scrolling panel is one terminal title bar (--terminal-header-bg), ruled off from the panel by
+   the line between feed rows (owner, 2026-12-13): the title row, then the open feed's controls (itrackieHead.tsx), the
+   Room tab's chips before a channel's page bar, which is always last. */
+.itrackie-head {
   flex: none;
+  background: var(--terminal-header-bg);
+  border-bottom: 1px solid var(--terminal-rule);
+}
+.itrackie-title-row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+}
+.itrackie-head-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-3) var(--space-2);
+}
+.itrackie-head-tools:empty {
+  display: none;
+}
+.itrackie-head-tools > .log-chips {
+  order: 1;
+  padding: 0;
+}
+.itrackie-head-tools > .chat-pages {
+  order: 2;
+  margin: 0;
 }
 .itrackie-title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 0.9rem;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.375rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.itrackie-title[data-long] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .itrackie-tabs-root {
   position: relative;
@@ -219,12 +295,6 @@
 .feature[hidden] {
   display: none;
 }
-/* Opens the room view's tracker panel on this feature's tab (#673), above the thread. */
-button.feature-tracker-open {
-  flex: none;
-  align-self: flex-start;
-  margin: var(--space-2);
-}
 /* A NERON project share in chat (ProjectShareCards.tsx): the (at most 3) cards in one row, centred, percent above
    and name under each. They shrink rather than wrap when the column is narrow. */
 .project-share-cards {
@@ -252,13 +322,21 @@ button.feature-tracker-open {
   width: 50px;
   height: 75px;
   image-rendering: pixelated;
-  zoom: var(--ui-zoom); /* the art's own size, times the UI scale (base.css) */
+  zoom: var(--ui-art-1); /* the art's own size, times the UI scale (base.css), snapped to device pixels */
 }
 .project-share-card strong {
   font-size: 0.8rem;
 }
-/* Its "Shared by" caption under the cards (Thread.tsx), in place of a log line. */
-.project-share-caption {
+/* A started project's percent, in the accent your own name has in chat (.feed .me, chat.css); 0% is the muted .sub. */
+.project-share-card .project-share-started {
+  color: var(--accent);
+}
+/* A merchant trade share's deals (chatShares.tsx), spaced from the title like the project cards. */
+.entry-share .signal-deals {
+  margin-top: var(--space-1);
+}
+/* A share's "Shared by" caption under its report (chatShares.tsx), in place of a log line. */
+.share-caption {
   margin: var(--space-1) 0 0;
   font-size: 0.75rem;
   text-align: center;
@@ -308,7 +386,7 @@ button.feature-tracker-open {
   gap: 1rem;
 }
 .channel-create-form > button {
-  align-self: flex-end;
+  align-self: center;
   margin: 0;
 }
 .channel-create-name input {
@@ -392,8 +470,8 @@ button.feature-tracker-open {
 }
 .channel-member img {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: calc(16px * var(--art-2));
+  height: calc(16px * var(--art-2));
   image-rendering: pixelated;
 }
 .channel-empty {
@@ -412,11 +490,15 @@ button.feature-tracker-open {
   justify-content: center;
   gap: var(--space-1) 2px;
 }
-/* The 32px sprite plus room for most given names; the 2px pressed edge sits inside this width. */
+/* The 32px sprite plus room for most given names; the 2px pressed edge sits inside this width. In rem (54px at 100%) and
+   the sprite zoomed by --ui-zoom (base.css), so the tiles follow the UI scale (uiScale.ts). */
 .channel-pick {
-  width: 54px;
+  width: 3.375rem;
   padding: 2px 0;
   gap: 2px;
+}
+.channel-pick > [aria-hidden="true"] {
+  zoom: var(--ui-zoom);
 }
 .channel-pick-name {
   max-width: 100%;
@@ -495,6 +577,10 @@ button.feature-tracker-open {
   height: 2rem;
   object-fit: contain;
 }
+/* A planet's picture is the one thread icon drawn with regular scaling, not pixelated. */
+.thread-row .smooth-icon {
+  image-rendering: auto;
+}
 .thread-name {
   flex: 1;
   min-width: 0;
@@ -535,7 +621,8 @@ button.feature-tracker-open {
   margin: 0 0 var(--space-1);
 }
 /* The Threads list's +, left of the iTrackie title. */
-.itrackie-title-row > .icon-button {
+.itrackie-title-row > .icon-button,
+.itrackie-title-row > .icon-regular {
   flex: none;
   margin: 0;
 }
@@ -556,6 +643,8 @@ button.feature-tracker-open {
 .thread-create textarea {
   display: block;
   resize: none;
+  /* Three lines, in rem so it follows the UI scale; the grip (ComposerGrip) drags it taller. */
+  min-height: calc(3 * 1.125rem + 12px);
 }
 .thread-create-message {
   position: relative;
@@ -571,16 +660,11 @@ button.feature-tracker-open {
   flex: none;
   margin: 0;
 }
-.thread-back {
+/* The title row's ⋯ menus: an open private channel's (ChannelMenu), right of its back button, and every other tab's
+   (TabMenu), at the right. */
+.channel-menu-button,
+.tab-menu-button {
   flex: none;
-  margin: 0;
-}
-/* An open private channel's ⋯ menu (ChannelMenu), right of its back button in the title row. */
-.channel-menu-button {
-  flex: none;
-  margin: 0;
-  padding: 0 var(--space-2);
-  line-height: 21px;
 }
 /* The starter message, set apart at the top of an open thread. */
 .feed > li.thread-head {
@@ -590,7 +674,8 @@ button.feature-tracker-open {
 }
 
 /* Unread count on an iTrackie tab or mobile bottom nav (the count is in the accessible name too).
-   Plain informational blue (--badge) by default; red (.alert) when an unread danger log line or a mention (#637) is present. */
+   The info tint with a plain divider edge and black text by default (owner, 2026-12-13); red (.alert) when an unread
+   danger log line or a mention (#637) is present. */
 .tab-badge {
   position: absolute;
   top: 1px;
@@ -598,8 +683,9 @@ button.feature-tracker-open {
   min-width: 0.875rem;
   padding: 0 3px;
   border-radius: 0.4375rem;
-  background: var(--badge);
-  color: #fff;
+  background: var(--tint-info);
+  border: 1px solid var(--terminal-rule);
+  color: #000;
   font-size: 0.625rem;
   font-weight: bold;
   line-height: 0.875rem;
@@ -607,18 +693,45 @@ button.feature-tracker-open {
 }
 .tab-badge.alert {
   background: #d8332f;
+  color: #fff;
+}
+/* On the iTrackie's own tabs, a plain unread count is the unread marker's amber as a tint (tokens.css), in the
+   unread bar's #ac3f22 border (chat.css), with black text (owner, 2026-12-13). A mention or danger line is red. */
+.itrackie-tab > .tab-badge:not(.alert) {
+  background: var(--tint-warning);
+  color: #000;
+  border: 1px solid #ac3f22;
+}
+/* A mention or danger line's red (NERON's bubble colour, below), with black text and a border darkened from the red the
+   way the amber's is from the amber, in OKLCH: lightness times 0.63 (0.82 to 0.52 there, 0.58 to 0.36 here) and
+   chroma times 0.89 (then lowered to fit sRGB), keeping red's hue. The amber border's hue also turns toward red; the
+   same turn would take red to magenta, so that part isn't copied. */
+.itrackie-tab > .tab-badge.alert {
+  background: var(--tint-danger); /* NERON's announcement red (owner, 2026-12-13) */
+  color: #000;
+  border: 1px solid #790108;
+}
+/* On the iTrackie's tabs the badge is centred across the tab, two thirds of it above the tab's top edge in the panel's
+   top padding (owner, 2026-12-13), and over the gold outline (TabOutline's z-index 3). */
+.itrackie-tab > .tab-badge {
+  top: 0;
+  right: auto;
+  left: 50%;
+  transform: translate(-50%, -66.667%);
+  z-index: 4;
 }
 
 /* Unread in one channel, at the end of its row: a thread, a private channel, a feature or a shared entry (#400). The
-   count is in the row's accessible name too (UnreadChip.tsx). */
+   count is in the row's accessible name too (UnreadChip.tsx). Amber with dark text like the iTrackie's tab badges;
+   red for an unread mention. */
 .unread-chip {
   flex: none;
   margin-left: auto;
   min-width: 0.875rem;
   padding: 0 3px;
   border-radius: 0.4375rem;
-  background: var(--badge);
-  color: #fff;
+  background: var(--gold-mid);
+  color: #171b5c;
   font-size: 0.625rem;
   font-weight: bold;
   line-height: 0.875rem;
@@ -626,6 +739,7 @@ button.feature-tracker-open {
 }
 .unread-chip.alert {
   background: #d8332f;
+  color: #000; /* white is too faint on the red, as on the tab badges */
 }
 
 /* Astrophysics: one card per planet (SharedPlanets.tsx), like the Astro terminal's, in the tracker panel's tab (#675),
@@ -841,12 +955,6 @@ button.shared-planet-open {
 .shared-planet-text .shared-planet-title {
   font-weight: bold;
 }
-/* Mark all read (#400), at the right of the title row while the tab has unread. */
-.mark-read {
-  flex: none;
-  margin: 0;
-  padding: 0 var(--space-2);
-}
 
 /* Pink Eye (blurredVision): the iTrackie's text and the action buttons are blurred. Visual only; screen readers still read them. */
 .itrackie.blurred-vision .itrackie-tabs-root,
@@ -899,6 +1007,7 @@ button.blurred-vision {
 }
 .plant-row-icon {
   display: block;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .plant-row-side {
@@ -949,6 +1058,7 @@ button.blurred-vision {
 }
 .plant-status-state img {
   flex: none;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .plant-status-sick,
@@ -975,6 +1085,7 @@ button.blurred-vision {
 }
 .plant-status-icon {
   display: block;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .plant-status-name {
@@ -1267,19 +1378,19 @@ button.blurred-vision {
   margin-right: auto;
 }
 
-/* General announcements (#393, GeneralAnnouncement.tsx). Its entry in Global chat: a band in the terminal header's
-   colour with an accent edge, so it stands apart from players' messages and from NERON's. */
-.feed > li.entry.entry-announcement {
-  background: var(--terminal-header-bg);
-  box-shadow: inset 3px 0 0 var(--accent);
-  padding-left: var(--space-2);
+/* General announcements (#393, GeneralAnnouncement.tsx). Its entry in Global chat: a speech bubble (chat.css) in a
+   lighter tone of the terminal header's colour with an accent edge, so it stands apart from players' messages and
+   from NERON's. */
+.feed > li.entry.entry-announcement .entry-bubble {
+  --bubble-bg: color-mix(in srgb, var(--terminal-header-bg) 60%, #fff);
+  --bubble-edge: var(--accent);
 }
-/* NERON announcements (Thread.tsx, RoomLog.tsx): a light grey band with a NERON-red left bar, mirroring the comms
-   officer's blue announcement band above. */
-.feed > li.entry.entry-neron-announcement {
-  background: #dce3ea;
-  box-shadow: inset 3px 0 0 #d9384a;
-  padding-left: var(--space-2);
+/* NERON announcements (Thread.tsx, RoomLog.tsx): a speech bubble beside his eye in the eye's cherry red (#d0003a in
+   neron_chat.png) as a tint (tokens.css), with the dark steel of the eye's rim (#353432 there) as its edge
+   (owner, 2026-12-13). */
+.feed > li.entry.entry-neron-announcement .entry-bubble {
+  --bubble-bg: var(--tint-danger);
+  --bubble-edge: #353432;
 }
 /* A message mentioning your `@username` (#637): warm gold band and left bar on the light card. */
 .feed > li.entry.entry-mention {

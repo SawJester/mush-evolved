@@ -21,12 +21,11 @@ import type { ShipStore } from "./shipStore.ts";
 import { asOperator, cleanReason, grantRole, listAudit, listStaff, parseAuditQuery, revokeRole, type StaffDeps } from "./staff.ts";
 import { failure, logError, logWarn } from "./log.ts";
 
-declare global {
-  interface Env {
-    /** Bearer token for /admin/ routes; a secret, set only where the operator wants them (`npm run retire-ships -- --init`). */
-    ADMIN_TOKEN?: string;
-  }
-}
+/**
+ * Bearer token for /admin/ routes; a secret, set only where the operator wants them (`npm run retire-ships -- --init`).
+ * Not declared on Env: `wrangler types` generates it (as required) from a local .dev.vars when present, like MODEL_API_KEY in model.ts.
+ */
+type AdminEnv = { ADMIN_TOKEN?: string };
 
 export interface RetireResult {
   retired: string[];
@@ -73,7 +72,7 @@ async function sameToken(given: string, expected: string): Promise<boolean> {
 }
 
 /** Answers /admin/ requests; null for any other path. */
-export async function handleAdmin(request: Request, env: Pick<Env, "ADMIN_TOKEN">, deps: () => AdminDeps): Promise<Response | null> {
+export async function handleAdmin(request: Request, env: AdminEnv, deps: () => AdminDeps): Promise<Response | null> {
   const { pathname } = new URL(request.url);
   if (!pathname.startsWith("/admin/")) return null;
   const expected = env.ADMIN_TOKEN;

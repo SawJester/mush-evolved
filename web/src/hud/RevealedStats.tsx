@@ -15,12 +15,12 @@ export function RevealedStats({ seat }: { seat: SeatReveal }) {
   return (
     <div className="replay-revealed">
       {/* Player names are never translated. */}
-      <p className="sub replay-account">{seat.name ?? t("gameOver.nameHidden")}</p>
+      <p className="replay-account">{seat.name ?? t("gameOver.nameHidden")}</p>
       <PipBar label={t("stat.hp")} value={you.hp} max={max.hp} pip={HP_PIP} icon={HP_ICON} thin plainIcon />
       <PipBar label={t("stat.morale")} value={you.morale} max={max.morale} pip={MORALE_PIP} icon={MORALE_ICON} thin plainIcon />
       <PipBar label={t("stat.ap")} value={you.ap} max={max.ap} pip={AP_PIP} />
       <PipBar label={t("stat.mp")} value={you.mp} max={max.mp} pip={MP_PIP} />
-      <p className="sub replay-infection">
+      <p className="replay-infection">
         <img src={mush ? SPORE_ICON : CONTAMINATED_ICON} alt="" />
         {mush ? t("replay.spores", { count: you.spores }) : t("replay.contamination", { count: seat.contamination })}
       </p>

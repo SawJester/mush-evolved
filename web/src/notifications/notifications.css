@@ -1,0 +1,40 @@
+/* The notifications page (#665, NotificationsPage.tsx): a column of notices on dark panels, like the sanctions page. */
+
+.notifications-page {
+  max-width: 48rem;
+  box-sizing: border-box;
+  padding: 1rem;
+  margin: 0 auto;
+}
+.notification-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notification {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--panel-fill);
+  border: 1px solid var(--panel-rim);
+  border-radius: var(--panel-radius);
+  overflow-wrap: anywhere;
+}
+/* Unread when the page opened: a gold edge and a "New" tag after the date. */
+.notification.unread {
+  border-left: 3px solid var(--gold-mid);
+}
+.notification p {
+  margin: 0;
+}
+.notification a {
+  justify-self: start;
+  color: var(--accent);
+}
+.notification-new {
+  margin-left: var(--space-2);
+  color: var(--gold-mid);
+  font-weight: bold;
+}

@@ -8,6 +8,7 @@ import { createGame, viewFor } from "../src/rules.ts";
 import type { GameConfig, GameState } from "../src/types.ts";
 import type { DeepPartial } from "./support.ts";
 import { clone, makeSeats, mustApply, offered, player, testConfig } from "./support.ts";
+import { installCameraIn } from "./cameras.ts";
 
 const base = testConfig();
 const ROOM = Object.keys(base.rooms).find((r) => base.rooms[r]!.length >= 2)!;
@@ -88,6 +89,7 @@ describe("vermin", () => {
   it("a Mush vermin's bite gives a human a spore at most once every 2 cycles", () => {
     const { s, id } = ship(sureBite({ sporeChance: 1 }));
     player(s, "p1").room = ELSEWHERE;
+    player(s, "p0").role = "human";
     player(s, "p0").hp = 99;
     vermin(s, id).mush = true;
     turn(s, id);
@@ -228,6 +230,19 @@ describe("vermin", () => {
     // A Mush vermin can't be spiked again.
     player(next, "p0").spores = 1;
     expect(offered(next, "p0")).not.toContainEqual({ type: "spike", target: id });
+  });
+
+  it("never says which vermin was spiked, even when a camera shows the spike to the room (#708)", () => {
+    const { s, id } = ship();
+    spawnHostile(s, VERMIN, ROOM);
+    installCameraIn(s, ROOM);
+    const mush = player(s, "p0");
+    mush.role = "mush";
+    mush.spores = 1;
+    const next = mustApply(s, "p0", { type: "spike", target: id });
+    const line = viewFor(next, "p1").log.find((e) => e.key === "spikedVermin");
+    expect(line).toBeDefined();
+    expect(line!.params).not.toHaveProperty("hostileId");
   });
 
   it("never shows Full or Pregnant to anyone", () => {

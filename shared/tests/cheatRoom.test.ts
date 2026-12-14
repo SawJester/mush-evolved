@@ -115,7 +115,7 @@ describe("cheat room", () => {
     /** A dev ship with a human `p` already in the cheat room. */
     const inRoom = (): { s: S; p: string } => {
       const s = devShip();
-      const human = s.players.find((pl) => pl.role === "human")!;
+      const human = s.players.find((pl) => pl.role === "human" && pl.character !== "chun")!;
       human.room = CHEAT_ROOM;
       return { s, p: human.id };
     };

@@ -5,6 +5,7 @@
 // - 48-hour storage reclamation (#339): `reclaimStorage`
 
 import {
+  replayKeys,
   SINGLE_PLAYER_HUMAN,
   type GameSetup,
   type GameState,
@@ -17,7 +18,7 @@ import {
 import { Backoff } from "./backoff.ts";
 import { finishedEntry, gameStoreFor } from "./gameStore.ts";
 import { failure, logError, logWarn } from "./log.ts";
-import { copyReplay, verifyReplay } from "./replayStore.ts";
+import { copyReplay, copyReplayChat, verifyReplay } from "./replayStore.ts";
 import { shipRow, shipStoreFor } from "./shipStore.ts";
 
 /** A finished game whose entry in the list (#155) couldn't be written is tried again after this, doubling up to the max. */
@@ -248,7 +249,8 @@ export class RoomArchiver {
   }
 
   private async tryCopyReplay(): Promise<void> {
-    if (this.replayReady || this.host.game()?.phase !== "ended") return;
+    const game = this.host.game();
+    if (this.replayReady || game?.phase !== "ended") return;
     // A single-player game played without an account is never recorded (#155, #332), so nobody can ever read its replay.
     if (this.host.singlePlayer() && this.host.accounts()[SINGLE_PLAYER_HUMAN] === undefined) {
       this.replayReady = true;
@@ -261,15 +263,20 @@ export class RoomArchiver {
       const setup = await this.host.storage().get<GameSetup>("setup");
       const bucket = this.host.env().REPLAYS;
       if (!bucket) throw new Error("no REPLAYS bucket bound");
-      await copyReplay(this.host.storage(), bucket, {
-        roomId: this.host.roomId(),
-        rulesVersion: setup?.rulesVersion ?? "",
-        endedAt: this.host.endedAt() ?? Date.now(),
-        // Multiplayer cycles run on a clock (`nextCycleAt`); single player's end by End cycle. Not hidden information.
-        realTime: !this.host.singlePlayer(),
-        starts: this.host.starts() ?? {},
-        rateLimited: this.host.rateLimited(),
-      });
+      await copyReplay(
+        this.host.storage(),
+        bucket,
+        {
+          roomId: this.host.roomId(),
+          rulesVersion: setup?.rulesVersion ?? "",
+          endedAt: this.host.endedAt() ?? Date.now(),
+          // Multiplayer cycles run on a clock (`nextCycleAt`); single player's end by End cycle. Not hidden information.
+          realTime: !this.host.singlePlayer(),
+          starts: this.host.starts() ?? {},
+          rateLimited: this.host.rateLimited(),
+        },
+        game.chat,
+      );
       this.replayReady = true;
       this.replayRetry.succeed();
       if (this.listed) this.reclaim.dueAt ??= Date.now() + RECLAIM_DELAY_MS;
@@ -283,7 +290,8 @@ export class RoomArchiver {
   /**
    * Reclaims all Durable Object storage 48 hours after a finished game is both listed and copied to R2 (#339).
    * Frees every account still held for post-game first (#631) and verifies every R2 object (`index.json`, chunks,
-   * `moderation.json`) before deleting; on failure, keeps storage and retries with backoff from the alarm.
+   * `chat.json.gz`, written first if missing, `moderation.json`) before deleting; on failure, keeps storage and retries
+   * with backoff from the alarm.
    */
   async reclaimStorage(): Promise<void> {
     if (this.host.game()?.phase !== "ended" || !this.listed || !this.replayReady) {
@@ -302,6 +310,9 @@ export class RoomArchiver {
       if (!this.host.singlePlayer() || this.host.accounts()[SINGLE_PLAYER_HUMAN] !== undefined) {
         const bucket = this.host.env().REPLAYS;
         if (!bucket) throw new Error("no REPLAYS bucket bound");
+        // Copied before `chat.json.gz` existed (#606): write just that file while the room's storage is still here.
+        const game = this.host.game();
+        if (game && !(await bucket.head(replayKeys.chat(this.host.roomId())))) await copyReplayChat(this.host.storage(), bucket, this.host.roomId(), game.chat);
         await verifyReplay(bucket, this.host.roomId(), this.host.inputs());
       }
       // Before the delete, so a note write queued meanwhile can't put its key back (#591).

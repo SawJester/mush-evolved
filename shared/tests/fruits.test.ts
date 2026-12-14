@@ -353,6 +353,7 @@ describe("alien fruit buffs", () => {
 
   it("Perception multiplies non-guaranteed action success chance by 1.1 for 2 cycles without exceeding 0.99", () => {
     let s = ship();
+    s.items = s.items.filter((i) => !i.drone); // no repair drone fixing the camera on nextCycle
     setFruit(s, { buffs: ["perception"] });
     const camId = `item-${s.nextItemId++}`;
     s.items.push({ id: camId, type: "camera", at: { kind: "room", id: "HYDROPONIC_CENTER" }, broken: true });

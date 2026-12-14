@@ -47,7 +47,7 @@ export function ShipOverlay({
         <Hint label={label}>
           <button
             type="button"
-            className="inventory-toggle"
+            className="inventory-toggle icon-regular"
             aria-label={buttonLabel}
             aria-expanded={open}
             aria-controls={panelId}

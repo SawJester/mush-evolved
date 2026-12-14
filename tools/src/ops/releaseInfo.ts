@@ -1,0 +1,102 @@
+// Release tags, release notes and the live version of a deployment (#702, docs/ops/deploy.md "Releases"). Shared by
+// release.ts (the Release workflow's checks), deploy.ts and deployGuard.ts. Everything but readLive is pure.
+
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+
+const SERVER_DIR = resolve(import.meta.dirname, "../../../server");
+
+export const DEPLOY_ENVS = ["production", "staging", "test"] as const;
+export type DeployEnv = (typeof DEPLOY_ENVS)[number];
+
+/** `YYYY.MM.DD` for a day's first release, then `YYYY.MM.DD.2`, `.3`, ... Anything else is not a release. */
+const RELEASE_TAG = /^(20\d\d\.(?:0[1-9]|1[0-2])\.(?:0[1-9]|[12]\d|3[01]))(?:\.([2-9]|[1-9]\d+))?$/;
+
+export function isReleaseTag(tag: string): boolean {
+  return RELEASE_TAG.test(tag);
+}
+
+/** Release order: by date, then by the day's number (no suffix is 1). Both must be release tags. */
+export function compareReleases(a: string, b: string): number {
+  const [, dayA = "", nA = "1"] = RELEASE_TAG.exec(a) ?? [];
+  const [, dayB = "", nB = "1"] = RELEASE_TAG.exec(b) ?? [];
+  return dayA === dayB ? Number(nA) - Number(nB) : dayA < dayB ? -1 : 1;
+}
+
+/**
+ * The latest release before `current` among `tags` (the tags reachable from `current`'s commit), if any. A tag on the
+ * same commit counts, so releasing a commit again has no changes to list.
+ */
+export function previousRelease(tags: readonly string[], current: string): string | undefined {
+  return tags
+    .filter((t) => isReleaseTag(t) && compareReleases(t, current) < 0)
+    .sort(compareReleases)
+    .at(-1);
+}
+
+/** The next free release tag for `day` (`YYYY.MM.DD`): the day itself, then `.2`, `.3`, ... after the highest taken. */
+export function nextReleaseTag(tags: readonly string[], day: string): string {
+  const numbers = tags
+    .filter((t) => isReleaseTag(t) && (t === day || t.startsWith(`${day}.`)))
+    .map((t) => (t === day ? 1 : Number(t.slice(day.length + 1))));
+  return numbers.length === 0 ? day : `${day}.${Math.max(...numbers) + 1}`;
+}
+
+/** A local date as a release day, `YYYY.MM.DD`. */
+export function releaseDay(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`;
+}
+
+export const NO_CHANGES = "No gameplay changes in this release.";
+
+/**
+ * The release notes from `git log --reverse --format='%(trailers:key=Changelog,valueonly,unfold)'` over the commits
+ * since the previous release: one bullet per `Changelog:` trailer, in commit order, text unchanged.
+ */
+export function releaseNotes(trailerLog: string): string {
+  const lines = trailerLog
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l !== "");
+  return lines.length === 0 ? `${NO_CHANGES}\n` : `${lines.map((l) => `- ${l}`).join("\n")}\n`;
+}
+
+/** What a deployment is running: the Worker version, its commit (`RULES_VERSION`) and its release tag, if any. */
+export type Live = { versionId: string; rulesVersion?: string; tag?: string };
+
+/** `wrangler deployments status --json` and `wrangler versions view <id> --json` → the live version. */
+export function parseLive(status: unknown, view: unknown): Live | { problem: string } {
+  const versions = (status as { versions?: { version_id: string }[] } | undefined)?.versions ?? [];
+  if (versions.length !== 1) return { problem: `the live deployment is split across ${versions.length} versions` };
+  const versionId = versions[0]!.version_id;
+  const v = view as
+    | { annotations?: Record<string, string>; resources?: { bindings?: { name: string; text?: string }[] } }
+    | undefined;
+  const rulesVersion = v?.resources?.bindings?.find((b) => b.name === "RULES_VERSION")?.text;
+  const tag = v?.annotations?.["workers/tag"];
+  return { versionId, ...(rulesVersion ? { rulesVersion } : {}), ...(tag ? { tag } : {}) };
+}
+
+function wranglerJson(env: DeployEnv, args: string[]): unknown {
+  const r = spawnSync("npx", ["wrangler", ...args, "--env", env, "--json"], {
+    cwd: SERVER_DIR,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (r.status !== 0) return undefined;
+  try {
+    return JSON.parse(r.stdout);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The live version of `env`'s Worker, read with the caller's wrangler login (or CLOUDFLARE_API_TOKEN). */
+export function readLive(env: DeployEnv): Live | { problem: string } {
+  const status = wranglerJson(env, ["deployments", "status"]);
+  if (!status) return { problem: "`wrangler deployments status` failed (not logged in, or nothing deployed yet)" };
+  const versionId = (status as { versions?: { version_id: string }[] }).versions?.[0]?.version_id;
+  const view = versionId ? wranglerJson(env, ["versions", "view", versionId]) : undefined;
+  return parseLive(status, view);
+}

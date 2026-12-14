@@ -11,8 +11,9 @@
 // one is drawn disabled with the reason the rules give (`blocked`). A rebel base's message is garbled (garble.ts) by the
 // progress it was said at, so each decode reads clearer, and the whole message comes through at 100%.
 
-import { type Action, type ActionOption, characterName, characterUsername, type FeedEntry as SignalFeedEntry, isActiveSignal, type PlayerView, type SignalView } from "@mush2/shared";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Popover } from "@base-ui/react/popover";
+import { type Action, type ActionOption, characterName, characterUsername, type FeedEntry as SignalFeedEntry, isActiveSignal, type PlayerView, type SharedTrade, type SignalView } from "@mush2/shared";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { bustIcon, FACTION_ICONS, itemIcon, REBEL_BASE_ICONS, SHIP_RESOURCE_ICONS, skillIcon, TAB_ICONS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
@@ -21,6 +22,7 @@ import { ActionLabel } from "./ActionLabel.tsx";
 import { AudioWave } from "./AudioWave.tsx";
 import { UnavailableButton } from "./CommandTerminal.tsx";
 import { CycleDivider } from "./CycleDivider.tsx";
+import { DoublePressButton } from "./DoublePress.tsx";
 import { CrewAvatar, FeedEntry, InfoMarker } from "./FeedEntry.tsx";
 import { garble } from "./garble.ts";
 import { Hint } from "./IconButton.tsx";
@@ -38,10 +40,12 @@ interface Props {
   terminalId: string;
   view: PlayerView;
   onAction: (action: Action) => void;
+  /** Posts a contacted merchant's deals to the Comms feature (sharedTrades.ts); none in the design kit. */
+  onShareTrade?: ((signal: string) => void) | undefined;
   onBack: () => void;
 }
 
-export function SignalConversation({ signal, terminalId, view, onAction, onBack }: Props) {
+export function SignalConversation({ signal, terminalId, view, onAction, onShareTrade, onBack }: Props) {
   const { t } = useTranslation();
   const name = useSignalName(signal);
   const caption = useSignalCaption();
@@ -100,7 +104,7 @@ export function SignalConversation({ signal, terminalId, view, onAction, onBack 
         {/* A log, so a screen reader hears each line once, whole (the typing is aria-hidden). Tapping it, or Enter or
             Space on it, shows a reply that is typing out whole. */}
         <ol
-          className="feed signal-feed"
+          className="feed chat-feed signal-feed"
           role="log"
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region needs a tab stop to scroll by keyboard, and it is the skip.
           tabIndex={0}
@@ -136,7 +140,7 @@ export function SignalConversation({ signal, terminalId, view, onAction, onBack 
           )}
         </ol>
         {/* The options scroll with the feed, under its last line, once the reply has finished. */}
-        {!pending && <SignalOptions signal={signal} terminalId={terminalId} view={view} onAction={onAction} />}
+        {!pending && <SignalOptions signal={signal} terminalId={terminalId} view={view} onAction={onAction} onShareTrade={onShareTrade} />}
       </Scroller>
     </section>
   );
@@ -159,7 +163,7 @@ function FeedLine({ entry, signal, name, text, typed }: { entry: SignalFeedEntry
     );
   if (entry.from === "officer")
     return (
-      <FeedEntry marker={<CrewAvatar character={entry.officer} />} name={<strong>{characterUsername(entry.officer ?? "")}</strong>} at={undefined}>
+      <FeedEntry layout="speech" marker={<CrewAvatar character={entry.officer} />} name={<strong>{characterUsername(entry.officer ?? "")}</strong>} at={undefined}>
         {body}
       </FeedEntry>
     );
@@ -228,10 +232,10 @@ function useDealTerms(): (deal: Pick<Deal, "give" | "receive">) => { give: strin
  * The options at the signal's current step: Contact; or each deal and No deal!; or Decode for a rebel base; or nothing
  * once it has ended.
  */
-function SignalOptions({ signal, terminalId, view, onAction }: Omit<Props, "onBack">) {
+function SignalOptions({ signal, terminalId, view, onAction, onShareTrade }: Omit<Props, "onBack">) {
   if (!isActiveSignal(signal)) return <SignalOver />;
   if (signal.rebel) return <RebelOptions signal={signal} terminalId={terminalId} view={view} onAction={onAction} />;
-  return <MerchantOptions signal={signal} terminalId={terminalId} view={view} onAction={onAction} />;
+  return <MerchantOptions signal={signal} terminalId={terminalId} view={view} onAction={onAction} onShareTrade={onShareTrade} />;
 }
 
 function SignalOver() {
@@ -260,11 +264,9 @@ function RebelOptions({ signal, terminalId, view, onAction }: Omit<Props, "onBac
 }
 
 /** A merchant's options: Contact; then each deal and No deal!. */
-function MerchantOptions({ signal, terminalId, view, onAction }: Omit<Props, "onBack">) {
+function MerchantOptions({ signal, terminalId, view, onAction, onShareTrade }: Omit<Props, "onBack">) {
   const { t } = useTranslation();
   const names = useNames();
-  const asset = useAssetText();
-  const terms = useDealTerms();
   const find = (type: "contact_signal" | "refuse_signal"): ActionOption | undefined =>
     view.actions.find(({ action: a }) => a.type === type && a.equipment === terminalId && a.signal === signal.id);
   const dealOption = (deal: number): ActionOption | undefined =>
@@ -305,67 +307,121 @@ function MerchantOptions({ signal, terminalId, view, onAction }: Omit<Props, "on
         </ActionButton>
       )}
       {contacted && signal.merchant && (
-        <div className="signal-deals">
-          {/* The two sides' headings, once, over their columns; each side also says it to a screen reader. */}
-          <div className="signal-deal-headings" aria-hidden="true">
-            <span>{t("comms.merchants.give")}</span>
-            <span />
-            <span>{t("comms.merchants.receive")}</span>
-          </div>
-          <ol aria-label={t("comms.merchants.dealsLabel")}>
-            {signal.merchant.deals.map((deal, i) => {
-              const offer = dealOption(i);
-              const offered = offer?.action.type === "close_deal" ? offer.action.projects : undefined;
-              const picked = offered && (picks[i] ?? offered);
-              const close = offer && picked && offer.action.type === "close_deal" ? { ...offer, action: { ...offer.action, projects: picked } } : offer;
-              // The skill's icon is dimmed when nobody in the officer's room has it: the rules' `blocked` says so.
-              const met = deal.blocked !== "skill";
-              const sideText = terms(deal);
-              return (
-                <li key={i} className="signal-deal">
-                  <DealSide label={t("comms.merchants.give")} side="give" assets={deal.give} text={asset} caption={sideText.give} />
-                  <span className="signal-deal-arrow" aria-hidden="true">
-                    ⇄
-                  </span>
-                  <DealSide label={t("comms.merchants.receive")} side="receive" assets={deal.receive} text={asset} caption={sideText.receive} />
-                  {deal.skill ? (
-                    <Hint label={<span className="skill-name">{names.skill(deal.skill)}</span>}>
-                      <img
-                        className="signal-deal-skill"
-                        data-met={met ? "" : undefined}
-                        src={skillIcon(deal.skill)}
-                        alt={met ? names.skill(deal.skill) : t("comms.merchants.blocked.skill", { skill: names.skill(deal.skill) })}
-                      />
-                    </Hint>
-                  ) : (
-                    <span />
-                  )}
-                  {close ? (
-                    <ActionButton view={view} option={close} onAction={onAction}>
-                      <ActionLabel text={t("signals.deal")} cost={close.cost} chance={close.chance} />
-                    </ActionButton>
-                  ) : (
-                    <UnavailableButton big={false} reason={reason(deal)} ap={view.config.merchantDealAp}>
-                      {t("signals.deal")}
-                    </UnavailableButton>
-                  )}
-                  {picked && (
-                    <ProjectPicks
-                      picked={picked}
-                      choices={signal.merchant!.projects ?? []}
-                      onChange={(next) => setPicks((all) => ({ ...all, [i]: next }))}
-                    />
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+        <DealList
+          deals={signal.merchant.deals}
+          action={(deal, i) => {
+            const offer = dealOption(i);
+            const offered = offer?.action.type === "close_deal" ? offer.action.projects : undefined;
+            const picked = offered && (picks[i] ?? offered);
+            const close = offer && picked && offer.action.type === "close_deal" ? { ...offer, action: { ...offer.action, projects: picked } } : offer;
+            return (
+              <>
+                {close ? (
+                  <ActionButton view={view} option={close} onAction={onAction}>
+                    <ActionLabel text={t("signals.deal")} cost={close.cost} chance={close.chance} />
+                  </ActionButton>
+                ) : (
+                  <UnavailableButton big={false} reason={reason(deal)} ap={view.config.merchantDealAp}>
+                    {t("signals.deal")}
+                  </UnavailableButton>
+                )}
+                {picked && (
+                  <ProjectPicks
+                    picked={picked}
+                    choices={signal.merchant!.projects ?? []}
+                    onChange={(next) => setPicks((all) => ({ ...all, [i]: next }))}
+                  />
+                )}
+              </>
+            );
+          }}
+        />
       )}
+      {contacted && signal.merchant && onShareTrade && <TradeShareButton view={view} onShare={() => onShareTrade(signal.id)} />}
       {refuse && (
         <ActionButton view={view} option={refuse} onAction={onAction} className="signal-refuse">
           <ActionLabel text={t("actions.refuseSignal")} cost={refuse.cost} chance={refuse.chance} />
         </ActionButton>
+      )}
+    </div>
+  );
+}
+
+/** A deal as a list draws it: a share's (in chat) has no `blocked`, so its skill icon is never dimmed. */
+type ListedDeal = SharedTrade["deals"][number] & { blocked?: Deal["blocked"] };
+
+/**
+ * A merchant's deals under one pair of headings, one row each: what you give ⇄ what you get, and the skill it needs.
+ * `action` fills each row's last column and what goes under it (the terminal's Deal! button and project picks);
+ * without it there is no button column (a trade share in chat, chatShares.tsx).
+ */
+export function DealList({ deals, action }: { deals: readonly ListedDeal[]; action?: (deal: Deal, i: number) => ReactNode }) {
+  const { t } = useTranslation();
+  const names = useNames();
+  const asset = useAssetText();
+  const terms = useDealTerms();
+  return (
+    <div className="signal-deals" data-bare={action ? undefined : ""}>
+      {/* The two sides' headings, once, over their columns; each side also says it to a screen reader. */}
+      <div className="signal-deal-headings" aria-hidden="true">
+        <span>{t("comms.merchants.give")}</span>
+        <span />
+        <span>{t("comms.merchants.receive")}</span>
+      </div>
+      <ol aria-label={t("comms.merchants.dealsLabel")}>
+        {deals.map((deal, i) => {
+          // The skill's icon is dimmed when nobody in the officer's room has it: the rules' `blocked` says so.
+          const met = deal.blocked !== "skill";
+          const sideText = terms(deal);
+          return (
+            <li key={i} className="signal-deal">
+              <DealSide label={t("comms.merchants.give")} side="give" assets={deal.give} text={asset} caption={sideText.give} />
+              <span className="signal-deal-arrow" aria-hidden="true">
+                ⇄
+              </span>
+              <DealSide label={t("comms.merchants.receive")} side="receive" assets={deal.receive} text={asset} caption={sideText.receive} />
+              {deal.skill ? (
+                <Hint label={<span className="skill-name">{names.skill(deal.skill)}</span>}>
+                  <img
+                    className="signal-deal-skill"
+                    data-met={met ? "" : undefined}
+                    src={skillIcon(deal.skill)}
+                    alt={met ? names.skill(deal.skill) : t("comms.merchants.blocked.skill", { skill: names.skill(deal.skill) })}
+                  />
+                </Hint>
+              ) : (
+                <span />
+              )}
+              {action?.(deal as Deal, i)}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/**
+ * Share deals, under a contacted merchant's deals: posts them to the Comms feature in a double press (there is no
+ * form), or a disabled button saying why while you can't (no iTrackie, no Comms Officer access), as NERON's core's.
+ */
+function TradeShareButton({ view, onShare }: { view: PlayerView; onShare: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="project-share-actions">
+      {view.canShareTrades ? (
+        <DoublePressButton onPress={onShare}>{t("comms.merchants.share")}</DoublePressButton>
+      ) : (
+        <Popover.Root>
+          <Popover.Trigger openOnHover delay={200} className="action-disabled" aria-disabled="true" render={<button type="button" />}>
+            {t("comms.merchants.share")}
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Positioner sideOffset={6}>
+              <Popover.Popup className="tooltip">{t("errors.trade_share_forbidden")}</Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
       )}
     </div>
   );

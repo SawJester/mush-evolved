@@ -10,7 +10,7 @@
 }
 /*
  * Desktop top bar, three zones (UI coherence step 5): time on the left (.cycle), the ship in the middle (.ship-resources,
- * between thin dividers), the actions on the right (.top-bar-actions; End cycle is its only blue). Phones hide .cycle
+ * between thin dividers), the actions on the right (.top-bar-actions: End cycle and Settings as regular icon buttons). Phones hide .cycle
  * and show a different composition (responsive.css).
  */
 .top-bar .cycle {
@@ -39,6 +39,7 @@
 }
 .cycle-clock img {
   display: block;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .cycle-countdown {
@@ -95,6 +96,7 @@
   gap: var(--space-1);
 }
 .alert-popup-head img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .alert-bar.on {
@@ -137,8 +139,8 @@
   border-color: var(--text);
 }
 .avatar {
-  width: 40px;
-  height: 40px;
+  width: var(--avatar-phone);
+  height: var(--avatar-phone);
   image-rendering: pixelated;
 }
 /* Outlined cards: the resource stack, and the ship card (on phones; in the desktop top bar it is flat, below). The flat quote-box look (fill, 1px rim, soft shadow). */
@@ -241,6 +243,10 @@
   align-items: stretch;
   gap: var(--space-2);
 }
+/* The hamburger button is shorter than the strip, so it centres in it rather than sitting at the top. */
+.summary-strip-end > .icon-regular {
+  align-self: center;
+}
 /* Its amber outline is drawn 1px outside the box (card.css), so the box keeps 1px clear at the top and bottom. */
 .summary-strip .cycle-label {
   box-sizing: border-box;
@@ -250,11 +256,6 @@
 }
 .summary-strip .alert-bar {
   height: auto;
-}
-.summary-strip .menu-button {
-  height: auto;
-  margin: 0;
-  padding: 0 var(--space-2);
 }
 .nameplate-faction {
   max-width: 100%;
@@ -290,7 +291,7 @@
 }
 /* AP / MP / HP / morale bars: a sideways slotted frame drawn in SVG from the sprite's pixels (see PipBar.tsx). */
 .pip-bar {
-  --s: 0.125rem; /* screen px per sprite px: 2 at 100% UI scale */
+  --s: calc(1px * var(--ui-art-2)); /* screen px per sprite px: 2 at 100% UI scale */
   display: flex;
   align-items: center;
   gap: 2px;
@@ -312,12 +313,12 @@
   justify-content: center;
 }
 .pip-label img {
-  height: 0.625rem; /* 2x the 5px sprites, whole pixels */
+  height: calc(5px * var(--ui-art-2)); /* 2x the 5px sprites, whole pixels */
   width: auto;
   image-rendering: pixelated;
 }
 .pip-label img.big {
-  height: 1.625rem; /* 2x the 11x13 sprite, whole pixels */
+  height: calc(13px * var(--ui-art-2)); /* 2x the 11x13 sprite, whole pixels */
 }
 .pip-bar .sub {
   margin-left: var(--space-2);
@@ -372,13 +373,13 @@
   font-variant-numeric: tabular-nums;
 }
 .stat-chip img {
-  height: 0.625rem; /* 2x the 5px sprites, whole pixels */
+  height: calc(5px * var(--ui-art-2)); /* 2x the 5px sprites, whole pixels */
   width: auto;
   image-rendering: pixelated;
 }
 /* The heart and face are 11x13 sprites, already readable at 1x. */
 .stat-chip img.big {
-  height: 0.8125rem;
+  height: calc(13px * var(--ui-art-1));
 }
 /* A dark column the card's full height, top edge to bottom edge, ruled off from the stock by the card's outline. */
 .resource-grid {
@@ -408,9 +409,10 @@
 }
 /* Every icon gets a 16x16 box at 1x (overriding .stat-chip img's 10px): smaller sprites sit centred in it at their own size, larger ones shrink to fit. */
 .resource-cell img {
-  width: 1rem;
-  height: 1rem;
+  width: 16px;
+  height: 16px;
   object-fit: scale-down;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 /* Past the card's edge: still laid out, so measuring never moves anything, but not drawn. */
@@ -465,9 +467,10 @@
   gap: var(--space-1);
 }
 .stat-cap li img {
-  width: 1rem;
-  height: 1rem;
+  width: 16px;
+  height: 16px;
   flex: none;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 /* Static rules help at the bottom of the stat card: caption-styled, with a divider below any cap breakdown. */
@@ -499,10 +502,11 @@
   gap: var(--space-2) var(--space-3);
   max-width: 14rem;
 }
-/* Phone hamburger menu (End cycle, Leave). Buttons keep the global Mush style; only layout here. */
-.menu-button {
-  margin: 0;
-  padding: 0 var(--space-2);
+/* Phone hamburger menu (End cycle, Settings): its trigger is a regular icon button (styles/buttons.css). */
+.menu-trigger-icon {
+  display: block;
+  width: calc(16px * var(--ui-art-1));
+  height: calc(12px * var(--ui-art-1));
 }
 .menu-positioner {
   z-index: 22;
@@ -532,6 +536,7 @@
   flex: none;
   width: auto;
   height: auto;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 
@@ -582,7 +587,7 @@
 }
 .ship-titles-button img {
   display: block;
-  zoom: var(--ui-zoom);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .ship-titles-button:hover img,
@@ -600,7 +605,7 @@
 }
 .ship-resource img {
   display: block;
-  zoom: var(--ui-zoom); /* the art's own size, times the UI scale (base.css) */
+  zoom: var(--ui-art-1); /* the art's own size, times the UI scale (base.css), snapped to device pixels */
   image-rendering: pixelated;
 }
 /* Light current value, muted maximum; tabular figures in a fixed-width slot (its width is set inline). */
@@ -647,6 +652,7 @@
 }
 .ship-status-trigger img {
   display: block;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .ship-status-popup {
@@ -725,7 +731,7 @@
 }
 .crew-bar img {
   display: block;
-  zoom: var(--ui-zoom); /* 1x at 100% UI scale (base.css) */
+  zoom: var(--ui-art-1); /* 1x at 100% UI scale (base.css), snapped to device pixels */
   image-rendering: pixelated;
 }
 /* Phones' crew button (CrewBar `compact`, in the summary strip): one living figure and the living count. */
@@ -741,17 +747,17 @@
 .crew-card .crew-group {
   margin-top: var(--space-1);
 }
-/* Wider than a plain tooltip (16rem) so six figures fit a row: 6 x 50px + gaps + padding, about 334px, inside a 360px
-   phone with an 8px gutter each side. */
+/* Wider than a plain tooltip (16rem) so six figures fit a row: 6 x 3.125rem (50px at 100% UI scale) + gaps + padding,
+   about 334px at 100%, inside a 360px phone with an 8px gutter each side. */
 .crew-card.tooltip {
-  max-width: calc(100vw - 16px);
+  max-width: calc(100vw - 1rem);
 }
-/* Each group's members, six to a row: a standing sprite (32x48 at 1x) with the given name as a caption underneath. */
+/* Each group's members, six to a row: a standing sprite (32x48 at 1x, scaled with the UI) with the given name as a caption underneath. */
 .crew-card .crew-figures {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 50px));
-  gap: var(--space-1) 2px;
-  margin: 2px 0 0;
+  grid-template-columns: repeat(6, minmax(0, 3.125rem));
+  gap: var(--space-1) 0.125rem;
+  margin: 0.125rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -762,8 +768,10 @@
   min-width: 0;
 }
 .crew-card .crew-figure {
+  --art-1: 1; /* standingSprite uses --art-1; zoom below handles the snapped UI scale */
   display: block;
   flex: none;
+  zoom: var(--ui-art-1);
 }
 .crew-card .crew-figure-name {
   max-width: 100%;
@@ -787,6 +795,7 @@
 }
 .alert-gravity img,
 .alert-sol img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .alert-gravity p,

@@ -9,6 +9,7 @@ import { ActionQueue } from "./ActionQueue.tsx";
 import { BotsPausedTag } from "./BotsPausedTag.tsx";
 import { CycleCountdown } from "./CycleCountdown.tsx";
 import { CrewBar, crewProps } from "./CrewBar.tsx";
+import { ArrowIcon, IconButton } from "./IconButton.tsx";
 import { AlertBar, ShipResources } from "./ShipResources.tsx";
 import { ShipStatus } from "./ShipStatus.tsx";
 import { deadCharacters } from "./TitleChip.tsx";
@@ -102,8 +103,8 @@ export function TopBar({
   // Phones: the actions live in a hamburger menu, at the strip's right end, to save top bar space.
   const menu = mobile && (
     <Menu.Root>
-      <Menu.Trigger className="menu-button" aria-label={t("menu.open")}>
-        <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
+      <Menu.Trigger className="icon-regular" aria-label={t("menu.open")}>
+        <svg className="menu-trigger-icon" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
           <path d="M0 1h16M0 6h16M0 11h16" stroke="currentColor" strokeWidth="2" />
         </svg>
       </Menu.Trigger>
@@ -181,11 +182,8 @@ export function TopBar({
                   {t("gameOver.results")}
                 </button>
               )}
-              {showReady && (
-                <button type="button" disabled={!canReady} onClick={onReady}>
-                  {endCycleLabel}
-                </button>
-              )}
+              {/* A regular icon button with a thick right arrow; End cycle (or Waiting for others…) is its tooltip and accessible name. */}
+              {showReady && <IconButton className="icon-regular" icon={<ArrowIcon direction="right" />} label={you.ready ? t("topBar.waitingForOthers") : t("topBar.endCycle")} disabled={!canReady} onClick={onReady} />}
             </>
           )}
           {settingsDialog}

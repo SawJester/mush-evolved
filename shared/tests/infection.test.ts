@@ -16,11 +16,10 @@ const spike = (target: PlayerId): Action => ({ type: "spike", target });
 
 /** p0 alpha Mush with 9 spores, p1 human beside them in SICK_BAY; p2 human bystander there too; p3 human in the lab. */
 function ship(): GameState {
-  const s = createGame(seats, config, 3);
+  const s = createGame(seats, config, 3, { p0: "mush" });
   s.players.forEach((p) => {
-    p.role = p.id === "p0" ? "mush" : "human";
-    p.alpha = p.id === "p0";
     p.room = p.id === "p3" ? "LABORATORY" : "SICK_BAY";
+    delete p.convertedNotice;
   });
   player(s, "p0").spores = 9;
   return s;

@@ -20,6 +20,10 @@ import {
   takeChatOutbox,
   chatPageKey,
   chatMarkKey,
+  chatExportHeld,
+  chatExportPages,
+  chatExportView,
+  chatExportWanted,
   chatPageSource,
   chatPageView,
   chatSearchResults,
@@ -85,6 +89,7 @@ import {
   type RateLimitCount,
 } from "@mush2/shared";
 import { accountStoreFor } from "./accountStore.ts";
+import { notificationStoreFor } from "./notificationStore.ts";
 import { BotDriver } from "./botDriver.ts";
 import { isMachineLine } from "./bots/machineLines.ts";
 import { BOT_MEMORY_PREFIX } from "./bots/memoryStore.ts";
@@ -135,6 +140,8 @@ type MessageHandlers = {
 };
 /** The one refusal for a `chatPage` request (#355), whatever the reason. */
 const CHAT_PAGE_UNAVAILABLE = "chat_page_unavailable";
+/** The one refusal for a `chatExport` request (#701), whatever the reason. */
+const CHAT_EXPORT_UNAVAILABLE = "chat_export_unavailable";
 
 /** `standingCheck:<accountId>`: that account's next game socket reads its standing from D1 first (#659, `checkStanding`). */
 const STANDING_CHECK_PREFIX = "standingCheck:";
@@ -287,6 +294,14 @@ interface SeatState {
   ip?: string;
 }
 
+/** What `releaseSeat` captures synchronously in the commit block so `finishRelease` can close the right sockets and D1 row after the save (#611). */
+interface SeatRelease {
+  accountId: string | undefined;
+  tokens: ReadonlySet<string>;
+  leftAt: number;
+  storageDeletes: string[];
+}
+
 export class GameRoom extends Server<Env> {
   private game: GameState | null = null;
   /** A record with no live game (its snapshot was dropped as older than `MIN_STATE_VERSION`, or its storage was reclaimed): never launch over it. */
@@ -345,6 +360,8 @@ export class GameRoom extends Server<Env> {
   private pageLimiter = new RateLimiter(5, 10_000);
   /** Per seat, chat searches (#617): one per 10 s, since one may read every stored page of the game. */
   private searchLimiter = new RateLimiter(1, 10_000);
+  /** Per seat, chat exports (#701): one per 30 s, since one reads a whole channel's stored pages. */
+  private exportLimiter = new RateLimiter(1, 30_000);
   /** Per-seat sidecar state outside the snapshot: chat read counts (#400), room log read state (#513), and private notes (#503). */
   private readonly sidecars = new SeatSidecarStore({
     game: () => this.game,
@@ -364,7 +381,7 @@ export class GameRoom extends Server<Env> {
     listed: () => this.archiver.listed,
     bodyState: (seat) => this.bodyState(seat),
     connections: () =>
-      [...this.getConnections<SeatState>()].flatMap((conn) => (conn.state ? [{ conn, seat: conn.state.playerId }] : [])),
+      [...this.getConnections<SeatState>()].flatMap((conn) => (this.live(conn) && conn.state ? [{ conn, seat: conn.state.playerId }] : [])),
     send: (conn, msg) => this.send(conn, msg),
     recordBlocked: (seat, type, raw, reason) => this.recordBlocked(seat, type, raw, reason),
     freeSeat: (seat) => this.freeSeat(seat),
@@ -584,8 +601,50 @@ export class GameRoom extends Server<Env> {
    * join queue, so a join can't land between the read and the commit.
    */
   private clockAct(input: Input): Promise<string | null> {
-    if (input.type !== "cycle" || this.singlePlayer || !this.game || !selectsMush(this.game, "cycle")) return this.act(input);
-    return this.serialJoin(async () => this.act(await this.withDoubled(input)));
+    if (input.type !== "cycle" || this.singlePlayer || !this.game) return this.act(input);
+    if (selectsMush(this.game, "cycle")) return this.serialJoin(async () => this.act(await this.withDoubled(input)));
+    // A pre-selection cycle may kick inactive players (#714): it runs in the join queue too, so no joiner takes a kicked
+    // body over (#611) before its seat is freed.
+    if (this.game.preselection) return this.serialJoin(() => this.cycleWithKicks(input));
+    return this.act(input);
+  }
+
+  /**
+   * A pre-selection `cycle`, then every seat whose body it left unclaimed (the rules' kick for inactivity, #714,
+   * preselection.ts `kickInactive`) is freed as by Leave ship, with no join cooldown: every token, the sockets, the
+   * `account_ships` row. The account gets a site notice saying why, and the lobby hears a character is free. Inside
+   * `serialJoin`, so nothing takes the body over in between. Each kicked seat is released in the cycle's commit, so its
+   * tokens, account, `aboard` entry and per-seat keys are saved with the cycle (#611).
+   */
+  private async cycleWithKicks(input: Input): Promise<string | null> {
+    const claimed = new Set(this.game?.players.filter((p) => !p.unclaimed).map((p) => p.id) ?? []);
+    let releases: SeatRelease[] = [];
+    const error = await this.act(input, undefined, undefined, {
+      onCommit: () => {
+        const seats = Object.keys(this.aboard).filter((seat) => claimed.has(seat) && this.bodyState(seat)?.unclaimed === true);
+        releases = seats.map((seat) => {
+          // The unclaimed body has no player, and a game that ends now lists nobody for it.
+          delete this.accounts[seat];
+          return this.releaseSeat(seat);
+        });
+        return releases.flatMap((release) => release.storageDeletes);
+      },
+    });
+    if (error || releases.length === 0) return error;
+    const now = Date.now();
+    for (const release of releases) {
+      // `finishRelease` logs a failed D1 call and carries on, so one seat's failure keeps no other aboard.
+      await this.finishRelease(release);
+      const { accountId } = release;
+      if (!accountId) continue;
+      try {
+        await notificationStoreFor(this.env).notify(accountId, { kind: "inactive_kick", params: {} }, now);
+      } catch (e) {
+        logWarn("inactive_kick_failed", { roomId: this.name, ...failure(e) });
+      }
+    }
+    await this.tellMatchmaker();
+    return null;
   }
 
   /** Runs `task` after every seat pick and join queued before it (`joining`). */
@@ -743,8 +802,18 @@ export class GameRoom extends Server<Env> {
    * operator's `retire()` (which drops the snapshot with no replay), this applies the `retire` input through `act()`:
    * no winner, no glory, no role reveal (`viewFor` sends `crew: null`), accounts freed immediately, recorded in `games`
    * with `ending: "retired"` (hidden from the public list, visible to moderators), and copied to R2 as a replay.
+   *
+   * A room this build can't load (`unavailable`, #384: usually saved by a newer build) has no game to end, so it answers
+   * `unreadable` until the admin confirms (`unreadable`), then falls back to the operator's `retire()`: accounts freed,
+   * snapshot deleted, no record and no replay (`retired_unread`).
    */
-  async staffRetire(): Promise<"retired" | "not_found"> {
+  async staffRetire(unreadable = false): Promise<"retired" | "retired_unread" | "unreadable" | "not_found"> {
+    if (this.unavailable && !this.retired) {
+      // `singlePlayer` is only set by a load that succeeded, so it is read from the stored room.
+      if ((await this.ctx.storage.get<StoredRoom>("game"))?.singlePlayer) return "not_found";
+      if (!unreadable) return "unreadable";
+      return (await this.retire()) ? "retired_unread" : "not_found";
+    }
     if (this.retired || this.unavailable || !this.game || this.game.phase !== "playing" || this.singlePlayer) return "not_found";
     const error = await this.act({ type: "retire" });
     if (error) return "not_found";
@@ -760,8 +829,8 @@ export class GameRoom extends Server<Env> {
    * the client to the lobby).
    */
   private async leaveShip(seat: PlayerId, by: PlayerId, hooks: ActHooks): Promise<string | null> {
-    // Leaving the queue starts a cooldown on boarding another multiplayer ship (#627).
-    if (this.game?.preselection) return this.leavePreselection(seat, by, hooks, this.singlePlayer ? undefined : Date.now() + JOIN_COOLDOWN_MS);
+    // Leaving the queue starts a cooldown on boarding another multiplayer ship (#627); `npm run dev` skips it.
+    if (this.game?.preselection) return this.leavePreselection(seat, by, hooks, this.singlePlayer || this.devServer ? undefined : Date.now() + JOIN_COOLDOWN_MS);
     const deadInSinglePlayer = this.singlePlayer && this.bodyState(seat)?.alive === false;
     const retiredByStaff = this.game?.ending === "retired";
     if (!this.cheatsAllowed && !deadInSinglePlayer && !retiredByStaff) return "cant_leave_ship";
@@ -771,11 +840,19 @@ export class GameRoom extends Server<Env> {
 
   /** Leaves the seat during pre-selection: the body stays unclaimed for the next joiner, and the lobby hears of it. */
   private async leavePreselection(seat: PlayerId, by: PlayerId, hooks: ActHooks, cooldownUntil?: number): Promise<string | null> {
-    const error = await this.act({ type: "leave", player: by }, undefined, undefined, hooks);
+    let release: SeatRelease | null = null;
+    const error = await this.act({ type: "leave", player: by }, undefined, undefined, {
+      onCommit: () => {
+        // The account goes too: the unclaimed body has no player, and a game that ends now lists nobody for it.
+        delete this.accounts[seat];
+        release = this.releaseSeat(seat);
+        return release.storageDeletes;
+      },
+      // No `hooks.onCommit` (`remember`): the seat's acked ids go with it in `releaseSeat`.
+      onSaved: hooks.onSaved,
+    });
     if (error) return error;
-    // The account goes too: the unclaimed body has no player, and a game that ends now lists nobody for it.
-    delete this.accounts[seat];
-    await this.freeSeat(seat, cooldownUntil);
+    if (release) await this.finishRelease(release, cooldownUntil);
     // The open ship has a character free again.
     await this.tellMatchmaker();
     return null;
@@ -833,35 +910,53 @@ export class GameRoom extends Server<Env> {
   }
 
   /**
-   * Lets the seat's account off this ship: its tokens and sockets, its per-seat reading state, and its
-   * `account_ships` row. Everything in memory goes before the first await: a D1 call lets other requests in, and an
-   * unclaimed body can be taken over meanwhile (#529), so the leaver's socket must already be closed by then, and
-   * nothing after it may touch the seat's new holder. `cooldownUntil`: the account can't board a multiplayer ship
-   * until then (#627).
+   * Synchronous half of freeing a seat (#611): touches memory only, so it can run inside `act()`'s commit block and
+   * its deletes go in the same `persist()` as the `leave` input. Captures the account, tokens and commit time so
+   * `finishRelease` can't touch a later holder or a same-account rejoin.
    */
-  private async freeSeat(seat: PlayerId, cooldownUntil?: number): Promise<void> {
+  private releaseSeat(seat: PlayerId): SeatRelease {
     const accountId = this.aboard[seat];
     delete this.aboard[seat];
-    const dropped = new Set(Object.keys(this.tokens).filter((t) => this.tokens[t] === seat));
-    for (const token of dropped) {
+    const tokens = new Set(Object.keys(this.tokens).filter((t) => this.tokens[t] === seat));
+    for (const token of tokens) {
       delete this.tokens[token];
       delete this.tokenSessions[token];
     }
-    const keys = this.sidecars.freeSeat(seat);
+    const storageDeletes = this.sidecars.freeSeat(seat);
     // Whoever takes the body over next (#529) starts with none.
     this.dedup.clearSeat(seat);
-    for (const conn of this.seatConnections(seat)) conn.close(4001, "Left the ship");
-    if (accountId && this.standingChecks.delete(accountId)) keys.push(STANDING_CHECK_PREFIX + accountId);
-    await this.ctx.storage.delete(keys);
-    await this.persist();
-    if (accountId) {
+    if (accountId && this.standingChecks.delete(accountId)) storageDeletes.push(STANDING_CHECK_PREFIX + accountId);
+    return { accountId, tokens, leftAt: Date.now(), storageDeletes };
+  }
+
+  /**
+   * Async half of freeing a seat (#611), run after the save: closes the leaver's captured sockets by token (never by
+   * seat id, so a new holder's sockets stay open) and closes only `account_ships` rows with `joined_at < leftAt`
+   * (so a same-account rejoin isn't closed), setting `cooldownUntil` in the same batch (#627).
+   */
+  private async finishRelease(release: SeatRelease, cooldownUntil?: number): Promise<void> {
+    for (const conn of this.getConnections<SeatState>()) {
+      if (conn.state && release.tokens.has(conn.state.token)) conn.close(4001, "Left the ship");
+    }
+    if (release.accountId) {
       try {
-        await accountStoreFor(this.env).leaveShip(accountId, this.name, Date.now(), cooldownUntil);
+        await accountStoreFor(this.env).leaveShip(release.accountId, this.name, release.leftAt, cooldownUntil, release.leftAt);
       } catch (e) {
         // Carry on: `resume` finds the account no longer aboard, and the matchmaker then closes its row.
         logWarn("leave_ship_failed", { roomId: this.name, ...failure(e) });
       }
     }
+  }
+
+  /**
+   * Lets the seat's account off this ship for callers that can't race a takeover (cheat leave, dead in single player,
+   * kick after quarantine, post-game submit): releases in memory synchronously, saves the snapshot with the per-seat
+   * deletes, then closes the captured sockets and updates D1.
+   */
+  private async freeSeat(seat: PlayerId, cooldownUntil?: number): Promise<void> {
+    const release = this.releaseSeat(seat);
+    await this.persist({}, release.storageDeletes);
+    await this.finishRelease(release, cooldownUntil);
   }
 
   /** Asks this ship's lobby to read its status again (a body left unclaimed, #529). Best effort: the next join refreshes it anyway. */
@@ -1049,6 +1144,7 @@ export class GameRoom extends Server<Env> {
     // Only a flagged account waits on D1 (`checkStanding`); every other connect makes no D1 read.
     const accountId = this.singlePlayer ? undefined : this.aboard[playerId];
     if (accountId !== undefined && this.standingChecks.has(accountId) && !(await this.standingAllows(connection, accountId))) return;
+    if (!this.live(connection)) return;
     // Connecting is what counts as activity (inactivity.ts, #145).
     await this.markSeen([playerId], true);
   }
@@ -1120,13 +1216,17 @@ export class GameRoom extends Server<Env> {
   }
 
   override async onMessage(connection: Connection<SeatState>, raw: WSMessage): Promise<void> {
-    const playerId = connection.state?.playerId;
     // A ping (#587) is one fixed frame, answered before the rate limit, as the runtime will answer it once it moves to
     // `setWebSocketAutoResponse` (#476). The gate below is temporary: clients mustn't rely on it.
     if (raw === PING_FRAME) {
-      if (playerId) this.dedup.pong(connection);
+      if (this.live(connection)) this.dedup.pong(connection);
       return;
     }
+    // Drop messages from a socket whose token was released or revoked (#611), even before close finishes.
+    // Handlers reach `act()` with no await after this check (except RPC joins' `account:` read), so checking at
+    // dispatch is enough; do not add an await between here and `act()`.
+    if (!this.live(connection)) return;
+    const playerId = connection.state?.playerId;
     const by = playerId && this.body(playerId);
     if (!playerId || !by || !this.game) return;
     const { msg, reqId } = typeof raw === "string" ? parseGameEnvelope(raw) : { msg: null };
@@ -1175,12 +1275,13 @@ export class GameRoom extends Server<Env> {
     spawnBot: (msg, { playerId }) => this.spawnBots(playerId, msg.character),
     chatPage: (msg, { connection, playerId, by }) => this.sendChatPage(connection, playerId, by, msg.channel, msg.page),
     chatSearch: ({ type: _, ...filter }, { connection, playerId, by }) => this.sendChatSearch(connection, playerId, by, filter),
+    chatExport: (msg, { connection, playerId, by }) => this.sendChatExport(connection, playerId, by, msg.channel),
     // Read state (#400): stored per seat, never an input, and never answered, so a refusal, a rate limit and a count
     // that is no news look the same. Bot seats keep none.
     chatRead: (msg, { connection, playerId }) => this.sidecars.handleChatRead(playerId, msg.read, connection),
     // The room log's read point (#513): the same, under the same limit.
     logRead: (msg, { connection, playerId }) => this.sidecars.handleLogRead(playerId, msg.read, connection),
-    note: (msg, { connection, playerId }) => this.sidecars.writeNote(playerId, (notes) => applyNoteEdit(notes, msg.tab, msg.text, msg.icon), connection),
+    note: (msg, { connection, playerId }) => this.sidecars.writeNote(playerId, (notes) => applyNoteEdit(notes, msg.tab, msg.text, msg.icon, msg.title), connection),
     noteDelete: (msg, { connection, playerId }) => this.sidecars.writeNote(playerId, (notes) => applyNoteDelete(notes, msg.tab), connection),
     setModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     clearModel: async (msg, { playerId }) => this.setModel(playerId, msg),
@@ -1248,7 +1349,7 @@ export class GameRoom extends Server<Env> {
   /** The bodies of everyone connected (a Transfer moves a seat's player into another body). */
   private connectedBodies(): PlayerId[] {
     const bodies = [...this.getConnections<SeatState>()].flatMap((c) => {
-      const body = c.state ? this.body(c.state.playerId) : undefined;
+      const body = this.live(c) && c.state ? this.body(c.state.playerId) : undefined;
       return body ? [body] : [];
     });
     return [...new Set(bodies)];
@@ -1377,7 +1478,7 @@ export class GameRoom extends Server<Env> {
       onPosted,
     }: {
       joinAccount?: string;
-      onCommit?: () => void;
+      onCommit?: () => readonly string[] | void;
       onSaved?: () => void;
       /** In the commit block: the player messages the input appended, in order (none for most inputs). */
       onPosted?: (posted: readonly ChatMessage[]) => void;
@@ -1405,10 +1506,11 @@ export class GameRoom extends Server<Env> {
     this.endedAt = next.endedAt;
     this.lastFull = next.full;
     this.inputs = next.seq + 1;
-    onCommit?.();
+    const commitDeletes = onCommit?.() ?? [];
     onPosted?.(next.posted);
+    const deletes = commitDeletes.length > 0 ? [...next.deletes, ...commitDeletes] : next.deletes;
     try {
-      await this.persist(next.entries, next.deletes, next.memories);
+      await this.persist(next.entries, deletes, next.memories);
     } catch (e) {
       // Memory is ahead of storage: reset the room, so it reloads what was saved. Nothing after this runs.
       logError("persist_failed", { roomId: this.name, kind: input.type, ...snapshotFailure(e) });
@@ -1532,6 +1634,7 @@ export class GameRoom extends Server<Env> {
   /** Sends every connection its view, or with `room`, only those of people in that room. */
   private broadcastViews(room?: string): void {
     for (const conn of this.getConnections<SeatState>()) {
+      if (!this.live(conn)) continue;
       const playerId = conn.state?.playerId;
       if (!playerId) continue;
       if (room !== undefined && this.bodyState(playerId)?.room !== room) continue;
@@ -1614,9 +1717,48 @@ export class GameRoom extends Server<Env> {
     this.send(conn, { type: "chatSearch", ...filter, hits, more });
   }
 
-  /** A seat's open connections, except `except`. */
+  /**
+   * Answers a `chatExport` (#701, chatExport.ts): whether the body the seat plays now may read the channel is checked
+   * before any storage read. Full pages held in the state are copied first; then the stored pages still wanted are read
+   * in rounds, 128 keys a call, asking again after each round since pages may seal meanwhile. The answer is built for
+   * the body the seat plays at the end (`chatExportView`). Every refusal is the same error; the rate limit has its own.
+   * Not an input: nothing is recorded and no view changes.
+   */
+  private async sendChatExport(conn: Connection, seat: PlayerId, by: PlayerId, channel: ChannelId): Promise<void> {
+    if (!this.allow(this.exportLimiter, seat)) {
+      this.send(conn, { type: "error", message: "too_many_exports" });
+      return;
+    }
+    if (!this.game || !chatExportPages(this.game, by, channel)) {
+      this.send(conn, { type: "error", message: CHAT_EXPORT_UNAVAILABLE });
+      return;
+    }
+    const have: Map<number, readonly ChatMessage[]> = chatExportHeld(this.game, channel);
+    // Each round reads every page wanted then; a later round only meets pages sealed during the reads.
+    for (let round = 0; round < 4; round++) {
+      const body = this.body(seat);
+      const wanted = this.game && body ? chatExportWanted(this.game, body, channel, have) : [];
+      if (wanted.length === 0) break;
+      for (let i = 0; i < wanted.length; i += 128) {
+        const pages = wanted.slice(i, i + 128);
+        const got = await this.ctx.storage.get<ChatMessage[]>(pages.map((page) => chatPageKey(channel, page)));
+        for (const page of pages) {
+          const messages = got.get(chatPageKey(channel, page));
+          // Not the channel: a private channel's existence is hidden.
+          if (!messages) logWarn("chat_export_missing", { roomId: this.name, page });
+          have.set(page, messages ?? []);
+        }
+      }
+    }
+    // The body again: a Transfer may have moved the seat while storage was read.
+    const body = this.body(seat);
+    const messages = this.game && body ? chatExportView(this.game, body, channel, have) : null;
+    this.send(conn, messages ? { type: "chatExport", channel, messages } : { type: "error", message: CHAT_EXPORT_UNAVAILABLE });
+  }
+
+  /** A seat's live open connections, except `except`. */
   private seatConnections(seat: PlayerId, except?: Connection): Connection<SeatState>[] {
-    return [...this.getConnections<SeatState>()].filter((c) => c.state?.playerId === seat && c.id !== except?.id);
+    return [...this.getConnections<SeatState>()].filter((c) => this.live(c) && c.state?.playerId === seat && c.id !== except?.id);
   }
 
   /** Sends `msg` to every connection of `seat` except `except` (the sender), never to another seat. */
@@ -1688,11 +1830,20 @@ export class GameRoom extends Server<Env> {
     await Promise.all(writes);
   }
 
+  /** Whether a socket's token still holds its seat (#611): false from the moment a leave commits or a session is revoked. */
+  private live(connection: Connection<SeatState>): boolean {
+    return connection.state !== null && this.tokens[connection.state.token] === connection.state.playerId;
+  }
+
   /**
-   * The one place a message goes out. A socket that closed or errored (say mid-await, after the input was saved) throws
-   * on send; that is ignored here, as partyserver does, so the steps after a save always run.
+   * The one place a message goes out. Drops anything addressed to a socket whose token is no longer live (#611),
+   * covering every broadcast loop and async reply (`sendChatPage`, `sendChatSearch`, `sendChatExport`). A socket that
+   * closed or errored throws on send; that is ignored here, as partyserver does, so the steps after a save always run.
    */
   private send(connection: Connection, msg: GameServerMessage): void {
+    // Only sockets with seat state are checked: one without has no seat to leak.
+    const conn = connection as Connection<SeatState>;
+    if (conn.state && !this.live(conn)) return;
     try {
       connection.send(JSON.stringify(msg));
     } catch {

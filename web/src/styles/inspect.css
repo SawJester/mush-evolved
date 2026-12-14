@@ -20,10 +20,10 @@
   flex: none;
   margin: 0 auto;
 }
-/* The item face (see .item-face) at inspect size. */
+/* The item face (see .item-face) at inspect size: 4x the 50px item art, snapped to whole device pixels. */
 .inspect-item {
   position: relative;
-  --tile: 200px;
+  --tile: calc(50px * var(--art-4));
   width: var(--tile);
   max-width: 100%;
   margin: 0 auto;
@@ -116,8 +116,8 @@
 }
 .status-icons img {
   display: block;
-  width: 2rem;
-  height: 2rem;
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
   image-rendering: pixelated;
 }
 /* A disorder a Shrink's Comfort has calmed for now: it does nothing, so it is grayed out. */
@@ -214,9 +214,10 @@
    the max too, so it is divided back out. */
 .skill-slot img {
   display: block;
-  zoom: var(--ui-zoom);
-  max-width: calc(1.75rem / var(--ui-zoom));
-  max-height: calc(1.75rem / var(--ui-zoom));
+  zoom: var(--ui-art-1);
+  max-width: calc(1.75rem / var(--ui-art-1));
+  max-height: calc(1.75rem / var(--ui-art-1));
+  image-rendering: pixelated;
 }
 /* Your own empty slot: an amber socket (the gold outline, inset) around the plus that opens the picker. On the Mush
    stack the red edge stays outside it. Disabled (nothing to pick) it fades like any disabled button. */
@@ -320,8 +321,20 @@
 .skill-status-none {
   color: var(--danger);
 }
-.skill-pick-card img {
+/* The skill icon (25x25) follows the UI scale, snapped to whole device pixels like .skill-slot img. */
+.skill-pick-card header img {
+  display: block;
+  flex: none;
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
+}
+/* Inline stat/resource icons in skill descriptions (SkillCard and SkillPopover): natural pixel size at --ui-art-1
+   rather than .emote's 1.25em height, so pixel art scales with the UI without aliasing. */
+.skill-pick-card .emote,
+.skill-card .emote {
+  height: auto;
+  vertical-align: -2px;
+  zoom: var(--ui-art-1);
 }
 .skill-pick-card ul {
   margin: 0;
@@ -500,6 +513,7 @@
 }
 .action-risks img {
   justify-self: center;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 .action-risks span {
@@ -579,6 +593,40 @@
   flex: none;
   max-width: 100%;
 }
+/* A player's Report: the bare att.png icon right after the name, no button sprite (like the close ×), with an invisible
+   hit-area expansion for touch. The auto margin keeps the close at the far right. */
+button.inspect-head-report {
+  position: relative;
+  flex: none;
+  display: flex;
+  height: auto;
+  margin: 0 auto 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+button.inspect-head-report::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+button.inspect-head-report > img {
+  display: block;
+  zoom: var(--art-1);
+  image-rendering: pixelated;
+}
+button.inspect-head-report:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  button.inspect-head-report:hover > img {
+    filter: brightness(1.25);
+  }
+}
+button.inspect-head-report:active > img {
+  filter: brightness(1.25);
+}
 
 /* "Broken" under a piece of equipment's name (breakage.ts). */
 .inspect-broken {
@@ -587,6 +635,7 @@
   gap: var(--space-1);
 }
 .inspect-broken img {
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 
@@ -624,6 +673,7 @@
 }
 .stat-amounts .stat-amount-icon {
   justify-self: start;
+  zoom: var(--art-1);
   image-rendering: pixelated;
 }
 
@@ -644,7 +694,7 @@
   padding: var(--space-2) 2px 2px;
   border-top: 1px solid var(--panel-rim);
   display: grid;
-  grid-template-columns: repeat(var(--slots), minmax(0, 4.75rem));
+  grid-template-columns: repeat(var(--slots), minmax(0, var(--item-tile)));
   justify-content: center;
   gap: 6px;
 }

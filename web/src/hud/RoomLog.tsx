@@ -20,11 +20,12 @@ import { dividerRow, windowDividers, type WindowDivider } from "./logWindowDivid
 import { FeedEntry, InfoMarker, NeronAvatar, NeronName, WarningMarker, isNeronMessage } from "./FeedEntry.tsx";
 import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
 import { Scroller } from "./Scroller.tsx";
-import { MessageEntry, senderOf } from "./Thread.tsx";
+import { MessageEntry, PagesError, senderOf } from "./Thread.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { revealJumped, useJumpTarget, type JumpTarget } from "./chatJump.ts";
 import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
 import { MessageMenu } from "./MessageMenu.tsx";
+import { HeadTools } from "./itrackieHead.tsx";
 import { entryId, useLogSeenBy, useReplayHud } from "./replayHud.tsx";
 
 const CHAT_POS_PREFIX = "chat:";
@@ -131,7 +132,7 @@ const LogRow = memo(
     );
     const rowClass = [logRowClass(e), neron && "entry-neron-announcement"].filter(Boolean).join(" ") || undefined;
     return (
-      <FeedEntry marker={marker} name={neron ? <NeronName /> : undefined} at={e.at} className={rowClass} pos={pos} unread={unread}>
+      <FeedEntry layout={neron ? "speech" : undefined} marker={marker} name={neron ? <NeronName /> : undefined} at={e.at} className={rowClass} pos={pos} unread={unread}>
         {roomName !== undefined && <span className="log-room">{roomName}</span>}
         {e.defaced && <DefacedBadge />}
         <LogText entry={e} />
@@ -245,7 +246,10 @@ export function RoomLog({
   onSend,
   onToggle,
   roomChatUnread = 0,
+  active = true,
 }: {
+  /** The Room tab is on screen: its chips show in the iTrackie's header. */
+  active?: boolean;
   view: Pick<
     PlayerView,
     "log" | "logWindows" | "cycle" | "chat" | "chatCounts" | "chatUnheard" | "chatChannels" | "readChannels" | "players" | "you" | "expeditions" | "config"
@@ -317,6 +321,8 @@ export function RoomLog({
     }
   }
   const roomChat = mode !== "mine" && olderChat.length > 0 ? [...olderChat, ...liveChat] : liveChat;
+  // A replay whose chat file is missing or didn't load (#606): said once older pages are wanted, in place of the button.
+  const pagesError = readable && mode !== "mine" && (oldestShown < liveStartPage || missingLivePages.length > 0) ? pages?.error : undefined;
 
   const logState = useLogRead();
   const chatStore = useChatReadStore();
@@ -355,11 +361,15 @@ export function RoomLog({
 
   return (
     <div className="thread">
-      <ModeChips counts={{ room: chipCounts.room + roomChatUnread, mine: chipCounts.mine }} />
+      {/* In the iTrackie's header while the Room tab is on screen (itrackieHead.tsx). */}
+      <HeadTools active={active}>
+        <ModeChips counts={{ room: chipCounts.room + roomChatUnread, mine: chipCounts.mine }} />
+      </HeadTools>
       <Scroller items={rows.length + unsent} scrollKey={`${here}:${mode}`}>
         {/* aria-live is off here: new entries are spoken by the announcer (announce.ts), so a hidden tab still announces and bursts are batched. */}
         <div role="log" aria-live="off" aria-label={t("itrackie.tabs.room")}>
-          {readable && mode !== "mine" && pages && oldestShown > 0 && (
+          {pagesError && <p className="sub chat-pages-error"><PagesError error={pagesError} /></p>}
+          {readable && mode !== "mine" && pages && oldestShown > 0 && !pagesError && (
             <button
               type="button"
               className="room-load-older"

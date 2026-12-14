@@ -13,7 +13,7 @@ import { makeSeats, must, nextCycle, noHunters, noIncidents, offered, player, no
 
 /** Most tests use a small ship so it fills after a few joins. */
 const SMALL: PreselectionRules = { ...PRESELECTION, seats: 4 };
-const config: GameConfig = noHunters(noIncidents({ ...DEFAULT_CONFIG, preselection: SMALL, ship: { ...DEFAULT_CONFIG.ship, oxygen: { ...DEFAULT_CONFIG.ship.oxygen, perCycle: 0 } } }));
+const config: GameConfig = noHunters(noIncidents({ ...DEFAULT_CONFIG, preselection: SMALL, bios: { ...DEFAULT_CONFIG.bios, crazyChance: 0 }, ship: { ...DEFAULT_CONFIG.ship, oxygen: { ...DEFAULT_CONFIG.ship.oxygen, perCycle: 0 } } }));
 
 /** A ship launched empty in pre-selection (on day 1 cycle `startCycle`), then joined by the first `n` seats of makeSeats. */
 function ship(n: number, rules: PreselectionRules = SMALL, seed = 7, startCycle = 1): GameState {

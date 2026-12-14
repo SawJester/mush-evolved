@@ -19,7 +19,7 @@
    width. */
 .room-view:has(> .space-cockpit) .ship-controls {
   right: 0.5rem;
-  bottom: calc(0.5rem + 36px + 0.5rem + var(--peek-clear, 0px));
+  bottom: calc(0.5rem + var(--corner-button) + 0.5rem + var(--peek-clear, 0px));
 }
 .fx-sprite {
   display: block;
@@ -329,7 +329,7 @@ button.space-hunter:focus-visible {
 }
 
 /* Phones (useMobile.ts's MOBILE_QUERY): no AP bars in the corner, so the bar takes the width, less the corner column:
-   the sack and the ship button on it (each 36px tall, 0.5rem apart). The aimed hunter shifts by the same half-column
+   the sack and the ship button on it (each var(--corner-button), 0.5rem apart). The aimed hunter shifts by the same half-column
    so its centre stays over Shoot's. */
 @media (max-width: 1023px) {
   .space-aim {

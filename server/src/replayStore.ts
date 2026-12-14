@@ -12,6 +12,7 @@ import {
   replayIndex,
   replayKeys,
   type BlockedText,
+  type ChatMessage,
   type ReplayChunk,
   type ReplayIndex,
   type RecordedInput,
@@ -38,6 +39,8 @@ const PAGE = 100;
 /** Zero-padded record keys (GameRoom's `inputKey`): the sequence number after the prefix. */
 const INPUT_PREFIX = "input:";
 const BLOCKED_PREFIX = "blocked:";
+/** Sealed chat pages (`chatPageKey`: `chat:<channel>:<page>`). */
+const CHAT_PREFIX = "chat:";
 /** GameRoom's `accountKey` (a seat's first account) and `holderKey` (a takeover, #531, zero-padded like `input:`). */
 const ACCOUNT_PREFIX = "account:";
 const HOLDER_PREFIX = "holder:";
@@ -67,13 +70,15 @@ async function putChunk(bucket: ReplayBucket, roomId: string, n: number, chunk: 
 }
 
 /**
- * Writes every chunk, then `moderation.json` (#339, #157), then the index, and returns the index. A resolved `put`
- * counts as confirmed; any failure throws, and the caller tries the whole copy again.
+ * Writes every chunk, `chat.json.gz` (#606: every moderated chat message from stored pages and `tailChat`),
+ * `moderation.json` (#339, #157), then the index, and returns the index. A resolved `put` counts as confirmed; any
+ * failure throws, and the caller tries the whole copy again.
  */
 export async function copyReplay(
   storage: RecordSource,
   bucket: ReplayBucket,
   meta: ReplayMeta,
+  tailChat: readonly ChatMessage[] = [],
 ): Promise<ReplayIndex> {
   const builder = new ChunkBuilder();
   const infos: ReplayChunk["info"][] = [];
@@ -131,14 +136,33 @@ export async function copyReplay(
     httpMetadata: { contentType: "application/json" },
   });
 
+  await copyReplayChat(storage, bucket, meta.roomId, tailChat);
+
   const index = replayIndex(meta, infos);
   await bucket.put(replayKeys.index(meta.roomId), JSON.stringify(index), { httpMetadata: { contentType: "application/json" } });
   return index;
 }
 
 /**
- * Verifies R2 holds the full replay (`index.json`, every chunk it lists summing to `inputs`, and `moderation.json`)
- * before room storage is deleted (#339). Throws if anything is missing or mismatched.
+ * Writes `chat.json.gz` (#606): every moderated message of the game, from the stored sealed pages and the state's
+ * `tailChat`, deduplicated by id, in `id` order. Raw text stays in `moderation.json`; nothing here goes beyond what the
+ * replay chunks already hold. Also run alone before reclaiming a room copied before the chat file existed.
+ */
+export async function copyReplayChat(storage: RecordSource, bucket: ReplayBucket, roomId: string, tailChat: readonly ChatMessage[]): Promise<void> {
+  const chatById = new Map<number, ChatMessage>();
+  await listAll(storage, CHAT_PREFIX, (_, value) => {
+    for (const m of value as ChatMessage[]) chatById.set(m.id, m);
+  });
+  for (const m of tailChat) chatById.set(m.id, m);
+  const chat = [...chatById.values()].sort((a, b) => a.id - b.id);
+  await bucket.put(replayKeys.chat(roomId), await gzip(JSON.stringify(chat)), {
+    httpMetadata: { contentType: "application/json", contentEncoding: "gzip" },
+  });
+}
+
+/**
+ * Verifies R2 holds the full replay (`index.json`, every chunk it lists summing to `inputs`, `chat.json.gz`, and
+ * `moderation.json`) before room storage is deleted (#339, #606). Throws if anything is missing or mismatched.
  */
 export async function verifyReplay(bucket: ReplayVerifyBucket, roomId: string, inputs: number): Promise<void> {
   const indexObj = await bucket.get(replayKeys.index(roomId));
@@ -150,6 +174,7 @@ export async function verifyReplay(bucket: ReplayVerifyBucket, roomId: string, i
   for (let n = 0; n < index.chunks.length; n++) {
     if (!(await bucket.head(replayKeys.chunk(roomId, n)))) throw new Error(`Missing ${replayKeys.chunk(roomId, n)}`);
   }
+  if (!(await bucket.head(replayKeys.chat(roomId)))) throw new Error(`Missing ${replayKeys.chat(roomId)}`);
   const modObj = await bucket.get(replayKeys.moderation(roomId));
   if (!modObj) throw new Error(`Missing ${replayKeys.moderation(roomId)}`);
   const mod = await modObj.json<ReplayModeration>();

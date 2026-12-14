@@ -12,6 +12,7 @@ import { EndingsSection, ExpeditionSection, ITrackieSection, PatrolSection, Sign
 import { GameScreenSection } from "./GameScreenSection.tsx";
 import { InspectSection, InventorySection, ItemAttrIconsSection, PeekBarSection, RoomCornerSection, ShipOverlaySection, StatusIconsSection, TopBarSection } from "./HudSections.tsx";
 import { AccountSection, CharacterPickerSection } from "./LobbySections.tsx";
+import { IconButtonsSection } from "./IconButtonsSection.tsx";
 import { PrimitivesSection } from "./PrimitivesSection.tsx";
 import "./mush2Kit.css";
 
@@ -30,6 +31,7 @@ const GROUPS: [heading: string, pages: Page[]][] = [
     [
       { id: "game-screen", label: "Game screen", Section: GameScreenSection, game: true },
       { id: "primitives", label: "Primitives", Section: PrimitivesSection },
+      { id: "icon-buttons", label: "Icon buttons", Section: IconButtonsSection },
     ],
   ],
   [

@@ -44,6 +44,22 @@ describe("NotificationStore", () => {
     expect(await store.markRead(a, listed!.id, 4000)).toBe(1);
   });
 
+  it("finds the newest unread notice of a kind, and marks only that kind read when asked (#714)", async () => {
+    const a = await makeAccount("Chun");
+    const KICK = { kind: "inactive_kick", params: {} } as const;
+    expect(await store.newestUnread(a, "inactive_kick")).toBeNull();
+    await store.notify(a, TEST, 1000);
+    await store.notify(a, KICK, 1001);
+    const kick = await store.newestUnread(a, "inactive_kick");
+    expect(kick).not.toBeNull();
+    expect(await store.markRead(a, kick!, 2000, "inactive_kick")).toBe(1);
+    expect(await store.newestUnread(a, "inactive_kick")).toBeNull();
+    expect((await store.list(a)).map((n) => [n.kind, n.read])).toEqual([
+      ["inactive_kick", true],
+      ["test", false],
+    ]);
+  });
+
   it("keeps accounts apart", async () => {
     const a = await makeAccount("Chun");
     const b = await makeAccount("Roland");

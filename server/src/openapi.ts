@@ -42,6 +42,7 @@ import {
   RenameResponseSchema,
   DoubleMushOddsRequestSchema,
   DoubleMushOddsResponseSchema,
+  ReplayChatSchema,
   ReplayChunkSchema,
   ReplayIndexSchema,
   ReportSeatsResponseSchema,
@@ -296,7 +297,7 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
         post: {
           summary: "Retire a running ship",
           description:
-            "Force-ends a running multiplayer ship (#353) with no winner and no role reveal to players, frees accounts aboard, records it for moderator replay access only, and audits the action. Admin only (retire_ship).",
+            "Force-ends a running multiplayer ship (#353) with no winner and no role reveal to players, frees accounts aboard, records it for moderator replay access only, and audits the action. The body repeats the deployment's name (`deployment`, from the running-ships list). A ship this build can't load answers `unreadable`; resent with `unreadable: true`, it is retired with its snapshot deleted and no record or replay. Admin only (retire_ship).",
           requestBody: requestBody(StaffRetireShipRequestSchema, maxBodies.staff),
           responses: {
             "200": jsonResponse("Retired.", StaffRetireShipResponseSchema),
@@ -476,6 +477,20 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
           responses: {
             "200": jsonResponse("The index.", ReplayIndexSchema),
             "404": jsonResponse("No such finished game, or not yours.", NotFoundSchema),
+            "409": jsonResponse("Finished, but the replay isn't ready yet.", NotReadySchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/games/{id}/replay/chat": {
+        get: {
+          summary: "Every moderated chat message of a replay",
+          description:
+            "All moderated chat messages of the finished game, in `id` order (#606). Sent gzipped (`Content-Encoding: gzip`) when the request accepts it. A public copy never changes and is cached as immutable; older replays without one answer 404.",
+          parameters: [param("path", "id")],
+          responses: {
+            "200": jsonResponse("The chat messages.", ReplayChatSchema),
+            "404": jsonResponse("No such finished game or chat file, or not yours.", NotFoundSchema),
             "409": jsonResponse("Finished, but the replay isn't ready yet.", NotReadySchema),
             ...rateLimited,
           },

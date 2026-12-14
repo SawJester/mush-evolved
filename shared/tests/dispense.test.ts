@@ -12,7 +12,7 @@ const pull: Action = { type: "dispense", equipment: MACHINE };
 
 /** Everyone in the refectory with an empty inventory. */
 function refectory(): GameState {
-  const state = withoutDrugs(createGame(seats, testConfig(), 7));
+  const state = withoutDrugs(createGame(seats, testConfig(), 7, { p0: "human", p1: "human", p2: "mush" }));
   for (const p of state.players) p.room = "REFECTORY";
   return state;
 }

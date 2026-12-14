@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_CHAT_LENGTH, MAX_THREAD_NAME_LENGTH, chatPageOf, dayOf, clipName, nameRawCap, type ChannelId, type ChatLine, type FeatureChannel, type PlayerView, type SharedPlanetId, type ThreadId, planetPicture } from "@mush2/shared";
 import { IconButton } from "./IconButton.tsx";
-import { MessageEntry, Thread, messageCounts, senderOf } from "./Thread.tsx";
+import { MessageEntry, Thread, messageCounts, PagesError, senderOf } from "./Thread.tsx";
 import { Scroller } from "./Scroller.tsx";
 import { PLANET_IMAGES, TAB_ICONS, bustIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
@@ -11,10 +11,10 @@ import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
 import { featureActivity, lastActivity, threadsTabRows, type Activity } from "./chatTabs.ts";
 import { FeatureRow } from "./FeatureRow.tsx";
-import { CHAT_MIN_HEIGHT, ComposerGrip, insertEmote } from "./ChatInput.tsx";
+import { ComposerGrip, insertEmote } from "./ChatInput.tsx";
 import { MentionPopup, useMentionAutocomplete } from "./MentionAutocomplete.tsx";
 import { EmotePicker } from "../emotes/EmotePicker.tsx";
-import { RichText } from "../emotes/Emote.tsx";
+import { InlineMarkdown } from "./Markdown.tsx";
 import { useSubmitState, type SubmitFailure, type Submitted } from "../reliableSubmit.ts";
 import { SubmitError } from "./SubmitError.tsx";
 
@@ -165,6 +165,7 @@ export function Threads({
                   <ThreadRow
                     key={p.id}
                     icon={PLANET_IMAGES[planetPicture(p)]!}
+                    smooth
                     stacked
                     when={when(last.get(p.id))}
                     name={p.name}
@@ -184,7 +185,7 @@ export function Threads({
                   bust={!!author}
                   stacked
                   when={when(last.get(th.id))}
-                  name={<RichText text={th.name} />}
+                  name={<InlineMarkdown text={th.name} />}
                   detail={t("itrackie.threads.messages", { count: counts.get(th.id) ?? 0 })}
                   unread={<UnreadChip channel={th.id} total={view.chatCounts[th.id] ?? 0} unheard={view.chatUnheard?.[th.id]} mentions={view.you.mentions[th.id]} />}
                   onOpen={() => onOpen(th.id)}
@@ -205,10 +206,12 @@ export function Threads({
               onSend={(text, as) => onChat(th.id, text, as)}
               onToggle={onToggle}
               active={active && th.id === open}
-              headKey={from ?? "loading"}
+              headKey={from ?? pages?.error ?? "loading"}
               head={
                 th.from === undefined || !(from || pages) ? undefined : from ? (
                   <MessageEntry character={senderOf(view, from)} mine={from.from === view.you.id} message={from} className="thread-head" />
+                ) : pages?.error ? (
+                  <li className="sub thread-head chat-pages-error"><PagesError error={pages.error} /></li>
                 ) : (
                   // Global messages are never deleted: a starter not here is on a page still on its way.
                   <li className="sub thread-head">{t("itrackie.pages.loading")}</li>
@@ -226,7 +229,7 @@ export function Threads({
 export function NewThreadButton({ view, composing, onComposing, onCancel }: { view: PlayerView; composing: boolean; onComposing: (open: boolean) => void; onCancel: () => void }) {
   const { t } = useTranslation();
   if (!view.readChannels.includes("global") || !view.chatChannels.includes("global")) return null;
-  return <IconButton src={TAB_ICONS.newChannel} label={composing ? t("itrackie.threads.cancel") : t("itrackie.threads.start")} onClick={() => (composing ? onCancel() : onComposing(true))} />;
+  return <IconButton src={TAB_ICONS.newChannel} label={composing ? t("itrackie.threads.cancel") : t("itrackie.threads.start")} onClick={() => (composing ? onCancel() : onComposing(true))} className="icon-regular" />;
 }
 
 /**
@@ -259,7 +262,7 @@ function NewThreadForm({
   failure: SubmitFailure | null;
 }) {
   const { t } = useTranslation();
-  const [height, setHeight] = useState(CHAT_MIN_HEIGHT);
+  const [height, setHeight] = useState<number>();
   const nameRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   // Opened from the +, or from "start a thread" under a global message: the name is next.
@@ -316,14 +319,14 @@ function NewThreadForm({
               submit();
             }
           }}
-          style={{ height }}
+          style={height === undefined ? undefined : { height }}
           maxLength={MAX_CHAT_LENGTH}
           placeholder={t("itrackie.threads.firstPlaceholder")}
           aria-label={t("itrackie.threads.firstLabel")}
           {...mention.ariaProps}
         />
         <MentionPopup mention={mention} anchorRef={messageRef} side="bottom" />
-        <ComposerGrip height={height} onHeight={setHeight} grow="down" />
+        <ComposerGrip box={messageRef} height={height} onHeight={setHeight} grow="down" />
       </div>
       <SubmitError failure={failure} />
       <div className="thread-create-actions">

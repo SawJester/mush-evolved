@@ -11,7 +11,9 @@
   "siteNav": {
     "label": "Navigation du site",
     "close": "Fermer le menu",
-    "lobby": "Accueil"
+    "lobby": "Accueil",
+    "version": "v{{version}}",
+    "source": "GitHub"
   },
   "language": {
     "label": "Langue"
@@ -65,7 +67,13 @@
       "confirm": "Confirmer le nom"
     },
     "unclaimed": "Inoccupé",
-    "continueAs": "{{name}} est déjà à bord : son joueur est parti. Vous continuerez en tant que {{name}}, là où il s'est arrêté, avec les mêmes caractéristiques, compétences, liens, canaux et la même pièce."
+    "continueAs": "{{name}} est déjà à bord : son joueur est parti. Vous continuerez en tant que {{name}}, là où il s'est arrêté, avec les mêmes caractéristiques, compétences, liens, canaux et la même pièce.",
+    "inactiveKick": {
+      "heading": "Retiré de votre vaisseau",
+      "body": "Vous avez été retiré de votre vaisseau pendant la présélection, car vous êtes resté inactif pendant un cycle entier. Votre équipier reste à bord pour le prochain joueur qui le reprendra. Ce n'est pas une sanction : vous pouvez rejoindre un autre vaisseau dès maintenant.",
+      "dismiss": "OK",
+      "failed": "Impossible de fermer cet avis. Réessayez."
+    }
   },
   "faction": {
     "human": {
@@ -96,6 +104,8 @@
     "note_refused": "Cette note n'a pas pu être enregistrée.",
     "too_many_messages": "Vous envoyez des messages trop vite.",
     "too_many_searches": "Attendez quelques secondes avant de chercher à nouveau.",
+    "too_many_exports": "Attendez une demi-minute avant d'exporter à nouveau.",
+    "chat_export_unavailable": "Il n'y a rien à exporter dans ce canal.",
     "malformed_message": "Cette requête n'a pas été comprise.",
     "server_error": "Un problème est survenu sur le serveur : l'envoi n'a peut-être pas abouti. Vérifiez avant de réessayer.",
     "no_game": "Aucune partie en cours.",
@@ -130,6 +140,7 @@
     "share_plants_invalid": "L'état des plantes partagé n'est pas valide.",
     "share_pilgred_invalid": "La progression de PILGRED partagée doit être comprise entre 0 % et 100 %.",
     "projects_share_forbidden": "Il vous faut votre iTrackie devant un cœur de NERON en état de marche pour partager les projets.",
+    "trade_share_forbidden": "Il vous faut votre iTrackie et l'accès de Responsable de Communications devant un centre de communication pour partager les affaires.",
     "report_share_forbidden": "Il vous faut votre iTrackie pour partager un rapport.",
     "report_not_found": "Vous n'étiez pas de cette expédition.",
     "not_in_cheat_room": "Vous devez être dans la salle de triche.",
@@ -431,8 +442,12 @@
       "noPlayers": "Aucun joueur à bord.",
       "retire": "Retirer le vaisseau",
       "retireConfirm": "Confirmer le retrait",
+      "retireUnreadable": "Retirer sans replay",
+      "unreadableWarning": "Ce vaisseau a été enregistré par une version plus récente du jeu, ce serveur ne peut donc pas le charger. Le retirer maintenant libère tous les joueurs à bord et supprime la partie enregistrée. Il n'aura ni replay ni entrée dans la liste des vaisseaux retirés, et une version ultérieure ne pourra pas le restaurer.",
       "retireReason": "Motif",
+      "typeDeployment": "Tapez {{deployment}} pour confirmer",
       "retired": "Le vaisseau {{roomId}} a été retiré.",
+      "retiredUnreadable": "Le vaisseau {{roomId}} a été retiré sans replay.",
       "retiredTitle": "Vaisseaux retirés",
       "retiredLoading": "Chargement des vaisseaux retirés…",
       "retiredError": "La liste des vaisseaux retirés n'a pas pu être chargée. Réessayez plus tard.",
@@ -447,6 +462,8 @@
         "forbidden": "Vous ne pouvez pas faire ça.",
         "invalid": "Indiquez un motif.",
         "not_found": "Ce vaisseau n'est plus en cours.",
+        "unreadable": "Ce serveur ne peut pas charger ce vaisseau.",
+        "wrong_deployment": "Ce n'est pas le nom de ce déploiement.",
         "failed": "Le vaisseau n'a pas pu être retiré. Réessayez.",
         "rate_limited": "Trop de requêtes. Attendez un instant et réessayez.",
         "network": "Le serveur est injoignable. Réessayez."
@@ -650,5 +667,23 @@
       "rate_limited": "Trop de requêtes. Attendez un instant et réessayez.",
       "network": "Le serveur est injoignable. Réessayez."
     }
+  },
+  "notifications": {
+    "nav": "Notifications",
+    "navUnread_one": "Notifications : {{count}} non lue",
+    "navUnread_many": "Notifications : {{count}} non lues",
+    "navUnread_other": "Notifications : {{count}} non lues",
+    "title": "Notifications",
+    "loading": "Chargement de vos notifications…",
+    "error": "Impossible de charger vos notifications.",
+    "signedOut": "Connectez-vous pour voir vos notifications.",
+    "empty": "Vous n'avez aucune notification.",
+    "unread": "Nouveau",
+    "test": "Notification de test.",
+    "sanction": "Vous avez reçu une sanction : {{kind}}.",
+    "sanction_revoked": "Une sanction a été levée : {{kind}}.",
+    "sanction_revoked_appeal": "Votre appel a été accepté et une sanction a été levée : {{kind}}.",
+    "appeal_rejected": "Votre appel a été rejeté : {{kind}}.",
+    "unknown": "Une notification que cette version du site ne peut pas afficher."
   }
 }

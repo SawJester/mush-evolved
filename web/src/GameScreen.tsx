@@ -18,6 +18,7 @@ import { refusalText } from "./reliableSubmit.ts";
 import { ReconnectingPill } from "./ReconnectingPill.tsx";
 import { ChatPagesProvider, useChatPageCache } from "./chatPages.tsx";
 import { ChatSearchProvider, useChatSearchClient } from "./chatSearchClient.tsx";
+import { ChatExportProvider, useChatExportClient } from "./chatExportClient.tsx";
 import { ChatReadProvider, chatReadKey, createChatReadStore } from "./chatRead.ts";
 import { createNotesStore, NotesProvider } from "./notes.ts";
 import { ChatOutboxContext, createChatOutbox } from "./chatOutbox.ts";
@@ -55,6 +56,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   // The iTrackie's Search tab (#618): its latest query and answer.
   const chatSearch = useChatSearchClient(send);
   const handleChatSearch = chatSearch.handle;
+  // A channel's whole transcript for printing (#701).
+  const chatExport = useChatExportClient(send);
+  const handleChatExport = chatExport.handle;
+  const chatExportDisconnected = chatExport.disconnected;
   // How far this seat has read each channel (#400): one store per seat ticket.
   const chatRead = useMemo(() => createChatReadStore({ key: chatReadKey(ticket.roomId, ticket.token), send }), [ticket, send]);
   // How far this seat has read the room log (#513): one store per seat ticket.
@@ -152,6 +157,8 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         // A fetched page, or ticks on one (chatPages.tsx).
       } else if (handleChatSearch(msg)) {
         // A search's answer (chatSearchClient.tsx); a refusal falls through to the toast.
+      } else if (handleChatExport(msg)) {
+        // An export's transcript or refusal (chatExportClient.tsx), shown in the export view.
       } else if (msg.type === "error") showError(refusalText(msg.message));
     });
     // 4001 = invalid seat token (e.g. the local server was restarted). 4002 = the ship can't be loaded by this build
@@ -159,6 +166,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     socket.addEventListener("close", (e: CloseEvent) => {
       notes.disconnected();
       chatPagesClosed();
+      chatExportDisconnected();
       if (e.code === 4001) clearPostGameDraft(draftKey);
       if (e.code === 4001 || e.code === 4002 || e.code === STANDING_CLOSE) onLeave();
       // Too many sockets from this address (#626): the transport keeps retrying, with backoff, until one closes.
@@ -197,7 +205,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       socket.close();
       connectionChanged();
     };
-  }, [ticket, draftKey, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, handleChatSearch, chatRead, logRead, notes, outbox]);
+  }, [ticket, draftKey, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, handleChatSearch, handleChatExport, chatExportDisconnected, chatRead, logRead, notes, outbox]);
 
   const ownBodyId = view?.you.id;
   const resolveReportTarget = useCallback(
@@ -211,6 +219,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     <ChatOutboxContext.Provider value={outbox}>
     <ChatPagesProvider value={chatPages.value}>
     <ChatSearchProvider value={chatSearch.value}>
+    <ChatExportProvider value={chatExport.value}>
     <ChatReadProvider value={chatRead}>
     <LogReadProvider value={logRead}>
     <NotesProvider value={notes}>
@@ -236,6 +245,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     </NotesProvider>
     </LogReadProvider>
     </ChatReadProvider>
+    </ChatExportProvider>
     </ChatSearchProvider>
     </ChatPagesProvider>
     </ChatOutboxContext.Provider>

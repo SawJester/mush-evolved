@@ -73,12 +73,11 @@ export function setUiScale(scale: UiScale): void {
   for (const l of listeners) l();
 }
 
+export function subscribeUiScale(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
 export function useUiScale(): UiScale {
-  return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    () => current,
-  );
+  return useSyncExternalStore(subscribeUiScale, () => current);
 }

@@ -14,26 +14,30 @@ export function IconButton({
   onClick,
   disabled,
   type = "button",
+  className = "icon-button",
 }: {
-  icon?: string;
+  /** An emoji or glyph, or an inline SVG (`ArrowIcon`). */
+  icon?: React.ReactNode;
   src?: string;
   label: string;
   onClick?: () => void;
   disabled?: boolean;
   type?: "button" | "submit";
+  /** Defaults to the emoji button's layout; `icon-regular` or `icon-small` for the sized icon buttons (styles/buttons.css). */
+  className?: string;
 }) {
   return (
     <Tooltip.Provider delay={300}>
       <Tooltip.Root>
         <Tooltip.Trigger
-          className="icon-button"
+          className={className}
           type={type}
           aria-label={label}
           onClick={onClick}
           disabled={disabled}
           render={<button type={type} />}
         >
-          {src ? <img className="tab-icon" src={src} alt="" /> : <span aria-hidden="true">{icon}</span>}
+          {src ? <img className={className === "icon-button" ? "tab-icon" : undefined} src={src} alt="" /> : <span aria-hidden="true">{icon}</span>}
         </Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Positioner sideOffset={6}>
@@ -43,6 +47,21 @@ export function IconButton({
       </Tooltip.Root>
     </Tooltip.Provider>
   );
+}
+
+/** A 16px icon drawn with thick strokes (`d` on a 16x16 grid), for the regular icon buttons (End cycle, Back, zoom): a text
+    glyph's strokes are too thin at 32px. Scaled with the UI (`.stroke-icon` in styles/buttons.css). */
+export function StrokeIcon({ d }: { d: string }) {
+  return (
+    <svg className="stroke-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" />
+    </svg>
+  );
+}
+
+/** A left or right arrow (StrokeIcon). */
+export function ArrowIcon({ direction }: { direction: "left" | "right" }) {
+  return <StrokeIcon d={direction === "right" ? "M1 8h13M9 3l5 5-5 5" : "M15 8H2M7 3 2 8l5 5"} />;
 }
 
 /** A tab for a Base UI `Tabs.List` with the same tooltip and accessible name: pixel-art `src`, or an emoji `icon` placeholder. `badge` is a count drawn on the tab (it is already in `label` for a screen reader); `badgeAlert` highlights it in red (e.g. an unread danger log line). */

@@ -4,7 +4,7 @@ Account storage (#282) lives in Cloudflare D1, one database per environment, bou
 
 ## Migrations
 
-- `npm run deploy:production`, `deploy:staging` and `deploy:test` run `wrangler d1 migrations apply DB --remote` (with `--env` for staging and test) **before** `wrangler deploy`. A failed migration stops the deploy. Never apply migrations by hand. In a terminal wrangler asks for confirmation when there is something to apply; without a terminal (CI) it proceeds.
+- Every deploy (`tools/src/ops/deploy.ts`: releases to staging and production, `npm run deploy:test`) runs `wrangler d1 migrations apply DB --remote --env <env>` **before** `wrangler deploy`. A failed migration stops the deploy. Never apply migrations by hand. In a terminal wrangler asks for confirmation when there is something to apply; without a terminal (CI) it proceeds.
 - `npm run dev` applies them to the local database (`server/.wrangler/state`) before starting wrangler.
 - **Append-only.** Once on `main`, a file in `server/migrations/` is never edited, renamed or deleted. D1 records applied migrations by file name, so an edited file is never rerun anywhere it already ran. CI fails a push that changes one. Files are numbered `0001_`, `0002_`, ... with no gaps (a test checks), since wrangler applies them in name order.
 - **Backward-compatible with the running Worker** (expand, then contract). Migrations run before the new code is deployed, and `wrangler rollback` reverts code, not schema. So a migration may add tables, columns (nullable or with a default) and indexes; a rename or drop waits for a later deploy, after no deployed version reads the old shape.
@@ -17,9 +17,9 @@ D1 Time Travel restores a whole database to any minute in its retention window, 
 ```sh
 cd server
 # The bookmark for a moment (ISO time or Unix seconds); without --timestamp, the current one.
-npx wrangler d1 time-travel info mush2-production --timestamp="2026-11-02T17:30:00+00:00"
+npx wrangler d1 time-travel info mush2-production --env production --timestamp="2026-11-02T17:30:00+00:00"
 # Overwrites the database. Prints a bookmark that undoes the restore: save it.
-npx wrangler d1 time-travel restore mush2-production --timestamp=<unix seconds>   # or --bookmark=<bookmark>
+npx wrangler d1 time-travel restore mush2-production --env production --timestamp=<unix seconds>   # or --bookmark=<bookmark>
 ```
 
 Add `--env staging` or `--env test` with those databases' names. Take the current bookmark before restoring anything.

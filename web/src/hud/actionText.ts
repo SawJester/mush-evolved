@@ -19,7 +19,7 @@ export function describeAction(view: PlayerView, names: Names, apUnit: string, a
   const what = subject
     ? names.itemOf(subject)
     : equipment
-      ? names.equipment(equipment.type)
+      ? names.equipmentOf(equipment)
       : person
         ? names.character(person.character)
         : typeof a.to === "string"

@@ -6,8 +6,8 @@ import type { Action, GameState, PlayerId } from "../src/types.ts";
 import { clone, costOf, makeSeats, mustApply, nextDay, offered, player, testConfig } from "./support.ts";
 
 const seats = makeSeats(4);
-// MP starts empty, so a move converts AP.
-const config = testConfig({ startMp: 0 });
+// MP starts empty, so a move converts AP; no pregnancy rolls during DTT tests.
+const config = testConfig({ startMp: 0, share: { pregnancy: { chance: 0 } } });
 
 /** p0 is human, p1 is human, p2 is Mush, p3 is human; everyone in one room. */
 function ship(): GameState {

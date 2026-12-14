@@ -62,7 +62,7 @@ describe("RunningShips (#433, #353)", () => {
       }
       const lang = url.searchParams.get("language");
       const ships = lang === "en" ? [EN_SHIP] : [EN_SHIP, FR_SHIP];
-      return jsonResponse({ ok: true, ships });
+      return jsonResponse({ ok: true, ships, deployment: "test" });
     });
 
     render(
@@ -94,7 +94,7 @@ describe("RunningShips (#433, #353)", () => {
       if (url.pathname === "/api/staff/ships/retired") {
         return jsonResponse({ ok: true, games: [], next: null });
       }
-      return jsonResponse({ ok: true, ships: [] });
+      return jsonResponse({ ok: true, deployment: "test", ships: [] });
     });
 
     render(
@@ -113,7 +113,7 @@ describe("RunningShips (#433, #353)", () => {
       if (url.pathname === "/api/staff/ships/retired") {
         return jsonResponse({ ok: true, games: [RETIRED_GAME], next: null });
       }
-      return jsonResponse({ ok: true, ships: [EN_SHIP] });
+      return jsonResponse({ ok: true, deployment: "test", ships: [EN_SHIP] });
     });
 
     render(
@@ -130,7 +130,7 @@ describe("RunningShips (#433, #353)", () => {
     expect(screen.queryByRole("button", { name: "Retire ship" })).toBeNull();
   });
 
-  it("lets admins retire a ship with a required reason and refreshes both lists", async () => {
+  it("lets admins retire a ship with a required reason and the deployment's name typed out, and refreshes both lists", async () => {
     let running: StaffRunningShip[] = [EN_SHIP];
     let retired: FinishedGame[] = [];
     let postedBody: unknown = null;
@@ -146,7 +146,7 @@ describe("RunningShips (#433, #353)", () => {
       if (url.pathname === "/api/staff/ships/retired") {
         return jsonResponse({ ok: true, games: retired, next: null });
       }
-      return jsonResponse({ ok: true, ships: running });
+      return jsonResponse({ ok: true, deployment: "test", ships: running });
     });
 
     render(
@@ -166,12 +166,21 @@ describe("RunningShips (#433, #353)", () => {
     expect(confirmButton.disabled).toBe(true);
 
     fireEvent.change(reasonInput, { target: { value: "Stuck room" } });
+    expect(confirmButton.disabled).toBe(true);
+
+    // The deployment's name, exactly.
+    const deploymentInput = screen.getByLabelText("Type test to confirm");
+    fireEvent.change(deploymentInput, { target: { value: "staging" } });
+    expect(confirmButton.disabled).toBe(true);
+    fireEvent.change(deploymentInput, { target: { value: "Test" } });
+    expect(confirmButton.disabled).toBe(true);
+    fireEvent.change(deploymentInput, { target: { value: "test" } });
     expect(confirmButton.disabled).toBe(false);
 
     fireEvent.click(confirmButton);
 
     expect((await screen.findByRole("status")).textContent).toBe("Ship ship-en-1 was retired.");
-    expect(postedBody).toEqual({ roomId: "ship-en-1", reason: "Stuck room" });
+    expect(postedBody).toEqual({ roomId: "ship-en-1", reason: "Stuck room", deployment: "test" });
     expect(await screen.findByText("No running ships.")).toBeTruthy();
     expect(await screen.findByText("ship-retired-1")).toBeTruthy();
   });
@@ -189,7 +198,7 @@ describe("RunningShips (#433, #353)", () => {
       if (url.pathname === "/api/staff/ships/retired") {
         return jsonResponse({ ok: true, games: [RETIRED_GAME], next: null });
       }
-      return jsonResponse({ ok: true, ships: [EN_SHIP] });
+      return jsonResponse({ ok: true, deployment: "test", ships: [EN_SHIP] });
     });
 
     render(
@@ -201,11 +210,79 @@ describe("RunningShips (#433, #353)", () => {
     expect(await screen.findByText("ship-en-1")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Retire ship" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Stuck room" } });
+    fireEvent.change(screen.getByLabelText("Type test to confirm"), { target: { value: "test" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm retirement" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(expected);
     expect(screen.getByText("ship-en-1")).toBeTruthy();
     expect(screen.getByText("ship-retired-1")).toBeTruthy();
+  });
+
+  it("asks a second time, naming the cost, before retiring a ship this build can't load", async () => {
+    const posted: unknown[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = urlOf(input);
+      if (url.pathname === "/api/staff/ships/retire") {
+        const body = JSON.parse(String(init?.body ?? "{}")) as { unreadable?: true };
+        posted.push(body);
+        return body.unreadable ? jsonResponse({ ok: true, withoutReplay: true }) : jsonResponse({ ok: false, reason: "unreadable" }, 400);
+      }
+      if (url.pathname === "/api/staff/ships/retired") {
+        return jsonResponse({ ok: true, games: [], next: null });
+      }
+      return jsonResponse({ ok: true, deployment: "test", ships: [EN_SHIP] });
+    });
+
+    render(
+      <MemoryRouter>
+        <RunningShips canRetire />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("ship-en-1")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retire ship" }));
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Stuck room" } });
+    fireEvent.change(screen.getByLabelText("Type test to confirm"), { target: { value: "test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm retirement" }));
+
+    // The second step: the cost named, the typed fields locked, a different button.
+    expect((await screen.findByRole("alert")).textContent).toContain("no replay");
+    expect((screen.getByLabelText("Reason") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Type test to confirm") as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Retire without a replay" }));
+
+    expect((await screen.findByRole("status")).textContent).toBe("Ship ship-en-1 was retired without a replay.");
+    expect(posted).toEqual([
+      { roomId: "ship-en-1", reason: "Stuck room", deployment: "test" },
+      { roomId: "ship-en-1", reason: "Stuck room", deployment: "test", unreadable: true },
+    ]);
+  });
+
+  it("drops the second step on Cancel, so the next attempt asks the server again", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = urlOf(input);
+      if (url.pathname === "/api/staff/ships/retire") return jsonResponse({ ok: false, reason: "unreadable" }, 400);
+      if (url.pathname === "/api/staff/ships/retired") return jsonResponse({ ok: true, games: [], next: null });
+      return jsonResponse({ ok: true, deployment: "test", ships: [EN_SHIP] });
+    });
+
+    render(
+      <MemoryRouter>
+        <RunningShips canRetire />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("ship-en-1")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retire ship" }));
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Stuck room" } });
+    fireEvent.change(screen.getByLabelText("Type test to confirm"), { target: { value: "test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm retirement" }));
+    expect(await screen.findByRole("button", { name: "Retire without a replay" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retire ship" }));
+    expect(screen.getByRole("button", { name: "Confirm retirement" })).toBeTruthy();
+    expect((screen.getByLabelText("Type test to confirm") as HTMLInputElement).value).toBe("");
   });
 
   it("paginates retired ships with Older and Newer buttons", async () => {
@@ -219,7 +296,7 @@ describe("RunningShips (#433, #353)", () => {
         }
         return jsonResponse({ ok: true, games: [RETIRED_GAME], next: "cursor-1" });
       }
-      return jsonResponse({ ok: true, ships: [] });
+      return jsonResponse({ ok: true, deployment: "test", ships: [] });
     });
 
     render(

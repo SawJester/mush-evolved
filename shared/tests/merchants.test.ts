@@ -17,7 +17,7 @@ const close = (signal: string, deal: number, projects?: string[]): Action => ({ 
 
 /** Four players on the bridge; p0 is the Comms Officer. No merchant arrives on its own unless `arrival` says so. */
 function ship(arrival = 0): GameState {
-  const config = testConfig({ merchants: { arrivalChance: arrival } });
+  const config = testConfig({ bios: { crazyChance: 0 }, merchants: { arrivalChance: arrival } });
   const s = createGame(makeSeats(4), config, 7);
   for (const p of s.players) p.room = "COMMAND_CENTER";
   s.titles.comms_officer = "p0";
@@ -117,6 +117,7 @@ describe("merchant ships", () => {
     it("trades a random inactive player: dead, no corpse, announced with the role, items dropped where they stood", () => {
       const s = ship();
       const away = player(s, "p3");
+      away.role = "human";
       away.room = "LABORATORY";
       away.inactivity = "inactive";
       s.items.push({ id: "item-x", type: "knife", at: { kind: "player", id: "p3" } });

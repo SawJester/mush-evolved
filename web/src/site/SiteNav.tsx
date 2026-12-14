@@ -1,11 +1,14 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useState } from "react";
+import { STATE_VERSION } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router";
 import { AccountButton } from "../account/AccountButton.tsx";
 import { useMe } from "../account/api.ts";
+import { Hint } from "../hud/IconButton.tsx";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { useMobile } from "../useMobile.ts";
+import notificationsIcon from "../../../Mush/www/img/icons/ui/private.png?url";
 import "./site-nav.css";
 
 /** Pages without the site nav: the game, a replay (the game view again), and the dev-only ship editor and design kit. */
@@ -15,8 +18,9 @@ const NO_NAV = [/^\/play(\/|$)/, /^\/replay(\/|$)/, /^\/editor(\/|$)/, /^\/desig
  * The site's navigation, mounted once in main.tsx for every page but those in `NO_NAV`, so a new page gets it without
  * doing anything. A sidebar on the left on desktop (the page moves right of it: site-nav.css), a drawer from the left
  * behind a menu button on phones. Both run the viewport's full height, flush with its left edge, in the Inspect panel's
- * look with its rim and glow on the right edge only; the links are drawn like item attributes' dark chips. The account
- * button (or "Sign in") heads it.
+ * look with its rim and glow on the right edge only; the links are drawn like item attributes' dark chips. A row heads
+ * it: the account button (or "Sign in"), drawn as a nav row, and for a signed-in player the notifications button with
+ * its unread badge (#665).
  */
 export function SiteNav() {
   const { pathname } = useLocation();
@@ -31,7 +35,12 @@ function SiteNavShown() {
   const { me, refresh } = useMe();
   const account = me?.status === "signed_in" ? me.account : null;
   // Once /api/me has answered; not while signing up (the lobby's name step), when there is no account to show yet.
-  const accountButton = me && me.status !== "signup" && <AccountButton account={account} onChange={refresh} />;
+  const accountButton = me && me.status !== "signup" && (
+    <div className="site-nav-account-row">
+      <AccountButton nav account={account} onChange={refresh} />
+      {account && <NotificationsButton unread={account.unreadNotifications} onNavigate={() => setOpen(false)} />}
+    </div>
+  );
   const staff = (account?.staffRoles.length ?? 0) > 0;
   if (!mobile)
     return (
@@ -39,12 +48,13 @@ function SiteNavShown() {
         {accountButton}
         <NavLinks staff={staff} />
         <LanguageSwitcher inline />
+        <BuildInfo />
       </nav>
     );
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger className="site-nav-trigger" aria-label={t("menu.open")}>
-        <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
+        <svg className="menu-trigger-icon" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
           <path d="M0 1h16M0 6h16M0 11h16" stroke="currentColor" strokeWidth="2" />
         </svg>
       </Dialog.Trigger>
@@ -62,9 +72,59 @@ function SiteNavShown() {
             <NavLinks staff={staff} onNavigate={() => setOpen(false)} />
           </nav>
           <LanguageSwitcher inline />
+          <BuildInfo />
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/**
+ * A link to the notifications page (#665), drawn as a regular icon button, with the unread count as a badge (also in
+ * its accessible name). The count is `/api/me`'s; it is asked again on returning to the tab, never on a timer.
+ */
+function NotificationsButton({ unread, onNavigate }: { unread: number; onNavigate: () => void }) {
+  const { t } = useTranslation();
+  const label = unread > 0 ? t("notifications.navUnread", { count: unread }) : t("notifications.nav");
+  return (
+    <Hint label={label}>
+      <NavLink className="icon-regular site-nav-notifications" to="/notifications" aria-label={label} onClick={onNavigate}>
+        <img src={notificationsIcon} alt="" />
+        {unread > 0 && (
+          <span className="tab-badge alert" aria-hidden="true">
+            {unread > 99 ? "99+" : unread}
+          </span>
+        )}
+      </NavLink>
+    </Hint>
+  );
+}
+
+const REPO = "https://github.com/nearbear/mush-evolved";
+
+/**
+ * A small line under the language picker: the game's version (`STATE_VERSION`, the stored state's version), the build (the commit, shortened, linking to it; "dev" on
+ * the dev server) and a link to the repository on GitHub.
+ */
+function BuildInfo() {
+  const { t } = useTranslation();
+  const commit = /^[0-9a-f]{40}/.exec(__RULES_VERSION__)?.[0];
+  return (
+    <p className="site-nav-build">
+      {t("siteNav.version", { version: STATE_VERSION })}
+      {" · "}
+      {commit ? (
+        <a href={`${REPO}/commit/${commit}`} target="_blank" rel="noreferrer">
+          {__RULES_VERSION__.replace(commit, commit.slice(0, 7))}
+        </a>
+      ) : (
+        __RULES_VERSION__
+      )}
+      {" · "}
+      <a href={REPO} target="_blank" rel="noreferrer">
+        {t("siteNav.source")}
+      </a>
+    </p>
   );
 }
 

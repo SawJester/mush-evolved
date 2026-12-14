@@ -36,6 +36,7 @@ describe("the Announcements channel (#581)", () => {
 
   it("is read like global chat: with an iTrackie or dead, not without one or while comatose", () => {
     const s = ship();
+    player(s, "p2").role = "human";
     neronAnnounce(s, "shieldBreach");
     dropITrackie(s, "p1");
     killPlayer(s, player(s, "p2"), "injury");

@@ -42,9 +42,12 @@ function game(opts: { events?: Record<string, ExpeditionEventRule[]>; tags?: Pla
   config.startItems = [];
   // Phase 1's tests resolve at takeoff, as single player does; phase 2's are timed.
   config.instantExpeditions = !opts.timed;
-  config.expedition = { ...config.expedition, ...opts.config, events: { ...config.expedition.events, ...opts.events } };
+  config.expedition = { ...config.expedition, injuryChance: 0, ...opts.config, events: { ...config.expedition.events, ...opts.events } };
   const s = createGame(makeSeats(6), config, 11);
-  for (const p of s.players) p.room = ["p0", "p1", "p2", "p3"].includes(p.id) ? ICARUS : "LABORATORY";
+  for (const p of s.players) {
+    p.role = "human";
+    p.room = ["p0", "p1", "p2", "p3"].includes(p.id) ? ICARUS : "LABORATORY";
+  }
   player(s, "p0").skills.push("pilot");
   s.planets.p5 = [planet(opts.tags ?? ["OXYGEN", "FOREST", "DESERT"])];
   s.navigation.orbit = "planet-1";
@@ -182,7 +185,7 @@ describe("expeditions, phase 1 (instant, as in single player)", () => {
   });
 
   it("aboard the docked Icarus you stay in the bay (#469): the bay sees you boarded, and takeoff moves the crew into the craft", () => {
-    const s = aboard(game());
+    const s = aboard(game({ events: only({ kind: "nothing", weight: 1 }) }));
     // p4 is in the Laboratory: brought to the bay, they see the boarded; elsewhere nobody does.
     const bay = clone(s);
     player(bay, "p4").room = ICARUS;
@@ -397,16 +400,21 @@ describe("expeditions, phase 1 (instant, as in single player)", () => {
       for (const id of ids) s.items.push({ id: `item-armor-${id}`, type: "plastenite_armor", at: { kind: "player", id } });
       return s;
     };
-    const plain = go(fightGame(20));
-    const armed = fightGame(20);
+    const off = { p0: DEFAULT_CONFIG.plasteniteArmor.absorb, p1: DEFAULT_CONFIG.plasteniteArmor.absorb + expedition.survivalReduction, p2: 0, p3: 0 };
+    const base = fightGame(20);
+    let plain = go(base);
+    while (player(base, "p0").hp - player(plain, "p0").hp <= off.p0 || player(base, "p1").hp - player(plain, "p1").hp <= off.p1) {
+      base.rng += 1;
+      plain = go(base);
+    }
+    const armed = clone(base);
     armor(armed, ["p0", "p1", "p2"]);
     armed.items.find((i) => i.id === "item-armor-p2")!.broken = true;
     player(armed, "p1").skills.push("survival");
     const next = go(armed);
     const lost = (s: GameState, id: PlayerId) => player(armed, id).hp - player(s, id).hp;
-    const off = { p0: DEFAULT_CONFIG.plasteniteArmor.absorb, p1: DEFAULT_CONFIG.plasteniteArmor.absorb + expedition.survivalReduction, p2: 0, p3: 0 };
     for (const [id, reduction] of Object.entries(off)) expect(lost(next, id)).toBe(Math.max(0, lost(plain, id) - reduction));
-    expect(lost(plain, "p0")).toBeGreaterThan(off.p0); // the seed hurts p0 and p1 enough to show it
+    expect(lost(plain, "p0")).toBeGreaterThan(off.p0);
     expect(lost(plain, "p1")).toBeGreaterThan(off.p1);
     expect(next.expeditions[0]!.events.filter((e) => e.kind === "fight")).toHaveLength(1);
 
@@ -969,14 +977,14 @@ describe("expeditions, phase 2: time away", () => {
   });
 
   it("living members may come back dirty", () => {
-    const always = runOut(go(timed({ tags: ["FOREST"], config: { dirtyChance: 1 } })));
+    const always = runOut(go(timed({ tags: ["FOREST"], events: only({ kind: "nothing", weight: 1 }), config: { dirtyChance: 1 } })));
     for (const id of crewIds) expect(player(always, id).statuses).toContain("dirty");
-    const never = runOut(go(timed({ tags: ["FOREST"], config: { dirtyChance: 0 } })));
+    const never = runOut(go(timed({ tags: ["FOREST"], events: only({ kind: "nothing", weight: 1 }), config: { dirtyChance: 0 } })));
     for (const id of crewIds) expect(player(never, id).statuses).not.toContain("dirty");
   });
 
   it("return dirt gets past an apron and Stickler (super-dirty, owner 2026-11-25)", () => {
-    const s = timed({ tags: ["FOREST"], config: { dirtyChance: 1 } });
+    const s = timed({ tags: ["FOREST"], events: only({ kind: "nothing", weight: 1 }), config: { dirtyChance: 1 } });
     const [aproned, stickler] = crewIds;
     s.items.push({ id: "apron1", type: "apron", at: { kind: "player", id: aproned! }, broken: false });
     player(s, stickler!).skills.push("stickler");
@@ -1685,7 +1693,7 @@ describe("expeditions, phase 4, slice D: skills", () => {
   });
 
   it("U-turn: anyone lost stays lost, and the lost holder can't turn the crew back", () => {
-    const s = timedGame({ tags: ["COLD", "HOT", "HOT"], events: { ...only(rule("nothing")), COLD: [rule("lost")] } });
+    const s = timedGame({ tags: ["COLD", "COLD", "HOT"], events: { ...only(rule("nothing")), COLD: [rule("lost")] } });
     for (const id of crewIds) player(s, id).skills.push("fast_backward");
     let t = tickAt(go(s), T0 + expedition.stepMs);
     while (!t.players.some((p) => p.room.startsWith("LOST:"))) t = tickAt(t, t.expedition!.nextAt);

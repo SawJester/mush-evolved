@@ -71,7 +71,7 @@ function refused(state: GameState, input: Input, rng: RngState): [string[], RngS
 }
 
 /** Plays one game and fails on the first step that breaks an invariant, naming everything needed to replay it. */
-function check(name: string, from: typeof setup, steps: number, seed: number): GameState {
+function check(name: string, from: typeof setup, steps: number, seed: number, cycleEvery?: number): GameState {
   let rng: RngState = seed * 7919 + 1;
   return play(steps, seed, from, (state, input, step) => {
     let problems: string[];
@@ -80,7 +80,7 @@ function check(name: string, from: typeof setup, steps: number, seed: number): G
     // The state survives the JSON the server stores it as (#111): no Map, Set, Date, undefined, NaN or Infinity creeping in.
     if (step % JSON_EVERY === 0 && !isDeepStrictEqual(JSON.parse(JSON.stringify(state)), state)) problems.push("the state changes through JSON");
     if (problems.length > 0) expect.fail(`${name} seed ${seed}, step ${step}, after ${JSON.stringify(input)}:\n${problems.join("\n")}`);
-  }).state;
+  }, cycleEvery).state;
 }
 
 /** Two cycles a day, so a short game crosses day boundaries (spoilage, daily resets) without the cost of a long one. */
@@ -99,6 +99,6 @@ describe("invariants under random play (#112)", () => {
   });
 
   it.each(shortDaySeeds)("hold after every step of a game that crosses a day boundary, seed %i", (seed) => {
-    expect(dayOf(check("shortDays", shortDays, 400, seed)).day, "the game passed a day").toBeGreaterThan(1);
+    expect(dayOf(check("shortDays", shortDays, 400, seed, 100)).day, "the game passed a day").toBeGreaterThan(1);
   });
 });

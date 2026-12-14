@@ -80,6 +80,7 @@ import { canSharePlanets } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
 import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
 import { canShareProjects, sharedProjectsView } from "./sharedProjects.ts";
+import { canShareTrades, copySharedTrade } from "./sharedTrades.ts";
 import { announceFrom } from "./announcement.ts";
 import { arriveShip, orbitName, orbitPicture } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
@@ -94,7 +95,7 @@ import { allTurrets, huntersCycle, newHunters, startHunters, turretCharges, turr
 import { expeditionReturnAt, knockOffIcarus, lostPlayers, maxCrew, nextSectorFor, onExpedition, withCrew } from "./expeditions.ts";
 import { ICARUS_EQUIPMENT } from "./actions/icarus_takeoff.ts";
 import { canScavenge, CHRONIC_VERTIGO, interfaceId, isLostPlace, newPatrolShips, offShip, PATROL_INTERFACE, PATROL_SHIPS, shipAboard } from "./patrol.ts";
-import { preselectionCycle } from "./preselection.ts";
+import { kickInactive, preselectionCycle } from "./preselection.ts";
 import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
 import { TITLE_IDS, ambitiousGlory, assignTitles, successionLine, noLaunchKeys, noTitles } from "./titles.ts";
@@ -767,6 +768,8 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
   if (at !== undefined) {
     inactivityCycle(state, at);
     if (state.phase !== "playing") return;
+    // Pre-selection frees seats held by players gone a whole cycle (#714); only clock cycles, so never single player.
+    kickInactive(state);
   }
   // +1 glory to every active living player, whatever the role (owner, 2026-11-28, #543); inactive players get none.
   for (const p of state.players) if (p.alive && !isInactive(p)) grantGlory(state, "CYCLE_HUMAN", p.id);
@@ -878,10 +881,10 @@ function grantCarePoints(state: GameState): void {
  * A chat message as a view carries it: field by field, so a name stored by an older build never goes out, with its
  * ticks from `marks` (`GameState.chatMarks`) drawn into the text (`markedText`).
  */
-export function messageView({ id, seq, cycle, at, channel, from, isBot, text, system, announcement, projects }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>): ChatMessage {
+export function messageView({ id, seq, cycle, at, channel, from, isBot, text, system, announcement, projects, trade }: Readonly<ChatMessage>, marks: Readonly<GameState["chatMarks"]>): ChatMessage {
   const key = chatMarkKey(channel, seq);
   const shown = markedText(text, Object.hasOwn(marks, key) ? marks[key] : undefined);
-  return { id, seq, cycle, ...(at !== undefined && { at }), channel, from, isBot, text: shown, ...(system && { system }), ...(announcement !== undefined && { announcement }), ...(projects && { projects: projects.map((c) => ({ ...c })) }) };
+  return { id, seq, cycle, ...(at !== undefined && { at }), channel, from, isBot, text: shown, ...(system && { system }), ...(announcement !== undefined && { announcement }), ...(projects && { projects: projects.map((c) => ({ ...c })) }), ...(trade && { trade: copySharedTrade(trade) }) };
 }
 
 /**
@@ -1035,6 +1038,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     history: _history,
     lastSeenAt: _lastSeenAt,
     inactivity: _inactivity,
+    inactiveFrom: _inactiveFrom,
     lyingSince: _lyingSince,
     enteredFrom: _enteredFrom,
     enteredRoomAt: _enteredRoomAt,
@@ -1311,6 +1315,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     canSharePlants: canSharePlants(state, you),
     canSharePilgred: canSharePilgred(state, you),
     canShareProjects: canShareProjects(state, you),
+    canShareTrades: canShareTrades(state, you),
     announceFrom: announceFrom(state, you),
     planets: blind
       ? []
@@ -1361,7 +1366,8 @@ function equipmentView(state: GameState, { id, type, broken, jelly, shield }: Eq
   // so Renovate being offered tells nothing new (owner, 2026-10-28).
   const ship = type === PATROL_INTERFACE ? PATROL_SHIPS.find((s) => interfaceId(s) === id) : undefined;
   const shipState = ship && state.patrolShips[ship.id];
-  const docked = shipState && !shipState.out && !shipState.destroyed && { armor: shipState.armor, maxArmor: state.config.patrol.armor[ship.kind] };
+  // Its charges too (owner, 2026-12-12), except the unarmed Pasiphae's.
+  const docked = shipState && !shipState.out && !shipState.destroyed && { armor: shipState.armor, maxArmor: state.config.patrol.armor[ship.kind], ...(ship.kind !== "pasiphae" && { charges: shipState.charges }) };
   // The Icarus is missing from its bay while away or once lost (owner, 2026-11-07); both are public anyway.
   const out = shipState?.out || (type === ICARUS_EQUIPMENT && ((state.expedition !== null && state.expedition.ship === null) || state.icarusLost));
   // The song playing this cycle, to anyone in the jukebox's room (they hear it); a broken jukebox plays nothing.

@@ -255,13 +255,14 @@ describe("GameRoom acks and dedup (#587)", () => {
     expect(gameOf(room).players.filter((p) => p.character === "frieda")).toHaveLength(1);
   });
 
-  it("acks the cheat Leave ship cleanly", async () => {
+  it("closes the cheat Leave ship cleanly and drops its ack on the non-live socket (#611)", async () => {
     const { room } = await newRoom(3, new FakeStorage(), CHEATS);
     const a = connect(room, "tok0");
     await send(room, a, { type: "leaveShip", reqId: "r-leave" });
     expect(a.closed?.code).toBe(4001);
     expect(errors(a)).toEqual([]);
-    expect(acks(a)).toEqual([{ type: "ack", id: "r-leave" }]);
+    // Once the seat is released, the socket is no longer live so the ack is dropped; the client sees 4001.
+    expect(acks(a)).toEqual([]);
     expect(inner(room).dedup.ackedIds).toEqual({});
   });
 

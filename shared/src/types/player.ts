@@ -281,6 +281,12 @@ export interface PlayerState extends Seat {
    */
   inactivity?: Inactivity;
   /**
+   * Set with `inactivity`: the first cycle this player was already inactive at its start (inactivity.ts). Going
+   * inactive at a cycle change gives that cycle; going inactive partway through one gives the next. Pre-selection's
+   * kick (#714, preselection.ts `kickInactive`) reads it. Cleared with `inactivity`. Never sent.
+   */
+  inactiveFrom?: number;
+  /**
    * Its player left the ship during pre-selection (#529, preselection.ts `leaveShip`): nobody plays the body until a
    * joiner picks its character and takes it over. One left at selection stays unclaimed for good. Public: the
    * `unclaimed` status and `OtherPlayerView.unclaimed`.

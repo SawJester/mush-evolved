@@ -3,13 +3,12 @@ import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import { chatPageOf, everyoneChannel, jsonEqual, mentionsEveryone, mentionsUsername, type CharacterId, type ChannelId, type ChatLine, type PlayerId, type PlayerView, type SeqRange, type ThreadId } from "@mush2/shared";
 import { useChatDraft, useChatDrafts } from "../chatDrafts.ts";
-import { pageItems, useChatPages } from "../chatPages.tsx";
+import { pageItems, useChatPages, type ChatPagesError } from "../chatPages.tsx";
 import { messageKey, useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
-import { Markdown } from "./Markdown.tsx";
+import { InlineMarkdown, Markdown } from "./Markdown.tsx";
 import { useMentions } from "./mentionsContext.tsx";
-import { ProjectShareCards } from "./ProjectShareCards.tsx";
-import { RichText } from "../emotes/Emote.tsx";
+import { shareOf, ShareEntry } from "./chatShares.tsx";
 import { useFeedReading } from "./useFeedReading.ts";
 import { dividerAt, dividerPlacement } from "./unreadDivider.ts";
 import { CycleDivider } from "./CycleDivider.tsx";
@@ -21,6 +20,7 @@ import { useReportActions } from "./ReportDialog.tsx";
 import { OutboxRows, useOutboxCount } from "./OutboxRows.tsx";
 import { RECENT_ICON, TAB_ICONS } from "../art/assets.ts";
 import { revealJumped, useJumpTarget } from "./chatJump.ts";
+import { HeadTools } from "./itrackieHead.tsx";
 import type { ReactNode } from "react";
 import { entryId, MessageReplayBadge } from "./replayHud.tsx";
 
@@ -120,16 +120,20 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   const rows = readable && (messages.length > 0 || unsent);
   return (
     <div className="thread">
-      {/* Ruled off from the feed (chat.css); hidden while empty. */}
-      <div className="thread-head">
-        {readable && <PageBar paging={paging} />}
-        {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
-      </div>
+      {/* The page bar goes in the iTrackie's header while this channel is on screen (itrackieHead.tsx). */}
+      {readable && paging.last > paging.first && (
+        <HeadTools active={active}>
+          <PageBar paging={paging} />
+        </HeadTools>
+      )}
+      {/* The unread bar floats over the top of the feed, so the messages scroll on under it (owner, 2026-12-13). */}
+      <div className="thread-body">
+      {unreadBar.bar && <UnreadBar count={unreadBar.count} onJump={unreadBar.jump} />}
       <Scroller items={messages.length + (unsent ? outboxCount : 0)} scrollKey={paging.page} top={paging.fromTop}>
         {/* One tab stop per feed; arrow keys move between messages (owner, 2026-11-08). The rows' own controls stay tabbable. */}
         <ol
           ref={marking.feed}
-          className="feed"
+          className="feed chat-feed"
           tabIndex={rows ? 0 : undefined}
           onPointerOver={marking.onPointerOver}
           onFocus={marking.onFocus}
@@ -139,7 +143,8 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           {readable && head}
           {!readable && <li className="sub">{t("itrackie.needITrackieRead")}</li>}
           {readable && paging.loading && <li className="sub">{t("itrackie.pages.loading")}</li>}
-          {readable && !paging.loading && messages.length === 0 && !unsent && <li className="sub">{t("itrackie.noMessages")}</li>}
+          {readable && paging.error && <li className="sub chat-pages-error"><PagesError error={paging.error} /></li>}
+          {readable && !paging.loading && !paging.error && messages.length === 0 && !unsent && <li className="sub">{t("itrackie.noMessages")}</li>}
           {messages.map((m, i) => {
             const thread = threadLinks && !m.system ? view.threads.find((th) => th.from === m.seq) : undefined;
             const mine = m.from === view.you.id;
@@ -164,6 +169,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           {unsent && <OutboxRows channel={channel} characterOf={(as) => (as === undefined ? view.you.character : view.players.find((p) => p.id === as)?.character)} />}
         </ol>
       </Scroller>
+      </div>
       {onSend && hackTarget !== undefined && <PostAs view={view} target={hackTarget} own={own} asTarget={postAs !== undefined} onChange={setAsTarget} />}
       {onSend && (
         readable && !enabled ? (
@@ -215,10 +221,30 @@ function usePaging(view: PlayerView, channel: ChannelId) {
     setPicked(next);
   };
   const latest = page === null;
-  return { page: shown, latest, fromTop: !latest && !back, first, last, messages, loading: older && !fetched, go };
+  return { page: shown, latest, fromTop: !latest && !back, first, last, messages, loading: older && !fetched, error: older ? pages?.error : undefined, go };
 }
 
 type Paging = ReturnType<typeof usePaging>;
+
+/**
+ * What a feed says when an older chat page can't come (a replay's chat file missing or not loaded, #606), with a
+ * Try again button after a failed load.
+ */
+export function PagesError({ error }: { error: ChatPagesError }) {
+  const { t } = useTranslation();
+  const retry = useChatPages()?.retry;
+  if (error === "unavailable") return <>{t("itrackie.pages.unavailable")}</>;
+  return (
+    <>
+      {t("itrackie.pages.failed")}{" "}
+      {retry && (
+        <button type="button" className="chat-pages-retry" onClick={retry}>
+          {t("itrackie.pages.retry")}
+        </button>
+      )}
+    </>
+  );
+}
 
 /**
  * Whether a message shows as unread (#513): past the channel's count and not read one at a time. Your own messages
@@ -410,17 +436,21 @@ function reveal(row: HTMLElement, focus: boolean) {
   if (focus) row.focus({ preventScroll: true });
 }
 
-/** "12 new messages · Jump", above the feed while the oldest unread message is out of sight. Jump only (owner, 2026-11-09). */
+/**
+ * "12 new messages · Jump", above the feed while the oldest unread message is out of sight. Jump only (owner,
+ * 2026-11-09). The whole bar is the button (owner, 2026-12-13); its name reads the count, then the jump label.
+ */
 function UnreadBar({ count, onJump }: { count: number; onJump: (focus: boolean) => void }) {
   const { t } = useTranslation();
   return (
-    <div className="unread-bar">
+    <button type="button" className="unread-bar" onClick={(e) => onJump(e.currentTarget.matches(":focus-visible"))}>
       <img className="unread-bar-icon" src={RECENT_ICON} width={16} height={16} alt="" aria-hidden="true" />
-      <span className="unread-bar-text">{t("itrackie.unread.bar", { count })}</span>
-      <button type="button" className="unread-bar-jump" aria-label={t("itrackie.unread.jumpLabel")} onClick={(e) => onJump(e.currentTarget.matches(":focus-visible"))}>
+      <span className="unread-bar-text">{t("itrackie.unread.bar", { count })}</span>{" "}
+      <span className="unread-bar-jump" aria-hidden="true">
         {t("itrackie.unread.jump")}
-      </button>
-    </div>
+      </span>
+      <span className="sr-only">{t("itrackie.unread.jumpLabel")}</span>
+    </button>
   );
 }
 
@@ -525,6 +555,7 @@ export function MessageEntry({
     if (isNeronMessage(m.system.key)) {
       return (
         <FeedEntry
+          layout="speech"
           marker={<NeronAvatar />}
           name={<NeronName />}
           at={m.at}
@@ -538,18 +569,9 @@ export function MessageEntry({
         </FeedEntry>
       );
     }
-    // A NERON project share: the cards, then only a "Shared by" caption, without the info marker of a log event.
-    if (m.projects) {
-      return (
-        <FeedEntry marker={null} at={m.at} className={[className, "entry-project-share"].filter(Boolean).join(" ")} seq={seq} pos={pos} unread={unread}>
-          <ProjectShareCards cards={m.projects} />
-          <p className="sub project-share-caption">
-            <LogText entry={m.system} />
-          </p>
-          {replayTools}
-        </FeedEntry>
-      );
-    }
+    // A report shared into chat (a NERON project share, a merchant's deals): the full row, its title before the stamp.
+    const share = shareOf(m);
+    if (share) return <ShareEntry share={share} message={m} tools={replayTools} className={className} seq={seq} pos={pos} unread={unread} />;
     return (
       <FeedEntry marker={<InfoMarker />} at={m.at} className={className} seq={seq} pos={pos} unread={unread}>
         <LogText entry={m.system} />
@@ -574,6 +596,8 @@ export function MessageEntry({
       : undefined;
   return (
     <FeedEntry
+      // A character speaking gets a speech bubble pointing at their sprite; an announcement's is in its own colours.
+      layout="speech"
       marker={<CrewAvatar character={character} />}
       name={
         <>
@@ -690,7 +714,7 @@ const ChatRow = memo(
         {threadId !== undefined && (
           <button type="button" className="thread-link" onClick={() => actions.open(threadId)}>
             <img className="tab-icon" src={TAB_ICONS.threads} alt="" />
-            <span className="thread-name">{threadName !== undefined && <RichText text={threadName} />}</span>
+            <span className="thread-name">{threadName !== undefined && <InlineMarkdown text={threadName} />}</span>
             <span className="thread-count">{t("itrackie.threads.messages", { count: threadCount ?? 0 })}</span>
           </button>
         )}

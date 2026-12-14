@@ -11,22 +11,22 @@ import { historyStep, rebuildHistory, type BuildStamp, type HistoryFrame, type H
 import { STATE_VERSION } from "../src/normalizeState.ts";
 import type { GameState, LogEntry, PlayerView } from "../src/types.ts";
 import { play, seat } from "./randomGame.ts";
-import { testConfig } from "./support.ts";
+import { noHunters, noIncidents, testConfig } from "./support.ts";
 
 /** The build the tests record history as. */
 const BUILD: BuildStamp = { stateVersion: STATE_VERSION, rulesVersion: "test" };
 
-/** 16 seats, as the #335 measurement played (2,090 inputs over 14 cycles); the recorded seed plays 1,532 inputs over 13 cycles until the game ends. */
+/** 16 seats with no hunters or incidents so random play doesn't lose the ship early, cycling regularly so it always spans > 1,200 inputs and > 8 cycles. */
 const big: GameSetup = {
   seats: Array.from({ length: 16 }, (_, i) => seat(i)),
-  config: { ...DEFAULT_CONFIG, manualCycles: true },
+  config: noHunters(noIncidents({ ...DEFAULT_CONFIG, manualCycles: true })),
   seed: 335,
   rulesVersion: "test",
 };
 
 /** A random game recorded as the server records it, chunked as R2 holds it, with every view and state along the way. */
-function recordedGame(steps: number, seed: number, from: GameSetup = big) {
-  const { record } = play(steps, seed, from);
+function recordedGame(steps: number, seed: number, from: GameSetup = big, cycleEvery?: number) {
+  const { record } = play(steps, seed, from, undefined, cycleEvery);
   let state = startGame(from);
   let starts: SeatStarts | null = seatStarts(state);
   const launch = fullViewFor(state, starts);
@@ -52,7 +52,7 @@ function recordedGame(steps: number, seed: number, from: GameSetup = big) {
   return { launch, views, states, chunks: chunkHistory(history), index: { seats: Object.entries(starts).map(([s, st]) => ({ seat: s, ...st })) } };
 }
 
-const game = recordedGame(4000, 1);
+const game = recordedGame(4000, 1, big, 300);
 
 /** Every chunk's frames and marks, as the page would load them. */
 const loaded = game.chunks.map((chunk, n, all) => {
@@ -182,7 +182,7 @@ describe("revealFor", () => {
   const full = game.views.findLast((v) => new Set(v.players.filter((p) => p.alive).map((p) => p.room)).size > 2)!;
   const seats = full.players.map((p) => p.mind);
   /** The view without what all-seeing replaces. */
-  const rest = ({ log: _l, chat: _c, readChannels: _r, privateChannels: _p, plans: _pl, threads: _t, sharedPlanets: _s, ...v }: PlayerView) => v;
+  const rest = ({ log: _l, chat: _c, chatCounts: _cc, readChannels: _r, privateChannels: _p, plans: _pl, threads: _t, sharedPlanets: _s, ...v }: PlayerView) => v;
 
   it("is the seat's own view plus lines and messages only", () => {
     for (const s of seats) {

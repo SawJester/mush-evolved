@@ -5,7 +5,7 @@
 // own route types, so a server change that breaks a call here fails `npm run typecheck`.
 
 import { createContext, createElement, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { AuthOutcome, AuthProvider, DoubleMushOddsResponse, MeResponse, RenameResponse, SignupResponse } from "@mush2/shared";
+import type { AuthOutcome, AuthProvider, DoubleMushOddsResponse, MarkNotificationsReadResponse, MeResponse, NotificationsResponse, RenameResponse, SignupResponse } from "@mush2/shared";
 // Types only, from declarations emitted by `npm run api-types -w server` (web's typecheck runs it first).
 import type { ApiType } from "@mush2/server/api";
 import { hc } from "hono/client";
@@ -54,6 +54,20 @@ export async function rename(name: string): Promise<RenameResponse> {
 /** Turns the account's double Mush odds on or off (#688). */
 export async function setDoubleMushOdds(on: boolean): Promise<DoubleMushOddsResponse> {
   return (await api.api.me["double-mush-odds"].$post({ json: { on } })).json();
+}
+
+/** The account's site notifications (#665), newest first. A 401 is the signed-out answer, not a failure. For `useLoad`. */
+export async function fetchNotifications(signal: AbortSignal): Promise<NotificationsResponse> {
+  const response = await api.api.notifications.$get(undefined, { init: { signal } });
+  throwIfRateLimited(response);
+  if (response.status === 401) return { ok: false, reason: "signed_out" };
+  if (!response.ok) throw new Error(String(response.status));
+  return (await response.json()) as NotificationsResponse;
+}
+
+/** Marks the account's unread notices with `id <= upTo` read (#665); one that arrived later stays unread. */
+export async function markNotificationsRead(upTo: number): Promise<MarkNotificationsReadResponse> {
+  return (await api.api.notifications.read.$post({ json: { upTo } })).json();
 }
 
 export async function logout(): Promise<void> {
@@ -144,6 +158,14 @@ export function MeProvider({ children }: { children: ReactNode }) {
       clearTimeout(retry.current);
     };
   }, []);
+  // Back on the tab, ask again, so a notice written while it was hidden shows in the nav's badge (#665). No timer.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [load]);
   const value = useMemo(() => ({ me, rateLimited, failed, refresh, load }), [me, rateLimited, failed, refresh, load]);
   return createElement(MeContext.Provider, { value }, children);
 }

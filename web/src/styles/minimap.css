@@ -12,13 +12,13 @@
 }
 /* Placed by .room-corner (iso.css), under your room's name in the same card. */
 .minimap {
-  --cell: 0.125rem; /* 2px at 100% UI scale */
+  --cell: calc(1px * var(--ui-art-2)); /* 2px at 100% UI scale, snapped to whole device pixels */
   width: calc(var(--cols) * var(--cell));
   max-width: 100%;
   transition: width 0.15s ease-out;
 }
 .minimap.expanded {
-  --cell: 0.3125rem;
+  --cell: calc(5px * var(--ui-art-1)); /* 5px at 100% UI scale, so 3.2-cell busts are exact multiples of 16 dpx */
 }
 .minimap svg {
   display: block;
@@ -141,8 +141,8 @@
   vertical-align: middle;
 }
 .minimap-fire img {
-  width: 13px;
-  height: 13px;
+  width: calc(16px * var(--art-1));
+  height: calc(16px * var(--art-1));
   image-rendering: pixelated;
 }
 .minimap-caption button {

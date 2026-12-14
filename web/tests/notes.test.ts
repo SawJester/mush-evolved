@@ -215,6 +215,21 @@ describe("notes store", () => {
     expect(sent.at(-1)).toEqual({ type: "note", tab: 0, text: "ab" });
   });
 
+  it("sets a trimmed title, keeps it through edits and icon changes, and clears it when blank", () => {
+    const { store, sent } = setup();
+    store.fromServer([{ text: "a" }]);
+    store.setTitle(0, "  Plan  ");
+    expect(store.snapshot().notes).toEqual([{ text: "a", title: "Plan" }]);
+    expect(sent).toEqual([{ type: "note", tab: 0, text: "a", title: "Plan" }]);
+    store.edit(0, "ab");
+    store.setIcon(0, "fire");
+    expect(sent.at(-1)).toEqual({ type: "note", tab: 0, text: "ab", icon: "fire", title: "Plan" });
+    store.setTitle(0, "   ");
+    expect(sent.at(-1)).toEqual({ type: "note", tab: 0, text: "ab", icon: "fire" });
+    store.setTitle(0, "x".repeat(100));
+    expect(store.snapshot().notes[0]!.title).toHaveLength(40);
+  });
+
   it("deletes a tab after sending unsent edits, and leaves one empty tab when the last goes", () => {
     const { store, sent } = setup();
     store.fromServer([{ text: "a" }, { text: "b" }, { text: "c" }]);

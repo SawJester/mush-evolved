@@ -4,7 +4,8 @@
 // then your other resources, in a column the card's full height, in as many columns as fit.
 
 import { Popover } from "@base-ui/react/popover";
-import { characterGivenName, type PlayerView, type TitleId } from "@mush2/shared";
+import { DEFAULT_CONFIG, characterGivenName, type CharacterId, type GloryCause, type PlayerView, type TitleId } from "@mush2/shared";
+import { RichText } from "../emotes/Emote.tsx";
 import { useNames } from "../i18n/names.ts";
 import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,6 +41,11 @@ export function FactionInfo({ view, className, children }: { view: PlayerView; c
   );
 }
 
+/** The glory causes paid only to whoever plays `character` (`config.glory[…].character`), in config order. */
+function characterGloryCauses(character: CharacterId): GloryCause[] {
+  return (Object.entries(DEFAULT_CONFIG.glory) as [GloryCause, { character?: CharacterId }][]).filter(([, rule]) => rule.character === character).map(([cause]) => cause);
+}
+
 /**
  * Your own glory on the ID card (#549): the real score (Mush score for a Mush), shown once. Opening the popover
  * (hover, focus, or tap) explains it and, for a Mush, shows the human-ledger figure ("as a human: X") so they can
@@ -52,6 +58,7 @@ export function GloryBadge({ view, className }: { view: PlayerView; className?: 
   const fmt = new Intl.NumberFormat(i18n.language);
   const score = fmt.format(glory.score);
   const icon = TRIUMPH_ICONS[role === "mush" ? "mush_triumph" : "triumph"]!;
+  const paths = characterGloryCauses(view.you.character);
   return (
     <Popover.Root>
       <Popover.Trigger
@@ -70,6 +77,18 @@ export function GloryBadge({ view, className }: { view: PlayerView; className?: 
           <Popover.Popup className="tooltip resource-card">
             <strong>{t("glory.label")}</strong>
             <p>{t("glory.description")}</p>
+            {paths.length > 0 && (
+              <>
+                <strong className="glory-path-heading">{t("glory.pathHeading")}</strong>
+                <ul className="glory-paths">
+                  {paths.map((cause) => (
+                    <li key={cause}>
+                      <RichText text={t(`glory.paths.${cause}` as never, { points: fmt.format(DEFAULT_CONFIG.glory[cause].points) })} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             {role === "mush" && <p className="glory-as-human">{t("glory.asHuman", { score: fmt.format(glory.asHuman) })}</p>}
           </Popover.Popup>
         </Popover.Positioner>

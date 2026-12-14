@@ -115,9 +115,9 @@
   .top-bar-actions {
     display: contents;
   }
-  /* The location plate (room name and minimap) keeps clear of the ship button and the sack in the lower-right corner (2.5rem each). */
+  /* The location plate (room name and minimap) keeps clear of the ship button and the sack in the lower-right corner (--corner-button each). */
   .room-corner {
-    max-width: calc(100% - 1rem - 2 * (2.5rem + 0.5rem));
+    max-width: calc(100% - 1rem - 2 * (var(--corner-button) + 0.5rem));
   }
 
   .three-panel {
@@ -175,10 +175,10 @@
 
   /* At 360px the expanded plan is capped by max-width. */
   .minimap {
-    --cell: 1.5px;
+    --cell: var(--minimap-cell-phone);
   }
   .minimap.expanded {
-    --cell: 4px;
+    --cell: var(--minimap-cell-phone-expanded);
   }
 
   .peek-bar {
@@ -262,8 +262,9 @@
     min-width: 0.875rem;
     padding: 0 0.1875rem;
     border-radius: 0.4375rem;
-    background: var(--badge);
-    color: #fff;
+    background: var(--tint-info);
+    border: 1px solid var(--terminal-rule);
+    color: #000;
     font-size: 0.625rem;
     font-weight: bold;
     line-height: 0.875rem;
@@ -288,8 +289,9 @@
     border-radius: 6px;
   }
 
-  /* Typing: give the feed and the input everything above the keyboard. */
-  main.game:has(.chat-input :is(input, textarea):focus) :is(.bottom-nav, .peek-bar) {
+  /* Typing: give the feed and the input everything above the keyboard. Only while the keyboard is up
+     (data-keyboard, useKeyboardOverRoom): closing it leaves the field focused, and the nav has to come back. */
+  main.game[data-keyboard]:has(.chat-input :is(input, textarea):focus) :is(.bottom-nav, .peek-bar) {
     display: none;
   }
 
@@ -377,7 +379,7 @@
     margin: 0 auto;
   }
   .inspect-target .inspect-item {
-    --tile: min(6.25rem, 100cqw);
+    --tile: min(calc(50px * var(--ui-art-2)), 100cqw);
     margin: 0 auto;
   }
   .inspect-body > .inspect-scroll {

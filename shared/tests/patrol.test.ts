@@ -179,9 +179,18 @@ describe("in flight", () => {
   it("the bay shows the ship's interface as out; other rooms show nothing", () => {
     const s = mustApply(ship(), "p0", takeoff());
     expect(viewFor(s, "p1").roomEquipment.find((e) => e.id === interfaceId(LONGANE))).toEqual({ id: interfaceId(LONGANE), type: "PATROL_INTERFACE", out: true });
-    // A docked ship's armor is on its interface (owner, 2026-10-28); a ship that is out shows none.
-    expect(viewFor(s, "p1").roomEquipment.find((e) => e.id === interfaceId(JUJUBE))).toEqual({ id: interfaceId(JUJUBE), type: "PATROL_INTERFACE", armor: 10, maxArmor: 10 });
+    // A docked ship's armor (owner, 2026-10-28) and charges (2026-12-12) are on its interface; a ship that is out shows none.
+    expect(viewFor(s, "p1").roomEquipment.find((e) => e.id === interfaceId(JUJUBE))).toEqual({ id: interfaceId(JUJUBE), type: "PATROL_INTERFACE", armor: 10, maxArmor: 10, charges: 10 });
     expect(JSON.stringify(viewFor(s, "p2").roomEquipment)).not.toContain("PATROL_INTERFACE");
+  });
+
+  it("the unarmed Pasiphae's interface shows its armor but no charges", () => {
+    const s = ship();
+    const pasiphae = patrolShip("PATROL_SHIP_AA_1")!;
+    player(s, "p1").room = pasiphae.bay;
+    const iface = viewFor(s, "p1").roomEquipment.find((e) => e.id === interfaceId(pasiphae));
+    expect(iface).toMatchObject({ armor: 12, maxArmor: 12 });
+    expect(iface).not.toHaveProperty("charges");
   });
 
   it("with ACTOPI on, the crew sees the pilot in the ship's room; with it off, a room-only dot there", () => {
@@ -309,7 +318,7 @@ describe("shooting from a patrol ship", () => {
     s.hunters.list[0]!.hp = 1;
     s = mustApply(s, "p0", shoot("h1"));
     expect(s.hunters.list.map((h) => h.id)).toEqual(["h2"]);
-    expect(s.log.at(-1)).toMatchObject({ key: "patrolKill", visibleTo: ["p0"] });
+    expect(s.log.filter((e) => e.key !== "gloryGained").at(-1)).toMatchObject({ key: "patrolKill", visibleTo: ["p0"] });
     for (const id of ["p1", "p2"]) {
       expect(lines(s, id, "patrolKill")).toEqual([]);
       expect(viewFor(s, id).hunters.count).toBe(1);

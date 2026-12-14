@@ -96,13 +96,27 @@ describe("GameRoom post-game commentary and upvotes (#630)", () => {
     await send(room, dead, { type: "postGame", commentary: "ok", upvotes: ["p0", "p2", "p3", "p4", "p5"] });
     expect(lastMsg(dead)).toEqual({ type: "error", message: "malformed_message" });
 
-    // After game end: submitting twice is refused.
+    // After game end: a second submit while the first is saving is refused as `already_submitted`, and once freed the socket is dropped (#611).
     game.phase = "ended";
     game.winner = "humans";
     game.ending = "sol";
-    await send(room, living, { type: "postGame", commentary: "first", upvotes: ["p1", "p2", "p3"] });
-    await send(room, living, { type: "postGame", commentary: "second", upvotes: [] });
+    let unblockPut = () => {};
+    const putBlocked = new Promise<void>((resolve) => (unblockPut = resolve));
+    const origPut = storage.put.bind(storage);
+    const putSpy = vi.spyOn(storage, "put").mockImplementationOnce(async (keyOrEntries, value) => {
+      await putBlocked;
+      return origPut(keyOrEntries as never, value);
+    });
+    const first = room.onMessage(living as never, JSON.stringify({ type: "postGame", commentary: "first", upvotes: ["p1", "p2", "p3"] }));
+    await room.onMessage(living as never, JSON.stringify({ type: "postGame", commentary: "second", upvotes: [] }));
     expect(lastMsg(living)).toEqual({ type: "error", message: "already_submitted" });
+    unblockPut();
+    await first;
+    putSpy.mockRestore();
+    expect(living.closed?.code).toBe(4001);
+    const sentAfter = living.sent.length;
+    await send(room, living, { type: "postGame", commentary: "third", upvotes: [] });
+    expect(living.sent.length).toBe(sentAfter);
   });
 
   it("moderates commentary like chat, blocks too many lines, and records blocked text", async () => {

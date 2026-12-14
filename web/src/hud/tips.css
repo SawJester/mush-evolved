@@ -36,7 +36,7 @@ button.tip-close {
   margin: 0;
   padding: 0;
   border: 0;
-  background: url("../../../Mush/www/img/icons/ui/close.png") center / 16px 16px no-repeat;
+  background: url("../../../Mush/www/img/icons/ui/close.png") center / calc(16px * var(--ui-art-1)) calc(16px * var(--ui-art-1)) no-repeat;
   image-rendering: pixelated;
 }
 button.tip-close::before {

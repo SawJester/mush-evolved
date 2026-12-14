@@ -27,6 +27,14 @@ import { BottomNav } from "../../src/hud/BottomNav.tsx";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
+/** The title row's ⋯ menu (TabMenu), shown while the tab has unread. */
+const tabMenu = () => screen.queryByRole("button", { name: "Options" });
+/** Opens the tab's ⋯ menu and picks Mark all read. */
+async function markAllRead() {
+  fireEvent.click(tabMenu() as HTMLElement);
+  fireEvent.click(await screen.findByRole("menuitem", { name: /Mark all read/i }));
+}
+
 /** p0's view with `n` lines in the room p0 stands in (`seq` 0..n-1), plus one from another room at the front. */
 function viewWith(n: number, opts: Partial<Record<number, { level?: LogLine["level"]; own?: true }>> = {}): PlayerView {
   const base = sampleView(sampleState());
@@ -129,11 +137,11 @@ describe("Room tab unread (#513)", () => {
     expect(screen.getByRole("tab", { name: /1 unread/ })).not.toBeNull();
   });
 
-  it("Mark all read on the Room tab reads every line", () => {
+  it("Mark all read on the Room tab reads every line", async () => {
     renderRoom(viewWith(3), {});
-    fireEvent.click(screen.getByRole("button", { name: /Mark all read/i }));
+    await markAllRead();
     expect(icons()).toBe(0);
-    expect(screen.queryByRole("button", { name: /Mark all read/i })).toBeNull();
+    expect(tabMenu()).toBeNull();
   });
 
   it("the phone bottom nav adds the room log's unread to the iTrackie badge", () => {
@@ -203,7 +211,7 @@ describe("Room log modes (#578)", () => {
     expect(chip(/^Personal, 2 unread/).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("filters to Personal with room labels, and Mark all read there reads only private lines", () => {
+  it("filters to Personal with room labels, and Mark all read there reads only private lines", async () => {
     const view = modesView();
     renderRoom(view);
     fireEvent.click(chip(/^Room/));
@@ -211,7 +219,7 @@ describe("Room log modes (#578)", () => {
     fireEvent.click(chip(/^Room/)); // off: Personal only
     expect(shown()).toEqual(["private:0", "private:1"]);
     expect(document.querySelectorAll(".log-room").length).toBe(2);
-    fireEvent.click(screen.getByRole("button", { name: /Mark all read/i }));
+    await markAllRead();
     expect(store.state().read?.private).toBe(2);
     expect(screen.getByRole("tab", { name: /1 unread/ })).not.toBeNull();
     // The last chip on stays on.
@@ -219,12 +227,12 @@ describe("Room log modes (#578)", () => {
     expect(chip(/^Personal/).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("Room only hides private lines and leaves them unread on Mark all read", () => {
+  it("Room only hides private lines and leaves them unread on Mark all read", async () => {
     const view = modesView();
     renderRoom(view);
     fireEvent.click(chip(/^Personal/));
     expect(shown()).toEqual([`r:${view.you.room}:0`]);
-    fireEvent.click(screen.getByRole("button", { name: /Mark all read/i }));
+    await markAllRead();
     expect(store.state().read?.private).toBeUndefined();
     expect(screen.getByRole("tab", { name: /2 unread/ })).not.toBeNull();
   });

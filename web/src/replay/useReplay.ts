@@ -10,7 +10,7 @@
 // - `409 not_ready` retries the index after 1, 2, 4, 8 and 15 s, then offers Retry; `429` retries after `Retry-After`.
 // - The view is computed only for the step on screen, memoized, and shares unchanged parts with the last one.
 
-import { type ChunkEntry, type FinishedGame, HistoryError, type PlayerId, type ReplayIndex, readFrame, rebuildHistory, type SeatAt, seatsAt } from "@mush2/shared";
+import { type ChunkEntry, type FinishedGame, type FullView, HistoryError, type PlayerId, type ReplayIndex, readFrame, rebuildHistory, type SeatAt, seatsAt } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { api } from "../account/api.ts";
 import { shareUnchanged } from "../shareView.ts";
@@ -71,6 +71,8 @@ export interface Replay {
   cycle: number | null;
   /** The frame on screen, and whether it is an older position kept while the position's chunk loads (dim it). */
   step: Step | null;
+  /** The normalized full view of `step` (for replay chat search and paging, #606); null before load or unreadable. */
+  full: FullView | null;
   stale: boolean;
   /** The step's view for the chosen seat and mode; null while nobody is aboard (a ship's launch state). */
   view: StepView | null;
@@ -243,6 +245,7 @@ export function useReplay(roomId: string, { start, seat, allSeeing }: ReplayOpti
     start: state.start,
     cycle: index ? cycleAt(index, state.position) : null,
     step,
+    full,
     stale: step !== null && step.seq !== state.position,
     view,
     seats,

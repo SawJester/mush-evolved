@@ -11,7 +11,9 @@
   "siteNav": {
     "label": "Navegación del sitio",
     "close": "Cerrar el menú",
-    "lobby": "Inicio"
+    "lobby": "Inicio",
+    "version": "v{{version}}",
+    "source": "GitHub"
   },
   "language": {
     "label": "Idioma"
@@ -65,7 +67,13 @@
       "confirm": "Confirmar nombre"
     },
     "unclaimed": "Desocupado",
-    "continueAs": "{{name}} ya está a bordo: su jugador se fue. Continuarás como {{name}} justo donde lo dejó, con las mismas estadísticas, habilidades, vínculos, canales y sala."
+    "continueAs": "{{name}} ya está a bordo: su jugador se fue. Continuarás como {{name}} justo donde lo dejó, con las mismas estadísticas, habilidades, vínculos, canales y sala.",
+    "inactiveKick": {
+      "heading": "Retirado de tu nave",
+      "body": "Te han retirado de tu nave durante la preselección porque estuviste inactivo durante un ciclo entero. Tu tripulante sigue a bordo para que el próximo jugador lo tome. No es una sanción: puedes unirte a otra nave ahora mismo.",
+      "dismiss": "OK",
+      "failed": "No se ha podido cerrar este aviso. Inténtalo de nuevo."
+    }
   },
   "faction": {
     "human": {
@@ -96,6 +104,8 @@
     "note_refused": "No se pudo guardar esa nota.",
     "too_many_messages": "Estás enviando mensajes demasiado rápido.",
     "too_many_searches": "Espera unos segundos antes de volver a buscar.",
+    "too_many_exports": "Espera medio minuto antes de volver a exportar.",
+    "chat_export_unavailable": "No hay nada que exportar en este canal.",
     "malformed_message": "No se entendió esa petición.",
     "server_error": "Hubo un problema en el servidor: puede que no se haya enviado. Compruébalo antes de volver a intentarlo.",
     "no_game": "No hay ninguna partida en curso.",
@@ -130,6 +140,7 @@
     "share_plants_invalid": "El estado de las plantas que intentaste compartir no es válido.",
     "share_pilgred_invalid": "El progreso de PILGRED que intentaste compartir debe estar entre 0 % y 100 %.",
     "projects_share_forbidden": "Necesitas tu iTrackie en un núcleo de NERON operativo para compartir los proyectos.",
+    "trade_share_forbidden": "Necesitas tu iTrackie y el acceso de Responsable de Comunicaciones en un centro de comunicaciones para compartir los tratos.",
     "report_share_forbidden": "Necesitas tu iTrackie para compartir un informe.",
     "report_not_found": "No estabas en esa expedición.",
     "not_in_cheat_room": "Tienes que estar en la sala de trucos.",
@@ -431,8 +442,12 @@
       "noPlayers": "No hay jugadores a bordo.",
       "retire": "Retirar la nave",
       "retireConfirm": "Confirmar el retiro",
+      "retireUnreadable": "Retirar sin repetición",
+      "unreadableWarning": "Esta nave se guardó con una versión más reciente del juego, así que este servidor no puede cargarla. Retirarla ahora libera a todos los jugadores a bordo y borra la partida guardada. No tendrá repetición ni aparecerá en la lista de naves retiradas, y una versión posterior no podrá restaurarla.",
       "retireReason": "Motivo",
+      "typeDeployment": "Escribe {{deployment}} para confirmar",
       "retired": "La nave {{roomId}} fue retirada.",
+      "retiredUnreadable": "La nave {{roomId}} fue retirada sin repetición.",
       "retiredTitle": "Naves retiradas",
       "retiredLoading": "Cargando naves retiradas…",
       "retiredError": "No se pudo cargar la lista de naves retiradas. Inténtalo más tarde.",
@@ -447,6 +462,8 @@
         "forbidden": "No puedes hacer eso.",
         "invalid": "Indica un motivo.",
         "not_found": "Esa nave ya no está en curso.",
+        "unreadable": "Este servidor no puede cargar esa nave.",
+        "wrong_deployment": "Ese no es el nombre de este despliegue.",
         "failed": "No se pudo retirar la nave. Inténtalo de nuevo.",
         "rate_limited": "Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
         "network": "No se pudo contactar con el servidor. Inténtalo de nuevo."
@@ -650,5 +667,23 @@
       "rate_limited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
       "network": "No se pudo contactar con el servidor. Inténtalo de nuevo."
     }
+  },
+  "notifications": {
+    "nav": "Notificaciones",
+    "navUnread_one": "Notificaciones: {{count}} sin leer",
+    "navUnread_many": "Notificaciones: {{count}} sin leer",
+    "navUnread_other": "Notificaciones: {{count}} sin leer",
+    "title": "Notificaciones",
+    "loading": "Cargando tus notificaciones…",
+    "error": "No se pudieron cargar tus notificaciones.",
+    "signedOut": "Inicia sesión para ver tus notificaciones.",
+    "empty": "No tienes notificaciones.",
+    "unread": "Nueva",
+    "test": "Notificación de prueba.",
+    "sanction": "Has recibido una sanción: {{kind}}.",
+    "sanction_revoked": "Se ha levantado una sanción: {{kind}}.",
+    "sanction_revoked_appeal": "Tu apelación fue aceptada y se ha levantado una sanción: {{kind}}.",
+    "appeal_rejected": "Tu apelación fue rechazada: {{kind}}.",
+    "unknown": "Una notificación que esta versión del sitio no puede mostrar."
   }
 }
