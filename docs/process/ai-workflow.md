@@ -8470,3 +8470,10 @@ Correction: I first named the wrapper `.speech-bubble`, which the iso view's ove
 
 ### 2026-12-13: iTrackie tab badge raised to 2/3 above the tab; tip.png nudged to centre
 - Owner: badges two-thirds floating above the tabs' top edge (`translate(-50%, -66.667%)`; 16px badge in the 12px panel padding), and the announcements icon looked off centre because tip.png's art sits at x 4-14 of 16. Measured every tab icon's alpha bbox: only tip.png is a whole source pixel off (the rest at most half), so only it gets `.tip-tab .tab-icon { translate: -6.25% }` (1/16 of its own width, so it holds at any UI scale or fractional-DPR zoom). Not checked by eye.
+
+## 2026-12-13: NERON bubble colours, red tab badge text, iTrackie title bar
+
+- NERON announcement bubbles now use the eye's cherry red (#d0003a, sampled from `neron_chat.png`) with the eye rim's dark steel (#353432) as the edge, and white text. The red iTrackie tab badge (mentions, danger lines) has amber text. The iTrackie title row is a terminal title bar (`--terminal-header-bg`) with the feed-row rule under it; the selected tab now uses the same colour so it still opens into the bar.
+- Needed correction: "terminal background" and "the divider messages use" were ambiguous (the card was already `--terminal-bg`); asked which area, then read it as the terminal title-bar colour and the feed rows' `--terminal-rule` line.
+- Follow-up: the full-strength red was too saturated. The bubble is now the red at 50% mixed over the card's cyan (`color-mix`, so it stays opaque) with the default navy text, and both iTrackie tab badges use the same kind of 50% mix (red, or the amber) with black text.
+- Follow-up: one shared tint strength, `--tint-alpha: 35%` in `tokens.css`, with `--tint-danger` (NERON red), `--tint-warning` (amber) and `--tint-info` (terminal header cyan), each mixed over `--terminal-bg`. Used by the NERON bubble, the iTrackie tab badges, the unread "Jump" bar, and the info badges (`.tab-badge` default, the floor-items `.inventory-badge`, the phone's More badge), which now have the plain `--terminal-rule` edge and black text.

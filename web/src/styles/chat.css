@@ -773,7 +773,7 @@ button.unread-bar {
   margin: 0;
   padding: var(--space-1) var(--space-2);
   border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
-  background: var(--gold-mid); /* the unread marker's amber, as on the rows below */
+  background: var(--tint-warning); /* the unread marker's amber as a tint (tokens.css) */
   color: #171b5c; /* dark text: white or the accent blue don't read on the amber */
   text-align: left;
   text-shadow: none;

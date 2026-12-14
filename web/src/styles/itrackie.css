@@ -160,7 +160,7 @@
   inset: 0;
   z-index: 2;
   border-radius: inherit;
-  background: #c2f3fc;
+  background: var(--terminal-header-bg); /* the title row's, so the tab opens into it */
 }
 .itrackie-tab[aria-selected="true"] > :not(.tab-badge) {
   position: relative;
@@ -190,12 +190,16 @@
 /* The panel's title, and on an open thread the back button at its right. The title is about as tall as the row's
    regular (32px) icon buttons, in the display font, centred on the row; one too long for the row at that size drops
    to one smaller size (data-long, set by useTitleFit) and wraps onto a second row, and past two rows ends in "…". */
+/* The part above the scrolling panel is a terminal title bar (--terminal-header-bg), ruled off from the panel by the
+   line between feed rows (owner, 2026-12-13). */
 .itrackie-title-row {
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--terminal-header-bg);
+  border-bottom: 1px solid var(--terminal-rule);
 }
 .itrackie-title {
   flex: 1;
@@ -654,7 +658,8 @@
 }
 
 /* Unread count on an iTrackie tab or mobile bottom nav (the count is in the accessible name too).
-   Plain informational blue (--badge) by default; red (.alert) when an unread danger log line or a mention (#637) is present. */
+   The info tint with a plain divider edge and black text by default (owner, 2026-12-13); red (.alert) when an unread
+   danger log line or a mention (#637) is present. */
 .tab-badge {
   position: absolute;
   top: 1px;
@@ -662,8 +667,9 @@
   min-width: 0.875rem;
   padding: 0 3px;
   border-radius: 0.4375rem;
-  background: var(--badge);
-  color: #fff;
+  background: var(--tint-info);
+  border: 1px solid var(--terminal-rule);
+  color: #000;
   font-size: 0.625rem;
   font-weight: bold;
   line-height: 0.875rem;
@@ -671,20 +677,21 @@
 }
 .tab-badge.alert {
   background: #d8332f;
+  color: #fff;
 }
-/* On the iTrackie's own tabs, a plain unread count is the unread marker's amber in the unread bar's #ac3f22 border
-   (chat.css), so it catches the eye (owner, 2026-12-13); dark text, since white doesn't read on it. A mention or danger
-   line stays red. */
+/* On the iTrackie's own tabs, a plain unread count is the unread marker's amber as a tint (tokens.css), in the
+   unread bar's #ac3f22 border (chat.css), with black text (owner, 2026-12-13). A mention or danger line is red. */
 .itrackie-tab > .tab-badge:not(.alert) {
-  background: var(--gold-mid);
-  color: #171b5c;
+  background: var(--tint-warning);
+  color: #000;
   border: 1px solid #ac3f22;
 }
-/* A mention or danger line's red, with black text (white is too faint on it) and a border darkened from the red the
+/* A mention or danger line's red (NERON's bubble colour, below), with black text and a border darkened from the red the
    way the amber's is from the amber, in OKLCH: lightness times 0.63 (0.82 to 0.52 there, 0.58 to 0.36 here) and
    chroma times 0.89 (then lowered to fit sRGB), keeping red's hue. The amber border's hue also turns toward red; the
    same turn would take red to magenta, so that part isn't copied. */
 .itrackie-tab > .tab-badge.alert {
+  background: var(--tint-danger); /* NERON's announcement red (owner, 2026-12-13) */
   color: #000;
   border: 1px solid #790108;
 }
@@ -1362,11 +1369,12 @@ button.blurred-vision {
   --bubble-bg: color-mix(in srgb, var(--terminal-header-bg) 60%, #fff);
   --bubble-edge: var(--accent);
 }
-/* NERON announcements (Thread.tsx, RoomLog.tsx): a speech bubble beside his eye in a lighter tone of light grey with
-   a NERON-red edge, mirroring the comms officer's blue announcement bubble above. */
+/* NERON announcements (Thread.tsx, RoomLog.tsx): a speech bubble beside his eye in the eye's cherry red (#d0003a in
+   neron_chat.png) as a tint (tokens.css), with the dark steel of the eye's rim (#353432 there) as its edge
+   (owner, 2026-12-13). */
 .feed > li.entry.entry-neron-announcement .entry-bubble {
-  --bubble-bg: color-mix(in srgb, #dce3ea 60%, #fff);
-  --bubble-edge: #d9384a;
+  --bubble-bg: var(--tint-danger);
+  --bubble-edge: #353432;
 }
 /* A message mentioning your `@username` (#637): warm gold band and left bar on the light card. */
 .feed > li.entry.entry-mention {

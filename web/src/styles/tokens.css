@@ -30,6 +30,12 @@
   --gold-edge: #05063a;
   --gold-mid: #e8c20e;
   --badge: #24508a;
+  /* Tints (owner, 2026-12-13): a colour laid over the iTrackie card's cyan at one shared strength, mixed rather than
+     transparent so it reads the same over dark art. Danger is NERON's eye red (neron_chat.png). */
+  --tint-alpha: 35%;
+  --tint-danger: color-mix(in srgb, #d0003a var(--tint-alpha), var(--terminal-bg));
+  --tint-warning: color-mix(in srgb, var(--gold-mid) var(--tint-alpha), var(--terminal-bg));
+  --tint-info: color-mix(in srgb, var(--terminal-header-bg) var(--tint-alpha), var(--terminal-bg));
   /* Dark text/strokes on light art (chat field, minimap dots). */
   --ink: #0d1424;
   /* Text fields (base.css's input and textarea): the dark-surface look. cut-card.css redefines them for its light card,
