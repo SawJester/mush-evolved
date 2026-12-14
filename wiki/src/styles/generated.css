@@ -34,26 +34,23 @@
 .wiki-card {
   flex-wrap: wrap;
 }
-/* Title priority, in the card's upper right (wraps under the bust on a narrow screen). */
-.wiki-titles {
-  margin-left: auto;
-  align-self: flex-start;
-  font-size: var(--sl-text-sm);
+/* Title priority, at the bottom of the Personal box. */
+.wiki-personal .wiki-titles {
+  margin-top: var(--wiki-unit);
 }
-.wiki-titles p {
-  font-weight: 600;
-}
-.wiki-titles dl {
+.wiki-personal .wiki-titles dl {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: 1fr auto;
   gap: 0 1rem;
+}
+.wiki-personal .wiki-titles dt,
+.wiki-personal .wiki-titles dd {
   margin: 0;
 }
-.wiki-titles dt,
-.wiki-titles dd {
-  margin: 0;
+.wiki-personal .wiki-titles dt {
+  font-weight: normal;
 }
-.wiki-titles dd {
+.wiki-personal .wiki-titles dd {
   text-align: right;
 }
 .wiki-intro {
@@ -67,8 +64,7 @@
   font-size: var(--sl-text-sm);
 }
 .wiki-personal .wiki-box-label {
-  font-weight: 600;
-  margin: 0 0 0.5rem;
+  margin: 0 0 var(--wiki-unit);
 }
 .wiki-personal dl {
   margin: 0;
@@ -83,15 +79,15 @@
   .wiki-personal {
     float: right;
     width: 16rem;
-    margin: 0 0 1rem 1.5rem;
+    margin-left: var(--wiki-gap);
+    margin-bottom: var(--wiki-gap);
   }
 }
-.wiki-resume {
-  margin-top: 0.5rem;
-}
-/* The Biography starts below the Personal box, not beside it. */
+/* The Biography starts below the Personal box, not beside it, under a divider. */
 .wiki-biography {
   clear: both;
+  border-top: 1px solid var(--sl-color-gray-5);
+  padding-top: var(--wiki-gap);
 }
 /* Character pages have no "On this page" column (tableOfContents: false), so the text column takes the room. */
 :root:has(.wiki-character) {
@@ -103,4 +99,80 @@
   height: auto;
   margin-bottom: 0.75rem;
   border-radius: 0.25rem;
+}
+/* Character page spacing: every block (intro, card, Personal box, each section) sits one gap below the last, and a
+   section's heading one unit above its body. Starlight's own spacing is in a cascade layer, so these win. */
+.wiki-char {
+  --wiki-unit: 0.5rem;
+  --wiki-gap: calc(3 * var(--wiki-unit));
+}
+.wiki-char > * {
+  margin-block: 0;
+}
+.wiki-char > * + * {
+  margin-top: var(--wiki-gap);
+}
+.wiki-char > section > h2 {
+  margin: 0 0 var(--wiki-unit);
+}
+.wiki-char > section > h2 + * {
+  margin-top: 0;
+}
+/* Small bold labels heading a box or column: Line of succession, Personal. */
+.wiki-box-label {
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+/* The card's heading: the character's profession. */
+.wiki-card .wiki-card-heading {
+  font-weight: 700;
+  font-size: var(--sl-text-lg);
+  color: var(--sl-color-white);
+  margin-bottom: var(--wiki-unit);
+}
+/* Difficulty as gold stars, as in the lobby's character picker; the text label is for screen readers. */
+.wiki-stars {
+  display: flex;
+  gap: 2px;
+}
+.wiki-star {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+.wiki-star-off {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.wiki-card > *,
+.wiki-star {
+  margin: 0;
+}
+/* After the `.wiki-char > *` reset, so the floated box keeps its gap from the Resume text and the Biography divider. */
+@media (min-width: 50rem) {
+  .wiki-char > .wiki-personal {
+    margin-bottom: var(--wiki-gap);
+  }
+}
+/* The guide file's own sections: each `##` heading one gap below the last section, one unit above its body. */
+.wiki-guide > h2 {
+  margin: var(--wiki-gap) 0 var(--wiki-unit);
+}
+.wiki-guide > h2:first-child {
+  margin-top: 0;
+}
+.wiki-guide > h2 + * {
+  margin-top: 0;
+}
+/* A skill's line from the character's guide, under its icon and name, lined up with the name. */
+.wiki-list li {
+  flex-wrap: wrap;
+}
+.wiki-list .wiki-skill-note {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: calc(24px + 0.5rem);
+}
+.wiki-list:has(.wiki-skill-note) li + li {
+  margin-top: var(--wiki-unit);
 }

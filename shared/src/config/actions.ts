@@ -26,7 +26,7 @@ export const ACTIONS_CONFIG = {
   search: { cost: { ap: 1 } },
   hack: { cost: { ap: 2 }, successChance: 0.25, computerFactor: 2 },
   // Owner, 2026-11-01 (eMushpedia "Création du Mycoscan"): checking your spore level on the MycoScan is free, once a day.
-  drugDispenser: { cost: { ap: 0 }, resetCycles: [1, 4] },
+  drugDispenser: { cost: { ap: 0 }, resetCycles: [1, 5] },
   queryPheromodem: { cost: { ap: 4 } },
   checkSpores: { cost: { ap: 0 } },
   jukebox: { cost: { ap: 0 }, morale: 3, checkInjuryChance: 0.01 },

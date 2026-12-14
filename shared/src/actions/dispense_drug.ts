@@ -11,7 +11,7 @@ export type DispenseDrugActionData = { type: "dispense_drug"; equipment: string;
 
 /**
  * Take a drug from the Drug Dispenser's terminal (owner, 2026-11-11). Its list of every drug type, in a random order the same for
- * everyone, is renewed on cycles 1 and 4 (`config.drugDispenser.resetCycles`); you may choose among its first N drugs
+ * everyone, is renewed on cycles 1 and 5 (`config.drugDispenser.resetCycles`; owner, 2026-12-14, was 1 and 4); you may choose among its first N drugs
  * (`drugOptionCount`: 1, +1 Nurse, +2 Biologist). The drug is made from nothing, and only one can be taken per reset.
  */
 export class DispenseDrugAction extends Action<DispenseDrugActionData> {

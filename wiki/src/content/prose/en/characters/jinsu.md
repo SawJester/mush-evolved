@@ -1,6 +1,6 @@
 ---
 age: 40
-profession: "Explorer of the unknown"
+profession: "Commander"
 intro: "Jin Su is the supreme commander of the Daedalus. He leads the crew towards glorious horizons at the risk of his life."
 ---
 
