@@ -826,8 +826,9 @@ button.unread-bar:focus-visible .unread-bar-jump {
 
 /* An unread message (#513): an amber bar and icon absolutely positioned at the left edge of the row, over its marker
    column, so they take no room and the row looks the same read or unread (owner, 2026-12-13). The bar is 3 art pixels
-   wide (1 amber inside a 1px #ac3f22 border), in the 3px between the column's edge and a centred crew sprite; the icon
-   covers the bar and the sprite's left side. Everything follows the UI scale; sized with width/height, not zoom, so
+   wide (1 amber inside a 1px #ac3f22 border). The icon's art is an 11x11 box at (2, 3) in a 16x16 PNG, so its visible
+   centre is (7.5, 8.5) art pixels; the icon can't move left of the row (the scroll area would clip it), so the bar
+   moves right instead, to art columns 6-8, centred under it. Everything follows the UI scale; sized with width/height, not zoom, so
    the offsets are plain CSS pixels. A mouse over the row reads it at once (useFeedReading.ts). */
 .feed > li.entry.unread {
   position: relative;
@@ -838,7 +839,7 @@ button.unread-bar:focus-visible .unread-bar-jump {
   position: absolute;
   top: var(--space-1);
   bottom: var(--space-1);
-  left: 0;
+  left: calc(6px * var(--ui-art-1-up));
   width: calc(3px * var(--ui-art-1-up));
   box-sizing: border-box;
   border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
