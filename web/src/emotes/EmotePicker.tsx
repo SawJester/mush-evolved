@@ -33,6 +33,12 @@ export interface EmotePickerProps {
   clear?: { label: string; onClear: () => void };
   /** Keep the desktop popover above the trigger rather than flipping below it (the iTrackie chat composer). */
   keepAbove?: boolean;
+  /**
+   * Opened by the caller instead of by a trigger of its own (a note tab's icon, opened by pressing the open tab): no
+   * trigger is drawn, `open` says whether it shows and `onOpenChange` reports its closing. On desktop the popover sits
+   * below `anchor`.
+   */
+  controlled?: { open: boolean; anchor: () => Element | null };
 }
 
 /** Each category tab's icon (#523), from the original's art; the category name is its aria-label and tooltip. */
@@ -47,10 +53,11 @@ const CATEGORY_ICONS: Readonly<Record<EmoteCategory, string>> = {
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName, returnFocus, trigger, closeOnPick = false, clear, keepAbove = false }: EmotePickerProps) {
+export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName, returnFocus, trigger, closeOnPick = false, clear, keepAbove = false, controlled }: EmotePickerProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOpen] = useState(false);
+  const open = controlled ? controlled.open && !disabled : ownOpen;
   const pickedRef = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -96,14 +103,11 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
   if (mobile) {
     return (
       <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-        <Dialog.Trigger
-          className={triggerClass}
-          disabled={disabled}
-          aria-label={triggerLabel}
-          render={<button type="button" />}
-        >
-          {triggerIcon}
-        </Dialog.Trigger>
+        {!controlled && (
+          <Dialog.Trigger className={triggerClass} disabled={disabled} aria-label={triggerLabel} render={<button type="button" />}>
+            {triggerIcon}
+          </Dialog.Trigger>
+        )}
         {open && (
           <Dialog.Portal>
             <Dialog.Backdrop className="emote-sheet-backdrop" />
@@ -122,20 +126,18 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
 
   return (
     <Popover.Root open={open} onOpenChange={handleOpenChange}>
-      <Popover.Trigger
-        className={triggerClass}
-        disabled={disabled}
-        aria-label={triggerLabel}
-        render={<button type="button" />}
-      >
-        {triggerIcon}
-      </Popover.Trigger>
+      {!controlled && (
+        <Popover.Trigger className={triggerClass} disabled={disabled} aria-label={triggerLabel} render={<button type="button" />}>
+          {triggerIcon}
+        </Popover.Trigger>
+      )}
       {open && (
         <Popover.Portal>
           <Popover.Positioner
             className="emote-picker-positioner"
-            side="top"
-            align="end"
+            side={controlled ? "bottom" : "top"}
+            align={controlled ? "start" : "end"}
+            {...(controlled && { anchor: controlled.anchor })}
             sideOffset={6}
             collisionPadding={8}
             {...(keepAbove ? { collisionAvoidance: { side: "none" as const, align: "shift" as const, fallbackAxisSide: "none" as const } } : {})}

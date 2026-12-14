@@ -307,13 +307,16 @@
     "empty": "Rien d'écrit pour l'instant.",
     "placeholder": "Notes privées, vous seul les voyez. Le Markdown fonctionne : **gras**, - [ ] listes à cocher…",
     "count": "{{length}} / {{max}}",
-    "delete": "Supprimer cet onglet de notes",
+    "delete": "Supprimer la note",
     "deleteHeading": "Supprimer la note ?",
-    "deleteMessage": "La note {{n}} et tout ce qui y est écrit seront supprimés. C'est irréversible.",
+    "deleteMessage": "« {{name}} » et tout ce qui y est écrit seront supprimés. C'est irréversible.",
     "deleteYes": "Supprimer",
     "deleteBack": "Annuler",
-    "icon": "Icône de l'onglet",
-    "noIcon": "Aucune icône"
+    "icon": "Changer l'icône de l'onglet",
+    "noIcon": "Aucune icône",
+    "menu": "Options de la note",
+    "rename": "Renommer la note : {{name}}",
+    "titleField": "Titre de la note"
   },
   "inventory": {
     "inRoom": "Dans cette pièce",

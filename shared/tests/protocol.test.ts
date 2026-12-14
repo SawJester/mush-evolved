@@ -701,9 +701,16 @@ describe("note (#503)", () => {
       { tab: 0, text: 3 },
       { tab: 0 },
       { tab: 0, text: "a".repeat(MAX_NOTE_LENGTH + 1) },
+      { tab: 0, text: "", title: "" },
+      { tab: 0, text: "", title: 3 },
+      { tab: 0, text: "", title: " x" },
     ]) {
       expect(parse({ type: "note", ...bad })).toBeNull();
     }
+  });
+
+  it("parses a title", () => {
+    expect(parse({ type: "note", tab: 0, text: "hi", title: "Plan" })).toEqual({ type: "note", tab: 0, text: "hi", title: "Plan" });
   });
 });
 

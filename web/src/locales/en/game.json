@@ -297,13 +297,16 @@
     "empty": "Nothing written yet.",
     "placeholder": "Private notes, only you can see them. Markdown works: **bold**, - [ ] checklists…",
     "count": "{{length}} / {{max}}",
-    "delete": "Delete this note tab",
+    "delete": "Delete note",
     "deleteHeading": "Delete note?",
-    "deleteMessage": "Note {{n}} and everything written in it will be deleted. This can't be undone.",
+    "deleteMessage": "“{{name}}” and everything written in it will be deleted. This can't be undone.",
     "deleteYes": "Delete",
     "deleteBack": "Cancel",
-    "icon": "Tab icon",
-    "noIcon": "No icon"
+    "icon": "Change tab icon",
+    "noIcon": "No icon",
+    "menu": "Note options",
+    "rename": "Rename note: {{name}}",
+    "titleField": "Note title"
   },
   "inventory": {
     "inRoom": "In this room",

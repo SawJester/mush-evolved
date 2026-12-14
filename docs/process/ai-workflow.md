@@ -8484,3 +8484,14 @@ Correction: I first named the wrapper `.speech-bubble`, which the iso view's ove
 - The controls live in each feed component but render in the header: `HeadTools` (`web/src/hud/itrackieHead.tsx`) portals them into a slot the iTrackie provides, only for the feed that is `active` (on screen). Outside an iTrackie they render in place. Chosen over a CSS-only trick (styling the panel's first child to look like the header), which would have depended on every panel's DOM order and `:has` across hidden panels.
 - The unread icon can't hang left of the feed any more: the scroll viewport clips anything past its edge, so it now sits at the row's left edge over the marker column, partly covering the sprite.
 - One test read the page bar inside the tab panel; it now finds it by its navigation label.
+
+## 2026-12-13: Notes panel gets the iTrackie's header (title, Raw/Preview, ⋯ menu)
+
+- Owner asked for the notes card to look like the iTrackie: a header with the note's title on the left, edited Confluence-style (press it, a text box replaces it), the Raw/Preview switch beside it and a ⋯ menu with Delete (confirmed) and Change tab icon. The footer's tab icon button went; pressing the open tab again picks its icon. The character count stayed in the footer.
+- A title had to be saved, so `Note` gained an optional `title` (shared `isNoteTitle`: trimmed, non-empty, at most 40), carried by the existing `note` message and `applyNoteEdit`; old stored notes read back unchanged. Blank means untitled ("Note 3").
+- The icon picker reuses `EmotePicker` with a new `controlled` mode (no trigger, anchored under the tab). A press outside an open Base UI popover closes it before the click lands, so a press on the open tab right after a close is ignored (300ms) rather than reopening it. From the ⋯ menu, the picker opens in `onOpenChangeComplete` so the menu's focus return doesn't fight it.
+- The title is a text-styled button (no button art), a deliberate exception like the chat page numbers; flagged to the owner.
+
+### 2026-12-13: unread marker bar re-centred under its icon
+
+When the unread marker stopped reserving a gutter, both the bar and the recent icon moved to `left: 0`, which lost the old 6px offset between them: the icon's visible centre is 7.5 art px into its 16px PNG, so it sat right of the 3px bar. The icon can't move left (the scroll area clips it), so the bar moved right to art columns 6-8 instead. Needed correction: the earlier change dropped an offset whose reason was only recorded in a comment it also rewrote.

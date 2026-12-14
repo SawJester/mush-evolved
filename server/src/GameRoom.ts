@@ -1281,7 +1281,7 @@ export class GameRoom extends Server<Env> {
     chatRead: (msg, { connection, playerId }) => this.sidecars.handleChatRead(playerId, msg.read, connection),
     // The room log's read point (#513): the same, under the same limit.
     logRead: (msg, { connection, playerId }) => this.sidecars.handleLogRead(playerId, msg.read, connection),
-    note: (msg, { connection, playerId }) => this.sidecars.writeNote(playerId, (notes) => applyNoteEdit(notes, msg.tab, msg.text, msg.icon), connection),
+    note: (msg, { connection, playerId }) => this.sidecars.writeNote(playerId, (notes) => applyNoteEdit(notes, msg.tab, msg.text, msg.icon, msg.title), connection),
     noteDelete: (msg, { connection, playerId }) => this.sidecars.writeNote(playerId, (notes) => applyNoteDelete(notes, msg.tab), connection),
     setModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     clearModel: async (msg, { playerId }) => this.setModel(playerId, msg),

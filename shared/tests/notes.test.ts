@@ -1,6 +1,6 @@
 // Private notes (#503, notes.ts): up to 16 tabs of at most 4,000 characters, each with an optional emote icon.
 import { describe, expect, it } from "vitest";
-import { applyNoteDelete, applyNoteEdit, cleanNotes, MAX_NOTE_LENGTH, MAX_NOTE_TABS, toggleNoteTask, type Note } from "../src/notes.ts";
+import { applyNoteDelete, applyNoteEdit, cleanNotes, MAX_NOTE_LENGTH, MAX_NOTE_TABS, MAX_NOTE_TITLE_LENGTH, toggleNoteTask, type Note } from "../src/notes.ts";
 
 const tabs = (n: number): Note[] => Array.from({ length: n }, (_, i) => ({ text: `tab ${i}` }));
 
@@ -70,5 +70,20 @@ describe("note icons and deletes", () => {
 
   it("keeps a stored emote icon and drops one that is no longer an emote", () => {
     expect(cleanNotes([{ text: "a", icon: "fire" }, { text: "b", icon: "gone" }])).toEqual([{ text: "a", icon: "fire" }, { text: "b" }]);
+  });
+});
+
+describe("note titles", () => {
+  it("sets a title beside the icon, clears it when absent, and refuses an empty, untrimmed or long one", () => {
+    expect(applyNoteEdit(tabs(1), 0, "x", "fire", "Plan")).toEqual([{ text: "x", icon: "fire", title: "Plan" }]);
+    expect(applyNoteEdit([{ text: "x", title: "Plan" }], 0, "x")).toEqual([{ text: "x" }]);
+    expect(applyNoteEdit(tabs(1), 0, "x", undefined, "a".repeat(MAX_NOTE_TITLE_LENGTH))).toEqual([{ text: "x", title: "a".repeat(MAX_NOTE_TITLE_LENGTH) }]);
+    expect(applyNoteEdit(tabs(1), 0, "x", undefined, "a".repeat(MAX_NOTE_TITLE_LENGTH + 1))).toBeNull();
+    expect(applyNoteEdit(tabs(1), 0, "x", undefined, "")).toBeNull();
+    expect(applyNoteEdit(tabs(1), 0, "x", undefined, " Plan ")).toBeNull();
+  });
+
+  it("keeps a stored title and drops one that is no longer valid", () => {
+    expect(cleanNotes([{ text: "x", title: "Plan" }, { text: "y", title: 3 }, { text: "z", title: "  " }])).toEqual([{ text: "x", title: "Plan" }, { text: "y" }, { text: "z" }]);
   });
 });

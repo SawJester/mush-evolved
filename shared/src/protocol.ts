@@ -10,7 +10,7 @@ import { chatSearchFilter, MAX_CHANNEL_NAME_LENGTH, MAX_CHAT_LENGTH, MAX_THREAD_
 import { nameRawCap } from "./emoteTokens.ts";
 import { MAX_CHAT_READ_ENTRIES, type ChatRead } from "./chatRead.ts";
 import { parseLogRead, type LogReadMap } from "./logRead.ts";
-import { isNoteIcon, MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
+import { isNoteIcon, isNoteTitle, MAX_NOTE_LENGTH, MAX_NOTE_TABS, type Note } from "./notes.ts";
 import { MAX_POST_GAME_COMMENTARY_LENGTH, MAX_POST_GAME_UPVOTES, type PostGameEntry, type PostGameSubmissionView } from "./postGame.ts";
 import { isRecord } from "./helpers.ts";
 import { parsePlanDraft } from "./plans.ts";
@@ -136,7 +136,7 @@ export type GameClientMessage =
   | { type: "logRead"; read: LogReadMap }
   // Sets one tab of the seat's private notes (#503, notes.ts), its text and icon (an emote id; none when absent);
   // `tab` one past the last adds a tab. Not answered when stored. Not an input, never recorded.
-  | { type: "note"; tab: number; text: string; icon?: string }
+  | { type: "note"; tab: number; text: string; icon?: string; title?: string }
   // Deletes one tab of the seat's private notes; the later tabs move up one. Not answered when done. Not an input.
   | { type: "noteDelete"; tab: number }
   | { type: "createChannel"; name?: string; members?: PlayerId[] }
@@ -406,10 +406,11 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     return read && { type: "logRead", read };
   }
   if (msg?.type === "note") {
-    const { tab, text, icon } = msg;
+    const { tab, text, icon, title } = msg;
     if (icon !== undefined && !isNoteIcon(icon)) return null;
+    if (title !== undefined && !isNoteTitle(title)) return null;
     return Number.isSafeInteger(tab) && (tab as number) >= 0 && (tab as number) < MAX_NOTE_TABS && typeof text === "string" && text.length <= MAX_NOTE_LENGTH
-      ? { type: "note", tab: tab as number, text, ...(icon !== undefined && { icon }) }
+      ? { type: "note", tab: tab as number, text, ...(icon !== undefined && { icon }), ...(title !== undefined && { title }) }
       : null;
   }
   if (msg?.type === "noteDelete") {
