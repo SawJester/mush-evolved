@@ -28,6 +28,8 @@ const ReplayPage = lazy(() => Promise.all([import("./replay/ReplayPage.tsx"), lo
 const StaffPage = lazy(() => import("./staff/StaffPage.tsx"));
 // The player's own sanctions (#661), at /sanctions: also loaded only when first visited.
 const SanctionsPage = lazy(() => import("./sanctions/SanctionsPage.tsx"));
+// The account's site notifications (#665).
+const NotificationsPage = lazy(() => import("./notifications/NotificationsPage.tsx"));
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -44,6 +46,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/replay/:id" element={<ReplayPage />} />
                 <Route path="/staff/*" element={<StaffPage />} />
                 <Route path="/sanctions" element={<SanctionsPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 {ShipEditor && <Route path="/editor" element={<ShipEditor />} />}
                 {Mush2Kit && <Route path="/design-kit-mush2/*" element={<Mush2Kit />} />}
                 {/* Everything else: the lobby at / and the game at /play (App has its own routes), and unknown paths. */}

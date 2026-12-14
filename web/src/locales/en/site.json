@@ -659,5 +659,22 @@
       "rate_limited": "Too many requests. Wait a moment and try again.",
       "network": "The server couldn't be reached. Try again."
     }
+  },
+  "notifications": {
+    "nav": "Notifications",
+    "navUnread_one": "Notifications: {{count}} unread",
+    "navUnread_other": "Notifications: {{count}} unread",
+    "title": "Notifications",
+    "loading": "Loading your notifications…",
+    "error": "Your notifications couldn't be loaded.",
+    "signedOut": "Sign in to see your notifications.",
+    "empty": "You have no notifications.",
+    "unread": "New",
+    "test": "Test notification.",
+    "sanction": "You received a sanction: {{kind}}.",
+    "sanction_revoked": "A sanction was lifted: {{kind}}.",
+    "sanction_revoked_appeal": "Your appeal was accepted and a sanction was lifted: {{kind}}.",
+    "appeal_rejected": "Your appeal was rejected: {{kind}}.",
+    "unknown": "A notification this version of the site can't show."
   }
 }

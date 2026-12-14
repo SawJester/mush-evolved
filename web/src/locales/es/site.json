@@ -667,5 +667,23 @@
       "rate_limited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
       "network": "No se pudo contactar con el servidor. Inténtalo de nuevo."
     }
+  },
+  "notifications": {
+    "nav": "Notificaciones",
+    "navUnread_one": "Notificaciones: {{count}} sin leer",
+    "navUnread_many": "Notificaciones: {{count}} sin leer",
+    "navUnread_other": "Notificaciones: {{count}} sin leer",
+    "title": "Notificaciones",
+    "loading": "Cargando tus notificaciones…",
+    "error": "No se pudieron cargar tus notificaciones.",
+    "signedOut": "Inicia sesión para ver tus notificaciones.",
+    "empty": "No tienes notificaciones.",
+    "unread": "Nueva",
+    "test": "Notificación de prueba.",
+    "sanction": "Has recibido una sanción: {{kind}}.",
+    "sanction_revoked": "Se ha levantado una sanción: {{kind}}.",
+    "sanction_revoked_appeal": "Tu apelación fue aceptada y se ha levantado una sanción: {{kind}}.",
+    "appeal_rejected": "Tu apelación fue rechazada: {{kind}}.",
+    "unknown": "Una notificación que esta versión del sitio no puede mostrar."
   }
 }
