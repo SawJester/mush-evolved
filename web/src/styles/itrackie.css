@@ -56,6 +56,11 @@
 .signal-conversation .feed > li {
   border-bottom-color: var(--terminal-rule);
 }
+/* Chat channels (Thread.tsx) and the Signals conversation have no line between messages: the speech bubbles already
+   separate them. The Room channel, which mixes chat with log lines, keeps its lines. */
+.feed.chat-feed > li {
+  border-bottom: 0;
+}
 /* The cycle band already separates the last row of a cycle from the next, so that row drops its own line. */
 .itrackie-card .feed > li:has(+ li.cycle-divider),
 .signal-conversation .feed > li:has(+ li.cycle-divider) {

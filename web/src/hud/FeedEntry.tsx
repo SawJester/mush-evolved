@@ -4,6 +4,8 @@
 // - Ship and room log messages (no sender): marker (info/warning icon, or visibility
 //   badge for secret/covert actions) with the recency caption beside it on the left,
 //   and the body beside it.
+// - Speech (`layout="speech"`, a line a character spoke): the sprite on the left, then a speech bubble holding the
+//   name row and the body, its tail pointing at the sprite.
 // - Wide (`layout="wide"`, a report shared into chat, chatShares.tsx): no marker column; the name (the
 //   report's title) and recency caption on top and the body under them, both the row's full width.
 
@@ -29,8 +31,11 @@ export function FeedEntry({
   /** Not drawn in the wide layout. */
   marker?: ReactNode;
   name?: ReactNode;
-  /** `wide`: no marker column, the head and body take the full row (needs `name`). */
-  layout?: "wide" | undefined;
+  /**
+   * `wide`: no marker column, the head and body take the full row (needs `name`). `speech`: the head and body inside a
+   * speech bubble beside the marker (needs `name`).
+   */
+  layout?: "wide" | "speech" | undefined;
   at: number | undefined;
   /** Small buttons at the right of the name row (entries with a name only). */
   tools?: ReactNode;
@@ -50,9 +55,20 @@ export function FeedEntry({
   children: ReactNode;
 }) {
   const wide = layout === "wide";
+  const speech = layout === "speech" && name !== undefined;
+  const head = name !== undefined && (
+    <div className="entry-head">
+      <span className="entry-name">
+        {name}
+        <RecencyStamp at={at} />
+      </span>
+      {tools}
+    </div>
+  );
+  const body = <div className="entry-body">{children}</div>;
   return (
     <li
-      className={["entry", wide ? "entry-wide" : name === undefined && "entry-inline", unread && "unread", className].filter(Boolean).join(" ")}
+      className={["entry", wide ? "entry-wide" : speech ? "entry-speech" : name === undefined && "entry-inline", unread && "unread", className].filter(Boolean).join(" ")}
       data-seq={seq}
       data-pos={pos}
       tabIndex={seq === undefined && pos === undefined ? undefined : -1}
@@ -64,16 +80,17 @@ export function FeedEntry({
           {name === undefined && <RecencyStamp at={at} />}
         </div>
       )}
-      {name !== undefined && (
-        <div className="entry-head">
-          <span className="entry-name">
-            {name}
-            <RecencyStamp at={at} />
-          </span>
-          {tools}
+      {speech ? (
+        <div className="entry-bubble">
+          {head}
+          {body}
         </div>
+      ) : (
+        <>
+          {head}
+          {body}
+        </>
       )}
-      <div className="entry-body">{children}</div>
     </li>
   );
 }

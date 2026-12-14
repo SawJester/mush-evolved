@@ -104,7 +104,7 @@ export function SignalConversation({ signal, terminalId, view, onAction, onShare
         {/* A log, so a screen reader hears each line once, whole (the typing is aria-hidden). Tapping it, or Enter or
             Space on it, shows a reply that is typing out whole. */}
         <ol
-          className="feed signal-feed"
+          className="feed chat-feed signal-feed"
           role="log"
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region needs a tab stop to scroll by keyboard, and it is the skip.
           tabIndex={0}
@@ -163,7 +163,7 @@ function FeedLine({ entry, signal, name, text, typed }: { entry: SignalFeedEntry
     );
   if (entry.from === "officer")
     return (
-      <FeedEntry marker={<CrewAvatar character={entry.officer} />} name={<strong>{characterUsername(entry.officer ?? "")}</strong>} at={undefined}>
+      <FeedEntry layout="speech" marker={<CrewAvatar character={entry.officer} />} name={<strong>{characterUsername(entry.officer ?? "")}</strong>} at={undefined}>
         {body}
       </FeedEntry>
     );

@@ -508,6 +508,55 @@
   grid-area: body;
   min-width: 0;
 }
+/* A line a character spoke (FeedEntry's `speech` layout: Thread.tsx, OutboxRows.tsx, SignalConversation.tsx): the
+   speaker's sprite at the top right of the left column, then a white speech bubble holding the name row and the body,
+   its tail pointing left at the sprite. Announcements and system lines have none. A report shared into chat
+   (chatShares.tsx) gets the same white card round its body, without the tail. */
+.feed > li.entry.entry-speech {
+  grid-template-areas: "marker bubble";
+}
+.entry-speech > .entry-marker {
+  justify-content: flex-end;
+}
+.entry-bubble,
+.entry-share > .entry-body {
+  --bubble-edge: rgb(23 27 92 / 0.45);
+  position: relative;
+  padding: var(--space-1) var(--space-2);
+  background: #fff;
+  color: #171b5c;
+  border: 1px solid var(--bubble-edge);
+  border-radius: 8px;
+}
+.entry-share > .entry-body {
+  margin-top: 2px;
+}
+.entry-bubble {
+  grid-area: bubble;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+/* The name row's small icon button (the "⋯" menu) is taller than the text, so the row centres on it. */
+.entry-bubble > .entry-head {
+  align-items: center;
+}
+/* The tail: a white square turned 45° with the edge on its two outer sides, centred on the bubble's left border so
+   its inner half covers that border (no line between tail and bubble). */
+.entry-bubble::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: -6px;
+  width: 9px;
+  height: 9px;
+  background: #fff;
+  border-bottom: 1px solid var(--bubble-edge);
+  border-left: 1px solid var(--bubble-edge);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
 /* The sender's name, then the recency caption; any small buttons (the message menu) sit at the right. */
 .entry-name {
   display: flex;

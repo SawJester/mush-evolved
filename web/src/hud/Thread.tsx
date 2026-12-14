@@ -128,7 +128,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
         {/* One tab stop per feed; arrow keys move between messages (owner, 2026-11-08). The rows' own controls stay tabbable. */}
         <ol
           ref={marking.feed}
-          className="feed"
+          className="feed chat-feed"
           tabIndex={rows ? 0 : undefined}
           onPointerOver={marking.onPointerOver}
           onFocus={marking.onFocus}
@@ -585,6 +585,8 @@ export function MessageEntry({
       : undefined;
   return (
     <FeedEntry
+      // A character speaking gets a speech bubble pointing at their sprite; an announcement keeps its band.
+      layout={announcement ? undefined : "speech"}
       marker={<CrewAvatar character={character} />}
       name={
         <>
