@@ -21,7 +21,7 @@ const UNREVIEWED: Record<string, number> = {
   "hud/endScreen.css": 3,
   "hud/settings.css": 11,
   "styles/buttons.css": 12,
-  "styles/chat.css": 6,
+  "styles/chat.css": 4,
   "styles/inspect.css": 5,
   "styles/inventory.css": 1,
   "styles/iso.css": 1,
