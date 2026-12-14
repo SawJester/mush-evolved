@@ -421,10 +421,18 @@ export class AccountStore {
 
   /**
    * Frees one account from a ship (it left, died, or its seat was revoked). With `cooldownUntil`, it also can't board
-   * a multiplayer ship until then (#627), set in the same batch so a leave never lands without it.
+   * a multiplayer ship until then (#627), set in the same batch so a leave never lands without it. With `joinedBefore`,
+   * only rows with `joined_at < joinedBefore` are closed so a delayed leave never closes a newer rejoin row (#611).
    */
-  async leaveShip(accountId: string, roomId: string, now: number, cooldownUntil?: number): Promise<void> {
-    const free = this.db.prepare("UPDATE account_ships SET ended_at = ? WHERE account_id = ? AND room_id = ? AND ended_at IS NULL").bind(now, accountId, roomId);
+  async leaveShip(accountId: string, roomId: string, now: number, cooldownUntil?: number, joinedBefore?: number): Promise<void> {
+    const free =
+      joinedBefore === undefined
+        ? this.db
+            .prepare("UPDATE account_ships SET ended_at = ? WHERE account_id = ? AND room_id = ? AND ended_at IS NULL")
+            .bind(now, accountId, roomId)
+        : this.db
+            .prepare("UPDATE account_ships SET ended_at = ? WHERE account_id = ? AND room_id = ? AND ended_at IS NULL AND joined_at < ?")
+            .bind(now, accountId, roomId, joinedBefore);
     if (cooldownUntil === undefined) {
       await free.run();
       return;

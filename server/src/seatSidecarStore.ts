@@ -75,6 +75,22 @@ export class SeatSidecarStore {
    * when the seat or the room's storage goes, so a write still queued then never lands.
    */
   private noteQueues = new Map<PlayerId, { tail: Promise<void> }>();
+  /**
+   * Per-seat sidecar fields freed with the seat (#611). Every stored per-seat sidecar kind belongs here so `freeSeat`
+   * never forgets a map or storage key.
+   *
+   * Kept on purpose elsewhere in the room (not in this table):
+   * - `account:<seat>` (GameRoom): permanent record of the seat's first account for moderation (#292).
+   * - `postGame:<seat>` (PostGameManager): post-game commentary/upvotes until flushed to D1 and reclaimed (#630).
+   * - Per-seat rate limiters (`limiter`, `chatLimiter`, `pageLimiter`, `searchLimiter`, `exportLimiter`,
+   *   `readLimiter`, `noteLimiter`): not cleared, so a takeover starts with the leaver's used budget for up to ~10-30 s.
+   */
+  private readonly releasedState: readonly { map: Map<PlayerId, unknown>; key?: (seat: PlayerId) => string }[] = [
+    { map: this.chatRead, key: chatReadKey },
+    { map: this.logRead, key: logReadKey },
+    { map: this.notes, key: notesKey },
+    { map: this.noteQueues },
+  ];
 
   constructor(private readonly host: SeatSidecarHost) {}
 
@@ -209,14 +225,15 @@ export class SeatSidecarStore {
 
   /**
    * Drops one seat's sidecar state in memory synchronously and returns its storage keys to delete.
-   * Called in `freeSeat` before any await so a takeover never sees the leaver's state.
+   * Called in `releaseSeat` (inside `onCommit` for a pre-selection leave) so a takeover never sees the leaver's state.
    */
   freeSeat(seat: PlayerId): string[] {
-    this.chatRead.delete(seat);
-    this.logRead.delete(seat);
-    this.notes.delete(seat);
-    this.noteQueues.delete(seat);
-    return [chatReadKey(seat), logReadKey(seat), notesKey(seat)];
+    const keys: string[] = [];
+    for (const entry of this.releasedState) {
+      entry.map.delete(seat);
+      if (entry.key) keys.push(entry.key(seat));
+    }
+    return keys;
   }
 
   /** Drops queued note writes before `deleteAll()` so a write queued meanwhile can't put its key back (#591). */
@@ -226,9 +243,6 @@ export class SeatSidecarStore {
 
   /** Clears all in-memory sidecar state when the room is retired or reclaimed. */
   clear(): void {
-    this.chatRead.clear();
-    this.logRead.clear();
-    this.notes.clear();
-    this.noteQueues.clear();
+    for (const entry of this.releasedState) entry.map.clear();
   }
 }

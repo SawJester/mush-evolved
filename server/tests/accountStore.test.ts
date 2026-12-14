@@ -213,4 +213,21 @@ describe("ships", () => {
     expect(await store.currentShip(c.id)).toBe("ship-2");
     expect((await store.ships(b.id))[0]!.endedAt).toBe(3);
   });
+
+  it("leaveShip with joinedBefore closes only rows with joined_at < joinedBefore, and still sets cooldown (#611)", async () => {
+    const a = await newAccount("Chun");
+    await store.boardShip(a.id, "ship-1", 100);
+    // Equal timestamp: must NOT close (strictly less than).
+    await store.leaveShip(a.id, "ship-1", 100, 500, 100);
+    expect(await store.currentShip(a.id)).toBe("ship-1");
+    expect(await store.joinCooldownUntil(a.id, 100)).toBe(500);
+    // Earlier joinedBefore: must NOT close.
+    await store.leaveShip(a.id, "ship-1", 99, 600, 99);
+    expect(await store.currentShip(a.id)).toBe("ship-1");
+    expect(await store.joinCooldownUntil(a.id, 100)).toBe(600);
+    // Strictly later joinedBefore: closes the row and sets cooldown.
+    await store.leaveShip(a.id, "ship-1", 101, 700, 101);
+    expect(await store.currentShip(a.id)).toBeNull();
+    expect(await store.joinCooldownUntil(a.id, 100)).toBe(700);
+  });
 });
