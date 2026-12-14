@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hudPixelVars, isIntegerDpr, snapArtScale, snapDevicePixels } from "../src/hudPixels.ts";
+import { hudPixelVars, isIntegerDpr, snapArtScale, snapArtScaleUp, snapDevicePixels } from "../src/hudPixels.ts";
 
 describe("hudPixels", () => {
   it("recognizes integer DPRs and leaves sizes unchanged at 100% and 200%", () => {
@@ -18,6 +18,7 @@ describe("hudPixels", () => {
       expect(vars["--art-4"]).toBe("4");
       expect(vars["--ui-art-1"]).toBe("var(--ui-zoom, 1)");
       expect(vars["--ui-art-2"]).toBe("calc(2 * var(--ui-zoom, 1))");
+      expect(vars["--ui-art-1-up"]).toBe("var(--ui-zoom, 1)");
       expect(vars["--item-tile"]).toBe("4.75rem");
       expect(vars["--item-tile-compact"]).toBe("3.25rem");
       expect(vars["--item-tile-phone"]).toBe("3.5rem");
@@ -25,6 +26,15 @@ describe("hudPixels", () => {
       expect(vars["--minimap-cell-phone"]).toBe("1.5px");
       expect(vars["--minimap-cell-phone-expanded"]).toBe("4px");
     }
+  });
+
+  it("rounds up for the chat sprites, so they never shrink below the UI scale (owner, 2026-12-13)", () => {
+    expect(snapArtScaleUp(1, 1.25)).toBeCloseTo(1.6);
+    expect(snapArtScaleUp(1.25, 1.25)).toBeCloseTo(1.6);
+    expect(snapArtScaleUp(1, 1.5)).toBeCloseTo(4 / 3);
+    expect(snapArtScaleUp(1, 2)).toBe(1);
+    for (const dpr of [1.25, 1.5, 1.75]) for (const z of [1, 1.125, 1.25, 1.5]) expect(snapArtScaleUp(z, dpr)).toBeGreaterThanOrEqual(z - 1e-6);
+    expect(hudPixelVars(1.25, 1)["--ui-art-1-up"]).toBe("1.6");
   });
 
   it("rounds exact half-device-pixels down so icons never swell past fixed slots", () => {
@@ -40,7 +50,7 @@ describe("hudPixels", () => {
     for (const dpr of [1.25, 1.5, 1.75, 1.875]) {
       for (const uiZoom of [1, 1.125, 1.25, 1.5]) {
         const vars = hudPixelVars(dpr, uiZoom);
-        for (const key of ["--art-1", "--art-2", "--art-3", "--art-4", "--ui-art-1", "--ui-art-2"] as const) {
+        for (const key of ["--art-1", "--art-2", "--art-3", "--art-4", "--ui-art-1", "--ui-art-2", "--ui-art-1-up"] as const) {
           const cssScale = Number(vars[key]);
           const devicePxPerArtPx = cssScale * dpr;
           expect(devicePxPerArtPx).toBeGreaterThanOrEqual(1 - 1e-4);

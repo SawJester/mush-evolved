@@ -131,7 +131,7 @@ const LogRow = memo(
     );
     const rowClass = [logRowClass(e), neron && "entry-neron-announcement"].filter(Boolean).join(" ") || undefined;
     return (
-      <FeedEntry marker={marker} name={neron ? <NeronName /> : undefined} at={e.at} className={rowClass} pos={pos} unread={unread}>
+      <FeedEntry layout={neron ? "speech" : undefined} marker={marker} name={neron ? <NeronName /> : undefined} at={e.at} className={rowClass} pos={pos} unread={unread}>
         {roomName !== undefined && <span className="log-room">{roomName}</span>}
         {e.defaced && <DefacedBadge />}
         <LogText entry={e} />
@@ -380,7 +380,7 @@ export function RoomLog({
           ) : (
             // The feed is one tab stop; arrow keys move between lines (feedKeys.ts), as in chat.
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a keyboard-navigable feed, as chat's (Thread.tsx).
-            <ol ref={feedRef} className="feed" tabIndex={0} {...marking}>
+            <ol ref={feedRef} className="feed unread-gutter" tabIndex={0} {...marking}>
               {rows.map((row, i) => (
                 <Fragment key={row.pos}>
                   {dividersAt(i)}

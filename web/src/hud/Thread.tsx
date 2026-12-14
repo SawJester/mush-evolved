@@ -128,7 +128,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
         {/* One tab stop per feed; arrow keys move between messages (owner, 2026-11-08). The rows' own controls stay tabbable. */}
         <ol
           ref={marking.feed}
-          className="feed chat-feed"
+          className="feed chat-feed unread-gutter"
           tabIndex={rows ? 0 : undefined}
           onPointerOver={marking.onPointerOver}
           onFocus={marking.onFocus}
@@ -545,6 +545,7 @@ export function MessageEntry({
     if (isNeronMessage(m.system.key)) {
       return (
         <FeedEntry
+          layout="speech"
           marker={<NeronAvatar />}
           name={<NeronName />}
           at={m.at}
@@ -585,8 +586,8 @@ export function MessageEntry({
       : undefined;
   return (
     <FeedEntry
-      // A character speaking gets a speech bubble pointing at their sprite; an announcement keeps its band.
-      layout={announcement ? undefined : "speech"}
+      // A character speaking gets a speech bubble pointing at their sprite; an announcement's is in its own colours.
+      layout="speech"
       marker={<CrewAvatar character={character} />}
       name={
         <>

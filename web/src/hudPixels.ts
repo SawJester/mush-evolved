@@ -29,6 +29,16 @@ export function snapArtScale(multiple: number, dpr: number): number {
 }
 
 /**
+ * As `snapArtScale`, but rounding up to the next whole number of device pixels, so the art is never smaller than
+ * `multiple` (at 125% with a 100% UI scale, 1.6 rather than 0.8). For art beside text that must not shrink while the
+ * text grows: the chat sprites and their markers (owner, 2026-12-13).
+ */
+export function snapArtScaleUp(multiple: number, dpr: number): number {
+  if (isIntegerDpr(dpr)) return multiple;
+  return Math.max(1, Math.ceil(multiple * dpr - 1e-3)) / dpr;
+}
+
+/**
  * Compute all HUD pixel-snapping CSS custom properties for a given `dpr` and `uiZoom`.
  * Pure so unit tests can verify every ratio without a browser.
  */
@@ -59,6 +69,7 @@ export function hudPixelVars(dpr: number, uiZoom: number): Record<string, string
     "--art-4": fmt(snapArtScale(4, safeDpr)),
     "--ui-art-1": int ? "var(--ui-zoom, 1)" : fmt(snapArtScale(safeZoom, safeDpr)),
     "--ui-art-2": int ? "calc(2 * var(--ui-zoom, 1))" : fmt(snapArtScale(2 * safeZoom, safeDpr)),
+    "--ui-art-1-up": int ? "var(--ui-zoom, 1)" : fmt(snapArtScaleUp(safeZoom, safeDpr)),
     "--item-tile": itemTile,
     "--item-tile-compact": itemTileCompact,
     "--item-tile-phone": itemTilePhone,

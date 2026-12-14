@@ -1290,19 +1290,18 @@ button.blurred-vision {
   margin-right: auto;
 }
 
-/* General announcements (#393, GeneralAnnouncement.tsx). Its entry in Global chat: a band in the terminal header's
-   colour with an accent edge, so it stands apart from players' messages and from NERON's. */
-.feed > li.entry.entry-announcement {
-  background: var(--terminal-header-bg);
-  box-shadow: inset 3px 0 0 var(--accent);
-  padding-left: var(--space-2);
+/* General announcements (#393, GeneralAnnouncement.tsx). Its entry in Global chat: a speech bubble (chat.css) in a
+   lighter tone of the terminal header's colour with an accent edge, so it stands apart from players' messages and
+   from NERON's. */
+.feed > li.entry.entry-announcement .entry-bubble {
+  --bubble-bg: color-mix(in srgb, var(--terminal-header-bg) 60%, #fff);
+  --bubble-edge: var(--accent);
 }
-/* NERON announcements (Thread.tsx, RoomLog.tsx): a light grey band with a NERON-red left bar, mirroring the comms
-   officer's blue announcement band above. */
-.feed > li.entry.entry-neron-announcement {
-  background: #dce3ea;
-  box-shadow: inset 3px 0 0 #d9384a;
-  padding-left: var(--space-2);
+/* NERON announcements (Thread.tsx, RoomLog.tsx): a speech bubble beside his eye in a lighter tone of light grey with
+   a NERON-red edge, mirroring the comms officer's blue announcement bubble above. */
+.feed > li.entry.entry-neron-announcement .entry-bubble {
+  --bubble-bg: color-mix(in srgb, #dce3ea 60%, #fff);
+  --bubble-edge: #d9384a;
 }
 /* A message mentioning your `@username` (#637): warm gold band and left bar on the light card. */
 .feed > li.entry.entry-mention {

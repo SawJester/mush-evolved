@@ -378,7 +378,7 @@
 /* An entry: marker (info icon, NERON eye, or crew sprite) on the left; name and recency on top, body below. */
 .feed > li.entry {
   display: grid;
-  grid-template-columns: calc(38px * var(--ui-zoom)) minmax(0, 1fr);
+  grid-template-columns: calc(38px * var(--ui-art-1-up)) minmax(0, 1fr);
   grid-template-areas:
     "marker head"
     "marker body";
@@ -388,7 +388,7 @@
 /* Ship and room log messages: marker (info icon or visibility badge) with the recency stamp under it on the left, body
    on the right. The column matches chat entries' 38px so every body starts at the same edge. */
 .feed > li.entry-inline {
-  grid-template-columns: calc(38px * var(--ui-zoom)) minmax(0, 1fr);
+  grid-template-columns: calc(38px * var(--ui-art-1-up)) minmax(0, 1fr);
   grid-template-areas: "marker body";
   column-gap: var(--space-2);
   /* The body centres on the icon-and-stamp stack (and the stack on a body that wraps past it). */
@@ -475,7 +475,8 @@
   width: 22px;
   height: 20px;
 }
-/* The first frame of the walk strip, unscaled like the iso view. */
+/* The first frame of the walk strip, times the UI scale rounded up to whole device pixels (--ui-art-1-up), so it
+   never shrinks below the text at a fractional DPR. */
 .entry-avatar {
   --art-1: 1; /* standingSprite uses --art-1; zoom below handles the snapped UI scale */
   width: 32px;
@@ -483,7 +484,7 @@
   background-size: 192px 48px;
   background-repeat: no-repeat;
   image-rendering: pixelated;
-  zoom: var(--ui-art-1);
+  zoom: var(--ui-art-1-up);
 }
 /* Full-size NERON chat icon (38x38), times the UI scale. */
 .entry-neron {
@@ -491,7 +492,7 @@
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  zoom: var(--ui-zoom);
+  zoom: var(--ui-art-1-up);
 }
 .entry-head {
   grid-area: head;
@@ -508,8 +509,9 @@
 }
 /* A line a character spoke (FeedEntry's `speech` layout: Thread.tsx, OutboxRows.tsx, SignalConversation.tsx): the
    speaker's sprite at the top right of the left column, then a white speech bubble holding the name row and the body,
-   its tail pointing left at the sprite. Announcements and system lines have none. A report shared into chat
-   (chatShares.tsx) gets the same white card round its title and body, without the tail. */
+   its tail pointing left at the sprite. Announcements (a general one, or NERON's beside his eye) are bubbles too, in
+   their own colours (itrackie.css); other system lines have none. A report shared into chat (chatShares.tsx) gets the
+   same white card round its title and body, without the tail. */
 .feed > li.entry.entry-speech {
   grid-template-areas: "marker bubble";
 }
@@ -519,9 +521,10 @@
 .entry-bubble,
 .entry-wide-card {
   --bubble-edge: rgb(23 27 92 / 0.45);
+  --bubble-bg: #fff;
   position: relative;
   padding: var(--space-1) var(--space-2);
-  background: #fff;
+  background: var(--bubble-bg);
   color: #171b5c;
   border: 1px solid var(--bubble-edge);
   border-radius: 8px;
@@ -554,7 +557,7 @@
   grid-column: 3;
   justify-self: end;
 }
-/* The tail: a white square turned 45° with the edge on its two outer sides, centred on the bubble's left border so
+/* The tail: a square in the bubble's colour turned 45° with the edge on its two outer sides, centred on the bubble's left border so
    its inner half covers that border (no line between tail and bubble). */
 .entry-bubble::after {
   content: "";
@@ -563,7 +566,7 @@
   left: -6px;
   width: 9px;
   height: 9px;
-  background: #fff;
+  background: var(--bubble-bg);
   border-bottom: 1px solid var(--bubble-edge);
   border-left: 1px solid var(--bubble-edge);
   transform: rotate(45deg);
@@ -775,15 +778,17 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 6.5px;
-  width: 3px;
+  left: calc(6px * var(--ui-art-1-up)); /* centred under the icon's art (see .entry-unread below) */
+  width: calc(3px * var(--ui-art-1-up));
+  box-sizing: border-box;
+  border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
   background: var(--gold-mid);
   z-index: -1;
   pointer-events: none;
 }
 .unread-bar-icon {
   flex: none;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1-up);
   image-rendering: pixelated;
 }
 .unread-bar-text {
@@ -803,9 +808,14 @@
   outline-offset: -2px;
 }
 
-/* An unread message (#513): a 3px amber bar and icon absolutely positioned at the far right of the feed (into
-   .feed's right padding), so it doesn't reserve a gutter or squish text. A mouse over the row reads it at once
-   (useFeedReading.ts). */
+/* An unread message (#513): an amber bar and icon absolutely positioned at the left of the row, in the gutter the
+   feeds that mark unread rows reserve (.unread-gutter), so the marker doesn't squish text or shift it when read. The
+   icon's art is an 11x11 box at (2, 3) in a 16x16 PNG, so its visible centre is (7.5, 8.5) art pixels. The bar is 3 art
+   pixels wide (1 amber inside a 1px #ac3f22 border), odd like the art, so it sits under art columns 6-8 with 4 on
+   each side. Everything follows the UI scale; sized with width/height, not zoom, so the offsets are plain CSS pixels. A mouse over the row reads it at once (useFeedReading.ts). */
+.feed.unread-gutter {
+  padding-left: calc(14px * var(--ui-art-1-up));
+}
 .feed > li.entry.unread {
   position: relative;
   isolation: isolate;
@@ -815,18 +825,20 @@
   position: absolute;
   top: var(--space-1);
   bottom: var(--space-1);
-  right: calc(-1 * var(--space-2) + 6.5px);
-  width: 3px;
+  left: calc(-8px * var(--ui-art-1-up));
+  width: calc(3px * var(--ui-art-1-up));
+  box-sizing: border-box;
+  border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
   background: var(--gold-mid);
   z-index: -1;
   pointer-events: none;
 }
 .feed > li.entry > .entry-unread {
   position: absolute;
-  top: 50%;
-  right: calc(-1 * var(--space-2));
-  transform: translateY(-50%);
-  zoom: var(--art-1);
+  top: calc(50% - 8.5px * var(--ui-art-1-up));
+  left: calc(-14px * var(--ui-art-1-up));
+  width: calc(16px * var(--ui-art-1-up));
+  height: calc(16px * var(--ui-art-1-up));
   image-rendering: pixelated;
   pointer-events: none;
 }
