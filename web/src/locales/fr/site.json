@@ -661,5 +661,23 @@
       "rate_limited": "Trop de requêtes. Attendez un instant et réessayez.",
       "network": "Le serveur est injoignable. Réessayez."
     }
+  },
+  "notifications": {
+    "nav": "Notifications",
+    "navUnread_one": "Notifications : {{count}} non lue",
+    "navUnread_many": "Notifications : {{count}} non lues",
+    "navUnread_other": "Notifications : {{count}} non lues",
+    "title": "Notifications",
+    "loading": "Chargement de vos notifications…",
+    "error": "Impossible de charger vos notifications.",
+    "signedOut": "Connectez-vous pour voir vos notifications.",
+    "empty": "Vous n'avez aucune notification.",
+    "unread": "Nouveau",
+    "test": "Notification de test.",
+    "sanction": "Vous avez reçu une sanction : {{kind}}.",
+    "sanction_revoked": "Une sanction a été levée : {{kind}}.",
+    "sanction_revoked_appeal": "Votre appel a été accepté et une sanction a été levée : {{kind}}.",
+    "appeal_rejected": "Votre appel a été rejeté : {{kind}}.",
+    "unknown": "Une notification que cette version du site ne peut pas afficher."
   }
 }

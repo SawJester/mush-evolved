@@ -89,10 +89,61 @@ body:has(.site-nav-sidebar):not(:has(.pod))::before {
 body:has(.site-nav-sidebar) .pod-window {
   max-width: calc(100vw - 2 * var(--site-nav-width) - 2rem);
 }
-/* The account button heads the nav, as wide as it. Layout only; the global button rule draws it. */
-.site-nav .account-button {
-  max-width: none;
-  width: 100%;
+/* The nav's head row (#665): the account button, drawn as a nav row filling the width, then the notifications button. */
+.site-nav-account-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+/* A button drawn as a link chip (.site-nav-link), not the global sprite: "Account" in the links' lettering, with the
+   name under it in small text, like the build line's. */
+button.site-nav-account {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: auto;
+  margin: 0;
+  font-family: inherit;
+  line-height: 1.3;
+  text-align: left;
+  text-shadow: none;
+}
+.site-nav-account-title,
+.site-nav-account-sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-nav-account-sub {
+  color: rgb(255 255 255 / 0.55);
+  font-size: 0.7rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+/* The notifications link, drawn as a regular icon button (styles/buttons.css) with its unread badge on the corner. */
+a.site-nav-notifications {
+  position: relative;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  a.site-nav-notifications:hover {
+    --ib: url("../../../Mush/derived/ui/chat-button-over.png");
+  }
+}
+a.site-nav-notifications:active,
+a.site-nav-notifications[aria-current="page"] {
+  --ib: url("../../../Mush/derived/ui/chat-button-over.png");
+}
+a.site-nav-notifications:focus-visible {
+  outline: 1px solid var(--gold-mid);
+  outline-offset: 1px;
+}
+.site-nav-notifications .tab-badge {
+  top: -5px;
+  right: -5px;
 }
 /* The language picker sits at the bottom of the nav, as wide as it. */
 .site-nav .language-switcher {

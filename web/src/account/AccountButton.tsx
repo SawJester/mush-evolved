@@ -11,16 +11,21 @@ import "./account.css";
 /**
  * The lobby's account button (#66): the signed-in player's display name, opening a dialog with `AccountDetails`.
  * Signed out (`account` null) it reads "Sign in" and the dialog offers each provider's sign-in instead.
- * `onChange` reloads the account after a rename or logout.
+ * `onChange` reloads the account after a rename or logout. `nav` draws it as a site nav row (#665): "Account" as the
+ * row's title, with the name (or "Sign in") under it in small text.
  */
-export function AccountButton({ account, onChange }: { account: Account | null; onChange: () => Promise<void> }) {
+export function AccountButton({ account, onChange, nav = false }: { account: Account | null; onChange: () => Promise<void>; nav?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="account-button" aria-label={account ? t("account.button", { name: account.displayName }) : undefined}>
-        <span className="account-button-name">{account ? account.displayName : t("account.signIn")}</span>
+      <Dialog.Trigger
+        className={nav ? "site-nav-link site-nav-account" : "account-button"}
+        aria-label={account ? t("account.button", { name: account.displayName }) : nav ? t("account.signIn") : undefined}
+      >
+        {nav && <span className="site-nav-account-title">{t("account.title")}</span>}
+        <span className={nav ? "site-nav-account-sub" : "account-button-name"}>{account ? account.displayName : t("account.signIn")}</span>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="settings-backdrop" />
