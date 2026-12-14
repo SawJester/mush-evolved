@@ -8505,3 +8505,7 @@ Second follow-up: the open notes tab's number was invisible because it was a bar
 ### 2026-12-14: Unread icon hangs left over the bar instead of the bar moving right
 
 - I had read "line the icon up with the bar" backwards and moved the bar right under the icon; the owner wanted the bar left where it was and the icon moved left. The icon was clipped by the scroll area, so `.scroll-viewport` now reaches 6 art pixels into the panel's padding (negative margin, equal padding back), which moves the clipping edge without moving the content.
+
+- **2026-12-14: private channel members move into the iTrackie header.** The open channel's row of member busts now
+  portals into the header's tools slot through `HeadTools` (as the Room chips and page bar do), before the page bar,
+  and shows on the plan pane too. Small change on top of yesterday's header slot; no correction needed.
