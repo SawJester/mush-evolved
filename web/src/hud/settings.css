@@ -885,7 +885,7 @@ li.signal-next {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto auto;
   align-self: stretch;
 }
-/* Without the Deal! column: a trade share in chat (TradeShareCard.tsx). */
+/* Without the Deal! column: a trade share in chat (chatShares.tsx). */
 .signal-deals[data-bare] {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
 }

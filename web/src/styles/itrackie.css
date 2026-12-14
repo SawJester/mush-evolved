@@ -264,18 +264,12 @@
 .project-share-card strong {
   font-size: 0.8rem;
 }
-/* A merchant trade share in chat (TradeShareCard.tsx): the merchant's name, then its deals as at the Com center. */
-.trade-share {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+/* A merchant trade share's deals (chatShares.tsx), spaced from the title like the project cards. */
+.entry-share .signal-deals {
   margin-top: var(--space-1);
 }
-.trade-share-name {
-  text-align: center;
-}
-/* Its "Shared by" caption under the cards (Thread.tsx), in place of a log line. */
-.project-share-caption {
+/* A share's "Shared by" caption under its report (chatShares.tsx), in place of a log line. */
+.share-caption {
   margin: var(--space-1) 0 0;
   font-size: 0.75rem;
   text-align: center;

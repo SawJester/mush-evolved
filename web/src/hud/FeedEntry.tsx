@@ -4,6 +4,8 @@
 // - Ship and room log messages (no sender): marker (info/warning icon, or visibility
 //   badge for secret/covert actions) with the recency caption beside it on the left,
 //   and the body beside it.
+// - Wide (`layout="wide"`, a report shared into chat, chatShares.tsx): no marker column; the name (the
+//   report's title) and recency caption on top and the body under them, both the row's full width.
 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +17,7 @@ import { RecencyStamp } from "./RecencyStamp.tsx";
 export function FeedEntry({
   marker,
   name,
+  layout,
   at,
   tools,
   className,
@@ -23,8 +26,11 @@ export function FeedEntry({
   unread = false,
   children,
 }: {
-  marker: ReactNode;
+  /** Not drawn in the wide layout. */
+  marker?: ReactNode;
   name?: ReactNode;
+  /** `wide`: no marker column, the head and body take the full row (needs `name`). */
+  layout?: "wide" | undefined;
   at: number | undefined;
   /** Small buttons at the right of the name row (entries with a name only). */
   tools?: ReactNode;
@@ -43,18 +49,21 @@ export function FeedEntry({
   unread?: boolean;
   children: ReactNode;
 }) {
+  const wide = layout === "wide";
   return (
     <li
-      className={["entry", name === undefined && "entry-inline", unread && "unread", className].filter(Boolean).join(" ")}
+      className={["entry", wide ? "entry-wide" : name === undefined && "entry-inline", unread && "unread", className].filter(Boolean).join(" ")}
       data-seq={seq}
       data-pos={pos}
       tabIndex={seq === undefined && pos === undefined ? undefined : -1}
     >
       {unread && <img className="entry-unread" src={RECENT_ICON} width={16} height={16} alt="" aria-hidden="true" />}
-      <div className="entry-marker">
-        {marker}
-        {name === undefined && <RecencyStamp at={at} />}
-      </div>
+      {!wide && (
+        <div className="entry-marker">
+          {marker}
+          {name === undefined && <RecencyStamp at={at} />}
+        </div>
+      )}
       {name !== undefined && (
         <div className="entry-head">
           <span className="entry-name">

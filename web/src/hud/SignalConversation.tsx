@@ -353,7 +353,7 @@ type ListedDeal = SharedTrade["deals"][number] & { blocked?: Deal["blocked"] };
 /**
  * A merchant's deals under one pair of headings, one row each: what you give ⇄ what you get, and the skill it needs.
  * `action` fills each row's last column and what goes under it (the terminal's Deal! button and project picks);
- * without it there is no button column (a trade share in chat, TradeShareCard.tsx).
+ * without it there is no button column (a trade share in chat, chatShares.tsx).
  */
 export function DealList({ deals, action }: { deals: readonly ListedDeal[]; action?: (deal: Deal, i: number) => ReactNode }) {
   const { t } = useTranslation();

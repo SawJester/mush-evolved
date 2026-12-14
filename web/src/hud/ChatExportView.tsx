@@ -12,8 +12,7 @@ import { refusalText } from "../reliableSubmit.ts";
 import { LogText } from "../emotes/LogText.tsx";
 import { useNames } from "../i18n/names.ts";
 import { InlineMarkdown, Markdown } from "./Markdown.tsx";
-import { ProjectShareCards } from "./ProjectShareCards.tsx";
-import { TradeShareCard } from "./TradeShareCard.tsx";
+import { shareOf, ShareBody, ShareTitle } from "./chatShares.tsx";
 import { NeronName } from "./FeedEntry.tsx";
 import "./chatExport.css";
 
@@ -120,19 +119,24 @@ const Transcript = memo(function Transcript({ messages, characters, cyclesPerDay
 function ExportMessage({ message: m, character, time }: { message: ChatLine; character: CharacterId | undefined; time: string | undefined }) {
   const { t } = useTranslation();
   const names = useNames();
+  const share = shareOf(m);
   return (
     <li className="chat-export-message">
       <div className="chat-export-meta">
         {time && <span className="chat-export-time">{time}</span>}
         {m.system && isNeronMessage(m.system.key) && <NeronName />}
+        {share && (
+          <strong>
+            <ShareTitle share={share} />
+          </strong>
+        )}
         {!m.system && <strong>{names.character(character ?? "")}</strong>}
         {!m.system && m.isBot && <span className="tag">{t("common.ai")}</span>}
       </div>
       <div className="chat-export-body">
         {m.system ? (
           <>
-            {m.projects && <ProjectShareCards cards={m.projects} />}
-            {m.trade && <TradeShareCard trade={m.trade} />}
+            {share && <ShareBody share={share} />}
             <p>
               <LogText entry={m.system} />
             </p>

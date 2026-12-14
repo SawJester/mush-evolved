@@ -8,12 +8,13 @@ import { EntryTip } from "./TerminalDialog.tsx";
 /**
  * A NERON project share's cards in chat (sharedProjects.ts): each offered project's card in one centred row, its percent
  * above it and its name below, with the card's usual name-and-description tooltip (EntryTip, as at the NERON core). The values are the true progress when shared; the message never changes after.
+ * Its title ("NERON projects") is drawn above it by the share's entry (chatShares.tsx).
  */
 export const ProjectShareCards = memo(function ProjectShareCards({ cards }: { cards: readonly SharedProjectCard[] }) {
   const { t } = useTranslation();
   const names = useNames();
   return (
-    <ul className="project-share-cards" aria-label={t("projects.title")}>
+    <ul className="project-share-cards">
       {cards.map(({ project, percent }) => {
         const label = names.project(project);
         const status = t("research.percent", { percent });

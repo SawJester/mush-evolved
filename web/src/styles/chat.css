@@ -394,6 +394,14 @@
   /* The body centres on the icon-and-stamp stack (and the stack on a body that wraps past it). */
   align-items: center;
 }
+/* A report shared into chat (chatShares.tsx): no marker column; the title with its recency stamp after it on top and
+   the report under it, both the row's full width. */
+.feed > li.entry-wide {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "body";
+}
 .entry-inline > .entry-marker {
   grid-area: marker;
   align-self: center;
