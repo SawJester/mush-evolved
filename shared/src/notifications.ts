@@ -11,7 +11,7 @@
 import { readAppealRejected, readSanctionNotice, readSanctionRevoked, type AppealRejectedParams, type SanctionNoticeParams, type SanctionRevokedParams } from "./sanctions.ts";
 
 /** Every kind of notice. Sanctions (#76) and setup takedowns (#289) add theirs. */
-export const NOTIFICATION_KINDS = ["test", "sanction", "sanction_revoked", "appeal_rejected"] as const;
+export const NOTIFICATION_KINDS = ["test", "sanction", "sanction_revoked", "appeal_rejected", "inactive_kick"] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /** The parameters each kind carries. */
@@ -24,6 +24,8 @@ export interface NotificationParams {
   sanction_revoked: SanctionRevokedParams;
   /** An appeal was rejected. */
   appeal_rejected: AppealRejectedParams;
+  /** Taken off a ship in pre-selection for being inactive a whole cycle (#714). Not a sanction; names no ship. */
+  inactive_kick: Record<string, never>;
 }
 
 /** A notice to write: a kind with its own parameters, so a producer can't store the wrong shape. */
@@ -50,11 +52,14 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Each kind's parameter check: the typed parameters, or null when `value` isn't that kind's shape. */
+const noParams = (value: unknown): Record<string, never> | null => (isPlainObject(value) && Object.keys(value).length === 0 ? {} : null);
+
 const PARAM_READERS: { [K in NotificationKind]: (value: unknown) => NotificationParams[K] | null } = {
-  test: (value) => (isPlainObject(value) && Object.keys(value).length === 0 ? {} : null),
+  test: noParams,
   sanction: readSanctionNotice,
   sanction_revoked: readSanctionRevoked,
   appeal_rejected: readAppealRejected,
+  inactive_kick: noParams,
 };
 
 const isNotificationKind = (kind: string): kind is NotificationKind => (NOTIFICATION_KINDS as readonly string[]).includes(kind);
@@ -84,6 +89,8 @@ export type NotificationsResponse =
 /** `POST /api/notifications/read`: marks the account's unread notices with `id <= upTo` read. */
 export interface MarkNotificationsReadRequest {
   upTo: number;
+  /** Only notices of this kind (the lobby's inactivity banner, #714); every kind when absent. */
+  kind?: NotificationKind;
 }
 
 /** What is still unread afterwards (notices newer than `upTo`). */

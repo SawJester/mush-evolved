@@ -78,6 +78,7 @@ function handFilled() {
     outcastBy: b.id,
     lastSeenAt: 99,
     inactivity: "inactive",
+    inactiveFrom: 5,
     boringToday: true,
     fertileToday: true,
     doormanToday: true,
@@ -352,7 +353,7 @@ describe("overridesOf", () => {
       cycleHours: 3,
       sharedSpots: false,
       setupId: "classic",
-      preselection: { seats: 8, endsOn: { day: 1, cycle: 4 }, mushCount: "auto", twoMushAbove: 8, minPlayers: 4 },
+      preselection: { seats: 8, endsOn: { day: 1, cycle: 4 }, inactiveKickFrom: { day: 1, cycle: 2 }, mushCount: "auto", twoMushAbove: 8, minPlayers: 4 },
     };
     expect(overridesOf(resolveConfig(overrides))).toStrictEqual(overrides);
     expect(resolveConfig(overridesOf(resolveConfig(overrides)))).toStrictEqual(resolveConfig(overrides));
@@ -474,7 +475,7 @@ describe("normalizeOverrides", () => {
       mushCount: 1,
       cycleHours: 2,
       setupId: "standard",
-      preselection: { seats: 8, endsOn: { day: 1, cycle: 4 }, mushCount: "auto", twoMushAbove: 8, minPlayers: 3 },
+      preselection: { seats: 8, endsOn: { day: 1, cycle: 4 }, inactiveKickFrom: { day: 1, cycle: 2 }, mushCount: "auto", twoMushAbove: 8, minPlayers: 3 },
     };
     expect(normalizeOverrides({ ...overrides, retired: true } as ConfigOverrides)).toStrictEqual(overrides);
     expect(normalizeOverrides({})).toStrictEqual({});

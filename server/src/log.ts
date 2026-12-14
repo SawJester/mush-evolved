@@ -19,6 +19,7 @@ export const LOG_EVENTS = [
   "setup_invalid",
   "leave_ship_failed",
   "kick_failed",
+  "inactive_kick_failed",
   "rename_seat_failed",
   "standing_check_failed",
   "matchmaker_refresh_failed",

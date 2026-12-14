@@ -67,7 +67,13 @@
       "confirm": "Confirm name"
     },
     "unclaimed": "Unclaimed",
-    "continueAs": "{{name}} is already aboard: their player left. You'll continue as {{name}}, right where they left off, with the same stats, skills, bonds, channels and room."
+    "continueAs": "{{name}} is already aboard: their player left. You'll continue as {{name}}, right where they left off, with the same stats, skills, bonds, channels and room.",
+    "inactiveKick": {
+      "heading": "Removed from your ship",
+      "body": "You were taken off your ship during pre-selection because you were inactive for a whole cycle. Your crew member stays aboard for the next player to take over. This is not a sanction: you can join another ship now.",
+      "dismiss": "OK",
+      "failed": "Couldn't dismiss this notice. Try again."
+    }
   },
   "faction": {
     "human": {

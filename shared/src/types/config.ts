@@ -224,6 +224,9 @@ export interface CreatureLoot {
 export interface PreselectionRules {
   seats: number; // The ship is full, and Mush are chosen, at this many players.
   endsOn: { day: number; cycle: number }; // Mush are chosen when this cycle begins, if the ship hasn't filled.
+  // From the change into this cycle until the one before `endsOn`, a player already inactive when the previous cycle
+  // began is taken off the ship as by Leave ship (#714, owner 2026-12-13; preselection.ts `kickInactive`).
+  inactiveKickFrom: { day: number; cycle: number };
   // "auto": more than `twoMushAbove` players get 2 Mush, otherwise 1. A fixed count is lowered to the players aboard
   // minus 2, with at least 1 (owner, 2026-10-24, #229).
   mushCount: "auto" | number;

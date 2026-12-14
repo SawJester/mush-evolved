@@ -31,9 +31,14 @@ export function inactivityOf(p: Readonly<PlayerState>): Inactivity | null {
   return p.inactivity ?? null;
 }
 
-/** Makes `p` inactive (or worse) now. Mutates a state the caller already cloned; the caller refreshes titles. */
-export function goInactive(p: PlayerState, level: Inactivity): void {
+/**
+ * Makes `p` inactive (or worse) now. `from`: the first cycle they are inactive at the start of (`inactiveFrom`): the
+ * cycle just begun at a cycle change, the next one otherwise. Mutates a state the caller already cloned; the caller
+ * refreshes titles.
+ */
+export function goInactive(p: PlayerState, level: Inactivity, from: number): void {
   p.inactivity = level;
+  p.inactiveFrom = from;
   // An Outcast's curse ends when they go inactive (eMush; owner, 2026-10-31).
   delete p.outcastBy;
   // Free any bed they were lying in (abdication, ban, or cycle inactivity; owner, 2026-11-28).
@@ -57,7 +62,7 @@ export function inactivityCycle(state: GameState, at: number): void {
     const away = at - p.lastSeenAt;
     if (p.inactivity === undefined) {
       if (away < inactiveAfterHours * HOUR_MS) continue;
-      goInactive(p, "inactive");
+      goInactive(p, "inactive", state.cycle);
       changed = true;
     }
     // Checked straight after, so a long gap between cycles goes straight to super inactive.
@@ -90,6 +95,7 @@ export function markSeen(state: GameState, ids: readonly PlayerId[], at: number)
     }
     if (p.inactivity !== undefined) {
       delete p.inactivity;
+      delete p.inactiveFrom;
       changed = woke = true;
     }
   }
@@ -111,7 +117,7 @@ export function inactivate(state: GameState, id: PlayerId): ActionResult {
   if (!p) return fail("no_player");
   if (!p.alive || isInactive(p)) return fail("unchanged");
   const next = cloneState(state);
-  goInactive(findPlayer(next, id)!, "inactive");
+  goInactive(findPlayer(next, id)!, "inactive", next.cycle + 1);
   refreshTitles(next);
   endIfAllInactive(next);
   return { ok: true, state: next };

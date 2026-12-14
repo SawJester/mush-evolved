@@ -56,6 +56,11 @@ export type MeResponse = (
         staffRoles: StaffRole[];
         /** The account's unread site notifications (#22), for the site nav's badge (#665). */
         unreadNotifications: number;
+        /**
+         * The newest unread `inactive_kick` notice's id (#714): the account was taken off a ship in pre-selection for
+         * inactivity, and the lobby says so until it is dismissed (marked read). Null when there is none.
+         */
+        inactiveKick: number | null;
         /** The account's own standing (#659): active bans and warnings to acknowledge. Never who issued them. */
         standing: AccountStanding;
         /** The account's private setting to enter its name twice in the Mush draw (#688). Only ever its own. */

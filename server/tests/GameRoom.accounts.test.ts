@@ -17,6 +17,7 @@ import { describe, expect, it, vi } from "vitest";
 import { STANDING_CLOSE } from "@mush2/shared";
 import { AccountStore, type SqlDatabase, type SqlStatement } from "../src/accountStore.ts";
 import { GameStore } from "../src/gameStore.ts";
+import { NotificationStore } from "../src/notificationStore.ts";
 import { SanctionStore } from "../src/sanctionStore.ts";
 import { ShipStore } from "../src/shipStore.ts";
 import { issueTicket } from "../src/staffStore.ts";
@@ -630,6 +631,29 @@ describe("GameRoom accounts (#285)", () => {
     expect(room.status()).toMatchObject({ aboard: 1, unclaimed: ["chao"] });
     // Again: nothing more to do.
     expect(await room.kick(ids[0]!)).toBe("not_aboard");
+  });
+
+  it("kick for inactivity in pre-selection (#714): a cycle that leaves a body unclaimed frees its seat with no cooldown, and leaves a site notice", async () => {
+    const { room, db, store, ids, tokens, game } = await shipWithAccounts();
+    const inner = room as unknown as Inner & { clockAct: (input: unknown) => Promise<string | null> };
+    const bob = await connected(room, tokens[1]!);
+    // The change into day 3, cycle 2, with Ann inactive since the cycle before.
+    const g = game();
+    g.cycle = 2 * g.config.cyclesPerDay + 1;
+    Object.assign(g.players.find((p) => p.id === "p0")!, { inactivity: "inactive", inactiveFrom: g.cycle, lastSeenAt: 0 });
+    expect(await inner.clockAct({ type: "cycle", at: Date.now(), seen: ["p1"] })).toBeNull();
+    expect(game().players.find((p) => p.id === "p0")).toMatchObject({ unclaimed: true, alive: true });
+    expect(bob.closed).toBeNull();
+    expect(await store.currentShip(ids[0]!)).toBeNull();
+    expect(await store.currentShip(ids[1]!)).toBe("test-room");
+    expect(await store.joinCooldownUntil(ids[0]!, Date.now())).toBeNull();
+    expect([inner.accounts.p0, inner.aboard.p0, Object.values(inner.tokens).includes("p0")]).toEqual([undefined, undefined, false]);
+    expect(connect(room, tokens[0]!, "again").closed?.code).toBe(4001);
+    expect(await room.resume(ids[0]!, "s")).toEqual({ ok: false });
+    const notices = new NotificationStore(db);
+    expect((await notices.list(ids[0]!)).map((n) => n.kind)).toEqual(["inactive_kick"]);
+    expect(await notices.list(ids[1]!)).toEqual([]);
+    expect(room.status()).toMatchObject({ aboard: 1, unclaimed: ["chao"] });
   });
 
   it("kick after selection (#659): quarantines the body the player plays (after a Transfer too) and keeps the record's account", async () => {

@@ -221,7 +221,7 @@ describe("sign-up", () => {
     const me = await browser.me();
     expect(me).toEqual({
       status: "signed_in",
-      account: { id: expect.any(String), displayName: "Chun Lee", providers: ["google"], renameAllowedAt: null, aboard: false, staffRoles: [], unreadNotifications: 0, standing: { siteBan: null, gameBan: null, pendingWarnings: [] }, doubleMushOdds: false },
+      account: { id: expect.any(String), displayName: "Chun Lee", providers: ["google"], renameAllowedAt: null, aboard: false, staffRoles: [], unreadNotifications: 0, inactiveKick: null, standing: { siteBan: null, gameBan: null, pendingWarnings: [] }, doubleMushOdds: false },
       singlePlayer: false,
     });
     expect([...browser.cookies.keys()]).toEqual(["__Host-mush2_session"]);

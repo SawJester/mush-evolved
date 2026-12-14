@@ -89,6 +89,7 @@ import {
   type RateLimitCount,
 } from "@mush2/shared";
 import { accountStoreFor } from "./accountStore.ts";
+import { notificationStoreFor } from "./notificationStore.ts";
 import { BotDriver } from "./botDriver.ts";
 import { isMachineLine } from "./bots/machineLines.ts";
 import { BOT_MEMORY_PREFIX } from "./bots/memoryStore.ts";
@@ -592,8 +593,50 @@ export class GameRoom extends Server<Env> {
    * join queue, so a join can't land between the read and the commit.
    */
   private clockAct(input: Input): Promise<string | null> {
-    if (input.type !== "cycle" || this.singlePlayer || !this.game || !selectsMush(this.game, "cycle")) return this.act(input);
-    return this.serialJoin(async () => this.act(await this.withDoubled(input)));
+    if (input.type !== "cycle" || this.singlePlayer || !this.game) return this.act(input);
+    if (selectsMush(this.game, "cycle")) return this.serialJoin(async () => this.act(await this.withDoubled(input)));
+    // A pre-selection cycle may kick inactive players (#714): it runs in the join queue too, so no joiner takes a kicked
+    // body over (#611) before its seat is freed.
+    if (this.game.preselection) return this.serialJoin(() => this.cycleWithKicks(input));
+    return this.act(input);
+  }
+
+  /**
+   * A pre-selection `cycle`, then every seat whose body it left unclaimed (the rules' kick for inactivity, #714,
+   * preselection.ts `kickInactive`) is freed as by Leave ship, with no join cooldown: every token, the sockets, the
+   * `account_ships` row. The account gets a site notice saying why, and the lobby hears a character is free. Inside
+   * `serialJoin`, so nothing takes the body over in between.
+   */
+  private async cycleWithKicks(input: Input): Promise<string | null> {
+    const claimed = new Set(this.game?.players.filter((p) => !p.unclaimed).map((p) => p.id) ?? []);
+    let kicked: { seat: PlayerId; accountId: string | undefined }[] = [];
+    const error = await this.act(input, undefined, undefined, {
+      onCommit: () => {
+        const seats = Object.keys(this.aboard).filter((seat) => claimed.has(seat) && this.bodyState(seat)?.unclaimed === true);
+        kicked = seats.map((seat) => ({ seat, accountId: this.aboard[seat] }));
+        // The unclaimed body has no player, and a game that ends now lists nobody for it.
+        for (const seat of seats) delete this.accounts[seat];
+      },
+    });
+    if (error || kicked.length === 0) return error;
+    const now = Date.now();
+    for (const { seat, accountId } of kicked) {
+      // The cycle is saved: one seat's failure mustn't keep the others aboard.
+      try {
+        await this.freeSeat(seat);
+      } catch (e) {
+        logWarn("inactive_kick_failed", { roomId: this.name, ...failure(e) });
+      }
+      // Written even if freeing the seat partly failed, so the player is never sent back to the lobby without a reason.
+      if (!accountId) continue;
+      try {
+        await notificationStoreFor(this.env).notify(accountId, { kind: "inactive_kick", params: {} }, now);
+      } catch (e) {
+        logWarn("inactive_kick_failed", { roomId: this.name, ...failure(e) });
+      }
+    }
+    await this.tellMatchmaker();
+    return null;
   }
 
   /** Runs `task` after every seat pick and join queued before it (`joining`). */

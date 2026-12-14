@@ -737,7 +737,8 @@ export function normalizeAccommodationOffer(raw: Partial<AccommodationOffer>): A
 export type QueueMode = { queue: "drop" | "keep" };
 
 /** A player, with their `Seat` fields. */
-export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx: NormalizeContext): PlayerState {
+/** `cycle`: the game's current cycle, for defaults that count from it. */
+export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx: NormalizeContext, cycle: number): PlayerState {
   const t = "PlayerState";
   const resources = need(raw, "resources", t);
   const r = "PlayerState.resources";
@@ -780,6 +781,9 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     coupPending: raw.coupPending,
     lastSeenAt: raw.lastSeenAt,
     inactivity: raw.inactivity,
+    // #714 (2026-12-13): a player inactive before the field counts as gone inactive during the cycle it was loaded in,
+    // so nobody is kicked at the first cycle change after the deploy.
+    inactiveFrom: raw.inactivity !== undefined ? added(raw, "inactiveFrom", cycle + 1) : raw.inactiveFrom,
     unclaimed: raw.unclaimed,
     boringToday: raw.boringToday,
     fertileToday: raw.fertileToday,
@@ -1418,6 +1422,8 @@ export function normalizePreselection(raw: Partial<PreselectionRules>): Preselec
   return stripUndefined<PreselectionRules>({
     seats: need(raw, "seats", t),
     endsOn: stripUndefined<PreselectionRules["endsOn"]>({ day: need(endsOn, "day", `${t}.endsOn`), cycle: need(endsOn, "cycle", `${t}.endsOn`) }),
+    // #714 (2026-12-13): a ship launched before the kick gets the default window.
+    inactiveKickFrom: { ...added(raw, "inactiveKickFrom", { day: 3, cycle: 2 }) },
     mushCount: need(raw, "mushCount", t),
     twoMushAbove: need(raw, "twoMushAbove", t),
     minPlayers: need(raw, "minPlayers", t),
@@ -1462,7 +1468,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
     lineup: [...added(raw, "lineup", baseLineup(ctx.config))],
     winner: need(raw, "winner", t),
     ending: need(raw, "ending", t),
-    players: need(raw, "players", t).map((p) => normalizePlayer(p, mode, ctx)),
+    players: need(raw, "players", t).map((p) => normalizePlayer(p, mode, ctx, need(raw, "cycle", t))),
     items: need(raw, "items", t).map(normalizeItem),
     nextItemId: need(raw, "nextItemId", t),
     // Hostile NPCs (owner, 2026-11-22): a game stored before them has none, and its counter is rebuilt from the list.

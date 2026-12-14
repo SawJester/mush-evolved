@@ -688,12 +688,13 @@ async function me(request: Request, env: Env, deps: AuthDeps): Promise<JsonRespo
   const account = session && (await deps.store.getAccount(session.accountId));
   const singlePlayer = env.ALLOW_CHEATS === "true";
   if (account) {
-    const [identities, currentShip, staffRoles, unreadNotifications, standing] = await Promise.all([
+    const [identities, currentShip, staffRoles, unreadNotifications, standing, inactiveKick] = await Promise.all([
       deps.store.identities(account.id),
       deps.store.currentShip(account.id),
       deps.staff.roles(account.id),
       deps.notifications.unreadCount(account.id),
       deps.sanctions.accountStanding(account.id, deps.now),
+      deps.notifications.newestUnread(account.id, "inactive_kick"),
     ]);
     const providers = identities.map((i) => i.provider).filter(isAuthProvider);
     const allowedAt = account.renamedAt === null ? null : account.renamedAt + RENAME_INTERVAL_MS;
@@ -708,6 +709,7 @@ async function me(request: Request, env: Env, deps: AuthDeps): Promise<JsonRespo
         aboard: currentShip !== null,
         staffRoles,
         unreadNotifications,
+        inactiveKick,
         standing,
         doubleMushOdds: account.doubleMushOdds,
       },

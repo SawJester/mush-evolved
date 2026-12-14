@@ -67,7 +67,13 @@
       "confirm": "Confirmer le nom"
     },
     "unclaimed": "Inoccupé",
-    "continueAs": "{{name}} est déjà à bord : son joueur est parti. Vous continuerez en tant que {{name}}, là où il s'est arrêté, avec les mêmes caractéristiques, compétences, liens, canaux et la même pièce."
+    "continueAs": "{{name}} est déjà à bord : son joueur est parti. Vous continuerez en tant que {{name}}, là où il s'est arrêté, avec les mêmes caractéristiques, compétences, liens, canaux et la même pièce.",
+    "inactiveKick": {
+      "heading": "Retiré de votre vaisseau",
+      "body": "Vous avez été retiré de votre vaisseau pendant la présélection, car vous êtes resté inactif pendant un cycle entier. Votre équipier reste à bord pour le prochain joueur qui le reprendra. Ce n'est pas une sanction : vous pouvez rejoindre un autre vaisseau dès maintenant.",
+      "dismiss": "OK",
+      "failed": "Impossible de fermer cet avis. Réessayez."
+    }
   },
   "faction": {
     "human": {

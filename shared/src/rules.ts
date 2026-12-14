@@ -95,7 +95,7 @@ import { allTurrets, huntersCycle, newHunters, startHunters, turretCharges, turr
 import { expeditionReturnAt, knockOffIcarus, lostPlayers, maxCrew, nextSectorFor, onExpedition, withCrew } from "./expeditions.ts";
 import { ICARUS_EQUIPMENT } from "./actions/icarus_takeoff.ts";
 import { canScavenge, CHRONIC_VERTIGO, interfaceId, isLostPlace, newPatrolShips, offShip, PATROL_INTERFACE, PATROL_SHIPS, shipAboard } from "./patrol.ts";
-import { preselectionCycle } from "./preselection.ts";
+import { kickInactive, preselectionCycle } from "./preselection.ts";
 import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
 import { TITLE_IDS, ambitiousGlory, assignTitles, successionLine, noLaunchKeys, noTitles } from "./titles.ts";
@@ -768,6 +768,8 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
   if (at !== undefined) {
     inactivityCycle(state, at);
     if (state.phase !== "playing") return;
+    // Pre-selection frees seats held by players gone a whole cycle (#714); only clock cycles, so never single player.
+    kickInactive(state);
   }
   // +1 glory to every active living player, whatever the role (owner, 2026-11-28, #543); inactive players get none.
   for (const p of state.players) if (p.alive && !isInactive(p)) grantGlory(state, "CYCLE_HUMAN", p.id);
@@ -1036,6 +1038,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     history: _history,
     lastSeenAt: _lastSeenAt,
     inactivity: _inactivity,
+    inactiveFrom: _inactiveFrom,
     lyingSince: _lyingSince,
     enteredFrom: _enteredFrom,
     enteredRoomAt: _enteredRoomAt,

@@ -160,6 +160,8 @@ export function setupOverrides(knobs: Readonly<SetupKnobs>): ConfigOverrides {
       seats: knobs.seats,
       mushCount: knobs.mushCount,
       endsOn: { day: knobs.preselectionDays, cycle: cyclesPerDayFor(knobs.cycleHours) },
+      // The kick for inactivity (#714) starts at the deadline day's cycle 2, as the standard's day 3 does.
+      inactiveKickFrom: { day: knobs.preselectionDays, cycle: 2 },
     },
   };
 }

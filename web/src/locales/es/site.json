@@ -67,7 +67,13 @@
       "confirm": "Confirmar nombre"
     },
     "unclaimed": "Desocupado",
-    "continueAs": "{{name}} ya está a bordo: su jugador se fue. Continuarás como {{name}} justo donde lo dejó, con las mismas estadísticas, habilidades, vínculos, canales y sala."
+    "continueAs": "{{name}} ya está a bordo: su jugador se fue. Continuarás como {{name}} justo donde lo dejó, con las mismas estadísticas, habilidades, vínculos, canales y sala.",
+    "inactiveKick": {
+      "heading": "Retirado de tu nave",
+      "body": "Te han retirado de tu nave durante la preselección porque estuviste inactivo durante un ciclo entero. Tu tripulante sigue a bordo para que el próximo jugador lo tome. No es una sanción: puedes unirte a otra nave ahora mismo.",
+      "dismiss": "OK",
+      "failed": "No se ha podido cerrar este aviso. Inténtalo de nuevo."
+    }
   },
   "faction": {
     "human": {

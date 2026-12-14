@@ -20,6 +20,7 @@ import {
   LOBBY_LANGUAGES,
   type MarkNotificationsReadRequest,
   type MarkNotificationsReadResponse,
+  NOTIFICATION_KINDS,
   NOTIFICATIONS_PAGE,
   SANCTION_KINDS,
   APPEAL_STATUSES,
@@ -147,6 +148,7 @@ export const MeResponseSchema = named(
         aboard: z.boolean().meta({ description: "Whether the account is aboard a multiplayer ship (the ship itself isn't named). It may have ended since." }),
         staffRoles: z.array(StaffRoleSchema).meta({ description: "The account's staff roles (#352); empty for a player. The server checks each staff command itself." }),
         unreadNotifications: z.int().meta({ description: "How many of the account's site notifications are unread (#22)." }),
+        inactiveKick: z.int().nullable().meta({ description: "The newest unread `inactive_kick` notice's id (#714), for the lobby's banner; null when none." }),
         standing: AccountStandingSchema,
         doubleMushOdds: z.boolean().meta({ description: "The account's private setting to enter its name twice in the Mush draw (#688)." }),
       }),
@@ -666,6 +668,7 @@ const SiteNotificationSchema = named(
         params: z.object({ sanctionId: z.int(), sanctionKind: z.enum(SANCTION_KINDS), viaAppeal: z.boolean() }),
       }),
       z.object({ kind: z.literal("appeal_rejected"), params: z.object({ sanctionId: z.int(), sanctionKind: z.enum(SANCTION_KINDS) }) }),
+      z.object({ kind: z.literal("inactive_kick"), params: noParams }),
       z.object({ kind: z.literal("unknown"), params: noParams }),
     ])
     .and(
@@ -688,8 +691,8 @@ export const NotificationsResponseSchema = named(
 
 export const MarkNotificationsReadRequestSchema = named(
   "MarkNotificationsReadRequest",
-  "Marks the account's unread notices with `id <= upTo` read: send the newest id in the list fetched, so a notice that arrived since stays unread.",
-  z.object({ upTo: z.int().min(0) }),
+  "Marks the account's unread notices with `id <= upTo` read: send the newest id in the list fetched, so a notice that arrived since stays unread. With `kind`, only notices of that kind.",
+  z.object({ upTo: z.int().min(0), kind: z.enum(NOTIFICATION_KINDS).optional() }),
 );
 
 export function parseMarkNotificationsRead(value: unknown): MarkNotificationsReadRequest | null {

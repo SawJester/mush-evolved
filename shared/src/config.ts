@@ -49,6 +49,8 @@ export const PRESELECTION: PreselectionRules = {
   seats: 16,
   // Owner, 2026-10-24 (#202): the calendar day 3's last cycle, so a ship launched late in a GMT day gets less time.
   endsOn: { day: 3, cycle: DEFAULT_CONFIG.cyclesPerDay },
+  // Owner, 2026-12-13 (#714): players inactive a full cycle are kicked from day 3, cycle 2 until the deadline.
+  inactiveKickFrom: { day: 3, cycle: 2 },
   mushCount: "auto",
   twoMushAbove: 8,
   minPlayers: 3,
@@ -71,6 +73,6 @@ export function resolveConfig(o: ConfigOverrides = {}): GameConfig {
     ...(o.setupId !== undefined && { setupId: o.setupId }),
     // The cheat room has no doors, so no route reaches it (#170).
     ...(o.cheatRoom && { cheatRoom: true, rooms: { ...DEFAULT_CONFIG.rooms, [CHEAT_ROOM]: [] }, equipment: { ...DEFAULT_CONFIG.equipment, [CHEAT_ROOM]: cheatRoomEquipment() } }),
-    ...(p && { preselection: { seats: p.seats, endsOn: { day: p.endsOn.day, cycle: p.endsOn.cycle }, mushCount: p.mushCount ?? "auto", twoMushAbove: p.twoMushAbove, minPlayers: p.minPlayers } }),
+    ...(p && { preselection: { seats: p.seats, endsOn: { day: p.endsOn.day, cycle: p.endsOn.cycle }, inactiveKickFrom: { day: p.inactiveKickFrom.day, cycle: p.inactiveKickFrom.cycle }, mushCount: p.mushCount ?? "auto", twoMushAbove: p.twoMushAbove, minPlayers: p.minPlayers } }),
   });
 }

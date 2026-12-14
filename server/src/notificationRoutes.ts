@@ -1,7 +1,7 @@
 // Site notification routes (#22), routed by auth.ts after its rate limits.
 //
 //   GET  /api/notifications            NotificationsResponse: the account's newest notices and its unread count
-//   POST /api/notifications/read       { upTo }: marks unread notices with id <= upTo read; answers what stays unread
+//   POST /api/notifications/read       { upTo, kind? }: marks unread notices with id <= upTo (of `kind`, if given) read; answers what stays unread
 //   POST /api/notifications/test       cheats only (ALLOW_CHEATS; 404 elsewhere): a test notice to the caller's own account
 //
 // Each route checks only for a session, never the account's standing: a banned account can still read its notices
@@ -42,7 +42,7 @@ export async function markNotificationsReadRoute(
   if (!session) return json({ ok: false, reason: "signed_out" } satisfies MarkNotificationsReadResponse, 401);
   const cookies = cookiesOf(session);
   if (!body) return json({ ok: false, reason: INVALID } satisfies MarkNotificationsReadResponse, 400, cookies);
-  const unread = await deps.notifications.markRead(session.accountId, body.upTo, deps.now);
+  const unread = await deps.notifications.markRead(session.accountId, body.upTo, deps.now, body.kind);
   return json({ ok: true, unread } satisfies MarkNotificationsReadResponse, 200, cookies);
 }
 
