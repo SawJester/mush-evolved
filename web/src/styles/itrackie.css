@@ -269,6 +269,10 @@
 .project-share-card strong {
   font-size: 0.8rem;
 }
+/* A started project's percent, in the accent your own name has in chat (.feed .me, chat.css); 0% is the muted .sub. */
+.project-share-card .project-share-started {
+  color: var(--accent);
+}
 /* A merchant trade share's deals (chatShares.tsx), spaced from the title like the project cards. */
 .entry-share .signal-deals {
   margin-top: var(--space-1);

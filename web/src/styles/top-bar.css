@@ -243,6 +243,10 @@
   align-items: stretch;
   gap: var(--space-2);
 }
+/* The hamburger button is shorter than the strip, so it centres in it rather than sitting at the top. */
+.summary-strip-end > .icon-regular {
+  align-self: center;
+}
 /* Its amber outline is drawn 1px outside the box (card.css), so the box keeps 1px clear at the top and bottom. */
 .summary-strip .cycle-label {
   box-sizing: border-box;

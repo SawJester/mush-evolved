@@ -6,8 +6,8 @@
 //   and the body beside it.
 // - Speech (`layout="speech"`, a line a character spoke): the sprite on the left, then a speech bubble holding the
 //   name row and the body, its tail pointing at the sprite.
-// - Wide (`layout="wide"`, a report shared into chat, chatShares.tsx): no marker column; the name (the
-//   report's title) and recency caption on top and the body under them, both the row's full width.
+// - Wide (`layout="wide"`, a report shared into chat, chatShares.tsx): no marker column; a card the row's full width
+//   holding the name (the report's title) and recency caption, centred, and the body under them.
 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,7 +32,7 @@ export function FeedEntry({
   marker?: ReactNode;
   name?: ReactNode;
   /**
-   * `wide`: no marker column, the head and body take the full row (needs `name`). `speech`: the head and body inside a
+   * `wide`: no marker column, the head and body in a card the full row wide (needs `name`). `speech`: the head and body inside a
    * speech bubble beside the marker (needs `name`).
    */
   layout?: "wide" | "speech" | undefined;
@@ -80,8 +80,8 @@ export function FeedEntry({
           {name === undefined && <RecencyStamp at={at} />}
         </div>
       )}
-      {speech ? (
-        <div className="entry-bubble">
+      {speech || wide ? (
+        <div className={speech ? "entry-bubble" : "entry-wide-card"}>
           {head}
           {body}
         </div>

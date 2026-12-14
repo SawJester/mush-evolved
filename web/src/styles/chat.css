@@ -394,13 +394,10 @@
   /* The body centres on the icon-and-stamp stack (and the stack on a body that wraps past it). */
   align-items: center;
 }
-/* A report shared into chat (chatShares.tsx): no marker column; the title with its recency stamp after it on top and
-   the report under it, both the row's full width. */
+/* A report shared into chat (chatShares.tsx): no marker column; one card the row's full width (.entry-wide-card below). */
 .feed > li.entry-wide {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "head"
-    "body";
+  grid-template-areas: "card";
 }
 .entry-inline > .entry-marker {
   grid-area: marker;
@@ -500,7 +497,8 @@
   grid-area: head;
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  /* The "⋯" menu button is taller than the text, so the row centres on it. */
+  align-items: center;
   gap: var(--space-2);
   min-height: 1rem;
 }
@@ -511,7 +509,7 @@
 /* A line a character spoke (FeedEntry's `speech` layout: Thread.tsx, OutboxRows.tsx, SignalConversation.tsx): the
    speaker's sprite at the top right of the left column, then a white speech bubble holding the name row and the body,
    its tail pointing left at the sprite. Announcements and system lines have none. A report shared into chat
-   (chatShares.tsx) gets the same white card round its body, without the tail. */
+   (chatShares.tsx) gets the same white card round its title and body, without the tail. */
 .feed > li.entry.entry-speech {
   grid-template-areas: "marker bubble";
 }
@@ -519,7 +517,7 @@
   justify-content: flex-end;
 }
 .entry-bubble,
-.entry-share > .entry-body {
+.entry-wide-card {
   --bubble-edge: rgb(23 27 92 / 0.45);
   position: relative;
   padding: var(--space-1) var(--space-2);
@@ -528,19 +526,33 @@
   border: 1px solid var(--bubble-edge);
   border-radius: 8px;
 }
-.entry-share > .entry-body {
-  margin-top: 2px;
-}
-.entry-bubble {
-  grid-area: bubble;
+.entry-bubble,
+.entry-wide-card {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-/* The name row's small icon button (the "⋯" menu) is taller than the text, so the row centres on it. */
-.entry-bubble > .entry-head {
-  align-items: center;
+.entry-bubble {
+  grid-area: bubble;
+}
+.entry-wide-card {
+  grid-area: card;
+}
+/* A shared report's title and stamp centre in the card, like the report under them. The two outer columns are equal,
+   so the "⋯" menu at the right doesn't push the title off centre. */
+.entry-wide-card > .entry-head {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+}
+.entry-wide-card .entry-name {
+  grid-column: 2;
+  justify-content: center;
+  text-align: center;
+}
+.entry-wide-card .entry-head > :not(.entry-name) {
+  grid-column: 3;
+  justify-self: end;
 }
 /* The tail: a white square turned 45° with the edge on its two outer sides, centred on the bubble's left border so
    its inner half covers that border (no line between tail and bubble). */
