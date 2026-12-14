@@ -82,6 +82,11 @@
   color: #171b5c;
   font-weight: 400;
 }
+/* A band is never read or unread, so in a feed with an unread gutter it covers the gutter too: as wide as the unread
+   bar above the feed, every band's left edge in line with it. */
+.itrackie-card .feed.unread-gutter > li.cycle-divider {
+  margin-left: calc(-14px * var(--ui-art-1-up));
+}
 .itrackie-card .feed > li.cycle-divider::before,
 .itrackie-card .feed > li.cycle-divider::after,
 .signal-conversation .feed > li.cycle-divider::before,

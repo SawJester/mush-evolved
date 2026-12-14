@@ -8459,3 +8459,8 @@ Correction: I first named the wrapper `.speech-bubble`, which the iso view's ove
 ### 2026-12-13 — Unified combatant outcome path (#712)
 - Added `shared/src/combatant.ts` with `Combatant` (`{ player } | { hostile }`) and per-kind helpers (`combatantArmor`, `hurt`, `kill`, `loseAp`, `canInjure`, `injure`, `dropHeld`, `alive`, `combatantRoom`, `killerOf`) so `applyOutcomeEffects` and area-weapon hits in `shared/src/actions/attack.ts` and `shared/src/hostiles/actions/attack.ts` run through one combatant list without kind branches.
 - Guarding injury rolls with `canInjure(recipient, inj.injury)` before rolling `rollFloat`/`rollInt` kept RNG roll order identical for hostiles; verified against `npm run verify` (7,144 tests) and 5 fixed survival harness seeds compared against `main`.
+
+## 2026-12-13: cycle bands as wide as the unread bar
+
+- In the iTrackie's gutter feeds (chat channels, Room log) the cycle band now covers the 14px unread gutter, so it is as wide as the unread bar above the feed and every band's left edge lines up with it (a band is never read or unread, so it needs no gutter). While the unread bar shows, the head's rule under it goes and the bar loses its bottom margin, so the gap from the bar to the first band equals the gap from a band to the messages on either side.
+- Needed correction: I first read "the same leftness as the message dividers" as the gutter edge, where the CSS already put the band, and burned time looking for a mismatch; the owner meant the unread bar's width. Ask which edge to line up with before measuring.
