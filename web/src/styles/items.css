@@ -144,7 +144,8 @@
     0 -1px #000,
     0 1px #000;
 }
-/* A small UI icon (oxygen, fuel, crew) shown in a face at its own size rather than stretched to fill it. */
+/* A small UI icon (oxygen, fuel, crew) shown in a face at its own size rather than stretched to fill it, times the UI
+   scale like the rem-sized face around it. */
 .item-face-ui {
   display: grid;
   place-items: center;
@@ -152,7 +153,7 @@
   height: 100%;
 }
 .item-face-ui > img {
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 /* A tile's slot that carries its attribute icons (charges and the rest) over the tile: the inventory panel's grids and
