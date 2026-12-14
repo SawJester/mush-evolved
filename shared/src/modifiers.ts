@@ -932,11 +932,11 @@ const POINT_HOOKS = [
 
 type PointResource = (typeof POINT_HOOKS)[number][1];
 
-/** Most of a skill-point resource a player can hold (care points have no cap). */
+/** Most of a skill-point resource a player can hold. */
 function pointsCap(state: Readonly<GameState>, player: Readonly<PlayerState>, resource: PointResource, registry: ModifierRegistry): number {
   const { config } = state;
   switch (resource) {
-    case "heal": return Infinity;
+    case "heal": return config.heal.capPoints;
     case "comp": return computerPointsCap(state, player, registry);
     case "shoot": return config.gunman.capPoints;
     case "core": return config.designer.capPoints;

@@ -8397,3 +8397,8 @@ do. One-line CSS fix found by grepping for `--art-1` in the picker's rules.
 ## 2026-12-13: Sharing merchant trades in the Comms feature
 
 Built from a handoff (shared side done by an earlier session, web side by this one). A Com center officer with an iTrackie can post a contacted merchant's deals to Comms chat, drawn like the terminal's deal list without Deal! buttons. The rules calls (channel, who may share, only while the merchant is in orbit and contacted) were AI proposals that the owner then approved. What worked: pulling the deal rows out of `MerchantOptions` into one `DealList` so the terminal and the chat card can't drift apart, and leaving the viewer-specific `blocked` field out of the share. A missed spot the earlier session caught: `messageView` copies chat fields one by one, so a new `ChatMessage` field is dropped from views unless it is added there too. The leak check found nothing.
+
+## 2026-12-13: Care points get a cap
+
+- Decision (owner): the Nurse's care points cap at 4 (`config.heal.capPoints`), twice the 2-a-day grant, like every other skill point; they used to stack without limit. Picking Nurse still grants 4.
+- What worked: every point kind already went through `addPoints`/`pointsCap`, so the change was one config field and one `case` in `pointsCap`, plus a test pinning the numbers. A player already holding more than 4 is trimmed to 4 at the next day start, as the other kinds already behave.

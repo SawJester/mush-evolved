@@ -518,6 +518,7 @@ export interface GameConfig {
       nursePointsPerDay: number; // Care points the nurse skill (`first_aid`) grants at the start of each day (owner, 2026-10-15).
       mycologistSpores: number; // Contamination removed per heal/bandage by a human Mycologist (owner, 2026-11-14).
     };
+    capPoints: number; // Most care points a player can hold (owner, 2026-12-13).
     rooms: string[]; // Rooms where anyone can heal without a medikit (confirmed 2026-10-15: the sick bay).
     dirtyChance: number; // Chance of getting the dirty status after healing.
   };
