@@ -595,7 +595,7 @@
     "snoop": "Fouine dans ce stockage pour trouver des débris, ou des choses vraiment utiles. Une fois par jour et par stockage.",
     "check_spores": "Vérifie votre propre niveau d'infection par des spores de Mush. Une fois par jour.",
     "query_pheromodem": "Vous indique si des Mush sont encore en vie à bord, jamais combien. Une fois par jour pour tout le vaisseau, et la pièce vous voit l'utiliser.",
-    "dispense_drug": "Distille une drogue parmi celles proposées. Le choix est renouvelé aux cycles 1 et 4, avec une seule drogue par renouvellement pour tout le vaisseau.",
+    "dispense_drug": "Distille une drogue parmi celles proposées. Le choix est renouvelé aux cycles 1 et 5, avec une seule drogue par renouvellement pour tout le vaisseau.",
     "cook": "Assaisonne une denrée dans la Cuisine du Réfectoire pour en faire quelque chose qui ne provoque pas de renvoi instantané.",
     "express_cook": "Réchauffe une denrée n'importe où avec un Micro-onde, en consommant une de ses charges.",
     "hyperfreeze": "Transforme une denrée périssable en une Ration crue non périssable. Nécessite un Congélateur en état à portée.",
@@ -2838,7 +2838,7 @@
   },
   "drugDispenser": {
     "label": "Distributeur de drogues",
-    "none": "Rien à prendre pour le moment : le distributeur a été utilisé et se réinitialise aux cycles 1 et 4.",
+    "none": "Rien à prendre pour le moment : le distributeur a été utilisé et se réinitialise aux cycles 1 et 5.",
     "take": "Prendre : {{item}}"
   },
   "research": {
@@ -2889,7 +2889,7 @@
       "SUPER_CALC": "Super Calculateur"
     },
     "desc": {
-      "DRUG_DISPENSER": "Installe un Distilleur de Stupéfiant à l'Infirmerie. Il fabrique un médicament pour tout le vaisseau, à nouveau prêt aux cycles 1 et 4. Les Infirmiers, Biologistes et Polyvalents ont plus de médicaments au choix.",
+      "DRUG_DISPENSER": "Installe un Distilleur de Stupéfiant à l'Infirmerie. Il fabrique un médicament pour tout le vaisseau, à nouveau prêt aux cycles 1 et 5. Les Infirmiers, Biologistes et Polyvalents ont plus de médicaments au choix.",
       "WHOS_WHO": "Active ACTOPI : tout le monde voit qui est dans chaque pièce, et plus seulement combien, et son interrupteur BIOS est débloqué.",
       "STEROIDS": "Laisse 4 Anabolisants au Laboratoire. Chacun donne +8 :mp: à qui le prend.",
       "MYCOSCAN": "Installe un Mycoscan au Laboratoire. Une fois par jour, chacun peut y vérifier combien de :spore: il a dans le corps.",
@@ -3577,8 +3577,10 @@
   "jukebox": {
     "nowPlaying": "En ce moment : {{song}}",
     "songs": {
+      "andie": "Audacity interprété par ShipSalt",
       "chao": "A Weekend in Blood interprété par Steel Panzer Society",
       "chun": "Dutch Dawn interprété par Faded Hapiness",
+      "derek": "Die Die My Lightning interprété par MetalliCorn",
       "eleesha": "Take the Truth interprété par Neil Washed",
       "finola": "Return Of The Haze interprété par Sweet Symphonies",
       "frieda": "Al's Ballad interprété par Massive Expenditure",

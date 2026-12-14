@@ -1,12 +1,14 @@
 ---
-// A character's page (#679), generated at build time from `shared` for every language: bust, profession, difficulty,
-// the skills they pick from and their traits (`config.characterModifiers`, fixed per character), their place in each
-// title's line of succession (`SUCCESSION`), and a Personal box at the side holding the prose file's `age`, the game's profession and song, and the file's body
-// as a Resume (its frontmatter `intro` goes at the top), then the character's biography file at the bottom. Nothing seeded per game.
+// A character's page (#679), generated at build time from `shared` for every language. Top to bottom: the prose
+// file's `intro`; a card with bust, profession and difficulty stars; a Personal box floated at the side (portrait, the
+// prose file's `age`, the profession, the game's song, and the line of succession from `SUCCESSION`; always shown); the
+// character's guide file's own `##` sections; the Skills, each with the guide's `skills` line under it; the traits
+// (`config.characterModifiers`, fixed per character); the prose file's body as a Resume; the biography file. Nothing
+// seeded per game. Every block of the page is a direct child of `.wiki-char`, spaced by one gap (`generated.css`).
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { SUCCESSION, TITLE_IDS, WIKI_LANGUAGES, wikiUrl, type CharacterId } from "@mush2/shared";
+import { DIFFICULTIES, SUCCESSION, TITLE_IDS, WIKI_LANGUAGES, wikiUrl, type CharacterId } from "@mush2/shared";
 import { getEntry, render } from "astro:content";
-import { bustIcon, characterImage, skillIcon } from "../../../../../web/src/art/assets.ts";
+import { STAR_ICON, bustIcon, characterImage, skillIcon } from "../../../../../web/src/art/assets.ts";
 import "../../../styles/generated.css";
 import Prose from "../../../components/Prose.astro";
 import RichText from "../../../components/RichText.astro";
@@ -41,7 +43,7 @@ const prose = (await getEntry("prose", `${lang}/characters/${id}`)) ?? (await ge
 const hasProse = Boolean(prose?.body?.trim());
 const intro = prose?.data.intro;
 // The Personal box at the side: age from the prose file's frontmatter, profession and favourite song from the game's
-// own strings, under the character's full illustration, then the prose file's body under a Resume label. Shown when the prose file gives an age or a body.
+// own strings, under the character's full illustration.
 const age = prose?.data.age;
 // The prose file's own profession wins over the game's in the Personal box only (owner, 2026-12-12); the card and the
 // lobby keep the game's.
@@ -51,109 +53,135 @@ const resumeHeading = Astro.locals.t("wiki.resume");
 const biography = (await getEntry("biography", `${lang}/${id}`)) ?? (await getEntry("biography", `en/${id}`));
 const Biography = biography ? (await render(biography)).Content : undefined;
 const biographyHeading = Astro.locals.t("wiki.biography");
+// The character's guide file: its own `##` sections, above the Skills.
+const guide = (await getEntry("guide", `${lang}/${id}`)) ?? (await getEntry("guide", `en/${id}`));
+const renderedGuide = guide ? await render(guide) : undefined;
+const Guide = renderedGuide?.Content;
+const guideHeadings = (renderedGuide?.headings ?? []).filter((h) => h.depth === 2);
+// The guide's line for each skill, shown under it in the Skills list.
+const skillNotes: Record<string, string> = guide?.data.skills ?? {};
 const headings = [
+  ...guideHeadings,
   { depth: 2, slug: "skills", text: skillsHeading },
   ...(traits.length > 0 ? [{ depth: 2, slug: "traits", text: traitsHeading }] : []),
+  ...(hasProse ? [{ depth: 2, slug: "resume", text: resumeHeading }] : []),
   ...(Biography ? [{ depth: 2, slug: "biography", text: biographyHeading }] : []),
 ];
 ---
 
 <StarlightPage frontmatter={{ title: c.name, tableOfContents: false }} headings={headings}>
-  {intro && <p class="wiki-intro">{intro}</p>}
-  <div class="wiki-card wiki-character">
-    <img class="wiki-bust" src={bustIcon(id)} alt="" />
-    <div>
-      {profession(lang, id) && <p>{profession(lang, id)}</p>}
-      <p>{difficultyLabel(lang, c)}</p>
+  <div class="wiki-char">
+    {intro && <p class="wiki-intro">{intro}</p>}
+    <div class="wiki-card wiki-character">
+      <img class="wiki-bust" src={bustIcon(id)} alt="" />
+      <div>
+        {profession(lang, id) && <p class="wiki-card-heading">{profession(lang, id)}</p>}
+        <p class="wiki-stars">
+          {DIFFICULTIES.map((d) => (
+            <img class={d <= c.difficulty ? "wiki-star" : "wiki-star wiki-star-off"} src={STAR_ICON} alt="" aria-hidden="true" />
+          ))}
+          <span class="sr-only">{difficultyLabel(lang, c)}</span>
+        </p>
+      </div>
     </div>
-    <div class="wiki-titles">
-      <p>{gameText(lang, "titles.line")}</p>
+
+    <aside class="wiki-personal">
+      {characterImage(id) && <img class="wiki-portrait" src={characterImage(id)} alt="" />}
+      <p class="wiki-box-label">{Astro.locals.t("wiki.personal")}</p>
       <dl>
+        {age !== undefined && (
+          <>
+            <dt>{Astro.locals.t("wiki.age")}</dt>
+            <dd>{age}</dd>
+          </>
+        )}
+        {professionText && (
+          <>
+            <dt>{Astro.locals.t("wiki.profession")}</dt>
+            <dd>{professionText}</dd>
+          </>
+        )}
+        {song && (
+          <>
+            <dt>{Astro.locals.t("wiki.favouriteSong")}</dt>
+            <dd>{song}</dd>
+          </>
+        )}
+      </dl>
+      <div class="wiki-titles">
+        <p class="wiki-box-label">{gameText(lang, "titles.line")}</p>
+        <dl>
+          {
+            titleLines.map((t) => (
+              <>
+                <dt>{t.name}</dt>
+                <dd>{t.position}</dd>
+              </>
+            ))
+          }
+        </dl>
+      </div>
+    </aside>
+
+    {
+      Guide && (
+        <div class="wiki-guide">
+          <Guide />
+        </div>
+      )
+    }
+
+    <section>
+      <h2 id="skills">{skillsHeading}</h2>
+      <ul class="wiki-list">
         {
-          titleLines.map((t) => (
-            <>
-              <dt>{t.name}</dt>
-              <dd>{t.position}</dd>
-            </>
+          characterSkills(id).map((skill) => (
+            <li>
+              <img src={skillIcon(skill)} alt="" />
+              <a href={wikiUrl(lang, "skills", skill)}>{skillName(lang, skill)}</a>
+              {skillNotes[skill] && <p class="wiki-skill-note">{skillNotes[skill]}</p>}
+            </li>
           ))
         }
-      </dl>
-    </div>
-  </div>
+      </ul>
+    </section>
 
-  {
-    (age !== undefined || hasProse) && (
-      <aside class="wiki-personal">
-        {characterImage(id) && <img class="wiki-portrait" src={characterImage(id)} alt="" />}
-        <p class="wiki-box-label">{Astro.locals.t("wiki.personal")}</p>
-        <dl>
-          {age !== undefined && (
-            <>
-              <dt>{Astro.locals.t("wiki.age")}</dt>
-              <dd>{age}</dd>
-            </>
-          )}
-          {professionText && (
-            <>
-              <dt>{Astro.locals.t("wiki.profession")}</dt>
-              <dd>{professionText}</dd>
-            </>
-          )}
-          {song && (
-            <>
-              <dt>{Astro.locals.t("wiki.favouriteSong")}</dt>
-              <dd>{song}</dd>
-            </>
-          )}
-        </dl>
-        {hasProse && (
-          <div class="wiki-resume">
-            <p class="wiki-box-label">{resumeHeading}</p>
-            <Prose lang={lang} section="characters" id={id} />
-          </div>
-        )}
-      </aside>
-    )
-  }
-
-  <h2 id="skills">{skillsHeading}</h2>
-  <ul class="wiki-list">
     {
-      characterSkills(id).map((skill) => (
-        <li>
-          <img src={skillIcon(skill)} alt="" />
-          <a href={wikiUrl(lang, "skills", skill)}>{skillName(lang, skill)}</a>
-        </li>
-      ))
+      traits.length > 0 && (
+        <section>
+          <h2 id="traits">{traitsHeading}</h2>
+          <dl>
+            {traits.map((trait) => (
+              <>
+                <dt>{traitName(lang, trait)}</dt>
+                {traitDescription(lang, trait) && (
+                  <dd>
+                    <RichText text={traitDescription(lang, trait)!} lang={lang} />
+                  </dd>
+                )}
+              </>
+            ))}
+          </dl>
+        </section>
+      )
     }
-  </ul>
 
-  {
-    traits.length > 0 && (
-      <>
-        <h2 id="traits">{traitsHeading}</h2>
-        <dl>
-          {traits.map((trait) => (
-            <>
-              <dt>{traitName(lang, trait)}</dt>
-              {traitDescription(lang, trait) && (
-                <dd>
-                  <RichText text={traitDescription(lang, trait)!} lang={lang} />
-                </dd>
-              )}
-            </>
-          ))}
-        </dl>
-      </>
-    )
-  }
+    {
+      hasProse && (
+        <section>
+          <h2 id="resume">{resumeHeading}</h2>
+          <Prose lang={lang} section="characters" id={id} />
+        </section>
+      )
+    }
 
-  {
-    Biography && (
-      <>
-        <h2 id="biography" class="wiki-biography">{biographyHeading}</h2>
-        <Biography />
-      </>
-    )
-  }
+    {
+      Biography && (
+        <section class="wiki-biography">
+          <h2 id="biography">{biographyHeading}</h2>
+          <Biography />
+        </section>
+      )
+    }
+  </div>
 </StarlightPage>

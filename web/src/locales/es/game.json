@@ -595,7 +595,7 @@
     "snoop": "Hurga en este almacén en busca de restos, o de algo realmente útil. Una vez al día por almacén.",
     "check_spores": "Comprueba tu propio nivel de infección por esporas de Mush. Una vez al día.",
     "query_pheromodem": "Te dice si queda algún Mush vivo a bordo, nunca cuántos. Una vez al día para toda la nave, y los presentes en la sala te ven usarlo.",
-    "dispense_drug": "Destila una droga entre las disponibles. La selección se renueva en los ciclos 1 y 4, con una sola droga por renovación para toda la nave.",
+    "dispense_drug": "Destila una droga entre las disponibles. La selección se renueva en los ciclos 1 y 5, con una sola droga por renovación para toda la nave.",
     "cook": "Cocina un alimento en la Cocina del Comedor para hacerlo más comestible.",
     "express_cook": "Cocina un alimento en cualquier sitio con un Microondas, gastando una de sus cargas.",
     "hyperfreeze": "Convierte un alimento perecedero en una Ración cruda no perecedera. Necesita un Congelador en buen estado a tu alcance.",
@@ -2795,7 +2795,7 @@
   },
   "drugDispenser": {
     "label": "Dispensador de drogas",
-    "none": "Nada que tomar ahora: el dispensador ya se usó y se reinicia en los ciclos 1 y 4.",
+    "none": "Nada que tomar ahora: el dispensador ya se usó y se reinicia en los ciclos 1 y 5.",
     "take": "Tomar {{item}}"
   },
   "research": {
@@ -2846,7 +2846,7 @@
       "SUPER_CALC": "Supercalculadora"
     },
     "desc": {
-      "DRUG_DISPENSER": "Instala un Destilador de drogas en la Enfermería. Fabrica una droga para toda la nave, lista de nuevo en los ciclos 1 y 4. Los Enfermeros, Biólogos y Polivalentes tienen más drogas para elegir.",
+      "DRUG_DISPENSER": "Instala un Destilador de drogas en la Enfermería. Fabrica una droga para toda la nave, lista de nuevo en los ciclos 1 y 5. Los Enfermeros, Biólogos y Polivalentes tienen más drogas para elegir.",
       "WHOS_WHO": "Activa ACTOPI: todos ven quién está en cada sala, no solo cuántos, y se desbloquea su interruptor en la BIOS.",
       "STEROIDS": "Deja 4 Anabolizantes en el Laboratorio. Cada uno da +8 :mp: a quien lo toma.",
       "MYCOSCAN": "Instala un Micoescáner en el Laboratorio. Una vez al día, cualquiera puede comprobar en él cuántas :spore: tiene en el cuerpo.",
@@ -3534,8 +3534,10 @@
   "jukebox": {
     "nowPlaying": "Suena ahora: {{song}}",
     "songs": {
+      "andie": "Audacity, interpretada por ShipSalt",
       "chao": "A Weekend in Blood, interpretada por Steel Panzer Society",
       "chun": "Dutch Dawn, interpretada por Faded Hapiness",
+      "derek": "Die Die My Lightning, interpretada por MetalliCorn",
       "eleesha": "Take the Truth, interpretada por Neil Washed",
       "finola": "Return Of The Haze, interpretada por Sweet Symphonies",
       "frieda": "Al's Ballad, interpretada por Massive Expenditure",

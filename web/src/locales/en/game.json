@@ -579,7 +579,7 @@
     "snoop": "Rummages through this storage room for scraps or something really useful. Once a day per storage room.",
     "check_spores": "Checks your own level of infection by Mush spores. Once a day.",
     "query_pheromodem": "Tells you whether any Mush is still alive aboard, never how many. Once a day for the whole ship, and others in the room see you use it.",
-    "dispense_drug": "Distils a drug from the ones on offer. The choice is renewed on cycles 1 and 4, with one drug per renewal for the whole ship.",
+    "dispense_drug": "Distils a drug from the ones on offer. The choice is renewed on cycles 1 and 5, with one drug per renewal for the whole ship.",
     "cook": "Cooks a food in the Refectory's Kitchen to make it more palatable.",
     "express_cook": "Cooks a food anywhere with a Microwave, using up one of its charges.",
     "hyperfreeze": "Turns a perishable food into a non-perishable Standard Ration. Needs a working Superfreezer within reach.",
@@ -2729,7 +2729,7 @@
   },
   "drugDispenser": {
     "label": "Drug Dispenser",
-    "none": "Nothing to take right now: the dispenser has been used, and resets on cycles 1 and 4.",
+    "none": "Nothing to take right now: the dispenser has been used, and resets on cycles 1 and 5.",
     "take": "Take {{item}}"
   },
   "research": {
@@ -2780,7 +2780,7 @@
       "SUPER_CALC": "Super Calculator"
     },
     "desc": {
-      "DRUG_DISPENSER": "Installs a Drug distiller in the Medlab. It makes one drug for the whole ship, ready again on cycles 1 and 4. Nurses, Biologists and Polyvalent crew get more drugs to choose from.",
+      "DRUG_DISPENSER": "Installs a Drug distiller in the Medlab. It makes one drug for the whole ship, ready again on cycles 1 and 5. Nurses, Biologists and Polyvalent crew get more drugs to choose from.",
       "WHOS_WHO": "Switches ACTOPI on, so everyone sees who is in each room, not just how many, and unlocks its BIOS switch.",
       "STEROIDS": "Leaves 4 Anabolic steroids in the Laboratory. Each gives +8 :mp: when taken.",
       "MYCOSCAN": "Installs a Mycoscan in the Laboratory. Once a day, anyone can use it to check how many :spore: are in their own body.",
@@ -3453,8 +3453,10 @@
   "jukebox": {
     "nowPlaying": "Now playing: {{song}}",
     "songs": {
+      "andie": "Audacity by ShipSalt",
       "chao": "A Weekend in Blood by Steel Panzer Society",
       "chun": "Dutch Dawn by Faded Hapiness",
+      "derek": "Die Die My Lightning by MetalliCorn",
       "eleesha": "Take the Truth by Neil Washed",
       "finola": "Return Of The Haze by Sweet Symphonies",
       "frieda": "Al's Ballad by Massive Expenditure",

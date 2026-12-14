@@ -8078,6 +8078,48 @@ Follow-up 6: character pages set `tableOfContents: false` (no "On this page" col
 Follow-up 7: prose frontmatter `profession` overrides the game's profession text in the Personal box only (owner's call: not the card, not the lobby). Jin Su's is "Explorer of the unknown" / "Explorateur de l'inconnu", eMushpedia's wording.
 Follow-up 8: the Personal box opens with the character's full illustration (`characterImage`, www/img/art/char/<name>.jpg, already used by the game; the owner picked it over the portrait icon from a list of names).
 
+## 2026-12-13: Character wiki page layout pass (Jin Su feedback)
+
+Applied the owner's annotated screenshot to `wiki/src/pages/[lang]/characters/[id].astro` and `generated.css`: the
+profession became the card's bold header, difficulty shows as the lobby's gold `STAR_ICON` stars (text label kept for
+screen readers), "Line of succession" and "Personal" labels are bold and the former centred, every block is spaced by
+one gap built from a 0.5rem unit (Starlight's spacing lives in a cascade layer, so plain page CSS overrides it without
+specificity games), the Resume moved out of the narrow Personal box into a main-column section that wraps beside it,
+and Biography got a divider. "Needs header" was read as making the existing profession line the header rather than
+adding new text. Checked with a headless screenshot of the built page at 1280px and 380px via the visual-check agent.
+Follow-up: the line of succession moved into the Personal box under Favourite song (owner), so the box now always shows.
+Inside the box, Starlight's `* + *` spacing staggered the dt/dd grid rows, and the page-wide `.wiki-char > *` margin
+reset (later in the file, same specificity) wiped the floated box's bottom margin; both were caught by the screenshot check.
+Follow-up: the owner's Job Description and Skill Break down text for Jin Su went into a new `guide` content collection
+(`wiki/src/content/guide/<lang>/<id>.md`, its `##` headings as page sections between Resume and Biography), kept
+verbatim, with skill names linked relatively (`../../skills/<id>/`) so the English fallback stays in the page's language.
+A content collection added to `content.config.ts` is not picked up by an already-running `astro dev`; it needs a restart.
+Follow-up: the Skill Break down lines moved into the guide's `skills` frontmatter (skill id to text) and show under each
+skill in the Skills list; the guide's `##` sections (Job Description) now sit above Skills, so the order is Job
+Description, Skills, Resume (owner). Then every other character got the original's personal information like Jin Su's:
+age from `heros.json` (left out for Derek and Andie, whose age there is `??`) and intro plus resume from
+`char_desc.json`, French as-is (HTML to Markdown) and Claude's English translation; Spanish falls back to English. No
+profession override for them (Jin Su's came from eMushpedia), so their Personal box shows the game's profession.
+Follow-up: Andie's age (24) and favourite song ("Audacity by ShipSalt") from the owner. The song went into a new
+wiki-only prose frontmatter field `song`, used only when the game's jukebox has no string for the character, so the
+game itself is unchanged (no `jukebox.songs.andie` added).
+Follow-up: the owner asked for the songs in the game itself, so `jukebox.songs.andie` ("Audacity" by ShipSalt) and
+`jukebox.songs.derek` ("Die Die My Lightning" by MetalliCorn) went into en/fr/es `game.json`. In the game, the jukebox
+had been showing their bare ids. The wiki-only `song` field was removed again. Derek's age (39) is from the owner.
+Follow-up: Personal box professions for 16 characters from the owner (Jin Su's "Explorer of the unknown" became
+"Commander"), as prose `profession` frontmatter. French files got Claude's French translations (gendered per character,
+e.g. "Navigatrice", "Agente de maintenance"). Andie and Kuan Ti were not listed and keep the game's profession.
+Follow-up: Spanish prose files for all 18 characters (`wiki/src/content/prose/es/characters/`), translated by Claude
+from the French originals, with the owner's professions translated (gendered per character). Andie's file mirrors the
+French original's double forms ("un(e)", "formé(e)") as "un/a", "formado/a", since the game's Spanish has no neutral
+convention. Jin Su's guide and biography stay English-only (the Spanish page falls back to them).
+
+## 2026-12-14: Drug distiller resets on cycles 1 and 5 (was 1 and 4)
+
+Owner's rule change: `config.drugDispenser.resetCycles` is now `[1, 5]`. Updated the player-visible text in en/fr/es
+(`dispense_drug`, the "nothing to take" line and the research description), `implemented-rules.md`, the action's doc
+comment and `drugDispenser.test.ts`. Ran only the distiller tests, as the owner asked (`drugDispenser.test.ts`, plus
+the drug/dispenser tests in the other files that mention it); the full verify was not run.
 ## 2026-12-12: Production moved into `env.production` in wrangler.jsonc
 
 - **Why:** `npm run dev` printed "sending Tail events to mush2-tail-production [not connected]" because the top level of `server/wrangler.jsonc` was production, so local dev inherited its `tail_consumers` (#432). The owner didn't want to just document it.

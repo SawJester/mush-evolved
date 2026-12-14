@@ -73,12 +73,12 @@ describe("Drug Dispenser", () => {
     expect(s.drugDispenser.used).toBe(false);
   });
 
-  it("resets with a new list on cycles 1 and 4 of the day only", () => {
+  it("resets with a new list on cycles 1 and 5 of the day only", () => {
     let s = ship();
     s.cycle = 1;
     s = mustApply(s, "p0", take(s.drugDispenser.list[0]!));
     const resetCycles = DEFAULT_CONFIG.drugDispenser.resetCycles;
-    expect(resetCycles).toEqual([1, 4]);
+    expect(resetCycles).toEqual([1, 5]);
     let resets = 0;
     for (let i = 0; i < DEFAULT_CONFIG.cyclesPerDay; i++) {
       const used = s.drugDispenser.used;
