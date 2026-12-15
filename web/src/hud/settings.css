@@ -702,6 +702,12 @@ button.research-need-skill:focus-visible {
   flex-direction: column;
   gap: 1rem;
 }
+/* Main menu: a big full-width button at the top of the General tab. flex: none, or the scrolling panel (a flex column)
+   squeezes it down to its label's height. */
+.settings-main-menu {
+  flex: none;
+  margin: 0;
+}
 
 /* The cheat checkboxes sit in two columns; the other controls stay full width. */
 .settings-cheat-grid {

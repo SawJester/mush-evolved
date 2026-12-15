@@ -96,6 +96,7 @@ export function SettingsDialog({
             {cheatsAllowed && <Tabs.Tab className="settings-tab" value="cheats">{t("settings.tabs.cheats")}</Tabs.Tab>}
           </Tabs.List>
           <Tabs.Panel className="settings-panel" value="general">
+        <button type="button" className="big settings-main-menu" onClick={onLeave}>{t("topBar.mainMenu")}</button>
         <div className="settings-row">
           <span>{t("language.label")}</span>
           <LanguageSwitcher inline />
@@ -151,7 +152,6 @@ export function SettingsDialog({
             {t("settings.tips.reset")}
           </button>
         </div>
-            <button type="button" onClick={onLeave}>{t("topBar.mainMenu")}</button>
             {leaveShip === "dead" && onOpenPostGame ? (
               <Dialog.Close render={<button type="button" />} onClick={onOpenPostGame}>
                 {t("settings.leaveShip.button")}

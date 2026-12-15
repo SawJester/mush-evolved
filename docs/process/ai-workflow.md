@@ -8561,3 +8561,9 @@ Second follow-up: the open notes tab's number was invisible because it was a bar
 - Equal-width `.itrackie-tab` CSS had already landed in `84bc8507`; added the remaining automated browser width check in `tools/src/a11y/a11y.ts` (desktop, 360px, and 360px at 125% UI scale for both `.itrackie-tabs` and `.notes-tabs`).
 - Added touch-only phone tab swiping in `web/src/hud/useSwipeTabs.ts`, wired into `web/src/hud/ITrackie.tsx` with an inner `.itrackie-slide` wrapper so both `.itrackie-head` and the active panel slide together inside `.itrackie-card`'s stationary gold `TabOutline`.
 - Caught a subtle bug during component testing: clearing `suppressClick` only on the next `pointerdown` swallowed a subsequent click when a swipe didn't emit a trailing synthetic `click`; fixed by clearing it on a `setTimeout(..., 0)` at pointer end.
+
+## 2026-12-14: Top bar and settings polish
+
+- Alert bar is now always 26px (it was 22px when idle and 26px only when alarmed), the clock plate's height. Measured from a screenshot first: the clock doesn't fill the bar, so stretching the alert bar to the bar's full height would have been wrong.
+- Settings: Main menu moved to the top of General as a big button; the language select no longer has its own styling (its white `option` rule predated `color-scheme: dark`), so it matches the other native selects, in the site nav too. Account: Change name sits right of the name, and Logout is a big full-width button pinned to the bottom of the tab.
+- Follow-up: the owner wanted the clock plate and the alert bar to fill the top bar's content height, not just match each other; both now stretch (`align-self: stretch`). The big Main menu and Logout buttons rendered short because the scrolling settings panel is a flex column that shrank them to their label's height; `flex: none` fixes it. Lesson: "big button looks short" in a flex column is usually flex-shrink, not the button style.

@@ -34,13 +34,21 @@ export function AccountDetails({
   const [renaming, setRenaming] = useState(false);
   const [renamed, setRenamed] = useState(false);
   const renameAt = account.renameAllowedAt !== null && account.renameAllowedAt > Date.now() ? account.renameAllowedAt : null;
+  const canRename = account.standing.siteBan === null && renameAt === null;
   const time = renameAt === null ? "" : new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "medium", timeStyle: "short" }).format(renameAt);
 
   return (
     <>
       <section className="account-section" aria-labelledby="account-name-heading">
         <h2 id="account-name-heading">{t("account.nameHeading")}</h2>
-        <p className="account-name">{account.displayName}</p>
+        <div className="account-name-row">
+          <p className="account-name">{account.displayName}</p>
+          {canRename && !renaming && (
+            <button type="button" onClick={() => setRenaming(true)}>
+              {t("account.changeName")}
+            </button>
+          )}
+        </div>
         {renamed && <p role="status">{t(inGame ? "account.renamedInGame" : "account.renamed")}</p>}
         {account.standing.siteBan !== null ? (
           <p className="account-note">{t("sanctions.renameBanned")}</p>
@@ -72,11 +80,7 @@ export function AccountDetails({
             <p className="account-note">{t("account.renameWarning")}</p>
             {inGame && <p className="account-note">{t("account.renameNextShip")}</p>}
           </NameForm>
-        ) : (
-          <button type="button" onClick={() => setRenaming(true)}>
-            {t("account.changeName")}
-          </button>
-        )}
+        ) : null}
       </section>
       <section className="account-section" aria-labelledby="account-methods-heading">
         <h2 id="account-methods-heading">{t("account.methodsHeading")}</h2>
@@ -100,11 +104,11 @@ export function AccountDetails({
           <Link to="/sanctions" onClick={onNavigate}>{t("sanctions.link")}</Link>
         </section>
       )}
-      <section className="account-section">
+      <section className="account-section account-logout-section">
         {inGame && <p className="account-note">{t("account.logoutInGame")}</p>}
         <button
           type="button"
-          className="account-logout"
+          className="big account-logout"
           onClick={async () => {
             await logout().catch(() => undefined);
             await onLoggedOut();
