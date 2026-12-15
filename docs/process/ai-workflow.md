@@ -8556,3 +8556,8 @@ Second follow-up: the open notes tab's number was invisible because it was a bar
 - **2026-12-14: private channel members move into the iTrackie header.** The open channel's row of member busts now
   portals into the header's tools slot through `HeadTools` (as the Room chips and page bar do), before the page bar,
   and shows on the plan pane too. Small change on top of yesterday's header slot; no correction needed.
+
+### 2026-12-14 — Swipe between iTrackie tabs on phones and tab-width check (#715)
+- Equal-width `.itrackie-tab` CSS had already landed in `84bc8507`; added the remaining automated browser width check in `tools/src/a11y/a11y.ts` (desktop, 360px, and 360px at 125% UI scale for both `.itrackie-tabs` and `.notes-tabs`).
+- Added touch-only phone tab swiping in `web/src/hud/useSwipeTabs.ts`, wired into `web/src/hud/ITrackie.tsx` with an inner `.itrackie-slide` wrapper so both `.itrackie-head` and the active panel slide together inside `.itrackie-card`'s stationary gold `TabOutline`.
+- Caught a subtle bug during component testing: clearing `suppressClick` only on the next `pointerdown` swallowed a subsequent click when a swipe didn't emit a trailing synthetic `click`; fixed by clearing it on a `setTimeout(..., 0)` at pointer end.

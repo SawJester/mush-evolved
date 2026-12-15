@@ -172,6 +172,12 @@
     min-height: 0;
     height: auto;
   }
+  /* Swipe between iTrackie tabs (#715): vertical scroll stays native, horizontal drags are handled in JS, and the
+     sliding content clips cleanly inside the card's stationary gold outline. */
+  .itrackie-card {
+    touch-action: pan-y;
+    overflow-x: clip;
+  }
 
   /* At 360px the expanded plan is capped by max-width. */
   .minimap {

@@ -13,6 +13,7 @@
 //                      the attribution is in the settings dialog instead)
 //   game               a round by keyboard alone: pick from the room list, focus lands on Inspect's actions, act, focus stays
 //   game               the room log is a role="log", and the polite and assertive announcer regions exist
+//   game               iTrackie tabs and Notes tabs each have equal widths (<= 0.5px spread) at desktop, 360px and 125% scale
 //
 // The page-side code is passed as strings: this Node-only package has no DOM types.
 
@@ -85,6 +86,7 @@ async function main(): Promise<number> {
     await check("game: look, select and act by keyboard alone", () => keyboardRound(page));
     await check("game: the room log is a live region", () => logIsLive(page));
     await check("game: every mouse-reachable control is a Tab stop", () => everyControlTabbable(page));
+    await check("game: iTrackie and Notes tabs have equal widths", () => equalTabWidths(page));
   } finally {
     await browser.close();
   }
@@ -260,6 +262,80 @@ async function everyControlTabbable(page: Page): Promise<void> {
     })()`,
   );
   if (missed.length) throw new Error(`visible controls that Tab never reaches (${missed.length}):\n${missed.slice(0, 20).join("\n")}`);
+}
+
+const MAX_TAB_WIDTH_SPREAD_PX = 0.5;
+
+async function measureEqualTabs(page: Page, selector: string, label: string): Promise<void> {
+  const widths = await inPage<number[]>(
+    page,
+    `Array.from(document.querySelectorAll(${JSON.stringify(selector)}))
+      .map((el) => el.getBoundingClientRect().width)
+      .filter((w) => w > 0)`,
+  );
+  if (widths.length < 2) throw new Error(`${label}: expected at least 2 visible tabs for ${selector}, found ${widths.length}`);
+  const min = Math.min(...widths);
+  const max = Math.max(...widths);
+  if (max - min > MAX_TAB_WIDTH_SPREAD_PX) {
+    const formatted = widths.map((w) => w.toFixed(2)).join(", ");
+    throw new Error(`${label}: ${selector} widths differ by ${(max - min).toFixed(2)}px (> ${MAX_TAB_WIDTH_SPREAD_PX}px): [${formatted}]`);
+  }
+}
+
+async function equalTabWidths(page: Page): Promise<void> {
+  const notesToggle = page.locator(".notes-overlay .inventory-toggle");
+  const notesTabs = page.locator('.notes-overlay .notes-tabs [role="tab"]');
+  const problems: string[] = [];
+  const run = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (e) {
+      problems.push((e as Error).message);
+    }
+  };
+  try {
+    // Desktop (1600x1000)
+    await run(() => measureEqualTabs(page, '.itrackie-tabs [role="tab"]', "desktop iTrackie"));
+    await notesToggle.click();
+    await notesTabs.first().waitFor();
+    const addNote = page.locator(".notes-overlay .notes-add:not([disabled])");
+    await addNote.waitFor();
+    if ((await notesTabs.count()) < 2) {
+      await addNote.click();
+      await notesTabs.nth(1).waitFor();
+    }
+    await run(() => measureEqualTabs(page, '.notes-overlay .notes-tabs [role="tab"]', "desktop Notes"));
+    await notesToggle.click();
+
+    // Phone (360px) at default scale and at 125% UI scale (where fractional rem widths can round differently).
+    await page.setViewportSize({ width: 360, height: 800 });
+    const navItrackie = page.locator(".bottom-nav button", { hasText: /iTrackie/i });
+    const navRoom = page.locator(".bottom-nav button", { hasText: /Room/i });
+    for (const scale of [null, "125"] as const) {
+      const tag = scale ? `360px @ ${scale}%` : "360px";
+      await inPage(
+        page,
+        scale
+          ? `document.documentElement.setAttribute("data-ui-scale", ${JSON.stringify(scale)})`
+          : `document.documentElement.removeAttribute("data-ui-scale")`,
+      );
+      await inPage(page, "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))");
+
+      await navItrackie.click();
+      await page.locator('.itrackie-tabs [role="tab"]').first().waitFor();
+      await run(() => measureEqualTabs(page, '.itrackie-tabs [role="tab"]', `${tag} iTrackie`));
+
+      await navRoom.click();
+      await notesToggle.click();
+      await notesTabs.nth(1).waitFor();
+      await run(() => measureEqualTabs(page, '.notes-overlay .notes-tabs [role="tab"]', `${tag} Notes`));
+      await notesToggle.click();
+    }
+  } finally {
+    await inPage(page, `document.documentElement.removeAttribute("data-ui-scale")`).catch(() => {});
+    await page.setViewportSize({ width: 1600, height: 1000 }).catch(() => {});
+  }
+  if (problems.length) throw new Error(problems.join("\n"));
 }
 
 async function reachable(url: string): Promise<boolean> {
