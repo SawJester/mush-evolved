@@ -44,7 +44,7 @@
 
 /* One column per seat on desktop (4, or 6 with the larger bay); the inline --seats and --half set the counts. */
 .icarus-seats {
-  --figure-zoom: var(--art-2);
+  --figure-zoom: var(--ui-art-2);
   --seat: 5.75rem;
   flex: 1;
   min-height: 0;
@@ -122,7 +122,7 @@
   }
   /* Away, the podiums at 1x leave the timeline the height. */
   .icarus-seats[data-away] {
-    --figure-zoom: var(--art-1);
+    --figure-zoom: var(--ui-art-1);
     --seat: 4.5rem;
   }
   .room-view:has(> .icarus-cabin) .ship-controls {

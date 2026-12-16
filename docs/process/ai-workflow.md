@@ -8640,3 +8640,7 @@ The owner read the Tail Worker heartbeats in Grafana (test and staging, one each
 
 - **Request:** center everything in the alert bar; say "center", not "centre" (the `ArtImg` value is now `fit="center"`, `centerShift`).
 - **Decision:** the bar's icons (alert counters, gravity, Sol link, crises, lost crew busts) use `ArtImg fit="trim"`, not `"center"`: most are off by an odd pixel (alert.png, hunter.png, comm.png), which whole-pixel centering leaves alone, while trimming makes each element the art's own box so the bar's flex centering lines up what is drawn. `.ship-resource img` became `> img` so its `zoom` doesn't scale the image inside the trim box a second time.
+
+### 2026-12-15: Podium figures and picker icons follow the UI scale
+
+The fixed-scale art test failed after b4d74a94 moved the podium figures (picker, Icarus seats, end-screen pedestal), stars and skill icons onto `--art-N`, which ignores the UI scale. Switched those new uses to `--ui-art-N` (the UI scale applies on every page, and the layouts around them are in rem), and reworded podium.css's comment, which the test's regex also matched. The end screen's three older `--art-1` uses were left alone: they are still in the owner's review count.

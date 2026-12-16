@@ -208,7 +208,7 @@ body:has(.pod) {
  * (below). Sprites at 2x (whole pixels only).
  */
 .pod-picker {
-  --figure-zoom: var(--art-2);
+  --figure-zoom: var(--ui-art-2);
   flex: 1;
   min-height: 0;
   display: flex;
@@ -255,14 +255,14 @@ body:has(.pod) {
   rotate: 180deg;
   white-space: nowrap;
 }
-/* The original's 16x16 star at 1x, snapped to whole device pixels (--art-1); an empty one is the same star in grayscale. */
+/* The original's 16x16 star at 1x, snapped to whole device pixels (--ui-art-1); an empty one is the same star in grayscale. */
 .pod-stars {
   display: inline-flex;
   flex: none;
 }
 .pod-star {
   display: block;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .pod-star-off {
@@ -466,11 +466,11 @@ button.pod-skill:focus-visible {
   outline: 2px solid var(--mush);
   outline-offset: 0;
 }
-/* The 25x25 skill icon at its own size, snapped to whole device pixels (--art-1), never squeezed to a fractional size. */
+/* The 25x25 skill icon at its own size, snapped to whole device pixels (--ui-art-1), never squeezed to a fractional size. */
 .pod-skill img {
   flex: none;
   display: block;
-  zoom: var(--art-1);
+  zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
 .pod-board {

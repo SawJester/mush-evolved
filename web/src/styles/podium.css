@@ -1,6 +1,6 @@
 /*
  * A standing sprite on a podium (hud/Podium.tsx): the character picker's crew (lobby/CharacterPicker.tsx) and the Icarus's
- * seats (hud/IcarusPanel.tsx). Set --figure-zoom on a parent to scale it: var(--art-1) or var(--art-2) (hudPixels.ts), so
+ * seats (hud/IcarusPanel.tsx). Set --figure-zoom on a parent to scale it: var(--ui-art-1) or var(--ui-art-2) (hudPixels.ts), so
  * each art pixel is a whole number of device pixels at fractional devicePixelRatio too (#697).
  */
 /* The figure at 1x: the 39x21 podium with the 32x48 standing frame's feet on its top face. */
