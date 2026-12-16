@@ -8609,3 +8609,8 @@ Owner report: parrot bots reposted their lines whenever the room reconnected or 
 The owner read the Tail Worker heartbeats in Grafana (test and staging, one each per daily cron) and asked if only the missing-heartbeat alert was left. The assistant pointed to the rule already written in `docs/ops/observability.md`, with one copy per alerting environment, and suggested a temporary short-window copy on test so it could be seen firing without waiting 25 hours. The assistant also flagged that no production heartbeat had been seen. The owner set the rule up and confirmed the Discord message; the spike alert had been tested earlier. Only the "warn lines reach Grafana" criterion is still open. No code changed.
 - Follow-up: the owner had no way to make a `warn` line, so the assistant added `"level": "warn"` to `POST /admin/test-errors` (new `test_warning` event, unit-tested), rather than a second route.
 - Follow-up (expedition tips): added a separate `spacesuit` tip in `shared/src/tips.ts` (priority 65) for orbiting an oxygenless unexplored planet in the Icarus Bay without a working spacesuit, with en/fr/es strings and unit tests in `shared/tests/tips.test.ts`.
+
+### 2026-12-15: Unread row bar drawn over row contents
+
+- The amber unread bar at a chat row's left edge sat at `z-index: -1`, so a wide shared card or character sprite could cover it. It now draws over the row (z-index 1, the unread icon at 2 above it) with the "N new messages · Jump" bar's see-through fill: 80% amber inside an opaque border. CSS only (`web/src/styles/chat.css`).
+- Follow-up: the owner wanted the border see-through too, so the whole bar is `opacity: 0.8` over a solid fill instead.

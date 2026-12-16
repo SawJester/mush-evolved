@@ -847,15 +847,18 @@ button.unread-bar:focus-visible .unread-bar-jump {
   width: calc(3px * var(--ui-art-1-up));
   box-sizing: border-box;
   border: calc(1px * var(--ui-art-1-up)) solid #ac3f22;
+  /* Drawn over the row's contents (a wide shared card or sprite would otherwise hide it), with the unread bar's
+     see-through amount: the whole bar, border included, at 80% (owner, 2026-12-15). */
   background: var(--gold-mid);
-  z-index: -1;
+  opacity: 0.8;
+  z-index: 1;
   pointer-events: none;
 }
 .feed > li.entry > .entry-unread {
   position: absolute;
   top: calc(50% - 8.5px * var(--ui-art-1-up));
   left: calc(-6px * var(--ui-art-1-up));
-  z-index: 1;
+  z-index: 2; /* over the bar */
   width: calc(16px * var(--ui-art-1-up));
   height: calc(16px * var(--ui-art-1-up));
   image-rendering: pixelated;
