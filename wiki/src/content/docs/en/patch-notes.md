@@ -3,6 +3,10 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.15.2
+
+- Added a Patch notes page on the wiki and a What's new link in the update notice when a release has player-facing changes.
+
 ## 2026.12.13
 
 - During pre-selection, from day 3 cycle 2, players inactive for a whole cycle are removed from the ship and their character is left for the next player to take over.
