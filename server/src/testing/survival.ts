@@ -422,7 +422,8 @@ export async function runSurvival(seed: number, opts: SurvivalOptions): Promise<
       closeRow(before);
       oxygenIn(
         "plants",
-        fresh.filter((e) => (e.key === "plantProduced" || e.key === "namedPlantProduced") && e.room === game.config.botany.gardenRoom).length *
+        // These two lines are written only when the plant made oxygen (the no-oxygen ones are `*ProducedFruit`).
+        fresh.filter((e) => e.key === "plantProduced" || e.key === "namedPlantProduced").length *
           game.config.botany.oxygenPerPlant,
       );
       addInto(row.moraleUp!, morale.up);

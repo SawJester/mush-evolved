@@ -353,7 +353,8 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   paranoid: "full",
   // Search 1 AP cheaper (modifiers/skills/observant.ts) and a 25% chance per Observant to reveal a covert action in their room (owner, 2026-11-14, log.ts).
   observant: "full",
-  // Two empty hydropots when picked (owner, 2026-11-01) and 25% graft head start (#438, actions/graft.ts).
+  // 25% graft head start (#438, actions/graft.ts); oxygen outside the garden and 10% recovery per holder for plants in
+  // the holder's room (owner, 2026-12-15, botany.ts).
   green_thumb: "full",
   // A support drone blueprint when picked and upgrading drones with metal scraps (#411, #412, modifiers/skills/robotics.ts, actions/upgrade_drone.ts).
   robotics: "full",

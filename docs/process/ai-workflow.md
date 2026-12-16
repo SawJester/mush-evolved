@@ -8557,6 +8557,16 @@ Second follow-up: the open notes tab's number was invisible because it was a bar
   portals into the header's tools slot through `HeadTools` (as the Room chips and page bar do), before the page bar,
   and shows on the plan pane too. Small change on top of yesterday's header slot; no correction needed.
 
+## 2026-12-15: Green Thumb rework and 2 more starting hydropots
+
+- **Decision (owner):** the ship starts with 2 more hydropots in the storage pool (4 there). Green Thumb no longer gives pots. It keeps the 25% graft head start, which was already built. Plants in a living Green Thumb's room, Mush or not, make oxygen outside the garden. A sick plant gets a 10% recovery roll per Green Thumb in its room at each cycle change, before the death check (they stack). A recovery is told privately to those Green Thumbs.
+- **What worked:** one AskUserQuestion round settled placement, stacking, who is told and Mush eligibility. Skills are already public in the view, so the "No oxygen" plant mark could also drop while a Green Thumb is present without a leak.
+- **Needed correction:** a bot test hard-coded 7 garden pots. Once the count was derived, it still failed, because its `oneCycle` helper never advanced the cycle. The extra pots pushed `setOutPots` past `GOAL_MAX_ACTIONS`, and it stayed ended. The test now moves the cycle on between rounds.
+
+## 2026-12-15: Plant production line without oxygen
+
+- **Decision (owner):** the "yielded oxygen and a fruit" log line gets a version for when the plant makes no oxygen. New keys `plantProducedFruit` and `namedPlantProducedFruit` (en/fr/es) are written instead when the plant is outside the garden with no Green Thumb in its room.
+- **What worked:** the survival harness now counts plant oxygen from the oxygen lines in any room instead of only in the garden. That makes it correct for Green Thumb oxygen too.
 ### 2026-12-14 — Swipe between iTrackie tabs on phones and tab-width check (#715)
 - Equal-width `.itrackie-tab` CSS had already landed in `84bc8507`; added the remaining automated browser width check in `tools/src/a11y/a11y.ts` (desktop, 360px, and 360px at 125% UI scale for both `.itrackie-tabs` and `.notes-tabs`).
 - Added touch-only phone tab swiping in `web/src/hud/useSwipeTabs.ts`, wired into `web/src/hud/ITrackie.tsx` with an inner `.itrackie-slide` wrapper so both `.itrackie-head` and the active panel slide together inside `.itrackie-card`'s stationary gold `TabOutline`.

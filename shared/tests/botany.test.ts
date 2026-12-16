@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { sickenPlants } from "../src/botany.ts";
+import { botanyCycle, sickenPlants } from "../src/botany.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
 import { PROJECT_COMPLETE, projectStatus } from "../src/projects.ts";
 import { parseGameMessage } from "../src/protocol.ts";
+import { nextFloat } from "../src/rng.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { GameConfig, GameState, ItemState, PlantState } from "../src/types.ts";
 import { costOf, makeSeats, must, mustApply, nextCycle, nextDay, offered, option, player, noIncidents, testConfig } from "./support.ts";
@@ -39,13 +40,13 @@ function giveBanana(s: GameState, to = "p0"): string {
 }
 
 describe("botany: the decided numbers and the start", () => {
-  it("starts with an empty pot and two adult banana plants in the garden and two empty pots in storages", () => {
+  it("starts with an empty pot and two adult banana plants in the garden and four empty pots in storages (owner, 2026-12-15)", () => {
     const s = createGame(makeSeats(3), noIncidents(DEFAULT_CONFIG), 1);
     const where = (room: string) => pots(s).filter((p) => p.at.kind === "room" && p.at.id === room);
     const inStorages = pots(s).filter((p) => p.at.kind === "room" && DEFAULT_CONFIG.snoop.rooms.includes(p.at.id));
     expect(where(GARDEN).map((p) => p.plant ?? null)).toEqual([null, adult(), adult()]);
-    expect(inStorages.map((p) => p.plant ?? null)).toEqual([null, null]);
-    expect(pots(s)).toHaveLength(5);
+    expect(inStorages.map((p) => p.plant ?? null)).toEqual([null, null, null, null]);
+    expect(pots(s)).toHaveLength(7);
   });
 
   it("starts with the Hydroponics center (PLANT_CONTROLLER) broken silently", () => {
@@ -146,7 +147,19 @@ describe("botany: the day change", () => {
       { kind: "room", id: "REFECTORY" },
       { kind: "player", id: "p0" },
     ]);
-    expect(next.log.find((e) => e.key === "plantProduced" && e.room === "LABORATORY")).toBeDefined();
+    // The no-oxygen line: a fruit only.
+    expect(next.log.find((e) => e.key === "plantProducedFruit" && e.room === "LABORATORY")).toMatchObject({ visibleTo: "all", params: { item: BANANA } });
+    expect(next.log.some((e) => e.key === "plantProduced")).toBe(false);
+  });
+
+  it("a named plant outside the garden logs the named no-oxygen line", () => {
+    const s = lastCycleOfDay(ship());
+    const [pot] = planted(s);
+    pot!.at = { kind: "room", id: "REFECTORY" };
+    pot!.customName = "Audrey";
+    const next = nextCycle(s);
+    expect(next.log.find((e) => e.key === "namedPlantProducedFruit")).toMatchObject({ room: "REFECTORY", params: { plant: "Audrey" } });
+    expect(next.log.some((e) => e.key === "namedPlantProduced")).toBe(false);
   });
 
   it("adds +1 oxygen only for producing plants in the garden (floor or carried there), while outside plants still bear fruit", () => {
@@ -706,5 +719,105 @@ describe("Nano ladybugs", () => {
     const chatNext = next.chat.length;
     sickenPlants(next);
     expect(next.chat.slice(chatNext).some((m) => m.system?.key === "plantDiseased")).toBe(false);
+  });
+});
+
+describe("botany: Green Thumb (owner, 2026-12-15)", () => {
+  const LAB = "LABORATORY";
+  const thumb = (s: GameState, id: string, room: string = LAB) => {
+    player(s, id).skills.push("green_thumb");
+    player(s, id).room = room as never;
+  };
+
+  it("uses the decided numbers: 25% graft head start, 10% recovery chance", () => {
+    expect([DEFAULT_CONFIG.greenThumb.graftHeadStart, DEFAULT_CONFIG.greenThumb.recoverChance]).toEqual([0.25, 0.1]);
+  });
+
+  it("plants in a living Green Thumb's room make oxygen outside the garden, floor or carried, and lose the no-oxygen mark", () => {
+    const s = lastCycleOfDay(ship());
+    const [floorPot, carriedPot] = planted(s);
+    floorPot!.at = { kind: "room", id: LAB };
+    carriedPot!.at = { kind: "player", id: "p1" };
+    player(s, "p1").room = LAB;
+    thumb(s, "p0");
+    for (const viewer of ["p0", "p1"]) {
+      expect(viewFor(s, viewer).roomItems.find((i) => i.id === floorPot!.id)!.plant!.outsideGarden).toBeUndefined();
+    }
+    const next = nextCycle(s);
+    expect(next.ship.oxygen).toBe(s.ship.oxygen - s.config.ship.oxygen.perCycle + 2 * cfg.oxygenPerPlant);
+    expect(next.log.filter((e) => e.key === "plantProduced")).toHaveLength(2);
+    expect(next.log.some((e) => e.key === "plantProducedFruit")).toBe(false);
+  });
+
+  it("does nothing for oxygen from another room or when the Green Thumb is dead", () => {
+    const s = lastCycleOfDay(ship());
+    const [a, b] = planted(s);
+    a!.at = { kind: "room", id: LAB };
+    b!.at = { kind: "room", id: "REFECTORY" };
+    thumb(s, "p0", "REFECTORY");
+    player(s, "p0").alive = false;
+    thumb(s, "p1", "BRIDGE");
+    const next = nextCycle(s);
+    expect(next.ship.oxygen).toBe(s.ship.oxygen - s.config.ship.oxygen.perCycle);
+  });
+
+  it("a sick plant in a Green Thumb's room can recover at the cycle change, told privately to the Green Thumbs there", () => {
+    const s = ship({}, false);
+    s.config = { ...s.config, greenThumb: { ...s.config.greenThumb, recoverChance: 1 } };
+    const [here, elsewhere] = planted(s);
+    here!.at = { kind: "room", id: LAB };
+    sickenPlants(s);
+    thumb(s, "p0");
+    thumb(s, "p1");
+    const logBefore = s.log.length;
+    const next = nextCycle(s);
+    expect(item(next, here!.id).plant).toMatchObject({ sick: false });
+    expect(item(next, here!.id).plant!.sickCycles).toBeUndefined();
+    expect(item(next, elsewhere!.id).plant).toMatchObject({ sick: true, sickCycles: 2 });
+    const lines = next.log.slice(logBefore).filter((e) => e.key === "plantRecovered");
+    expect(lines.map((e) => e.visibleTo)).toEqual([["p0"], ["p1"]]);
+    expect(lines[0]).toMatchObject({ kind: "private", params: { item: BANANA } });
+    expect(viewFor(next, "p2").log.some((e) => e.key === "plantRecovered")).toBe(false);
+  });
+
+  it("recovers even on the plant's last cycle (rolled before the death check)", () => {
+    let s = ship();
+    const [pot] = planted(s);
+    sickenPlants(s);
+    for (let n = 1; n < cfg.diseaseDeathCycles; n++) s = nextCycle(s);
+    s.config = { ...s.config, greenThumb: { ...s.config.greenThumb, recoverChance: 1 } };
+    thumb(s, "p0", GARDEN);
+    s = nextCycle(s);
+    expect(item(s, pot!.id).plant).toMatchObject({ species: BANANA, sick: false });
+  });
+
+  it("gives one roll per living Green Thumb in the room (they stack)", () => {
+    // An RNG state whose first draw misses 50% and whose second hits it.
+    let rng = 1;
+    while (!(nextFloat(rng)[0] >= 0.5 && nextFloat(nextFloat(rng)[1])[0] < 0.5)) rng++;
+    const run = (thumbs: number) => {
+      const s = ship();
+      s.config = { ...s.config, greenThumb: { ...s.config.greenThumb, recoverChance: 0.5 } };
+      const [pot] = planted(s);
+      pot!.at = { kind: "room", id: LAB };
+      sickenPlants(s);
+      for (let i = 0; i < thumbs; i++) thumb(s, `p${i}`);
+      s.rng = rng;
+      botanyCycle(s);
+      return item(s, pot!.id).plant!.sick;
+    };
+    expect(run(1)).toBe(true);
+    expect(run(2)).toBe(false);
+  });
+
+  it("never recovers with no living Green Thumb in the room", () => {
+    const s = ship();
+    s.config = { ...s.config, greenThumb: { ...s.config.greenThumb, recoverChance: 1 } };
+    const [pot] = planted(s);
+    sickenPlants(s);
+    thumb(s, "p0", GARDEN);
+    player(s, "p0").alive = false;
+    const next = nextCycle(s);
+    expect(item(next, pot!.id).plant).toMatchObject({ sick: true });
   });
 });

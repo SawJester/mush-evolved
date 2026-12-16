@@ -1,14 +1,7 @@
-import { TREE_POT_ITEM } from "../../itemIds.ts";
-import { produceItem } from "../../items.ts";
 import type { Modifier } from "../../modifiers.ts";
 
-// Its graft head start (`config.greenThumb.graftHeadStart`, #438) is applied in actions/graft.ts.
-// Skill "green_thumb" (the original's Main Verte; owner, 2026-11-01): when picked, `config.greenThumb.pots` = 2 empty
-// hydropots (`tree_pot`), into the inventory, or on the room floor if the inventory is full. Picking it again through a
-// skill book gives them again, as on the wiki.
-// No log line (picking a skill writes none).
-export const green_thumb: Modifier = {
-  onPick: (next, player) => {
-    for (let i = 0; i < next.config.greenThumb.pots; i++) produceItem(next, player, TREE_POT_ITEM);
-  },
-};
+// Skill "green_thumb" (the original's Main Verte). Reworked 2026-12-15 (owner): it no longer gives hydropots when picked
+// (the ship starts with 2 more instead). Its effects live where they apply: the graft head start
+// (`config.greenThumb.graftHeadStart`, #438) in actions/graft.ts; oxygen outside the garden and the sick-plant recovery
+// roll (`config.greenThumb.recoverChance`) in botany.ts.
+export const green_thumb: Modifier = {};

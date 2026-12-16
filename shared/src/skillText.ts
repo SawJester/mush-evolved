@@ -89,7 +89,7 @@ const VALUES: Readonly<Record<string, ValueFn>> = {
     throwAp: c.throwOut.cost.ap,
     inactiveDiscount: c.throwOut.cost.ap - c.throwOut.cost.inactiveAp,
   }),
-  green_thumb: (c) => ({ headStart: pct(c.greenThumb.graftHeadStart) }),
+  green_thumb: (c) => ({ headStart: pct(c.greenThumb.graftHeadStart), recoverChance: pct(c.greenThumb.recoverChance) }),
   observant: (c) => ({ searchDiscount: c.observant.searchApDiscount, revealChance: pct(c.observant.revealChance) }),
   torturer: (c) => ({ ap: c.interrogate.cost.ap, damage: c.interrogate.damage }),
   logistics: (c) => ({ ap: c.logistics.ap }),

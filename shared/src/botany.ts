@@ -6,7 +6,7 @@ import { neronAnnounce } from "./chat.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
 import { TREE_POT_ITEM, type ItemTypeId } from "./itemIds.ts";
 import { produceItem, spawnInRoom } from "./items.ts";
-import { logPublic } from "./log.ts";
+import { logPrivate, logPublic } from "./log.ts";
 import { projectActive } from "./projects.ts";
 import { rollFloat } from "./rng.ts";
 import { hasSkill } from "./skills.ts";
@@ -37,6 +37,16 @@ export function potRoom(state: Readonly<GameState>, pot: Readonly<ItemState>): R
   return containerRoom(state, pot.at)!;
 }
 
+/** Living `green_thumb` holders in a room, Mush or not (owner, 2026-12-15). */
+export function greenThumbsIn(state: Readonly<GameState>, room: RoomId): PlayerState[] {
+  return state.players.filter((p) => p.alive && p.room === room && hasSkill(p, "green_thumb"));
+}
+
+/** Whether a producing plant in this pot would add oxygen: in the garden, or in a living Green Thumb's room (owner, 2026-12-15). */
+export function makesOxygenHere(state: Readonly<GameState>, pot: Readonly<ItemState>): boolean {
+  return inGarden(state, pot) || greenThumbsIn(state, potRoom(state, pot)).length > 0;
+}
+
 /** Whether a pot is in the Hydroponic Garden (`botany.gardenRoom`), on the floor or carried by someone standing there. */
 export function inGarden(state: Readonly<GameState>, pot: Readonly<ItemState>): boolean {
   return potRoom(state, pot) === state.config.botany.gardenRoom;
@@ -57,7 +67,8 @@ export function diseaseCyclesLeft(state: Readonly<GameState>, plant: Readonly<Pl
 
 /**
  * A pot's plant as `viewer` may see it: sickness and the cycles it has left only for the Botanist role;
- * `outsideGarden` is public (owner, 2026-12-09) so the client never works out the garden rule itself.
+ * `outsideGarden` (no oxygen where it stands: outside the garden with no Green Thumb in its room) is public (owner,
+ * 2026-12-09; skills are public too) so the client never works out the garden rule itself.
  */
 export function plantView(state: Readonly<GameState>, pot: Readonly<PlantedPot>, viewer: Readonly<PlayerState>): NonNullable<ItemView["plant"]> {
   const { species, age, thirst, sick } = pot.plant;
@@ -65,7 +76,7 @@ export function plantView(state: Readonly<GameState>, pot: Readonly<PlantedPot>,
     species,
     age,
     thirst,
-    ...(!inGarden(state, pot) && { outsideGarden: true as const }),
+    ...(!makesOxygenHere(state, pot) && { outsideGarden: true as const }),
     ...(isBotanistRole(viewer) && { sick, ...(sick && { cyclesLeft: diseaseCyclesLeft(state, pot.plant) }) }),
   };
 }
@@ -80,7 +91,9 @@ export const plantControllerWorking = (state: Readonly<GameState>): boolean =>
 
 /**
  * At every cycle change: young plants age by one (2× in the garden while `HYDROPONIC_INCUBATOR` is complete and
- * `PLANT_CONTROLLER` is working), and already-sick plants increment `sickCycles`. Past `diseaseDeathCycles` the plant
+ * `PLANT_CONTROLLER` is working). An already-sick plant first gets one `greenThumb.recoverChance` roll per living Green
+ * Thumb in its room (owner, 2026-12-15): one success cures it, told privately to those Green Thumbs; otherwise it
+ * increments `sickCycles`. Past `diseaseDeathCycles` the plant
  * dies (owner, 2026-12-01, eMush's): the pot is left empty, with a public `plantDied` line in its room (the carrier's
  * for a carried pot), as fire does. Plants fall sick only through the plant disease incident (`sickenPlants`). Mutates
  * a state the caller already cloned.
@@ -96,10 +109,19 @@ export function botanyCycle(state: GameState): void {
       plant.age += rate;
     }
     if (!plant.sick) continue;
+    const room = potRoom(state, pot);
+    const thumbs = greenThumbsIn(state, room);
+    let recovered = false;
+    for (let i = 0; i < thumbs.length; i++) if (rollFloat(state) < state.config.greenThumb.recoverChance) recovered = true;
+    if (recovered) {
+      plant.sick = false;
+      delete plant.sickCycles;
+      for (const t of thumbs) logPrivate(state, t.id, "plantRecovered", { item: plant.species });
+      continue;
+    }
     plant.sickCycles = (plant.sickCycles ?? 0) + 1;
     if (plant.sickCycles > botany.diseaseDeathCycles) {
       const { species } = plant;
-      const room = potRoom(state, pot);
       delete (pot as ItemState).plant;
       logPublic(state, room, "plantDied", { item: species });
     }
@@ -133,7 +155,7 @@ export function growCyclesFor(state: Readonly<GameState>, species: ItemTypeId): 
 /**
  * At day start, after `botanyCycle`: young plants that have had their cycles become adult; each adult plant that
  * is not thirsty, dried or sick gives one fruit of its species, and oxygen (up to the ship's max) if it is in the
- * Hydroponic Garden (owner, 2026-12-09); then every plant gets thirstier, stopping at dried. Mutates a state the
+ * Hydroponic Garden (owner, 2026-12-09) or in the same room as a living Green Thumb (owner, 2026-12-15); then every plant gets thirstier, stopping at dried. Mutates a state the
  * caller already cloned.
  */
 export function botanyDay(state: GameState): void {
@@ -149,10 +171,12 @@ export function botanyDay(state: GameState): void {
       else logPublic(state, room, "plantMatured", { item: plant.species });
     }
     if (plant.age === null && plant.thirst === 0 && !plant.sick) {
-      if (garden) state.ship.oxygen = Math.min(ship.oxygen.max, state.ship.oxygen + botany.oxygenPerPlant);
+      const oxygen = makesOxygenHere(state, pot);
+      if (oxygen) state.ship.oxygen = Math.min(ship.oxygen.max, state.ship.oxygen + botany.oxygenPerPlant);
       produceFruit(state, pot);
-      if (pot.customName) logPublic(state, room, "namedPlantProduced", { plant: pot.customName });
-      else logPublic(state, room, "plantProduced", { item: plant.species });
+      // The line says oxygen only when the plant made some (owner, 2026-12-15).
+      if (pot.customName) logPublic(state, room, oxygen ? "namedPlantProduced" : "namedPlantProducedFruit", { plant: pot.customName });
+      else logPublic(state, room, oxygen ? "plantProduced" : "plantProducedFruit", { item: plant.species });
       if (heatLamp && garden && rollFloat(state) < project.heatLamp.extraFruitChance) {
         produceFruit(state, pot);
         if (pot.customName) logPublic(state, room, "namedPlantExtraFruit", { plant: pot.customName });

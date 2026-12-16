@@ -19,8 +19,9 @@ export const SKILLS_CONFIG = {
   paranoid: { cameras: 1 },
   // Owner, 2026-11-14 (eMushpedia Observateur, upstream eMush): Search costs Observant 1 AP less; each Observant present has a 25% chance to reveal a covert action.
   observant: { searchApDiscount: 1, revealChance: 0.25 },
-  // Owner, 2026-11-01: Green Thumb gives 2 empty hydropots when picked (the original's skills.json).
-  greenThumb: { pots: 2, graftHeadStart: 0.25 },
+  // Owner, 2026-12-15: Green Thumb no longer gives hydropots (the ship starts with 2 more); grafts start 25% grown, plants
+  // in the holder's room make oxygen outside the garden, and each holder in the room gives a sick plant 10% to recover.
+  greenThumb: { graftHeadStart: 0.25, recoverChance: 0.1 },
   // Owner, 2026-10-27: Astrophysicist scans for 1 AP less and each remote analysis reveals 1 extra sector (the original skills.json).
   astrophysicist: { scanApDiscount: 1, extraSectors: 1 },
   gunner: { accuracyFactor: 2, damageFactor: 2 },

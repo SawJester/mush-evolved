@@ -142,7 +142,7 @@ describe("ship resources", () => {
     expect(active.ship).toMatchObject({ plasmaShield: 0, hull: 90 });
   });
 
-  it("places fixed eMush starting items, 6 spacesuits in ICARUS, the tabulator in STORAGE_FRONT, 24 storage items, 1 apprentron, 5 daedalus items, 4 random blueprints, and 1 Mush sample", () => {
+  it("places fixed eMush starting items, 6 spacesuits in ICARUS, the tabulator in STORAGE_FRONT, 26 storage items, 1 apprentron, 5 daedalus items, 4 random blueprints, and 1 Mush sample", () => {
     const s = createGame(makeSeats(4, "others"), { ...DEFAULT_CONFIG, startInventory: [] }, 7);
     const inRoom = (id: string) => s.items.filter((i) => i.at.kind === "room" && i.at.id === id);
     expect(inRoom("SICK_BAY").filter((i) => i.type === "bandage")).toHaveLength(2);
@@ -154,8 +154,8 @@ describe("ship resources", () => {
     expect(inRoom("CORRIDOR_A").some((i) => i.type === "support_drone")).toBe(true);
     expect(inRoom("ICARUS").filter((i) => i.type === "space_suit")).toHaveLength(6);
     expect(inRoom("STORAGE_FRONT").filter((i) => i.type === "tabulator")).toHaveLength(1);
-    // 2 + 12 (drugs) + 35 + 3 + 1 + 6 + 1 (tabulator) + 24 + 1 (apprentron) + 5 + 4 + 1 (mush_sample) = 95 items total
-    expect(s.items).toHaveLength(95);
+    // 2 + 12 (drugs) + 35 + 3 + 1 + 6 + 1 (tabulator) + 26 (2 more hydropots, 2026-12-15) + 1 (apprentron) + 5 + 4 + 1 (mush_sample) = 97 items total
+    expect(s.items).toHaveLength(97);
     expect(s.items.filter((i) => i.type === "mush_sample")).toHaveLength(1);
     // Same seed is deterministic; different seeds distribute pooled items differently.
     expect(createGame(makeSeats(4, "others"), { ...DEFAULT_CONFIG, startInventory: [] }, 7).items).toEqual(s.items);

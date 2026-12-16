@@ -68,7 +68,7 @@ export const BOT_DUTIES: readonly Duty[] = [
   // Owner, 2026-11-12: sets out its pots (Green Thumb's two, then Front Storage's) in the garden, so bananas get sown.
   { skill: "botanic", when: "pots", actions: ["take", "drop"], priority: 54, prompt: "" },
   // Green Thumb gives 2 empty hydropots when picked; they go to the garden floor (owner, 2026-11-12).
-  { skill: "green_thumb", when: "pots", actions: ["take", "drop"], priority: 54, prompt: "You have a Green Thumb: set out your empty hydropots in the garden so bananas can be sown in them." },
+  { skill: "green_thumb", when: "pots", actions: ["take", "drop"], priority: 54, prompt: "You have a Green Thumb: set out the empty hydropots from the storages in the garden so bananas can be sown in them." },
   // Already counted: the research and project goals spend free points first.
   { skill: "designer", when: "passive", prompt: "You're a Designer: your points make work on NERON projects free." },
   { skill: "computer", when: "passive", prompt: "You're an IT Expert: your points make research and NERON project work free." },

@@ -300,6 +300,7 @@ Instead of swapping a plant for the fruit's species as in eMush, **Graft** creat
 - **Cost & risk:** **2 AP** (or 1 Garden point), Botanist-only, **30% dirty chance**. On failure, both the fruit and the plant are destroyed (the empty pot remains).
 - **Hybrid stats:** one fixed hybrid per unordered pair of the 12 alien species per ship (66 possible), drawn at launch from both parents (AP, morale, and HP each taken from one parent at random; each parent buff and disease kept at 50%, up to 3 each) and fitted to a **4–9 point value budget**.
 - **Grow time & Green Thumb:** 4 cycles per point, capped at **32 cycles**. **Green Thumb** grafts start at **25%** of their grow time.
+- **Green Thumb reworked:** it gives no hydropots (the ship starts with 2 more in the storages instead). Plants in the same room as a Green Thumb produce oxygen outside the Hydroponic Garden, and a sick plant there has a **10%** chance per Green Thumb to recover at each cycle change.
 - **Limits & secrecy:** a pair that cannot fit the budget has no graft; bananas and hybrids cannot be grafted. A hybrid's effects stay unknown to everyone until first grafted (then visible to fruit-lore holders only).
 
 | Impact | Mechanic | Difference in Mush: Evolved |

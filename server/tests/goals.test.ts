@@ -977,6 +977,9 @@ describe("sowHere and setOutPots", () => {
     game.items.push({ id: "gt-1", type: "tree_pot", at: { kind: "player", id } }, { id: "gt-2", type: "tree_pot", at: { kind: "player", id } });
     game.items.push({ id: "test-banana", type: "fruit_banana", at: { kind: "room", id: garden } });
     for (const pot of game.items) if (pot.plant) pot.plant.thirst = 1;
+    // The garden's pots, the two carried and every pot in the storages it fetches from.
+    const potsHere = (r: string) => onFloor(game, r).filter((i) => i.type === "tree_pot").length;
+    const expected = potsHere(garden) + 2 + POT_STORAGES.reduce((n, r) => n + potsHere(r), 0);
     const bot = new GoalBot(1, 2, [sowHere, setOutPots, tendPlants]);
     const allTaken: Action[] = [];
     for (let c = 0; c < 4; c++) {
@@ -986,16 +989,18 @@ describe("sowHere and setOutPots", () => {
         p.ap = 12;
         p.mp = 12;
       });
-      if (onFloor(game, garden).filter((i) => i.type === "tree_pot").length === 7 && allTaken.some((a) => a.type === "water")) break;
+      // A new cycle (in the same day), so a goal that hit its action cap is open again.
+      game.cycle = (game.cycle % game.config.cyclesPerDay) + 1;
+      if (onFloor(game, garden).filter((i) => i.type === "tree_pot").length === expected && allTaken.some((a) => a.type === "water")) break;
     }
     const kinds = allTaken.map((a) => a.type).filter((t) => t !== "move");
-    // The banana first (sown straight from the floor), then the Green Thumb pots, storage pots, and watering.
+    // The banana first (sown straight from the floor), then the carried pots, storage pots, and watering.
     expect(kinds[0]).toBe("sow");
     expect(kinds.slice(1, 3)).toEqual(["drop", "drop"]);
     expect(kinds).toContain("take");
     expect(kinds).toContain("water");
     expect(POT_STORAGES.some((r) => onFloor(game, r).some((i) => i.type === "tree_pot"))).toBe(false);
-    expect(onFloor(game, garden).filter((i) => i.type === "tree_pot")).toHaveLength(7);
+    expect(onFloor(game, garden).filter((i) => i.type === "tree_pot")).toHaveLength(expected);
     expect(game.items.some((i) => i.id === "test-banana")).toBe(false);
   });
 

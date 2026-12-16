@@ -718,7 +718,7 @@ export interface GameConfig {
     take: { injuryChance: number };
   };
   greenThumb: {
-    pots: number; // Empty hydropots the `green_thumb` skill gives when picked (owner, 2026-11-01; the original's 2).
+    recoverChance: number; // Chance, per living Green Thumb in its room, that a sick plant recovers at a cycle change (owner, 2026-12-15: 0.1).
     graftHeadStart: number; // Share of a hybrid's grow time already done when a Green Thumb grafts it (owner, 2026-11-21: 0.25).
   };
   gunner: {
