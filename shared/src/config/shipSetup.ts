@@ -30,7 +30,7 @@ export const START_BLUEPRINT_WEIGHTS: Record<string, number> = {
 };
 /** What a new ship starts with: rooms, doors, equipment and items. Part of `DEFAULT_CONFIG` (config.ts). */
 export const SHIP_SETUP_CONFIG = {
-  // Starting items (matching eMush, 2026-11-17; spacesuits moved to `ICARUS`, 2026-11-20; apprentron, selection-time Mush sample and the tabulator added 2026-11-21; apprentron moved to selection time 2026-11-22): 6 fixed rooms plus storage_default (24 items + 1 weighted apprentron, spawned on Mush selection, across 5 storages), daedalus_default (27 rooms),
+  // Starting items (matching eMush, 2026-11-17; spacesuits moved to `ICARUS`, 2026-11-20; apprentron, selection-time Mush sample and the tabulator added 2026-11-21; apprentron moved to selection time 2026-11-22): 6 fixed rooms plus storage_default (24 items + 1 weighted apprentron, spawned on Mush selection, across 5 storages; 26 since 2 more hydropots, 2026-12-15), daedalus_default (27 rooms),
   // 4 weighted randomBlueprints (27 rooms), and 1 Mush sample (27 rooms, spawned on Mush selection). Medlab's 12 drugs (8 types once each + 4 extras from those 8) are added by `stockMedlab` in `createGame`.
   startItems: [
     // Medlab (`SICK_BAY`): 2 bandages (12 drugs, 8 types + 4 duplicates, are added by `stockMedlab`).
@@ -54,7 +54,8 @@ export const SHIP_SETUP_CONFIG = {
     // `storage_default` (24 items across the 5 storages):
     ...Array.from({ length: 3 }, () => ({ type: "camera" as const, pool: "storage" as const })),
     ...Array.from({ length: 2 }, () => ({ type: "extinguisher" as const, pool: "storage" as const })),
-    ...Array.from({ length: 2 }, () => ({ type: "tree_pot" as const, pool: "storage" as const })),
+    // 4 hydropots: the 2 of `storage_default` plus 2 (owner, 2026-12-15, in place of Green Thumb's pots).
+    ...Array.from({ length: 4 }, () => ({ type: "tree_pot" as const, pool: "storage" as const })),
     ...Array.from({ length: 2 }, () => ({ type: "blaster" as const, pool: "storage" as const })),
     ...Array.from({ length: 2 }, () => ({ type: "rope" as const, pool: "storage" as const })),
     { type: "plastenite_armor", pool: "storage" },

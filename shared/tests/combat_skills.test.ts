@@ -258,12 +258,12 @@ describe("Paranoid", () => {
 describe("Green Thumb", () => {
   const pots = (s: GameState, id: string) => s.items.filter((i) => i.type === TREE_POT_ITEM && i.at.kind === "player" && i.at.id === id);
 
-  it("gives its empty hydropots when picked (owner, 2026-11-01)", () => {
+  it("gives no hydropots when picked (owner, 2026-12-15)", () => {
     let s = ship();
+    const before = s.items.filter((i) => i.type === TREE_POT_ITEM).length;
     s = pickSkill(s, "p0", "green_thumb");
-    expect(pots(s, "p0")).toHaveLength(DEFAULT_CONFIG.greenThumb.pots);
-    expect(pots(s, "p0").every((i) => i.plant === undefined)).toBe(true);
-    expect(pots(s, "p1")).toHaveLength(0);
+    expect(pots(s, "p0")).toHaveLength(0);
+    expect(s.items.filter((i) => i.type === TREE_POT_ITEM)).toHaveLength(before);
     expect(skillStatus("green_thumb")).toBe("full");
   });
 });

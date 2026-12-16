@@ -64,7 +64,7 @@ function potStep(view: PlayerView, memory: BotMemory): GoalStep | null {
 
 /**
  * Set out the hydropots (owner, 2026-11-12): early, once a game, a Botanist-role or Green Thumb bot carries the empty
- * pots it holds (Green Thumb's two) to the garden and drops them there, then fetches any empty pots from known rooms
+ * pots it holds to the garden and drops them there, then fetches any empty pots from known rooms
  * or the ship's storages and drops those too, so there are pots for `sowHere`. Taking and dropping cost no AP; the
  * walks keep the reserve.
  */
