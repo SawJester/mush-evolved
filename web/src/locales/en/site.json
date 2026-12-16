@@ -20,7 +20,8 @@
   },
   "update": {
     "available": "A new version of the game is available.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "whatsNew": "What's new"
   },
   "common": {
     "go": "Go",

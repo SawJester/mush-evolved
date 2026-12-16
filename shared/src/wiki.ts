@@ -18,6 +18,8 @@ export type WikiSection = (typeof WIKI_SECTIONS)[number];
 
 /** IDs are used as URL path segments as they are: lower-case letters, digits, `_` and `-`. */
 const ID_PATTERN = /^[a-z0-9_-]+$/;
+/** Release tags used as patch-notes section headings (`YYYY.MM.DD`, optionally `.2`, `.3`, ...). */
+const RELEASE_ANCHOR_PATTERN = /^[0-9]+(?:\.[0-9]+)*$/;
 
 /** The wiki's language for a game language: the language itself when the wiki has it, otherwise English. */
 export function wikiLanguage(lang: string): LobbyLanguage {
@@ -27,6 +29,23 @@ export function wikiLanguage(lang: string): LobbyLanguage {
 /** The wiki's home page in a language. */
 export function wikiHomeUrl(lang: string): string {
   return `${WIKI_BASE}/${wikiLanguage(lang)}/`;
+}
+
+/**
+ * The heading anchor Starlight (`github-slugger`) generates for a release-tag heading (`## 2026.12.15.2` →
+ * `202612152`, stripping dots).
+ */
+export function patchNotesAnchor(release: string): string {
+  if (!RELEASE_ANCHOR_PATTERN.test(release)) {
+    throw new Error(`patchNotesAnchor: not a release tag: ${JSON.stringify(release)}`);
+  }
+  return release.replaceAll(".", "");
+}
+
+/** The patch-notes page in a language, optionally anchored to a release's section (#720). */
+export function wikiPatchNotesUrl(lang: string, release?: string): string {
+  const base = `${WIKI_BASE}/${wikiLanguage(lang)}/patch-notes/`;
+  return release ? `${base}#${patchNotesAnchor(release)}` : base;
 }
 
 /**

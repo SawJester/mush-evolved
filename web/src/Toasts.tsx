@@ -18,22 +18,44 @@ export const showError = (message: string): void => show(message, "error");
 export const showSuccess = (message: string): void => show(message, "success");
 export const showWarning = (message: string): void => show(message, "warning");
 
+export type ToastLink = { label: string; href: string };
+type ToastData = { link?: ToastLink };
+
 /**
- * A notice that stays until acted on, with one button (web/src/buildCheck.ts). The transient toasts above only ever
- * close their own, so they can show beside this without replacing it.
+ * A notice that stays until acted on, with one button and an optional link (web/src/buildCheck.ts). The transient
+ * toasts above only ever close their own, so they can show beside this without replacing it.
  */
-export function showUpdateAvailable(message: string, actionLabel: string, onAction: () => void): void {
-  toastManager.add({ description: message, type: "update", timeout: 0, priority: "high", actionProps: { children: actionLabel, onClick: onAction } });
+export function showUpdateAvailable(message: string, actionLabel: string, onAction: () => void, link?: ToastLink): void {
+  toastManager.add({
+    description: message,
+    type: "update",
+    timeout: 0,
+    priority: "high",
+    actionProps: { children: actionLabel, onClick: onAction },
+    ...(link ? { data: { link } satisfies ToastData } : {}),
+  });
 }
 
 function ToastList() {
-  const { toasts } = Toast.useToastManager();
-  return toasts.map((toast) => (
-    <Toast.Root key={toast.id} toast={toast} className="toast" data-type={toast.type}>
-      <Toast.Description className="toast-text" />
-      <Toast.Action className="toast-action" />
-    </Toast.Root>
-  ));
+  const { toasts } = Toast.useToastManager<ToastData>();
+  return toasts.map((toast) => {
+    const link = toast.data?.link;
+    return (
+      <Toast.Root key={toast.id} toast={toast} className="toast" data-type={toast.type}>
+        <Toast.Description className="toast-text" />
+        {link ? (
+          <span className="toast-actions">
+            <a href={link.href} target="_blank" rel="noopener noreferrer" className="toast-link">
+              {link.label}
+            </a>
+            <Toast.Action className="toast-action" />
+          </span>
+        ) : (
+          <Toast.Action className="toast-action" />
+        )}
+      </Toast.Root>
+    );
+  });
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {

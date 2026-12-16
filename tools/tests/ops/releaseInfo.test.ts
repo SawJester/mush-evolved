@@ -1,10 +1,16 @@
+import { patchNotesAnchor } from "@mush2/shared";
+import { slug } from "github-slugger";
 import { describe, expect, it } from "vitest";
 import {
+  changelogEntries,
   compareReleases,
+  formatPatchNotesSection,
+  hasPatchNotesSection,
   isReleaseTag,
   NO_CHANGES,
   nextReleaseTag,
   parseLive,
+  prependPatchNotes,
   previousRelease,
   releaseDay,
   releaseNotes,
@@ -77,6 +83,63 @@ describe("release notes (#702)", () => {
   it("says there are no gameplay changes when no commit has a trailer", () => {
     expect(releaseNotes("\n\n\n")).toBe(`${NO_CHANGES}\n`);
     expect(releaseNotes("")).toBe(`${NO_CHANGES}\n`);
+  });
+});
+
+describe("wiki patch notes (#720)", () => {
+  const page = `---
+title: "Patch notes"
+description: "Player-facing changes in each release of Mush: Evolved."
+---
+
+## 2026.12.13
+
+- Old change.
+`;
+
+  it("extracts non-empty trimmed trailer lines", () => {
+    expect(changelogEntries("  First.\n\nSecond.\n  ")).toEqual(["First.", "Second."]);
+    expect(changelogEntries("\n\n")).toEqual([]);
+  });
+
+  it("formats a release section headed by its tag", () => {
+    expect(formatPatchNotesSection("2026.12.15", ["One.", "Two."])).toBe("## 2026.12.15\n\n- One.\n- Two.");
+    expect(() => formatPatchNotesSection("2026.12.15", [])).toThrow();
+    expect(() => formatPatchNotesSection("not-a-tag", ["One."])).toThrow();
+  });
+
+  it("prepends the newest release right after the frontmatter", () => {
+    expect(prependPatchNotes(page, "2026.12.15", ["New change.", "Another."])).toBe(`---
+title: "Patch notes"
+description: "Player-facing changes in each release of Mush: Evolved."
+---
+
+## 2026.12.15
+
+- New change.
+- Another.
+
+## 2026.12.13
+
+- Old change.
+`);
+  });
+
+  it("detects whether a release section is present", () => {
+    expect(hasPatchNotesSection(page, "2026.12.13")).toBe(true);
+    expect(hasPatchNotesSection(page, "2026.12.13.2")).toBe(false);
+    expect(hasPatchNotesSection(page, "2026.12.15")).toBe(false);
+  });
+
+  it("refuses duplicate sections or pages without frontmatter", () => {
+    expect(() => prependPatchNotes(page, "2026.12.13", ["Dup."])).toThrow();
+    expect(() => prependPatchNotes("## 2026.12.13\n", "2026.12.15", ["No fm."])).toThrow();
+  });
+
+  it("matches the heading anchor Starlight (github-slugger) generates for release tags", () => {
+    for (const tag of ["2026.12.15", "2026.12.15.2", "2026.12.15.10"]) {
+      expect(patchNotesAnchor(tag)).toBe(slug(tag));
+    }
   });
 });
 

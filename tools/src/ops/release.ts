@@ -9,14 +9,18 @@
 // Each exits non-zero with the reason on stderr when the answer is no.
 
 import { spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import {
+  changelogEntries,
   DEPLOY_ENVS,
   type DeployEnv,
+  hasPatchNotesSection,
   isReleaseTag,
   nextReleaseTag,
+  prependPatchNotes,
   previousRelease,
   readLive,
   releaseDay,
@@ -24,6 +28,8 @@ import {
 } from "./releaseInfo.ts";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
+const PATCH_NOTES_REL = "wiki/src/content/docs/en/patch-notes.md";
+const PATCH_NOTES_PATH = resolve(ROOT, PATCH_NOTES_REL);
 
 function git(args: string[]): string | undefined {
   const r = spawnSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -53,14 +59,19 @@ function check(tag: string): void {
   console.log(`release: ${tag} is a release tag on main (${commit}).`);
 }
 
-/** Release notes for `tag` on commit `rev`: the Changelog: trailers since the previous release reachable from it. */
-function notesFor(rev: string, tag: string): string {
+/** Raw `Changelog:` trailer log for `tag` on commit `rev`, since the previous release reachable from it. */
+function trailerLogFor(rev: string, tag: string): string {
   const reachable = (git(["tag", "--merged", rev]) ?? "").split("\n").filter(Boolean);
   const prev = previousRelease(reachable, tag);
   const range = prev ? `${prev}..${rev}` : rev;
   const log = git(["log", "--reverse", range, "--format=%(trailers:key=Changelog,valueonly,unfold)"]);
   if (log === undefined) fail(`git log ${range} failed.`);
-  return releaseNotes(log);
+  return log;
+}
+
+/** Release notes for `tag` on commit `rev`: the Changelog: trailers since the previous release reachable from it. */
+function notesFor(rev: string, tag: string): string {
+  return releaseNotes(trailerLogFor(rev, tag));
 }
 
 function notes(tag: string): void {
@@ -79,19 +90,73 @@ async function tag(args: string[]): Promise<void> {
     fail(`${commit} is not on origin/main. Push it to main first.`);
   }
   const next = nextReleaseTag((git(["tag", "--list", "20*"]) ?? "").split("\n").filter(Boolean), releaseDay(new Date()));
+  const trailerLog = trailerLogFor(commit, next);
+  const entries = changelogEntries(trailerLog);
+  const needsPatchNotes = entries.length > 0;
+
+  if (needsPatchNotes) {
+    const originMain = git(["rev-parse", "--verify", "--quiet", "origin/main^{commit}"])?.trim();
+    const head = git(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])?.trim();
+    const branch = git(["symbolic-ref", "--quiet", "--short", "HEAD"])?.trim();
+    if (commit !== originMain) {
+      fail("cannot add patch notes to an older commit; release origin/main (or tag a commit with no Changelog trailers).");
+    }
+    if (branch !== "main" || head !== originMain) {
+      fail("check out main at origin/main before releasing with patch notes.");
+    }
+    if (git(["diff", "--cached", "--quiet"]) === undefined) {
+      fail("staged changes are present; commit or unstage them before releasing with patch notes.");
+    }
+    if (git(["diff", "--quiet", "--", PATCH_NOTES_REL]) === undefined) {
+      fail(`${PATCH_NOTES_REL} has unstaged changes; commit or revert them first.`);
+    }
+    if (hasPatchNotesSection(readFileSync(PATCH_NOTES_PATH, "utf8"), next)) {
+      fail(`${PATCH_NOTES_REL} already has a section for ${next}.`);
+    }
+  }
+
   const subject = git(["log", "-1", "--format=%h %s", commit])?.trim();
-  console.log(`Release ${next} on ${subject}\n\nNotes:\n${notesFor(commit, next)}`);
+  console.log(`Release ${next} on ${subject}\n\nNotes:\n${releaseNotes(trailerLog)}`);
   if (!values.yes) {
     if (!process.stdin.isTTY) fail("no terminal to confirm in: pass --yes.");
     const rl = createInterface({ input: process.stdin, output: process.stdout });
-    const answer = await rl.question(`Push ${next}? It deploys to staging. [y/N] `);
+    const prompt = needsPatchNotes
+      ? `Commit patch notes and push ${next}? It deploys to staging. [y/N] `
+      : `Push ${next}? It deploys to staging. [y/N] `;
+    const answer = await rl.question(prompt);
     rl.close();
     if (answer.trim().toLowerCase() !== "y") fail("stopped; nothing was tagged.");
   }
-  if (git(["tag", "-a", next, "-m", next, commit]) === undefined) fail(`git tag ${next} failed.`);
-  if (git(["push", "--quiet", "origin", `refs/tags/${next}`]) === undefined) {
-    git(["tag", "-d", next]);
-    fail(`git push of ${next} failed; the local tag was removed.`);
+
+  if (needsPatchNotes) {
+    const updated = prependPatchNotes(readFileSync(PATCH_NOTES_PATH, "utf8"), next, entries);
+    writeFileSync(PATCH_NOTES_PATH, updated, "utf8");
+    if (git(["add", "--", PATCH_NOTES_REL]) === undefined) {
+      git(["checkout", "--", PATCH_NOTES_REL]);
+      fail(`git add ${PATCH_NOTES_REL} failed.`);
+    }
+    if (git(["commit", "-m", `Add patch notes for ${next}`]) === undefined) {
+      git(["reset", "--", PATCH_NOTES_REL]);
+      git(["checkout", "--", PATCH_NOTES_REL]);
+      fail(`git commit for ${next} patch notes failed.`);
+    }
+    if (git(["tag", "-a", next, "-m", next, "HEAD"]) === undefined) {
+      git(["reset", "--mixed", "HEAD~1"]);
+      git(["checkout", "--", PATCH_NOTES_REL]);
+      fail(`git tag ${next} failed.`);
+    }
+    if (git(["push", "--quiet", "--atomic", "origin", "main", `refs/tags/${next}`]) === undefined) {
+      git(["tag", "-d", next]);
+      git(["reset", "--mixed", "HEAD~1"]);
+      git(["checkout", "--", PATCH_NOTES_REL]);
+      fail(`git push of main and ${next} failed; the local commit and tag were removed.`);
+    }
+  } else {
+    if (git(["tag", "-a", next, "-m", next, commit]) === undefined) fail(`git tag ${next} failed.`);
+    if (git(["push", "--quiet", "origin", `refs/tags/${next}`]) === undefined) {
+      git(["tag", "-d", next]);
+      fail(`git push of ${next} failed; the local tag was removed.`);
+    }
   }
   console.log(`Pushed ${next}. The Release workflow deploys it to staging: gh run list --workflow Release`);
 }

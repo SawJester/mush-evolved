@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WIKI_BASE, wikiHomeUrl, wikiLanguage, wikiUrl } from "../src/wiki.ts";
+import { patchNotesAnchor, WIKI_BASE, wikiHomeUrl, wikiLanguage, wikiPatchNotesUrl, wikiUrl } from "../src/wiki.ts";
 
 describe("wiki URLs", () => {
   it("builds a page URL from language, section and id", () => {
@@ -21,5 +21,14 @@ describe("wiki URLs", () => {
 
   it("serves under the base path", () => {
     expect(wikiHomeUrl("en").startsWith(`${WIKI_BASE}/`)).toBe(true);
+  });
+
+  it("builds patch-notes URLs with Starlight's dot-stripped heading anchors (#720)", () => {
+    expect(wikiPatchNotesUrl("en")).toBe("/wiki/en/patch-notes/");
+    expect(wikiPatchNotesUrl("fr", "2026.12.15")).toBe("/wiki/fr/patch-notes/#20261215");
+    expect(wikiPatchNotesUrl("es", "2026.12.15.2")).toBe("/wiki/es/patch-notes/#202612152");
+    expect(wikiPatchNotesUrl("de", "2026.12.15")).toBe("/wiki/en/patch-notes/#20261215");
+    expect(patchNotesAnchor("2026.12.15.2")).toBe("202612152");
+    expect(() => wikiPatchNotesUrl("en", "../admin")).toThrow();
   });
 });

@@ -15,6 +15,7 @@ Every variable the server reads. Secrets never go in the repo. Locally they live
 | `DEPLOYMENT`, `LOKI_URL` | Var | `server/tail/wrangler.jsonc` | The `env` label and Loki's push endpoint. |
 | `CYCLE_SECONDS` | Var | Optional, dev | Overrides the cycle length (`server/src/cycleClock.ts`). |
 | `RULES_VERSION` | Var | `wrangler.jsonc`; deploy scripts set the commit hash | Stored in each game's replay record. |
+| `PATCH_NOTES_RELEASE` | Var | Set by `deploy.ts` on releases with a wiki patch-notes section (#720) | Sent in `BuildMessage.release` so stale tabs' update toast links to that release's patch notes. |
 
 CI separately needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets on the `test` GitHub environment (`deploy.md`). The rate limit bindings (`AUTH_LIMIT`, `SIGNUP_LIMIT`, `SETUP_POST_LIMIT`, `SOLO_LAUNCH_LIMIT`) are config in `wrangler.jsonc`, not secrets.
 

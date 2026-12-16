@@ -58,6 +58,18 @@
   display: none;
 }
 /* Layout only: the button takes the global Mush style (styles/buttons.css). */
+.toast-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.toast-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .toast-action {
   flex: none;
 }

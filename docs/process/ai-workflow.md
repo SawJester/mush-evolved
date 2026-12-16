@@ -8624,3 +8624,8 @@ The owner read the Tail Worker heartbeats in Grafana (test and staging, one each
 
 - The amber unread bar at a chat row's left edge sat at `z-index: -1`, so a wide shared card or character sprite could cover it. It now draws over the row (z-index 1, the unread icon at 2 above it) with the "N new messages · Jump" bar's see-through fill: 80% amber inside an opaque border. CSS only (`web/src/styles/chat.css`).
 - Follow-up: the owner wanted the border see-through too, so the whole bar is `opacity: 0.8` over a solid fill instead.
+
+### 2026-12-15: Wiki patch notes page and update toast link (#720)
+
+- **Decision (from #720):** Added `wiki/src/content/docs/en/patch-notes.md` (migrated `docs/changelogs/2026-12-10.md` and `2026.12.13`, deleted `docs/changelogs/`), updated `npm run release` to prepend and commit a new section before tagging (atomic push of `main` + tag) when a release has `Changelog:` trailers, stamped `PATCH_NOTES_RELEASE` in `deploy.ts` whenever that tag's section exists on the page, added `release: string | null` to `BuildMessage`, and wired the "What's new" link into the update toast (`web/src/buildCheck.ts`, `web/src/Toasts.tsx`).
+- **What worked:** Checking `github-slugger` early caught that Starlight strips dots from release-tag headings (`## 2026.12.15.2` → `#202612152`), so `patchNotesAnchor` in `shared/src/wiki.ts` strips dots and is tested directly against `github-slugger` and verified in the built wiki HTML. Checking `hasPatchNotesSection` in `deploy.ts` guarantees the server never advertises a patch-notes link that isn't live in the deployed wiki.

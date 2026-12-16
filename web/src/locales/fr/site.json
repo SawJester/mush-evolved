@@ -20,7 +20,8 @@
   },
   "update": {
     "available": "Une nouvelle version du jeu est disponible.",
-    "reload": "Recharger"
+    "reload": "Recharger",
+    "whatsNew": "Nouveautés"
   },
   "common": {
     "go": "Aller",

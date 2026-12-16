@@ -8,10 +8,10 @@
 // the tab is stale. The notice waits `GRACE_MS`, and any matching build message in that time (on any socket) calls it
 // off.
 
-import type { BuildMessage } from "@mush2/shared";
+import { type BuildMessage, wikiPatchNotesUrl } from "@mush2/shared";
 import i18n from "i18next";
 import type PartySocket from "partysocket";
-import { showUpdateAvailable } from "./Toasts.tsx";
+import { showUpdateAvailable, type ToastLink } from "./Toasts.tsx";
 
 /** This client's build (`RULES_VERSION`, web/vite.config.ts). */
 export const CLIENT_BUILD = __RULES_VERSION__;
@@ -33,24 +33,41 @@ export function isOutdated(serverBuild: string, clientBuild: string): boolean {
 }
 
 /**
- * Feeds server builds in and calls `notify` once, `GRACE_MS` after a mismatch, unless a matching build arrives first.
- * Separate from the sockets and the toast so it can be tested with fake timers.
+ * Feeds server builds in and calls `notify` once with the latest mismatch's release tag (or null), `GRACE_MS` after a
+ * mismatch, unless a matching build arrives first. Separate from the sockets and the toast so it can be tested with
+ * fake timers.
  */
-export function buildWatcher(clientBuild: string, notify: () => void): (serverBuild: string) => void {
+export function buildWatcher(
+  clientBuild: string,
+  notify: (release: string | null) => void,
+): (serverBuild: string, release?: string | null) => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let latestRelease: string | null = null;
   let shown = false;
-  return (serverBuild) => {
+  return (serverBuild, release = null) => {
     if (shown) return;
     if (!isOutdated(serverBuild, clientBuild)) {
       clearTimeout(timer);
       timer = undefined;
+      latestRelease = null;
       return;
     }
+    latestRelease = release;
     timer ??= setTimeout(() => {
       shown = true;
-      notify();
+      notify(latestRelease);
     }, GRACE_MS);
   };
+}
+
+/** Builds the update toast's "What's new" link for a release with patch notes, or undefined when there is none (#720). */
+export function updateLink(lang: string, release: string | null, label: string): ToastLink | undefined {
+  if (!release) return undefined;
+  try {
+    return { label, href: wikiPatchNotesUrl(lang, release) };
+  } catch {
+    return undefined;
+  }
 }
 
 /** The view gate `GameScreen` keeps per game socket (`createBuildGate`). */
@@ -107,9 +124,10 @@ export function createBuildGate(clientBuild: string, retry: () => void): BuildGa
   };
 }
 
-const onBuild = buildWatcher(CLIENT_BUILD, () => {
+const onBuild = buildWatcher(CLIENT_BUILD, (release) => {
   console.info(`[build] showing the update notice: client ${CLIENT_BUILD}, no matching server build in ${GRACE_MS}ms`);
-  showUpdateAvailable(i18n.t("update.available"), i18n.t("update.reload"), () => location.reload());
+  const link = updateLink(i18n.language, release, i18n.t("update.whatsNew"));
+  showUpdateAvailable(i18n.t("update.available"), i18n.t("update.reload"), () => location.reload(), link);
 });
 
 /** Listens on `socket` for the server's build and offers a reload once per page if it stays different. Returns `socket`. */
@@ -117,10 +135,12 @@ export function watchBuild(socket: PartySocket): PartySocket {
   socket.addEventListener("message", (e: MessageEvent<string>) => {
     const msg = JSON.parse(e.data) as { type: string };
     if (msg.type !== "build") return;
-    const serverBuild = (msg as BuildMessage).version;
+    const build = msg as BuildMessage;
+    const serverBuild = build.version;
+    const release = build.release ?? null;
     const verdict = isOutdated(serverBuild, CLIENT_BUILD) ? "MISMATCH" : "ok";
     console.info(`[build] server build ${serverBuild} from ${socket.partySocketOptions.party ?? "default"}/${socket.room}, client ${CLIENT_BUILD}: ${verdict}`);
-    onBuild(serverBuild);
+    onBuild(serverBuild, release);
   });
   return socket;
 }

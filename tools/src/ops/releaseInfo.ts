@@ -50,16 +50,48 @@ export function releaseDay(date: Date): string {
 
 export const NO_CHANGES = "No gameplay changes in this release.";
 
+/** Non-empty `Changelog:` trailer lines from `git log --format='%(trailers:key=Changelog,valueonly,unfold)'`. */
+export function changelogEntries(trailerLog: string): string[] {
+  return trailerLog
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l !== "");
+}
+
 /**
  * The release notes from `git log --reverse --format='%(trailers:key=Changelog,valueonly,unfold)'` over the commits
  * since the previous release: one bullet per `Changelog:` trailer, in commit order, text unchanged.
  */
 export function releaseNotes(trailerLog: string): string {
-  const lines = trailerLog
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l !== "");
+  const lines = changelogEntries(trailerLog);
   return lines.length === 0 ? `${NO_CHANGES}\n` : `${lines.map((l) => `- ${l}`).join("\n")}\n`;
+}
+
+/** One release's section for `wiki/src/content/docs/en/patch-notes.md` (#720). */
+export function formatPatchNotesSection(tag: string, entries: readonly string[]): string {
+  if (!isReleaseTag(tag)) throw new Error(`formatPatchNotesSection: not a release tag: ${tag}`);
+  if (entries.length === 0) throw new Error("formatPatchNotesSection: entries must be non-empty");
+  return `## ${tag}\n\n${entries.map((l) => `- ${l}`).join("\n")}`;
+}
+
+/** Whether a patch-notes page already contains a `## <tag>` section. */
+export function hasPatchNotesSection(page: string, tag: string): boolean {
+  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^## ${escaped}[ \\t]*$`, "m").test(page);
+}
+
+/**
+ * Prepends a release's section right after the YAML frontmatter of `wiki/src/content/docs/en/patch-notes.md`,
+ * newest first (#720). Throws if the page lacks frontmatter or already has that release.
+ */
+export function prependPatchNotes(page: string, tag: string, entries: readonly string[]): string {
+  if (hasPatchNotesSection(page, tag)) throw new Error(`patch-notes already has a section for ${tag}`);
+  const match = /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(page);
+  if (!match) throw new Error("patch-notes page is missing YAML frontmatter");
+  const frontmatter = match[0];
+  const rest = page.slice(frontmatter.length).replace(/^\r?\n+/, "");
+  const section = formatPatchNotesSection(tag, entries);
+  return rest ? `${frontmatter}\n${section}\n\n${rest}` : `${frontmatter}\n${section}\n`;
 }
 
 /** What a deployment is running: the Worker version, its commit (`RULES_VERSION`) and its release tag, if any. */

@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildWatcher, createBuildGate, GRACE_MS, isOutdated, MAX_MISMATCH_RETRIES, MISMATCH_RETRY_MS } from "./buildCheck.ts";
+import {
+  buildWatcher,
+  createBuildGate,
+  GRACE_MS,
+  isOutdated,
+  MAX_MISMATCH_RETRIES,
+  MISMATCH_RETRY_MS,
+  updateLink,
+} from "./buildCheck.ts";
 
 describe("isOutdated", () => {
   it("is true when the server runs another build", () => {
@@ -54,6 +62,44 @@ describe("buildWatcher", () => {
     onBuild("aaa");
     vi.advanceTimersByTime(GRACE_MS * 2);
     expect(notify).not.toHaveBeenCalled();
+  });
+  it("passes the latest mismatched build's release tag to notify (#720)", () => {
+    const notify = vi.fn();
+    const onBuild = buildWatcher("aaa", notify);
+    onBuild("bbb", null);
+    vi.advanceTimersByTime(GRACE_MS / 2);
+    onBuild("ccc", "2026.12.15.2");
+    vi.advanceTimersByTime(GRACE_MS / 2);
+    expect(notify).toHaveBeenCalledOnce();
+    expect(notify).toHaveBeenCalledWith("2026.12.15.2");
+  });
+  it("passes null when the new build has no patch-notes release (#720)", () => {
+    const notify = vi.fn();
+    const onBuild = buildWatcher("aaa", notify);
+    onBuild("bbb", null);
+    vi.advanceTimersByTime(GRACE_MS);
+    expect(notify).toHaveBeenCalledWith(null);
+  });
+});
+
+describe("updateLink (#720)", () => {
+  it("builds a localized patch-notes link with the release anchor", () => {
+    expect(updateLink("en", "2026.12.15", "What's new")).toEqual({
+      label: "What's new",
+      href: "/wiki/en/patch-notes/#20261215",
+    });
+    expect(updateLink("fr", "2026.12.15.2", "Nouveautés")).toEqual({
+      label: "Nouveautés",
+      href: "/wiki/fr/patch-notes/#202612152",
+    });
+    expect(updateLink("es", "2026.12.15", "Novedades")).toEqual({
+      label: "Novedades",
+      href: "/wiki/es/patch-notes/#20261215",
+    });
+  });
+  it("returns undefined when there is no release or an invalid one", () => {
+    expect(updateLink("en", null, "What's new")).toBeUndefined();
+    expect(updateLink("en", "../bad", "What's new")).toBeUndefined();
   });
 });
 

@@ -116,7 +116,15 @@ describe("GameRoom connections and seat tokens", () => {
 describe("GameRoom build", () => {
   it("tells a connecting seat the server's build first, for the client's reload notice", async () => {
     const c = connect((await newRoom(3, new FakeStorage(), { RULES_VERSION: "abc123" })).room, "tok0");
-    expect(c.messages<GameServerMessage>()[0]).toEqual({ type: "build", version: "abc123" });
+    expect(c.messages<GameServerMessage>()[0]).toEqual({ type: "build", version: "abc123", release: null });
+  });
+
+  it("includes the release tag when the deploy has patch notes (#720)", async () => {
+    const c = connect(
+      (await newRoom(3, new FakeStorage(), { RULES_VERSION: "abc123", PATCH_NOTES_RELEASE: "2026.12.15" })).room,
+      "tok0",
+    );
+    expect(c.messages<GameServerMessage>()[0]).toEqual({ type: "build", version: "abc123", release: "2026.12.15" });
   });
 });
 

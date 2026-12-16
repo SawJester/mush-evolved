@@ -5,12 +5,14 @@
 // (`wrangler deploy --tag`), so `wrangler deployments list` shows which release is live.
 
 import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { DEPLOY_ENVS, type DeployEnv, isReleaseTag } from "./releaseInfo.ts";
+import { DEPLOY_ENVS, type DeployEnv, hasPatchNotesSection, isReleaseTag } from "./releaseInfo.ts";
 
 const ROOT = resolve(import.meta.dirname, "../../..");
 const SERVER_DIR = resolve(ROOT, "server");
+const PATCH_NOTES_PATH = resolve(ROOT, "wiki/src/content/docs/en/patch-notes.md");
 
 const { values } = parseArgs({ options: { env: { type: "string" }, tag: { type: "string" } } });
 const env = values.env as DeployEnv | undefined;
@@ -73,13 +75,27 @@ if (!head) {
 }
 const rulesVersion = git(["status", "--porcelain", "--untracked-files=no"]) === "" ? head : `${head}-dirty`;
 
+const patchNotesRelease =
+  tag !== undefined && existsSync(PATCH_NOTES_PATH) && hasPatchNotesSection(readFileSync(PATCH_NOTES_PATH, "utf8"), tag)
+    ? tag
+    : undefined;
+
 // The client's build id must equal the server's, or every client sees a version mismatch (web/src/buildCheck.ts).
 step("npm", ["run", "build"], ROOT, { RULES_VERSION: rulesVersion });
 step("npx", ["wrangler", "deploy", "-c", "tail/wrangler.jsonc", "--env", env], SERVER_DIR);
 step("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--remote", "--env", env], SERVER_DIR);
 step(
   "npx",
-  ["wrangler", "deploy", "--env", env, "--var", `RULES_VERSION:${rulesVersion}`, ...(tag ? ["--tag", tag] : [])],
+  [
+    "wrangler",
+    "deploy",
+    "--env",
+    env,
+    "--var",
+    `RULES_VERSION:${rulesVersion}`,
+    ...(patchNotesRelease ? ["--var", `PATCH_NOTES_RELEASE:${patchNotesRelease}`] : []),
+    ...(tag ? ["--tag", tag] : []),
+  ],
   SERVER_DIR,
 );
 console.log(tag ? `deploy: ${tag} (${rulesVersion}) is live on ${env}.` : `deploy: ${rulesVersion} is live on ${env}.`);

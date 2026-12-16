@@ -8,3 +8,4 @@ Esta wiki describe las reglas de Mush: Evolved.
 Las páginas de personajes, habilidades, objetos y equipos se generan a partir del código del juego, así que sus cifras coinciden con las del juego.
 
 - [Acerca de esta wiki](/wiki/es/about/)
+- [Notas del parche](/wiki/es/patch-notes/)

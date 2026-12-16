@@ -185,7 +185,11 @@ export class Matchmaker extends Server<Env> {
       connection.close(1008, "unknown_lobby");
       return;
     }
-    this.send(connection, { type: "build", version: this.env.RULES_VERSION ?? "dev" });
+    this.send(connection, {
+      type: "build",
+      version: this.env.RULES_VERSION ?? "dev",
+      release: this.env.PATCH_NOTES_RELEASE || null,
+    });
     const ip = clientKey(ctx.request);
     const others = [...this.getConnections()].filter((c) => c.id !== connection.id);
     if (overSocketCap(others, (c) => this.clientIps.get(c.id), ip, this.rateScale)) {

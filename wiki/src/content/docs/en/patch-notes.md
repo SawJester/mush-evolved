@@ -1,10 +1,19 @@
-# Gameplay changes, 2026-11-27 to 2026-12-10
+---
+title: "Patch notes"
+description: "Player-facing changes in each release of Mush: Evolved."
+---
 
-## Crew and characters
+## 2026.12.13
+
+- During pre-selection, from day 3 cycle 2, players inactive for a whole cycle are removed from the ship and their character is left for the next player to take over.
+
+## 2026-11-27 to 2026-12-10
+
+### Crew and characters
 
 - **Alternate characters.** When a ship is created, Derek may replace Chao and Andie may replace Finola, 50% each, rolled independently. The lobby draws the lineup before anyone picks; players never choose.
 
-## Skills
+### Skills
 
 - **Anonymush** is disabled and hidden from the picker (with Slime Trap and Infector).
 - **Hauler (Derek's 6th skill):** +1 inventory slot and no MP penalty for heavy items.
@@ -20,7 +29,7 @@
 - **Bacteriophilia:** the Mush also gets the dirt and Space Rabies' attack symptoms, with a free private toggle to switch all symptoms off and on.
 - Random skill books (apprentron, school manuals, Scrap heap) all use one weighted skill pool.
 
-## Diseases, disorders and health
+### Diseases, disorders and health
 
 - **Disorders need low sanity.** Each disorder can only be gained below its sanity threshold (Depression and Agoraphobia 100, Kleptophobia and Aquaphobia 95, Pyromania and Addiction 85).
 - **New disorders:** Kinesiophobia (threshold 95: each AP-to-MP conversion costs 1 morale) and Scopophobia (threshold 100: −10% success while a working camera or another crewmate is in the room).
@@ -31,7 +40,7 @@
 - **Hopeless death** is checked at the end of the cycle change, so a morale gain then (a Shrink beside your bed) can save you. The cause of death is now called hopelessness.
 - Rejuvenation is renamed Viscous Oozing (fr Verdoiement, es Verdidermis).
 
-## Items and weapons
+### Items and weapons
 
 - **Stun Stick:** blunt melee, 1 damage, 60%, 2 charges; only a charged swing can stun. **Stun Gun:** 1 damage, 50%, 2 charges, hits stun.
 - **Stunned** (until the cycle change): no aggressive actions, +1 MP per move. On a hostile it cancels its next action.
@@ -42,13 +51,13 @@
 - **Pheromodem** research yields an item: 4 AP, once a day for the ship, privately answers whether any Mush is alive.
 - Repeated actions on an item stack work through the stack.
 
-## Plants
+### Plants
 
 - Watering or treating an unowned plant claims it. Owners of plants can rename them.
 - Garden points pay for Water, Treat, Sow and Graft anywhere. Treat costs 1 AP.
 - Plants give oxygen only in the Hydroponic Garden; elsewhere they show a "No oxygen" status.
 
-## Hostiles and hunters
+### Hostiles and hunters
 
 - **Opening hunter wave:** every ship starts with 4 hunters; random waves roll from the first cycle change. Hunters don't fire during pre-selection.
 - **Pirate ship** (new hunter, 6 HP, never shoots): after 2 cycles it boards 2 pirates in a random bay. In hunter waves from day 5.
@@ -56,14 +65,14 @@
 - **Vermin** (new hostile, 5 HP): bite, eat consumables and corpses, mate and give birth; Mush can spike them. A vermin incident can spawn 2-4 after an expedition returns from a Forest, Swamp or Predators sector.
 - Hostiles carry inventories, dropped on death. Fire damages hostiles, and they flee burning rooms.
 
-## Ship, NERON and terminals
+### Ship, NERON and terminals
 
 - **5 random doors** start broken at ship creation.
 - **Nerox machine** project: prints a random blueprint on even days.
 - **BIOS:** finished ongoing projects can be switched off and on; new AI inhibitors switch.
 - Toilets work as seats.
 
-## Information and communication
+### Information and communication
 
 - **Room chat:** speak to your room without an iTrackie, shown in the Room tab.
 - **Mentions:** @name mentions with badges and autocomplete; @everyone once per cycle per player (don't abuse this or else).

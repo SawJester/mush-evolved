@@ -117,6 +117,8 @@ declare global {
     ALLOW_CHEATS?: "true";
     /** Local development only: `npm run dev` passes it with `--var`, and no deployment sets it. */
     DEV_SERVER?: string;
+    /** Release tag when this deploy has a patch-notes section on the wiki (`tools/src/ops/deploy.ts`, #720). */
+    PATCH_NOTES_RELEASE?: string;
   }
 }
 
@@ -1137,7 +1139,11 @@ export class GameRoom extends Server<Env> {
     // Set before any await, so messages the client sends as soon as it opens (chat page requests, resent chat and
     // forms, read counts) are handled, and the socket counts toward the address's cap.
     connection.setState({ playerId, token: token!, ip });
-    this.send(connection, { type: "build", version: this.env.RULES_VERSION ?? "dev" });
+    this.send(connection, {
+      type: "build",
+      version: this.env.RULES_VERSION ?? "dev",
+      release: this.env.PATCH_NOTES_RELEASE || null,
+    });
     this.sendView(connection, playerId);
     this.sidecars.sendOnConnect(connection, playerId);
     this.postGame.send(connection, playerId);

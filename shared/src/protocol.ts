@@ -239,11 +239,12 @@ export function isCheatMessage(msg: GameClientMessage): boolean {
   return includes(CHEAT_TYPES, msg.type) || (msg.type === "action" && msg.action.type === "warp_to_planet");
 }
 /**
- * The server's build (`RULES_VERSION`, the deployed commit), sent first on every connect by the game rooms and the
- * matchmakers. A deploy drops every socket, so an open tab hears this on its reconnect and, if it is an older build,
- * offers a reload (web/src/buildCheck.ts). Not game state, the same for everyone.
+ * The server's build (`RULES_VERSION`, the deployed commit) and, when this deploy is a release with a patch-notes
+ * section on the wiki, its release tag (`PATCH_NOTES_RELEASE`, otherwise null, #720). Sent first on every connect by
+ * the game rooms and the matchmakers. A deploy drops every socket, so an open tab hears this on its reconnect and, if
+ * it is an older build, offers a reload (web/src/buildCheck.ts). Not game state, the same for everyone.
  */
-export type BuildMessage = { type: "build"; version: string };
+export type BuildMessage = { type: "build"; version: string; release: string | null };
 export type GameServerMessage =
   // `cheatsAllowed` is the server's dev flag, so the client knows whether to offer cheats. It is not game state.
   // `botSpawning` is true on a dev server while the ship is in pre-selection: the Superkube offers its Crew tab.
