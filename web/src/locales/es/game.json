@@ -3603,6 +3603,14 @@
       "title": "Necesitas comer",
       "body": "Tener hambre cuesta PV cada ciclo. Busca algo de comer."
     },
+    "boardIcarus": {
+      "title": "Sube al Ícaro",
+      "body": "Para participar en la expedición, sube al Ícaro desde los Controles del Ícaro. Quedarte en la bahía no te pone a bordo."
+    },
+    "spacesuit": {
+      "title": "Traje espacial necesario",
+      "body": "Este planeta no tiene oxígeno. Lleva un Traje espacial en buen estado en tu inventario para subir al Ícaro y participar en la expedición."
+    },
     "dirty": {
       "title": "Estás sucio",
       "body": "Algunas acciones se niegan a la tripulación sucia. Una ducha te deja limpio."

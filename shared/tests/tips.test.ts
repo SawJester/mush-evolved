@@ -89,4 +89,54 @@ describe("tips", () => {
     const here = ship((s) => Object.assign(player(s, "p0"), { room: "SICK_BAY", hp: 1 }));
     expect(tip(here, "hurt")).toEqual({ id: "hurt", room: "SICK_BAY", doors: 0 });
   });
+
+  it("reminds a player in the Icarus Bay to board the Icarus while orbiting an unexplored planet", () => {
+    const orbiting = (change: (s: GameState) => void = () => {}) =>
+      ship((s) => {
+        player(s, "p0").room = s.config.expedition.room;
+        s.planets.p1 = [{ id: "planet-1", name: "Fugunys", direction: "north", distance: 3, sectors: [{ tag: "OXYGEN", known: false }] }];
+        s.navigation.orbit = "planet-1";
+        change(s);
+      });
+
+    expect(tip(orbiting(), "boardIcarus")).toEqual({ id: "boardIcarus" });
+    // Ranks ahead of low AP / no MP so someone who just walked to the bay still sees it.
+    expect(ids(orbiting((s) => Object.assign(player(s, "p0"), { ap: 0, mp: 0 })))[0]).toBe("boardIcarus");
+    // Gone once aboard, on a fully explored planet, outside the bay, or out of orbit.
+    expect(tip(orbiting((s) => (player(s, "p0").boardedIcarus = true)), "boardIcarus")).toBeUndefined();
+    expect(tip(orbiting((s) => (s.planets.p1![0]!.sectors[0]!.explored = true)), "boardIcarus")).toBeUndefined();
+    expect(tip(orbiting((s) => (player(s, "p0").room = "LABORATORY")), "boardIcarus")).toBeUndefined();
+    expect(tip(orbiting((s) => (s.navigation.orbit = null)), "boardIcarus")).toBeUndefined();
+  });
+
+  it("reminds a player in the Icarus Bay to carry a working spacesuit on an oxygenless unexplored planet", () => {
+    const orbiting = (change: (s: GameState) => void = () => {}) =>
+      ship((s) => {
+        player(s, "p0").room = s.config.expedition.room;
+        s.planets.p1 = [{ id: "planet-1", name: "Manchema", direction: "east", distance: 5, sectors: [{ tag: "DESERT", known: false }] }];
+        s.navigation.orbit = "planet-1";
+        change(s);
+      });
+
+    // No spacesuit on an oxygenless planet: spacesuit tip shows, not boardIcarus.
+    expect(tip(orbiting(), "spacesuit")).toEqual({ id: "spacesuit" });
+    expect(tip(orbiting(), "boardIcarus")).toBeUndefined();
+    // A broken spacesuit still needs a working one.
+    expect(
+      tip(
+        orbiting((s) => s.items.push({ id: "suit-1", type: "space_suit", broken: true, at: { kind: "player", id: "p0" } })),
+        "spacesuit",
+      ),
+    ).toEqual({ id: "spacesuit" });
+    // Carrying a working spacesuit switches to boardIcarus.
+    const suited = orbiting((s) => s.items.push({ id: "suit-1", type: "space_suit", at: { kind: "player", id: "p0" } }));
+    expect(tip(suited, "spacesuit")).toBeUndefined();
+    expect(tip(suited, "boardIcarus")).toEqual({ id: "boardIcarus" });
+    // Gone on an oxygen planet, a fully explored planet, a lost Icarus, outside the bay, or out of orbit.
+    expect(tip(orbiting((s) => (s.planets.p1![0]!.sectors[0]!.tag = "OXYGEN")), "spacesuit")).toBeUndefined();
+    expect(tip(orbiting((s) => (s.planets.p1![0]!.sectors[0]!.explored = true)), "spacesuit")).toBeUndefined();
+    expect(tip(orbiting((s) => (s.icarusLost = true)), "spacesuit")).toBeUndefined();
+    expect(tip(orbiting((s) => (player(s, "p0").room = "LABORATORY")), "spacesuit")).toBeUndefined();
+    expect(tip(orbiting((s) => (s.navigation.orbit = null)), "spacesuit")).toBeUndefined();
+  });
 });

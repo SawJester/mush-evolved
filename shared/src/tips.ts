@@ -6,7 +6,7 @@
 import { nearest, roomsWith, doorCount } from "./situation.ts";
 import type { PlayerView, RoomId } from "./types.ts";
 
-export const TIP_IDS = ["doublePress", "hunters", "hurt", "eat", "dirty", "rest", "noMp", "welcome"] as const;
+export const TIP_IDS = ["doublePress", "hunters", "hurt", "eat", "boardIcarus", "spacesuit", "dirty", "rest", "noMp", "welcome"] as const;
 /**
  * Tips the client raises from how the player is using it rather than from the view, so `tipsFor` never returns them:
  * `doublePress` (web/src/pressMode.ts) when a new player's presses keep arming buttons without firing them.
@@ -67,6 +67,27 @@ const TIPS: readonly TipDef[] = [
       const since = view.you.satietyZeroSince;
       const hungry = view.statuses.includes("hungry") || (view.you.satiety === 0 && since !== null && view.cycle - since >= TIP_EAT_AFTER_CYCLES);
       return hungry ? place(view, [...roomsWith(view, ["KITCHEN", "COFFEE_DISPENSER"]), view.config.gardenRoom]) : null;
+    },
+  },
+  {
+    id: "boardIcarus",
+    priority: 65,
+    // Only when Board the Icarus is currently offered: in the bay, orbiting an unexplored planet, not yet aboard.
+    applies: (view) => (view.actions.some((o) => o.action.type === "board_icarus" && o.lacks.length === 0) ? {} : null),
+  },
+  {
+    id: "spacesuit",
+    priority: 65,
+    // In the Icarus Bay while orbiting an unexplored planet without a working spacesuit: `board_icarus` is absent only
+    // because the planet has no Oxygen sector (`boardRefusal` checks explored/lost/travel before `no_spacesuit`).
+    applies(view) {
+      if (view.you.ready || view.you.boardedIcarus || view.statuses.includes("comatose") || view.launched !== null) return null;
+      if (!view.navigation.orbiting || view.navigation.traveling) return null;
+      if (!view.roomEquipment.some((e) => e.type === "ICARUS_COMMAND" && !e.out)) return null;
+      if (view.actions.some((o) => o.action.type === "board_icarus")) return null;
+      if (view.players.filter((p) => p.boarded).length >= view.icarusSeats) return null;
+      if (view.inventory.some((i) => i.type === "space_suit" && !i.broken)) return null;
+      return {};
     },
   },
   {

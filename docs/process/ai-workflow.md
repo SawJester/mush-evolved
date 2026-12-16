@@ -8594,6 +8594,11 @@ Owner report: parrot bots reposted their lines whenever the room reconnected or 
 - Updated `web/src/styles/toast.css` to lay `.toast-viewport` out as a flex column with a gap, hide overflow toasts via `.toast[data-limited] { display: none; }` (reading Base UI's `ToastStore` caught that `limit` only sets `data-limited` rather than unmounting), and offset the viewport below the mobile top bar (`top: 3.5rem`, `max-height: calc(100dvh - 7rem)`) below `1024px`.
 - Added unit tests in `web/tests/toasts.test.tsx`; `npm run verify:web` passed.
 
+### 2026-12-15 — Tip hint for boarding the Icarus in orbit
+
+- Added a `boardIcarus` tip in `shared/src/tips.ts` (priority 65, above `dirty`, `rest` and `noMp`) triggered when `board_icarus` is offered in `view.actions` with no `lacks` — so it fires only in the Icarus Bay while orbiting an unexplored planet and not yet aboard, without leaking any hidden planet state or changing `PlayerView`.
+- Added en/fr/es strings (`tips.boardIcarus`) in `web/src/locales/{en,fr,es}/game.json` and unit tests in `shared/tests/tips.test.ts`; `npm run verify` and `npm run build` passed.
+
 ## 2026-12-15: Character picker art snapped to whole device pixels
 
 - The character picker had missed the #697 pixel-snapping pass. The podium figures zoomed by a flat 2, the difficulty stars were fixed at 16px, and the 25x25 skill icons were squeezed to 16px, which can never be pixel-exact. Now the figures zoom by `var(--art-2)` and `.pod-figure` resets `--art-1: 1` so the sprite doesn't scale twice. The stars and skill icons show at their own size with `zoom: var(--art-1)`. The Icarus seats and end-screen pedestals share `Podium`, so they got the same fix.
@@ -8603,3 +8608,4 @@ Owner report: parrot bots reposted their lines whenever the room reconnected or 
 
 The owner read the Tail Worker heartbeats in Grafana (test and staging, one each per daily cron) and asked if only the missing-heartbeat alert was left. The assistant pointed to the rule already written in `docs/ops/observability.md`, with one copy per alerting environment, and suggested a temporary short-window copy on test so it could be seen firing without waiting 25 hours. The assistant also flagged that no production heartbeat had been seen. The owner set the rule up and confirmed the Discord message; the spike alert had been tested earlier. Only the "warn lines reach Grafana" criterion is still open. No code changed.
 - Follow-up: the owner had no way to make a `warn` line, so the assistant added `"level": "warn"` to `POST /admin/test-errors` (new `test_warning` event, unit-tested), rather than a second route.
+- Follow-up (expedition tips): added a separate `spacesuit` tip in `shared/src/tips.ts` (priority 65) for orbiting an oxygenless unexplored planet in the Icarus Bay without a working spacesuit, with en/fr/es strings and unit tests in `shared/tests/tips.test.ts`.

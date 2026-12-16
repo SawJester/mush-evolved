@@ -3646,6 +3646,14 @@
       "title": "Vous devez manger",
       "body": "La faim coûte des PV à chaque cycle. Trouvez de quoi manger."
     },
+    "boardIcarus": {
+      "title": "Embarquez dans l'Icarus",
+      "body": "Pour participer à l'expédition, embarquez dans l'Icarus depuis l'Accès\u00a0: Icarus. Rester dans la baie ne vous met pas à bord."
+    },
+    "spacesuit": {
+      "title": "Combinaison requise",
+      "body": "Cette planète n'a pas d'oxygène. Gardez une Combinaison en état dans votre inventaire pour embarquer dans l'Icarus et participer à l'expédition."
+    },
     "dirty": {
       "title": "Vous êtes sale",
       "body": "Certaines actions sont refusées à l'équipage sale. Une douche vous rend propre."
