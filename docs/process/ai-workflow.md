@@ -8644,3 +8644,8 @@ The owner read the Tail Worker heartbeats in Grafana (test and staging, one each
 ### 2026-12-15: Podium figures and picker icons follow the UI scale
 
 The fixed-scale art test failed after b4d74a94 moved the podium figures (picker, Icarus seats, end-screen pedestal), stars and skill icons onto `--art-N`, which ignores the UI scale. Switched those new uses to `--ui-art-N` (the UI scale applies on every page, and the layouts around them are in rem), and reworded podium.css's comment, which the test's regex also matched. The end screen's three older `--art-1` uses were left alone: they are still in the owner's review count.
+
+## 2026-12-16: Wiki emotes after the first one in a line sat too low
+
+- The owner reported misplaced emotes on wiki pages, for example the second :ap: on the Wrestler skill page. The cause is Starlight's content spacing rule (`.sl-markdown-content :not(...) + :not(...)`, in the `starlight.content` layer). It gives an element that directly follows another element a top margin. Text between two emotes is not an element, so every emote after the first in a line got the margin. Fix: `margin: 0` on `.emote` in `wiki/src/components/RichText.astro`. That style is unlayered, so it beats the layered Starlight rule.
+- Worked: reading the built HTML ruled out a tokenizer bug, and grepping the built CSS found the rule.
