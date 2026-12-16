@@ -8593,3 +8593,8 @@ Owner report: parrot bots reposted their lines whenever the room reconnected or 
 - Raised `Toast.Provider` `limit` to `3` in `web/src/Toasts.tsx` and keyed transient toasts by `${type}\0${message}` (closing before re-adding so identical messages replace in place and re-enter at the top if previously limited, without affecting `showUpdateAvailable`).
 - Updated `web/src/styles/toast.css` to lay `.toast-viewport` out as a flex column with a gap, hide overflow toasts via `.toast[data-limited] { display: none; }` (reading Base UI's `ToastStore` caught that `limit` only sets `data-limited` rather than unmounting), and offset the viewport below the mobile top bar (`top: 3.5rem`, `max-height: calc(100dvh - 7rem)`) below `1024px`.
 - Added unit tests in `web/tests/toasts.test.tsx`; `npm run verify:web` passed.
+
+## 2026-12-15: Character picker art snapped to whole device pixels
+
+- The character picker had missed the #697 pixel-snapping pass. The podium figures zoomed by a flat 2, the difficulty stars were fixed at 16px, and the 25x25 skill icons were squeezed to 16px, which can never be pixel-exact. Now the figures zoom by `var(--art-2)` and `.pod-figure` resets `--art-1: 1` so the sprite doesn't scale twice. The stars and skill icons show at their own size with `zoom: var(--art-1)`. The Icarus seats and end-screen pedestals share `Podium`, so they got the same fix.
+- Worked: measuring through Playwright at 1.25 DPR (figures 78, stars 16, skill icons 25 device px) and having a visual-check agent confirm the bigger icons still fit beside the portrait.
