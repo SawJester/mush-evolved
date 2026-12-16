@@ -9,6 +9,7 @@
 // accessor below; `fold` does the looping.
 
 import { astroPrioritySectors } from "./bios.ts";
+import { logPrivate } from "./log.ts";
 import { spreadAtCycle, spreadOnEncounter } from "./diseases.ts";
 import { isBrokenIn } from "./equipment.ts";
 import { carriesHeavy } from "./items.ts";
@@ -947,9 +948,24 @@ function pointsCap(state: Readonly<GameState>, player: Readonly<PlayerState>, re
   }
 }
 
-/** Adds `amount` of a skill-point resource, up to its cap. Mutates a player the caller already cloned. */
-export function addPoints(state: Readonly<GameState>, player: PlayerState, resource: PointResource, amount: number, registry: ModifierRegistry = MODIFIERS): void {
-  player.resources[resource] = Math.min(pointsCap(state, player, resource, registry), player.resources[resource] + amount);
+/** Each skill-point resource's private gain line: one key per resource, since a log line's icons come only from its template. */
+const POINTS_GAINED_KEYS: Readonly<Record<PointResource, string>> = {
+  heal: "gainHealPoints",
+  comp: "gainCompPoints",
+  shoot: "gainShootPoints",
+  core: "gainCorePoints",
+  eng: "gainEngPoints",
+  pilgred: "gainPilgredPoints",
+  garden: "gainGardenPoints",
+  cook: "gainCookPoints",
+};
+
+/** Adds `amount` of a skill-point resource, up to its cap, and logs the points actually gained privately, as `heal` logs HP. Mutates a state the caller already cloned. */
+export function addPoints(state: GameState, player: PlayerState, resource: PointResource, amount: number, registry: ModifierRegistry = MODIFIERS): void {
+  const before = player.resources[resource];
+  player.resources[resource] = Math.min(pointsCap(state, player, resource, registry), before + amount);
+  const gained = player.resources[resource] - before;
+  if (gained > 0) logPrivate(state, player.id, POINTS_GAINED_KEYS[resource], { amount: gained });
 }
 
 /**

@@ -8581,3 +8581,9 @@ Owner report: parrot bots reposted their lines whenever the room reconnected or 
 - Owner asked for a minimap indicator like the Fairy Ring one when a roommate has waited long enough that Terrence leaves for free. Claude reused the room-corner plate's resting glow (`.room-corner.helped`, card.css), keyed on `view.movement.mpPerMove === 0`, which only the wheelchair produces, so no view or rules change was needed. Fire and the Mush glow take precedence.
 - Colour: sampled the human skill icons' navy (#063b75, hue 211) and brightened it to `--human-skill: hsl(211 90% 60%)`; the existing `--human` token is hue 205, close but not the same.
 - Follow-up: the room title also shows the `disabled` skill icon (Terrence's wheelchair skill art) with a "free to leave" hint (en/fr/es) whenever the move is free, beside the fire/trap icons even when their glow wins.
+
+## 2026-12-15: Private log lines for per-cycle glory and skill-point gains
+
+- Owner asked for glory and skill-point gains at the turn of a cycle or day to show as private lines, like healing and morale already do. Claude found the gaps: `credit` (glory.ts) skipped `CYCLE_HUMAN` on purpose under #549, and `addPoints` (modifiers.ts) logged nothing. Claude asked before reversing #549, and the owner chose to log the per-cycle +1.
+- `addPoints` now logs the points actually gained (after the cap) with one key per resource (`gainHealPoints`, `gainCompPoints`, ...), because a log line's icons come only from its template. This covers skill picks too. The `CYCLE_HUMAN` line follows `config.statLogs`, like the per-cycle AP/MP lines, so the tests' quiet config stays quiet.
+- Needed correcting: the first verify broke two tests that count log lines (the quiet config didn't silence the new glory line yet) and an Apprentice test that asserted no new log entries at all. The test now checks that the only new entry is the learner's private points line.

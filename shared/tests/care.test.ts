@@ -135,6 +135,17 @@ describe("nurse skill (first_aid)", () => {
     expect(player(s, "p0").resources.heal).toBe(config.heal.capPoints);
   });
 
+  it("logs the care points actually gained at day change, privately, and nothing at the cap", () => {
+    let s = pick(createGame(seats, config, 3), "p0", "first_aid");
+    player(s, "p0").resources.heal = 3;
+    s = nextDay(s);
+    const lines = (id: PlayerId) => viewFor(s, id).log.filter((e) => e.key === "gainHealPoints" && e.cycle === s.cycle);
+    expect(lines("p0").map((e) => [e.kind, e.params])).toEqual([["private", { amount: 1 }]]);
+    expect(lines("p1")).toEqual([]);
+    s = nextDay(s);
+    expect(lines("p0")).toEqual([]);
+  });
+
   it("grants 2 at game start when the player starts with it", () => {
     const s = createGame(seats, { ...config, startSkills: ["first_aid"] }, 3);
     expect(player(s, "p0").resources.heal).toBe(2);

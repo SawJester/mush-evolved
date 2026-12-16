@@ -53,7 +53,9 @@ describe("Apprentice skill", () => {
   it("is private: nothing in the room's history", () => {
     const s = ship();
     const after = must(applyAction(s, "p0", learn("p1", "cook")));
-    expect(after.log.length).toBe(s.log.length);
+    // Only the learner's own private lines (the cooking points the skill grants on pick).
+    const added = after.log.slice(s.log.length);
+    expect(added.map((e) => [e.key, e.kind, e.visibleTo])).toEqual([["gainCookPoints", "private", ["p0"]]]);
   });
 
   it("refuses skills nobody here has, ones you own, and non-Apprentices; state stays unchanged", () => {
