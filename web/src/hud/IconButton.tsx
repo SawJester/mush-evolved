@@ -6,6 +6,7 @@ import { Tabs } from "@base-ui/react/tabs";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { useState } from "react";
 import { RichText } from "../emotes/Emote.tsx";
+import { ArtImg } from "../art/ArtImg.tsx";
 
 export function IconButton({
   icon,
@@ -64,13 +65,13 @@ export function ArrowIcon({ direction }: { direction: "left" | "right" }) {
   return <StrokeIcon d={direction === "right" ? "M1 8h13M9 3l5 5-5 5" : "M15 8H2M7 3 2 8l5 5"} />;
 }
 
-/** A tab for a Base UI `Tabs.List` with the same tooltip and accessible name: pixel-art `src`, or an emoji `icon` placeholder. `badge` is a count drawn on the tab (it is already in `label` for a screen reader); `badgeAlert` highlights it in red (e.g. an unread danger log line). */
-export function IconTab({ value, icon, src, label, className, badge, badgeAlert }: { value: string; icon?: string; src?: string; label: string; className?: string; badge?: number; badgeAlert?: boolean }) {
+/** A tab for a Base UI `Tabs.List` with the same tooltip and accessible name: pixel-art `src`, or an emoji `icon` placeholder. `badge` is a count drawn on the tab (it is already in `label` for a screen reader); `badgeAlert` highlights it in red (e.g. an unread danger log line). `artFit` centers or trims art that doesn't fill its file (`ArtImg`). */
+export function IconTab({ value, icon, src, label, className, badge, badgeAlert, artFit }: { value: string; icon?: string; src?: string; label: string; className?: string; badge?: number; badgeAlert?: boolean; artFit?: "center" | "trim" }) {
   return (
     <Tooltip.Provider delay={300}>
       <Tooltip.Root>
         <Tooltip.Trigger className={className ? `itrackie-tab kit-minitab ${className}` : "itrackie-tab kit-minitab"} aria-label={label} render={<Tabs.Tab value={value} />}>
-          {src ? <img className="tab-icon" src={src} alt="" /> : <span aria-hidden="true">{icon}</span>}
+          {src ? artFit ? <ArtImg className="tab-icon" src={src} fit={artFit} /> : <img className="tab-icon" src={src} alt="" /> : <span aria-hidden="true">{icon}</span>}
           {badge ? (
             <span className={badgeAlert ? "tab-badge alert" : "tab-badge"} aria-hidden="true">
               {badge > 99 ? "99+" : badge}

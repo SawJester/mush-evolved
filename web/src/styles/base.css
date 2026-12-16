@@ -172,3 +172,21 @@ h2 {
 .status-gray {
   filter: grayscale(1);
 }
+
+/* ArtImg fit="trim" (art/ArtImg.tsx): a box the size of an icon's visible art, cropping the empty canvas around it. Its
+   default width is the art's own, times the UI scale; zero specificity, so any class that sizes it wins. */
+:where(.art-trim) {
+  display: inline-block;
+  vertical-align: middle;
+  width: calc(var(--trim-w) * 1px * var(--ui-art-1));
+}
+.art-trim {
+  position: relative;
+  overflow: hidden;
+}
+.art-trim > img {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  image-rendering: pixelated;
+}

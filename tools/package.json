@@ -12,6 +12,7 @@
     "chat-button": "node src/chatButton/chatButton.ts",
     "webp-sheets": "node src/webpSheets/webpSheets.ts",
     "asset-index": "node src/assetIndex/assetIndex.ts",
+    "art-bounds": "node src/artBounds/artBounds.ts",
     "ods-data": "node src/odsData/odsData.ts",
     "wiki": "node src/wiki/wiki.ts",
     "emush": "node src/emush/emush.ts",

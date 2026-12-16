@@ -373,7 +373,7 @@ export function ITrackie({
       <Tabs.Root className="itrackie-tabs-root" value={activeTab} onValueChange={(v) => setTab(v as ITrackieTab)}>
         <Tabs.List className="itrackie-tabs">
           <IconTab value="room" src={TAB_ICONS.roomLog} label={tabLabel("room", t("itrackie.tabs.room"))} badge={unread.room} badgeAlert={roomAlert} />
-          <IconTab value="announcements" className="tip-tab" src={TAB_ICONS.announcements} label={tabLabel("announcements", t("itrackie.tabs.announcements"))} badge={unread.announcements} badgeAlert={tabMentions.announcements} />
+          <IconTab value="announcements" src={TAB_ICONS.announcements} artFit="center" label={tabLabel("announcements", t("itrackie.tabs.announcements"))} badge={unread.announcements} badgeAlert={tabMentions.announcements} />
           <IconTab value="global" src={TAB_ICONS.global} label={tabLabel("global", t("itrackie.tabs.global"))} badge={unread.global} badgeAlert={tabMentions.global} />
           <IconTab value="threads" src={TAB_ICONS.threads} label={tabLabel("threads", t("itrackie.tabs.threads"))} badge={unread.threads} badgeAlert={tabMentions.threads} />
           {alive && <IconTab value="private" src={TAB_ICONS.private} label={tabLabel("private", t("channels.tab"))} badge={unread.private} badgeAlert={tabMentions.private} />}

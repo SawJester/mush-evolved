@@ -2,10 +2,14 @@
 // Mush/ATTRIBUTION.md). Vite bundles only the files matched here.
 
 import { ALL_DISEASES, ALL_DISORDERS, ALL_INJURIES, CURSE_IDS, REBEL_BASES, hybridParents, type CharacterId, type RebelBaseId, type Ending, type ItemTypeId, type ItemView, type MerchantTargetView, type ResourceId, type SpoilStage, type TitleId } from "@mush2/shared";
+import { registerArtUrls } from "./artBounds.ts";
 
 type UrlMap = Record<string, string>;
-const urls = (map: UrlMap) =>
-  Object.fromEntries(Object.entries(map).map(([path, url]) => [path.split("/").pop()!.replace(/\.\w+$/, ""), url]));
+/** File name (no extension) -> URL; also records each file's art bounds, so `ArtImg` can center or trim it. */
+const urls = (map: UrlMap) => {
+  registerArtUrls(map);
+  return Object.fromEntries(Object.entries(map).map(([path, url]) => [path.split("/").pop()!.replace(/\.\w+$/, ""), url]));
+};
 
 const sprites = urls(
   import.meta.glob<string>("../../../Mush/clients/iso/gfx/anim/perso/*_{face,faec,back}.png", {

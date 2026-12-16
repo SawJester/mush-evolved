@@ -171,6 +171,7 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 
 - `assets.ts`: maps characters, room types, and item types to files in `Mush/`.
 - `keyedSprite.ts`: `useKeyedSprite`, transparent sprite backgrounds at load.
+- `artBounds.ts` + `ArtImg.tsx`: where an icon's visible art sits in its file (`Mush/derived/art-bounds.json`), looked up by URL (`urls()` in `assets.ts` registers every file it imports), and `<ArtImg fit="center" | "trim">`, which centers the art in its canvas by whole source pixels or crops the element to the art (`.art-trim` in `styles/base.css`).
 
 **i18n/** (see the `i18n` skill)
 

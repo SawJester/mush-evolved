@@ -7,6 +7,7 @@ All under `tools/src/`.
 - `contactSheet/contactSheet.ts`: `npm run contact-sheet`.
 - `sims/`: headless balance models, not wired to `config.ts`. `readings.ts` (`npm run sim-readings -w tools`): honest readers against liars at the False Eden fork (`docs/plans/balance.md`).
 - `assetIndex/assetIndex.ts`: `npm run asset-index`.
+- `artBounds/artBounds.ts`: `npm run art-bounds`, writes `Mush/derived/art-bounds.json` (canvas size and visible-art box of each icon PNG under `ROOTS` whose art doesn't fill its canvas; `tests/artBounds` fails while it is stale).
 - `pipBar/pipBar.ts`: `npm run pip-bar`, regenerates `Mush/derived/pip-bar/*.svg` from the original pip bar sprite (a test fails if they are stale).
 - `chatButton/chatButton.ts`: `npm run chat-button`, builds `Mush/derived/ui/chat-button.png` and `chat-button-over.png` (blank 11x24 9-slice images of the original's small rounded chat/mute button) with `sharp`.
 - `wiki/wiki.ts`: `npm run wiki`, reads eMushpedia (see the `wiki` skill).

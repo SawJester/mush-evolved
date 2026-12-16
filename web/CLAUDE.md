@@ -31,6 +31,8 @@ Loaded when working in `web/`. These are the single source of truth for the UI r
 
 - **HUD pixel art follows the UI scale.** Size art with `--ui-art-N` (`zoom: var(--ui-art-1)`, or `calc(16px * var(--ui-art-2))`), not `--art-N`, which skips the UI scale; keep a fixed size only on purpose, with a `/* fixed scale: <why> */` comment on the declaration (`tools/tests/uiScale/fixedArtScale.test.ts` enforces it).
 
+- **Icons with empty canvas use `ArtImg`, not hand offsets.** Many Mush icons sit off-center in, or don't fill, their file. Draw one with `ArtImg` (`art/ArtImg.tsx`): `fit="center"` keeps the canvas and centers the art by whole source pixels, `fit="trim"` makes the element the art's own box. The bounds come from `npm run art-bounds` (`Mush/derived/art-bounds.json`), looked up by the URL `art/assets.ts` gives; never hard-code an icon's offset in CSS.
+
 - **No scrollbars in the isometric view.** The iso panel never shows a scrollbar (it is `overflow: hidden`; the camera scrolls it programmatically to follow you). Art is never scaled: crisp, unaliased pixels only.
 
 - **Render cost.** Every new view re-renders the whole game screen, and every panel stays mounted (hidden with CSS), so a component's cost is paid on every move, in every tab, for every copy. In dev, `RenderWatch` (`src/RenderWatch.tsx`) warns in the console when one update passes 100ms (`SLOW_RENDER_MS`); treat that warning as a bug. Rules that keep updates cheap:

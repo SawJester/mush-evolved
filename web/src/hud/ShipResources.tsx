@@ -7,6 +7,7 @@ import { useNames } from "../i18n/names.ts";
 import { alarmBreakdownReported } from "./alarmEquipment.ts";
 import { CrewBar, type CrewProps } from "./CrewBar.tsx";
 import { TitleChip, TitlesChip } from "./TitleChip.tsx";
+import { ArtImg } from "../art/ArtImg.tsx";
 
 const SHIP_COUNTERS = ["oxygen", "fuel", "hull", "plasmaShield"] as const;
 const ALERT_COUNTERS = ["hunters", "hostiles", "fires", "alerts", "doors"] as const;
@@ -243,7 +244,7 @@ function StatusAlertItem({ icon, label, children }: { icon: string; label: strin
           className="ship-resource"
           aria-label={label}
         >
-          <img src={icon} alt="" />
+          <ArtImg src={icon} fit="trim" />
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner sideOffset={6}>
@@ -300,7 +301,8 @@ function Counter({
           className="ship-resource"
           aria-label={`${name}: ${value}`}
         >
-          <img src={SHIP_RESOURCE_ICONS[id]} alt="" />
+          {/* The alert bar's icons are cropped to their art, so the bar centers what is drawn, not the files' empty space. */}
+          {alert ? <ArtImg src={SHIP_RESOURCE_ICONS[id]} fit="trim" /> : <img src={SHIP_RESOURCE_ICONS[id]} alt="" />}
           <span className="ship-resource-value">
             {alert ? (
               value

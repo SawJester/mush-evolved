@@ -8625,7 +8625,18 @@ The owner read the Tail Worker heartbeats in Grafana (test and staging, one each
 - The amber unread bar at a chat row's left edge sat at `z-index: -1`, so a wide shared card or character sprite could cover it. It now draws over the row (z-index 1, the unread icon at 2 above it) with the "N new messages · Jump" bar's see-through fill: 80% amber inside an opaque border. CSS only (`web/src/styles/chat.css`).
 - Follow-up: the owner wanted the border see-through too, so the whole bar is `opacity: 0.8` over a solid fill instead.
 
+## 2026-12-15: Art bounds for padded and off-centre icons
+
+- **Problem:** many Mush icons don't fill their PNG canvas (366 of 537 under `www/img/icons`; 71 sit a pixel or more off-centre), so they line up oddly; tip.png's tab icon had a hand-measured `translate`.
+- **Decision:** `npm run art-bounds` (sharp, in tools) writes `Mush/derived/art-bounds.json` with each padded icon's canvas and visible-art box (3.5 KB gzipped, bundled); `urls()` in `assets.ts` registers every URL it imports against it, so `artBounds(url)` works in dev and production builds without per-icon setup. `<ArtImg fit="centre" | "trim">` applies it: centre shifts by whole source pixels as a percentage of the image's own size (crisp at any scale, an odd leftover pixel stays), trim crops to the art with percentage offsets in an `.art-trim` box. Opt-in per use, since some padding is deliberate (shared baselines). Pre-trimmed copies were rejected (would change every existing size), and `object-view-box` because Firefox lacks it. A tools test fails while the JSON is stale.
+- **Corrections:** a `--art-w` custom property tripped the `--art-N` UI-scale scan (renamed `--trim-w`), and a `"Mush/"` literal tripped the hardcoded-English scan (now a regex).
+
 ### 2026-12-15: Wiki patch notes page and update toast link (#720)
 
 - **Decision (from #720):** Added `wiki/src/content/docs/en/patch-notes.md` (migrated `docs/changelogs/2026-12-10.md` and `2026.12.13`, deleted `docs/changelogs/`), updated `npm run release` to prepend and commit a new section before tagging (atomic push of `main` + tag) when a release has `Changelog:` trailers, stamped `PATCH_NOTES_RELEASE` in `deploy.ts` whenever that tag's section exists on the page, added `release: string | null` to `BuildMessage`, and wired the "What's new" link into the update toast (`web/src/buildCheck.ts`, `web/src/Toasts.tsx`).
 - **What worked:** Checking `github-slugger` early caught that Starlight strips dots from release-tag headings (`## 2026.12.15.2` → `#202612152`), so `patchNotesAnchor` in `shared/src/wiki.ts` strips dots and is tested directly against `github-slugger` and verified in the built wiki HTML. Checking `hasPatchNotesSection` in `deploy.ts` guarantees the server never advertises a patch-notes link that isn't live in the deployed wiki.
+
+## 2026-12-15: Alert bar icons cropped to their art
+
+- **Request:** center everything in the alert bar; say "center", not "centre" (the `ArtImg` value is now `fit="center"`, `centerShift`).
+- **Decision:** the bar's icons (alert counters, gravity, Sol link, crises, lost crew busts) use `ArtImg fit="trim"`, not `"center"`: most are off by an odd pixel (alert.png, hunter.png, comm.png), which whole-pixel centering leaves alone, while trimming makes each element the art's own box so the bar's flex centering lines up what is drawn. `.ship-resource img` became `> img` so its `zoom` doesn't scale the image inside the trim box a second time.

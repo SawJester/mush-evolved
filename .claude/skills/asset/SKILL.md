@@ -51,4 +51,5 @@ Sheets land in `.screenshots/contact/`. **Look at them** through the `visual-che
 
 - `npm run contact-sheet -- <folder> [--match regex] [--zoom n]`: render labeled contact sheets of an image folder to `.screenshots/contact/` (Playwright; WSL has no image tools). See the `asset` skill.
 - `npm run asset-index`: regenerate `Mush/derived/asset-index.txt` (every file under `Mush/` with its size) after adding or removing files there. Search it to find assets by name; reading `Mush/www` and `Mush/clients` asks the user for approval each time.
+- `npm run art-bounds`: regenerate `Mush/derived/art-bounds.json` (where each icon's visible art sits in its canvas) after adding or changing icon PNGs. Draw an off-center or padded icon with `ArtImg` (`web/src/art/ArtImg.tsx`, `fit="center"` or `"trim"`) instead of a hand-measured offset.
 - `npm run ods-data`: convert every sheet of `Mush/data/*.ods` (the original design tables: actions, items, diseases, explore, ...) to JSON under `Mush/derived/data/<file>/<sheet>.json`, so they can be grepped. Rerun after changing `Mush/data/`.

@@ -178,11 +178,6 @@
   vertical-align: middle;
   opacity: 0.8;
 }
-/* tip.png's art is 10px wide at x 4 to 14 of its 16px canvas, one source pixel right of centre; a percentage of its own
-   width (1/16) moves it back one source pixel at any UI scale or DPR. */
-.tip-tab .tab-icon {
-  translate: -6.25% 0;
-}
 .itrackie-tab:hover .tab-icon,
 .itrackie-tab[aria-selected="true"] .tab-icon,
 .bottom-nav-button[aria-current] .tab-icon {

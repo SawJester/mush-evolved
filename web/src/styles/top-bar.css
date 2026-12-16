@@ -608,7 +608,7 @@
   font-size: 0.8rem;
   color: #fff;
 }
-.ship-resource img {
+.ship-resource > img {
   display: block;
   zoom: var(--ui-art-1); /* the art's own size, times the UI scale (base.css), snapped to device pixels */
   image-rendering: pixelated;
