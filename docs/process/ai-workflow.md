@@ -8575,3 +8575,9 @@ Second follow-up: the open notes tab's number was invisible because it was a bar
 ## 2026-12-15: Log parrots stop repeating the log after a restart
 
 Owner report: parrot bots reposted their lines whenever the room reconnected or hot reloaded. Cause: `LogParrotBot` worked out what it had already said by counting its own global chat lines and slicing the private log by that count. Both the private log window (16 cycles) and the readable chat window move, and refused chat lines aren't in chat at all, so after a restart the count and the log disagreed and old lines came back (and the in-memory slice could skip new lines once old ones fell out of the window). Fix: the parrot remembers the next private `seq` (each seat's own increasing count on private lines in the view) and saves it as bot memory (`snapshot`/`restore`, #440), in the same storage write as the game. The old chat-count check stays only as a fallback for games saved with no parrot memory. Worked: the existing bot-memory plumbing needed no changes.
+
+## 2026-12-15: Blue room-plate glow for Terrence's free wheelchair move
+
+- Owner asked for a minimap indicator like the Fairy Ring one when a roommate has waited long enough that Terrence leaves for free. Claude reused the room-corner plate's resting glow (`.room-corner.helped`, card.css), keyed on `view.movement.mpPerMove === 0`, which only the wheelchair produces, so no view or rules change was needed. Fire and the Mush glow take precedence.
+- Colour: sampled the human skill icons' navy (#063b75, hue 211) and brightened it to `--human-skill: hsl(211 90% 60%)`; the existing `--human` token is hue 205, close but not the same.
+- Follow-up: the room title also shows the `disabled` skill icon (Terrence's wheelchair skill art) with a "free to leave" hint (en/fr/es) whenever the move is free, beside the fire/trap icons even when their glow wins.

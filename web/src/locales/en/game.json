@@ -3447,6 +3447,7 @@
     "onFire": "This room is on fire!",
     "trapped": "This room is booby-trapped!",
     "fairyRing": "A Fairy Ring grows here.",
+    "freeMove": "Leaving this room is free: a crewmate here can help with your wheelchair.",
     "ceasefire_one": "Ceasefire active ({{count}} cycle left)",
     "ceasefire_other": "Ceasefire active ({{count}} cycles left)",
     "broken": "Broken"

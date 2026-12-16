@@ -3570,6 +3570,7 @@
     "onFire": "Cette pièce est en feu !",
     "trapped": "Cette pièce est piégée !",
     "fairyRing": "Un rond de sorcière pousse ici.",
+    "freeMove": "Quitter cette pièce est gratuit : un équipier présent peut aider avec votre fauteuil roulant.",
     "ceasefire_one": "Cessez-le-feu actif ({{count}} cycle restant)",
     "ceasefire_other": "Cessez-le-feu actif ({{count}} cycles restants)",
     "ceasefire_many": "Cessez-le-feu actif ({{count}} cycles restants)",

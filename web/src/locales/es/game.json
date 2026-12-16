@@ -3527,6 +3527,7 @@
     "onFire": "¡Esta sala está en llamas!",
     "trapped": "¡Esta sala tiene una trampa!",
     "fairyRing": "Aquí crece un corro de brujas.",
+    "freeMove": "Salir de esta sala es gratis: un compañero presente puede ayudarte con tu silla de ruedas.",
     "ceasefire_one": "Alto el fuego activo ({{count}} ciclo restante)",
     "ceasefire_other": "Alto el fuego activo ({{count}} ciclos restantes)",
     "ceasefire_many": "Alto el fuego activo ({{count}} ciclos restantes)",

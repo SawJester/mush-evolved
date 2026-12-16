@@ -118,6 +118,12 @@ main.game .room-corner.trapped {
   --card-rim: var(--mush);
   filter: drop-shadow(0 0 1px var(--mush)) drop-shadow(0 0 4px var(--mush)) drop-shadow(0 1px 3px var(--panel-shadow));
 }
+/* Terrence's wheelchair: a roommate has waited long enough that leaving is free. The same resting glow in human-skill blue;
+   fire and the Mush glow take precedence (GameView.tsx picks one class). */
+main.game .room-corner.helped {
+  --card-rim: var(--human-skill);
+  filter: drop-shadow(0 0 1px var(--human-skill)) drop-shadow(0 0 4px var(--human-skill)) drop-shadow(0 1px 3px var(--panel-shadow));
+}
 /* Phones: no cut corners at all (the owner's call: bevels don't read well that small). The cards keep their rim and
    fill, square. The iTrackie's own --cut goes too, so the pale card inside it and its tab outline are square as well. */
 @media (max-width: 1023px) {
