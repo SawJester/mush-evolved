@@ -22,6 +22,8 @@ const icon = (token: string) => {
 <style>
   .emote {
     display: inline;
+    /* Starlight's content rule gives an element right after another one (the 2nd emote in a line) a top margin. */
+    margin: 0;
     height: 1.2em;
     width: auto;
     vertical-align: -0.2em;
