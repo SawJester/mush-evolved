@@ -189,7 +189,7 @@ export function ChatInput({
           {...mention.ariaProps}
         />
         <div className="chat-side">
-          <EmotePicker disabled={!enabled} onPick={pickEmote} returnFocus={textareaRef} triggerClassName="icon-small" keepAbove />
+          <EmotePicker disabled={!enabled} onPick={pickEmote} returnFocus={textareaRef} triggerClassName="icon-small" pin="above" />
           <button className="icon-small chat-send" type="submit" disabled={!canSend || !text.trim()} aria-label={t("itrackie.send")}>
             <ArrowIcon direction="right" />
           </button>

@@ -76,7 +76,7 @@ export function grantGlorySplit(state: GameState, cause: GloryCause, among: read
   for (const [p, n] of points) if (n > 0) credit(state, p, cause, n, true, rule.sealed === true, rule.team);
 }
 
-/** Adds `points` (negative for a loss) of `cause` to one player: the real score when `real` and their role earns the cause, and the human ledger for an unsealed human or both cause. Logs a private line for each unsealed real-score gain or loss except `CYCLE_HUMAN` (#549). */
+/** Adds `points` (negative for a loss) of `cause` to one player: the real score when `real` and their role earns the cause, and the human ledger for an unsealed human or both cause. Logs a private line for each unsealed real-score gain or loss, the per-cycle `CYCLE_HUMAN` included (owner, 2026-12-15; #549 had left it out) unless `config.statLogs` is off, as for the per-cycle AP and MP lines. */
 function credit(state: GameState, p: PlayerState, cause: GloryCause, points: number, real: boolean, sealed: boolean, team: "human" | "mush" | "both"): void {
   const glory = p.glory;
   if (real && (team === "both" || team === p.role)) {
@@ -84,7 +84,7 @@ function credit(state: GameState, p: PlayerState, cause: GloryCause, points: num
     else {
       glory.score += points;
       add(glory.byCause, cause, points);
-      if (cause !== "CYCLE_HUMAN" && points !== 0) logPrivate(state, p.id, points > 0 ? "gloryGained" : "gloryLost", { gloryCause: cause, points: Math.abs(points) });
+      if (points !== 0 && (cause !== "CYCLE_HUMAN" || state.config.statLogs)) logPrivate(state, p.id, points > 0 ? "gloryGained" : "gloryLost", { gloryCause: cause, points: Math.abs(points) });
     }
   }
   // The human ledger: every unsealed human gain, whatever the role. Sealed gains never reach it.

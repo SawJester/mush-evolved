@@ -45,8 +45,9 @@ describe("WanderBot", () => {
 describe("LogParrotBot", () => {
   const game = startGame({ seats: seats(0), config, seed: 1, rulesVersion: "test" });
   const base = viewFor(game, "p0");
-  const priv: LogLine = { cycle: 2, key: "healed", params: { name: "Ann" }, visibleTo: ["p0"] };
-  const pub: LogLine = { cycle: 2, key: "cycleBegins", visibleTo: "all" };
+  const line = (seq: number): LogLine => ({ cycle: 2, seq, key: "healed", params: { name: "Ann" }, visibleTo: ["p0"] });
+  const priv = line(0);
+  const pub: LogLine = { cycle: 2, seq: 0, key: "cycleBegins", visibleTo: "all" };
 
   it("never moves", async () => {
     expect(await new LogParrotBot().decideAction(base)).toEqual({ type: "ready" });
@@ -57,14 +58,42 @@ describe("LogParrotBot", () => {
     const view = { ...base, chatChannels: ["global" as const], log: [pub, priv] };
     expect(bot.chatLines(view)).toEqual(["[cycle 2] healed (name=Ann)"]);
     expect(bot.chatLines(view)).toEqual([]);
-    expect(bot.chatLines({ ...view, log: [...view.log, priv] })).toHaveLength(1);
+    expect(bot.chatLines({ ...view, log: [...view.log, line(1)] })).toHaveLength(1);
   });
 
-  it("doesn't repeat what it already posted before the room was evicted", () => {
+  it("repeats new lines once the window drops old ones", () => {
+    const bot = new LogParrotBot();
+    const view = { ...base, chatChannels: ["global" as const], log: [line(0), line(1)] };
+    expect(bot.chatLines(view)).toHaveLength(2);
+    expect(bot.chatLines({ ...view, log: [line(1)] })).toEqual([]);
+    expect(bot.chatLines({ ...view, log: [line(2)] })).toHaveLength(1);
+  });
+
+  it("doesn't repeat after a restart, from its saved memory", () => {
+    const bot = new LogParrotBot();
+    const view = { ...base, chatChannels: ["global" as const], log: [line(0), line(1)] };
+    bot.chatLines(view);
+    // The restarted room's chat may have lost the bot's lines (refused, or out of the window): memory decides.
+    const restarted = new LogParrotBot();
+    expect(restarted.restore(structuredClone(bot.snapshot()))).toBe(true);
+    expect(restarted.chatLines(view)).toEqual([]);
+    expect(restarted.chatLines({ ...view, log: [...view.log, line(2)] })).toHaveLength(1);
+  });
+
+  it("restores memory saved before its first call", () => {
+    const restarted = new LogParrotBot();
+    expect(restarted.restore(structuredClone(new LogParrotBot().snapshot()))).toBe(true);
+    expect(restarted.chatLines({ ...base, chatChannels: ["global" as const], log: [priv] })).toHaveLength(1);
+    expect(new LogParrotBot().restore({ version: 1 })).toBe(false);
+  });
+
+  it("with nothing saved, doesn't repeat what it already posted", () => {
     const said = { id: 0, cycle: 2, channel: "global" as const, from: base.you.id, isBot: true, text: "[cycle 2] healed (name=Ann)" };
     const view = { ...base, chatChannels: ["global" as const], log: [priv], chat: [said] };
     expect(new LogParrotBot().chatLines(view)).toEqual([]);
-    expect(new LogParrotBot().chatLines({ ...view, log: [priv, priv] })).toHaveLength(1);
+    const bot = new LogParrotBot();
+    bot.chatLines(view);
+    expect(bot.chatLines({ ...view, log: [priv, line(1)] })).toHaveLength(1);
   });
 
   it("keeps entries for later when it can't post to global chat", () => {

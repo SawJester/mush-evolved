@@ -8567,3 +8567,33 @@ Second follow-up: the open notes tab's number was invisible because it was a bar
 
 - **Decision (owner):** the "yielded oxygen and a fruit" log line gets a version for when the plant makes no oxygen. New keys `plantProducedFruit` and `namedPlantProducedFruit` (en/fr/es) are written instead when the plant is outside the garden with no Green Thumb in its room.
 - **What worked:** the survival harness now counts plant oxygen from the oxygen lines in any room instead of only in the garden. That makes it correct for Green Thumb oxygen too.
+### 2026-12-14 — Swipe between iTrackie tabs on phones and tab-width check (#715)
+- Equal-width `.itrackie-tab` CSS had already landed in `84bc8507`; added the remaining automated browser width check in `tools/src/a11y/a11y.ts` (desktop, 360px, and 360px at 125% UI scale for both `.itrackie-tabs` and `.notes-tabs`).
+- Added touch-only phone tab swiping in `web/src/hud/useSwipeTabs.ts`, wired into `web/src/hud/ITrackie.tsx` with an inner `.itrackie-slide` wrapper so both `.itrackie-head` and the active panel slide together inside `.itrackie-card`'s stationary gold `TabOutline`.
+- Caught a subtle bug during component testing: clearing `suppressClick` only on the next `pointerdown` swallowed a subsequent click when a swipe didn't emit a trailing synthetic `click`; fixed by clearing it on a `setTimeout(..., 0)` at pointer end.
+
+## 2026-12-14: Top bar and settings polish
+
+- Alert bar is now always 26px (it was 22px when idle and 26px only when alarmed), the clock plate's height. Measured from a screenshot first: the clock doesn't fill the bar, so stretching the alert bar to the bar's full height would have been wrong.
+- Settings: Main menu moved to the top of General as a big button; the language select no longer has its own styling (its white `option` rule predated `color-scheme: dark`), so it matches the other native selects, in the site nav too. Account: Change name sits right of the name, and Logout is a big full-width button pinned to the bottom of the tab.
+- Follow-up: the owner wanted the clock plate and the alert bar to fill the top bar's content height, not just match each other; both now stretch (`align-self: stretch`). The big Main menu and Logout buttons rendered short because the scrolling settings panel is a flex column that shrank them to their label's height; `flex: none` fixes it. Lesson: "big button looks short" in a flex column is usually flex-shrink, not the button style.
+
+## 2026-12-15: Emote picker pinned to its trigger's corner (notes and chat)
+
+- Replaced the picker's `keepAbove` flag with `pin: "above" | "below"`: a pinned popover never flips sides, aligns its right edge with the trigger's and drops the 6px gap so the corners touch. The chat composer pins above (popover's bottom right on the button's top right), the notes panel pins below (top right on the button's bottom right). The thread composer and the note tab icon picker keep their old placement.
+
+## 2026-12-15: Log parrots stop repeating the log after a restart
+
+Owner report: parrot bots reposted their lines whenever the room reconnected or hot reloaded. Cause: `LogParrotBot` worked out what it had already said by counting its own global chat lines and slicing the private log by that count. Both the private log window (16 cycles) and the readable chat window move, and refused chat lines aren't in chat at all, so after a restart the count and the log disagreed and old lines came back (and the in-memory slice could skip new lines once old ones fell out of the window). Fix: the parrot remembers the next private `seq` (each seat's own increasing count on private lines in the view) and saves it as bot memory (`snapshot`/`restore`, #440), in the same storage write as the game. The old chat-count check stays only as a fallback for games saved with no parrot memory. Worked: the existing bot-memory plumbing needed no changes.
+
+## 2026-12-15: Blue room-plate glow for Terrence's free wheelchair move
+
+- Owner asked for a minimap indicator like the Fairy Ring one when a roommate has waited long enough that Terrence leaves for free. Claude reused the room-corner plate's resting glow (`.room-corner.helped`, card.css), keyed on `view.movement.mpPerMove === 0`, which only the wheelchair produces, so no view or rules change was needed. Fire and the Mush glow take precedence.
+- Colour: sampled the human skill icons' navy (#063b75, hue 211) and brightened it to `--human-skill: hsl(211 90% 60%)`; the existing `--human` token is hue 205, close but not the same.
+- Follow-up: the room title also shows the `disabled` skill icon (Terrence's wheelchair skill art) with a "free to leave" hint (en/fr/es) whenever the move is free, beside the fire/trap icons even when their glow wins.
+
+## 2026-12-15: Private log lines for per-cycle glory and skill-point gains
+
+- Owner asked for glory and skill-point gains at the turn of a cycle or day to show as private lines, like healing and morale already do. Claude found the gaps: `credit` (glory.ts) skipped `CYCLE_HUMAN` on purpose under #549, and `addPoints` (modifiers.ts) logged nothing. Claude asked before reversing #549, and the owner chose to log the per-cycle +1.
+- `addPoints` now logs the points actually gained (after the cap) with one key per resource (`gainHealPoints`, `gainCompPoints`, ...), because a log line's icons come only from its template. This covers skill picks too. The `CYCLE_HUMAN` line follows `config.statLogs`, like the per-cycle AP/MP lines, so the tests' quiet config stays quiet.
+- Needed correcting: the first verify broke two tests that count log lines (the quiet config didn't silence the new glory line yet) and an Apprentice test that asserted no new log entries at all. The test now checks that the only new entry is the learner's private points line.

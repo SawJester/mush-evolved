@@ -221,7 +221,7 @@ export function NotesOverlay({
                       <BoldSized text={t("notes.preview")} />
                     </button>
                   </div>
-                  <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} returnFocus={textareaRef} triggerClassName="icon-small" />
+                  <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} returnFocus={textareaRef} triggerClassName="icon-small" pin="below" />
                 </div>
               </div>
               <div className="notes-body">

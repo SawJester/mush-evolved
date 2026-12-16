@@ -60,8 +60,28 @@
 .account-popup button {
   margin: 0;
 }
+/* The name with Change name on its right; the button wraps under a name too long to share the row. */
+.account-name-row {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.account-name-row button {
+  margin: 0;
+  margin-left: auto;
+}
+/* Logout: a big full-width button at the bottom (in the settings tab, which fills the dialog, pushed down to its end). */
+.account-logout-section {
+  flex: none;
+  margin-top: auto;
+  align-items: stretch;
+}
 .account-logout {
-  align-self: flex-start;
+  flex: none;
+  margin: 0;
 }
 
 /* The display name field (NameForm): the sign-up step and the rename dialog. */

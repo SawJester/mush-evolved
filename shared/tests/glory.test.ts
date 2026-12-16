@@ -258,10 +258,13 @@ describe("glory gain log lines (#549)", () => {
     for (const id of ["p2", "p3"]) expect(gloryLines(s, id)).toEqual([]);
   });
 
-  it("logs nothing for CYCLE_HUMAN", () => {
+  it("logs CYCLE_HUMAN too, to each receiver, when stat lines are on (owner, 2026-12-15)", () => {
     const s = ship();
+    s.config = { ...s.config, statLogs: true };
     grantGlory(s, "CYCLE_HUMAN", "all");
-    expect(s.log.filter((e) => e.key === "gloryGained")).toEqual([]);
+    const lines = s.log.filter((e) => e.key === "gloryGained");
+    expect(lines).toHaveLength(s.players.length);
+    for (const e of lines) expect(e.params).toEqual({ gloryCause: "CYCLE_HUMAN", points: 1 });
   });
 
   it("logs nothing for human-ledger-only gains on a Mush", () => {

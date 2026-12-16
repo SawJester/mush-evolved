@@ -1,5 +1,7 @@
-/* Kept out of styles.css on purpose. Pinned to the top-right corner of the lobby. */
-.language-switcher {
+/* Kept out of styles.css on purpose. Inline (settings dialog, site nav) it is a plain native select like every other
+   dropdown, so the dark color-scheme (tokens.css) draws it and its options. Otherwise it is pinned to the top-right
+   corner of the screen. */
+.language-switcher:not(.inline) {
   position: fixed;
   top: 0.5rem;
   right: 0.5rem;
@@ -15,12 +17,6 @@
   border-radius: 4px;
 }
 
-.language-switcher option {
-  color: #000;
-  background: #fff;
-}
-
 .language-switcher.inline {
-  position: static;
   max-width: 100%;
 }

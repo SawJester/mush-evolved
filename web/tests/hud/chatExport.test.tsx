@@ -7,7 +7,7 @@
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ChatLine } from "@mush2/shared";
+import { roomChannel, type ChatLine, type LogLine } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -23,12 +23,28 @@ vi.hoisted(() => {
 import { loadGameLocale } from "../../src/i18n/index.ts";
 await loadGameLocale();
 import { ChatExportProvider, useChatExportClient, type ChatExport } from "../../src/chatExportClient.tsx";
+import { buildExportRows } from "../../src/hud/ChatExportView.tsx";
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
+import { setRoomLogMode } from "../../src/roomLogMode.ts";
 import { sampleState, sampleView, say } from "../../src/designKit/sampleView.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setRoomLogMode("both");
+});
 
 const line = (seq: number, text: string): ChatLine => ({ channel: "global", seq, from: "p1", cycle: 1, text, at: Date.UTC(2026, 11, 12, 10, 0) }) as ChatLine;
+const roomLog = (seq: number, overrides: Partial<LogLine> = {}): LogLine =>
+  ({
+    seq,
+    cycle: 1,
+    at: Date.UTC(2026, 11, 12, 9, 59),
+    room: "bridge",
+    visibleTo: "all",
+    key: "enteredRoom",
+    params: { actor: "eleesha", room: "bridge" },
+    ...overrides,
+  }) as LogLine;
 
 describe("useChatExportClient", () => {
   it("waits for the channel asked, then holds its transcript", () => {
@@ -63,6 +79,29 @@ describe("useChatExportClient", () => {
     act(() => up.result.current.value.request("global", "Global"));
     act(() => up.result.current.disconnected());
     expect(up.result.current.value.state).toMatchObject({ status: "failed", error: "offline" });
+  });
+
+  it("skips the socket request when fetchChat is false, and merges log with chat when fetchChat is true", () => {
+    const send = vi.fn(() => true);
+    const { result } = renderHook(() => useChatExportClient(send));
+    const entry = roomLog(0, { visibleTo: ["p1"], kind: "private" });
+    act(() => result.current.value.request("room:bridge", "Room – Personal", { log: [entry], showRooms: true, fetchChat: false }));
+    expect(send).not.toHaveBeenCalled();
+    expect(result.current.value.state).toMatchObject({ status: "ready", messages: [], log: [entry], showRooms: true });
+
+    act(() => result.current.value.request("room:bridge", "Room – Bridge", { log: [entry], showRooms: false, fetchChat: true }));
+    expect(send).toHaveBeenCalledWith({ type: "chatExport", channel: "room:bridge" });
+    act(() => void result.current.handle({ type: "chatExport", channel: "room:bridge", messages: [{ ...line(0, "hi"), channel: "room:bridge" }] }));
+    expect(result.current.value.state).toMatchObject({ status: "ready", log: [entry], messages: [{ text: "hi" }] });
+  });
+});
+
+describe("buildExportRows", () => {
+  it("interleaves room log entries and chat messages by cycle then timestamp", () => {
+    const earlier = roomLog(0, { at: 1000 });
+    const later = roomLog(1, { at: 3000, visibleTo: ["p1"], kind: "private" });
+    const chat: ChatLine = { ...line(0, "middle"), channel: "room:bridge", at: 2000 };
+    expect(buildExportRows([chat], [earlier, later]).map((r) => r.kind)).toEqual(["log", "chat", "log"]);
   });
 });
 
@@ -131,5 +170,65 @@ describe("Export as PDF", () => {
     expect(screen.getByRole("alert").textContent).toContain("There is nothing to export in this channel.");
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
     expect(request).toHaveBeenCalledWith("global", "Global chat");
+  });
+
+  it("exports Room tab actions even with no room chat, following the Room / Personal filter chips", async () => {
+    const base = sampleView(sampleState());
+    const here = base.you.room;
+    const otherRoom = here === "BRIDGE" ? "LABORATORY" : "BRIDGE";
+    const pubHere = roomLog(0, { room: here, visibleTo: "all" });
+    const privHere = roomLog(1, { room: here, visibleTo: [base.you.id], kind: "private" });
+    const privOther = roomLog(2, { room: otherRoom, visibleTo: [base.you.id], kind: "private" });
+    const view = { ...base, log: [pubHere, privHere, privOther], chatCounts: {} };
+
+    // Room-only chip: only public lines in this room, no socket chat fetch.
+    setRoomLogMode("room");
+    const request = vi.fn();
+    const { rerender } = render(
+      <ChatExportProvider value={{ state: null, request, close: vi.fn() }}>
+        <ITrackie view={view} roomLogRequest={0} onChat={vi.fn()} onCreateThread={vi.fn()} onToggle={() => {}} quiet />
+      </ChatExportProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Export as PDF" }));
+    expect(request).toHaveBeenLastCalledWith(roomChannel(here), expect.stringMatching(/^Room log – /), {
+      log: [pubHere],
+      showRooms: false,
+      fetchChat: false,
+    });
+
+    // Personal-only chip: private lines from every room, showRooms=true, no room chat.
+    setRoomLogMode("mine");
+    rerender(
+      <ChatExportProvider value={{ state: null, request, close: vi.fn() }}>
+        <ITrackie view={view} roomLogRequest={0} onChat={vi.fn()} onCreateThread={vi.fn()} onToggle={() => {}} quiet />
+      </ChatExportProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Export as PDF" }));
+    expect(request).toHaveBeenLastCalledWith(roomChannel(here), "Room log – Personal", {
+      log: [privHere, privOther],
+      showRooms: true,
+      fetchChat: false,
+    });
+  });
+
+  it("renders interleaved room log entries with room names and visibility tags", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    const priv = roomLog(0, { room: "LABORATORY", visibleTo: ["p1"], kind: "private", at: Date.UTC(2026, 11, 12, 10, 1) });
+    const chat: ChatLine = { ...line(0, "in room"), channel: roomChannel("BRIDGE"), at: Date.UTC(2026, 11, 12, 10, 0) };
+    renderITrackie({
+      state: { status: "ready", channel: roomChannel("BRIDGE"), name: "Room log – Personal", messages: [chat], log: [priv], showRooms: true, at: Date.now() },
+      request: vi.fn(),
+      close: vi.fn(),
+    });
+    const page = screen.getByRole("dialog", { name: "Chat export" });
+    expect(page.querySelectorAll(".chat-export-message")).toHaveLength(2);
+    expect(page.textContent).toContain("in room");
+    expect(page.querySelector(".chat-export-room")?.textContent).toBe("Laboratory");
+    expect(page.querySelector(".tag")?.textContent).toBe("Private");
+    await vi.waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    print.mockRestore();
   });
 });

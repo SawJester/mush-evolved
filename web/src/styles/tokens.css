@@ -10,6 +10,8 @@
   /* Faction colors: use these for every faction indicator in the UI. */
   --mush: #ff4c84; /* sampled from the pink of the original MUSH logo (design/logo.png) */
   --human: #7cc8ff;
+  /* The human skill icons' navy (#063b75, hue 211) brightened to glow: Terrence's free wheelchair move (card.css). */
+  --human-skill: hsl(211 90% 60%);
   --danger: #ff6b81;
   --warning: #ffb74d;
   /* Urgent orange: alarm equipment on the minimap (minimap.css) and warning buttons (buttons.css's .warning). */

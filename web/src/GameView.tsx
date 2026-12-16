@@ -585,10 +585,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             <NotesOverlay open={focus === "notes"} onOpenChange={openChange.notes} holdEscape={holdEscape} />
             {/* Exactly while global chat is readable, the dead and replays included (#673). */}
             <TrackersOverlay view={view} open={focus === "trackers" && trackable} onOpenChange={openChange.trackers} tab={trackerTab} onTab={pickTrackerTab} planet={trackerPlanet} onOpenPlanet={openPlanetThread} />
-            {/* Bottom-left: one card (amber, red on fire, Mush pink on a spore trap or Fairy Ring) holding your room's name with the minimap under it.
+            {/* Bottom-left: one card (amber, red on fire, Mush pink on a spore trap or Fairy Ring, else human-skill blue while Terrence's
+                wheelchair move is free: only the wheelchair zeroes mpPerMove) holding your room's name with the minimap under it.
                 Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
             {!inExpeditionScreen && (
-              <div className={`room-corner${inRoom && view.roomOnFire ? " alert" : inRoom && (view.roomTrapped || view.roomFairyRing) ? " trapped" : ""}`}>
+              <div className={`room-corner${inRoom && view.roomOnFire ? " alert" : inRoom && (view.roomTrapped || view.roomFairyRing) ? " trapped" : inRoom && you.alive && view.movement.mpPerMove === 0 ? " helped" : ""}`}>
                 {inRoom && (
                   <div className="room-title">
                     <div className="room-icons" role="status">
@@ -605,6 +606,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                       {view.roomFairyRing && (
                         <Hint label={t("roomList.fairyRing")}>
                           <img src={skillIcon("mycellium_spirit")} alt={t("roomList.fairyRing")} />
+                        </Hint>
+                      )}
+                      {you.alive && view.movement.mpPerMove === 0 && (
+                        <Hint label={t("roomList.freeMove")}>
+                          <img src={skillIcon("disabled")} alt={t("roomList.freeMove")} />
                         </Hint>
                       )}
                       {view.roomCeasefire !== null && (

@@ -31,8 +31,12 @@ export interface EmotePickerProps {
   closeOnPick?: boolean;
   /** Offers a "none" button above the emotes, which calls this and closes (clearing a note tab's icon). */
   clear?: { label: string; onClear: () => void };
-  /** Keep the desktop popover above the trigger rather than flipping below it (the iTrackie chat composer). */
-  keepAbove?: boolean;
+  /**
+   * Pin the desktop popover to one side of the trigger, never flipping, with corners touching: "above" puts its bottom
+   * right corner on the trigger's top right (the iTrackie chat composer), "below" its top right corner on the trigger's
+   * bottom right (the notes panel).
+   */
+  pin?: "above" | "below";
   /**
    * Opened by the caller instead of by a trigger of its own (a note tab's icon, opened by pressing the open tab): no
    * trigger is drawn, `open` says whether it shows and `onOpenChange` reports its closing. On desktop the popover sits
@@ -53,7 +57,7 @@ const CATEGORY_ICONS: Readonly<Record<EmoteCategory, string>> = {
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName, returnFocus, trigger, closeOnPick = false, clear, keepAbove = false, controlled }: EmotePickerProps) {
+export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerClassName, returnFocus, trigger, closeOnPick = false, clear, pin, controlled }: EmotePickerProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [ownOpen, setOpen] = useState(false);
@@ -135,12 +139,12 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
         <Popover.Portal>
           <Popover.Positioner
             className="emote-picker-positioner"
-            side={controlled ? "bottom" : "top"}
+            side={pin ? (pin === "above" ? "top" : "bottom") : controlled ? "bottom" : "top"}
             align={controlled ? "start" : "end"}
             {...(controlled && { anchor: controlled.anchor })}
-            sideOffset={6}
+            sideOffset={pin ? 0 : 6}
             collisionPadding={8}
-            {...(keepAbove ? { collisionAvoidance: { side: "none" as const, align: "shift" as const, fallbackAxisSide: "none" as const } } : {})}
+            {...(pin ? { collisionAvoidance: { side: "none" as const, align: "shift" as const, fallbackAxisSide: "none" as const } } : {})}
           >
             <Popover.Popup
               className="hud-card emote-picker-popup"
