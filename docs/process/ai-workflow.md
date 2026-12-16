@@ -8587,3 +8587,9 @@ Owner report: parrot bots reposted their lines whenever the room reconnected or 
 - Owner asked for glory and skill-point gains at the turn of a cycle or day to show as private lines, like healing and morale already do. Claude found the gaps: `credit` (glory.ts) skipped `CYCLE_HUMAN` on purpose under #549, and `addPoints` (modifiers.ts) logged nothing. Claude asked before reversing #549, and the owner chose to log the per-cycle +1.
 - `addPoints` now logs the points actually gained (after the cap) with one key per resource (`gainHealPoints`, `gainCompPoints`, ...), because a log line's icons come only from its template. This covers skill picks too. The `CYCLE_HUMAN` line follows `config.statLogs`, like the per-cycle AP/MP lines, so the tests' quiet config stays quiet.
 - Needed correcting: the first verify broke two tests that count log lines (the quiet config didn't silence the new glory line yet) and an Apprentice test that asserted no new log entries at all. The test now checks that the only new entry is the learner's private points line.
+
+### 2026-12-15 — Stack up to three toasts (#375)
+
+- Raised `Toast.Provider` `limit` to `3` in `web/src/Toasts.tsx` and keyed transient toasts by `${type}\0${message}` (closing before re-adding so identical messages replace in place and re-enter at the top if previously limited, without affecting `showUpdateAvailable`).
+- Updated `web/src/styles/toast.css` to lay `.toast-viewport` out as a flex column with a gap, hide overflow toasts via `.toast[data-limited] { display: none; }` (reading Base UI's `ToastStore` caught that `limit` only sets `data-limited` rather than unmounting), and offset the viewport below the mobile top bar (`top: 3.5rem`, `max-height: calc(100dvh - 7rem)`) below `1024px`.
+- Added unit tests in `web/tests/toasts.test.tsx`; `npm run verify:web` passed.

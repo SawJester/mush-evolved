@@ -5,8 +5,19 @@
   left: 50%;
   transform: translateX(-50%);
   width: min(24rem, calc(100vw - 1rem));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   z-index: 100;
   pointer-events: none;
+}
+/* Phone layout (below 1024px): sit below the top bar so stacked toasts never cover it, and stay clear of the bottom nav. */
+@media (max-width: 1023px) {
+  .toast-viewport {
+    top: 3.5rem;
+    max-height: calc(100dvh - 7rem);
+    overflow: hidden;
+  }
 }
 .toast {
   pointer-events: auto;
@@ -42,8 +53,9 @@
   background: var(--ink);
   color: var(--text);
 }
-.toast + .toast {
-  margin-top: var(--space-2);
+/* Base UI keeps overflow toasts in the DOM with data-limited until a slot frees up; hide them so only `limit` show. */
+.toast[data-limited] {
+  display: none;
 }
 /* Layout only: the button takes the global Mush style (styles/buttons.css). */
 .toast-action {
