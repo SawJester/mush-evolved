@@ -8571,3 +8571,7 @@ Second follow-up: the open notes tab's number was invisible because it was a bar
 ## 2026-12-15: Emote picker pinned to its trigger's corner (notes and chat)
 
 - Replaced the picker's `keepAbove` flag with `pin: "above" | "below"`: a pinned popover never flips sides, aligns its right edge with the trigger's and drops the 6px gap so the corners touch. The chat composer pins above (popover's bottom right on the button's top right), the notes panel pins below (top right on the button's bottom right). The thread composer and the note tab icon picker keep their old placement.
+
+## 2026-12-15: Log parrots stop repeating the log after a restart
+
+Owner report: parrot bots reposted their lines whenever the room reconnected or hot reloaded. Cause: `LogParrotBot` worked out what it had already said by counting its own global chat lines and slicing the private log by that count. Both the private log window (16 cycles) and the readable chat window move, and refused chat lines aren't in chat at all, so after a restart the count and the log disagreed and old lines came back (and the in-memory slice could skip new lines once old ones fell out of the window). Fix: the parrot remembers the next private `seq` (each seat's own increasing count on private lines in the view) and saves it as bot memory (`snapshot`/`restore`, #440), in the same storage write as the game. The old chat-count check stays only as a fallback for games saved with no parrot memory. Worked: the existing bot-memory plumbing needed no changes.

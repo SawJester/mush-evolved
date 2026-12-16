@@ -616,22 +616,35 @@ export class ModelBot extends GoalBot {
 /** Test tool: never moves, and repeats every private log entry it receives in global chat. */
 export class LogParrotBot implements Bot {
   /**
-   * The log only grows, so the count of private entries already repeated is enough. Null until the first call, which
-   * counts the lines this seat already posted: a room that wakes from eviction makes a new bot, which must not repeat
-   * the whole log again.
+   * The view's `seq` of the next private line to repeat. Private lines carry this seat's own increasing count, which
+   * stays put as the log window drops old lines, so a line is repeated once however the window moves. Saved with the
+   * game (`snapshot`), so a room that restarts (eviction, a deploy, a dev hot reload) doesn't repeat the log again.
+   * Null until the first call when nothing was restored.
    */
-  private repeated: number | null = null;
+  private next: number | null = null;
 
   async decideAction(view: PlayerView): Promise<Action | null> {
     return endCycle(view);
   }
 
   chatLines(view: PlayerView): string[] {
-    const priv = view.log.filter((e) => e.visibleTo !== "all");
     if (!view.chatChannels.includes("global")) return [];
-    this.repeated ??= view.chat.filter((m) => m.channel === "global" && m.from === view.you.id && !m.system).length;
-    const fresh = priv.slice(this.repeated);
-    this.repeated = priv.length;
+    const priv = view.log.filter((e) => e.visibleTo !== "all");
+    // Nothing restored (a game saved before parrots kept memory): if this seat has posted, take what it sees as said.
+    this.next ??= view.chat.some((m) => m.channel === "global" && m.from === view.you.id && !m.system) ? Math.max(0, ...priv.map((e) => e.seq + 1)) : 0;
+    const fresh = priv.filter((e) => e.seq >= this.next!);
+    if (fresh.length > 0) this.next = Math.max(...fresh.map((e) => e.seq + 1));
     return fresh.map((e) => describeLogEntry(e));
+  }
+
+  snapshot(): { parrot: number | null } {
+    return { parrot: this.next };
+  }
+
+  restore(stored: unknown): boolean {
+    const next = (stored as { parrot?: unknown } | null)?.parrot;
+    if (next !== null && (typeof next !== "number" || !Number.isSafeInteger(next) || next < 0)) return false;
+    this.next = next;
+    return true;
   }
 }
