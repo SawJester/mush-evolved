@@ -71,8 +71,8 @@ export interface ItemView {
   /** For perishable food that has spoiled (spoilage.ts). Sent to living Chefs only. */
   spoil?: SpoilStage;
   /**
-   * For a planted hydropot. `outsideGarden` is true whenever the plant is not in the Hydroponic Garden (public: it
-   * makes no oxygen there). `sick` and `cyclesLeft` (cycle changes before a sick plant dies untreated: it dies at the
+   * For a planted hydropot. `outsideGarden` is true whenever the plant would make no oxygen where it stands: not in the
+   * Hydroponic Garden and no living Green Thumb in its room (public). `sick` and `cyclesLeft` (cycle changes before a sick plant dies untreated: it dies at the
    * one after `cyclesLeft` reaches 1) are there only for the Botanist role; everyone else never gets them.
    */
   plant?: { species: ItemTypeId; age: number | null; thirst: 0 | 1 | 2; outsideGarden?: true; sick?: boolean; cyclesLeft?: number };
