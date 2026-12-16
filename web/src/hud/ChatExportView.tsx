@@ -6,7 +6,7 @@
 import { Fragment, memo, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { dayOf, isNeronMessage, type CharacterId, type ChatLine, type PlayerView } from "@mush2/shared";
+import { dayOf, isNeronMessage, logLineKey, type CharacterId, type ChatLine, type LogLine, type PlayerView } from "@mush2/shared";
 import { EXPORT_OFFLINE, useChatExport, type ChatExportState } from "../chatExportClient.tsx";
 import { refusalText } from "../reliableSubmit.ts";
 import { LogText } from "../emotes/LogText.tsx";
@@ -21,7 +21,18 @@ export function ChatExportView({ view }: { view: Pick<PlayerView, "you" | "playe
   const chatExport = useChatExport();
   const state = chatExport?.state ?? null;
   if (!chatExport || !state) return null;
-  return createPortal(<ExportPage state={state} view={view} onClose={chatExport.close} onRetry={() => chatExport.request(state.channel, state.name)} />, document.body);
+  return createPortal(
+    <ExportPage
+      state={state}
+      view={view}
+      onClose={chatExport.close}
+      onRetry={() => {
+        if (state.status !== "ready" && state.logOptions) chatExport.request(state.channel, state.name, state.logOptions);
+        else chatExport.request(state.channel, state.name);
+      }}
+    />,
+    document.body,
+  );
 }
 
 function ExportPage({ state, view, onClose, onRetry }: { state: ChatExportState; view: Pick<PlayerView, "you" | "players" | "config">; onClose: () => void; onRetry: () => void }) {
@@ -92,29 +103,126 @@ function ExportPage({ state, view, onClose, onRetry }: { state: ChatExportState;
           </button>
         </div>
       )}
-      {ready && <Transcript messages={ready.messages} characters={characters} cyclesPerDay={view.config.cyclesPerDay} />}
+      {ready && (
+        <Transcript
+          messages={ready.messages}
+          log={ready.log}
+          showRooms={ready.showRooms}
+          characters={characters}
+          cyclesPerDay={view.config.cyclesPerDay}
+        />
+      )}
     </div>
   );
 }
 
-/** Every message, with a day and cycle line where the cycle changes. Memoized: a long channel is thousands of rows. */
-const Transcript = memo(function Transcript({ messages, characters, cyclesPerDay }: { messages: readonly ChatLine[]; characters: ReadonlyMap<string, CharacterId>; cyclesPerDay: number }) {
+export type ExportRow =
+  | { kind: "log"; key: string; entry: LogLine; cycle: number; at: number; order: number }
+  | { kind: "chat"; key: string; message: ChatLine; cycle: number; at: number; order: number };
+
+/** Interleaves log entries and chat messages oldest-first by cycle, then timestamp (matching `RoomLog`). */
+export function buildExportRows(messages: readonly ChatLine[], log?: readonly LogLine[]): ExportRow[] {
+  if (!log || log.length === 0) {
+    return messages.map((message, i) => ({
+      kind: "chat",
+      key: `chat:${message.seq}`,
+      message,
+      cycle: message.cycle,
+      at: message.at ?? 0,
+      order: i,
+    }));
+  }
+  const rows: ExportRow[] = [
+    ...log.map(
+      (entry, i): ExportRow => ({
+        kind: "log",
+        key: `log:${logLineKey(entry)}`,
+        entry,
+        cycle: entry.cycle,
+        at: entry.at ?? 0,
+        order: i,
+      }),
+    ),
+    ...messages.map(
+      (message, i): ExportRow => ({
+        kind: "chat",
+        key: `chat:${message.seq}`,
+        message,
+        cycle: message.cycle,
+        at: message.at ?? 0,
+        order: log.length + i,
+      }),
+    ),
+  ];
+  return rows.sort((a, b) => a.cycle - b.cycle || a.at - b.at || a.order - b.order);
+}
+
+/** Every row, with a day and cycle line where the cycle changes. Memoized: a long channel is thousands of rows. */
+const Transcript = memo(function Transcript({
+  messages,
+  log,
+  showRooms,
+  characters,
+  cyclesPerDay,
+}: {
+  messages: readonly ChatLine[];
+  log?: readonly LogLine[] | undefined;
+  showRooms?: boolean | undefined;
+  characters: ReadonlyMap<string, CharacterId>;
+  cyclesPerDay: number;
+}) {
   const { t, i18n } = useTranslation();
   const time = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" }), [i18n.language]);
+  const rows = useMemo(() => buildExportRows(messages, log), [messages, log]);
   return (
     <ol className="chat-export-messages">
-      {messages.map((m, i) => {
-        const { day, cycleOfDay } = dayOf({ cycle: m.cycle, config: { cyclesPerDay } });
+      {rows.map((row, i) => {
+        const { day, cycleOfDay } = dayOf({ cycle: row.cycle, config: { cyclesPerDay } });
         return (
-          <Fragment key={m.seq}>
-            {messages[i - 1]?.cycle !== m.cycle && <li className="chat-export-cycle">{t("itrackie.cycleDivider", { day, cycle: cycleOfDay })}</li>}
-            <ExportMessage message={m} character={m.from ? characters.get(m.from) : undefined} time={m.at ? time.format(m.at) : undefined} />
+          <Fragment key={row.key}>
+            {rows[i - 1]?.cycle !== row.cycle && <li className="chat-export-cycle">{t("itrackie.cycleDivider", { day, cycle: cycleOfDay })}</li>}
+            {row.kind === "log" ? (
+              <ExportLogEntry entry={row.entry} showRooms={showRooms} time={row.entry.at ? time.format(row.entry.at) : undefined} />
+            ) : (
+              <ExportMessage message={row.message} character={row.message.from ? characters.get(row.message.from) : undefined} time={row.message.at ? time.format(row.message.at) : undefined} />
+            )}
           </Fragment>
         );
       })}
     </ol>
   );
 });
+
+function ExportLogEntry({ entry, showRooms, time }: { entry: LogLine; showRooms?: boolean | undefined; time: string | undefined }) {
+  const { t } = useTranslation();
+  const names = useNames();
+  const neron = !entry.kind && entry.level !== "warning" && entry.level !== "danger" && isNeronMessage(entry.key);
+  const roomName = showRooms && entry.room !== undefined ? names.room(entry.room) : undefined;
+  const rowClass = [
+    "chat-export-message",
+    "chat-export-log",
+    entry.level === "danger" ? "chat-export-log-danger" : entry.level === "warning" ? "chat-export-log-warning" : undefined,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <li className={rowClass}>
+      {(time || roomName !== undefined || neron || entry.kind) && (
+        <div className="chat-export-meta">
+          {time && <span className="chat-export-time">{time}</span>}
+          {roomName !== undefined && <span className="chat-export-room">{roomName}</span>}
+          {neron && <NeronName />}
+          {entry.kind && <span className="tag">{t(`actions.visibility.${entry.kind}`)}</span>}
+        </div>
+      )}
+      <div className="chat-export-body">
+        <p>
+          <LogText entry={entry} />
+        </p>
+      </div>
+    </li>
+  );
+}
 
 function ExportMessage({ message: m, character, time }: { message: ChatLine; character: CharacterId | undefined; time: string | undefined }) {
   const { t } = useTranslation();

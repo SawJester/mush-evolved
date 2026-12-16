@@ -24,7 +24,7 @@ import { loadThreadsTab, openThreadItem, resolvePlanet, resolveThread, saveThrea
 import { ArrowIcon, IconButton, IconTab } from "./IconButton.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { RoomLog } from "./RoomLog.tsx";
-import { hasUnreadDanger, unreadByChip, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
+import { hasUnreadDanger, shownInMode, unreadByChip, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
 import { useRoomLogMode } from "../roomLogMode.ts";
 import { TabMenu } from "./TabMenu.tsx";
 import { ITrackieHeadSlot } from "./itrackieHead.tsx";
@@ -301,13 +301,16 @@ export function ITrackie({
           ? (shownThread?.id ?? shownPlanet?.id ?? feature)
           : null;
   useAnnouncements(view, reading, quiet);
-  // Export as PDF (#701): the one channel open on the tab, while it is readable and has messages. A private channel
-  // counts here too. None on a list, on Search or in a replay (no socket, so no `useChatExport`).
+  // Export as PDF (#701): the one channel open on the tab, while it is readable and has messages. On the Room tab it
+  // follows the Room / Personal filter chips, exporting the visible action log entries and (unless Personal-only)
+  // verbal room chat. A private channel counts here too. None on a list, on Search or in a replay (no socket).
   const chatExport = useChatExport();
   const exportChannel: ChannelId | null = activeTab === "private" ? (shownChannel?.id ?? null) : reading;
   const exportName =
     activeTab === "room"
-      ? `${t(TAB_TITLES.room)} – ${names.room(here)}`
+      ? logMode === "mine"
+        ? `${t(TAB_TITLES.room)} – ${t("itrackie.logMode.mine")}`
+        : `${t(TAB_TITLES.room)} – ${names.room(here)}`
       : activeTab === "threads" && shownThread
         ? shownThread.name
         : activeTab === "threads" && shownPlanet
@@ -317,10 +320,17 @@ export function ITrackie({
             : activeTab === "private" && shownChannel
               ? channelLabel(t, shownChannel)
               : t(TAB_TITLES[activeTab]);
-  const onExport =
-    chatExport && exportChannel && view.readChannels.includes(exportChannel) && (view.chatCounts[exportChannel] ?? 0) > 0
-      ? () => chatExport.request(exportChannel, exportName)
-      : undefined;
+  const roomLogEntries = activeTab === "room" ? view.log.filter((e) => shownInMode(e, here, logMode)) : [];
+  const hasExportableChat = !!exportChannel && view.readChannels.includes(exportChannel) && (view.chatCounts[exportChannel] ?? 0) > 0;
+  const onExport = (() => {
+    if (!chatExport || !exportChannel) return undefined;
+    if (activeTab === "room") {
+      const fetchChat = logMode !== "mine" && hasExportableChat;
+      if (roomLogEntries.length === 0 && !fetchChat) return undefined;
+      return () => chatExport.request(exportChannel, exportName, { log: roomLogEntries, showRooms: logMode === "mine", fetchChat });
+    }
+    return hasExportableChat ? () => chatExport.request(exportChannel, exportName) : undefined;
+  })();
 
   // The title row's title: an open thread or private channel is titled by its own name (it may hold emotes), anything
   // else by its tab. Drawn as large as the row's icon buttons, smaller if that doesn't fit (useTitleFit).

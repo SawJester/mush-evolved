@@ -3,18 +3,36 @@
 // ⋯ menus leave Export out (replay export waits for #606).
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import type { ChannelId, ChatLine, GameClientMessage, GameServerMessage } from "@mush2/shared";
+import type { ChannelId, ChatLine, GameClientMessage, GameServerMessage, LogLine } from "@mush2/shared";
+
+/** Room log snapshot carried alongside a Room tab export. */
+export interface ExportLogOptions {
+  /** Filtered room/personal log lines currently shown on the Room tab. */
+  log: readonly LogLine[];
+  /** Prefix each log line with its room name (true in Personal-only mode). */
+  showRooms?: boolean;
+  /** Whether to also request chat messages from the server (false when chat is hidden or empty). */
+  fetchChat: boolean;
+}
 
 /** The open export: waiting for the server, failed (with an error code to translate), or ready to print. */
 export type ChatExportState =
-  | { status: "loading"; channel: ChannelId; name: string }
-  | { status: "failed"; channel: ChannelId; name: string; error: string }
-  | { status: "ready"; channel: ChannelId; name: string; messages: readonly ChatLine[]; at: number };
+  | { status: "loading"; channel: ChannelId; name: string; logOptions?: ExportLogOptions }
+  | { status: "failed"; channel: ChannelId; name: string; error: string; logOptions?: ExportLogOptions }
+  | {
+      status: "ready";
+      channel: ChannelId;
+      name: string;
+      messages: readonly ChatLine[];
+      log?: readonly LogLine[];
+      showRooms?: boolean;
+      at: number;
+    };
 
 export interface ChatExport {
   state: ChatExportState | null;
   /** Asks for `channel`'s transcript; `name` is the channel's name for the transcript's header. */
-  request: (channel: ChannelId, name: string) => void;
+  request: (channel: ChannelId, name: string, logOptions?: ExportLogOptions) => void;
   close: () => void;
 }
 
@@ -35,13 +53,27 @@ export const useChatExport = (): ChatExport | null => useContext(ChatExportConte
 export function useChatExportClient(send: (msg: GameClientMessage) => boolean) {
   const [state, setState] = useState<ChatExportState | null>(null);
   // The export waiting for an answer, read by `handle` without waiting for a render: anything else is stale.
-  const waiting = useRef<{ channel: ChannelId; name: string } | null>(null);
+  const waiting = useRef<{ channel: ChannelId; name: string; logOptions?: ExportLogOptions } | null>(null);
 
   const request = useCallback(
-    (channel: ChannelId, name: string) => {
+    (channel: ChannelId, name: string, logOptions?: ExportLogOptions) => {
+      if (logOptions && !logOptions.fetchChat) {
+        waiting.current = null;
+        setState({
+          status: "ready",
+          channel,
+          name,
+          messages: [],
+          log: logOptions.log,
+          ...(logOptions.showRooms ? { showRooms: true } : {}),
+          at: Date.now(),
+        });
+        return;
+      }
       const sent = send({ type: "chatExport", channel });
-      waiting.current = sent ? { channel, name } : null;
-      setState(sent ? { status: "loading", channel, name } : { status: "failed", channel, name, error: EXPORT_OFFLINE });
+      const pending = { channel, name, ...(logOptions ? { logOptions } : {}) };
+      waiting.current = sent ? pending : null;
+      setState(sent ? { status: "loading", ...pending } : { status: "failed", ...pending, error: EXPORT_OFFLINE });
     },
     [send],
   );
@@ -56,7 +88,15 @@ export function useChatExportClient(send: (msg: GameClientMessage) => boolean) {
     if (msg.type === "chatExport") {
       if (asked && msg.channel === asked.channel) {
         waiting.current = null;
-        setState({ status: "ready", ...asked, messages: msg.messages, at: Date.now() });
+        setState({
+          status: "ready",
+          channel: asked.channel,
+          name: asked.name,
+          messages: msg.messages,
+          ...(asked.logOptions ? { log: asked.logOptions.log } : {}),
+          ...(asked.logOptions?.showRooms ? { showRooms: true } : {}),
+          at: Date.now(),
+        });
       }
       return true;
     }
