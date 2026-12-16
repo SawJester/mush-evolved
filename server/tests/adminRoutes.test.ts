@@ -67,6 +67,13 @@ describe("/admin/ routes", () => {
     expect(JSON.parse(error.mock.calls[3]?.[0] as string)).toEqual({ level: "error", event: "test_error", attempt: 3 });
     for (const count of [0, 21, 1.5, "3"]) expect((await handleAdmin(testPost({ count }), env, () => deps))?.status).toBe(400);
     await expect(handleAdmin(testPost({ throw: true }), env, () => deps)).rejects.toThrow("test_exception");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await (await handleAdmin(testPost({ count: 2, level: "warn" }), env, () => deps))!.json()).toEqual({ logged: 2 });
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(warn.mock.calls[1]?.[0] as string)).toEqual({ level: "warn", event: "test_warning", attempt: 2 });
+    expect(error).toHaveBeenCalledTimes(5);
+    expect((await handleAdmin(testPost({ level: "info" }), env, () => deps))?.status).toBe(400);
+    warn.mockRestore();
     error.mockRestore();
   });
 

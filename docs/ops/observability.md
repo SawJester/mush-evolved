@@ -75,7 +75,7 @@ curl -X POST https://<worker>/admin/test-errors -H "Authorization: Bearer $(cat 
   -H "Content-Type: application/json" -d '{"count": 10}'
 ```
 
-It logs `count` (1 to 20) `test_error` lines at `error` level; `"throw": true` then throws an uncaught exception (its name, `Error`, is what reaches Grafana). It touches no game, room or account.
+It logs `count` (1 to 20) `test_error` lines at `error` level, or with `"level": "warn"` `test_warning` lines at `warn` level (forwarded with `level="warn"`, not counted by the spike rule); `"throw": true` then throws an uncaught exception (its name, `Error`, is what reaches Grafana). It touches no game, room or account.
 
 ### Grafana (set up by hand)
 

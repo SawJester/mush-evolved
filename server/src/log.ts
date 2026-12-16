@@ -59,6 +59,7 @@ export const LOG_EVENTS = [
   "double_mush_odds_failed",
   // Operator test (adminRoutes.ts: POST /admin/test-errors, #432)
   "test_error",
+  "test_warning",
 ] as const;
 
 export type LogEvent = (typeof LOG_EVENTS)[number];

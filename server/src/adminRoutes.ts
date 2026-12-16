@@ -7,8 +7,9 @@
 //   POST /admin/staff/grant  { name, role, reason? }  grants a role; the only way an admin is made
 //   POST /admin/staff/revoke { name, role, reason }   revokes one at once, with no vote (never the last admin)
 //
-//   POST /admin/test-errors  { count?, throw? }      logs `count` (1-20, default 1) `test_error` lines, then throws an
-//                                                   uncaught exception if `throw` is true: tries the alerts (#432)
+//   POST /admin/test-errors  { count?, throw?, level? }  logs `count` (1-20, default 1) `test_error` lines (or
+//                                                   `test_warning` lines at warn level with `level: "warn"`), then throws
+//                                                   an uncaught exception if `throw` is true: tries the alerts (#432)
 //
 // The staff routes run the same commands as the staff page (staff.ts), as the operator: audited with a null actor.
 //
@@ -100,10 +101,15 @@ const ADMIN_ROUTES: Record<string, "GET" | "POST"> = {
 
 /** A deliberate error spike for trying the alerts (#432, docs/ops/observability.md): no game, account or room touched. */
 async function testErrors(request: Request, reply: (body: unknown, status?: number) => Response): Promise<Response> {
-  const body = (await readJsonBody(request, 256)) as { count?: unknown; throw?: unknown } | undefined;
+  const body = (await readJsonBody(request, 256)) as { count?: unknown; throw?: unknown; level?: unknown } | undefined;
   const count = body?.count ?? 1;
   if (typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > 20) return reply({ error: "invalid_count" }, 400);
-  for (let attempt = 1; attempt <= count; attempt++) logError("test_error", { attempt });
+  const level = body?.level ?? "error";
+  if (level !== "error" && level !== "warn") return reply({ error: "invalid_level" }, 400);
+  for (let attempt = 1; attempt <= count; attempt++) {
+    if (level === "warn") logWarn("test_warning", { attempt });
+    else logError("test_error", { attempt });
+  }
   // Uncaught on purpose: the Tail Worker forwards its name only.
   if (body?.throw === true) throw new Error("test_exception");
   return reply({ logged: count });
