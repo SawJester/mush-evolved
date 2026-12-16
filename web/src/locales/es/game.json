@@ -1888,7 +1888,7 @@
     "sickCyclesLeft_many": "Enferma: muere en {{count}} ciclos",
     "sickCyclesLeft_other": "Enferma: muere en {{count}} ciclos",
     "noOxygen": "Sin oxígeno",
-    "noOxygenDesc": "Esta planta debe estar en el Centro hidropónico, o en la misma sala que alguien con Mano verde, para producir oxígeno.",
+    "noOxygenDesc": "Esta planta debe estar en el Centro hidropónico para producir oxígeno.",
     "label": "Atributos del objeto",
     "heavy": "Pesado",
     "customized": "Personalizado",

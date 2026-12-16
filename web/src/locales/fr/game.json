@@ -1888,7 +1888,7 @@
     "sickCyclesLeft_many": "Malade : meurt dans {{count}} cycles",
     "sickCyclesLeft_other": "Malade : meurt dans {{count}} cycles",
     "noOxygen": "Pas d'oxygène",
-    "noOxygenDesc": "Cette plante doit se trouver dans le Jardin Hydroponique, ou dans la même pièce que quelqu'un ayant Main verte, pour produire de l'oxygène.",
+    "noOxygenDesc": "Cette plante doit se trouver dans le Jardin Hydroponique pour produire de l'oxygène.",
     "label": "Attributs de l'objet",
     "heavy": "Lourd",
     "customized": "Customisé",
