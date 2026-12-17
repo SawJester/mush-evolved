@@ -5,6 +5,7 @@
 import { Popover } from "@base-ui/react/popover";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { disabledReason } from "./actionText.ts";
 import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { HP_ICON, MUSH_ICON, STATUS_ICONS } from "../art/assets.ts";
 import { RichText } from "../emotes/Emote.tsx";
@@ -197,92 +198,7 @@ export function DisabledActionButton({
   radioProps?: { checked: boolean } | undefined;
 }) {
   const { t } = useTranslation();
-  const { cost, lacks } = blocked;
-  const reason = offline
-    ? t("actions.offline")
-    : lacks[0] === "preselection"
-      ? t(blocked.action.type === "take_oxygen" ? "actions.lacksPreselectionOxygen" : "actions.lacksPreselection")
-      : lacks[0] === "debris"
-      ? t("patrol.noDebris")
-      : lacks[0] === "pasiphae"
-      ? t("actions.lacksPasiphae")
-      : lacks[0] === "reactor"
-      ? t(blocked.action.type === "travel" ? "actions.lacksReactorTravel" : "actions.lacksReactorTurn")
-      : lacks[0] === "arack"
-      ? t("actions.lacksArack")
-      : lacks[0] === "explored"
-      ? t("actions.lacksExplored")
-      : lacks[0] === "icarusLost"
-      ? t("actions.lacksIcarusLost")
-      : lacks[0] === "vertigo"
-      ? t("actions.lacksVertigo")
-      : lacks[0] === "crewLock"
-      ? t("actions.lacksCrewLock")
-      : lacks[0] === "traveling"
-      ? t("actions.lacksTraveling")
-      : lacks[0] === "spacesuit"
-      ? t("actions.lacksSpacesuit")
-      : lacks[0] === "mushNotSelected"
-      ? t("actions.lacksMushNotSelected")
-      : lacks[0] === "listPrinted"
-      ? t("actions.lacksListPrinted")
-      : lacks[0] === "broken"
-      ? t("actions.lacksBroken")
-      : lacks[0] === "antisocial"
-      ? t("actions.lacksAntisocial")
-      : lacks[0] === "notBonded"
-      ? t("actions.lacksNotBonded")
-      : lacks[0] === "sharedToday"
-      ? t("actions.lacksSharedToday")
-      : lacks[0] === "notAlone"
-      ? t("actions.lacksNotAlone")
-      : lacks[0] === "germaphobe"
-      ? t("actions.lacksGermaphobe")
-      : lacks[0] === "immune"
-      ? t("actions.lacksImmune")
-      : lacks[0] === "fullBelly"
-      ? t("actions.lacksFullBelly")
-      : lacks[0] === "drugTaken"
-      ? t("actions.lacksDrugTaken")
-      : lacks[0] === "notYourSong"
-      ? t("actions.lacksNotYourSong")
-      : lacks[0] === "listenedToday"
-      ? t("actions.lacksListenedToday")
-      : lacks[0] === "fragments"
-      ? t("actions.lacksFragments")
-      : lacks[0] === "travelUnderway"
-      ? t("actions.lacksTravelUnderway")
-      : lacks[0] === "notInPlanRoom"
-      ? t("actions.lacksNotInPlanRoom")
-      : lacks[0] === "sporesFull"
-      ? t("actions.lacksSporesFull")
-      : lacks[0] === "ringTapped"
-      ? t("actions.lacksRingTapped")
-      : lacks[0] === "noOutputTube"
-      ? t("actions.lacksNoOutputTube")
-      : lacks[0] === "clean"
-      ? t("actions.lacksClean")
-      : lacks[0] === "capacity"
-      ? t(
-          blocked.action.type === "issue_mission"
-            ? "actions.missionIssuedToday"
-            : blocked.action.type === "set_bios"
-              ? "actions.cpuPriorityChangedToday"
-              : blocked.action.type === "query_pheromodem"
-                ? "actions.pheromodemUsedToday"
-                : blocked.action.type === "tell_joke"
-                ? "actions.usedToday"
-                : "actions.atCapacity",
-        )
-      : lacks[0] === "cooldown"
-      ? t("actions.onCooldown", { count: blocked.cooldown ?? 1 })
-      : lacks[0] === "space"
-      ? t("actions.lacksSpace")
-      : lacks.length > 1
-      ? t("actions.lacksBoth", { needAp: cost.ap, needMp: cost.mp, haveAp: view.you.ap, haveMp: view.you.mp })
-      : lacks[0] === "mp"
-        ? t("actions.lacksMp", { need: cost.mp, have: view.you.mp })
-        : t("actions.lacksAp", { need: cost.ap, have: view.you.ap });
+  const reason = disabledReason(t, view, blocked, offline);
   return (
     <Popover.Root>
       <Popover.Trigger
