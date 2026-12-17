@@ -8669,3 +8669,7 @@ The fixed-scale art test failed after b4d74a94 moved the podium figures (picker,
 ## 2026-12-16: AP set to 7 at Mush selection
 
 Owner asked that selection set everyone's AP to 7 regardless of what they had. Added `config.selectionAp` (7) and set it in `selectMush` for every living player, capped at their max (unclaimed bodies and Mush included). Selection runs after the cycle's AP gain in `newCycle`, so the deadline path lands on exactly 7 too; no other selection step touches AP. Test in `preselection.test.ts` covers both the full-ship join and the deadline. Small, unambiguous rule change; no correction needed.
+
+## 2026-12-16: /play resumes the account's ship instead of redirecting
+
+`/play` in a tab with no seat ticket (a new tab, a pasted link) always redirected to the lobby, even for an account aboard a ship. It now sends the matchmaker's `resume` (#320) and goes straight aboard with the fade-in; any refusal (signed out, not aboard, banned, a warning to acknowledge) still lands on the lobby, which explains why. Used the matchmaker's answer directly rather than waiting on `/api/me` first, since the server checks the same things.
