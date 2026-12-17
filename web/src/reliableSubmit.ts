@@ -20,7 +20,7 @@ import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, type AckedClientMessage } from "@mush2
 import type { GameTransport } from "./gameTransport.ts";
 import { useGameTransport } from "./gameTransportContext.tsx";
 import { newReqId } from "./reqId.ts";
-import { showError } from "./Toasts.tsx";
+import { showError, showSuccess } from "./Toasts.tsx";
 
 /** How long after a resending submit its answer may take, across one reconnect. */
 export const RESEND_DEADLINE_MS = 10_000;
@@ -169,5 +169,13 @@ export function failureText(failure: SubmitFailure): string {
 export function noticeFailure(submitted: Submitted): void {
   void submitted?.then((outcome) => {
     if (!outcome.ok) showError(failureText(outcome.failure));
+  });
+}
+
+/** Toasts `message` once `submitted` is acked, passing the outcome through so form callers still close on ack. */
+export function noticeSuccess(submitted: Submitted, message: string): Submitted {
+  return submitted?.then((outcome) => {
+    if (outcome.ok) showSuccess(message);
+    return outcome;
   });
 }

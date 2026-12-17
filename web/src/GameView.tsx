@@ -56,7 +56,7 @@ import { SpaceBackdrop } from "./SpaceBackdrop.tsx";
 import { BackdropContext } from "./iso/backdrop.ts";
 import { GameTransportProvider, useScopedTransport } from "./gameTransportContext.tsx";
 import i18n from "i18next";
-import { noticeFailure, refusalText, requestReliably, type RequestOptions, type SubmitOutcome, type Submitted } from "./reliableSubmit.ts";
+import { noticeFailure, noticeSuccess, refusalText, requestReliably, type RequestOptions, type SubmitOutcome, type Submitted } from "./reliableSubmit.ts";
 import { createActionSends } from "./actionSends.ts";
 import { showError } from "./Toasts.tsx";
 import { useChatOutbox } from "./chatOutbox.ts";
@@ -391,11 +391,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onClose={() => setTerminalId(null)}
           selected={target}
           onSelect={select}
-          onSharePlanet={(planet, sectors, text) => request({ type: "sharePlanet", planet, sectors, text })}
-          onSharePlants={(plants, text) => request({ type: "sharePlants", plants, text })}
-          onSharePilgred={(percent, text) => request({ type: "sharePilgred", percent, text })}
-          onShareProjects={() => noticeFailure(request({ type: "shareProjects" }))}
-          onShareTrade={(signal) => noticeFailure(request({ type: "shareTrade", signal }))}
+          onSharePlanet={(planet, sectors, text) => noticeSuccess(request({ type: "sharePlanet", planet, sectors, text }), t("astro.sharedToast"))}
+          onSharePlants={(plants, text) => noticeSuccess(request({ type: "sharePlants", plants, text }), t("botanyTerminal.sharedToast"))}
+          onSharePilgred={(percent, text) => noticeSuccess(request({ type: "sharePilgred", percent, text }), t("pilgred.sharedToast"))}
+          onShareProjects={() => noticeFailure(noticeSuccess(request({ type: "shareProjects" }), t("projects.sharedToast")))}
+          onShareTrade={(signal) => noticeFailure(noticeSuccess(request({ type: "shareTrade", signal }), t("comms.merchants.sharedToast")))}
         />
       )}
       <EndScreen

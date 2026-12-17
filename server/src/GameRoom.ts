@@ -1799,6 +1799,7 @@ export class GameRoom extends Server<Env> {
       botsPaused: comatose ? null : this.botDriver.paused(),
     };
     this.send(conn, msg);
+    this.sidecars.afterView(conn, playerId);
   }
 
   /**

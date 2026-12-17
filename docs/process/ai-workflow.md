@@ -8649,3 +8649,14 @@ The fixed-scale art test failed after b4d74a94 moved the podium figures (picker,
 
 - The owner reported misplaced emotes on wiki pages, for example the second :ap: on the Wrestler skill page. The cause is Starlight's content spacing rule (`.sl-markdown-content :not(...) + :not(...)`, in the `starlight.content` layer). It gives an element that directly follows another element a top margin. Text between two emotes is not an element, so every emote after the first in a line got the margin. Fix: `margin: 0` on `.emote` in `wiki/src/components/RichText.astro`. That style is unlayered, so it beats the layered Starlight rule.
 - Worked: reading the built HTML ruled out a tokenizer bug, and grepping the built CSS found the rule.
+
+## 2026-12-16: Speech bubbles after picking up an iTrackie; unread jump after a drop
+
+- Bubbles: `useSpeechBubbles` kept global's last-seen `seq` while the iTrackie was down, so on pickup every global message posted meanwhile popped as a bubble. It now tracks only `view.readChannels`; a channel that comes back (global after a pickup, a room walked back into) is seeded, not popped. Committed as ef393de3.
+- Unread jump (owner saw 99+ on staging after a drop and pickup, from 0 unread): not found yet. A test through `viewFor` and the real client read store kept the counts through drop and pickup, and neither the client store nor `mergeChatRead` ever lowers a count. One path found: the server sends a seat's read counts only on connect or when they rise, and only for channels readable then (`chatReadFor`). So a client that starts while the iTrackie is down without a local copy of the counts (a reload with no localStorage entry, another device) never gets global's count after the pickup.
+- Needed correction: I first explained the jump as messages posted during the drop; the owner said they had 0 unread before dropping it, which ruled that out.
+- Fix for the path found (owner said go ahead): `SeatSidecarStore.afterView` remembers, per connection, the channels its last `chatRead` covered, and after each view sends the seat's counts again when the body reads a channel outside that set. Same `chatReadFor` as on connect (the seat's own counts, clamped to what its body reads now), so nothing new is told. The room test needed fake timers and `onAlarm`, since actions finish on the alarm; without them the pickup silently never happened.
+
+### 2026-12-16 — Success toasts for terminal shares
+- Added `noticeSuccess` in `web/src/reliableSubmit.ts` to show a `showSuccess` toast once the server acks a submission while passing the `SubmitOutcome` through so form-based shares still close on ack and direct-button shares compose cleanly with `noticeFailure`.
+- Wired all five terminal share flows in `web/src/GameView.tsx` (`shareProjects`, `shareTrade`, `sharePlanet`, `sharePlants`, `sharePilgred`) with en/fr/es strings in `web/src/locales/{en,fr,es}/game.json` and unit tests in `web/tests/toasts.test.tsx`.

@@ -11,6 +11,7 @@ vi.hoisted(() => {
 });
 
 import { showError, showSuccess, showUpdateAvailable, showWarning, ToastProvider } from "../src/Toasts.tsx";
+import { noticeFailure, noticeSuccess, type SubmitOutcome } from "../src/reliableSubmit.ts";
 
 afterEach(() => {
   cleanup();
@@ -101,5 +102,49 @@ describe("Toasts (#375)", () => {
     });
 
     expect(visibleToastTexts()).toEqual(["Temporary warning", "Temporary error", "New build ready"]);
+  });
+});
+
+describe("noticeSuccess", () => {
+  it("shows a success toast when acked and passes the outcome through", async () => {
+    render(
+      <ToastProvider>
+        <div />
+      </ToastProvider>,
+    );
+
+    const outcome = await act(async () => noticeSuccess(Promise.resolve<SubmitOutcome>({ ok: true }), "Project status shared."));
+
+    expect(outcome).toEqual({ ok: true });
+    expect(visibleToastTexts()).toEqual(["Project status shared."]);
+    expect(document.querySelector(".toast")?.getAttribute("data-type")).toBe("success");
+  });
+
+  it("does not show a success toast on failure and lets noticeFailure toast the error", async () => {
+    render(
+      <ToastProvider>
+        <div />
+      </ToastProvider>,
+    );
+
+    const failed = Promise.resolve<SubmitOutcome>({ ok: false, failure: { error: "projects_share_forbidden" } });
+    const passed = noticeSuccess(failed, "Project status shared.");
+    noticeFailure(passed);
+    const outcome = await act(async () => passed);
+
+    expect(outcome).toEqual({ ok: false, failure: { error: "projects_share_forbidden" } });
+    expect(document.querySelectorAll('.toast[data-type="success"]')).toHaveLength(0);
+    expect(document.querySelectorAll('.toast[data-type="error"]')).toHaveLength(1);
+  });
+
+  it("is a no-op when there is no submission (read-only)", () => {
+    render(
+      <ToastProvider>
+        <div />
+      </ToastProvider>,
+    );
+
+    expect(noticeSuccess(undefined, "Project status shared.")).toBeUndefined();
+    expect(allToastTexts()).toEqual([]);
   });
 });

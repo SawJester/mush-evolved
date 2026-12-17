@@ -10,6 +10,7 @@ import {
   mergeChatRead,
   mergeLogRead,
   pruneChatRead,
+  readableFrom,
   type ChannelId,
   type ChatRead,
   type GameServerMessage,
@@ -76,6 +77,12 @@ export class SeatSidecarStore {
    */
   private noteQueues = new Map<PlayerId, { tail: Promise<void> }>();
   /**
+   * The channels each connection's body could read when its read counts were last sent: `chatReadFor` sends only
+   * those, so when a channel becomes readable again (an iTrackie picked up) its count goes out then (`afterView`).
+   * In memory only, dropped with the connection.
+   */
+  private sentReadable = new WeakMap<Connection, ReadonlySet<ChannelId>>();
+  /**
    * Per-seat sidecar fields freed with the seat (#611). Every stored per-seat sidecar kind belongs here so `freeSeat`
    * never forgets a map or storage key.
    *
@@ -113,11 +120,40 @@ export class SeatSidecarStore {
     const body = this.host.bodyState(seat);
     if (this.host.isBotSeat(seat)) return;
     if (game && body) {
-      this.host.send(conn, { type: "chatRead", read: chatReadFor(game, body, this.chatRead.get(seat) ?? {}) });
+      this.sendChatRead(conn, seat, game, body);
       const record = logReadFor(this.logRead.get(seat), game, body);
       this.host.send(conn, { type: "logUnread", read: record.read });
     }
     this.host.send(conn, { type: "notes", notes: this.notes.get(seat) ?? [] });
+  }
+
+  /**
+   * After a view went to `conn`: when its body reads a channel it couldn't when the counts were last sent (an iTrackie
+   * picked up, a channel joined, a Transfer), sends the seat's counts again. Without this, a client with no local copy
+   * of them (a reload or another device while the iTrackie was down) would show that channel's history as unread.
+   * Nothing new is told: the counts are the seat's own, clamped to what its body reads now, as on connect.
+   */
+  afterView(conn: Connection, seat: PlayerId): void {
+    const sent = this.sentReadable.get(conn);
+    // Before `sendOnConnect` (whose view comes first) there is nothing to compare with; it sends them itself.
+    if (!sent || this.host.isBotSeat(seat)) return;
+    const game = this.host.game();
+    const body = this.host.bodyState(seat);
+    if (!game || !body) return;
+    const readable = readableFrom(game, body);
+    for (const channel of readable.keys()) {
+      if (sent.has(channel)) continue;
+      this.sendChatRead(conn, seat, game, body, readable);
+      return;
+    }
+    // Channels lost since are forgotten, so they count as new when they come back.
+    if (readable.size !== sent.size) this.sentReadable.set(conn, new Set(readable.keys()));
+  }
+
+  /** Sends `seat`'s chat read counts for what `body` reads now, and remembers those channels for `afterView`. */
+  private sendChatRead(conn: Connection, seat: PlayerId, game: GameState, body: PlayerState, readable = readableFrom(game, body)): void {
+    this.sentReadable.set(conn, new Set(readable.keys()));
+    this.host.send(conn, { type: "chatRead", read: chatReadFor(game, body, this.chatRead.get(seat) ?? {}) });
   }
 
   /** Handles a client `chatRead` message (#400): silently ignored if rate-limited or from a bot seat. */

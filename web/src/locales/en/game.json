@@ -1152,6 +1152,7 @@
     "label": "PILGRED repair",
     "desc": "The PILGRED reactor. The only known way to travel faster than light when the Daedalus left. Repairing it may let you return to Sol.",
     "share": "Share status",
+    "sharedToast": "PILGRED progress shared.",
     "shareTitle": "Share PILGRED progress",
     "shareHint": "Edit the progress percentage or add a note before posting to the PILGRED tab. Sharing replaces the previous status.",
     "percentLabel": "Progress (%)",
@@ -1888,6 +1889,7 @@
     "diseaseCyclesLeft_one": "Sick (dies in {{count}} cycle)",
     "diseaseCyclesLeft_other": "Sick (dies in {{count}} cycles)",
     "share": "Share status",
+    "sharedToast": "Greenhouse status shared.",
     "shareTitle": "Share greenhouse status",
     "shareHint": "Edit the plant statuses, effects, or add a note before posting to the Botany tab. Sharing replaces the previous status.",
     "shareDisclaimer": "The crew will see whatever you write here.",
@@ -2918,6 +2920,7 @@
     },
     "orbited": "In orbit",
     "share": "Share",
+    "sharedToast": "Planet shared.",
     "shareTitle": "Share {{name}}",
     "shareHint": "The crew will read this in the Astrophysics feature. Change the sectors and the text as you like before you post it.",
     "shareSectorsLabel": "Sectors",
@@ -2959,6 +2962,7 @@
   "projects": {
     "discarded": "Discarded",
     "share": "Share status",
+    "sharedToast": "Project status shared.",
     "unimplemented": "Unimplemented",
     "title": "NERON projects",
     "names": {
@@ -3133,6 +3137,7 @@
     "merchants": {
       "dealsLabel": "Deals",
       "share": "Share deals",
+      "sharedToast": "Deals shared.",
       "give": "You give",
       "receive": "You get",
       "item": "{{count}} × {{item}}",

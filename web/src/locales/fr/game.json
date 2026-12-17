@@ -1169,6 +1169,7 @@
     "label": "Réparation de PILGRED",
     "desc": "Le réacteur PILGRED. La seule façon de voyager plus vite que la lumière connue au moment du départ du Daedalus. Sa remise en état vous permettra peut-être de retourner sur Sol.",
     "share": "Partager l'état",
+    "sharedToast": "Progression de PILGRED partagée.",
     "shareTitle": "Partager la progression de PILGRED",
     "shareHint": "Modifiez le pourcentage de progression ou ajoutez une note avant de publier dans l'onglet PILGRED. Partager remplace l'état précédent.",
     "percentLabel": "Progression (%)",
@@ -1918,6 +1919,7 @@
     "diseaseCyclesLeft_many": "Malade (meurt dans {{count}} cycles)",
     "diseaseCyclesLeft_other": "Malade (meurt dans {{count}} cycles)",
     "share": "Partager l'état",
+    "sharedToast": "État de la serre partagé.",
     "shareTitle": "Partager l'état de la serre",
     "shareHint": "Modifiez l'état ou les effets des plantes, ou ajoutez une note avant de publier dans l'onglet Botanique. Un nouveau partage remplace le précédent.",
     "shareDisclaimer": "L'équipage verra ce que vous écrivez ici.",
@@ -3027,6 +3029,7 @@
     },
     "orbited": "En orbite",
     "share": "Partager",
+    "sharedToast": "Planète partagée.",
     "shareTitle": "Partager {{name}}",
     "shareHint": "L'équipage lira ceci dans la fonction Astrophysique. Modifiez les secteurs et le texte comme vous voulez avant de le publier.",
     "shareSectorsLabel": "Secteurs",
@@ -3068,6 +3071,7 @@
   "projects": {
     "discarded": "Abandonnés",
     "share": "Partager l'état",
+    "sharedToast": "État des projets partagé.",
     "unimplemented": "Non implémentés",
     "title": "Projets NERON",
     "names": {
@@ -3242,6 +3246,7 @@
     "merchants": {
       "dealsLabel": "Affaires",
       "share": "Partager les affaires",
+      "sharedToast": "Affaires partagées.",
       "give": "Vous donnez",
       "receive": "Vous recevez",
       "item": "{{count}} × {{item}}",

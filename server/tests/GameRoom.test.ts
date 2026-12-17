@@ -68,6 +68,7 @@ import {
   asRoom,
   newRoom,
   connect,
+  connected,
   CHEATS,
   DEV,
   HOUR,
@@ -393,6 +394,43 @@ describe("GameRoom chat", () => {
     } finally {
       raise.mockRestore();
       wake.mockRestore();
+    }
+  });
+
+  it("sends a channel's read count again when it becomes readable again (an iTrackie picked up)", async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    try {
+      const { room, storage } = await newRoom();
+      const a = connect(room, "tok0");
+      const b = connect(room, "tok1");
+      /** Sends an action and lets its bar run out. */
+      const act = async (conn: Conn, action: unknown) => {
+        await send(room, conn, { type: "action", action });
+        if (storage.alarm !== null && storage.alarm !== undefined) vi.setSystemTime(storage.alarm);
+        await room.onAlarm();
+      };
+      await send(room, b, { type: "chat", channel: "global", text: "hello there" });
+      const count = gameOf(room).chatSeq.global!;
+      await send(room, a, { type: "chatRead", read: { global: count } });
+      const iTrackie = gameOf(room).items.find((i) => i.type === "super_talky" && i.privateTo === "p0")!;
+      await act(a, { type: "drop", item: iTrackie.id });
+      expect(gameOf(room).items.find((i) => i.id === iTrackie.id)!.at.kind).toBe("room");
+      // A client that starts while the iTrackie is down (a reload, another device) is sent no count for global.
+      const c = await connected(room, "tok0", "c-tok0-2");
+      const reads = () => c.messages<GameServerMessage>().filter((m) => m.type === "chatRead");
+      expect(reads()).toEqual([{ type: "chatRead", read: {} }]);
+      // Other views send nothing more.
+      await send(room, b, { type: "chat", channel: "global", text: "still there?" });
+      expect(reads()).toHaveLength(1);
+      // Picked up: global's count goes out with the view that makes it readable.
+      await act(c, { type: "take", item: iTrackie.id });
+      expect(gameOf(room).items.find((i) => i.id === iTrackie.id)!.at).toEqual({ kind: "player", id: "p0" });
+      expect(reads()).toEqual([
+        { type: "chatRead", read: {} },
+        { type: "chatRead", read: expect.objectContaining({ global: count }) },
+      ]);
+    } finally {
+      vi.useRealTimers();
     }
   });
 
