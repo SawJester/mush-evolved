@@ -10,7 +10,7 @@ import type { ServerClock } from "./hud/serverClock.ts";
 import { RenderWatch } from "./RenderWatch.tsx";
 import { CLIENT_BUILD, createBuildGate } from "./buildCheck.ts";
 import { reloadOnce } from "./CrashBoundary.tsx";
-import { shareUnchanged } from "./shareView.ts";
+import { createLiveViewClient } from "./liveViewClient.ts";
 import { gameSocket, type SeatTicket } from "./net.ts";
 import { addAckListener, createGameTransport, type GameTransport, type OwnedGameTransport } from "./gameTransport.ts";
 import { GameTransportProvider } from "./gameTransportContext.tsx";
@@ -132,24 +132,26 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     };
     live.subscribe(connectionChanged);
     const buildGate = createBuildGate(CLIENT_BUILD, live.reconnect, () => reloadOnce("the server's build never matched"));
+    const liveViews = createLiveViewClient(live.send, live.reconnect, (nextView, meta) => {
+      setView(nextView);
+      const reader = `${nextView.spectating ? "watch" : "seat"}:${nextView.you.id}`;
+      if (readerRef.current !== null && readerRef.current !== reader) chatPagesReset();
+      readerRef.current = reader;
+      // While watching (#514) the room log is the teammate's: it marks nothing read for this seat.
+      if (!nextView.spectating) logRead.onView(nextView);
+      setCheatsAllowed(meta.cheatsAllowed);
+      setBotSpawning(meta.botSpawning);
+      setClock({ offset: meta.now - Date.now() });
+      setNextCycleAt(meta.nextCycleAt);
+      setBotsPaused(meta.botsPaused);
+    });
     socket.addEventListener("message", (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as GameServerMessage;
       if (msg.type === "build") {
         buildGate.onBuild(msg.version);
-      } else if (msg.type === "view") {
+      } else if (msg.type === "view" || msg.type === "viewDiff") {
         if (!buildGate.acceptView()) return;
-        // Unchanged parts keep their identity, so memoized components skip them (shareView.ts).
-        setView((prev) => shareUnchanged(prev, msg.view));
-        const reader = `${msg.view.spectating ? "watch" : "seat"}:${msg.view.you.id}`;
-        if (readerRef.current !== null && readerRef.current !== reader) chatPagesReset();
-        readerRef.current = reader;
-        // While watching (#514) the room log is the teammate's: it marks nothing read for this seat.
-        if (!msg.view.spectating) logRead.onView(msg.view);
-        setCheatsAllowed(msg.cheatsAllowed);
-        setBotSpawning(msg.botSpawning);
-        setClock({ offset: msg.now - Date.now() });
-        setNextCycleAt(msg.nextCycleAt);
-        setBotsPaused(msg.botsPaused);
+        liveViews.onMessage(msg);
       } else if (msg.type === "ack") {
         // Chat's acks go to the outbox, which shows a refusal on its message (#588); a note's to the notes store (#591);
         // a form's to its submission (#589).
@@ -173,6 +175,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     // 4001 = invalid seat token (e.g. the local server was restarted). 4002 = the ship can't be loaded by this build
     // (#384), and STANDING_CLOSE = the account's standing blocks resuming (#659); the lobby's Resume then says so.
     socket.addEventListener("close", (e: CloseEvent) => {
+      liveViews.onClose();
       notes.disconnected();
       chatPagesClosed();
       chatExportDisconnected();
@@ -206,6 +209,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", flush);
       buildGate.dispose();
+      liveViews.dispose();
       chatRead.dispose();
       logRead.dispose();
       notes.dispose();

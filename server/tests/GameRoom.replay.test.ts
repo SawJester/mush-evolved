@@ -367,7 +367,7 @@ describe("GameRoom chat read state (#400)", () => {
     await later({ type: "chatRead", read: { [global]: 2 } });
     vi.useRealTimers();
     expect(storage.data.get("chatRead:p0")).toEqual(stored);
-    expect(a.messages<GameServerMessage>().slice(sent).some((m) => m.type !== "view")).toBe(false);
+    expect(a.messages<GameServerMessage>().slice(sent).some((m) => m.type !== "view" && m.type !== "viewDiff")).toBe(false);
   });
 
   it("posting reads only the poster's own message: the count moves past it only when nothing older is unread (#513)", async () => {
@@ -942,13 +942,14 @@ describe("GameRoom storage reclamation (#339)", () => {
     // Connect a human seat (p1) so we can verify what they receive on retire.
     const p1Token = Object.entries(tokensFor(3)).find(([, id]) => id === "p1")![0];
     const c = connect(room, p1Token);
-    c.sent.length = 0;
+    const before = c.sent.length;
 
     expect(await room.staffRetire()).toBe("retired");
     // A second call returns not_found.
     expect(await room.staffRetire()).toBe("not_found");
 
     // Connected player receives neutral ended view with no roles/crew revealed.
+    expect(c.sent.length).toBeGreaterThan(before);
     const view = lastView(c);
     expect(view).toMatchObject({ phase: "ended", winner: null, ending: "retired", crew: null });
     expect(JSON.stringify(view)).not.toContain('"role":"mush"');

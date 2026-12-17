@@ -729,7 +729,7 @@ describe("GameRoom act() commits atomically (#586)", () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const seenByB = b.sent.length;
     try {
-      const error = await inner(room).act({ type: "seen", players: ["p1"], at: Date.now() }, undefined, undefined, {
+      const error = await inner(room).act({ type: "chat", channel: "global", by: "p1", text: "hi" }, undefined, undefined, {
         onSaved: () => inner(room).send(a, { type: "error", message: "server_error" }),
       });
       expect(error).toBeNull();

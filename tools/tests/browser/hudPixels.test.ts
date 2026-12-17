@@ -64,7 +64,7 @@ async function enterGame(options: BrowserContextOptions): Promise<Page> {
     });
   });
   await context.routeWebSocket(/\/parties\/game-room\//, (ws) => {
-    const msg: GameServerMessage = { type: "view", view: VIEW, cheatsAllowed: false, botSpawning: false, now: Date.now(), nextCycleAt: null, botsPaused: null };
+    const msg: GameServerMessage = { type: "view", seq: 1, view: VIEW, cheatsAllowed: false, botSpawning: false, now: Date.now(), nextCycleAt: null, botsPaused: null };
     ws.onMessage(() => {});
     ws.send(JSON.stringify(msg));
   });

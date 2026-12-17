@@ -16,7 +16,7 @@ import {
   DEV,
   wakeAll,
   send,
-  lastMsg,
+  lastViewMsg,
   lastView,
   gameOf,
 } from "./gameRoomHarness.ts";
@@ -113,7 +113,7 @@ describe("GameRoom bots", () => {
           .map(([, v]) => (v as { input: { by: string; action?: { type: string } } }).input);
       await vi.advanceTimersByTimeAsync(1000);
       expect(byModelBots()).toEqual([]);
-      expect(lastMsg(human)).toMatchObject({ type: "view", botsPaused: "unavailable" });
+      expect(lastViewMsg(human)).toMatchObject({ botsPaused: "unavailable" });
       const calls = fetch.mock.calls.length;
       // Retried after the backoff, not in a tight loop.
       await vi.advanceTimersByTimeAsync(1000);
@@ -121,7 +121,7 @@ describe("GameRoom bots", () => {
       failing = false;
       await vi.advanceTimersByTimeAsync(5000);
       expect(byModelBots().length).toBeGreaterThan(0);
-      expect(lastMsg(human)).toMatchObject({ type: "view", botsPaused: null });
+      expect(lastViewMsg(human)).toMatchObject({ botsPaused: null });
       vi.unstubAllGlobals();
       vi.useRealTimers();
     });
@@ -133,7 +133,7 @@ describe("GameRoom bots", () => {
       const human = connect(room, "tok0");
       await vi.advanceTimersByTimeAsync(120_000);
       expect(fetch).toHaveBeenCalledTimes(1);
-      expect(lastMsg(human)).toMatchObject({ type: "view", botsPaused: "key" });
+      expect(lastViewMsg(human)).toMatchObject({ botsPaused: "key" });
       vi.unstubAllGlobals();
       vi.useRealTimers();
     });
@@ -145,7 +145,7 @@ describe("GameRoom bots", () => {
       await vi.advanceTimersByTimeAsync(1600);
       const inputs = [...storage.data].filter(([k]) => k.startsWith("input:")).map(([, v]) => v as { input: { by: string } });
       expect(["p1", "p2", "p3"].every((id) => inputs.some((i) => i.input.by === id))).toBe(true);
-      expect(lastMsg(human)).toMatchObject({ type: "view", botsPaused: null });
+      expect(lastViewMsg(human)).toMatchObject({ botsPaused: null });
       vi.unstubAllGlobals();
       vi.useRealTimers();
     });

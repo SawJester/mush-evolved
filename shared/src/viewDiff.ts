@@ -21,8 +21,8 @@ export type ViewDiff =
    */
   | { k: "a"; r?: number[]; e?: Record<number, ViewDiff>; a?: unknown[] };
 
-/** How far past a mismatch to look for the item it should line up with, as a removal (chat drops one at a time). */
-const REMOVAL_LOOKAHEAD = 8;
+/** How far past a mismatch to look for the item it should line up with, as a removal (a sealed chat page drops 50, #355). */
+const REMOVAL_LOOKAHEAD = 50;
 
 type Json = Record<string, unknown>;
 

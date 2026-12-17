@@ -60,7 +60,7 @@ describe("GameRoom acks and dedup (#587)", () => {
     const before = a.sent.length;
     await send(room, a, chat("ordered", "r-order"));
     const types = a.messages<GameServerMessage>().slice(before).map((m) => m.type);
-    expect(types.indexOf("ack")).toBeLessThan(types.indexOf("view"));
+    expect(types.indexOf("ack")).toBeLessThan(types.indexOf("viewDiff"));
     expect(types.filter((t) => t === "ack")).toHaveLength(1);
   });
 
@@ -216,6 +216,7 @@ describe("GameRoom acks and dedup (#587)", () => {
       { type: "chatPage", channel, page: 0 },
       { type: "clearModel" },
       { type: "setModel", provider: "openrouter", model: "m", apiKey: "k" },
+      { type: "resync" },
     ];
     for (const msg of never) {
       const before = a.sent.length;

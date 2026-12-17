@@ -108,7 +108,7 @@ describe("GameRoom single player", () => {
     await send(room, c, { type: "action", action: { type: "ready" } });
     await playOut(room, storage);
     expect(lastView(c).cycleOfDay).toBe(5);
-    expect(lastMsg(c)).toMatchObject({ type: "view", botsPaused: "unavailable" });
+    expect(lastViewMsg(c)).toMatchObject({ botsPaused: "unavailable" });
     vi.unstubAllGlobals();
   });
 
@@ -199,12 +199,12 @@ describe("GameRoom single player", () => {
       const c = connect(room, token);
       await send(room, c, { ...setModel, apiKey: "bad-key" });
       await vi.advanceTimersByTimeAsync(1000);
-      expect(lastMsg(c)).toMatchObject({ type: "view", botsPaused: "key" });
+      expect(lastViewMsg(c)).toMatchObject({ botsPaused: "key" });
       const inputs = () => [...storage.data.keys()].filter((k) => k.startsWith("input:")).length;
       const before = inputs();
       await send(room, c, setModel);
       await vi.advanceTimersByTimeAsync(1000);
-      expect(lastMsg(c)).toMatchObject({ type: "view", botsPaused: null });
+      expect(lastViewMsg(c)).toMatchObject({ botsPaused: null });
       expect(inputs()).toBeGreaterThan(before);
       vi.unstubAllGlobals();
     });

@@ -95,6 +95,8 @@ export * from "./spectator.ts";
 export * from "./spectatorView.ts";
 export * from "./fullView.ts";
 export * from "./viewDiff.ts";
+export { clone } from "./helpers.ts";
+export * from "./liveView.ts";
 export * from "./viewHistory.ts";
 export * from "./replayChunks.ts";
 export * from "./replayView.ts";

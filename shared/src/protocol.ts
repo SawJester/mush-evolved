@@ -20,6 +20,7 @@ import { MAX_SHARED_PLANET_LENGTH } from "./sharedPlanets.ts";
 import { MAX_SHARED_PLANT_EFFECTS_LENGTH, MAX_SHARED_PLANT_TEXT_LENGTH, MAX_SHARED_PLANTS, parseSharedPlantRow } from "./sharedPlants.ts";
 import { MAX_SHARED_PILGRED_TEXT_LENGTH, parseSharedPilgredPercent } from "./sharedPilgred.ts";
 import { isSpotCell, isSpotFacing } from "./spot.ts";
+import type { ViewDiff } from "./viewDiff.ts";
 import {
   ANNOUNCEMENTS_CHANNEL,
   CHAT_CHANNELS,
@@ -193,13 +194,15 @@ export type GameClientMessage =
   // Post-game commentary and upvotes (#630): multiplayer only, once per player and final. Allowed for dead players
   // while the game runs (which also leaves the ship) and for any player once the game has ended. Handled by the room,
   // never an input.
-  | { type: "postGame"; commentary: string; upvotes: PlayerId[] };
+  | { type: "postGame"; commentary: string; upvotes: PlayerId[] }
+  // Asks for a full `view` after a missed or unapplicable `viewDiff` (#338). Handled by the room, never an input.
+  | { type: "resync" };
 
 // Every GameClientMessage type is in exactly one of these three groups (checked below), and GameRoom.onMessage
 // dispatches by group. Add a new message type to one of them.
 
-/** Handled by the room itself and never an input (so never recorded): reads, private notes, post-game, the model key, Leave ship, bot spawning, watching. */
-export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatExport", "chatRead", "logRead", "note", "noteDelete", "spawnBot", "watch"] as const;
+/** Handled by the room itself and never an input (so never recorded): reads, private notes, post-game, the model key, Leave ship, bot spawning, watching, view resync. */
+export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatExport", "chatRead", "logRead", "note", "noteDelete", "spawnBot", "watch", "resync"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
 export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "acknowledgeConversion", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
@@ -250,14 +253,25 @@ export function isCheatMessage(msg: GameClientMessage): boolean {
  * it is an older build, offers a reload (web/src/buildCheck.ts). Not game state, the same for everyone.
  */
 export type BuildMessage = { type: "build"; version: string; release: string | null };
+/** Envelope metadata sent alongside every live `view` and `viewDiff`. */
+export interface ViewMeta {
+  /** The server's dev flag, so the client knows whether to offer cheats. Not game state. */
+  cheatsAllowed: boolean;
+  /** True on a dev server while the ship is in pre-selection: the Superkube offers its Crew tab. */
+  botSpawning: boolean;
+  /** The server's clock when sent, so the client can draw action bars (server ms) against its own clock. */
+  now: number;
+  /** When the next cycle begins on the server's clock (the same for everyone, so not hidden); null in single player or while comatose. */
+  nextCycleAt: number | null;
+  /** Why model bots are waiting instead of playing, or null (see BotPause). */
+  botsPaused: BotPause | null;
+}
+
 export type GameServerMessage =
-  // `cheatsAllowed` is the server's dev flag, so the client knows whether to offer cheats. It is not game state.
-  // `botSpawning` is true on a dev server while the ship is in pre-selection: the Superkube offers its Crew tab.
-  // `now` is the server's clock when sent, so the client can draw action bars (server ms) against its own clock.
-  // `nextCycleAt` is when the next cycle begins on the server's clock (the same for everyone, so not hidden); null in
-  // single player, where cycles end only by End cycle. `botsPaused` says why model bots are waiting instead of
-  // playing, or null (see BotPause).
-  | { type: "view"; view: PlayerView; cheatsAllowed: boolean; botSpawning: boolean; now: number; nextCycleAt: number | null; botsPaused: BotPause | null }
+  // Full view sent on connect, after a DO wake, on body swap, or in response to `resync` (#338).
+  | ({ type: "view"; seq: number; view: PlayerView } & ViewMeta)
+  // Incremental diff from the connection's last sent view (`base`) to `seq` (#338); `diff` is omitted when only metadata changed.
+  | ({ type: "viewDiff"; base: number; seq: number; diff?: ViewDiff } & ViewMeta)
   // A checklist's ticks changed on a message two or more pages back, which no view carries (#355): the reader redraws a
   // copy it fetched (`markedText`). Only to connections whose body reads the channel; never an `id`.
   | { type: "chatEdit"; channel: ChannelId; seq: number; mark: Pick<ChatMark, "tasks" | "checked"> }
@@ -314,7 +328,7 @@ export const STANDING_CLOSE = 4003;
  * ack would turn `chatRead`/`logRead` into an oracle (they are never answered on purpose) or let `walk` churn the
  * remembered ids. The model key is held in memory only, so a resend is harmless.
  */
-export const NEVER_ACKED_TYPES = ["ping", "walk", "chatRead", "logRead", "chatPage", "chatExport", "setModel", "clearModel"] as const satisfies readonly (GameClientMessage["type"] | "ping")[];
+export const NEVER_ACKED_TYPES = ["ping", "walk", "chatRead", "logRead", "chatPage", "chatExport", "setModel", "clearModel", "resync"] as const satisfies readonly (GameClientMessage["type"] | "ping")[];
 /** A client message the server acks, so one that may carry a `reqId` (#590: never a `walk`). */
 export type AckedClientMessage = Exclude<GameClientMessage, { type: (typeof NEVER_ACKED_TYPES)[number] }>;
 /** A request id: what a client sends as `reqId` and gets back in its `ack`. */
@@ -514,6 +528,7 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     if (target === null) return { type: "watch", target: null };
     return typeof target === "string" && target !== "" && target.length <= 64 ? { type: "watch", target } : null;
   }
+  if (msg?.type === "resync") return { type: "resync" };
   if (msg?.type === "postGame") {
     const { commentary, upvotes } = msg;
     if (typeof commentary !== "string" || commentary.length > MAX_POST_GAME_COMMENTARY_LENGTH) return null;

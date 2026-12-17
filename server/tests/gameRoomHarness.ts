@@ -2,12 +2,15 @@
 // `vi.mock("partyserver", () => ({ Server: FakeServer }))` itself: vi.mock is hoisted only in test files,
 // and it has to be in place before this module imports GameRoom.
 import {
+  applyLiveView,
   fullViewFor,
+  INITIAL_LIVE_VIEW,
   rebuildGame,
   rebuildHistory,
   type GameServerMessage,
   type GameSetup,
   type GameState,
+  type LiveViewMessage,
   type PlayerView,
   type RecordedInput,
   type Role,
@@ -92,11 +95,18 @@ export const send = async (room: Room, conn: Conn, msg: unknown) => {
   return room.onMessage(conn as never, typeof msg === "string" ? msg : JSON.stringify(msg));
 };
 export const lastMsg = (c: Conn) => c.messages<GameServerMessage>().at(-1)!;
-/** The last view message, which a `chatRead` may follow (#400). */
-export const lastViewMsg = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "view").at(-1)!;
+/** The last view or viewDiff message, which a `chatRead` may follow (#400, #338). */
+export const lastViewMsg = (c: Conn): LiveViewMessage =>
+  c.messages<GameServerMessage>().filter((m): m is LiveViewMessage => m.type === "view" || m.type === "viewDiff").at(-1)!;
 export const lastView = (c: Conn): PlayerView => {
-  const views = c.messages<GameServerMessage>().filter((m) => m.type === "view");
-  return (views.at(-1) as { view: PlayerView }).view;
+  let state = INITIAL_LIVE_VIEW;
+  for (const m of c.messages<GameServerMessage>()) {
+    if (m.type !== "view" && m.type !== "viewDiff") continue;
+    const res = applyLiveView(state, m);
+    if (res.kind !== "view") throw new Error(`Expected live view to apply cleanly, got ${res.kind}`);
+    state = res.state;
+  }
+  return state.view!;
 };
 /** The room's in-memory game, config included. */
 export const gameOf = (room: Room) => (room as unknown as { game: GameState }).game;

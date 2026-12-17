@@ -55,6 +55,9 @@ import {
   spectatorReader,
   spectatorSearchResults,
   spectatorViewFor,
+  diffView,
+  applyDiff,
+  clone,
   seatStarts,
   fullViewFor,
   historyStep,
@@ -80,9 +83,11 @@ import {
   type BlockedText,
   type PlayerId,
   type PlayerState,
+  type PlayerView,
   type Role,
   type Seat,
   type Setup,
+  type ViewMeta,
   normalizeGame,
   normalizeOverrides,
   normalizeSeatStarts,
@@ -337,6 +342,13 @@ export class GameRoom extends Server<Env> {
    * from (#335). Null after a start, so the next input carries a full copy of the view as loaded.
    */
   private lastFull: FullView | null = null;
+  /**
+   * Last `PlayerView` sent to each open connection, for live `viewDiff` (#338). In memory only: a DO wake or reconnect
+   * starts empty and sends a full `view`. Always built from `viewFor`, never from `GameState`.
+   */
+  private lastViews = new Map<string, { reader: string; seq: number; view: PlayerView; meta: Omit<ViewMeta, "now"> }>();
+  /** Per-connection monotonic view sequence number (never room-wide, so hidden updates to other seats can't leak via gaps). */
+  private connViewSeq = new Map<string, number>();
   private endedAt: number | null = null;
   /**
    * A clock input (`tick` or `cycle`) that failed waits this long before the alarm tries it again (#607), so a rules or
@@ -371,6 +383,8 @@ export class GameRoom extends Server<Env> {
   private searchLimiter = new RateLimiter(1, 10_000);
   /** Per seat, chat exports (#701): one per 30 s, since one reads a whole channel's stored pages. */
   private exportLimiter = new RateLimiter(1, 30_000);
+  /** Per seat, full-view resyncs (#338): 3 per 10 s, excess dropped silently (client falls back to reconnect). */
+  private resyncLimiter = new RateLimiter(3, 10_000);
   /** Per-seat sidecar state outside the snapshot: chat read counts (#400), room log read state (#513), and private notes (#503). */
   private readonly sidecars = new SeatSidecarStore({
     game: () => this.game,
@@ -801,6 +815,8 @@ export class GameRoom extends Server<Env> {
     this.tokenSessions = {};
     this.standingChecks.clear();
     this.dedup.clear();
+    this.lastViews.clear();
+    this.connViewSeq.clear();
     this.sidecars.clear();
     this.postGame.clear();
     for (const conn of this.getConnections<SeatState>()) conn.close(4001, closeReason);
@@ -945,7 +961,10 @@ export class GameRoom extends Server<Env> {
    */
   private async finishRelease(release: SeatRelease, cooldownUntil?: number): Promise<void> {
     for (const conn of this.getConnections<SeatState>()) {
-      if (conn.state && release.tokens.has(conn.state.token)) conn.close(4001, "Left the ship");
+      if (conn.state && release.tokens.has(conn.state.token)) {
+        this.clearConnectionView(conn.id);
+        conn.close(4001, "Left the ship");
+      }
     }
     if (release.accountId) {
       try {
@@ -989,7 +1008,10 @@ export class GameRoom extends Server<Env> {
     }
     await this.persist();
     for (const conn of this.getConnections<SeatState>()) {
-      if (conn.state && revoked.has(conn.state.token)) conn.close(4001, "Invalid seat token");
+      if (conn.state && revoked.has(conn.state.token)) {
+        this.clearConnectionView(conn.id);
+        conn.close(4001, "Invalid seat token");
+      }
     }
   }
 
@@ -1151,6 +1173,7 @@ export class GameRoom extends Server<Env> {
       version: this.env.RULES_VERSION ?? "dev",
       release: this.env.PATCH_NOTES_RELEASE || null,
     });
+    this.clearConnectionView(connection.id);
     this.sendView(connection, playerId);
     this.sidecars.sendOnConnect(connection, playerId);
     this.postGame.send(connection, playerId);
@@ -1179,6 +1202,7 @@ export class GameRoom extends Server<Env> {
       return true;
     }
     if (refused) {
+      this.clearConnectionView(connection.id);
       connection.close(STANDING_CLOSE, refused);
       return false;
     }
@@ -1300,6 +1324,12 @@ export class GameRoom extends Server<Env> {
     watch: (msg, { playerId, by }) => this.watch(playerId, by, msg.target),
     setModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     clearModel: async (msg, { playerId }) => this.setModel(playerId, msg),
+    resync: async (_msg, { connection, playerId }) => {
+      if (!this.allow(this.resyncLimiter, playerId)) return null;
+      this.lastViews.delete(connection.id);
+      this.sendView(connection, playerId);
+      return null;
+    },
     action: (msg, { playerId, by, hooks }) => this.queueAction(playerId, by, msg, hooks),
     // Never acked, so no hooks.
     walk: (msg, { playerId, by }) => this.act({ ...msg, by }, undefined, this.bodyState(playerId)?.room),
@@ -1461,11 +1491,21 @@ export class GameRoom extends Server<Env> {
 
   override async onClose(connection: Connection<SeatState>): Promise<void> {
     this.dedup.clearConnection(connection.id);
+    this.clearConnectionView(connection.id);
     const playerId = connection.state?.playerId;
     if (!playerId) return;
     if (this.seatConnections(playerId, connection).length > 0) return;
     // The key lives only while its player is connected; the client sends it again on reconnect.
     if (this.singlePlayer && playerId === SINGLE_PLAYER_HUMAN) this.botDriver.dropCredentials();
+  }
+
+  override async onError(connection: Connection<SeatState>): Promise<void> {
+    await this.onClose(connection);
+  }
+
+  private clearConnectionView(id: string): void {
+    this.lastViews.delete(id);
+    this.connViewSeq.delete(id);
   }
 
   /**
@@ -1858,7 +1898,8 @@ export class GameRoom extends Server<Env> {
 
   /**
    * `playerId` is the seat; it gets its current body's view, or while it watches a teammate (#514) the spectator view
-   * of the teammate's current body (`watchedBody` checks it is still allowed first).
+   * of the teammate's current body (`watchedBody` checks it is still allowed first). Full `view` on connect, wake,
+   * perspective/body change or `resync`; incremental `viewDiff` otherwise (#338).
    */
   private sendView(conn: Connection, playerId: PlayerId): void {
     const by = this.body(playerId);
@@ -1868,16 +1909,43 @@ export class GameRoom extends Server<Env> {
     const shown = spectator ? watched : by;
     const body = this.game.players.find((p) => p.id === shown);
     const comatose = this.game.phase === "playing" && body !== undefined && isComatose(body);
-    const msg: GameServerMessage = {
-      type: "view",
-      view: spectator ?? viewFor(this.game, by),
+    const next = spectator ?? viewFor(this.game, by);
+    const reader = spectator ? `watch:${watched}:${by}` : `seat:${by}`;
+    const meta: Omit<ViewMeta, "now"> = {
       cheatsAllowed: this.cheatsAllowed,
       botSpawning: this.devServer && this.cheatsAllowed && this.game.preselection,
-      now: Date.now(),
       nextCycleAt: comatose ? null : this.nextCycleAt(),
       botsPaused: comatose ? null : this.botDriver.paused(),
     };
-    this.send(conn, msg);
+    const now = Date.now();
+    const prev = this.lastViews.get(conn.id);
+    if (!prev || prev.reader !== reader) {
+      const seq = (this.connViewSeq.get(conn.id) ?? 0) + 1;
+      const msg: GameServerMessage = { type: "view", seq, view: next, ...meta, now };
+      if (!this.send(conn, msg)) {
+        this.clearConnectionView(conn.id);
+        return;
+      }
+      this.connViewSeq.set(conn.id, seq);
+      this.lastViews.set(conn.id, { reader, seq, view: detachView(next), meta });
+      this.sidecars.afterView(conn, playerId);
+      return;
+    }
+    const diff = diffView(prev.view, next);
+    const metaChanged =
+      prev.meta.cheatsAllowed !== meta.cheatsAllowed ||
+      prev.meta.botSpawning !== meta.botSpawning ||
+      prev.meta.nextCycleAt !== meta.nextCycleAt ||
+      prev.meta.botsPaused !== meta.botsPaused;
+    if (diff === undefined && !metaChanged) return;
+    const seq = (this.connViewSeq.get(conn.id) ?? prev.seq) + 1;
+    const msg: GameServerMessage = { type: "viewDiff", base: prev.seq, seq, ...(diff !== undefined && { diff }), ...meta, now };
+    if (!this.send(conn, msg)) {
+      this.clearConnectionView(conn.id);
+      return;
+    }
+    this.connViewSeq.set(conn.id, seq);
+    this.lastViews.set(conn.id, { reader, seq, view: diff === undefined ? prev.view : (applyDiff(prev.view, clone(diff)) as PlayerView), meta });
     this.sidecars.afterView(conn, playerId);
   }
 
@@ -1926,14 +1994,25 @@ export class GameRoom extends Server<Env> {
    * covering every broadcast loop and async reply (`sendChatPage`, `sendChatSearch`, `sendChatExport`). A socket that
    * closed or errored throws on send; that is ignored here, as partyserver does, so the steps after a save always run.
    */
-  private send(connection: Connection, msg: GameServerMessage): void {
+  private send(connection: Connection, msg: GameServerMessage): boolean {
     // Only sockets with seat state are checked: one without has no seat to leak.
     const conn = connection as Connection<SeatState>;
-    if (conn.state && !this.live(conn)) return;
+    if (conn.state && !this.live(conn)) return false;
     try {
       connection.send(JSON.stringify(msg));
+      return true;
     } catch {
       // Closed: it gets nothing more.
+      return false;
     }
   }
+}
+
+/**
+ * Detaches a cached `PlayerView` baseline from `this.game` so nested references (`skills`, `spot`, `cheats`,
+ * `resources`, etc.) cannot drift in place while keeping `O(1)` reference sharing on frozen `rooms` (#338).
+ */
+function detachView(view: PlayerView): PlayerView {
+  const { rooms, ...rest } = view;
+  return { ...clone(rest), rooms };
 }

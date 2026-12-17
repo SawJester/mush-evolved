@@ -96,6 +96,7 @@ async function attachFakes(context: BrowserContext, state: { aboard: boolean }) 
   await context.routeWebSocket(/\/parties\/game-room\//, (ws) => {
     const viewMsg: GameServerMessage = {
       type: "view",
+      seq: 1,
       view: SAMPLE_VIEW,
       cheatsAllowed: false,
       botSpawning: false,

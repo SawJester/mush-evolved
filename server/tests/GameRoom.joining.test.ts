@@ -39,7 +39,7 @@ const CREW = baseLineup(DEFAULT_CONFIG).length;
 
 describe("GameRoom cycle clock", () => {
   const launch = Date.UTC(2026, 9, 19, 14, 10); // 14:10 GMT: day 1, cycle 5
-  const views = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "view");
+  const views = (c: Conn) => c.messages<GameServerMessage>().filter((m) => m.type === "view" || m.type === "viewDiff");
 
   beforeEach(() => {
     vi.useFakeTimers({ now: launch });
@@ -326,7 +326,7 @@ describe("GameRoom joining (pre-selection)", () => {
   it("seats one parrot bot as the picked character from the Superkube, and offers the Crew tab only in pre-selection", async () => {
     const room = asRoom(new FakeStorage(), DEV);
     const { conn } = await inCheatRoom(room);
-    expect(lastViewMsg(conn)).toMatchObject({ type: "view", botSpawning: true });
+    expect(lastViewMsg(conn)).toMatchObject({ botSpawning: true });
     await send(room, conn, { type: "spawnBot", character: "frieda" });
     const view = lastView(conn);
     expect(view.preselection).toBe(true);
@@ -352,7 +352,7 @@ describe("GameRoom joining (pre-selection)", () => {
     // Names count up from the bots already aboard.
     expect(new Set(gameOf(room).players.filter((p) => p.isBot).map((p) => p.name)).size).toBe(CREW - 2);
     expect(lastView(connect(room, second.token)).preselection).toBe(false);
-    expect(lastViewMsg(conn)).toMatchObject({ type: "view", botSpawning: false });
+    expect(lastViewMsg(conn)).toMatchObject({ botSpawning: false });
     // Once the Mush are chosen there is no pre-selection to spawn into.
     await send(room, conn, { type: "spawnBot" });
     expect(lastMsg(conn)).toEqual({ type: "error", message: "ship_closed" });
@@ -381,7 +381,7 @@ describe("GameRoom joining (pre-selection)", () => {
     for (const [env, error] of [[{}, "cheats_disabled"], [CHEATS, "bots_dev_only"]] as const) {
       const room = asRoom(new FakeStorage(), env);
       const { conn } = await inCheatRoom(room);
-      expect(lastViewMsg(conn)).toMatchObject({ type: "view", botSpawning: false });
+      expect(lastViewMsg(conn)).toMatchObject({ botSpawning: false });
       await send(room, conn, { type: "spawnBot" });
       expect(lastMsg(conn)).toEqual({ type: "error", message: error });
       expect(lastView(conn).players).toEqual([]);

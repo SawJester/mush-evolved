@@ -91,9 +91,11 @@ describe("watching a teammate (#514)", () => {
     player(game, "p1").room = "LABORATORY";
     const dead = await connected(room, "tok0");
     await send(room, dead, { type: "watch", target: "p1" });
-    const before = dead.messages<GameServerMessage>().filter((m) => m.type === "view").length;
+    const before = dead.messages<GameServerMessage>().filter((m) => m.type === "view" || m.type === "viewDiff").length;
+    // Mutate a view-visible field in LABORATORY so the broadcast isn't skipped as a no-op (#338).
+    player(game, "p1").ap -= 1;
     internals(room).broadcastViews("LABORATORY");
-    expect(dead.messages<GameServerMessage>().filter((m) => m.type === "view").length).toBe(before + 1);
+    expect(dead.messages<GameServerMessage>().filter((m) => m.type === "view" || m.type === "viewDiff").length).toBe(before + 1);
   });
 
   it("still posts in the graveyard while watching, and the post shows beside the teammate's chat", async () => {

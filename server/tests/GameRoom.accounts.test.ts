@@ -715,8 +715,8 @@ describe("GameRoom accounts (#285)", () => {
     expect(game().players.find((p) => p.id === "p0")!.name).not.toBe("Comet42");
     const inputs = [...storage.data.entries()].filter(([k]) => k.startsWith("input:")).map(([, v]) => JSON.stringify(v));
     expect(inputs.at(-1)).toContain("renamePlayer");
-    // Everyone's view goes out again at once.
-    expect(bob.sent.length).toBeGreaterThan(sentBefore);
+    // Account names are hidden from views while playing, so no redundant view diff goes out.
+    expect(bob.sent.length).toBe(sentBefore);
     expect(await room.renameSeat("someone-else", "Nova1")).toBe("not_aboard");
   });
 
@@ -892,7 +892,7 @@ describe("GameRoom plans", () => {
   it("posts the creator's plan, records it with known keys only, and shows it to members", async () => {
     try {
       const { storage, a, b, plan } = await planned();
-      expect(lastMsg(a).type).toBe("view");
+      expect(lastMsg(a).type).toBe("viewDiff");
       for (const c of [a, b]) expect(lastView(c).plans).toMatchObject([{ author: "p0", room: "REFECTORY", purpose: "meal", status: "open" }]);
       const record = [...(await storage.list<RecordedInput>({ prefix: "input:" })).values()];
       expect(record.at(-1)!.input).toEqual({ type: "postPlan", plan, by: "p0" });
