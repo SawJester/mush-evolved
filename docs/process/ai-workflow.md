@@ -8661,6 +8661,11 @@ The fixed-scale art test failed after b4d74a94 moved the podium figures (picker,
 - Added `noticeSuccess` in `web/src/reliableSubmit.ts` to show a `showSuccess` toast once the server acks a submission while passing the `SubmitOutcome` through so form-based shares still close on ack and direct-button shares compose cleanly with `noticeFailure`.
 - Wired all five terminal share flows in `web/src/GameView.tsx` (`shareProjects`, `shareTrade`, `sharePlanet`, `sharePlants`, `sharePilgred`) with en/fr/es strings in `web/src/locales/{en,fr,es}/game.json` and unit tests in `web/tests/toasts.test.tsx`.
 
+### 2026-12-16: Cryo sleepers in the crew bar show their sprites
+
+- Asked: crew bar members in cryo sleep should show their sprites like the other groups. Only unclaimed bodies (#529) had sprites; empty seats were anonymous because the client didn't know who was asleep.
+- Added `PlayerView.sleepers` (pre-selection only, empty while blind): the ship's lineup (already public) minus every character aboard. `crewGroups` lists them in the cryo group only when unclaimed bodies plus sleepers exactly fill the empty seats (the default 16 seats / 16-character lineup); on a smaller ship it isn't known which sleepers will board, so they stay anonymous. Tests in `shared/tests/preselection.test.ts` and `web/src/hud/CrewBar.test.ts`.
+
 ## 2026-12-16: AP set to 7 at Mush selection
 
 Owner asked that selection set everyone's AP to 7 regardless of what they had. Added `config.selectionAp` (7) and set it in `selectMush` for every living player, capped at their max (unclaimed bodies and Mush included). Selection runs after the cycle's AP gain in `newCycle`, so the deadline path lands on exactly 7 too; no other selection step touches AP. Test in `preselection.test.ts` covers both the full-ship join and the deadline. Small, unambiguous rule change; no correction needed.

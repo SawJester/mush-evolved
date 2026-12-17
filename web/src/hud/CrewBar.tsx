@@ -1,7 +1,7 @@
 // The crew bar (owner, 2026-11-21, 2026-11-29): one of the original's small figures per seat, tightly packed, in the desktop top
 // bar's ship zone (phones get the `compact` button in the top strip instead). Grouped: the living, then the living Mush
 // (all of them with names for Mush; the anonymous living alpha Mush count for humans), the empty seats as cryo sleepers
-// (with, during pre-selection, the bodies whose player left, #529), the dead, then the dead Mush (all of them for everyone).
+// (during pre-selection, the bodies whose player left, #529, and the lineup's characters nobody plays, with sprites like the rest), the dead, then the dead Mush (all of them for everyone).
 // Who is Mush comes from the view's `mush` flag (sent to Mush for all Mush, and to everyone for dead Mush) plus
 // `livingAlphaMush` for a human's anonymous living Mush count: Mush icons in the bar, unknown crew members (#576) in the popover.
 // Hover, focus or tap opens a popover with each group's count and who is in it: each member's standing sprite with
@@ -29,12 +29,14 @@ export interface CrewProps {
   seats: number;
   /** Before the Mush are chosen, unclaimed bodies (#529) show as cryo; after, as the living they are. */
   preselection: boolean;
+  /** In pre-selection, the lineup's characters nobody aboard plays (the view's `sleepers`): shown as the cryo sleepers when they fill the empty seats exactly. */
+  sleepers?: readonly CharacterId[];
   /** Living alpha Mush aboard: shown to humans as anonymous Mush icons in the bar and unknown crew members (#576) in the popover. */
   livingAlphaMush?: number;
 }
 
 /** Each group's characters (crew order, you first) and how many seats are empty. Pure: the view says who is Mush. */
-export function crewGroups({ players, youCharacter, youRole, youAlive, seats, preselection }: CrewProps): { characters: Record<CrewGroup, CharacterId[]>; cryo: number } {
+export function crewGroups({ players, youCharacter, youRole, youAlive, seats, preselection, sleepers = [] }: CrewProps): { characters: Record<CrewGroup, CharacterId[]>; cryo: number } {
   const characters: Record<CrewGroup, CharacterId[]> = { alive: [], mush: [], cryo: [], dead: [], deadMush: [] };
   const place = (character: CharacterId, alive: boolean, mush: boolean) =>
     characters[alive ? (mush ? "mush" : "alive") : mush ? "deadMush" : "dead"].push(character);
@@ -45,6 +47,9 @@ export function crewGroups({ players, youCharacter, youRole, youAlive, seats, pr
   }
   // Unclaimed bodies take no seat (#529): the empty seats plus them.
   const empty = Math.max(0, seats - (players.length - characters.cryo.length) - 1);
+  // The empty seats are the unclaimed bodies plus the sleepers when the lineup has exactly one character per seat
+  // (it does by default); with fewer seats it isn't known which sleepers will board, so they stay anonymous.
+  if (preselection && characters.cryo.length + sleepers.length === empty) characters.cryo.push(...sleepers);
   return { characters, cryo: Math.max(empty, characters.cryo.length) };
 }
 
@@ -132,4 +137,5 @@ export const crewProps = (view: PlayerView): CrewProps => ({
   seats: view.config.seats,
   preselection: view.preselection,
   livingAlphaMush: view.livingAlphaMush,
+  sleepers: view.sleepers,
 });

@@ -1140,6 +1140,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     phase: state.phase,
     preselection: blind ? false : state.preselection,
     livingAlphaMush: blind || state.preselection ? 0 : state.players.filter((p) => p.alive && p.role === "mush" && p.alpha).length,
+    sleepers: blind || !state.preselection ? [] : state.lineup.filter((c) => !state.players.some((p) => p.character === c)),
     winner: state.winner,
     ending: state.ending,
     // Names and roles are hidden while the game runs, and when staff retire a ship (#353: neutral notice, no role reveal).

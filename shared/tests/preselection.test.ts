@@ -48,6 +48,15 @@ describe("a ship in pre-selection", () => {
     expect(viewFor(s, "p1").preselection).toBe(true);
   });
 
+  it("names the lineup's characters nobody aboard plays as sleepers, and none once the Mush are chosen", () => {
+    let s = ship(2);
+    const aboard = s.players.map((p) => p.character);
+    expect(viewFor(s, "p0").sleepers).toEqual(s.lineup.filter((c) => !aboard.includes(c)));
+    s = ship(4);
+    expect(s.preselection).toBe(false);
+    expect(viewFor(s, "p0").sleepers).toEqual([]);
+  });
+
   it("sets every living player's AP to selectionAp when the Mush are chosen, whatever they had", () => {
     let s = ship(3);
     player(s, "p0").ap = 12;

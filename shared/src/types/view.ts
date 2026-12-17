@@ -309,6 +309,8 @@ export interface PlayerView {
   preselection: boolean;
   /** How many living alpha Mush are aboard (owner, 2026-11-29): shown to humans as anonymous Mush icons in the crew bar; 0 in pre-selection or while blind. */
   livingAlphaMush: number;
+  /** In pre-selection, the characters of the ship's lineup (public, lineup.ts) nobody aboard plays, in crew order: the cryo sleepers. Empty otherwise or while blind. */
+  sleepers: CharacterId[];
   /** Who won, once the game has ended; null while playing. */
   winner: GameState["winner"];
   /** How it ended (Sol, Eden, or the last human dead); null while playing. */
