@@ -124,6 +124,7 @@ Shared baseline: both games use the same four visibility tiers (Public, Secret, 
 | 🟡 | **NPC Movement Direction** | Hidden without Tracker. | Drones, Schrödinger, and hostile NPCs **always show their movement direction** in room logs without needing Tracker. |
 | 🟡 | **Your Private Lines** | Shown in the room they happened in, with the same window as the rest of the room's history. | Kept for **16 cycles for everyone**, Tracker or not. The Room tab's **Room** and **Personal** chips show the room's lines, all your private lines from any room (each with its room's name), or both. |
 | 🟡 | **Private Do the Thing / Spend Time Together Logs** | Public room logs naming both partners. | Private: only the two partners see them. Do the Thing keeps eMush's line; Spend Time Together shows each partner "You spent time with X" (#506). |
+| 🟡 | **Bond and Flirt** | Flirt needs the pair bonded; Antisocial, already flirted (and same family) show it disabled. Do the Thing needs the partner to have flirted with you. | Flirt needs a **bond both ways** and is **hidden** for Antisocial and once you have flirted (no family check); it is free and timed. **Do the Thing needs a flirt both ways**, and **Spend Time Together needs a bond both ways** (shown disabled without one). Both need the two **alone in the room** (shown disabled), and both give a human 1 spore from a Mush partner. Bond and Flirt log **privately** to the actor (a plain confirmation) and the target (eMush's line, with the target as "you"). |
 
 ---
 

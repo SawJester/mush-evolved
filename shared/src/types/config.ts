@@ -398,6 +398,9 @@ export interface GameConfig {
   bond: {
     cost: { ap: number }; // Confirmed 2026-10-14.
   };
+  flirt: {
+    cost: { ap: number }; // Owner, 2026-12-16: free, with the standard action duration.
+  };
   antisocial: {
     moraleLoss: number; // Raluca's Antisocial trait: lost at each cycle change spent with another living player in her room (owner, 2026-11-19, #470).
   };

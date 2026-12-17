@@ -1,4 +1,5 @@
 import { Action, peopleHere, type ActionVisibility, isString } from "./action.ts";
+import { bondedBothWays, flirtedBothWays } from "./bond.ts";
 import { logPrivate } from "../log.ts";
 import { contaminate } from "../infection.ts";
 import type { GameState, PlayerState } from "../types.ts";
@@ -7,6 +8,13 @@ import { spreadByTouch } from "../diseases.ts";
 import { dayOf } from "../helpers.ts";
 import { rollFloat } from "../rng.ts";
 import { addStatus } from "../statuses.ts";
+
+/** Reason code: STT with someone you aren't bonded with both ways. Shown disabled (owner, 2026-12-16). */
+export const NOT_BONDED = "not_bonded";
+/** Reason code: you or your partner already did an STT or DTT today. Shown disabled. */
+export const SHARED_TODAY = "shared_today";
+/** Reason code: STT or DTT with any other living player in the room. Shown disabled (owner, 2026-12-16). */
+export const NOT_ALONE = "not_alone";
 
 export type ShareActionData = { type: "dtt" | "stt"; target: string };
 
@@ -27,9 +35,13 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
 
   override validate(state: Readonly<GameState>, player: Readonly<PlayerState>, target: { type: T; target: string }): string | null {
     if (!peopleHere(state, player).some((other) => other.id === target.target)) return "cant_see";
-    if (!state.bonds[player.id]?.includes(target.target) || !state.bonds[target.target]?.includes(player.id)) return "not_bonded";
+    // Owner, 2026-12-16: STT needs a bond both ways (shown disabled without one); DTT a flirt both ways (hidden without).
+    if (this.type === "stt" ? !bondedBothWays(state, player.id, target.target) : !flirtedBothWays(state, player.id, target.target))
+      return this.type === "stt" ? NOT_BONDED : "not_flirted";
+    // Owner, 2026-12-16: only the two of them in the room; every other living player counts, asleep or inactive too.
+    if (peopleHere(state, player).length > 1) return NOT_ALONE;
     const { day } = dayOf(state);
-    if (state.sharedOnDay[player.id] === day || state.sharedOnDay[target.target] === day) return "cooldown";
+    if (state.sharedOnDay[player.id] === day || state.sharedOnDay[target.target] === day) return SHARED_TODAY;
     return null;
   }
 
@@ -41,7 +53,8 @@ export class ShareAction<T extends "dtt" | "stt" = "dtt" | "stt"> extends Action
       state.sharedOnDay[who.id] = day;
     }
     const human = player.role === "human" ? player : other;
-    const contaminating = this.type === "dtt" && player.role !== other.role;
+    // STT contaminates like DTT (owner, 2026-12-16).
+    const contaminating = player.role !== other.role;
     if (this.type === "stt") {
       logPrivate(state, player.id, "shareDid", { name: other.character });
       logPrivate(state, other.id, "shareDidToYou", { name: player.character });

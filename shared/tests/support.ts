@@ -213,3 +213,19 @@ export function rebelCallAt(s: GameState, base: RebelBaseId, progress: number, w
   if (progress >= 100) signal.status = "reached";
   return signal;
 }
+
+/** `a` and `b` bond with each other: enough for STT and Flirt. */
+export const bondBoth = (s: GameState, a: PlayerId, b: PlayerId): GameState =>
+  mustApply(mustApply(s, a, { type: "bond", target: b }), b, { type: "bond", target: a });
+
+/** `a` and `b` bond and then flirt with each other: enough for DTT. */
+export const pairUp = (s: GameState, a: PlayerId, b: PlayerId): GameState =>
+  mustApply(mustApply(bondBoth(s, a, b), a, { type: "flirt", target: b }), b, { type: "flirt", target: a });
+
+/** Moves everyone else in `a`'s room out, so `a` and `b` are alone there, as STT and DTT need (owner, 2026-12-16). */
+export function alone(s: GameState, a: PlayerId, b: PlayerId): GameState {
+  const room = player(s, a).room;
+  const away = room === "REFECTORY" ? "LABORATORY" : "REFECTORY";
+  for (const p of s.players) if (p.id !== a && p.id !== b && p.room === room) p.room = away;
+  return s;
+}

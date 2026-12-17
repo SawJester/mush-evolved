@@ -18,6 +18,7 @@ export const DICTS: ReadonlySet<string> = new Set([
   "game.logSeq",
   "game.chatMarks",
   "game.bonds",
+  "game.flirts",
   "game.sharedOnDay",
   "game.contamination",
   "game.spikedOn",

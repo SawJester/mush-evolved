@@ -16,6 +16,7 @@ import { ACTIONS, type ActionCost, actionItemType, actionVisibility, type Action
 import { ARACK_AROUND, AT_CAPACITY, BROKEN, COOLDOWN, CREW_LOCK, DIRTY, EXPLORED, ICARUS_LOST, IN_PRESELECTION, NO_DEBRIS, NO_SPACE, NO_SPACESUIT, PASIPHAE_INTACT, REACTOR_BROKEN, RING_TAPPED, SPORES_FULL, TRAVEL_UNDERWAY, TRAVELING } from "./actions/action.ts";
 import { dragFromBed, getUp } from "./bed.ts";
 import { ANTISOCIAL } from "./actions/bond.ts";
+import { NOT_ALONE, NOT_BONDED, SHARED_TODAY } from "./actions/share.ts";
 import { GERMAPHOBE } from "./actions/caress.ts";
 import { DRUG_TAKEN, FULL_BELLY } from "./actions/consume.ts";
 import { IMMUNE } from "./actions/remove_spore.ts";
@@ -212,6 +213,7 @@ export function createGame(
     nextThreadId: 1,
     bios: newBios(),
     bonds: {},
+    flirts: {},
     sharedOnDay: {},
     contamination: {},
     ship: startShip(config),
@@ -434,6 +436,8 @@ const isUnaffordableReason = (action: Action, refused: string | null): refused i
   (UNAFFORDABLE_REASONS.has(refused) ||
     ((action.type === "hack" || action.type === "take_oxygen") && refused === IN_PRESELECTION) ||
     (action.type === "bond" && refused === ANTISOCIAL) ||
+    (action.type === "stt" && refused === NOT_BONDED) ||
+    ((action.type === "stt" || action.type === "dtt") && (refused === SHARED_TODAY || refused === NOT_ALONE)) ||
     (action.type === "listen_jukebox" && (refused === NOT_YOUR_SONG || refused === LISTENED_TODAY)) ||
     (action.type === "caress" && refused === GERMAPHOBE) ||
     (action.type === "consume" && (refused === FULL_BELLY || refused === DRUG_TAKEN)) ||
@@ -483,6 +487,9 @@ function unaffordableOption(state: GameState, p: PlayerState, def: ActionDef<Act
     ...(refused === LIST_PRINTED ? (["listPrinted"] as const) : []),
     ...(refused === BROKEN ? (["broken"] as const) : []),
     ...(refused === ANTISOCIAL ? (["antisocial"] as const) : []),
+    ...(refused === NOT_BONDED ? (["notBonded"] as const) : []),
+    ...(refused === SHARED_TODAY ? (["sharedToday"] as const) : []),
+    ...(refused === NOT_ALONE ? (["notAlone"] as const) : []),
     ...(refused === GERMAPHOBE ? (["germaphobe"] as const) : []),
     ...(refused === FULL_BELLY ? (["fullBelly"] as const) : []),
     ...(refused === DRUG_TAKEN ? (["drugTaken"] as const) : []),

@@ -834,6 +834,7 @@ describe("actions from a client", () => {
     uninstall: [{ type: "uninstall", equipment: "e1" }, { type: "uninstall", item: "i1" }],
     examine: [{ type: "examine", target: { kind: "equipment", id: "e1" } }, { type: "examine", target: { kind: "item", id: "i1" } }],
     bond: [{ type: "bond", target: "p1" }],
+    flirt: [{ type: "flirt", target: "p1" }],
     dtt: [{ type: "dtt", target: "p1" }],
     stt: [{ type: "stt", target: "p1" }],
     extract_spore: [{ type: "extract_spore" }],

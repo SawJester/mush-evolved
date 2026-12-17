@@ -8682,3 +8682,15 @@ Owner asked that selection set everyone's AP to 7 regardless of what they had. A
 - Follow-up, same day: the owner dropped the reduced motion override. It was reverted (the stylesheets and scripts use `prefers-reduced-motion` again), and only the Gameplay/Appearance tab split was kept.
 - Second follow-up: Gameplay was renamed back to General. Main menu moved out of the General tab into the settings window's title bar, through a new `actions` slot on `FramedDialog`/`DialogHeader` (the same idea as TerminalFrame's), so it shows on every tab.
 - Third follow-up: Main menu sent the player straight back into the game. `App`'s `leave()` dropped the ticket but stayed on `/play`, and since 06da7d1c a ticketless `/play` resumes the account's ship, so leaving re-boarded at once. `leave()` now navigates to `/` (replace) itself. The control stays a button: buttons.css styles only `button`.
+
+## 2026-12-16: Flirt action; STT/DTT need a bond / flirt both ways
+
+- Added Flirt (`shared/src/actions/flirt.ts`) one step above Bond: free, timed, one way, once per pair, hidden unless bonded both ways. STT now needs a bond both ways (shown disabled), DTT a flirt both ways (hidden). Bond and Flirt log privately to actor and target. The daily limit now shows as "shared today" instead of the old `cooldown`, which read "Ready again in 0 cycles".
+- Worked: splitting across two sessions with a scratchpad handoff; the second session only had docs, verify and the log left. `npm run emush -- spec` confirmed eMush's Flirt shows Antisocial / already flirted as disabled and DTT needs only the partner's flirt, so those went into changes-from-emush.md as differences.
+- Needed the owner: showing STT/DTT disabled when only the partner shared today reveals that they did STT/DTT with someone. The owner accepted this leak, as there is no real way around it. The AI picked the "her" pronoun in en `flirtedWithYou_female` and a gender-free fr `bondedWithYou` without asking; fr/es strings are drafts.
+
+## 2026-12-16: STT and DTT need the two alone; STT contaminates
+
+- Owner asked that STT and DTT need the two partners to be the only people in the room, and that STT give a spore like DTT. Asked two questions first: hidden or disabled with a third person (disabled, as eMush's DTT witness rule), and who counts (every living player, asleep/inactive/Mush included). New reason `not_alone` / `lacks: "notAlone"` in `actions/share.ts`; contamination now runs for both share types.
+- About 20 existing tests broke because their fixtures put four players in one room. Added an `alone(s, a, b)` helper in `shared/tests/support.ts` and used it instead of moving players by hand in each test.
+- Flagged, not changed: channel plans can hold an STT task in a plan room that gathers several members, which the alone rule now blocks while others are there.

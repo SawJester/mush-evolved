@@ -154,6 +154,7 @@ const ACTION_NAME_KEYS = {
   caress: "actions.caress",
   mush_caress: "actions.mushCaress",
   bond: "actions.bond",
+  flirt: "actions.flirt",
   dtt: "actions.dtt",
   stt: "actions.stt",
   extract_spore: "actions.extractSpore",

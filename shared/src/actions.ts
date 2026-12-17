@@ -1,5 +1,6 @@
 import { AcceptAccommodationAction, AccommodateAction, StopAccommodationAction } from "./actions/accommodate.ts";
 import { BondAction } from "./actions/bond.ts";
+import { FlirtAction } from "./actions/flirt.ts";
 import { BuildAction } from "./actions/build.ts";
 import { CaressAction } from "./actions/caress.ts";
 import { MushCaressAction } from "./actions/mush_caress.ts";
@@ -284,6 +285,7 @@ const REGISTRY = {
   caress: new CaressAction(),
   mush_caress: new MushCaressAction(),
   bond: new BondAction(),
+  flirt: new FlirtAction(),
   dtt: new ShareAction("dtt"),
   stt: new ShareAction("stt"),
   extract_spore: new ExtractSporeAction(),

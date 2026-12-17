@@ -230,6 +230,12 @@ export function DisabledActionButton({
       ? t("actions.lacksBroken")
       : lacks[0] === "antisocial"
       ? t("actions.lacksAntisocial")
+      : lacks[0] === "notBonded"
+      ? t("actions.lacksNotBonded")
+      : lacks[0] === "sharedToday"
+      ? t("actions.lacksSharedToday")
+      : lacks[0] === "notAlone"
+      ? t("actions.lacksNotAlone")
       : lacks[0] === "germaphobe"
       ? t("actions.lacksGermaphobe")
       : lacks[0] === "immune"

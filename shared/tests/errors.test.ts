@@ -28,10 +28,11 @@ function ship(): GameState {
   return s;
 }
 
-/** p2 and p0 bonded both ways. */
+/** p2 and p0 bonded and flirted both ways. */
 function bonded(): GameState {
   const s = ship();
   s.bonds = { p0: ["p2"], p2: ["p0"] };
+  s.flirts = { p0: ["p2"], p2: ["p0"] };
   return s;
 }
 
@@ -67,10 +68,11 @@ describe("refused actions don't say why", () => {
 
   it("a partner who has already shared today looks the same as no bond", () => {
     const s = bonded();
+    player(s, "p1").room = "REFECTORY"; // STT and DTT need the two alone in the room
     s.sharedOnDay = { p0: dayOf(s).day };
     for (const type of ["stt", "dtt"] as const) {
-      expectRefused(s, "p2", { type, target: "p0" }, "cooldown");
-      expectRefused(bonded(), "p2", { type, target: "p1" }, "not_bonded");
+      expectRefused(s, "p2", { type, target: "p0" }, "shared_today");
+      expectRefused(bonded(), "p2", { type, target: "p1" }, type === "stt" ? "not_bonded" : "not_flirted");
     }
   });
 

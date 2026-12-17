@@ -6,6 +6,8 @@ export const ACTIONS_CONFIG = {
   // Owner, 2026-11-21: DTT has an independent 8% pregnancy chance per non-pregnant partner (all characters, human or Mush),
   // +1 extra spore if a Mush causes pregnancy in a human, and -2 morale to all living crew if a pregnant crewmember dies.
   bond: { cost: { ap: 1 } },
+  // Owner, 2026-12-16: Flirt is free; it needs a bond both ways, and DTT needs a flirt both ways (STT still only a bond).
+  flirt: { cost: { ap: 0 } },
   share: { cost: { ap: 1 }, effect: { morale: 2 }, pregnancy: { chance: 0.08, deathMoraleLoss: 2, mushExtraSpore: 1 } },
   // Owner, 2026-11-04: the pneumatic tube is free to use.
   tubeTransfer: { cost: { ap: 0 } },

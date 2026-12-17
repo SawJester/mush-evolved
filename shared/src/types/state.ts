@@ -126,10 +126,15 @@ export interface GameCore {
   bios: BiosState;
   /**
    * Bonds, by who made them: `bonds[a]` lists everyone `a` has bonded to. They
-   * last forever. DTT and STT need both directions. Visible only to the two
+   * last forever. STT and Flirt need both directions. Visible only to the two
    * partners (see `PlayerView.bonds`).
    */
   bonds: Record<PlayerId, PlayerId[]>;
+  /**
+   * Flirts, by who made them: `flirts[a]` lists everyone `a` has flirted with. Like bonds they last forever and go one
+   * way; Flirt needs a bond both ways, and DTT needs a flirt both ways (owner, 2026-12-16). Never sent in a view.
+   */
+  flirts: Record<PlayerId, PlayerId[]>;
   /** The last day (1-based) each player took part in a DTT or STT. Both partners are blocked for the rest of that day. */
   sharedOnDay: Record<PlayerId, number>;
   /**

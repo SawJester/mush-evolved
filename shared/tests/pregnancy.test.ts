@@ -5,7 +5,7 @@ import { swapMinds } from "../src/mind.ts";
 import { createGame, viewFor } from "../src/rules.ts";
 import { overheadStatuses } from "../src/statuses.ts";
 import type { Action, GameState, PlayerId } from "../src/types.ts";
-import { makeSeats, mustApply, nextDay, noCharacterModifiers, player, testConfig } from "./support.ts";
+import { alone, makeSeats, mustApply, nextDay, noCharacterModifiers, pairUp, player, testConfig } from "./support.ts";
 
 const seats = makeSeats(4);
 
@@ -19,8 +19,6 @@ function ship(overrides: Parameters<typeof testConfig>[0] = {}, seed = 3): GameS
   return s;
 }
 
-const bondBoth = (s: GameState, a: PlayerId, b: PlayerId) =>
-  mustApply(mustApply(s, a, { type: "bond", target: b }), b, { type: "bond", target: a });
 const dtt = (target: PlayerId): Action => ({ type: "dtt", target });
 const stt = (target: PlayerId): Action => ({ type: "stt", target });
 
@@ -31,33 +29,33 @@ describe("pregnancy", () => {
   });
 
   it("rolls independently for each non-pregnant partner on DTT (everyone eligible, including Mush)", () => {
-    let s = bondBoth(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p1");
+    let s = alone(pairUp(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p1"), "p0", "p1");
     s = mustApply(s, "p0", dtt("p1"));
     expect(player(s, "p0").statuses).toContain("pregnant");
     expect(player(s, "p1").statuses).toContain("pregnant");
 
     // Mush can also get pregnant.
-    let sMush = bondBoth(ship({ share: { pregnancy: { chance: 1 } } }), "p2", "p3");
+    let sMush = alone(pairUp(ship({ share: { pregnancy: { chance: 1 } } }), "p2", "p3"), "p2", "p3");
     sMush = mustApply(sMush, "p2", dtt("p3"));
     expect(player(sMush, "p2").statuses).toContain("pregnant");
     expect(player(sMush, "p3").statuses).toContain("pregnant");
 
     // Never triggers when chance is 0.
-    let sNone = bondBoth(ship({ share: { pregnancy: { chance: 0 } } }), "p0", "p1");
+    let sNone = alone(pairUp(ship({ share: { pregnancy: { chance: 0 } } }), "p0", "p1"), "p0", "p1");
     sNone = mustApply(sNone, "p0", dtt("p1"));
     expect(player(sNone, "p0").statuses).not.toContain("pregnant");
     expect(player(sNone, "p1").statuses).not.toContain("pregnant");
   });
 
   it("never triggers on STT", () => {
-    let s = bondBoth(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p1");
+    let s = alone(pairUp(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p1"), "p0", "p1");
     s = mustApply(s, "p0", stt("p1"));
     expect(player(s, "p0").statuses).not.toContain("pregnant");
     expect(player(s, "p1").statuses).not.toContain("pregnant");
   });
 
   it("skips a partner who is already pregnant, while still rolling for the other", () => {
-    let s = bondBoth(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p1");
+    let s = alone(pairUp(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p1"), "p0", "p1");
     player(s, "p0").statuses.push("pregnant");
     s = mustApply(s, "p0", dtt("p1"));
     expect(player(s, "p0").statuses.filter((id) => id === "pregnant")).toHaveLength(1);
@@ -68,8 +66,9 @@ describe("pregnancy", () => {
   });
 
   it("is a public status (roommates & overhead) with private logs to both partners only", () => {
-    let s = bondBoth(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p1");
+    let s = alone(pairUp(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p1"), "p0", "p1");
     s = mustApply(s, "p0", dtt("p1"));
+    player(s, "p3").room = player(s, "p0").room;
 
     // Public to roommates and floated overhead.
     expect(viewFor(s, "p0").statuses).toContain("pregnant");
@@ -89,7 +88,7 @@ describe("pregnancy", () => {
   });
 
   it("gives a human an extra spore when made pregnant by a Mush", () => {
-    const s0 = bondBoth(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p2");
+    const s0 = alone(pairUp(ship({ share: { pregnancy: { chance: 1 } } }), "p0", "p2"), "p0", "p2");
     const { mushExtraSpore } = s0.config.share.pregnancy;
     const s = mustApply(s0, "p0", dtt("p2"));
     expect(player(s, "p0").statuses).toContain("pregnant");

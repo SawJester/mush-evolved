@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { killPlayer } from "../src/death.ts";
 import { MODIFIERS, contaminationCapacity } from "../src/modifiers.ts";
 import { parseGameMessage } from "../src/protocol.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState, PlayerId } from "../src/types.ts";
-import { clone, costOf, makeSeats, mustApply, nextDay, offered, player, testConfig } from "./support.ts";
+import { alone, bondBoth, clone, costOf, makeSeats, mustApply, nextDay, offered, option, pairUp, player, testConfig } from "./support.ts";
 
 const seats = makeSeats(4);
 // MP starts empty, so a move converts AP; no pregnancy rolls during DTT tests.
@@ -19,10 +20,9 @@ function ship(): GameState {
   return s;
 }
 
-const bondBoth = (s: GameState, a: PlayerId, b: PlayerId) =>
-  mustApply(mustApply(s, a, { type: "bond", target: b }), b, { type: "bond", target: a });
 const dtt = (target: PlayerId): Action => ({ type: "dtt", target });
 const stt = (target: PlayerId): Action => ({ type: "stt", target });
+const flirt = (target: PlayerId): Action => ({ type: "flirt", target });
 
 describe("bonding", () => {
   it("costs 1 AP, is one-way, and is offered only for living people in your room", () => {
@@ -46,25 +46,90 @@ describe("bonding", () => {
     expect(applyAction(s, "p0", { type: "bond", target: "p1" }).ok).toBe(false);
   });
 
+  it("logs privately to both: a confirmation to the actor, a line to the target (owner, 2026-12-16)", () => {
+    const s = mustApply(ship(), "p0", { type: "bond", target: "p1" });
+    expect(viewFor(s, "p0").log.at(-1)).toEqual(expect.objectContaining({ key: "bonded", params: { name: "chun" } }));
+    expect(viewFor(s, "p1").log.at(-1)).toEqual(expect.objectContaining({ key: "bondedWithYou", params: { name: "chao" } }));
+  });
+
   it("is invisible to anyone else", () => {
     const s = bondBoth(ship(), "p0", "p1");
     for (const other of ["p2", "p3"]) {
       const v = viewFor(s, other);
       expect(v.bonds).toEqual({ to: [], from: [] });
-      expect(JSON.stringify(v)).not.toMatch(/bonded/i);
+      expect(v.log.map((e) => e.key)).not.toContain("bonded");
+      expect(v.log.map((e) => e.key)).not.toContain("bondedWithYou");
     }
   });
 });
 
-describe("DTT and STT", () => {
-  it("need a bond both ways, the same room, and 1 AP", () => {
+describe("flirting", () => {
+  it("is free, pinned at 0 AP", () => {
+    expect(config.flirt.cost.ap).toBe(0);
+    expect(config.bond.cost.ap).toBe(1);
+  });
+
+  it("is hidden until the two are bonded both ways, then offered and costs nothing", () => {
+    expect(offered(ship(), "p0")).not.toContainEqual(flirt("p1"));
     const one = mustApply(ship(), "p0", { type: "bond", target: "p1" });
-    expect(applyAction(one, "p0", dtt("p1")).ok).toBe(false);
-    expect(applyAction(one, "p1", stt("p0")).ok).toBe(false);
+    expect(offered(one, "p0")).not.toContainEqual(flirt("p1"));
+    expect(option(one, "p0", flirt("p1"))).toBeUndefined();
+    expect(applyAction(one, "p0", flirt("p1")).ok).toBe(false);
     const s = bondBoth(ship(), "p0", "p1");
+    expect(offered(s, "p0")).toContainEqual(flirt("p1"));
+    expect(offered(s, "p0")).not.toContainEqual(flirt("p2"));
+    const after = mustApply(s, "p0", flirt("p1"));
+    expect(player(after, "p0").ap).toBe(player(s, "p0").ap - config.flirt.cost.ap);
+  });
+
+  it("goes one way, once per pair, and is then hidden", () => {
+    const s = mustApply(bondBoth(ship(), "p0", "p1"), "p0", flirt("p1"));
+    expect(s.flirts).toEqual({ p0: ["p1"] });
+    expect(offered(s, "p0")).not.toContainEqual(flirt("p1"));
+    expect(applyAction(s, "p0", flirt("p1")).ok).toBe(false);
+    expect(offered(s, "p1")).toContainEqual(flirt("p0"));
+  });
+
+  it("is hidden for an Antisocial actor, even with bonds both ways", () => {
+    const s = ship();
+    s.bonds = { p0: ["p1"], p1: ["p0"] };
+    player(s, "p0").modifiers.push("antisocial");
+    expect(option(s, "p0", flirt("p1"))).toBeUndefined();
+    expect(applyAction(s, "p0", flirt("p1")).ok).toBe(false);
+  });
+
+  it("logs privately to both, and to no one else", () => {
+    const s = mustApply(bondBoth(ship(), "p0", "p1"), "p0", flirt("p1"));
+    expect(viewFor(s, "p0").log.at(-1)).toEqual(expect.objectContaining({ key: "flirted", params: { name: "chun" } }));
+    expect(viewFor(s, "p1").log.at(-1)).toEqual(expect.objectContaining({ key: "flirtedWithYou", params: { name: "chao" } }));
+    for (const other of ["p2", "p3"]) expect(JSON.stringify(viewFor(s, other))).not.toMatch(/flirt/i);
+    // No one else learns of it from their actions either: their options toward the pair don't change.
+    expect(viewFor(s, "p2").actions).toEqual(viewFor(bondBoth(ship(), "p0", "p1"), "p2").actions);
+  });
+
+  it("is cleared when either partner dies", () => {
+    const s = pairUp(pairUp(ship(), "p0", "p1"), "p0", "p3");
+    killPlayer(s, player(s, "p1"), "assassinated");
+    expect(s.flirts).toEqual({ p0: ["p3"], p3: ["p0"] });
+    expect(s.bonds).toEqual({ p0: ["p3"], p3: ["p0"] });
+  });
+});
+
+describe("DTT and STT", () => {
+  it("STT shows disabled without a bond both ways; DTT is hidden without a flirt both ways (owner, 2026-12-16)", () => {
+    const one = alone(mustApply(ship(), "p0", { type: "bond", target: "p1" }), "p0", "p1");
+    expect(option(one, "p1", stt("p0"))?.lacks).toEqual(["notBonded"]);
+    expect(option(alone(ship(), "p0", "p2"), "p0", stt("p2"))?.lacks).toEqual(["notBonded"]);
+    expect(applyAction(one, "p1", stt("p0")).ok).toBe(false);
+    const bonded = alone(bondBoth(ship(), "p0", "p1"), "p0", "p1");
+    expect(offered(bonded, "p0")).toContainEqual(stt("p1"));
+    expect(option(bonded, "p0", dtt("p1"))).toBeUndefined();
+    expect(applyAction(bonded, "p0", dtt("p1")).ok).toBe(false);
+    const halfFlirted = mustApply(bonded, "p0", flirt("p1"));
+    expect(applyAction(halfFlirted, "p0", dtt("p1")).ok).toBe(false);
+    const s = alone(pairUp(ship(), "p0", "p1"), "p0", "p1");
     expect(offered(s, "p0")).toContainEqual(dtt("p1"));
     expect(offered(s, "p0")).toContainEqual(stt("p1"));
-    expect(offered(s, "p0")).not.toContainEqual(dtt("p2"));
     const apart = clone(s);
     apart.players[1]!.room = "SICK_BAY";
     expect(applyAction(apart, "p0", dtt("p1")).ok).toBe(false);
@@ -73,8 +138,24 @@ describe("DTT and STT", () => {
     expect(applyAction(broke, "p0", stt("p1")).ok).toBe(false);
   });
 
+  it("need the two of them alone in the room, shown disabled otherwise (owner, 2026-12-16)", () => {
+    const crowded = pairUp(ship(), "p0", "p1");
+    for (const action of [stt("p1"), dtt("p1")]) {
+      expect(option(crowded, "p0", action)?.lacks).toEqual(["notAlone"]);
+      expect(applyAction(crowded, "p0", action).ok).toBe(false);
+    }
+    // Every other living player counts, asleep or inactive too; the dead don't.
+    const one = alone(clone(crowded), "p0", "p1");
+    player(one, "p3").room = player(one, "p0").room;
+    player(one, "p3").statuses.push("lying_down");
+    expect(option(one, "p0", stt("p1"))?.lacks).toEqual(["notAlone"]);
+    killPlayer(one, player(one, "p3"), "assassinated");
+    expect(offered(one, "p0")).toContainEqual(stt("p1"));
+    expect(offered(one, "p0")).toContainEqual(dtt("p1"));
+  });
+
   it("cost only the one who starts it, and give both 2 morale (capped)", () => {
-    let s = bondBoth(ship(), "p0", "p1");
+    let s = alone(pairUp(ship(), "p0", "p1"), "p0", "p1");
     player(s, "p1").morale = config.maxMorale - 1;
     const ap = [player(s, "p0").ap, player(s, "p1").ap];
     const morale = player(s, "p0").morale;
@@ -86,34 +167,38 @@ describe("DTT and STT", () => {
   });
 
   it("log privately to the two of them only", () => {
-    const s = mustApply(bondBoth(ship(), "p0", "p1"), "p0", stt("p1"));
+    const s = mustApply(alone(bondBoth(ship(), "p0", "p1"), "p0", "p1"), "p0", stt("p1"));
     expect(viewFor(s, "p0").log.at(-1)).toEqual(expect.objectContaining({ key: "shareDid", params: { name: "chun" } }));
     expect(viewFor(s, "p1").log.at(-1)).toEqual(expect.objectContaining({ key: "shareDidToYou", params: { name: "chao" } }));
     expect(viewFor(s, "p3").log.map((e) => e.key)).not.toContain("shareDid");
   });
 
   it("log DTT as one line naming both, to the two of them only (#506)", () => {
-    const s = mustApply(bondBoth(ship(), "p0", "p1"), "p0", dtt("p1"));
+    const s = mustApply(alone(pairUp(ship(), "p0", "p1"), "p0", "p1"), "p0", dtt("p1"));
     for (const who of ["p0", "p1"])
       expect(viewFor(s, who).log).toContainEqual(expect.objectContaining({ key: "dttDone", params: { name: "chao", target: "chun" } }));
     expect(viewFor(s, "p3").log.map((e) => e.key)).not.toContain("dttDone");
   });
 
-  it("allow one per day for the pair: not twice, not both, and either partner is blocked", () => {
-    let s = bondBoth(ship(), "p0", "p1");
+  it("allow one per day for the pair: not twice, not both, and either partner is blocked, shown disabled", () => {
+    let s = alone(pairUp(ship(), "p0", "p1"), "p0", "p1");
     s = mustApply(s, "p0", stt("p1"));
     for (const [who, other] of [["p0", "p1"], ["p1", "p0"]] as const) {
       expect(applyAction(s, who, stt(other)).ok).toBe(false);
       expect(applyAction(s, who, dtt(other)).ok).toBe(false);
+      expect(option(s, who, stt(other))?.lacks).toEqual(["sharedToday"]);
+      expect(option(s, who, dtt(other))?.lacks).toEqual(["sharedToday"]);
     }
     expect(offered(s, "p1").some((a) => a.type === "dtt" || a.type === "stt")).toBe(false);
     // Blocked with anyone else for the day too.
-    s = bondBoth(s, "p0", "p3");
+    player(s, "p3").room = player(s, "p0").room;
+    s = alone(pairUp(s, "p0", "p3"), "p0", "p3");
     expect(applyAction(s, "p3", dtt("p0")).ok).toBe(false);
+    expect(option(s, "p3", dtt("p0"))?.lacks).toEqual(["sharedToday"]);
   });
 
   it("are available again when the next day begins", () => {
-    let s = bondBoth(ship(), "p0", "p1");
+    let s = alone(pairUp(ship(), "p0", "p1"), "p0", "p1");
     s = mustApply(s, "p0", dtt("p1"));
     expect(applyAction(s, "p0", dtt("p1")).ok).toBe(false);
     s = nextDay(s);
@@ -123,16 +208,18 @@ describe("DTT and STT", () => {
 });
 
 describe("contamination", () => {
-  it("rises by 1 for the human when a DTT includes exactly one Mush, whoever starts it", () => {
-    let s = bondBoth(ship(), "p0", "p2");
-    s = mustApply(s, "p2", dtt("p0"));
-    expect(s.contamination).toEqual({ p0: 1 });
-    s = mustApply(nextDay(s), "p0", dtt("p2"));
-    expect(s.contamination).toEqual({ p0: 2 });
-  });
+  for (const type of ["dtt", "stt"] as const) {
+    it(`rises by 1 for the human when ${type.toUpperCase()} includes exactly one Mush, whoever starts it (owner, 2026-12-16 for STT)`, () => {
+      let s = alone(pairUp(ship(), "p0", "p2"), "p0", "p2");
+      s = mustApply(s, "p2", { type, target: "p0" });
+      expect(s.contamination).toEqual({ p0: 1 });
+      s = mustApply(nextDay(s), "p0", { type, target: "p2" });
+      expect(s.contamination).toEqual({ p0: 2 });
+    });
+  }
 
   it("converts the human at the capacity", () => {
-    let s = bondBoth(ship(), "p0", "p2");
+    let s = alone(pairUp(ship(), "p0", "p2"), "p0", "p2");
     for (let i = 0; i < config.infection.capacity; i++) s = mustApply(i === 0 ? s : nextDay(s), "p0", dtt("p2"));
     expect(player(s, "p0").role).toBe("mush");
     expect(viewFor(s, "p0").log.at(-1)).toMatchObject({ key: "converted" });
@@ -151,18 +238,19 @@ describe("contamination", () => {
     }
   });
 
-  it("doesn't change for STT, human-human, or Mush-Mush", () => {
+  it("doesn't change for human-human or Mush-Mush, by STT or DTT", () => {
     const s0 = ship();
     player(s0, "p3").role = "mush";
-    let s = bondBoth(s0, "p0", "p2");
-    s = mustApply(s, "p0", stt("p2"));
-    s = mustApply(bondBoth(nextDay(s), "p1", "p0"), "p1", dtt("p0"));
-    s = mustApply(bondBoth(s, "p2", "p3"), "p2", dtt("p3"));
+    let s = mustApply(alone(pairUp(s0, "p1", "p0"), "p1", "p0"), "p1", dtt("p0"));
+    s = mustApply(alone(pairUp(s, "p2", "p3"), "p2", "p3"), "p2", stt("p3"));
+    s = nextDay(s);
+    s = mustApply(alone(s, "p0", "p1"), "p0", stt("p1"));
+    s = mustApply(alone(s, "p3", "p2"), "p3", dtt("p2"));
     expect(s.contamination).toEqual({});
   });
 
   it("is in no human's view, and Mush see it only as the human's level", () => {
-    const s = mustApply(bondBoth(ship(), "p0", "p2"), "p2", dtt("p0"));
+    const s = mustApply(alone(pairUp(ship(), "p0", "p2"), "p0", "p2"), "p2", dtt("p0"));
     expect(s.contamination).toEqual({ p0: 1 });
     for (const id of ["p0", "p1", "p3"]) expect(JSON.stringify(viewFor(s, id))).not.toMatch(/contamin/i);
     expect(viewFor(s, "p2").players.find((p) => p.id === "p0")!.contamination).toBe(1);
@@ -171,7 +259,7 @@ describe("contamination", () => {
 
 describe("protocol", () => {
   it("parses bond, dtt, and stt and rejects a missing target", () => {
-    for (const type of ["bond", "dtt", "stt"]) {
+    for (const type of ["bond", "flirt", "dtt", "stt"]) {
       expect(parseGameMessage(JSON.stringify({ type: "action", action: { type, target: "p1" } }))).toEqual({
         type: "action",
         action: { type, target: "p1" },

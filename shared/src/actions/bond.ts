@@ -5,6 +5,14 @@ import type { GameState, PlayerState } from "../types.ts";
 /** Reason code: an Antisocial actor can't Bond. Shown disabled rather than hidden (`isUnaffordableReason`). */
 export const ANTISOCIAL = "antisocial";
 
+/** `a` and `b` have each bonded with the other: what STT and Flirt need. */
+export const bondedBothWays = (state: Readonly<GameState>, a: string, b: string): boolean =>
+  !!state.bonds[a]?.includes(b) && !!state.bonds[b]?.includes(a);
+
+/** `a` and `b` have each flirted with the other: what DTT needs (owner, 2026-12-16). */
+export const flirtedBothWays = (state: Readonly<GameState>, a: string, b: string): boolean =>
+  !!state.flirts[a]?.includes(b) && !!state.flirts[b]?.includes(a);
+
 export type BondActionData = { type: "bond"; target: string };
 
 export class BondAction extends Action<BondActionData> {
@@ -32,6 +40,9 @@ export class BondAction extends Action<BondActionData> {
 
   override apply(state: GameState, player: PlayerState, target: BondActionData): void {
     (state.bonds[player.id] ??= []).push(target.target);
-    logPrivate(state, player.id, "bonded", { name: state.players.find((other) => other.id === target.target)!.character });
+    // Owner, 2026-12-16: private lines for both; the target's is eMush's bond line with the target as "you".
+    const other = state.players.find((o) => o.id === target.target)!;
+    logPrivate(state, player.id, "bonded", { name: other.character });
+    logPrivate(state, other.id, "bondedWithYou", { name: player.character });
   }
 }

@@ -166,8 +166,10 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   if (quarantined) spawnInRoom(state, player.room, FORGOTTEN_SOUL_ITEM, 1);
 
   // Bonds and contamination are void. The dead player's plan claims go with their channels (removeFromChannel, below).
-  delete state.bonds[player.id];
-  for (const [id, partners] of Object.entries(state.bonds)) state.bonds[id] = partners.filter((b) => b !== player.id);
+  for (const links of [state.bonds, state.flirts]) {
+    delete links[player.id];
+    for (const [id, partners] of Object.entries(links)) links[id] = partners.filter((b) => b !== player.id);
+  }
   delete state.contamination[player.id];
   endAccommodationOnDeath(state, player);
   delete player.outcastBy;

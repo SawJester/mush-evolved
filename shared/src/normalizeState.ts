@@ -1505,6 +1505,7 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
       disabledProjects: copy(added(bios, "disabledProjects", [])),
     } satisfies AllKeys<GameCore["bios"]>,
     bonds: dict(need(raw, "bonds", t)),
+    flirts: dict(added(raw, "flirts", {})),
     sharedOnDay: dict(need(raw, "sharedOnDay", t)),
     contamination: dict(need(raw, "contamination", t)),
     ship: normalizeShip(need(raw, "ship", t)),
