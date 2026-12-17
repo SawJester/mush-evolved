@@ -8660,3 +8660,7 @@ The fixed-scale art test failed after b4d74a94 moved the podium figures (picker,
 ### 2026-12-16 — Success toasts for terminal shares
 - Added `noticeSuccess` in `web/src/reliableSubmit.ts` to show a `showSuccess` toast once the server acks a submission while passing the `SubmitOutcome` through so form-based shares still close on ack and direct-button shares compose cleanly with `noticeFailure`.
 - Wired all five terminal share flows in `web/src/GameView.tsx` (`shareProjects`, `shareTrade`, `sharePlanet`, `sharePlants`, `sharePilgred`) with en/fr/es strings in `web/src/locales/{en,fr,es}/game.json` and unit tests in `web/tests/toasts.test.tsx`.
+
+## 2026-12-16: AP set to 7 at Mush selection
+
+Owner asked that selection set everyone's AP to 7 regardless of what they had. Added `config.selectionAp` (7) and set it in `selectMush` for every living player, capped at their max (unclaimed bodies and Mush included). Selection runs after the cycle's AP gain in `newCycle`, so the deadline path lands on exactly 7 too; no other selection step touches AP. Test in `preselection.test.ts` covers both the full-ship join and the deadline. Small, unambiguous rule change; no correction needed.

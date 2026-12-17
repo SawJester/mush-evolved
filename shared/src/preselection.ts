@@ -234,6 +234,8 @@ export function selectMush(state: GameState, doubled: readonly PlayerId[] = []):
   state.preselection = false;
   // Unclaimed bodies (#529) count for nothing here and are never made Mush: they stay aboard as inactive humans.
   const aboard = claimedPlayers(state).filter((p) => p.alive);
+  // Owner, 2026-12-16: everyone alive starts the game proper on the same AP, whatever they had (unclaimed bodies too).
+  for (const p of state.players) if (p.alive) p.ap = Math.min(p.maxAp, state.config.selectionAp);
   const wanted = mushWanted(rules, aboard.length);
   // A Mush made by the dev role cheat already counts.
   const already = aboard.filter((p) => p.role === "mush").length;

@@ -48,6 +48,21 @@ describe("a ship in pre-selection", () => {
     expect(viewFor(s, "p1").preselection).toBe(true);
   });
 
+  it("sets every living player's AP to selectionAp when the Mush are chosen, whatever they had", () => {
+    let s = ship(3);
+    player(s, "p0").ap = 12;
+    player(s, "p1").ap = 0;
+    s = must(joinShip(s, makeSeats(4)[3]!));
+    expect(s.preselection).toBe(false);
+    expect(s.players.map((p) => p.ap)).toEqual([7, 7, 7, 7]);
+    // At the deadline too, after the cycle's own AP gain.
+    let t = ship(2);
+    player(t, "p0").ap = 11;
+    t = toDeadline(t);
+    expect(t.preselection).toBe(false);
+    expect(t.players.map((p) => p.ap)).toEqual([7, 7]);
+  });
+
   it("refuses a character already aboard, a seat id already taken, and leaves the state alone", () => {
     const s = ship(2);
     const before = JSON.stringify(s);

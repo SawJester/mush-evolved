@@ -8,6 +8,8 @@ export const CORE_CONFIG = {
   // "lying_down" modifier), never above 12.
   failureMultiplier: 1.25,
   startAp: 8,
+  // Owner, 2026-12-16: when the Mush are chosen, every living player's AP is set to this, whatever they had.
+  selectionAp: 7,
   // Owner, 2026-10-24: each player starts with 12 MP (was 0). Same cap as `movement.mpCap`.
   startMp: 12,
   apPerCycle: 1,
