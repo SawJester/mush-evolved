@@ -7,7 +7,8 @@ import { DEFAULT_CONFIG, PRESELECTION } from "../src/config.ts";
 import type { CharacterId } from "../src/characters.ts";
 import { normalizeGame } from "../src/normalizeState.ts";
 import { joinShip, selectMush } from "../src/preselection.ts";
-import { guaranteedGroup, listSize, rollList } from "../src/theList.ts";
+import { guaranteedGroup, listSize, rollList, shownListSize } from "../src/theList.ts";
+import { overheadStatuses, statusVisibility } from "../src/statuses.ts";
 import { clone, costOf, makeSeats, must, nextCycle, offered, option, player, testConfig, noAlternates } from "./support.ts";
 
 // THE List (owner, 2026-11-21, #266; docs/plans/archive/the-list.md): the tabulator item, spawned in front storage, the
@@ -314,5 +315,64 @@ describe("printing THE List", () => {
     const mine = viewFor(next, "p0").inventory.find((i) => i.id === doc.id)!;
     expect(mine.document).toEqual(doc.document);
     for (const id of ["p0", "p2", "p3"]) for (const field of ["startingMush", "selectedAt", "printed\""]) expect(JSON.stringify(viewFor(next, id))).not.toContain(field);
+  });
+});
+
+describe("THE List's size as shown", () => {
+  const tabView = (s: GameState, id: string) => viewFor(s, id).roomItems.find((i) => i.id === "tab");
+
+  it("shows everyone at the tabulator today's size, one fewer per whole day", () => {
+    const s = printShop();
+    expect(tabView(s, "p0")?.listSize).toBe(8);
+    expect(tabView(s, "p2")?.listSize).toBe(8);
+    days(s, 3);
+    expect(tabView(s, "p2")?.listSize).toBe(5);
+    expect(shownListSize(s)).toBe(listSize(s));
+  });
+
+  it("is blind to who is Mush: no drop to 0 with no Mush left, no extra name for Chun", () => {
+    const s = printShop();
+    for (const p of s.players) if (p.role === "mush") p.role = "human";
+    expect(listSize(s)).toBe(0);
+    expect(shownListSize(s)).toBe(8);
+    for (const p of s.players) if (!["p0", "p1", "p2"].includes(p.id)) p.alive = false;
+    player(s, "p1").role = "mush"; // Chun, the only Mush
+    expect(listSize(s)).toBe(3);
+    expect(shownListSize(s)).toBe(2);
+    expect(tabView(s, "p2")?.listSize).toBe(2);
+  });
+
+  it("is absent before selection and once printed", () => {
+    const before = printShop();
+    before.preselection = true;
+    before.theList.selectedAt = null;
+    expect(tabView(before, "p2")).toBeDefined();
+    expect(tabView(before, "p2")!.listSize).toBeUndefined();
+    const after = must(applyAction(printShop(), "p0", PRINT));
+    expect(tabView(after, "p2")!.listSize).toBeUndefined();
+  });
+
+  it("gives a living Tracker, and only them, the private the_list status with the count", () => {
+    const s = printShop();
+    days(s, 2);
+    player(s, "p0").room = "BRIDGE";
+    const tracker = viewFor(s, "p0");
+    expect(tracker.statuses).toContain("the_list");
+    expect(tracker.you.listSize).toBe(6);
+    const other = viewFor(s, "p2");
+    expect(other.statuses).not.toContain("the_list");
+    expect(other.you.listSize).toBeUndefined();
+    player(s, "p2").room = "BRIDGE";
+    expect(viewFor(s, "p2").players.find((p) => p.id === "p0")!.statuses).not.toContain("the_list");
+    expect(statusVisibility("the_list")).toEqual(statusVisibility("genius"));
+    expect(overheadStatuses(["the_list"])).toEqual([]);
+  });
+
+  it("drops the Tracker's status once anyone prints", () => {
+    const s = printShop();
+    player(s, "p2").skills = ["hunt"];
+    const next = must(applyAction(s, "p2", PRINT));
+    expect(viewFor(next, "p0").statuses).not.toContain("the_list");
+    expect(viewFor(next, "p0").you.listSize).toBeUndefined();
   });
 });

@@ -423,11 +423,15 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
 }
 
 /** The line under an item's name: its custom name, or a drone's name and serial. */
-/** The stack counts drawn on your own stacking statuses (Cold Blooded, Independent); a Cold Blooded stored before stacks counts as 1. */
+/**
+ * The counts drawn on your own statuses: the stacking ones (Cold Blooded, Independent; a Cold Blooded stored before
+ * stacks counts as 1) and a Tracker's THE List size.
+ */
 function stacksOf(statuses: readonly string[], you: PlayerView["you"]): Record<string, number> | undefined {
   const stacks: Record<string, number> = {};
   if (statuses.includes(COLD_BLOODED)) stacks[COLD_BLOODED] = you.coldBloodStacks ?? 1;
   if (statuses.includes(INDEPENDENT) && you.independentStacks !== undefined) stacks[INDEPENDENT] = you.independentStacks;
+  if (statuses.includes("the_list") && you.listSize !== undefined) stacks["the_list"] = you.listSize;
   return Object.keys(stacks).length > 0 ? stacks : undefined;
 }
 

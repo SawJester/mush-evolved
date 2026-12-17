@@ -4,6 +4,7 @@
 // Finola's lost analysis, and never changes once printed.
 
 import type { CharacterId } from "./characters.ts";
+import { hasSkill } from "./skills.ts";
 import { type RngState, rollInt, rollShuffle, streamFor } from "./rng.ts";
 import type { GameState, PlayerState } from "./types.ts";
 
@@ -29,6 +30,11 @@ export function recordSelection(state: GameState): void {
   state.theList.selectedAt = state.cycle;
 }
 
+/** The Tracker's private `the_list` status count (owner, 2026-12-16): `shownListSize` for a living player with Tracker. */
+export function trackerListSize(state: Readonly<GameState>, player: Readonly<PlayerState>): number | null {
+  return player.alive && hasSkill(player, "hunt") ? shownListSize(state) : null;
+}
+
 const living = (state: Readonly<GameState>): PlayerState[] => state.players.filter((p) => p.alive);
 
 /**
@@ -44,6 +50,22 @@ export function listSize(state: Readonly<GameState>): number {
   // The guaranteed name is among the living non-Chun characters unless it is Chun herself.
   const available = group.length === 0 ? 0 : living(state).filter((p) => p.character !== CHUN).length + (group[0] === CHUN ? 1 : 0);
   return Math.min(wanted, available);
+}
+
+/**
+ * The size a print would have now as every player sees it on the tabulator (owner, 2026-12-16): `startNames` less one
+ * per whole day since selection, never below 1, capped at living characters other than Chun. Blind to who is Mush, so
+ * it can differ from `listSize` (0 with no Mush left, one more when Chun is the only Mush). Null before selection and
+ * once the one print is spent.
+ */
+export function shownListSize(state: Readonly<GameState>): number | null {
+  // A replay frame recorded before 2026-12-16 has no `theList` (fullView.ts), so it shows no size.
+  const list = state.theList as Readonly<GameState>["theList"] | undefined;
+  if (state.preselection || list === undefined || list.selectedAt === null || list.printed) return null;
+  const { selectedAt } = list;
+  const days = Math.floor((state.cycle - selectedAt) / state.config.cyclesPerDay);
+  const wanted = Math.max(1, state.config.theList.startNames - days);
+  return Math.min(wanted, living(state).filter((p) => p.character !== CHUN).length);
 }
 
 /**

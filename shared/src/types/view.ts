@@ -90,6 +90,8 @@ export interface ItemView {
   mush?: true;
   /** Installed in its room (pneumatic tubes, actions/install.ts): public to whoever can see the item. */
   installed?: true;
+  /** For the tabulator: how many names THE List would hold if printed now, blind to who is Mush (theList.ts `shownListSize`). Public; absent before selection and once printed. */
+  listSize?: number;
 }
 
 /** One seat as the end screen shows it, once the game has ended (#191). Everyone, you included, in seat order. */
@@ -253,6 +255,8 @@ export type YouView = Omit<
   current: ActionInProgress | null;
   queue: Action[];
   protecting?: PlayerId;
+  /** With the `the_list` status (living Trackers only): how many names THE List would hold if printed now (theList.ts `trackerListSize`). */
+  listSize?: number;
   /** Your glory and your human ledger, sealed gains left out; null while blind, and never the breakdown by cause while playing (glory.ts). */
   glory: Pick<PlayerGlory, "score" | "asHuman"> | null;
   /** Recent message positions (`seq`) that mentioned you, by channel, for channels you can read now and from where you can read them (#636). */

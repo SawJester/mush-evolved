@@ -10,6 +10,7 @@ import type { CharacterId } from "./characters.ts";
 import { clone } from "./helpers.ts";
 import { bodyOf } from "./mind.ts";
 import { seatViewFor } from "./rules.ts";
+import type { TheListState } from "./theList.ts";
 import type { DeepReadonly, GameConfig, GameCore, GameState, PlayerId, Role, SeatView } from "./types.ts";
 import { HistoryError } from "./viewHistory.ts";
 
@@ -28,6 +29,8 @@ export interface FullView extends GameCore {
   readonly config: DeepReadonly<GameConfig>;
   /** Each seat's role and character when the Mush were chosen; null before they are (pre-selection). */
   starts: SeatStarts | null;
+  /** THE List's public part, for the tabulator's shown size (theList.ts `shownListSize`): not its stream or starting bodies. Absent in frames recorded before 2026-12-16. */
+  theList?: Pick<TheListState, "selectedAt" | "printed">;
 }
 
 /** Each seat's role and character now, by seat. The server keeps this from the moment the Mush are chosen. */
@@ -41,10 +44,11 @@ export function seatStarts(state: Readonly<GameState>): SeatStarts {
  */
 export function fullViewFor(state: Readonly<GameState>, starts: Readonly<SeatStarts> | null): FullView {
   // The outbox only carries copies of pages already in the history, on their way to storage. The NPCs' queue lists
-  // names not yet given (npcs.ts). The lost analysis's stream and rows are server-only until printed (#394). The
+  // names not yet given (npcs.ts). The lost analysis's stream and rows are server-only until printed (#394). THE List keeps only when the Mush were chosen and whether it was printed. The
   // graft hybrids (#438) are server-only until grafted, when they join `fruits`.
-  const { config, rng: _rng, npcs: _npcs, lostAnalysis: _lostAnalysis, theList: _theList, merchantRng: _merchantRng, jukeboxSeed: _jukeboxSeed, hybrids: _hybrids, chatOutbox: _outbox, ...rest } = state;
-  return { ...clone({ ...rest, starts }), config } as FullView;
+  const { config, rng: _rng, npcs: _npcs, lostAnalysis: _lostAnalysis, theList: list, merchantRng: _merchantRng, jukeboxSeed: _jukeboxSeed, hybrids: _hybrids, chatOutbox: _outbox, ...rest } = state;
+  const theList = { selectedAt: list.selectedAt, printed: list.printed };
+  return { ...clone({ ...rest, starts, theList }), config } as FullView;
 }
 
 /**

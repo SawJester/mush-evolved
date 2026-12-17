@@ -1,4 +1,4 @@
-// A row of item attribute icons (broken, heavy, critical, customized, Rebel Blaster, charges, plant states, spoilage, a seen TV, hidden, spores, jelly, shield) styled like the status effects on a player.
+// A row of item attribute icons (broken, heavy, critical, customized, Rebel Blaster, charges, THE List size, plant states, spoilage, a seen TV, hidden, spores, jelly, shield) styled like the status effects on a player.
 
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -55,7 +55,7 @@ export function thingMarkIcons(
   return marks;
 }
 
-export type ItemAttrSource = Pick<ItemView, "type" | "broken" | "installed" | "charges" | "plant" | "spores" | "jelly" | "shield" | "spoil" | "mush" | "seen" | "hidden">;
+export type ItemAttrSource = Pick<ItemView, "type" | "broken" | "installed" | "charges" | "listSize" | "plant" | "spores" | "jelly" | "shield" | "spoil" | "mush" | "seen" | "hidden">;
 
 export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemAttrSource; mpPenalty: number; ownerCharacter?: CharacterId | undefined }) {
   const { t } = useTranslation();
@@ -66,13 +66,14 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
   const customized = item.type === CUSTOMIZED_BLASTER_ITEM;
   const rebelBlaster = item.type === REBEL_BLASTER_ITEM;
   const hasCharges = item.charges !== undefined;
+  const listSize = item.listSize;
   const plantStates = item.plant ? plantStateIds(item.plant) : [];
   const marks = thingMarkIcons(item, t);
   const spoil = item.spoil;
   const mush = item.mush === true;
   const seen = item.seen === true;
   const hidden = item.hidden === true;
-  if (!ownerCharacter && !broken && !installed && !heavy && !critical && !customized && !rebelBlaster && !hasCharges && plantStates.length === 0 && spoil === undefined && !mush && !seen && !hidden && marks.length === 0) return null;
+  if (!ownerCharacter && !broken && !installed && !heavy && !critical && !customized && !rebelBlaster && !hasCharges && listSize === undefined && plantStates.length === 0 && spoil === undefined && !mush && !seen && !hidden && marks.length === 0) return null;
   return (
     <ul className="status-icons" aria-label={t("itemAttr.label")}>
       {ownerCharacter && (
@@ -119,6 +120,13 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
         <li key="charges" className="status-count">
           <StatusIcon icon={CHARGES_ICON} name={t("itemAttr.charges", { count: item.charges })} tags={markPills("charges")}>
             <span aria-hidden="true">{item.charges}</span>
+          </StatusIcon>
+        </li>
+      )}
+      {listSize !== undefined && (
+        <li key="listSize" className="status-count">
+          <StatusIcon icon={skillIcon("hunt")} name={t("itemAttr.listSize", { count: listSize })} description={t("itemAttr.listSizeDesc")} tags={markPills("listSize")}>
+            <span aria-hidden="true">{listSize}</span>
           </StatusIcon>
         </li>
       )}

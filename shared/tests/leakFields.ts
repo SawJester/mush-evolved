@@ -23,7 +23,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   config: { reach: "public", test: "rules.test.ts", note: "Only `rooms` and `PublicConfig` go out." },
   rng: { reach: "never", test: "leaks.test.ts" },
   npcs: { reach: "never", test: "leaks.test.ts", note: "The NPCs' own stream and the names the next drones get (#411)." },
-  theList: { reach: "never", test: "leaks.test.ts", note: "THE List (#266): its stream, the starting Mush bodies, when they were chosen, and whether it was printed. Only a printed copy (`ItemState.document`) is ever seen." },
+  theList: { reach: "never", test: "leaks.test.ts", note: "THE List (#266): its stream, the starting Mush bodies, when they were chosen, and whether it was printed. Only a printed copy (`ItemState.document`) is ever seen, and the size a print would have now, blind to who is Mush (`shownListSize`: `ItemView.listSize` on the tabulator, and a living Tracker's `you.listSize`; owner, 2026-12-16; theList.test.ts) Replay frames keep only `selectedAt` and `printed`, to rebuild that size (fullView.ts)." },
   hybrids: { reach: "never", test: "leaks.test.ts", note: "Every pair's graft hybrid (#438), drawn at launch. A grafted one is copied into `fruits` and reaches what `fruits` reaches." },
   merchantRng: { reach: "never", test: "leaks.test.ts", note: "The merchants' own stream (#143): arrivals and deal rolls." },
   jukeboxSeed: { reach: "never", test: "leaks.test.ts", note: "Seeds each cycle's jukebox song (#477); it would tell every song to come. Only this cycle's song (to those in its room) and Check playlist's next 3 (privately) go out." },

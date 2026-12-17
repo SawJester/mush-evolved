@@ -43,7 +43,7 @@ import { catArrival } from "./schrodinger.ts";
 import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { teleport, teleportBlocked } from "./kube.ts";
 import { newLostAnalysis, rollAtSelection } from "./lostAnalysis.ts";
-import { newTheList, recordSelection } from "./theList.ts";
+import { newTheList, recordSelection, trackerListSize } from "./theList.ts";
 import { hopelessAtCycleEnd, hopelessCycle } from "./morale.ts";
 import { relayView } from "./relayView.ts";
 import { ITEM_TYPES } from "./itemTypes.ts";
@@ -1030,6 +1030,8 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   const tracker = hasSkill(you, "hunt");
   const protectingOf = (id: PlayerId) => state.players.find((p) => p.alive && p.protectedBy === id)?.id;
   const yourProtecting = protectingOf(you.id);
+  // A living Tracker's private `the_list` status and its count, while a print is possible (theList.ts).
+  const yourListSize = trackerListSize(state, you);
   // Nobody's account name goes out while the game runs, not even your own: people are known by character.
   // Who cursed you is never sent, even to you; nor which seat plays you, whether you used Transfer, or your action
   // history (only Interrogate and Chitchat reveal it, history.ts), nor Lethargy's count (`lyingSince`; only its AP shows).
@@ -1069,6 +1071,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     you: {
       ...yours,
       ...(yourProtecting !== undefined ? { protecting: yourProtecting } : {}),
+      ...(yourListSize !== null ? { listSize: yourListSize } : {}),
       // Your own curses are never sent, in any form (curses.ts).
       modifiers: withoutCurses(you.modifiers),
       diseaseTrackers: you.diseaseTrackers.filter((t) => !isCurseId(t.name)).map((t) => ({ ...t })),
@@ -1079,7 +1082,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
       glory: blind ? null : { score: you.glory.score, asHuman: you.glory.asHuman },
       mentions: mentionsView(you, readable),
     },
-    statuses: withoutCurses(statusesOf(state, you)),
+    statuses: yourListSize === null ? withoutCurses(statusesOf(state, you)) : [...withoutCurses(statusesOf(state, you)), "the_list"],
     drugEffects: blind ? null : drugEffectsSeenBy(state, you),
     fruitEffects: blind ? null : fruitEffectsSeenBy(state, you),
     jokes: blind ? [] : retellableJokes(state, you).map(({ id, text }) => ({ id, text })),

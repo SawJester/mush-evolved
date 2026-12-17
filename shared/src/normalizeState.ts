@@ -1686,6 +1686,8 @@ export function normalizeFullView(raw: Partial<FullView>, overrides: ConfigOverr
     ...normalizeCore(raw, { config }, { queue: "keep" }),
     config,
     starts: orNull(need(raw, "starts", t), normalizeSeatStarts),
+    // Absent in frames recorded before 2026-12-16 (fullView.ts).
+    theList: raw.theList && { selectedAt: need(raw.theList, "selectedAt", t), printed: need(raw.theList, "printed", t) },
   });
 }
 

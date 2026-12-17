@@ -1,8 +1,10 @@
 import { isBotanistRole, plantView } from "./botany.ts";
+import { TABULATOR_ITEM } from "./itemIds.ts";
 import { visibleItemsIn } from "./items.ts";
 import { copyDocument } from "./lostAnalysis.ts";
 import { hasSkill } from "./skills.ts";
 import { seesSpoil } from "./spoilage.ts";
+import { shownListSize } from "./theList.ts";
 import type { DroneState, GameState, ItemState, ItemView, PlayerId, PlayerState } from "./types.ts";
 
 /** Shielding (actions/reinforce.ts) is seen by living Engineers and Mush only. */
@@ -34,6 +36,12 @@ const ALL_ITEM_SIGHT: ItemSight = {
   seen: () => false,
 };
 
+/** The tabulator's public THE List size (`shownListSize`), when a print is possible. */
+function listSizeField(state: Readonly<GameState>): { listSize?: number } {
+  const listSize = shownListSize(state);
+  return listSize === null ? {} : { listSize };
+}
+
 function projectItem(state: Readonly<GameState>, item: Readonly<ItemState>, sight: ItemSight): ItemView {
   const { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, watchedBy, installed } = item;
   return {
@@ -57,6 +65,7 @@ function projectItem(state: Readonly<GameState>, item: Readonly<ItemState>, sigh
     ...(owner !== undefined && { owner }),
     ...(customName !== undefined && { customName }),
     ...(sight.seen(watchedBy) && { seen: true as const }),
+    ...(type === TABULATOR_ITEM && listSizeField(state)),
   };
 }
 

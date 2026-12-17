@@ -37,6 +37,8 @@ export const MARK_VISIBILITY = {
   customized: PUBLIC,
   rebelBlaster: PUBLIC,
   charges: PUBLIC,
+  // The tabulator's THE List size (`shownListSize`), blind to who is Mush.
+  listSize: PUBLIC,
   young: PUBLIC,
   thirsty: PUBLIC,
   dried: PUBLIC,
