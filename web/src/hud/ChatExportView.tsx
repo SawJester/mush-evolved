@@ -14,6 +14,7 @@ import { useNames } from "../i18n/names.ts";
 import { InlineMarkdown, Markdown } from "./Markdown.tsx";
 import { shareOf, ShareBody, ShareTitle } from "./chatShares.tsx";
 import { NeronName } from "./FeedEntry.tsx";
+import { plainTitle } from "./chatExportTitle.ts";
 import "./chatExport.css";
 
 /** Mounted once (in the iTrackie); renders nothing until an export is asked for. */
@@ -70,6 +71,19 @@ function ExportPage({ state, view, onClose, onRetry }: { state: ChatExportState;
       cancelled = true;
     };
   }, [ready]);
+
+  // The browser names the saved PDF after the document title, so while the transcript is shown the title is the
+  // channel's name and how many entries the export holds; the game's title comes back on close.
+  const rowCount = ready ? ready.messages.length + (ready.log?.length ?? 0) : 0;
+  const fileTitle = ready ? t("itrackie.export.fileName", { name: plainTitle(state.name), count: rowCount }) : null;
+  useEffect(() => {
+    if (fileTitle === null) return;
+    const previous = document.title;
+    document.title = fileTitle;
+    return () => {
+      document.title = previous;
+    };
+  }, [fileTitle]);
 
   const date = ready ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "long", timeStyle: "short" }).format(ready.at) : "";
   return (

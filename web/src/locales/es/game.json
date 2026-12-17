@@ -1433,6 +1433,9 @@
     "tabMenu": "Opciones",
     "exportPdf": "Exportar como PDF",
     "export": {
+      "fileName_one": "{{name}} - {{count}} mensaje",
+      "fileName_many": "{{name}} - {{count}} mensajes",
+      "fileName_other": "{{name}} - {{count}} mensajes",
       "label": "Exportación del chat",
       "exported": "Exportado el {{date}}",
       "preparing": "Preparando la exportación…",

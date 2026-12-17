@@ -8694,3 +8694,7 @@ Owner asked that selection set everyone's AP to 7 regardless of what they had. A
 - Owner asked that STT and DTT need the two partners to be the only people in the room, and that STT give a spore like DTT. Asked two questions first: hidden or disabled with a third person (disabled, as eMush's DTT witness rule), and who counts (every living player, asleep/inactive/Mush included). New reason `not_alone` / `lacks: "notAlone"` in `actions/share.ts`; contamination now runs for both share types.
 - About 20 existing tests broke because their fixtures put four players in one room. Added an `alone(s, a, b)` helper in `shared/tests/support.ts` and used it instead of moving players by hand in each test.
 - Flagged, not changed: channel plans can hold an STT task in a plan room that gathers several members, which the alone rule now blocks while others are there.
+
+## 2026-12-16 — Chat export PDF file name
+
+- Asked: the PDF export should name its file after the channel title and how many messages it holds. Browsers take a saved PDF's name from `document.title`, so `ChatExportView` sets the title (`itrackie.export.fileName`, pluralized in en/fr/es) while the transcript is shown and puts the old one back on close. The count is chat messages plus log entries, which is everything the export lists. `plainTitle` (`hud/chatExportTitle.ts`) removes markdown marks and characters file names can't hold. The first test imported the component, which needs a full browser environment, so the helper moved into its own module.
