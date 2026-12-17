@@ -62,6 +62,7 @@ These are non-negotiable unless I say otherwise.
 ## Working agreements
 
 - Plan before large changes and keep commits small and focused.
+- **Every commit with a change a player can notice gets a `Changelog:` trailer**, whether or not it goes through `/wrap-up`: one plain English sentence in the message's last paragraph (a blank line before it, then the attribution lines). Release notes and the wiki's Patch notes page are built only from these trailers, and a pushed commit can't get one later. The `wrap-up` skill says what counts and how to word it.
 - Work lands directly on `main`; do not create or suggest feature branches or PRs. The one exception is git worktrees (for isolated work the user will check in a browser): a worktree needs a branch, so use a short-lived one made by Claude (`EnterWorktree`, or `git worktree add -b <name>`). When the user approves ("land it"), fast-forward or merge it into `main` from the main checkout, then remove the worktree and delete the branch. Never leave branches behind or push them. Worktrees start from committed `main`, so uncommitted changes in the main checkout are not in them. Run `npm install` once in a new worktree. `npm run dev` and `npm run screenshot` use per-worktree ports automatically (`npm run ports` shows them).
 - Write tests for rules logic. Run `npm run verify` before saying something is done.
 - Do not invent game rules. If a rule is ambiguous, ask me.

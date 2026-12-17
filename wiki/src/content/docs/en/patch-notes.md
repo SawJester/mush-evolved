@@ -3,6 +3,15 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.16
+
+- When the Mush are chosen, every living player's AP is set to 7.
+- The tabulator shows how many names THE List would hold if it were printed now. Living Trackers also see that count as a private status.
+- Added Flirt, a free action between two players bonded both ways. Spend time together now needs a bond both ways and Do the thing a flirt both ways, and both need the two players alone in the room. Spend time together now contaminates a human whose partner is Mush, as Do the thing does.
+- Opening the game page without a seat now rejoins your ship instead of sending you to the lobby.
+- A saved chat export PDF is named after the channel and its message count.
+- Fixed old messages popping up as speech bubbles when picking an iTrackie up again or walking back into a room.
+
 ## 2026.12.15.2
 
 - Added a Patch notes page on the wiki and a What's new link in the update notice when a release has player-facing changes.
