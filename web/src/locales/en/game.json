@@ -149,6 +149,7 @@
     "close": "Close",
     "tabs": {
       "general": "General",
+      "appearance": "Appearance",
       "account": "Account",
       "cheats": "Cheats"
     },

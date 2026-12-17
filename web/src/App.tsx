@@ -24,8 +24,12 @@ export function App() {
     saveTicket(t);
     setTicket(t);
   }, []);
-  // Leaving drops the ticket; `/play` then redirects to `/` with a replace, so Back doesn't land on the left game.
-  const leave = useCallback(() => changeTicket(null), [changeTicket]);
+  // Leaving drops the ticket and goes to `/` with a replace, so Back doesn't land on the left game. It must navigate
+  // itself: a ticketless `/play` resumes the account's ship (#320), which would put it straight back aboard.
+  const leave = useCallback(() => {
+    changeTicket(null);
+    void navigate("/", { replace: true });
+  }, [changeTicket, navigate]);
   // Boarding after picking a character plays the wake-up and Resume just fades in; a reload restores the ticket and skips both.
   const [intro, setIntro] = useState<Intro | null>(null);
   const join = useCallback(

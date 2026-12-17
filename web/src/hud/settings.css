@@ -702,8 +702,7 @@ button.research-need-skill:focus-visible {
   flex-direction: column;
   gap: 1rem;
 }
-/* Main menu: a big full-width button at the top of the General tab. flex: none, or the scrolling panel (a flex column)
-   squeezes it down to its label's height. */
+/* Main menu: in the title bar, between the title and close, so it shows on every tab. */
 .settings-main-menu {
   flex: none;
   margin: 0;

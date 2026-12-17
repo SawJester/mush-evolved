@@ -88,35 +88,23 @@ export function SettingsDialog({
           </Dialog.Trigger>
         </Hint>
       )}
-      <FramedDialog heading={t("settings.title")} closeLabel={t("settings.close")}>
+      <FramedDialog
+        heading={t("settings.title")}
+        closeLabel={t("settings.close")}
+        actions={<button type="button" className="settings-main-menu" onClick={onLeave}>{t("topBar.mainMenu")}</button>}
+      >
         <Tabs.Root className="settings-tabs" defaultValue={cheatsAllowed ? "cheats" : "general"}>
           <Tabs.List className="settings-tab-list">
             <Tabs.Tab className="settings-tab" value="general">{t("settings.tabs.general")}</Tabs.Tab>
+            <Tabs.Tab className="settings-tab" value="appearance">{t("settings.tabs.appearance")}</Tabs.Tab>
             <Tabs.Tab className="settings-tab" value="account">{t("settings.tabs.account")}</Tabs.Tab>
             {cheatsAllowed && <Tabs.Tab className="settings-tab" value="cheats">{t("settings.tabs.cheats")}</Tabs.Tab>}
           </Tabs.List>
           <Tabs.Panel className="settings-panel" value="general">
-        <button type="button" className="big settings-main-menu" onClick={onLeave}>{t("topBar.mainMenu")}</button>
         <div className="settings-row">
           <span>{t("language.label")}</span>
           <LanguageSwitcher inline />
         </div>
-        <label className="settings-row">
-          <span>{t("settings.uiScale.label")}</span>
-          <select value={uiScale} onChange={(e) => setUiScale(parseUiScale(e.target.value))}>
-            {UI_SCALES.map((s) => (
-              <option key={s} value={s}>{t(`settings.uiScale.${s}`)}</option>
-            ))}
-          </select>
-        </label>
-        <label className="settings-row">
-          <span>{t("settings.fogDepth.label")}</span>
-          <select value={fogDepth} onChange={(e) => setFogDepth(parseFogDepth(e.target.value))}>
-            <option value="1">{t("settings.fogDepth.one")}</option>
-            <option value="2">{t("settings.fogDepth.two")}</option>
-            <option value="all">{t("settings.fogDepth.all")}</option>
-          </select>
-        </label>
         <label className="settings-row">
           <span>{t("settings.announce.label")}</span>
           <select value={verbosity} onChange={(e) => setVerbosity(parseVerbosity(e.target.value))}>
@@ -128,12 +116,6 @@ export function SettingsDialog({
         <div className="settings-row">
           <label>
             <input type="checkbox" checked={singlePress} onChange={(e) => setSinglePress(e.target.checked)} /> {t("settings.singlePress.label")}
-          </label>
-        </div>
-        {/* Off, or with reduced motion on, nobody hit in combat flashes red (#708). */}
-        <div className="settings-row">
-          <label>
-            <input type="checkbox" checked={damageFlash} onChange={(e) => setDamageFlash(e.target.checked)} /> {t("settings.damageFlash.label")}
           </label>
         </div>
         <div className="settings-row">
@@ -160,6 +142,30 @@ export function SettingsDialog({
               leaveShip && <LeaveShip onLeaveShip={onLeaveShip} dead={leaveShip === "dead"} />
             )}
             <Credits as="p" className="settings-credits" />
+          </Tabs.Panel>
+          <Tabs.Panel className="settings-panel" value="appearance">
+        <label className="settings-row">
+          <span>{t("settings.uiScale.label")}</span>
+          <select value={uiScale} onChange={(e) => setUiScale(parseUiScale(e.target.value))}>
+            {UI_SCALES.map((s) => (
+              <option key={s} value={s}>{t(`settings.uiScale.${s}`)}</option>
+            ))}
+          </select>
+        </label>
+        <label className="settings-row">
+          <span>{t("settings.fogDepth.label")}</span>
+          <select value={fogDepth} onChange={(e) => setFogDepth(parseFogDepth(e.target.value))}>
+            <option value="1">{t("settings.fogDepth.one")}</option>
+            <option value="2">{t("settings.fogDepth.two")}</option>
+            <option value="all">{t("settings.fogDepth.all")}</option>
+          </select>
+        </label>
+        {/* Off, or with reduced motion on, nobody hit in combat flashes red (#708). */}
+        <div className="settings-row">
+          <label>
+            <input type="checkbox" checked={damageFlash} onChange={(e) => setDamageFlash(e.target.checked)} /> {t("settings.damageFlash.label")}
+          </label>
+        </div>
           </Tabs.Panel>
           <Tabs.Panel className="settings-panel" value="account">
             <AccountSettings onLeave={onLeave} />

@@ -8673,3 +8673,12 @@ Owner asked that selection set everyone's AP to 7 regardless of what they had. A
 ## 2026-12-16: /play resumes the account's ship instead of redirecting
 
 `/play` in a tab with no seat ticket (a new tab, a pasted link) always redirected to the lobby, even for an account aboard a ship. It now sends the matchmaker's `resume` (#320) and goes straight aboard with the fade-in; any refusal (signed out, not aboard, banned, a warning to acknowledge) still lands on the lobby, which explains why. Used the matchmaker's answer directly rather than waiting on `/api/me` first, since the server checks the same things.
+
+## 2026-12-16: Settings split into Gameplay/Appearance; reduced motion override
+
+- The General tab became Gameplay (main menu, language, announcements, single press, tips, leave ship, credits) and Appearance (UI scale, fog depth, reduced motion, damage flash). New `web/src/reducedMotion.ts` holds an auto/on/off preference and sets `data-reduced-motion` on `<html>`.
+- A media query can't be overridden, so every `@media (prefers-reduced-motion: reduce)` block (13 stylesheets, kit.css included) became `:where(:root[data-reduced-motion]) …`, and the scripts' `matchMedia` checks (PixiRenderer, PodRenderer, Spectrogram, useSwipeTabs) call `reducedMotion()`. The first version used a bare `:root[...]` prefix, which raised specificity and would have broken `.wake.wake-hold` (an `animation` shorthand resetting its paused play state). `:where()` keeps each rule's specificity as it was.
+- A test's `matchMedia` stub hit a TDZ error because the new module reads its query on import. The fix was a one-line change to the stub.
+- Follow-up, same day: the owner dropped the reduced motion override. It was reverted (the stylesheets and scripts use `prefers-reduced-motion` again), and only the Gameplay/Appearance tab split was kept.
+- Second follow-up: Gameplay was renamed back to General. Main menu moved out of the General tab into the settings window's title bar, through a new `actions` slot on `FramedDialog`/`DialogHeader` (the same idea as TerminalFrame's), so it shows on every tab.
+- Third follow-up: Main menu sent the player straight back into the game. `App`'s `leave()` dropped the ticket but stayed on `/play`, and since 06da7d1c a ticketless `/play` resumes the account's ship, so leaving re-boarded at once. `leave()` now navigates to `/` (replace) itself. The control stays a button: buttons.css styles only `button`.

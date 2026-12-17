@@ -18,6 +18,7 @@ export function FramedDialog({
   closeLabel,
   className,
   backdropClassName,
+  actions,
   children,
 }: {
   heading: string;
@@ -26,13 +27,15 @@ export function FramedDialog({
   className?: string;
   /** Extra classes on the backdrop, e.g. a higher z-index when opening above another modal. */
   backdropClassName?: string;
+  /** Buttons in the title bar, between the title and close. */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <Dialog.Portal>
       <Dialog.Backdrop className={backdropClassName ? `settings-backdrop ${backdropClassName}` : "settings-backdrop"} />
       <Dialog.Popup className={className ? `settings-popup terminal-popup kit-panel ${className}` : "settings-popup terminal-popup kit-panel"}>
-        <FramedCard heading={heading} closeLabel={closeLabel}>
+        <FramedCard heading={heading} closeLabel={closeLabel} actions={actions}>
           {children}
         </FramedCard>
         <TabOutline shape="cut" line=".terminal-body" />
@@ -42,13 +45,13 @@ export function FramedDialog({
 }
 
 /** The card, a component of its own so its tab row is measured once the popup has mounted it. */
-function FramedCard({ heading, closeLabel, children }: { heading: string; closeLabel: string; children: ReactNode }) {
+function FramedCard({ heading, closeLabel, actions, children }: { heading: string; closeLabel: string; actions?: ReactNode; children: ReactNode }) {
   const cardRef = useRef<HTMLDivElement>(null);
   useTabRowHeight(cardRef);
   return (
     <div ref={cardRef} className="cut-card cut-top terminal-card terminal-outlined">
       <div className="terminal-top">
-        <DialogHeader className="terminal-header" heading={heading} closeLabel={closeLabel} />
+        <DialogHeader className="terminal-header" heading={heading} closeLabel={closeLabel} actions={actions} />
       </div>
       <div className="terminal-body">{children}</div>
     </div>
