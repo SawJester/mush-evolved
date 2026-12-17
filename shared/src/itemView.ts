@@ -1,9 +1,9 @@
-import { plantView } from "./botany.ts";
+import { isBotanistRole, plantView } from "./botany.ts";
 import { visibleItemsIn } from "./items.ts";
 import { copyDocument } from "./lostAnalysis.ts";
 import { hasSkill } from "./skills.ts";
 import { seesSpoil } from "./spoilage.ts";
-import type { DroneState, GameState, ItemState, ItemView, PlayerState } from "./types.ts";
+import type { DroneState, GameState, ItemState, ItemView, PlayerId, PlayerState } from "./types.ts";
 
 /** Shielding (actions/reinforce.ts) is seen by living Engineers and Mush only. */
 export const seesShield = (viewer: Readonly<PlayerState>): boolean =>
@@ -16,31 +16,66 @@ const droneView = ({ name, serial, upgrades }: Readonly<DroneState>): NonNullabl
   upgrades: [...upgrades],
 });
 
-/** An item as `viewer` sees it; a plant's sickness only for the Botanist role (`plantView`). */
-export function itemView(state: Readonly<GameState>, item: Readonly<ItemState>, viewer: Readonly<PlayerState>): ItemView {
+interface ItemSight {
+  spoil: boolean;
+  mush: boolean;
+  shield: boolean;
+  plantSick: boolean;
+  hidden: (hiddenBy: PlayerId | undefined) => boolean;
+  seen: (watchedBy: readonly PlayerId[] | undefined) => boolean;
+}
+
+const ALL_ITEM_SIGHT: ItemSight = {
+  spoil: true,
+  mush: true,
+  shield: true,
+  plantSick: true,
+  hidden: (hiddenBy) => hiddenBy !== undefined,
+  seen: () => false,
+};
+
+function projectItem(state: Readonly<GameState>, item: Readonly<ItemState>, sight: ItemSight): ItemView {
   const { id, type, of, builds, charges, teaches, plant, spores, hiddenBy, broken, jelly, shield, drone, document, spoil, owner, customName, mush, watchedBy, installed } = item;
   return {
     id,
     type,
     ...(broken && { broken }),
     ...(installed && { installed }),
-    ...(spoil !== undefined && seesSpoil(viewer) && { spoil }),
-    ...(jelly !== undefined && viewer.role === "mush" && viewer.alive && { jelly }),
-    ...(shield !== undefined && seesShield(viewer) && { shield }),
-    ...(hiddenBy === viewer.id && { hidden: true as const }),
-    ...(spores && viewer.role === "mush" && viewer.alive && { spores }),
-    ...(mush && viewer.role === "mush" && viewer.alive && { mush }),
+    ...(spoil !== undefined && sight.spoil && { spoil }),
+    ...(jelly !== undefined && sight.mush && { jelly }),
+    ...(shield !== undefined && sight.shield && { shield }),
+    ...(sight.hidden(hiddenBy) && { hidden: true as const }),
+    ...(spores && sight.mush && { spores }),
+    ...(mush && sight.mush && { mush }),
     ...(of !== undefined && { of }),
     ...(builds !== undefined && { builds }),
     ...(charges !== undefined && { charges }),
     ...(teaches !== undefined && { teaches }),
-    ...(plant && { plant: plantView(state, { ...item, plant }, viewer) }),
+    ...(plant && { plant: plantView(state, { ...item, plant }, sight.plantSick) }),
     ...(drone && { drone: droneView(drone) }),
     ...(document && { document: copyDocument(document) }),
     ...(owner !== undefined && { owner }),
     ...(customName !== undefined && { customName }),
-    ...(watchedBy?.includes(viewer.id) && { seen: true as const }),
+    ...(sight.seen(watchedBy) && { seen: true as const }),
   };
+}
+
+/** An item as `viewer` sees it; a plant's sickness only for the Botanist role (`plantView`). */
+export function itemView(state: Readonly<GameState>, item: Readonly<ItemState>, viewer: Readonly<PlayerState>): ItemView {
+  const livingMush = viewer.role === "mush" && viewer.alive;
+  return projectItem(state, item, {
+    spoil: seesSpoil(viewer),
+    mush: livingMush,
+    shield: seesShield(viewer),
+    plantSick: isBotanistRole(viewer),
+    hidden: (hiddenBy) => hiddenBy === viewer.id,
+    seen: (watchedBy) => Boolean(watchedBy?.includes(viewer.id)),
+  });
+}
+
+/** An item as an all-seeing replay view sees it: exposes hidden items and all role-gated marks. Replay only. */
+export function allSeeingItemView(state: Readonly<GameState>, item: Readonly<ItemState>): ItemView {
+  return projectItem(state, item, ALL_ITEM_SIGHT);
 }
 
 function canonical(value: unknown): unknown {

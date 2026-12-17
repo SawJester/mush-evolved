@@ -107,6 +107,49 @@ export interface Reveal {
 }
 
 /**
+ * All-seeing channel, chat, plans, threads and shared-tracker projection for `room` at `full`, shared by `revealFor`
+ * and room-camera replay views (#652, #725). Includes every channel and message, even those a body couldn't hear.
+ */
+export function allSeeingChat(
+  full: Readonly<FullView>,
+  room: RoomId,
+  streams: Readonly<Streams> = streamsOf(full),
+): Pick<
+  SeatView,
+  "chat" | "chatCounts" | "readChannels" | "privateChannels" | "plans" | "threads" | "sharedPlanets" | "sharedPlants" | "sharedPilgred" | "sharedProjects"
+> {
+  const readChannels: ChannelId[] = [
+    roomChannel(room),
+    ...CHAT_CHANNELS,
+    ANNOUNCEMENTS_CHANNEL,
+    ...full.threads.map((t) => t.id),
+    ...full.sharedPlanets.map((s) => s.id),
+    MUSH_CHANNEL,
+    GRAVEYARD_CHANNEL,
+    ...full.channels.map((c) => c.id),
+  ];
+  // Every message, those the followed body couldn't hear (Damaged or Destroyed Ears) included (owner, 2026-11-17).
+  return {
+    // The text as typed, with the ticks of this frame (chatMarks).
+    chat: streams.chat.map((m) => messageView(m, full.chatMarks)),
+    chatCounts: Object.fromEntries(
+      readChannels.flatMap((c) => {
+        const count = full.chatSeq[c] ?? 0;
+        return count > 0 ? [[c, count]] : [];
+      }),
+    ),
+    readChannels,
+    privateChannels: full.channels.map((c) => ({ ...c, members: [...c.members] })),
+    plans: plansView(full, readChannels),
+    threads: threadsView(full),
+    sharedPlanets: sharedPlanetsView(full, null),
+    sharedPlants: sharedPlantsView(full),
+    sharedPilgred: sharedPilgredView(full),
+    sharedProjects: sharedProjectsView(full),
+  };
+}
+
+/**
  * The all-seeing mode, following `followSeat` (a mind): its own view (`perspective`) with every hidden line of its
  * room added, its own lines from elsewhere, every channel with all its messages (those the followed body couldn't hear
  * included), and no log window. `streams` are the
@@ -120,39 +163,12 @@ export function revealFor(full: Readonly<FullView>, followSeat: PlayerId, stream
   const log = streams.log.filter(
     (e) => shown.has(e.id) || (e.room !== undefined && e.room === body.room) || (e.visibleTo !== "all" && e.visibleTo.includes(body.id)) || (e.room === undefined && e.visibleTo === "all"),
   );
-  const readable: ChannelId[] = [
-    roomChannel(body.room),
-    ...CHAT_CHANNELS,
-    ANNOUNCEMENTS_CHANNEL,
-    ...full.threads.map((t) => t.id),
-    ...full.sharedPlanets.map((s) => s.id),
-    MUSH_CHANNEL,
-    GRAVEYARD_CHANNEL,
-    ...full.channels.map((c) => c.id),
-  ];
-  // Every message, those the followed body couldn't hear (Damaged or Destroyed Ears) included (owner, 2026-11-17).
-  const chat = streams.chat;
   const view: SeatView = {
     ...own,
     log,
-    // The text as typed, with the ticks of this frame (chatMarks).
-    chat: chat.map((m) => messageView(m, full.chatMarks)),
-    chatCounts: Object.fromEntries(
-      readable.flatMap((c) => {
-        const count = full.chatSeq[c] ?? 0;
-        return count > 0 ? [[c, count]] : [];
-      }),
-    ),
-    readChannels: readable,
-    privateChannels: full.channels.map((c) => ({ ...c, members: [...c.members] })),
-    plans: plansView(full, readable),
-    threads: threadsView(full),
-    sharedPlanets: sharedPlanetsView(full, null),
-    sharedPlants: sharedPlantsView(full),
-    sharedPilgred: sharedPilgredView(full),
-    sharedProjects: sharedProjectsView(full),
+    ...allSeeingChat(full, body.room, streams),
   };
-  return { view, reveal: revealOf(full, log, chat) };
+  return { view, reveal: revealOf(full, log, streams.chat) };
 }
 
 function revealOf(full: Readonly<FullView>, log: readonly LogEntry[], chat: readonly ChatMessage[]): Reveal {
@@ -642,9 +658,10 @@ export interface ReplayChatSearchResults {
  */
 export type ReplayChatAccess = "all" | { body: PlayerState; readable: Map<ChannelId, ReadableBounds> };
 
-/** The chat access at `full` for `seat` (null if that seat isn't aboard), or `"all"` when `allSeeing`. */
-export function replayChatAccess(full: Readonly<FullView>, seat: PlayerId, allSeeing: boolean): ReplayChatAccess | null {
+/** The chat access at `full` for `seat` (null if none or not aboard), or `"all"` when `allSeeing`. */
+export function replayChatAccess(full: Readonly<FullView>, seat: PlayerId | null, allSeeing: boolean): ReplayChatAccess | null {
   if (allSeeing) return "all";
+  if (seat === null) return null;
   const state = stateOfFull(full);
   const bodyId = bodyOf(state, seat);
   const body = bodyId === undefined ? undefined : state.players.find((p) => p.id === bodyId);

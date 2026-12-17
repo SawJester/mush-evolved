@@ -27,8 +27,8 @@ import { NO_OUTPUT_TUBE } from "./actions/tube_transfer.ts";
 import { isNimble } from "./actions/nimble.ts";
 import { isNinja } from "./actions/ninja.ts";
 import { researchNeedsView } from "./actions/research.ts";
-import { equipmentHere, JUKEBOX_EQUIPMENT } from "./equipment.ts";
-import { songAt } from "./jukebox.ts";
+import { equipmentHere } from "./equipment.ts";
+import { equipmentView } from "./equipmentView.ts";
 import { jellyCycle, leakOxygen } from "./breakage.ts";
 import { neronDestroyFood, spoilFood } from "./spoilage.ts";
 import { newProjectDeck } from "./projects.ts";
@@ -62,11 +62,10 @@ import { hasSkill } from "./skills.ts";
 import { independentSucceeded } from "./modifiers/skills/unconcerned.ts";
 import { soil } from "./dirt.ts";
 import { type HasRng, rollFloat, rollInt, rollWeighted, shuffle, streamFor } from "./rng.ts";
-import { SHIP_ROOMS } from "./config.ts";
+import { publicConfigView, SHIP_ROOMS } from "./config.ts";
 import { channelsFull, chatChannels, chatMarkKey, chatPageOf, heardBy, markedText, readChannels } from "./chat.ts";
 import { mentionsView } from "./mentions.ts";
 import { activeHack, inReadableBounds, readableCount, readableFrom, type ReadableBounds } from "./radioPiracy.ts";
-import { moderateName } from "./moderation.ts";
 import { clone, cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
 
 export { dayOf };
@@ -83,29 +82,26 @@ import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
 import { canShareProjects, sharedProjectsView } from "./sharedProjects.ts";
 import { canShareTrades, copySharedTrade } from "./sharedTrades.ts";
 import { announceFrom } from "./announcement.ts";
-import { arriveShip, orbitName, orbitPicture } from "./navigation.ts";
+import { arriveShip, navigationView, orbitName } from "./navigation.ts";
 import { commandTerminalsHere, isPilgredRepaired } from "./pilgred.ts";
 import { biosTerminalsHere, canWorkResearch, newBios } from "./bios.ts";
 import { callNextRebel, commsCycle, commsTerminalView, comTerminalsHere, newComms, rebelStatuses } from "./comms.ts";
 import { botanyCycle, botanyDay } from "./botany.ts";
-import { itemView, seesShield } from "./itemView.ts";
+import { itemView } from "./itemView.ts";
 import { burnOxygen, rollOxygenSaved, shipView, startShip } from "./ship.ts";
-import { merchantsCycle, merchantsInSpace } from "./merchants.ts";
-import { newSignals, signalName } from "./signals.ts";
-import { allTurrets, huntersCycle, newHunters, startHunters, turretCharges, turretsHere } from "./hunters.ts";
+import { merchantsCycle } from "./merchants.ts";
+import { newSignals } from "./signals.ts";
+import { huntersCycle, huntersView, newHunters, startHunters, turretsHere } from "./hunters.ts";
 import { expeditionReturnAt, knockOffIcarus, lostPlayers, maxCrew, nextSectorFor, onExpedition, withCrew } from "./expeditions.ts";
-import { ICARUS_EQUIPMENT } from "./actions/icarus_takeoff.ts";
-import { canScavenge, CHRONIC_VERTIGO, interfaceId, isLostPlace, newPatrolShips, offShip, PATROL_INTERFACE, PATROL_SHIPS, shipAboard } from "./patrol.ts";
+import { canScavenge, CHRONIC_VERTIGO, isLostPlace, newPatrolShips, offShip, shipAboard } from "./patrol.ts";
 import { kickInactive, preselectionCycle } from "./preselection.ts";
 import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
-import { TITLE_IDS, ambitiousGlory, assignTitles, successionLine, noLaunchKeys, noTitles } from "./titles.ts";
-import { endGame, winnerOnArrival } from "./victory.ts";
+import { ambitiousGlory, assignTitles, noLaunchKeys, noTitles, titlesView } from "./titles.ts";
+import { crewRevealView, endGame, winnerOnArrival } from "./victory.ts";
 import { emptyGlory, grantGlory } from "./glory.ts";
 import type {
   Action,
-  Equipment,
-  EquipmentView,
   DeepReadonly,
   GameConfig,
   GameState,
@@ -1069,7 +1065,6 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     stats: _stats, // never sent on `you`; everyone's stats reach `crew` once `phase === "ended"` (#565)
     ...yours
   } = you;
-  const orbitShared = !blind && channels.includes("astrophysics") && state.navigation.orbit !== null ? state.sharedPlanets.find((e) => e.planet === state.navigation.orbit)?.id : undefined;
   return {
     you: {
       ...yours,
@@ -1153,21 +1148,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     winner: state.winner,
     ending: state.ending,
     // Names and roles are hidden while the game runs, and when staff retire a ship (#353: neutral notice, no role reveal).
-    crew:
-      state.phase === "ended" && state.ending !== "retired"
-        ? state.players.map(({ id, name, isBot, botKind, character, role, alive, glory, stats }) => ({
-            id,
-            name: moderateName(name),
-            isBot,
-            ...(botKind && { botKind }),
-            character,
-            role,
-            alive,
-            // The real score only; the human ledger is never revealed (owner, 2026-11-30).
-            glory: { score: glory.score, byCause: clone(glory.byCause) },
-            stats: clone(stats),
-          }))
-        : null,
+    crew: crewRevealView(state),
     shipStats: state.phase === "ended" && state.ending !== "retired" ? clone(state.shipStats) : null,
     rooms: state.config.rooms,
     inventory: blind ? [] : itemsIn(state, { kind: "player", id: you.id }).map((item) => itemView(state, item, you)),
@@ -1249,18 +1230,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
           to: [...(state.bonds[playerId] ?? [])],
           from: state.players.filter((o) => state.bonds[o.id]?.includes(playerId)).map((o) => o.id),
         },
-    config: { heavyMpPenalty: state.config.heavy.mpPenalty, actionQueueCap: state.config.action.queueCap, sharedSpots: state.config.sharedSpots, setupId: state.config.setupId, returnToSolAp: state.config.pilgred.returnCost.ap, edenAp: state.config.pilgred.edenCost.ap, turnAp: state.config.navigation.turn.cost.ap, travelAp: state.config.navigation.travel.cost.ap, leaveOrbitAp: state.config.navigation.leaveOrbit.cost.ap, xylophAp: state.config.comms.xyloph.cost.ap, merchantDealAp: state.config.merchants.deal.cost.ap, missionApGranted: state.config.commanderMission.apGranted, researchSpoilChance: state.config.research.spoilChance,
-      researchAp: state.config.research.cost.ap, projectAp: state.config.project.cost.ap, pilgredAp: state.config.pilgred.cost.ap,
-      hullRepairAp: state.config.hullRepair.cost.ap, turretAp: state.config.turrets.cost.ap,
-      takeoffAp: state.config.patrol.takeoff.cost.ap, landAp: state.config.patrol.land.cost.ap, patrolShotAp: state.config.patrol.shot.cost.ap, showerAp: state.config.shower.cost.ap, lieDownAp: state.config.lieDown.cost.ap,
-      waterAp: state.config.botany.water.cost.ap, sowAp: state.config.botany.sow.cost.ap, cookAp: state.config.cook.cost.ap,
-      scanAp: state.config.astro.scan.cost.ap, astrophysicistScanDiscount: state.config.astrophysicist.scanApDiscount,
-      analyzeAp: state.config.astro.analyze.cost.ap, orbitAnalyzeAp: state.config.astro.analyze.orbitCost.ap,
-      contactSolAp: state.config.comms.sol.cost.ap, rebelAp: state.config.comms.rebel.cost.ap, neronAp: state.config.comms.neron.cost.ap,
-      gardenRoom: state.config.botany.gardenRoom, cyclesPerDay: state.config.cyclesPerDay,
-      seats: state.config.preselection?.seats ?? state.players.length,
-      planSlotsPerPlan: state.config.plans.slotsPerPlan,
-      planExpiryDays: state.config.plans.expiryDays },
+    config: publicConfigView(state),
     maxAp: you.maxAp,
     maxMp: you.maxMp,
     maxHp: you.maxHp,
@@ -1272,29 +1242,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     // the hunters' hp also to a living pilot in flight (owner, 2026-10-28).
     hunters: blind
       ? { count: 0, targeting: 0, list: null, merchants: null, turrets: null, gunners: null, hostilesAboard: 0 }
-      : {
-          count: state.hunters.list.length,
-          // How many have picked a target, to everyone (owner, 2026-12-05): whether the ship is in imminent danger. Never
-          // what each one aims at, nor which ones.
-          targeting: state.hunters.list.filter((h) => h.target !== null).length,
-          // Each hunter's kind and an asteroid's countdown along with its hp (owner, 2026-11-12, #388).
-          list: gunner ? state.hunters.list.map(({ id, type, hp, countdown }) => ({ id, type, hp, countdown })) : null,
-          // The merchants in space, as targets, to the same viewers (owner, 2026-11-21): kind, name and hp. Their kind is
-          // public already (NERON announces each arrival); nothing of their hail or deals.
-          merchants: gunner ? merchantsInSpace(state).map((m) => ({ id: m.id, kind: m.merchant!.kind, name: signalName(m), hp: m.merchant!.hp })) : null,
-          // Every turret's charges, and who sits in each (on its chair, Focused: its window open), to gunners: the living
-          // in a turret room or flying a ship (owner, 2026-12-10). Only the character, nothing else about them.
-          turrets: gunner ? Object.fromEntries(allTurrets(state).map((t) => [t.id, turretCharges(state, t.id)])) : null,
-          gunners: gunner
-            ? Object.fromEntries(
-                state.players.flatMap(({ alive, spot, character }) =>
-                  alive && spot?.kind === "occupancy" && spot.chair !== undefined && allTurrets(state).some((t) => t.id === spot.equipment) ? [[spot.equipment, character]] : [],
-                ),
-              )
-            : null,
-          // How many hostile NPCs are aboard, to everyone like the hunter count (owner, 2026-12-06); never where they are.
-          hostilesAboard: state.hostiles.length,
-        },
+      : huntersView(state, gunner),
     ...(blind
       ? { research: {}, projects: {}, discardedProjects: [], pilgred: null, relay: { research: {}, projects: {}, pilgred: null }, yourTokens: { research: {}, pilgred: 0 } }
       : relayView(state, you)),
@@ -1341,25 +1289,8 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     patrolShip: blind ? null : patrolShipView(state, you),
     navigation: blind
       ? { orbiting: false, traveling: false, orbitPicture: null, orbitName: null, heading: null, lastTurn: null }
-      : {
-          orbiting: state.navigation.orbit !== null,
-          traveling: state.navigation.arriving !== null,
-          orbitPicture: orbitPicture(state),
-          orbitName: orbitName(state),
-          ...(orbitShared !== undefined && { orbitShared }),
-          heading: you.alive && commandTerminalsHere(state, you).length > 0 ? state.navigation.heading : null,
-          lastTurn: state.navigation.lastTurn,
-        },
-    titles: blind
-      ? []
-      : TITLE_IDS.map((id) => {
-          const holder = state.players.find((p) => p.id === state.titles[id]);
-          return {
-            id,
-            holder: holder?.character ?? null,
-            line: successionLine(state, id).flatMap((c) => state.players.filter((p) => p.character === c).map((p) => p.character)),
-          };
-        }),
+      : navigationView(state, { seesHeading: you.alive && commandTerminalsHere(state, you).length > 0, readsAstrophysics: channels.includes("astrophysics") }),
+    titles: blind ? [] : titlesView(state),
     launchKeys: !blind && you.alive && commandTerminalsHere(state, you).length > 0 ? { ...state.launchKeys } : null,
     launched: blind ? null : state.launched ? { ...state.launched } : null,
     actions: viewActionOptions(state, you),
@@ -1371,20 +1302,6 @@ export const affordable = (option: Readonly<ActionOption>): boolean => option.la
 
 /** The actions a view lets you do right now: its affordable options. */
 export const legalIn = (view: Pick<PlayerView, "actions">): Action[] => view.actions.filter(affordable).map((o) => o.action);
-
-function equipmentView(state: GameState, { id, type, broken, jelly, shield }: Equipment, viewer: Readonly<PlayerState>): EquipmentView {
-  // Out and destroyed are known in the bay, where the ship is missing (owner, 2026-10-24); a docked ship's armor too,
-  // so Renovate being offered tells nothing new (owner, 2026-10-28).
-  const ship = type === PATROL_INTERFACE ? PATROL_SHIPS.find((s) => interfaceId(s) === id) : undefined;
-  const shipState = ship && state.patrolShips[ship.id];
-  // Its charges too (owner, 2026-12-12), except the unarmed Pasiphae's.
-  const docked = shipState && !shipState.out && !shipState.destroyed && { armor: shipState.armor, maxArmor: state.config.patrol.armor[ship.kind], ...(ship.kind !== "pasiphae" && { charges: shipState.charges }) };
-  // The Icarus is missing from its bay while away or once lost (owner, 2026-11-07); both are public anyway.
-  const out = shipState?.out || (type === ICARUS_EQUIPMENT && ((state.expedition !== null && state.expedition.ship === null) || state.icarusLost));
-  // The song playing this cycle, to anyone in the jukebox's room (they hear it); a broken jukebox plays nothing.
-  const song = type === JUKEBOX_EQUIPMENT && !broken ? songAt(state)?.character : undefined;
-  return { id, type, ...(broken && { broken }), ...(song !== undefined && { song }), ...(jelly !== undefined && viewer.role === "mush" && viewer.alive && { jelly }), ...(shield !== undefined && seesShield(viewer) && { shield }), ...(out && { out: true as const }), ...(shipState?.destroyed && { destroyed: true as const }), ...docked };
-}
 
 /**
  * The expedition under way, to everyone (owner, 2026-11-07): who is out, the planet, when they are back; the report's

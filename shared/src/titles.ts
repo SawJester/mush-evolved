@@ -9,7 +9,7 @@ import { neronAnnounce } from "./chat.ts";
 import type { CharacterId } from "./characters.ts";
 import { grantGlory } from "./glory.ts";
 import { EQUIPMENT_TYPES, isEquipmentEnabled } from "./equipment.ts";
-import type { GameState, PlayerState, PlayerId } from "./types.ts";
+import type { GameState, PlayerId, PlayerState, TitleView } from "./types.ts";
 import { hasSkill } from "./skills.ts";
 
 export const TITLE_IDS = ["commander", "neron_admin", "comms_officer"] as const;
@@ -178,4 +178,16 @@ export function refreshTitles(state: GameState, displaced?: PlayerId): void {
     if (holder) neronAnnounce(state, "titlePassed", { name: holder.character, title: id });
     else neronAnnounce(state, "titleVacant", { title: id });
   }
+}
+
+/** Ship titles and their succession lines (`PlayerView.titles`). */
+export function titlesView(state: Readonly<GameState>): TitleView[] {
+  return TITLE_IDS.map((id) => {
+    const holder = state.players.find((p) => p.id === state.titles[id]);
+    return {
+      id,
+      holder: holder?.character ?? null,
+      line: successionLine(state, id).flatMap((c) => state.players.filter((p) => p.character === c).map((p) => p.character)),
+    };
+  });
 }

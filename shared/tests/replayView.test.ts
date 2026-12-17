@@ -6,10 +6,13 @@ import { swapMinds } from "../src/mind.ts";
 import { moderateName } from "../src/moderation.ts";
 import { applyInput, stampEntries, startGame, type GameSetup } from "../src/replay.ts";
 import { chunkHistory, type ReplayIndex } from "../src/replayChunks.ts";
-import { lineStep, mergeStreams, revealFor, seatsAt, stepMarks, streamsOf, type Mark } from "../src/replayView.ts";
+import { roomChannel } from "../src/chat.ts";
+import { allSeeingEquipmentView } from "../src/equipmentView.ts";
+import { allSeeingItemView } from "../src/itemView.ts";
+import { allSeeingChat, lineStep, mergeStreams, replayChatAccess, revealFor, seatsAt, stepMarks, streamsOf, type Mark } from "../src/replayView.ts";
 import { historyStep, rebuildHistory, type BuildStamp, type HistoryFrame, type HistoryStep } from "../src/viewHistory.ts";
 import { STATE_VERSION } from "../src/normalizeState.ts";
-import type { GameState, LogEntry, PlayerView } from "../src/types.ts";
+import type { Equipment, GameState, ItemState, LogEntry, PlayerView } from "../src/types.ts";
 import { play, seat } from "./randomGame.ts";
 import { noHunters, noIncidents, testConfig } from "./support.ts";
 
@@ -269,5 +272,70 @@ describe("seatsAt", () => {
     const state = game.states[0]!;
     const fewer = { ...fullViewFor(state, null), players: state.players.slice(0, 3) };
     expect(seatsAt(fewer, game.index).map((s) => s.seat)).toEqual(["p0", "p1", "p2"]);
+  });
+});
+
+describe("replayChatAccess (#725)", () => {
+  it("returns 'all' in all-seeing mode even when seat is null or no seats are aboard", () => {
+    const empty: FullView = { ...game.launch, players: [] };
+    expect(replayChatAccess(empty, null, true)).toBe("all");
+    expect(replayChatAccess(game.launch, null, true)).toBe("all");
+    expect(replayChatAccess(empty, null, false)).toBeNull();
+    expect(replayChatAccess(game.launch, null, false)).toBeNull();
+  });
+});
+
+describe("all-seeing item and equipment projections (#725)", () => {
+  const state = game.states[0]!;
+
+  it("exposes hidden items and role-gated marks in allSeeingItemView without a PlayerState", () => {
+    const item: ItemState = {
+      id: "i-hidden-all",
+      type: "cooked_ration",
+      at: { kind: "room", id: "BRIDGE" },
+      hiddenBy: "p0",
+      spores: 2,
+      jelly: 1,
+      shield: 1,
+      spoil: "rotten",
+      mush: true,
+      watchedBy: ["p0"],
+    };
+    const projected = allSeeingItemView(state, item);
+    expect(projected.hidden).toBe(true);
+    expect(projected.spores).toBe(2);
+    expect(projected.jelly).toBe(1);
+    expect(projected.shield).toBe(1);
+    expect(projected.spoil).toBe("rotten");
+    expect(projected.mush).toBe(true);
+    expect(projected.seen).toBeUndefined();
+  });
+
+  it("exposes plant sickness and cyclesLeft in allSeeingItemView", () => {
+    const pot: ItemState = {
+      id: "i-sick-pot",
+      type: "tree_pot",
+      at: { kind: "room", id: state.config.botany.gardenRoom },
+      plant: { species: "fruit_banana", age: 2, thirst: 0, sick: true, sickCycles: 1 },
+    };
+    const projected = allSeeingItemView(state, pot);
+    expect(projected.plant?.sick).toBe(true);
+    expect(projected.plant?.cyclesLeft).toBe(state.config.botany.diseaseDeathCycles);
+  });
+
+  it("exposes jelly and shield in allSeeingEquipmentView without a PlayerState", () => {
+    const equip: Equipment = { id: "e-test", type: "COMMAND_TERMINAL", broken: false, jelly: 2, shield: 1 };
+    const projected = allSeeingEquipmentView(state, equip);
+    expect(projected.jelly).toBe(2);
+    expect(projected.shield).toBe(1);
+  });
+
+  it("allSeeingChat includes the target room channel and all ship-wide channels", () => {
+    const full = game.views.at(-1)!;
+    const chat = allSeeingChat(full, "HYDRO_GARDEN");
+    expect(chat.readChannels[0]).toBe(roomChannel("HYDRO_GARDEN"));
+    expect(chat.readChannels).toContain("mush");
+    expect(chat.readChannels).toContain("graveyard");
+    expect(chat.chat.map((m) => m.id)).toEqual(full.chat.map((m) => m.id));
   });
 });

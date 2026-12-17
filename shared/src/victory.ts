@@ -6,9 +6,10 @@
 
 import { endingGlory } from "./endingGlory.ts";
 import { settleGlory } from "./glory.ts";
-import { cloneState, fail, type ActionResult } from "./helpers.ts";
+import { clone, cloneState, fail, type ActionResult } from "./helpers.ts";
+import { moderateName } from "./moderation.ts";
 import { finalizeShipStats } from "./stats.ts";
-import type { Ending, GameState, Winner } from "./types.ts";
+import type { Ending, GameState, PlayerView, Winner } from "./types.ts";
 
 /** Who wins if the ship reaches Sol now (owner, 2026-10-22). Not Eden, which is always a human win (owner, 2026-11-22). */
 export function winnerOnArrival(state: Readonly<GameState>): Winner {
@@ -68,4 +69,21 @@ export function retireGame(state: Readonly<GameState>): ActionResult {
   next.winner = null;
   next.ending = "retired";
   return { ok: true, state: next };
+}
+
+/** Ended-game crew reveal (`PlayerView.crew`); null while running or when staff retired the ship (#353). */
+export function crewRevealView(state: Readonly<GameState>): PlayerView["crew"] {
+  if (state.phase !== "ended" || state.ending === "retired") return null;
+  return state.players.map(({ id, name, isBot, botKind, character, role, alive, glory, stats }) => ({
+    id,
+    name: moderateName(name),
+    isBot,
+    ...(botKind && { botKind }),
+    character,
+    role,
+    alive,
+    // The real score only; the human ledger is never revealed (owner, 2026-11-30).
+    glory: { score: glory.score, byCause: clone(glory.byCause) },
+    stats: clone(stats),
+  }));
 }

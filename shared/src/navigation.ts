@@ -10,7 +10,7 @@ import { PLANET_DIRECTIONS, planetPicture, type PlanetDirection } from "./planet
 import { hasTitleAccess } from "./titles.ts";
 import { ensureOrbitEntry } from "./sharedPlanets.ts";
 import { recordShipStat } from "./stats.ts";
-import type { GameState, Planet, PlayerId, PlayerState } from "./types.ts";
+import type { GameState, Planet, PlayerId, PlayerState, PlayerView } from "./types.ts";
 
 export type TurnSide = "left" | "right";
 export const TURN_SIDES: readonly TurnSide[] = ["left", "right"];
@@ -91,4 +91,21 @@ export function arriveShip(state: GameState): void {
   grantGlory(state, "PLANET_FINDER", "all");
   const commander = state.titles.commander;
   if (commander !== null) grantGlory(state, "FAST_FORWARD", commander);
+}
+
+/** Ship navigation state (`PlayerView.navigation`). */
+export function navigationView(
+  state: Readonly<GameState>,
+  { seesHeading, readsAstrophysics }: { seesHeading: boolean; readsAstrophysics: boolean },
+): PlayerView["navigation"] {
+  const orbitShared = readsAstrophysics && state.navigation.orbit !== null ? state.sharedPlanets.find((e) => e.planet === state.navigation.orbit)?.id : undefined;
+  return {
+    orbiting: state.navigation.orbit !== null,
+    traveling: state.navigation.arriving !== null,
+    orbitPicture: orbitPicture(state),
+    orbitName: orbitName(state),
+    ...(orbitShared !== undefined && { orbitShared }),
+    heading: seesHeading ? state.navigation.heading : null,
+    lastTurn: state.navigation.lastTurn,
+  };
 }

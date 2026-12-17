@@ -66,18 +66,18 @@ export function diseaseCyclesLeft(state: Readonly<GameState>, plant: Readonly<Pl
 }
 
 /**
- * A pot's plant as `viewer` may see it: sickness and the cycles it has left only for the Botanist role;
- * `outsideGarden` (no oxygen where it stands: outside the garden with no Green Thumb in its room) is public (owner,
- * 2026-12-09; skills are public too) so the client never works out the garden rule itself.
+ * A pot's plant view: sickness and the cycles it has left only when `seesSick` (`isBotanistRole(viewer)`, or `true` in
+ * all-seeing replay views); `outsideGarden` (no oxygen where it stands: outside the garden with no Green Thumb in its
+ * room) is public (owner, 2026-12-09; skills are public too) so the client never works out the garden rule itself.
  */
-export function plantView(state: Readonly<GameState>, pot: Readonly<PlantedPot>, viewer: Readonly<PlayerState>): NonNullable<ItemView["plant"]> {
+export function plantView(state: Readonly<GameState>, pot: Readonly<PlantedPot>, seesSick: boolean): NonNullable<ItemView["plant"]> {
   const { species, age, thirst, sick } = pot.plant;
   return {
     species,
     age,
     thirst,
     ...(!makesOxygenHere(state, pot) && { outsideGarden: true as const }),
-    ...(isBotanistRole(viewer) && { sick, ...(sick && { cyclesLeft: diseaseCyclesLeft(state, pot.plant) }) }),
+    ...(seesSick && { sick, ...(sick && { cyclesLeft: diseaseCyclesLeft(state, pot.plant) }) }),
   };
 }
 

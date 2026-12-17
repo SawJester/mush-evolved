@@ -18,14 +18,16 @@ import { scaleByActivity } from "./difficulty.ts";
 import { newItemId, sameContainer } from "./items.ts";
 import { isItemTypeId } from "./itemTypes.ts";
 import { logPublic } from "./log.ts";
+import { merchantsInSpace } from "./merchants.ts";
 import { followingHuntersShare, hunterPointsPerCycle, waveShrinkChance } from "./modifiers.ts";
 import { type PatrolShip, patrolShip, rechargePatrolShips, shipsInFlight } from "./patrol.ts";
 import { projectActive } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
 import { roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
 import { damageShip, plasmaShieldActive } from "./ship.ts";
+import { signalName } from "./signals.ts";
 import { recordShipStat } from "./stats.ts";
-import { type DebrisTable, type DeepReadonly, type GameState, HUNTER_TYPES, type Hunter, type HunterTarget, type HunterType, type PlayerState } from "./types.ts";
+import { type DebrisTable, type DeepReadonly, type GameState, HUNTER_TYPES, type Hunter, type HunterTarget, type HunterType, type PlayerState, type PlayerView } from "./types.ts";
 import { endGame } from "./victory.ts";
 
 export const TURRET_EQUIPMENT = "TURRET_COMMAND";
@@ -374,4 +376,31 @@ export function destroyShip(state: GameState): void {
   neronAnnounce(state, "shipDestroyed");
   endGame(state, "mush", "ship_destroyed");
   for (const p of state.players) killPlayer(state, p, "daedalus_destroyed");
+}
+
+/** Space threats and turret state (`PlayerView.hunters`); `gunner` gates per-hunter, merchant, turret and gunner details. */
+export function huntersView(state: Readonly<GameState>, gunner: boolean): PlayerView["hunters"] {
+  return {
+    count: state.hunters.list.length,
+    // How many have picked a target, to everyone (owner, 2026-12-05): whether the ship is in imminent danger. Never
+    // what each one aims at, nor which ones.
+    targeting: state.hunters.list.filter((h) => h.target !== null).length,
+    // Each hunter's kind and an asteroid's countdown along with its hp (owner, 2026-11-12, #388).
+    list: gunner ? state.hunters.list.map(({ id, type, hp, countdown }) => ({ id, type, hp, countdown })) : null,
+    // The merchants in space, as targets, to the same viewers (owner, 2026-11-21): kind, name and hp. Their kind is
+    // public already (NERON announces each arrival); nothing of their hail or deals.
+    merchants: gunner ? merchantsInSpace(state).map((m) => ({ id: m.id, kind: m.merchant!.kind, name: signalName(m), hp: m.merchant!.hp })) : null,
+    // Every turret's charges, and who sits in each (on its chair, Focused: its window open), to gunners: the living
+    // in a turret room or flying a ship (owner, 2026-12-10). Only the character, nothing else about them.
+    turrets: gunner ? Object.fromEntries(allTurrets(state).map((t) => [t.id, turretCharges(state, t.id)])) : null,
+    gunners: gunner
+      ? Object.fromEntries(
+          state.players.flatMap(({ alive, spot, character }) =>
+            alive && spot?.kind === "occupancy" && spot.chair !== undefined && allTurrets(state).some((t) => t.id === spot.equipment) ? [[spot.equipment, character]] : [],
+          ),
+        )
+      : null,
+    // How many hostile NPCs are aboard, to everyone like the hunter count (owner, 2026-12-06); never where they are.
+    hostilesAboard: state.hostiles.length,
+  };
 }
