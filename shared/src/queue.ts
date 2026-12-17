@@ -69,6 +69,7 @@ export function actNow(state: GameState, playerId: PlayerId, action: Action): Ac
  * clearing their own queue isn't told (owner, 2026-10-31).
  */
 export function clearQueue(state: GameState, playerId: PlayerId, notify = false): ActionResult {
+  if (state.phase !== "playing") return fail("game_over");
   const p = findPlayer(state, playerId);
   const cancelsCurrent = state.config.action.resolveAt === "end" && p?.current;
   if (!p || (!cancelsCurrent && p.queue.length === 0)) return fail("nothing_queued");
@@ -156,6 +157,7 @@ function begin(next: GameState, actor: PlayerState, actions: QueuedAction[], at:
       dropped(next, actor, action);
       continue;
     }
+    if (next.phase !== "playing") break; // the action ended the game: nothing starts, the queue empties below
     actor.current = { ...queued, since: at, until: at + next.config.action.durationMs };
     actor.queue = actions;
     return;

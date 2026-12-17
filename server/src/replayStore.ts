@@ -160,6 +160,17 @@ export async function copyReplayChat(storage: RecordSource, bucket: ReplayBucket
   });
 }
 
+/** Thrown by `verifyReplay` when R2's chunk input total does not match the room's `inputs` count. */
+export class ReplayInputCountError extends Error {
+  constructor(
+    public readonly actual: number,
+    public readonly expected: number,
+  ) {
+    super(`Replay chunk input count ${actual} does not match ${expected}`);
+    this.name = "ReplayInputCountError";
+  }
+}
+
 /**
  * Verifies R2 holds the full replay (`index.json`, every chunk it lists summing to `inputs`, `chat.json.gz`, and
  * `moderation.json`) before room storage is deleted (#339, #606). Throws if anything is missing or mismatched.
@@ -170,7 +181,7 @@ export async function verifyReplay(bucket: ReplayVerifyBucket, roomId: string, i
   const index = await indexObj.json<ReplayIndex>();
   if (index.roomId !== roomId) throw new Error(`Mismatched roomId in ${replayKeys.index(roomId)}`);
   const totalInputs = index.chunks.reduce((n, c) => n + c.inputs, 0);
-  if (totalInputs !== inputs) throw new Error(`Replay chunk input count ${totalInputs} does not match ${inputs}`);
+  if (totalInputs !== inputs) throw new ReplayInputCountError(totalInputs, inputs);
   for (let n = 0; n < index.chunks.length; n++) {
     if (!(await bucket.head(replayKeys.chunk(roomId, n)))) throw new Error(`Missing ${replayKeys.chunk(roomId, n)}`);
   }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { seeAnnouncement } from "../src/announcement.ts";
 import { killPlayer } from "../src/death.ts";
+import { acknowledgeConversion, acknowledgeTransfer } from "../src/mind.ts";
 import { moderateName } from "../src/moderation.ts";
-import { createGame, viewFor } from "../src/rules.ts";
+import { clearQueue, queueAction } from "../src/queue.ts";
+import { createGame, setCheat, setRoleCheat, viewFor } from "../src/rules.ts";
 import { endGame, winnerOnArrival } from "../src/victory.ts";
 import type { GameState } from "../src/types.ts";
 import { makeSeats, player, testConfig } from "./support.ts";
@@ -39,6 +42,56 @@ describe("arriving at Sol or Eden", () => {
     const s = ship();
     for (const id of ["p1", "p2", "p3"]) killPlayer(s, player(s, id), "injury");
     expect([s.winner, s.ending]).toEqual(["mush", "humans_dead"]);
+  });
+
+  it("clears every player's action bar and queue on end, including after a timed ending action", () => {
+    const s = ship();
+    s.config = {
+      ...s.config,
+      action: { ...s.config.action, resolveAt: "start" },
+      weapons: {
+        ...s.config.weapons,
+        types: { ...s.config.weapons.types, knife: { ...s.config.weapons.types.knife!, accuracy: 1 } },
+      },
+    };
+    killPlayer(s, player(s, "p2"), "injury");
+    killPlayer(s, player(s, "p3"), "injury");
+    const p0 = player(s, "p0");
+    const p1 = player(s, "p1");
+    p0.skills = [];
+    p1.skills = [];
+    p1.room = p0.room;
+    p1.hp = 1;
+    p0.ap = 10;
+    s.items.push({ id: "w", type: "knife", at: { kind: "player", id: "p0" } });
+    // Give p1 an active bar and queued action before p0 lands the killing blow.
+    p1.current = { action: { type: "move", to: "COMMAND_CENTER" }, adjustment: { ap: 0, mp: 0 }, since: 1000, until: 3000 };
+    p1.queue = [{ action: { type: "move", to: "COMMAND_CENTER" }, adjustment: { ap: 0, mp: 0 } }];
+
+    const res = queueAction(s, "p0", { type: "attack", weapon: "w", target: "p1" }, 1500);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.state.phase).toBe("ended");
+    for (const p of res.state.players) {
+      expect(p.current).toBeNull();
+      expect(p.queue).toEqual([]);
+    }
+  });
+
+  it("rejects post-end inputs once the game has ended", () => {
+    const s = ship();
+    const p0 = player(s, "p0");
+    p0.bodyTakenBy = "chao";
+    p0.convertedNotice = true;
+    s.announcement = { id: 1, text: "hi", by: "p1", character: "ian", cycle: 1 };
+    endGame(s, "humans", "sol");
+
+    expect(clearQueue(s, "p0")).toEqual({ ok: false, error: "game_over" });
+    expect(acknowledgeTransfer(s, "p0")).toEqual({ ok: false, error: "game_over" });
+    expect(acknowledgeConversion(s, "p0")).toEqual({ ok: false, error: "game_over" });
+    expect(seeAnnouncement(s, "p0", 1)).toEqual({ ok: false, error: "game_over" });
+    expect(setCheat(s, "p0", "infiniteAp", true)).toEqual({ ok: false, error: "game_over" });
+    expect(setRoleCheat(s, "p0", "human")).toEqual({ ok: false, error: "game_over" });
   });
 });
 

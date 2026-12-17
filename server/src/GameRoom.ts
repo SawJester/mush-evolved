@@ -497,8 +497,8 @@ export class GameRoom extends Server<Env> {
     // Post-game submissions not yet written to D1 (#634): try at once once the game is listed.
     this.postGame.scheduleRetryIfPending();
     this.blocked = (await this.ctx.storage.list({ prefix: "blocked:" })).size;
-    if (dropped) await this.recordDropped();
-    else if (needsReclaimPersist) await this.persist();
+    if (dropped && this.game.phase === "playing") await this.recordDropped();
+    else if (dropped || needsReclaimPersist) await this.persist();
     this.botDriver.init(await this.ctx.storage.list({ prefix: BOT_MEMORY_PREFIX }));
     this.botDriver.schedule();
     await this.scheduleTick();
@@ -1619,7 +1619,7 @@ export class GameRoom extends Server<Env> {
   private async scheduleTick(force = false): Promise<void> {
     const earliest = (times: (number | null)[]) =>
       times.reduce<number | null>((a, b) => (a === null ? b : b === null ? a : Math.min(a, b)), null);
-    const bar = this.game ? nextDue(this.game) : null;
+    const bar = this.game?.phase === "playing" ? nextDue(this.game) : null;
     const cycle = this.game?.phase === "playing" ? this.nextCycleAt() : null;
     // A failed clock input waits out its backoff (#607); nothing on the clock once the game is over.
     const clock = earliest([bar, cycle]);

@@ -974,4 +974,97 @@ describe("GameRoom storage reclamation (#339)", () => {
     await spRoom.setupSinglePlayer("Solo", "chun", "en");
     expect(await spRoom.staffRetire()).toBe("not_found");
   });
+
+  it("does not record dropQueues on restart of an ended room that had leftover queues", async () => {
+    const { room, storage, db, bucket, tokens } = await launchedShip();
+    const c0 = connect(room, tokens[0]!);
+    await endViaKube(room, c0);
+    const reclaimAt = storage.alarm!;
+    const beforeInputs = (storage.data.get("game") as { inputs: number }).inputs;
+
+    // Simulate a pre-fix ended room whose stored snapshot still had a leftover action bar.
+    const stored = storage.data.get("game") as { game: GameState; inputs: number };
+    stored.game.players[0]!.current = {
+      action: { type: "move", to: "bridge" },
+      adjustment: { ap: 0, mp: 0 },
+      since: Date.now(),
+      until: Date.now() + 2000,
+    };
+
+    const revived = asRoom(storage, { RULES_VERSION: "test", ALLOW_CHEATS: "true" });
+    (revived as unknown as { env: Record<string, unknown> }).env = { RULES_VERSION: "test", ALLOW_CHEATS: "true", DB: db!, REPLAYS: bucket! };
+    await revived.onStart();
+
+    expect((storage.data.get("game") as { inputs: number }).inputs).toBe(beforeInputs);
+    expect(storage.alarm).toBe(reclaimAt);
+    vi.setSystemTime(reclaimAt);
+    await revived.onAlarm();
+    expect([...storage.data.keys()]).toEqual(["reclaimed"]);
+  });
+
+  it("re-copies a stale R2 replay once on input-count mismatch and reclaims cleanly", async () => {
+    const { room, storage, db, bucket, tokens } = await launchedShip();
+    const c0 = connect(room, tokens[0]!);
+    await endViaKube(room, c0);
+    const reclaimAt = storage.alarm!;
+
+    // Simulate a stuck pre-fix room: an extra `dropQueues` input was appended to DO storage after R2 was copied,
+    // and the snapshot predates `copiedInputs`.
+    const stored = storage.data.get("game") as { inputs: number; copiedInputs?: number; game: GameState; starts: SeatStarts | null };
+    const seq = stored.inputs;
+    const key = `input:${String(seq).padStart(9, "0")}`;
+    const full = fullViewFor(stored.game, stored.starts);
+    storage.data.set(key, {
+      at: Date.now(),
+      input: { type: "dropQueues" },
+      history: { v: HISTORY_VERSION, base: full },
+    });
+    stored.inputs = seq + 1;
+    delete stored.copiedInputs;
+
+    const revived = asRoom(storage, { RULES_VERSION: "test", ALLOW_CHEATS: "true" });
+    (revived as unknown as { env: Record<string, unknown> }).env = { RULES_VERSION: "test", ALLOW_CHEATS: "true", DB: db!, REPLAYS: bucket! };
+    await revived.onStart();
+
+    const putsBefore = bucket!.puts;
+    vi.setSystemTime(reclaimAt);
+    await revived.onAlarm();
+
+    expect(bucket!.puts).toBeGreaterThan(putsBefore);
+    const index = await bucket!.json<ReplayIndex>(replayKeys.index("test-room"));
+    expect(index.chunks.reduce((n, c) => n + c.inputs, 0)).toBe(seq + 1);
+    expect([...storage.data.keys()]).toEqual(["reclaimed"]);
+  });
+
+  it("caps recovery re-copy to once when DO storage is genuinely missing an input key (no R2 write loop)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { room, storage, db, bucket, tokens } = await launchedShip();
+    const c0 = connect(room, tokens[0]!);
+    await endViaKube(room, c0);
+    const reclaimAt = storage.alarm!;
+
+    // Unfixable mismatch: `stored.inputs` claims 1 more input than actually exists in DO storage.
+    const stored = storage.data.get("game") as { inputs: number; copiedInputs?: number };
+    stored.inputs += 1;
+    delete stored.copiedInputs;
+
+    const revived = asRoom(storage, { RULES_VERSION: "test", ALLOW_CHEATS: "true" });
+    (revived as unknown as { env: Record<string, unknown> }).env = { RULES_VERSION: "test", ALLOW_CHEATS: "true", DB: db!, REPLAYS: bucket! };
+    await revived.onStart();
+
+    // First reclaim attempt re-copies once, logs one warning, and keeps storage.
+    const putsBefore = bucket!.puts;
+    vi.setSystemTime(reclaimAt);
+    await revived.onAlarm();
+    const putsAfterFirst = bucket!.puts;
+    expect(putsAfterFirst).toBeGreaterThan(putsBefore);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(storage.data.size).toBeGreaterThan(1);
+
+    // Next retry does NOT re-copy to R2 again.
+    vi.setSystemTime(storage.alarm!);
+    await revived.onAlarm();
+    expect(bucket!.puts).toBe(putsAfterFirst);
+    expect(storage.data.size).toBeGreaterThan(1);
+  });
 });

@@ -84,6 +84,7 @@ function restartBodies(state: GameState, a: PlayerState, b: PlayerState): void {
 
 /** The victim of a Transfer closes the pop-up naming who took their body. Cosmetic; it changes nothing else. */
 export function acknowledgeTransfer(state: GameState, playerId: PlayerId): ActionResult {
+  if (state.phase !== "playing") return fail("game_over");
   if (findPlayer(state, playerId)?.bodyTakenBy === undefined) return fail("nothing_to_acknowledge");
   const next = cloneState(state);
   delete findPlayer(next, playerId)!.bodyTakenBy;
@@ -92,6 +93,7 @@ export function acknowledgeTransfer(state: GameState, playerId: PlayerId): Actio
 
 /** A player made Mush (chosen or converted) closes the pop-up explaining their goal. Cosmetic; it changes nothing else. */
 export function acknowledgeConversion(state: GameState, playerId: PlayerId): ActionResult {
+  if (state.phase !== "playing") return fail("game_over");
   if (!findPlayer(state, playerId)?.convertedNotice) return fail("nothing_to_acknowledge");
   const next = cloneState(state);
   delete findPlayer(next, playerId)!.convertedNotice;

@@ -18,7 +18,7 @@ import {
 import { Backoff } from "./backoff.ts";
 import { finishedEntry, gameStoreFor } from "./gameStore.ts";
 import { failure, logError, logWarn } from "./log.ts";
-import { copyReplay, copyReplayChat, verifyReplay } from "./replayStore.ts";
+import { copyReplay, copyReplayChat, ReplayInputCountError, verifyReplay, type ReplayBucket } from "./replayStore.ts";
 import { shipRow, shipStoreFor } from "./shipStore.ts";
 
 /** A finished game whose entry in the list (#155) couldn't be written is tried again after this, doubling up to the max. */
@@ -40,6 +40,8 @@ export interface StoredArchiveState {
   listed: boolean;
   shipRecorded?: boolean;
   replayReady: boolean;
+  /** The room's `inputs` count when the replay was last copied to R2; caps recovery re-copies to once per count. */
+  copiedInputs?: number;
   reclaimAt?: number;
 }
 
@@ -78,6 +80,8 @@ export class RoomArchiver {
   shipRecorded = false;
   /** The history's copy to R2 (#336) is done. */
   replayReady = false;
+  /** `host.inputs()` as of the last completed `copyReplay` to R2, or null if not recorded. */
+  copiedInputs: number | null = null;
   /** When to try writing the running-ships row again. */
   shipRetry = new Backoff(LIST_RETRY_MS, LIST_RETRY_MAX_MS);
   /** When to try writing the finished game's entry again (`recordFinished`). */
@@ -101,6 +105,7 @@ export class RoomArchiver {
     this.listed = stored.listed;
     this.shipRecorded = stored.shipRecorded ?? false;
     this.replayReady = stored.replayReady;
+    this.copiedInputs = stored.copiedInputs ?? null;
     // A running ship whose row wasn't written (or saved as written): try at once. Idempotent.
     if (phase === "playing" && !this.shipRecorded) this.shipRetry.dueAt = Date.now();
     // A finished game whose entry wasn't written yet: try at once.
@@ -117,6 +122,7 @@ export class RoomArchiver {
     this.listed = false;
     this.shipRecorded = false;
     this.replayReady = false;
+    this.copiedInputs = null;
     this.stopRetries();
   }
 
@@ -126,6 +132,7 @@ export class RoomArchiver {
       listed: this.listed,
       shipRecorded: this.shipRecorded,
       replayReady: this.replayReady,
+      ...(this.copiedInputs !== null && { copiedInputs: this.copiedInputs }),
       ...(this.reclaim.dueAt !== null && { reclaimAt: this.reclaim.dueAt }),
     };
   }
@@ -248,6 +255,25 @@ export class RoomArchiver {
     return this.copying;
   }
 
+  private async uploadReplay(bucket: ReplayBucket) {
+    const game = this.host.game();
+    const setup = await this.host.storage().get<GameSetup>("setup");
+    return copyReplay(
+      this.host.storage(),
+      bucket,
+      {
+        roomId: this.host.roomId(),
+        rulesVersion: setup?.rulesVersion ?? "",
+        endedAt: this.host.endedAt() ?? Date.now(),
+        // Multiplayer cycles run on a clock (`nextCycleAt`); single player's end by End cycle. Not hidden information.
+        realTime: !this.host.singlePlayer(),
+        starts: this.host.starts() ?? {},
+        rateLimited: this.host.rateLimited(),
+      },
+      game?.chat ?? [],
+    );
+  }
+
   private async tryCopyReplay(): Promise<void> {
     const game = this.host.game();
     if (this.replayReady || game?.phase !== "ended") return;
@@ -260,24 +286,11 @@ export class RoomArchiver {
       return;
     }
     try {
-      const setup = await this.host.storage().get<GameSetup>("setup");
       const bucket = this.host.env().REPLAYS;
       if (!bucket) throw new Error("no REPLAYS bucket bound");
-      await copyReplay(
-        this.host.storage(),
-        bucket,
-        {
-          roomId: this.host.roomId(),
-          rulesVersion: setup?.rulesVersion ?? "",
-          endedAt: this.host.endedAt() ?? Date.now(),
-          // Multiplayer cycles run on a clock (`nextCycleAt`); single player's end by End cycle. Not hidden information.
-          realTime: !this.host.singlePlayer(),
-          starts: this.host.starts() ?? {},
-          rateLimited: this.host.rateLimited(),
-        },
-        game.chat,
-      );
+      await this.uploadReplay(bucket);
       this.replayReady = true;
+      this.copiedInputs = this.host.inputs();
       this.replayRetry.succeed();
       if (this.listed) this.reclaim.dueAt ??= Date.now() + RECLAIM_DELAY_MS;
       await this.host.persist();
@@ -313,7 +326,19 @@ export class RoomArchiver {
         // Copied before `chat.json.gz` existed (#606): write just that file while the room's storage is still here.
         const game = this.host.game();
         if (game && !(await bucket.head(replayKeys.chat(this.host.roomId())))) await copyReplayChat(this.host.storage(), bucket, this.host.roomId(), game.chat);
-        await verifyReplay(bucket, this.host.roomId(), this.host.inputs());
+        try {
+          await verifyReplay(bucket, this.host.roomId(), this.host.inputs());
+        } catch (e) {
+          // Stale R2 copy (e.g. an ended room whose `inputs` grew after `copyReplay` ran): re-copy once for this
+          // input count and re-verify. Remembering `copiedInputs` prevents an hourly R2 write loop if DO storage
+          // itself has fewer `input:` keys than `host.inputs()`.
+          if (!(e instanceof ReplayInputCountError) || this.copiedInputs === this.host.inputs()) throw e;
+          await this.uploadReplay(bucket);
+          this.copiedInputs = this.host.inputs();
+          await this.host.persist();
+          // Still mismatched: this throws, and the catch below logs it once.
+          await verifyReplay(bucket, this.host.roomId(), this.host.inputs());
+        }
       }
       // Before the delete, so a note write queued meanwhile can't put its key back (#591).
       this.host.beforeDeleteAll();

@@ -412,7 +412,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         onLeave={readOnly ? undefined : onLeave}
       />
       <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />
-      {!readOnly && !comatose && <Acknowledgements view={view} />}
+      {!readOnly && !comatose && view.phase === "playing" && <Acknowledgements view={view} />}
       <TopBar
         view={view}
         strip={mobile}

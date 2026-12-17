@@ -681,6 +681,7 @@ bindPerformAction(performAction);
  * cheats are allowed at all; the rules only apply them.
  */
 export function setCheat(state: GameState, playerId: PlayerId, cheat: Cheat, on: boolean): ActionResult {
+  if (state.phase !== "playing") return fail("game_over");
   if (!findPlayer(state, playerId)) return fail("unknown_player");
   const next = cloneState(state);
   const p = findPlayer(next, playerId)!;
@@ -692,6 +693,7 @@ export function setCheat(state: GameState, playerId: PlayerId, cheat: Cheat, on:
 
 /** Switches a player's role at once (development cheat). Like setCheat, the server gates it. */
 export function setRoleCheat(state: GameState, playerId: PlayerId, role: RoleCheat): ActionResult {
+  if (state.phase !== "playing") return fail("game_over");
   if (!findPlayer(state, playerId)) return fail("unknown_player");
   const next = cloneState(state);
   const p = findPlayer(next, playerId)!;

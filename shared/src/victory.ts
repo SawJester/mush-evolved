@@ -39,6 +39,10 @@ export function allLivingInactive(state: Readonly<GameState>): boolean {
  */
 export function endGame(state: GameState, winner: Winner, ending: Ending): void {
   if (state.phase === "ended") throw new Error("endGame called on an already-ended game");
+  for (const p of state.players) {
+    p.current = null;
+    p.queue = [];
+  }
   endingGlory(state, winner, ending);
   finalizeShipStats(state);
   state.phase = "ended";

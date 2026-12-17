@@ -74,6 +74,7 @@ export function postAnnouncement(state: GameState, playerId: PlayerId, text: str
 
 /** `playerId` closed the pop-up of announcement `id`. Only the current one, and only once. */
 export function seeAnnouncement(state: GameState, playerId: PlayerId, id: number): ActionResult {
+  if (state.phase !== "playing") return fail("game_over");
   const player = findPlayer(state, playerId);
   if (!player) return fail("unknown_player");
   if (state.announcement?.id !== id || player.announcementSeen === id) return fail("nothing_to_acknowledge");
