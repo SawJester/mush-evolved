@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { isRoomChannel, roomChannel, type ChannelId, type ChatLine, type RoomId } from "@mush2/shared";
+import { isRoomChannel, type ChannelId, type ChatLine } from "@mush2/shared";
 
 export interface Bubble {
   /** Unique key per message (`channel:seq`). */
@@ -16,10 +16,12 @@ const isBubbleChannel = (channel: ChannelId): boolean => channel === "global" ||
 
 /**
  * Global and room chat messages that arrived since mount, grouped by sender, oldest first. Each expires after
- * BUBBLE_MS. History already in the first view (or in a room you just walked into) never pops up; pass undefined
- * until the first view has arrived, so history that loads after mount isn't mistaken for new messages.
+ * BUBBLE_MS. Only messages that arrive live pop up: history in the first view, and the history a channel brings when
+ * it becomes readable (a room you walk into, an iTrackie picked up again), never does. `readable` is the channels the
+ * view reads now (`PlayerView.readChannels`). Pass undefined chat until the first view has arrived, so history that
+ * loads after mount isn't mistaken for new messages.
  */
-export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, room?: RoomId, alive = true): ReadonlyMap<string, Bubble[]> {
+export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, readable: readonly ChannelId[], alive = true): ReadonlyMap<string, Bubble[]> {
   const [bubbles, setBubbles] = useState<ReadonlyMap<string, Bubble[]>>(new Map());
   /** Highest `seq` seen per bubble channel. A channel missing from the map is seeded on first sight (no history pop). */
   const seen = useRef<Map<ChannelId, number> | null>(null);
@@ -28,10 +30,11 @@ export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, room?: R
   useEffect(() => {
     if (!chat) return;
     const maxByChannel = new Map<ChannelId, number>();
-    maxByChannel.set("global", -1);
-    if (room !== undefined) maxByChannel.set(roomChannel(room), -1);
+    // Only channels readable now are tracked: one that stops being readable is forgotten, so when it comes back its
+    // history (messages posted meanwhile included) is seeded, not popped.
+    for (const ch of readable) if (isBubbleChannel(ch)) maxByChannel.set(ch, -1);
     for (const c of chat) {
-      if (!isBubbleChannel(c.channel)) continue;
+      if (!maxByChannel.has(c.channel)) continue;
       maxByChannel.set(c.channel, Math.max(maxByChannel.get(c.channel) ?? -1, c.seq));
     }
     if (!alive) {
@@ -46,9 +49,9 @@ export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, room?: R
     const prevSeen = seen.current;
     const fresh: ChatLine[] = [];
     for (const c of chat) {
-      if (!isBubbleChannel(c.channel) || c.from === null) continue;
+      if (!maxByChannel.has(c.channel) || c.from === null) continue;
       const last = prevSeen.get(c.channel);
-      // First time seeing this room channel (just walked in): seed its history without popping bubbles.
+      // A channel that just became readable (walked into a room, picked up an iTrackie): seed its history, no bubbles.
       if (last === undefined) continue;
       if (c.seq > last) fresh.push(c);
     }
@@ -80,7 +83,7 @@ export function useSpeechBubbles(chat: readonly ChatLine[] | undefined, room?: R
       }, BUBBLE_MS);
       timers.current.add(t);
     }
-  }, [chat, room, alive]);
+  }, [chat, readable, alive]);
 
   useEffect(() => {
     const set = timers.current;

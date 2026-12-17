@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { I18nextProvider } from "react-i18next";
-import { killPlayer, logPrivate, logPublic, roomChannel, sendChat, viewFor, type ChatLine } from "@mush2/shared";
+import { killPlayer, logPrivate, logPublic, roomChannel, sendChat, viewFor, type ChannelId, type ChatLine, type RoomId } from "@mush2/shared";
 
 vi.hoisted(() => {
   window.matchMedia = (query: string) =>
@@ -24,6 +24,9 @@ import { RoomLog } from "../../src/hud/RoomLog.tsx";
 import { tabOf } from "../../src/hud/chatTabs.ts";
 import { useSpeechBubbles } from "../../src/scene/useSpeechBubbles.ts";
 import { sampleState, sampleView } from "../../src/designKit/sampleView.ts";
+
+/** What a living player in `room` reads, for useSpeechBubbles. */
+const readableIn = (room: string): ChannelId[] => ["global", roomChannel(room as RoomId)];
 
 afterEach(cleanup);
 
@@ -85,7 +88,7 @@ describe("room chat UI", () => {
     const labCh = roomChannel("LABORATORY");
     const refCh = roomChannel("REFECTORY");
     const initial: ChatLine[] = [];
-    const { result, rerender } = renderHook(({ chat, room }: { chat: ChatLine[]; room: string }) => useSpeechBubbles(chat, room), {
+    const { result, rerender } = renderHook(({ chat, room }: { chat: ChatLine[]; room: string }) => useSpeechBubbles(chat, readableIn(room)), {
       initialProps: { chat: initial, room: "LABORATORY" },
     });
     expect(result.current.size).toBe(0);
@@ -107,7 +110,7 @@ describe("room chat UI", () => {
 
     // When dead (`alive: false`), frozen room messages never trigger speech bubbles.
     const { result: deadResult, rerender: deadRerender } = renderHook(
-      ({ chat, room, alive }: { chat: ChatLine[]; room: string; alive: boolean }) => useSpeechBubbles(chat, room, alive),
+      ({ chat, room, alive }: { chat: ChatLine[]; room: string; alive: boolean }) => useSpeechBubbles(chat, readableIn(room), alive),
       { initialProps: { chat: [oldRef], room: "REFECTORY", alive: false } },
     );
     expect(deadResult.current.size).toBe(0);
