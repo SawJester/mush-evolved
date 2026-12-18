@@ -103,14 +103,23 @@ export function unreadKeys(view: LogViewPart, state: LogReadState): string[] {
   return out;
 }
 
-/** Unread log lines per chip (#578): `room` for room and ship-wide lines, `mine` for your private lines from every room. */
-export function unreadByChip(view: LogViewPart, state: LogReadState): { room: number; mine: number } {
-  const out = { room: 0, mine: 0 };
+/**
+ * Unread log lines per chip (#578): `room` for room and ship-wide lines, `mine` for your private lines from every room.
+ * `roomDanger` and `mineDanger` say whether any of those unread lines is a danger line (`hasUnreadDanger` per chip).
+ */
+export function unreadByChip(view: LogViewPart, state: LogReadState): { room: number; mine: number; roomDanger: boolean; mineDanger: boolean } {
+  const out = { room: 0, mine: 0, roomDanger: false, mineDanger: false };
   if (!counting(view, state)) return out;
   for (const line of view.log) {
     if (!isLineUnread(state, line)) continue;
-    if (isPrivateLine(line)) out.mine += 1;
-    else if (shownIn(line, view.you.room)) out.room += 1;
+    const danger = line.level === "danger";
+    if (isPrivateLine(line)) {
+      out.mine += 1;
+      out.mineDanger ||= danger;
+    } else if (shownIn(line, view.you.room)) {
+      out.room += 1;
+      out.roomDanger ||= danger;
+    }
   }
   return out;
 }

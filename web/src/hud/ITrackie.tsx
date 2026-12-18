@@ -450,7 +450,7 @@ export function ITrackie({
           <ITrackieHeadSlot.Provider value={headSlot}>
           {/* keepMounted: hidden with CSS, so chat drafts survive switching tabs. */}
           <Tabs.Panel className="itrackie-panel" value="room" aria-label={t(TAB_TITLES.room)} keepMounted>
-            <RoomLog view={view} active={activeTab === "room"} roomChatUnread={chatUnread.room} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
+            <RoomLog view={view} active={activeTab === "room"} roomChatUnread={chatUnread.room} roomChatMention={tabMentions.room} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
           </Tabs.Panel>
 
           <Tabs.Panel className="itrackie-panel" value="announcements" aria-label={t(TAB_TITLES.announcements)} keepMounted>

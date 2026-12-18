@@ -8783,3 +8783,7 @@ The Room tab's two multi-select chips (Room, Personal; both on meant Both) becam
 - Owner asked for an instant button letting a Diplomat cancel only their own active Ceasefire. Claude asked the open points in one question set; owner chose: free, from any room, public line in the ceasefire's room, the right stays with the body on Transfer (like `ceasefireUsed`).
 - Built as a new `end_ceasefire` action (`instant`, no target, so it shows on yourself with no client wiring) plus an optional `PlayerState.ceasefireRoom` (own view only, added to `leakFields`), cleared when the ceasefire ends or runs out so a later Diplomat's ceasefire in the same room can't be ended by the first. Kept `GameState.ceasefires` as is to avoid a `STATE_VERSION` bump.
 - Worked: the action registry made this a small additive change; the expiry/stale-owner edge case was caught while choosing the state shape, and has its own test.
+
+## 2026-12-17: Room log chips lose their checkboxes; counts drawn as tab badges
+
+Removed the checkbox icons from the Room tab's Room / Personal / Both chips. The picked chip now uses the static hover sprite (the notes modes' convention), since without the checkbox nothing else showed which was picked. The unread count is drawn like the iTrackie tab badges: amber tint with the #ac3f22 border, or NERON red with #790108 when an unread danger line (per chip, `unreadByChip` now returns `roomDanger`/`mineDanger`) or a room chat mention is among them. Caught that the replay transport still used `.log-chip-box`, so that rule stayed.
