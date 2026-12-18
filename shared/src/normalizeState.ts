@@ -669,7 +669,7 @@ export function normalizeSpot(raw: Partial<Spot>): Spot {
   const t = "Spot";
   switch (raw.kind) {
     case "cell":
-      return stripUndefined<Spot>({ kind: "cell", x: need(raw, "x", t), y: need(raw, "y", t), sitting: raw.sitting });
+      return stripUndefined<Spot>({ kind: "cell", x: need(raw, "x", t), y: need(raw, "y", t), sitting: raw.sitting, facing: raw.facing });
     case "door":
       return stripUndefined<Spot>({ kind: "door", door: need(raw, "door", t) });
     case "occupancy":

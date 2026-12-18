@@ -7,7 +7,9 @@
 // the open tab again also picks its icon, an emote shown on the tab in place of its number. The
 // preview is chat's markdown, its checkboxes clickable. Saved by the store (notes.ts) a second after typing stops, and
 // on switching tabs, closing or hiding the page. Readable and editable while dead. The character count
-// sits in the text box's lower-right corner (not in preview). Closes on the button, Escape, or a press elsewhere in the room
+// sits in the text box's lower-right corner (not in preview). Tabs reorder by dragging (#723, useTabReorder: a mouse
+// drags, a finger holds a tab first since the row scrolls), or with the ⋯ menu's Move tab left / right; an untitled tab
+// keeps its position's name ("Note 3"), so it is renamed by where it lands. Closes on the button, Escape, or a press elsewhere in the room
 // view; GameView owns whether it is open (useRoomFocus).
 
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -25,6 +27,7 @@ import { Markdown } from "./Markdown.tsx";
 import { RoomOverlay } from "./RoomOverlay.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { useTitleFit } from "./useTitleFit.ts";
+import { movedIndex, useTabReorder } from "./useTabReorder.ts";
 
 /** A press on the open tab this soon after its icon picker closed is the press that closed it, not one to reopen it. */
 const REOPEN_AFTER_MS = 300;
@@ -52,11 +55,19 @@ export function NotesOverlay({
   const iconAfterMenu = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const tabEls = useRef<(HTMLElement | null)[]>([]);
+  const tabRow = useRef<HTMLDivElement>(null);
   const tab = Math.min(picked, notes.length - 1);
   const text = notes[tab]?.text ?? "";
   const icon = notes[tab]?.icon;
   const name = notes[tab]?.title ?? t("notes.tab", { n: tab + 1 });
   const iconAnchor = useCallback(() => tabEls.current[tab] ?? null, [tab]);
+  // The open tab stays open wherever it moves to.
+  const moveTab = (from: number, to: number) => {
+    if (!store) return;
+    store.move(from, to);
+    setPicked(movedIndex(tab, from, to));
+  };
+  const reorder = useTabReorder(tabRow, moveTab, !loaded || notes.length < 2);
 
   // However it closes (the button, Escape, another overlay opening, a tab switch), save what was typed. An emote picker
   // open inside it unmounts with it, so it no longer holds Escape.
@@ -135,7 +146,7 @@ export function NotesOverlay({
         <>
           {/* The iTrackie's look (#503): its tabs over a terminal-coloured card, one gold outline around both (TabOutline). */}
           <Tabs.Root className="notes-tabs-root" value={tab} onValueChange={(v) => pick(v as number)}>
-            <div className="notes-tabs-row">
+            <div className="notes-tabs-row" ref={tabRow}>
               <Tabs.List className="notes-tabs" aria-label={t("notes.tabs")}>
                 {notes.map((note, i) => {
                   const url = iconUrl(note.icon);
@@ -143,6 +154,7 @@ export function NotesOverlay({
                     // biome-ignore lint/suspicious/noArrayIndexKey: a tab is its position; deleting one renumbers the rest.
                     <Tabs.Tab
                       key={i}
+                      {...reorder.tabProps(i)}
                       ref={(el: HTMLElement | null) => {
                         tabEls.current[i] = el;
                       }}
@@ -203,6 +215,16 @@ export function NotesOverlay({
                           >
                             {t("notes.icon")}
                           </Menu.Item>
+                          {notes.length > 1 && (
+                            <>
+                              <Menu.Item nativeButton render={<button type="button" />} disabled={tab === 0} onClick={() => moveTab(tab, tab - 1)}>
+                                {t("notes.moveLeft")}
+                              </Menu.Item>
+                              <Menu.Item nativeButton render={<button type="button" />} disabled={tab === notes.length - 1} onClick={() => moveTab(tab, tab + 1)}>
+                                {t("notes.moveRight")}
+                              </Menu.Item>
+                            </>
+                          )}
                           <Menu.Item nativeButton render={<button type="button" />} onClick={() => (text.trim() ? setConfirmDelete(true) : remove())}>
                             {t("notes.delete")}
                           </Menu.Item>

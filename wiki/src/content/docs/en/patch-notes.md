@@ -3,6 +3,19 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.18
+
+- The room log's filter is now three buttons, Room, Personal and Both, filling the row, and Both shows the total unread count.
+- A Diplomat can now end their own active Ceasefire at any time, for free, from any room.
+- The room log's Room, Personal and Both buttons no longer have checkboxes, and their unread counts now look like the iTrackie tab badges, turning red for an urgent line or a mention.
+- A tip by a fuel tank explains how much fuel to load: exactly the planet's distance to travel, or just 1 to leave orbit.
+- A dead Mush can now watch a living Mush teammate's game from the eye button in the top bar.
+- Food and drink effect badges now include Sirius's extra ration AP and Guarana Cappuccino's extra coffee AP.
+- Private channels without a name now show their members' usernames instead of the day and cycle they were opened.
+- People are drawn turned the way they last walked after a reload or when you come into their room.
+- Notes tabs can be reordered by dragging them (hold a tab first on a phone) or with Move tab left / right in the tab menu.
+- The link with Sol can no longer be established during pre-selection, though each attempt still raises the signal quality, and failed Sol attempts no longer raise your own next chance.
+
 ## 2026.12.17
 
 - On phones, swipe sideways on the tracker panel to switch tabs, like the iTrackie.

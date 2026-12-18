@@ -55,7 +55,16 @@ Don't commit unless the user asks. When they do:
 - `git status --short` and `git diff --stat`. Note anything the user staged themselves and don't unstage it.
 - One logical change per commit. If the working tree mixes changes (e.g. a UI skin and a rule change), propose splitting them and list which files go in each.
 - Commit directly to `main`; the user never wants a branch (CLAUDE.md).
-- Message: a short imperative subject in the style of `git log --oneline`, a body explaining why if it isn't obvious, then the issue lines from step 3 (`Fixes #<n>` or `Refs #<n>`, one per line), then a blank line, then the last paragraph: a `Changelog:` trailer if one applies (below) followed by the attribution lines from the system prompt. The blank line matters: git reads trailers only from a last paragraph made of `Key: value` lines, so a `Changelog:` line in the same paragraph as `Fixes #<n>` is not a trailer and never reaches the release notes.
+- Message: a short imperative subject in the style of `git log --oneline`, a body explaining why if it isn't obvious, then the issue lines from step 3 (`Fixes #<n>` or `Refs #<n>`, one per line), then a blank line, then the last paragraph: a `Changelog:` trailer if one applies (below) with the attribution lines from the system prompt on the very next line, no blank line between them:
+
+  ```text
+  Refs #123
+
+  Changelog: Hydropots can be repaired by any crew member.
+  Co-Authored-By: ...
+  ```
+
+  git reads trailers only from a last paragraph made of `Key: value` lines, so `Changelog:` must not share a paragraph with `Fixes #<n>` and must not be cut off from the attribution by a blank line. (`npm run release` reads `Changelog:` lines anywhere in the message since 2026-12-18, so a misplaced one still reaches the notes, but other tools that read trailers would miss it.)
 - **`Changelog:` trailer.** Release notes (the wiki's Patch notes page and the GitHub Release, [#702](https://github.com/nearbear/mush-evolved/issues/702), [#720](https://github.com/nearbear/mush-evolved/issues/720)) are built only from these lines. Add one for anything a player can notice in play or on the site: rules, actions, costs, items, skills, balance numbers; bug fixes players would notice; player-facing UI changes (new panels, controls or layouts, and visible behaviour changes); i18n (new or completed translations); and new site pages. Always leave it out for moderation and staff/admin tools (we don't advertise them), plus refactors, tests, docs, tooling and DevOps. Write one plain sentence, in English, of what changed for players (`Changelog: Hydropots can be repaired by any crew member.`), with no lore or jokes (CLAUDE.md: no creative text), and use the same trailer key every time. Show it to the user as part of the proposed message; they approve or edit it. Once pushed it can't be changed, so get it right before committing. When merging a contributor's PR, suggest the trailer for the merge commit message. Put `Fixes` only on a commit that completes the issue; if the work is split over several commits, the earlier ones get `Refs`.
 - Don't push unless asked. Tell the user which issues will close when they push.
 

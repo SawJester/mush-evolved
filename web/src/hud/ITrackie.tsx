@@ -31,7 +31,8 @@ import { ITrackieHeadSlot } from "./itrackieHead.tsx";
 import { useTitleFit } from "./useTitleFit.ts";
 import { useMobile } from "../useMobile.ts";
 import { useSwipeTabs } from "./useSwipeTabs.ts";
-import { ChannelMenu, PrivateChannels, channelLabel, planFor, type ChannelHandlers, type ChannelPane } from "./PrivateChannels.tsx";
+import { ChannelMenu, PrivateChannels, planFor, type ChannelHandlers, type ChannelPane } from "./PrivateChannels.tsx";
+import { channelLabel, characterLookup } from "./channelLabel.ts";
 import { Thread, type ThreadLinks } from "./Thread.tsx";
 import { NewThreadButton, Threads, threadNameFrom } from "./Threads.tsx";
 import { InlineMarkdown } from "./Markdown.tsx";
@@ -318,7 +319,7 @@ export function ITrackie({
           : activeTab === "threads" && feature
             ? t(`itrackie.features.${feature}`)
             : activeTab === "private" && shownChannel
-              ? channelLabel(t, shownChannel)
+              ? channelLabel(t, shownChannel, characterLookup(view))
               : t(TAB_TITLES[activeTab]);
   const roomLogEntries = activeTab === "room" ? view.log.filter((e) => shownInMode(e, here, logMode)) : [];
   const hasExportableChat = !!exportChannel && view.readChannels.includes(exportChannel) && (view.chatCounts[exportChannel] ?? 0) > 0;
@@ -339,7 +340,7 @@ export function ITrackie({
     activeTab === "threads" && shownThread ? shownThread.name
     : activeTab === "threads" && shownPlanet ? shownPlanet.name
     : activeTab === "threads" && feature ? t(`itrackie.features.${feature}`)
-    : activeTab === "private" && shownChannel ? (channelPlanShown ? `${channelLabel(t, shownChannel)} – ${t("plans.planTab")}` : channelLabel(t, shownChannel))
+    : activeTab === "private" && shownChannel ? (channelPlanShown ? `${channelLabel(t, shownChannel, characterLookup(view))} – ${t("plans.planTab")}` : channelLabel(t, shownChannel, characterLookup(view)))
     : activeTab === "room" ? `${t(TAB_TITLES.room)} – ${names.room(here)}`
     : t(TAB_TITLES[activeTab]);
   const titleRef = useTitleFit<HTMLHeadingElement>(titleText);

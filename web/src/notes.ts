@@ -13,6 +13,9 @@
 // tab with `acked < edit`. A `slow_down` refusal sends again after a backoff; any other refusal waits for the next
 // edit or reconnect rather than looping.
 //
+// A move (#723) is sent as writes: every tab whose position changed is marked edited and sent with its new content, so
+// it needs no message of its own and rides the same unsaved / resend / server-copy handling as typing.
+//
 // A delete shows at once and is sent at once when connected; otherwise it waits, and on reconnect it is applied to the
 // server's copy first (so the indexes of tabs edited meanwhile, which count from after the delete, still match) and
 // sent before those edits.
@@ -49,6 +52,8 @@ export interface NotesStore {
   setTitle: (tab: number, title: string) => void;
   /** Deletes tab `tab`; the later tabs move up one. Deleting the only tab leaves one empty tab. */
   remove: (tab: number) => void;
+  /** Moves tab `from` to position `to` (#723); the tabs between shift one place toward `from`. Only for tabs that exist. */
+  move: (from: number, to: number) => void;
   /** The server's copy: on connect, and when another device of this seat saves. */
   fromServer: (notes: readonly Note[]) => void;
   /** The server's answer to one of this store's requests; false when `reqId` isn't one of them. */
@@ -183,6 +188,21 @@ export function createNotesStore(request: NotesRequest): NotesStore {
       }
       for (const revs of [editRev, sentRev, ackedRev]) revs.splice(tab, 1);
       set({ ...state, notes: atLeastOne(state.notes.filter((_, i) => i !== tab)) });
+      flush();
+    },
+    move: (from, to) => {
+      const n = state.notes.length;
+      const ok = (i: number) => Number.isSafeInteger(i) && i >= 0 && i < n;
+      if (!state.loaded || !ok(from) || !ok(to) || from === to) return;
+      const notes = [...state.notes];
+      const [moved] = notes.splice(from, 1);
+      notes.splice(to, 0, moved!);
+      const lo = Math.min(from, to);
+      const hi = Math.max(from, to);
+      // As write(): tabs the server may lack before the range go too, so there is no gap.
+      for (let i = serverLength; i < lo; i++) if (!isUnsaved(i)) markEdited(i);
+      for (let i = lo; i <= hi; i++) markEdited(i);
+      set({ ...state, notes });
       flush();
     },
     fromServer: (copy) => {

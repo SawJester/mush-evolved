@@ -18,7 +18,7 @@ import {
 import { Backoff } from "./backoff.ts";
 import { finishedEntry, gameStoreFor } from "./gameStore.ts";
 import { failure, logError, logWarn } from "./log.ts";
-import { copyReplay, copyReplayChat, ReplayInputCountError, verifyReplay, type ReplayBucket } from "./replayStore.ts";
+import { copyReplay, copyReplayChat, ReplayInputCountError, ReplayMissingError, verifyReplay, type ReplayBucket } from "./replayStore.ts";
 import { shipRow, shipStoreFor } from "./shipStore.ts";
 
 /** A finished game whose entry in the list (#155) couldn't be written is tried again after this, doubling up to the max. */
@@ -42,6 +42,8 @@ export interface StoredArchiveState {
   replayReady: boolean;
   /** The room's `inputs` count when the replay was last copied to R2; caps recovery re-copies to once per count. */
   copiedInputs?: number;
+  /** Reclaim found part of the R2 replay missing and re-copied it once; caps that recovery to one try. */
+  missingRecopied?: boolean;
   reclaimAt?: number;
 }
 
@@ -82,6 +84,8 @@ export class RoomArchiver {
   replayReady = false;
   /** `host.inputs()` as of the last completed `copyReplay` to R2, or null if not recorded. */
   copiedInputs: number | null = null;
+  /** Reclaim already re-copied a replay that R2 was missing (once only, so a broken bucket can't cause a write loop). */
+  missingRecopied = false;
   /** When to try writing the running-ships row again. */
   shipRetry = new Backoff(LIST_RETRY_MS, LIST_RETRY_MAX_MS);
   /** When to try writing the finished game's entry again (`recordFinished`). */
@@ -106,6 +110,7 @@ export class RoomArchiver {
     this.shipRecorded = stored.shipRecorded ?? false;
     this.replayReady = stored.replayReady;
     this.copiedInputs = stored.copiedInputs ?? null;
+    this.missingRecopied = stored.missingRecopied ?? false;
     // A running ship whose row wasn't written (or saved as written): try at once. Idempotent.
     if (phase === "playing" && !this.shipRecorded) this.shipRetry.dueAt = Date.now();
     // A finished game whose entry wasn't written yet: try at once.
@@ -123,6 +128,7 @@ export class RoomArchiver {
     this.shipRecorded = false;
     this.replayReady = false;
     this.copiedInputs = null;
+    this.missingRecopied = false;
     this.stopRetries();
   }
 
@@ -133,6 +139,7 @@ export class RoomArchiver {
       shipRecorded: this.shipRecorded,
       replayReady: this.replayReady,
       ...(this.copiedInputs !== null && { copiedInputs: this.copiedInputs }),
+      ...(this.missingRecopied && { missingRecopied: true }),
       ...(this.reclaim.dueAt !== null && { reclaimAt: this.reclaim.dueAt }),
     };
   }
@@ -332,9 +339,14 @@ export class RoomArchiver {
           // Stale R2 copy (e.g. an ended room whose `inputs` grew after `copyReplay` ran): re-copy once for this
           // input count and re-verify. Remembering `copiedInputs` prevents an hourly R2 write loop if DO storage
           // itself has fewer `input:` keys than `host.inputs()`.
-          if (!(e instanceof ReplayInputCountError) || this.copiedInputs === this.host.inputs()) throw e;
+          const stale = e instanceof ReplayInputCountError && this.copiedInputs !== this.host.inputs();
+          // R2 lost part of the copy (or the bucket was swapped, as a renamed local dev bucket does): storage still
+          // holds the whole history, so re-copy it once. `missingRecopied` keeps a broken bucket from looping.
+          const missing = e instanceof ReplayMissingError && !this.missingRecopied;
+          if (!stale && !missing) throw e;
           await this.uploadReplay(bucket);
           this.copiedInputs = this.host.inputs();
+          if (missing) this.missingRecopied = true;
           await this.host.persist();
           // Still mismatched: this throws, and the catch below logs it once.
           await verifyReplay(bucket, this.host.roomId(), this.host.inputs());

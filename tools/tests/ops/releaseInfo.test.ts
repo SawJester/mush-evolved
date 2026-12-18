@@ -10,6 +10,9 @@ import {
   NO_CHANGES,
   nextReleaseTag,
   parseLive,
+  patchNotesBody,
+  patchNotesBodyProblem,
+  patchNotesSection,
   prependPatchNotes,
   previousRelease,
   releaseDay,
@@ -73,15 +76,33 @@ describe("npm run release's next tag (#702)", () => {
 });
 
 describe("release notes (#702)", () => {
-  it("lists one bullet per Changelog trailer, in order, with the text unchanged", () => {
-    const log = "Hydropots can be repaired by any crew member.\n\n\nThe pilot loses 1 AP less per hunter.\nFixed a crash.\n\n";
-    expect(releaseNotes(log)).toBe(
+  // `git log --format=%B%x00`: each full message, then a NUL.
+  const log = (...messages: string[]) => messages.map((m) => `${m}\n\0`).join("\n");
+  const attribution = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>";
+
+  it("lists one bullet per Changelog line, in order, with the text unchanged", () => {
+    const messages = log(
+      `Let anyone repair hydropots\n\nBody.\n\nChangelog: Hydropots can be repaired by any crew member.\n${attribution}`,
+      "Refactor the pilot code\n\nNo player-visible change.",
+      "Tune hunters and fix a crash\n\nChangelog: The pilot loses 1 AP less per hunter.\nChangelog: Fixed a crash.",
+    );
+    expect(releaseNotes(messages)).toBe(
       "- Hydropots can be repaired by any crew member.\n- The pilot loses 1 AP less per hunter.\n- Fixed a crash.\n",
     );
   });
 
-  it("says there are no gameplay changes when no commit has a trailer", () => {
-    expect(releaseNotes("\n\n\n")).toBe(`${NO_CHANGES}\n`);
+  it("reads a Changelog line outside the last paragraph, where git's trailer parser skips it", () => {
+    const messages = log(`Block the link with Sol\n\nBody.\n\nChangelog: Sol can't be reached yet.\n\n${attribution}`);
+    expect(changelogEntries(messages)).toEqual(["Sol can't be reached yet."]);
+  });
+
+  it("joins indented continuation lines, and ignores indented or empty Changelog lines", () => {
+    const messages = log("Subject\n\n    Changelog: quoted, not a trailer.\n\nChangelog: One long\n  sentence.\nChangelog:");
+    expect(changelogEntries(messages)).toEqual(["One long sentence."]);
+  });
+
+  it("says there are no gameplay changes when no commit has a Changelog line", () => {
+    expect(releaseNotes(log("Subject\n\nBody.", `Other\n\n${attribution}`))).toBe(`${NO_CHANGES}\n`);
     expect(releaseNotes("")).toBe(`${NO_CHANGES}\n`);
   });
 });
@@ -97,15 +118,32 @@ description: "Player-facing changes in each release of Mush: Evolved."
 - Old change.
 `;
 
-  it("extracts non-empty trimmed trailer lines", () => {
-    expect(changelogEntries("  First.\n\nSecond.\n  ")).toEqual(["First.", "Second."]);
-    expect(changelogEntries("\n\n")).toEqual([]);
-  });
 
   it("formats a release section headed by its tag", () => {
-    expect(formatPatchNotesSection("2026.12.15", ["One.", "Two."])).toBe("## 2026.12.15\n\n- One.\n- Two.");
-    expect(() => formatPatchNotesSection("2026.12.15", [])).toThrow();
-    expect(() => formatPatchNotesSection("not-a-tag", ["One."])).toThrow();
+    expect(formatPatchNotesSection("2026.12.15", patchNotesBody(["One.", "Two."]))).toBe(
+      "## 2026.12.15\n\n- One.\n- Two.",
+    );
+    expect(() => formatPatchNotesSection("2026.12.15", patchNotesBody([]))).toThrow();
+    expect(() => formatPatchNotesSection("not-a-tag", "- One.")).toThrow();
+  });
+
+  it("accepts edited notes with ### subheadings but not # or ## headings, which would end the section", () => {
+    expect(patchNotesBodyProblem("### Skills\n\n- One.")).toBeUndefined();
+    expect(patchNotesBodyProblem("  \n")).toBe("the notes are empty");
+    expect(patchNotesBodyProblem("- One.\n## 2026.12.14")).toMatch(/heading/);
+    expect(patchNotesBodyProblem("# Title\n- One.")).toMatch(/heading/);
+  });
+
+  it("prepends edited notes as written, trimmed", () => {
+    const edited = prependPatchNotes(page, "2026.12.15", "\n### Skills\n\n- Reworded.\n\n");
+    expect(edited).toContain("## 2026.12.15\n\n### Skills\n\n- Reworded.\n\n## 2026.12.13");
+  });
+
+  it("reads a release's section back without its heading, up to the next release", () => {
+    const two = prependPatchNotes(page, "2026.12.15", "### Skills\n\n- One.\n- Two.");
+    expect(patchNotesSection(two, "2026.12.15")).toBe("### Skills\n\n- One.\n- Two.");
+    expect(patchNotesSection(two, "2026.12.13")).toBe("- Old change.");
+    expect(patchNotesSection(two, "2026.12.13.2")).toBeUndefined();
   });
 
   it("prepends the newest release right after the frontmatter", () => {

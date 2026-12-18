@@ -61,6 +61,7 @@ import { createActionSends } from "./actionSends.ts";
 import { showError } from "./Toasts.tsx";
 import { useChatOutbox } from "./chatOutbox.ts";
 import { useDamageFlashes } from "./fx/useDamageFlashes.ts";
+import { allPeople } from "./viewPeople.ts";
 import { RESIZER_CLASS, ThreePanel } from "./hud/ThreePanel.tsx";
 
 /** Where the game keeps the desktop's Inspect and iTrackie widths (#710). The design kit never reads it. */
@@ -549,7 +550,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 snap={snapWalks}
                 doorMoves={doorMoves}
                 onMove={move}
-                onWalk={readOnly || watching ? undefined : (cell, sitting, behind) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }) })}
+                onWalk={readOnly || watching ? undefined : (cell, sitting, behind, facing) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }) })}
                 onSelect={toggleSelect}
                 onClear={() => select(null)}
                 onDoorTap={tapDoor}
@@ -643,7 +644,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 <Minimap
                   here={you.room}
                   youId={you.id}
-                  people={[you, ...view.players]}
+                  people={allPeople(view)}
                   unidentified={view.unidentified}
                   reachable={reachable}
                   burningRooms={view.burningRooms}

@@ -18,7 +18,7 @@
 // back (planned together, so the two move as one), rather than heading for a cell of their own.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { RoomId } from "@mush2/shared";
+import type { RoomId, SpotFacing } from "@mush2/shared";
 import { gridToPx, offFloorStep, stepsOnto, walkPath, type DoorStep } from "./placement.ts";
 import type { DoorState } from "./scene.ts";
 
@@ -33,6 +33,8 @@ export interface Goal {
   then?: readonly DoorStep[];
   /** Follow this walker (pushing their wheelchair): walk their trail and stop a cell short of them. `cell` is only where a newcomer starts. */
   behind?: string;
+  /** How a newcomer is turned while standing (the view's spot remembers it), until they first step. */
+  facing?: Facing;
 }
 
 /** Which walk strip a person is drawn with, and whether it is mirrored. */
@@ -64,6 +66,22 @@ export function facingFor(from: Cell, to: Cell): Facing {
   const dx = to.x - from.x, dy = to.y - from.y;
   const right = dx - dy > 0, down = dx + dy >= 0;
   return down ? { strip: "face", flip: !right } : { strip: "back", flip: right };
+}
+
+/** A facing as the grid axis it looks along, as the view's spot keeps it: face +x, mirrored +y; back -x, mirrored -y. */
+export function gridFacing(f: Facing): SpotFacing {
+  return f.strip === "face" ? (f.flip ? "+y" : "+x") : f.flip ? "-y" : "-x";
+}
+
+/** The facing for a spot's `facing` (`gridFacing` the other way). */
+export function facingOf(f: SpotFacing): Facing {
+  return { strip: f[0] === "+" ? "face" : "back", flip: f[1] === "y" };
+}
+
+/** How someone ends up turned after walking `path` (grid points): the way of its last step; none for a path with no step. */
+export function endFacing(path: readonly Cell[] | null | undefined): Facing | undefined {
+  const [a, b] = path ? path.slice(-2) : [];
+  return a && b && !same(a, b) ? facingFor(a, b) : undefined;
 }
 
 export interface Motion {
@@ -230,7 +248,7 @@ export function useWalkers(
   for (const [id, goal] of targets) {
     const m = motions.current.get(id);
     const start = (!jumps(id) && goal.from?.[0]) || goal.cell;
-    at.set(id, m ? { cell: cellOf(m.pos), facing: m.facing, moving: m.route.length > 0 && !m.waiting, arriving: m.arriving } : { cell: { x: start.x, y: start.y }, facing: STANDING, moving: false, arriving: false });
+    at.set(id, m ? { cell: cellOf(m.pos), facing: m.facing, moving: m.route.length > 0 && !m.waiting, arriving: m.arriving } : { cell: { x: start.x, y: start.y }, facing: goal.facing ?? STANDING, moving: false, arriving: false });
   }
   const doorStates: ReadonlyMap<string, DoorState> = new Map([...doors.current].map(([k, d]) => [k, d.state]));
   // What the last commit drew, which the pixel shifts are measured from.
@@ -301,7 +319,7 @@ export function useWalkers(
         const inside = from?.at(-1);
         const route = from && inside ? [...from.slice(1), ...(walkPath(cells, inside, goal.cell)?.slice(1) ?? []), ...(goal.then ?? [])] : [];
         // Appearing with nowhere to come in from, they are already where they're going (on a chair off the floor, say).
-        const motion: Motion = { pos: start ? { x: start.x, y: start.y } : dest, route, facing: STANDING, arriving: arrivals && !start, inDoor: start?.door, waiting: false };
+        const motion: Motion = { pos: start ? { x: start.x, y: start.y } : dest, route, facing: goal.facing ?? STANDING, arriving: arrivals && !start, inDoor: start?.door, waiting: false };
         motions.current.set(id, motion);
         // Starting in a doorway, the door is already open (they came through it from the room you left).
         if (start?.door) doors.current.set(start.door, { state: "open", since: 0 });

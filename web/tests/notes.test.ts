@@ -273,6 +273,46 @@ describe("notes store", () => {
     ]);
   });
 
+  it("moves a tab with its text, icon and title, and sends every tab whose position changed", () => {
+    const { store, sent } = setup();
+    store.fromServer([{ text: "a", icon: "ap" }, { text: "b" }, { text: "c", title: "C" }, { text: "d" }]);
+    store.move(0, 2);
+    expect(store.snapshot().notes).toEqual([{ text: "b" }, { text: "c", title: "C" }, { text: "a", icon: "ap" }, { text: "d" }]);
+    expect(sent).toEqual([
+      { type: "note", tab: 0, text: "b" },
+      { type: "note", tab: 1, text: "c", title: "C" },
+      { type: "note", tab: 2, text: "a", icon: "ap" },
+    ]);
+    store.move(3, 1);
+    expect(store.snapshot().notes.map((n) => n.text)).toEqual(["b", "d", "c", "a"]);
+    expect(sent.slice(3).map((m) => m.type === "note" && m.tab)).toEqual([1, 2, 3]);
+  });
+
+  it("ignores a move to the same place, out of range, or before the server's copy", () => {
+    const { store, sent } = setup();
+    store.move(0, 0);
+    store.fromServer([{ text: "a" }, { text: "b" }]);
+    store.move(1, 1);
+    store.move(0, 2);
+    store.move(-1, 0);
+    expect(store.snapshot().notes.map((n) => n.text)).toEqual(["a", "b"]);
+    expect(sent).toEqual([]);
+  });
+
+  it("keeps a move made while disconnected over the server's older copy, and sends it on reconnect", () => {
+    const { store, sent } = setup();
+    store.fromServer([{ text: "a" }, { text: "b" }]);
+    store.disconnected();
+    store.move(1, 0);
+    expect(sent).toEqual([]);
+    store.fromServer([{ text: "a" }, { text: "b" }]);
+    expect(store.snapshot().notes.map((n) => n.text)).toEqual(["b", "a"]);
+    expect(sent).toEqual([
+      { type: "note", tab: 0, text: "b" },
+      { type: "note", tab: 1, text: "a" },
+    ]);
+  });
+
   it("tells subscribers of a change, and keeps the snapshot's identity otherwise", () => {
     const { store } = setup();
     store.fromServer([]);

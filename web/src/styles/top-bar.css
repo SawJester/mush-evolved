@@ -97,15 +97,27 @@
   padding: 0 var(--space-3);
   list-style: none;
 }
-/* A row's heading in the alert popovers: its icon, then its text. */
-.alert-popup-head {
+/* A game tooltip's body (GameTip.tsx): the bold heading with its icon, this game's state in regular text, then a divider
+   and the description as .sub. The divider (as .action-risks-rule, inspect.css) shows only when the state has content. */
+.game-tip {
+  max-width: min(320px, calc(100vw - 32px));
+}
+.game-tip-head {
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
-.alert-popup-head img {
+.game-tip-head img {
   zoom: var(--art-1);
   image-rendering: pixelated;
+}
+.game-tip-about {
+  margin-top: 2px;
+}
+.game-tip-state:not(:empty) + .game-tip-about {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px solid rgb(255 255 255 / 0.4); /* the tooltip's white text at the rule's 0.4 */
 }
 .alert-bar > li {
   display: flex;
@@ -797,20 +809,6 @@
 .alert-status-popup > .alert-sol,
 .alert-status-popup > .alert-gravity {
   margin-top: 0;
-}
-.alert-gravity img,
-.alert-sol img {
-  zoom: var(--art-1);
-  image-rendering: pixelated;
-}
-.alert-gravity p,
-.alert-sol p {
-  margin: 2px 0 0;
-}
-/* An alert counter's caption under its bold name: why it matters and how to clear it (ShipResources `Counter`). */
-.alert-why {
-  margin: 2px 0 0;
-  max-width: min(320px, calc(100vw - 32px));
 }
 
 /* The bar's normal contents, in one box that is no box (the zones stay the header's flex items). While an action is

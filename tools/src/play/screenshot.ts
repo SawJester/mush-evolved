@@ -114,7 +114,7 @@ async function main(): Promise<number> {
 
     // Both queue at once so they land in the same match.
     await Promise.all([
-      desktop && stepOn(desktop, null)("01-game", () => join(desktop, args.name!, "00-picker", 0)),
+      desktop && stepOn(desktop, null)("01-game", () => join(desktop, args.name!, "00-picker", "first")),
       mobile && stepOn(mobile, () => noSideScroll(mobile))("m01-room", () => joinMobile(mobile, `${args.name!} (phone)`)),
     ]);
     if (desktop) await desktopSteps(desktop, stepOn(desktop, null));
@@ -132,22 +132,55 @@ async function main(): Promise<number> {
 
 type Step = (name: string, run: () => Promise<void>) => Promise<void>;
 
-/** Joins through the lobby, saving the character picker as `pickerShot` and picking the `character`-th crew member. */
-async function join(page: Page, name: string, pickerShot: string, character: number): Promise<void> {
+/**
+ * Joins through the lobby, saving the character picker as `pickerShot`. The desktop pass picks the first free crew
+ * member, the phone pass the last, so the two passes (queued together) don't reach for the same one.
+ */
+async function join(page: Page, name: string, pickerShot: string, pick: "first" | "last"): Promise<void> {
   // Each pass is its own dev account, named after `name` (with a suffix, so every run boards a new ship).
   await devSignIn(page, args.url!, runName(name));
-  await page.getByRole("button", { name: /English/ }).click();
-  // The two passes queue together, so each picks a different crew member.
-  const tile = page.locator(".pod-character").nth(character);
-  await tile.waitFor();
-  await page.screenshot({ path: resolve(args.out!, `${pickerShot}.png`), fullPage: true });
-  await tile.click();
-  await page.locator(".pod-board").click();
-  await page.locator(".three-panel").waitFor({ timeout: MATCH_TIMEOUT_MS });
+  // The Spanish ship, so the harness doesn't take crew or seats on the English ship the owner plays on in dev. Picking a
+  // ship only chooses its queue; the UI stays English, which the text checks below rely on.
+  await page.getByRole("button", { name: /Español/ }).click();
+  // Only free tiles: dev ships keep running, so earlier runs' accounts hold some crew, and a disabled "taken" tile
+  // never becomes clickable.
+  const free = page.locator(".pod-character:not([disabled])");
+  const game = page.locator(".three-panel");
+  // Lobby.tsx shows this and returns to the picker when another account boards with the same crew member first
+  // (the other pass, or anyone else on a reused dev ship).
+  const taken = page.locator(".pod-status", { hasText: "Someone else just took that crew member" });
+  await page.locator(".pod-character").first().waitFor();
+  for (let attempt = 1; ; attempt++) {
+    // The phone shows one difficulty tab at a time (the others stay mounted, hidden): open the last tab with a free tile.
+    const tabs = page.locator(".pod-tab");
+    if (pick === "last" && (await tabs.count())) {
+      for (let i = (await tabs.count()) - 1; i >= 0; i--) {
+        await tabs.nth(i).click();
+        if (await free.filter({ visible: true }).count()) break;
+      }
+    }
+    const shown = free.filter({ visible: true });
+    const tile = pick === "first" ? shown.first() : shown.last();
+    await tile.waitFor();
+    if (attempt === 1) await page.screenshot({ path: resolve(args.out!, `${pickerShot}.png`), fullPage: true });
+    await tile.click();
+    await page.locator(".pod-board").filter({ visible: true }).first().click();
+    await game.or(taken).first().waitFor({ timeout: MATCH_TIMEOUT_MS });
+    if (await game.count()) break;
+    if (attempt === 3) throw new Error("someone else took the picked crew member three times running");
+    console.log("      picked crew member was taken first; picking again");
+  }
   await waitForArt(page);
   // The cryo wake-up intro (up to 3 s) plays over the game on joining and would cover the early screenshots.
   await page.locator(".wake").waitFor({ state: "detached" });
+  await closeTips(page);
   console.log(`      room: ${await page.locator(".room-title").innerText()}`);
+}
+
+/** Closes any tip card (TipCard.tsx): on a phone one covers much of the room view, doors included. */
+async function closeTips(page: Page): Promise<void> {
+  const close = page.locator(".tip-card .tip-close").filter({ visible: true });
+  for (let i = 0; i < 5 && (await close.count()); i++) await close.first().click();
 }
 
 async function desktopSteps(page: Page, step: Step): Promise<void> {
@@ -168,7 +201,8 @@ async function desktopSteps(page: Page, step: Step): Promise<void> {
     await page.locator(".inspect-head-name", { hasText: name }).waitFor();
     await page.locator(".inspect").getByRole("button", { name: "Examine" }).click({ clickCount: 2 }); // actions take a double press
     await page.getByRole("tab", { name: "Room log" }).click();
-    await page.getByText(`You examine the ${name}.`).waitFor();
+    // `.first()`: the announcer's live region can hold the same line.
+    await page.getByText(`You examine the ${name}.`).first().waitFor();
     console.log(`      examined ${name}`);
   });
 
@@ -200,13 +234,19 @@ async function desktopSteps(page: Page, step: Step): Promise<void> {
     // Tiles are drag-and-drop; a selected tile's Take is on the Inspect panel.
     const mine = inventory.filter({ hasText: "Inventory" }).locator(".item-tile:not(.empty)");
     const before = await mine.count();
-    await inventory.filter({ hasText: "In this room" }).locator(".item-tile").first().click();
+    // Dev ships keep running, so earlier runs may have taken everything here.
+    const floor = inventory.filter({ hasText: "In this room" }).locator(".item-tile");
+    await inventory.first().waitFor();
+    if (!(await floor.count())) throw new Skip("nothing on the floor to take");
+    await floor.first().click();
     await page.locator(".inspect").getByRole("button", { name: "Take" }).click({ clickCount: 2 }); // actions take a double press
     if ((await mine.count()) <= before) await mine.nth(before).waitFor();
   });
 
   await step("06-moved", async () => {
     await page.keyboard.press("Escape"); // close the inventory overlay so it can't cover a door
+    await closeTips(page);
+    await needReachableDoor(page);
     const before = await page.locator(".room-title").innerText();
     const at = await firstHit(page, isReachableDoor);
     await page.mouse.dblclick(at.x, at.y);
@@ -228,7 +268,7 @@ async function desktopSteps(page: Page, step: Step): Promise<void> {
 }
 
 async function joinMobile(page: Page, name: string): Promise<void> {
-  await join(page, name, "m00-picker", 1);
+  await join(page, name, "m00-picker", "last");
   await page.locator(".bottom-nav").waitFor();
   if (await page.locator(".minimap.expanded").count()) throw new Error("the minimap should start collapsed");
 }
@@ -255,10 +295,11 @@ async function mobileSteps(page: Page, step: Step): Promise<void> {
     const name = ((await peek.getAttribute("aria-label")) ?? "").replace(/^Selection: /, "").trim();
     // Examine lives in the Inspect panel, behind the peek bar's More.
     await peek.getByRole("button", { name: "More" }).tap();
-    await page.locator(".inspect").getByRole("button", { name: "Examine" }).tap();
+    await doubleTap(page, page.locator(".inspect").getByRole("button", { name: "Examine" }));
     await nav("iTrackie");
     await page.getByRole("tab", { name: "Room log" }).tap();
-    await page.getByText(`You examine the ${name}.`).waitFor();
+    // `.first()`: the announcer's live region can hold the same line.
+    await page.getByText(`You examine the ${name}.`).first().waitFor();
     console.log(`      examined ${name}`);
   });
 
@@ -270,8 +311,8 @@ async function mobileSteps(page: Page, step: Step): Promise<void> {
     await input.fill(text);
     await input.press("Enter");
     await page.locator(".feed li", { hasText: text }).waitFor();
-    // The input keeps focus after sending: the nav should be out of the keyboard's way.
-    if (await page.locator(".bottom-nav").isVisible()) throw new Error("bottom nav still visible while typing");
+    // The nav hides only while the on-screen keyboard is up (data-keyboard, useKeyboardOverRoom), which headless
+    // Chromium never shows; that part can only be checked on a real phone.
   });
 
   await step("m05-inventory", async () => {
@@ -279,15 +320,14 @@ async function mobileSteps(page: Page, step: Step): Promise<void> {
     await nav("Room");
     await page.getByRole("button", { name: /^Inventory/ }).tap();
     const inventory = page.locator(".item-zone");
-    const tiles = inventory.locator(".item-tile:not(.empty)");
+    const tiles = inventory.locator(MOVABLE_TILE);
     if (!(await tiles.count())) throw new Skip("nothing to take or drop");
     await tiles.first().tap();
     // The selected tile shows its tooltip on touch (no hover there).
     await page.locator(".tooltip").filter({ visible: true }).first().waitFor();
     // The peek bar's Take/Drop leaves the panel open (a press elsewhere in the room view closes it).
     const peekAction = page.locator(".peek-bar").locator('[data-action="take"], [data-action="drop"]').first();
-    await peekAction.tap();
-    await peekAction.tap(); // actions take a double tap
+    await doubleTap(page, peekAction);
     if (!(await page.locator(".inventory-popup").isVisible())) throw new Error("the peek bar's Take/Drop closed the inventory");
   });
 
@@ -298,7 +338,7 @@ async function mobileSteps(page: Page, step: Step): Promise<void> {
     const carried = page.locator(".item-zone[data-zone=inventory]");
     const toTake = (await room.locator(".item-tile").count()) > 0;
     const [source, dest] = toTake ? [room, carried] : [carried, room];
-    const tiles = source.locator(".item-tile:not(.empty)");
+    const tiles = source.locator(MOVABLE_TILE);
     const before = await tiles.count();
     if (!before) throw new Skip("no item to drag");
     const from = await tiles.first().boundingBox();
@@ -321,8 +361,15 @@ async function mobileSteps(page: Page, step: Step): Promise<void> {
 
   await step("m05c-resources", async () => {
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: /^Other resources/ }).tap();
-    await page.locator(".resource-rest .resource").first().waitFor();
+    // The phone's resource grid shows "…" (Other resources) only when some chips don't fit; otherwise open the first chip's card.
+    const more = page.getByRole("button", { name: /^Other resources/ });
+    if (await more.count()) {
+      await more.tap();
+      await page.locator(".resource-rest .resource").first().waitFor();
+    } else {
+      await page.locator(".resource-cell[role=button]").filter({ visible: true }).first().tap();
+      await page.locator(".resource-card").filter({ visible: true }).first().waitFor();
+    }
   });
 
   await step("m05b-ship", async () => {
@@ -330,21 +377,22 @@ async function mobileSteps(page: Page, step: Step): Promise<void> {
     await nav("Room");
     const toggle = page.getByRole("button", { name: /^Inventory/ });
     if ((await toggle.getAttribute("aria-expanded")) === "true") await toggle.tap();
-    await page.getByRole("button", { name: "Ship", exact: true }).tap();
+    await page.getByRole("button", { name: /^Ship(,|$)/ }).tap();
     await page.locator(".ship-popup .ship-title").first().waitFor();
   });
 
   await step("m06-door-go", async () => {
     await nav("Room");
-    const ship = page.getByRole("button", { name: "Ship", exact: true });
+    const ship = page.getByRole("button", { name: /^Ship(,|$)/ });
     if ((await ship.getAttribute("aria-expanded")) === "true") await ship.tap();
+    await needReachableDoor(page);
     await walkThroughDoor(page);
   });
 
   await step("m07-wide-room", async () => {
     const scroller = page.locator(".iso-scroll");
     const wide = async () => (await sceneSize(page)).width > (await scroller.evaluate((el) => el.clientWidth)) + 1;
-    for (let i = 0; i < 6 && !(await wide()); i++) await walkThroughDoor(page);
+    for (let i = 0; i < 6 && !(await wide()) && (await targets(page, isReachableDoor)).length; i++) await walkThroughDoor(page);
     if (!(await wide())) throw new Skip("didn't reach a room wider than the screen");
     const box = await scroller.boundingBox();
     const [you] = await targets(page, (t) => t.you);
@@ -367,28 +415,51 @@ async function mobileSteps(page: Page, step: Step): Promise<void> {
 
   await step("m09-landscape", async () => {
     const portrait = page.viewportSize()!;
+    // The top bar is one strip in portrait; wider, it must stay one strip, not wrap.
+    const tall = (await page.locator(".top-bar").boundingBox())!.height;
     await page.setViewportSize({ width: portrait.height, height: portrait.width });
     await page.waitForTimeout(200); // let the room re-measure
     const bar = await page.locator(".top-bar").boundingBox();
-    // One strip (clock, alerts, menu) is 34px; a wrapped one is 60px or more.
-    if (bar!.height > 40) throw new Error(`top bar is ${bar!.height}px tall in landscape; expected one row`);
+    if (bar!.height > tall + 1) throw new Error(`top bar is ${bar!.height}px tall in landscape, ${tall}px in portrait; expected one row`);
   });
 }
 
 /** Tap the first reachable door, then Go in the peek bar; waits for the new room. */
 async function walkThroughDoor(page: Page): Promise<void> {
+  await closeTips(page); // a new tip can appear in any room
   const before = await page.locator(".room-title").innerText();
   const at = await firstHit(page, isReachableDoor);
   await page.touchscreen.tap(at.x, at.y);
-  await page.locator(".peek-bar").getByRole("button", { name: "Go" }).tap();
+  await doubleTap(page, page.locator(".peek-bar").getByRole("button", { name: "Go" }));
   await page.locator(".room-title", { hasNotText: before }).waitFor();
   await page.locator(".iso-room[data-leaving]").waitFor({ state: "detached" });
   await waitForArt(page);
   console.log(`      ${before} -> ${await page.locator(".room-title").innerText()}`);
 }
 
+/**
+ * Actions and moves take a double press within DOUBLE_PRESS_MS (500ms, hud/DoublePress.tsx). Two `tap()` calls can miss
+ * that: each first waits for the element to be stable over animation frames, which are slow with the CPU drawing WebGL.
+ * So wait for it once, then send both touches straight away.
+ */
+async function doubleTap(page: Page, button: Locator): Promise<void> {
+  await button.waitFor();
+  const box = (await button.boundingBox()) ?? fail("button is not on screen");
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.touchscreen.tap(x, y);
+  await page.touchscreen.tap(x, y);
+}
+
 const isEquipment = (t: Target) => t.kind === "equipment";
 const isReachableDoor = (t: Target) => t.kind === "door" && t.reachable;
+
+/** An item tile that Take or Drop can move: everyone carries an iTrackie, and it can't be dropped. */
+const MOVABLE_TILE = '.item-tile:not(.empty):not([aria-label="iTrackie"])';
+
+/** Skips the step when no door out of this room is usable, e.g. every one is broken (dev ships keep running). */
+async function needReachableDoor(page: Page): Promise<void> {
+  if (!(await targets(page, isReachableDoor)).length) throw new Skip(`no usable door out of ${await page.locator(".room-title").innerText()}`);
+}
 
 /** The first target of this kind that some visible pixel of can be hit, with a point on it. */
 async function firstHit(page: Page, which: (t: Target) => boolean): Promise<Target & { x: number; y: number }> {
@@ -401,18 +472,23 @@ async function firstHit(page: Page, which: (t: Target) => boolean): Promise<Targ
 
 /** A point inside an SVG shape (not just its bounding box) that takes the pointer, and the shape's name. */
 async function pointOnShape(page: Page, shape: Locator): Promise<{ x: number; y: number; title: string }> {
-  const box = (await shape.boundingBox()) ?? fail("shape is not visible");
-  const steps = [0.5, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
-  for (const fy of steps) {
-    for (const fx of steps) {
-      const position = { x: fx * box.width, y: fy * box.height };
-      try {
-        await shape.click({ trial: true, position, timeout: 150 });
-        return { x: box.x + position.x, y: box.y + position.y, title: (await shape.getAttribute("aria-label")) ?? "" };
-      } catch {
-        // Not on the shape here (or something covers it); try the next point.
+  await shape.waitFor();
+  // Hit-test in the page rather than with trial clicks: Playwright's stability check waits on animation frames, and
+  // headless Chromium draws the room's WebGL on the CPU, so a short trial timeout can run out on every point.
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const at = await shape.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const steps = [0.5, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
+      for (const fy of steps) {
+        for (const fx of steps) {
+          const [x, y] = [box.x + fx * box.width, box.y + fy * box.height];
+          if (el.ownerDocument.elementFromPoint(x, y) === el) return { x, y };
+        }
       }
-    }
+      return null;
+    });
+    if (at) return { ...at, title: (await shape.getAttribute("aria-label")) ?? "" };
+    await page.waitForTimeout(200); // still expanding, or covered for a moment
   }
   return fail("no visible point on the shape");
 }

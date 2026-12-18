@@ -316,6 +316,8 @@
     "deleteYes": "Supprimer",
     "deleteBack": "Annuler",
     "icon": "Changer l'icône de l'onglet",
+    "moveLeft": "Déplacer l'onglet à gauche",
+    "moveRight": "Déplacer l'onglet à droite",
     "noIcon": "Aucune icône",
     "menu": "Options de la note",
     "rename": "Renommer la note : {{name}}",

@@ -27,6 +27,7 @@ import { GameView } from "../GameView.tsx";
 import { ReportProvider } from "../hud/ReportDialog.tsx";
 import type { ReplayHud } from "../hud/replayHud.tsx";
 import { useChannelLabel } from "../hud/useAnnouncements.ts";
+import { characterLookup } from "../hud/channelLabel.ts";
 import { useMobile } from "../useMobile.ts";
 import { ReplayNotice } from "./ReplayNotice.tsx";
 import { chunkOf, lastSeq, type Step, stepAt } from "./replayState.ts";
@@ -64,7 +65,7 @@ import { useReplayChat } from "./useReplayChat.ts";
 import "./replay.css";
 
 /** Names for the channel picker before any view is shown. */
-const NO_NAMES: Pick<PlayerView, "threads" | "privateChannels" | "sharedPlanets"> = { threads: [], privateChannels: [], sharedPlanets: [] };
+const NO_NAMES: Pick<PlayerView, "threads" | "privateChannels" | "sharedPlanets" | "players"> = { threads: [], privateChannels: [], sharedPlanets: [], players: [] };
 
 /** Whether moving from `from` to `to` should snap walkers instead of animating: anything but one step forward. */
 function snaps(from: { seq: number; seat: PlayerId | null } | null, to: Step | null, seat: PlayerId | null): boolean {
@@ -311,7 +312,7 @@ export default function ReplayPage() {
     return posted ? { channel: posted, seq: chatCounts[posted]! - 1, key: `${followed}:${step.seq}` } : null;
   }, [channel, shownChat, readChannels, only, index, step, stale, followed, chatCounts, activity]);
   const replayHud = useMemo<ReplayHud | undefined>(
-    () => (shown ? { reveal: shown.reveal, channels: shown.view.privateChannels, jump, openChannel } : undefined),
+    () => (shown ? { reveal: shown.reveal, channels: shown.view.privateChannels, characterOf: characterLookup(shown.view), jump, openChannel } : undefined),
     [shown, jump, openChannel],
   );
 

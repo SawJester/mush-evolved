@@ -19,7 +19,7 @@ import { MAX_ITEM_NAME_LENGTH } from "./rename.ts";
 import { MAX_SHARED_PLANET_LENGTH } from "./sharedPlanets.ts";
 import { MAX_SHARED_PLANT_EFFECTS_LENGTH, MAX_SHARED_PLANT_TEXT_LENGTH, MAX_SHARED_PLANTS, parseSharedPlantRow } from "./sharedPlants.ts";
 import { MAX_SHARED_PILGRED_TEXT_LENGTH, parseSharedPilgredPercent } from "./sharedPilgred.ts";
-import { isSpotCell } from "./spot.ts";
+import { isSpotCell, isSpotFacing } from "./spot.ts";
 import {
   ANNOUNCEMENTS_CHANNEL,
   CHAT_CHANNELS,
@@ -37,6 +37,7 @@ import {
   type PrivateChannelId,
   type SharedPlanetId,
   type SharedPlantRow,
+  type SpotFacing,
   type ThreadId,
 } from "./types.ts";
 
@@ -114,7 +115,7 @@ export type GameClientMessage =
   | { type: "acknowledgeConversion" }
   // Walk to a cell of your room, sitting if it's a chair (spot.ts). Free; not an action. Pushing a wheelchair, the
   // cell is where it goes, and `behind` where you end up behind it.
-  | { type: "walk"; x: number; y: number; sitting: boolean; behind?: { x: number; y: number } }
+  | { type: "walk"; x: number; y: number; sitting: boolean; behind?: { x: number; y: number }; facing?: SpotFacing }
   // `as`: posts as your Radio Piracy target (radioPiracy.ts `spoofChat`); it must be the body your hack is on.
   | { type: "chat"; channel: ChannelId; text: string; as?: PlayerId }
   // A message is named by its channel and `seq`, never its game-wide id (ChatMessage.id says why).
@@ -522,11 +523,13 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
     return { type: "postGame", commentary, upvotes: [...upvotes] };
   }
   if (msg?.type === "walk") {
-    const { x, y, sitting, behind } = msg;
+    const { x, y, sitting, behind, facing } = msg;
     if (!isSpotCell(x, y) || typeof sitting !== "boolean") return null;
-    if (behind === undefined) return { type: "walk", x: x as number, y: y as number, sitting };
+    if (facing !== undefined && !isSpotFacing(facing)) return null;
+    const turned = facing === undefined ? {} : { facing };
+    if (behind === undefined) return { type: "walk", x: x as number, y: y as number, sitting, ...turned };
     return isRecord(behind) && isSpotCell(behind.x, behind.y)
-      ? { type: "walk", x: x as number, y: y as number, sitting, behind: { x: behind.x as number, y: behind.y as number } }
+      ? { type: "walk", x: x as number, y: y as number, sitting, behind: { x: behind.x as number, y: behind.y as number }, ...turned }
       : null;
   }
   if (msg?.type === "roleCheat") return isRoleCheat(msg.role) ? { type: "roleCheat", role: msg.role } : null;

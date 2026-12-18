@@ -106,7 +106,7 @@ export interface SharedPilgredStatus {
 /** Chat among the members only. Anyone in it may invite others; it ends when the last member leaves. */
 export interface PrivateChannel {
   id: PrivateChannelId;
-  /** Blank when the creator gave none; clients then show the localized "Day N, Cycle M" from `day` and `cycleOfDay`. */
+  /** Blank when the creator gave none; clients then list the members' usernames, comma separated (owner, 2026-12-18), or "Day N, Cycle M" from `day` and `cycleOfDay` if no member is known. */
   name: string;
   members: PlayerId[];
   createdBy: PlayerId;

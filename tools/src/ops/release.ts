@@ -1,16 +1,18 @@
 // The Release workflow's checks (.github/workflows/release.yml, #702, docs/ops/deploy.md "Releases"):
 //
 //   node tools/src/ops/release.ts check <tag>      a release tag: the date format, annotated, on origin/main
-//   node tools/src/ops/release.ts notes <tag>      the GitHub Release notes: the Changelog: trailers since the last release
+//   node tools/src/ops/release.ts notes <tag>      the GitHub Release notes: the Changelog: lines since the last release
 //   node tools/src/ops/release.ts live --env <env> the release that env is running (prints the tag), or why there is none
 //   npm run release [-- <commit>] [--yes]          tag a commit on origin/main (default HEAD) with today's next release
 //                                                  tag (YYYY.MM.DD, then .2, .3), show its notes, and push it after a yes
+//                                                  (answer e to edit the patch notes in $VISUAL or $EDITOR first)
 //
 // Each exits non-zero with the reason on stderr when the answer is no.
 
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import {
@@ -20,6 +22,9 @@ import {
   hasPatchNotesSection,
   isReleaseTag,
   nextReleaseTag,
+  patchNotesBody,
+  patchNotesBodyProblem,
+  patchNotesSection,
   prependPatchNotes,
   previousRelease,
   readLive,
@@ -59,24 +64,60 @@ function check(tag: string): void {
   console.log(`release: ${tag} is a release tag on main (${commit}).`);
 }
 
-/** Raw `Changelog:` trailer log for `tag` on commit `rev`, since the previous release reachable from it. */
-function trailerLogFor(rev: string, tag: string): string {
+/** Full commit messages (oldest first, NUL-separated) for `tag` on commit `rev`, since the previous release reachable from it. */
+function messagesFor(rev: string, tag: string): string {
   const reachable = (git(["tag", "--merged", rev]) ?? "").split("\n").filter(Boolean);
   const prev = previousRelease(reachable, tag);
   const range = prev ? `${prev}..${rev}` : rev;
-  const log = git(["log", "--reverse", range, "--format=%(trailers:key=Changelog,valueonly,unfold)"]);
+  const log = git(["log", "--reverse", range, "--format=%B%x00"]);
   if (log === undefined) fail(`git log ${range} failed.`);
   return log;
 }
 
-/** Release notes for `tag` on commit `rev`: the Changelog: trailers since the previous release reachable from it. */
+/** Release notes for `tag` on commit `rev`: the Changelog: lines since the previous release reachable from it. */
 function notesFor(rev: string, tag: string): string {
-  return releaseNotes(trailerLogFor(rev, tag));
+  return releaseNotes(messagesFor(rev, tag));
 }
 
+/**
+ * The GitHub Release notes: the tag's section of the patch-notes page as committed at the tag (which has any edits
+ * made at `npm run release`), or else the Changelog: lines.
+ */
 function notes(tag: string): void {
   if (!tagCommit(tag)) fail(`no tag ${tag}.`);
-  process.stdout.write(notesFor(`refs/tags/${tag}`, tag));
+  const page = git(["show", `refs/tags/${tag}:${PATCH_NOTES_REL}`]);
+  const section = page === undefined ? undefined : patchNotesSection(page, tag);
+  process.stdout.write(section === undefined ? notesFor(`refs/tags/${tag}`, tag) : `${section}\n`);
+}
+
+async function ask(question: string): Promise<string> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await rl.question(question);
+  rl.close();
+  return answer.trim().toLowerCase();
+}
+
+/** Opens `body` in $VISUAL or $EDITOR (nano if neither is set) and returns the saved text, or undefined if the editor failed. */
+function editNotes(tag: string, body: string): string | undefined {
+  const dir = mkdtempSync(join(tmpdir(), "release-notes-"));
+  const file = join(dir, `${tag}.md`);
+  try {
+    writeFileSync(file, `${body}\n`, "utf8");
+    const editor = process.env.VISUAL || process.env.EDITOR || "nano";
+    // Through a shell so an editor with arguments ("code --wait") works; the path goes in by env, not quoting.
+    const r = spawnSync(`${editor} "$RELEASE_NOTES_FILE"`, {
+      shell: true,
+      stdio: "inherit",
+      env: { ...process.env, RELEASE_NOTES_FILE: file },
+    });
+    if (r.status !== 0) {
+      console.error(`release: ${editor} exited with ${r.status ?? r.signal}; the notes are unchanged.`);
+      return undefined;
+    }
+    return readFileSync(file, "utf8").trim();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 /** `npm run release [-- <commit>] [--yes]`: tag a commit on origin/main with today's next release tag and push it. */
@@ -90,8 +131,8 @@ async function tag(args: string[]): Promise<void> {
     fail(`${commit} is not on origin/main. Push it to main first.`);
   }
   const next = nextReleaseTag((git(["tag", "--list", "20*"]) ?? "").split("\n").filter(Boolean), releaseDay(new Date()));
-  const trailerLog = trailerLogFor(commit, next);
-  const entries = changelogEntries(trailerLog);
+  const messages = messagesFor(commit, next);
+  const entries = changelogEntries(messages);
   const needsPatchNotes = entries.length > 0;
 
   if (needsPatchNotes) {
@@ -115,21 +156,31 @@ async function tag(args: string[]): Promise<void> {
     }
   }
 
+  // The patch-notes section's text, which `e` lets you edit; the GitHub Release reads it back from the tag.
+  let body = patchNotesBody(entries);
   const subject = git(["log", "-1", "--format=%h %s", commit])?.trim();
-  console.log(`Release ${next} on ${subject}\n\nNotes:\n${releaseNotes(trailerLog)}`);
+  console.log(`Release ${next} on ${subject}\n\nNotes:\n${releaseNotes(messages)}`);
   if (!values.yes) {
     if (!process.stdin.isTTY) fail("no terminal to confirm in: pass --yes.");
-    const rl = createInterface({ input: process.stdin, output: process.stdout });
-    const prompt = needsPatchNotes
-      ? `Commit patch notes and push ${next}? It deploys to staging. [y/N] `
-      : `Push ${next}? It deploys to staging. [y/N] `;
-    const answer = await rl.question(prompt);
-    rl.close();
-    if (answer.trim().toLowerCase() !== "y") fail("stopped; nothing was tagged.");
+    for (;;) {
+      const answer = needsPatchNotes
+        ? await ask(`Commit patch notes and push ${next}? It deploys to staging. [y/N, e to edit the notes] `)
+        : await ask(`Push ${next}? It deploys to staging. [y/N] `);
+      if (needsPatchNotes && answer === "e") {
+        body = editNotes(next, body) ?? body;
+        const problem = patchNotesBodyProblem(body);
+        console.log(problem ? `\nCan't use these notes: ${problem}. Answer e to fix them.\n` : `\nNotes:\n${body}\n`);
+        continue;
+      }
+      if (answer !== "y") fail("stopped; nothing was tagged.");
+      const problem = needsPatchNotes ? patchNotesBodyProblem(body) : undefined;
+      if (!problem) break;
+      console.log(`Can't use these notes: ${problem}. Answer e to fix them.`);
+    }
   }
 
   if (needsPatchNotes) {
-    const updated = prependPatchNotes(readFileSync(PATCH_NOTES_PATH, "utf8"), next, entries);
+    const updated = prependPatchNotes(readFileSync(PATCH_NOTES_PATH, "utf8"), next, body);
     writeFileSync(PATCH_NOTES_PATH, updated, "utf8");
     if (git(["add", "--", PATCH_NOTES_REL]) === undefined) {
       git(["checkout", "--", PATCH_NOTES_REL]);

@@ -35,7 +35,7 @@ Loaded when working on the isometric view. The UI rules in `web/CLAUDE.md` still
   only when someone enters another cell or turns (paint order, strip); between those, a
   `requestAnimationFrame` loop hands the renderer and the overlay (`setFrame`) the camera and each
   walker's offset in whole pixels, so the camera stays locked on you. Facing is by screen direction: the face strip looks down-right
-  and the back strip up-left, mirrored for the other two. Entering a room you step out of the
+  and the back strip up-left, mirrored for the other two. Where someone stops, their facing is kept in their spot (`Spot.facing`, a grid axis: `gridFacing`/`facingOf`), sent with the walk as its last step's way (`endFacing`), so a reload or someone coming into the room draws them turned as they were (`Goal.facing`); in front of a door they came in by, the way they stepped out of it. Entering a room you step out of the
   doorway you came through and stand in front of it (`doorSpot`) until you walk off (the server records the same: `{ door }`). Nothing waits for a walk: actions and moves go to the
   server at once, mid-walk or not; you sit on a chair only once you reach it. The tiles are sorted
   once per room and fog depth (`prepareScene`, about 13 ms); each cell change re-places only the

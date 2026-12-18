@@ -171,23 +171,31 @@ export class ReplayInputCountError extends Error {
   }
 }
 
+/** Thrown by `verifyReplay` when an object the replay needs is not in R2 (e.g. the bucket lost it, or was swapped). */
+export class ReplayMissingError extends Error {
+  constructor(public readonly key: string) {
+    super(`Missing ${key}`);
+    this.name = "ReplayMissingError";
+  }
+}
+
 /**
  * Verifies R2 holds the full replay (`index.json`, every chunk it lists summing to `inputs`, `chat.json.gz`, and
  * `moderation.json`) before room storage is deleted (#339, #606). Throws if anything is missing or mismatched.
  */
 export async function verifyReplay(bucket: ReplayVerifyBucket, roomId: string, inputs: number): Promise<void> {
   const indexObj = await bucket.get(replayKeys.index(roomId));
-  if (!indexObj) throw new Error(`Missing ${replayKeys.index(roomId)}`);
+  if (!indexObj) throw new ReplayMissingError(replayKeys.index(roomId));
   const index = await indexObj.json<ReplayIndex>();
   if (index.roomId !== roomId) throw new Error(`Mismatched roomId in ${replayKeys.index(roomId)}`);
   const totalInputs = index.chunks.reduce((n, c) => n + c.inputs, 0);
   if (totalInputs !== inputs) throw new ReplayInputCountError(totalInputs, inputs);
   for (let n = 0; n < index.chunks.length; n++) {
-    if (!(await bucket.head(replayKeys.chunk(roomId, n)))) throw new Error(`Missing ${replayKeys.chunk(roomId, n)}`);
+    if (!(await bucket.head(replayKeys.chunk(roomId, n)))) throw new ReplayMissingError(replayKeys.chunk(roomId, n));
   }
-  if (!(await bucket.head(replayKeys.chat(roomId)))) throw new Error(`Missing ${replayKeys.chat(roomId)}`);
+  if (!(await bucket.head(replayKeys.chat(roomId)))) throw new ReplayMissingError(replayKeys.chat(roomId));
   const modObj = await bucket.get(replayKeys.moderation(roomId));
-  if (!modObj) throw new Error(`Missing ${replayKeys.moderation(roomId)}`);
+  if (!modObj) throw new ReplayMissingError(replayKeys.moderation(roomId));
   const mod = await modObj.json<ReplayModeration>();
   if (mod.roomId !== roomId) throw new Error(`Mismatched roomId in ${replayKeys.moderation(roomId)}`);
 }

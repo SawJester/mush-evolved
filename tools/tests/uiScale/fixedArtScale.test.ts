@@ -28,7 +28,7 @@ const UNREVIEWED: Record<string, number> = {
   "styles/itrackie.css": 5,
   "styles/minimap.css": 2,
   "styles/self-hud.css": 1,
-  "styles/top-bar.css": 3,
+  "styles/top-bar.css": 2,
 };
 
 const MARK = "fixed scale:";

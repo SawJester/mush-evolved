@@ -31,6 +31,17 @@ describe("where you stand", () => {
     expect(player(must(walk(s, "p1", 5, 6, true)), "p1").spot).toEqual({ kind: "cell", x: 5, y: 6, sitting: true });
   });
 
+  it("keeps the way you ended up facing, and roommates see it", () => {
+    const s = must(walk(ship(), "p1", 3, -4, false, undefined, "-y"));
+    expect(player(s, "p1").spot).toEqual({ kind: "cell", x: 3, y: -4, facing: "-y" });
+    expect(viewFor(s, "p1").you.spot).toEqual({ kind: "cell", x: 3, y: -4, facing: "-y" });
+    expect(viewFor(s, "p0").players.find((o) => o.id === "p1")?.spot).toEqual({ kind: "cell", x: 3, y: -4, facing: "-y" });
+    expect(normalizeSpot({ kind: "cell", x: 3, y: -4, facing: "-y" })).toEqual({ kind: "cell", x: 3, y: -4, facing: "-y" });
+    // A walk with no facing leaves none behind.
+    expect(player(must(walk(s, "p1", 1, 1, false)), "p1").spot).toEqual({ kind: "cell", x: 1, y: 1 });
+    expect(walk(ship(), "p1", 1, 1, false, undefined, "up" as never).ok).toBe(false);
+  });
+
   it("is free and touches nothing else", () => {
     const s = ship();
     const after = must(walk(s, "p1", 1, 2, false));

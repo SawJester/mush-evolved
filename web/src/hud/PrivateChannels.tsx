@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useSubmitState, type Submitted } from "../reliableSubmit.ts";
 import { SubmitError } from "./SubmitError.tsx";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { Dialog } from "@base-ui/react/dialog";
 import { useNames } from "../i18n/names.ts";
 import { MAX_CHANNEL_NAME_LENGTH, clipName, dayOf, nameRawCap, type Action, type ChannelId, type Plan, type PlanDraft, type PlayerId, type PlayerView, type PrivateChannel, type PrivateChannelId } from "@mush2/shared";
@@ -16,6 +15,7 @@ import { UnreadChip } from "./UnreadChip.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
 import { lastActivity, type Activity } from "./chatTabs.ts";
 import { InlineMarkdown } from "./Markdown.tsx";
+import { channelLabel, characterLookup } from "./channelLabel.ts";
 import { TAB_ICONS, bustIcon, skillIcon, standingSprite } from "../art/assets.ts";
 import { Popover } from "@base-ui/react/popover";
 import { Menu } from "@base-ui/react/menu";
@@ -29,11 +29,6 @@ export interface ChannelHandlers {
   onLeave: (channel: PrivateChannelId) => void;
   onPostPlan?: (plan: PlanDraft) => Submitted;
   onPlanAction?: (action: Action) => void;
-}
-
-/** A channel's name, or the day and cycle it was opened when it has none. */
-export function channelLabel(t: TFunction, c: { name: string; day: number; cycleOfDay: number }): string {
-  return c.name || t("channels.defaultName", { day: c.day, cycle: c.cycleOfDay });
 }
 
 /**
@@ -128,6 +123,7 @@ export function PrivateChannels({
     return t("itrackie.cycleDivider", { day, cycle: cycleOfDay });
   };
 
+  const characterOf = characterLookup(view);
   const row = (c: ViewChannel) => (
     <ThreadRow
       key={c.id}
@@ -136,7 +132,7 @@ export function PrivateChannels({
       iconButton
       stacked
       when={when(last.get(c.id))}
-      name={<InlineMarkdown text={channelLabel(t, c)} />}
+      name={<InlineMarkdown text={channelLabel(t, c, characterOf)} />}
       detail={t("itrackie.threads.messages", { count: view.chatCounts[c.id] ?? 0 })}
       unread={<UnreadChip channel={c.id} total={view.chatCounts[c.id] ?? 0} unheard={view.chatUnheard?.[c.id]} mentions={view.you.mentions[c.id]} />}
       onOpen={() => onOpen(c.id)}
@@ -184,7 +180,7 @@ export function PrivateChannels({
               <Thread
                 view={view}
                 channel={c.id}
-                placeholder={t("channels.messagePlaceholder", { name: channelLabel(t, c) })}
+                placeholder={t("channels.messagePlaceholder", { name: channelLabel(t, c, characterOf) })}
                 onSend={(text, as) => onChat(c.id, text, as)}
                 onToggle={onToggle}
                 active={active && c.id === current?.id && !planShown}

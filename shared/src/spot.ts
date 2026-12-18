@@ -16,7 +16,7 @@ import { SHIP_ROOMS } from "./config.ts";
 import { isComatose, removeStatus } from "./statuses.ts";
 import { independentMeet } from "./modifiers/skills/unconcerned.ts";
 import { cloneState, fail, findPlayer, type ActionResult } from "./helpers.ts";
-import type { Action, GameState, PlayerId, PlayerState, RoomId, Spot } from "./types.ts";
+import type { Action, GameState, PlayerId, PlayerState, RoomId, Spot, SpotFacing } from "./types.ts";
 
 /** How far from the room's origin a cell may be, either way. Rooms are a few dozen cells across. */
 export const MAX_SPOT_CELL = 500;
@@ -24,24 +24,31 @@ export const MAX_SPOT_CELL = 500;
 /** A whole cell no further from the origin than `MAX_SPOT_CELL`. */
 export const isSpotCell = (x: unknown, y: unknown): boolean => [x, y].every((n) => Number.isInteger(n) && Math.abs(n as number) <= MAX_SPOT_CELL);
 
+export const SPOT_FACINGS: readonly SpotFacing[] = ["+x", "-x", "+y", "-y"];
+
+/** One of `SPOT_FACINGS`. */
+export const isSpotFacing = (f: unknown): f is SpotFacing => SPOT_FACINGS.includes(f as SpotFacing);
+
 /**
- * Walk to a cell of your room, sitting down there if `sitting` (a chair). Free, and not an action: nothing queues or
- * waits. While you push someone's wheelchair, they go to the cell instead, and you to `behind` (if given); nobody sits.
+ * Walk to a cell of your room, sitting down there if `sitting` (a chair), ending turned `facing` (the client's last step
+ * of the walk; cosmetic, kept so a reload draws you turned the same way). Free, and not an action: nothing queues or
+ * waits. While you push someone's wheelchair, they go to the cell instead, and you to `behind` (if given), both turned
+ * `facing`; nobody sits.
  */
-export function walk(state: GameState, playerId: PlayerId, x: number, y: number, sitting: boolean, behind?: { x: number; y: number }): ActionResult {
+export function walk(state: GameState, playerId: PlayerId, x: number, y: number, sitting: boolean, behind?: { x: number; y: number }, facing?: SpotFacing): ActionResult {
   const p = findPlayer(state, playerId);
   if (!p) return fail("unknown_player");
   if (!state.config.sharedSpots || !p.alive || isComatose(state, p) || state.phase !== "playing") return fail("cant_walk");
   // In bed or pushed in a wheelchair, you can't wander off (as the client already stops you).
   if (p.lyingIn !== undefined || p.pushedBy !== undefined) return fail("cant_walk");
-  if (!isSpotCell(x, y) || (behind && !isSpotCell(behind.x, behind.y))) return fail("cant_walk");
+  if (!isSpotCell(x, y) || (behind && !isSpotCell(behind.x, behind.y)) || (facing !== undefined && !isSpotFacing(facing))) return fail("cant_walk");
   const next = cloneState(state);
   const me = findPlayer(next, playerId)!;
   const pushed = next.players.find((o) => o.pushedBy === me.id);
   if (pushed) {
-    pushed.spot = { kind: "cell", x, y };
-    if (behind) me.spot = { kind: "cell", x: behind.x, y: behind.y };
-  } else me.spot = { kind: "cell", x, y, ...(sitting && { sitting: true }) };
+    pushed.spot = { kind: "cell", x, y, ...(facing && { facing }) };
+    if (behind) me.spot = { kind: "cell", x: behind.x, y: behind.y, ...(facing && { facing }) };
+  } else me.spot = { kind: "cell", x, y, ...(sitting && { sitting: true }), ...(facing && { facing }) };
   return { ok: true, state: next };
 }
 

@@ -15,6 +15,9 @@
 // unchanged since the last run, only previously failed, modified, or new test
 // files run. Pass `--full` to bypass the cache.
 //
+// Only one verify runs at a time on this machine (`verifyLock.ts`): a second
+// one prints who holds the lock and waits.
+//
 // `--web` runs only `web`'s tests, plus the `tools` tests that scan or import
 // `web/src` (WEB_TOOLS_TESTS), which otherwise only full `verify` would catch.
 
@@ -24,6 +27,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { slowLines, type VitestReport } from "./slowTests.ts";
 import { formatTestFailures, stripAnsi } from "./testFailures.ts";
+import { acquireVerifyLock } from "./verifyLock.ts";
 import {
   cachePathForRoot,
   loadVerifyCache,
@@ -55,6 +59,15 @@ const steps: [name: string, run: () => { ok: boolean; output: string; summary?: 
   ...(webOnly ? [] : [["wiki", () => npm(["run", "build", "-w", "@mush2/wiki"])] as [string, () => { ok: boolean; output: string }]]),
   ...(webOnly ? [["build", () => npm(["run", "build"])] as [string, () => { ok: boolean; output: string }]] : []),
 ];
+
+const waitStarted = Date.now();
+let waited = false;
+acquireVerifyLock(ROOT, (holder) => {
+  waited = true;
+  const where = holder.root === ROOT ? "this checkout" : holder.root;
+  console.log(`wait  another verify is running in ${where} (pid ${holder.pid}, for ${Math.round((Date.now() - holder.started) / 1000)}s)`);
+});
+if (waited) console.log(`go    after waiting ${Math.round((Date.now() - waitStarted) / 1000)}s`);
 
 let failed = 0;
 for (const [name, run] of steps) {

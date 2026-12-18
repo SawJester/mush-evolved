@@ -31,6 +31,14 @@ function rulesVersion(command: string): string {
 }
 
 /**
+ * The release this build ships as (the release tag, which is also the GitHub Release's title), as the deploy script
+ * stamps it (tools/src/ops/deploy.ts passes RELEASE_TAG for `--tag`). "" for any other build, including the dev server.
+ */
+function releaseTag(command: string): string {
+  return command === "serve" ? "" : (process.env.RELEASE_TAG ?? "");
+}
+
+/**
  * The security headers a deployment sends, from the built `dist/_headers` (the game's `public/_headers` plus the wiki's
  * `/wiki/*` rule, written by wiki/scripts/headers.ts), applied per path as Cloudflare does, so `vite preview` sends them
  * too and a CSP break shows locally. Supports what that file uses: `/*`-style splat paths, and `! Name` to detach a
@@ -80,6 +88,7 @@ export default defineConfig(({ command }) => ({
   define: {
     __DEV_SIGN_IN_NAME__: JSON.stringify(command === "serve" ? userInfo().username : ""),
     __RULES_VERSION__: JSON.stringify(rulesVersion(command)),
+    __RELEASE_TAG__: JSON.stringify(releaseTag(command)),
   },
   server: { proxy },
   preview: { proxy },

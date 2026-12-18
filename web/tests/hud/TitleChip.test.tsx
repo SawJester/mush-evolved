@@ -93,7 +93,7 @@ describe("ShipResources compactTitles", () => {
         compactTitles
         lost={[]}
         alerts={alerts}
-        crew={{ players: [], youCharacter: "jinsu", youRole: "human", youAlive: true, seats: 16 }}
+        crew={{ players: [], you: { character: "jinsu", role: "human", alive: true }, seats: 16 }}
       />,
     );
     const crewIndex = out.indexOf('class="crew-item"');

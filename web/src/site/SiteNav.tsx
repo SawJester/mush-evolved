@@ -1,6 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useState } from "react";
-import { STATE_VERSION } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useLocation } from "react-router";
 import { AccountButton } from "../account/AccountButton.tsx";
@@ -103,16 +102,23 @@ function NotificationsButton({ unread, onNavigate }: { unread: number; onNavigat
 const REPO = "https://github.com/nearbear/mush-evolved";
 
 /**
- * A small line under the language picker: the game's version (`STATE_VERSION`, the stored state's version), the build (the commit, shortened, linking to it; "dev" on
- * the dev server) and a link to the repository on GitHub.
+ * A small line under the language picker: the release (its tag, which is the GitHub Release's name, linking to it; left out
+ * when the build isn't a release deploy), the build (the commit, shortened, linking to it; "dev" on the dev server) and a
+ * link to the repository on GitHub. The game's version (`STATE_VERSION`, with the `siteNav.version` string) isn't shown.
  */
 function BuildInfo() {
   const { t } = useTranslation();
   const commit = /^[0-9a-f]{40}/.exec(__RULES_VERSION__)?.[0];
   return (
     <p className="site-nav-build">
-      {t("siteNav.version", { version: STATE_VERSION })}
-      {" · "}
+      {__RELEASE_TAG__ && (
+        <>
+          <a href={`${REPO}/releases/tag/${__RELEASE_TAG__}`} target="_blank" rel="noreferrer">
+            {__RELEASE_TAG__}
+          </a>
+          {" · "}
+        </>
+      )}
       {commit ? (
         <a href={`${REPO}/commit/${commit}`} target="_blank" rel="noreferrer">
           {__RULES_VERSION__.replace(commit, commit.slice(0, 7))}

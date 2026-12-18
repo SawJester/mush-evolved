@@ -21,13 +21,13 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
-import { CAMERA_EQUIPMENT, CORPSE_ITEM, DYNARCADE_EQUIPMENT, EQUIPMENT_TYPES, PROJECT_COMPLETE, RESEARCH_COMPLETE, SUPPORT_DRONE_ITEM, SUPER_CALC_EQUIPMENT, doorOtherRoom, placedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot, type Target } from "@mush2/shared";
+import { CAMERA_EQUIPMENT, CORPSE_ITEM, DYNARCADE_EQUIPMENT, EQUIPMENT_TYPES, PROJECT_COMPLETE, RESEARCH_COMPLETE, SUPPORT_DRONE_ITEM, SUPER_CALC_EQUIPMENT, doorOtherRoom, placedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot, type SpotFacing, type Target } from "@mush2/shared";
 import type { Bubble } from "../scene/useSpeechBubbles.ts";
 import { useNames } from "../i18n/names.ts";
 import { CAMERA_SLICES, LOCKER_HOVER_KEY, equipmentByTileKey, isLockerSlice, roomAsBuilt } from "./equipmentTiles.ts";
 import { SLICE_OUTLINES, insideOutline } from "./outlines.ts";
 import { opaqueAt, preloadImage } from "./hitMask.ts";
-import { useWalkers, type Goal } from "./useWalkers.ts";
+import { endFacing, facingOf, gridFacing, useWalkers, type Goal } from "./useWalkers.ts";
 import type { ActingOn } from "./useActingOn.ts";
 import { SceneOverlay, type Anchor } from "./SceneOverlay.tsx";
 import { cssZoom, useDevicePixelRatio } from "./devicePixels.ts";
@@ -305,9 +305,12 @@ export function IsoRoom({
   /** Where people last came in from or went out to, if just now (by player id): they walk through that door, or fade in or out where they stand. */
   doorMoves: ReadonlyMap<string, DoorMove>;
   onMove: (to: RoomId) => void;
-  /** You walked to a cell (sitting if it's a chair): the server tells your roommates (spot.ts in shared). Pushing a wheelchair, the cell is where it goes and `behind` where you end up. */
-  /** Absent in a read-only view (a replay): clicking the floor then walks nowhere. */
-  onWalk?: ((cell: { x: number; y: number }, sitting: boolean, behind?: { x: number; y: number }) => void) | undefined;
+  /**
+   * You walked to a cell (sitting if it's a chair), ending turned `facing`: the server tells your roommates (spot.ts in
+   * shared) and keeps both, so a reload draws you there turned the same way. Pushing a wheelchair, the cell is where it
+   * goes and `behind` where you end up. Absent in a read-only view (a replay): clicking the floor then walks nowhere.
+   */
+  onWalk?: ((cell: { x: number; y: number }, sitting: boolean, behind?: { x: number; y: number }, facing?: SpotFacing) => void) | undefined;
   onSelect: (target: Target) => void;
   /** Bare floor was tapped: drop the selection (and any peeked door). */
   onClear: () => void;
@@ -519,6 +522,12 @@ export function IsoRoom({
           : floorKeys.has(`${spot.x},${spot.y}`)
             ? { x: spot.x, y: spot.y }
             : undefined;
+  /**
+   * How the view says someone stands turned, for drawing them before they take a step (after a reload, or on coming
+   * into the room): a cell's remembered `facing`, or, in front of the door they came in by, the way they stepped out of it.
+   */
+  const facingAt = (spot: Spot | undefined) =>
+    spot?.kind === "cell" ? spot.facing && facingOf(spot.facing) : spot?.kind === "door" ? endFacing(wayIn(spot.door, false)) : undefined;
   /** Going to `cell`: a seat off the floor (inside a turret, #192) is climbed into from the floor cell nearest it. */
   const onto = (cell: { x: number; y: number }): Goal => {
     const step = offFloorStep(cells, cell);
@@ -530,15 +539,16 @@ export function IsoRoom({
       if (bed) return [o.id, { cell: bed }];
       // Pushing a wheelchair, you walk behind it rather than to a cell of your own (except out through a door).
       const behind = pusheeOf(o.id)?.id;
+      const facing = facingAt(o.spot);
       if (o.you) {
         // Pushed in a wheelchair, you go where your pusher steers you (your spot), not where you came in.
         const cell = exitCell ?? (o.pushedBy !== undefined ? spotCell(o.spot) : undefined) ?? here?.cell ?? entryCell ?? spotCell(o.spot) ?? spots[i] ?? { x: 0, y: 0 };
-        return [o.id, { ...(myExit ? { cell, then: myExit } : onto(cell)), ...(visit.current.from && { from: wayIn(visit.current.from, true) }), ...(behind && !myExit && { behind }) }];
+        return [o.id, { ...(myExit ? { cell, then: myExit } : onto(cell)), ...(visit.current.from && { from: wayIn(visit.current.from, true) }), ...(behind && !myExit && { behind }), ...(facing && { facing }) }];
       }
       // Someone who just came in walks in through the door they came by. The wheelchair you push goes where you steered it, at once.
       const from = seen && !seen.ids.has(o.id) ? doorMoves.get(o.id)?.from : undefined;
       const steered = o.pushedBy === me?.id ? here?.steer : undefined;
-      return [o.id, { ...onto(steered ?? spotCell(o.spot) ?? spots[i] ?? { x: 0, y: 0 }), ...(from && { from: wayIn(from, false) }), ...(behind && { behind }) }];
+      return [o.id, { ...onto(steered ?? spotCell(o.spot) ?? spots[i] ?? { x: 0, y: 0 }), ...(from && { from: wayIn(from, false) }), ...(behind && { behind }), ...(facing && { facing }) }];
     }),
   );
   for (const l of walkingOut) {
@@ -765,7 +775,7 @@ export function IsoRoom({
     if (!cell) return;
     setWalk({ visit: visit.current.n, cell });
     // Opening a terminal: the server seats you (an `occupancy` spot), and a walk would undo it.
-    if (actingOn.share && !actingOn.seats) onWalk?.(cell, false);
+    if (actingOn.share && !actingOn.seats) onWalk?.(cell, false, undefined, facingAfter(cell));
   }, [actingOn?.n]);
 
   // At a terminal (#192): you go to the chair the server gave you, or stand at it. Once its window is closed here (or
@@ -955,6 +965,11 @@ export function IsoRoom({
     return { sprite: behind, key: `n:${to}`, kind: "door" as const, to, title: names.room(to) };
   };
 
+  /** How you end up turned walking from where you are to `cell`: the way of the last step, or as you are if you're already there. */
+  const facingAfter = (cell: { x: number; y: number }) => {
+    const turned = (myWalker && endFacing(walkPath(cells, myWalker.cell, cell))) ?? myWalker?.facing;
+    return turned && gridFacing(turned);
+  };
   /**
    * Walk to `cell`, sitting there on `seat`. Pushing a wheelchair, steer it there instead (nobody sits): you end up in
    * the cell before it on its way, as useWalkers draws you following it.
@@ -963,15 +978,16 @@ export function IsoRoom({
     if (!onWalk) return;
     if (!myPushee) {
       setWalk({ visit: visit.current.n, cell, ...(seat && { seat }) });
-      onWalk(cell, !!seat);
+      onWalk(cell, !!seat, undefined, facingAfter(cell));
       return;
     }
-    const from = walkers.get(myPushee.id)?.cell;
-    const path = from && walkPath(cells, from, cell);
+    const pushee = walkers.get(myPushee.id);
+    const path = pushee && walkPath(cells, pushee.cell, cell);
     const behind = path && path.length > 1 ? path[path.length - 2]! : myWalker?.cell;
     if (!behind) return;
     setWalk({ visit: visit.current.n, cell: behind, steer: cell });
-    onWalk(cell, false, behind);
+    const turned = endFacing(path) ?? pushee?.facing;
+    onWalk(cell, false, behind, turned && gridFacing(turned));
   };
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     if (leavingTo) return;

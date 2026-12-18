@@ -8821,3 +8821,75 @@ Added two tips (`shared/src/tips.ts`) shown in a room with a fuel tank: `fuelTra
 - Built `shared/src/consumeEffects.ts`: `shipWideConsume` (the item table plus Sirius's ration AP and Guarana Cappuccino's coffee AP), now also used by `ConsumeAction.apply`, and `consumeEffectsView`, which `viewFor` sends as `view.consumeEffects` (drug and fruit effects only where `drugEffectsSeenBy` / `fruitEffectsSeenBy` allow; Mush get the same human numbers, the owner's Option 1a). The web's `consumeDeltas` is now only a lookup. Drug and fruit effects stay applied by `applyDrug` / `applyFruit` in `apply`: folding them into one combined AP/morale change would have changed clamping order (morale at max, then a drug's −2), so only the ship-wide part is shared.
 - Needed correction: the first version listed every consumable item type, so every view carried all 66 graft hybrid ids. The existing graft leak test caught it. Hybrids are now listed only once the viewer's `fruitEffects` reveal them. A replay test also timed out because `rationApBonus` scanned the rebel calls once per type; the bonuses are now read once per view (0.016 ms against 1.45 ms for a 16-seat `viewFor`).
 - Worked: a test that eats each kind of item and checks the stat changes against the view's numbers, so badges and eating can't drift apart again.
+
+## 2026-12-17: Screenshot harness gets through every step again
+
+- **What:** `npm run screenshot` was stuck at the character picker, then failed in later steps. Fixed in `tools/src/play/screenshot.ts`: pick only free crew tiles, pick again when another account takes the chosen crew member first, hit-test SVG shapes in the page instead of trial clicks, send double taps without Playwright's per-tap stability wait, close tip cards, and skip (with a reason) steps the ship's state can't support: an empty floor, no usable door (all broken), only the undroppable iTrackie carried.
+- **Owner's call:** the harness and the other dev tools (`terminalShots`, `shipView`, `a11y`) now board the Spanish ship, so they never take seats or crew on the English ship the owner plays in dev. The UI stays English; a ship only picks the queue.
+- **What needed correction:** most failures came from reused dev ships, whose state drifts from run to run: earlier runs' accounts held the crew, the floor had been emptied, a door was broken. Runs while another session edited `web` also failed from Vite hot reloads ("createRoot twice"), which looked like harness bugs until the file times showed the edits. The AI first treated a crew-member race between the two passes as a stuck join; the failure screenshot (described by the visual-check agent) showed the "Someone else just took that crew member" line.
+- **Open:** a dev-only option to board a fresh ship per run would remove the state drift entirely.
+
+## 2026-12-18: GameTip, game state out of `.sub` in tooltips
+
+- Owner: "1 more unreported" in the fires popover was `.sub`, but it is game state. Made it a rule (web/CLAUDE.md, next to the inspect panel one): in tooltips game state is regular text, only text that is the same every game is `.sub`.
+- Added `GameTip` (`web/src/hud/GameTip.tsx`): heading (optional icon), state, then a divider and the `.sub` description. The divider is CSS-only (`.game-tip-state:not(:empty) + .game-tip-about`), so a state list that renders nothing (no fires) leaves no orphan rule. Applied to every alert bar and ship card popover; the resource counters' gain/loss/at-0 lines moved into the description, since they are the same in every game.
+- Needed correction: I first named it `TipCard` and wrote the file without checking, overwriting the existing gameplay tip card (`hud/TipCard.tsx`, with `.tip-card` styles). Caught by typecheck, restored from git, renamed. Lesson: check that a path is free before Write.
+
+
+## 2026-12-18: Unnamed private channels go by their members
+
+Owner asked for an unnamed private channel's automatic label to list its participants' comms usernames, comma separated, instead of the day and cycle it was opened. Done client-side only (`web/src/hud/channelLabel.ts`): the label is computed from `members` at render, so it follows invites and departures and nothing changes on the server, in state or in views. Choices made without asking: every member is listed including the reader (same label for every member and in replays), in member order; "Day N, Cycle M" stays as the fallback when the view knows no member. First attempt kept the helper in `PrivateChannels.tsx`, but its unit test couldn't import the component module under Node (it pulls in `window`), so the pure helpers moved to their own file.
+
+## 2026-12-18: Character facing kept in the spot
+
+- Facing was drawing-only (`useWalkers`), so a reload or a remount drew everyone at the default facing. Added `facing?: SpotFacing` (`"+x" | "-x" | "+y" | "-y"`, grid axes, so the shared type stays renderer-agnostic) to the cell `Spot`; the client sends its walk's last-step way with the `walk` input (`endFacing`), the server validates and stores it, and `viewFor` passes it on wherever the spot already shows, so it reveals nothing new. A door spot's facing is derived client-side from the door passage, so the state didn't need it there.
+- Tradeoff: the sender computes the end facing from its own start cell, which mid-walk can differ slightly from the path other clients draw. It only shows after a reload, so not worth sending whole paths.
+- Not covered: standing at a terminal (`occupancy` spot without a chair) still draws the default facing after a reload; sitting and lying poses have their own mirroring.
+
+## 2026-12-17: Faster `npm run verify` under several sessions
+
+- Split the slowest test files (replay into replay/replayHistory/replayChunks, each measured replayActivity game, GameRoom persistence/chat history/single player, the GoalBot legality run) so Vitest's workers share them out; describe names kept. `SLOW_ALLOWED` and `test:slow` follow the moved tests.
+- Added `tools/src/dev/verifyLock.ts`: one verify at a time on the machine, across sessions and worktrees. A lock file in the OS temp folder holds pid, checkout and start time; a dead pid or a lock over 20 minutes old is taken over. Two or three runs at once had made each about 2.5x slower.
+- Tried and dropped: one Vitest run over all workspaces (`test.projects` in a root config). Timed back to back, twice each, while holding the lock: 115 s and 100 s, against 102 s and 107 s for the workspaces in turn. The suite already keeps every core busy, so a shared pool has no idle time to recover.
+- Needed correction: the first timings were skewed by other sessions' verify runs and by a cold `--fsModuleCache` for the new root; holding the new lock while benchmarking made the comparison fair.
+
+## 2026-12-18: Reorder Notes tabs (#723)
+
+- **Decision:** tabs reorder by dragging (mouse past a few px; on touch, hold a tab ~350 ms first, since the tab row scrolls sideways) plus Move tab left / right in the ⋯ menu for keyboard and screen readers. Untitled tabs keep their position's name ("Note 3"). The store sends a move as ordinary `note` writes for every tab whose position changed, so no protocol or server change and the existing unsaved/resend/reconnect handling covers it; the cost is that a move isn't atomic across a seat's devices.
+- **What worked:** a small `useTabReorder` hook rather than sharing the inventory's drag (that one moves between zones and starts on a sideways swipe; the gestures differ). Base UI tabs activate on click, so swallowing the release's click keeps selection stable.
+- **Needed correction:** the first touch version followed pointer events and blocked `touchmove`; in Firefox's simulated mobile mode the drag died, because the row can pan, so Firefox fires `pointercancel` as the finger moves even when the touchmove is prevented (the inventory tiles avoid this with `touch-action: pan-y`). Following the finger with touch events after the hold fixed it, as the owner reported.
+
+## 2026-12-18: Self optional across crew-reading HUD (#726)
+
+Prerequisite for the replay room camera (#652). Added `web/src/viewPeople.ts` (`allPeople(view, observer)`) and made self optional on the narrow seams: `youId` on `Minimap`/`ShipPlanSvg`/`RoomCaption` ("You are here" only with a you), `CrewBar`'s three `you*` props folded into one optional `you` (no phantom seat; without a you, Mush show by name, not as `livingAlphaMush`), `crewProps(view, observer)`, optional `youId`/`youCharacter` on `ChatSearchPanel`, `observer` on `MentionsProvider`, and an `observer` flag through `deadCharacters`, `damagedBy`, `flashStep` and `useDamageFlashes`. No caller passes `observer` yet, so live games are unchanged. Worked: the issue's sketch mapped one-to-one onto the code. Needed correction: the new jsdom test needed the usual `matchMedia` and `ResizeObserver` stubs, and the author dropdown sorts by full name, so the test compares ids as a set.
+
+## 2026-12-18: No link with Sol during pre-selection
+
+- **Decision (owner):** during pre-selection, Contact Sol always fails but each attempt still raises the signal quality; the link can only be made after Mush selection. Owner picked: show 0%, the usual private failure line, cost/daily cap/dirty rule unchanged.
+- **What worked:** overriding `Action.chance` on `ContactSolAction` (not `getSuccessChance`) so the failure streak and modifiers can't lift it above 0; the existing fail path already adds +4%. One test in `comms.test.ts`.
+- **Needed care:** a first guess at the private-log field name in the test was wrong (`kind: "private"`, not `to`). eMush checked via `npm run emush` (no pre-selection restriction there), so a row went into changes-from-emush. Unasked reading: pre-selection failures count toward the failure streak.
+- **Follow-up (owner, same day):** Contact Sol is exempt from the personal failure streak in general; only the ship-wide signal rises. Claude had flagged the streak as a pre-selection side effect without explaining it was a separate per-player mechanic, which read as a misunderstanding of the +4%; naming the mechanic up front would have avoided the round trip. Built by overriding `failureStreak` (0, so streaks stored in live games are ignored) and `recordOutcome` (no-op).
+
+## 2026-12-18: Site nav shows the release tag instead of STATE_VERSION
+
+- The build line under the language picker showed `v{STATE_VERSION}`. It now shows the release tag (also the GitHub Release's title, since the Release workflow creates it with `--title "$TAG"`), linking to the release, and leaves it out for non-release builds (dev server, `npm run deploy:*` without `--tag`).
+- `deploy.ts` passes `RELEASE_TAG` to `npm run build` only with `--tag`; `vite.config.ts` defines `__RELEASE_TAG__` ("" otherwise). It isn't inferred from `git describe` locally, so an untagged deploy of a tagged commit can't claim a release it wasn't deployed as.
+- `STATE_VERSION` stays exported from `shared` and the `siteNav.version` string stays in the locales for showing the game version elsewhere later.
+
+## 2026-12-18: release notes missed every Changelog line since 2026.12.17
+
+- **Symptom:** `npm run release` said "No gameplay changes" with 12 player-facing commits since the last tag. Cause: the commits ended `Changelog: ...`, blank line, `Co-Authored-By: ...`, so `Changelog:` wasn't in the last paragraph and `git log --format=%(trailers:...)` skipped it. Claude had been reading CLAUDE.md's "a blank line before it, then the attribution lines" as a blank line on both sides.
+- **Fix:** `release.ts` now reads full messages (`--format=%B%x00`), and `changelogEntries` takes every line starting with `Changelog:` (indented lines after it continue it), so the pushed commits' notes are back without rewriting history. CLAUDE.md, the wrap-up skill (with an example) and deploy.md now say: no blank line between `Changelog:` and the attribution.
+- **Lesson:** a format rule given only in prose was misread the same way every time. An example block makes it unambiguous, and the parser tolerating the mistake keeps it from silently dropping release notes.
+
+## 2026-12-18: Edit release notes at `npm run release`
+
+- **Asked:** a way to edit release notes during `npm run release` (before, the only fix was editing `patch-notes.md` and the GitHub Release after the push).
+- **Did:** the prompt takes `e`, which opens the new patch-notes section in `$VISUAL`/`$EDITOR` (nano fallback) via a temp file, then asks again; the edited text is committed. `release.ts notes <tag>` now reads the tag's section from `patch-notes.md` at the tag, so the GitHub Release matches the edit, falling back to the `Changelog:` lines. Edited notes with `#`/`##` headings are refused because they would end the section early. Pure helpers (`patchNotesBody`, `patchNotesBodyProblem`, `patchNotesSection`) in `releaseInfo.ts`, with tests.
+- **Worked:** tried the edit loop for real under `script` (a pseudo-terminal) with a fake `$EDITOR` and answered `n`, so nothing was tagged.
+
+## 2026-12-18: reclaim re-copies a replay R2 is missing
+
+- **Problem:** the dev server logged `reclaim_failed ... Missing replays/<id>/index.json` over and over. `54addc67` renamed the local R2 bucket to `mush2-replays-dev`, and miniflare keeps one database per bucket name, so rooms that ended before the rename pointed at an empty bucket. Reclaim re-copied only on an input-count mismatch, so a missing object never healed. Its backoff lives in memory, so every dev reload reset it to 60s.
+- **Fix:** `verifyReplay` throws `ReplayMissingError` for any missing object. `reclaimStorage` re-copies once from DO storage and checks again, capped by a persisted `missingRecopied` flag so a broken bucket can't loop R2 writes. This also covers production: a lost R2 object would otherwise hold the room's storage forever.
+- **What needed correction:** an existing backoff test assumed a missing file always blocks reclaim. It now marks the one re-copy as spent, so it still tests the refuse-and-back-off path.

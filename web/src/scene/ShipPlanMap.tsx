@@ -55,7 +55,8 @@ export function ShipPlanSvg({
   onPointerUpRoom,
 }: {
   here?: RoomId;
-  youId: string;
+  /** Nothing when the view has no self (an observer): no dot gets the `.you` highlight. */
+  youId?: string | undefined;
   people: MinimapPerson[];
   unidentified: RoomId[];
   reachable?: Set<RoomId>;
@@ -159,7 +160,7 @@ export function ShipPlanSvg({
       {dots.map(({ x, y, size, key, entry }) => (
         <image
           key={key}
-          className={`minimap-person${entry !== "unidentified" && entry.id === youId ? " you" : ""}${entry !== "unidentified" && entry.room === here ? " near" : ""}`}
+          className={`minimap-person${entry !== "unidentified" && youId !== undefined && entry.id === youId ? " you" : ""}${entry !== "unidentified" && entry.room === here ? " near" : ""}`}
           href={entry !== "unidentified" ? bustIcon(entry.character) : MUSH_ICON}
           x={x - size / 2}
           y={y - size / 2}
@@ -188,7 +189,8 @@ export function RoomCaption({
 }: {
   pointed: RoomId | null;
   here?: RoomId;
-  youId: string;
+  /** Nothing when the view has no self (an observer): the highlighted room lists its occupants, never "You are here". */
+  youId?: string | undefined;
   people: MinimapPerson[];
   unidentified: RoomId[];
   burningRooms?: readonly RoomId[];
@@ -202,6 +204,7 @@ export function RoomCaption({
   const occupants = pointed ? people.filter((p) => p.room === pointed && p.id !== youId) : [];
   const strangers = pointed ? unidentified.filter((r) => r === pointed).length : 0;
   const brokenHere = pointed ? brokenEquipment.filter((b) => b.room === pointed) : [];
+  const youAreHere = pointed !== null && pointed === here && youId !== undefined;
   const who = [
     ...occupants.map((p) => names.characterGiven(p.character)),
     ...(strangers ? [t("minimap.unidentifiedCount", { count: strangers })] : []),
@@ -221,8 +224,8 @@ export function RoomCaption({
           </strong>
           <div className="sub">
             {[
-              ...(pointed === here ? [t("minimap.youAreHere")] : []),
-              ...(who ? [who] : pointed === here ? [] : [t("minimap.nobodyHere")]),
+              ...(youAreHere ? [t("minimap.youAreHere")] : []),
+              ...(who ? [who] : youAreHere ? [] : [t("minimap.nobodyHere")]),
               ...(burningRooms.includes(pointed) ? [t("minimap.onFire")] : []),
               ...brokenHere.map((b) => t("roomList.brokenEquipment", { equipment: names.equipment(b.equipment) })),
             ].join(" · ")}

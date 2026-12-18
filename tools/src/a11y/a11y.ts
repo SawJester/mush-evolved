@@ -65,11 +65,11 @@ async function main(): Promise<number> {
     page.on("pageerror", (e) => consoleErrors.push(e.message));
 
     await devSignIn(page, args.url!, runName("a11y"));
-    const english = page.getByRole("button", { name: /English/ });
-    await english.waitFor();
+    const ship = page.getByRole("button", { name: /Español/ }); // the Spanish ship, off the one the owner plays on in dev
+    await ship.waitFor();
     await check("lobby: no raw i18n keys", () => noRawKeys(page));
 
-    await english.click();
+    await ship.click();
     const tile = page.locator(".pod-character").first();
     await tile.waitFor();
     await check("picker: no raw i18n keys", () => noRawKeys(page));

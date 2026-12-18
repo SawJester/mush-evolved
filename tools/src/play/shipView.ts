@@ -38,7 +38,7 @@ try {
   await context.addInitScript(() => localStorage.setItem("mush2.fogDepth", "all"));
   const page = await context.newPage();
   await devSignIn(page, args.url!, runName("Ship view"));
-  await page.getByRole("button", { name: /English/ }).click();
+  await page.getByRole("button", { name: /Español/ }).click(); // the Spanish ship, off the one the owner plays on in dev
   await page.locator(".pod-character").first().click(); // the character picker
   await page.locator(".pod-board").click();
   await page.locator(".three-panel").waitFor({ timeout: 45_000 });

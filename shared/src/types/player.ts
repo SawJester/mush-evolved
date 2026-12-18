@@ -177,10 +177,15 @@ export interface QueuedAction {
  * terminal `equipment` while its window is open (#192): on its chair number `chair` (`ShipRoom` equipment's `chairs`),
  * or standing at it when every chair is taken or it has none, at its standing place `stand` (0 when left out; the
  * client maps it to one of the cells around the terminal, so people standing at one don't overlap). `kind` tells them apart, as every union in the stored
- * state has a discriminant (#384).
+ * state has a discriminant (#384). A cell spot's `facing` is the way they last stepped, along a grid axis (left out when
+ * the walk sending it had no step, or before facings were kept): the client draws them turned that way when it first
+ * sees them there (after a reload, or coming into the room), instead of the default.
  */
+/** A way along the room's grid: +x is down-right on screen, +y down-left (the iso view's `gridToPx`). */
+export type SpotFacing = "+x" | "-x" | "+y" | "-y";
+
 export type Spot =
-  | { kind: "cell"; x: number; y: number; sitting?: true }
+  | { kind: "cell"; x: number; y: number; sitting?: true; facing?: SpotFacing }
   | { kind: "door"; door: RoomId }
   | { kind: "occupancy"; equipment: string; chair?: number; stand?: number };
 
