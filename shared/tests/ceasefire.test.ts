@@ -3,7 +3,7 @@ import { DEFAULT_CONFIG } from "../src/config.ts";
 import { killPlayer } from "../src/death.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState } from "../src/types.ts";
-import { makeSeats, must, nextCycle, offered, player, testConfig } from "./support.ts";
+import { makeSeats, must, nextCycle, offered, option, player, testConfig } from "./support.ts";
 
 const ceasefire: Action = { type: "ceasefire" };
 
@@ -68,11 +68,11 @@ describe("Diplomat's Ceasefire", () => {
     expect(JSON.stringify(active)).toBe(before);
   });
 
-  it("blocks all aggressive-tagged actions in the room, including guard, while allowing non-aggressive ones and other rooms", () => {
+  it("blocks all aggressive-tagged actions in the room, showing them disabled with ceasefire, while allowing non-aggressive ones and other rooms", () => {
     const s = ship();
     player(s, "p1").skills = ["sturdy", "torturer"];
     player(s, "p2").role = "mush";
-    player(s, "p2").mushSkills = ["transfert", "demoralizer"];
+    player(s, "p2").mushSkills = ["transfert", "disheartening_contact", "bacterial_contact", "nightmare"];
     player(s, "p2").spores = 1;
     s.contamination.p0 = 1;
     s.items.push({ id: "knife", type: "knife", at: { kind: "player", id: "p1" } });
@@ -88,11 +88,23 @@ describe("Diplomat's Ceasefire", () => {
       ["p2", { type: "spike", target: "p0" }],
       ["p2", { type: "body_transfer", target: "p0" }],
       ["p2", { type: "demoralize", target: "p0" }],
+      ["p2", { type: "give_disease", target: "p0" }],
+      ["p2", { type: "nightmare", target: "p0" }],
     ];
     for (const [actor, action] of blocked) {
       expect(offered(active, actor)).not.toContainEqual(action);
+      expect(option(active, actor, action)?.lacks).toEqual(["ceasefire"]);
       expect(applyAction(active, actor, action).ok).toBe(false);
     }
+
+    // When also short on AP, ceasefire stays the primary lack alongside ap.
+    player(active, "p1").ap = 0;
+    expect(option(active, "p1", { type: "punch", target: "p0" })?.lacks).toEqual(["ceasefire", "ap"]);
+    player(active, "p1").ap = DEFAULT_CONFIG.startAp;
+
+    // An aggressive action that fails validate for a hidden reason (no spores) stays hidden under a ceasefire.
+    player(active, "p2").spores = 0;
+    expect(option(active, "p2", { type: "spike", target: "p0" })).toBeUndefined();
 
     // Non-aggressive actions in the room still work.
     expect(applyAction(active, "p1", { type: "move", to: "CORRIDOR_A" }).ok).toBe(true);

@@ -11,6 +11,9 @@ export const peopleHere = (state: Readonly<GameState>, p: Readonly<PlayerState>)
 /** The `check` code for an action on broken equipment (breakage.ts): it does nothing until repaired. */
 export const BROKEN = "broken";
 
+/** The `check` code for an aggressive action blocked by an active Ceasefire in the room: shown disabled with the reason. */
+export const CEASEFIRE = "ceasefire";
+
 /** The `validate` code for full hands: such an action is shown disabled rather than hidden (`unaffordableActions`). */
 /** Reason code: combat and spore actions wait for Mush selection (preselection.ts). */
 export const IN_PRESELECTION = "preselection";
@@ -260,7 +263,7 @@ export class Action<T extends { type: string }> {
    * no action can skip the cost check (a modifier can put a price on a free action).
    */
   check(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): string | null {
-    return this.refusedOnPlanet(state, player) ?? this.refusedBroken(state, player, target) ?? this.refusedCeasefire(state, player, target) ?? this.refusedMute(state, player, target) ?? this.refusedStunned(state, player, target) ?? this.refusedInBed(player) ?? this.validate(state, player, target) ?? this.canAfford(state, player, target);
+    return this.refusedOnPlanet(state, player) ?? this.refusedBroken(state, player, target) ?? this.refusedMute(state, player, target) ?? this.refusedStunned(state, player, target) ?? this.refusedInBed(player) ?? this.validate(state, player, target) ?? this.refusedCeasefire(state, player, target) ?? this.canAfford(state, player, target);
   }
 
   /**
@@ -274,7 +277,7 @@ export class Action<T extends { type: string }> {
 
   /** Active Ceasefire in the room blocks all `aggressive`-tagged actions (owner, 2026-11-17). */
   private refusedCeasefire(state: Readonly<GameState>, player: Readonly<PlayerState>, target: T): string | null {
-    if ((state.ceasefires[player.room] ?? 0) > 0 && this.tagsFor(state, target).includes("aggressive")) return "ceasefire";
+    if ((state.ceasefires[player.room] ?? 0) > 0 && this.tagsFor(state, target).includes("aggressive")) return CEASEFIRE;
     return null;
   }
 

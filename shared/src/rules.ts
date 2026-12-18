@@ -13,7 +13,7 @@ import { expirePlans, plansView, strikeSlots } from "./plans.ts";
 import { bindPerformAction } from "./actions/summon.ts";
 import { applyCheats, makeHuman, type Cheat, type RoleCheat } from "./cheats.ts";
 import { ACTIONS, type ActionCost, actionItemType, actionVisibility, type ActionDef } from "./actions.ts";
-import { ARACK_AROUND, AT_CAPACITY, BROKEN, COOLDOWN, CREW_LOCK, DIRTY, EXPLORED, ICARUS_LOST, IN_PRESELECTION, NO_DEBRIS, NO_SPACE, NO_SPACESUIT, PASIPHAE_INTACT, REACTOR_BROKEN, RING_TAPPED, SPORES_FULL, TRAVEL_UNDERWAY, TRAVELING } from "./actions/action.ts";
+import { ARACK_AROUND, AT_CAPACITY, BROKEN, CEASEFIRE, COOLDOWN, CREW_LOCK, DIRTY, EXPLORED, ICARUS_LOST, IN_PRESELECTION, NO_DEBRIS, NO_SPACE, NO_SPACESUIT, PASIPHAE_INTACT, REACTOR_BROKEN, RING_TAPPED, SPORES_FULL, TRAVEL_UNDERWAY, TRAVELING } from "./actions/action.ts";
 import { dragFromBed, getUp } from "./bed.ts";
 import { ANTISOCIAL } from "./actions/bond.ts";
 import { NOT_ALONE, NOT_BONDED, SHARED_TODAY } from "./actions/share.ts";
@@ -422,6 +422,7 @@ const UNAFFORDABLE_REASONS = new Set<string>([
   // Owner, 2026-11-22: Take off, the Icarus launch and Land on planet show disabled for a grounded player (patrol.ts, `groundedBy`).
   CHRONIC_VERTIGO,
   TRAVEL_UNDERWAY,
+  CEASEFIRE,
 ]);
 
 /** Board the Icarus and Take off show disabled on a fully explored planet or a lost Icarus (owner, 2026-11-19), not hidden. */
@@ -502,6 +503,7 @@ function unaffordableOption(state: GameState, p: PlayerState, def: ActionDef<Act
     ...(refused === SPORES_FULL ? (["sporesFull"] as const) : []),
     ...(refused === RING_TAPPED ? (["ringTapped"] as const) : []),
     ...(refused === NO_OUTPUT_TUBE ? (["noOutputTube"] as const) : []),
+    ...(refused === CEASEFIRE ? (["ceasefire"] as const) : []),
     ...(p.ap < cost.ap ? (["ap"] as const) : []),
     ...(p.mp < cost.mp ? (["mp"] as const) : []),
   ];

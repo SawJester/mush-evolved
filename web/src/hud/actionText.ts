@@ -64,6 +64,7 @@ const STATIC_LACK_KEYS = {
   sporesFull: "actions.lacksSporesFull",
   ringTapped: "actions.lacksRingTapped",
   noOutputTube: "actions.lacksNoOutputTube",
+  ceasefire: "actions.lacksCeasefire",
   clean: "actions.lacksClean",
   space: "actions.lacksSpace",
 } as const satisfies Record<StaticLack, ParseKeys>;

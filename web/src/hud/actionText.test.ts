@@ -53,6 +53,7 @@ describe("disabledReason", () => {
   it("maps static lacks to their translation keys", () => {
     expect(disabledReason(stubT, stubView, option({ lacks: ["debris"] }), false)).toBe("patrol.noDebris");
     expect(disabledReason(stubT, stubView, option({ lacks: ["broken", "ap"] }), false)).toBe("actions.lacksBroken");
+    expect(disabledReason(stubT, stubView, option({ lacks: ["ceasefire", "ap"] }), false)).toBe("actions.lacksCeasefire");
     expect(disabledReason(stubT, stubView, option({ lacks: ["space"] }), false)).toBe("actions.lacksSpace");
   });
 });

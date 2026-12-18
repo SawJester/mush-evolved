@@ -1083,6 +1083,7 @@
     "lacksSporesFull": "Ya llevas todas las esporas que puedes contener. Usa una para hacer sitio.",
     "lacksRingTapped": "Alguien ya ha extraído de este corro de brujas hoy. Se recarga al día siguiente.",
     "lacksNoOutputTube": "Aún no hay ningún Tubo de salida instalado.",
+    "lacksCeasefire": "Hay un alto el fuego activo en esta sala.",
     "lacksReactorTurn": "El reactor lateral de este lado está averiado: el Daedalus no puede girar hacia este lado hasta que lo reparen.",
     "lacksPreselection": "No disponible durante la preselección: los títulos no se asignan hasta que se elijan los Mush.",
     "lacksPreselectionOxygen": "No disponible durante la preselección: el oxígeno no puede bajar hasta que se elijan los Mush.",

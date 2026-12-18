@@ -1066,6 +1066,7 @@
     "lacksSporesFull": "You're carrying as many spores as you can hold. Spend one to make room.",
     "lacksRingTapped": "Someone has already drawn from this Fairy Ring today. It refills with the next day.",
     "lacksNoOutputTube": "No Output tube is installed yet.",
+    "lacksCeasefire": "A ceasefire is active in this room.",
     "lacksReactorTurn": "The lateral reactor on this side is broken: the ship can't turn this way until it is repaired.",
     "lacksPreselection": "Unavailable during pre-selection: titles aren't assigned until the Mush are chosen.",
     "lacksPreselectionOxygen": "Unavailable during pre-selection: oxygen can't drop until the Mush are chosen.",

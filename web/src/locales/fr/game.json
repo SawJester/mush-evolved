@@ -1083,6 +1083,7 @@
     "lacksSporesFull": "Vous portez déjà autant de spores que vous pouvez en contenir. Utilisez-en un pour faire de la place.",
     "lacksRingTapped": "Quelqu'un a déjà puisé dans ce rond de sorcière aujourd'hui. Il se recharge au jour suivant.",
     "lacksNoOutputTube": "Aucun Tuyau de sortie n'est encore installé.",
+    "lacksCeasefire": "Un cessez-le-feu est actif dans cette pièce.",
     "lacksReactorTurn": "Le réacteur latéral de ce côté est en panne : le Daedalus ne peut pas tourner de ce côté tant qu'il n'est pas réparé.",
     "lacksPreselection": "Indisponible en pré-sélection : les titres ne sont attribués qu'une fois les Mush choisis.",
     "lacksPreselectionOxygen": "Indisponible en pré-sélection : l'oxygène ne peut pas baisser avant que les Mush soient choisis.",
