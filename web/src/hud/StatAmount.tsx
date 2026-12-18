@@ -1,11 +1,11 @@
 // A resource gain or loss drawn as its signed amount followed by the resource's icon ("+1" then the AP gem), the one
 // look for food, drug and fruit effects everywhere (consumable tooltips, the Hydroponics center, the Botany card).
 
-import { isAlienFruitType, ITEM_TYPES, type ItemTypeId, type PlayerView } from "@mush2/shared";
+import type { ConsumeStat, ItemTypeId, PlayerView } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { AP_SLOT_ICON, HP_ICON, MORALE_ICON, MP_SLOT_ICON, SATIETY_ICON } from "../art/assets.ts";
 
-export type ResourceStat = "ap" | "mp" | "satiety" | "morale" | "hp";
+export type ResourceStat = ConsumeStat;
 
 export const RESOURCE_STATS: readonly ResourceStat[] = ["ap", "mp", "satiety", "morale", "hp"];
 
@@ -28,22 +28,14 @@ export function signedAmount(n: number): string {
 }
 
 /**
- * What eating or drinking `type` gains or loses, in `RESOURCE_STATS` order, zeroes left out. Drug and alien fruit
- * effects are added only when the viewer knows them; the caller decides what to show when they don't.
+ * What eating or drinking `type` gains or loses for a human, in `RESOURCE_STATS` order, zeroes left out: a lookup in
+ * `view.consumeEffects`, which the server computes (ship-wide bonuses included; drug and fruit effects only when the
+ * viewer knows them). The caller decides what to show when a drug or fruit is unknown.
  */
 export function consumeDeltas(type: ItemTypeId, view: PlayerView): StatDelta[] {
-  const consume = ITEM_TYPES[type]?.consume;
-  if (!consume) return [];
-  const drug = ITEM_TYPES[type]?.drug === true ? view.drugEffects?.[type] : undefined;
-  const fruit = isAlienFruitType(type) ? view.fruitEffects?.[type] : undefined;
-  const amounts: Record<ResourceStat, number> = {
-    ap: consume.ap + (drug?.ap ?? 0) + (fruit?.ap ?? 0),
-    mp: (consume.mp ?? 0) + (drug?.mp ?? 0),
-    satiety: consume.satiety ?? 0,
-    morale: (consume.morale ?? 0) + (drug?.morale ?? 0) + (fruit?.morale ?? 0),
-    hp: (consume.hp ?? 0) + (fruit?.hp ?? 0),
-  };
-  return RESOURCE_STATS.filter((stat) => amounts[stat] !== 0).map((stat) => ({ stat, amount: amounts[stat] }));
+  const deltas = view.consumeEffects?.[type];
+  if (!deltas) return [];
+  return RESOURCE_STATS.filter((stat) => (deltas[stat] ?? 0) !== 0).map((stat) => ({ stat, amount: deltas[stat]! }));
 }
 
 /** One amount then its icon; the icon's alt names the resource, so a screen reader hears "+1 AP". */

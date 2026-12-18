@@ -7,6 +7,7 @@ export * from "./shipLayout.ts";
 export * from "./blueprints.ts";
 export * from "./equipment.ts";
 export * from "./rules.ts";
+export * from "./consumeEffects.ts";
 export * from "./chat.ts";
 export { inReadableBounds, readableCount, readableFrom, type ReadableBounds } from "./radioPiracy.ts";
 export * from "./mentions.ts";

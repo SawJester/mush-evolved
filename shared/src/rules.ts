@@ -124,6 +124,7 @@ import type {
 } from "./types.ts";
 import { drawDrugs, drugEffectsSeenBy, hasDrugDispenser, resetDrugDispenser, stockMedlab } from "./drugs.ts";
 import { drawFruits, drawHybrids, fruitEffectsSeenBy } from "./fruits.ts";
+import { consumeEffectsView } from "./consumeEffects.ts";
 import { changeAP, changeMP, gainMorale, updateMaxValues } from "./adjustStats.ts";
 import { retellableJokes } from "./jokes.ts";
 import { diseaseTrackerCycleChange } from "./diseases.ts";
@@ -1012,6 +1013,8 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   if (!you) throw new Error(`Unknown player ${playerId}`);
   // Comatose while the game runs (#489): total blindness — room and ship-wide state stripped; end screen still works once ended.
   const blind = state.phase === "playing" && isComatose(state, you);
+  const yourDrugEffects = blind ? null : drugEffectsSeenBy(state, you);
+  const yourFruitEffects = blind ? null : fruitEffectsSeenBy(state, you);
   const others = state.players.filter((p) => p.id !== playerId);
   // Your own channels, and the ones you read only through a Radio Piracy hack, each from its first readable message.
   const readable = readableFrom(state, you);
@@ -1087,8 +1090,9 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
       mentions: mentionsView(you, readable),
     },
     statuses: yourListSize === null ? withoutCurses(statusesOf(state, you)) : [...withoutCurses(statusesOf(state, you)), "the_list"],
-    drugEffects: blind ? null : drugEffectsSeenBy(state, you),
-    fruitEffects: blind ? null : fruitEffectsSeenBy(state, you),
+    drugEffects: yourDrugEffects,
+    fruitEffects: yourFruitEffects,
+    consumeEffects: blind ? {} : consumeEffectsView(state, yourDrugEffects, yourFruitEffects),
     jokes: blind ? [] : retellableJokes(state, you).map(({ id, text }) => ({ id, text })),
     players: blind
       ? []

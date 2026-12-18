@@ -28,16 +28,19 @@ function makeView({
   role = "human",
   skills = [],
   bookSkill,
+  fruits = {},
 }: {
   role?: "human" | "mush";
   skills?: string[];
   bookSkill?: string;
+  fruits?: Record<string, FruitEffect>;
 } = {}): PlayerView {
   const state = sampleState({ role });
   const player = state.players.find((p) => p.id === SAMPLE_SEAT)!;
   player.skills = skills;
   if (bookSkill !== undefined) player.bookSkill = bookSkill;
   state.fruits.fruit01 = SAMPLE_EFFECT;
+  Object.assign(state.fruits, fruits);
   return viewFor(state, SAMPLE_SEAT);
 }
 
@@ -117,15 +120,11 @@ describe("ConsumeEffects for alien fruits (#437)", () => {
   });
 
   it("renders positive morale deltas accurately", () => {
-    const view = makeView({ skills: ["botanic"] });
-    view.fruitEffects!.fruit02 = {
-      ap: 0,
-      morale: 3,
-      hp: 0,
-      buffs: ["energize", "resistance"],
-      diseases: [],
-      growCycles: 20,
-    };
+    // Set on the state before `viewFor`: the badges read `view.consumeEffects`, which the server computes (#734).
+    const view = makeView({
+      skills: ["botanic"],
+      fruits: { fruit02: { ap: 0, morale: 3, hp: 0, buffs: ["energize", "resistance"], diseases: [], growCycles: 20 } },
+    });
     const { container } = render(<ConsumeEffects type="fruit02" view={view} />);
     const stats = [...container.querySelectorAll(".consume-effects li")].map((li) => ({
       stat: li.querySelector("img")?.getAttribute("alt"),

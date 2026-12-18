@@ -3,6 +3,7 @@ import type { CharacterId } from "../characters.ts";
 import type { BiosState, CpuPriority } from "../bios.ts";
 import type { DrugEffect } from "../drugs.ts";
 import type { FruitEffect } from "../fruits.ts";
+import type { StatDeltas } from "../consumeEffects.ts";
 import type { RebelBaseId, RebelStatuses, XylophEntryId } from "../comms.ts";
 import type { SignalView } from "../signals.ts";
 import type { MerchantKind } from "../merchants.ts";
@@ -328,6 +329,12 @@ export interface PlayerView {
   drugEffects: Record<string, DrugEffect> | null;
   /** What each alien fruit species does in this ship (fruits.ts); null unless you are a living Botanist, Skilful, Chef or Mush. */
   fruitEffects: Record<string, FruitEffect> | null;
+  /**
+   * What each consumable type gives a human with no personal modifiers (consumeEffects.ts, #734): the item table plus the
+   * ship-wide bonuses (Sirius, Guarana Cappuccino), and a drug's or fruit's effects only where `drugEffects` /
+   * `fruitEffects` reveal them. The same for Mush (owner, 2026-12-17). Zero stats left out; empty while comatose.
+   */
+  consumeEffects: Partial<Record<ItemTypeId, StatDeltas>>;
   /** The jokes you heard today and may still retell (jokes.ts), with their text, which you were told. Nobody else's. */
   jokes: JokeView[];
   /** Your inventory size, after modifiers. */
