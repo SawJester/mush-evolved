@@ -8823,3 +8823,10 @@ Added two tips (`shared/src/tips.ts`) shown in a room with a fuel tank: `fuelTra
 - **Owner's call:** the harness and the other dev tools (`terminalShots`, `shipView`, `a11y`) now board the Spanish ship, so they never take seats or crew on the English ship the owner plays in dev. The UI stays English; a ship only picks the queue.
 - **What needed correction:** most failures came from reused dev ships, whose state drifts from run to run: earlier runs' accounts held the crew, the floor had been emptied, a door was broken. Runs while another session edited `web` also failed from Vite hot reloads ("createRoot twice"), which looked like harness bugs until the file times showed the edits. The AI first treated a crew-member race between the two passes as a stuck join; the failure screenshot (described by the visual-check agent) showed the "Someone else just took that crew member" line.
 - **Open:** a dev-only option to board a fresh ship per run would remove the state drift entirely.
+
+## 2026-12-18: GameTip, game state out of `.sub` in tooltips
+
+- Owner: "1 more unreported" in the fires popover was `.sub`, but it is game state. Made it a rule (web/CLAUDE.md, next to the inspect panel one): in tooltips game state is regular text, only text that is the same every game is `.sub`.
+- Added `GameTip` (`web/src/hud/GameTip.tsx`): heading (optional icon), state, then a divider and the `.sub` description. The divider is CSS-only (`.game-tip-state:not(:empty) + .game-tip-about`), so a state list that renders nothing (no fires) leaves no orphan rule. Applied to every alert bar and ship card popover; the resource counters' gain/loss/at-0 lines moved into the description, since they are the same in every game.
+- Needed correction: I first named it `TipCard` and wrote the file without checking, overwriting the existing gameplay tip card (`hud/TipCard.tsx`, with `.tip-card` styles). Caught by typecheck, restored from git, renamed. Lesson: check that a path is free before Write.
+

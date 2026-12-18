@@ -8,6 +8,7 @@ import { alarmBreakdownReported } from "./alarmEquipment.ts";
 import { CrewBar, type CrewProps } from "./CrewBar.tsx";
 import { TitleChip, TitlesChip } from "./TitleChip.tsx";
 import { ArtImg } from "../art/ArtImg.tsx";
+import { GameTip } from "./GameTip.tsx";
 
 const SHIP_COUNTERS = ["oxygen", "fuel", "hull", "plasmaShield"] as const;
 const ALERT_COUNTERS = ["hunters", "hostiles", "fires", "alerts", "doors"] as const;
@@ -222,11 +223,7 @@ function CrisisAlert({ id }: { id: CrisisId }) {
   const level = id === "lowOxygen" ? lowOxygen : id === "lowHull" ? lowHull : famineHungry;
   return (
     <div className="alert-crisis" data-crisis={id}>
-      <strong className="alert-popup-head">
-        <img src={CRISIS_ICONS[id]} alt="" />
-        {t(`shipResources.${id}`)}
-      </strong>
-      <p className="sub">{t(`shipResources.${id}Text`, { level })}</p>
+      <GameTip icon={CRISIS_ICONS[id]} head={t(`shipResources.${id}`)} about={t(`shipResources.${id}Text`, { level })} />
     </div>
   );
 }
@@ -317,15 +314,25 @@ function Counter({
         <Popover.Portal>
           <Popover.Positioner sideOffset={6}>
             <Popover.Popup className="tooltip">
-              {/* An alert's count is already on its icon, so its heading is just the name, bold. */}
-              {alert ? <strong>{name}</strong> : `${name}: ${value}`}
-              {/* Why the alert matters and how to clear it. */}
-              {alert && <p className="sub alert-why">{t(`shipResources.${id}Text`)}</p>}
-              {id === "hunters" && hunters.count > 0 && <HunterTargets hunters={hunters} />}
-              {id === "fires" && <AlertList kind="fire" total={alerts.fires} reports={alerts.reports} />}
-              {id === "alerts" && <BreakdownAlerts alerts={alerts} solUp={solUp} />}
-              {id === "doors" && <AlertList kind="door" total={alerts.doors} reports={alerts.reports} />}
-              {(id === "oxygen" || id === "fuel" || id === "hull" || id === "plasmaShield") && <ResourceInfo id={id} />}
+              {/* An alert's count is already on its icon, so its heading is just the name. Below it, this game's state:
+                  the located problems or the hunters' targets; then why it matters and how to clear it, or how a
+                  resource is gained and lost, which is the same in every game. */}
+              {alert ? (
+                <GameTip
+                  head={name}
+                  state={
+                    <>
+                      {id === "hunters" && hunters.count > 0 && <HunterTargets hunters={hunters} />}
+                      {id === "fires" && <AlertList kind="fire" total={alerts.fires} reports={alerts.reports} />}
+                      {id === "alerts" && <BreakdownAlerts alerts={alerts} solUp={solUp} />}
+                      {id === "doors" && <AlertList kind="door" total={alerts.doors} reports={alerts.reports} />}
+                    </>
+                  }
+                  about={t(`shipResources.${id}Text`)}
+                />
+              ) : (
+                <GameTip head={`${name}: ${value}`} about={isResource(id) && <ResourceInfo id={id} />} />
+              )}
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>
@@ -377,11 +384,7 @@ export function SolLinkAlert({ linked }: { linked: boolean }) {
   const key = linked ? "solUp" : "solDown";
   return (
     <div className="alert-sol" data-sol={linked ? "up" : "down"}>
-      <strong className="alert-popup-head">
-        <img src={linked ? SOL_LINK_ICONS.up : SOL_LINK_ICONS.down} alt="" />
-        {t(`shipResources.${key}`)}
-      </strong>
-      {!linked && <p className="sub">{t("shipResources.solDownText")}</p>}
+      <GameTip icon={linked ? SOL_LINK_ICONS.up : SOL_LINK_ICONS.down} head={t(`shipResources.${key}`)} about={linked ? undefined : t("shipResources.solDownText")} />
     </div>
   );
 }
@@ -392,14 +395,12 @@ function GravityAlert({ state }: { state: "broken" | "restarting" }) {
   const key = state === "broken" ? "gravityBroken" : "gravityRestarting";
   return (
     <div className="alert-gravity" data-gravity={state}>
-      <strong className="alert-popup-head">
-        <img src={GRAVITY_ICON} alt="" />
-        {t(`shipResources.${key}`)}
-      </strong>
-      <p className="sub">{t(`shipResources.${key}Text`, { mp: DEFAULT_CONFIG.gravitySimulator.brokenMpPenalty })}</p>
+      <GameTip icon={GRAVITY_ICON} head={t(`shipResources.${key}`)} about={t(`shipResources.${key}Text`, { mp: DEFAULT_CONFIG.gravitySimulator.brokenMpPenalty })} />
     </div>
   );
 }
+
+const isResource = (id: CounterId): id is (typeof SHIP_COUNTERS)[number] => (SHIP_COUNTERS as readonly CounterId[]).includes(id);
 
 /** How one of the ship's four resources is gained and lost, and what happens at 0 (rules: ship.ts and the modules it names). */
 function ResourceInfo({ id }: { id: "oxygen" | "fuel" | "hull" | "plasmaShield" }) {
@@ -458,7 +459,7 @@ function AlertList({
         // By position: two broken pieces of one type in one room share a room and a type. The list is short and rebuilt whole.
         return <li key={i}>{text}</li>;
       })}
-      {unreported > 0 && <li className="sub">{t("shipResources.alertsUnreported", { count: unreported })}</li>}
+      {unreported > 0 && <li>{t("shipResources.alertsUnreported", { count: unreported })}</li>}
     </ul>
   );
 }
@@ -470,10 +471,7 @@ function LostAlert({ entry }: { entry: PlayerView["lost"][number] }) {
   const text = t("shipResources.lost", { name: names.characterGiven(entry.name), planet: entry.planet });
   return (
     <StatusAlertItem icon={bustIcon(entry.name)} label={text}>
-      <strong className="alert-popup-head">
-        <img src={bustIcon(entry.name)} alt="" />
-        {text}
-      </strong>
+      <GameTip icon={bustIcon(entry.name)} head={text} />
     </StatusAlertItem>
   );
 }
