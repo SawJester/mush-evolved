@@ -8893,3 +8893,7 @@ Prerequisite for the replay room camera (#652). Added `web/src/viewPeople.ts` (`
 - **Problem:** the dev server logged `reclaim_failed ... Missing replays/<id>/index.json` over and over. `54addc67` renamed the local R2 bucket to `mush2-replays-dev`, and miniflare keeps one database per bucket name, so rooms that ended before the rename pointed at an empty bucket. Reclaim re-copied only on an input-count mismatch, so a missing object never healed. Its backoff lives in memory, so every dev reload reset it to 60s.
 - **Fix:** `verifyReplay` throws `ReplayMissingError` for any missing object. `reclaimStorage` re-copies once from DO storage and checks again, capped by a persisted `missingRecopied` flag so a broken bucket can't loop R2 writes. This also covers production: a lost R2 object would otherwise hold the room's storage forever.
 - **What needed correction:** an existing backoff test assumed a missing file always blocks reclaim. It now marks the one re-copy as spent, so it still tests the refuse-and-back-off path.
+
+## 2026-12-18: legality test timeout under test:slow
+
+`legality.test.ts` timed out at Vitest's 5 s default under `npm run test:slow` (5 seeds, run in parallel with the replay files): about 3 s alone, more under load. Gave it a timeout that scales with the seed count (`5_000 * SEEDS.length`), as `replay.test.ts` already does. Test-only change.

@@ -88,7 +88,7 @@ describe("legality (#108)", () => {
         if (r.ok) state = r.state;
       }
     }
-  });
+  }, 5_000 * SEEDS.length);
 
   it("refuses everything from a dead player", () => {
     const state = createGame(makeSeats(4), DEFAULT_CONFIG, 1);
