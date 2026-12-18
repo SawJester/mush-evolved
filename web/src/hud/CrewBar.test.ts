@@ -4,7 +4,7 @@ import { crewGroups, type CrewProps } from "./CrewBar.tsx";
 const other = (character: CrewProps["players"][number]["character"], extra: Partial<CrewProps["players"][number]> = {}) =>
   ({ character, alive: true, ...extra }) as CrewProps["players"][number];
 
-const base: CrewProps = { players: [other("chun")], youCharacter: "ian", youRole: "human", youAlive: true, seats: 4, preselection: true };
+const base: CrewProps = { players: [other("chun")], you: { character: "ian", role: "human", alive: true }, seats: 4, preselection: true };
 
 describe("crewGroups", () => {
   it("lists the sleepers among the cryo characters when they fill the empty seats", () => {

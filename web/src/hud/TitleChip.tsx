@@ -3,14 +3,13 @@ import { useTranslation } from "react-i18next";
 import type { CharacterId, PlayerView, TitleView } from "@mush2/shared";
 import { TITLE_ICONS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
+import { allPeople } from "../viewPeople.ts";
 
 const NO_DEAD: ReadonlySet<CharacterId> = new Set();
 
-/** The dead aboard, you included (who is dead is public), for striking them out of the lines of succession. */
-export function deadCharacters(view: Pick<PlayerView, "you" | "players">): ReadonlySet<CharacterId> {
-  const dead = new Set(view.players.filter((p) => !p.alive).map((p) => p.character));
-  if (!view.you.alive) dead.add(view.you.character);
-  return dead;
+/** The dead aboard, you included unless `observer` (who is dead is public), for striking them out of the lines of succession. */
+export function deadCharacters(view: Pick<PlayerView, "you" | "players">, observer = false): ReadonlySet<CharacterId> {
+  return new Set(allPeople(view, observer).filter((p) => !p.alive).map((p) => p.character));
 }
 
 /** A title's line of succession: the holder in bold, anyone who lost it or is dead struck through, anyone without it muted. */

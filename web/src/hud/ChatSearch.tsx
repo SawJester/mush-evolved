@@ -16,8 +16,9 @@ import { Scroller } from "./Scroller.tsx";
 import { MessageEntry } from "./Thread.tsx";
 
 type SearchViewProps = Pick<PlayerView, "threads" | "privateChannels" | "players" | "readChannels"> & {
-  youId: string;
-  youCharacter: CharacterId;
+  /** Nothing when the view has no self (an observer): no placeholder author, and no hit is yours. */
+  youId?: string | undefined;
+  youCharacter?: CharacterId | undefined;
   cyclesPerDay: number;
   /** Nothing is read out (in replays, stepping through frames isn't news). */
   quiet: boolean;
@@ -65,7 +66,7 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
   const characterOf = (from: string | null) => (from === youId ? youCharacter : players.find((p) => p.id === from)?.character);
   // Every character in the crew, dead ones and yours included, by name.
   const authors = useMemo(
-    () => [{ id: youId, character: youCharacter }, ...players].map((p) => ({ id: p.id, name: characterName(p.character) })).sort((a, b) => a.name.localeCompare(b.name)),
+    () => [...(youId !== undefined && youCharacter !== undefined ? [{ id: youId, character: youCharacter }] : []), ...players].map((p) => ({ id: p.id, name: characterName(p.character) })).sort((a, b) => a.name.localeCompare(b.name)),
     [youId, youCharacter, players],
   );
 
@@ -134,7 +135,7 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
               place={place(m)}
               when={t("itrackie.cycleDivider", dayOfCycle(m.cycle, cyclesPerDay))}
               character={characterOf(m.from)}
-              mine={m.from === youId}
+              mine={youId !== undefined && m.from === youId}
               onOpen={readChannels.includes(m.channel) ? onOpen : undefined}
             />
           ))}

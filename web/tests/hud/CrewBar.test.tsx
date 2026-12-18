@@ -23,7 +23,7 @@ const other = (character: string, alive: boolean, mush = false) =>
 describe("crewGroups", () => {
   it("groups by the view's mush flag, you included, and counts empty seats as cryo", () => {
     const players = [other("chun", true), other("hua", true, true), other("ian", false), other("kuanti", false, true)];
-    const groups = crewGroups({ players, youCharacter: "jinsu", youRole: "mush", youAlive: true, seats: 8, preselection: false });
+    const groups = crewGroups({ players, you: { character: "jinsu", role: "mush", alive: true }, seats: 8, preselection: false });
     expect(groups).toEqual({
       characters: { alive: ["chun"], mush: ["jinsu", "hua"], cryo: [], dead: ["ian"], deadMush: ["kuanti"] },
       cryo: 3,
@@ -32,7 +32,7 @@ describe("crewGroups", () => {
 
   it("shows a human alive, dead, and any dead alpha Mush flagged by the view", () => {
     const players = [other("chun", true), other("ian", false), other("kuanti", false, true)];
-    const groups = crewGroups({ players, youCharacter: "jinsu", youRole: "human", youAlive: false, seats: 4, preselection: false });
+    const groups = crewGroups({ players, you: { character: "jinsu", role: "human", alive: false }, seats: 4, preselection: false });
     expect(groups.characters).toEqual({ alive: ["chun"], mush: [], cryo: [], dead: ["jinsu", "ian"], deadMush: ["kuanti"] });
     expect(groups.cryo).toBe(0);
   });
@@ -41,15 +41,24 @@ describe("crewGroups", () => {
 describe("crewGroups with unclaimed bodies (#529)", () => {
   const players = [other("chun", true), { ...other("hua", true), unclaimed: true as const }];
   it("shows them as cryo, by name, before the Mush are chosen: they take no seat", () => {
-    const groups = crewGroups({ players, youCharacter: "jinsu", youRole: "human", youAlive: true, seats: 5, preselection: true });
+    const groups = crewGroups({ players, you: { character: "jinsu", role: "human", alive: true }, seats: 5, preselection: true });
     expect(groups.characters).toEqual({ alive: ["jinsu", "chun"], mush: [], cryo: ["hua"], dead: [], deadMush: [] });
     expect(groups.cryo).toBe(3);
   });
 
   it("shows them alive once the Mush are chosen", () => {
-    const groups = crewGroups({ players, youCharacter: "jinsu", youRole: "human", youAlive: true, seats: 3, preselection: false });
+    const groups = crewGroups({ players, you: { character: "jinsu", role: "human", alive: true }, seats: 3, preselection: false });
     expect(groups.characters.alive).toEqual(["jinsu", "chun", "hua"]);
     expect(groups.cryo).toBe(0);
+  });
+});
+
+describe("crewGroups without a you", () => {
+  it("adds no phantom crewmate and counts empty seats from players alone", () => {
+    const players = [other("chun", true), other("hua", true, true), other("ian", false)];
+    const groups = crewGroups({ players, seats: 5, preselection: false });
+    expect(groups.characters).toEqual({ alive: ["chun"], mush: ["hua"], cryo: [], dead: ["ian"], deadMush: [] });
+    expect(groups.cryo).toBe(2);
   });
 });
 
@@ -58,9 +67,7 @@ describe("CrewBar", () => {
     const out = renderToStaticMarkup(
       <CrewBar
         players={[other("ian", false), other("chun", true), other("kuanti", false, true)]}
-        youCharacter="jinsu"
-        youRole="human"
-        youAlive
+        you={{ character: "jinsu", role: "human", alive: true }}
         seats={5}
         preselection={false}
         livingAlphaMush={1}
@@ -77,9 +84,7 @@ describe("CrewBar", () => {
     render(
       <CrewBar
         players={[other("chun", true), other("hua", true), other("ian", false), other("kuanti", false, true)]}
-        youCharacter="jinsu"
-        youRole="human"
-        youAlive
+        you={{ character: "jinsu", role: "human", alive: true }}
         seats={5}
         preselection={false}
         livingAlphaMush={1}
@@ -104,9 +109,7 @@ describe("CrewBar", () => {
     render(
       <CrewBar
         players={[other("chun", true), other("hua", true, true), other("kuanti", false, true)]}
-        youCharacter="jinsu"
-        youRole="mush"
-        youAlive
+        you={{ character: "jinsu", role: "mush", alive: true }}
         seats={4}
         preselection={false}
         livingAlphaMush={1}
@@ -122,5 +125,19 @@ describe("CrewBar", () => {
       { heading: "crew.count.mush:2", names: ["jinsu", "hua"] },
       { heading: "crew.count.deadMush:1", names: ["kuanti"] },
     ]);
+  });
+
+  it("without a you, shows the flagged Mush by name rather than an anonymous count", () => {
+    render(<CrewBar players={[other("chun", true), other("hua", true, true)]} seats={2} preselection={false} livingAlphaMush={2} />);
+    fireEvent.click(screen.getByRole("button"));
+    const sections = [...document.querySelectorAll(".crew-group")].map((s) => ({
+      heading: s.querySelector("h3 span")?.textContent,
+      names: [...s.querySelectorAll(".crew-figure-name")].map((n) => n.textContent),
+    }));
+    expect(sections).toEqual([
+      { heading: "crew.count.alive:1", names: ["chun"] },
+      { heading: "crew.count.mush:1", names: ["hua"] },
+    ]);
+    expect(document.querySelector(".unknown-figure")).toBeNull();
   });
 });

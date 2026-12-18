@@ -167,3 +167,11 @@ describe("flashStep", () => {
     expect([...flashStep(first.seen, view([old, there], { room: "B" }), false).hit]).toEqual([]);
   });
 });
+
+describe("damagedBy without a you", () => {
+  it("never flashes an observer's placeholder, even when its character is hit", () => {
+    const punch = line("punched", { name: "chun", target: "kuan_ti" });
+    expect([...damagedBy([punch], view(), true)]).toEqual([]);
+    expect([...damagedBy([line("punched", { name: "chun", target: "hua" })], view(), true)]).toEqual(["p3"]);
+  });
+});

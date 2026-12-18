@@ -33,8 +33,9 @@ export function Minimap({
 }: {
   /** The room you are in. */
   here: RoomId;
-  youId: string;
-  /** Everyone you can place, including you. */
+  /** Your id, or nothing when the view has no self (an observer): no dot is highlighted as you. */
+  youId?: string | undefined;
+  /** Everyone you can place, including you when there is a you. */
   people: MinimapPerson[];
   /** Rooms of people you can't identify (ACTOPI off), one entry each. */
   unidentified: RoomId[];

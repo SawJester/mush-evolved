@@ -21,11 +21,17 @@ import { UnknownFigure } from "./UnknownFigure.tsx";
 export type CrewGroup = keyof typeof CREW_ICONS;
 const GROUPS: readonly CrewGroup[] = ["alive", "mush", "cryo", "dead", "deadMush"];
 
+/** You, when the view has a real self; an observer (#652) has none. */
+export interface CrewSelf {
+  character: CharacterId;
+  role: Role;
+  alive: boolean;
+}
+
 export interface CrewProps {
   players: PlayerView["players"];
-  youCharacter: CharacterId;
-  youRole: Role;
-  youAlive: boolean;
+  /** Nothing without a self (an observer): no seat is yours, and every Mush flagged in `players` shows by name. */
+  you?: CrewSelf | undefined;
   seats: number;
   /** Before the Mush are chosen, unclaimed bodies (#529) show as cryo; after, as the living they are. */
   preselection: boolean;
@@ -36,17 +42,17 @@ export interface CrewProps {
 }
 
 /** Each group's characters (crew order, you first) and how many seats are empty. Pure: the view says who is Mush. */
-export function crewGroups({ players, youCharacter, youRole, youAlive, seats, preselection, sleepers = [] }: CrewProps): { characters: Record<CrewGroup, CharacterId[]>; cryo: number } {
+export function crewGroups({ players, you, seats, preselection, sleepers = [] }: CrewProps): { characters: Record<CrewGroup, CharacterId[]>; cryo: number } {
   const characters: Record<CrewGroup, CharacterId[]> = { alive: [], mush: [], cryo: [], dead: [], deadMush: [] };
   const place = (character: CharacterId, alive: boolean, mush: boolean) =>
     characters[alive ? (mush ? "mush" : "alive") : mush ? "deadMush" : "dead"].push(character);
-  place(youCharacter, youAlive, youRole === "mush");
+  if (you) place(you.character, you.alive, you.role === "mush");
   for (const p of players) {
     if (preselection && p.unclaimed) characters.cryo.push(p.character);
     else place(p.character, p.alive, p.mush === true);
   }
   // Unclaimed bodies take no seat (#529): the empty seats plus them.
-  const empty = Math.max(0, seats - (players.length - characters.cryo.length) - 1);
+  const empty = Math.max(0, seats - (players.length - characters.cryo.length) - (you ? 1 : 0));
   // The empty seats are the unclaimed bodies plus the sleepers when the lineup has exactly one character per seat
   // (it does by default); with fewer seats it isn't known which sleepers will board, so they stay anonymous.
   if (preselection && characters.cryo.length + sleepers.length === empty) characters.cryo.push(...sleepers);
@@ -57,16 +63,18 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
   const { t, i18n } = useTranslation();
   const names = useNames();
   const { characters, cryo } = crewGroups(props);
-  const humanMush = props.youRole === "human" ? livingAlphaMush : 0;
+  // Only a human self sees the living Mush as an anonymous count; Mush and observers see the flagged Mush by name.
+  const anonymousMush = props.you?.role === "human";
+  const humanMush = anonymousMush ? livingAlphaMush : 0;
   const barCount = (group: CrewGroup) =>
     group === "cryo"
       ? cryo
       : group === "alive"
         ? Math.max(0, characters.alive.length - humanMush)
-        : group === "mush" && props.youRole === "human"
+        : group === "mush" && anonymousMush
           ? humanMush
           : characters[group].length;
-  const popoverCount = (group: CrewGroup) => (group === "cryo" ? cryo : group === "mush" && props.youRole === "human" ? humanMush : characters[group].length);
+  const popoverCount = (group: CrewGroup) => (group === "cryo" ? cryo : group === "mush" && anonymousMush ? humanMush : characters[group].length);
   const barShown = GROUPS.filter((g) => barCount(g) > 0);
   const popoverShown = GROUPS.filter((g) => popoverCount(g) > 0);
   const living = characters.alive.length + characters.mush.length;
@@ -128,12 +136,10 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
   );
 });
 
-/** The crew bar's props from a view. */
-export const crewProps = (view: PlayerView): CrewProps => ({
+/** The crew bar's props from a view; with `observer`, without `view.you` (a placeholder, not a crewmate). */
+export const crewProps = (view: PlayerView, observer = false): CrewProps => ({
   players: view.players,
-  youCharacter: view.you.character,
-  youRole: view.you.role,
-  youAlive: view.you.alive,
+  ...(!observer && { you: { character: view.you.character, role: view.you.role, alive: view.you.alive } }),
   seats: view.config.seats,
   preselection: view.preselection,
   livingAlphaMush: view.livingAlphaMush,

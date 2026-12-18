@@ -7,16 +7,17 @@ import type { PlayerView } from "@mush2/shared";
 import { addFlashes, type FlashSeen, flashStep, NO_FLASHES } from "./damageFlash.ts";
 import { useDamageFlashPref } from "./prefs.ts";
 
-export function useDamageFlashes(view: PlayerView, snap: boolean): ReadonlyMap<string, number> {
+/** `observer`: the view has no self (#652), so `view.you` is never flashed. */
+export function useDamageFlashes(view: PlayerView, snap: boolean, observer = false): ReadonlyMap<string, number> {
   const on = useDamageFlashPref();
   const seen = useRef<FlashSeen | null>(null);
   const [flashes, setFlashes] = useState(NO_FLASHES);
   useLayoutEffect(() => {
-    const step = flashStep(seen.current, view, snap);
+    const step = flashStep(seen.current, view, snap, observer);
     seen.current = step.seen;
     if (!on || step.hit.size === 0) return;
     const now = performance.now();
     setFlashes((prev) => addFlashes(prev, step.hit, now));
-  }, [view, snap, on]);
+  }, [view, snap, on, observer]);
   return flashes.counts;
 }

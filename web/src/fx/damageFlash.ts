@@ -7,6 +7,7 @@
 import { DEFAULT_CONFIG, type LogLine, type PlayerView } from "@mush2/shared";
 import { freshIn, type Seen } from "../announce.ts";
 import { HOSTILE_PREFIX } from "../iso/scene.ts";
+import { allPeople } from "../viewPeople.ts";
 
 type Weapons = typeof DEFAULT_CONFIG.weapons.types;
 /** A weapon's stats by its item type, from a log line's `item` param (any string). */
@@ -72,10 +73,10 @@ function hurtsOf(e: LogLine): Hurts | undefined {
   return typeof item === "string" ? weaponHurts(item, e.key) : undefined;
 }
 
-/** The actor ids of everyone a public combat line among `log` hurt, alive and in your room in `view`. */
-export function damagedBy(log: readonly LogLine[], view: Pick<PlayerView, "you" | "players" | "hostiles">): Set<string> {
+/** The actor ids of everyone a public combat line among `log` hurt, alive and in your room in `view` (without `view.you` when `observer`). */
+export function damagedBy(log: readonly LogLine[], view: Pick<PlayerView, "you" | "players" | "hostiles">, observer = false): Set<string> {
   const here = view.you.room;
-  const living = [view.you, ...view.players].filter((p) => p.alive && p.room === here);
+  const living = allPeople(view, observer).filter((p) => p.alive && p.room === here);
   const byCharacter = new Map(living.map((p) => [p.character as string, p.id]));
   const hostileIds = (e: LogLine): string[] => {
     const id = e.params?.hostileId;
@@ -157,9 +158,9 @@ export interface FlashStep {
  * history, and its newest lines may be old), nor when `snap` (a replay seeking, skipping or stepping back). The read
  * position still moves on, so those lines never flash later.
  */
-export function flashStep(prev: FlashSeen | null, view: PlayerView, snap: boolean): FlashStep {
+export function flashStep(prev: FlashSeen | null, view: PlayerView, snap: boolean, observer = false): FlashStep {
   const fresh = freshIn(prev?.seen ?? null, view);
   const seen = { seen: fresh.seen, room: view.you.room };
   const moved = prev !== null && prev.room !== view.you.room;
-  return { hit: snap || moved ? new Set() : damagedBy(fresh.log, view), seen };
+  return { hit: snap || moved ? new Set() : damagedBy(fresh.log, view, observer), seen };
 }
