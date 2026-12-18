@@ -16,6 +16,10 @@ import "pixi.js/unsafe-eval";
 import { bakePod, loadFrost, type PodArt } from "../podArt.ts";
 import { bakeScale, cylinder, DARK, fanAngle, flatBounds, flatRectAt, LIGHT, podLayout, type Rect, stasisAlpha } from "../podGeometry.ts";
 
+// Full float precision in fragment shaders, as the room renderer sets it (iso/pixi/PixiRenderer.ts says why). Pixi's
+// sprite shader is built once and shared, so whichever renderer loads first must already ask for highp.
+GlProgram.defaultOptions.preferredFragmentPrecision = "highp";
+
 /** Keep in sync with MOBILE_QUERY in useMobile.ts: the phone layout has a thinner bezel. */
 const MOBILE_QUERY = "(max-width: 1023px)";
 const FRAME_MS = 1000 / 30;

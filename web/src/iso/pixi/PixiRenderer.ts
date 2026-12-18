@@ -27,7 +27,7 @@
 // and rebuilds its textures and programs when it comes back. This only stops drawing while it is lost
 // and draws once it is back, since nothing else would ask for a frame.
 
-import { Application, Container, type Filter, Graphics, Rectangle, RendererType, RenderTexture, Sprite, Texture, TextureStyle, TilingSprite, UniformGroup } from "pixi.js";
+import { Application, Container, type Filter, GlProgram, Graphics, Rectangle, RendererType, RenderTexture, Sprite, Texture, TextureStyle, TilingSprite, UniformGroup } from "pixi.js";
 // Pixi's shader code without `new Function`, which the CSP forbids (web/public/_headers).
 import "pixi.js/unsafe-eval";
 import { FX_SHEET } from "../../art/assets.ts";
@@ -45,6 +45,12 @@ import { RoomSmoke } from "./smoke.ts";
 import { sceneDrawn } from "../../sceneDrawn.ts";
 
 TextureStyle.defaultOptions.scaleMode = "nearest";
+// Full float precision in fragment shaders. Pixi defaults to mediump, which phone GPUs run as 16-bit floats: a texture
+// coordinate then steps by 1/2048 of the sheet, about two pixels on a 3904-wide atlas, so nearest sampling reads the
+// neighbouring column for about half the columns, and an animation's frames (each at a different spot on the sheet)
+// come out scrambled differently, so the art jiggles. Desktop GPUs ran mediump as highp, which hid it. Pixi falls back
+// to mediump on a GPU without highp.
+GlProgram.defaultOptions.preferredFragmentPrecision = "highp";
 
 /** A floating sprite (`SceneSprite.bob`, a drone) rises and falls this many pixels either way, once every `BOB_MS`. */
 const BOB_PX = 2;
