@@ -634,6 +634,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   open={focus === "map"}
                   onOpenChange={openChange.map}
                   hoverable={focus === "none" || focus === "map"}
+                  onTeleport={kube && you.cheats.includes("infiniteMp") ? (room) => kube("teleport", room) : undefined}
                 />
               </div>
             )}

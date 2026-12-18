@@ -258,9 +258,18 @@ function argError(config: DeepReadonly<GameConfig>, kind: KubeArgKind, arg: stri
 }
 
 /**
+ * Where the player may use `op` from: the cheat room, or for `teleport` anywhere with the infiniteMp cheat on (the
+ * minimap's double-click teleport). Unknown options pass here; applyKube refuses them.
+ */
+export function kubeRoomError(p: Readonly<PlayerState>, op: string): "not_in_cheat_room" | null {
+  if (p.room === CHEAT_ROOM) return null;
+  return op === "teleport" && p.cheats.includes("infiniteMp") ? null : "not_in_cheat_room";
+}
+
+/**
  * Applies one Superkube option for the player (#170, development cheat). The server has checked that cheats are
- * allowed; this checks the rest again: a ship with the cheat room, a living human player (not a bot) standing in it,
- * a known option and a fitting argument. Mutates nothing it was given.
+ * allowed; this checks the rest again: a ship with the cheat room, a living human player (not a bot) standing in it
+ * (or teleporting with infiniteMp, `kubeRoomError`), a known option and a fitting argument. Mutates nothing it was given.
  */
 export function applyKube(state: GameState, playerId: PlayerId, op: KubeOpId, arg?: string | number): ActionResult {
   const p = findPlayer(state, playerId);
@@ -269,7 +278,8 @@ export function applyKube(state: GameState, playerId: PlayerId, op: KubeOpId, ar
   if (!state.config.cheatRoom) return fail("no_cheat_room");
   if (p.isBot) return fail("bot");
   if (!p.alive) return fail("dead");
-  if (p.room !== CHEAT_ROOM) return fail("not_in_cheat_room");
+  const away = kubeRoomError(p, op);
+  if (away) return fail(away);
   const def: KubeOp | undefined = isKubeOp(op) ? KUBE_OPS[op] : undefined;
   if (!def) return fail("unknown_option");
   const bad = argError(state.config, def.arg, arg);

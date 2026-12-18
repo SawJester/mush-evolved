@@ -36,6 +36,7 @@ import {
   randomFreeCharacter,
   type CharacterChoice,
   CHEAT_ROOM,
+  kubeRoomError,
   DEFAULT_CONFIG,
   nextDue,
   doubledSeats,
@@ -1309,9 +1310,12 @@ export class GameRoom extends Server<Env> {
     cheat: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     roleCheat: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
     cheatRoom: (msg, { by, hooks }) => this.act({ ...msg, by }, undefined, undefined, hooks),
-    // The Superkube (#170): a human's, from the cheat room only. applyKube checks both again.
-    kube: async (msg, { playerId, by, hooks }) =>
-      this.isBotSeat(playerId) || this.bodyState(playerId)?.room !== CHEAT_ROOM ? "not_in_cheat_room" : this.act({ ...msg, by }, undefined, undefined, hooks),
+    // The Superkube (#170): a human's, from the cheat room (or a teleport with infiniteMp, kubeRoomError). applyKube checks both again.
+    kube: async (msg, { playerId, by, hooks }) => {
+      const body = this.bodyState(playerId);
+      if (this.isBotSeat(playerId) || !body) return "not_in_cheat_room";
+      return kubeRoomError(body, msg.op) ?? this.act({ ...msg, by }, undefined, undefined, hooks);
+    },
   };
 
   /**
