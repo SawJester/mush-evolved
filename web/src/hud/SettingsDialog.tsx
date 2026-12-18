@@ -53,15 +53,16 @@ export function SettingsDialog({
   /**
    * Leave ship: the server frees the account and closes the socket, which sends the client to the lobby. During
    * pre-selection anyone may (#529), behind a confirmation, leaving the body unclaimed; afterwards the dead may (they
-   * stay aboard for the graveyard until then), and the living only as a cheat.
+   * stay aboard for the graveyard until then), and the living only as a cheat. Absent in a read-only view (a replay,
+   * #727): no Leave ship anywhere.
    */
-  onLeaveShip: () => void;
+  onLeaveShip?: (() => void) | undefined;
   /**
    * Opens the early post-game page (#632) when dead in multiplayer, replacing the inline Leave ship confirmation.
    * Single player omits this and keeps the inline confirmation.
    */
   onOpenPostGame?: (() => void) | undefined;
-  /** Whether the General tab offers Leave ship, and which confirmation: in pre-selection, or dead after it. */
+  /** Whether the General tab offers Leave ship, and which confirmation: in pre-selection, or dead after it. Null without `onLeaveShip`. */
   leaveShip: "preselection" | "dead" | null;
   /** Back to the lobby. The seat stays this account's: the lobby boards it back onto the same ship. */
   onLeave: () => void;
@@ -140,7 +141,7 @@ export function SettingsDialog({
                 {t("settings.leaveShip.button")}
               </Dialog.Close>
             ) : (
-              leaveShip && <LeaveShip onLeaveShip={onLeaveShip} dead={leaveShip === "dead"} />
+              leaveShip && onLeaveShip && <LeaveShip onLeaveShip={onLeaveShip} dead={leaveShip === "dead"} />
             )}
             <Credits as="p" className="settings-credits" />
           </Tabs.Panel>
@@ -200,7 +201,7 @@ export function SettingsDialog({
             </div>
             {onCheatRoom && <button type="button" onClick={onCheatRoom}>{t("settings.cheats.goToCheatRoom")}</button>}
             {/* During pre-selection, or once dead, the General tab's Leave ship is the real one. */}
-            {!leaveShip && <button type="button" onClick={onLeaveShip}>{t("settings.cheats.leaveShip")}</button>}
+            {!leaveShip && onLeaveShip && <button type="button" onClick={onLeaveShip}>{t("settings.cheats.leaveShip")}</button>}
           </fieldset>
             </Tabs.Panel>
           )}

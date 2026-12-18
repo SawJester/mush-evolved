@@ -24,7 +24,7 @@ import { loadThreadsTab, openThreadItem, resolvePlanet, resolveThread, saveThrea
 import { ArrowIcon, IconButton, IconTab } from "./IconButton.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { RoomLog } from "./RoomLog.tsx";
-import { hasUnreadDanger, shownInMode, unreadByChip, unreadKeys, useLogRead, useLogReadStore } from "../logRead.ts";
+import { hasUnreadDanger, shownInMode, unreadByChip, unreadKeys, useLogRead, useLogReadStore, type LogMode } from "../logRead.ts";
 import { useRoomLogMode } from "../roomLogMode.ts";
 import { TabMenu } from "./TabMenu.tsx";
 import { ITrackieHeadSlot } from "./itrackieHead.tsx";
@@ -109,7 +109,10 @@ export function ITrackie({
   roomLogRequest,
   planetRequest = null,
   quiet = false,
+  observer = false,
 }: {
+  /** Watching a room, not a seat (a replay's room camera, #652): the Room tab ignores the saved mode (RoomLog). */
+  observer?: boolean | undefined;
   /** Nothing new is read out (a replay: stepping through frames isn't news). */
   quiet?: boolean;
   view: PlayerView;
@@ -181,7 +184,8 @@ export function ITrackie({
   // The Room tab counts the room log's unread lines (#513), your private lines from every room included (#578), plus
   // unread verbal room chat; the other tabs count their chat.
   const logRead = useLogRead();
-  const logMode = useRoomLogMode();
+  const savedLogMode = useRoomLogMode();
+  const logMode: LogMode = observer ? "both" : savedLogMode;
   const unread: Record<TabId, number> = { ...chatUnread, room: unreadKeys(view, logRead).length + chatUnread.room };
   const roomAlert = hasUnreadDanger(view, logRead) || tabMentions.room;
   const readStore = useChatReadStore();
@@ -451,7 +455,7 @@ export function ITrackie({
           <ITrackieHeadSlot.Provider value={headSlot}>
           {/* keepMounted: hidden with CSS, so chat drafts survive switching tabs. */}
           <Tabs.Panel className="itrackie-panel" value="room" aria-label={t(TAB_TITLES.room)} keepMounted>
-            <RoomLog view={view} active={activeTab === "room"} roomChatUnread={chatUnread.room} roomChatMention={tabMentions.room} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
+            <RoomLog view={view} active={activeTab === "room"} observer={observer} roomChatUnread={chatUnread.room} roomChatMention={tabMentions.room} onRead={setReport} onSend={channels ? (text) => onChat(roomChannel(here), text) : undefined} onToggle={onToggle} />
           </Tabs.Panel>
 
           <Tabs.Panel className="itrackie-panel" value="announcements" aria-label={t(TAB_TITLES.announcements)} keepMounted>

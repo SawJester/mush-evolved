@@ -444,7 +444,11 @@ export function IsoRoom({
   const [fadingIn, setFadingIn] = useState<{ visit: number; ids: readonly string[] }>({ visit: -1, ids: [] });
   // Where each walker stands, for the effect below, which runs after `useWalkers` has given them.
   const walkerCells = useRef<ReadonlyMap<string, { cell: { x: number; y: number } }>>(new Map());
-  const walkingOut = leavers.filter((l) => l.visit === visit.current.n && !occupants.some((o) => o.id === l.person.id));
+  // A snap (a replay's jump) draws everyone where they are at once: nobody is still on the way out (#727).
+  const walkingOut = snap ? [] : leavers.filter((l) => l.visit === visit.current.n && !occupants.some((o) => o.id === l.person.id));
+  useEffect(() => {
+    if (snap && leavers.length > 0) setLeavers([]);
+  }, [snap, leavers]);
   // Who was here last time, to tell who just came in or went out.
   const lastSeen = useRef({ visit: visit.current.n, ids: new Set(occupants.map((o) => o.id)), occupants });
   const seen = lastSeen.current.visit === visit.current.n ? lastSeen.current : undefined;
@@ -917,10 +921,12 @@ export function IsoRoom({
     }
     if (s.door) return { kind: "door" as const, to: s.door.target, title: names.room(s.door.target) };
     const eq = equipmentByKey.get(s.key);
-    if (!eq && s.kind === "entity" && layout.slices[s.slice]?.flags.includes("chair")) {
+    // A chair is something to sit on only where you can walk, and the locker only where it opens your inventory (#727): a
+    // read-only view (a replay) or one without an inventory draws them as scenery.
+    if (!eq && onWalk && s.kind === "entity" && layout.slices[s.slice]?.flags.includes("chair")) {
       return { kind: "chair" as const, cell: s.cell, dir: layout.slices[s.slice]?.dir, title: t(s.slice === "wc" ? "common.toilet" : "common.chair") };
     }
-    if (!eq && s.kind === "entity" && isLockerSlice(layout, s.slice)) {
+    if (!eq && onOpenInventory && s.kind === "entity" && isLockerSlice(layout, s.slice)) {
       return { kind: "locker" as const, title: t("inventory.title") };
     }
     return eq ? { kind: "equipment" as const, equipment: eq, title: names.equipmentOf(eq) } : null;

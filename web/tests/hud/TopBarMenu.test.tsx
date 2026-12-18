@@ -13,6 +13,11 @@ import { TopBar } from "../../src/hud/TopBar.tsx";
 
 vi.hoisted(() => {
   Element.prototype.getAnimations = () => [];
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
 });
 
 vi.mock("../../src/useMobile.ts", () => ({ useMobile: () => true }));
@@ -64,5 +69,29 @@ describe("TopBar mobile menu", () => {
     expect(screen.getByRole("menuitem", { name: "End cycle" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "Settings" })).toBeTruthy();
     expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  // #727: a read-only view (a replay) gets no onLeaveShip, and Settings never offers Leave ship, even in pre-selection.
+  it("offers Leave ship in pre-selection only when onLeaveShip is given", () => {
+    const preView = { ...baseView, preselection: true };
+    const openSettings = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
+    };
+    const bar = (onLeaveShip?: () => void) => (
+      <MeProvider>
+        <TopBar view={preView} strip canReady={false} onReady={noop} nextCycleAt={null} botsPaused={null} onLeave={noop} onResults={noop} cheatsAllowed={false} onCheat={noop} onRoleCheat={noop} onLeaveShip={onLeaveShip} />
+      </MeProvider>
+    );
+
+    render(bar(noop));
+    openSettings();
+    expect(screen.getByRole("button", { name: "Leave ship" })).toBeTruthy();
+    cleanup();
+
+    render(bar());
+    openSettings();
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Leave ship" })).toBeNull();
   });
 });

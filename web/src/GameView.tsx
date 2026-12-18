@@ -10,7 +10,8 @@ import { ComaNotice } from "./hud/ComaNotice.tsx";
 import { DeathNotice } from "./hud/DeathNotice.tsx";
 import { RoomList } from "./hud/RoomList.tsx";
 import { InspectPanel } from "./hud/InspectPanel.tsx";
-import { defaultRoomZoom, InventoryOverlay, stepZoom } from "./hud/InventoryOverlay.tsx";
+import { InventoryOverlay } from "./hud/InventoryOverlay.tsx";
+import { defaultRoomZoom, stepZoom, ZoomControls } from "./hud/ZoomControls.tsx";
 import { NotesOverlay } from "./hud/NotesOverlay.tsx";
 import { hasTrackers, TrackersOverlay } from "./hud/TrackersOverlay.tsx";
 import { loadTrackerTab, OpenTrackerContext, saveTrackerTab, type TrackedFeature } from "./hud/trackers.ts";
@@ -440,7 +441,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         onCheat={(cheat: Cheat, on: boolean) => tactical({ type: "cheat", cheat, on })}
         onRoleCheat={(role: RoleCheat) => tactical({ type: "roleCheat", role })}
         onCheatRoom={Object.hasOwn(view.rooms, CHEAT_ROOM) && view.you.room !== CHEAT_ROOM ? () => tactical({ type: "cheatRoom" }) : undefined}
-        onLeaveShip={() => tactical({ type: "leaveShip" })}
+        onLeaveShip={readOnly ? undefined : () => tactical({ type: "leaveShip" })}
         onOpenPostGame={!readOnly && postGame !== null && !ownAlive && view.phase !== "ended" ? () => setPostGameOpen(true) : undefined}
         onClearQueue={readOnly || watching ? undefined : () => tactical({ type: "clearQueue" })}
         onWatch={watch}
@@ -587,15 +588,14 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
               </div>
             )}
             {you.alive && !readOnly && !watching && <TipCard view={view} />}
+            {/* Before the overlays, so an open one's panel draws over it (#727). */}
+            {inRoom && <ZoomControls zoom={zoom} onZoom={setZoom} onRecenter={pan ? () => setPan(null) : undefined} />}
             {you.alive && (
               <InventoryOverlay
                 view={view}
                 selected={target}
                 onAction={act}
                 onSelect={select}
-                zoom={zoom}
-                onZoom={setZoom}
-                onRecenter={pan ? () => setPan(null) : undefined}
                 open={focus === "inventory"}
                 onOpenChange={openChange.inventory}
               />

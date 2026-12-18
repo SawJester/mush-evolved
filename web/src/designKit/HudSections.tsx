@@ -7,6 +7,7 @@ import { ActionQueue } from "../hud/ActionQueue.tsx";
 import { InspectPanel } from "../hud/InspectPanel.tsx";
 import { ItemAttrIcons } from "../hud/ItemAttrIcons.tsx";
 import { InventoryOverlay } from "../hud/InventoryOverlay.tsx";
+import { ZoomControls } from "../hud/ZoomControls.tsx";
 import { PeekBar } from "../hud/PeekBar.tsx";
 import { PlantStates } from "../hud/PlantStates.tsx";
 import { ShipOverlay } from "../hud/ShipOverlay.tsx";
@@ -165,7 +166,8 @@ function SampleInventory({ view }: { view: PlayerView }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="room-view m2k-room m2k-room-tall">
-      <InventoryOverlay view={view} selected={selected} onAction={noop} onSelect={(t) => setSelected(t ?? self(view))} zoom={zoom} onZoom={setZoom} open={open} onOpenChange={setOpen} />
+      <ZoomControls zoom={zoom} onZoom={setZoom} />
+      <InventoryOverlay view={view} selected={selected} onAction={noop} onSelect={(t) => setSelected(t ?? self(view))} open={open} onOpenChange={setOpen} />
     </div>
   );
 }
@@ -177,7 +179,7 @@ export function InventorySection() {
       heading="Inventory"
       about={
         <>
-          <code>hud/InventoryOverlay.tsx</code>: the sack in the room&apos;s lower right (and the zoom buttons) opens{" "}
+          <code>hud/InventoryOverlay.tsx</code>: the sack in the room&apos;s lower right (under <code>ZoomControls</code>) opens{" "}
           <code>InventoryPanel</code>: your slots and the room&apos;s floor, each item an <code>ItemIcon</code> with its{" "}
           <code>ConsumeEffects</code>. Click the sack.
         </>
