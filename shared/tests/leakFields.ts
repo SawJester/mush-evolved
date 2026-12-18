@@ -183,6 +183,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   protectedBy: { reach: "room", test: "bodyguard.test.ts", note: "Public to roommates (`OtherPlayerView.protectedBy` and the `protected` status); hidden from other rooms." },
   coupPending: { reach: "own", test: "coup.test.ts", note: "Only your own pending coup; roommates never see the flag (the secret log line is what they may see)." },
   geniusUsed: { reach: "own", test: "genius.test.ts", note: "Only stops Eureka moment being used again; roommates never see it." },
+  ceasefireRoom: { reach: "own", test: "ceasefire.test.ts", note: "Only lets this body end its own Ceasefire; stays on the body on Transfer; roommates never see it." },
   ceasefireUsed: { reach: "own", test: "ceasefire.test.ts", note: "Only stops Ceasefire being used again; stays on the body on Transfer; roommates never see it." },
   caressedCat: { reach: "own", test: "schrodinger.test.ts", note: "Only gates the one-time morale bonus from caressing Schrödinger; stays on the body on Transfer; roommates never see it." },
   apprenticeUsed: { reach: "own", test: "apprenticeship.test.ts", note: "Only stops Apprentice being picked again; roommates never see it." },

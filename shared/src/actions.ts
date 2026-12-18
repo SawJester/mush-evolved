@@ -105,6 +105,7 @@ import { PickSkillAction } from "./actions/pick_skill.ts";
 import { ApprenticeshipAction } from "./actions/apprenticeship.ts";
 import { BecomeGeniusAction } from "./actions/become_genius.ts";
 import { CeasefireAction } from "./actions/ceasefire.ts";
+import { EndCeasefireAction } from "./actions/end_ceasefire.ts";
 import { ReadBookAction } from "./actions/read_book.ts";
 import { TearAction } from "./actions/tear.ts";
 import { PrintListAction } from "./actions/print_list.ts";
@@ -351,6 +352,7 @@ const REGISTRY = {
   apprenticeship: new ApprenticeshipAction(),
   become_genius: new BecomeGeniusAction(),
   ceasefire: new CeasefireAction(),
+  end_ceasefire: new EndCeasefireAction(),
   read_book: new ReadBookAction(),
   tear: new TearAction(),
   write_post_it: new WritePostItAction(),

@@ -786,6 +786,8 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
     if (left <= 1) delete state.ceasefires[room];
     else state.ceasefires[room] = left - 1;
   }
+  // A Diplomat can no longer end a Ceasefire that has run out (end_ceasefire.ts), nor a later one in that room.
+  for (const p of state.players) if (p.ceasefireRoom !== undefined && state.ceasefires[p.ceasefireRoom] === undefined) delete p.ceasefireRoom;
   diseaseTrackerCycleChange(state);
   cycleChanged(state, { rabiesBite });
   // Disorders from witnessing or dealing a human's death since the last cycle change, or from low morale (sanity.ts).

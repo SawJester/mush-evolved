@@ -215,6 +215,8 @@ export interface PlayerState extends Seat {
   geniusUsed?: true;
   /** This body used Ceasefire (ceasefire), once per game. Your own view only; stays with the body. */
   ceasefireUsed?: true;
+  /** The room of the Ceasefire this body started, while it may still be active (end_ceasefire.ts); cleared when it ends. Your own view only; stays with the body. */
+  ceasefireRoom?: RoomId;
   /** This body has already claimed the one-time morale bonus from caressing Schrödinger (actions/caress.ts). Your own view only; stays with the body. */
   caressedCat?: true;
   /**

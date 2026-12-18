@@ -8777,3 +8777,9 @@ Correction: the first pass didn't work on a phone. The tracker panel is a `role=
 ## 2026-12-17: Room log chips become Room / Personal / Both
 
 The Room tab's two multi-select chips (Room, Personal; both on meant Both) became a single choice of three, split evenly across the row with a three-column grid. Both's unread count is Room + Personal, computed client-side (`unreadByChip`), since the two counts never overlap: no server change. What needed correction: the owner reported the row as not stretched and uneven, but the served CSS and an isolated measurement showed even thirds, so it was likely a stale page; time was lost trying to drive the game headlessly when the screenshot harness couldn't get past a taken crew member on the picker.
+
+## 2026-12-17: Diplomat can end their own Ceasefire
+
+- Owner asked for an instant button letting a Diplomat cancel only their own active Ceasefire. Claude asked the open points in one question set; owner chose: free, from any room, public line in the ceasefire's room, the right stays with the body on Transfer (like `ceasefireUsed`).
+- Built as a new `end_ceasefire` action (`instant`, no target, so it shows on yourself with no client wiring) plus an optional `PlayerState.ceasefireRoom` (own view only, added to `leakFields`), cleared when the ceasefire ends or runs out so a later Diplomat's ceasefire in the same room can't be ended by the first. Kept `GameState.ceasefires` as is to avoid a `STATE_VERSION` bump.
+- Worked: the action registry made this a small additive change; the expiry/stale-owner edge case was caught while choosing the state shape, and has its own test.
