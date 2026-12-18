@@ -626,22 +626,48 @@ button.research-need-skill:focus-visible {
   gap: 1rem;
 }
 
+/* When the tabs don't fit on one line (a phone, a long French or Spanish label) the row scrolls sideways rather than
+   squeezing them; phones show their scrollbar only while it moves. */
 .settings-tab-list {
   position: relative;
   /* Keeps the tabs' z-indexes inside the list, so the sticky header still draws over them when the body scrolls. */
   isolation: isolate;
   display: flex;
   gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  /* none, not contain: contain still lets the row stretch or bounce past its ends, which slides the tabs away from
+     the gold outline (TabOutline, drawn outside the row). */
+  overscroll-behavior-x: none;
+  /* The card's gold rule (edge, gold, edge) under the tabs. A background, not an absolute ::after, so it spans the
+     visible row however far it is scrolled; padding-box keeps it above a desktop scrollbar. Idle tabs stop above it
+     (.settings-tab::before) and the selected one covers it. */
+  background: linear-gradient(var(--gold-edge) 1px, var(--gold-mid) 0 2px, var(--gold-edge) 0) bottom / 100% 3px no-repeat;
+  background-clip: padding-box;
+  background-origin: padding-box;
+  /* A tab brought into view (keyboard focus, TerminalTabList) stops clear of the edge fade. */
+  scroll-padding-inline: var(--tab-fade);
+  --tab-fade: 24px;
 }
-/* The card's gold rule (edge, gold, edge) under the tabs; idle tabs run under it, the selected one covers it. */
-.settings-tab-list::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 1;
-  height: 3px;
-  background: linear-gradient(var(--gold-edge) 1px, var(--gold-mid) 0 2px, var(--gold-edge) 0);
-  pointer-events: none;
+/* An edge with tabs scrolled past it fades out (TerminalTabList sets the attributes), so the row reads as swipeable
+   while a phone's scrollbar is hidden. The bottom 3px (the gold rule) stays solid. */
+.settings-tab-list[data-more-start],
+.settings-tab-list[data-more-end] {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent),
+    linear-gradient(#000, #000);
+  mask-size: 100% calc(100% - 3px), 100% 3px;
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+}
+.settings-tab-list[data-more-start] {
+  --fade-start: var(--tab-fade);
+}
+.settings-tab-list[data-more-end] {
+  --fade-end: var(--tab-fade);
 }
 
 /* kit.css's .kit-tab shape (39px, 13px cut top corners) in the iTrackie tab colours: blue when idle, the card's light cyan
@@ -656,7 +682,8 @@ button.research-need-skill:focus-visible {
   height: auto;
   min-height: 39px;
   margin: 0;
-  padding: 10px 16px 6px;
+  /* --tab-pad-inline: narrower on phones (responsive.css), so more rows fit without scrolling. */
+  padding: 10px var(--tab-pad-inline, 16px) 6px;
   color: #c2f3fc;
   text-shadow: none;
   font: inherit;
@@ -664,12 +691,10 @@ button.research-need-skill:focus-visible {
   border: 0;
   cursor: pointer;
 }
-/* Tabs never overflow their line: each keeps its one-line width while there is room, and only when the line is too
-   short do they shrink, their labels wrapping inside the tab (mid-word if one word is still too long). */
+/* Each tab keeps its one-line width; the list scrolls when they don't all fit. */
 .settings-tab-list > .settings-tab {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  flex: none;
+  white-space: nowrap;
   text-align: center;
 }
 .settings-tab::before {
@@ -683,6 +708,10 @@ button.research-need-skill:focus-visible {
   border-color: transparent;
   border-width: 16px 16px 0;
   border-image: url("./tab-idle.svg") 16 16 0 16 fill stretch;
+}
+/* Idle tabs stop above the list's gold rule (its background), where they used to run under it. */
+.settings-tab-list > .settings-tab:not([data-active])::before {
+  bottom: 3px;
 }
 @media (hover: hover) {
   .settings-tab:hover:not([data-active])::before {
@@ -733,14 +762,9 @@ li.research-item-blocked .research-progress {
   padding-inline: 12px;
 }
 
-/* The Com center has three tabs, too many for one line at 360px in French or Spanish: they share the line and their
-   labels wrap inside the tab instead. */
+/* The Com center's three tabs: tighter still, so fewer languages need to scroll them at 360px. */
 .comms-tab-list .settings-tab {
-  flex: 1 1 auto;
-  min-width: 0;
   padding-inline: 10px;
-  white-space: normal;
-  text-align: center;
 }
 
 /* The Signals tab (Signals.tsx): Active and Inactive groups of signals, each row opening its conversation. The list

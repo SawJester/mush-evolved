@@ -20,6 +20,7 @@ import { resetTips, setTipsOn, useTipPrefs } from "../tips.ts";
 import { parseUiScale, setUiScale, UI_SCALES, useUiScale } from "../uiScale.ts";
 import "./settings.css";
 import "./terminal.css";
+import { TerminalTabList } from "./TerminalTabList.tsx";
 
 /** Cheats that explain themselves in a tooltip on their label. */
 const CHEAT_HINTS: Partial<Record<Cheat, "settings.cheatHints.fastExpeditions">> = {
@@ -94,12 +95,12 @@ export function SettingsDialog({
         actions={<button type="button" className="settings-main-menu" onClick={onLeave}>{t("topBar.mainMenu")}</button>}
       >
         <Tabs.Root className="settings-tabs" defaultValue={cheatsAllowed ? "cheats" : "general"}>
-          <Tabs.List className="settings-tab-list">
+          <TerminalTabList>
             <Tabs.Tab className="settings-tab" value="general">{t("settings.tabs.general")}</Tabs.Tab>
             <Tabs.Tab className="settings-tab" value="appearance">{t("settings.tabs.appearance")}</Tabs.Tab>
             <Tabs.Tab className="settings-tab" value="account">{t("settings.tabs.account")}</Tabs.Tab>
             {cheatsAllowed && <Tabs.Tab className="settings-tab" value="cheats">{t("settings.tabs.cheats")}</Tabs.Tab>}
-          </Tabs.List>
+          </TerminalTabList>
           <Tabs.Panel className="settings-panel" value="general">
         <div className="settings-row">
           <span>{t("language.label")}</span>

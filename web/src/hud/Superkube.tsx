@@ -14,6 +14,7 @@ import { useNames } from "../i18n/names.ts";
 import { RoomCaption, SHIP_PLAN, ShipPlanSvg } from "../scene/ShipPlanMap.tsx";
 import { reportedBrokenEquipment } from "../scene/plan.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
+import { TerminalTabList } from "./TerminalTabList.tsx";
 
 const GROUPS: readonly KubeGroup[] = ["health", "items", "hostiles", "travel", "destinations"];
 const OPS = Object.keys(KUBE_OPS) as KubeOpId[];
@@ -39,7 +40,7 @@ export function SuperkubeOpener({ view, onKube, onSpawnBot }: { view: PlayerView
       <Dialog.Trigger>{t("kube.open")}</Dialog.Trigger>
       <FramedDialog heading={t("kube.title")} closeLabel={t("kube.close")} className="kube-popup">
         <Tabs.Root className="settings-tabs" defaultValue={onSpawnBot ? "crew" : "health"}>
-          <Tabs.List className="settings-tab-list">
+          <TerminalTabList>
             {onSpawnBot && (
               <Tabs.Tab className="settings-tab" value="crew">
                 {t("kube.tabs.crew")}
@@ -50,7 +51,7 @@ export function SuperkubeOpener({ view, onKube, onSpawnBot }: { view: PlayerView
                 {t(`kube.tabs.${group}`)}
               </Tabs.Tab>
             ))}
-          </Tabs.List>
+          </TerminalTabList>
           {onSpawnBot && (
             <Tabs.Panel className="settings-panel" value="crew">
               <KubeBotPicker view={view} onSpawnBot={onSpawnBot} />

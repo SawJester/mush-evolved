@@ -89,8 +89,8 @@
 .terminal-outlined.cut-card::after {
   content: none;
 }
-.terminal-outlined .settings-tab-list::after {
-  content: none;
+.terminal-outlined .settings-tab-list {
+  background: none;
 }
 .terminal-outlined .settings-tab[data-active]::before {
   border: 0;

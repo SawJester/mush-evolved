@@ -66,6 +66,7 @@ import { PlantTerminal } from "./PlantTerminal.tsx";
 import { CommandTerminal } from "./CommandTerminal.tsx";
 import "./settings.css";
 import "./terminal.css";
+import { TerminalTabList } from "./TerminalTabList.tsx";
 
 interface Props {
   terminal: EquipmentView | null;
@@ -866,13 +867,13 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
     );
   return (
     <Tabs.Root className="settings-tabs" value={current} onValueChange={(value) => setTab(value as ProgressTab)}>
-      <Tabs.List className={unimplemented ? "settings-tab-list progress-tab-list unimplemented-tab-list" : "settings-tab-list progress-tab-list"} aria-label={label}>
+      <TerminalTabList className={unimplemented ? "progress-tab-list unimplemented-tab-list" : "progress-tab-list"} aria-label={label}>
         {shown.map((key) => (
           <Tabs.Tab key={key} className="settings-tab" value={key}>
             {tabLabel(key)}
           </Tabs.Tab>
         ))}
-      </Tabs.List>
+      </TerminalTabList>
       {shown.map((key) => (
         <Tabs.Panel key={key} value={key}>
           {intro && <div className="progress-intro">{intro}</div>}

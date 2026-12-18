@@ -17,6 +17,7 @@ import { StatusIcon } from "./StatusIcons.tsx";
 import { SharePlanetForm } from "./SharePlanetForm.tsx";
 import type { Submitted } from "../reliableSubmit.ts";
 import "./settings.css";
+import { TerminalTabList } from "./TerminalTabList.tsx";
 
 interface Props {
   view: PlayerView;
@@ -197,7 +198,7 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
         setSharing(null);
       }}
     >
-      <Tabs.List className="settings-tab-list progress-tab-list" aria-label={t("astro.title")}>
+      <TerminalTabList className="progress-tab-list" aria-label={t("astro.title")}>
         {view.planets.map((planet) => (
           <Tabs.Tab key={planet.id} className="settings-tab" value={planet.id}>
             {planet.name}
@@ -208,7 +209,7 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
             {t("astro.newPlanetTab")}
           </Tabs.Tab>
         )}
-      </Tabs.List>
+      </TerminalTabList>
       {view.planets.map((planet) => (
         <Tabs.Panel key={planet.id} value={planet.id}>
           {sharing === planet.id && onShare ? (

@@ -505,6 +505,8 @@ button.pod-skill:focus-visible {
 .settings-tab-list > .pod-tab {
   flex: 1 1 0;
   min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
   padding: 7px 4px 4px;
   display: inline-flex;
   flex-direction: column;

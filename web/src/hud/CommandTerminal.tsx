@@ -16,6 +16,7 @@ import { TerminalCollapsible } from "./TerminalCollapsible.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
 import "./settings.css";
 import "./terminal.css";
+import { TerminalTabList } from "./TerminalTabList.tsx";
 
 interface Props {
   terminal: EquipmentView;
@@ -30,10 +31,10 @@ export function CommandTerminal({ terminal, view, onAction }: Props) {
   const [tab, setTab] = useState<CommandTab>("navigation");
   return (
     <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as CommandTab)}>
-      <Tabs.List className="settings-tab-list progress-tab-list" aria-label={t("command.tabs")}>
+      <TerminalTabList className="progress-tab-list" aria-label={t("command.tabs")}>
         <Tabs.Tab className="settings-tab" value="navigation">{t("command.navigationTab")}</Tabs.Tab>
         <Tabs.Tab className="settings-tab" value="intergalactic">{t("command.intergalacticTab")}</Tabs.Tab>
-      </Tabs.List>
+      </TerminalTabList>
       <Tabs.Panel value="navigation">
         <TravelBasics />
         <ShipNavigation terminal={terminal} view={view} onAction={onAction} />

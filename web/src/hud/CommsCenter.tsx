@@ -18,6 +18,7 @@ import { EntryTip } from "./TerminalDialog.tsx";
 import { signalStrength, solDb, Spectrogram } from "./Spectrogram.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
 import "./settings.css";
+import { TerminalTabList } from "./TerminalTabList.tsx";
 
 interface Props {
   terminal: EquipmentView;
@@ -46,11 +47,11 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, initialTab
   const db = solDb(screen.solChance);
   return (
     <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as CommsTab)}>
-      <Tabs.List className="settings-tab-list progress-tab-list comms-tab-list" aria-label={names.equipment(terminal.type)}>
+      <TerminalTabList className="progress-tab-list comms-tab-list" aria-label={names.equipment(terminal.type)}>
         <Tabs.Tab className="settings-tab" value="overview">{t("comms.overviewTitle")}</Tabs.Tab>
         <Tabs.Tab className="settings-tab" value="xyloph">{t("comms.xylophTitle")}</Tabs.Tab>
         <Tabs.Tab className="settings-tab" value="signals">{t("signals.tab", { count: screen.signals?.filter(isActiveSignal).length ?? 0 })}</Tabs.Tab>
-      </Tabs.List>
+      </TerminalTabList>
       <Tabs.Panel value="overview">
         <div className="research-list">
           <section className="research-item comms-sol" aria-label={t("actions.contactSol")}>

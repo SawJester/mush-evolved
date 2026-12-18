@@ -108,15 +108,27 @@ export function TabOutline({ shape = "round", line }: Props) {
       // Tabs are as wide as their labels, a fraction of a pixel; snap their sides to device pixels so those lines stay crisp.
       const px = window.devicePixelRatio || 1;
       const snap = (x: number, origin: number) => Math.round(x * px) / px - origin;
+      // A tab row that scrolls sideways (settings.css, the notes) can hide part of the selected tab: outline only what shows.
+      const clip = selected?.closest('[role="tablist"]');
+      const strip = clip && clip.scrollWidth <= clip.clientWidth ? clip.parentElement : clip;
       const tab = selected && (() => {
         const b = selected.getBoundingClientRect();
-        return { left: snap(b.left, o.left), top: b.top - o.top, right: snap(b.right, o.left), bottom: b.bottom - o.top };
+        let left = b.left;
+        let right = b.right;
+        if (strip && strip.scrollWidth > strip.clientWidth) {
+          const s = strip.getBoundingClientRect();
+          left = Math.max(left, s.left + strip.clientLeft);
+          right = Math.min(right, s.left + strip.clientLeft + strip.clientWidth);
+        }
+        if (right - left < 2 * TAB_CUT) return null;
+        return { left: snap(left, o.left), top: b.top - o.top, right: snap(right, o.left), bottom: b.bottom - o.top };
       })();
       const box = rel(card);
       const top = line ? root.querySelector(line) : null;
       if (top) {
-        const list = top.querySelector('[role="tablist"]');
-        box.top = list ? rel(list).bottom - 3 : rel(top).top;
+        const list = top.querySelector<HTMLElement>('[role="tablist"]');
+        // The tabs' bottom, not the list's: a desktop scrollbar under a scrolling row isn't part of the tab line.
+        box.top = list ? rel(list).top + list.clientTop + list.clientHeight - 3 : rel(top).top;
       }
       const panel = getComputedStyle(root.closest(".kit-panel") ?? root);
       // cut-card.css's --c: the panel's cut less the padding's share of it, to a whole pixel; none when the panel is square (phones).
@@ -144,13 +156,18 @@ export function TabOutline({ shape = "round", line }: Props) {
     const list = line ? root.querySelector(line) : root.querySelector('[role="tablist"]');
     if (list) changed.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
     watch();
-    // A tab row that scrolls sideways (the notes) moves the selected tab without resizing anything.
-    const strip = root.querySelector('[role="tablist"]')?.parentElement;
-    strip?.addEventListener("scroll", measure, { passive: true });
+    // A tab row that scrolls sideways (the notes' wrapper, or the tab list itself) moves the selected tab without
+    // resizing anything. Scroll doesn't bubble, so listen in the capture phase on the root for either.
+    // Panels scroll too, so only a row holding the tabs triggers it.
+    const scrolled = (e: Event) => {
+      const t = e.target;
+      if (t instanceof Element && (t.matches('[role="tablist"]') || t.querySelector(':scope > [role="tablist"]'))) measure();
+    };
+    root.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => {
       resized.disconnect();
       changed.disconnect();
-      strip?.removeEventListener("scroll", measure);
+      root.removeEventListener("scroll", scrolled, { capture: true });
     };
   }, [shape, line, dpr, uiScale]);
   return (

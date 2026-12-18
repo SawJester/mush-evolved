@@ -8,6 +8,7 @@ import { SelfHud } from "../hud/SelfHud.tsx";
 import { TerminalFrame } from "../hud/TerminalFrame.tsx";
 import { noop } from "./KitSection.tsx";
 import { freshView, humanView, lethargyView, mushView } from "./samples.ts";
+import { TerminalTabList } from "../hud/TerminalTabList.tsx";
 
 const icon = (name: string) => SHIP_CARD_ICONS[name]!;
 
@@ -88,10 +89,10 @@ export function TerminalFrameSection() {
           <div className="terminal-popup kit-panel m2k-terminal">
             <TerminalFrame name="Com center" type="COM_CENTER" login={{ user: "cwang", access: "limited" }} onClose={noop}>
               <Tabs.Root className="settings-tabs" defaultValue="one">
-                <Tabs.List className="settings-tab-list" aria-label="Sample tabs">
+                <TerminalTabList aria-label="Sample tabs">
                   <Tabs.Tab className="settings-tab" value="one">Overview</Tabs.Tab>
                   <Tabs.Tab className="settings-tab" value="two">Second tab</Tabs.Tab>
-                </Tabs.List>
+                </TerminalTabList>
                 <Tabs.Panel value="one">
                   <p>The selected tab rises out of the outline; only the open panel scrolls.</p>
                 </Tabs.Panel>

@@ -21,6 +21,7 @@ import { useNames } from "../i18n/names.ts";
 import { ActionButton } from "./ActionButton.tsx";
 import { terminalLogin } from "./terminalUsername.ts";
 import "./settings.css";
+import { TerminalTabList } from "./TerminalTabList.tsx";
 
 interface Props {
   terminal: EquipmentView;
@@ -160,10 +161,10 @@ export function BiosTerminal({ terminal, view, onAction }: Props) {
   const adminNote = terminalLogin(terminal.type, view, terminal.id).access === "limited" && <p>{t("bios.adminOnly")}</p>;
   return (
     <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as BiosTab)}>
-      <Tabs.List className="settings-tab-list progress-tab-list" aria-label={t("bios.label")}>
+      <TerminalTabList className="progress-tab-list" aria-label={t("bios.label")}>
         <Tabs.Tab className="settings-tab" value="settings">{t("bios.tabSettings")}</Tabs.Tab>
         <Tabs.Tab className="settings-tab" value="projects">{t("bios.tabProjects")}</Tabs.Tab>
-      </Tabs.List>
+      </TerminalTabList>
       <Tabs.Panel value="settings">
         <div className="research-list" role="group" aria-label={t("bios.label")}>
           {adminNote}

@@ -11,6 +11,7 @@ import { UnknownFigure } from "../hud/UnknownFigure.tsx";
 import { useNames } from "../i18n/names.ts";
 import { useMobile } from "../useMobile.ts";
 import "../hud/settings.css";
+import { TerminalTabList } from "../hud/TerminalTabList.tsx";
 
 const LEVEL = { 1: "easy", 2: "medium", 3: "hard" } as const satisfies Record<Difficulty, string>;
 
@@ -164,14 +165,14 @@ function PhonePicker({ tiers, free, left, onBoard, pending }: PickerProps) {
     <div className="pod-picker" inert={pending} data-pending={pending || undefined}>
       <Prompt />
       <Tabs.Root className="pod-tabs" defaultValue={tiers[0]?.difficulty}>
-        <Tabs.List className="settings-tab-list">
+        <TerminalTabList>
           {tiers.map(({ difficulty }) => (
             <Tabs.Tab key={difficulty} className="settings-tab pod-tab" value={difficulty}>
               <Stars difficulty={difficulty} />
               {t(`lobby.difficulty.${LEVEL[difficulty]}`)}
             </Tabs.Tab>
           ))}
-        </Tabs.List>
+        </TerminalTabList>
         {tiers.map(({ difficulty, crew }) => (
           <Tabs.Panel key={difficulty} className="pod-tab-panel" value={difficulty} keepMounted>
             <Crew crew={crew} random={difficulty === RANDOM_DIFFICULTY} free={free} left={left} onPick={setOpen} />
