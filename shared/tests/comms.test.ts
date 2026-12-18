@@ -78,6 +78,33 @@ describe("communication center", () => {
       expect(has(elsewhere, "p1", "contact_sol")).toBe(false);
     });
 
+    it("can't be established in pre-selection, but each try still raises the signal quality (owner, 2026-12-18)", () => {
+      let s = ship();
+      s.preselection = { endsAt: 1000, seats: 3, picks: {} };
+      s.comms.solChance = 100; // certain after selection
+      expect(costOf(s, "p1", contactSol)).toEqual({ ap: cfg.sol.cost.ap, mp: 0 });
+      expect(option(s, "p1", contactSol)?.chance).toBe(0);
+      s = must(applyAction(s, "p1", contactSol));
+      expect(s.comms.linked).toBe(false);
+      expect(s.comms.solChance).toBe(100 + cfg.sol.chancePerFail);
+      expect(s.log.filter((e) => e.key === "solFailed" && e.kind === "private")).toHaveLength(1);
+      expect(has(s, "p1", "contact_sol")).toBe(false); // still once a day
+      delete s.preselection;
+      expect(option(s, "p2", contactSol)?.chance).toBeGreaterThan(0);
+    });
+
+    it("ignores the personal failure streak: misses record none, and a stored one changes nothing (owner, 2026-12-18)", () => {
+      let s = ship();
+      s.comms.solChance = cfg.sol.startChance;
+      const before = option(s, "p1", contactSol)?.chance;
+      s.failureStreaks.p1 = { contact_sol: 5 };
+      expect(option(s, "p1", contactSol)?.chance).toBe(before);
+      delete s.failureStreaks.p1;
+      s.preselection = { endsAt: 1000, seats: 3, picks: {} }; // a certain miss
+      s = must(applyAction(s, "p1", contactSol));
+      expect(s.failureStreaks.p1?.contact_sol).toBeUndefined();
+    });
+
     it("the dirty can't try", () => {
       const s = ship();
       addStatus(player(s, "p1"), "dirty");

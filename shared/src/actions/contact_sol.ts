@@ -11,10 +11,11 @@ export type ContactSolActionData = { type: "contact_sol"; equipment: string };
 /**
  * Try to establish the link with Sol at the Com center terminal (owner, 2026-10-19 and 2026-10-21): 2 AP, open to anyone
  * alive and not dirty, Mush included, while the link is down. The ship-wide chance starts at 4% and each failure adds 4%
- * (comms.ts; Radio Expert raises it). Once a day per character (`PlayerState.solTriedToday`, owner 2026-11-27; it stays
+ * (comms.ts; Radio Expert raises it); the personal failure streak doesn't apply (owner, 2026-12-18). Once a day per character (`PlayerState.solTriedToday`, owner 2026-11-27; it stays
  * with the body in a Transfer; bypassed by the `freeHacking` cheat), success or failure. Failures are private; each
  * success posts a ship-wide public log naming the actor, and the first time the link is established grants every living
- * player +3 morale (owner, 2026-11-28).
+ * player +3 morale (owner, 2026-11-28). During pre-selection every attempt fails (owner, 2026-12-18): the action is offered and
+ * paid as usual, shows 0%, and each failure still raises the signal quality; the link can only be made after Mush selection.
  */
 export class ContactSolAction extends Action<ContactSolActionData> {
   override terminal = true;
@@ -33,6 +34,18 @@ export class ContactSolAction extends Action<ContactSolActionData> {
   override getSuccessChance(state: Readonly<GameState>, player: Readonly<PlayerState>): number {
     return solChance(state, player);
   }
+
+  /** Exactly 0 during pre-selection, past every modifier (owner, 2026-12-18). */
+  override chance(state: Readonly<GameState>, player: Readonly<PlayerState>, target: ContactSolActionData): number {
+    return state.preselection ? 0 : super.chance(state, player, target);
+  }
+
+  /** Exempt from the personal failure streak (owner, 2026-12-18): only the ship-wide signal quality rises. A streak stored before then is ignored. */
+  override failureStreak(): number {
+    return 0;
+  }
+
+  override recordOutcome(): void {}
 
   override getCandidates(state: Readonly<GameState>, player: Readonly<PlayerState>): ContactSolActionData[] {
     if (state.comms.linked || (player.solTriedToday && !player.cheats.includes("freeHacking"))) return [];
