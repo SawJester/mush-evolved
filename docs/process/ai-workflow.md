@@ -8834,3 +8834,9 @@ Added two tips (`shared/src/tips.ts`) shown in a room with a fuel tank: `fuelTra
 ## 2026-12-18: Unnamed private channels go by their members
 
 Owner asked for an unnamed private channel's automatic label to list its participants' comms usernames, comma separated, instead of the day and cycle it was opened. Done client-side only (`web/src/hud/channelLabel.ts`): the label is computed from `members` at render, so it follows invites and departures and nothing changes on the server, in state or in views. Choices made without asking: every member is listed including the reader (same label for every member and in replays), in member order; "Day N, Cycle M" stays as the fallback when the view knows no member. First attempt kept the helper in `PrivateChannels.tsx`, but its unit test couldn't import the component module under Node (it pulls in `window`), so the pure helpers moved to their own file.
+
+## 2026-12-18: Character facing kept in the spot
+
+- Facing was drawing-only (`useWalkers`), so a reload or a remount drew everyone at the default facing. Added `facing?: SpotFacing` (`"+x" | "-x" | "+y" | "-y"`, grid axes, so the shared type stays renderer-agnostic) to the cell `Spot`; the client sends its walk's last-step way with the `walk` input (`endFacing`), the server validates and stores it, and `viewFor` passes it on wherever the spot already shows, so it reveals nothing new. A door spot's facing is derived client-side from the door passage, so the state didn't need it there.
+- Tradeoff: the sender computes the end facing from its own start cell, which mid-walk can differ slightly from the path other clients draw. It only shows after a reload, so not worth sending whole paths.
+- Not covered: standing at a terminal (`occupancy` spot without a chair) still draws the default facing after a reload; sitting and lying poses have their own mirroring.

@@ -284,6 +284,7 @@ describe("walk wire parser (#107)", () => {
       sitting: false,
       behind: { x: -5, y: -1 },
     });
+    expect(parse({ type: "walk", x: 1, y: 2, sitting: false, facing: "+y" })).toEqual({ type: "walk", x: 1, y: 2, sitting: false, facing: "+y" });
   });
 
   const BAD_WALK_INPUTS: Array<[label: string, msg: unknown]> = [
@@ -308,6 +309,7 @@ describe("walk wire parser (#107)", () => {
     ["behind float coordinate", { type: "walk", x: 1, y: 2, sitting: false, behind: { x: 0.5, y: 2 } }],
     ["behind missing y", { type: "walk", x: 1, y: 2, sitting: false, behind: { x: 0 } }],
     ["behind x exceeds MAX_SPOT_CELL", { type: "walk", x: 1, y: 2, sitting: false, behind: { x: MAX_SPOT_CELL + 1, y: 2 } }],
+    ["unknown facing", { type: "walk", x: 1, y: 2, sitting: false, facing: "north" }],
   ];
 
   it.each(BAD_WALK_INPUTS)("refuses bad walk input: %s", (_label, msg) => {

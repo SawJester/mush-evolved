@@ -181,7 +181,7 @@ function applyInputOnly(state: GameState, input: Input): ActionResult {
     case "cheat":
       return setCheat(state, input.by, input.cheat, input.on);
     case "walk":
-      return walk(state, input.by, input.x, input.y, input.sitting, input.behind);
+      return walk(state, input.by, input.x, input.y, input.sitting, input.behind, input.facing);
     case "roleCheat":
       return setRoleCheat(state, input.by, input.role);
     case "cheatRoom":

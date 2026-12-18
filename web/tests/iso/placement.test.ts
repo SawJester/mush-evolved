@@ -26,7 +26,7 @@ import {
   walkableCells,
   walkPath,
 } from "../../src/iso/placement.ts";
-import { facingFor } from "../../src/iso/useWalkers.ts";
+import { endFacing, facingFor, facingOf, gridFacing } from "../../src/iso/useWalkers.ts";
 
 const slice = (over: Partial<SliceInfo>): SliceInfo => ({
   sheet: "S",
@@ -515,6 +515,24 @@ describe("facingFor", () => {
     expect(facingFor(o, { x: 7, y: 6 })).toEqual({ strip: "face", flip: false }); // mostly +x: down-right
     expect(facingFor(o, { x: 4, y: 3 })).toEqual({ strip: "back", flip: true }); // mostly -y: up-right
     expect(facingFor(o, { x: 4.5, y: 5.5 })).toEqual({ strip: "face", flip: true }); // straight left
+  });
+  it("is kept in a spot as the grid axis it looks along, and read back the same", () => {
+    const o = { x: 5, y: 5 };
+    const ways = [
+      [{ x: 6, y: 5 }, "+x"],
+      [{ x: 5, y: 6 }, "+y"],
+      [{ x: 4, y: 5 }, "-x"],
+      [{ x: 5, y: 4 }, "-y"],
+    ] as const;
+    for (const [to, axis] of ways) {
+      expect(gridFacing(facingFor(o, to))).toBe(axis);
+      expect(facingOf(axis)).toEqual(facingFor(o, to));
+    }
+  });
+  it("ends a walk turned the way of its last step, or not at all with no step", () => {
+    expect(endFacing([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: -1 }])).toEqual({ strip: "back", flip: true });
+    expect(endFacing([{ x: 0, y: 0 }])).toBeUndefined();
+    expect(endFacing(null)).toBeUndefined();
   });
 });
 

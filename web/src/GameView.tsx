@@ -549,7 +549,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 snap={snapWalks}
                 doorMoves={doorMoves}
                 onMove={move}
-                onWalk={readOnly || watching ? undefined : (cell, sitting, behind) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }) })}
+                onWalk={readOnly || watching ? undefined : (cell, sitting, behind, facing) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }) })}
                 onSelect={toggleSelect}
                 onClear={() => select(null)}
                 onDoorTap={tapDoor}
