@@ -43,6 +43,9 @@ export const preselectionSetup: GameSetup = {
   config: { ...setup.config, preselection: { ...PRESELECTION, seats: 8 } },
 };
 
+/** The random games the step-by-step replay checks play: pre-selection (its joins and the Mush pick), then a game past its first day. */
+export const replayGames = () => [...seedsFrom(4).map((seed) => [preselectionSetup, 300, seed] as const), ...seedsFrom(1).map((seed) => [setup, 1200, seed] as const)];
+
 /** A random input of any kind at server time `at`; some will be rejected, as real ones are. */
 export function randomInput(state: GameState, rng: RngState, at: number): [Input, RngState] {
   let pick: number;

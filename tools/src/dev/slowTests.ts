@@ -9,15 +9,22 @@ export const FILE_BUDGET_MS = 3000;
 
 /**
  * Files already over budget when the check landed, each with its own
- * ceiling (about 1.5x its time on 2026-11-07), so the warning means "new or
+ * ceiling (about 1.5x its time on 2026-11-07; the 2026-12-17 file splits about 1.3x their time in a full workspace run), so the warning means "new or
  * slower". `file` caps the sum of the file's tests, `test` its slowest test;
  * a missing one means the normal budget. Shrink or drop an entry when a file
  * gets faster.
  */
 export const SLOW_ALLOWED: Record<string, { file?: number; test?: number; why: string }> = {
-  "shared/tests/replay.test.ts": { file: 18_000, test: 8_000, why: "replays whole random games step by step, on one seed (the rebuild and perspective checks only in npm run test:slow, #382)" },
-  "server/tests/GameRoom.bots.test.ts": { file: 9_500, test: 2_000, why: "single player and model bots drive a real room with bots on fake timers" },
-  "server/tests/goals.test.ts": { file: 5_000, test: 4_500, why: "long seeded GoalBot runs for every character" },
+  "shared/tests/replay.test.ts": { file: 6_500, test: 4_000, why: "replays whole random games step by step, on one seed (the perspective check only in npm run test:slow, #382)" },
+  "shared/tests/replayHistory.test.ts": { file: 11_000, test: 11_000, why: "rebuilds the full view at every step of a random game, on one seed" },
+  "shared/tests/replayChunks.test.ts": { file: 7_000, test: 7_000, why: "chunks a whole random game's history and rebuilds it" },
+  "shared/tests/replayActivity.bigGame.test.ts": { file: 21_000, test: 21_000, why: "measures stepActivity over a seeded 16-seat game of 2,000 inputs" },
+  "shared/tests/replayActivity.preselection.test.ts": { file: 7_500, test: 7_500, why: "measures stepActivity over a seeded pre-selection game of 1,500 inputs" },
+  "server/tests/GameRoom.singlePlayer.test.ts": { file: 22_000, test: 11_000, why: "single player drives a real room with bots on fake timers" },
+  "server/tests/GameRoom.chatHistory.test.ts": { file: 17_000, test: 3_500, why: "chat search and export fill real rooms with many sealed chat pages" },
+  "server/tests/GameRoom.persistence.test.ts": { file: 11_000, test: 2_500, why: "restarts real rooms from storage, many times per test" },
+  "server/tests/goals.test.ts": { file: 12_000, why: "many short seeded GoalBot runs" },
+  "server/tests/goals.legality.test.ts": { file: 9_000, test: 9_000, why: "long seeded GoalBot runs for every character" },
   "shared/tests/invariants.test.ts": { test: 1_600, why: "each test is one random game long enough to cross a day, checked at every step (#112)" },
   "tools/tests/shipLayout/shipLayout.test.ts": { test: 1_600, why: "regenerates ship-art.json to check it is up to date" },
 };

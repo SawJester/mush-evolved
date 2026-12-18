@@ -1,4 +1,4 @@
-import { addSignal, CHAT_PAGE, DEFAULT_CONFIG, ITRACKIE_ITEM, SHIP_ROOMS, applyAction, applyInput, breakDoor, doorId, doorRooms, legalIn, pushChat, newCycle, shortestPath, startGame, viewFor, type Action, type CharacterId, type GameState, type PlayerView, type ProjectId, rebelCalls } from "@mush2/shared";
+import { addSignal, CHAT_PAGE, DEFAULT_CONFIG, ITRACKIE_ITEM, SHIP_ROOMS, applyAction, applyInput, breakDoor, doorId, doorRooms, legalIn, pushChat, newCycle, shortestPath, viewFor, type Action, type CharacterId, type GameState, type PlayerView, type ProjectId, rebelCalls } from "@mush2/shared";
 import { describe, expect, it } from "vitest";
 import { GOAL_MAX_ACTIONS, GoalBot } from "../src/bots.ts";
 import { astro, chooseDestination, judgePlanet } from "../src/bots/goals/astro.ts";
@@ -49,10 +49,8 @@ import { FUEL_LOADING_LINE, formatFuelNeed, formatFuelReport, newFuelMemory, obs
 import { askableRoom, bedTier, formatBedAsk, formatShrinkLine, knownShrinkRooms, newBedMemory, observeBedAsks, parseBedLine, parseShrinkLine, shouldYieldBed } from "../src/bots/bedShare.ts";
 import { loadFuel } from "../src/bots/goals/loadFuel.ts";
 import { chooseSkill } from "../src/bots/skillChoice.ts";
-import { seats } from "../src/testing/fakes.ts";
+import { config, edit, isLegal, play, setup } from "./goalsHarness.ts";
 
-// End cycle on, as on the dev server, so a bot with nothing to do ends its cycle instead of waiting for the clock.
-const config = { ...DEFAULT_CONFIG, manualCycles: true, startBrokenEquipment: [], startBrokenDoors: 0, hunters: { ...DEFAULT_CONFIG.hunters, openingWave: 0 } };
 const ICARUS_BAY = DEFAULT_CONFIG.expedition.room;
 /** No random incidents (fires, breakdowns), so a test's outcome doesn't depend on the seed's rolls. */
 const noIncidents = <C extends GameState["config"]>(cfg: C): C => ({ ...cfg, incidents: { ...cfg.incidents, rollPoints: Number.MAX_SAFE_INTEGER } });
@@ -68,68 +66,6 @@ function newCycleOk(game: GameState): GameState {
   const next = newCycle(game);
   if (!next.ok) throw new Error("newCycle failed");
   return next.state;
-}
-
-/** A fresh game and a human seat in it (one seat is Mush). */
-function setup(seed = 1, cfg: typeof config = config): { game: GameState; id: string } {
-  const game = startGame({ seats: seats(0), config: cfg, seed, rulesVersion: "test" });
-  return { game, id: game.players.find((p) => p.role === "human")!.id };
-}
-
-/** The game with one player's state changed. */
-function edit(game: GameState, id: string, change: (p: GameState["players"][number]) => void): GameState {
-  const next = structuredClone(game);
-  change(next.players.find((p) => p.id === id)!);
-  return next;
-}
-
-function plainEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return false;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => plainEqual(v, b[i]));
-  }
-  const ra = a as Record<string, unknown>;
-  const rb = b as Record<string, unknown>;
-  const keysA = Object.keys(ra).filter((k) => ra[k] !== undefined);
-  const keysB = Object.keys(rb).filter((k) => rb[k] !== undefined);
-  if (keysA.length !== keysB.length) return false;
-  return keysA.every((k) => Object.hasOwn(rb, k) && plainEqual(ra[k], rb[k]));
-}
-
-const isLegal = (view: PlayerView, action: Action) => legalIn(view).some((a) => plainEqual(a, action));
-
-/**
- * Plays one bot for `turns` turns: each action it returns must be legal and is applied; `ready` or null starts a new
- * cycle. Returns the final state and every action taken.
- */
-async function play(game: GameState, id: string, bot: GoalBot, turns: number, stop?: (game: GameState) => boolean): Promise<{ game: GameState; taken: Action[] }> {
-  const taken: Action[] = [];
-  for (let t = 0; t < turns; t++) {
-    const me = game.players.find((p) => p.id === id)!;
-    if (game.phase !== "playing" || !me.alive || stop?.(game)) break;
-    const view = viewFor(game, id);
-    const action = await bot.decideAction(view);
-    const social = bot.takeSocial();
-    if (social) {
-      const r = applyInput(game, { ...social, by: id });
-      expect(r.ok, JSON.stringify(social)).toBe(true);
-      if (r.ok) game = r.state;
-      continue;
-    }
-    if (action === null || action.type === "ready") {
-      const next = newCycle(game);
-      if (!next.ok) break;
-      game = next.state;
-      continue;
-    }
-    expect(isLegal(view, action), JSON.stringify(action)).toBe(true);
-    const result = applyAction(game, id, action);
-    expect(result.ok).toBe(true);
-    if (result.ok) game = result.state;
-    taken.push(action);
-  }
-  return { game, taken };
 }
 
 /**
@@ -278,17 +214,6 @@ describe("goal building blocks", () => {
 });
 
 describe("GoalBot", () => {
-  it("only ever returns legal actions, for every character, over many cycles", async () => {
-    for (let seed = 1; seed <= 2; seed++) {
-      let { game, id } = setup(seed);
-      for (const character of ["jinsu", "frieda", "ian", "raluca"] as CharacterId[]) {
-        game = edit(game, id, (p) => (p.character = character));
-        await play(game, id, new GoalBot(seed), 150);
-      }
-    }
-    // Two seeds: four took about 6s alone and 13s under the full suite. Still past the 5s default under load.
-  }, 60_000);
-
   it("picks its skills first, in the owner's order", async () => {
     const { game: start, id } = setup();
     const game = edit(start, id, (p) => {

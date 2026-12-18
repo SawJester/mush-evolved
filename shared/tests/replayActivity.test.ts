@@ -1,158 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
-import { fullViewFor, seatStarts, type FullView, type SeatStarts } from "../src/fullView.ts";
+import { fullViewFor, seatStarts, type FullView } from "../src/fullView.ts";
 import { bodyOf, swapMinds } from "../src/mind.ts";
 import { placeHack } from "../src/radioPiracy.ts";
-import { applyInput, stampEntries, startGame, type GameSetup, type Input } from "../src/replay.ts";
-import { chunkHistory } from "../src/replayChunks.ts";
-import { seatSawChannelStep, stepActivity, type StepActivity } from "../src/replayView.ts";
+import { applyInput, stampEntries, type Input } from "../src/replay.ts";
+import { seatSawChannelStep, stepActivity } from "../src/replayView.ts";
 import { STATE_VERSION } from "../src/normalizeState.ts";
-import { historyStep, rebuildHistory, type BuildStamp, type HistoryFrame, type HistoryStep } from "../src/viewHistory.ts";
+import { type BuildStamp, type HistoryFrame } from "../src/viewHistory.ts";
 import { ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { roomChannel } from "../src/chat.ts";
 import { deface } from "../src/log.ts";
 import { killPlayer } from "../src/death.ts";
 import { createGame } from "../src/rules.ts";
-import type { GameConfig, GameState, PlayerId } from "../src/types.ts";
-import { play, preselectionSetup, seat } from "./randomGame.ts";
+import type { GameConfig, GameState } from "../src/types.ts";
+import { seat } from "./randomGame.ts";
 import { testConfig } from "./support.ts";
 
 const makeState = (n: number, config: GameConfig = { ...testConfig({ manualCycles: true }), startInventory: DEFAULT_CONFIG.startInventory }): GameState =>
   createGame(Array.from({ length: n }, (_, i) => seat(i)), config, 42);
 
 const BUILD: BuildStamp = { stateVersion: STATE_VERSION, rulesVersion: "test" };
-
-/** Inputs that cannot be attributed to a seat from `FullView` alone (no actor field on the resulting state). */
-const UNATTRIBUTABLE_INPUTS = new Set<Input["type"]>(["invite", "toggleCheckbox", "renameChannel", "renameItem"]);
-
-/** Inputs deliberately excluded from seat activity (server/cycle/ready/UI-only). */
-const EXCLUDED_INPUTS = new Set<Input["type"]>([
-  "cycle",
-  "seen",
-  "inactivate",
-  "quarantine",
-  "dropQueues",
-  "retire",
-  "acknowledgeTransfer",
-  "acknowledgeConversion",
-  "seeAnnouncement",
-]);
-
-/** Records a random game with its inputs, pre-step states, chunked history frames, and per-step activity. */
-function recordAndMeasure(steps: number, seed: number, from: GameSetup) {
-  const { record } = play(steps, seed, from);
-  let state = startGame(from);
-  let starts: SeatStarts | null = state.preselection ? null : seatStarts(state);
-  const launch = fullViewFor(state, starts);
-  let prev: FullView | null = null;
-  let before = launch;
-  const preStates: GameState[] = [];
-  const postStates: GameState[] = [];
-  const history = record.map(({ at, input }, i) => {
-    preStates.push(state);
-    const result = applyInput(state, input);
-    if (!result.ok) throw new Error(result.error);
-    state = stampEntries(result.state, at);
-    if (!state.preselection) starts ??= seatStarts(state);
-    const next = fullViewFor(state, starts);
-    const loaded = before;
-    const step = JSON.parse(
-      JSON.stringify(historyStep(i % 400 === 211 ? null : prev, () => loaded, next, input.type === "cycle", BUILD)),
-    ) as HistoryStep;
-    postStates.push(state);
-    prev = before = next;
-    return { at, history: step };
-  });
-  const chunks = chunkHistory(history);
-  const loaded = chunks.map((chunk, n, all) => {
-    const frames = rebuildHistory(chunk.entries.map((e) => e.history));
-    const prevChunk = n === 0 ? undefined : rebuildHistory(all[n - 1]!.entries.map((e) => e.history)).at(-1)!.view;
-    return { chunk, frames, before: prevChunk };
-  });
-  const activities: StepActivity[] = loaded.flatMap(({ chunk, frames, before: b }) => stepActivity(frames, chunk.info.firstInput, b, chunk.info.from));
-  return { record, preStates, postStates, loaded, activities };
-}
-
-/** Expected acting seats for a recorded input, given pre-step and post-step states. */
-function expectedSeats(input: Input, pre: GameState, post: GameState): PlayerId[] | "unattributable" {
-  if (UNATTRIBUTABLE_INPUTS.has(input.type)) return "unattributable";
-  if (EXCLUDED_INPUTS.has(input.type)) return [];
-  if (input.type === "action") {
-    if (input.action.type === "ready") return [];
-    const mind = pre.players.find((p) => p.id === input.by)?.mind ?? input.by;
-    return [mind];
-  }
-  if (input.type === "tick") {
-    // Players whose `current` bar was due and actually ran (not cleared by an earlier death/coma/throw_out in the same tick).
-    const due = pre.players.filter((p) => p.current !== null && p.current.until <= input.at);
-    const ran: PlayerId[] = [];
-    for (const p of due) {
-      const after = post.players.find((o) => o.id === p.id);
-      if (!after) continue;
-      const clearedByDeath = p.alive && !after.alive && !post.log.slice(pre.log.length).some((e) => e.actor === p.id);
-      if (clearedByDeath) continue;
-      ran.push(p.mind);
-    }
-    return [...new Set(ran)].sort();
-  }
-  if (input.type === "join") {
-    return [input.seat.id];
-  }
-  if (input.type === "leave") {
-    const mind = pre.players.find((p) => p.id === input.player)?.mind ?? input.player;
-    return [mind];
-  }
-  // All remaining inputs carry `by`.
-  const mind = pre.players.find((p) => p.id === input.by)?.mind ?? input.by;
-  return [mind];
-}
-
-const bigSetup: GameSetup = {
-  seats: Array.from({ length: 16 }, (_, i) => seat(i)),
-  config: { ...DEFAULT_CONFIG, manualCycles: true },
-  seed: 335,
-  rulesVersion: "test",
-};
-
-describe("stepActivity accuracy (measured)", () => {
-  for (const [label, setup, steps, seed] of [
-    ["16-seat game", bigSetup, 2000, 1],
-    ["pre-selection game", preselectionSetup, 1500, 2],
-  ] as const) {
-    it(`matches recorded input actors on a seeded ${label}`, () => {
-      const { record, preStates, postStates, activities } = recordAndMeasure(steps, seed, setup);
-      expect(activities.length).toBe(record.length);
-      expect(activities.map((a) => a.step)).toEqual(record.map((_, i) => i));
-
-      const mismatches: { step: number; type: string; action?: string; expected: PlayerId[]; actual: readonly PlayerId[] }[] = [];
-      let attributed = 0;
-      let skippedUnattributable = 0;
-      for (let i = 0; i < record.length; i++) {
-        const input = record[i]!.input;
-        const expected = expectedSeats(input, preStates[i]!, postStates[i]!);
-        if (expected === "unattributable") {
-          skippedUnattributable++;
-          continue;
-        }
-        const actual = [...activities[i]!.seats].sort();
-        const expSorted = [...expected].sort();
-        if (expSorted.length > 0) attributed++;
-        if (JSON.stringify(actual) !== JSON.stringify(expSorted)) {
-          mismatches.push({
-            step: i,
-            type: input.type,
-            ...(input.type === "action" && { action: input.action.type }),
-            expected: expSorted,
-            actual,
-          });
-        }
-      }
-      expect(attributed).toBeGreaterThan(100);
-      expect(skippedUnattributable).toBeGreaterThan(0);
-      expect(mismatches).toEqual([]);
-    });
-  }
-});
 
 /** Helper: applies one input to `state` and returns `[nextState, frame]` plus `prevView`. */
 function stepOnce(state: GameState, input: Input, at = state.now + 100): { prev: FullView; next: GameState; frame: HistoryFrame } {
