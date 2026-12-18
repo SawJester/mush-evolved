@@ -3,6 +3,15 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.17
+
+- On phones, swipe sideways on the tracker panel to switch tabs, like the iTrackie.
+- Researching the Retro-fungal serum now requires at least one dead Mush.
+- The hunters tip now mentions piloting a patrol ship and shows the nearest patrol bay when the Pilot skill is taken or available.
+- Entering a chat or thread now places the scrollbar at the bottom, and sending a message keeps the scrollbar flush with the bottom of the feed.
+- Aggressive actions in a room with an active ceasefire now appear disabled with a reason instead of being hidden.
+- Fixed-duration status effects such as Stiff Neck and fruit buffs now display their remaining cycles on the icon badge and in their description card.
+
 ## 2026.12.16
 
 - When the Mush are chosen, every living player's AP is set to 7.
