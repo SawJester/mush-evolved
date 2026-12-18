@@ -50,20 +50,36 @@ export function releaseDay(date: Date): string {
 
 export const NO_CHANGES = "No gameplay changes in this release.";
 
-/** Non-empty `Changelog:` trailer lines from `git log --format='%(trailers:key=Changelog,valueonly,unfold)'`. */
-export function changelogEntries(trailerLog: string): string[] {
-  return trailerLog
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l !== "");
+/** Separates commits in the `git log` output that `changelogEntries` reads. */
+export const COMMIT_SEPARATOR = "\u0000";
+
+/**
+ * The `Changelog:` lines from `git log --reverse --format=%B%x00` (full messages, NUL after each), in commit order.
+ * A line starting with `Changelog:` counts wherever it sits in the message, not only in git's trailer block (the
+ * message's last paragraph): commits with a blank line between `Changelog:` and `Co-Authored-By:` have it in the
+ * second-to-last paragraph, where `%(trailers)` skips it. Indented lines right after it continue it, as in a trailer.
+ */
+export function changelogEntries(messages: string): string[] {
+  const entries: string[] = [];
+  for (const message of messages.split(COMMIT_SEPARATOR)) {
+    const lines = message.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const match = /^Changelog:(.*)$/.exec(lines[i] ?? "");
+      if (!match) continue;
+      let text = (match[1] ?? "").trim();
+      while (i + 1 < lines.length && /^[ \t]+\S/.test(lines[i + 1] ?? "")) text += ` ${(lines[++i] ?? "").trim()}`;
+      if (text !== "") entries.push(text);
+    }
+  }
+  return entries;
 }
 
 /**
- * The release notes from `git log --reverse --format='%(trailers:key=Changelog,valueonly,unfold)'` over the commits
- * since the previous release: one bullet per `Changelog:` trailer, in commit order, text unchanged.
+ * The release notes from the commits since the previous release (`changelogEntries` input): one bullet per
+ * `Changelog:` line, in commit order, text unchanged.
  */
-export function releaseNotes(trailerLog: string): string {
-  const lines = changelogEntries(trailerLog);
+export function releaseNotes(messages: string): string {
+  const lines = changelogEntries(messages);
   return lines.length === 0 ? `${NO_CHANGES}\n` : `${lines.map((l) => `- ${l}`).join("\n")}\n`;
 }
 

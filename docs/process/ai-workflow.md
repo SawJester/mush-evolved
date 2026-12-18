@@ -8870,3 +8870,9 @@ Prerequisite for the replay room camera (#652). Added `web/src/viewPeople.ts` (`
 - The build line under the language picker showed `v{STATE_VERSION}`. It now shows the release tag (also the GitHub Release's title, since the Release workflow creates it with `--title "$TAG"`), linking to the release, and leaves it out for non-release builds (dev server, `npm run deploy:*` without `--tag`).
 - `deploy.ts` passes `RELEASE_TAG` to `npm run build` only with `--tag`; `vite.config.ts` defines `__RELEASE_TAG__` ("" otherwise). It isn't inferred from `git describe` locally, so an untagged deploy of a tagged commit can't claim a release it wasn't deployed as.
 - `STATE_VERSION` stays exported from `shared` and the `siteNav.version` string stays in the locales for showing the game version elsewhere later.
+
+## 2026-12-18: release notes missed every Changelog line since 2026.12.17
+
+- **Symptom:** `npm run release` said "No gameplay changes" with 12 player-facing commits since the last tag. Cause: the commits ended `Changelog: ...`, blank line, `Co-Authored-By: ...`, so `Changelog:` wasn't in the last paragraph and `git log --format=%(trailers:...)` skipped it. Claude had been reading CLAUDE.md's "a blank line before it, then the attribution lines" as a blank line on both sides.
+- **Fix:** `release.ts` now reads full messages (`--format=%B%x00`), and `changelogEntries` takes every line starting with `Changelog:` (indented lines after it continue it), so the pushed commits' notes are back without rewriting history. CLAUDE.md, the wrap-up skill (with an example) and deploy.md now say: no blank line between `Changelog:` and the attribution.
+- **Lesson:** a format rule given only in prose was misread the same way every time. An example block makes it unambiguous, and the parser tolerating the mistake keeps it from silently dropping release notes.

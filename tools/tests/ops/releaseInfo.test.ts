@@ -73,15 +73,33 @@ describe("npm run release's next tag (#702)", () => {
 });
 
 describe("release notes (#702)", () => {
-  it("lists one bullet per Changelog trailer, in order, with the text unchanged", () => {
-    const log = "Hydropots can be repaired by any crew member.\n\n\nThe pilot loses 1 AP less per hunter.\nFixed a crash.\n\n";
-    expect(releaseNotes(log)).toBe(
+  // `git log --format=%B%x00`: each full message, then a NUL.
+  const log = (...messages: string[]) => messages.map((m) => `${m}\n\0`).join("\n");
+  const attribution = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>";
+
+  it("lists one bullet per Changelog line, in order, with the text unchanged", () => {
+    const messages = log(
+      `Let anyone repair hydropots\n\nBody.\n\nChangelog: Hydropots can be repaired by any crew member.\n${attribution}`,
+      "Refactor the pilot code\n\nNo player-visible change.",
+      "Tune hunters and fix a crash\n\nChangelog: The pilot loses 1 AP less per hunter.\nChangelog: Fixed a crash.",
+    );
+    expect(releaseNotes(messages)).toBe(
       "- Hydropots can be repaired by any crew member.\n- The pilot loses 1 AP less per hunter.\n- Fixed a crash.\n",
     );
   });
 
-  it("says there are no gameplay changes when no commit has a trailer", () => {
-    expect(releaseNotes("\n\n\n")).toBe(`${NO_CHANGES}\n`);
+  it("reads a Changelog line outside the last paragraph, where git's trailer parser skips it", () => {
+    const messages = log(`Block the link with Sol\n\nBody.\n\nChangelog: Sol can't be reached yet.\n\n${attribution}`);
+    expect(changelogEntries(messages)).toEqual(["Sol can't be reached yet."]);
+  });
+
+  it("joins indented continuation lines, and ignores indented or empty Changelog lines", () => {
+    const messages = log("Subject\n\n    Changelog: quoted, not a trailer.\n\nChangelog: One long\n  sentence.\nChangelog:");
+    expect(changelogEntries(messages)).toEqual(["One long sentence."]);
+  });
+
+  it("says there are no gameplay changes when no commit has a Changelog line", () => {
+    expect(releaseNotes(log("Subject\n\nBody.", `Other\n\n${attribution}`))).toBe(`${NO_CHANGES}\n`);
     expect(releaseNotes("")).toBe(`${NO_CHANGES}\n`);
   });
 });
@@ -97,10 +115,6 @@ description: "Player-facing changes in each release of Mush: Evolved."
 - Old change.
 `;
 
-  it("extracts non-empty trimmed trailer lines", () => {
-    expect(changelogEntries("  First.\n\nSecond.\n  ")).toEqual(["First.", "Second."]);
-    expect(changelogEntries("\n\n")).toEqual([]);
-  });
 
   it("formats a release section headed by its tag", () => {
     expect(formatPatchNotesSection("2026.12.15", ["One.", "Two."])).toBe("## 2026.12.15\n\n- One.\n- Two.");

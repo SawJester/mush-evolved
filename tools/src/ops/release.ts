@@ -1,7 +1,7 @@
 // The Release workflow's checks (.github/workflows/release.yml, #702, docs/ops/deploy.md "Releases"):
 //
 //   node tools/src/ops/release.ts check <tag>      a release tag: the date format, annotated, on origin/main
-//   node tools/src/ops/release.ts notes <tag>      the GitHub Release notes: the Changelog: trailers since the last release
+//   node tools/src/ops/release.ts notes <tag>      the GitHub Release notes: the Changelog: lines since the last release
 //   node tools/src/ops/release.ts live --env <env> the release that env is running (prints the tag), or why there is none
 //   npm run release [-- <commit>] [--yes]          tag a commit on origin/main (default HEAD) with today's next release
 //                                                  tag (YYYY.MM.DD, then .2, .3), show its notes, and push it after a yes
@@ -59,19 +59,19 @@ function check(tag: string): void {
   console.log(`release: ${tag} is a release tag on main (${commit}).`);
 }
 
-/** Raw `Changelog:` trailer log for `tag` on commit `rev`, since the previous release reachable from it. */
-function trailerLogFor(rev: string, tag: string): string {
+/** Full commit messages (oldest first, NUL-separated) for `tag` on commit `rev`, since the previous release reachable from it. */
+function messagesFor(rev: string, tag: string): string {
   const reachable = (git(["tag", "--merged", rev]) ?? "").split("\n").filter(Boolean);
   const prev = previousRelease(reachable, tag);
   const range = prev ? `${prev}..${rev}` : rev;
-  const log = git(["log", "--reverse", range, "--format=%(trailers:key=Changelog,valueonly,unfold)"]);
+  const log = git(["log", "--reverse", range, "--format=%B%x00"]);
   if (log === undefined) fail(`git log ${range} failed.`);
   return log;
 }
 
-/** Release notes for `tag` on commit `rev`: the Changelog: trailers since the previous release reachable from it. */
+/** Release notes for `tag` on commit `rev`: the Changelog: lines since the previous release reachable from it. */
 function notesFor(rev: string, tag: string): string {
-  return releaseNotes(trailerLogFor(rev, tag));
+  return releaseNotes(messagesFor(rev, tag));
 }
 
 function notes(tag: string): void {
@@ -90,8 +90,8 @@ async function tag(args: string[]): Promise<void> {
     fail(`${commit} is not on origin/main. Push it to main first.`);
   }
   const next = nextReleaseTag((git(["tag", "--list", "20*"]) ?? "").split("\n").filter(Boolean), releaseDay(new Date()));
-  const trailerLog = trailerLogFor(commit, next);
-  const entries = changelogEntries(trailerLog);
+  const messages = messagesFor(commit, next);
+  const entries = changelogEntries(messages);
   const needsPatchNotes = entries.length > 0;
 
   if (needsPatchNotes) {
@@ -116,7 +116,7 @@ async function tag(args: string[]): Promise<void> {
   }
 
   const subject = git(["log", "-1", "--format=%h %s", commit])?.trim();
-  console.log(`Release ${next} on ${subject}\n\nNotes:\n${releaseNotes(trailerLog)}`);
+  console.log(`Release ${next} on ${subject}\n\nNotes:\n${releaseNotes(messages)}`);
   if (!values.yes) {
     if (!process.stdin.isTTY) fail("no terminal to confirm in: pass --yes.");
     const rl = createInterface({ input: process.stdin, output: process.stdout });
