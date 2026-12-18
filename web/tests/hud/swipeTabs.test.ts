@@ -98,6 +98,18 @@ describe("useSwipeTabs pure helpers (#715)", () => {
       } finally {
         menu.remove();
       }
+
+      // A dialog holding the card (the tracker panel) doesn't block it.
+      const dialog = document.createElement("section");
+      dialog.setAttribute("role", "dialog");
+      document.body.appendChild(dialog);
+      dialog.appendChild(card);
+      try {
+        expect(isIgnoredTarget(plain, card)).toBe(false);
+      } finally {
+        document.body.appendChild(card);
+        dialog.remove();
+      }
     } finally {
       card.remove();
     }

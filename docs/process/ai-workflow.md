@@ -8729,3 +8729,8 @@ Owner asked that selection set everyone's AP to 7 regardless of what they had. A
 ## 2026-12-17: "In transit" ship status
 
 - Owner asked for the top-left ship status to show when the ship is between places (after leaving orbit or traveling) and say to wait 1 cycle. Done client-side only from the existing public `navigation.traveling` flag: a new `InTransit` popover in `ShipStatus.tsx`, shown after pre-selection/orbit/expedition and before Deep space, with en/fr/es strings. No rule or view change, so no leak surface.
+
+### 2026-12-17: Phone swipe between tracker panel tabs
+
+Reused `useSwipeTabs` (#715) in the tracker panel: the tabs and card moved into a `TrackersPanel` component so the hook's effect runs when the card mounts (the panel renders only while open, and the hook's refs are stable deps), with a `.trackers-slide` wrapper that moves while the card and outline stay put, and `.trackers-card` sharing the iTrackie card's phone `touch-action: pan-y; overflow-x: clip`. No new logic; verify:web passed.
+Correction: the first pass didn't work on a phone. The tracker panel is a `role="dialog"` RoomOverlay section, and `isIgnoredTarget` refused any swipe while an open dialog existed anywhere, so it always refused. Now a popup that contains the swiped card doesn't block it. Lesson: reusing a hook needed a DOM test in the new host, not just verify; the added test fails without the fix.

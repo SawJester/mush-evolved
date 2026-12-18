@@ -94,11 +94,14 @@ export function hasHorizontalScroller(target: Element, boundary: Element | null)
   return false;
 }
 
-/** True if a swipe should not start from `target` (text field, horizontal scroller, or open popup/menu). */
+/** True if a swipe should not start from `target` (text field, horizontal scroller, or an open popup/menu other than one holding `boundary`). */
 export function isIgnoredTarget(target: EventTarget | null, boundary: Element | null): boolean {
   if (!(target instanceof Element)) return true;
   if (target.closest(TEXT_FIELD_SELECTOR)) return true;
-  if (target.ownerDocument.querySelector(OPEN_POPUP_SELECTOR)) return true;
+  // A popup that holds the swiped card (the tracker panel is a dialog) doesn't block it; any other open popup does.
+  for (const popup of target.ownerDocument.querySelectorAll(OPEN_POPUP_SELECTOR)) {
+    if (!boundary || !popup.contains(boundary)) return true;
+  }
   if (hasHorizontalScroller(target, boundary)) return true;
   return false;
 }

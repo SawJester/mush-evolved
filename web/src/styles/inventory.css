@@ -271,6 +271,12 @@
 .trackers-card {
   padding: 0;
 }
+.trackers-slide {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
 .trackers-scroll {
   flex: 1;
   min-height: 0;

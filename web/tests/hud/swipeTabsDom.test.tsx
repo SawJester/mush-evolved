@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 //
-// Component tests for touch-swiping between iTrackie tabs in the phone layout (#715).
+// Component tests for touch-swiping between iTrackie tabs, and the tracker panel's (#673), in the phone layout (#715).
 
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mediaState = vi.hoisted(() => {
@@ -47,6 +48,8 @@ vi.hoisted(() => {
 import { loadGameLocale } from "../../src/i18n/index.ts";
 await loadGameLocale();
 import { ITrackie } from "../../src/hud/ITrackie.tsx";
+import { TrackersOverlay } from "../../src/hud/TrackersOverlay.tsx";
+import type { TrackedFeature } from "../../src/hud/trackers.ts";
 import { kill, sampleState, sampleView } from "../../src/designKit/sampleView.ts";
 
 function pointerEvent(type: string, opts: { clientX: number; clientY: number; pointerType?: string; pointerId?: number; timeStamp?: number }): Event {
@@ -214,5 +217,52 @@ describe("ITrackie swipe between tabs (#715)", () => {
     swipe(card, { fromX: 260, toX: 100 });
     expect(selectedTabName()).toBe("Threads");
     expect(screen.getByRole("button", { name: "All threads" })).toBeTruthy();
+  });
+});
+
+describe("tracker panel swipe between tabs", () => {
+  // The panel's tab state lives in GameView; this holds it the same way.
+  function Panel() {
+    const [tab, setTab] = useState<TrackedFeature>("research");
+    return <TrackersOverlay view={sampleView(sampleState())} open onOpenChange={() => {}} tab={tab} onTab={setTab} />;
+  }
+
+  it("swipes across the feature tabs inside the open panel and stops at the ends", () => {
+    const { container } = render(<Panel />);
+    const card = container.querySelector(".trackers-card")!;
+    expect(card.closest('[role="dialog"]')).not.toBeNull();
+    vi.spyOn(card, "getBoundingClientRect").mockReturnValue({ width: 360, height: 500, left: 0, top: 0, right: 360, bottom: 500, x: 0, y: 0, toJSON() {} });
+    const tabs = screen.getAllByRole("tab").map((el) => el.getAttribute("aria-label"));
+    expect(selectedTabName()).toBe(tabs[0]);
+
+    // Swiping right on the first tab does not wrap around.
+    swipe(card, { fromX: 100, toX: 260 });
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(selectedTabName()).toBe(tabs[0]);
+
+    for (let i = 1; i < tabs.length; i++) {
+      swipe(card, { fromX: 260, toX: 100 });
+      act(() => { vi.advanceTimersByTime(300); });
+      expect(selectedTabName()).toBe(tabs[i]);
+    }
+
+    // Swiping left past the last tab does not wrap.
+    swipe(card, { fromX: 260, toX: 100 });
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(selectedTabName()).toBe(tabs.at(-1));
+
+    swipe(card, { fromX: 100, toX: 260 });
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(selectedTabName()).toBe(tabs.at(-2));
+  });
+
+  it("does nothing in the desktop layout", () => {
+    mediaState.setMobile(false);
+    const { container } = render(<Panel />);
+    const card = container.querySelector(".trackers-card")!;
+    const first = selectedTabName();
+    swipe(card, { fromX: 260, toX: 100 });
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(selectedTabName()).toBe(first);
   });
 });

@@ -6,8 +6,9 @@
 // picked tab, so the iTrackie's feature threads can open it on their tab. Each tab is its terminal's screen, read-only
 // (#674): the research lab's and NERON's core's lists, the Com center's rebel bases, and the Hydroponics center's and
 // PILGRED's screens filled from their latest shared status, and Astrophysics' planet cards (#675), whose arrows open each
-// planet's thread in the iTrackie.
+// planet's thread in the iTrackie. On a phone a sideways swipe on the card moves between tabs, as in the iTrackie.
 
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Tabs } from "@base-ui/react/tabs";
 import type { PlayerView, SharedPlanetId } from "@mush2/shared";
@@ -21,6 +22,8 @@ import { PlanetCards } from "./SharedPlanets.tsx";
 import { TabOutline } from "./TabOutline.tsx";
 import { ProjectScreen, ResearchScreen, SharedPilgredScreen } from "./TerminalDialog.tsx";
 import { TRACKED_FEATURES, type TrackedFeature } from "./trackers.ts";
+import { useSwipeTabs } from "./useSwipeTabs.ts";
+import { useMobile } from "../useMobile.ts";
 
 /** Whether this view has the tracker panel: exactly while global chat is readable. */
 export const hasTrackers = (view: Pick<PlayerView, "readChannels">) => view.readChannels.includes("global");
@@ -54,25 +57,7 @@ export function TrackersOverlay({
       label={label}
       open={open}
       onOpenChange={onOpenChange}
-      panel={() => (
-        <Tabs.Root className="notes-tabs-root" value={tab} onValueChange={(v) => onTab(v as TrackedFeature)}>
-          <div className="notes-tabs-row">
-            <Tabs.List className="notes-tabs" aria-label={t("trackers.tabs")}>
-              {TRACKED_FEATURES.map((f) => (
-                <IconTab key={f} value={f} src={FEATURE_ICONS[f]} label={t(`itrackie.features.${f}`)} className="notes-tab" />
-              ))}
-            </Tabs.List>
-          </div>
-          <Tabs.Panel className="cut-card notes-card trackers-card" value={tab}>
-            {/* The card's outline is an absolute ::after layer, so the card itself can't scroll or the outline
-                scrolls with the contents: an inner box scrolls instead. */}
-            <div className="trackers-scroll">
-              <TrackerBody feature={tab} view={view} planet={planet} onOpenPlanet={onOpenPlanet} />
-            </div>
-          </Tabs.Panel>
-          <TabOutline />
-        </Tabs.Root>
-      )}
+      panel={() => <TrackersPanel view={view} tab={tab} onTab={onTab} planet={planet} onOpenPlanet={onOpenPlanet} />}
       controls={(panelId) => (
         <Hint label={label}>
           <button type="button" className="inventory-toggle icon-regular" aria-label={label} aria-expanded={open} aria-controls={panelId} onClick={() => onOpenChange(!open)}>
@@ -81,6 +66,49 @@ export function TrackersOverlay({
         </Hint>
       )}
     />
+  );
+}
+
+/** The panel's tabs and card. Its own component so the phone's swipe (useSwipeTabs, #715) attaches when the card mounts. */
+function TrackersPanel({
+  view,
+  tab,
+  onTab,
+  planet,
+  onOpenPlanet,
+}: {
+  view: PlayerView;
+  tab: TrackedFeature;
+  onTab: (tab: TrackedFeature) => void;
+  planet: SharedPlanetId | null;
+  onOpenPlanet: ((id: SharedPlanetId) => void) | undefined;
+}) {
+  const { t } = useTranslation();
+  const mobile = useMobile();
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const slideRef = useRef<HTMLDivElement | null>(null);
+  useSwipeTabs({ enabled: mobile, cardRef, slideRef, tabs: TRACKED_FEATURES, activeTab: tab, onSelect: onTab });
+  return (
+    <Tabs.Root className="notes-tabs-root" value={tab} onValueChange={(v) => onTab(v as TrackedFeature)}>
+      <div className="notes-tabs-row">
+        <Tabs.List className="notes-tabs" aria-label={t("trackers.tabs")}>
+          {TRACKED_FEATURES.map((f) => (
+            <IconTab key={f} value={f} src={FEATURE_ICONS[f]} label={t(`itrackie.features.${f}`)} className="notes-tab" />
+          ))}
+        </Tabs.List>
+      </div>
+      <Tabs.Panel className="cut-card notes-card trackers-card" value={tab} ref={cardRef}>
+        {/* The slide moves with the finger on a phone while the card and its outline stay put. */}
+        <div className="trackers-slide" ref={slideRef}>
+          {/* The card's outline is an absolute ::after layer, so the card itself can't scroll or the outline
+              scrolls with the contents: an inner box scrolls instead. */}
+          <div className="trackers-scroll">
+            <TrackerBody feature={tab} view={view} planet={planet} onOpenPlanet={onOpenPlanet} />
+          </div>
+        </div>
+      </Tabs.Panel>
+      <TabOutline />
+    </Tabs.Root>
   );
 }
 
