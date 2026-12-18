@@ -24,6 +24,24 @@
   font-style: italic;
   opacity: 0.85;
 }
+/* A titled list under the description, each item after its icon instead of a bullet (projects: the skills that speed it up). */
+.resource-card .entry-list-label {
+  margin-top: var(--space-2);
+}
+.resource-card .entry-list {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.resource-card .entry-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.resource-card .entry-list img {
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
 /* A stat's gem in a line of help text ("1 [AP gem]"), at its own pixel size, sitting on the text's baseline. */
 .inline-stat-icon {
   vertical-align: -2px;

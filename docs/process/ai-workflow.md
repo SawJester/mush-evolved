@@ -8738,3 +8738,10 @@ Correction: the first pass didn't work on a phone. The tracker panel is a `role=
 ### 2026-12-17 — Retro-Fungal Serum requires a dead Mush
 - **Decision (owner, 2026-12-17):** `ANTI_MUSH_SERUM` now requires `deadMush: true` (`hasMushDied`, matching the other five dead-Mush researches) instead of `postSelection: true`, leaving only `PHEROMODEM` on `postSelection`.
 - **What worked:** `deadMush` was already wired through `ResearchRequirement`, `researchNeedsMet`, `TerminalDialog` (en/fr/es), and `stockLab`, so updating `RESEARCH_REQUIRES.ANTI_MUSH_SERUM` and the research tests was a single targeted change.
+
+
+## 2026-12-17: Project tooltips list the skills that speed them up
+
+- Asked for: a NERON project card's tooltip ends with a bulleted list of the skills that progress it more efficiently. Added an optional `list` (title plus items) to `EntryTip`, filled for projects from `projectSkills` at the NERON core, in the tracker and on chat project shares, with a new `projects.tipSkills` label in en/fr/es. The list shows the project's tags only, not the per-player Skilful substitution, since the tooltip is the same for everyone.
+- Follow-up: the owner asked for each skill's icon in place of the bullet; the list items now carry an optional icon and render icon then name, with no bullets.
+- Correction: the tooltip's skill icons first ignored the UI scale setting because I left out the `zoom: var(--ui-art-1)` rule the project row's icons use; the owner noticed and it was added. I hadn't checked it in the browser.

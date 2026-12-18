@@ -20,6 +20,7 @@ import {
   PROJECT_COMPLETE,
   PROJECT_IDS,
   PROJECTS,
+  projectSkills,
   projectStatus,
   RESEARCH_COMPLETE,
   ANY_CONSUMABLE,
@@ -39,6 +40,7 @@ import {
   type SharedPlantRow,
   type Target,
 } from "@mush2/shared";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { CHECK_ICON, itemIcon, PILGRED_CARD, PROJECT_CARDS, RESEARCH_CARDS, skillIcon, UNCHECK_ICON } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
@@ -405,6 +407,7 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
       cards={PROJECT_CARDS}
       name={names.project}
       desc={(id) => t(`projects.desc.${id}`, { defaultValue: "" }) || undefined}
+      tipList={(id) => projectSkillsTip(t, names, id)}
       unimplemented={(id) => projectStatus(id) === "none"}
       unimplementedLabel={t("projects.unimplemented")}
       discarded={(id) => discarded.has(id)}
@@ -639,6 +642,18 @@ function DrugDispenser({ terminal, view, onAction }: ListProps) {
   );
 }
 
+/** A project tooltip's list of the skills that speed up work on it (none for an unknown id). */
+export function projectSkillsTip(t: TFunction, names: ReturnType<typeof useNames>, project: string): TipList | undefined {
+  const skills = projectSkills(project);
+  return skills.length ? { label: t("projects.tipSkills"), items: skills.map((skill) => ({ label: names.skill(skill), icon: skillIcon(skill) })) } : undefined;
+}
+
+/** A titled list at the bottom of an entry's tooltip (EntryTip), each item with its icon if it has one. */
+export interface TipList {
+  label: string;
+  items: readonly { label: string; icon?: string }[];
+}
+
 interface Checklist {
   /** With `skill` (a project's skills), the entry is the box and the skill's icon, its name and description in the skill popover, with no text. */
   items: { label: string; met: boolean; skill?: string }[];
@@ -663,6 +678,8 @@ interface ProgressListProps {
   desc?: (id: string) => string | undefined;
   /** Flavor text shown under the description, if the entry has some (research: the original game's blurb). */
   flavor?: (id: string) => string | undefined;
+  /** A list at the bottom of the entry's tooltip (projects: the skills that speed it up). */
+  tipList?: (id: string) => TipList | undefined;
   /** Entries the rules don't implement, moved out of the other tabs into a last Unimplemented tab, shown only on desktop. */
   unimplemented?: (id: string) => boolean;
   /** That tab's name, when the research one doesn't fit (French and Spanish agree it with the noun). */
@@ -696,10 +713,10 @@ interface ProgressListProps {
 
 /**
  * Wraps an entry's name or card: hovering (or tapping) the trigger shows what the entry does, then its flavor text (the
- * original game's blurb, in italics) if it has one. Each tracker row has one or two, so the popover is mounted on first
- * use (lazyPopup.ts).
+ * original game's blurb, in italics) if it has one, then `list` as a titled list with each item's icon (projects: the skills
+ * that speed it up). Each tracker row has one or two, so the popover is mounted on first use (lazyPopup.ts).
  */
-export function EntryTip({ name, desc, flavor, trigger, children }: { name: string; desc?: string; flavor?: string; trigger: React.ReactElement; children?: React.ReactNode }) {
+export function EntryTip({ name, desc, flavor, list, trigger, children }: { name: string; desc?: string; flavor?: string; list?: TipList | undefined; trigger: React.ReactElement; children?: React.ReactNode }) {
   const lazy = useLazyPopup({ native: false });
   if (!desc) return React.cloneElement(trigger, undefined, children);
   if (!lazy.armed) {
@@ -720,6 +737,19 @@ export function EntryTip({ name, desc, flavor, trigger, children }: { name: stri
               <RichText text={desc} />
             </p>
             {flavor && <p className="entry-flavor">{flavor}</p>}
+            {list && list.items.length > 0 && (
+              <>
+                <p className="entry-list-label">{list.label}</p>
+                <ul className="entry-list">
+                  {list.items.map(({ label, icon }) => (
+                    <li key={label}>
+                      {icon && <img src={icon} alt="" />}
+                      {label}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -808,7 +838,7 @@ const PROGRESS_TABS: readonly ProgressTab[] = ["active", "blocked", "done", "dis
  * Unimplemented tab holding the entries the rules don't implement, which then appear in no other tab; on the phone
  * layout they are hidden. Within a tab the order is the list's own. Empty tabs other than Active are left out.
  */
-function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, flavor, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, more, view, onAction, readOnly = false, known }: ProgressListProps) {
+function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, flavor, tipList, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, more, view, onAction, readOnly = false, known }: ProgressListProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [tab, setTab] = useState<ProgressTab>("active");
@@ -869,9 +899,9 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                 const button = option && (work ? work(id, option) : { option, chance: option.chance });
                 return (
                   <li key={id} className={`research-item research-item-${kind}`}>
-                    {card && <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} trigger={<img className="research-card" src={card} alt="" />} />}
+                    {card && <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} list={tipList?.(id)} trigger={<img className="research-card" src={card} alt="" />} />}
                     <div className="research-title">
-                      <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} trigger={<strong />}>{name(id)}</EntryTip>
+                      <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} list={tipList?.(id)} trigger={<strong />}>{name(id)}</EntryTip>
                     </div>
                     {/* The percent at the title row's right edge. */}
                     {!finished && !unknown && <span className="research-percent">{t("research.percent", { percent })}</span>}

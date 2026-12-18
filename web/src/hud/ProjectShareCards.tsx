@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next";
 import type { SharedProjectCard } from "@mush2/shared";
 import { PROJECT_CARDS } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
-import { EntryTip } from "./TerminalDialog.tsx";
+import { EntryTip, projectSkillsTip } from "./TerminalDialog.tsx";
 
 /**
  * A NERON project share's cards in chat (sharedProjects.ts): each offered project's card in one centred row, its percent
- * above it (muted at 0%, in the accent your own name has in chat once started) and its name below, with the card's usual name-and-description tooltip (EntryTip, as at the NERON core). The values are the true progress when shared; the message never changes after.
+ * above it (muted at 0%, in the accent your own name has in chat once started) and its name below, with the card's usual name, description and skills tooltip (EntryTip, as at the NERON core). The values are the true progress when shared; the message never changes after.
  * Its title ("NERON projects") is drawn above it by the share's entry (chatShares.tsx).
  */
 export const ProjectShareCards = memo(function ProjectShareCards({ cards }: { cards: readonly SharedProjectCard[] }) {
@@ -25,7 +25,7 @@ export const ProjectShareCards = memo(function ProjectShareCards({ cards }: { ca
             <strong className={percent > 0 ? "project-share-started" : "sub"} aria-hidden="true">
               {status}
             </strong>
-            {card && <EntryTip name={label} desc={desc} trigger={<img src={card} alt="" />} />}
+            {card && <EntryTip name={label} desc={desc} list={projectSkillsTip(t, names, project)} trigger={<img src={card} alt="" />} />}
             <span aria-hidden="true">{label}</span>
           </li>
         );
