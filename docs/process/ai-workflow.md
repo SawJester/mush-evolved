@@ -8804,3 +8804,9 @@ Added two tips (`shared/src/tips.ts`) shown in a room with a fuel tank: `fuelTra
 - Done: `ShipPlanSvg` gained `onDoubleClickRoom`; `Minimap` takes an optional `onTeleport`, which GameView passes only when the Superkube's `kube` sender exists (cheats allowed, not a replay) and `you.cheats` has `infiniteMp`. It sends the same `kube` `teleport` input, so the server's checks (cheats allowed, `teleportBlocked`) still decide. The close button reuses `dialog-header-close` (the 16px close.png icon from dialogs); the now-unused `.close` rule in layout.css was removed.
 - Worked: reusing the existing kube input meant no new server or rules code.
 - Follow-up: the server and `applyKube` refused every Superkube input outside the cheat room, so the minimap teleport did nothing. Added `kubeRoomError` (shared/src/kube.ts), used by both: outside the cheat room only `teleport` passes, and only with infiniteMp on. Test in cheatRoom.test.ts.
+
+## 2026-12-17: Spectating UI for a dead Mush (#514 step 2)
+
+- Built the client for watching a living Mush teammate: while watching, `GameView` blocks actions, walking, cheats, social requests and chat outside the Graveyard, but your own notes, report, post-game and Leave ship keep working. Chat pages are cleared when the eyes behind the view change, and the room log isn't marked read while watching.
+- Needed correction: the first UI (a "You are watching…" bar under the top bar plus Watch buttons on the death notice) was too wordy, and in review I also found the bar was drawn above the top bar, not under it. The owner asked instead for one icon button (the room icon) the size of the settings cog / phone menu, glowing like a selected inventory item while watching, opening a drop-down of None and each teammate's bust and name.
+- Worked: the leak check (client side plus the step 1 server) found no leaks. Testing Base UI's Select in jsdom needed `userEvent`; `fireEvent.click` on an option didn't select it.

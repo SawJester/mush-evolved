@@ -284,7 +284,7 @@ export function EndingsSection() {
       heading="Death, Transfer and the end"
       about={
         <>
-          <code>hud/DeathNotice.tsx</code> replaces the room view once you die (the Mush version mentions the Mush channel).{" "}
+          <code>hud/DeathNotice.tsx</code> replaces the room view once you die (the Mush version mentions the Mush channel; the top bar&apos;s <code>hud/WatchSelect.tsx</code> picks a living Mush teammate to watch).{" "}
           <code>hud/BodyTakenDialog.tsx</code> is the pop-up a Transfer victim must acknowledge, <code>hud/ConvertedDialog.tsx</code> the one telling a new Mush (chosen or converted) their goal; <code>hud/EndScreen.tsx</code>{" "}
           shows the ending and every seat&apos;s role. The dialogs open from the buttons.
         </>

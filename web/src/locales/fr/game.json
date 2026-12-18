@@ -1394,6 +1394,10 @@
     "bodyMush": "Vous pouvez encore lire le chat (y compris Mush) et parler avec les morts dans le Cimetière.",
     "leave": "Vous restez à bord (Reprendre, au menu principal, vous ramène ici) jusqu'à ce que vous choisissiez Quitter le vaisseau dans les Paramètres."
   },
+  "watch": {
+    "label": "Suivre un coéquipier",
+    "none": "Aucun"
+  },
   "deathCause": {
     "assassinated": "assassiné",
     "injury": "blessures",

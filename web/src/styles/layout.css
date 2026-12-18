@@ -134,3 +134,25 @@ main.game .room-view {
   left: 4px;
   z-index: 1000;
 }
+
+/* Whom a dead Mush watches (#514, hud/WatchSelect.tsx): an .icon-regular button in the top bar, beside the settings cog
+ * or the phone's menu. While watching, its icon pulses with the inventory sack's selection glow (inventory.css). */
+.watch-select[data-watching] img {
+  --sel: var(--highlight);
+  filter: drop-shadow(0 0 1px var(--sel)) drop-shadow(0 0 1px var(--sel)) drop-shadow(0 0 2px var(--sel));
+  animation: sel-pulse 0.6s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .watch-select[data-watching] img {
+    animation: none;
+  }
+}
+/* Its options: a bust and a name in a centred row. */
+.watch-bust {
+  width: calc(16px * var(--ui-art-1));
+  height: calc(16px * var(--ui-art-1));
+  image-rendering: pixelated;
+}
+.watch-option {
+  justify-content: center;
+}

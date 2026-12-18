@@ -53,6 +53,9 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
   const handleChatPages = chatPages.handle;
   const chatPagesOpened = chatPages.opened;
   const chatPagesClosed = chatPages.closed;
+  const chatPagesReset = chatPages.reset;
+  /** Whose eyes the views are through (#514): your own body, or the teammate you watch. A change drops fetched pages. */
+  const readerRef = useRef<string | null>(null);
   // The iTrackie's Search tab (#618): its latest query and answer.
   const chatSearch = useChatSearchClient(send);
   const handleChatSearch = chatSearch.handle;
@@ -118,6 +121,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
 
   useEffect(() => {
     setPostGame(null);
+    readerRef.current = null;
     const socket = gameSocket(ticket.roomId, ticket.token);
     // The only caller of `socket.reconnect()`: probes a quiet socket and reconnects a dead one (gameTransport.ts).
     const live = createGameTransport(socket);
@@ -135,7 +139,11 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
         if (!buildGate.acceptView()) return;
         // Unchanged parts keep their identity, so memoized components skip them (shareView.ts).
         setView((prev) => shareUnchanged(prev, msg.view));
-        logRead.onView(msg.view);
+        const reader = `${msg.view.spectating ? "watch" : "seat"}:${msg.view.you.id}`;
+        if (readerRef.current !== null && readerRef.current !== reader) chatPagesReset();
+        readerRef.current = reader;
+        // While watching (#514) the room log is the teammate's: it marks nothing read for this seat.
+        if (!msg.view.spectating) logRead.onView(msg.view);
         setCheatsAllowed(msg.cheatsAllowed);
         setBotSpawning(msg.botSpawning);
         setClock({ offset: msg.now - Date.now() });
@@ -205,9 +213,10 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       socket.close();
       connectionChanged();
     };
-  }, [ticket, draftKey, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, handleChatSearch, handleChatExport, chatExportDisconnected, chatRead, logRead, notes, outbox]);
+  }, [ticket, draftKey, onLeave, handleChatPages, chatPagesOpened, chatPagesClosed, chatPagesReset, handleChatSearch, handleChatExport, chatExportDisconnected, chatRead, logRead, notes, outbox]);
 
-  const ownBodyId = view?.you.id;
+  // Reports are always made as your own body, also while watching a teammate (#514).
+  const ownBodyId = view?.spectating?.viewer ?? view?.you.id;
   const resolveReportTarget = useCallback(
     (target: string, targetBy: "body" | "seat") => (target === ownBodyId ? null : { target, targetBy }),
     [ownBodyId],
@@ -221,7 +230,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     <ChatSearchProvider value={chatSearch.value}>
     <ChatExportProvider value={chatExport.value}>
     <ChatReadProvider value={chatRead}>
-    <LogReadProvider value={logRead}>
+    <LogReadProvider value={view.spectating ? null : logRead}>
     <NotesProvider value={notes}>
     <ReportProvider roomId={ticket.roomId} resolvePlayerTarget={resolveReportTarget}>
     <RenderWatch id={WATCH_ID}>

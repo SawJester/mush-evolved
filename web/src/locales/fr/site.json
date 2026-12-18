@@ -165,6 +165,7 @@
     "post_it_invalid": "Un pense-bête fait au plus 300 caractères et 12 lignes.",
     "no_joke": "Vous ne pouvez pas répéter cette blague.",
     "heard_joke": "Cette personne a déjà entendu cette blague.",
+    "cant_watch": "Vous ne pouvez suivre un coéquipier Mush vivant que si vous êtes un Mush mort.",
     "cant_leave_ship": "Vous ne pouvez quitter le vaisseau qu'avant le choix des Mush.",
     "cant_announce": "Il faut un iTrackie, et l'accès du Responsable de Communications ou un Mégaphone, pour faire une annonce.",
     "not_multiplayer": "Le commentaire et les votes de fin de partie ne sont disponibles qu'en multijoueur.",

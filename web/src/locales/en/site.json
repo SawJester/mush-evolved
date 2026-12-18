@@ -164,6 +164,7 @@
     "post_it_invalid": "A post-it must be at most 300 characters and 12 lines.",
     "no_joke": "You can't retell that joke.",
     "heard_joke": "They have already heard that joke.",
+    "cant_watch": "You can only watch a living Mush teammate while you are a dead Mush.",
     "cant_leave_ship": "You can only leave the ship before the Mush are chosen.",
     "cant_announce": "You need an iTrackie, and the Comms Officer's access or a Megaphone, to make an announcement.",
     "not_multiplayer": "Post-game commentary and upvotes are only available in multiplayer.",

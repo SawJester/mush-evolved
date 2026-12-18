@@ -1394,6 +1394,10 @@
     "bodyMush": "Aún puedes leer el chat (incluido Mush) y hablar con los muertos en el Cementerio.",
     "leave": "Sigues a bordo (Reanudar, en el menú principal, te trae de vuelta aquí) hasta que elijas Abandonar la nave en Ajustes."
   },
+  "watch": {
+    "label": "Seguir a un compañero",
+    "none": "Ninguno"
+  },
   "deathCause": {
     "assassinated": "asesinado",
     "injury": "heridas",
