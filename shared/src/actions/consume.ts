@@ -6,8 +6,7 @@ import { canReachItem, removeItem } from "../items.ts";
 import { preferSpikedInRoom } from "../itemView.ts";
 import { logSecret } from "../log.ts";
 import { consumed, consumedByMush, mealApGain } from "../modifiers.ts";
-import { rationApBonus } from "../comms.ts";
-import { RESEARCH_COMPLETE } from "../research.ts";
+import { shipWideConsume } from "../consumeEffects.ts";
 import { applyDrug } from "../drugs.ts";
 import { applyFruit, rollFruitDiseases } from "../fruits.ts";
 import { contaminate } from "../infection.ts";
@@ -75,10 +74,9 @@ export class ConsumeAction extends Action<ConsumeActionData> {
       consumedByMush(state, player, item);
       return;
     }
-    const { ap, mp = 0, satiety, morale = 0, hp = 0 } = ITEM_TYPES[item.type]!.consume!;
-    const coffeeBonus = item.type === "coffee" && (state.research.GUARANA_CAPUCCINO ?? 0) >= RESEARCH_COMPLETE ? state.config.research.guaranaExtraAp : 0;
+    // The item table plus Sirius's and Guarana Cappuccino's bonuses: the same numbers `view.consumeEffects` shows (#734).
+    const { ap: apGained, mp, satiety, morale, hp } = shipWideConsume(state, item.type)!;
     healHp(state, player, hp);
-    const apGained = ap + rationApBonus(state, item.type) + coffeeBonus;
     // Food (satiety above 0) goes through the `mealAp` fold (Tapeworm halves it); a drug's AP does not.
     changeAP(state, player, satiety > 0 ? mealApGain(state, player, apGained) : apGained);
     changeMP(state, player, mp);

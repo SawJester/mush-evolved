@@ -681,6 +681,7 @@
     "apprenticeship": "Aprende una habilidad que tiene un compañero de la sala. Ocupa el lugar de Aprendizaje, así que solo puedes hacerlo una vez.",
     "become_genius": "Tu próxima investigación o tu próximo proyecto termina al instante, y tu próxima reparación tiene éxito seguro. Una vez por partida.",
     "ceasefire": "Nadie puede realizar acciones agresivas en esta sala durante 3 ciclos, aunque te vayas. Una vez por partida.",
+    "end_ceasefire": "Pone fin de inmediato a tu alto el fuego activo, estés donde estés. Gratis.",
     "read_book": "Lee un Libro de habilidad y aprende su habilidad para siempre. El libro se destruye; solo puedes aprender de uno.",
     "tear": "Rompe un documento para siempre. ¡Estos malditos papeles están por todas partes!",
     "write_post_it": "Escribe una nota con lo que quieras, o nada en absoluto, para que la lea quien la encuentre. Gratis.",
@@ -1035,6 +1036,7 @@
     "expoPlanOf": "Plan de expedición ({{skill}})",
     "becomeGenius": "Momento eureka",
     "ceasefire": "Alto el fuego",
+    "endCeasefire": "Levantar el alto el fuego",
     "apprenticeship": "Aprendizaje",
     "pickSkill": "Elegir una habilidad",
     "easyTravel": "Saltar a un planeta",
@@ -1395,6 +1397,10 @@
     "bodyMush": "Aún puedes leer el chat (incluido Mush) y hablar con los muertos en el Cementerio.",
     "leave": "Sigues a bordo (Reanudar, en el menú principal, te trae de vuelta aquí) hasta que elijas Abandonar la nave en Ajustes."
   },
+  "watch": {
+    "label": "Seguir a un compañero",
+    "none": "Ninguno"
+  },
   "deathCause": {
     "assassinated": "asesinado",
     "injury": "heridas",
@@ -1503,7 +1509,8 @@
     "logMode": {
       "label": "Mostrar en el registro de la sala",
       "room": "Sala",
-      "mine": "Personal"
+      "mine": "Personal",
+      "both": "Ambos"
     },
     "logWindow": {
       "room": "Inicio del historial de la sala",
@@ -2127,6 +2134,7 @@
     "thrownIn_female": "{{target}} ha sido echada a la calle desde {{room}}. ¡Largo!",
     "guarded": "{{name}} pone cara de aburrimiento y se dispone a vigilar la sala...",
     "ceasefire": "{{name}} impone un alto el fuego en la sala. ¡Menuda autoridad!",
+    "ceasefireEnded": "{{name}} ha levantado el alto el fuego en la sala.",
     "laidDown": "{{name}} se recuesta... El descanso le hará bien. ¡Rumbo al país de los sueños!",
     "gotUp": "{{name}} se levanta lentamente...",
     "draggedFromBed": "A {{name}} le arrastran violentamente de su cama.",
@@ -3691,6 +3699,14 @@
     "noMp": {
       "title": "Sin PM",
       "body": "Sin PM, cada desplazamiento convierte {{ap}} PA en {{mp}} PM."
+    },
+    "fuelTravel": {
+      "title": "Combustible para viajar",
+      "body": "Para viajar a un planeta, carga exactamente la distancia del planeta en combustible en la Cámara de combustión de la Sala de motores. Viajar quema todo lo cargado y la nave recorre exactamente esa distancia."
+    },
+    "fuelLeaveOrbit": {
+      "title": "Combustible para salir de la órbita",
+      "body": "Para salir de la órbita, la Cámara de combustión de la Sala de motores necesita 1 de combustible y nada más. Salir de la órbita solo quema 1 de combustible."
     },
     "welcome": {
       "title": "Bienvenido a bordo",

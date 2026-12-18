@@ -8779,3 +8779,45 @@ Correction: the first pass didn't work on a phone. The tracker panel is a `role=
 - **Decision (owner):** a self-action per U-turn/Traitor/Rebel skill held, each with its own sector list chosen in a pop-up (every sector, Deselect all); a private non-overhead status with the skill icon; the skill's action fires whenever a planned sector becomes next (landing, each step, a Divert, setting the plan) if legal and affordable; plans last until changed; an auto use shows what the manual action shows plus a private line. Claude asked four questions (multi-skill holders, trigger points, lifetime, visibility) in one round before coding.
 - **What worked:** reusing the summons walk's pattern of binding `performAction` from rules.ts into a module that can't import it, so auto uses pay, record history and log exactly like manual ones without duplicating legality. Divert re-runs the plans itself; recursion is bounded because each auto action is once per sector, once per expedition, or ends the expedition.
 - **Needed care:** the status description needed values (action, sectors), so `StatusIcons` gained a `descParams` prop instead of a status per combination.
+## 2026-12-17: Room log chips become Room / Personal / Both
+
+The Room tab's two multi-select chips (Room, Personal; both on meant Both) became a single choice of three, split evenly across the row with a three-column grid. Both's unread count is Room + Personal, computed client-side (`unreadByChip`), since the two counts never overlap: no server change. What needed correction: the owner reported the row as not stretched and uneven, but the served CSS and an isolated measurement showed even thirds, so it was likely a stale page; time was lost trying to drive the game headlessly when the screenshot harness couldn't get past a taken crew member on the picker.
+
+## 2026-12-17: Diplomat can end their own Ceasefire
+
+- Owner asked for an instant button letting a Diplomat cancel only their own active Ceasefire. Claude asked the open points in one question set; owner chose: free, from any room, public line in the ceasefire's room, the right stays with the body on Transfer (like `ceasefireUsed`).
+- Built as a new `end_ceasefire` action (`instant`, no target, so it shows on yourself with no client wiring) plus an optional `PlayerState.ceasefireRoom` (own view only, added to `leakFields`), cleared when the ceasefire ends or runs out so a later Diplomat's ceasefire in the same room can't be ended by the first. Kept `GameState.ceasefires` as is to avoid a `STATE_VERSION` bump.
+- Worked: the action registry made this a small additive change; the expiry/stale-owner edge case was caught while choosing the state shape, and has its own test.
+
+## 2026-12-17: Room log chips lose their checkboxes; counts drawn as tab badges
+
+Removed the checkbox icons from the Room tab's Room / Personal / Both chips. The picked chip now uses the static hover sprite (the notes modes' convention), since without the checkbox nothing else showed which was picked. The unread count is drawn like the iTrackie tab badges: amber tint with the #ac3f22 border, or NERON red with #790108 when an unread danger line (per chip, `unreadByChip` now returns `roomDanger`/`mineDanger`) or a room chat mention is among them. Caught that the replay transport still used `.log-chip-box`, so that rule stayed.
+
+## 2026-12-17: Fuel tips by a fuel tank
+
+Added two tips (`shared/src/tips.ts`) shown in a room with a fuel tank: `fuelTravel` in deep space (load exactly the planet's distance, mirroring the Command terminal's Travel basics) and `fuelLeaveOrbit` in orbit (leaving orbit needs 1 fuel and nothing more). Both hide while travelling or comatose. Text in en/fr/es, reusing the basics' fr/es wording; one test. Straightforward: the tip system already had the shape needed.
+
+## 2026-12-17: #514 step 1, a dead Mush watching a teammate (shared, protocol, server)
+
+- Built the headless half of #514: `spectator.ts` (who may watch: `canWatch`, `watchTargets`, `PlayerView.watchable`), `spectatorView.ts` (`spectatorViewFor` at the "teammate" level, `spectatorReader`, `spectatorSearchResults`), the `watch` room message, the `watch:<seat>` sidecar key (by mind, freed with the seat) and the GameRoom wiring (views, room-scoped broadcasts, chat page/search/export/edit, `logRead` ignored while watching). Docs: rules-design Death/Ghosts/Glory exceptions, implemented-rules, code maps, replay-viewer "Later".
+- Worked: splitting eligibility from the view builder so `viewFor` could add `watchable` without a `rules.ts` import cycle; keeping every other message on the watcher's own dead body, so "nothing reaches the teammate's seat" needed no new guards. Leak-check found nothing.
+- Needed correction: the first draft of the search merge was convoluted and was simplified; the test fixture's `createGame` forced roles were capped by the config's Mush count, so tests set roles directly. A room-scoped broadcast would have missed a watcher whose teammate died in another room, so the broadcast filter uses the saved mind's body whether or not watching is still allowed (`sendView` checks it).
+
+## 2026-12-17: Minimap dev teleport on double click, small close icon
+
+- Asked for: with the infiniteMp cheat on, double-clicking a minimap room teleports you there the way the Superkube does; and the minimap's boxy "×" close button replaced by a small icon button.
+- Done: `ShipPlanSvg` gained `onDoubleClickRoom`; `Minimap` takes an optional `onTeleport`, which GameView passes only when the Superkube's `kube` sender exists (cheats allowed, not a replay) and `you.cheats` has `infiniteMp`. It sends the same `kube` `teleport` input, so the server's checks (cheats allowed, `teleportBlocked`) still decide. The close button reuses `dialog-header-close` (the 16px close.png icon from dialogs); the now-unused `.close` rule in layout.css was removed.
+- Worked: reusing the existing kube input meant no new server or rules code.
+- Follow-up: the server and `applyKube` refused every Superkube input outside the cheat room, so the minimap teleport did nothing. Added `kubeRoomError` (shared/src/kube.ts), used by both: outside the cheat room only `teleport` passes, and only with infiniteMp on. Test in cheatRoom.test.ts.
+
+## 2026-12-17: Spectating UI for a dead Mush (#514 step 2)
+
+- Built the client for watching a living Mush teammate: while watching, `GameView` blocks actions, walking, cheats, social requests and chat outside the Graveyard, but your own notes, report, post-game and Leave ship keep working. Chat pages are cleared when the eyes behind the view change, and the room log isn't marked read while watching.
+- Needed correction: the first UI (a "You are watching…" bar under the top bar plus Watch buttons on the death notice) was too wordy, and in review I also found the bar was drawn above the top bar, not under it. The owner asked instead for one icon button (the room icon) the size of the settings cog / phone menu, glowing like a selected inventory item while watching, opening a drop-down of None and each teammate's bust and name.
+- Worked: the leak check (client side plus the step 1 server) found no leaks. Testing Base UI's Select in jsdom needed `userEvent`; `fireEvent.click` on an option didn't select it.
+
+## 2026-12-17: Consumable effect badges from shared (#734)
+
+- Built `shared/src/consumeEffects.ts`: `shipWideConsume` (the item table plus Sirius's ration AP and Guarana Cappuccino's coffee AP), now also used by `ConsumeAction.apply`, and `consumeEffectsView`, which `viewFor` sends as `view.consumeEffects` (drug and fruit effects only where `drugEffectsSeenBy` / `fruitEffectsSeenBy` allow; Mush get the same human numbers, the owner's Option 1a). The web's `consumeDeltas` is now only a lookup. Drug and fruit effects stay applied by `applyDrug` / `applyFruit` in `apply`: folding them into one combined AP/morale change would have changed clamping order (morale at max, then a drug's −2), so only the ship-wide part is shared.
+- Needed correction: the first version listed every consumable item type, so every view carried all 66 graft hybrid ids. The existing graft leak test caught it. Hybrids are now listed only once the viewer's `fruitEffects` reveal them. A replay test also timed out because `rationApBonus` scanned the rebel calls once per type; the bonuses are now read once per view (0.016 ms against 1.45 ms for a 16-seat `viewFor`).
+- Worked: a test that eats each kind of item and checks the stat changes against the view's numbers, so badges and eating can't drift apart again.

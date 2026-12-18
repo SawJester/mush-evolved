@@ -165,6 +165,7 @@
     "post_it_invalid": "Una nota tiene como máximo 300 caracteres y 12 líneas.",
     "no_joke": "No puedes volver a contar ese chiste.",
     "heard_joke": "Ya ha oído ese chiste.",
+    "cant_watch": "Solo puedes seguir a un compañero Mush vivo si eres un Mush muerto.",
     "cant_leave_ship": "Solo puedes abandonar la nave antes de que se elija a los Mush.",
     "cant_announce": "Necesitas un iTrackie, y el acceso del Responsable de Comunicaciones o un Megáfono, para hacer un anuncio.",
     "not_multiplayer": "El comentario y los votos de fin de partida solo están disponibles en multijugador.",

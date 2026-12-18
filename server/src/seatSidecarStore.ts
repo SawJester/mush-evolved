@@ -1,5 +1,5 @@
 // Per-seat sidecar state stored in Durable Object storage outside the snapshot, the record, and `viewFor`:
-// chat read counts (#400), room log read state (#513), and private notes (#503, #591).
+// chat read counts (#400), room log read state (#513), private notes (#503, #591), and whom a dead Mush watches (#514).
 // Keyed by seat (the mind), so everything follows a Transfer. Bot seats keep none.
 
 import type { Connection } from "partyserver";
@@ -34,6 +34,12 @@ const NOTES_PREFIX = "notes:";
 const notesKey = (seat: PlayerId) => `${NOTES_PREFIX}${seat}`;
 /** The one refusal for a `note` the rules of notes.ts don't allow (a gap, a 17th tab). */
 const NOTE_REFUSED = "note_refused";
+/**
+ * Where the mind a seat watches is kept (#514, spectator.ts): the same storage, outside the snapshot, the record and
+ * every view. A mind, not a body, so the watch follows the teammate across a Transfer.
+ */
+const WATCH_PREFIX = "watch:";
+const watchKey = (seat: PlayerId) => `${WATCH_PREFIX}${seat}`;
 
 /** What the sidecar store reads and calls on its room. */
 export interface SeatSidecarHost {
@@ -43,7 +49,7 @@ export interface SeatSidecarHost {
   allow(limiter: RateLimiter, seat: PlayerId): boolean;
   send(connection: Connection, msg: GameServerMessage): void;
   sendToSeat(seat: PlayerId, msg: GameServerMessage, except?: Connection): void;
-  storage(): Pick<DurableObjectStorage, "list" | "put">;
+  storage(): Pick<DurableObjectStorage, "list" | "put" | "delete">;
 }
 
 export class SeatSidecarStore {
@@ -77,6 +83,11 @@ export class SeatSidecarStore {
    */
   private noteQueues = new Map<PlayerId, { tail: Promise<void> }>();
   /**
+   * The mind each seat watches (#514), all loaded in `onStart` and saved under `watchKey`. Never in the snapshot, the
+   * record or a view; the room checks it is still allowed (`canWatch`) before every use.
+   */
+  private watching = new Map<PlayerId, PlayerId>();
+  /**
    * The channels each connection's body could read when its read counts were last sent: `chatReadFor` sends only
    * those, so when a channel becomes readable again (an iTrackie picked up) its count goes out then (`afterView`).
    * In memory only, dropped with the connection.
@@ -97,6 +108,7 @@ export class SeatSidecarStore {
     { map: this.logRead, key: logReadKey },
     { map: this.notes, key: notesKey },
     { map: this.noteQueues },
+    { map: this.watching, key: watchKey },
   ];
 
   constructor(private readonly host: SeatSidecarHost) {}
@@ -104,14 +116,36 @@ export class SeatSidecarStore {
   /** Loads every seat's chat read counts, room log read state, and private notes from DO storage on start. */
   async load(): Promise<void> {
     const storage = this.host.storage();
-    const [chatEntries, logEntries, noteEntries] = await Promise.all([
+    const [chatEntries, logEntries, noteEntries, watchEntries] = await Promise.all([
       storage.list<ChatRead>({ prefix: CHAT_READ_PREFIX }),
       storage.list<LogRead>({ prefix: LOG_READ_PREFIX }),
       storage.list({ prefix: NOTES_PREFIX }),
+      storage.list<PlayerId>({ prefix: WATCH_PREFIX }),
     ]);
     for (const [key, read] of chatEntries) this.chatRead.set(key.slice(CHAT_READ_PREFIX.length), read);
     for (const [key, read] of logEntries) this.logRead.set(key.slice(LOG_READ_PREFIX.length), read);
     for (const [key, raw] of noteEntries) this.notes.set(key.slice(NOTES_PREFIX.length), cleanNotes(raw));
+    for (const [key, mind] of watchEntries) if (typeof mind === "string") this.watching.set(key.slice(WATCH_PREFIX.length), mind);
+  }
+
+  /** The mind `seat` watches (#514), as saved; the caller checks it is still allowed. */
+  watchedMind(seat: PlayerId): PlayerId | undefined {
+    return this.watching.get(seat);
+  }
+
+  /**
+   * Saves the mind `seat` watches, or with null stops watching (#514). Memory changes at once, before the write, so a
+   * view sent meanwhile already follows it.
+   */
+  async setWatch(seat: PlayerId, mind: PlayerId | null): Promise<void> {
+    if (mind === null) {
+      if (!this.watching.delete(seat)) return;
+      await this.host.storage().delete(watchKey(seat));
+      return;
+    }
+    if (this.watching.get(seat) === mind) return;
+    this.watching.set(seat, mind);
+    await this.host.storage().put(watchKey(seat), mind);
   }
 
   /** Sends a human seat's chat read counts, log unread state, and private notes to one connection after its view. */

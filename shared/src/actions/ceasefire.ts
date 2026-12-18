@@ -8,7 +8,8 @@ export type CeasefireActionData = { type: "ceasefire" };
 /**
  * Diplomat's Ceasefire (owner, 2026-11-17): 1 AP, once per game per character (stays with the body on Transfer;
  * Polymath/`skilful` does not get it). Public room log; sets a room ceasefire for `ceasefire.durationCycles` (3)
- * cycles, blocking all `aggressive`-tagged actions in that room even if the diplomat leaves or dies.
+ * cycles, blocking all `aggressive`-tagged actions in that room even if the diplomat leaves or dies. The body can end it
+ * early with `end_ceasefire` (end_ceasefire.ts).
  */
 export class CeasefireAction extends Action<CeasefireActionData> {
   constructor() {
@@ -36,6 +37,7 @@ export class CeasefireAction extends Action<CeasefireActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     player.ceasefireUsed = true;
+    player.ceasefireRoom = player.room;
     state.ceasefires[player.room] = state.config.ceasefire.durationCycles;
     logPublic(state, player.room, "ceasefire", { name: player.character });
   }

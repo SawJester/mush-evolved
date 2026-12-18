@@ -871,17 +871,22 @@ button.unread-bar:focus-visible .unread-bar-jump {
   padding: 0 var(--space-3);
 }
 
-/* The Room log's Room and Mine chips (#578): Base UI Toggles drawn as the design kit's small button strip
+/* The Room log's Room, Personal and Both chips (#578): Base UI Toggles drawn as the design kit's small button strip
    (designKit/mush2Kit.css, option 2): the standard 21px Mush button, joined, with end caps only on the outer edges and a
-   1px dark line between neighbours. A checkbox icon at the left of each shows whether it is on. */
+   1px dark line between neighbours. The picked one uses the (static) hover sprite, as the notes modes and private
+   channel slots do. The three split the row into equal thirds. */
 .log-chips {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 0 0 var(--space-1);
 }
 .log-chips .log-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-1);
+  min-width: 0;
+  white-space: nowrap;
   margin: 0;
   height: 1.3125rem;
 }
@@ -901,14 +906,36 @@ button.unread-bar:focus-visible .unread-bar-jump {
 .log-chips .log-chip + .log-chip {
   box-shadow: inset 1px 0 rgb(0 0 30 / 0.55);
 }
+.log-chips .log-chip[aria-pressed="true"] {
+  --btn-left: url("../../../Mush/www/img/design/butleftover.png");
+  --btn-mid: url("../../../Mush/www/img/design/butbgover.png");
+  --btn-right: url("../../../Mush/www/img/design/butrightover.png");
+}
+/* The checkbox icon on the replay transport's chips (replay/Transport.tsx). */
 .log-chip-box {
   width: auto;
   height: auto;
   zoom: var(--ui-art-1);
   image-rendering: pixelated;
 }
+/* A chip's unread count, drawn as the iTrackie tab badges (itrackie.css .tab-badge): the unread marker's amber tint in
+   the unread bar's #ac3f22 border, or NERON's red in #790108 while an unread danger line or mention is among them, both
+   with black text. Inline beside the label rather than floating over the chip. */
 .log-chip-count {
+  min-width: 0.875rem;
+  padding: 0 3px;
+  border-radius: 0.4375rem;
+  background: var(--tint-warning);
+  border: 1px solid #ac3f22;
+  color: #000;
+  font-size: 0.625rem;
   font-weight: bold;
+  line-height: 0.875rem;
+  text-align: center;
+}
+.log-chip-count.alert {
+  background: var(--tint-danger);
+  border-color: #790108;
 }
 /* The room a private line was written in, in Mine mode. */
 .log-room {

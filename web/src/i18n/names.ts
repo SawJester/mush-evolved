@@ -220,6 +220,7 @@ const ACTION_NAME_KEYS = {
   apprenticeship: "actions.apprenticeship",
   become_genius: "actions.becomeGenius",
   ceasefire: "actions.ceasefire",
+  end_ceasefire: "actions.endCeasefire",
   read_book: "actions.readBook",
   tear: "actions.tear",
   write_post_it: "actions.writePostIt",

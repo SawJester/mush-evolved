@@ -7,7 +7,8 @@
 // Collapsed by default. A mouse expands it on hover, and hovering a room
 // names it and the people in it; leaving the map collapses it. Touch has no
 // hover, so a tap expands it (with a close button) and tapping a room names it
-// the same way. Keyboard focus on a room names it too. Presentational only: whether it is open is the room view's
+// the same way. Keyboard focus on a room names it too. In development, with the infiniteMp cheat on, a double click
+// on a room teleports you there through the Superkube's teleport option. Presentational only: whether it is open is the room view's
 // focus (useRoomFocus), so it never expands over the inventory or notes, and arriving in a room keeps it open.
 
 import { useState, type CSSProperties, type PointerEvent } from "react";
@@ -28,6 +29,7 @@ export function Minimap({
   open,
   onOpenChange,
   hoverable,
+  onTeleport,
 }: {
   /** The room you are in. */
   here: RoomId;
@@ -48,6 +50,8 @@ export function Minimap({
   onOpenChange: (open: boolean) => void;
   /** A mouse hovering expands it; off while another overlay is open. */
   hoverable: boolean;
+  /** Development only, with the infiniteMp cheat: a double click on a room teleports you there (the Superkube's teleport). */
+  onTeleport?: ((room: RoomId) => void) | undefined;
 }) {
   const { t } = useTranslation();
   const [hovering, setHovering] = useState(false);
@@ -95,6 +99,7 @@ export function Minimap({
         pointed={pointed}
         interactive={expanded}
         onPoint={setPointed}
+        onDoubleClickRoom={onTeleport ? (room) => room !== here && onTeleport(room) : undefined}
         onPointerUpSvg={(e) => touch(e) && !expanded && onOpenChange(true)}
         onPointerUpRoom={(room, e) => touch(e) && expanded && setPointed(room)}
       />

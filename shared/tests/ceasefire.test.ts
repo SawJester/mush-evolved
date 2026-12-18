@@ -6,6 +6,7 @@ import type { Action, GameState } from "../src/types.ts";
 import { makeSeats, must, nextCycle, offered, option, player, testConfig } from "./support.ts";
 
 const ceasefire: Action = { type: "ceasefire" };
+const endCeasefire: Action = { type: "end_ceasefire" };
 
 function ship(room = "LABORATORY"): GameState {
   const s = createGame(makeSeats(4, "others"), testConfig(), 7, { p2: "mush" });
@@ -156,6 +157,59 @@ describe("Diplomat's Ceasefire", () => {
     expect(player(cur, "p2").ceasefireUsed).toBeUndefined();
   });
 
+  it("lets only the Diplomat's body end its own active Ceasefire, free, instant and from any room, with a public line there", () => {
+    const s = ship();
+    player(s, "p1").skills = ["diplomacy"];
+    expect(offered(s, "p0")).not.toContainEqual(endCeasefire);
+    expect(applyAction(s, "p0", endCeasefire).ok).toBe(false);
+
+    let cur = must(applyAction(s, "p0", ceasefire));
+    expect(offered(cur, "p0")).toContainEqual(endCeasefire);
+    expect(offered(cur, "p1")).not.toContainEqual(endCeasefire);
+    const before = JSON.stringify(cur);
+    expect(applyAction(cur, "p1", endCeasefire).ok).toBe(false);
+    expect(JSON.stringify(cur)).toBe(before);
+
+    cur = must(applyAction(cur, "p0", { type: "move", to: "CORRIDOR_A" }));
+    expect(option(cur, "p0", endCeasefire)?.cost).toEqual({ ap: 0, mp: 0 });
+    const ap = player(cur, "p0").ap;
+    const ended = must(applyAction(cur, "p0", endCeasefire));
+    expect(ended.ceasefires.LABORATORY).toBeUndefined();
+    expect(player(ended, "p0").ap).toBe(ap);
+    expect(player(ended, "p0").ceasefireRoom).toBeUndefined();
+    expect(player(ended, "p0").queue ?? []).toEqual([]);
+    expect(ended.log.some((l) => l.key === "ceasefireEnded" && l.room === "LABORATORY")).toBe(true);
+    expect(offered(ended, "p0")).not.toContainEqual(endCeasefire);
+    expect(offered(ended, "p0")).not.toContainEqual(ceasefire);
+    expect(applyAction(ended, "p2", { type: "move", to: "CORRIDOR_A" }).ok).toBe(true);
+    expect(applyAction(ended, "p1", { type: "punch", target: "p3" }).ok).toBe(true);
+  });
+
+  it("can't end another Diplomat's later Ceasefire in the same room once its own has run out", () => {
+    const s = ship();
+    player(s, "p1").skills = ["diplomacy"];
+    let cur = must(applyAction(s, "p0", ceasefire));
+    for (let i = 0; i < DEFAULT_CONFIG.ceasefire.durationCycles; i++) cur = nextCycle(cur);
+    expect(player(cur, "p0").ceasefireRoom).toBeUndefined();
+    cur = must(applyAction(cur, "p1", ceasefire));
+    expect(offered(cur, "p0")).not.toContainEqual(endCeasefire);
+    expect(applyAction(cur, "p0", endCeasefire).ok).toBe(false);
+    expect(offered(cur, "p1")).toContainEqual(endCeasefire);
+  });
+
+  it("keeps the right to end it on the body across Body Transfer", () => {
+    const s = ship();
+    player(s, "p2").role = "mush";
+    player(s, "p2").mushSkills = ["transfert"];
+    s.contamination.p0 = 1;
+    let cur = must(applyAction(s, "p0", ceasefire));
+    cur = must(applyAction(cur, "p0", { type: "move", to: "CORRIDOR_A" }));
+    cur = must(applyAction(cur, "p2", { type: "move", to: "CORRIDOR_A" }));
+    cur = must(applyAction(cur, "p2", { type: "body_transfer", target: "p0" }));
+    expect(offered(cur, "p0")).toContainEqual(endCeasefire);
+    expect(offered(cur, "p2")).not.toContainEqual(endCeasefire);
+  });
+
   it("hides roomCeasefire from other rooms and the dead, and keeps ceasefireUsed private", () => {
     const s = ship();
     let cur = must(applyAction(s, "p0", ceasefire));
@@ -169,5 +223,7 @@ describe("Diplomat's Ceasefire", () => {
 
     expect(viewFor(cur, "p0").you.ceasefireUsed).toBe(true);
     expect(JSON.stringify(viewFor(cur, "p1"))).not.toContain("ceasefireUsed");
+    expect(viewFor(cur, "p0").you.ceasefireRoom).toBe("LABORATORY");
+    expect(JSON.stringify(viewFor(cur, "p1"))).not.toContain("ceasefireRoom");
   });
 });

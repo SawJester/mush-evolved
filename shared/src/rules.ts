@@ -68,6 +68,7 @@ import { channelsFull, chatChannels, chatMarkKey, chatPageOf, heardBy, markedTex
 import { mentionsView } from "./mentions.ts";
 import { activeHack, inReadableBounds, readableCount, readableFrom, type ReadableBounds } from "./radioPiracy.ts";
 import { clone, cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
+import { watchTargets } from "./spectator.ts";
 
 export { dayOf };
 import { damage, healDaily, hasMushDied } from "./death.ts";
@@ -124,6 +125,7 @@ import type {
 } from "./types.ts";
 import { drawDrugs, drugEffectsSeenBy, hasDrugDispenser, resetDrugDispenser, stockMedlab } from "./drugs.ts";
 import { drawFruits, drawHybrids, fruitEffectsSeenBy } from "./fruits.ts";
+import { consumeEffectsView } from "./consumeEffects.ts";
 import { changeAP, changeMP, gainMorale, updateMaxValues } from "./adjustStats.ts";
 import { retellableJokes } from "./jokes.ts";
 import { diseaseTrackerCycleChange } from "./diseases.ts";
@@ -789,6 +791,8 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
     if (left <= 1) delete state.ceasefires[room];
     else state.ceasefires[room] = left - 1;
   }
+  // A Diplomat can no longer end a Ceasefire that has run out (end_ceasefire.ts), nor a later one in that room.
+  for (const p of state.players) if (p.ceasefireRoom !== undefined && state.ceasefires[p.ceasefireRoom] === undefined) delete p.ceasefireRoom;
   diseaseTrackerCycleChange(state);
   cycleChanged(state, { rabiesBite });
   // Disorders from witnessing or dealing a human's death since the last cycle change, or from low morale (sanity.ts).
@@ -1012,6 +1016,8 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   if (!you) throw new Error(`Unknown player ${playerId}`);
   // Comatose while the game runs (#489): total blindness — room and ship-wide state stripped; end screen still works once ended.
   const blind = state.phase === "playing" && isComatose(state, you);
+  const yourDrugEffects = blind ? null : drugEffectsSeenBy(state, you);
+  const yourFruitEffects = blind ? null : fruitEffectsSeenBy(state, you);
   const others = state.players.filter((p) => p.id !== playerId);
   // Your own channels, and the ones you read only through a Radio Piracy hack, each from its first readable message.
   const readable = readableFrom(state, you);
@@ -1037,6 +1043,8 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   const yourProtecting = protectingOf(you.id);
   // A living Tracker's private `the_list` status and its count, while a print is possible (theList.ts).
   const yourListSize = trackerListSize(state, you);
+  // A dead Mush may watch a living Mush teammate (#514); they already know who the Mush are and who is alive.
+  const watchable = watchTargets(state, you.id);
   // Nobody's account name goes out while the game runs, not even your own: people are known by character.
   // Who cursed you is never sent, even to you; nor which seat plays you, whether you used Transfer, or your action
   // history (only Interrogate and Chitchat reveal it, history.ts), nor Lethargy's count (`lyingSince`; only its AP shows).
@@ -1085,8 +1093,9 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
       mentions: mentionsView(you, readable),
     },
     statuses: yourListSize === null ? withoutCurses(statusesOf(state, you)) : [...withoutCurses(statusesOf(state, you)), "the_list"],
-    drugEffects: blind ? null : drugEffectsSeenBy(state, you),
-    fruitEffects: blind ? null : fruitEffectsSeenBy(state, you),
+    drugEffects: yourDrugEffects,
+    fruitEffects: yourFruitEffects,
+    consumeEffects: blind ? {} : consumeEffectsView(state, yourDrugEffects, yourFruitEffects),
     jokes: blind ? [] : retellableJokes(state, you).map(({ id, text }) => ({ id, text })),
     players: blind
       ? []
@@ -1299,6 +1308,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     launchKeys: !blind && you.alive && commandTerminalsHere(state, you).length > 0 ? { ...state.launchKeys } : null,
     launched: blind ? null : state.launched ? { ...state.launched } : null,
     actions: viewActionOptions(state, you),
+    ...(watchable.length > 0 && { watchable }),
   };
 }
 

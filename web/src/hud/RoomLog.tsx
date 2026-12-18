@@ -1,19 +1,18 @@
 // The iTrackie's Room tab: the log of the room you stand in interleaved with verbal room chat, with per-room unread
 // state (#513). Lines from others stay unread until hovered, tapped, focused, or cleared by Mark all read; your own
-// actions and messages are auto-read. Its Room and Personal chips pick what it shows (#578, `roomLogMode.ts`).
+// actions and messages are auto-read. Its Room, Personal and Both chips pick what it shows (#578, `roomLogMode.ts`).
 
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Toggle } from "@base-ui/react/toggle";
 import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { chatPageOf, jsonEqual, logLineKey, roomChannel, type ChannelId, type CharacterId, type ChatLine, type LogLine, type PlayerView, type SeqRange } from "@mush2/shared";
-import { CHECK_ICON, UNCHECK_ICON } from "../art/assets.ts";
 import { useChatPages } from "../chatPages.tsx";
 import { useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
 import { useNames } from "../i18n/names.ts";
-import { isLineUnread, shownInMode, unreadByChip, useLogRead, useLogReadStore } from "../logRead.ts";
-import { chipsOf, modeOf, setRoomLogMode, useRoomLogMode } from "../roomLogMode.ts";
+import { isLineUnread, shownInMode, unreadByChip, useLogRead, useLogReadStore, type LogMode } from "../logRead.ts";
+import { LOG_MODES, setRoomLogMode, useRoomLogMode } from "../roomLogMode.ts";
 import { ChatInput } from "./ChatInput.tsx";
 import { CycleDivider } from "./CycleDivider.tsx";
 import { dividerRow, windowDividers, type WindowDivider } from "./logWindowDivider.ts";
@@ -200,24 +199,25 @@ function WindowDividerRow({ divider }: { divider: WindowDivider }) {
 }
 
 /**
- * The Room and Personal chips (#578), each with its unread count and a checkbox at the left showing whether it is on. They
- * keep the plain Mush button sprite either way: the pressed sprite is animated (it flashes) and a dimmed one reads as
- * disabled. The last chip on can't be turned off.
+ * The Room, Personal and Both chips (#578): one of the three is picked, drawn with the static hover sprite (not the
+ * pressed one, which is animated and flashes, nor a dimmed one, which reads as disabled). The picked chip can't be turned
+ * off. Room and Personal carry their unread counts, and Both their sum, drawn like the iTrackie tab badges: amber, or
+ * red while an unread danger line or room chat mention is among them.
  */
-function ModeChips({ counts }: { counts: { room: number; mine: number } }) {
+function ModeChips({ counts }: { counts: { room: number; mine: number; roomAlert: boolean; mineAlert: boolean } }) {
   const { t } = useTranslation();
   const mode = useRoomLogMode();
-  const chip = (value: "room" | "mine") => {
+  const chip = (value: LogMode) => {
     const name = t(`itrackie.logMode.${value}`);
-    const count = counts[value];
-    const on = chipsOf(mode).includes(value);
+    // The two counts never overlap (a line is private or not), so Both's is their sum.
+    const count = value === "both" ? counts.room + counts.mine : counts[value];
+    const alert = value === "both" ? counts.roomAlert || counts.mineAlert : value === "room" ? counts.roomAlert : counts.mineAlert;
     return (
       <Toggle value={value} className="log-chip" aria-label={count > 0 ? t("itrackie.unreadTab", { name, count }) : name}>
-        <img className="log-chip-box" src={on ? CHECK_ICON : UNCHECK_ICON} alt="" />
-        {name}
+        <span className="log-chip-label">{name}</span>
         {count > 0 && (
-          <span className="log-chip-count" aria-hidden="true">
-            {count}
+          <span className={alert ? "log-chip-count alert" : "log-chip-count"} aria-hidden="true">
+            {count > 99 ? "99+" : count}
           </span>
         )}
       </Toggle>
@@ -225,17 +225,17 @@ function ModeChips({ counts }: { counts: { room: number; mine: number } }) {
   };
   return (
     <ToggleGroup
-      multiple
       className="log-chips"
       aria-label={t("itrackie.logMode.label")}
-      value={chipsOf(mode)}
+      value={[mode]}
       onValueChange={(chips) => {
-        const next = modeOf(chips);
+        const next = LOG_MODES.find((m) => m === chips[0]);
         if (next) setRoomLogMode(next);
       }}
     >
       {chip("room")}
       {chip("mine")}
+      {chip("both")}
     </ToggleGroup>
   );
 }
@@ -246,6 +246,7 @@ export function RoomLog({
   onSend,
   onToggle,
   roomChatUnread = 0,
+  roomChatMention = false,
   active = true,
 }: {
   /** The Room tab is on screen: its chips show in the iTrackie's header. */
@@ -256,6 +257,8 @@ export function RoomLog({
   >;
   /** Unread verbal room chat, counted on the Room chip. */
   roomChatUnread?: number | undefined;
+  /** An unread mention (#637) in room chat: turns the Room and Both chips' counts red. */
+  roomChatMention?: boolean | undefined;
   /** Opens an expedition report. Must be stable (a state setter). */
   onRead: (report: string) => void;
   /** Sends verbal room chat in the current room. Absent in read-only views (a replay). */
@@ -363,7 +366,14 @@ export function RoomLog({
     <div className="thread">
       {/* In the iTrackie's header while the Room tab is on screen (itrackieHead.tsx). */}
       <HeadTools active={active}>
-        <ModeChips counts={{ room: chipCounts.room + roomChatUnread, mine: chipCounts.mine }} />
+        <ModeChips
+          counts={{
+            room: chipCounts.room + roomChatUnread,
+            mine: chipCounts.mine,
+            roomAlert: chipCounts.roomDanger || roomChatMention,
+            mineAlert: chipCounts.mineDanger,
+          }}
+        />
       </HeadTools>
       <Scroller items={rows.length + unsent} scrollKey={`${here}:${mode}`}>
         {/* aria-live is off here: new entries are spoken by the announcer (announce.ts), so a hidden tab still announces and bursts are batched. */}

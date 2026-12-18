@@ -360,6 +360,17 @@ describe("communication center", () => {
       expect(player(must(applyAction(s, "p1", { type: "consume", item: "ration" })), "p1").ap).toBe(3 + ITEM_TYPES.cooked_ration!.consume!.ap + cfg.rebel.siriusRationAp);
     });
 
+    it("Sirius's ration AP shows in everyone's view.consumeEffects, Mush included (#734)", () => {
+      const before = ship(true);
+      expect(viewFor(before, "p1").consumeEffects.cooked_ration?.ap).toBe(ITEM_TYPES.cooked_ration!.consume!.ap);
+      const s = reach(before, "SIRIUS");
+      const bonus = ITEM_TYPES.cooked_ration!.consume!.ap + cfg.rebel.siriusRationAp;
+      for (const p of s.players) expect(viewFor(s, p.id).consumeEffects.cooked_ration?.ap).toBe(bonus);
+      player(s, "p2").role = "mush";
+      expect(viewFor(s, "p2").consumeEffects.uncooked_ration?.ap).toBe(ITEM_TYPES.uncooked_ration!.consume!.ap + cfg.rebel.siriusRationAp);
+      expect(viewFor(s, "p2").consumeEffects.coffee?.ap).toBe(ITEM_TYPES.coffee!.consume!.ap);
+    });
+
     it("Luyten-Ceti opens global chat without an iTrackie", () => {
       const s = ship(true);
       s.items = s.items.filter((i) => !(i.at.kind === "player" && i.at.id === "p1"));

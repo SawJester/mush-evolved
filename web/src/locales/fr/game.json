@@ -681,6 +681,7 @@
     "apprenticeship": "Apprend une compétence que possède un équipier présent dans la pièce. Elle remplace Apprentissage, vous ne pouvez donc le faire qu'une fois.",
     "become_genius": "Votre prochaine Recherche ou votre prochain Projet s'achève aussitôt, et votre prochaine réparation réussit à coup sûr. Une fois par partie.",
     "ceasefire": "Personne ne peut effectuer d'action agressive dans cette pièce pendant 3 cycles, même si vous la quittez. Une fois par partie.",
+    "end_ceasefire": "Met fin immédiatement à votre cessez-le-feu en cours, où que vous soyez. Gratuit.",
     "read_book": "Lit un Apprentron et en apprend la compétence pour de bon. L'Apprentron est détruit ; vous ne pouvez apprendre que d'un seul Apprentron.",
     "tear": "Déchire un document pour de bon. Ces maudits papiers pullulent !",
     "write_post_it": "Écrit un pense-bête avec ce que vous voulez dessus, ou rien du tout, que quiconque le trouve pourra lire. Gratuit.",
@@ -1035,6 +1036,7 @@
     "expoPlanOf": "Plan d'expédition ({{skill}})",
     "becomeGenius": "Coup de génie",
     "ceasefire": "Cessez-le-feu",
+    "endCeasefire": "Lever le cessez-le-feu",
     "apprenticeship": "Apprentissage",
     "pickSkill": "Choisir une compétence",
     "easyTravel": "Sauter vers une planète",
@@ -1395,6 +1397,10 @@
     "bodyMush": "Vous pouvez encore lire le chat (y compris Mush) et parler avec les morts dans le Cimetière.",
     "leave": "Vous restez à bord (Reprendre, au menu principal, vous ramène ici) jusqu'à ce que vous choisissiez Quitter le vaisseau dans les Paramètres."
   },
+  "watch": {
+    "label": "Suivre un coéquipier",
+    "none": "Aucun"
+  },
   "deathCause": {
     "assassinated": "assassiné",
     "injury": "blessures",
@@ -1503,7 +1509,8 @@
     "logMode": {
       "label": "Afficher dans le journal de la salle",
       "room": "Salle",
-      "mine": "Personnel"
+      "mine": "Personnel",
+      "both": "Les deux"
     },
     "logWindow": {
       "room": "Début de l'historique de la salle",
@@ -2135,6 +2142,7 @@
     "thrownIn_female": "{{target}} a été fichue à la porte depuis {{room}}. Du balai !",
     "guarded": "{{name}} prend un air ennuyé et se met à garder la pièce...",
     "ceasefire": "{{name}} impose un cessez-le-feu dans la pièce. Quelle autorité !",
+    "ceasefireEnded": "{{name}} a levé le cessez-le-feu dans la pièce.",
     "laidDown": "{{name}} s'allonge... Ça fait du bien de s'arrêter. Allez direction le pays des rêves !",
     "gotUp": "{{name}} se lève doucement...",
     "draggedFromBed": "{{name}} se fait violemment tirer de son lit.",
@@ -3738,6 +3746,14 @@
     "noMp": {
       "title": "Plus de PM",
       "body": "Sans PM, chaque déplacement convertit {{ap}} PA en {{mp}} PM."
+    },
+    "fuelTravel": {
+      "title": "Fuel pour voyager",
+      "body": "Pour rejoindre une planète, chargez exactement la distance de la planète en fuel dans la Chambre de Combustion de la Salle des moteurs. Un voyage brûle tout le fuel chargé et le vaisseau parcourt exactement cette distance."
+    },
+    "fuelLeaveOrbit": {
+      "title": "Fuel pour quitter l'orbite",
+      "body": "Pour quitter l'orbite, la Chambre de Combustion de la Salle des moteurs a besoin de 1 fuel, pas plus. Quitter l'orbite ne brûle que 1 fuel."
     },
     "welcome": {
       "title": "Bienvenue à bord",

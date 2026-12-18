@@ -198,4 +198,23 @@ describe("tips", () => {
     expect(tip(orbiting((s) => (player(s, "p0").room = "LABORATORY")), "spacesuit")).toBeUndefined();
     expect(tip(orbiting((s) => (s.navigation.orbit = null)), "spacesuit")).toBeUndefined();
   });
+  it("explains fuel by a fuel tank: exact distance in deep space, 1 fuel in orbit", () => {
+    const byTank = (change: (s: GameState) => void = () => {}) =>
+      ship((s) => {
+        player(s, "p0").room = "STORAGE_A_1";
+        change(s);
+      });
+    const orbit = (s: GameState) => {
+      s.planets.p1 = [{ id: "planet-1", name: "Fugunys", direction: "north", distance: 3, sectors: [{ tag: "OXYGEN", known: false }] }];
+      s.navigation.orbit = "planet-1";
+    };
+
+    expect(tip(byTank(), "fuelTravel")).toEqual({ id: "fuelTravel" });
+    expect(tip(byTank(), "fuelLeaveOrbit")).toBeUndefined();
+    expect(tip(byTank(orbit), "fuelLeaveOrbit")).toEqual({ id: "fuelLeaveOrbit" });
+    expect(tip(byTank(orbit), "fuelTravel")).toBeUndefined();
+    // Neither away from a fuel tank.
+    expect(ids(ship()).filter((id) => id.startsWith("fuel"))).toEqual([]);
+    expect(ids(ship(orbit)).filter((id) => id.startsWith("fuel"))).toEqual([]);
+  });
 });

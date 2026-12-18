@@ -665,6 +665,7 @@
     "apprenticeship": "Learns a skill held by a crewmate in the room. It takes Apprentice's place, so you can only do this once.",
     "become_genius": "Your next Research or Project finishes at once, and your next repair is sure to succeed. Once per game.",
     "ceasefire": "Nobody can take aggressive actions in this room for 3 cycles, even if you leave. Once per game.",
+    "end_ceasefire": "Ends your active Ceasefire at once, wherever you are. Free.",
     "read_book": "Reads a Skill book and learns its skill for good. The book is destroyed; you can learn from only one book.",
     "tear": "Tears up a document for good. These cursed papers are everywhere!",
     "write_post_it": "Writes a post-it with whatever you like on it, or nothing at all, for anyone who finds it to read. Free.",
@@ -1019,6 +1020,7 @@
     "expoPlanOf": "Expedition Plan ({{skill}})",
     "becomeGenius": "Eureka moment",
     "ceasefire": "Ceasefire",
+    "endCeasefire": "End ceasefire",
     "apprenticeship": "Apprenticeship",
     "pickSkill": "Pick a skill",
     "easyTravel": "Warp to a planet",
@@ -1376,6 +1378,10 @@
     "bodyMush": "You can still read chat (including Mush), and talk with the dead in the Graveyard.",
     "leave": "You stay aboard (Resume on the main menu brings you back here) until you choose Leave ship in Settings."
   },
+  "watch": {
+    "label": "Watch a teammate",
+    "none": "None"
+  },
   "deathCause": {
     "assassinated": "assassinated",
     "injury": "injuries",
@@ -1481,7 +1487,8 @@
     "logMode": {
       "label": "Show in the room log",
       "room": "Room",
-      "mine": "Personal"
+      "mine": "Personal",
+      "both": "Both"
     },
     "logWindow": {
       "room": "Start of room history",
@@ -2087,6 +2094,7 @@
     "thrownIn": "{{target}} got kicked out of {{room}} and landed here. Scram!",
     "guarded": "{{name}} puts on a bored look and starts guarding the room...",
     "ceasefire": "{{name}} imposes a ceasefire in the room. Such authority!",
+    "ceasefireEnded": "{{name}} ended the ceasefire in the room.",
     "laidDown": "{{name}} is lying down... It's good to just stop and take a break. Destination: the land of dreams!",
     "gotUp": "{{name}} wakes up calmly...",
     "draggedFromBed": "{{name}} is violently dragged from their bed.",
@@ -3602,6 +3610,14 @@
     "noMp": {
       "title": "Out of MP",
       "body": "Without MP, each move converts {{ap}} AP into {{mp}} MP."
+    },
+    "fuelTravel": {
+      "title": "Fuel for travel",
+      "body": "To travel to a planet, load exactly the planet's distance in fuel into the combustion chamber in the Engine room. Travel burns everything loaded and the ship goes exactly that far."
+    },
+    "fuelLeaveOrbit": {
+      "title": "Fuel to leave orbit",
+      "body": "To leave orbit, the combustion chamber in the Engine room needs 1 fuel and nothing more. Leaving orbit burns only 1 fuel."
     },
     "welcome": {
       "title": "Welcome aboard",

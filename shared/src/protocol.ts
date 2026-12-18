@@ -185,6 +185,10 @@ export type GameClientMessage =
   // (which has no post-game); in multiplayer the dead leave by submitting `postGame` (#630). Otherwise refused with
   // `cant_leave_ship`, except as a developer cheat (`ALLOW_CHEATS`), which frees the account without the rules seeing it.
   | { type: "leaveShip" }
+  // A dead Mush watches a living Mush teammate's view (#514), by body id, or stops with null. The room stores the
+  // teammate's mind, so the watch follows a Transfer; refused with `cant_watch` when not allowed (spectator.ts). Handled
+  // by the room, never an input.
+  | { type: "watch"; target: PlayerId | null }
   // Post-game commentary and upvotes (#630): multiplayer only, once per player and final. Allowed for dead players
   // while the game runs (which also leaves the ship) and for any player once the game has ended. Handled by the room,
   // never an input.
@@ -193,8 +197,8 @@ export type GameClientMessage =
 // Every GameClientMessage type is in exactly one of these three groups (checked below), and GameRoom.onMessage
 // dispatches by group. Add a new message type to one of them.
 
-/** Handled by the room itself and never an input (so never recorded): reads, private notes, post-game, the model key, Leave ship, bot spawning. */
-export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatExport", "chatRead", "logRead", "note", "noteDelete", "spawnBot"] as const;
+/** Handled by the room itself and never an input (so never recorded): reads, private notes, post-game, the model key, Leave ship, bot spawning, watching. */
+export const ROOM_MESSAGE_TYPES = ["setModel", "clearModel", "leaveShip", "postGame", "chatPage", "chatSearch", "chatExport", "chatRead", "logRead", "note", "noteDelete", "spawnBot", "watch"] as const;
 export type RoomMessageType = (typeof ROOM_MESSAGE_TYPES)[number];
 /** Become an input as they are, under the general rate limit only. */
 export const DIRECT_INPUT_TYPES = ["action", "walk", "clearQueue", "acknowledgeTransfer", "acknowledgeConversion", "seeAnnouncement", "cheat", "roleCheat", "cheatRoom", "kube"] as const;
@@ -504,6 +508,11 @@ function parseGameObject(msg: Record<string, unknown> | null): GameClientMessage
   if (msg?.type === "acknowledgeTransfer") return { type: "acknowledgeTransfer" };
   if (msg?.type === "acknowledgeConversion") return { type: "acknowledgeConversion" };
   if (msg?.type === "leaveShip") return { type: "leaveShip" };
+  if (msg?.type === "watch") {
+    const { target } = msg;
+    if (target === null) return { type: "watch", target: null };
+    return typeof target === "string" && target !== "" && target.length <= 64 ? { type: "watch", target } : null;
+  }
   if (msg?.type === "postGame") {
     const { commentary, upvotes } = msg;
     if (typeof commentary !== "string" || commentary.length > MAX_POST_GAME_COMMENTARY_LENGTH) return null;

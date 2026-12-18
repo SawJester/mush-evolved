@@ -1,5 +1,5 @@
 // The iTrackie's header (owner, 2026-12-13): one title-bar band holding the title row (title, its buttons and the ⋯
-// menu at the right), then the open feed's controls: the Room tab's Room and Personal chips or a private channel's
+// menu at the right), then the open feed's controls: the Room tab's Room, Personal and Both chips or a private channel's
 // members, then a channel's page bar, always last. The feeds live in their tab panels, so each portals its controls
 // into the header's slot while it is the one on screen (`active`). Outside an iTrackie (no slot provider) the controls
 // render in place above the feed.

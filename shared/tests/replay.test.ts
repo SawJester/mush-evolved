@@ -1,19 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "../src/config.ts";
-import { rebuildGame, replayGame, startGame, type Input } from "../src/replay.ts";
+import { rebuildGame, replayGame, type Input } from "../src/replay.ts";
 import { swapMinds } from "../src/mind.ts";
 import { viewFor } from "../src/rules.ts";
 import { fullViewFor, perspective, seatStarts, type FullView, type SeatStarts } from "../src/fullView.ts";
 import { applyDiff, diffView, type ViewDiff } from "../src/viewDiff.ts";
-import { HISTORY_VERSION, HistoryError, historyStep, readFrame, rebuildHistory, type BuildStamp, type HistoryStep } from "../src/viewHistory.ts";
-import { MIN_STATE_VERSION, normalizeFullView, STATE_VERSION } from "../src/normalizeState.ts";
-import { ChunkBuilder, chunkHistory, replayIndex, replayKeys } from "../src/replayChunks.ts";
+import { HistoryError } from "../src/viewHistory.ts";
 import type { GameState, PlayerView, SeatView } from "../src/types.ts";
-import { play, preselectionSetup, seedsFrom, setup, slowRun } from "./randomGame.ts";
-
-/** The build the tests record history as. */
-const BUILD: BuildStamp = { stateVersion: STATE_VERSION, rulesVersion: "test" };
+import { play, preselectionSetup, seedsFrom, setup, slowRun, replayGames } from "./randomGame.ts";
 
 describe("replay", () => {
   // CI only (npm run test:slow): it plays a 2,000-input game and replays it, about 3s a seed alone, and timed out under
@@ -69,8 +64,6 @@ describe("rebuildGame", () => {
   });
 });
 
-/** The random games the step-by-step checks play: pre-selection (its joins and the Mush pick), then a game past its first day. */
-const games = () => [...seedsFrom(4).map((seed) => [preselectionSetup, 300, seed] as const), ...seedsFrom(1).map((seed) => [setup, 1200, seed] as const)];
 
 /** A seat view as the live game sends it: the same, without log ids. */
 const live = (v: SeatView): PlayerView => ({ ...v, log: v.log.map(({ id: _id, ...line }) => line), chat: v.chat.map(({ id: _id, ...line }) => line) });
@@ -79,7 +72,7 @@ describe("perspective", () => {
   // CI only (npm run test:slow), like the rebuild test above: about 7s a seed, over verify's budget.
   it.runIf(slowRun)("gives every seat its own view at every step of a random game, from the full view", () => {
     const cycles: number[] = [];
-    for (const [from, steps, seed] of games()) {
+    for (const [from, steps, seed] of replayGames()) {
       let starts: SeatStarts | null = null;
       const { state } = play(steps, seed, from, (s) => {
         // As the server notes them: the moment the Mush are chosen.
@@ -199,155 +192,5 @@ describe("viewDiff", () => {
     const before = structuredClone(prev);
     applyDiff(prev, diffView(prev, { list: [{ x: 5 }], o: { z: 2 } }));
     expect(prev).toEqual(before);
-  });
-});
-
-describe("view history", () => {
-  it("rebuilds the full view at every step of a random game from its stored steps, through JSON", () => {
-    for (const [from, steps, seed] of games()) {
-      let starts: SeatStarts | null = null;
-      let prev: FullView | null = null;
-      let before = fullViewFor(startGame(from), null);
-      const views: FullView[] = [];
-      const history: HistoryStep[] = [];
-      let i = 0;
-      play(steps, seed, from, (s) => {
-        if (starts === null && !s.preselection) starts = seatStarts(s);
-        const next = fullViewFor(s, starts);
-        // A room restart every 100 inputs, and a full copy every 50, as a cycle would.
-        const restarted = i % 100 === 37;
-        const loaded = before;
-        history.push(JSON.parse(JSON.stringify(historyStep(restarted ? null : prev, () => loaded, next, i % 50 === 0, BUILD))) as HistoryStep);
-        views.push(next);
-        prev = before = next;
-        i++;
-      });
-      const frames = rebuildHistory(history);
-      expect(frames).toHaveLength(views.length);
-      frames.forEach(({ view }, n) => {
-        if (!isDeepStrictEqual(view, views[n]) && !isDeepStrictEqual(JSON.parse(JSON.stringify(view)), JSON.parse(JSON.stringify(views[n])))) {
-          expect(view, `step ${n}`).toEqual(views[n]);
-        }
-      });
-    }
-  }, 20_000 * seedsFrom(1).length);
-
-  it("stamps the build on every copy, and each frame carries the stamp of the copy it continues from (#384)", () => {
-    const [a, b, c] = [play(5, 2).state, play(10, 2).state, play(15, 2).state].map((s) => fullViewFor(s, null)) as [FullView, FullView, FullView];
-    const older: BuildStamp = { stateVersion: STATE_VERSION, rulesVersion: "old" };
-    const full = historyStep(null, () => a, a, true, older);
-    const change = historyStep(a, () => a, b, false, older);
-    const base = historyStep(null, () => b, c, false, BUILD);
-    expect(full).toMatchObject({ full: a, build: older });
-    expect(change).not.toHaveProperty("build");
-    expect(base).toMatchObject({ base: b, build: BUILD });
-    expect(rebuildHistory([full, change, base]).map((f) => f.build)).toEqual([older, older, BUILD]);
-    // Copies recorded before stamps existed.
-    const { build: _f, ...unstampedFull } = full as { v: number; full: FullView; build?: BuildStamp };
-    const { build: _b, ...unstampedBase } = base as { v: number; base: FullView; build?: BuildStamp };
-    expect(rebuildHistory([unstampedFull, change, unstampedBase]).map((f) => f.build)).toEqual([null, null, null]);
-  });
-
-  it("reads a frame in this build's shape, once, without changing it (#384)", () => {
-    const view = JSON.parse(JSON.stringify(fullViewFor(play(40, 3).state, null))) as FullView;
-    const before = JSON.parse(JSON.stringify(view)) as FullView;
-    const read = readFrame({ view, build: BUILD });
-    expect(read).toEqual(normalizeFullView(view));
-    expect(readFrame({ view, build: BUILD })).toBe(read);
-    expect(view).toEqual(before);
-    // A frame recorded before stamps is read as the oldest version this build reads.
-    const unstamped = JSON.parse(JSON.stringify(view)) as FullView;
-    expect(readFrame({ view: unstamped, build: null })).toEqual(read);
-    expect(MIN_STATE_VERSION).toBeLessThanOrEqual(STATE_VERSION);
-  });
-
-  it("turns a frame this build can't read into a HistoryError: too new, or a shape the normalizers reject (#384)", () => {
-    const view = fullViewFor(play(5, 2).state, null);
-    expect(() => readFrame({ view, build: { stateVersion: STATE_VERSION + 1, rulesVersion: "next" } })).toThrow(HistoryError);
-    const { players: _players, ...broken } = view;
-    expect(() => readFrame({ view: broken as FullView, build: BUILD })).toThrow(/FullView|GameState|players/);
-    expect(() => readFrame({ view: broken as FullView, build: BUILD })).toThrow(HistoryError);
-  });
-
-  it("refuses a history in another format version, or a change with nothing before it", () => {
-    const { state } = play(5, 2);
-    const full = fullViewFor(state, null);
-    expect(() => rebuildHistory([{ v: HISTORY_VERSION + 1, full }])).toThrow(HistoryError);
-    expect(() => rebuildHistory([{ diff: { k: "s", v: full } }])).toThrow(HistoryError);
-  });
-});
-
-describe("replay chunks (#336)", () => {
-  /** A random game's history as the server records it: a copy at the first input, at each restart and each cycle. */
-  function recorded(steps: number, seed: number) {
-    let starts: SeatStarts | null = null;
-    let prev: FullView | null = null;
-    let before = fullViewFor(startGame(setup), null);
-    const record: { at: number; history: HistoryStep; cycle: boolean }[] = [];
-    let i = 0;
-    const { record: inputs } = play(steps, seed, setup, (s) => {
-      if (starts === null && !s.preselection) starts = seatStarts(s);
-      const next = fullViewFor(s, starts);
-      const loaded = before;
-      const cycle = i % 60 === 59;
-      record.push({ at: 0, history: JSON.parse(JSON.stringify(historyStep(i % 100 === 37 ? null : prev, () => loaded, next, cycle, BUILD))) as HistoryStep, cycle });
-      prev = before = next;
-      i++;
-    });
-    inputs.forEach((r, n) => (record[n]!.at = r.at));
-    return record;
-  }
-
-  it("splits at every full copy, each chunk rebuilds by itself, and together they rebuild the whole history", () => {
-    const record = recorded(600, 3);
-    const chunks = chunkHistory(record);
-    expect(chunks).toHaveLength(1 + record.filter((r) => r.cycle).length);
-    expect(chunks.reduce((n, c) => n + c.entries.length, 0)).toBe(record.length);
-    const whole = rebuildHistory(record.map((r) => r.history));
-    let at = 0;
-    for (const chunk of chunks) {
-      expect(chunk.info.firstInput).toBe(at);
-      expect(chunk.info.inputs).toBe(chunk.entries.length);
-      expect(chunk.info.from).toBe(record[at]!.at);
-      expect(chunk.info.to).toBe(record[at + chunk.entries.length - 1]!.at);
-      const frames = rebuildHistory(JSON.parse(JSON.stringify(chunk.entries.map((e) => e.history))) as HistoryStep[]);
-      expect(chunk.info.cycle).toBe((frames[0]!.base ?? frames[0]!.view).cycle);
-      frames.forEach((f, n) => expect(f.view, `input ${at + n}`).toEqual(whole[at + n]!.view));
-      at += chunk.entries.length;
-    }
-  }, 15_000);
-
-  it("copies only the time and the history of each input", () => {
-    const record = recorded(40, 5).map((r) => ({ ...r, input: { type: "tick", at: r.at }, raw: "secret", chatId: 1 }));
-    for (const chunk of chunkHistory(record)) for (const e of chunk.entries) expect(Object.keys(e).sort()).toEqual(["at", "history"]);
-  });
-
-  it("refuses a record without history, in another format, or starting with a change", () => {
-    const { state } = play(5, 2);
-    const full = fullViewFor(state, null);
-    expect(() => chunkHistory([{ at: 0 }])).toThrow(HistoryError);
-    expect(() => chunkHistory([{ at: 0, history: { v: HISTORY_VERSION + 1, full } }])).toThrow(HistoryError);
-    expect(() => new ChunkBuilder().add(0, { at: 0, history: {} })).toThrow(HistoryError);
-  });
-
-  it("indexes seats in order without names, and keys depend only on the room", () => {
-    const index = replayIndex(
-      { roomId: "r1", rulesVersion: "abc", endedAt: 9, starts: { p10: { role: "human", character: "chun" }, p2: { role: "mush", character: "chao" } } },
-      [],
-    );
-    expect(index).toEqual({
-      v: HISTORY_VERSION,
-      roomId: "r1",
-      rulesVersion: "abc",
-      stateVersion: STATE_VERSION,
-      endedAt: 9,
-      seats: [{ seat: "p2", role: "mush", character: "chao" }, { seat: "p10", role: "human", character: "chun" }],
-      chunks: [],
-    });
-    expect(replayIndex({ roomId: "r1", rulesVersion: "abc", endedAt: 9, realTime: false, starts: {} }, []).realTime).toBe(false);
-    expect(replayIndex({ roomId: "r1", rulesVersion: "abc", endedAt: 9, realTime: true, starts: {} }, []).realTime).toBe(true);
-    expect(replayKeys.chunk("r1", 3)).toBe("replays/r1/chunk-000003.json.gz");
-    expect(replayKeys.moderation("r1")).toBe("replays/r1/moderation.json");
-    expect(replayKeys.index("r1")).toBe("replays/r1/index.json");
   });
 });

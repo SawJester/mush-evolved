@@ -207,22 +207,21 @@ describe("Room log modes (#578)", () => {
     renderRoom(view);
     expect(shown()).toEqual([`r:${view.you.room}:0`, "private:1"]);
     expect(screen.getByRole("tab", { name: /3 unread/ })).not.toBeNull();
-    expect(chip(/^Room/).getAttribute("aria-pressed")).toBe("true");
-    expect(chip(/^Personal, 2 unread/).getAttribute("aria-pressed")).toBe("true");
+    expect(chip(/^Both, 3 unread/).getAttribute("aria-pressed")).toBe("true");
+    expect(chip(/^Room, 1 unread/).getAttribute("aria-pressed")).toBe("false");
+    expect(chip(/^Personal, 2 unread/).getAttribute("aria-pressed")).toBe("false");
   });
 
   it("filters to Personal with room labels, and Mark all read there reads only private lines", async () => {
     const view = modesView();
     renderRoom(view);
-    fireEvent.click(chip(/^Room/));
-    fireEvent.click(chip(/^Room/)); // back on
-    fireEvent.click(chip(/^Room/)); // off: Personal only
+    fireEvent.click(chip(/^Personal/));
     expect(shown()).toEqual(["private:0", "private:1"]);
     expect(document.querySelectorAll(".log-room").length).toBe(2);
     await markAllRead();
     expect(store.state().read?.private).toBe(2);
     expect(screen.getByRole("tab", { name: /1 unread/ })).not.toBeNull();
-    // The last chip on stays on.
+    // The picked chip stays picked.
     fireEvent.click(chip(/^Personal/));
     expect(chip(/^Personal/).getAttribute("aria-pressed")).toBe("true");
   });
@@ -230,7 +229,7 @@ describe("Room log modes (#578)", () => {
   it("Room only hides private lines and leaves them unread on Mark all read", async () => {
     const view = modesView();
     renderRoom(view);
-    fireEvent.click(chip(/^Personal/));
+    fireEvent.click(chip(/^Room/));
     expect(shown()).toEqual([`r:${view.you.room}:0`]);
     await markAllRead();
     expect(store.state().read?.private).toBeUndefined();

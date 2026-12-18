@@ -99,8 +99,15 @@ export function useChatPageCache(send: (msg: GameClientMessage) => boolean) {
     return false;
   }, []);
 
+  // Pages are filtered for the body that read them: when another body reads for this seat (a Transfer, or watching a
+  // teammate, #514), the old ones may hold too much or too little, so they are fetched again as they are wanted.
+  const reset = useCallback(() => {
+    wanted.current.clear();
+    setPages((old) => (old.size === 0 ? old : new Map()));
+  }, []);
+
   const value = useMemo<ChatPages>(() => ({ get: (channel, page) => pages.get(key(channel, page)), request }), [pages, request]);
-  return { value, handle, opened, closed };
+  return { value, handle, opened, closed, reset };
 }
 
 /** The pages around `current` worth a button: the first, the last, and the current one with its neighbours. */

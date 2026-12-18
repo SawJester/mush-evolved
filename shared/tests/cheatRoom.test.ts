@@ -277,6 +277,17 @@ describe("cheat room", () => {
       expect(next.log).toEqual(s.log);
     });
 
+    it("teleports from outside the cheat room only with infiniteMp, and only teleport", () => {
+      const s = devShip();
+      const p = "p0";
+      const from = me(s, p).room;
+      expect(kube(s, p, "teleport", "REFECTORY")).toMatchObject({ ok: false, error: "not_in_cheat_room" });
+      me(s, p).cheats = ["infiniteMp"];
+      expect(kube(s, p, "dirty")).toMatchObject({ ok: false, error: "not_in_cheat_room" });
+      const next = ok(kube(s, p, "teleport", from === "REFECTORY" ? "LABORATORY" : "REFECTORY"));
+      expect(me(next, p).room).toBe(from === "REFECTORY" ? "LABORATORY" : "REFECTORY");
+    });
+
     it("warps the ship into orbit of a new planet of known sectors, all of the picked tag, that never run out", () => {
       const { s, p } = inRoom();
       expect(kubeChoices(s.config, "sector")).toEqual(PLANET_TAG_IDS);

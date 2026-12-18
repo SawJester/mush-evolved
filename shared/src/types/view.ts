@@ -3,6 +3,7 @@ import type { CharacterId } from "../characters.ts";
 import type { BiosState, CpuPriority } from "../bios.ts";
 import type { DrugEffect } from "../drugs.ts";
 import type { FruitEffect } from "../fruits.ts";
+import type { StatDeltas } from "../consumeEffects.ts";
 import type { RebelBaseId, RebelStatuses, XylophEntryId } from "../comms.ts";
 import type { SignalView } from "../signals.ts";
 import type { MerchantKind } from "../merchants.ts";
@@ -12,6 +13,7 @@ import type { TitleId } from "../titles.ts";
 import type { Alerts } from "../reports.ts";
 import type { CapBreakdown, CapStat } from "../modifiers.ts";
 import type { JokeView } from "../jokes.ts";
+import type { SpectatorLevel } from "../spectator.ts";
 import type { Action, BotKind, DocumentState, ItemId, LogEntry, LogLine, LogParams, PlayerId, Role, RoomId, SpoilStage } from "../types.ts";
 import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlanetId, SharedPlantStatus } from "./chat.ts";
 import type { ItemTypeId } from "../itemIds.ts";
@@ -327,6 +329,12 @@ export interface PlayerView {
   drugEffects: Record<string, DrugEffect> | null;
   /** What each alien fruit species does in this ship (fruits.ts); null unless you are a living Botanist, Skilful, Chef or Mush. */
   fruitEffects: Record<string, FruitEffect> | null;
+  /**
+   * What each consumable type gives a human with no personal modifiers (consumeEffects.ts, #734): the item table plus the
+   * ship-wide bonuses (Sirius, Guarana Cappuccino), and a drug's or fruit's effects only where `drugEffects` /
+   * `fruitEffects` reveal them. The same for Mush (owner, 2026-12-17). Zero stats left out; empty while comatose.
+   */
+  consumeEffects: Partial<Record<ItemTypeId, StatDeltas>>;
   /** The jokes you heard today and may still retell (jokes.ts), with their text, which you were told. Nobody else's. */
   jokes: JokeView[];
   /** Your inventory size, after modifiers. */
@@ -594,6 +602,17 @@ export interface PlayerView {
    * nothing hidden is revealed. The client never computes legality; it reads this.
    */
   actions: ActionOption[];
+  /**
+   * The living Mush teammates a dead Mush may watch now (#514, `watchTargets`), body ids in crew order. Missing for
+   * anyone else, or when there is none. Not sent while watching: `spectating.targets` has them then.
+   */
+  watchable?: PlayerId[];
+  /**
+   * Set only on a spectator view (#514, `spectatorViewFor`): the rest of this view is the watched teammate's (`you` is
+   * them), with nothing to act on. `viewer` is the watcher's own body, `targets` every teammate they may watch now
+   * (the watched one included). Watching is the only thing that sets it.
+   */
+  spectating?: { level: SpectatorLevel; viewer: PlayerId; targets: PlayerId[] };
 }
 
 /** One action you are offered: what it costs, its chance of success, and which of your points fall short. */

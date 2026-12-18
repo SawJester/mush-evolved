@@ -9,6 +9,7 @@ import { FIRE_ICON, MUSH_ICON, bustIcon } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { URGENT_EQUIPMENT } from "../hud/alarmEquipment.ts";
 import { cellsPath, equipmentRuns, iconSpots, runsPath, type MinimapBrokenEquipment } from "./plan.ts";
+import "../hud/settings.css";
 
 export const SHIP_PLAN = planJson as ShipPlan;
 const shapes = SHIP_PLAN.rooms.map((r) => ({ id: r.id, runs: r.runs, d: runsPath(r.runs) }));
@@ -49,6 +50,7 @@ export function ShipPlanSvg({
   interactive,
   onPoint,
   onSelectRoom,
+  onDoubleClickRoom,
   onPointerUpSvg,
   onPointerUpRoom,
 }: {
@@ -64,6 +66,8 @@ export function ShipPlanSvg({
   interactive: boolean;
   onPoint: (room: RoomId | null) => void;
   onSelectRoom?: (room: RoomId) => void;
+  /** A double click on a room (the minimap's dev teleport). */
+  onDoubleClickRoom?: (room: RoomId) => void;
   onPointerUpSvg?: (e: PointerEvent<SVGSVGElement>) => void;
   onPointerUpRoom?: (room: RoomId, e: PointerEvent<SVGPathElement>) => void;
 }) {
@@ -115,6 +119,7 @@ export function ShipPlanSvg({
             onPointerUp={onPointerUpRoom ? (e) => onPointerUpRoom(r.id, e) : undefined}
             onFocus={() => onPoint(r.id)}
             onClick={interactive && onSelectRoom ? () => onSelectRoom(r.id) : undefined}
+            onDoubleClick={interactive && onDoubleClickRoom ? () => onDoubleClickRoom(r.id) : undefined}
             onKeyDown={
               interactive && onSelectRoom
                 ? (e) => {
@@ -227,9 +232,7 @@ export function RoomCaption({
         <span className="sub minimap-name">{emptyText}</span>
       )}
       {onClose && closeLabel && (
-        <button type="button" className="close" onClick={onClose} aria-label={closeLabel}>
-          ×
-        </button>
+        <button type="button" className="dialog-header-close" onClick={onClose} aria-label={closeLabel} />
       )}
     </div>
   );

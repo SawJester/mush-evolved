@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
+import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, GRAVEYARD_CHANNEL, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
@@ -121,9 +121,14 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const readOnly = !send;
   const view = useMemo(() => (readOnly ? { ...given, actions: [], chatChannels: [] } : given), [given, readOnly]);
   const post = (msg: GameClientMessage) => send?.(msg);
+  // Watching a living Mush teammate (#514): the view is theirs, with nothing to act on. Nothing that would act, post
+  // anywhere but your graveyard, or change their seat goes out; your own notes, report, post-game and Leave ship still do.
+  const watching = given.spectating !== undefined;
+  /** You, the seat's own body: dead while watching, though the view's `you` is the living teammate. */
+  const ownAlive = given.you.alive && !watching;
   // Social intents wait for the server's ack (#589): the form that sent one keeps its fields until then.
   const gameTransport = useScopedTransport(send);
-  const request = (msg: SocialMessage, options?: RequestOptions): Submitted => (readOnly ? undefined : requestReliably(gameTransport, msg, options));
+  const request = (msg: SocialMessage, options?: RequestOptions): Submitted => (readOnly || watching ? undefined : requestReliably(gameTransport, msg, options));
   // Tactical and world intents (#590): sent once with a `reqId`, never again after a reconnect; a refusal or a lost
   // answer is an error notice, one for however many were lost together.
   const actionSends = useMemo(
@@ -137,11 +142,19 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     return false;
   };
   const tactical = (msg: AckedClientMessage) => {
+    if (watching && msg.type !== "leaveShip") return;
     if (!readOnly && online()) void actionSends.send(msg);
   };
+  /** Watches a teammate by body, or stops with null (#514). Absent in a replay. */
+  const watch = readOnly
+    ? undefined
+    : (target: PlayerId | null) => {
+        if (online()) post({ type: "watch", target });
+      };
   // Chat goes through the live game's outbox, held until acked (#588); elsewhere (tests, the design kit) straight out.
   const outbox = useChatOutbox();
   const chat = (channel: ChannelId, text: string, as?: PlayerId) => {
+    if (watching && channel !== GRAVEYARD_CHANNEL) return;
     if (outbox && send) outbox.submit(channel, text, as);
     else post({ type: "chat", channel, text, ...(as !== undefined && { as }) });
   };
@@ -170,7 +183,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   if (endClosed && view.phase !== "ended") setEndClosed(false);
   // Early post-game page (#632): opened from Settings' Leave ship button while dead in multiplayer.
   const [postGameOpen, setPostGameOpen] = useState(false);
-  if (postGameOpen && (view.phase === "ended" || view.you.alive || postGame === null)) setPostGameOpen(false);
+  if (postGameOpen && (view.phase === "ended" || ownAlive || postGame === null)) setPostGameOpen(false);
   // A door's id is the same from both sides, so arriving in a new room clears any selected door instead of
   // keeping "Door to <the room you left>" selected.
   const [lastRoom, setLastRoom] = useState(view.you.room);
@@ -223,7 +236,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const [pendingLaunch, setPendingLaunch] = useState<Action | null>(null);
   /** Does an action; a free-text dialog's action returns its answer to come (FORM_ACTIONS). */
   const act = (action: Action): Submitted => {
-    if (readOnly) return;
+    if (readOnly || watching) return;
     if (needsLaunchChoice(action, view.inventory)) {
       setPendingLaunch(action);
       return;
@@ -361,7 +374,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const burningRooms = useMemo(() => new Set(burningKey ? (burningKey.split(",") as RoomId[]) : []), [burningKey]);
 
   // The Superkube's options (#170): a cheat input, so only while cheats are allowed, and never in a replay.
-  const kube = cheatsAllowed && !readOnly ? (op: KubeOpId, arg?: string | number) => tactical(arg === undefined ? { type: "kube", op } : { type: "kube", op, arg }) : undefined;
+  const kube = cheatsAllowed && !readOnly && !watching ? (op: KubeOpId, arg?: string | number) => tactical(arg === undefined ? { type: "kube", op } : { type: "kube", op, arg }) : undefined;
   // Its Crew tab: seats a bot as one character, or without one, in every free seat (dev servers, pre-selection only).
   const spawnBot = kube && botSpawning && view.preselection ? (character?: CharacterId) => tactical(character ? { type: "spawnBot", character } : { type: "spawnBot" }) : undefined;
 
@@ -422,13 +435,14 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         onReady={() => act({ type: "ready" })}
         onLeave={onLeave}
         onResults={() => setEndClosed(false)}
-        cheatsAllowed={cheatsAllowed && !readOnly}
+        cheatsAllowed={cheatsAllowed && !readOnly && !watching}
         onCheat={(cheat: Cheat, on: boolean) => tactical({ type: "cheat", cheat, on })}
         onRoleCheat={(role: RoleCheat) => tactical({ type: "roleCheat", role })}
         onCheatRoom={Object.hasOwn(view.rooms, CHEAT_ROOM) && view.you.room !== CHEAT_ROOM ? () => tactical({ type: "cheatRoom" }) : undefined}
         onLeaveShip={() => tactical({ type: "leaveShip" })}
-        onOpenPostGame={!readOnly && postGame !== null && !view.you.alive && view.phase !== "ended" ? () => setPostGameOpen(true) : undefined}
-        onClearQueue={readOnly ? undefined : () => tactical({ type: "clearQueue" })}
+        onOpenPostGame={!readOnly && postGame !== null && !ownAlive && view.phase !== "ended" ? () => setPostGameOpen(true) : undefined}
+        onClearQueue={readOnly || watching ? undefined : () => tactical({ type: "clearQueue" })}
+        onWatch={watch}
       />
 
       {comatose ? (
@@ -448,8 +462,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             onDeselect={selected && target === selected ? () => select(null) : undefined}
             onKube={kube}
             onSpawnBot={spawnBot}
-            onRenameItem={(item, name) => request({ type: "renameItem", item, name })}
-            onAnnounce={readOnly ? undefined : (text, source) => request({ type: "announce", text, source })}
+            onRenameItem={watching ? undefined : (item, name) => request({ type: "renameItem", item, name })}
+            onAnnounce={readOnly || watching ? undefined : (text, source) => request({ type: "announce", text, source })}
             onSelect={select}
           />
           }
@@ -462,9 +476,13 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           quiet={readOnly}
           onChat={chat}
           onCreateThread={(name, from, text) => request({ type: "createThread", name, ...(from !== undefined && { from }), ...(text?.trim() && { text }) })}
-          onToggle={(channel, seq, line) => noticeFailure(request({ type: "toggleCheckbox", channel, seq, line }, { reuse: false }))}
+          onToggle={(channel, seq, line) => {
+            // While watching (#514) only your own graveyard's checkboxes are yours to tick.
+            if (watching && channel === GRAVEYARD_CHANNEL && !readOnly) noticeFailure(requestReliably(gameTransport, { type: "toggleCheckbox", channel, seq, line }, { reuse: false }));
+            else noticeFailure(request({ type: "toggleCheckbox", channel, seq, line }, { reuse: false }));
+          }}
           channels={
-            readOnly
+            readOnly || watching
               ? undefined
               : {
                   onCreate: (name, members) => request({ type: "createChannel", name, members }),
@@ -531,7 +549,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 snap={snapWalks}
                 doorMoves={doorMoves}
                 onMove={move}
-                onWalk={readOnly ? undefined : (cell, sitting, behind) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }) })}
+                onWalk={readOnly || watching ? undefined : (cell, sitting, behind) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }) })}
                 onSelect={toggleSelect}
                 onClear={() => select(null)}
                 onDoorTap={tapDoor}
@@ -567,7 +585,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 />
               </div>
             )}
-            {you.alive && !readOnly && <TipCard view={view} />}
+            {you.alive && !readOnly && !watching && <TipCard view={view} />}
             {you.alive && (
               <InventoryOverlay
                 view={view}
@@ -634,6 +652,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   open={focus === "map"}
                   onOpenChange={openChange.map}
                   hoverable={focus === "none" || focus === "map"}
+                  onTeleport={kube && you.cheats.includes("infiniteMp") ? (room) => kube("teleport", room) : undefined}
                 />
               </div>
             )}
@@ -649,8 +668,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 onMore={() => showPanel("inspect")}
                 onKube={kube}
                 onSpawnBot={spawnBot}
-                onRenameItem={(item, name) => request({ type: "renameItem", item, name })}
-                onAnnounce={readOnly ? undefined : (text, source) => request({ type: "announce", text, source })}
+                onRenameItem={watching ? undefined : (item, name) => request({ type: "renameItem", item, name })}
+                onAnnounce={readOnly || watching ? undefined : (text, source) => request({ type: "announce", text, source })}
               />
             )}
           </div>

@@ -1,4 +1,4 @@
-import type { BotPause, Cheat, PlayerView, RoleCheat } from "@mush2/shared";
+import type { BotPause, Cheat, PlayerId, PlayerView, RoleCheat } from "@mush2/shared";
 import { useState } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,7 @@ import { AlertBar, ShipResources } from "./ShipResources.tsx";
 import { ShipStatus } from "./ShipStatus.tsx";
 import { deadCharacters } from "./TitleChip.tsx";
 import { SettingsDialog } from "./SettingsDialog.tsx";
+import { WatchSelect } from "./WatchSelect.tsx";
 
 export function TopBar({
   view,
@@ -31,6 +32,7 @@ export function TopBar({
   onLeaveShip,
   onOpenPostGame,
   onClearQueue,
+  onWatch,
 }: {
   view: PlayerView;
   /** Phones: one strip of the clock, the crew and the menu in place of the desktop's zones (your ID card is over the room view, as on desktop). */
@@ -55,6 +57,8 @@ export function TopBar({
   onOpenPostGame?: (() => void) | undefined;
   /** Absent in read-only views (replays). */
   onClearQueue?: (() => void) | undefined;
+  /** Watches a living Mush teammate, or stops with null (#514). Absent in read-only views (replays). */
+  onWatch?: ((target: PlayerId | null) => void) | undefined;
 }) {
   const { you } = view;
   const { t } = useTranslation();
@@ -74,10 +78,12 @@ export function TopBar({
     t("topBar.endCycle")
   );
   // Ready can't be offered while you already are, so the button stays (disabled, "Waiting…") until the cycle ends.
-  const showReady = canReady || you.ready;
+  // Watching a teammate (#514), `you` is them: their Ready and action queue aren't yours, and you are dead.
+  const watching = view.spectating !== undefined;
+  const showReady = !watching && (canReady || you.ready);
   const ended = view.phase === "ended";
   const comatose = you.alive && view.statuses.includes("coma") && !ended;
-  const hasQueue = you.alive && !comatose && (you.current !== null || you.queue.length > 0);
+  const hasQueue = !watching && you.alive && !comatose && (you.current !== null || you.queue.length > 0);
   // The day and cycle with the time left, then where the ship is (ShipStatus.tsx, part of the game state), in one amber
   // plate split by amber dividers. Phones abbreviate the day and cycle ("D2 · C3"), with the full words for screen readers.
   const dayCycle = { day: view.day, cycle: view.cycleOfDay };
@@ -139,7 +145,7 @@ export function TopBar({
       onCheatRoom={onCheatRoom}
       onLeaveShip={onLeaveShip}
       onOpenPostGame={onOpenPostGame}
-      leaveShip={view.phase === "ended" ? null : !view.you.alive ? "dead" : view.preselection ? "preselection" : null}
+      leaveShip={view.phase === "ended" ? null : !view.you.alive || watching ? "dead" : view.preselection ? "preselection" : null}
       onLeave={onLeave}
       hideTrigger={mobile}
       {...(mobile ? { open: settingsOpen, onOpenChange: setSettingsOpen } : {})}
@@ -163,6 +169,7 @@ export function TopBar({
             {comatose ? <span /> : clock}
             <span className="summary-strip-end">
               {!comatose && view.ship && <CrewBar compact {...crewProps(view)} />}
+              <WatchSelect view={view} onWatch={onWatch} />
               {menu}
             </span>
           </div>
@@ -186,6 +193,7 @@ export function TopBar({
               {showReady && <IconButton className="icon-regular" icon={<ArrowIcon direction="right" />} label={you.ready ? t("topBar.waitingForOthers") : t("topBar.endCycle")} disabled={!canReady} onClick={onReady} />}
             </>
           )}
+          {!strip && <WatchSelect view={view} onWatch={onWatch} />}
           {settingsDialog}
         </div>
       </div>
