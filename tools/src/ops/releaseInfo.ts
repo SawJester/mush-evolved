@@ -83,30 +83,61 @@ export function releaseNotes(messages: string): string {
   return lines.length === 0 ? `${NO_CHANGES}\n` : `${lines.map((l) => `- ${l}`).join("\n")}\n`;
 }
 
+/** The `- ` bullets a release's patch-notes section starts from: one per `Changelog:` line. */
+export function patchNotesBody(entries: readonly string[]): string {
+  return entries.map((l) => `- ${l}`).join("\n");
+}
+
+/**
+ * Why `body` can't be a release's patch-notes section (#720), or undefined if it can: it must have some text, and no
+ * `#` or `##` heading, which would end the section early (`###` subheadings are fine).
+ */
+export function patchNotesBodyProblem(body: string): string | undefined {
+  if (body.trim() === "") return "the notes are empty";
+  if (/^#{1,2}[ \t]/m.test(body)) return "the notes have a # or ## heading; use ### for subheadings";
+  return undefined;
+}
+
 /** One release's section for `wiki/src/content/docs/en/patch-notes.md` (#720). */
-export function formatPatchNotesSection(tag: string, entries: readonly string[]): string {
+export function formatPatchNotesSection(tag: string, body: string): string {
   if (!isReleaseTag(tag)) throw new Error(`formatPatchNotesSection: not a release tag: ${tag}`);
-  if (entries.length === 0) throw new Error("formatPatchNotesSection: entries must be non-empty");
-  return `## ${tag}\n\n${entries.map((l) => `- ${l}`).join("\n")}`;
+  const problem = patchNotesBodyProblem(body);
+  if (problem) throw new Error(`formatPatchNotesSection: ${problem}`);
+  return `## ${tag}\n\n${body.trim()}`;
+}
+
+function sectionHeading(tag: string): RegExp {
+  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^## ${escaped}[ \\t]*$`, "m");
 }
 
 /** Whether a patch-notes page already contains a `## <tag>` section. */
 export function hasPatchNotesSection(page: string, tag: string): boolean {
-  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`^## ${escaped}[ \\t]*$`, "m").test(page);
+  return sectionHeading(tag).test(page);
+}
+
+/** The text of a release's `## <tag>` section on a patch-notes page, without its heading, or undefined if none. */
+export function patchNotesSection(page: string, tag: string): string | undefined {
+  const match = sectionHeading(tag).exec(page);
+  if (!match) return undefined;
+  const rest = page.slice(match.index + match[0].length);
+  const next = /^## /m.exec(rest);
+  const body = (next ? rest.slice(0, next.index) : rest).trim();
+  return body === "" ? undefined : body;
 }
 
 /**
  * Prepends a release's section right after the YAML frontmatter of `wiki/src/content/docs/en/patch-notes.md`,
- * newest first (#720). Throws if the page lacks frontmatter or already has that release.
+ * newest first (#720). `notes` is the `Changelog:` lines, or the section's text as edited at `npm run release`.
+ * Throws if the page lacks frontmatter or already has that release.
  */
-export function prependPatchNotes(page: string, tag: string, entries: readonly string[]): string {
+export function prependPatchNotes(page: string, tag: string, notes: readonly string[] | string): string {
   if (hasPatchNotesSection(page, tag)) throw new Error(`patch-notes already has a section for ${tag}`);
   const match = /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(page);
   if (!match) throw new Error("patch-notes page is missing YAML frontmatter");
   const frontmatter = match[0];
   const rest = page.slice(frontmatter.length).replace(/^\r?\n+/, "");
-  const section = formatPatchNotesSection(tag, entries);
+  const section = formatPatchNotesSection(tag, typeof notes === "string" ? notes : patchNotesBody(notes));
   return rest ? `${frontmatter}\n${section}\n\n${rest}` : `${frontmatter}\n${section}\n`;
 }
 

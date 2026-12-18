@@ -10,6 +10,9 @@ import {
   NO_CHANGES,
   nextReleaseTag,
   parseLive,
+  patchNotesBody,
+  patchNotesBodyProblem,
+  patchNotesSection,
   prependPatchNotes,
   previousRelease,
   releaseDay,
@@ -117,9 +120,30 @@ description: "Player-facing changes in each release of Mush: Evolved."
 
 
   it("formats a release section headed by its tag", () => {
-    expect(formatPatchNotesSection("2026.12.15", ["One.", "Two."])).toBe("## 2026.12.15\n\n- One.\n- Two.");
-    expect(() => formatPatchNotesSection("2026.12.15", [])).toThrow();
-    expect(() => formatPatchNotesSection("not-a-tag", ["One."])).toThrow();
+    expect(formatPatchNotesSection("2026.12.15", patchNotesBody(["One.", "Two."]))).toBe(
+      "## 2026.12.15\n\n- One.\n- Two.",
+    );
+    expect(() => formatPatchNotesSection("2026.12.15", patchNotesBody([]))).toThrow();
+    expect(() => formatPatchNotesSection("not-a-tag", "- One.")).toThrow();
+  });
+
+  it("accepts edited notes with ### subheadings but not # or ## headings, which would end the section", () => {
+    expect(patchNotesBodyProblem("### Skills\n\n- One.")).toBeUndefined();
+    expect(patchNotesBodyProblem("  \n")).toBe("the notes are empty");
+    expect(patchNotesBodyProblem("- One.\n## 2026.12.14")).toMatch(/heading/);
+    expect(patchNotesBodyProblem("# Title\n- One.")).toMatch(/heading/);
+  });
+
+  it("prepends edited notes as written, trimmed", () => {
+    const edited = prependPatchNotes(page, "2026.12.15", "\n### Skills\n\n- Reworded.\n\n");
+    expect(edited).toContain("## 2026.12.15\n\n### Skills\n\n- Reworded.\n\n## 2026.12.13");
+  });
+
+  it("reads a release's section back without its heading, up to the next release", () => {
+    const two = prependPatchNotes(page, "2026.12.15", "### Skills\n\n- One.\n- Two.");
+    expect(patchNotesSection(two, "2026.12.15")).toBe("### Skills\n\n- One.\n- Two.");
+    expect(patchNotesSection(two, "2026.12.13")).toBe("- Old change.");
+    expect(patchNotesSection(two, "2026.12.13.2")).toBeUndefined();
   });
 
   it("prepends the newest release right after the frontmatter", () => {

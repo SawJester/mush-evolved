@@ -8876,3 +8876,9 @@ Prerequisite for the replay room camera (#652). Added `web/src/viewPeople.ts` (`
 - **Symptom:** `npm run release` said "No gameplay changes" with 12 player-facing commits since the last tag. Cause: the commits ended `Changelog: ...`, blank line, `Co-Authored-By: ...`, so `Changelog:` wasn't in the last paragraph and `git log --format=%(trailers:...)` skipped it. Claude had been reading CLAUDE.md's "a blank line before it, then the attribution lines" as a blank line on both sides.
 - **Fix:** `release.ts` now reads full messages (`--format=%B%x00`), and `changelogEntries` takes every line starting with `Changelog:` (indented lines after it continue it), so the pushed commits' notes are back without rewriting history. CLAUDE.md, the wrap-up skill (with an example) and deploy.md now say: no blank line between `Changelog:` and the attribution.
 - **Lesson:** a format rule given only in prose was misread the same way every time. An example block makes it unambiguous, and the parser tolerating the mistake keeps it from silently dropping release notes.
+
+## 2026-12-18: Edit release notes at `npm run release`
+
+- **Asked:** a way to edit release notes during `npm run release` (before, the only fix was editing `patch-notes.md` and the GitHub Release after the push).
+- **Did:** the prompt takes `e`, which opens the new patch-notes section in `$VISUAL`/`$EDITOR` (nano fallback) via a temp file, then asks again; the edited text is committed. `release.ts notes <tag>` now reads the tag's section from `patch-notes.md` at the tag, so the GitHub Release matches the edit, falling back to the `Changelog:` lines. Edited notes with `#`/`##` headings are refused because they would end the section early. Pure helpers (`patchNotesBody`, `patchNotesBodyProblem`, `patchNotesSection`) in `releaseInfo.ts`, with tests.
+- **Worked:** tried the edit loop for real under `script` (a pseudo-terminal) with a fake `$EDITOR` and answered `n`, so nothing was tagged.
