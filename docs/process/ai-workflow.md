@@ -8882,3 +8882,9 @@ Prerequisite for the replay room camera (#652). Added `web/src/viewPeople.ts` (`
 - **Asked:** a way to edit release notes during `npm run release` (before, the only fix was editing `patch-notes.md` and the GitHub Release after the push).
 - **Did:** the prompt takes `e`, which opens the new patch-notes section in `$VISUAL`/`$EDITOR` (nano fallback) via a temp file, then asks again; the edited text is committed. `release.ts notes <tag>` now reads the tag's section from `patch-notes.md` at the tag, so the GitHub Release matches the edit, falling back to the `Changelog:` lines. Edited notes with `#`/`##` headings are refused because they would end the section early. Pure helpers (`patchNotesBody`, `patchNotesBodyProblem`, `patchNotesSection`) in `releaseInfo.ts`, with tests.
 - **Worked:** tried the edit loop for real under `script` (a pseudo-terminal) with a fake `$EDITOR` and answered `n`, so nothing was tagged.
+
+## 2026-12-18: reclaim re-copies a replay R2 is missing
+
+- **Problem:** the dev server logged `reclaim_failed ... Missing replays/<id>/index.json` over and over. `54addc67` renamed the local R2 bucket to `mush2-replays-dev`, and miniflare keeps one database per bucket name, so rooms that ended before the rename pointed at an empty bucket. Reclaim re-copied only on an input-count mismatch, so a missing object never healed. Its backoff lives in memory, so every dev reload reset it to 60s.
+- **Fix:** `verifyReplay` throws `ReplayMissingError` for any missing object. `reclaimStorage` re-copies once from DO storage and checks again, capped by a persisted `missingRecopied` flag so a broken bucket can't loop R2 writes. This also covers production: a lost R2 object would otherwise hold the room's storage forever.
+- **What needed correction:** an existing backoff test assumed a missing file always blocks reclaim. It now marks the one re-copy as spent, so it still tests the refuse-and-back-off path.

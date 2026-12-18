@@ -853,7 +853,9 @@ describe("GameRoom storage reclamation (#339)", () => {
     await endViaKube(room, c0);
     const reclaimAt = storage.alarm!;
 
-    // Missing moderation.json (or chunk / index): keeps storage and reschedules with backoff.
+    // Missing moderation.json (or chunk / index), with its one re-copy already spent: keeps storage and reschedules
+    // with backoff.
+    (room as unknown as { archiver: { missingRecopied: boolean } }).archiver.missingRecopied = true;
     const savedMod = bucket!.objects.get(replayKeys.moderation("test-room"))!;
     bucket!.objects.delete(replayKeys.moderation("test-room"));
     vi.setSystemTime(reclaimAt);
@@ -1065,6 +1067,63 @@ describe("GameRoom storage reclamation (#339)", () => {
     vi.setSystemTime(storage.alarm!);
     await revived.onAlarm();
     expect(bucket!.puts).toBe(putsAfterFirst);
+    expect(storage.data.size).toBeGreaterThan(1);
+  });
+
+  it("re-copies a replay R2 no longer holds and reclaims cleanly", async () => {
+    const { room, storage, db, bucket, tokens } = await launchedShip();
+    const c0 = connect(room, tokens[0]!);
+    await endViaKube(room, c0);
+    const reclaimAt = storage.alarm!;
+
+    // R2 lost the copy (as when a renamed local dev bucket starts empty); the room's storage still has its history.
+    bucket!.objects.clear();
+
+    const revived = asRoom(storage, { RULES_VERSION: "test", ALLOW_CHEATS: "true" });
+    (revived as unknown as { env: Record<string, unknown> }).env = { RULES_VERSION: "test", ALLOW_CHEATS: "true", DB: db!, REPLAYS: bucket! };
+    await revived.onStart();
+
+    vi.setSystemTime(reclaimAt);
+    await revived.onAlarm();
+
+    const stored = await bucket!.json<ReplayIndex>(replayKeys.index("test-room"));
+    expect(stored.roomId).toBe("test-room");
+    expect([...storage.data.keys()]).toEqual(["reclaimed"]);
+  });
+
+  it("re-copies a missing replay only once when R2 keeps losing it (no R2 write loop)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { room, storage, db, bucket, tokens } = await launchedShip();
+    const c0 = connect(room, tokens[0]!);
+    await endViaKube(room, c0);
+    const reclaimAt = storage.alarm!;
+
+    // A bucket that drops every index write: the re-copy can never fix it.
+    bucket!.objects.clear();
+    const put = bucket!.put.bind(bucket!);
+    vi.spyOn(bucket!, "put").mockImplementation(async (key, ...rest) => {
+      if (key === replayKeys.index("test-room")) return;
+      return put(key, ...rest);
+    });
+
+    const revived = asRoom(storage, { RULES_VERSION: "test", ALLOW_CHEATS: "true" });
+    (revived as unknown as { env: Record<string, unknown> }).env = { RULES_VERSION: "test", ALLOW_CHEATS: "true", DB: db!, REPLAYS: bucket! };
+    await revived.onStart();
+
+    vi.setSystemTime(reclaimAt);
+    await revived.onAlarm();
+    const putCalls = vi.mocked(bucket!.put).mock.calls.length;
+    expect(putCalls).toBeGreaterThan(0);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(storage.data.size).toBeGreaterThan(1);
+
+    // The flag survives a restart, and the next retry does not re-copy again.
+    const again = asRoom(storage, { RULES_VERSION: "test", ALLOW_CHEATS: "true" });
+    (again as unknown as { env: Record<string, unknown> }).env = { RULES_VERSION: "test", ALLOW_CHEATS: "true", DB: db!, REPLAYS: bucket! };
+    await again.onStart();
+    vi.setSystemTime(storage.alarm!);
+    await again.onAlarm();
+    expect(vi.mocked(bucket!.put).mock.calls.length).toBe(putCalls);
     expect(storage.data.size).toBeGreaterThan(1);
   });
 });
