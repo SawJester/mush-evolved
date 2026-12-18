@@ -145,7 +145,7 @@ export const RESEARCH_REQUIRES: Readonly<Partial<Record<ResearchId, ResearchRequ
   MUSH_BREEDING_SYSTEM: { items: ["mush_floppy_disk"], deadMush: true },
   MUSH_BREEDS: { deadMush: true },
   MUSH_PREDATOR: { items: ["mush_sample"], chun: true },
-  ANTI_MUSH_SERUM: { items: ["mush_sample", "mush_floppy_disk"], chun: true, postSelection: true },
+  ANTI_MUSH_SERUM: { items: ["mush_sample", "mush_floppy_disk"], chun: true, deadMush: true },
   HEALING_OINTMANT: { items: ["medikit"] },
   NCC_LENS: { items: ["body_cat"] },
   NATAMY_GUN: { items: ["mush_sample", "blaster"], consumes: ["blaster"] },

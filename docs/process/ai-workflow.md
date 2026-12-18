@@ -8734,3 +8734,7 @@ Owner asked that selection set everyone's AP to 7 regardless of what they had. A
 
 Reused `useSwipeTabs` (#715) in the tracker panel: the tabs and card moved into a `TrackersPanel` component so the hook's effect runs when the card mounts (the panel renders only while open, and the hook's refs are stable deps), with a `.trackers-slide` wrapper that moves while the card and outline stay put, and `.trackers-card` sharing the iTrackie card's phone `touch-action: pan-y; overflow-x: clip`. No new logic; verify:web passed.
 Correction: the first pass didn't work on a phone. The tracker panel is a `role="dialog"` RoomOverlay section, and `isIgnoredTarget` refused any swipe while an open dialog existed anywhere, so it always refused. Now a popup that contains the swiped card doesn't block it. Lesson: reusing a hook needed a DOM test in the new host, not just verify; the added test fails without the fix.
+
+### 2026-12-17 — Retro-Fungal Serum requires a dead Mush
+- **Decision (owner, 2026-12-17):** `ANTI_MUSH_SERUM` now requires `deadMush: true` (`hasMushDied`, matching the other five dead-Mush researches) instead of `postSelection: true`, leaving only `PHEROMODEM` on `postSelection`.
+- **What worked:** `deadMush` was already wired through `ResearchRequirement`, `researchNeedsMet`, `TerminalDialog` (en/fr/es), and `stockLab`, so updating `RESEARCH_REQUIRES.ANTI_MUSH_SERUM` and the research tests was a single targeted change.

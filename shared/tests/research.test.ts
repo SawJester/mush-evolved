@@ -233,7 +233,7 @@ describe("research", () => {
   });
 
   it("pins the needs taken from the original's research data", () => {
-    expect(RESEARCH_REQUIRES.ANTI_MUSH_SERUM).toEqual({ items: ["mush_sample", "mush_floppy_disk"], chun: true, postSelection: true });
+    expect(RESEARCH_REQUIRES.ANTI_MUSH_SERUM).toEqual({ items: ["mush_sample", "mush_floppy_disk"], chun: true, deadMush: true });
     expect(RESEARCH_REQUIRES.PHEROMODEM).toEqual({ items: ["mush_floppy_disk"], postSelection: true });
     expect(RESEARCH_REQUIRES.PATULINE_SCRAMBLER).toEqual({ deadMush: true });
     expect(RESEARCH_REQUIRES.FUNGUS_SCRAMBLER).toEqual({ deadMush: true });
@@ -299,16 +299,18 @@ describe("research", () => {
     expect(researches(s, "p0")).toContain("PHEROMODEM");
   });
 
-  it("requires a dead Mush (hasMushDied) for the five dead-Mush researches", () => {
+  it("requires a dead Mush (hasMushDied) for the six dead-Mush researches", () => {
     const deadMushResearches = [
       "MUSHOPHAGE_BACTERIA",
       "FUNGUS_SCRAMBLER",
       "PATULINE_SCRAMBLER",
       "MUSH_BREEDS",
       "MUSH_BREEDING_SYSTEM",
+      "ANTI_MUSH_SERUM",
     ] as const;
     const s = createGame(seats, testConfig(), 7, { p0: "mush", p1: "human", p2: "human" });
     for (const p of s.players) p.room = "LABORATORY";
+    s.items.push({ id: "sample", type: "mush_sample", at: { kind: "room", id: "LABORATORY" } });
     s.items.push({ id: "disk", type: "mush_floppy_disk", at: { kind: "room", id: "LABORATORY" } });
     const mush = s.players.find((p) => p.role === "mush")!;
     const human = s.players.find((p) => p.role === "human" && p.character !== "chun")!;
@@ -322,6 +324,7 @@ describe("research", () => {
     expect(viewFor(s, actor.id).researchNeeds?.MUSHOPHAGE_BACTERIA).toEqual([true, false]);
     expect(viewFor(s, actor.id).researchNeeds?.MUSH_BREEDING_SYSTEM).toEqual([true, false]);
     expect(viewFor(s, actor.id).researchNeeds?.PATULINE_SCRAMBLER).toEqual([false]);
+    expect(viewFor(s, actor.id).researchNeeds?.ANTI_MUSH_SERUM).toEqual([true, true, true, false]);
 
     // A dead human does not satisfy the requirement.
     human.alive = false;
@@ -333,23 +336,25 @@ describe("research", () => {
     for (const id of deadMushResearches) expect(researches(s, actor.id)).toContain(id);
     actor.cheats = [];
 
-    // Once a Mush dies (even with no corpse aboard, matching hasMushDied), all five unlock.
+    // Once a Mush dies (even with no corpse aboard, matching hasMushDied), all six unlock.
     mush.alive = false;
     for (const id of deadMushResearches) expect(researches(s, actor.id)).toContain(id);
     expect(viewFor(s, actor.id).researchNeeds?.MUSHOPHAGE_BACTERIA).toEqual([true, true]);
     expect(viewFor(s, actor.id).researchNeeds?.MUSH_BREEDING_SYSTEM).toEqual([true, true]);
     expect(viewFor(s, actor.id).researchNeeds?.PATULINE_SCRAMBLER).toEqual([true]);
+    expect(viewFor(s, actor.id).researchNeeds?.ANTI_MUSH_SERUM).toEqual([true, true, true, true]);
   });
 
   it("tells people at the terminal which of each research's needs the lab meets, in order, and nobody else", () => {
     const s = game();
-    s.preselection = true;
     s.players[1]!.room = "REFECTORY";
-    // ANTI_MUSH_SERUM: mush_sample, mush_floppy_disk, Chun, post-selection.
+    // ANTI_MUSH_SERUM: mush_sample, mush_floppy_disk, Chun, dead Mush.
     expect(viewFor(s, "p0").researchNeeds?.ANTI_MUSH_SERUM).toEqual([false, false, false, false]);
     s.items.push({ id: "sample", type: "mush_sample", at: { kind: "player", id: "p2" } });
     s.comms.xyloph.push("ZONG_CHUN_SAMPLE");
-    s.preselection = false;
+    s.players[2]!.alive = false;
+    // Note: p2 is dead, so their carried sample no longer counts; put a sample on the floor.
+    s.items.push({ id: "sample2", type: "mush_sample", at: { kind: "room", id: "LABORATORY" } });
     const needs = viewFor(s, "p0").researchNeeds!;
     expect(needs.ANTI_MUSH_SERUM).toEqual([true, false, true, true]);
     expect(needs).not.toHaveProperty("STEROIDS");

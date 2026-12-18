@@ -160,7 +160,7 @@ describe("relay and title cheats", () => {
     let s = createGame(seats, { ...cfg, preselection: PRESELECTION }, 7);
     for (const p of s.players) p.room = "LABORATORY";
     s.players[0]!.role = "mush";
-    // ANTI_MUSH_SERUM requires mush_sample, mush_floppy_disk, Chun, and post-selection.
+    // ANTI_MUSH_SERUM requires mush_sample, mush_floppy_disk, Chun, and a dead Mush.
     expect(applyAction(s, "p0", { type: "research", equipment: "LABORATORY:RESEARCH_LAB", research: "ANTI_MUSH_SERUM" }).ok).toBe(false);
     expect(offered(s, "p0").some((a) => a.type === "research" && a.research === "ANTI_MUSH_SERUM")).toBe(false);
     s = cheat(s, "p0", "freeHacking");
