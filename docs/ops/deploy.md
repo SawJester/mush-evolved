@@ -8,7 +8,7 @@ Three Workers, each with the client as static assets and its own D1 database, R2
 | Staging | `mush2-server-staging` | Pushing a release tag (below) |
 | Production | `mush2-server` | Promoting staging's release (below), after the owner approves |
 
-Every deploy runs the same script, `tools/src/ops/deploy.ts`: the deploy guard (below), the build, that environment's Tail Worker (`observability.md`), its D1 migrations (`d1-runbook.md` says why they go first and must stay backward-compatible), then `wrangler deploy` with `RULES_VERSION` set to the commit hash and, for a release, `--tag <release>` on the Worker version.
+Every deploy runs the same script, `tools/src/ops/deploy.ts`: the deploy guard (below), the build, that environment's Tail Worker (`observability.md`), its D1 migrations (`d1-runbook.md` says why they go first and must stay backward-compatible), then `wrangler deploy` with `RULES_VERSION` set to the commit hash and, for a release, `--tag <release>` on the Worker version. A release's build also gets `RELEASE_TAG`, which the site nav shows as the version (`web/vite.config.ts`).
 
 ## Releases (#702)
 

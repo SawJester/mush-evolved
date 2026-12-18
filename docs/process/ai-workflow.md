@@ -8864,3 +8864,9 @@ Prerequisite for the replay room camera (#652). Added `web/src/viewPeople.ts` (`
 - **What worked:** overriding `Action.chance` on `ContactSolAction` (not `getSuccessChance`) so the failure streak and modifiers can't lift it above 0; the existing fail path already adds +4%. One test in `comms.test.ts`.
 - **Needed care:** a first guess at the private-log field name in the test was wrong (`kind: "private"`, not `to`). eMush checked via `npm run emush` (no pre-selection restriction there), so a row went into changes-from-emush. Unasked reading: pre-selection failures count toward the failure streak.
 - **Follow-up (owner, same day):** Contact Sol is exempt from the personal failure streak in general; only the ship-wide signal rises. Claude had flagged the streak as a pre-selection side effect without explaining it was a separate per-player mechanic, which read as a misunderstanding of the +4%; naming the mechanic up front would have avoided the round trip. Built by overriding `failureStreak` (0, so streaks stored in live games are ignored) and `recordOutcome` (no-op).
+
+## 2026-12-18: Site nav shows the release tag instead of STATE_VERSION
+
+- The build line under the language picker showed `v{STATE_VERSION}`. It now shows the release tag (also the GitHub Release's title, since the Release workflow creates it with `--title "$TAG"`), linking to the release, and leaves it out for non-release builds (dev server, `npm run deploy:*` without `--tag`).
+- `deploy.ts` passes `RELEASE_TAG` to `npm run build` only with `--tag`; `vite.config.ts` defines `__RELEASE_TAG__` ("" otherwise). It isn't inferred from `git describe` locally, so an untagged deploy of a tagged commit can't claim a release it wasn't deployed as.
+- `STATE_VERSION` stays exported from `shared` and the `siteNav.version` string stays in the locales for showing the game version elsewhere later.

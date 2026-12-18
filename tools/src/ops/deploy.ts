@@ -81,7 +81,8 @@ const patchNotesRelease =
     : undefined;
 
 // The client's build id must equal the server's, or every client sees a version mismatch (web/src/buildCheck.ts).
-step("npm", ["run", "build"], ROOT, { RULES_VERSION: rulesVersion });
+// RELEASE_TAG puts the release's name in the site nav's build line (web/src/site/SiteNav.tsx).
+step("npm", ["run", "build"], ROOT, { RULES_VERSION: rulesVersion, ...(tag ? { RELEASE_TAG: tag } : {}) });
 step("npx", ["wrangler", "deploy", "-c", "tail/wrangler.jsonc", "--env", env], SERVER_DIR);
 step("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--remote", "--env", env], SERVER_DIR);
 step(
