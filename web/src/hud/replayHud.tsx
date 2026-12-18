@@ -10,14 +10,16 @@ import type { ChannelId, CharacterId, PlayerId, Reveal, SeatReveal } from "@mush
 import { characterGivenName, MUSH_CHANNEL } from "@mush2/shared";
 import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { channelLabel } from "./PrivateChannels.tsx";
+import { channelLabel, type CharacterOf } from "./channelLabel.ts";
 import { VisibilityBadge } from "./VisibilityBadge.tsx";
 
 export interface ReplayHud {
   /** All-seeing's extra data; null in a seat's own view. */
   reveal: Reveal | null;
   /** Every private channel at this step, for naming a message's channel. */
-  channels: readonly { id: ChannelId; name: string; day: number; cycleOfDay: number }[];
+  channels: readonly { id: ChannelId; name: string; members: readonly PlayerId[]; day: number; cycleOfDay: number }[];
+  /** Each body's character at this step, for naming an unnamed channel by its members. */
+  characterOf: CharacterOf;
   /** Moves the replay to the step that wrote log line or message `id` (`at`: its server time, if stamped). Stable. */
   jump: (kind: "log" | "chat", id: number, at: number | undefined) => void;
   /**
@@ -88,7 +90,7 @@ export function MessageReplayBadge({ id, channel }: { id: number; channel: Chann
   const ids = hud?.reveal?.seenBy.chat[id];
   if (!hud?.reveal || !ids) return null;
   const private_ = hud.channels.find((c) => c.id === channel);
-  const where = channel === MUSH_CHANNEL ? t("itrackie.tabs.mush") : private_ ? channelLabel(t, private_) : null;
+  const where = channel === MUSH_CHANNEL ? t("itrackie.tabs.mush") : private_ ? channelLabel(t, private_, hud.characterOf) : null;
   const seen = ids.length ? t("replay.seenByList", { names: seenByNames(hud.reveal, ids, i18n.language) }) : t("replay.seenByNobody");
   return <VisibilityBadge kind="private" leaked={false} text={where ? t("replay.channelSeenBy", { channel: where, seen }) : seen} />;
 }

@@ -11,7 +11,7 @@ import { InlineMarkdown } from "./Markdown.tsx";
 import { spokenText } from "../emotes/spoken.ts";
 import { useNames } from "../i18n/names.ts";
 import { featureOf } from "./chatTabs.ts";
-import { channelLabel } from "./PrivateChannels.tsx";
+import { channelLabel } from "./channelLabel.ts";
 import { Scroller } from "./Scroller.tsx";
 import { MessageEntry } from "./Thread.tsx";
 
@@ -55,7 +55,7 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
     if (c === GRAVEYARD_CHANNEL) return t("itrackie.tabs.graveyard");
     if (c.startsWith("pc-")) {
       const channel = privateChannels.find((p) => p.id === c);
-      return channel ? channelLabel(t, channel) : t("channels.tab");
+      return channel ? channelLabel(t, channel, (id) => (id === youId ? youCharacter : players.find((p) => p.id === id)?.character)) : t("channels.tab");
     }
     const thread = threads.find((th) => th.id === c);
     if (thread) return thread.name;

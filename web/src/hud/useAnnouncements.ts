@@ -11,9 +11,10 @@ import { useChatReadStore } from "../chatRead.ts";
 import { spokenText } from "../emotes/spoken.ts";
 import { useNames } from "../i18n/names.ts";
 import { isNeronMessage } from "./FeedEntry.tsx";
+import { channelLabel, characterLookup } from "./channelLabel.ts";
 
 /** The channel's name for a reader: "Global chat", "Botany", the thread's or private channel's own name. */
-export function useChannelLabel(view: Pick<PlayerView, "sharedPlanets" | "threads" | "privateChannels">): (channel: ChannelId) => string {
+export function useChannelLabel(view: Pick<PlayerView, "sharedPlanets" | "threads" | "privateChannels" | "players"> & { you?: PlayerView["you"] }): (channel: ChannelId) => string {
   const { t } = useTranslation();
   const names = useNames();
   return (channel) => {
@@ -25,9 +26,9 @@ export function useChannelLabel(view: Pick<PlayerView, "sharedPlanets" | "thread
     if ((FEATURE_CHANNELS as readonly string[]).includes(channel)) return t(`itrackie.features.${channel as FeatureChannel}`);
     // A planet's thread goes by the planet's name, as in the Threads list.
     const shared = view.sharedPlanets.find((e) => e.id === channel)?.name;
-    // An unnamed private channel goes by its day and cycle, as in its list (`channelLabel`).
+    // An unnamed private channel goes by its members, as in its list (`channelLabel`).
     const own = view.privateChannels.find((c) => c.id === channel);
-    const named = view.threads.find((th) => th.id === channel)?.name ?? (own && (own.name || t("channels.defaultName", { day: own.day, cycle: own.cycleOfDay }))) ?? shared;
+    const named = view.threads.find((th) => th.id === channel)?.name ?? (own && channelLabel(t, own, characterLookup(view))) ?? shared;
     // Player-chosen names may hold emotes: spoken by name, not "colon mush colon" (#536).
     if (named !== undefined) return spokenText(named, t);
     // Not in this view (a replay following a channel from before it was made): its kind.
