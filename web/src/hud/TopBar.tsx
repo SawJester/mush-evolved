@@ -97,7 +97,7 @@ export function TopBar({
           <CycleCountdown nextCycleAt={nextCycleAt} />
         </>
       )}
-      <ShipStatus preselection={view.preselection} orbit={view.navigation.orbitName} expedition={view.expedition} shared={sharedPlanet} sharedBy={sharedPlanetBy} />
+      <ShipStatus preselection={view.preselection} orbit={view.navigation.orbitName} traveling={view.navigation.traveling} expedition={view.expedition} shared={sharedPlanet} sharedBy={sharedPlanetBy} />
     </span>
   );
   // Phones: the actions live in a hamburger menu, at the strip's right end, to save top bar space.

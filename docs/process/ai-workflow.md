@@ -8725,3 +8725,7 @@ Owner asked that selection set everyone's AP to 7 regardless of what they had. A
 - The 2026.12.16 release notes said "No gameplay changes" even though the release had the 7 AP selection change, THE List status, Flirt and several UI changes. The tooling worked; none of the 14 commits had a `Changelog:` trailer. The rule was only in the `wrap-up` skill and `deploy.md`, so sessions that committed without `/wrap-up` never saw it.
 - Fix: wrote the 2026.12.16 section of `patch-notes.md` by hand from the commit messages, and added the trailer rule to CLAUDE.md's working agreements so every session sees it. The owner chose not to add a release-time warning or a commit-msg hook.
 - Correction needed: the first draft of the patch notes expanded STT/DTT from memory and got the names wrong; checked against `web/src/locales/en/game.json` ("Spend time together", "Do the thing"). Look up player-visible names, don't recall them.
+
+## 2026-12-17: "In transit" ship status
+
+- Owner asked for the top-left ship status to show when the ship is between places (after leaving orbit or traveling) and say to wait 1 cycle. Done client-side only from the existing public `navigation.traveling` flag: a new `InTransit` popover in `ShipStatus.tsx`, shown after pre-selection/orbit/expedition and before Deep space, with en/fr/es strings. No rule or view change, so no leak surface.

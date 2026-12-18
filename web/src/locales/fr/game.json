@@ -9,6 +9,8 @@
     "preselection": "Pré-sélection",
     "orbiting": "En orbite",
     "deepSpace": "Espace profond",
+    "inTransit": "En transit",
+    "inTransitAbout": "Le Daedalus est en transit. Attendez 1 cycle : il arrive à destination au prochain changement de cycle.",
     "deepSpaceAbout": "Vous êtes au milieu de nulle part. Cherchez des planètes au {{astro}}, puis le Commandant en rejoint une depuis le {{command}}, avec le carburant chargé dans la chambre de combustion.",
     "orbitingAbout": "Le Daedalus est en orbite autour de cette planète. Montez dans l'Icarus, dans la {{bay}}, pour lancer une expédition et l'explorer.",
     "exploringAbout": "Une expédition explore cette planète. Son équipage revient à la fin du compte à rebours.",
