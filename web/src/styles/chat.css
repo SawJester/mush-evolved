@@ -871,17 +871,22 @@ button.unread-bar:focus-visible .unread-bar-jump {
   padding: 0 var(--space-3);
 }
 
-/* The Room log's Room and Mine chips (#578): Base UI Toggles drawn as the design kit's small button strip
+/* The Room log's Room, Personal and Both chips (#578): Base UI Toggles drawn as the design kit's small button strip
    (designKit/mush2Kit.css, option 2): the standard 21px Mush button, joined, with end caps only on the outer edges and a
-   1px dark line between neighbours. A checkbox icon at the left of each shows whether it is on. */
+   1px dark line between neighbours. A checkbox icon at the left of each shows which is picked. The three split the row
+   into equal thirds. */
 .log-chips {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 0 0 var(--space-1);
 }
 .log-chips .log-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-1);
+  min-width: 0;
+  white-space: nowrap;
   margin: 0;
   height: 1.3125rem;
 }
@@ -906,6 +911,9 @@ button.unread-bar:focus-visible .unread-bar-jump {
   height: auto;
   zoom: var(--ui-art-1);
   image-rendering: pixelated;
+}
+.log-chip-label {
+  margin-right: auto;
 }
 .log-chip-count {
   font-weight: bold;

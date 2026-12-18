@@ -1500,7 +1500,8 @@
     "logMode": {
       "label": "Afficher dans le journal de la salle",
       "room": "Salle",
-      "mine": "Personnel"
+      "mine": "Personnel",
+      "both": "Les deux"
     },
     "logWindow": {
       "room": "Début de l'historique de la salle",

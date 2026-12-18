@@ -1500,7 +1500,8 @@
     "logMode": {
       "label": "Mostrar en el registro de la sala",
       "room": "Sala",
-      "mine": "Personal"
+      "mine": "Personal",
+      "both": "Ambos"
     },
     "logWindow": {
       "room": "Inicio del historial de la sala",

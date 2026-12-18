@@ -1,6 +1,6 @@
 // The iTrackie's Room tab: the log of the room you stand in interleaved with verbal room chat, with per-room unread
 // state (#513). Lines from others stay unread until hovered, tapped, focused, or cleared by Mark all read; your own
-// actions and messages are auto-read. Its Room and Personal chips pick what it shows (#578, `roomLogMode.ts`).
+// actions and messages are auto-read. Its Room, Personal and Both chips pick what it shows (#578, `roomLogMode.ts`).
 
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Toggle } from "@base-ui/react/toggle";
@@ -12,8 +12,8 @@ import { useChatPages } from "../chatPages.tsx";
 import { useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
 import { useNames } from "../i18n/names.ts";
-import { isLineUnread, shownInMode, unreadByChip, useLogRead, useLogReadStore } from "../logRead.ts";
-import { chipsOf, modeOf, setRoomLogMode, useRoomLogMode } from "../roomLogMode.ts";
+import { isLineUnread, shownInMode, unreadByChip, useLogRead, useLogReadStore, type LogMode } from "../logRead.ts";
+import { LOG_MODES, setRoomLogMode, useRoomLogMode } from "../roomLogMode.ts";
 import { ChatInput } from "./ChatInput.tsx";
 import { CycleDivider } from "./CycleDivider.tsx";
 import { dividerRow, windowDividers, type WindowDivider } from "./logWindowDivider.ts";
@@ -200,21 +200,23 @@ function WindowDividerRow({ divider }: { divider: WindowDivider }) {
 }
 
 /**
- * The Room and Personal chips (#578), each with its unread count and a checkbox at the left showing whether it is on. They
- * keep the plain Mush button sprite either way: the pressed sprite is animated (it flashes) and a dimmed one reads as
- * disabled. The last chip on can't be turned off.
+ * The Room, Personal and Both chips (#578): one of the three is picked, shown by the checkbox at its left. Room and
+ * Personal carry their unread counts, and Both their sum. They keep the plain Mush button sprite either way: the
+ * pressed sprite is animated (it flashes) and a dimmed one reads as disabled. The picked chip can't be turned off.
  */
 function ModeChips({ counts }: { counts: { room: number; mine: number } }) {
   const { t } = useTranslation();
   const mode = useRoomLogMode();
-  const chip = (value: "room" | "mine") => {
+  const chip = (value: LogMode) => {
     const name = t(`itrackie.logMode.${value}`);
-    const count = counts[value];
-    const on = chipsOf(mode).includes(value);
+    // The two counts never overlap (a line is private or not), so Both's is their sum.
+    const count = value === "both" ? counts.room + counts.mine : counts[value];
     return (
       <Toggle value={value} className="log-chip" aria-label={count > 0 ? t("itrackie.unreadTab", { name, count }) : name}>
-        <img className="log-chip-box" src={on ? CHECK_ICON : UNCHECK_ICON} alt="" />
-        {name}
+        <img className="log-chip-box" src={mode === value ? CHECK_ICON : UNCHECK_ICON} alt="" />
+        <span className="log-chip-label">
+          {name}
+        </span>
         {count > 0 && (
           <span className="log-chip-count" aria-hidden="true">
             {count}
@@ -225,17 +227,17 @@ function ModeChips({ counts }: { counts: { room: number; mine: number } }) {
   };
   return (
     <ToggleGroup
-      multiple
       className="log-chips"
       aria-label={t("itrackie.logMode.label")}
-      value={chipsOf(mode)}
+      value={[mode]}
       onValueChange={(chips) => {
-        const next = modeOf(chips);
+        const next = LOG_MODES.find((m) => m === chips[0]);
         if (next) setRoomLogMode(next);
       }}
     >
       {chip("room")}
       {chip("mine")}
+      {chip("both")}
     </ToggleGroup>
   );
 }

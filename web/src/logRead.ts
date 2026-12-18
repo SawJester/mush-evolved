@@ -58,7 +58,7 @@ export const INITIAL_LOG_READ: LogReadState = { body: null, read: null, local: E
 export const shownIn = (line: Pick<LogLine, "room">, room: RoomId): boolean => line.room === undefined || line.room === room;
 
 /**
- * What the Room tab shows (#578), picked with its Room and Personal chips: `room` is room lines and ship-wide public lines,
+ * What the Room tab shows (#578), picked with its Room, Personal and Both chips: `room` is room lines and ship-wide public lines,
  * `mine` is all your private lines from any room, `both` is the room's lines with your private lines from this room.
  */
 export type LogMode = "room" | "mine" | "both";
