@@ -5,6 +5,7 @@
 // Names and icons live in the client (i18n keys `status.<id>`).
 
 import { CURSE_IDS, isCurseId } from "./curses.ts";
+import { EXPO_PLAN_STATUS_IDS, expoPlanStatuses } from "./expoPlan.ts";
 import { inactivityOf } from "./inactivity.ts";
 import type { GameConfig, GameState, PlayerState } from "./types.ts";
 import { MUSH_ONLY, PRIVATE, PUBLIC, type ConfidentialGroup, type Visibility } from "./visibility.ts";
@@ -69,9 +70,13 @@ const FIXED_STATUS_PUBLIC = {
   independent: false,
   // Owner, 2026-12-16: a Tracker's THE List size (theList.ts `trackerListSize`, count in `you.listSize`); private, never overhead.
   the_list: false,
+  // Owner, 2026-12-18: an Expo Plan per skill (expoPlan.ts); private, never overhead.
+  expo_plan_fast_backward: false,
+  expo_plan_traitor: false,
+  expo_plan_rebel: false,
 } as const;
 
-export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "hidden_symptoms", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception", "cold_blooded", "independent", "the_list"] as const;
+export const STATUS_IDS = ["dirty", "full_belly", "hungry", "immune", "immunity", "pacifist", "hyperactive", "antisocial", "germaphobe", "first_time", "chronic_vertigo", "mankind_only_hope", "wheelchair", "accommodated", "outcast", "protecting", "protected", "guardian", "genius", "inactive", "super_inactive", "focused", "hopeless", "nimble", "ninja", "hidden_symptoms", "pregnant", "coma", "unclaimed", "treat_disease", "energize", "perception", "cold_blooded", "independent", "the_list", "expo_plan_fast_backward", "expo_plan_traitor", "expo_plan_rebel"] as const;
 export type StatusId = string;
 /**
  * The fixed statuses plus the ship's configured diseases, disorders and injuries (`config.diseases.allDiseases`,
@@ -122,9 +127,9 @@ export function statusKind(config: Readonly<Pick<GameConfig, "diseases">>, id: S
 
 /**
  * Statuses never floated over the head, whatever their visibility (owner, 2026-11-05: full belly is Inspect-only;
- * 2026-11-22: so are curses; 2026-12-16: so is a Tracker's THE List size).
+ * 2026-11-22: so are curses; 2026-12-16: so is a Tracker's THE List size; 2026-12-18: so are Expo Plans).
  */
-const NO_OVERHEAD_STATUS_IDS: readonly StatusId[] = ["full_belly", "the_list", ...CURSE_IDS];
+const NO_OVERHEAD_STATUS_IDS: readonly StatusId[] = ["full_belly", "the_list", ...EXPO_PLAN_STATUS_IDS, ...CURSE_IDS];
 
 /** The statuses worth floating over a character's head: everything but traits. */
 export function overheadStatuses(statuses: readonly string[]): string[] {
@@ -215,6 +220,8 @@ export function statusesOf(state: Readonly<Pick<GameState, "config" | "cycle" | 
     ...(isComatose(state, p) ? ["coma"] : []),
     // Independent's stacks (modifiers/skills/unconcerned.ts).
     ...((p.independentStacks ?? 0) > 0 ? ["independent"] : []),
+    // Expo Plans with at least one sector, for a skill still held (expoPlan.ts).
+    ...expoPlanStatuses(p),
   ];
 }
 

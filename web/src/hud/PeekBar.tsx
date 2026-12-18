@@ -17,6 +17,7 @@ import type { Submitted } from "../reliableSubmit.ts";
 import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
+import { ExpoPlanDialog, type ExpoPlan } from "./ExpoPlanDialog.tsx";
 import { DoublePressButton } from "./DoublePress.tsx";
 import { SuperkubeOpener, type SendKube, type SpawnBot } from "./Superkube.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
@@ -67,6 +68,8 @@ export function PeekBar({
         ? t("actions.buildThing", { thing: names.built(action.recipe) })
       : action.type === "apprenticeship"
         ? t("actions.apprenticeshipOf", { skill: names.skill(action.skill) })
+      : action.type === "expo_plan"
+        ? t("actions.expoPlanOf", { skill: names.skill(action.skill) })
         : action.type === "upgrade_drone"
           ? t("actions.upgradeDroneWith", { upgrade: names.droneUpgrade(action.upgrade) })
           : names.action(action.type);
@@ -78,6 +81,7 @@ export function PeekBar({
   const [picking, setPicking] = useState<PickerAction | null>(null);
   const [joking, setJoking] = useState<TellJoke | null>(null);
   const [writing, setWriting] = useState<WritePostIt | null>(null);
+  const [planning, setPlanning] = useState<ExpoPlan | null>(null);
   const resolved = resolveTarget(view, target);
   if (!resolved) return null;
   if (resolved.kind === "door") {
@@ -163,6 +167,8 @@ export function PeekBar({
                 ? () => setJoking(o.action as TellJoke)
               : o.action.type === "write_post_it"
                 ? () => setWriting(o.action as WritePostIt)
+              : o.action.type === "expo_plan"
+                ? () => setPlanning(o.action as ExpoPlan)
                 : isPickerAction(o.action.type)
                   ? () => setPicking(o.action.type as PickerAction)
                   : onAction
@@ -204,6 +210,7 @@ export function PeekBar({
       />
       <TellJokeDialog offer={joking} listenerName={name} onClose={() => setJoking(null)} onAction={onAction} />
       <WritePostItDialog offer={writing} onClose={() => setWriting(null)} onAction={onAction} />
+      <ExpoPlanDialog offer={planning} onClose={() => setPlanning(null)} onAction={onAction} />
     </>
   );
 }

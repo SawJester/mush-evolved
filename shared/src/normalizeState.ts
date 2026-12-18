@@ -775,6 +775,7 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     metThisCycle: raw.metThisCycle,
     boardedIcarus: raw.boardedIcarus,
     keepsCritical: raw.keepsCritical,
+    expoPlans: opt(raw.expoPlans, (plans) => Object.fromEntries(Object.entries(plans).map(([skill, sectors]) => [skill, copy(sectors)]))),
     pushedBy: raw.pushedBy,
     outcastBy: raw.outcastBy,
     protectedBy: raw.protectedBy,

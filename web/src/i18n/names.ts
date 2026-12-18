@@ -123,6 +123,7 @@ const ACTION_NAME_KEYS = {
   u_turn: "actions.u_turn",
   divert: "actions.divert",
   sabotage_expedition: "actions.sabotage_expedition",
+  expo_plan: "actions.expo_plan",
   land: "actions.land",
   collect_scrap: "actions.collectScrap",
   renovate: "actions.renovate",

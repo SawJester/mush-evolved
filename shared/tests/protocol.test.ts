@@ -798,6 +798,7 @@ describe("actions from a client", () => {
     u_turn: [{ type: "u_turn" }],
     divert: [{ type: "divert" }],
     sabotage_expedition: [{ type: "sabotage_expedition" }],
+    expo_plan: [{ type: "expo_plan", skill: "rebel", sectors: ["FOREST", "LOST"] }],
     sabotage_door: [{ type: "sabotage_door", door: "BRIDGE|CORRIDOR_FRONT" }],
     extinguish_manually: [{ type: "extinguish_manually" }],
     takeoff: [{ type: "takeoff", equipment: "e1" }],
