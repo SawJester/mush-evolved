@@ -306,6 +306,8 @@
     "deleteYes": "Delete",
     "deleteBack": "Cancel",
     "icon": "Change tab icon",
+    "moveLeft": "Move tab left",
+    "moveRight": "Move tab right",
     "noIcon": "No icon",
     "menu": "Note options",
     "rename": "Rename note: {{name}}",

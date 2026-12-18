@@ -316,6 +316,8 @@
     "deleteYes": "Eliminar",
     "deleteBack": "Cancelar",
     "icon": "Cambiar el icono de la pestaña",
+    "moveLeft": "Mover la pestaña a la izquierda",
+    "moveRight": "Mover la pestaña a la derecha",
     "noIcon": "Sin icono",
     "menu": "Opciones de la nota",
     "rename": "Renombrar la nota: {{name}}",

@@ -351,6 +351,32 @@
 .notes-tab[aria-selected="true"] {
   color: #171b5c;
 }
+/* Dragging to reorder (#723, useTabReorder): no text selection or callout from a held finger; the dragged tab dims and a
+   gold bar marks where it lands, on the side it lands. */
+.notes-tab {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.notes-tab[data-dragging] {
+  opacity: 0.5;
+}
+.notes-tab[data-drop]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 3px;
+  z-index: 4;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--gold-mid);
+  pointer-events: none;
+}
+.notes-tab[data-drop="before"]::after {
+  left: -3px;
+}
+.notes-tab[data-drop="after"]::after {
+  right: -3px;
+}
 .notes-tab .emote {
   height: 1.125rem;
   max-width: 100%;
