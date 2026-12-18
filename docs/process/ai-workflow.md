@@ -8840,3 +8840,10 @@ Owner asked for an unnamed private channel's automatic label to list its partici
 - Facing was drawing-only (`useWalkers`), so a reload or a remount drew everyone at the default facing. Added `facing?: SpotFacing` (`"+x" | "-x" | "+y" | "-y"`, grid axes, so the shared type stays renderer-agnostic) to the cell `Spot`; the client sends its walk's last-step way with the `walk` input (`endFacing`), the server validates and stores it, and `viewFor` passes it on wherever the spot already shows, so it reveals nothing new. A door spot's facing is derived client-side from the door passage, so the state didn't need it there.
 - Tradeoff: the sender computes the end facing from its own start cell, which mid-walk can differ slightly from the path other clients draw. It only shows after a reload, so not worth sending whole paths.
 - Not covered: standing at a terminal (`occupancy` spot without a chair) still draws the default facing after a reload; sitting and lying poses have their own mirroring.
+
+## 2026-12-17: Faster `npm run verify` under several sessions
+
+- Split the slowest test files (replay into replay/replayHistory/replayChunks, each measured replayActivity game, GameRoom persistence/chat history/single player, the GoalBot legality run) so Vitest's workers share them out; describe names kept. `SLOW_ALLOWED` and `test:slow` follow the moved tests.
+- Added `tools/src/dev/verifyLock.ts`: one verify at a time on the machine, across sessions and worktrees. A lock file in the OS temp folder holds pid, checkout and start time; a dead pid or a lock over 20 minutes old is taken over. Two or three runs at once had made each about 2.5x slower.
+- Tried and dropped: one Vitest run over all workspaces (`test.projects` in a root config). Timed back to back, twice each, while holding the lock: 115 s and 100 s, against 102 s and 107 s for the workspaces in turn. The suite already keeps every core busy, so a shared pool has no idle time to recover.
+- Needed correction: the first timings were skewed by other sessions' verify runs and by a cold `--fsModuleCache` for the new root; holding the new lock while benchmarking made the comparison fair.
