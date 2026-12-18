@@ -50,6 +50,10 @@ import {
   singlePlayerGame,
   SINGLE_PLAYER_HUMAN,
   viewFor,
+  canWatch,
+  spectatorReader,
+  spectatorSearchResults,
+  spectatorViewFor,
   seatStarts,
   fullViewFor,
   historyStep,
@@ -142,6 +146,8 @@ type MessageHandlers = {
 };
 /** The one refusal for a `chatPage` request (#355), whatever the reason. */
 const CHAT_PAGE_UNAVAILABLE = "chat_page_unavailable";
+/** The one refusal for a `watch` message (#514): not a dead Mush, or not a living Mush teammate. */
+const CANT_WATCH = "cant_watch";
 /** The one refusal for a `chatExport` request (#701), whatever the reason. */
 const CHAT_EXPORT_UNAVAILABLE = "chat_export_unavailable";
 
@@ -1286,9 +1292,11 @@ export class GameRoom extends Server<Env> {
     // that is no news look the same. Bot seats keep none.
     chatRead: (msg, { connection, playerId }) => this.sidecars.handleChatRead(playerId, msg.read, connection),
     // The room log's read point (#513): the same, under the same limit.
-    logRead: (msg, { connection, playerId }) => this.sidecars.handleLogRead(playerId, msg.read, connection),
+    // Not while watching (#514): the room log on screen is the teammate's, not the seat's.
+    logRead: async (msg, { connection, playerId }) => (this.watchedBody(playerId) ? undefined : this.sidecars.handleLogRead(playerId, msg.read, connection)),
     note: (msg, { connection, playerId }) => this.sidecars.writeNote(playerId, (notes) => applyNoteEdit(notes, msg.tab, msg.text, msg.icon, msg.title), connection),
     noteDelete: (msg, { connection, playerId }) => this.sidecars.writeNote(playerId, (notes) => applyNoteDelete(notes, msg.tab), connection),
+    watch: (msg, { playerId, by }) => this.watch(playerId, by, msg.target),
     setModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     clearModel: async (msg, { playerId }) => this.setModel(playerId, msg),
     action: (msg, { playerId, by, hooks }) => this.queueAction(playerId, by, msg, hooks),
@@ -1637,13 +1645,57 @@ export class GameRoom extends Server<Env> {
     return this.game ? bodyOf(this.game, seat) : undefined;
   }
 
+  /**
+   * The body a seat watches now (#514): its saved mind's body, while `canWatch` allows it. A saved watch that no longer
+   * is (the teammate died or was cured, the game ended) is cleared here, so it is never used again.
+   */
+  private watchedBody(seat: PlayerId): PlayerId | undefined {
+    const mind = this.sidecars.watchedMind(seat);
+    if (mind === undefined || !this.game) return undefined;
+    const target = bodyOf(this.game, mind);
+    const viewer = this.body(seat);
+    if (target !== undefined && viewer !== undefined && canWatch(this.game, viewer, target)) return target;
+    this.sidecars.setWatch(seat, null).catch((e) => logWarn("watch_clear_failed", { roomId: this.name, seat, ...failure(e) }));
+    return undefined;
+  }
+
+  /** The body of the mind a seat saved to watch (#514), allowed or not: for a room-scoped broadcast to reach the watcher. */
+  private watchedMindBody(seat: PlayerId): PlayerState | undefined {
+    const mind = this.sidecars.watchedMind(seat);
+    return mind === undefined ? undefined : this.bodyState(mind);
+  }
+
+  /** The body that reads `channel` for a seat playing `by`: its own, or while watching, as `spectatorReader` says (#514). */
+  private chatReader(seat: PlayerId, by: PlayerId, channel: ChannelId): PlayerId {
+    const watched = this.watchedBody(seat);
+    return watched && this.game ? spectatorReader(this.game, by, watched, channel) : by;
+  }
+
+  /**
+   * A `watch` message (#514): a dead Mush starts watching a living Mush teammate (`canWatch`), by body, or stops with
+   * null. The teammate's mind is saved, and every connection of the seat gets its view again. Bot seats never watch.
+   */
+  private async watch(seat: PlayerId, by: PlayerId, target: PlayerId | null): Promise<string | null> {
+    if (!this.game || this.isBotSeat(seat)) return CANT_WATCH;
+    if (target === null) {
+      await this.sidecars.setWatch(seat, null);
+    } else {
+      const mind = this.game.players.find((p) => p.id === target)?.mind;
+      if (mind === undefined || !canWatch(this.game, by, target)) return CANT_WATCH;
+      await this.sidecars.setWatch(seat, mind);
+    }
+    for (const conn of this.seatConnections(seat)) this.sendView(conn, seat);
+    return null;
+  }
+
   /** Sends every connection its view, or with `room`, only those of people in that room. */
   private broadcastViews(room?: string): void {
     for (const conn of this.getConnections<SeatState>()) {
       if (!this.live(conn)) continue;
       const playerId = conn.state?.playerId;
       if (!playerId) continue;
-      if (room !== undefined && this.bodyState(playerId)?.room !== room) continue;
+      // A watcher (#514) also hears their teammate's room, even when the teammate just died or was cured there.
+      if (room !== undefined && this.bodyState(playerId)?.room !== room && this.watchedMindBody(playerId)?.room !== room) continue;
       // One view that fails to build must not keep everyone after it in the loop from getting theirs.
       try {
         this.sendView(conn, playerId);
@@ -1665,7 +1717,12 @@ export class GameRoom extends Server<Env> {
     const msg: GameServerMessage = { type: "chatEdit", channel, seq, mark: { tasks: [...mark.tasks], checked: [...mark.checked] } };
     for (const conn of this.getConnections<SeatState>()) {
       const seat = conn.state?.playerId;
-      const body = seat && this.bodyState(seat);
+      if (!seat) continue;
+      // A watcher (#514) reads the channel as `spectatorReader` says: their own graveyard, or the teammate's channels.
+      const watched = this.watchedBody(seat);
+      const viewer = this.body(seat);
+      const reader = watched && viewer ? spectatorReader(game, viewer, watched, channel) : viewer;
+      const body = reader && game.players.find((p) => p.id === reader);
       if (body && (body.alive || !isRoomChannel(channel)) && inReadableBounds(readableFrom(game, body).get(channel), seq)) this.send(conn, msg);
     }
   }
@@ -1680,13 +1737,13 @@ export class GameRoom extends Server<Env> {
       this.send(conn, { type: "error", message: "too_many_messages" });
       return;
     }
-    const source = this.game ? chatPageSource(this.game, by, channel, page) : null;
+    const source = this.game ? chatPageSource(this.game, this.chatReader(seat, by, channel), channel, page) : null;
     const stored = source === "stored" ? await this.ctx.storage.get<ChatMessage[]>(chatPageKey(channel, page)) : undefined;
     // Not the channel: a private channel's existence is hidden.
     if (source === "stored" && !stored) logWarn("chat_page_missing", { roomId: this.name, page });
-    // The body again: a Transfer may have moved the seat while storage was read.
+    // The body again: a Transfer may have moved the seat, or the watched teammate (#514), while storage was read.
     const body = this.body(seat);
-    const messages = this.game && body ? chatPageView(this.game, body, channel, page, stored) : null;
+    const messages = this.game && body ? chatPageView(this.game, this.chatReader(seat, body, channel), channel, page, stored) : null;
     this.send(conn, messages ? { type: "chatPage", channel, page, messages } : { type: "error", message: CHAT_PAGE_UNAVAILABLE });
   }
 
@@ -1701,26 +1758,38 @@ export class GameRoom extends Server<Env> {
       this.send(conn, { type: "error", message: "too_many_searches" });
       return;
     }
+    const candidates = await this.searchCandidates(by, filter);
+    // A watcher (#514) also searches what the teammate reads; `spectatorSearchResults` keeps each side to its channels.
+    const watchedAtStart = this.watchedBody(seat);
+    const watchedCandidates = watchedAtStart ? await this.searchCandidates(watchedAtStart, filter) : [];
+    // The bodies again: a Transfer may have moved the seat, or the watched teammate, while storage was read.
+    const now = this.body(seat);
+    const watched = this.watchedBody(seat);
+    const { hits, more } =
+      !this.game || !now
+        ? { hits: [], more: false }
+        : watched
+          ? spectatorSearchResults(this.game, now, watched, candidates, watched === watchedAtStart ? watchedCandidates : await this.searchCandidates(watched, filter))
+          : chatSearchResults(this.game, now, candidates);
+    this.send(conn, { type: "chatSearch", ...filter, hits, more });
+  }
+
+  /** A chat search's candidates for one body (`chatSearchScan`), reading stored pages in rounds of 128 keys. */
+  private async searchCandidates(by: PlayerId, filter: ChatSearchFilter): Promise<ChatMessage[]> {
     const body = this.game?.players.find((p) => p.id === by);
     // No body, no channels: the same empty answer as a search that found nothing.
-    let candidates: ChatMessage[] = [];
-    if (this.game && body) {
-      const scan = chatSearchScan(this.game, body, filter);
-      let step = scan.next();
-      while (!step.done) {
-        const keys = step.value;
-        const got = new Map<string, ChatMessage[]>();
-        for (let i = 0; i < keys.length; i += 128) {
-          for (const [key, page] of await this.ctx.storage.get<ChatMessage[]>(keys.slice(i, i + 128))) got.set(key, page);
-        }
-        step = scan.next(got);
+    if (!this.game || !body) return [];
+    const scan = chatSearchScan(this.game, body, filter);
+    let step = scan.next();
+    while (!step.done) {
+      const keys = step.value;
+      const got = new Map<string, ChatMessage[]>();
+      for (let i = 0; i < keys.length; i += 128) {
+        for (const [key, page] of await this.ctx.storage.get<ChatMessage[]>(keys.slice(i, i + 128))) got.set(key, page);
       }
-      candidates = step.value;
+      step = scan.next(got);
     }
-    // The body again: a Transfer may have moved the seat while storage was read.
-    const now = this.body(seat);
-    const { hits, more } = this.game && now ? chatSearchResults(this.game, now, candidates) : { hits: [], more: false };
-    this.send(conn, { type: "chatSearch", ...filter, hits, more });
+    return step.value;
   }
 
   /**
@@ -1735,7 +1804,7 @@ export class GameRoom extends Server<Env> {
       this.send(conn, { type: "error", message: "too_many_exports" });
       return;
     }
-    if (!this.game || !chatExportPages(this.game, by, channel)) {
+    if (!this.game || !chatExportPages(this.game, this.chatReader(seat, by, channel), channel)) {
       this.send(conn, { type: "error", message: CHAT_EXPORT_UNAVAILABLE });
       return;
     }
@@ -1743,7 +1812,7 @@ export class GameRoom extends Server<Env> {
     // Each round reads every page wanted then; a later round only meets pages sealed during the reads.
     for (let round = 0; round < 4; round++) {
       const body = this.body(seat);
-      const wanted = this.game && body ? chatExportWanted(this.game, body, channel, have) : [];
+      const wanted = this.game && body ? chatExportWanted(this.game, this.chatReader(seat, body, channel), channel, have) : [];
       if (wanted.length === 0) break;
       for (let i = 0; i < wanted.length; i += 128) {
         const pages = wanted.slice(i, i + 128);
@@ -1756,9 +1825,9 @@ export class GameRoom extends Server<Env> {
         }
       }
     }
-    // The body again: a Transfer may have moved the seat while storage was read.
+    // The body again: a Transfer may have moved the seat, or the watched teammate (#514), while storage was read.
     const body = this.body(seat);
-    const messages = this.game && body ? chatExportView(this.game, body, channel, have) : null;
+    const messages = this.game && body ? chatExportView(this.game, this.chatReader(seat, body, channel), channel, have) : null;
     this.send(conn, messages ? { type: "chatExport", channel, messages } : { type: "error", message: CHAT_EXPORT_UNAVAILABLE });
   }
 
@@ -1783,15 +1852,21 @@ export class GameRoom extends Server<Env> {
     return by === undefined ? undefined : this.game?.players.find((p) => p.id === by);
   }
 
-  /** `playerId` is the seat; it gets its current body's view. */
+  /**
+   * `playerId` is the seat; it gets its current body's view, or while it watches a teammate (#514) the spectator view
+   * of the teammate's current body (`watchedBody` checks it is still allowed first).
+   */
   private sendView(conn: Connection, playerId: PlayerId): void {
     const by = this.body(playerId);
     if (!this.game || !by) return;
-    const body = this.bodyState(playerId);
+    const watched = this.watchedBody(playerId);
+    const spectator = watched ? spectatorViewFor(this.game, watched, by, "teammate") : null;
+    const shown = spectator ? watched : by;
+    const body = this.game.players.find((p) => p.id === shown);
     const comatose = this.game.phase === "playing" && body !== undefined && isComatose(this.game, body);
     const msg: GameServerMessage = {
       type: "view",
-      view: viewFor(this.game, by),
+      view: spectator ?? viewFor(this.game, by),
       cheatsAllowed: this.cheatsAllowed,
       botSpawning: this.devServer && this.cheatsAllowed && this.game.preselection,
       now: Date.now(),

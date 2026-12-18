@@ -12,6 +12,7 @@ import type { TitleId } from "../titles.ts";
 import type { Alerts } from "../reports.ts";
 import type { CapBreakdown, CapStat } from "../modifiers.ts";
 import type { JokeView } from "../jokes.ts";
+import type { SpectatorLevel } from "../spectator.ts";
 import type { Action, BotKind, DocumentState, ItemId, LogEntry, LogLine, LogParams, PlayerId, Role, RoomId, SpoilStage } from "../types.ts";
 import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, ChatThread, PrivateChannel, SeqRange, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlanetId, SharedPlantStatus } from "./chat.ts";
 import type { ItemTypeId } from "../itemIds.ts";
@@ -594,6 +595,17 @@ export interface PlayerView {
    * nothing hidden is revealed. The client never computes legality; it reads this.
    */
   actions: ActionOption[];
+  /**
+   * The living Mush teammates a dead Mush may watch now (#514, `watchTargets`), body ids in crew order. Missing for
+   * anyone else, or when there is none. Not sent while watching: `spectating.targets` has them then.
+   */
+  watchable?: PlayerId[];
+  /**
+   * Set only on a spectator view (#514, `spectatorViewFor`): the rest of this view is the watched teammate's (`you` is
+   * them), with nothing to act on. `viewer` is the watcher's own body, `targets` every teammate they may watch now
+   * (the watched one included). Watching is the only thing that sets it.
+   */
+  spectating?: { level: SpectatorLevel; viewer: PlayerId; targets: PlayerId[] };
 }
 
 /** One action you are offered: what it costs, its chance of success, and which of your points fall short. */

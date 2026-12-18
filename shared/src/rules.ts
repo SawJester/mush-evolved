@@ -67,6 +67,7 @@ import { channelsFull, chatChannels, chatMarkKey, chatPageOf, heardBy, markedTex
 import { mentionsView } from "./mentions.ts";
 import { activeHack, inReadableBounds, readableCount, readableFrom, type ReadableBounds } from "./radioPiracy.ts";
 import { clone, cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
+import { watchTargets } from "./spectator.ts";
 
 export { dayOf };
 import { damage, healDaily, hasMushDied } from "./death.ts";
@@ -1036,6 +1037,8 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
   const yourProtecting = protectingOf(you.id);
   // A living Tracker's private `the_list` status and its count, while a print is possible (theList.ts).
   const yourListSize = trackerListSize(state, you);
+  // A dead Mush may watch a living Mush teammate (#514); they already know who the Mush are and who is alive.
+  const watchable = watchTargets(state, you.id);
   // Nobody's account name goes out while the game runs, not even your own: people are known by character.
   // Who cursed you is never sent, even to you; nor which seat plays you, whether you used Transfer, or your action
   // history (only Interrogate and Chitchat reveal it, history.ts), nor Lethargy's count (`lyingSince`; only its AP shows).
@@ -1298,6 +1301,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     launchKeys: !blind && you.alive && commandTerminalsHere(state, you).length > 0 ? { ...state.launchKeys } : null,
     launched: blind ? null : state.launched ? { ...state.launched } : null,
     actions: viewActionOptions(state, you),
+    ...(watchable.length > 0 && { watchable }),
   };
 }
 

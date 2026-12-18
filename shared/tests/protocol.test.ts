@@ -603,6 +603,17 @@ describe("Leave ship (a cheat)", () => {
   });
 });
 
+describe("watch (#514)", () => {
+  it("parses a body id or null, and nothing else", () => {
+    expect(parse({ type: "watch", target: "p1", extra: 1 })).toEqual({ type: "watch", target: "p1" });
+    expect(parse({ type: "watch", target: null })).toEqual({ type: "watch", target: null });
+    expect(parse({ type: "watch" })).toBeNull();
+    expect(parse({ type: "watch", target: "" })).toBeNull();
+    expect(parse({ type: "watch", target: 3 })).toBeNull();
+    expect(parse({ type: "watch", target: "x".repeat(65) })).toBeNull();
+  });
+});
+
 describe("postGame (#630)", () => {
   it("parses commentary and up to 4 unique upvotes, dropping extra fields", () => {
     expect(parse({ type: "postGame", commentary: "", upvotes: [], seat: "p1" })).toEqual({

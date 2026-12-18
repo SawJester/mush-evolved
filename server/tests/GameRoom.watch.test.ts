@@ -1,0 +1,123 @@
+// A dead Mush watching a living Mush teammate (#514): the room side, headless.
+import { GRAVEYARD_CHANNEL, swapMinds, type GameServerMessage, type GameState } from "@mush2/shared";
+import { describe, expect, it, vi } from "vitest";
+import { FakeServer, FakeStorage } from "../src/testing/fakes.ts";
+import { asRoom, connected, gameOf, lastView, newRoom, send, type Conn, type Room } from "./gameRoomHarness.ts";
+
+vi.mock("partyserver", () => ({ Server: FakeServer }));
+
+/** p0 and p1 Mush, p2 human; p0 dead. Saved, so a restart sees it. */
+async function ship(storage = new FakeStorage()) {
+  const { room } = await newRoom(3, storage);
+  const game = gameOf(room);
+  for (const p of game.players) p.role = p.id === "p0" || p.id === "p1" ? "mush" : "human";
+  game.players.find((p) => p.id === "p0")!.alive = false;
+  await internals(room).persist();
+  return { room, storage, game };
+}
+
+const internals = (room: Room) =>
+  room as unknown as {
+    persist(): Promise<void>;
+    broadcastViews(room?: string): void;
+    sidecars: { freeSeat(seat: string): string[] };
+  };
+const player = (game: GameState, id: string) => game.players.find((p) => p.id === id)!;
+const errors = (c: Conn) => c.messages<GameServerMessage>().flatMap((m) => (m.type === "error" ? [m.message] : []));
+
+describe("watching a teammate (#514)", () => {
+  it("sends a dead Mush their teammate's view, saved by mind, and stops on null", async () => {
+    const { room, storage } = await ship();
+    const dead = await connected(room, "tok0");
+    expect(lastView(dead).watchable).toEqual(["p1"]);
+    await send(room, dead, { type: "watch", target: "p1" });
+    expect(lastView(dead).you.id).toBe("p1");
+    expect(lastView(dead).spectating).toEqual({ level: "teammate", viewer: "p0", targets: ["p1"] });
+    expect(lastView(dead).actions).toEqual([]);
+    expect(storage.data.get("watch:p0")).toBe("p1");
+    await send(room, dead, { type: "watch", target: null });
+    expect(lastView(dead).you.id).toBe("p0");
+    expect(lastView(dead).spectating).toBeUndefined();
+    expect(storage.data.has("watch:p0")).toBe(false);
+  });
+
+  it("refuses a human target, a living watcher, and an unknown body", async () => {
+    const { room } = await ship();
+    const dead = await connected(room, "tok0");
+    const living = await connected(room, "tok1");
+    await send(room, dead, { type: "watch", target: "p2" });
+    await send(room, dead, { type: "watch", target: "nobody" });
+    await send(room, living, { type: "watch", target: "p0" });
+    expect(errors(dead)).toEqual(["cant_watch", "cant_watch"]);
+    expect(errors(living)).toEqual(["cant_watch"]);
+    expect(lastView(dead).you.id).toBe("p0");
+  });
+
+  it("keeps watching across a restart and on another device", async () => {
+    const { room, storage } = await ship();
+    await send(room, await connected(room, "tok0"), { type: "watch", target: "p1" });
+    const revived = asRoom(storage);
+    await revived.onStart();
+    const again = await connected(revived, "tok0", "second");
+    expect(lastView(again).you.id).toBe("p1");
+  });
+
+  it("follows the teammate's mind across a Transfer", async () => {
+    const { room, game } = await ship();
+    const dead = await connected(room, "tok0");
+    await send(room, dead, { type: "watch", target: "p1" });
+    swapMinds(game, player(game, "p1"), player(game, "p2"));
+    internals(room).broadcastViews();
+    expect(lastView(dead).you.id).toBe("p2");
+  });
+
+  it("stops when the teammate dies, even on a broadcast only to the teammate's room", async () => {
+    const { room, game, storage } = await ship();
+    player(game, "p0").room = "BRIDGE";
+    player(game, "p1").room = "LABORATORY";
+    const dead = await connected(room, "tok0");
+    await send(room, dead, { type: "watch", target: "p1" });
+    player(game, "p1").alive = false;
+    internals(room).broadcastViews("LABORATORY");
+    expect(lastView(dead).you.id).toBe("p0");
+    expect(lastView(dead).spectating).toBeUndefined();
+    await Promise.resolve();
+    expect(storage.data.has("watch:p0")).toBe(false);
+  });
+
+  it("hears the teammate's room when only that room is told", async () => {
+    const { room, game } = await ship();
+    player(game, "p0").room = "BRIDGE";
+    player(game, "p1").room = "LABORATORY";
+    const dead = await connected(room, "tok0");
+    await send(room, dead, { type: "watch", target: "p1" });
+    const before = dead.messages<GameServerMessage>().filter((m) => m.type === "view").length;
+    internals(room).broadcastViews("LABORATORY");
+    expect(dead.messages<GameServerMessage>().filter((m) => m.type === "view").length).toBe(before + 1);
+  });
+
+  it("still posts in the graveyard while watching, and the post shows beside the teammate's chat", async () => {
+    const { room } = await ship();
+    const dead = await connected(room, "tok0");
+    await send(room, dead, { type: "watch", target: "p1" });
+    await send(room, dead, { type: "chat", channel: GRAVEYARD_CHANNEL, text: "hello from below" });
+    const v = lastView(dead);
+    expect(v.you.id).toBe("p1");
+    expect(v.chat.some((m) => m.channel === GRAVEYARD_CHANNEL && m.text === "hello from below")).toBe(true);
+  });
+
+  it("reads graveyard pages as the watcher, and the teammate's channels as the teammate", async () => {
+    const { room } = await ship();
+    const dead = await connected(room, "tok0");
+    await send(room, dead, { type: "chat", channel: GRAVEYARD_CHANNEL, text: "grave note" });
+    await send(room, dead, { type: "watch", target: "p1" });
+    await send(room, dead, { type: "chatPage", channel: GRAVEYARD_CHANNEL, page: 0 });
+    const page = dead.messages<GameServerMessage>().filter((m) => m.type === "chatPage").at(-1);
+    expect(page && page.type === "chatPage" && page.messages.map((m) => m.text)).toEqual(["grave note"]);
+  });
+
+  it("frees the watch with the seat", async () => {
+    const { room } = await ship();
+    expect(internals(room).sidecars.freeSeat("p0")).toContain("watch:p0");
+  });
+});
