@@ -1633,6 +1633,9 @@
     "label": "Effets de statut",
     "satiety": "Satiété : {{level}}",
     "withStacks": "{{name}} ×{{count}}",
+    "withCycles_one": "{{name}} ({{count}} cycle)",
+    "withCycles_many": "{{name}} ({{count}} cycles)",
+    "withCycles_other": "{{name}} ({{count}} cycles)",
     "dirty": "Sale",
     "immunity": "Immunité",
     "pacifist": "Pacifiste",
@@ -1853,6 +1856,23 @@
       "pregnant": "Attend un enfant.\nSi ce coéquipier meurt, chaque membre vivant de l'équipage perd 2 :morale:.",
       "protecting": "Protège {{name}}.\nTant qu'ils sont dans la même pièce, les actions agressives ciblant {{name}} coûtent 2 :ap: de plus, les siennes comprises.",
       "protected": "Protégé par {{name}}.\nTant que {{name}} est dans la même pièce, les actions agressives le ciblant coûtent 2 :ap: de plus."
+    },
+    "descCycles": {
+      "immune_one": "Les tentatives de vous infecter sont sans effet.\nDisparaît dans {{count}} cycle.",
+      "immune_many": "Les tentatives de vous infecter sont sans effet.\nDisparaît dans {{count}} cycles.",
+      "immune_other": "Les tentatives de vous infecter sont sans effet.\nDisparaît dans {{count}} cycles.",
+      "treat_disease_one": "Vos maladies guérissent d'un cycle de plus par cycle.\nDisparaît dans {{count}} cycle.",
+      "treat_disease_many": "Vos maladies guérissent d'un cycle de plus par cycle.\nDisparaît dans {{count}} cycles.",
+      "treat_disease_other": "Vos maladies guérissent d'un cycle de plus par cycle.\nDisparaît dans {{count}} cycles.",
+      "energize_one": "+2 :mp: par conversion de :ap:.\nDisparaît dans {{count}} cycle.",
+      "energize_many": "+2 :mp: par conversion de :ap:.\nDisparaît dans {{count}} cycles.",
+      "energize_other": "+2 :mp: par conversion de :ap:.\nDisparaît dans {{count}} cycles.",
+      "perception_one": "+10 % de chances de réussite aux actions.\nDisparaît dans {{count}} cycle.",
+      "perception_many": "+10 % de chances de réussite aux actions.\nDisparaît dans {{count}} cycles.",
+      "perception_other": "+10 % de chances de réussite aux actions.\nDisparaît dans {{count}} cycles.",
+      "stiff_neck_injury_one": "Disparaît dans {{count}} cycle.\nImpossible de s'allonger.",
+      "stiff_neck_injury_many": "Disparaît dans {{count}} cycles.\nImpossible de s'allonger.",
+      "stiff_neck_injury_other": "Disparaît dans {{count}} cycles.\nImpossible de s'allonger."
     }
   },
   "itemAttr": {

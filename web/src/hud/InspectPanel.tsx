@@ -300,6 +300,8 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
       const protectingName = whoName(isYou ? view.you.protecting : person.protecting);
       const protectedByName = whoName(isYou ? view.you.protectedBy : person.protectedBy);
       if (part === "info") return seat ? <RevealedStats seat={seat} /> : null;
+      const you = seat?.you ?? (isYou ? view.you : undefined);
+      const shownStatuses = seat ? seat.statuses : isYou ? view.statuses : person.statuses;
       return (
         <div className="inspect-figure">
           <div className="inspect-figure-art">
@@ -318,13 +320,14 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
               onAction={onAction}
             />
             <StatusIcons
-              statuses={seat ? seat.statuses : isYou ? view.statuses : person.statuses}
+              statuses={shownStatuses}
               contamination={seat ? undefined : "contamination" in person ? person.contamination : undefined}
               protecting={protectingName}
               protectedBy={protectedByName}
-              calmed={(seat?.you ?? (isYou ? view.you : undefined))?.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) ?? []}
-              satiety={seat ? seat.you.satiety : isYou ? view.you.satiety : undefined}
-              stacks={seat ? stacksOf(seat.statuses, seat.you) : isYou ? stacksOf(view.statuses, view.you) : undefined}
+              calmed={you?.diseaseTrackers.filter((t) => t.disabledFor !== undefined).map((t) => t.name) ?? []}
+              satiety={you?.satiety}
+              stacks={you ? stacksOf(shownStatuses, you) : undefined}
+              cyclesLeft={you ? cyclesLeftOf(shownStatuses, you, view.cycle) : undefined}
               ofOther={!isYou}
             />
           </div>
@@ -433,6 +436,28 @@ function stacksOf(statuses: readonly string[], you: PlayerView["you"]): Record<s
   if (statuses.includes(INDEPENDENT) && you.independentStacks !== undefined) stacks[INDEPENDENT] = you.independentStacks;
   if (statuses.includes("the_list") && you.listSize !== undefined) stacks["the_list"] = you.listSize;
   return Object.keys(stacks).length > 0 ? stacks : undefined;
+}
+
+const TIMED_TRACKER_STATUSES = ["stiff_neck_injury", "stunned_injury"] as const;
+
+/** Remaining cycles on fixed-duration statuses shown as a badge and in their card (own seat / replay). */
+function cyclesLeftOf(statuses: readonly string[], you: PlayerView["you"], cycle: number): Record<string, number> | undefined {
+  const left: Record<string, number> = {};
+  for (const id of TIMED_TRACKER_STATUSES) {
+    if (!statuses.includes(id)) continue;
+    const duration = you.diseaseTrackers.find((t) => t.name === id && !t.complete)?.duration;
+    if (duration !== undefined) left[id] = Math.max(1, duration);
+  }
+  const untils: readonly [string, number | undefined][] = [
+    ["immune", you.immuneUntil],
+    ["treat_disease", you.treatDiseaseUntil],
+    ["energize", you.energizeUntil],
+    ["perception", you.perceptionUntil],
+  ];
+  for (const [id, until] of untils) {
+    if (statuses.includes(id) && until !== undefined && until > cycle) left[id] = until - cycle;
+  }
+  return Object.keys(left).length > 0 ? left : undefined;
 }
 
 function itemSubtitle(item: Extract<Resolved, { kind: "item" }>["item"], names: ReturnType<typeof useNames>): string | undefined {

@@ -405,11 +405,11 @@ export interface PlayerState extends Seat {
   comaUntil?: number;
   /** Log entry ids written while this body was comatose (#489): permanently hidden even after waking (`log.ts`). Stays with the body on Transfer; never sent. */
   missedLogs?: SeqRange[];
-  /** Last cycle (`next.cycle <= treatDiseaseUntil`) a fruit's Treat Disease buff still accelerates disease recovery. Never sent. */
+  /** Last cycle (`next.cycle <= treatDiseaseUntil`) a fruit's Treat Disease buff still accelerates disease recovery. Private: your own view only, as the `treat_disease` status. */
   treatDiseaseUntil?: number;
-  /** First cycle a fruit's Energize buff is over (`state.cycle < energizeUntil`). Never sent; reflected in `view.movement.mpPerConversion`. */
+  /** First cycle a fruit's Energize buff is over (`state.cycle < energizeUntil`). Private: your own view only, as the `energize` status. */
   energizeUntil?: number;
-  /** First cycle a fruit's Perception buff is over (`state.cycle < perceptionUntil`). Never sent. */
+  /** First cycle a fruit's Perception buff is over (`state.cycle < perceptionUntil`). Private: your own view only, as the `perception` status. */
   perceptionUntil?: number;
   /** Disease id -> first cycle the player can catch it again, after it wore off naturally (`diseaseTrackerCycleChange`; owner, 2026-12-02). Never sent. */
   diseaseImmunity?: Record<string, number>;

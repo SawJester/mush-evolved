@@ -1606,6 +1606,8 @@
     "label": "Status effects",
     "satiety": "Satiety: {{level}}",
     "withStacks": "{{name}} ×{{count}}",
+    "withCycles_one": "{{name}} ({{count}} cycle)",
+    "withCycles_other": "{{name}} ({{count}} cycles)",
     "dirty": "Dirty",
     "immunity": "Immunity",
     "pacifist": "Pacifist",
@@ -1826,6 +1828,18 @@
       "pregnant": "Expecting a child.\nIf this crewmate dies, every living crewmate loses 2 :morale:.",
       "protecting": "Protecting {{name}}.\nWhile they are in the same room, aggressive actions targeting {{name}} cost 2 extra :ap:, theirs included.",
       "protected": "Protected by {{name}}.\nWhile {{name}} is in the same room, aggressive actions targeting them cost 2 extra :ap:."
+    },
+    "descCycles": {
+      "immune_one": "Attempts to infect you do nothing.\nWears off in {{count}} cycle.",
+      "immune_other": "Attempts to infect you do nothing.\nWears off in {{count}} cycles.",
+      "treat_disease_one": "Your diseases heal 1 cycle faster each cycle.\nWears off in {{count}} cycle.",
+      "treat_disease_other": "Your diseases heal 1 cycle faster each cycle.\nWears off in {{count}} cycles.",
+      "energize_one": "+2 :mp: per :ap: conversion.\nWears off in {{count}} cycle.",
+      "energize_other": "+2 :mp: per :ap: conversion.\nWears off in {{count}} cycles.",
+      "perception_one": "+10% action success chance.\nWears off in {{count}} cycle.",
+      "perception_other": "+10% action success chance.\nWears off in {{count}} cycles.",
+      "stiff_neck_injury_one": "Wears off in {{count}} cycle.\nYou can't lie down.",
+      "stiff_neck_injury_other": "Wears off in {{count}} cycles.\nYou can't lie down."
     }
   },
   "itemAttr": {

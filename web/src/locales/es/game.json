@@ -1633,6 +1633,9 @@
     "label": "Efectos de estado",
     "satiety": "Saciedad: {{level}}",
     "withStacks": "{{name}} ×{{count}}",
+    "withCycles_one": "{{name}} ({{count}} ciclo)",
+    "withCycles_many": "{{name}} ({{count}} ciclos)",
+    "withCycles_other": "{{name}} ({{count}} ciclos)",
     "dirty": "Sucio",
     "immunity": "Inmunidad",
     "pacifist": "Pacifista",
@@ -1853,6 +1856,23 @@
       "pregnant": "Espera un bebé.\nSi este tripulante muere, cada miembro vivo de la tripulación pierde 2 :morale:.",
       "protecting": "Protege a {{name}}.\nMientras estén en la misma sala, las acciones agresivas contra {{name}} cuestan 2 :ap: más, incluidas las suyas.",
       "protected": "Protegido por {{name}}.\nMientras {{name}} esté en la misma sala, las acciones agresivas contra esta persona cuestan 2 :ap: más."
+    },
+    "descCycles": {
+      "immune_one": "Los intentos de infectarte no tienen efecto.\nDesaparece en {{count}} ciclo.",
+      "immune_many": "Los intentos de infectarte no tienen efecto.\nDesaparece en {{count}} ciclos.",
+      "immune_other": "Los intentos de infectarte no tienen efecto.\nDesaparece en {{count}} ciclos.",
+      "treat_disease_one": "Tus enfermedades curan 1 ciclo más rápido por ciclo.\nDesaparece en {{count}} ciclo.",
+      "treat_disease_many": "Tus enfermedades curan 1 ciclo más rápido por ciclo.\nDesaparece en {{count}} ciclos.",
+      "treat_disease_other": "Tus enfermedades curan 1 ciclo más rápido por ciclo.\nDesaparece en {{count}} ciclos.",
+      "energize_one": "+2 :mp: por conversión de :ap:.\nDesaparece en {{count}} ciclo.",
+      "energize_many": "+2 :mp: por conversión de :ap:.\nDesaparece en {{count}} ciclos.",
+      "energize_other": "+2 :mp: por conversión de :ap:.\nDesaparece en {{count}} ciclos.",
+      "perception_one": "+10 % de probabilidad de éxito en acciones.\nDesaparece en {{count}} ciclo.",
+      "perception_many": "+10 % de probabilidad de éxito en acciones.\nDesaparece en {{count}} ciclos.",
+      "perception_other": "+10 % de probabilidad de éxito en acciones.\nDesaparece en {{count}} ciclos.",
+      "stiff_neck_injury_one": "Desaparece en {{count}} ciclo.\nNo puedes tumbarte.",
+      "stiff_neck_injury_many": "Desaparece en {{count}} ciclos.\nNo puedes tumbarte.",
+      "stiff_neck_injury_other": "Desaparece en {{count}} ciclos.\nNo puedes tumbarte."
     }
   },
   "itemAttr": {

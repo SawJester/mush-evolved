@@ -24,6 +24,7 @@ import { RichText } from "../emotes/Emote.tsx";
  * own disorders a Shrink's Comfort has calmed for now, drawn grayed out. `satiety` is set only for your own character:
  * above 0 it shows as one belly status with the count on its corner, in place of Full belly, grayscale while you can
  * still eat (no `full_belly` in the view's statuses). `stacks` puts a count on a status's corner (Cold Blooded's buff, yours only).
+ * `cyclesLeft` gives remaining cycles for timed statuses (such as Stiff Neck), reading `status.descCycles.<id>` when set.
  * `ofOther` marks another player's statuses: a card then reads `status.descOther.<id>` (third person) where one exists,
  * else the holder's own `status.desc.<id>` (second person, or the only version for statuses only others see).
  */
@@ -35,6 +36,7 @@ export function StatusIcons({
   calmed = [],
   satiety,
   stacks = {},
+  cyclesLeft = {},
   ofOther = false,
 }: {
   statuses: readonly string[];
@@ -44,6 +46,7 @@ export function StatusIcons({
   protectedBy?: string | undefined;
   satiety?: number | undefined;
   stacks?: Readonly<Record<string, number | undefined>>;
+  cyclesLeft?: Readonly<Record<string, number | undefined>>;
   ofOther?: boolean;
 }) {
   const { t } = useTranslation();
@@ -56,41 +59,47 @@ export function StatusIcons({
     // The Bodyguard lines name the other person; without the name (design kit, an all-seeing replay) there is no text.
     const name = id === "protecting" ? protecting : id === "protected" ? protectedBy : undefined;
     if ((id === "protecting" || id === "protected") && !name) return undefined;
+    const count = cyclesLeft[id];
+    if (count !== undefined) {
+      const withCycles = t(`status.descCycles.${id}`, { count, defaultValue: "" });
+      if (withCycles) return withCycles;
+    }
     const other = ofOther ? t(`status.descOther.${id}`, { name, defaultValue: "" }) : "";
     return other || t(`status.desc.${id}`, { name, defaultValue: "" }) || undefined;
   };
   return (
     <ul className="status-icons" aria-label={t("status.label")}>
-      {known.map((id) =>
-        id === "full_belly" && satiety !== undefined ? (
-          <li key={id} className={fullBelly ? "status-count" : "status-count status-gray"}>
-            <StatusIcon
-              icon={statusIconIn(id, statuses)}
-              name={t("status.satiety", { level: satiety })}
-              description={[t("stat.satietyInfo.fed"), fullBelly ? t("status.desc.full_belly") : t("stat.satietyInfo.canEat")].join("\n")}
-              tags={markPills("satiety")}
-            >
-              <span aria-hidden="true">{satiety}</span>
+      {known.map((id) => {
+        if (id === "full_belly" && satiety !== undefined) {
+          return (
+            <li key={id} className={fullBelly ? "status-count" : "status-count status-gray"}>
+              <StatusIcon
+                icon={statusIconIn(id, statuses)}
+                name={t("status.satiety", { level: satiety })}
+                description={[t("stat.satietyInfo.fed"), fullBelly ? t("status.desc.full_belly") : t("stat.satietyInfo.canEat")].join("\n")}
+                tags={markPills("satiety")}
+              >
+                <span aria-hidden="true">{satiety}</span>
+              </StatusIcon>
+            </li>
+          );
+        }
+        const badge = stacks[id] ?? cyclesLeft[id];
+        const baseName = t(`status.${id}`, { defaultValue: id });
+        const name =
+          stacks[id] !== undefined
+            ? t("status.withStacks", { name: baseName, count: stacks[id] })
+            : cyclesLeft[id] !== undefined
+              ? t("status.withCycles", { name: baseName, count: cyclesLeft[id] })
+              : baseName;
+        return (
+          <li key={id} className={calmed.includes(id) ? "status-calmed" : badge !== undefined ? "status-count" : undefined}>
+            <StatusIcon icon={statusIconIn(id, statuses)} iconClass={statusIconClass(id)} name={name} description={descriptionFor(id)} tags={statusPills(id, statuses, calmed)}>
+              {badge !== undefined && <span aria-hidden="true">{badge}</span>}
             </StatusIcon>
           </li>
-        ) : (
-        <li key={id} className={calmed.includes(id) ? "status-calmed" : stacks[id] !== undefined ? "status-count" : undefined}>
-          <StatusIcon
-            icon={statusIconIn(id, statuses)}
-            iconClass={statusIconClass(id)}
-            name={
-              stacks[id] !== undefined
-                ? t("status.withStacks", { name: t(`status.${id}`, { defaultValue: id }), count: stacks[id] })
-                : t(`status.${id}`, { defaultValue: id })
-            }
-            description={descriptionFor(id)}
-            tags={statusPills(id, statuses, calmed)}
-          >
-            {stacks[id] !== undefined && <span aria-hidden="true">{stacks[id]}</span>}
-          </StatusIcon>
-        </li>
-        ),
-      )}
+        );
+      })}
       {contamination !== undefined && (
         <li className="status-count">
           <StatusIcon

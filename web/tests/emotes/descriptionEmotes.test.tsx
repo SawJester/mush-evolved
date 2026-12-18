@@ -88,6 +88,7 @@ describe("emotes in tooltips and descriptions", () => {
       ["skills.effects", (c) => c.skills.effects],
       ["status.desc", (c) => c.status.desc],
       ["status.descOther", (c) => c.status.descOther],
+      ["status.descCycles", (c) => c.status.descCycles],
       ["inspect.fruitBuffTips", (c) => c.inspect.fruitBuffTips],
       ["research.desc", (c) => c.research.desc],
       ["projects.desc", (c) => c.projects.desc],

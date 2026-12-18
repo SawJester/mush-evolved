@@ -41,4 +41,29 @@ describe("status descriptions by reader", () => {
   it("uses the one version for a status only others see", async () => {
     expect(await cardText(<StatusIcons statuses={["inactive"]} ofOther />, i18n.t("status.inactive"))).toContain("Hasn't connected for 24 hours.");
   });
+
+  it("shows remaining cycles on Stiff Neck as a badge and in its card, falling back when unknown", async () => {
+    await i18n.changeLanguage("en");
+    const { getByRole } = render(<StatusIcons statuses={["stiff_neck_injury"]} cyclesLeft={{ stiff_neck_injury: 3 }} />);
+    const button = getByRole("button", { name: "Stiff Neck (3 cycles)" });
+    expect(button.textContent).toBe("3");
+    fireEvent.click(button);
+    expect(document.querySelector(".status-card")?.textContent).toContain("Wears off in 3 cycles.");
+    cleanup();
+    expect(await cardText(<StatusIcons statuses={["stiff_neck_injury"]} cyclesLeft={{ stiff_neck_injury: 1 }} />, "Stiff Neck (1 cycle)")).toContain("Wears off in 1 cycle.");
+    cleanup();
+    expect(await cardText(<StatusIcons statuses={["stiff_neck_injury"]} />, "Stiff Neck")).toContain("Wears off after 4 cycles.");
+  });
+
+  it("shows remaining cycles on timed buffs and debuffs as a badge and in their card", async () => {
+    expect(await cardText(<StatusIcons statuses={["immune"]} cyclesLeft={{ immune: 2 }} />, "Immune to infection (2 cycles)")).toContain("Wears off in 2 cycles.");
+    cleanup();
+    expect(await cardText(<StatusIcons statuses={["treat_disease"]} cyclesLeft={{ treat_disease: 4 }} />, "Treat Disease (4 cycles)")).toContain("Wears off in 4 cycles.");
+    cleanup();
+    expect(await cardText(<StatusIcons statuses={["energize"]} cyclesLeft={{ energize: 1 }} />, "Energize (1 cycle)")).toContain("Wears off in 1 cycle.");
+    cleanup();
+    expect(await cardText(<StatusIcons statuses={["perception"]} cyclesLeft={{ perception: 2 }} />, "Perception (2 cycles)")).toContain("Wears off in 2 cycles.");
+    cleanup();
+    expect(await cardText(<StatusIcons statuses={["stunned_injury"]} cyclesLeft={{ stunned_injury: 1 }} />, "Stunned (1 cycle)")).toContain("Wears off at the next cycle change.");
+  });
 });
