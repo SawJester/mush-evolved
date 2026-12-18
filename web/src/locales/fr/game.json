@@ -3733,6 +3733,14 @@
       "title": "Plus de PM",
       "body": "Sans PM, chaque déplacement convertit {{ap}} PA en {{mp}} PM."
     },
+    "fuelTravel": {
+      "title": "Fuel pour voyager",
+      "body": "Pour rejoindre une planète, chargez exactement la distance de la planète en fuel dans la Chambre de Combustion de la Salle des moteurs. Un voyage brûle tout le fuel chargé et le vaisseau parcourt exactement cette distance."
+    },
+    "fuelLeaveOrbit": {
+      "title": "Fuel pour quitter l'orbite",
+      "body": "Pour quitter l'orbite, la Chambre de Combustion de la Salle des moteurs a besoin de 1 fuel, pas plus. Quitter l'orbite ne brûle que 1 fuel."
+    },
     "welcome": {
       "title": "Bienvenue à bord",
       "bodyEndCycle": "Vous gagnez des PA à chaque cycle, et les PA non dépensés sont conservés. Dépensez-les en actions, puis appuyez sur Terminer le cycle quand vous avez fini.",

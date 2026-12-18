@@ -8,7 +8,7 @@ import { nearest, roomsWith, doorCount } from "./situation.ts";
 import { CHARACTER_SKILLS, SKILL_SLOTS, hasSkill } from "./skills.ts";
 import type { PlayerView, RoomId } from "./types.ts";
 
-export const TIP_IDS = ["doublePress", "hunters", "hurt", "eat", "boardIcarus", "spacesuit", "dirty", "rest", "noMp", "welcome"] as const;
+export const TIP_IDS = ["doublePress", "hunters", "hurt", "eat", "boardIcarus", "spacesuit", "dirty", "rest", "noMp", "fuelTravel", "fuelLeaveOrbit", "welcome"] as const;
 /**
  * Tips the client raises from how the player is using it rather than from the view, so `tipsFor` never returns them:
  * `doublePress` (web/src/pressMode.ts) when a new player's presses keep arming buttons without firing them.
@@ -61,6 +61,12 @@ function canBePilot(view: PlayerView): boolean {
     hasSkill(view.you, "pilot") ||
     (view.you.skills.length < SKILL_SLOTS && (CHARACTER_SKILLS[view.you.character].includes("pilot") || view.you.cheats.includes("anySkill")))
   );
+}
+
+/** In a room with a fuel tank, awake, while the ship isn't already travelling. */
+function byFuelTank(view: PlayerView): boolean {
+  if (view.statuses.includes("comatose") || view.navigation.traveling || view.launched !== null) return false;
+  return view.roomEquipment.some((e) => e.type === "FUEL_TANK");
 }
 
 const TIPS: readonly TipDef[] = [
@@ -135,6 +141,18 @@ const TIPS: readonly TipDef[] = [
     id: "noMp",
     priority: 40,
     applies: (view) => (view.you.mp < view.movement.mpPerMove ? {} : null),
+  },
+  {
+    id: "fuelTravel",
+    priority: 20,
+    // By a fuel tank in deep space: travel burns all the loaded fuel, so load exactly the planet's distance.
+    applies: (view) => (byFuelTank(view) && !view.navigation.orbiting ? {} : null),
+  },
+  {
+    id: "fuelLeaveOrbit",
+    priority: 20,
+    // By a fuel tank in orbit: leaving orbit burns 1 fuel (`navigation.leaveOrbit.fuel`), whatever is loaded.
+    applies: (view) => (byFuelTank(view) && view.navigation.orbiting ? {} : null),
   },
   {
     id: "welcome",

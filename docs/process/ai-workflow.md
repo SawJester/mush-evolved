@@ -8787,3 +8787,13 @@ The Room tab's two multi-select chips (Room, Personal; both on meant Both) becam
 ## 2026-12-17: Room log chips lose their checkboxes; counts drawn as tab badges
 
 Removed the checkbox icons from the Room tab's Room / Personal / Both chips. The picked chip now uses the static hover sprite (the notes modes' convention), since without the checkbox nothing else showed which was picked. The unread count is drawn like the iTrackie tab badges: amber tint with the #ac3f22 border, or NERON red with #790108 when an unread danger line (per chip, `unreadByChip` now returns `roomDanger`/`mineDanger`) or a room chat mention is among them. Caught that the replay transport still used `.log-chip-box`, so that rule stayed.
+
+## 2026-12-17: Fuel tips by a fuel tank
+
+Added two tips (`shared/src/tips.ts`) shown in a room with a fuel tank: `fuelTravel` in deep space (load exactly the planet's distance, mirroring the Command terminal's Travel basics) and `fuelLeaveOrbit` in orbit (leaving orbit needs 1 fuel and nothing more). Both hide while travelling or comatose. Text in en/fr/es, reusing the basics' fr/es wording; one test. Straightforward: the tip system already had the shape needed.
+
+## 2026-12-17: #514 step 1, a dead Mush watching a teammate (shared, protocol, server)
+
+- Built the headless half of #514: `spectator.ts` (who may watch: `canWatch`, `watchTargets`, `PlayerView.watchable`), `spectatorView.ts` (`spectatorViewFor` at the "teammate" level, `spectatorReader`, `spectatorSearchResults`), the `watch` room message, the `watch:<seat>` sidecar key (by mind, freed with the seat) and the GameRoom wiring (views, room-scoped broadcasts, chat page/search/export/edit, `logRead` ignored while watching). Docs: rules-design Death/Ghosts/Glory exceptions, implemented-rules, code maps, replay-viewer "Later".
+- Worked: splitting eligibility from the view builder so `viewFor` could add `watchable` without a `rules.ts` import cycle; keeping every other message on the watcher's own dead body, so "nothing reaches the teammate's seat" needed no new guards. Leak-check found nothing.
+- Needed correction: the first draft of the search merge was convoluted and was simplified; the test fixture's `createGame` forced roles were capped by the config's Mush count, so tests set roles directly. A room-scoped broadcast would have missed a watcher whose teammate died in another room, so the broadcast filter uses the saved mind's body whether or not watching is still allowed (`sendView` checks it).

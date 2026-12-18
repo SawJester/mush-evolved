@@ -3597,6 +3597,14 @@
       "title": "Out of MP",
       "body": "Without MP, each move converts {{ap}} AP into {{mp}} MP."
     },
+    "fuelTravel": {
+      "title": "Fuel for travel",
+      "body": "To travel to a planet, load exactly the planet's distance in fuel into the combustion chamber in the Engine room. Travel burns everything loaded and the ship goes exactly that far."
+    },
+    "fuelLeaveOrbit": {
+      "title": "Fuel to leave orbit",
+      "body": "To leave orbit, the combustion chamber in the Engine room needs 1 fuel and nothing more. Leaving orbit burns only 1 fuel."
+    },
     "welcome": {
       "title": "Welcome aboard",
       "bodyEndCycle": "You gain AP every cycle, and unspent AP is kept. Spend it on actions, then press End cycle when you're done.",

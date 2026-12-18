@@ -3686,6 +3686,14 @@
       "title": "Sin PM",
       "body": "Sin PM, cada desplazamiento convierte {{ap}} PA en {{mp}} PM."
     },
+    "fuelTravel": {
+      "title": "Combustible para viajar",
+      "body": "Para viajar a un planeta, carga exactamente la distancia del planeta en combustible en la Cámara de combustión de la Sala de motores. Viajar quema todo lo cargado y la nave recorre exactamente esa distancia."
+    },
+    "fuelLeaveOrbit": {
+      "title": "Combustible para salir de la órbita",
+      "body": "Para salir de la órbita, la Cámara de combustión de la Sala de motores necesita 1 de combustible y nada más. Salir de la órbita solo quema 1 de combustible."
+    },
     "welcome": {
       "title": "Bienvenido a bordo",
       "bodyEndCycle": "Ganas PA cada ciclo, y los PA no gastados se conservan. Gástalos en acciones y pulsa Terminar el ciclo cuando acabes.",
