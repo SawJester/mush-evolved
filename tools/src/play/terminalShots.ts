@@ -68,7 +68,7 @@ async function run(phone: boolean, character: number) {
     await context.addInitScript(() => localStorage.setItem("mush2.fogDepth", "all"));
     const page = await context.newPage();
     await devSignIn(page, url, runName(phone ? "Terminals (phone)" : "Terminals"));
-    await page.getByRole("button", { name: /English/ }).click();
+    await page.getByRole("button", { name: /Español/ }).click(); // the Spanish ship, off the one the owner plays on in dev
     await page.locator(".pod-character").nth(character).click();
     await page.locator(".pod-board").click();
     await page.locator(".three-panel").waitFor({ timeout: 45_000 });
