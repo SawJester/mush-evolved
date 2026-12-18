@@ -3,7 +3,9 @@
 // it is in `view.actions`; for other rooms it names places from the fixed ship map (situation.ts), never live state
 // there. Tips only state implemented rules. Their triggers are their own, not the bots' (server/src/bots/goals).
 
+import { PATROL_INTERFACE } from "./patrol.ts";
 import { nearest, roomsWith, doorCount } from "./situation.ts";
+import { CHARACTER_SKILLS, SKILL_SLOTS, hasSkill } from "./skills.ts";
 import type { PlayerView, RoomId } from "./types.ts";
 
 export const TIP_IDS = ["doublePress", "hunters", "hurt", "eat", "boardIcarus", "spacesuit", "dirty", "rest", "noMp", "welcome"] as const;
@@ -21,6 +23,11 @@ export interface Tip {
   doors?: number;
   /** welcome: whether End cycle is offered (single player), else the text points at the countdown. */
   endCycle?: boolean;
+  /** hunters: whether this player has Pilot or can still pick it, so patrol ships are an option too. */
+  pilot?: boolean;
+  /** hunters (when `pilot` is true): nearest bay with a patrol ship, and doors to cross (0: here). */
+  patrolRoom?: RoomId;
+  patrolDoors?: number;
 }
 
 interface TipDef {
@@ -48,11 +55,30 @@ function place(view: PlayerView, rooms: readonly RoomId[]): Omit<Tip, "id"> {
   return room === undefined ? {} : { room, doors: doorCount(view, room)! };
 }
 
+/** Whether this player has the Pilot skill or can still pick it. */
+function canBePilot(view: PlayerView): boolean {
+  return (
+    hasSkill(view.you, "pilot") ||
+    (view.you.skills.length < SKILL_SLOTS && (CHARACTER_SKILLS[view.you.character].includes("pilot") || view.you.cheats.includes("anySkill")))
+  );
+}
+
 const TIPS: readonly TipDef[] = [
   {
     id: "hunters",
     priority: 90,
-    applies: (view) => (view.hunters.count > 0 ? place(view, roomsWith(view, ["TURRET_COMMAND"])) : null),
+    applies(view) {
+      if (view.hunters.count <= 0) return null;
+      const pilot = canBePilot(view);
+      const turret = place(view, roomsWith(view, ["TURRET_COMMAND"]));
+      if (!pilot) return { ...turret, pilot: false };
+      const bay = place(view, roomsWith(view, [PATROL_INTERFACE]));
+      return {
+        ...turret,
+        pilot: true,
+        ...(bay.room === undefined ? {} : { patrolRoom: bay.room, patrolDoors: bay.doors }),
+      };
+    },
   },
   {
     id: "hurt",

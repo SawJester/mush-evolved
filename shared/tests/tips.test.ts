@@ -85,6 +85,65 @@ describe("tips", () => {
     expect(tip(attacked, "hunters")!.room).toBeDefined();
   });
 
+  it("mentions piloting on the hunters tip only when Pilot is available or taken", () => {
+    const attacked = (change: (s: GameState) => void) =>
+      ship((s) => {
+        s.hunters.list.push({ id: "h1", hp: 6, hitChance: 0.5, target: null, type: "hunter", countdown: null });
+        change(s);
+      });
+
+    // Character with Pilot in their pool and a free slot: pilot is true, room is nearest turret, and patrolRoom is nearest bay.
+    const available = attacked((s) => {
+      player(s, "p0").character = "frieda";
+      player(s, "p0").room = "SPACESHIP_BAY_A";
+    });
+    const availTip = tip(available, "hunters")!;
+    expect(availTip.pilot).toBe(true);
+    expect(availTip.room).toBe(roomsWith(viewFor(available, "p0"), ["TURRET_COMMAND"])[0]);
+    expect(availTip.doors).toBeGreaterThan(0);
+    expect(availTip.patrolRoom).toBe("SPACESHIP_BAY_A");
+    expect(availTip.patrolDoors).toBe(0);
+
+    // Once all 3 skill slots are full without Pilot, it is no longer available and no patrol bay is included.
+    const slotsFull = attacked((s) => {
+      player(s, "p0").character = "frieda";
+      player(s, "p0").skills = ["astrophysician", "survival", "computer"];
+      player(s, "p0").room = "SPACESHIP_BAY_A";
+    });
+    expect(tip(slotsFull, "hunters")!.pilot).toBe(false);
+    expect(tip(slotsFull, "hunters")!.patrolRoom).toBeUndefined();
+    expect(tip(slotsFull, "hunters")!.room).not.toBe("SPACESHIP_BAY_A");
+
+    // With Pilot taken (even with all slots full), pilot is true and patrolRoom is set.
+    const taken = attacked((s) => {
+      player(s, "p0").character = "frieda";
+      player(s, "p0").skills = ["pilot", "survival", "computer"];
+    });
+    expect(tip(taken, "hunters")!.pilot).toBe(true);
+    expect(tip(taken, "hunters")!.patrolRoom).toBeDefined();
+
+    // Character without Pilot in their pool: false unless learned via bookSkill or anySkill cheat with a free slot.
+    const noPilot = attacked((s) => {
+      player(s, "p0").character = "chao";
+    });
+    expect(tip(noPilot, "hunters")!.pilot).toBe(false);
+    expect(tip(noPilot, "hunters")!.patrolRoom).toBeUndefined();
+
+    const bookPilot = attacked((s) => {
+      player(s, "p0").character = "chao";
+      player(s, "p0").bookSkill = "pilot";
+    });
+    expect(tip(bookPilot, "hunters")!.pilot).toBe(true);
+    expect(tip(bookPilot, "hunters")!.patrolRoom).toBeDefined();
+
+    const cheatPilot = attacked((s) => {
+      player(s, "p0").character = "chao";
+      player(s, "p0").cheats = ["anySkill"];
+    });
+    expect(tip(cheatPilot, "hunters")!.pilot).toBe(true);
+    expect(tip(cheatPilot, "hunters")!.patrolRoom).toBeDefined();
+  });
+
   it("names the room the player is in with 0 doors", () => {
     const here = ship((s) => Object.assign(player(s, "p0"), { room: "SICK_BAY", hp: 1 }));
     expect(tip(here, "hurt")).toEqual({ id: "hurt", room: "SICK_BAY", doors: 0 });

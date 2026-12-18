@@ -3614,7 +3614,15 @@
       "here": "Está en esta sala.",
       "there_one": "Lo más cercano: {{room}}, a {{count}} puerta.",
       "there_many": "Lo más cercano: {{room}}, a {{count}} puertas.",
-      "there_other": "Lo más cercano: {{room}}, a {{count}} puertas."
+      "there_other": "Lo más cercano: {{room}}, a {{count}} puertas.",
+      "turretHere": "Los controles de torreta están en esta sala.",
+      "turretThere_one": "Torreta más cercana: {{room}}, a {{count}} puerta.",
+      "turretThere_many": "Torreta más cercana: {{room}}, a {{count}} puertas.",
+      "turretThere_other": "Torreta más cercana: {{room}}, a {{count}} puertas.",
+      "patrolHere": "Hay naves de patrulla en esta sala.",
+      "patrolThere_one": "Nave de patrulla más cercana: {{room}}, a {{count}} puerta.",
+      "patrolThere_many": "Nave de patrulla más cercana: {{room}}, a {{count}} puertas.",
+      "patrolThere_other": "Nave de patrulla más cercana: {{room}}, a {{count}} puertas."
     },
     "doublePress": {
       "title": "Pulsa dos veces",
@@ -3622,7 +3630,8 @@
     },
     "hunters": {
       "title": "Los hunters atacan",
-      "body": "Los hunters dañan el casco. Derríbalos desde los controles de torreta."
+      "body": "Los hunters dañan el casco. Derríbalos desde los controles de torreta.",
+      "bodyPilot": "Los hunters dañan el casco. Derríbalos desde los controles de torreta, o pilota una nave de patrulla con la habilidad Piloto. Las naves de patrulla son más eficaces para destruir hunters."
     },
     "hurt": {
       "title": "Estás muy herido",

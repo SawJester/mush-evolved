@@ -28,6 +28,7 @@ export function TipCard({ view }: { view: PlayerView }) {
   function body(tip: Tip): string {
     if (tip.id === "noMp") return t("tips.noMp.body", { ap: view.movement.apPerConversion, mp: view.movement.mpPerConversion });
     if (tip.id === "welcome") return t(tip.endCycle ? "tips.welcome.bodyEndCycle" : "tips.welcome.bodyClock");
+    if (tip.id === "hunters") return t(tip.pilot ? "tips.hunters.bodyPilot" : "tips.hunters.body");
     if (tip.id === "hurt") return t("tips.hurt.body", { room: names.room(tip.room ?? "SICK_BAY") });
     return t(`tips.${tip.id}.body`);
   }
@@ -41,7 +42,22 @@ export function TipCard({ view }: { view: PlayerView }) {
   if (!tip) return null;
 
   const where =
-    tip.room === undefined ? null : tip.doors === 0 ? t("tips.where.here") : t("tips.where.there", { room: names.room(tip.room), count: tip.doors });
+    tip.room === undefined
+      ? null
+      : tip.id === "hunters" && tip.pilot
+        ? tip.doors === 0
+          ? t("tips.where.turretHere")
+          : t("tips.where.turretThere", { room: names.room(tip.room), count: tip.doors })
+        : tip.doors === 0
+          ? t("tips.where.here")
+          : t("tips.where.there", { room: names.room(tip.room), count: tip.doors });
+
+  const wherePatrol =
+    tip.patrolRoom === undefined
+      ? null
+      : tip.patrolDoors === 0
+        ? t("tips.where.patrolHere")
+        : t("tips.where.patrolThere", { room: names.room(tip.patrolRoom), count: tip.patrolDoors });
 
   return (
     <aside className="tip-card" aria-label={t("tips.label")}>
@@ -51,6 +67,7 @@ export function TipCard({ view }: { view: PlayerView }) {
       </div>
       <p>{body(tip)}</p>
       {where && <p className="tip-where">{where}</p>}
+      {wherePatrol && <p className="tip-where">{wherePatrol}</p>}
       {!ONCE_TIPS.has(tip.id) && (
         <button type="button" className="tip-mute" onClick={() => muteTip(tip.id)}>
           {t("tips.mute")}

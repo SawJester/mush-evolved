@@ -3533,7 +3533,13 @@
     "where": {
       "here": "It's in this room.",
       "there_one": "Nearest: {{room}}, {{count}} door away.",
-      "there_other": "Nearest: {{room}}, {{count}} doors away."
+      "there_other": "Nearest: {{room}}, {{count}} doors away.",
+      "turretHere": "Turret controls are in this room.",
+      "turretThere_one": "Nearest turret: {{room}}, {{count}} door away.",
+      "turretThere_other": "Nearest turret: {{room}}, {{count}} doors away.",
+      "patrolHere": "Patrol ships are in this room.",
+      "patrolThere_one": "Nearest patrol ship: {{room}}, {{count}} door away.",
+      "patrolThere_other": "Nearest patrol ship: {{room}}, {{count}} doors away."
     },
     "doublePress": {
       "title": "Press twice",
@@ -3541,7 +3547,8 @@
     },
     "hunters": {
       "title": "Hunters are attacking",
-      "body": "Hunters damage the hull. Shoot them down from the turret controls."
+      "body": "Hunters damage the hull. Shoot them down from the turret controls.",
+      "bodyPilot": "Hunters damage the hull. Shoot them down from the turret controls, or pilot a patrol ship with the Pilot skill. Patrol ships are more effective at destroying hunters."
     },
     "hurt": {
       "title": "You're badly hurt",

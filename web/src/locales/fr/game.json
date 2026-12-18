@@ -3661,7 +3661,15 @@
       "here": "C'est dans cette salle.",
       "there_one": "Le plus proche : {{room}}, à {{count}} porte.",
       "there_many": "Le plus proche : {{room}}, à {{count}} portes.",
-      "there_other": "Le plus proche : {{room}}, à {{count}} portes."
+      "there_other": "Le plus proche : {{room}}, à {{count}} portes.",
+      "turretHere": "Le poste de tir est dans cette salle.",
+      "turretThere_one": "Tourelle la plus proche : {{room}}, à {{count}} porte.",
+      "turretThere_many": "Tourelle la plus proche : {{room}}, à {{count}} portes.",
+      "turretThere_other": "Tourelle la plus proche : {{room}}, à {{count}} portes.",
+      "patrolHere": "Des patrouilleurs sont dans cette salle.",
+      "patrolThere_one": "Patrouilleur le plus proche : {{room}}, à {{count}} porte.",
+      "patrolThere_many": "Patrouilleur le plus proche : {{room}}, à {{count}} portes.",
+      "patrolThere_other": "Patrouilleur le plus proche : {{room}}, à {{count}} portes."
     },
     "doublePress": {
       "title": "Appuyez deux fois",
@@ -3669,7 +3677,8 @@
     },
     "hunters": {
       "title": "Des hunters attaquent",
-      "body": "Les hunters endommagent la coque. Abattez-les depuis le poste de tir."
+      "body": "Les hunters endommagent la coque. Abattez-les depuis le poste de tir.",
+      "bodyPilot": "Les hunters endommagent la coque. Abattez-les depuis le poste de tir, ou pilotez un patrouilleur avec la compétence Pilote. Les patrouilleurs sont plus efficaces pour détruire les hunters."
     },
     "hurt": {
       "title": "Vous êtes mal en point",
