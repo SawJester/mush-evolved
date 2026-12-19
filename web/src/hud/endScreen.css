@@ -1,9 +1,23 @@
-/* The post-game pedestal page (EndScreen.tsx, #632, #633). Layout and colors come from settings.css's .settings-popup;
-   this widens it for the banner and lays out the crew pedestals and post-game submission form. */
+/* The post-game pedestal page (EndScreen.tsx, #632, #633): not a modal (#748) but a panel over the whole room view,
+   in its place, over the scene and its corner overlays (the room view isolates z-indexes, minimap.css). The look is
+   settings.css's .settings-popup; the title bar is its .dialog-header, which bleeds into this 1rem padding. */
 .end-screen {
-  width: min(64rem, calc(100vw - 1.5rem));
-  max-height: calc(100dvh - 1.5rem);
+  position: absolute;
+  inset: 0;
+  z-index: 10; /* over the peek bar and the Leave ship row (5) */
+  box-sizing: border-box;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0 1rem 1rem;
+  color: #fff;
+  background: #1b2a4a;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 6px;
+}
+.end-screen h2:focus {
+  outline: none; /* focused by script only, so a screen reader starts at the title */
 }
 
 /* 785x294 art: shown at its own size when it fits, scaled down to the popup's width on narrower screens. */

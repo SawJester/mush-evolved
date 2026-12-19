@@ -445,3 +445,11 @@ button.m2k-icon-chat-text {
   height: 2rem;
   padding: 0 var(--space-2);
 }
+
+/* Stands in for the game's room view around a panel that fills it (the post-game page, EndScreen.tsx, #748). */
+.kit-room-box {
+  position: relative;
+  isolation: isolate;
+  height: min(40rem, 80dvh);
+  margin-top: var(--space-2);
+}

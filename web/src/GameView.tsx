@@ -180,13 +180,24 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const [roomLogRequest, setRoomLogRequest] = useState(0);
   /** Equipment id of the terminal window that is open, if any. UI-only. */
   const [terminalId, setTerminalId] = useState<string | null>(null);
-  // The end screen opens by itself when the game ends (and after a reload); closing it lets you look around.
-  // A replay stepping back from the end reopens it for the next time the end comes (the derived-state pattern).
+  // The end screen takes the room view's place (#748) when the game ends (and after a reload); in single player and
+  // replays its × lets you look around. A replay stepping back from the end reopens it for the next time the end comes
+  // (the derived-state pattern). A live multiplayer game's can't be closed: the room view is no use once it's over.
+  const endClosable = readOnly || postGame === null;
   const [endClosed, setEndClosed] = useState(false);
   if (endClosed && view.phase !== "ended") setEndClosed(false);
-  // Early post-game page (#632): opened from Settings' Leave ship button while dead in multiplayer.
+  // Early post-game page (#632): opened from the Leave ship row or Settings' Leave ship button while dead in multiplayer.
   const [postGameOpen, setPostGameOpen] = useState(false);
   if (postGameOpen && (view.phase === "ended" || ownAlive || postGame === null)) setPostGameOpen(false);
+  /** Dead in multiplayer with the ship still flying: the room view's Leave ship row opens the post-game page (#748). */
+  const canOpenPostGame = !readOnly && postGame !== null && !ownAlive && view.phase !== "ended";
+  const endShown = view.phase === "ended" ? !endClosed || !endClosable : postGameOpen && postGame !== null;
+  // On a phone the page is on the Room tab: the game ending brings you there, as opening it from Settings does.
+  const [lastPhase, setLastPhase] = useState(view.phase);
+  if (lastPhase !== view.phase) {
+    setLastPhase(view.phase);
+    if (view.phase === "ended") setPanel("room");
+  }
   // A door's id is the same from both sides, so arriving in a new room clears any selected door instead of
   // keeping "Door to <the room you left>" selected.
   const [lastRoom, setLastRoom] = useState(view.you.room);
@@ -329,6 +340,10 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     setPanel(next);
     setFocus("none");
   };
+  const openPostGame = () => {
+    setPostGameOpen(true);
+    showPanel("room");
+  };
   // The tracker panel's picked tab, remembered per device (#673). Its feature threads in the iTrackie open it on their
   // tab; on a phone that is another tab, so it switches to the room view first.
   const [trackerTab, setTrackerTab] = useState(loadTrackerTab);
@@ -416,19 +431,6 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onShareTrade={(signal) => noticeFailure(noticeSuccess(request({ type: "shareTrade", signal }), t("comms.merchants.sharedToast")))}
         />
       )}
-      <EndScreen
-        view={view}
-        postGame={postGame}
-        draftKey={postGameDraftKey}
-        open={view.phase === "ended" ? !endClosed : postGameOpen && postGame !== null}
-        onOpenChange={(open) => {
-          if (view.phase === "ended") setEndClosed(!open);
-          else setPostGameOpen(open);
-        }}
-        onSubmitPostGame={readOnly ? undefined : (commentary, upvotes) => requestReliably(gameTransport, { type: "postGame", commentary, upvotes })}
-        replayId={replayId}
-        onLeave={readOnly ? undefined : onLeave}
-      />
       <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />
       {!readOnly && !comatose && view.phase === "playing" && <Acknowledgements view={view} />}
       <TopBar
@@ -439,13 +441,13 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
         botsPaused={botsPaused}
         onReady={() => act({ type: "ready" })}
         onLeave={onLeave}
-        onResults={() => setEndClosed(false)}
+        onResults={endClosable ? () => setEndClosed(false) : undefined}
         cheatsAllowed={cheatsAllowed && !readOnly && !watching}
         onCheat={(cheat: Cheat, on: boolean) => tactical({ type: "cheat", cheat, on })}
         onRoleCheat={(role: RoleCheat) => tactical({ type: "roleCheat", role })}
         onCheatRoom={Object.hasOwn(view.rooms, CHEAT_ROOM) && view.you.room !== CHEAT_ROOM ? () => tactical({ type: "cheatRoom" }) : undefined}
         onLeaveShip={readOnly ? undefined : () => tactical({ type: "leaveShip" })}
-        onOpenPostGame={!readOnly && postGame !== null && !ownAlive && view.phase !== "ended" ? () => setPostGameOpen(true) : undefined}
+        onOpenPostGame={canOpenPostGame ? openPostGame : undefined}
         onClearQueue={readOnly || watching ? undefined : () => tactical({ type: "clearQueue" })}
         onWatch={watch}
       />
@@ -664,7 +666,24 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             )}
             {/* Phones: over the bottom of the room view; the corners' overlays sit above it (--peek-clear, responsive.css).
                 Hidden in the Icarus, while lost, and in a patrol ship's cockpit (it would cover the land button). */}
-            {mobile && panel === "room" && you.alive && !inExpeditionScreen && !inCockpit && !turret && (
+            {endShown ? (
+              // Over the room view, which stays mounted underneath (the scene keeps its state).
+              <EndScreen
+                view={view}
+                postGame={postGame}
+                draftKey={postGameDraftKey}
+                onClose={view.phase !== "ended" ? () => setPostGameOpen(false) : endClosable ? () => setEndClosed(true) : undefined}
+                onSubmitPostGame={readOnly ? undefined : (commentary, upvotes) => requestReliably(gameTransport, { type: "postGame", commentary, upvotes })}
+                replayId={replayId}
+                onLeave={readOnly ? undefined : onLeave}
+              />
+            ) : canOpenPostGame ? (
+              <div className="leave-ship-row">
+                <button type="button" className="big" onClick={openPostGame}>
+                  {t("settings.leaveShip.button")}
+                </button>
+              </div>
+            ) : mobile && panel === "room" && you.alive && !inExpeditionScreen && !inCockpit && !turret && (
               <PeekBar
                 view={view}
                 target={target}

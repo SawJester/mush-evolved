@@ -45,8 +45,8 @@ export function TopBar({
   /** Why the AI crew is waiting on its model, pausing the cycle; null when it isn't. */
   botsPaused: BotPause | null;
   onLeave: () => void;
-  /** Reopens the end screen; shown once the game has ended. */
-  onResults: () => void;
+  /** Reopens the end screen once the game has ended; absent where it can't be closed (a live multiplayer game, #748). */
+  onResults?: (() => void) | undefined;
   cheatsAllowed: boolean;
   onCheat: (cheat: Cheat, on: boolean) => void;
   onRoleCheat: (role: RoleCheat) => void;
@@ -118,7 +118,7 @@ export function TopBar({
       <Menu.Portal>
         <Menu.Positioner sideOffset={6} align="end" className="menu-positioner">
           <Menu.Popup className="menu-popup">
-            {ended && (
+            {ended && onResults && (
               <Menu.Item nativeButton render={<button type="button" />} onClick={onResults}>
                 {t("gameOver.results")}
               </Menu.Item>
@@ -185,7 +185,7 @@ export function TopBar({
           {!mobile && (
             <>
               {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters} alerts={view.alerts} solLinked={view.comms.linked} lost={view.lost} />}
-              {ended && (
+              {ended && onResults && (
                 <button type="button" onClick={onResults}>
                   {t("gameOver.results")}
                 </button>

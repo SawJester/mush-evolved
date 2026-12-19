@@ -272,7 +272,12 @@ const endedPostGame = samplePostGame(edenView, true);
 function SampleEnd({ view, postGame, label }: { view: PlayerView; postGame?: PostGameView; label: string }) {
   return (
     <Opener label={label}>
-      {(close) => <EndScreen view={view} postGame={postGame ?? null} open onOpenChange={(o) => !o && close()} onSubmitPostGame={postGame ? () => close() : undefined} />}
+      {(close) => (
+        // The page fills the room view in the game (#748); here a room-view-sized box stands in for it.
+        <div className="kit-room-box">
+          <EndScreen view={view} postGame={postGame ?? null} onClose={close} onSubmitPostGame={postGame ? () => close() : undefined} />
+        </div>
+      )}
     </Opener>
   );
 }
@@ -286,7 +291,7 @@ export function EndingsSection() {
         <>
           <code>hud/DeathNotice.tsx</code> replaces the room view once you die (the Mush version mentions the Mush channel; the top bar&apos;s <code>hud/WatchSelect.tsx</code> picks a living Mush teammate to watch).{" "}
           <code>hud/BodyTakenDialog.tsx</code> is the pop-up a Transfer victim must acknowledge, <code>hud/ConvertedDialog.tsx</code> the one telling a new Mush (chosen or converted) their goal; <code>hud/EndScreen.tsx</code>{" "}
-          shows the ending and every seat&apos;s role. The dialogs open from the buttons.
+          takes the room view&apos;s place to show the ending and every seat&apos;s role. The dialogs and the end page open from the buttons.
         </>
       }
       row="m2k-stack"
