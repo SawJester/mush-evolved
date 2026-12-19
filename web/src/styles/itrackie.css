@@ -1390,11 +1390,10 @@ button.blurred-vision {
   --bubble-bg: color-mix(in srgb, var(--terminal-header-bg) 60%, #fff);
   --bubble-edge: var(--accent);
 }
-/* NERON announcements (Thread.tsx, RoomLog.tsx): a speech bubble beside his eye in the eye's cherry red (#d0003a in
-   neron_chat.png) as a tint (tokens.css), with the dark steel of the eye's rim (#353432 there) as its edge
-   (owner, 2026-12-13). */
+/* NERON announcements (Thread.tsx, RoomLog.tsx): a speech bubble beside his eye in pink (#e1a0b0, owner, 2026-12-19),
+   with the dark steel of the eye's rim (#353432 in neron_chat.png) as its edge (owner, 2026-12-13). */
 .feed > li.entry.entry-neron-announcement .entry-bubble {
-  --bubble-bg: var(--tint-danger);
+  --bubble-bg: #e1a0b0;
   --bubble-edge: #353432;
 }
 /* A message mentioning your `@username` (#637): warm gold band and left bar on the light card. */
