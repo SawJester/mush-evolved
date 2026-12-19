@@ -3,6 +3,14 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.19
+
+- Flying a patrol ship or the Pasiphae in space now gives you chat without an iTrackie, but not the minimap.
+- The end screen shows how each dead crew member died.
+- In French and Spanish, causes of death now match the character's gender, with gender-free wording for Andie.
+- A Mush carrying a working spacesuit can auto-eject into space from a patrol ship or the Pasiphae in flight.
+- Fairy Rings cost no AP to grow, raise the Mush's daily spore limit by 1 each, and never disappear; drawing a spore from one counts toward the daily limit and no longer sets off Myco-alarms.
+
 ## 2026.12.18
 
 - The room log's filter is now three buttons, Room, Personal and Both, filling the row, and Both shows the total unread count.
