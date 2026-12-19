@@ -35,7 +35,9 @@
 }
 /* A link, not a button: the dark chip of an item attribute, in the room name's lettering (base.css's h2). */
 .site-nav-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
   border-radius: 4px;
   background: rgb(0 0 0 / 0.65);
@@ -45,6 +47,14 @@
   letter-spacing: 0.08em;
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+/* A link's icon (SiteNav.tsx's NavIcon): a 16px Mush UI icon at the UI scale. */
+.site-nav-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
 }
 .site-nav-link:hover,
 .site-nav-link:focus-visible {
@@ -92,17 +102,17 @@ body:has(.site-nav-sidebar) .pod-window {
 /* The nav's head row (#665): the account button, drawn as a nav row filling the width, then the notifications button. */
 .site-nav-account-row {
   display: flex;
-  align-items: center;
+  /* The name's chip stretches to the notifications button's height; a wrapped name makes it taller, and the button keeps its size. */
+  align-items: stretch;
   gap: var(--space-1);
 }
-/* A button drawn as a link chip (.site-nav-link), not the global sprite: "Account" in the links' lettering, with the
-   name under it in small text, like the build line's. */
+/* A button drawn as a link chip (.site-nav-link), not the global sprite: the player's name in the links' lettering, but
+   in its own case, since a name is spelled as its player chose. */
 button.site-nav-account {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   height: auto;
   margin: 0;
   font-family: inherit;
@@ -110,18 +120,12 @@ button.site-nav-account {
   text-align: left;
   text-shadow: none;
 }
-.site-nav-account-title,
-.site-nav-account-sub {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.site-nav-account-sub {
-  color: rgb(255 255 255 / 0.55);
-  font-size: 0.7rem;
+/* A long name wraps instead of overflowing the chip: at a space or hyphen if it has one, anywhere if it has none
+   (tools/tests/browser/siteNav.test.ts checks). */
+.site-nav-account-name {
+  min-width: 0;
+  word-break: break-word;
   text-transform: none;
-  letter-spacing: normal;
 }
 /* The notifications link, drawn as a regular icon button (styles/buttons.css) with its unread badge on the corner. */
 a.site-nav-notifications {

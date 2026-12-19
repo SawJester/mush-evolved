@@ -7,7 +7,11 @@ import { useMe } from "../account/api.ts";
 import { Hint } from "../hud/IconButton.tsx";
 import { LanguageSwitcher } from "../i18n/LanguageSwitcher.tsx";
 import { useMobile } from "../useMobile.ts";
+import { ArtImg } from "../art/ArtImg.tsx";
+import staffIcon from "../../../Mush/www/img/icons/ui/marteau.png?url";
+import lobbyIcon from "../../../Mush/www/img/icons/ui/neron.png?url";
 import notificationsIcon from "../../../Mush/www/img/icons/ui/private.png?url";
+import gamesIcon from "../../../Mush/www/img/icons/ui/wall.png?url";
 import "./site-nav.css";
 
 /** Pages without the site nav: the game, a replay (the game view again), and the dev-only ship editor and design kit. */
@@ -18,8 +22,8 @@ const NO_NAV = [/^\/play(\/|$)/, /^\/replay(\/|$)/, /^\/editor(\/|$)/, /^\/desig
  * doing anything. A sidebar on the left on desktop (the page moves right of it: site-nav.css), a drawer from the left
  * behind a menu button on phones. Both run the viewport's full height, flush with its left edge, in the Inspect panel's
  * look with its rim and glow on the right edge only; the links are drawn like item attributes' dark chips. A row heads
- * it: the account button (or "Sign in"), drawn as a nav row, and for a signed-in player the notifications button with
- * its unread badge (#665).
+ * it: the account button (the player's name, or "Sign in"), drawn as a nav row, and for a signed-in player the
+ * notifications button with its unread badge (#665). Each link has an icon before its label (`NavIcon` below).
  */
 export function SiteNav() {
   const { pathname } = useLocation();
@@ -134,6 +138,14 @@ function BuildInfo() {
   );
 }
 
+/**
+ * A nav link's icon, before its label: a 16px Mush UI icon at the UI scale (site-nav.css), decorative since the label
+ * names the page. The wiki's link, once it has one, takes `icons/ui/book.png` (owner, 2026-12-19).
+ */
+function NavIcon({ src }: { src: string }) {
+  return <ArtImg className="site-nav-icon" src={src} fit="center" />;
+}
+
 function NavLinks({ staff, onNavigate }: { staff: boolean; onNavigate?: () => void }) {
   const { t } = useTranslation();
   return (
@@ -141,17 +153,20 @@ function NavLinks({ staff, onNavigate }: { staff: boolean; onNavigate?: () => vo
       <ul className="site-nav-links">
         <li>
           <NavLink className="site-nav-link" to="/" end onClick={onNavigate}>
+            <NavIcon src={lobbyIcon} />
             {t("siteNav.lobby")}
           </NavLink>
         </li>
         <li>
           <NavLink className="site-nav-link" to="/games" onClick={onNavigate}>
+            <NavIcon src={gamesIcon} />
             {t("games.lobbyLink")}
           </NavLink>
         </li>
         {staff && (
           <li>
             <NavLink className="site-nav-link" to="/staff" onClick={onNavigate}>
+              <NavIcon src={staffIcon} />
               {t("staff.navLink")}
             </NavLink>
           </li>
