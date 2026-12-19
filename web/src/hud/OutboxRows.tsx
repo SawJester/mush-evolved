@@ -1,5 +1,5 @@
-// Chat messages not yet acked, at the tail of a feed (#588): "Sending…" while pending (after a short wait, so a quick
-// ack never flashes it), "Not sent" with the reason when it failed, with Retry and Edit in its "⋯" menu. Never a toast,
+// Chat messages not yet acked, at the tail of a feed (#588): a pulsing comm icon where the timestamp goes while pending
+// (after a short wait, so a quick ack never flashes it; in the name row, so the message's height never changes), "Not sent" with the reason when it failed, with Retry and Edit in its "⋯" menu. Never a toast,
 // and the text never goes back into the composer by itself.
 
 import { useEffect, useState } from "react";
@@ -8,12 +8,13 @@ import { useTranslation } from "react-i18next";
 import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, type ChannelId, type CharacterId, type PlayerId } from "@mush2/shared";
 import { useChatDrafts } from "../chatDrafts.ts";
 import { useChatOutbox, useOutbox, type OutboxFailure, type OutboxItem } from "../chatOutbox.ts";
+import commIcon from "../../../Mush/www/img/icons/ui/comm.png?url";
 import { useNames } from "../i18n/names.ts";
 import { CrewAvatar, FeedEntry } from "./FeedEntry.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { MessageMenu } from "./MessageMenu.tsx";
 
-/** How long a message is pending before it says "Sending…". */
+/** How long a message is pending before it shows the sending icon. */
 export const SENDING_AFTER_MS = 300;
 
 /**
@@ -50,19 +51,18 @@ function OutboxRow({ item, character }: { item: OutboxItem; character: Character
       marker={<CrewAvatar character={character} />}
       name={<strong className="me">{names.character(character ?? "")}</strong>}
       at={undefined}
+      stamp={sending ? <img className="outbox-sending" src={commIcon} width={16} height={14} alt={t("itrackie.outbox.sending")} /> : undefined}
       layout="speech"
       className={failed ? "entry-outbox entry-failed" : "entry-outbox entry-pending"}
       tools={failed ? <MessageMenu onRetry={() => outbox?.retry(item.id)} onEdit={drafts ? edit : undefined} /> : undefined}
     >
       <Markdown text={item.text} />
       <p className="sub outbox-status" role="status">
-        {failed ? (
+        {failed && (
           <>
             <strong>{t("itrackie.outbox.notSent")}</strong> <FailureText failure={item.failure} />
           </>
-        ) : sending ? (
-          t("itrackie.outbox.sending")
-        ) : null}
+        )}
       </p>
     </FeedEntry>
   );

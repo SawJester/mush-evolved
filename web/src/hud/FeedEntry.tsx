@@ -21,6 +21,7 @@ export function FeedEntry({
   name,
   layout,
   at,
+  stamp,
   tools,
   className,
   seq,
@@ -37,6 +38,8 @@ export function FeedEntry({
    */
   layout?: "wide" | "speech" | undefined;
   at: number | undefined;
+  /** Shown in place of the recency caption in the name row (entries with a name only), e.g. an unsent message's sending icon. */
+  stamp?: ReactNode;
   /** Small buttons at the right of the name row (entries with a name only). */
   tools?: ReactNode;
   className?: string | undefined;
@@ -60,7 +63,7 @@ export function FeedEntry({
     <div className="entry-head">
       <span className="entry-name">
         {name}
-        <RecencyStamp at={at} />
+        {stamp ?? <RecencyStamp at={at} />}
       </span>
       {tools}
     </div>

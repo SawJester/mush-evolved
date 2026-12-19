@@ -67,7 +67,7 @@ async function openMenuItem(user: ReturnType<typeof userEvent.setup>, scope: HTM
 }
 
 describe("unsent chat rows (#588)", () => {
-  it("shows Sending… only after a moment, then Not sent with the reason, never in the composer", async () => {
+  it("shows the sending icon only after a moment, then Not sent with the reason, never in the composer", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { outbox } = setup();
     fireEvent.click(screen.getByRole("tab", { name: /^Global chat/ }));
@@ -76,10 +76,12 @@ describe("unsent chat rows (#588)", () => {
     expect(box("Global chat").value).toBe("");
     const row = () => panel("Global chat").querySelector(".entry-outbox") as HTMLElement;
     expect(row().textContent).toContain("hello crew");
-    expect(row().textContent).not.toContain("Sending…");
+    const icon = () => within(row()).queryByRole("img", { name: "Sending…" });
+    expect(icon()).toBeNull();
     act(() => void vi.advanceTimersByTime(SENDING_AFTER_MS));
-    expect(row().textContent).toContain("Sending…");
+    expect(icon()?.closest(".entry-name")).not.toBeNull();
     refuse(outbox, "global");
+    expect(icon()).toBeNull();
     expect(row().classList.contains("entry-failed")).toBe(true);
     expect(row().textContent).toContain("Not sent.");
     expect(row().textContent).toContain("You can't post there.");

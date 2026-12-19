@@ -601,8 +601,28 @@
   }
 }
 
-/* Chat not yet acked (#588, OutboxRows.tsx): dimmed while sending; a failed one says so in the danger colour, its
-   "⋯" (Retry, Edit) always showing. */
+/* Chat not yet acked (#588, OutboxRows.tsx): dimmed while sending, with the comm icon pulsing where the timestamp
+   goes (never fully transparent: it only says the message is on its way); a failed one says so in the danger colour,
+   its "⋯" (Retry, Edit) always showing. */
+.outbox-sending {
+  align-self: center;
+  zoom: var(--ui-art-1-up);
+  animation: outbox-sending 1.2s ease-in-out infinite alternate;
+}
+@keyframes outbox-sending {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .outbox-sending {
+    animation: none;
+    opacity: 0.6;
+  }
+}
 .entry-pending .entry-body > :not(.outbox-status) {
   opacity: 0.6;
 }
