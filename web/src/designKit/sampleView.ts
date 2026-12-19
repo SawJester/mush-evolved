@@ -33,6 +33,7 @@ import {
   type ActionResult,
   type ChannelId,
   type CharacterId,
+  type DeathCause,
   type Ending,
   type GameState,
   type ItemTypeId,
@@ -204,9 +205,9 @@ export function addHunters(state: GameState, n: number, mixed = false): GameStat
 }
 
 /** `id` dies (the rules' own `killPlayer`, on a copy). */
-export function kill(state: GameState, id: PlayerId = SAMPLE_SEAT): GameState {
+export function kill(state: GameState, id: PlayerId = SAMPLE_SEAT, cause: DeathCause = "injury"): GameState {
   const next = structuredClone(state);
-  killPlayer(next, seat(next, id), "injury");
+  killPlayer(next, seat(next, id), cause);
   return next;
 }
 

@@ -1071,6 +1071,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     deathCutoff: _deathCutoff, // never sent; `viewFor` applies it to the death room's log and chat (#605)
     compulsionGrace: _compulsionGrace, // Pyromania's grace is hidden even from its owner
     glory: _glory, // only its totals go out (below); the breakdown and sealed gains wait for the end
+    deathCause: _deathCause, // never sent on `you`; everyone's cause reaches `crew` once ended (#416)
     stats: _stats, // never sent on `you`; everyone's stats reach `crew` once `phase === "ended"` (#565)
     ...yours
   } = you;

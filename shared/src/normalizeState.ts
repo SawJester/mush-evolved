@@ -854,6 +854,8 @@ export function normalizePlayer(raw: Partial<PlayerState>, mode: QueueMode, ctx:
     bookSkill: raw.bookSkill,
     mushSkills: copy(need(raw, "mushSkills", t)),
     alive: need(raw, "alive", t),
+    // #416 (2026-12-18): someone who died before the field has no cause; it isn't rebuilt from old log lines.
+    deathCause: raw.deathCause,
     ready: need(raw, "ready", t),
     current: mode.queue === "drop" ? null : clone(need(raw, "current", t)),
     queue: mode.queue === "drop" ? [] : clone(need(raw, "queue", t)),

@@ -74,7 +74,7 @@ export function retireGame(state: Readonly<GameState>): ActionResult {
 /** Ended-game crew reveal (`PlayerView.crew`); null while running or when staff retired the ship (#353). */
 export function crewRevealView(state: Readonly<GameState>): PlayerView["crew"] {
   if (state.phase !== "ended" || state.ending === "retired") return null;
-  return state.players.map(({ id, name, isBot, botKind, character, role, alive, glory, stats }) => ({
+  return state.players.map(({ id, name, isBot, botKind, character, role, alive, deathCause, glory, stats }) => ({
     id,
     name: moderateName(name),
     isBot,
@@ -82,6 +82,7 @@ export function crewRevealView(state: Readonly<GameState>): PlayerView["crew"] {
     character,
     role,
     alive,
+    ...(deathCause !== undefined && { deathCause }),
     // The real score only; the human ledger is never revealed (owner, 2026-11-30).
     glory: { score: glory.score, byCause: clone(glory.byCause) },
     stats: clone(stats),

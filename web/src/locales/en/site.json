@@ -188,6 +188,7 @@
     "roleHuman": "Human",
     "roleMush": "Mush",
     "dead": "Dead",
+    "causeUnknown": "Unknown",
     "you": "You",
     "nameHidden": "Name hidden",
     "results": "Results",

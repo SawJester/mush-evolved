@@ -111,6 +111,11 @@
   image-rendering: pixelated;
 }
 
+/* The cause strings are lower case mid-sentence elsewhere. As a flex item the span is block-level, so ::first-letter applies. */
+.end-crew-cause::first-letter {
+  text-transform: uppercase;
+}
+
 .end-crew-role {
   flex: none;
   font-weight: bold;

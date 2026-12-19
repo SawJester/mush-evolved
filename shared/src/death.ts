@@ -138,6 +138,7 @@ export function withEndDeferred<T>(fn: () => T): T {
 export function killPlayer(state: GameState, player: PlayerState, cause: DeathCause, killer?: Readonly<PlayerState>): void {
   if (!player.alive) return;
   player.alive = false;
+  player.deathCause = cause;
   recordShipStat(state, "total_deaths");
   const attacker = killer && killer.id !== player.id ? state.players.find((p) => p.id === killer.id) : undefined;
   if (attacker) recordStat(state, attacker, player.role === "human" ? "humans_killed" : "mush_killed");

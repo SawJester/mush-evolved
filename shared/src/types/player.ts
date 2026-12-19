@@ -4,6 +4,7 @@ import type { Action, ChannelId, PlayerId, Role, RoomId, Seat, SeqRange } from "
 import type { DiseaseTracker } from "../diseases.ts";
 import type { PendingDisease } from "../fruits.ts";
 import type { TitleId } from "../titles.ts";
+import type { DeathCause } from "../death.ts";
 
 export type ResourceId = "eng" | "exp" | "comp" | "garden" | "core" | "shoot" | "cook" | "heal" | "pilgred";
 
@@ -457,6 +458,11 @@ export interface PlayerState extends Seat {
    */
   mushSkills: string[];
   alive: boolean;
+  /**
+   * How they died (#416): the cause of the first death, set by `killPlayer`; unset while alive, and for anyone who died
+   * before the field existed. Never sent while the game runs, not even to them; only `CrewReveal` carries it, once ended.
+   */
+  deathCause?: DeathCause;
   /** Finished acting for this cycle. */
   ready: boolean;
   /**

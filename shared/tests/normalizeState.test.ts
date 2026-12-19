@@ -210,6 +210,17 @@ describe("normalizeGame", () => {
     expect(probesIn({ game: normalizeGame(raw.game, overrides) })).toEqual([]);
   });
 
+  it("loads a player who died before causes were stored with no cause, and keeps a stored one (#416)", () => {
+    const { game, overrides } = fresh();
+    const raw = stored(game);
+    raw.players[0].alive = false;
+    raw.players[1].alive = false;
+    raw.players[1].deathCause = "burnt";
+    const loaded = normalizeGame(raw, overrides);
+    expect("deathCause" in loaded.players[0]!).toBe(false);
+    expect(loaded.players[1]!.deathCause).toBe("burnt");
+  });
+
   it("drops the action under way and the queue", () => {
     const { game, overrides } = fresh();
     const raw = stored(game);

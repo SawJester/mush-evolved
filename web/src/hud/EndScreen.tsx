@@ -295,7 +295,7 @@ export function verdictKey(ending: Ending, winner: Winner | null) {
   return winner === "mush" ? "gameOver.solMush" : "gameOver.solHumans";
 }
 
-function PedestalCard({
+export function PedestalCard({
   character,
   you,
   member,
@@ -320,7 +320,7 @@ function PedestalCard({
   onToggleUpvote: () => void;
   onReport?: ((label: string) => void) | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const names = useNames();
   const characterName = names.character(character);
   const score = member?.glory !== undefined ? fmt.format(member.glory.score) : null;
@@ -355,6 +355,13 @@ function PedestalCard({
         {(member || upvotesReceived !== null) && (
           <div className="end-pedestal-meta">
             {member && !member.alive && <img className="end-crew-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />}
+            {/* The bare cause (#416), capitalized by CSS; absent for anyone who died before causes were stored. A stored cause
+                with no label (renamed or not yet translated) reads Unknown until its label is added; the state keeps it as is. */}
+            {member && !member.alive && member.deathCause && (
+              <span className="end-crew-cause">
+                {i18n.exists(`deathCause.${member.deathCause}`) ? t(`deathCause.${member.deathCause}`) : t("gameOver.causeUnknown")}
+              </span>
+            )}
             {member && (
               <span className={`end-crew-role ${member.role}`}>
                 {member.role === "mush" ? t("gameOver.roleMush") : t("gameOver.roleHuman")}

@@ -149,7 +149,9 @@ export const convertedView = (() => {
   s.players.find((p) => p.id === SAMPLE_SEAT)!.alpha = false;
   return sampleView(s);
 })();
-export const edenView = sampleView(ended(sampleState(), "humans", "eden"));
+/** One crewmate died first, so the end screen shows a cause of death (#416). */
+const withDeadCrewmate = (s: GameState) => kill(s, s.players.find((p) => p.id !== SAMPLE_SEAT)!.id, "asphyxia");
+export const edenView = sampleView(ended(withDeadCrewmate(sampleState()), "humans", "eden"));
 export const mushWinView = sampleView(ended(sampleState({ role: "mush", character: "kuanti" }), "mush", "humans_dead"));
 
 /**

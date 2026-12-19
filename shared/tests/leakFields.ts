@@ -238,6 +238,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   bookSkill: { reach: "room", test: "leaks.test.ts" },
   mushSkills: { reach: "room", test: "mush_skills.test.ts", note: "Living Mush in the same room only (never humans, dead Mush, or Mush elsewhere)." },
   alive: { reach: "public", test: "death.test.ts" },
+  deathCause: { reach: "never", test: "death.test.ts", note: "Stripped from every view while playing, even the dead player's own (#416); revealed on every `crew` entry once `phase === \"ended\"` (not retired)." },
   ready: { reach: "public", test: "rules.test.ts" },
   current: { reach: "own", test: "leaks.test.ts", note: "Roommates get a bar without the action (queue.test.ts)." },
   queue: { reach: "own", test: "leaks.test.ts" },

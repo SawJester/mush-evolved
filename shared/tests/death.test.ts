@@ -4,6 +4,7 @@ import { createChannel, inviteToChannel, roomChannel, sendChat, toggleCheckbox }
 import { damage, hasMushDied, heal, killPlayer } from "../src/death.ts";
 import { hopelessAtCycleEnd, hopelessCycle } from "../src/morale.ts";
 import { burnOxygen } from "../src/ship.ts";
+import { endGame, retireGame } from "../src/victory.ts";
 import { CORPSE_ITEM, ITRACKIE_ITEM } from "../src/itemIds.ts";
 import { ITEM_TYPES } from "../src/itemTypes.ts";
 import { itemsIn } from "../src/items.ts";
@@ -300,6 +301,38 @@ describe("cause of death", () => {
     burnOxygen(s);
     const dead = s.players.find((p) => !p.alive)!;
     expect(causes(s, dead.character)).toEqual(["asphyxia", "asphyxia"]);
+  });
+
+  it("is stored on the player at the first death only; the living have none (#416)", () => {
+    const s = punchToDeath(ship());
+    expect(player(s, "p1").deathCause).toBe("assassinated");
+    killPlayer(s, player(s, "p1"), "burnt");
+    expect(player(s, "p1").deathCause).toBe("assassinated");
+    for (const id of ["p0", "p2", "p3"] as const) expect("deathCause" in player(s, id)).toBe(false);
+  });
+
+  it("is in no view while the game runs, not even the dead player's own, and every cause is in crew once ended (#416)", () => {
+    const s = punchToDeath(ship());
+    s.bios.death_announcements = false; // nothing in the log or chat names the cause for the others to see
+    killPlayer(s, player(s, "p2"), "daedalus_destroyed");
+    for (const viewer of s.players) {
+      const v = viewFor(s, viewer.id);
+      expect(v.crew).toBeNull();
+      expect("deathCause" in v.you).toBe(false);
+      expect(JSON.stringify(v.players)).not.toContain("deathCause");
+    }
+    endGame(s, "mush", "humans_dead");
+    for (const viewer of s.players) {
+      const v = viewFor(s, viewer.id);
+      expect("deathCause" in v.you).toBe(false);
+      expect(v.crew!.map((c) => c.deathCause)).toEqual([undefined, "assassinated", "daedalus_destroyed", undefined]);
+    }
+  });
+
+  it("is not revealed when staff retire the ship (#416)", () => {
+    const s = punchToDeath(ship());
+    const retired = must(retireGame(s));
+    expect(viewFor(retired, "p0").crew).toBeNull();
   });
 
   it("dying Hopeless is depression", () => {

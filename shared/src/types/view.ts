@@ -10,6 +10,7 @@ import type { MerchantKind } from "../merchants.ts";
 import type { TurnSide } from "../navigation.ts";
 import type { PlanetDirection, PlanetTag } from "../planets.ts";
 import type { TitleId } from "../titles.ts";
+import type { DeathCause } from "../death.ts";
 import type { Alerts } from "../reports.ts";
 import type { CapBreakdown, CapStat } from "../modifiers.ts";
 import type { JokeView } from "../jokes.ts";
@@ -106,6 +107,8 @@ export interface CrewReveal {
   character: CharacterId;
   role: Role;
   alive: boolean;
+  /** How they died (#416); absent for the living and for anyone who died before causes were stored. */
+  deathCause?: DeathCause;
   /** Their real glory score and its breakdown by cause, sealed gains included (glory.ts). Never their human ledger. */
   glory: Pick<PlayerGlory, "score" | "byCause">;
   /** Their gameplay statistics for the game (stats.ts, #565). Sparse map; revealed only once `phase === "ended"`. */
@@ -250,6 +253,7 @@ export type YouView = Omit<
   | "chatMentions"
   | "glory"
   | "stats"
+  | "deathCause"
 > & {
   current: ActionInProgress | null;
   queue: Action[];
