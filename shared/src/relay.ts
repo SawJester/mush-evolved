@@ -16,24 +16,30 @@ export type RelayProgressConfig = { rate: number; mod: number; skillBoost: numbe
  * `roll` is a luck draw in [0, 1), made then from the seeded RNG so a replay is deterministic. The pool's rolls go to
  * slots, not to their own tokens (`poolProgress`; owner, 2026-10-31). `unpenalized` is set when the
  * noRelayPenalty cheat was on: the token then counts as if from a player of its own (owner, 2026-10-31). `flat` is added to
- * the token's value after its roll and penalty (BIOS CPU priority, a flat +1% per point; owner, 2026-12-08).
+ * the token's value after its roll and penalty (BIOS CPU priority, a flat +1% per point; owner, 2026-12-08). `cycle` is
+ * the game cycle it was made in (owner, 2026-12-19), missing on tokens made before it was recorded.
  */
-export type RelayToken = { by: PlayerId; base: number; roll: number; unpenalized?: true; flat?: number };
+export type RelayToken = { by: PlayerId; base: number; roll: number; unpenalized?: true; flat?: number; cycle?: number };
 
 /** A target's tokens, kept for the target's lifetime (owner, 2026-10-31). The rolls are never sent in a view. */
 export type RelayPool = { tokens: RelayToken[] };
 
 /**
  * A research token, which players call a sample (docs/plans/archive/research-sabotage.md). `contaminatedBy` is set by a Mush's own
- * spoil (their own id) or by Saboteur's Contaminate: the sample spoils at the next assay. Never in a view.
+ * spoil (their own id) or by Saboteur's Contaminate: the sample spoils at the next assay. Never in a view. `batch` is set
+ * on a verified sample: the number of the assay batch it passed in (#721), 1 for `batches[0]`; missing means batch 0,
+ * the samples verified before batches existed, which has no record.
  */
-export type Sample = RelayToken & { contaminatedBy?: PlayerId };
+export type Sample = RelayToken & { contaminatedBy?: PlayerId; batch?: number };
+
+/** One assay's record (#721): the game cycle it ran in and whose samples spoiled in it, one entry per spoiled sample. */
+export type AssayBatch = { cycle: number; spoiled: { by: PlayerId }[] };
 
 /**
  * A research's pool: `tokens` are the verified samples (they passed an assay and can never spoil), `pending` the
- * samples made since the last assay (assay.ts).
+ * samples made since the last assay (assay.ts), and `batches` one record per assay run since batches existed (#721).
  */
-export type ResearchPool = { tokens: Sample[]; pending: Sample[] };
+export type ResearchPool = { tokens: Sample[]; pending: Sample[]; batches: AssayBatch[] };
 
 /** What Migraine takes off each relay contribution (owner, 2026-11-15). */
 export const MIGRAINE_RELAY_MALUS = 2;
@@ -52,7 +58,7 @@ export function tokenBase(config: Readonly<RelayProgressConfig>, player: Readonl
 
 /** Makes this player's token, drawing its roll from the seeded RNG. `bonus` goes into its base, `flat` onto its value. */
 export function makeToken(state: GameState, config: Readonly<RelayProgressConfig>, player: Readonly<PlayerState>, skills: readonly SkillId[], bonus = 0, flat = 0): RelayToken {
-  const token: RelayToken = { by: player.id, base: tokenBase(config, player, skills, bonus), roll: rollFloat(state) };
+  const token: RelayToken = { by: player.id, base: tokenBase(config, player, skills, bonus), roll: rollFloat(state), cycle: state.cycle };
   if (player.cheats.includes("noRelayPenalty")) token.unpenalized = true;
   if (flat !== 0) token.flat = flat;
   return token;
@@ -108,6 +114,8 @@ export type PoolProgress = {
   waiting: number;
   /** Each token's value in the best ordering, by index into `pool.tokens`. */
   values: number[];
+  /** Each token's relay penalty in the best ordering (`arrangeTokens`), by index into `pool.tokens`. */
+  penalties: number[];
 };
 
 /**
@@ -120,7 +128,7 @@ export function poolProgress(pool: Readonly<RelayPool>, config: Readonly<RelayPr
   const values = withRolls(pool.tokens, pool.tokens.map((t, i) => Math.max(0, t.base - penalties[i]!)));
   const progress = Math.min(complete, sum(values));
   const full = Math.min(complete, sum(withRolls(pool.tokens, pool.tokens.map((t) => t.base))));
-  return { progress, waiting: Math.max(0, full - progress), values };
+  return { progress, waiting: Math.max(0, full - progress), values, penalties };
 }
 
 /** Rolls each of `gs` (by token index) with the pool's rolls, the highest roll to the highest value, then adds each token's `flat`. */

@@ -8991,3 +8991,26 @@ Follow-up the same day: the owner answered the open questions. Seeing and cancel
 ## 2026-12-19: Sending indicator moved into the timestamp slot
 
 Owner asked for an unsent chat message's "Sending…" line (under the body) to become a pulsing comm.png icon where the timestamp goes, so the message's height doesn't change while it's in transit. `FeedEntry` gained a `stamp` prop that replaces the recency caption; `OutboxRows` passes the icon (opacity 1 to 0.3, never 0; static at 0.6 under reduced motion). The failure line stays under the body. First pass put `title=` on the icon, which the a11y scan rejects; the alt text alone names it.
+## 2026-12-19: research samples pair only within their assay batch (#721)
+
+- Decisions were all in the issue (owner, 2026-12-15); Claude implemented them without new questions. Each assay's survivors become a numbered batch (`Sample.batch`, `ResearchPool.batches`), verified progress is the sum of each batch's own best arrangement, and the striped segment, gain and `waiting` come from the pending samples alone. Contaminate counts pending samples only.
+- Additive shape, no `STATE_VERSION` bump: a missing `batch` is batch 0 (pre-change samples, no record), so live games keep their exact progress. Deviation from the sketch: the batch record stores the absolute game `cycle` (day derives from it with `dayOf`) rather than `{ day, cycle }`.
+- The pending segment is capped at what's left above verified (`complete - verified`), which also keeps the gain shown honest near 100.
+
+## 2026-12-19: Lab UI for research batches (#722), on top of #721 in a worktree
+
+Built #722 in the `assay-batches` worktree alongside #721's uncommitted rules change. Shared: `poolProgress` now returns each token's penalty, and a new `researchBatches` (assay.ts) gives each batch's percent (the last one capped so the batches add up to verified progress), its samples' values and penalties, and its record, with all-spoiled assays kept as 0% batches. The research view's `tokens` became pending-only (with `penalty`), and verified samples moved to `batches` (day and cycle from `dayOf`, spoiled makers only, no reason). The assay log line became `assayBatch` / `assayBatchSpoiled` (research, percent, spoiled count); the old keys stay in the locales for stored lines. `RelayDetails` shows the batch chips as Base UI popovers that open on click, tap or keyboard (no hover). What needed correction: the first random-play test always completed the research within 60 steps, so it checked nothing, and an added assertion caught it. It now stops before the last mark. The leak check found no leaks. It noted that spoiled makers can now be read by anyone who walks into the lab later, not only whoever saw the log line, which the issue asks for. Not done: a browser screenshot of the popover on a phone.
+
+### 2026-12-19: Lab batch chips as sample disks, Progress in the chip row, taller terminal buttons
+
+- Verified assay batches now draw as the sample chips' floppy disk with a solid green verified edge, the research icon in place of a bust, and the percent as an iTrackie-style badge (info, or amber warning when a sample spoiled). The tooltip's date line dropped its "Assay:" prefix.
+- The research Progress button moved to the start of the chip row under the bar, labelled with its gain ("Progress +6–9%"), not while it sends a spoil. Other ProgressList users (projects) keep the footer button via a `workInRelay` prop.
+- Asked the owner where the 48px desktop / 32px phone minimum height should apply; they chose terminal action buttons only, so the inspect panel and peek bar are unchanged.
+- Needed correction: the request was about the batch UI on the `assay-batches` worktree, not `main`; found it by listing worktrees after `main` had no batch code.
+
+### 2026-12-19: token chips as badge chips, terminal buttons at the inspect size
+
+- The owner corrected an earlier ask: terminal action buttons should match the inspect panel's (1.875rem, its label size), not a 48px/32px minimum. Token chips now share the verified batch chip's button and badge styles (one `.relay-chip`/`.relay-badge` set), with a danger badge for a penalized token and a popover giving its day, penalty and pending state.
+- Tokens did not record when they were made, so `RelayToken` gained an optional `cycle` (set in `makeToken`, kept by `normalizeState`) and the view sends `day` on research and PILGRED tokens; older tokens show no day. The day goes only to viewers who already see the token.
+- The chip's separate penalty line was dropped in favour of the danger badge and the popover.
+- Follow-up: dropped the "Up to N% more once others contribute" line under relay bars (and its `relay.waiting` strings) and set the row's Progress button to `align-self: flex-start`. The view's `waiting` field is still sent; nothing in the client reads it now.

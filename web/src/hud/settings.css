@@ -390,47 +390,111 @@ li.research-item .research-title {
   background: repeating-linear-gradient(-45deg, #a8ea40 0 3px, transparent 3px 6px);
 }
 
-/* Relay tokens (RelayDetails.tsx): the work held back for lack of other contributors, and each contribution as a chip
-   with the contributor's 16x16 bust (at exactly 2x, so its pixels stay crisp) over its value, wrapping on a phone. A chip is a floppy disk: the terminal
-   tabs' idle blue and text colour (.settings-tab, tab-idle.svg), with only its top-right corner cut. */
-.relay-waiting {
+/* Relay tokens (RelayDetails.tsx). */
+/* The row under a target's bar (#722): a research's Progress button first, then the verified batch chips, then the
+   pending sample chips (or PILGRED's tokens), wrapping on a phone. Each list wraps inside itself too. */
+.relay-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
   margin: 0.25rem 0;
-  font-size: 0.85em;
-  font-style: italic;
 }
-.relay-tokens {
+/* Never squeezed by the chips; only a row narrower than the label (360px) lets it shrink its text (ActionLabel). */
+.relay-row > button {
+  flex: none;
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0 0.25rem 0 0;
+  white-space: nowrap;
+}
+.relay-tokens,
+.relay-batches {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin: 0.25rem 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.relay-tokens li {
+/* A chip, for a token or a verified batch: a floppy disk in the terminal tabs' idle blue and text colour
+   (.settings-tab, tab-idle.svg) with only its top-right corner cut, holding a 16x16 picture (a bust, or the research
+   icon for a batch; at exactly 2x, so its pixels stay crisp) over its percent as a badge. A button that opens its
+   details on tap, click or from the keyboard, so it replaces the global button sprite. */
+.relay-chip {
+  --chip-edge: linear-gradient(transparent, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  min-width: 42px;
+  gap: 3px;
+  height: auto;
+  min-width: 2.5rem;
+  margin: 0;
   padding: 6px 5px 4px;
+  border: 0;
   color: #c2f3fc;
+  font: inherit;
   font-size: 0.75em;
   line-height: 1;
-  background: #213578;
+  text-shadow: none;
+  background:
+    var(--chip-edge) left / 3px 100% no-repeat,
+    #213578;
   clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  cursor: pointer;
 }
-.relay-tokens li img {
+/* A verified batch: a solid strip down the left edge in the verified fill's green. A research sample waiting for its
+   assay: the striped bar's pattern there instead. It sits in the side padding, so every chip is the same size. */
+.relay-chip.verified {
+  --chip-edge: linear-gradient(#a8ea40, #a8ea40);
+}
+.relay-chip.pending {
+  --chip-edge: repeating-linear-gradient(-45deg, #a8ea40 0 3px, transparent 3px 6px);
+}
+@media (hover: hover) {
+  .relay-chip:hover {
+    background:
+      var(--chip-edge) left / 3px 100% no-repeat,
+      #2c4596;
+  }
+}
+.relay-chip[data-popup-open] {
+  background:
+    var(--chip-edge) left / 3px 100% no-repeat,
+    #2c4596;
+}
+/* The clip-path would cut an outline off, so focus is drawn inside the disk. */
+.relay-chip:focus-visible {
+  outline: 2px solid #c2f3fc;
+  outline-offset: -4px;
+}
+.relay-chip img {
   display: block;
   width: calc(16px * var(--art-2));
   height: calc(16px * var(--art-2));
   image-rendering: pixelated;
 }
-/* A research sample waiting for its assay: a strip down the disk's left edge in the striped bar's pattern. It sits in
-   the 5px side padding, so a pending chip is the same size as a verified one. */
-.relay-tokens li.relay-token-pending {
-  background:
-    repeating-linear-gradient(-45deg, #a8ea40 0 3px, transparent 3px 6px) left / 3px 100% no-repeat,
-    #213578;
+/* The chip's percent, in the iTrackie tab badges' style (itrackie.css .tab-badge): info by default. */
+.relay-badge {
+  min-width: 0.875rem;
+  padding: 0 3px;
+  border-radius: 0.4375rem;
+  background: var(--tint-info);
+  border: 1px solid var(--terminal-rule);
+  color: #000;
+  font-weight: bold;
+  line-height: 0.875rem;
+  text-align: center;
+}
+/* Warning, a batch with a spoiled sample: the iTrackie tabs' amber badge (itrackie.css). */
+.relay-badge.warning {
+  background: var(--tint-warning);
+  border-color: #ac3f22;
+}
+/* Danger, a token with a relay penalty: the iTrackie tabs' red badge (itrackie.css .tab-badge.alert). */
+.relay-badge.danger {
+  background: var(--tint-danger);
+  border-color: #790108;
 }
 /* Research's bar split at its assay marks (each quarter its own bar), with a hairline gap between them. */
 .progress-segments {

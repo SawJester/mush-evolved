@@ -153,7 +153,7 @@ function handFilled() {
   game.navigation = { heading: game.navigation.heading, orbit: "pl-1", arriving: { planet: "pl-1" }, lastTurn: { n: 3, side: "left" } };
   game.hunters.list.push({ id: "h1", hp: 2, hitChance: 0.4, target: { kind: "ship" }, type: "dice", countdown: null });
   game.relay.projects.p = { lastBy: a.id, streak: 2 };
-  game.relay.research.r = { tokens: [{ by: a.id, base: 3, roll: 0.5 }], pending: [{ by: b.id, base: 2, roll: 0.1, contaminatedBy: b.id }] };
+  game.relay.research.r = { tokens: [{ by: a.id, base: 3, roll: 0.5, batch: 1 }], pending: [{ by: b.id, base: 2, roll: 0.1, contaminatedBy: b.id }], batches: [{ cycle: 1, spoiled: [{ by: b.id }] }] };
   game.chatOutbox = { sealed: [{ channel: "global", page: 0, messages: [game.chat.at(-1)!] }], dropped: [{ channel: "pc-2", pages: 1 }] };
   return { game, overrides };
 }

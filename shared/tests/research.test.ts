@@ -8,6 +8,7 @@ import { ITEM_TYPES, NCC_LENS_YIELD, STEROIDS_MP, STEROIDS_YIELD } from "../src/
 import { NCC_LENS_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM } from "../src/itemIds.ts";
 import { ANY_CONSUMABLE, RESEARCH_COMPLETE, RESEARCH_EFFICIENCY, RESEARCH_IDS, RESEARCH_REQUIRES, RESEARCH_SKILLS, RESEARCH_STATUS, researchEfficiency } from "../src/research.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
+import { dayOf } from "../src/helpers.ts";
 import { addStatus } from "../src/statuses.ts";
 import type { Action } from "../src/types.ts";
 import { giveITrackies, makeSeats, mustApply, nextDay, offered, option, pickSkill, setProgress, stockLab, testConfig } from "./support.ts";
@@ -203,6 +204,16 @@ describe("research", () => {
     expect(viewFor(s, "p1").yourTokens.research).toEqual({ DRUG_DISPENSER: 1 });
   });
 
+  it("shows the day each sample was made, and none for a sample made before days were recorded (owner, 2026-12-19)", () => {
+    let s = game();
+    s.cycle = s.config.cyclesPerDay * 2 + 1;
+    s.relay.research.STEROIDS = { tokens: [], pending: [{ by: "p1", base: 6, roll: 0 }], batches: [] };
+    s = mustApply(s, "p0", work("STEROIDS"));
+    const tokens = viewFor(s, "p0").relay.research.STEROIDS!.tokens;
+    expect(tokens.map((t) => t.day)).toEqual([undefined, 3]);
+    expect(s.relay.research.STEROIDS!.pending[1]!.cycle).toBe(s.config.cyclesPerDay * 2 + 1);
+  });
+
   it("is seen only in the lab until complete, with a private line; completion goes in the room's history (owner, 2026-10-30/31)", () => {
     let s = game();
     s.players[2]!.room = "REFECTORY";
@@ -210,7 +221,7 @@ describe("research", () => {
     for (const id of ["p0", "p1"]) {
       expect(viewFor(s, id).research).toEqual(s.research);
       const pending = viewFor(s, id).relay.research.STEROIDS!.pending!;
-      expect(viewFor(s, id).relay.research.STEROIDS!.tokens).toEqual([{ by: "p0", value: pending, pending: true }]);
+      expect(viewFor(s, id).relay.research.STEROIDS!.tokens).toEqual([{ by: "p0", value: pending, pending: true, day: dayOf(s).day }]);
     }
     const away = viewFor(s, "p2");
     expect(away.research).toEqual({});
