@@ -1,46 +1,138 @@
-/* The post-game page (EndScreen.tsx, #632, #633, #749): not a modal (#748) but a panel over the whole room view,
-   in its place, over the scene and its corner overlays (the room view isolates z-indexes, minimap.css). The look is
-   settings.css's .settings-popup; the title bar is its .dialog-header, which bleeds into this 1rem padding. */
+/* The post-game page (EndScreen.tsx, #632, #633, #749): not a modal (#748) but a panel over the whole room view, in its
+   place, over the scene and its corner overlays (the room view isolates z-indexes, minimap.css). The look is the inspect
+   panel's (card.css's main.game .panel, which draws the rim and fill; square on phones). Inside: the title line, the ending
+   banner, then a terminal's tabs over its light card (terminal.css) with one gold outline round both (TabOutline). */
 .end-screen {
   position: absolute;
   inset: 0;
   z-index: 10; /* over the peek bar and the Leave ship row (5) */
   box-sizing: border-box;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 0 1rem 1rem;
-  color: #fff;
-  background: #1b2a4a;
-  border: 1px solid rgb(255 255 255 / 0.3);
-  border-radius: 6px;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow: hidden; /* the card's own box scrolls (.end-scroll) */
 }
 .end-screen h2:focus {
   outline: none; /* focused by script only, so a screen reader starts at the title */
 }
 
-/* 785x294 art: shown at its own size when it fits, scaled down to the popup's width on narrower screens. */
+/* The title line, as the inspect panel's head: the verdict on the left, the × on the right. */
+.end-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.end-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 1.1rem;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+.end-title.mush {
+  color: var(--mush);
+}
+.end-title.humans {
+  color: var(--human);
+}
+/* On the light card, the factions' deepened colours. */
+.end-card .end-title.mush {
+  color: var(--role-mush);
+}
+.end-card .end-title.humans {
+  color: var(--role-human);
+}
+
+/* 785x294 art across the panel's whole width, keeping its proportions. */
 .end-banner {
   display: block;
+  flex: none;
+  box-sizing: border-box;
   width: 100%;
-  max-width: 785px;
   height: auto;
-  margin: 0 auto;
+  aspect-ratio: 785 / 294;
+  object-fit: cover;
   border: 1px solid var(--panel-rim);
 }
 
-.end-verdict {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: bold;
-  text-align: center;
+/* The tabs and card fill the rest. Square (no frame cut or padding for cut-card.css to follow). */
+.end-tabs {
+  --cut: 0px;
+  --pad: 0px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  gap: 0;
 }
-.end-verdict.mush {
-  color: var(--mush);
+/* The selected tab overlaps the card's rim by 3px, so it opens into the card (as the iTrackie's). The outline is
+   TabOutline's, so the list's rule and the tab's own outline are off (terminal.css's .terminal-outlined). */
+.end-tab-row {
+  flex: none;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: -3px;
 }
-.end-verdict.humans {
-  color: var(--human);
+.end-tab-row > .settings-tab-list {
+  flex: 1;
+  min-width: 0;
+  background: none;
+}
+.end-tab-row > .dialog-header-close {
+  flex: none;
+}
+/* A tracker's tab: its feature's icon, as in the room view's tracker panel. */
+.end-icon-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.end-icon-tab img {
+  display: block;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+/* The verdict over the ending art, at the top of the Overview tab. */
+.end-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.end-tabs .settings-tab[data-active]::before {
+  border: 0;
+  border-image: none;
+  background: var(--terminal-bg);
+  clip-path: polygon(0 100%, 0 13px, 13px 0, calc(100% - 13px) 0, 100% 13px, 100% 100%);
+}
+.end-card {
+  --role-mush: #b0203f; /* the pink and blue factions, deepened for the light card */
+  --role-human: var(--accent);
+  background: var(--terminal-bg);
+}
+.end-card::after {
+  content: none;
+}
+.end-tabs > .tab-outline {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.end-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: calc(var(--space-3) + 3px);
+  overflow-y: auto;
 }
 
 .end-still-running {
@@ -65,17 +157,17 @@
   gap: 0.5rem;
   min-width: 0;
   padding: 0.6rem;
-  border: 1px solid var(--panel-rim);
+  border: 1px solid var(--terminal-rule);
   border-radius: var(--panel-radius);
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(255 255 255 / 0.35);
 }
 .end-row.you {
-  background: rgb(255 255 255 / 0.09);
-  border-color: rgb(160 215 255 / 0.45);
+  background: var(--terminal-header-bg);
+  border-color: var(--accent);
 }
 .end-row[data-upvoted="true"] {
-  border-color: var(--urgent);
-  box-shadow: inset 0 0 0 1px rgb(255 180 60 / 0.35);
+  border-color: var(--gold-mid);
+  box-shadow: inset 0 0 0 1px var(--gold-mid);
 }
 
 /* Header line: the upvote spot (upper left), then player name, character and faction. */
@@ -111,10 +203,10 @@
   font-weight: bold;
 }
 .end-crew-role.mush {
-  color: var(--mush);
+  color: var(--role-mush);
 }
 .end-crew-role.human {
-  color: var(--human);
+  color: var(--role-human);
 }
 
 /* Body: the full-length portrait on the left, the details on the right (phones stack them, below). */
@@ -156,6 +248,7 @@
   padding: 2px 5px 2px 2px;
   border-radius: 4px;
   background: rgb(0 0 0 / 0.65);
+  color: #fff;
   font-weight: bold;
   line-height: 1;
 }
@@ -217,7 +310,7 @@
   margin: 0;
   padding: 0.35rem 0.5rem;
   border-radius: var(--panel-radius);
-  background: rgb(0 0 0 / 0.25);
+  background: rgb(23 27 92 / 0.08);
   font-size: 0.9rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -289,7 +382,7 @@
   flex-direction: column;
   gap: 0.6rem;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--panel-rim);
+  border-top: 1px solid var(--terminal-rule);
 }
 
 .end-upvotes-left {
@@ -318,7 +411,7 @@
 
 .end-submit-error {
   margin: 0;
-  color: var(--mush);
+  color: var(--danger);
   font-weight: bold;
 }
 
@@ -331,3 +424,108 @@
   margin: 0.5rem 0 0;
   text-align: center;
 }
+
+/* ---- Stats tab (EndStats.tsx) ---- */
+.end-stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.end-stats-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.end-stats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+/* The phone's seat picker: the picked seat's bust in an icon button (WatchSelect's look). */
+.end-stats-picker-bust {
+  display: block;
+  width: calc(16px * var(--ui-art-2));
+  height: calc(16px * var(--ui-art-2));
+  image-rendering: pixelated;
+}
+.end-stats-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: bold;
+}
+/* Seats as columns: the table scrolls sideways in its own box, the stat names stay put. */
+.end-stats-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-x: none;
+}
+.end-stats-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.end-stats-table th,
+.end-stats-table td {
+  padding: 0.2rem 0.45rem;
+  border-bottom: 1px solid var(--terminal-rule);
+}
+.end-stats-table td {
+  text-align: right;
+}
+.end-stats-name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 9rem;
+  max-width: 12rem;
+  text-align: left;
+  font-weight: normal;
+  background: var(--terminal-bg);
+}
+thead .end-stats-name {
+  vertical-align: bottom;
+  font-weight: bold;
+}
+.end-stats-seat {
+  vertical-align: bottom;
+  min-width: 3.5rem;
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+.end-stats-seat-name {
+  display: block;
+  white-space: nowrap;
+}
+.end-stats-bust {
+  display: block;
+  margin: 0 auto 0.15rem;
+  zoom: var(--ui-art-2);
+  image-rendering: pixelated;
+}
+.end-stats-seat[data-alive="false"] .end-stats-bust {
+  opacity: 0.55;
+}
+.end-stats-table .you {
+  background: var(--terminal-header-bg);
+}
+.end-stats-group-label {
+  position: sticky;
+  left: 0.45rem;
+  display: inline-block;
+}
+.end-stats-group th {
+  padding-top: 0.6rem;
+  text-align: left;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.end-stats-ship .end-stats-name {
+  position: static;
+}
+
+/* ---- Trackers tab: every tracker's final screen, stacked ---- */

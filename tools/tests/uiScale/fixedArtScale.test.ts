@@ -18,7 +18,6 @@ const DEFINES = new Set(["styles/tokens.css", "hudPixels.ts"]);
 
 /** Unmarked `--art-N` declarations per file, from before this test (2026-12-13), awaiting the owner's review. */
 const UNREVIEWED: Record<string, number> = {
-  "hud/endScreen.css": 3,
   "hud/settings.css": 11,
   "styles/buttons.css": 12,
   "styles/chat.css": 4,

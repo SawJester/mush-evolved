@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import type { CrewReveal } from "@mush2/shared";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
+
+// jsdom has no matchMedia; EndScreen's trackers pull in modules that read it at load.
+vi.hoisted(() => {
+  window.matchMedia = ((query: string) =>
+    ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList) as typeof window.matchMedia;
+});
 import i18n, { loadGameLocale } from "../i18n/index.ts";
 import { genderContext } from "../i18n/logContext.ts";
 import { PostGameRow, type UpvoteSpot } from "./EndScreen.tsx";

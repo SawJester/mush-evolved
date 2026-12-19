@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { api, throwIfRateLimited } from "../account/api.ts";
 import { DEAD_ICON, STAR_ICON, bustIcon } from "../art/assets.ts";
-import { verdictKey } from "../hud/EndScreen.tsx";
+import { verdictKey } from "../hud/verdict.ts";
 import { useNames } from "../i18n/names.ts";
 import { SitePageHeader } from "../site/SitePageHeader.tsx";
 import { LoadedView, useLoad } from "../useLoad.tsx";

@@ -112,8 +112,8 @@ function TrackersPanel({
   );
 }
 
-/** One feature's tracker: its terminal's screen, read-only (#674). */
-function TrackerBody({
+/** One feature's tracker: its terminal's screen, read-only (#674). Also the post-game page's Trackers tab (EndScreen). */
+export function TrackerBody({
   feature,
   view,
   planet,
@@ -121,8 +121,8 @@ function TrackerBody({
 }: {
   feature: TrackedFeature;
   view: PlayerView;
-  planet: SharedPlanetId | null;
-  onOpenPlanet: ((id: SharedPlanetId) => void) | undefined;
+  planet?: SharedPlanetId | null;
+  onOpenPlanet?: ((id: SharedPlanetId) => void) | undefined;
 }) {
   switch (feature) {
     case "research":
@@ -136,6 +136,6 @@ function TrackerBody({
     case "pilgred":
       return <SharedPilgredScreen view={view} />;
     case "astrophysics":
-      return <PlanetCards view={view} focus={planet} onOpenThread={onOpenPlanet} />;
+      return <PlanetCards view={view} focus={planet ?? null} onOpenThread={onOpenPlanet} />;
   }
 }

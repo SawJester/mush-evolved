@@ -16,6 +16,11 @@ vi.hoisted(() => {
       dispatchEvent: () => false,
     })) as typeof window.matchMedia;
   }
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
 });
 
 import { MemoryRouter } from "react-router";
@@ -37,7 +42,7 @@ describe("EndScreen as a panel (#748)", () => {
   it("is not a modal: no dialog role, and focus starts on its heading", () => {
     show();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "The game is over" }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Humans win: reached Eden" }));
   });
 
   it("a live game's end page has no ×", () => {

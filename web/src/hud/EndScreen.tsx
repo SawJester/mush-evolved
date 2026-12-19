@@ -6,7 +6,7 @@
 //   the viewer's own view already marks Mush (no upvote counts while playing — owner, 2026-12-06 — and no names, other
 //   roles, glory, causes of death, verdict or ending art), plus a "still running" notice.
 //   Opened from the room view's Leave ship row or Settings' Leave ship button; its × goes back to the death view.
-// - Ended: ending art, verdict, replay link (live only), and rows with name, role, glory, skills (with the Mush toggle on a
+// - Ended: verdict and ending art (at the top of the Overview tab), one tab per tracker, replay link (live only), and rows with name, role, glory, skills (with the Mush toggle on a
 //   Mush seat, #750), titles held at the end, cause of death, commentary and upvote counts when present. Single player
 //   and replays omit commentary, upvotes and the submit form.
 //
@@ -17,18 +17,17 @@
 // Not a modal (#748): `GameView` draws it over the room view, in that panel's place. A live multiplayer game's ended page
 // has no ×, since the room view is no use once the ship is concluded; single player and replays keep it.
 
+import { Tabs } from "@base-ui/react/tabs";
 import {
   MAX_POST_GAME_COMMENTARY_LENGTH,
   MAX_POST_GAME_UPVOTES,
   type CharacterId,
   type CrewReveal,
-  type Ending,
   type PlayerId,
   type PlayerView,
   type PostGameEntry,
   type PostGameView,
   type Role,
-  type Winner,
 } from "@mush2/shared";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,9 +38,16 @@ import { useNames } from "../i18n/names.ts";
 import { clearPostGameDraft, EMPTY_POST_GAME_DRAFT, loadPostGameDraft, savePostGameDraft, type PostGameDraft } from "../postGameDrafts.ts";
 import { failureText, useSubmitState, type Submitted } from "../reliableSubmit.ts";
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
+import { EndStats } from "./EndStats.tsx";
+import { FEATURE_ICONS } from "./FeatureRow.tsx";
 import { Hint } from "./IconButton.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
 import { SkillSlots } from "./SkillSlots.tsx";
+import { TabOutline } from "./TabOutline.tsx";
+import { TerminalTabList } from "./TerminalTabList.tsx";
+import { hasTrackers, TrackerBody } from "./TrackersOverlay.tsx";
+import { TRACKED_FEATURES, type TrackedFeature } from "./trackers.ts";
+import { verdictKey } from "./verdict.ts";
 import "./settings.css";
 import "./endScreen.css";
 
@@ -82,6 +88,7 @@ export function EndScreen({
     setDraft(loadPostGameDraft(draftKey));
   }
 
+  const [tab, setTab] = useState<EndTab>("overview");
   const submit = useSubmitState();
   const [confirming, setConfirming] = useState(false);
 
@@ -143,127 +150,173 @@ export function EndScreen({
     else doSubmit();
   };
 
+  // One tab per tracker, each labelled by its feature's icon as in the room view's tracker panel.
+  const tabs: EndTab[] = ["overview", ...(ended ? (["stats"] as const) : []), ...(hasTrackers(view) ? TRACKED_FEATURES : [])];
+  const shownTab = tabs.includes(tab) ? tab : "overview";
+  const heading = retired ? t("gameOver.retired") : ended ? t(verdictKey(ending, winner)) : t("postGame.title");
+  const title = (
+    <h2 id={headingId} ref={headingRef} tabIndex={-1} className={ended ? `end-title ${winner}` : "end-title"}>
+      {heading}
+    </h2>
+  );
+  const close = onClose && <button type="button" className="dialog-header-close" aria-label={t("terminal.close")} onClick={onClose} />;
+
+  const overview = (
+    <>
+      {/* Once ended, the verdict and the ending art open the Overview tab rather than sit over the tabs. */}
+      {ended && ending !== "retired" && (
+        <div className="end-outcome">
+          {title}
+          <img className="end-banner" src={ENDING_ART[ending]} width={785} height={294} alt="" />
+        </div>
+      )}
+      {early && <p className="end-still-running">{t("postGame.stillRunning")}</p>}
+      <ul className="end-crew" aria-label={t("gameOver.crew")}>
+        {(ended ? crew : postGame!.entries).map((seat) => {
+          const member = ended ? (seat as CrewReveal) : undefined;
+          const entry = entryById.get(seat.id);
+          const you = seat.id === view.you.id;
+          const canUpvote = canSubmit && entry !== undefined && !you;
+          // The upvote spot (#749): the toggle while the viewer may still upvote; once they have submitted (or can't
+          // submit), every seat's total after the end, and before it the viewer's own choice, read-only.
+          let upvote: UpvoteSpot | null = null;
+          if (canUpvote) upvote = { kind: "toggle", upvoted: activeUpvoteSet.has(seat.id) };
+          else if (ended && entry && entry.upvotesReceived !== null) upvote = { kind: "total", count: entry.upvotesReceived };
+          else if (postGame?.mine && entry && !you) upvote = { kind: "mine", upvoted: postGame.mine.upvotes.includes(seat.id) };
+          // The faction before the end only where this viewer's view already says Mush: their own Mush seat, or a seat
+          // `OtherPlayerView.mush` marks (Mush teammates for a Mush viewer, dead Mush for everyone).
+          const mushSeen = you ? view.you.role === "mush" : view.players.some((p) => p.id === seat.id && p.mush);
+          const faction = member ? member.role : mushSeen ? "mush" : null;
+          return (
+            <PostGameRow
+              key={seat.id}
+              character={seat.character}
+              you={you}
+              member={member}
+              faction={faction}
+              skillSlots={
+                // Read-only (`isYou` false): nothing is picked from here, and empty slots stay hidden.
+                member && <SkillSlots view={view} skills={member.skills} bookSkill={member.bookSkill} mushSkills={member.mushSkills} isYou={false} onAction={() => {}} />
+              }
+              commentary={entry?.commentary ?? null}
+              fmt={fmt}
+              upvote={upvote}
+              upvoteDisabled={submit.pending || (!activeUpvoteSet.has(seat.id) && upvotesLeft <= 0)}
+              onToggleUpvote={() => toggleUpvote(seat.id)}
+              onReport={
+                !(member?.isBot ?? false) && reportActions?.canReportPlayer(seat.id)
+                  ? (label) =>
+                      reportActions.reportPlayer({
+                        target: seat.id,
+                        targetBy: "body",
+                        label,
+                        maxCycle: view.cycle,
+                        cyclesPerDay: view.config.cyclesPerDay,
+                      })
+                  : undefined
+              }
+            />
+          );
+        })}
+      </ul>
+
+      {canSubmit && (
+        <section className="end-submit" aria-label={t("postGame.formLabel")}>
+          {maxUpvotes > 0 && <p className="end-upvotes-left">{t("postGame.upvotesLeft", { count: upvotesLeft })}</p>}
+          <label className="field end-commentary-field">
+            <span className="field-label">{t("postGame.commentaryLabel")}</span>
+            <textarea
+              className="end-commentary-input"
+              value={draft.commentary}
+              maxLength={MAX_POST_GAME_COMMENTARY_LENGTH}
+              rows={3}
+              disabled={submit.pending}
+              placeholder={t("postGame.commentaryPlaceholder")}
+              onChange={(e) => setCommentary(e.target.value)}
+            />
+            <span className="end-commentary-counter">
+              {t("postGame.commentaryCount", {
+                used: fmt.format(draft.commentary.length),
+                max: fmt.format(MAX_POST_GAME_COMMENTARY_LENGTH),
+              })}
+            </span>
+          </label>
+          {submit.failure && (
+            <p className="end-submit-error" role="alert">
+              {failureText(submit.failure)}
+            </p>
+          )}
+          <div className="end-submit-actions">
+            <button type="button" className="big warning end-leave-button" disabled={submit.pending} onClick={handleLeaveClick}>
+              {t(submit.pending ? "postGame.submitting" : "postGame.leaveShip")}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {ended && replayId && (
+        <p className="end-replay">
+          {/* A copy not yet confirmed shows the replay page's "Preparing replay…" until it is. */}
+          <Link to={`/replay/${encodeURIComponent(replayId)}`}>{t("gameOver.watchReplay")}</Link>
+        </p>
+      )}
+    </>
+  );
+
   return (
     <>
-      <section className="end-screen" aria-labelledby={headingId}>
-        <header className="dialog-header">
-          <h2 id={headingId} ref={headingRef} tabIndex={-1} className="settings-title">
-            {t(ended || retired ? "gameOver.title" : "postGame.title")}
-          </h2>
-          {onClose && <button type="button" className="dialog-header-close" aria-label={t("terminal.close")} onClick={onClose} />}
-        </header>
+      {/* The inspect panel's look (card.css's main.game .panel: chamfered on desktop, square on phones). */}
+      <section className="panel end-screen" aria-label={heading}>
+        {!ended && (
+          <header className="end-head">
+            {title}
+            {close}
+          </header>
+        )}
         {retired ? (
-          <>
-            <p className="end-verdict">{t("gameOver.retired")}</p>
-            {onLeave && (
-              <div className="end-submit-actions">
-                <button type="button" className="big end-leave-button" onClick={onLeave}>
-                  {t("gameOver.returnToLobby")}
-                </button>
-              </div>
-            )}
-          </>
-        ) : ended && ending !== "retired" ? (
-          <>
-            <img className="end-banner" src={ENDING_ART[ending]} alt="" />
-            <p className={`end-verdict ${winner}`}>{t(verdictKey(ending, winner))}</p>
-          </>
-        ) : (
-          <p className="end-still-running">{t("postGame.stillRunning")}</p>
-        )}
-
-        {!retired && (
-          <ul className="end-crew" aria-label={t("gameOver.crew")}>
-            {(ended ? crew : postGame!.entries).map((seat) => {
-              const member = ended ? (seat as CrewReveal) : undefined;
-              const entry = entryById.get(seat.id);
-              const you = seat.id === view.you.id;
-              const canUpvote = canSubmit && entry !== undefined && !you;
-              // The upvote spot (#749): the toggle while the viewer may still upvote; once they have submitted (or can't
-              // submit), every seat's total after the end, and before it the viewer's own choice, read-only.
-              let upvote: UpvoteSpot | null = null;
-              if (canUpvote) upvote = { kind: "toggle", upvoted: activeUpvoteSet.has(seat.id) };
-              else if (ended && entry && entry.upvotesReceived !== null) upvote = { kind: "total", count: entry.upvotesReceived };
-              else if (postGame?.mine && entry && !you) upvote = { kind: "mine", upvoted: postGame.mine.upvotes.includes(seat.id) };
-              // The faction before the end only where this viewer's view already says Mush: their own Mush seat, or a seat
-              // `OtherPlayerView.mush` marks (Mush teammates for a Mush viewer, dead Mush for everyone).
-              const mushSeen = you ? view.you.role === "mush" : view.players.some((p) => p.id === seat.id && p.mush);
-              const faction = member ? member.role : mushSeen ? "mush" : null;
-              return (
-                <PostGameRow
-                  key={seat.id}
-                  character={seat.character}
-                  you={you}
-                  member={member}
-                  faction={faction}
-                  skillSlots={
-                    // Read-only (`isYou` false): nothing is picked from here, and empty slots stay hidden.
-                    member && (
-                      <SkillSlots view={view} skills={member.skills} bookSkill={member.bookSkill} mushSkills={member.mushSkills} isYou={false} onAction={() => {}} />
-                    )
-                  }
-                  commentary={entry?.commentary ?? null}
-                  fmt={fmt}
-                  upvote={upvote}
-                  upvoteDisabled={submit.pending || (!activeUpvoteSet.has(seat.id) && upvotesLeft <= 0)}
-                  onToggleUpvote={() => toggleUpvote(seat.id)}
-                  onReport={
-                    !(member?.isBot ?? false) && reportActions?.canReportPlayer(seat.id)
-                      ? (label) =>
-                          reportActions.reportPlayer({
-                            target: seat.id,
-                            targetBy: "body",
-                            label,
-                            maxCycle: view.cycle,
-                            cyclesPerDay: view.config.cyclesPerDay,
-                          })
-                      : undefined
-                  }
-                />
-              );
-            })}
-          </ul>
-        )}
-
-        {!retired && canSubmit && (
-          <section className="end-submit" aria-label={t("postGame.formLabel")}>
-            {maxUpvotes > 0 && <p className="end-upvotes-left">{t("postGame.upvotesLeft", { count: upvotesLeft })}</p>}
-            <label className="field end-commentary-field">
-              <span className="field-label">{t("postGame.commentaryLabel")}</span>
-              <textarea
-                className="end-commentary-input"
-                value={draft.commentary}
-                maxLength={MAX_POST_GAME_COMMENTARY_LENGTH}
-                rows={3}
-                disabled={submit.pending}
-                placeholder={t("postGame.commentaryPlaceholder")}
-                onChange={(e) => setCommentary(e.target.value)}
-              />
-              <span className="end-commentary-counter">
-                {t("postGame.commentaryCount", {
-                  used: fmt.format(draft.commentary.length),
-                  max: fmt.format(MAX_POST_GAME_COMMENTARY_LENGTH),
-                })}
-              </span>
-            </label>
-            {submit.failure && (
-              <p className="end-submit-error" role="alert">
-                {failureText(submit.failure)}
-              </p>
-            )}
+          onLeave && (
             <div className="end-submit-actions">
-              <button type="button" className="big warning end-leave-button" disabled={submit.pending} onClick={handleLeaveClick}>
-                {t(submit.pending ? "postGame.submitting" : "postGame.leaveShip")}
+              <button type="button" className="big end-leave-button" onClick={onLeave}>
+                {t("gameOver.returnToLobby")}
               </button>
             </div>
-          </section>
-        )}
-
-        {ended && replayId && (
-          <p className="end-replay">
-            {/* A copy not yet confirmed shows the replay page's "Preparing replay…" until it is. */}
-            <Link to={`/replay/${encodeURIComponent(replayId)}`}>{t("gameOver.watchReplay")}</Link>
-          </p>
+          )
+        ) : (
+          // A terminal's tabs over its light card (terminal.css), one gold outline round both (TabOutline).
+          <Tabs.Root className="settings-tabs end-tabs" value={shownTab} onValueChange={(v) => setTab(v as EndTab)}>
+            {/* Once ended the page has no title line, so its × sits at the end of the tab line. */}
+            <div className="end-tab-row">
+              <TerminalTabList aria-label={t("postGame.tabs")}>
+                {tabs.map((id) =>
+                  id === "overview" || id === "stats" ? (
+                    <Tabs.Tab key={id} className="settings-tab" value={id}>
+                      {t(`postGame.${id}`)}
+                    </Tabs.Tab>
+                  ) : (
+                    <Hint key={id} label={t(`itrackie.features.${id}`)}>
+                      <Tabs.Tab className="settings-tab end-icon-tab" value={id} aria-label={t(`itrackie.features.${id}`)}>
+                        <img src={FEATURE_ICONS[id]} alt="" />
+                      </Tabs.Tab>
+                    </Hint>
+                  ),
+                )}
+              </TerminalTabList>
+              {ended && close}
+            </div>
+            <Tabs.Panel className="cut-card end-card" value={shownTab}>
+              {/* The card's outline is an absolute layer, so an inner box scrolls rather than the card. */}
+              <div className="end-scroll">
+                {shownTab === "overview" ? (
+                  overview
+                ) : shownTab === "stats" && crew ? (
+                  <EndStats crew={crew} shipStats={view.shipStats} youId={view.you.id} fmt={fmt} />
+                ) : shownTab !== "stats" ? (
+                  <TrackerBody feature={shownTab} view={view} />
+                ) : null}
+              </div>
+            </Tabs.Panel>
+            <TabOutline shape="cut" />
+          </Tabs.Root>
         )}
       </section>
 
@@ -281,14 +334,8 @@ export function EndScreen({
   );
 }
 
-/** The sentence for how a game ended; also the finished games list's (games/GamesPage.tsx). */
-export function verdictKey(ending: Ending, winner: Winner | null) {
-  if (ending === "retired") return "gameOver.retired";
-  if (ending === "humans_dead") return "gameOver.humansDead";
-  if (ending === "ship_destroyed") return "gameOver.shipDestroyed";
-  if (ending === "eden") return "gameOver.eden"; // always a human win (owner, 2026-11-22)
-  return winner === "mush" ? "gameOver.solMush" : "gameOver.solHumans";
-}
+/** The page's tabs: the outcome and crew, the stats (once ended), and one per tracker (where global chat is readable). */
+type EndTab = "overview" | "stats" | TrackedFeature;
 
 /** What sits in a row's upper-left upvote spot (#749). */
 export type UpvoteSpot =

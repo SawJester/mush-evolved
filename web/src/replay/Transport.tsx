@@ -9,7 +9,7 @@ import { type ChannelId, characterGivenName, type MarkKind, type PlayerId, type 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CHECK_ICON, UNCHECK_ICON } from "../art/assets.ts";
-import { verdictKey } from "../hud/EndScreen.tsx";
+import { verdictKey } from "../hud/verdict.ts";
 import { chunkOf } from "./replayState.ts";
 import type { ServerClock } from "../hud/serverClock.ts";
 import { OlderBuildBadge } from "./ReplayNotice.tsx";

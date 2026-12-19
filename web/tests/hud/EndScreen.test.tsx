@@ -9,6 +9,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CharacterId, CrewReveal, PlayerView, PostGameView } from "@mush2/shared";
 
 vi.hoisted(() => {
+  window.matchMedia = ((query: string) =>
+    ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList) as typeof window.matchMedia;
   Element.prototype.getAnimations = () => [];
   globalThis.ResizeObserver = class {
     observe() {}
@@ -153,6 +155,32 @@ describe("EndScreen post-game page (#632, #633, #749)", () => {
     expect(screen.getByText("3 upvotes")).toBeTruthy();
     expect(screen.getByText("Great teamwork on day 2!")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Watch the replay" }).getAttribute("href")).toBe("/replay/room-42");
+  });
+
+  it("ended: tabs for the overview, stats, and each tracker where global chat is readable; early: the overview only", async () => {
+    const user = userEvent.setup();
+    const withStats: PlayerView = { ...edenView, crew: edenView.crew!.map((m, i) => (i === 0 ? { ...m, stats: { rooms_moved: 7 } } : m)) };
+    const { unmount } = render(
+      <MemoryRouter>
+        <EndScreen view={withStats} />
+      </MemoryRouter>,
+    );
+    // Each tracker is its own tab, named by its feature (the tab shows the feature's icon).
+    const tabs = () => screen.getAllByRole("tab").map((t) => t.getAttribute("aria-label") ?? t.textContent);
+    const trackers = ["Research", "NERON projects", "Comms center", "Botany", "PILGRED repair", "Astrophysics"];
+    expect(tabs()).toEqual(["Overview", "Stats", ...(withStats.readChannels.includes("global") ? trackers : [])]);
+    await user.click(screen.getByRole("tab", { name: "Stats" }));
+    expect(screen.getByRole("rowheader", { name: "Rooms moved" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "7" })).toBeTruthy();
+    unmount();
+
+    const { view, postGame } = makeEarlyViewWithSix();
+    render(
+      <MemoryRouter>
+        <EndScreen view={{ ...view, readChannels: [] }} postGame={postGame} onSubmitPostGame={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(tabs()).toEqual(["Overview"]);
   });
 
   it("ended rows show skills, the Mush toggle on a Mush seat only, and the titles held at the end (#750)", async () => {
