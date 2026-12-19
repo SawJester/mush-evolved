@@ -630,9 +630,10 @@ export interface RelayTargetView {
    * Its tokens in the order they were made: who made each and what it is worth in the best arrangement. A research's
    * are only its `pending` samples, waiting for the next assay, worth their value among the pending samples alone
    * (docs/plans/archive/research-sabotage.md, #721), each with its relay `penalty` in that arrangement when it has one
-   * (#722). Its verified samples are in `batches`.
+   * (#722). Its verified samples are in `batches`. `day` is the day it was made (owner, 2026-12-19), missing on tokens
+   * made before that was recorded.
    */
-  tokens: { by: PlayerId; value: number; pending?: true; penalty?: number }[];
+  tokens: { by: PlayerId; value: number; pending?: true; penalty?: number; day?: number }[];
   /** Research only: the striped segment, what the pending samples are worth together if they all pass. */
   pending?: number;
   /** Research only: its verified batches in assay order (#722). */

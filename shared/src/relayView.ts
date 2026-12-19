@@ -10,13 +10,18 @@ import { PILGRED_COMPLETE, PILGRED_SKILLS, pilgredTerminalsHere } from "./pilgre
 import { offeredProjects } from "./projectEffects.ts";
 import { PROJECT_COMPLETE, PROJECT_IDS, projectDone, projectProgressConfig, projectSkillsFor } from "./projects.ts";
 import { researchBatches } from "./assay.ts";
-import { contributionGain, poolProgress, relayGainRange, type RelayPool, type RelayProgressConfig, type RelayStreak, type ResearchPool } from "./relay.ts";
+import { contributionGain, poolProgress, relayGainRange, type RelayPool, type RelayProgressConfig, type RelayToken, type RelayStreak, type ResearchPool } from "./relay.ts";
 import { RESEARCH_COMPLETE, RESEARCH_IDS, RESEARCH_SKILLS, researchBonus, researchProgressConfig } from "./research.ts";
 import type { SkillId } from "./skills.ts";
 import type { GameState, PlayerState, RelayTargetView } from "./types.ts";
 
 const EMPTY: RelayPool = { tokens: [] };
 const EMPTY_RESEARCH: ResearchPool = { tokens: [], pending: [], batches: [] };
+
+/** A token's `day` field for the view: the day it was made, or nothing for a token made before that was recorded. */
+function madeOn(state: Readonly<GameState>, token: Readonly<RelayToken>): { day?: number } {
+  return token.cycle === undefined ? {} : { day: dayOf({ cycle: token.cycle, config: state.config }).day };
+}
 
 /**
  * A research as seen from the lab (docs/plans/archive/research-sabotage.md): its verified samples in their assay batches
@@ -36,7 +41,7 @@ function researchView(state: Readonly<GameState>, pool: Readonly<ResearchPool> |
     waiting,
     gain: contributionGain(pendingPool, config, you, RESEARCH_SKILLS, left, bonus, flat),
     pending: progress,
-    tokens: p.pending.map((t, i) => withPenalty({ by: t.by, value: values[i]!, pending: true as const }, penalties[i]!)),
+    tokens: p.pending.map((t, i) => withPenalty({ by: t.by, value: values[i]!, pending: true as const, ...madeOn(state, t) }, penalties[i]!)),
     batches: batches.map((b) => {
       const at = b.record && dayOf({ cycle: b.record.cycle, config: state.config });
       return {
@@ -50,10 +55,10 @@ function researchView(state: Readonly<GameState>, pool: Readonly<ResearchPool> |
   };
 }
 
-function targetView(pool: Readonly<RelayPool> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, skills: readonly SkillId[], complete: number, bonus = 0, flat = 0): RelayTargetView {
+function targetView(state: Readonly<GameState>, pool: Readonly<RelayPool> | undefined, config: Readonly<RelayProgressConfig>, you: Readonly<PlayerState>, skills: readonly SkillId[], complete: number, bonus = 0, flat = 0): RelayTargetView {
   const p = pool ?? EMPTY;
   const { waiting, values } = poolProgress(p, config, complete);
-  return { waiting, gain: contributionGain(p, config, you, skills, complete, bonus, flat), tokens: p.tokens.map((t, i) => ({ by: t.by, value: values[i]! })) };
+  return { waiting, gain: contributionGain(p, config, you, skills, complete, bonus, flat), tokens: p.tokens.map((t, i) => ({ by: t.by, value: values[i]!, ...madeOn(state, t) })) };
 }
 
 /** A project's gain range for `you`; NERON's Only Friend aboard (`maxed`) pins it to its top (owner, 2026-12-08). */
@@ -91,7 +96,7 @@ export function relayView(state: Readonly<GameState>, you: Readonly<PlayerState>
     relay: {
       research: inLab ? Object.fromEntries(RESEARCH_IDS.map((id) => [id, researchView(state, state.relay.research[id], researchProgressConfig(research, id), you, 0, researchFlat)])) : {},
       projects: atCore ? Object.fromEntries(offered.map((id) => [id, streakEntry(state.relay.projects[id], projectProgressConfig(project, id), you, projectSkillsFor(id, you), projectBonus, friendAboard)])) : {},
-      pilgred: atPilgred ? targetView(state.pilgred.pool, state.config.pilgred.progress, you, PILGRED_SKILLS, PILGRED_COMPLETE, 0) : null,
+      pilgred: atPilgred ? targetView(state, state.pilgred.pool, state.config.pilgred.progress, you, PILGRED_SKILLS, PILGRED_COMPLETE, 0) : null,
     },
     // Your own tokens, wherever you are: your own information.
     yourTokens: { research: counts(state.relay.research), pilgred: count(state.pilgred.pool) },

@@ -465,3 +465,12 @@
 .terminal-sack {
   position: fixed;
 }
+
+/* Action buttons in a terminal: the inspect panel's button size and label (inspect.css .inspect-actions button; owner,
+   2026-12-19), on desktop and the phone layout, so a label with its cost and odds keeps its full size. The 3-slice art
+   stretches to the height. ActionButton marks enabled ones with data-action and disabled ones with .action-disabled;
+   button.big keeps its own 40px art. */
+.terminal-body :is(button[data-action], button.action-disabled):not(.big) {
+  height: 1.875rem;
+  font-size: calc(0.8rem + 4px);
+}

@@ -16,9 +16,10 @@ export type RelayProgressConfig = { rate: number; mod: number; skillBoost: numbe
  * `roll` is a luck draw in [0, 1), made then from the seeded RNG so a replay is deterministic. The pool's rolls go to
  * slots, not to their own tokens (`poolProgress`; owner, 2026-10-31). `unpenalized` is set when the
  * noRelayPenalty cheat was on: the token then counts as if from a player of its own (owner, 2026-10-31). `flat` is added to
- * the token's value after its roll and penalty (BIOS CPU priority, a flat +1% per point; owner, 2026-12-08).
+ * the token's value after its roll and penalty (BIOS CPU priority, a flat +1% per point; owner, 2026-12-08). `cycle` is
+ * the game cycle it was made in (owner, 2026-12-19), missing on tokens made before it was recorded.
  */
-export type RelayToken = { by: PlayerId; base: number; roll: number; unpenalized?: true; flat?: number };
+export type RelayToken = { by: PlayerId; base: number; roll: number; unpenalized?: true; flat?: number; cycle?: number };
 
 /** A target's tokens, kept for the target's lifetime (owner, 2026-10-31). The rolls are never sent in a view. */
 export type RelayPool = { tokens: RelayToken[] };
@@ -57,7 +58,7 @@ export function tokenBase(config: Readonly<RelayProgressConfig>, player: Readonl
 
 /** Makes this player's token, drawing its roll from the seeded RNG. `bonus` goes into its base, `flat` onto its value. */
 export function makeToken(state: GameState, config: Readonly<RelayProgressConfig>, player: Readonly<PlayerState>, skills: readonly SkillId[], bonus = 0, flat = 0): RelayToken {
-  const token: RelayToken = { by: player.id, base: tokenBase(config, player, skills, bonus), roll: rollFloat(state) };
+  const token: RelayToken = { by: player.id, base: tokenBase(config, player, skills, bonus), roll: rollFloat(state), cycle: state.cycle };
   if (player.cheats.includes("noRelayPenalty")) token.unpenalized = true;
   if (flat !== 0) token.flat = flat;
   return token;

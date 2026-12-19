@@ -450,7 +450,7 @@ describe("research batches in the lab view (#722)", () => {
       for (const t of b.tokens) expect(Object.keys(t).sort()).toEqual(Object.keys(t).filter((k) => ["by", "value", "penalty"].includes(k)).sort());
       for (const sp of b.spoiled) expect(Object.keys(sp)).toEqual(["by"]);
     }
-    for (const t of view.tokens) expect(Object.keys(t).every((k) => ["by", "value", "penalty", "pending"].includes(k))).toBe(true);
+    for (const t of view.tokens) expect(Object.keys(t).every((k) => ["by", "value", "penalty", "pending", "day"].includes(k))).toBe(true);
   });
 
   it("goes only to the living in the lab", () => {

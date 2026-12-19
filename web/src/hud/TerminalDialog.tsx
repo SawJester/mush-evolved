@@ -352,6 +352,7 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
         const spoil = spoilFor(id);
         return spoil ? { option: spoil, chance: 0 } : null;
       }}
+      workInRelay
       more={(id) => {
         // Saboteur's Contaminate, beside Progress when the view offers it.
         const option = terminal && view.actions.find(({ action: a }) => a.type === "contaminate" && a.equipment === terminal.id && a.research === id);
@@ -699,6 +700,11 @@ interface ProgressListProps {
    * is on, at 0%; null hides the button). Without it the button sends `option` and shows its chance only when it can fail.
    */
   work?: (id: string, option: ActionOption) => { option: ActionOption; chance: number } | null;
+  /**
+   * The work button starts the row of relay chips under the bar instead of sitting in the footer, labelled with what it
+   * would add ("Progress +6–9%") unless it sends a spoil (research).
+   */
+  workInRelay?: boolean;
   /** Other buttons beside the work button, from the view's offers (research: Contaminate), with their tooltip text. */
   more?: (id: string) => { option: ActionOption; label: string; hint?: string | undefined }[];
   view: PlayerView;
@@ -839,7 +845,7 @@ const PROGRESS_TABS: readonly ProgressTab[] = ["active", "blocked", "done", "dis
  * Unimplemented tab holding the entries the rules don't implement, which then appear in no other tab; on the phone
  * layout they are hidden. Within a tab the order is the list's own. Empty tabs other than Active are left out.
  */
-function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, flavor, tipList, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, more, view, onAction, readOnly = false, known }: ProgressListProps) {
+function ProgressList({ label, intro, footer, ids, progress, relay, complete, marks, cards, name, desc, flavor, tipList, unimplemented, unimplementedLabel, discarded, discardedLabel, describeFinished = false, needs, option: optionFor, work, workInRelay = false, more, view, onAction, readOnly = false, known }: ProgressListProps) {
   const { t } = useTranslation();
   const mobile = useMobile();
   const [tab, setTab] = useState<ProgressTab>("active");
@@ -898,6 +904,18 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                 const extras = !finished ? (more?.(id) ?? []) : [];
                 const caption = describeFinished ? desc?.(id) : undefined;
                 const button = option && (work ? work(id, option) : { option, chance: option.chance });
+                // A spoil adds nothing real, so only the true work button shows its gain.
+                const workButton = button && (
+                  <ActionButton key={button.option.action.type} view={view} option={button.option} onAction={onAction} hint={gainHint(t, relay[id]?.gain, button.option.chance)}>
+                    <ActionLabel
+                      text={workInRelay && button.option === option ? withGain(t, t("research.work"), relay[id]?.gain) : t("research.work")}
+                      cost={button.option.cost}
+                      chance={button.chance}
+                      showChance={!!work}
+                    />
+                  </ActionButton>
+                );
+                const footerButtons = (!workInRelay && option) || extras.length > 0;
                 return (
                   <li key={id} className={`research-item research-item-${kind}`}>
                     {card && <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} list={tipList?.(id)} trigger={<img className="research-card" src={card} alt="" />} />}
@@ -928,11 +946,11 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                           />
                         </div>
                       )}
-                      <RelayDetails target={relay[id]} view={view} />
+                      <RelayDetails target={relay[id]} view={view} lead={workInRelay && !finished ? workButton : undefined} />
                     </div>
                     {/* Under the bar: what the entry needs (its checklist) on the left, then the work button (and spoil, Contaminate) at the right,
                       wrapping as the row needs; what a button adds and its odds are in its tooltip. */}
-                    {(needed || (!finished && (option || extras.length > 0))) && (
+                    {(needed || (!finished && footerButtons)) && (
                       <div className="research-footer">
                         {needed && (
                           <div className="research-needs">
@@ -952,13 +970,9 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                             </ul>
                           </div>
                         )}
-                        {!finished && (option || extras.length > 0) && (
+                        {!finished && footerButtons && (
                           <span className="research-actions">
-                            {button && (
-                              <ActionButton key={button.option.action.type} view={view} option={button.option} onAction={onAction} hint={gainHint(t, relay[id]?.gain, button.option.chance)}>
-                                <ActionLabel text={t("research.work")} cost={button.option.cost} chance={button.chance} showChance={!!work} />
-                              </ActionButton>
-                            )}
+                            {!workInRelay && workButton}
                             {extras.map(({ option: extra, label: text, hint }) => (
                               <ActionButton key={extra.action.type} view={view} option={extra} onAction={onAction} hint={hint}>
                                 <ActionLabel text={text} cost={extra.cost} chance={extra.chance} />
