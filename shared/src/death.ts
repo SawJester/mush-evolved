@@ -20,7 +20,6 @@ import { PATROL_SHIPS } from "./patrol.ts";
 import { removeStatus } from "./statuses.ts";
 import { recordShipStat, recordStat } from "./stats.ts";
 import { strikeSlots } from "./plans.ts";
-import { pruneFairyRings } from "./fairyRings.ts";
 import { refreshTitles } from "./titles.ts";
 import { humanDied } from "./sanity.ts";
 import { allLivingInactive, endGame, mushWinOnDeath } from "./victory.ts";
@@ -152,7 +151,6 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   player.queue = [];
   delete player.boardedIcarus; // the body lies in the Icarus Bay (#469)
   delete player.comaUntil;
-  pruneFairyRings(state); // a dead creator's Fairy Ring vanishes (owner, 2026-11-25)
 
   // The iTrackie is destroyed, and so is any private item of theirs lying anywhere (nobody else could ever see it);
   // everything else drops into the room, then the body.

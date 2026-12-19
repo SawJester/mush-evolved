@@ -668,10 +668,13 @@ export function moveCost(
   return { ap: rules.apPerConversion, mpAfter: converted - rules.mpPerMove };
 }
 
-/** Spores the Mush faction may extract per day: the configured count (less ANTISPORE_GAZ) folded through the extracting player's modifiers. */
+/**
+ * Spores the Mush faction may extract per day: the configured count, plus `myceliumSpirit.grow.capBonus` (1) per Fairy Ring (owner, 2026-12-19),
+ * less ANTISPORE_GAZ, folded through the extracting player's modifiers.
+ */
 export const sporesPerDay = (state: Readonly<GameState>, player: Readonly<PlayerState>, registry: ModifierRegistry = MODIFIERS) => {
   const reduction = (state.research.ANTISPORE_GAZ ?? 0) >= RESEARCH_COMPLETE ? state.config.spores.antisporeReduction : 0;
-  return Math.max(0, fold("sporesPerDay", state.config.spores.perDay - reduction, state, player, registry));
+  return Math.max(0, fold("sporesPerDay", state.config.spores.perDay + state.fairyRings.length * state.config.myceliumSpirit.grow.capBonus - reduction, state, player, registry));
 };
 
 /** Extra HP heal and bandage restore once the Ultra-healing ointment research completes (owner, 2026-11-14). */

@@ -3,7 +3,6 @@
 // contamination reaches capacity converts to Mush at once. The anti-Mush serum cures (`cure`).
 
 import { updateMaxValues } from "./adjustStats.ts";
-import { pruneFairyRings } from "./fairyRings.ts";
 import { pushChat } from "./chat.ts";
 import { grantGlory, grantGlorySplit } from "./glory.ts";
 import { logPrivate } from "./log.ts";
@@ -129,7 +128,6 @@ export function cure(state: GameState, player: PlayerState): boolean {
     player.spores = 0;
     player.mushSkills = [];
     delete player.convertedNotice; // its goal no longer holds
-    pruneFairyRings(state); // a cured creator's Fairy Ring vanishes (owner, 2026-11-25)
     player.satiety = 0;
     player.satietyZeroSince = state.cycle;
     delete state.spikedOn[player.id];

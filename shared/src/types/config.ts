@@ -484,8 +484,8 @@ export interface GameConfig {
     cost: { ap: number }; // The Mush skill Trapper (trapper): 1 AP and 1 spore, no cooldown (owner, 2026-11-21, #473).
   };
   myceliumSpirit: {
-    grow: { ap: number; spores: number }; // Mycelium Spirit's Fairy Ring: 1 AP and 2 spores, once per mind (owner, 2026-11-25).
-    tap: { ap: number; spores: number }; // Drawing from a ring: 1 AP (+ Constipaspore's extra) for 1 spore, once per ring per day (owner, 2026-11-25).
+    grow: { ap: number; spores: number; capBonus: number }; // Mycelium Spirit's Fairy Ring: 0 AP (owner, 2026-12-19; was 1) and 2 spores, once per mind (owner, 2026-11-25); each ring adds `capBonus` (1) to the faction's daily spore cap (owner, 2026-12-19).
+    tap: { ap: number; spores: number }; // Drawing from a ring: 1 AP (+ Constipaspore's extra) for 1 spore, once per ring per day, counted in the faction's daily cap (owner, 2026-11-25, 2026-12-19).
   };
   nightmare: {
     cost: { ap: number }; // The Mush skill Nightmarish's curse (actions/nightmare.ts): 2 AP, no limit (owner, 2026-11-22).

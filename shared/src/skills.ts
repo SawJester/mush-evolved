@@ -412,7 +412,7 @@ export const SKILL_STATUS: Readonly<Partial<Record<SkillId | MushSkillId, SkillS
   trapper: "full",
   // Mush skill Infector: 2 spike charges, both back when the cooldown the first started ends (owner, 2026-11-25, actions/spike.ts).
   infectious_agent: "full",
-  // Mush skill (Mycelium Spirit): grow one Fairy Ring per mind (1 AP, 2 spores); any Mush draws 1 spore a day from it for 1 AP, no dirt, outside the daily cap; both secret + spore-tagged (owner, 2026-11-25, fairyRings.ts). Not eMush's +1 daily spore.
+  // Mush skill (Mycelium Spirit): grow one Fairy Ring per mind (0 AP, 2 spores; secret, rings Myco-alarms), each +1 to the faction's daily spore cap; rings never vanish; any Mush draws 1 spore a day from it for 1 AP, no dirt, inside the daily cap, no alarm (owner, 2026-11-25, 2026-12-19, fairyRings.ts). Not eMush's +1 daily spore.
   mycellium_spirit: "full",
 };
 

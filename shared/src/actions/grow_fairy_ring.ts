@@ -8,8 +8,9 @@ import type { GameState, PlayerState } from "../types.ts";
 export type GrowFairyRingActionData = { type: "grow_fairy_ring" };
 
 /**
- * Mycelium Spirit (`mycellium_spirit`; owner, 2026-11-25): for `myceliumSpirit.grow` (1 AP and 2 spores), a Mush grows
- * a Fairy Ring in their current room (`fairyRings.ts`), once per mind (`fairyRingUsed`). Refused off the ship or in a
+ * Mycelium Spirit (`mycellium_spirit`; owner, 2026-11-25): for `myceliumSpirit.grow` (0 AP and 2 spores; free of AP
+ * since 2026-12-19), a Mush grows a Fairy Ring in their current room (`fairyRings.ts`), once per mind (`fairyRingUsed`),
+ * and the faction's daily spore cap is 1 higher for each ring (`sporesPerDay`, owner, 2026-12-19). Refused off the ship or in a
  * room that already has a ring. Secret (roommates or a camera see it) and tagged `spore` (rings Myco-alarms).
  */
 export class GrowFairyRingAction extends Action<GrowFairyRingActionData> {

@@ -155,7 +155,7 @@ const VALUES: Readonly<Record<string, ValueFn>> = {
   phagocytosis: (c) => ({ ap: c.consumeSpore.effect.ap, hp: c.consumeSpore.effect.hp }),
   trapper: (c) => ({ ap: c.trapper.cost.ap }),
   mycellium_spirit: (c) => ({
-    ap: c.myceliumSpirit.grow.ap,
+    capBonus: c.myceliumSpirit.grow.capBonus,
     spores: c.myceliumSpirit.grow.spores,
     drawSpores: c.myceliumSpirit.tap.spores,
     drawAp: c.myceliumSpirit.tap.ap,

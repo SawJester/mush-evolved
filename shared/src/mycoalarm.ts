@@ -12,8 +12,8 @@ import { MYCO_ALARM_ITEM } from "./itemIds.ts";
 export const MYCO_ALARM_YIELD = 3;
 
 // The Mush abilities that ring an alarm (owner, 2026-10-17, matching eMush's isDetectedByMycoAlarm):
-// spike, body_transfer, fungal_cuisine, trap_room, and grow_fairy_ring/tap_fairy_ring (owner, 2026-11-25) (built); mutate, infectious_cuddles, nightmarish,
-// and bacterophiliac (when built). Radio Piracy never rings (owner, 2026-11-18). Extracting a spore, Phagocytosis, and Mass Mushification never ring it, so they have no tag.
+// spike, body_transfer, fungal_cuisine, trap_room, and grow_fairy_ring (owner, 2026-11-25) (built); mutate, infectious_cuddles, nightmarish,
+// and bacterophiliac (when built). Radio Piracy never rings (owner, 2026-11-18). Extracting a spore, drawing from a Fairy Ring (owner, 2026-12-19), Phagocytosis, and Mass Mushification never ring it, so they have no tag.
 
 /** Rings once if any alarm is on the floor of `room`, however many there are. Mutates a state the caller already cloned. */
 export function ringMycoAlarms(state: GameState, room: RoomId): void {

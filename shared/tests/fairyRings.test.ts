@@ -9,6 +9,7 @@ import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { GameState, RoomId } from "../src/types.ts";
 import { clone, costOf, makeSeats, mustApply, nextDay, noCharacterModifiers, offered, option, player, testConfig } from "./support.ts";
 import { MYCO_ALARM_ITEM } from "../src/itemIds.ts";
+import { sporesPerDay } from "../src/modifiers.ts";
 
 const ROOM: RoomId = "LABORATORY";
 
@@ -29,7 +30,7 @@ const refused = (state: GameState, by: string, type: "grow_fairy_ring" | "tap_fa
 describe("Mycelium Spirit: Fairy Rings", () => {
   it("pins confirmed config numbers", () => {
     const { grow, tap } = DEFAULT_CONFIG.myceliumSpirit;
-    expect([grow.ap, grow.spores, tap.ap, tap.spores]).toEqual([1, 2, 1, 1]);
+    expect([grow.ap, grow.spores, grow.capBonus, tap.ap, tap.spores]).toEqual([0, 2, 1, 1, 1]);
   });
 
   it("grows a ring in your room for its AP and spores, once per mind", () => {
@@ -69,15 +70,14 @@ describe("Mycelium Spirit: Fairy Rings", () => {
     expect(refused(taken, "p0", "grow_fairy_ring")).toBe(true);
   });
 
-  it("lets one Mush a day draw a spore for 1 AP: no dirt, outside the daily cap", () => {
+  it("lets one Mush a day draw a spore for 1 AP: no dirt, counted in the daily cap", () => {
     const s = grow(ship());
-    s.sporesToday = s.config.spores.perDay; // the faction's cap is spent
     const after = tap(s, "p1");
     const p1 = player(after, "p1");
     expect(p1.spores).toBe(player(s, "p1").spores + 1);
     expect(p1.ap).toBe(player(s, "p1").ap - s.config.myceliumSpirit.tap.ap);
     expect(p1.statuses).not.toContain("dirty");
-    expect(after.sporesToday).toBe(s.sporesToday);
+    expect(after.sporesToday).toBe(s.sporesToday + s.config.myceliumSpirit.tap.spores);
 
     // Once per ring per day, by anyone (the creator included).
     expect(refused(after, "p1", "tap_fairy_ring")).toBe(true);
@@ -86,6 +86,23 @@ describe("Mycelium Spirit: Fairy Rings", () => {
     expect(viewFor(after, "p0").actions.find((o) => o.action.type === "tap_fairy_ring")).toMatchObject({ lacks: ["ringTapped"] });
     // A new day refills it.
     expect(tap(nextDay(after), "p0").fairyRings[0]!.tapped).toBe(true);
+  });
+
+  it("is refused, shown disabled, once the faction's daily cap is spent", () => {
+    const s = grow(ship());
+    s.sporesToday = sporesPerDay(s, player(s, "p1"));
+    expect(refused(s, "p1", "tap_fairy_ring")).toBe(true);
+    expect(viewFor(s, "p1").actions.find((o) => o.action.type === "tap_fairy_ring")).toMatchObject({ lacks: ["capacity"] });
+  });
+
+  it("raises the faction's daily cap by 1 per ring", () => {
+    const s = ship();
+    const base = sporesPerDay(s, player(s, "p1"));
+    const grown = grow(s);
+    expect(sporesPerDay(grown, player(grown, "p1"))).toBe(base + s.config.myceliumSpirit.grow.capBonus);
+    // Extraction can go one past the old cap.
+    grown.sporesToday = base;
+    expect(applyAction(grown, "p1", { type: "extract_spore" }).ok).toBe(true);
   });
 
   it("respects the holding limit and refuses humans and rooms without a ring", () => {
@@ -107,15 +124,15 @@ describe("Mycelium Spirit: Fairy Rings", () => {
     expect(costOf(s, "p1", { type: "tap_fairy_ring" })?.ap).toBe(s.config.myceliumSpirit.tap.ap + s.config.spores.constipasporeExtraAp);
   });
 
-  it("is secret and rings Myco-alarms on growing and on drawing", () => {
+  it("is secret and rings Myco-alarms on growing, not on drawing", () => {
     expect(ACTIONS.grow_fairy_ring.tags).toContain("spore");
-    expect(ACTIONS.tap_fairy_ring.tags).toContain("spore");
+    expect(ACTIONS.tap_fairy_ring.tags).not.toContain("spore");
     const s = ship();
     s.items.push({ id: "alarm-1", type: MYCO_ALARM_ITEM, at: { kind: "room", id: ROOM } });
     const grown = grow(s);
     const rings = (st: GameState) => st.log.filter((e) => e.key === "mycoAlarmRang").length;
     expect(rings(grown)).toBe(1);
-    expect(rings(tap(grown))).toBe(2);
+    expect(rings(tap(grown))).toBe(1);
     // A roommate witnesses the secret line.
     expect(viewFor(grown, "p2").log.some((e) => e.key === "fairyRingGrown")).toBe(true);
 
@@ -140,34 +157,40 @@ describe("Mycelium Spirit: Fairy Rings", () => {
     const coma = clone(s);
     player(coma, "p1").comaUntil = coma.cycle + 2;
     expect(viewFor(coma, "p1").roomFairyRing).toBe(false);
+    // The ring outlives its creator's cure (owner, 2026-12-19), but the cured creator, now human, no longer sees it.
+    const cured = clone(s);
+    cure(cured, player(cured, "p0"));
+    expect(cured.fairyRings).toHaveLength(1);
+    expect(viewFor(cured, "p0").roomFairyRing).toBe(false);
+    expect(viewFor(cured, "p0").actions.some((o) => o.action.type === "tap_fairy_ring")).toBe(false);
   });
 
-  it("vanishes when its creator dies, is cured, or loses the skill; survives a Transfer", () => {
+  it("never vanishes: its creator's death, cure, Epigenetics and Transfer all leave it, and its cap bonus", () => {
     const s = grow(ship());
+    const base = sporesPerDay(ship(), player(ship(), "p1"));
+    const kept = (after: GameState) => {
+      expect(after.fairyRings).toHaveLength(1);
+      expect(sporesPerDay(after, player(after, "p1"))).toBe(base + s.config.myceliumSpirit.grow.capBonus);
+    };
     const dead = clone(s);
     killPlayer(dead, player(dead, "p0"), "other");
-    expect(dead.fairyRings).toEqual([]);
+    kept(dead);
 
     const cured = clone(s);
     cure(cured, player(cured, "p0"));
-    expect(cured.fairyRings).toEqual([]);
+    kept(cured);
 
     const reset = clone(s);
     player(reset, "p0").mushSkills.push("epigenetics");
-    expect(mustApply(reset, "p0", { type: "reset_skills" }).fairyRings).toEqual([]);
+    const afterReset = mustApply(reset, "p0", { type: "reset_skills" });
+    kept(afterReset);
+    // Still once per mind: re-picking the skill doesn't allow a second ring.
+    expect(player(afterReset, "p0").fairyRingUsed).toBe(true);
 
-    // Another Mush dying leaves it.
-    const other = clone(s);
-    killPlayer(other, player(other, "p1"), "other");
-    expect(other.fairyRings).toHaveLength(1);
-
-    // Transfer: the mind (and skill) moves to p2's body; the ring stays, then goes with that body's death.
     const moved = clone(s);
     swapMinds(moved, player(moved, "p0"), player(moved, "p2"));
-    killPlayer(moved, player(moved, "p0"), "other"); // the old body, now human
-    expect(moved.fairyRings).toHaveLength(1);
-    killPlayer(moved, player(moved, "p2"), "other");
-    expect(moved.fairyRings).toEqual([]);
+    cure(moved, player(moved, "p2"));
+    kept(moved);
   });
 
   it("leaves state unchanged when refused", () => {

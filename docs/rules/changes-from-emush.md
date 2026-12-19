@@ -178,9 +178,9 @@ In eMush, Radio Pirate costs 3 AP, breaks the target's iTrackie, and lets the Mu
 
 In eMush, Mycelium Spirit lets the Mush produce 1 extra spore per day while the holder is alive. In **Mush: Evolved**:
 
-- **Grow Fairy Ring:** once per game, **1 AP and 2 spores** grows a **Fairy Ring** in your room, invisible to humans (visible to Mush in the room).
-- **Draw spore:** once per day, **one Mush** can draw **1 spore** from it for **1 AP** (**2 AP** after Constipaspore serum), **without getting dirty** and **outside the daily spore limit** (the personal holding cap of 2 still applies).
-- **Visibility & duration:** both growing and drawing are **Secret** and trigger Myco-alarms. The ring vanishes if its creator dies, is cured, or loses the skill.
+- **Grow Fairy Ring:** once per game, **2 spores** (no AP) grows a **Fairy Ring** in your room, invisible to humans (visible to Mush in the room). Each ring raises the Mush's **daily spore limit by 1**.
+- **Draw spore:** once per day, **one Mush** can draw **1 spore** from it for **1 AP** (**2 AP** after Constipaspore serum), **without getting dirty**. It **counts toward the daily spore limit**, and the personal holding cap of 2 still applies.
+- **Visibility & duration:** both growing and drawing are **Secret**. Growing triggers Myco-alarms; drawing does not. The ring **never vanishes**, even if its creator dies, is cured, or loses the skill.
 
 ### Reworked Human Skills & Actions
 
