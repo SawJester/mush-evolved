@@ -287,15 +287,16 @@ export function countInRanges(ranges: readonly SeqRange[] | undefined, from: num
  * Channels a player may read. The living read what they can post to, plus the Announcements channel wherever they
  * read global chat (#581); the dead read global chat, Announcements and the feature threads without an iTrackie, their
  * death room's chat frozen at death (#605, owner 2026-12-05), and a dead Mush also the Mush channel. Private channels
- * are gone: dying leaves them.
+ * are gone: dying leaves them. Once the game has ended, read-only (`chatChannels` is empty), the living read what they
+ * could post to with an iTrackie and the dead keep their set (owner, 2026-12-19).
  */
 export function readChannels(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
+  if (state.phase === "ended" && player.alive) return [...withITrackie(state, player), ANNOUNCEMENTS_CHANNEL];
   if (isComatose(state, player)) return [];
   if (player.alive) {
     const posts = chatChannels(state, player);
     return posts.includes("global") ? [...posts, ANNOUNCEMENTS_CHANNEL] : posts;
   }
-  if (state.phase !== "playing") return [];
   const deathRoom: ChannelId[] = player.deathCutoff ? [roomChannel(player.deathCutoff.room)] : [];
   const mush: ChannelId[] = player.role === "mush" ? [MUSH_CHANNEL] : [];
   return [...deathRoom, ...CHAT_CHANNELS, ANNOUNCEMENTS_CHANNEL, ...threadIds(state), ...mush, GRAVEYARD_CHANNEL];
@@ -328,7 +329,13 @@ export function chatChannels(state: Readonly<GameState>, player: Readonly<Player
   const flying = shipsInFlight(state).some((s) => s.id === player.room);
   // Luyten-Ceti's brain probes stand in for the iTrackie once that rebel base is reached (owner, 2026-10-21).
   if (!hasITrackie && !flying && !noITrackieNeeded(state)) return [room, ...mush];
-  return [room, ...CHAT_CHANNELS, ...threadIds(state), ...mush, ...state.channels.filter((c) => c.members.includes(player.id)).map((c) => c.id)];
+  return withITrackie(state, player);
+}
+
+/** What a living player reads and posts to with an iTrackie: their room, global chat, the threads, the Mush channel for a Mush, their private channels. */
+function withITrackie(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
+  const mush: ChannelId[] = player.role === "mush" ? [MUSH_CHANNEL] : [];
+  return [roomChannel(player.room), ...CHAT_CHANNELS, ...threadIds(state), ...mush, ...state.channels.filter((c) => c.members.includes(player.id)).map((c) => c.id)];
 }
 
 export function sendChat(state: GameState, playerId: PlayerId, channel: ChannelId, text: string): ActionResult {

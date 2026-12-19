@@ -356,10 +356,9 @@ describe("no unread badges in a replay or an ended game (#400)", () => {
     expect(badges()).toHaveLength(0);
   });
 
-  it("shows none once the game has ended, with nothing read", () => {
+  it("keeps the badges once the game has ended, since its channels stay readable", () => {
     renderITrackie(sampleView(ended(unreadView(), "humans", "eden")), true);
-    expect(badges()).toHaveLength(0);
-    expect(document.querySelector("button.tab-menu-button")).toBeNull();
+    expect(badges().length).toBeGreaterThan(0);
   });
 });
 
@@ -388,12 +387,12 @@ describe("BottomNav unread badge", () => {
     expect(screen.getByRole("button", { name: "iTrackie, 105 unread" })).not.toBeNull();
   });
 
-  it("shows none in a replay (no read store) or an ended game", () => {
+  it("shows none in a replay (no read store); an ended game keeps it, since its channels stay readable", () => {
     const live = sampleView(unreadView());
     renderNav(live, false);
     expect(document.querySelector(".bottom-nav-button .tab-badge")).toBeNull();
     cleanup();
     renderNav(sampleView(ended(unreadView(), "humans", "eden")), true);
-    expect(document.querySelector(".bottom-nav-button .tab-badge")).toBeNull();
+    expect(document.querySelector(".bottom-nav-button .tab-badge")?.textContent).toBe("2");
   });
 });

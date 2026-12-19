@@ -77,12 +77,13 @@ describe("mergeChatRead", () => {
     expect(chatReadFor(state, player(state, human), { [GRAVEYARD_CHANNEL]: 2, global: 5 })).toEqual({ [GRAVEYARD_CHANNEL]: 2, global: 5 });
   });
 
-  it("does nothing once the game has ended", () => {
+  it("keeps working once the game has ended, for the channels read after the end", () => {
     const { state: base, human } = game();
-    const state = clone(base);
+    // Without an iTrackie at the end, global chat is still read (owner, 2026-12-19); the Mush channel never is.
+    const state = clone(dropITrackie(base, human));
     state.phase = "ended";
-    expect(merge(state, human, { global: 1 }, { global: 4 })).toEqual({ read: { global: 1 }, raised: {} });
-    expect(chatReadFor(state, player(state, human), { global: 4 })).toEqual({});
+    expect(merge(state, human, { global: 1 }, { global: 4, [MUSH_CHANNEL]: 3 })).toEqual({ read: { global: 4 }, raised: { global: 4 } });
+    expect(chatReadFor(state, player(state, human), { global: 4 })).toEqual({ global: 4 });
   });
 });
 
