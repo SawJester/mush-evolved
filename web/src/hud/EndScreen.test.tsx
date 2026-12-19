@@ -4,26 +4,53 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, describe, expect, it } from "vitest";
 import i18n, { loadGameLocale } from "../i18n/index.ts";
 import { genderContext } from "../i18n/logContext.ts";
-import { PedestalCard } from "./EndScreen.tsx";
+import { PostGameRow, type UpvoteSpot } from "./EndScreen.tsx";
 
 await loadGameLocale();
 
 const base: CrewReveal = { id: "p1", name: "someone", isBot: false, character: "chun", role: "human", alive: true, glory: { score: 0, byCause: {} }, stats: {} };
+const fmt = new Intl.NumberFormat("en");
 const render = (member: CrewReveal) =>
-  renderToStaticMarkup(
-    <PedestalCard
-      character={member.character}
-      you={false}
-      member={member}
-      fmt={new Intl.NumberFormat("en")}
-      canUpvote={false}
-      upvoted={false}
-      upvoteDisabled={false}
-      onToggleUpvote={() => {}}
-    />,
-  );
+  renderToStaticMarkup(<PostGameRow character={member.character} you={false} member={member} faction={member.role} commentary={null} fmt={fmt} upvote={null} />);
 
-describe("PedestalCard cause of death (#416)", () => {
+describe("PostGameRow (#749)", () => {
+  const early = (props: { faction?: "mush" | null; upvote?: UpvoteSpot | null; commentary?: string | null } = {}) =>
+    renderToStaticMarkup(<PostGameRow character="chun" you={false} faction={props.faction ?? null} commentary={props.commentary ?? null} fmt={fmt} upvote={props.upvote ?? null} />);
+
+  it("before the end shows the character and commentary only: no player name, glory, cause or faction", () => {
+    const html = early({ commentary: "gg" });
+    expect(html).toContain("Zhong Chun");
+    expect(html).toContain("gg");
+    for (const absent of ["end-crew-player", "end-crew-glory", "end-crew-death", "end-crew-role", "end-upvote-total"]) expect(html).not.toContain(absent);
+  });
+
+  it("before the end shows Mush where the view already says so", () => {
+    expect(early({ faction: "mush" })).toContain('<span class="end-crew-role mush">Mush</span>');
+  });
+
+  it("once ended: player name, then character, then faction in the header, and glory on the portrait", () => {
+    const html = render({ ...base, role: "mush", glory: { score: 12, byCause: {} } });
+    const head = html.match(/<div class="end-row-head">(.*?)<\/div>/)?.[1] ?? "";
+    expect(head.indexOf("someone")).toBeGreaterThanOrEqual(0);
+    expect(head.indexOf("someone")).toBeLessThan(head.indexOf("Chun"));
+    expect(head.indexOf("Chun")).toBeLessThan(head.indexOf("end-crew-role mush"));
+    expect(html).toMatch(/class="end-row-figure">.*class="end-crew-glory"><img src="[^"]*mush_triumph[^"]*"/);
+    expect(html).toContain("Glory: 12");
+  });
+
+  it("the upvote spot: a toggle star, the viewer's own choice read-only, or a total", () => {
+    const off = early({ upvote: { kind: "toggle", upvoted: false } });
+    expect(off).toContain('aria-pressed="false"');
+    expect(off).toContain("end-upvote-icon off");
+    expect(early({ upvote: { kind: "toggle", upvoted: true } })).toContain('aria-pressed="true"');
+    const mine = early({ upvote: { kind: "mine", upvoted: true } });
+    expect(mine).not.toContain("<button");
+    expect(mine).toContain('aria-label="You upvoted Zhong Chun"');
+    expect(early({ upvote: { kind: "total", count: 3 } })).toContain("3 upvotes");
+  });
+});
+
+describe("PostGameRow cause of death (#416)", () => {
   it("shows a dead player's cause beside the dead icon", () => {
     const html = render({ ...base, alive: false, deathCause: "daedalus_destroyed" });
     expect(html).toContain('class="end-crew-dead"');

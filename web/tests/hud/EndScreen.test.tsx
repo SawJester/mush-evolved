@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// The pedestal post-game page (#632) and commentary/upvote submission (#633).
+// The post-game page (#632, #749) and commentary/upvote submission (#633).
 
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -83,7 +83,7 @@ function makeEarlyViewWithSix(): { view: PlayerView; postGame: PostGameView } {
   return { view, postGame };
 }
 
-describe("EndScreen pedestal post-game page (#632, #633)", () => {
+describe("EndScreen post-game page (#632, #633, #749)", () => {
   it("early state shows characters and commentary only, with no names, roles, glory, counts, verdict or art", () => {
     const { view, postGame } = makeEarlyViewWithSix();
     render(
@@ -106,13 +106,41 @@ describe("EndScreen pedestal post-game page (#632, #633)", () => {
     expect(screen.getByRole("button", { name: /Upvote Frieda Bergmann/i })).toBeTruthy();
   });
 
-  it("ended multiplayer state shows verdict, pedestals with names, roles, dead marker, glory, counts, commentary and replay link", () => {
-    const { view, postGame } = makeEndedViewWithSix();
+  it("early state shows Mush only for seats the viewer's own view marks Mush (#749)", () => {
+    const { view, postGame } = makeEarlyViewWithSix();
+    const marked = { ...view, players: view.players.map((p, i) => (i === 0 ? { ...p, id: "p1", mush: true as const } : p)) };
+    render(
+      <MemoryRouter>
+        <EndScreen view={marked} postGame={postGame} open onOpenChange={() => {}} onSubmitPostGame={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText("Mush")).toHaveLength(1);
+    expect(screen.queryByText("Human")).toBeNull();
+  });
+
+  it("early state after submitting shows the viewer's own upvotes read-only, never totals (#749)", () => {
+    const { view, postGame } = makeEarlyViewWithSix();
+    render(
+      <MemoryRouter>
+        <EndScreen view={view} postGame={{ ...postGame, mine: { commentary: null, upvotes: ["p1"] } }} open onOpenChange={() => {}} onSubmitPostGame={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("button", { name: /Upvote/i })).toBeNull();
+    expect(screen.getByRole("img", { name: "You upvoted Frieda Bergmann" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "You didn't upvote Lai Kuan Ti" })).toBeTruthy();
+    expect(screen.queryByText(/^\d+ upvotes?$/i)).toBeNull();
+  });
+
+  it("ended multiplayer state shows verdict, rows with names, roles, dead marker, glory, counts, commentary and replay link", () => {
+    const { view, postGame: unsubmitted } = makeEndedViewWithSix();
+    // Totals replace the upvote toggles once the viewer has submitted (#749).
+    const postGame = { ...unsubmitted, mine: { commentary: null, upvotes: ["p1"] } };
     render(
       <MemoryRouter>
         <EndScreen view={view} postGame={postGame} open onOpenChange={() => {}} onSubmitPostGame={() => undefined} replayId="room-42" />
       </MemoryRouter>,
     );
+    expect(screen.queryByRole("button", { name: /Upvote/i })).toBeNull();
 
     expect(screen.getByText(/reached Eden/i)).toBeTruthy();
     expect(screen.getByText("Player1")).toBeTruthy();

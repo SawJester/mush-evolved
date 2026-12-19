@@ -1,11 +1,12 @@
-// The post-game pedestal page (#632, #633): stands every seat's character on a podium (hud/Podium.tsx), with what the
-// view reveals under each pedestal.
+// The post-game page (#632, #633, #749): one full-width row per seat (`PostGameRow`), its portrait beside (phones: above)
+// what the view reveals about it.
 //
 // Two states:
-// - Early (multiplayer, dead while the game is still running): characters and commentary only (no upvote counts while
-//   playing — owner, 2026-12-06 — and no names, roles, glory, verdict or ending art), plus a "still running" notice.
+// - Early (multiplayer, dead while the game is still running): characters and commentary only, plus the faction of a seat
+//   the viewer's own view already marks Mush (no upvote counts while playing — owner, 2026-12-06 — and no names, other
+//   roles, glory, causes of death, verdict or ending art), plus a "still running" notice.
 //   Opened from the room view's Leave ship row or Settings' Leave ship button; its × goes back to the death view.
-// - Ended: ending art, verdict, replay link (live only), and pedestals with name, role, dead marker, glory, commentary
+// - Ended: ending art, verdict, replay link (live only), and rows with name, role, glory, cause of death, commentary
 //   and upvote counts when present. Single player and replays omit commentary, upvotes and the submit form.
 //
 // In multiplayer, a player allowed to submit (dead, or game ended, and `postGame.mine === null`) can write a commentary
@@ -25,21 +26,21 @@ import {
   type PlayerView,
   type PostGameEntry,
   type PostGameView,
+  type Role,
   type Winner,
 } from "@mush2/shared";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { DEAD_ICON, ENDING_ART, STAR_ICON, TRIUMPH_ICONS } from "../art/assets.ts";
+import { characterImage, DEAD_ICON, ENDING_ART, SHIP_RESOURCE_ICONS, STAR_ICON, TRIUMPH_ICONS } from "../art/assets.ts";
 import { genderContext } from "../i18n/logContext.ts";
 import { useNames } from "../i18n/names.ts";
 import { clearPostGameDraft, EMPTY_POST_GAME_DRAFT, loadPostGameDraft, savePostGameDraft, type PostGameDraft } from "../postGameDrafts.ts";
 import { failureText, useSubmitState, type Submitted } from "../reliableSubmit.ts";
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
-import { Podium } from "./Podium.tsx";
+import { Hint } from "./IconButton.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
 import "./settings.css";
-import "../styles/podium.css";
 import "./endScreen.css";
 
 export function EndScreen({
@@ -170,69 +171,50 @@ export function EndScreen({
         )}
 
         {!retired && (
-        <ul className="end-crew" aria-label={t("gameOver.crew")}>
-          {ended
-            ? crew.map((member) => {
-                const entry = entryById.get(member.id);
-                const you = member.id === view.you.id;
-                const canUpvote = canSubmit && entry !== undefined && !you;
-                return (
-                  <PedestalCard
-                    key={member.id}
-                    character={member.character}
-                    you={you}
-                    member={member}
-                    entry={entry}
-                    fmt={fmt}
-                    canUpvote={canUpvote}
-                    upvoted={activeUpvoteSet.has(member.id)}
-                    upvoteDisabled={submit.pending || (!activeUpvoteSet.has(member.id) && upvotesLeft <= 0)}
-                    onToggleUpvote={() => toggleUpvote(member.id)}
-                    onReport={
-                      !member.isBot && reportActions?.canReportPlayer(member.id)
-                        ? (label) =>
-                            reportActions.reportPlayer({
-                              target: member.id,
-                              targetBy: "body",
-                              label,
-                              maxCycle: view.cycle,
-                              cyclesPerDay: view.config.cyclesPerDay,
-                            })
-                        : undefined
-                    }
-                  />
-                );
-              })
-            : postGame!.entries.map((entry) => {
-                const you = entry.id === view.you.id;
-                const canUpvote = canSubmit && !you;
-                return (
-                  <PedestalCard
-                    key={entry.id}
-                    character={entry.character}
-                    you={you}
-                    entry={entry}
-                    fmt={fmt}
-                    canUpvote={canUpvote}
-                    upvoted={activeUpvoteSet.has(entry.id)}
-                    upvoteDisabled={submit.pending || (!activeUpvoteSet.has(entry.id) && upvotesLeft <= 0)}
-                    onToggleUpvote={() => toggleUpvote(entry.id)}
-                    onReport={
-                      reportActions?.canReportPlayer(entry.id)
-                        ? (label) =>
-                            reportActions.reportPlayer({
-                              target: entry.id,
-                              targetBy: "body",
-                              label,
-                              maxCycle: view.cycle,
-                              cyclesPerDay: view.config.cyclesPerDay,
-                            })
-                        : undefined
-                    }
-                  />
-                );
-              })}
-        </ul>
+          <ul className="end-crew" aria-label={t("gameOver.crew")}>
+            {(ended ? crew : postGame!.entries).map((seat) => {
+              const member = ended ? (seat as CrewReveal) : undefined;
+              const entry = entryById.get(seat.id);
+              const you = seat.id === view.you.id;
+              const canUpvote = canSubmit && entry !== undefined && !you;
+              // The upvote spot (#749): the toggle while the viewer may still upvote; once they have submitted (or can't
+              // submit), every seat's total after the end, and before it the viewer's own choice, read-only.
+              let upvote: UpvoteSpot | null = null;
+              if (canUpvote) upvote = { kind: "toggle", upvoted: activeUpvoteSet.has(seat.id) };
+              else if (ended && entry && entry.upvotesReceived !== null) upvote = { kind: "total", count: entry.upvotesReceived };
+              else if (postGame?.mine && entry && !you) upvote = { kind: "mine", upvoted: postGame.mine.upvotes.includes(seat.id) };
+              // The faction before the end only where this viewer's view already says Mush: their own Mush seat, or a seat
+              // `OtherPlayerView.mush` marks (Mush teammates for a Mush viewer, dead Mush for everyone).
+              const mushSeen = you ? view.you.role === "mush" : view.players.some((p) => p.id === seat.id && p.mush);
+              const faction = member ? member.role : mushSeen ? "mush" : null;
+              return (
+                <PostGameRow
+                  key={seat.id}
+                  character={seat.character}
+                  you={you}
+                  member={member}
+                  faction={faction}
+                  commentary={entry?.commentary ?? null}
+                  fmt={fmt}
+                  upvote={upvote}
+                  upvoteDisabled={submit.pending || (!activeUpvoteSet.has(seat.id) && upvotesLeft <= 0)}
+                  onToggleUpvote={() => toggleUpvote(seat.id)}
+                  onReport={
+                    !(member?.isBot ?? false) && reportActions?.canReportPlayer(seat.id)
+                      ? (label) =>
+                          reportActions.reportPlayer({
+                            target: seat.id,
+                            targetBy: "body",
+                            label,
+                            maxCycle: view.cycle,
+                            cyclesPerDay: view.config.cyclesPerDay,
+                          })
+                      : undefined
+                  }
+                />
+              );
+            })}
+          </ul>
         )}
 
         {!retired && canSubmit && (
@@ -300,15 +282,22 @@ export function verdictKey(ending: Ending, winner: Winner | null) {
   return winner === "mush" ? "gameOver.solMush" : "gameOver.solHumans";
 }
 
-export function PedestalCard({
+/** What sits in a row's upper-left upvote spot (#749). */
+export type UpvoteSpot =
+  | { kind: "toggle"; upvoted: boolean }
+  | { kind: "mine"; upvoted: boolean }
+  | { kind: "total"; count: number };
+
+/** One seat as a full-width row (#749): a header line, then the portrait (glory on it) beside or above the details. */
+export function PostGameRow({
   character,
   you,
   member,
-  entry,
+  faction,
+  commentary,
   fmt,
-  canUpvote,
-  upvoted,
-  upvoteDisabled,
+  upvote,
+  upvoteDisabled = false,
   onToggleUpvote,
   onReport,
 }: {
@@ -316,105 +305,117 @@ export function PedestalCard({
   you: boolean;
   /** Present only once the game has ended (`view.crew`). */
   member?: CrewReveal | undefined;
-  /** Present only in multiplayer post-game (`postGame.entries`). */
-  entry?: PostGameEntry | undefined;
+  /** The faction to show: always once ended, before that only a seat this viewer's view already marks Mush. */
+  faction: Role | null;
+  commentary: string | null;
   fmt: Intl.NumberFormat;
-  canUpvote: boolean;
-  upvoted: boolean;
-  upvoteDisabled: boolean;
-  onToggleUpvote: () => void;
+  upvote: UpvoteSpot | null;
+  upvoteDisabled?: boolean;
+  onToggleUpvote?: (() => void) | undefined;
   onReport?: ((label: string) => void) | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const names = useNames();
   const characterName = names.character(character);
-  const score = member?.glory !== undefined ? fmt.format(member.glory.score) : null;
-  const upvotesReceived = entry?.upvotesReceived ?? null;
-
-  const upvoteLabel = upvoted
-    ? t("postGame.removeUpvoteFor", { character: characterName })
-    : t("postGame.upvoteFor", { character: characterName });
+  const art = characterImage(character);
+  const score = member ? fmt.format(member.glory.score) : null;
+  const upvoted = upvote?.kind === "toggle" && upvote.upvoted;
 
   return (
-    <li
-      className={you ? "end-pedestal you" : "end-pedestal"}
-      data-alive={member ? String(member.alive) : undefined}
-      data-upvoted={upvoted ? "true" : undefined}
-    >
-      <div className="end-pedestal-stage">
-        <Podium character={character} />
-      </div>
-      <div className="end-pedestal-info">
-        <span className="end-crew-character">
-          {characterName}
-          {!member && you && <span className="end-crew-you"> · {t("gameOver.you")}</span>}
-        </span>
+    <li className={you ? "end-row you" : "end-row"} data-alive={member ? String(member.alive) : undefined} data-upvoted={upvoted ? "true" : undefined}>
+      <div className="end-row-head">
+        {upvote && <UpvoteSpotView spot={upvote} characterName={characterName} fmt={fmt} disabled={upvoteDisabled} onToggle={onToggleUpvote} />}
         {member && (
           <span className="end-crew-player">
-            {/* Player names are never translated. */}
+            {/* Player names are never translated. Plain text until profiles exist. */}
             {member.name ?? t("gameOver.nameHidden")}
-            {member.isBot && <span className="end-crew-ai"> · {t("common.ai")}</span>}
-            {you && <span className="end-crew-you"> · {t("gameOver.you")}</span>}
           </span>
         )}
-        {(member || upvotesReceived !== null) && (
-          <div className="end-pedestal-meta">
-            {member && !member.alive && <img className="end-crew-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />}
-            {/* The bare cause (#416), capitalized by CSS and agreeing with the character's gender (the plain key is
-                gender-free); absent for anyone who died before causes were stored. A stored cause with no label (renamed
-                or not yet translated) reads Unknown until its label is added; the state keeps it as is. */}
-            {member && !member.alive && member.deathCause && (
-              <span className="end-crew-cause">
-                {i18n.exists(`deathCause.${member.deathCause}`)
-                  ? t(`deathCause.${member.deathCause}`, { context: genderContext(member.character) })
-                  : t("gameOver.causeUnknown")}
-              </span>
-            )}
-            {member && (
-              <span className={`end-crew-role ${member.role}`}>
-                {member.role === "mush" ? t("gameOver.roleMush") : t("gameOver.roleHuman")}
-              </span>
-            )}
-            {member && score !== null && (
-              <span className="end-crew-glory">
-                <img src={TRIUMPH_ICONS[member.role === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
-                <span aria-hidden="true">{score}</span>
-                <span className="sr-only">{t("glory.aria", { score })}</span>
-              </span>
-            )}
-            {upvotesReceived !== null && (
-              <span className="end-crew-upvotes">
-                <img src={STAR_ICON} alt="" />
-                <span aria-hidden="true">{fmt.format(upvotesReceived)}</span>
-                <span className="sr-only">{t("postGame.upvotesReceived", { count: upvotesReceived })}</span>
-              </span>
-            )}
-          </div>
-        )}
-        {entry?.commentary && <p className="end-crew-commentary">{entry.commentary}</p>}
-        {canUpvote && (
-          <button
-            type="button"
-            className="end-upvote-toggle"
-            aria-pressed={upvoted}
-            aria-label={upvoteLabel}
-            disabled={upvoteDisabled}
-            onClick={onToggleUpvote}
-          >
-            <img className={upvoted ? "end-upvote-icon" : "end-upvote-icon off"} src={STAR_ICON} alt="" />
-            <span>{upvoted ? t("postGame.upvoted") : t("postGame.upvote")}</span>
-          </button>
-        )}
-        {onReport && (
-          <button
-            type="button"
-            className="end-report-button"
-            onClick={() => onReport(member?.name ? `${characterName} (${member.name})` : characterName)}
-          >
+        <span className="end-crew-character">{characterName}</span>
+        {member?.isBot && <span className="end-crew-ai">{t("common.ai")}</span>}
+        {you && <span className="end-crew-you">{t("gameOver.you")}</span>}
+        {faction && <span className={`end-crew-role ${faction}`}>{faction === "mush" ? t("gameOver.roleMush") : t("gameOver.roleHuman")}</span>}
+      </div>
+      <div className="end-row-body">
+        <div className="end-row-figure">
+          {art && <img className="end-row-art" src={art} alt="" />}
+          {member && score !== null && (
+            <span className="end-crew-glory">
+              <img src={TRIUMPH_ICONS[member.role === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
+              <span aria-hidden="true">{score}</span>
+              <span className="sr-only">{t("glory.aria", { score })}</span>
+            </span>
+          )}
+        </div>
+        <div className="end-row-details">
+          {member && !member.alive && (
+            <p className="end-crew-death">
+              <img className="end-crew-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />
+              {/* The bare cause (#416), capitalized by CSS and agreeing with the character's gender (the plain key is
+                  gender-free); absent for anyone who died before causes were stored. A stored cause with no label (renamed
+                  or not yet translated) reads Unknown until its label is added; the state keeps it as is. */}
+              {member.deathCause && (
+                <span className="end-crew-cause">
+                  {i18n.exists(`deathCause.${member.deathCause}`)
+                    ? t(`deathCause.${member.deathCause}`, { context: genderContext(member.character) })
+                    : t("gameOver.causeUnknown")}
+                </span>
+              )}
+            </p>
+          )}
+          {commentary && <p className="end-crew-commentary">{commentary}</p>}
+        </div>
+      </div>
+      {onReport && (
+        <div className="end-row-foot">
+          <button type="button" className="end-report-button" onClick={() => onReport(member?.name ? `${characterName} (${member.name})` : characterName)}>
+            <img src={SHIP_RESOURCE_ICONS.alerts} alt="" />
             {t("report.button")}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </li>
+  );
+}
+
+function UpvoteSpotView({
+  spot,
+  characterName,
+  fmt,
+  disabled,
+  onToggle,
+}: {
+  spot: UpvoteSpot;
+  characterName: string;
+  fmt: Intl.NumberFormat;
+  disabled: boolean;
+  onToggle?: (() => void) | undefined;
+}) {
+  const { t } = useTranslation();
+  if (spot.kind === "total") {
+    return (
+      <span className="end-upvote-total">
+        <img className="end-upvote-icon" src={STAR_ICON} alt="" />
+        <span aria-hidden="true">{fmt.format(spot.count)}</span>
+        <span className="sr-only">{t("postGame.upvotesReceived", { count: spot.count })}</span>
+      </span>
+    );
+  }
+  const star = <img className={spot.upvoted ? "end-upvote-icon" : "end-upvote-icon off"} src={STAR_ICON} alt="" />;
+  if (spot.kind === "mine") {
+    const label = spot.upvoted ? t("postGame.youUpvoted", { character: characterName }) : t("postGame.youDidNotUpvote", { character: characterName });
+    return (
+      <span className="end-upvote-mine" role="img" aria-label={label}>
+        {star}
+      </span>
+    );
+  }
+  const label = spot.upvoted ? t("postGame.removeUpvoteFor", { character: characterName }) : t("postGame.upvoteFor", { character: characterName });
+  return (
+    <Hint label={label}>
+      <button type="button" className="icon-regular end-upvote-toggle" aria-pressed={spot.upvoted} aria-label={label} disabled={disabled} onClick={onToggle}>
+        {star}
+      </button>
+    </Hint>
   );
 }

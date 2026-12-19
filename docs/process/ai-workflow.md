@@ -8974,3 +8974,10 @@ Follow-up the same day: the owner answered the open questions. Seeing and cancel
 ### 2026-12-19: Site nav: "Voyages" link and a divider under the account row
 
 - Renamed the finished games nav link (`games.lobbyLink`) to "Voyages" (fr "Voyages", es "Viajes"), and the /games page title to match. Added a gold divider under the nav's account row, matching the one over the dev links. Straightforward; no corrections needed.
+
+## 2026-12-19: Post-game page as stacked player rows (#749)
+
+- Replaced `PedestalCard` with `PostGameRow` in `hud/EndScreen.tsx`: one full-width row per seat, header (player name, character, faction), portrait with a glory pill on it, then cause of death and commentary; upvote star upper left, Report at the bottom. Phones crop the portrait with the inspect panel's formula.
+- Behaviour change worth noting: once ended, totals replace the upvote toggles only after the viewer submits (before, totals and toggles showed together). Updated the test that relied on both at once.
+- Faction before the end comes only from what the view already carries (`view.you.role`, `OtherPlayerView.mush`), so no server or view change and no new leak surface.
+- No visual check run (not requested); the phone crop reuses the inspect panel's numbers rather than measuring.
