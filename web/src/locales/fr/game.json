@@ -588,6 +588,7 @@
     "land": "Ramène le vaisseau dans sa baie et décharge ce qu'il contient. Un atterrissage brutal peut abîmer la coque et le vaisseau, et vous blesser.",
     "collect_scrap": "Ramasse les débris qui flottent autour du Daedalus et les charge à bord ; l'atterrissage les décharge. S'il reste des hunters, ils abîment le vaisseau et vous blessent.",
     "renovate": "Remet à neuf un vaisseau endommagé à quai : blindage au maximum. Consomme des Débris métalliques, que ça marche ou non.",
+    "eject": "Quitte le vaisseau pour l'espace dans votre combinaison, avec tout ce que vous portez. Impossible de revenir à bord, et un saut du Daedalus vous tue.",
     "open_capsule": "Ouvre une Capsule spatiale. Dedans : des Débris métalliques, des Débris plastiques, une Capsule d'oxygène ou une Capsule de fuel.",
     "open_lunchbox": "Sort une Ration crue du Panier repas. Un panier en contient 3.",
     "dispense": "Tire un Café tout chaud de la Machine à café. Il va dans votre inventaire.",
@@ -1143,6 +1144,7 @@
     "land": "Atterrir",
     "collectScrap": "Rapatrier des débris",
     "renovate": "Rénover",
+    "eject": "Auto-éjection",
     "openCapsule": "Ouvrir",
     "spoilResearch": "Gâcher un échantillon",
     "contaminate": "Contaminer",
@@ -3613,6 +3615,10 @@
     "lost": {
       "heading": "Disparition sur {{planet}}",
       "text": "Vous avez perdu l'équipe. Une expédition sur cette planète peut vous retrouver ; si le Daedalus la quitte, vous mourez ici."
+    },
+    "space": {
+      "heading": "Dans l'espace",
+      "text": "Vous êtes dans l'espace dans votre combinaison. Impossible de revenir à bord ; si le Daedalus voyage ou quitte l'orbite, vous mourez ici."
     },
     "hpLost": "−{{hp}} PV",
     "timeline": {

@@ -142,5 +142,7 @@ export const SPACE_CONFIG = {
     collect: { cost: { ap: 2 }, pieces: { patrol: [3, 1], pasiphae: [0, 1, 1, 1] }, armor: [2, 4], hp: { noneChance: 0.5, range: [2, 4] } },
     // Owner, 2026-10-28 (phase 6): eMush's 2 AP and 12%, back to full armor; an Engineer x2.
     renovate: { cost: { ap: 2 }, chance: 0.12, dirtyChance: 0.25, injuryChance: 0.05, engineerFactor: 2 },
+    // Owner, 2026-12-18 (#390): 1 AP, 25% injury, 25% dirty, as in the original and eMush.
+    eject: { cost: { ap: 1 }, injuryChance: 0.25, dirtyChance: 0.25 },
   },
 } satisfies Partial<GameConfig>;

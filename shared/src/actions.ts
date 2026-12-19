@@ -74,6 +74,7 @@ import { ExpoPlanAction } from "./actions/expo_plan.ts";
 import { LandAction } from "./actions/land.ts";
 import { CollectScrapAction } from "./actions/collect_scrap.ts";
 import { RenovateAction } from "./actions/renovate.ts";
+import { EjectAction } from "./actions/eject.ts";
 import { OpenCapsuleAction } from "./actions/open_capsule.ts";
 import { OpenLunchboxAction } from "./actions/open_lunchbox.ts";
 import { AnalyzePlanetAction } from "./actions/analyze_planet.ts";
@@ -259,6 +260,7 @@ const REGISTRY = {
   land: new LandAction(),
   collect_scrap: new CollectScrapAction(),
   renovate: new RenovateAction(),
+  eject: new EjectAction(),
   open_capsule: new OpenCapsuleAction(),
   open_lunchbox: new OpenLunchboxAction(),
   dispense: new DispenseAction(),

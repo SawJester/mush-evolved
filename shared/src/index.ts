@@ -64,7 +64,7 @@ export * from "./eden.ts";
 export * from "./dispense.ts";
 export * from "./planets.ts";
 export { EXPO_PLAN_SKILLS, EXPO_PLAN_SKILL_IDS, expoPlanStatus, type ExpoPlanSkill } from "./expoPlan.ts";
-export { ICARUS_CRAFT, inCraft, isLostPlace, lostPlace, patrolShip, PATROL_INTERFACE, PATROL_SHIPS, interfaceId } from "./patrol.ts";
+export { ICARUS_CRAFT, inCraft, isLostPlace, isSpacePlace, lostPlace, patrolShip, PATROL_INTERFACE, PATROL_SHIPS, interfaceId } from "./patrol.ts";
 export * from "./sharedPlanets.ts";
 export * from "./sharedPlants.ts";
 export * from "./sharedPilgred.ts";

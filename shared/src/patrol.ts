@@ -50,6 +50,15 @@ export const lostPlace = (player: PlayerId): RoomId => `${LOST_PREFIX}${player}`
 export const isLostPlace = (room: RoomId): boolean => room.startsWith(LOST_PREFIX);
 const LOST_PREFIX = "LOST:";
 
+/**
+ * Where a Mush who ejected from a flying patrol ship or the Pasiphae is (owner, 2026-12-18, #390): out in space in their
+ * suit, in a place of their own (`SPACE:<playerId>`), off the map, with no doors or equipment, like a lost place. Not in
+ * `config.rooms`. There is no way back aboard, and a jump kills everyone there (`abandonSpace` in hunters.ts).
+ */
+export const spacePlace = (player: PlayerId): RoomId => `${SPACE_PREFIX}${player}`;
+export const isSpacePlace = (room: RoomId): boolean => room.startsWith(SPACE_PREFIX);
+const SPACE_PREFIX = "SPACE:";
+
 /** Where the crew of the expedition under way is: the patrol ship that landed, or the Icarus. */
 export const expeditionCraft = (state: Readonly<GameState>): RoomId => state.expedition?.ship ?? state.config.expedition.craft;
 
@@ -62,8 +71,14 @@ export const onExpedition = (state: Readonly<GameState>, p: Readonly<PlayerState
 /** Whether the player is on a planet: with the crew of an expedition under way, or lost there. */
 export const awayOnPlanet = (state: Readonly<GameState>, p: Readonly<PlayerState>): boolean => onExpedition(state, p) || isLostPlace(p.room);
 
-/** Off the Daedalus: in a craft, or lost on a planet. Nothing aboard the ship can be built, installed or set on fire there. */
-export const offShip = (room: RoomId): boolean => inCraft(room) || isLostPlace(room);
+/**
+ * Whether the player is limited to the actions allowed on a planet (owner, 2026-12-01): on a planet, or out in space after
+ * ejecting (owner, 2026-12-18, #390: the same actions as someone lost on a planet).
+ */
+export const awayFromShip = (state: Readonly<GameState>, p: Readonly<PlayerState>): boolean => awayOnPlanet(state, p) || isSpacePlace(p.room);
+
+/** Off the Daedalus: in a craft, lost on a planet, or in space. Nothing aboard the ship can be built, installed or set on fire there. */
+export const offShip = (room: RoomId): boolean => inCraft(room) || isLostPlace(room) || isSpacePlace(room);
 /** The equipment type in each ship's room, as in the original (`objects` in its `rooms` sheet). */
 export const PATROL_COMMANDS: Record<PatrolKind, string> = { patrol: "PATROL_COMMAND", pasiphae: "PASIPHAE_COMMAND" };
 

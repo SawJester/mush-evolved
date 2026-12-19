@@ -1,6 +1,6 @@
 import { actionCost, actionSuccessRate, actionDirtRate, actionInjuryRate, failureStreakMultiplier, isMute, type CostContext } from "../modifiers.ts";
 import { isBrokenIn } from "../equipment.ts";
-import { awayOnPlanet } from "../patrol.ts";
+import { awayFromShip } from "../patrol.ts";
 import { isStunned } from "../modifiers/status/injury/stunned_injury.ts";
 import type { Action as AnyAction, GameState, PlayerState, ResourceId } from "../types.ts";
 
@@ -272,7 +272,7 @@ export class Action<T extends { type: string }> {
    * Traitor's Sabotage, Ready). No taking, dropping, hiding, fighting or any other dealing with each other.
    */
   private refusedOnPlanet(state: Readonly<GameState>, player: Readonly<PlayerState>): string | null {
-    return !this.allowedOnPlanet && awayOnPlanet(state, player) ? ON_EXPEDITION : null;
+    return !this.allowedOnPlanet && awayFromShip(state, player) ? ON_EXPEDITION : null;
   }
 
   /** Active Ceasefire in the room blocks all `aggressive`-tagged actions (owner, 2026-11-17). */

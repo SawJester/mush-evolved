@@ -4,7 +4,7 @@
 
 import { BLUEPRINTS } from "./blueprints.ts";
 import { ALIEN_FRUIT_ITEMS, DRUG_ITEMS, hybridParents } from "./itemIds.ts";
-import { isLostPlace } from "./patrol.ts";
+import { isLostPlace, isSpacePlace } from "./patrol.ts";
 import en from "./locales/names.en.json";
 import es from "./locales/names.es.json";
 import fr from "./locales/names.fr.json";
@@ -22,7 +22,10 @@ const lookup = (language: LobbyLanguage, group: Group, id: string): string =>
 
 /** The name every lost member's place (`lostPlace`) goes by. */
 export const LOST_PLACE_NAME = "LOST";
-export const roomName = (language: LobbyLanguage, id: string): string => lookup(language, "rooms", isLostPlace(id) ? LOST_PLACE_NAME : id);
+export const SPACE_PLACE_NAME = "SPACE";
+/** The `rooms` name key for a room id: a lost or space place (one per player) shares one name. */
+export const placeNameKey = (id: string): string => (isLostPlace(id) ? LOST_PLACE_NAME : isSpacePlace(id) ? SPACE_PLACE_NAME : id);
+export const roomName = (language: LobbyLanguage, id: string): string => lookup(language, "rooms", placeNameKey(id));
 export const equipmentName = (language: LobbyLanguage, type: string): string => lookup(language, "equipment", type);
 export const skillName = (language: LobbyLanguage, id: string): string =>
   (NAME_CATALOGS[language].skills.names as Record<string, string | undefined>)[id] ?? id;

@@ -822,6 +822,7 @@ describe("actions from a client", () => {
     land: [{ type: "land", equipment: "e1" }],
     collect_scrap: [{ type: "collect_scrap", equipment: "e1" }],
     renovate: [{ type: "renovate", equipment: "e1" }],
+    eject: [{ type: "eject" }],
     open_capsule: [{ type: "open_capsule", item: "i1" }],
     open_lunchbox: [{ type: "open_lunchbox", item: "i1" }],
     dispense: [{ type: "dispense", equipment: "e1" }],

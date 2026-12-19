@@ -38,12 +38,15 @@ describe("NERON's Only Friend", () => {
     expect([DEFAULT_CONFIG.bios.friendCpuPriorityBonus, DEFAULT_CONFIG.bios.friendAstroSectorChance]).toEqual([1, 0.33]);
   });
 
-  it("is in effect only while a holder is alive and not on a planet, Mush included", () => {
+  it("is in effect only while a holder is alive and not on a planet or in space, Mush included", () => {
     const s = ship();
     expect(neronFriendAboard(s)).toBe(true);
     player(s, "p2").role = "mush";
     expect(neronFriendAboard(s)).toBe(true);
     player(s, "p2").room = "LOST:pl-0";
+    expect(neronFriendAboard(s)).toBe(false);
+    // Out in space after ejecting (#390) is off the ship too.
+    player(s, "p2").room = "SPACE:p2";
     expect(neronFriendAboard(s)).toBe(false);
     const dead = ship();
     player(dead, "p2").alive = false;

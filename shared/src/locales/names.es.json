@@ -37,7 +37,8 @@
     "PATROL_SHIP_AA_0": "Nave de patrulla Wallis",
     "PATROL_SHIP_AA_1": "Pasiphae",
     "ICARUS_CRAFT": "Ícaro",
-    "LOST": "Planeta"
+    "LOST": "Planeta",
+    "SPACE": "Espacio"
   },
   "equipment": {
     "SUPERKUBE": "Superkube",

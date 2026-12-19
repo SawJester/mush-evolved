@@ -3,7 +3,7 @@
 // helpers turn ids into the player's language. Call `useNames()` in a
 // component so it re-renders when the language changes.
 
-import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, tokenize, characterGivenName, characterName, hybridParents, itemDescriptionKey, neronLinePools, type SystemMessage, type ActionType, isLostPlace, interfaceId, PATROL_INTERFACE, PATROL_SHIPS, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
+import { BLUEPRINTS, DELOGGED_KEY, placeNameKey, SOMEONE, tokenize, characterGivenName, characterName, hybridParents, itemDescriptionKey, neronLinePools, type SystemMessage, type ActionType, interfaceId, PATROL_INTERFACE, PATROL_SHIPS, type ItemView, type LogEntry, type RoomId } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
 import { spokenPieces } from "../emotes/spoken.ts";
@@ -127,6 +127,7 @@ const ACTION_NAME_KEYS = {
   land: "actions.land",
   collect_scrap: "actions.collectScrap",
   renovate: "actions.renovate",
+  eject: "actions.eject",
   open_capsule: "actions.openCapsule",
   open_lunchbox: "actions.openLunchbox",
   analyze_planet: "actions.analyzePlanet",
@@ -242,7 +243,7 @@ export function useNames() {
   // Dynamic keys, so the id falls back to itself when a catalog lacks it.
   const lookup = (group: "rooms" | "equipment" | "items", id: string): string => t(`${group}.${id}` as never, { defaultValue: id });
   // A member lost on a planet is in a place of their own (`lostPlace`), all named alike.
-  const room = (id: RoomId) => lookup("rooms", isLostPlace(id) ? LOST_PLACE_NAME : id);
+  const room = (id: RoomId) => lookup("rooms", placeNameKey(id));
   const skill = (id: string) => t(`skills.names.${id}` as never, { defaultValue: id });
   const equipment = (type: string) => lookup("equipment", type);
   /** One piece of equipment by name: a patrol ship's interface is named for its ship ("Patrol ship Longane", "Pasiphae"). */

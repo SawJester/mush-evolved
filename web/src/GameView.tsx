@@ -2,7 +2,7 @@
 // the server decides what is legal and sends it in view.actions. No socket either: see GameScreen.
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, GRAVEYARD_CHANNEL, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
+import { type AckedClientMessage, CHEAT_ROOM, CORPSE_ITEM, GRAVEYARD_CHANNEL, needsLaunchChoice, SUPPORT_DRONE_ITEM, doorId, doorOtherRoom, isLostPlace, isSpacePlace, knownBrokenDoors, legalIn, type Action, type BotPause, type ChannelId, type CharacterId, type Cheat, type GameClientMessage, type KubeOpId, type PlayerId, type PlayerView, type PostGameView, type RoleCheat, type RoomId, type SharedPlanetId, type SocialMessage, type Spot, type Target } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { Hint } from "./hud/IconButton.tsx";
 import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
@@ -23,6 +23,7 @@ import { PatrolCockpit } from "./hud/PatrolCockpit.tsx";
 import { TurretCockpit } from "./hud/TurretCockpit.tsx";
 import { IcarusPanel } from "./hud/IcarusPanel.tsx";
 import { LostPanel } from "./hud/LostPanel.tsx";
+import { SpacePanel } from "./hud/SpacePanel.tsx";
 import { PeekBar } from "./hud/PeekBar.tsx";
 import { TerminalDialog } from "./hud/TerminalDialog.tsx";
 import { EndScreen } from "./hud/EndScreen.tsx";
@@ -270,9 +271,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // Away with an expedition, or aboard the docked Icarus (owner, 2026-11-17): both show the Icarus panel. Aboard, you
   // are still in the bay (#469), where the others see you and can reach you.
   const isLost = isLostPlace(you.room);
+  // Out in space after ejecting (#390): a panel of its own, laid out like being lost.
+  const inSpace = isSpacePlace(you.room);
   const inIcarus = view.expedition?.report !== undefined || you.boardedIcarus === true;
   // In the Icarus (docked or away) or lost on a planet: its panel takes the whole room view (no ID card, minimap or mobile peek bar).
-  const inExpeditionScreen = inIcarus || isLost;
+  const inExpeditionScreen = inIcarus || isLost || inSpace;
   /** The room view shows your room's scene (not death, the patrol cockpit, a lost place or Icarus), so it gets the name plate. */
   const leaveIcarus = inIcarus ? view.actions.find((o) => o.action.type === "leave_icarus") : undefined;
   /** Flying a patrol ship: the cockpit takes the room view. */
@@ -507,8 +510,10 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
               <PatrolCockpit view={view} ship={view.patrolShip} layout={layout} onAction={act} />
             ) : turret ? (
               <TurretCockpit terminal={turret} view={view} layout={layout} onAction={act} onLeave={() => setTerminalId(null)} />
-            ) : isLostPlace(you.room) ? (
+            ) : isLost ? (
               <LostPanel view={view} />
+            ) : inSpace ? (
+              <SpacePanel view={view} />
             ) : inIcarus ? (
               <IcarusPanel
                 view={view}

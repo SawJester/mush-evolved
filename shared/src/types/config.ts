@@ -1042,6 +1042,8 @@ export interface GameConfig {
     collect: { cost: { ap: number }; pieces: { patrol: number[]; pasiphae: number[] }; armor: [number, number]; hp: { noneChance: number; range: [number, number] } };
     // Renovate a docked, damaged ship: `chance` to bring it back to full armor, an Engineer's odds times `engineerFactor`.
     renovate: { cost: { ap: number }; chance: number; dirtyChance: number; injuryChance: number; engineerFactor: number };
+    /** A Mush with a spacesuit ejecting from a flying patrol ship or the Pasiphae (#390). */
+    eject: { cost: { ap: number }; injuryChance: number; dirtyChance: number };
   };
   // The space capsule: opening it turns it into one of `contents`, each equally likely.
   lunchbox: { cost: { ap: number }; charges: number }; // Open lunchbox's AP (owner, 2026-11-21: 0, as in eMush) and the rations a lunchbox holds (3).

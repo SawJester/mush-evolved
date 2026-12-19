@@ -588,6 +588,7 @@
     "land": "Devuelve la nave a su hangar y descarga lo que haya a bordo. Un aterrizaje brusco puede dañar el casco y la nave, y herirte.",
     "collect_scrap": "Recoge los restos que flotan alrededor del Daedalus y los sube a bordo; el aterrizaje los descarga. Si quedan hunters, dañan la nave y te hieren.",
     "renovate": "Deja como nueva una nave atracada y dañada: blindaje al máximo. Gasta Restos de metal, funcione o no.",
+    "eject": "Sale de la nave al espacio con tu traje espacial y todo lo que llevas. No hay forma de volver a bordo, y un salto del Daedalus te mata.",
     "open_capsule": "Abre una Cápsula espacial. Dentro: Restos de metal, Restos de plástico, una Cápsula de oxígeno o una Cápsula de combustible.",
     "open_lunchbox": "Saca una Ración cruda de la Canasta de comida. Una canasta contiene 3.",
     "dispense": "Saca un Café recién hecho de la Máquina de café. Va a tu inventario.",
@@ -1143,6 +1144,7 @@
     "land": "Aterrizar",
     "collectScrap": "Recoger restos",
     "renovate": "Renovar",
+    "eject": "Autoeyección",
     "openCapsule": "Abrir",
     "spoilResearch": "Estropear una muestra",
     "contaminate": "Contaminar",
@@ -3568,6 +3570,10 @@
     "lost": {
       "heading": "Te has perdido en {{planet}}",
       "text": "Has perdido a la tripulación. Una expedición a este planeta puede encontrarte; si el Daedalus se va, mueres aquí."
+    },
+    "space": {
+      "heading": "En el espacio",
+      "text": "Estás en el espacio con tu traje espacial. No hay forma de volver a bordo; si el Daedalus viaja o sale de la órbita, mueres aquí."
     },
     "hpLost": "−{{hp}} PV",
     "timeline": {

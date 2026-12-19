@@ -5,7 +5,7 @@
 
 import type { ProjectId } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
-import { awayOnPlanet } from "./patrol.ts";
+import { awayFromShip } from "./patrol.ts";
 import { hasSkill } from "./skills.ts";
 import { hasTitleAccess } from "./titles.ts";
 import type { Equipment, GameState, PlayerState, SpoilStage } from "./types.ts";
@@ -85,10 +85,10 @@ export const canChangeBios = (state: Readonly<GameState>, player: Readonly<Playe
 
 /**
  * Whether NERON's Only Friend (`neron_only_friend`) is in effect (owner, 2026-12-08): someone with the skill is alive and
- * aboard the Daedalus (not on a planet). It counts for a Mush holder too.
+ * aboard the Daedalus (not on a planet, nor in space after ejecting, #390). It counts for a Mush holder too.
  */
 export const neronFriendAboard = (state: Readonly<GameState>): boolean =>
-  state.players.some((p) => p.alive && hasSkill(p, "neron_only_friend") && !awayOnPlanet(state, p));
+  state.players.some((p) => p.alive && hasSkill(p, "neron_only_friend") && !awayFromShip(state, p));
 
 /**
  * Flat progress added to each contribution after its roll when BIOS CPU priority matches `"projects"` or `"research"`

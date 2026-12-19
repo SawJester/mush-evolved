@@ -20,7 +20,7 @@ import { isItemTypeId } from "./itemTypes.ts";
 import { logPublic } from "./log.ts";
 import { merchantsInSpace } from "./merchants.ts";
 import { followingHuntersShare, hunterPointsPerCycle, waveShrinkChance } from "./modifiers.ts";
-import { type PatrolShip, patrolShip, rechargePatrolShips, shipsInFlight } from "./patrol.ts";
+import { isSpacePlace, type PatrolShip, patrolShip, rechargePatrolShips, shipsInFlight } from "./patrol.ts";
 import { projectActive } from "./projects.ts";
 import { RESEARCH_COMPLETE } from "./research.ts";
 import { roll, rollFloat, rollInt, rollShuffle, rollWeighted } from "./rng.ts";
@@ -299,7 +299,17 @@ export function destroyPatrolShip(state: GameState, ship: PatrolShip, key: "patr
  */
 export function loseShipsInFlight(state: GameState): void {
   for (const ship of shipsInFlight(state)) destroyPatrolShip(state, ship, "patrolLost");
+  abandonSpace(state);
   state.space = [];
+}
+
+/**
+ * The Daedalus jumps: everyone out in space after ejecting dies there (owner, 2026-12-18, #390), the same death as being
+ * left behind by a jump, and what they carried (and their bodies) is gone with them. Mutates a cloned state.
+ */
+function abandonSpace(state: GameState): void {
+  for (const p of state.players) if (p.alive && isSpacePlace(p.room)) killPlayer(state, p, "abandoned");
+  state.items = state.items.filter((i) => !(i.at.kind === "room" && isSpacePlace(i.at.id)));
 }
 
 /** Kinds a wave on `day` may draw at all: a weight above 0 and `fromDay` reached. */

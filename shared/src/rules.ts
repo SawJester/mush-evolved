@@ -95,7 +95,7 @@ import { merchantsCycle } from "./merchants.ts";
 import { newSignals } from "./signals.ts";
 import { huntersCycle, huntersView, newHunters, startHunters, turretsHere } from "./hunters.ts";
 import { expeditionReturnAt, knockOffIcarus, lostPlayers, maxCrew, nextSectorFor, onExpedition, withCrew } from "./expeditions.ts";
-import { canScavenge, CHRONIC_VERTIGO, isLostPlace, newPatrolShips, offShip, shipAboard } from "./patrol.ts";
+import { canScavenge, CHRONIC_VERTIGO, isLostPlace, isSpacePlace, newPatrolShips, offShip, shipAboard } from "./patrol.ts";
 import { kickInactive, preselectionCycle } from "./preselection.ts";
 import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
@@ -1109,7 +1109,8 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
             isBot,
             ...(botKind && { botKind }),
             character,
-            ...(o.alive && located(room) ? { room } : {}),
+            // Nobody learns where an ejected Mush is (owner, 2026-12-18, #390): ACTOPI included, a player in space has no room.
+            ...(o.alive && located(room) && !isSpacePlace(room) ? { room } : {}),
             alive,
             // Who is unclaimed is public to the whole ship (#529, owner 2026-11-28): the crew bar shows it.
             ...(o.unclaimed ? { unclaimed: true as const } : {}),
@@ -1150,8 +1151,9 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     unidentified: blind
       ? []
       : living
-          // The lost are left out: their place names them (`LOST:<id>`), and `lost` already says who and where.
-          .filter((p) => tracking && !located(p.room) && !isLostPlace(p.room))
+          // The lost are left out: their place names them (`LOST:<id>`), and `lost` already says who and where. So is anyone
+          // in space (`SPACE:<id>`, #390), who is shown nowhere.
+          .filter((p) => tracking && !located(p.room) && !isLostPlace(p.room) && !isSpacePlace(p.room))
           .map((p) => p.room)
           .sort(),
     cycle: blind ? 0 : state.cycle,

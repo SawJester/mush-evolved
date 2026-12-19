@@ -572,6 +572,7 @@
     "land": "Lands the ship back in its bay and unloads whatever is aboard. A rough landing can damage the hull, the ship and you.",
     "collect_scrap": "Gathers debris floating around the Daedalus into the ship; landing unloads it. While hunters remain, they damage the ship and you.",
     "renovate": "Restores a docked, damaged ship to full armor. Uses up Metal Scraps, whether or not it works.",
+    "eject": "Leaves the ship for space in your spacesuit, with everything you carry. There is no way back aboard, and a jump of the Daedalus kills you.",
     "open_capsule": "Opens a space capsule. Inside: Metal Scraps, Plastic Scraps, an Oxygen capsule or a Fuel capsule.",
     "open_lunchbox": "Takes a Standard Ration out of the lunchbox. A box holds 3.",
     "dispense": "Pulls a fresh Coffee from the Coffee machine. It goes into your inventory.",
@@ -1126,6 +1127,7 @@
     "land": "Land",
     "collectScrap": "Collect scrap",
     "renovate": "Renovate",
+    "eject": "Auto-eject",
     "openCapsule": "Open",
     "spoilResearch": "Spoil a sample",
     "contaminate": "Contaminate",
@@ -3470,6 +3472,10 @@
     "lost": {
       "heading": "Lost on {{planet}}",
       "text": "You lost the crew. An expedition to this planet may find you; if the Daedalus leaves it, you die here."
+    },
+    "space": {
+      "heading": "In space",
+      "text": "You are in space in your spacesuit. There is no way back aboard; if the Daedalus travels or leaves orbit, you die here."
     },
     "hpLost": "−{{hp}} HP",
     "timeline": {
