@@ -9,6 +9,7 @@ import { killPlayer } from "../src/death.ts";
 import { nextDue } from "../src/queue.ts";
 import { projectStatus } from "../src/projects.ts";
 import { PLANET_TAG_IDS } from "../src/planets.ts";
+import { overheadStatuses } from "../src/statuses.ts";
 import { applyInput } from "../src/replay.ts";
 import { FAST_EXPEDITION_STEP_MS } from "../src/cheats.ts";
 
@@ -2368,5 +2369,130 @@ describe("expeditions: reports published under their planet (owner, 2026-12-09, 
     expect(t.expeditions[0]!.events).toHaveLength(3);
     expect(published(t, lost)[0]![0]!.events).toHaveLength(2);
     expect(published(t, "p4")[0]![0]!.events).toHaveLength(3);
+  });
+});
+
+describe("Expo Plan (owner, 2026-12-18)", () => {
+  const rule = (kind: ExpeditionEventRule["kind"]): ExpeditionEventRule => ({ kind, weight: 1 });
+  const tickAt = (s: GameState, at: number) => must(applyInput(s, { type: "tick", at }));
+  const plan = (skill: "fast_backward" | "traitor" | "rebel", sectors: Planet["sectors"][number]["tag"][]): Action => ({ type: "expo_plan", skill, sectors });
+  const tagOf = (s: GameState, i: number) => s.planets.p5![0]!.sectors[s.expedition!.sectors[i]!]!.tag;
+  const used = (before: GameState, after: GameState) => after.log.slice(before.log.length).filter((e) => e.key === "expoPlanUsed");
+
+  it("is offered free on yourself once per U-turn, Traitor or Rebel skill held, carrying the plan as it stands", () => {
+    const s = timedGame();
+    expect(offered(s, "p1").filter((a) => a.type === "expo_plan")).toEqual([]);
+    player(s, "p1").skills.push("fast_backward", "rebel");
+    expect(offered(s, "p1").filter((a) => a.type === "expo_plan")).toEqual([plan("fast_backward", []), plan("rebel", [])]);
+    expect(costOf(s, "p1", plan("rebel", []))).toEqual({ ap: 0, mp: 0 });
+    const set = must(applyAction(s, "p1", plan("rebel", ["FOREST", "LOST"])));
+    expect(player(set, "p1").ap).toBe(player(s, "p1").ap);
+    expect(offered(set, "p1")).toContainEqual(plan("rebel", ["FOREST", "LOST"]));
+    // Not in the action history.
+    expect(player(set, "p1").history).toEqual(player(s, "p1").history);
+    // An empty list clears it.
+    expect(player(must(applyAction(set, "p1", plan("rebel", []))), "p1").expoPlans).toBeUndefined();
+  });
+
+  it("is refused for a skill not held, an unknown sector, or a sector listed twice; nothing changes", () => {
+    const s = timedGame();
+    player(s, "p1").skills.push("rebel");
+    expect(applyAction(s, "p1", plan("traitor", ["FOREST"])).ok).toBe(false);
+    expect(applyAction(s, "p1", { type: "expo_plan", skill: "rebel", sectors: ["NOWHERE"] } as never).ok).toBe(false);
+    expect(applyAction(s, "p1", plan("rebel", ["FOREST", "FOREST"])).ok).toBe(false);
+    expect(applyAction(s, "p1", { type: "expo_plan", skill: "pilot", sectors: [] } as never).ok).toBe(false);
+  });
+
+  it("shows its holder a private status per plan with a sector, never overhead, never to anyone else; the plan itself is never sent to others", () => {
+    const s = timedGame();
+    player(s, "p1").role = "mush";
+    player(s, "p1").skills.push("traitor");
+    player(s, "p2").room = player(s, "p1").room;
+    const set = must(applyAction(s, "p1", plan("traitor", ["CRISTAL_FIELD"])));
+    expect(viewFor(set, "p1").statuses).toContain("expo_plan_traitor");
+    expect(viewFor(set, "p1").you.expoPlans).toEqual({ traitor: ["CRISTAL_FIELD"] });
+    expect(overheadStatuses(viewFor(set, "p1").statuses)).not.toContain("expo_plan_traitor");
+    for (const p of set.players.filter((o) => o.id !== "p1")) {
+      const text = JSON.stringify(viewFor(set, p.id));
+      expect(text).not.toContain("expo_plan");
+      expect(text).not.toContain("CRISTAL_FIELD");
+    }
+    // Gone with the skill.
+    player(set, "p1").mushSkills = [];
+    player(set, "p1").skills = player(set, "p1").skills.filter((k) => k !== "traitor");
+    expect(viewFor(set, "p1").statuses).not.toContain("expo_plan_traitor");
+  });
+
+  it("U-turn: used as soon as a planned sector is next after landing, paying its AP, with a private line", () => {
+    const s = timedGame({ tags: ["HOT"], events: only(rule("nothing")) });
+    player(s, "p1").skills.push("fast_backward");
+    const planned = must(applyAction(s, "p1", plan("fast_backward", ["HOT"])));
+    const back = go(planned);
+    expect(back.expedition).toBeNull();
+    expect(back.expeditions[0]!.events.at(-1)).toMatchObject({ kind: "uTurn", who: player(back, "p1").character });
+    expect(player(back, "p1").ap).toBe(player(planned, "p1").ap - expedition.uTurn.cost.ap);
+    expect(used(planned, back).map((e) => [e.visibleTo, e.params])).toEqual([[["p1"], { action: "u_turn" }]]);
+    expect(player(back, "p1").history.at(-1)).toBe("u_turn");
+  });
+
+  it("does nothing without the AP, or when the next sector isn't planned", () => {
+    const s = timedGame({ tags: ["HOT"], events: only(rule("nothing")) });
+    player(s, "p1").skills.push("fast_backward");
+    const poor = must(applyAction(s, "p1", plan("fast_backward", ["HOT"])));
+    player(poor, "p1").ap = expedition.uTurn.cost.ap - 1;
+    const away = go(poor);
+    expect(away.expedition).not.toBeNull();
+    expect(used(poor, away)).toEqual([]);
+    const elsewhere = go(must(applyAction(s, "p1", plan("fast_backward", ["COLD"]))));
+    expect(elsewhere.expedition).not.toBeNull();
+  });
+
+  it("fires when a planned sector becomes next after a step, and when the plan is set while it is already next", () => {
+    const s = timedGame({ tags: ["HOT", "COLD"], events: only(rule("nothing")) });
+    player(s, "p1").skills.push("fast_backward");
+    const away = go(s);
+    const second = tagOf(away, 1);
+    const planned = must(applyAction(away, "p1", plan("fast_backward", [second])));
+    expect(planned.expedition).not.toBeNull();
+    const stepped = tickAt(planned, planned.expedition!.nextAt);
+    expect(stepped.expedition).toBeNull();
+    expect(stepped.expeditions[0]!.events.at(-1)!.kind).toBe("uTurn");
+    // Set while the planned sector is next: at once.
+    const now = must(applyAction(away, "p1", plan("fast_backward", [tagOf(away, 0)])));
+    expect(now.expedition).toBeNull();
+  });
+
+  it("Traitor: sabotages the planned next sector, silently", () => {
+    const s = timedGame({ tags: ["HOT"], events: only(rule("nothing")) });
+    player(s, "p1").role = "mush";
+    player(s, "p1").skills.push("traitor");
+    const planned = must(applyAction(s, "p1", plan("traitor", ["HOT"])));
+    const away = go(planned);
+    expect(away.expedition!.sabotageNext).toBe(true);
+    const lines = away.log.slice(planned.log.length);
+    expect(lines.filter((e) => e.key === "expoPlanUsed").map((e) => e.visibleTo)).toEqual([["p1"]]);
+    for (const p of away.players.filter((o) => o.id !== "p1")) expect(JSON.stringify(viewFor(away, p.id))).not.toContain("expoPlanUsed");
+  });
+
+  it("Rebel: diverts away from a planned sector once per sector, even when the new one is planned too", () => {
+    const tags = PLANET_TAG_IDS.filter((t) => t !== "LOST").slice(0, 6);
+    const s = timedGame({ tags: [...tags], events: only(rule("nothing")) });
+    player(s, "p1").skills.push("rebel");
+    const planned = must(applyAction(s, "p1", plan("rebel", [...tags])));
+    const away = go(planned);
+    expect(away.expedition!.diverted).toBe(true);
+    expect(used(planned, away)).toHaveLength(1);
+    // Next sector: diverted again.
+    const stepped = tickAt(away, away.expedition!.nextAt);
+    expect(stepped.expedition!.diverted).toBe(true);
+    expect(used(away, stepped)).toHaveLength(1);
+  });
+
+  it("lasts across expeditions until changed", () => {
+    const s = timedGame({ tags: ["HOT", "COLD"], events: only(rule("nothing")) });
+    player(s, "p1").skills.push("fast_backward");
+    const first = go(must(applyAction(s, "p1", plan("fast_backward", ["HOT", "COLD"]))));
+    expect(first.expedition).toBeNull();
+    expect(player(first, "p1").expoPlans).toEqual({ fast_backward: ["HOT", "COLD"] });
   });
 });

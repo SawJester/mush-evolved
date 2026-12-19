@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNames } from "../i18n/names.ts";
 import type { CSSProperties, ReactNode } from "react";
-import { actionItemType, BLUEPRINTS, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, INDEPENDENT, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
+import { actionItemType, BLUEPRINTS, EXPO_PLAN_SKILL_IDS, EXPO_PLAN_SKILLS, expoPlanStatus, actionVisibility, CHARACTERS, COLD_BLOODED, ITEM_TYPES, isRenameableType, PROJECT_COMPLETE, PUBLIC, characterName, INDEPENDENT, SUPER_CALC_EQUIPMENT, SUPERKUBE, type Action, type ActionOption, type CharacterId, type EquipmentView, type ItemId, type PlayerView, type ShipLayout, type Target } from "@mush2/shared";
 import { BROKEN_ICON, CHARGES_ICON, characterImage, SHIELD_ICON, WARNING_ICON, hostileSprite, portrait } from "../art/assets.ts";
 import { atlasUrl } from "../iso/shipLayout.ts";
 import { useDevicePixelRatio } from "../iso/devicePixels.ts";
@@ -18,6 +18,7 @@ import { ItemAttrIcons, thingMarkIcons, type ThingMarkIcon } from "./ItemAttrIco
 import { PlantStates } from "./PlantStates.tsx";
 import { ConsumeEffects, ItemTooltipLabel } from "./ConsumeEffects.tsx";
 import { ItemIcon } from "./ItemIcon.tsx";
+import { useSectorName } from "./SectorIcon.tsx";
 import { Hint } from "./IconButton.tsx";
 import { RichText } from "../emotes/Emote.tsx";
 import { DocumentReader } from "./DocumentDialog.tsx";
@@ -34,6 +35,7 @@ import type { Submitted } from "../reliableSubmit.ts";
 import { AnnounceButton, announceSourceOf } from "./GeneralAnnouncement.tsx";
 import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
+import { ExpoPlanDialog, type ExpoPlan } from "./ExpoPlanDialog.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
 import { RoleBadge, useReplayHud } from "./replayHud.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
@@ -88,6 +90,8 @@ export function InspectPanel({
         ? t("actions.buildThing", { thing: names.built(action.recipe) })
       : action.type === "apprenticeship"
         ? t("actions.apprenticeshipOf", { skill: names.skill(action.skill) })
+      : action.type === "expo_plan"
+        ? t("actions.expoPlanOf", { skill: names.skill(action.skill) })
         : action.type === "upgrade_drone"
           ? t("actions.upgradeDroneWith", { upgrade: names.droneUpgrade(action.upgrade) })
           : names.action(action.type);
@@ -99,6 +103,7 @@ export function InspectPanel({
   const [picking, setPicking] = useState<PickerAction | null>(null);
   const [joking, setJoking] = useState<TellJoke | null>(null);
   const [writing, setWriting] = useState<WritePostIt | null>(null);
+  const [planning, setPlanning] = useState<ExpoPlan | null>(null);
   const reportActions = useReportActions();
   const resolved = resolveTarget(view, target);
   const canReportPlayer = reportActions !== null && resolved?.kind === "player" && !resolved.person.isBot && reportActions.canReportPlayer(resolved.person.id);
@@ -223,6 +228,8 @@ export function InspectPanel({
                   ? () => setJoking(o.action as TellJoke)
                 : o.action.type === "write_post_it"
                   ? () => setWriting(o.action as WritePostIt)
+                : o.action.type === "expo_plan"
+                  ? () => setPlanning(o.action as ExpoPlan)
                   : isPickerAction(o.action.type)
                     ? () => setPicking(o.action.type as PickerAction)
                     : onAction
@@ -268,6 +275,7 @@ export function InspectPanel({
       />
       <TellJokeDialog offer={joking} listenerName={targetName ?? ""} onClose={() => setJoking(null)} onAction={onAction} />
       <WritePostItDialog offer={writing} onClose={() => setWriting(null)} onAction={onAction} />
+      <ExpoPlanDialog offer={planning} onClose={() => setPlanning(null)} onAction={onAction} />
       </div>
       {carrying ? (
         <CarriedRow view={{ ...view, inventory: carrying.inventory, inventorySlots: carrying.inventorySlots }} target={target} />
@@ -282,6 +290,7 @@ export function InspectPanel({
 function Details({ part, view, layout, resolved, onAction }: { part: "art" | "info"; view: PlayerView; layout?: ShipLayout; resolved: Resolved; onAction: (action: Action) => void }) {
   const { t } = useTranslation();
   const names = useNames();
+  const sectorName = useSectorName();
   const hud = useReplayHud();
   switch (resolved.kind) {
     case "player": {
@@ -328,6 +337,7 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
               satiety={you?.satiety}
               stacks={you ? stacksOf(shownStatuses, you) : undefined}
               cyclesLeft={you ? cyclesLeftOf(shownStatuses, you, view.cycle) : undefined}
+              descParams={you ? expoPlanParams(you, names, sectorName) : undefined}
               ofOther={!isYou}
             />
           </div>
@@ -436,6 +446,16 @@ function stacksOf(statuses: readonly string[], you: PlayerView["you"]): Record<s
   if (statuses.includes(INDEPENDENT) && you.independentStacks !== undefined) stacks[INDEPENDENT] = you.independentStacks;
   if (statuses.includes("the_list") && you.listSize !== undefined) stacks["the_list"] = you.listSize;
   return Object.keys(stacks).length > 0 ? stacks : undefined;
+}
+
+/** Each Expo Plan status's description values: the action it uses and its sectors, by name (expoPlan.ts). */
+function expoPlanParams(you: PlayerView["you"], names: ReturnType<typeof useNames>, sectorName: (sector: string) => string): Record<string, Record<string, string>> {
+  const params: Record<string, Record<string, string>> = {};
+  for (const skill of EXPO_PLAN_SKILL_IDS) {
+    const sectors = you.expoPlans?.[skill];
+    if (sectors?.length) params[expoPlanStatus(skill)] = { action: names.action(EXPO_PLAN_SKILLS[skill]), sectors: sectors.map(sectorName).join(", ") };
+  }
+  return params;
 }
 
 const TIMED_TRACKER_STATUSES = ["stiff_neck_injury", "stunned_injury"] as const;

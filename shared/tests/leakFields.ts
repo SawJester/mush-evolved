@@ -157,6 +157,7 @@ export const PLAYER_STATE_FIELDS: Record<string, FieldRule> = {
   metThisCycle: { reach: "own", test: "independent.test.ts", note: "Independent's encounter flag; only set while the holder shares a room, which they can see anyway." },
   lyingSince: { reach: "never", test: "leaks.test.ts", note: "Lethargy's count; only its AP reaches the owner." },
   keepsCritical: { reach: "own", test: "critical.test.ts", note: "A Mush's launch-dialog choice at boarding (#517), read at the Icarus's takeoff. Would out them as Mush to anyone else." },
+  expoPlans: { reach: "own", test: "expeditions.test.ts", note: "Expo Plan's sectors per skill (expoPlan.ts). A Traitor plan would out a Mush; any plan says which skills you hold." },
   enteredFrom: { reach: "never", test: "guard.test.ts", note: "Only the server reads it, to block doors while a guardian is in the room; the allowed moves already reflect it." },
   enteredRoomAt: { reach: "never", test: "leaks.test.ts", note: "Server ms when the body entered its current room, for Terrence's 30s wheelchair helper timer." },
   spot: { reach: "room", test: "leaks.test.ts", note: "A door spot (the door they came in by) only to a Tracker in the room (owner, 2026-11-21; logWindow.test.ts). Sitting on a turret's chair, as the character on that turret, to gunners anywhere (`hunters.gunners`, owner, 2026-12-10; hunters.test.ts)." },

@@ -4,6 +4,7 @@ import type { Action, ChannelId, PlayerId, Role, RoomId, Seat, SeqRange } from "
 import type { DiseaseTracker } from "../diseases.ts";
 import type { PendingDisease } from "../fruits.ts";
 import type { TitleId } from "../titles.ts";
+import type { PlanetTag } from "../planets.ts";
 
 export type ResourceId = "eng" | "exp" | "comp" | "garden" | "core" | "shoot" | "cook" | "heal" | "pilgred";
 
@@ -269,6 +270,11 @@ export interface PlayerState extends Seat {
   boardedIcarus?: true;
   /** A Mush aboard the docked Icarus chose to keep their critical items at takeoff (critical.ts, #517). In their own view only. */
   keepsCritical?: true;
+  /**
+   * Expo Plan (expoPlan.ts, actions/expo_plan.ts): per U-turn, Traitor or Rebel skill, the sectors on which its expedition
+   * action is used automatically. Kept until changed; an empty list is removed. In your own view only.
+   */
+  expoPlans?: Partial<Record<"fast_backward" | "traitor" | "rebel", PlanetTag[]>>;
   /** Who is pushing your wheelchair (accommodate.ts). Public to your room (`OtherPlayerView.pushedBy`, the `accommodated` status). */
   pushedBy?: PlayerId;
   /** The Persecutor whose Anathema made this player an Outcast (anathema.ts). Never sent; the public `outcast` status is. */

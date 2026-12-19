@@ -27,6 +27,7 @@ import { RichText } from "../emotes/Emote.tsx";
  * `cyclesLeft` gives remaining cycles for timed statuses (such as Stiff Neck), reading `status.descCycles.<id>` when set.
  * `ofOther` marks another player's statuses: a card then reads `status.descOther.<id>` (third person) where one exists,
  * else the holder's own `status.desc.<id>` (second person, or the only version for statuses only others see).
+ * `descParams` gives a status's description its values (an Expo Plan's action and sectors, yours only).
  */
 export function StatusIcons({
   statuses,
@@ -37,6 +38,7 @@ export function StatusIcons({
   satiety,
   stacks = {},
   cyclesLeft = {},
+  descParams = {},
   ofOther = false,
 }: {
   statuses: readonly string[];
@@ -47,6 +49,7 @@ export function StatusIcons({
   satiety?: number | undefined;
   stacks?: Readonly<Record<string, number | undefined>>;
   cyclesLeft?: Readonly<Record<string, number | undefined>>;
+  descParams?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   ofOther?: boolean;
 }) {
   const { t } = useTranslation();
@@ -65,7 +68,7 @@ export function StatusIcons({
       if (withCycles) return withCycles;
     }
     const other = ofOther ? t(`status.descOther.${id}`, { name, defaultValue: "" }) : "";
-    return other || t(`status.desc.${id}`, { name, defaultValue: "" }) || undefined;
+    return other || t(`status.desc.${id}`, { name, ...descParams[id], defaultValue: "" }) || undefined;
   };
   return (
     <ul className="status-icons" aria-label={t("status.label")}>
