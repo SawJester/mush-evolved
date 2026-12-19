@@ -80,7 +80,8 @@
 }
 /* Desktop: every page with the sidebar but the lobby starts right of it, so no page needs its own rule (phones have no
    sidebar). Its background (base.css's bg.jpg) moves right of it too, so the sidebar doesn't cover its left side and
-   the art stays centred on the page. */
+   the art stays centred on the page. It is sized by 100vw, which counts the scrollbar, not by the viewport box, which
+   doesn't: a page that scrolls would otherwise narrow it, rescale the art and shift it against a page that doesn't. */
 body:has(.site-nav-sidebar):not(:has(.pod)) #root {
   padding-left: var(--site-nav-width);
 }
@@ -90,9 +91,16 @@ body:has(.site-nav-sidebar):not(:has(.pod)) {
 body:has(.site-nav-sidebar):not(:has(.pod))::before {
   content: "";
   position: fixed;
-  inset: 0 0 0 var(--site-nav-width);
+  top: 0;
+  bottom: 0;
+  left: var(--site-nav-width);
+  width: calc(100vw - var(--site-nav-width));
   z-index: -1;
   background: url("../../../Mush/www/img/design/bg.jpg") center top / cover no-repeat;
+}
+/* The lobby's sidebar is translucent over its art, as the game's peek bar is over the room. */
+body:has(.pod) .site-nav-sidebar {
+  background: var(--panel-glass);
 }
 /* The lobby stays centred on the whole screen, under the sidebar; its window narrows to stay clear of the sidebar on
    both sides, so it never goes under it. */
