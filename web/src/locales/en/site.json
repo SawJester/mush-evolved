@@ -273,8 +273,8 @@
     "renameBanned": "Your account is banned from the site, so you can't change your name."
   },
   "games": {
-    "title": "Finished games",
-    "lobbyLink": "Finished games",
+    "title": "Voyages",
+    "lobbyLink": "Voyages",
     "loading": "Loading games…",
     "empty": "No game has ended yet.",
     "error": "The games couldn't be loaded. Try again later.",

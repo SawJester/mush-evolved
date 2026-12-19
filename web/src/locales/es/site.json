@@ -277,8 +277,8 @@
     "renameBanned": "Tu cuenta está bloqueada en el sitio, así que no puedes cambiar de nombre."
   },
   "games": {
-    "title": "Partidas terminadas",
-    "lobbyLink": "Partidas terminadas",
+    "title": "Viajes",
+    "lobbyLink": "Viajes",
     "loading": "Cargando partidas…",
     "empty": "Todavía no ha terminado ninguna partida.",
     "error": "No se pudieron cargar las partidas. Inténtalo más tarde.",

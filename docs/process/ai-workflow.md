@@ -8970,3 +8970,7 @@ Follow-up the same day: the owner answered the open questions. Seeing and cancel
 
 - The lobby's site-nav sidebar now uses `--panel-glass` (the peek bar's translucent fill); other site pages keep the solid fill.
 - The site pages' background art (`body::before` in `site-nav.css`) shifted between pages because its fixed box was sized with `inset`, which follows the viewport box and narrows by the scrollbar's width on a page that scrolls; `cover` then rescaled and recentred the art. It is now sized with `100vw`, which counts the scrollbar, so the art is the same on every page.
+
+### 2026-12-19: Site nav: "Voyages" link and a divider under the account row
+
+- Renamed the finished games nav link (`games.lobbyLink`) to "Voyages" (fr "Voyages", es "Viajes"), and the /games page title to match. Added a gold divider under the nav's account row, matching the one over the dev links. Straightforward; no corrections needed.

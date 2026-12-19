@@ -156,7 +156,7 @@ describe("client-side navigation (#361)", () => {
           (window as unknown as Record<string, unknown>).__navMarker = "alive";
         });
         await openNavIfPhone(page, phone);
-        await page.locator(".site-nav").getByRole("link", { name: /Finished games/i }).click();
+        await page.locator(".site-nav").getByRole("link", { name: /Voyages/i }).click();
         await page.locator(".games-page").waitFor();
         expect(new URL(page.url()).pathname).toBe("/games");
         expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__navMarker)).toBe("alive");
@@ -273,7 +273,7 @@ describe("client-side navigation (#361)", () => {
 
         // 9. Ctrl/middle-click opens a new tab on desktop; native <a> on phone.
         await openNavIfPhone(page, phone);
-        const gamesLink = page.locator(".site-nav").getByRole("link", { name: /Finished games/i });
+        const gamesLink = page.locator(".site-nav").getByRole("link", { name: /Voyages/i });
         if (!phone) {
           const [ctrlPage] = await Promise.all([context.waitForEvent("page"), gamesLink.click({ modifiers: ["Control"] })]);
           await ctrlPage.locator(".games-page").waitFor();

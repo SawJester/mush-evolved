@@ -113,6 +113,9 @@ body:has(.site-nav-sidebar) .pod-window {
   /* The name's chip stretches to the notifications button's height; a wrapped name makes it taller, and the button keeps its size. */
   align-items: stretch;
   gap: var(--space-1);
+  /* A divider under it, as over the dev links (.site-nav-dev), so the account reads as apart from the pages. */
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid rgb(232 194 14 / 0.35); /* --gold-mid, faded */
 }
 /* A button drawn as a link chip (.site-nav-link), not the global sprite: the player's name in the links' lettering, but
    in its own case, since a name is spelled as its player chose. */

@@ -277,8 +277,8 @@
     "renameBanned": "Votre compte est banni du site : vous ne pouvez pas changer de nom."
   },
   "games": {
-    "title": "Parties terminées",
-    "lobbyLink": "Parties terminées",
+    "title": "Voyages",
+    "lobbyLink": "Voyages",
     "loading": "Chargement des parties…",
     "empty": "Aucune partie n'est encore terminée.",
     "error": "Impossible de charger les parties. Réessayez plus tard.",
