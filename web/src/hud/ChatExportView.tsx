@@ -6,7 +6,7 @@
 import { Fragment, memo, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { dayOf, isNeronMessage, logLineKey, type CharacterId, type ChatLine, type LogLine, type PlayerView } from "@mush2/shared";
+import { dayOf, isNeronMessage, type CharacterId, type ChatLine, type LogLine, type PlayerView } from "@mush2/shared";
 import { EXPORT_OFFLINE, useChatExport, type ChatExportState } from "../chatExportClient.tsx";
 import { refusalText } from "../reliableSubmit.ts";
 import { LogText } from "../emotes/LogText.tsx";
@@ -14,6 +14,7 @@ import { useNames } from "../i18n/names.ts";
 import { InlineMarkdown, Markdown } from "./Markdown.tsx";
 import { shareOf, ShareBody, ShareTitle } from "./chatShares.tsx";
 import { NeronName } from "./FeedEntry.tsx";
+import { logRowPos } from "./replayHud.tsx";
 import { plainTitle } from "./chatExportTitle.ts";
 import "./chatExport.css";
 
@@ -150,7 +151,7 @@ export function buildExportRows(messages: readonly ChatLine[], log?: readonly Lo
     ...log.map(
       (entry, i): ExportRow => ({
         kind: "log",
-        key: `log:${logLineKey(entry)}`,
+        key: `log:${logRowPos(entry)}`,
         entry,
         cycle: entry.cycle,
         at: entry.at ?? 0,

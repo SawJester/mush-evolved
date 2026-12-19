@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ZOOM_STEPS } from "../../src/hud/InventoryOverlay.tsx";
+import { ZOOM_STEPS } from "../../src/hud/ZoomControls.tsx";
 import { cssZoom, pixelBase } from "../../src/iso/devicePixels.ts";
 
 describe("device pixels per art pixel (#696)", () => {

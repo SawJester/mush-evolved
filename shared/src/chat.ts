@@ -9,6 +9,7 @@ import { ITRACKIE_ITEM, REBEL_BLASTER_ITEM } from "./itemIds.ts";
 import { itemsIn, isWorking } from "./items.ts";
 import { channelLimit, isDeaf, isMute, spokenText } from "./modifiers.ts";
 import { noITrackieNeeded } from "./comms.ts";
+import { shipsInFlight } from "./patrol.ts";
 import { cloneState, fail, dayOf, findPlayer, type ActionResult } from "./helpers.ts";
 import { everyoneRefusal, MAX_MENTIONS, mentionsIn, playerUsernames, usesEveryone } from "./mentions.ts";
 import { dropChannelPlans, leavePlans } from "./plans.ts";
@@ -308,7 +309,8 @@ const threadIds = (state: Readonly<GameState>): (ThreadId | SharedPlanetId)[] =>
 
 /**
  * Channels a player may post to (and so read). The dead post only in the graveyard. Global chat and every feature thread
- * need an iTrackie (or a working Rebel Blaster) in your inventory (confirmed 2026-10-13); drop it and you
+ * need an iTrackie (or a working Rebel Blaster) in your inventory (confirmed 2026-10-13), or a ship you're flying in
+ * space; drop it and you
  * lose them, pick one up and you see the whole history.
  */
 export function chatChannels(state: Readonly<GameState>, player: Readonly<PlayerState>): ChannelId[] {
@@ -321,8 +323,11 @@ export function chatChannels(state: Readonly<GameState>, player: Readonly<Player
   const room: ChannelId = roomChannel(player.room);
   // A working Rebel Blaster carried stands in for it too, whoever carries it (owner, 2026-12-07).
   const hasITrackie = itemsIn(state, { kind: "player", id: player.id }).some((i) => (i.type === ITRACKIE_ITEM || i.type === REBEL_BLASTER_ITEM) && isWorking(i));
+  // Being aboard a patrol ship or the Pasiphae while it flies in space stands in too, for chat only: not on a planet, and
+  // not for tracking the Daedalus (`carriesITrackie` in `viewFor`) (owner, 2026-12-18).
+  const flying = shipsInFlight(state).some((s) => s.id === player.room);
   // Luyten-Ceti's brain probes stand in for the iTrackie once that rebel base is reached (owner, 2026-10-21).
-  if (!hasITrackie && !noITrackieNeeded(state)) return [room, ...mush];
+  if (!hasITrackie && !flying && !noITrackieNeeded(state)) return [room, ...mush];
   return [room, ...CHAT_CHANNELS, ...threadIds(state), ...mush, ...state.channels.filter((c) => c.members.includes(player.id)).map((c) => c.id)];
 }
 

@@ -8897,3 +8897,14 @@ Prerequisite for the replay room camera (#652). Added `web/src/viewPeople.ts` (`
 ## 2026-12-18: legality test timeout under test:slow
 
 `legality.test.ts` timed out at Vitest's 5 s default under `npm run test:slow` (5 seeds, run in parallel with the replay files): about 3 s alone, more under load. Gave it a timeout that scales with the seed count (`5_000 * SEEDS.length`), as `replay.test.ts` already does. Test-only change.
+
+## 2026-12-18: Observer-mode prep for replays (#727)
+
+- Reviewed the issue against the code before implementing. Its riskiest claim held: `pushLog` gives private lines `seq: 0` plus a per-reader `privateSeq`, and an all-seeing replay adds roommates' raw private lines unchanged, so `logLineKey` repeated `private:0`. The fix (`logRowPos`, `id:` keys when a line has a replay id) went in `replayHud.tsx` beside `entryId`, so the chat export, which had the same collision, uses it without importing all of `RoomLog`.
+- Observer mode needed no new filter: `shownInMode(line, room, "both")` is exactly `shownIn` for every visibility, so observer forces "both" and drops the chips and window dividers. `ITrackie` forces it too, because it reads the mode for its title, export and Mark all read.
+- Zoom strip extracted as `ZoomControls`. It is positioned on its own, over the corner slot (the sack, or the notes button), and drops into the corner with `:has()` when neither overlay is present. It is mounted while `inRoom`. `TopBar`/`SettingsDialog` take an optional `onLeaveShip`, which a read-only view omits. `IsoRoom` gates the chair and locker hover on `onWalk`/`onOpenInventory` and drops leavers on a snap.
+- Not covered by tests: the IsoRoom changes (there is no component test harness for IsoRoom, because of Pixi). Left for #652: `RoomOverlay`'s band ignores the trackers button.
+
+## 2026-12-18: Chat while flying a ship
+
+Owner asked whether iTrackie chat access and the minimap's other-room view were separate pathways, to let patrol-ship pilots chat without the minimap. They were: `chatChannels` (chat.ts, with its own stand-ins: Rebel Blaster, Luyten-Ceti) and `carriesITrackie` (items.ts, used only by `viewFor`'s `tracking`). Decided: aboard a patrol ship or the Pasiphae in flight (`shipsInFlight`: out, not destroyed, not on a planet) stands in for the iTrackie in `chatChannels`, read and post; tracking unchanged. What needed correction: I first read the request as "remove the minimap in a patrol ship" and proposed editing `tracking`; the owner meant the opposite. The owner then suggested placing it in `viewFor`, which would have let pilots read but not post (`sendChat` and the chat-read paths all go through `chatChannels`), so it went next to the Rebel Blaster check instead. Tests: shared/tests/flightChat.test.ts.

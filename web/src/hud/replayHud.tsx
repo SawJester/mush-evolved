@@ -6,8 +6,8 @@
 //   inventory in the inspect panel, and on every line or message that wasn't public a badge saying who saw it.
 // - Any replay: on each log line and message, an item in its ⋯ menu (`MessageMenu`) that jumps to the step that wrote it.
 
-import type { ChannelId, CharacterId, PlayerId, Reveal, SeatReveal } from "@mush2/shared";
-import { characterGivenName, MUSH_CHANNEL } from "@mush2/shared";
+import type { ChannelId, CharacterId, LogLine, PlayerId, Reveal, SeatReveal } from "@mush2/shared";
+import { characterGivenName, logLineKey, MUSH_CHANNEL } from "@mush2/shared";
 import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { channelLabel, type CharacterOf } from "./channelLabel.ts";
@@ -51,6 +51,16 @@ export function entryId(entry: object): number | undefined {
   const id = (entry as { id?: unknown }).id;
   return typeof id === "number" ? id : undefined;
 }
+
+/**
+ * A log row's key: a replay line's unique `id` where it has one (#727), since lines added from the raw stream (an
+ * all-seeing seat's roommates' private lines) keep the stored `seq` 0 and would all be `private:0`; else its
+ * `logLineKey`, which is also what marking it read takes (replays have no read store).
+ */
+export const logRowPos = (entry: LogLine): string => {
+  const id = entryId(entry);
+  return id === undefined ? logLineKey(entry) : `id:${id}`;
+};
 
 /** Human, alpha Mush or beta Mush. */
 export function roleKey(seat: Pick<SeatReveal, "you">): "human" | "alpha" | "beta" {

@@ -52,7 +52,8 @@ export function TopBar({
   onRoleCheat: (role: RoleCheat) => void;
   /** Absent on a ship without the cheat room, and while you're in it (#170). */
   onCheatRoom?: (() => void) | undefined;
-  onLeaveShip: () => void;
+  /** Absent in read-only views (replays, pre-selection ones included): Leave ship is never offered (#727). */
+  onLeaveShip?: (() => void) | undefined;
   /** Opens the early post-game page for a dead multiplayer player (#632), replacing Settings' Leave ship confirm. */
   onOpenPostGame?: (() => void) | undefined;
   /** Absent in read-only views (replays). */
@@ -145,7 +146,7 @@ export function TopBar({
       onCheatRoom={onCheatRoom}
       onLeaveShip={onLeaveShip}
       onOpenPostGame={onOpenPostGame}
-      leaveShip={view.phase === "ended" ? null : !view.you.alive || watching ? "dead" : view.preselection ? "preselection" : null}
+      leaveShip={!onLeaveShip || view.phase === "ended" ? null : !view.you.alive || watching ? "dead" : view.preselection ? "preselection" : null}
       onLeave={onLeave}
       hideTrigger={mobile}
       {...(mobile ? { open: settingsOpen, onOpenChange: setSettingsOpen } : {})}

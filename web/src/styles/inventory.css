@@ -36,15 +36,12 @@
 .inventory-overlay {
   --outline: color-mix(in srgb, var(--muted) 60%, transparent);
 }
-/* The zoom buttons over the sack, in the lower-right corner. */
+/* The sack, in the lower-right corner. */
 .inventory-controls {
   position: absolute;
   right: 0.5rem;
   bottom: calc(0.5rem + var(--peek-clear, 0px));
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-2);
 }
 /* Over the zoom buttons, which it covers (useBand). */
 .inventory-popup {
@@ -89,10 +86,18 @@
     animation: none;
   }
 }
-/* Zoom in, zoom out (and recenter while panned) above the sack: one vertical strip of small icon buttons
-   (.icon-strip-vertical, styles/buttons.css), flush with its right edge. */
+/* Zoom in, zoom out (and recenter while panned; ZoomControls, #727): one vertical strip of small icon buttons
+   (.icon-strip-vertical, styles/buttons.css), flush with the corner's right edge, over whatever stands in the corner
+   (the sack, or the notes button when dead). On the overlays' layer, before them in the DOM, so an open panel covers it. */
 .zoom-controls {
-  align-self: flex-end;
+  position: absolute;
+  z-index: 3;
+  right: 0.5rem;
+  bottom: calc(0.5rem + var(--corner-button) + var(--space-2) + var(--peek-clear, 0px));
+}
+/* Nothing in the corner (no sack and no notes, as a replay's room camera would be): the strip takes it. */
+.room-view:not(:has(> .inventory-overlay, > .notes-overlay)) .zoom-controls {
+  bottom: calc(0.5rem + var(--peek-clear, 0px));
 }
 /* Phones: the ship button in the lower-right corner, just left of the sack. Its card (a RoomOverlay panel)
    flows from the top: the counters, the titles, then the alerts, a divider between each. */

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defaultRoomZoom, stepZoom, WIDE_ROOM_QUERY, ZOOM_STEPS } from "../../src/hud/InventoryOverlay.tsx";
+import { defaultRoomZoom, stepZoom, WIDE_ROOM_QUERY, ZOOM_STEPS } from "../../src/hud/ZoomControls.tsx";
 
 afterEach(() => {
   vi.unstubAllGlobals();

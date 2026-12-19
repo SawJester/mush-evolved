@@ -1,12 +1,14 @@
 // The iTrackie's Room tab: the log of the room you stand in interleaved with verbal room chat, with per-room unread
 // state (#513). Lines from others stay unread until hovered, tapped, focused, or cleared by Mark all read; your own
 // actions and messages are auto-read. Its Room, Personal and Both chips pick what it shows (#578, `roomLogMode.ts`).
+// An observer (a replay's room camera, #652) has no chips: it shows every line in the room at any visibility and the
+// room's chat, with no history-window dividers (#727).
 
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Toggle } from "@base-ui/react/toggle";
 import { Fragment, memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { chatPageOf, jsonEqual, logLineKey, roomChannel, type ChannelId, type CharacterId, type ChatLine, type LogLine, type PlayerView, type SeqRange } from "@mush2/shared";
+import { chatPageOf, jsonEqual, roomChannel, type ChannelId, type CharacterId, type ChatLine, type LogLine, type PlayerView, type SeqRange } from "@mush2/shared";
 import { useChatPages } from "../chatPages.tsx";
 import { useChatReadStore, useLocalReads, useReadCount } from "../chatRead.ts";
 import { LogText } from "../emotes/LogText.tsx";
@@ -25,7 +27,7 @@ import { revealJumped, useJumpTarget, type JumpTarget } from "./chatJump.ts";
 import { DefacedBadge, VisibilityBadge } from "./VisibilityBadge.tsx";
 import { MessageMenu } from "./MessageMenu.tsx";
 import { HeadTools } from "./itrackieHead.tsx";
-import { entryId, useLogSeenBy, useReplayHud } from "./replayHud.tsx";
+import { entryId, logRowPos, useLogSeenBy, useReplayHud } from "./replayHud.tsx";
 
 const CHAT_POS_PREFIX = "chat:";
 const chatRowPos = (seq: number): string => `${CHAT_POS_PREFIX}${seq}`;
@@ -248,7 +250,11 @@ export function RoomLog({
   roomChatUnread = 0,
   roomChatMention = false,
   active = true,
+  observer = false,
 }: {
+  /** Watching a room, not a seat (a replay's room camera, #652): no chips, every line in the room at any visibility plus
+   * room chat whatever mode is saved, and no history-window dividers. */
+  observer?: boolean | undefined;
   /** The Room tab is on screen: its chips show in the iTrackie's header. */
   active?: boolean;
   view: Pick<
@@ -268,7 +274,9 @@ export function RoomLog({
 }) {
   const { t } = useTranslation();
   const names = useNames();
-  const mode = useRoomLogMode();
+  const savedMode = useRoomLogMode();
+  // Both is the room's lines at every visibility (shownIn) with its chat.
+  const mode: LogMode = observer ? "both" : savedMode;
   const here = view.you.room;
   const channel = roomChannel(here);
   const readable = view.readChannels.includes(channel);
@@ -335,7 +343,7 @@ export function RoomLog({
   // Interleave the mode's log lines and verbal room chat chronologically by cycle, then timestamp.
   const logEntries = view.log.filter((entry) => shownInMode(entry, here, mode));
   const rows: RoomFeedRow[] = [
-    ...logEntries.map((entry, i): RoomFeedRow => ({ kind: "log", entry, pos: logLineKey(entry), cycle: entry.cycle, at: entry.at ?? 0, order: i })),
+    ...logEntries.map((entry, i): RoomFeedRow => ({ kind: "log", entry, pos: logRowPos(entry), cycle: entry.cycle, at: entry.at ?? 0, order: i })),
     ...roomChat.map((message, i): RoomFeedRow => ({ kind: "chat", message, pos: chatRowPos(message.seq), cycle: message.cycle, at: message.at ?? 0, order: logEntries.length + i })),
   ].sort((a, b) => a.cycle - b.cycle || a.at - b.at || a.order - b.order);
 
@@ -348,7 +356,7 @@ export function RoomLog({
   useRoomChatJump(channel, readable, view.you.alive, liveStartPage, oldestShown, viewLivePages, setLoadedFrom, mode === "mine", feedRef);
   const marking = useHoverTapFocus(rows, channel, total, unheard, isChatRowUnread);
   const chipCounts = unreadByChip(view, logState);
-  const dividers = windowDividers(view.cycle, view.logWindows, mode).map((d) => ({ divider: d, at: dividerRow(rows, d.start) }));
+  const dividers = (observer ? [] : windowDividers(view.cycle, view.logWindows, mode)).map((d) => ({ divider: d, at: dividerRow(rows, d.start) }));
   // Each cycle's divider is drawn once, before its first row or above a window divider starting in it (even when that
   // cycle has no rows), so the start of each history reads "Day X · Cycle Y" then "Start of … history".
   let drawnCycle: number | undefined;
@@ -364,17 +372,19 @@ export function RoomLog({
 
   return (
     <div className="thread">
-      {/* In the iTrackie's header while the Room tab is on screen (itrackieHead.tsx). */}
-      <HeadTools active={active}>
-        <ModeChips
-          counts={{
-            room: chipCounts.room + roomChatUnread,
-            mine: chipCounts.mine,
-            roomAlert: chipCounts.roomDanger || roomChatMention,
-            mineAlert: chipCounts.mineDanger,
-          }}
-        />
-      </HeadTools>
+      {/* In the iTrackie's header while the Room tab is on screen (itrackieHead.tsx); an observer has none. */}
+      {!observer && (
+        <HeadTools active={active}>
+          <ModeChips
+            counts={{
+              room: chipCounts.room + roomChatUnread,
+              mine: chipCounts.mine,
+              roomAlert: chipCounts.roomDanger || roomChatMention,
+              mineAlert: chipCounts.mineDanger,
+            }}
+          />
+        </HeadTools>
+      )}
       <Scroller items={rows.length + unsent} scrollKey={`${here}:${mode}`}>
         {/* aria-live is off here: new entries are spoken by the announcer (announce.ts), so a hidden tab still announces and bursts are batched. */}
         <div role="log" aria-live="off" aria-label={t("itrackie.tabs.room")}>
