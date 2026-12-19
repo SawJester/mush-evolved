@@ -70,6 +70,7 @@ import { LandOnPlanetAction } from "./actions/land_on_planet.ts";
 import { UTurnAction } from "./actions/u_turn.ts";
 import { DivertAction } from "./actions/divert.ts";
 import { SabotageExpeditionAction } from "./actions/sabotage_expedition.ts";
+import { ExpoPlanAction } from "./actions/expo_plan.ts";
 import { LandAction } from "./actions/land.ts";
 import { CollectScrapAction } from "./actions/collect_scrap.ts";
 import { RenovateAction } from "./actions/renovate.ts";
@@ -254,6 +255,7 @@ const REGISTRY = {
   u_turn: new UTurnAction(),
   divert: new DivertAction(),
   sabotage_expedition: new SabotageExpeditionAction(),
+  expo_plan: new ExpoPlanAction(),
   land: new LandAction(),
   collect_scrap: new CollectScrapAction(),
   renovate: new RenovateAction(),

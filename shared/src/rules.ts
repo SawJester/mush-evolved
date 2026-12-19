@@ -6,6 +6,7 @@
 // chat and private channels in chat.ts. Win conditions and voting are open
 // decisions: do not add them without confirming the rules first.
 
+import { bindExpoPerform } from "./expoPlan.ts";
 import { gravityCycle } from "./gravity.ts";
 import { pairOf, rollLineup } from "./lineup.ts";
 import type { CharacterId } from "./characters.ts";
@@ -675,6 +676,8 @@ function knockOffTarget(next: GameState, def: ActionDef<Action>, action: Action,
 
 // The summons walk performs live moves through performAction (actions/summon.ts can't import it: an import cycle).
 bindPerformAction(performAction);
+// Expo Plans do their skill's action through performAction too (expoPlan.ts), for the same reason.
+bindExpoPerform(performAction);
 
 /**
  * Switches a development cheat on or off for a player and tops up the stat at once. The server decides whether

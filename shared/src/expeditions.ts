@@ -44,6 +44,7 @@ import { dock } from "./actions/land.ts";
 import { board } from "./actions/takeoff.ts";
 import { damage, killPlayer, type DeathCause } from "./death.ts";
 import { FAST_EXPEDITION_STEP_MS, fastExpeditions } from "./cheats.ts";
+import { activeExpoPlans, EXPO_PLAN_SKILLS, performPlanned } from "./expoPlan.ts";
 import { soil } from "./dirt.ts";
 import { rebelContacted } from "./comms.ts";
 import { contaminate } from "./infection.ts";
@@ -257,7 +258,11 @@ export function runExpedition(state: GameState, launcher: PlayerState, ship?: Pa
   land(state, report, crew);
   snapshotHp(state, report);
   if (state.expedition.sectors.length === 0 || !crew.some((p) => withCrew(state, p))) returnExpedition(state);
-  else if (state.config.instantExpeditions) while (state.expedition) expeditionStep(state);
+  else {
+    // The first sector is now next (owner, 2026-12-18).
+    runExpoPlans(state);
+    if (state.config.instantExpeditions) while (state.expedition) expeditionStep(state);
+  }
   return report;
 }
 
@@ -316,7 +321,11 @@ export function expeditionStep(state: GameState): void {
   // Back when the sectors are done, or nobody is left with the crew (all dead or lost).
   if (away.sectors.length === 0 || !members().some((p) => withCrew(state, p))) returnExpedition(state);
   // The fast cheat counts from now, so a step that was due long ago doesn't set off a burst of overdue ones.
-  else away.nextAt = fastExpeditions(state) ? Math.max(away.nextAt, state.now) + FAST_EXPEDITION_STEP_MS : away.nextAt + rules.stepMs;
+  else {
+    away.nextAt = fastExpeditions(state) ? Math.max(away.nextAt, state.now) + FAST_EXPEDITION_STEP_MS : away.nextAt + rules.stepMs;
+    // Another sector is now next (owner, 2026-12-18).
+    runExpoPlans(state);
+  }
 }
 
 /**
@@ -440,6 +449,32 @@ export function divert(state: GameState): void {
   for (const id of report.members) {
     const p = state.players.find((o) => o.id === id);
     if (p && nextSectorFor(state, p) !== undefined) logPrivate(state, p.id, "expeditionNextSectorChanged", {});
+  }
+  // The next sector changed (owner, 2026-12-18).
+  runExpoPlans(state);
+}
+
+/**
+ * Expo Plan (owner, 2026-12-18; expoPlan.ts): each member still with the crew (`only`: just that one), in crew order,
+ * whose plan for a skill lists the next sector gets that skill's action done for them, in `EXPO_PLAN_SKILLS` order,
+ * through `performAction`, so it is refused (silently) when it isn't legal or they can't pay. Each use is followed by a
+ * private line saying the plan used it. Every action it does is once per sector at most (Divert), once per expedition
+ * (Sabotage) or ends the expedition (U-turn), so the calls a Divert makes back into here always stop. Mutates a cloned
+ * state.
+ */
+export function runExpoPlans(state: GameState, only?: PlayerId): void {
+  const report = state.expedition && state.expeditions.find((r) => r.id === state.expedition!.report);
+  if (!report || state.phase !== "playing") return;
+  for (const id of report.members) {
+    if (only !== undefined && id !== only) continue;
+    const p = state.players.find((o) => o.id === id);
+    if (!p) continue;
+    for (const skill of activeExpoPlans(p)) {
+      if (!state.expedition) return;
+      const next = nextSectorFor(state, p);
+      if (next === undefined || !p.expoPlans![skill]!.includes(next)) continue;
+      if (performPlanned(state, p, skill)) logPrivate(state, p.id, "expoPlanUsed", { action: EXPO_PLAN_SKILLS[skill] });
+    }
   }
 }
 
