@@ -628,11 +628,29 @@ export interface RelayTargetView {
   gain: { min: number; max: number };
   /**
    * Its tokens in the order they were made: who made each and what it is worth in the best arrangement. A research's
-   * are samples: verified ones first, then `pending` ones waiting for the next assay (docs/plans/archive/research-sabotage.md).
+   * are only its `pending` samples, waiting for the next assay, worth their value among the pending samples alone
+   * (docs/plans/archive/research-sabotage.md, #721), each with its relay `penalty` in that arrangement when it has one
+   * (#722). Its verified samples are in `batches`.
    */
-  tokens: { by: PlayerId; value: number; pending?: true }[];
-  /** Research only: the striped segment, how much the pending samples add above verified progress if they all pass. */
+  tokens: { by: PlayerId; value: number; pending?: true; penalty?: number }[];
+  /** Research only: the striped segment, what the pending samples are worth together if they all pass. */
   pending?: number;
+  /** Research only: its verified batches in assay order (#722). */
+  batches?: ResearchBatchView[];
+}
+
+/**
+ * One assay's verified batch (#722). `number` 0 is the samples verified before batches existed: no `at` and no spoil
+ * record. `percent` is what it adds to the research (the batches add up to its verified progress). Each sample's value
+ * includes its hidden roll; `penalty` is its relay penalty in the batch, when it has one. `spoiled` names whose samples
+ * spoiled, one entry each, never why.
+ */
+export interface ResearchBatchView {
+  number: number;
+  at?: { day: number; cycle: number };
+  percent: number;
+  tokens: { by: PlayerId; value: number; penalty?: number }[];
+  spoiled: { by: PlayerId }[];
 }
 
 export interface ActionOption {

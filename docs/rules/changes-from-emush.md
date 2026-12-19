@@ -137,9 +137,10 @@ In eMush, lab research adds progress immediately with no sample spoilage or sabo
 - **Pending samples:** each **Research** action (**2 AP**, 15% dirty chance, private log) adds a pending sample worth **6–9%** (+4% per Biologist or Medic skill) to the research's pool.
 - **Assays at 25 / 50 / 75 / 100%:** whenever verified + pending progress reaches a quarter mark, an **assay** tests all pending samples.
   - Each uncontaminated sample has a **12% natural spoil chance**; spoiled samples are discarded, while passing samples become **verified** (verified progress never drops).
-  - A public lab log lists everyone tested and whose samples spoiled, without stating why.
+  - The relay penalty counts only samples tested in the same assay: once an assay ends, its samples' worth is fixed, and the next assay's samples start a fresh run.
+  - A public lab log reports what the batch added and how many samples spoiled, naming nobody; the lab's batch popover lists who contributed and whose samples spoiled, without stating why.
 - **Own Spoil (Mush):** any Mush can submit a pre-contaminated sample at the same **2 AP** cost, requirements, and **15% dirty chance** as normal Research. It looks identical until the next assay, where it **always spoils** (recorded in the Mush's private action history).
-- **Contaminate (Saboteur):** **1 AP**, private. Contaminates one uncontaminated pending sample made by **someone else**, picking from a contributor with the **fewest samples** on that research; that sample then spoils at the next assay. Offered whenever someone else has a pending sample (does nothing if all of them are already contaminated).
+- **Contaminate (Saboteur):** **1 AP**, private. Contaminates one uncontaminated pending sample made by **someone else**, picking from a contributor with the **fewest pending samples** on that research; that sample then spoils at the next assay. Offered whenever someone else has a pending sample (does nothing if all of them are already contaminated).
 
 | Impact | System | eMush | Mush: Evolved |
 | :--- | :--- | :--- | :--- |

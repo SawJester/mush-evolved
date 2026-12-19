@@ -42,7 +42,7 @@ import type { FullView, SeatStart, SeatStarts } from "./fullView.ts";
 import { PROJECT_IDS } from "./projects.ts";
 import type { GiveAsset, MerchantDeal, ReceiveAsset } from "./merchants.ts";
 import type { FeedEntry, MerchantData, RebelData, Signal, SignalsState } from "./signals.ts";
-import type { RelayPool, RelayStreak, RelayToken, ResearchPool, Sample } from "./relay.ts";
+import type { AssayBatch, RelayPool, RelayStreak, RelayToken, ResearchPool, Sample } from "./relay.ts";
 import type { DiseaseTracker } from "./diseases.ts";
 import type {
   Announcement,
@@ -1304,7 +1304,7 @@ export function normalizeRelayToken(raw: Partial<RelayToken>): RelayToken {
 }
 
 export function normalizeSample(raw: Partial<Sample>): Sample {
-  return stripUndefined<Sample>({ ...normalizeRelayToken(raw), unpenalized: raw.unpenalized, flat: raw.flat, contaminatedBy: raw.contaminatedBy });
+  return stripUndefined<Sample>({ ...normalizeRelayToken(raw), unpenalized: raw.unpenalized, flat: raw.flat, contaminatedBy: raw.contaminatedBy, batch: raw.batch });
 }
 
 export function normalizeRelayPool(raw: Partial<RelayPool>): RelayPool {
@@ -1313,7 +1313,15 @@ export function normalizeRelayPool(raw: Partial<RelayPool>): RelayPool {
 
 export function normalizeResearchPool(raw: Partial<ResearchPool>): ResearchPool {
   const t = "ResearchPool";
-  return stripUndefined<ResearchPool>({ tokens: need(raw, "tokens", t).map(normalizeSample), pending: need(raw, "pending", t).map(normalizeSample) });
+  return stripUndefined<ResearchPool>({ tokens: need(raw, "tokens", t).map(normalizeSample), pending: need(raw, "pending", t).map(normalizeSample),
+    // #721: older games' verified samples are batch 0, which has no record.
+    batches: added(raw, "batches", []).map(normalizeAssayBatch),
+  });
+}
+
+export function normalizeAssayBatch(raw: Partial<AssayBatch>): AssayBatch {
+  const t = "AssayBatch";
+  return stripUndefined<AssayBatch>({ cycle: need(raw, "cycle", t), spoiled: need(raw, "spoiled", t).map((s) => stripUndefined<{ by: PlayerId }>({ by: need(s, "by", t) })) });
 }
 
 export function normalizeRelayStreak(raw: Partial<RelayStreak>): RelayStreak {

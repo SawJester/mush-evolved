@@ -432,6 +432,38 @@ li.research-item .research-title {
     repeating-linear-gradient(-45deg, #a8ea40 0 3px, transparent 3px 6px) left / 3px 100% no-repeat,
     #213578;
 }
+/* A pending sample's relay penalty (#722), under its value in the disk's own text colour, dimmed. */
+.relay-tokens .relay-penalty {
+  opacity: 0.75;
+}
+/* A research's verified batches (#722): one compact chip per assay, in assay order, wrapping on a phone. Each is a
+   button that opens its details on tap, click or from the keyboard. Same disk colours as a sample, no corner cut. */
+.relay-batches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+.relay-batch {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  color: #c2f3fc;
+  font: inherit;
+  font-size: 0.75em;
+  background: #213578;
+  cursor: pointer;
+}
+.relay-batch:hover,
+.relay-batch[data-popup-open] {
+  background: #2c4596;
+}
+.relay-batch:focus-visible {
+  outline: 2px solid #c2f3fc;
+  outline-offset: 1px;
+}
 /* Research's bar split at its assay marks (each quarter its own bar), with a hairline gap between them. */
 .progress-segments {
   display: flex;

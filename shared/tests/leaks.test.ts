@@ -207,8 +207,8 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   s.lostProjects = [str("lostProjects", []) as never];
   s.pilgred.progress = scaled("pilgredProgress", 1e4, []);
   const roll = (what: string) => scaled(what, 1e7, []);
-  // Pending samples' rolls and who contaminated one go to nobody (assay.ts); project streaks go to nobody.
-  s.relay.research.STEROIDS = { tokens: [{ by: "p3", base: 6, roll: roll("researchRoll") }], pending: [{ by: "p3", base: 6, roll: roll("pendingRoll"), contaminatedBy: str("contaminatedBy", []) }] };
+  // Pending samples' rolls and who contaminated one go to nobody (assay.ts), nor an assay batch's raw cycle (the lab gets its day and cycle, #722; spoiled makers are tested in assay.test.ts); project streaks go to nobody.
+  s.relay.research.STEROIDS = { tokens: [{ by: "p3", base: 6, roll: roll("researchRoll") }], pending: [{ by: "p3", base: 6, roll: roll("pendingRoll"), contaminatedBy: str("contaminatedBy", []) }], batches: [{ cycle: num("assayBatchCycle", []), spoiled: [{ by: "p3" }] }] };
   s.relay.projects.PLASMA_SHIELD = { lastBy: "p3", streak: num("projectStreak", []) };
   s.pilgred.pool.tokens.push({ by: "p3", base: 1, roll: roll("pilgredRoll") });
   s.shipStats = { rooms_moved: num("shipStats", []) };

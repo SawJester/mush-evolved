@@ -43,6 +43,7 @@ Inspiration: Battlestar Galactica's skill checks (contributions go in face down,
 
 ## Confirmed (Claude's proposals of 2026-10-30, confirmed by the owner 2026-10-31)
 
+- **Superseded in part, 2026-12-15 (#721):** samples now pair only within their own assay batch; verified progress is the sum of the batches, and the striped segment is the pending samples' own arrangement. Contaminate counts pending samples only. See `docs/rules/rules-design.md`.
 - **Verified and pending pools.** Research progress is the best arrangement (`docs/plans/archive/relay-tokens.md`) of the **verified** samples only. The striped segment is the best arrangement of verified plus pending, minus verified progress.
 - **The trigger.** An assay runs when the striped total reaches the first quarter mark above verified progress. Survivors join the verified pool and the pool is rearranged.
 - **Verified progress never falls.** Spoils only remove pending samples and adding samples never lowers the best arrangement, so `relay-tokens.md`'s "progress never falls" holds for verified progress, and completion side effects stay safe.

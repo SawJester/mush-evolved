@@ -11,7 +11,7 @@ import { ANTI_MUSH_SERUM_ITEM, NCC_LENS_ITEM, PHEROMODEM_ITEM, SPORE_SUCKER_ITEM
 import { removeItem, spawnInRoom } from "../items.ts";
 import { xylophFound } from "../comms.ts";
 import { makeToken, type ResearchPool } from "../relay.ts";
-import { assayDue, researchProgress, runAssay, type SampleCounts } from "../assay.ts";
+import { assayDue, researchBatches, researchProgress, runAssay } from "../assay.ts";
 import { removeStatus } from "../statuses.ts";
 import { dropMycoAlarms } from "../mycoalarm.ts";
 import { MYCOSCAN_EQUIPMENT } from "./check_spores.ts";
@@ -59,12 +59,7 @@ export type ResearchActionData = { type: "research"; equipment: string; research
 
 /** A research's pool, made on first use. */
 export function researchPool(state: GameState, research: string): ResearchPool {
-  return (state.relay.research[research] ??= { tokens: [], pending: [] });
-}
-
-/** "chun:3,paola:1": an assay line's counts, which the client turns into names (web/src/i18n/names.ts). */
-function countsParam(state: Readonly<GameState>, counts: SampleCounts): string {
-  return counts.map(([by, n]) => `${state.players.find((p) => p.id === by)?.character ?? by}:${n}`).join(",");
+  return (state.relay.research[research] ??= { tokens: [], pending: [], batches: [] });
 }
 
 /**
@@ -85,14 +80,16 @@ export function addSample(state: GameState, player: PlayerState, research: Resea
   // Owner, 2026-10-30: research is private; the sample list and the assay lines are the record of who worked.
   logPrivate(state, player.id, "researched", { name: player.character, research, percent: before.verified + before.pending });
   if (!assayDue(pool, progress, config.assayMarks, RESEARCH_COMPLETE)) return;
-  const { tested, spoiled: lost } = runAssay(state, pool, config.spoilChance);
-  const verified = researchProgress(pool, progress, RESEARCH_COMPLETE).verified;
+  const { spoiled: lost } = runAssay(state, pool, config.spoilChance);
+  const batches = researchBatches(pool, progress, RESEARCH_COMPLETE);
+  const verified = batches.reduce((n, b) => n + b.percent, 0);
   state.research[research] = verified;
-  // Owner, 2026-10-31: the line names everyone tested and whose samples spoiled, never why.
-  const testedCount = tested.reduce((n, [, c]) => n + c, 0);
+  // #722: the line reports the batch (what it added and how many of its samples spoiled), never who or why; the lab's
+  // batch popover names them. Stored lines under the old keys (`assayPassed`, `assaySpoiled`) still render.
+  const percent = batches.at(-1)!.percent;
   const spoiledCount = lost.reduce((n, [, c]) => n + c, 0);
-  if (spoiledCount === 0) logPublic(state, player.room, "assayPassed", { research, count: testedCount, tested: countsParam(state, tested) });
-  else logPublic(state, player.room, "assaySpoiled", { research, count: testedCount, tested: countsParam(state, tested), spoiled: spoiledCount, spoiledBy: countsParam(state, lost) });
+  if (spoiledCount === 0) logPublic(state, player.room, "assayBatch", { research, percent });
+  else logPublic(state, player.room, "assayBatchSpoiled", { research, percent, count: spoiledCount });
   if (verified >= RESEARCH_COMPLETE) {
     recordStat(state, player, "research_completed");
     completeResearch(state, player.room, research);

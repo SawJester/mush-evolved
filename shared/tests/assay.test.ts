@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { assayDue, contaminate, contaminationCandidates, researchProgress, runAssay } from "../src/assay.ts";
+import { assayDue, contaminate, contaminationCandidates, researchProgress, runAssay, verifiedValues } from "../src/assay.ts";
 import { DEFAULT_CONFIG } from "../src/config.ts";
-import type { RelayProgressConfig, ResearchPool, Sample } from "../src/relay.ts";
-import { RESEARCH_COMPLETE } from "../src/research.ts";
+import { normalizeResearchPool } from "../src/normalizeState.ts";
+import { contributionGain, poolProgress, type RelayProgressConfig, type ResearchPool, type Sample } from "../src/relay.ts";
+import { RESEARCH_COMPLETE, RESEARCH_SKILLS, researchProgressConfig } from "../src/research.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameState, PlayerId } from "../src/types.ts";
 import { clone, makeSeats, mustApply, offered, setProgress, stockLab, testConfig } from "./support.ts";
@@ -47,20 +48,20 @@ describe("research assays", () => {
     const order: PlayerId[] = ["p0", "p1", "p2", "p3"];
     let n = 0;
     while ((s.research.STEROIDS ?? 0) === 0) {
-      const before = researchProgress(pool(s) ?? { tokens: [], pending: [] }, R.progress, RESEARCH_COMPLETE);
+      const before = researchProgress(pool(s) ?? { tokens: [], pending: [], batches: [] }, R.progress, RESEARCH_COMPLETE);
       expect(before.verified + before.pending).toBeLessThan(MARKS[0]!);
       s = act(s, order[n++ % 4]!, research());
     }
     expect(s.research.STEROIDS).toBeGreaterThanOrEqual(MARKS[0]!);
     expect(pool(s).pending).toEqual([]);
     expect(pool(s).tokens).toHaveLength(n);
-    const line = viewFor(s, "p0").log.find((e) => e.key === "assayPassed");
-    expect(line?.params).toMatchObject({ research: "STEROIDS", count: n });
+    const line = viewFor(s, "p0").log.find((e) => e.key === "assayBatch");
+    expect(line?.params).toEqual({ research: "STEROIDS", percent: s.research.STEROIDS });
   });
 
   it("removes a spoiled sample as if never made, separator effect included (the worked example)", () => {
     const config: RelayProgressConfig = { rate: 6, mod: 10, skillBoost: 0, relayPenalty: 2 };
-    const p: ResearchPool = { tokens: [], pending: [sample("chun"), sample("chun"), sample("chun"), sample("paola", "x")] };
+    const p: ResearchPool = { tokens: [], pending: [sample("chun"), sample("chun"), sample("chun"), sample("paola", "x")], batches: [] };
     expect(researchProgress(p, config, 100)).toEqual({ verified: 0, pending: 22 });
     const s = game(0);
     const result = runAssay(s, p, 0);
@@ -73,7 +74,7 @@ describe("research assays", () => {
     const all = (chance: number, seed: number) => {
       const s = game(chance);
       s.rng = seed;
-      const p: ResearchPool = { tokens: [], pending: Array.from({ length: 200 }, (_, i) => sample(`p${i % 4}`)) };
+      const p: ResearchPool = { tokens: [], pending: Array.from({ length: 200 }, (_, i) => sample(`p${i % 4}`)), batches: [] };
       return { spoiled: runAssay(s, p, chance).spoiled.reduce((a, [, c]) => a + c, 0), rng: s.rng };
     };
     expect(all(0, 1).spoiled).toBe(0);
@@ -92,14 +93,14 @@ describe("research assays", () => {
     pool(s).pending = pool(s).tokens.splice(0);
     s.research.STEROIDS = 0;
     s = act(s, "p0", spoil());
-    expect(keys(s, "p1")).toContain("assaySpoiled");
+    expect(keys(s, "p1")).toContain("assayBatchSpoiled");
     expect(pool(s).pending).toEqual([]);
     const verified = s.research.STEROIDS!;
     expect(verified).toBe(MARKS[0]! - 2);
     expect(assayDue(pool(s), R.progress, MARKS, RESEARCH_COMPLETE)).toBe(false);
     s = act(s, "p1", research());
     expect(s.research.STEROIDS).toBeGreaterThanOrEqual(MARKS[0]!);
-    expect(keys(s, "p1").filter((k) => k === "assayPassed")).toHaveLength(1);
+    expect(keys(s, "p1").filter((k) => k === "assayBatch")).toHaveLength(1);
   });
 
   it("completes only at the 100% assay that leaves it at 100, and never lets verified progress fall", () => {
@@ -137,21 +138,21 @@ describe("research assays", () => {
 
   it("writes the same assay line for noise and for contamination", () => {
     // The line is built only from what runAssay returns, which is the same whatever spoiled the sample.
-    const viaContamination = runAssay(game(0), { tokens: [], pending: [sample("p1", "p0"), sample("p2")] }, 0);
+    const viaContamination = runAssay(game(0), { tokens: [], pending: [sample("p1", "p0"), sample("p2")], batches: [] }, 0);
     const noisy = game(1);
-    const viaNoise = runAssay(noisy, { tokens: [], pending: [sample("p1"), sample("p2")] }, 0.5);
+    const viaNoise = runAssay(noisy, { tokens: [], pending: [sample("p1"), sample("p2")], batches: [] }, 0.5);
     // Find a seed where noise spoils p1's sample only.
     for (let seed = 0; JSON.stringify(viaNoise) !== JSON.stringify(viaContamination); seed++) {
       noisy.rng = seed;
-      Object.assign(viaNoise, runAssay(noisy, { tokens: [], pending: [sample("p1"), sample("p2")] }, 0.5));
+      Object.assign(viaNoise, runAssay(noisy, { tokens: [], pending: [sample("p1"), sample("p2")], batches: [] }, 0.5));
     }
     expect(viaNoise).toEqual(viaContamination);
-    // And the line names everyone tested and whose spoiled, by character.
+    // And the line reports the batch (#722): what it added and how many spoiled, naming nobody.
     let s = game(1);
     setProgress(s, { research: "STEROIDS" }, MARKS[0]! - 1);
     s = act(s, "p1", research());
-    const who = s.players[1]!.character;
-    expect(viewFor(s, "p2").log.find((e) => e.key.startsWith("assay"))?.params).toEqual({ research: "STEROIDS", count: 1, tested: `${who}:1`, spoiled: 1, spoiledBy: `${who}:1` });
+    const line = viewFor(s, "p2").log.find((e) => e.key.startsWith("assay"));
+    expect(line).toMatchObject({ key: "assayBatchSpoiled", params: { research: "STEROIDS", percent: 0, count: 1 } });
   });
 
   it("shows the assay line only in the lab", () => {
@@ -159,8 +160,8 @@ describe("research assays", () => {
     s.players[3]!.room = "REFECTORY";
     setProgress(s, { research: "STEROIDS" }, MARKS[0]! - 1);
     s = act(s, "p1", research());
-    expect(keys(s, "p2")).toContain("assayPassed");
-    expect(keys(s, "p3")).not.toContain("assayPassed");
+    expect(keys(s, "p2")).toContain("assayBatch");
+    expect(keys(s, "p3")).not.toContain("assayBatch");
   });
 });
 
@@ -228,8 +229,9 @@ describe("Saboteur's Contaminate", () => {
     expect(pool(s).pending.filter((x) => x.contaminatedBy === "p0").map((x) => x.by)).toEqual(["p1", "p1", "p2"]);
   });
 
-  it("counts verified samples too, and breaks a tie with the seeded RNG", () => {
-    const p: ResearchPool = { tokens: [sample("p1"), sample("p1")], pending: [sample("p1"), sample("p2"), sample("p3")] };
+  it("counts only pending samples, and breaks a tie with the seeded RNG", () => {
+    // p2 and p3 have more verified samples than p1, but only the pending ones count (#721).
+    const p: ResearchPool = { tokens: [sample("p2"), sample("p2"), sample("p3"), sample("p3")], pending: [sample("p1"), sample("p1"), sample("p2"), sample("p3")], batches: [] };
     expect(contaminationCandidates(p, "p0").map((x) => x.by)).toEqual(["p2", "p3"]);
     const hit = (seed: number) => {
       const s = game(0);
@@ -239,7 +241,7 @@ describe("Saboteur's Contaminate", () => {
       return q.pending.findIndex((x) => x.contaminatedBy === "p0");
     };
     const picks = new Set(Array.from({ length: 30 }, (_, i) => hit(i)));
-    expect(picks).toEqual(new Set([1, 2]));
+    expect(picks).toEqual(new Set([2, 3]));
     expect(hit(5)).toBe(hit(5));
   });
 
@@ -271,7 +273,192 @@ describe("Saboteur's Contaminate", () => {
     s = act(s, "p2", research());
     s = act(s, "p2", research());
     const line = viewFor(s, "p3").log.find((e) => e.key.startsWith("assay"));
-    expect(line?.key).toBe("assaySpoiled");
-    expect(line?.params?.spoiledBy).toBe(`${s.players[1]!.character}:1`);
+    expect(line?.key).toBe("assayBatchSpoiled");
+    expect(line?.params?.count).toBe(1);
+    // The batch's popover names whose sample spoiled, never why.
+    const batch = viewFor(s, "p3").relay.research.STEROIDS!.batches!.find((b) => b.number === 1)!;
+    expect(batch.spoiled).toEqual([{ by: "p1" }]);
+  });
+});
+
+describe("assay batches (#721)", () => {
+  const cfg: RelayProgressConfig = { rate: 6, mod: 10, skillBoost: 0, relayPenalty: 2 };
+  const inBatch = (batch: number, ...by: PlayerId[]): Sample[] => by.map((b) => ({ ...sample(b), batch }));
+  const batchRecord = { cycle: 1, spoiled: [] };
+
+  it("scores a lone player's samples 6, 4, 2, 0, short of the first mark until someone else adds one", () => {
+    const p: ResearchPool = { tokens: [], pending: [sample("p1"), sample("p1"), sample("p1"), sample("p1"), sample("p1")], batches: [] };
+    expect(researchProgress(p, cfg, 100)).toEqual({ verified: 0, pending: 12 });
+    expect(assayDue(p, cfg, MARKS, 100)).toBe(false);
+  });
+
+  it("keeps verified samples from breaking up a lone player's pending run", () => {
+    const p: ResearchPool = { tokens: inBatch(1, "p2", "p3", "p2", "p3"), pending: [sample("p1"), sample("p1"), sample("p1")], batches: [batchRecord] };
+    expect(researchProgress(p, cfg, 100)).toEqual({ verified: 24, pending: 6 + 4 + 2 });
+  });
+
+  it("starts each batch fresh: a run doesn't carry across the boundary", () => {
+    // p1 made the last sample of batch 1; their first sample in the new batch takes no penalty.
+    const p: ResearchPool = { tokens: inBatch(1, "p2", "p1", "p1"), pending: [sample("p1")], batches: [batchRecord] };
+    expect(researchProgress(p, cfg, 100).pending).toBe(6);
+  });
+
+  it("fixes a batch's value when its assay ends", () => {
+    const s = game(0);
+    const p: ResearchPool = { tokens: [], pending: [sample("p1"), sample("p2"), sample("p1")], batches: [] };
+    runAssay(s, p, 0);
+    const before = verifiedValues(p, cfg, 100);
+    expect(before.verified).toBe(18);
+    for (const by of ["p2", "p3", "p1", "p2"]) {
+      p.pending.push(sample(by));
+      expect(verifiedValues(p, cfg, 100)).toEqual(before);
+    }
+    runAssay(s, p, 0);
+    expect(verifiedValues(p, cfg, 100).values.slice(0, 3)).toEqual(before.values);
+    expect(p.tokens.map((t) => t.batch)).toEqual([1, 1, 1, 2, 2, 2, 2]);
+  });
+
+  it("records a batch worth 0 when every sample spoils, and numbers the next one after it", () => {
+    const s = game(1);
+    s.cycle = 5;
+    const p: ResearchPool = { tokens: [], pending: [sample("p1"), sample("p2", "p0")], batches: [] };
+    runAssay(s, p, 1);
+    expect(p.batches).toEqual([{ cycle: 5, spoiled: [{ by: "p1" }, { by: "p2" }] }]);
+    expect(researchProgress(p, cfg, 100)).toEqual({ verified: 0, pending: 0 });
+    p.pending.push(sample("p3"));
+    runAssay(s, p, 0);
+    expect(p.tokens).toEqual([{ ...sample("p3"), batch: 2 }]);
+  });
+
+  it("never lowers verified progress, nor pending progress when a sample is added, across random assays and spoils", () => {
+    const s = game(R.spoilChance, 11);
+    const p: ResearchPool = { tokens: [], pending: [], batches: [] };
+    let verified = 0;
+    for (let i = 0; i < 300; i++) {
+      const pick = (s.rng >>> 0) % 4;
+      const before = researchProgress(p, cfg, 100);
+      p.pending.push({ by: `p${pick}`, base: 2 + ((i * 7) % 9), roll: ((i * 37) % 100) / 100, ...(i % 11 === 0 && { contaminatedBy: "p0" }) });
+      const after = researchProgress(p, cfg, 100);
+      expect(after.verified).toBe(before.verified);
+      expect(after.verified + after.pending).toBeGreaterThanOrEqual(before.verified + before.pending);
+      if (i % 5 === 4) {
+        runAssay(s, p, R.spoilChance);
+        const now = researchProgress(p, cfg, 100).verified;
+        expect(now).toBeGreaterThanOrEqual(verified);
+        verified = now;
+      }
+    }
+  });
+
+  it("reads an older game's verified samples as one batch, with its progress unchanged", () => {
+    const tokens = [sample("p1"), sample("p1"), sample("p2"), sample("p1"), sample("p1")];
+    const old = { tokens, pending: [sample("p3")] } as Partial<ResearchPool>;
+    const p = normalizeResearchPool(structuredClone(old));
+    expect(p.batches).toEqual([]);
+    expect(researchProgress(p, cfg, 100).verified).toBe(poolProgress({ tokens }, cfg, 100).progress);
+    // The next assay is batch 1, its own batch.
+    runAssay(game(0), p, 0);
+    expect(p.tokens.at(-1)?.batch).toBe(1);
+  });
+
+  it("shows each verified sample's value in its own batch, and the gain and waiting from the pending samples alone", () => {
+    const s = game(0);
+    const config = researchProgressConfig(R.progress, "STEROIDS");
+    s.relay.research.STEROIDS = { tokens: inBatch(1, "p1", "p2", "p1"), pending: [sample("p0"), sample("p0")], batches: [batchRecord] };
+    const p = s.relay.research.STEROIDS;
+    const view = viewFor(s, "p0").relay.research.STEROIDS!;
+    const verified = verifiedValues(p, config, RESEARCH_COMPLETE);
+    const pending = poolProgress({ tokens: p.pending }, config, RESEARCH_COMPLETE - verified.verified);
+    expect(view.tokens).toEqual(p.pending.map((t, i) => ({ by: t.by, value: pending.values[i], pending: true, ...(pending.penalties[i]! > 0 && { penalty: pending.penalties[i] }) })));
+    expect(view.batches!.flatMap((b) => b.tokens.map((t) => t.value))).toEqual(verified.values);
+    expect(view.waiting).toBe(pending.waiting);
+    expect(view.pending).toBe(pending.progress);
+    expect(view.gain).toEqual(contributionGain({ tokens: p.pending }, config, s.players[0]!, RESEARCH_SKILLS, RESEARCH_COMPLETE - verified.verified));
+  });
+});
+
+describe("research batches in the lab view (#722)", () => {
+  const cfg = researchProgressConfig(R.progress, "STEROIDS");
+  const batchView = (s: GameState, id: PlayerId = "p2") => viewFor(s, id).relay.research.STEROIDS!.batches!;
+
+  it("adds the batches' percentages up to verified progress and agrees with each assay line, over random play", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      let s = game(0.3, seed);
+      s.players[0]!.role = "mush";
+      s.players[0]!.mushSkills = ["sapper"];
+      // Stops past the last mark below 100, since a completed research leaves the lab's view.
+      for (let step = 0; step < 60 && (s.research.STEROIDS ?? 0) < MARKS.at(-2)!; step++) {
+        const who = `p${(step + (step >> 3)) % 4}`;
+        const a = who === "p0" ? [spoil(), contam(), research()][step % 3]! : research();
+        const r = applyAction(Object.assign(s, { players: s.players.map((p) => ({ ...p, ap: 12, statuses: [] })) }), who, a);
+        if (r.ok) s = r.state;
+      }
+      const batches = batchView(s);
+      expect(batches.reduce((n, b) => n + b.percent, 0)).toBe(s.research.STEROIDS ?? 0);
+      const lines = viewFor(s, "p2").log.filter((e) => e.key === "assayBatch" || e.key === "assayBatchSpoiled");
+      expect(lines.map((e) => e.params?.percent)).toEqual(batches.map((b) => b.percent));
+      expect(lines.map((e) => e.params?.count ?? 0)).toEqual(batches.map((b) => b.spoiled.length));
+      if (batches.length > 1) checked++;
+    }
+    expect(checked).toBeGreaterThan(5);
+  });
+
+  it("caps the last batch so the batches never add up past 100", () => {
+    const s = game(0);
+    const big = (by: PlayerId, batch: number): Sample => ({ by, base: 40, roll: 0, batch });
+    s.relay.research.STEROIDS = { tokens: [big("p1", 1), big("p2", 1), big("p1", 2), big("p2", 2)], pending: [], batches: [{ cycle: 1, spoiled: [] }, { cycle: 2, spoiled: [] }] };
+    expect(batchView(s).map((b) => b.percent)).toEqual([80, 20]);
+  });
+
+  it("keeps an assay where every sample spoiled as a 0% batch with its date and its spoiled samples, naming no reason", () => {
+    let s = game(1);
+    s.cycle = s.config.cyclesPerDay + 3;
+    setProgress(s, { research: "STEROIDS" }, MARKS[0]! - 1);
+    s = act(s, "p1", research());
+    const batch = batchView(s).at(-1)!;
+    expect(batch).toEqual({ number: 1, at: { day: 2, cycle: 3 }, percent: 0, tokens: [], spoiled: [{ by: "p1" }] });
+  });
+
+  it("shows an older game's verified samples as batch 0, with no date and no spoil record", () => {
+    const s = game(0);
+    s.relay.research.STEROIDS = normalizeResearchPool({ tokens: [sample("p1"), sample("p2")], pending: [] } as Partial<ResearchPool>);
+    expect(batchView(s)).toEqual([{ number: 0, percent: poolProgress({ tokens: [sample("p1"), sample("p2")] }, cfg, 100).progress, tokens: [{ by: "p1", value: 6 }, { by: "p2", value: 6 }], spoiled: [] }]);
+  });
+
+  it("gives each sample its relay penalty in its own arrangement, and none when it has none", () => {
+    const s = game(0);
+    const run = (by: PlayerId, batch?: number): Sample => ({ ...sample(by), ...(batch && { batch }) });
+    s.relay.research.STEROIDS = { tokens: [run("p1", 1), run("p1", 1), run("p1", 1)], pending: [sample("p2"), sample("p2"), sample("p3")], batches: [{ cycle: 1, spoiled: [] }] };
+    const view = viewFor(s, "p2").relay.research.STEROIDS!;
+    expect(view.batches![0]!.tokens.map((t) => t.penalty)).toEqual([undefined, cfg.relayPenalty, 2 * cfg.relayPenalty]);
+    expect(view.tokens.map((t) => t.penalty)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("sends no roll, base or contamination with any sample", () => {
+    let s = game(0, 7, MARKS);
+    s.players[0]!.role = "mush";
+    s.players[0]!.mushSkills = ["sapper"];
+    setProgress(s, { research: "STEROIDS" }, MARKS[0]! - 20);
+    s = act(s, "p1", research());
+    s = act(s, "p0", contam());
+    s = act(s, "p2", research());
+    s = act(s, "p2", research());
+    s = act(s, "p3", research());
+    const view = viewFor(s, "p3").relay.research.STEROIDS!;
+    for (const b of view.batches!) {
+      for (const t of b.tokens) expect(Object.keys(t).sort()).toEqual(Object.keys(t).filter((k) => ["by", "value", "penalty"].includes(k)).sort());
+      for (const sp of b.spoiled) expect(Object.keys(sp)).toEqual(["by"]);
+    }
+    for (const t of view.tokens) expect(Object.keys(t).every((k) => ["by", "value", "penalty", "pending"].includes(k))).toBe(true);
+  });
+
+  it("goes only to the living in the lab", () => {
+    let s = game(0);
+    s.players[3]!.room = "REFECTORY";
+    setProgress(s, { research: "STEROIDS" }, MARKS[0]! - 1);
+    s = act(s, "p1", research());
+    expect(batchView(s, "p2").length).toBeGreaterThan(0);
+    expect(viewFor(s, "p3").relay.research).toEqual({});
   });
 });

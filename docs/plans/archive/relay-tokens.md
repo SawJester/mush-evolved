@@ -66,6 +66,8 @@ PILGRED keeps its own constants (`mod` 2, so base 1, or 5 with the Engineer or P
 
 ## Properties
 
+(2026-12-15, #721: research now arranges each assay batch on its own, not the whole pool; PILGRED still uses one pool. See `assay.ts`.)
+
 - **Progress never falls.** Adding a token can only improve the best arrangement (append it at the end of any ordering), so the number shown after each action is final-as-of-now, completion is never undone, and completion side effects (PILGRED's repair, a project's effect) run in the contribution that crosses the line, as today. Research completes at an assay instead (`docs/plans/archive/research-sabotage.md`). With the tie-break, this must be tested for the rolled total too (see Tests); if it fails, rolls move from tokens to slots.
 - **No new power.** The best arrangement is a sequence the crew could have played live, so the pool never beats the best live play with the same contributions. It only removes the luck of being awake in the right order.
 - **Lone work stays penalized** in exactly today's amounts, and it becomes worth more the moment someone else contributes, which is what should make a lone player ask for help. Solo work becomes an investment rather than a loss.
