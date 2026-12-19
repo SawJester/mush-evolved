@@ -194,6 +194,7 @@ const ACTION_NAME_KEYS = {
   accept_accommodation: "actions.acceptAccommodation",
   stop_accommodation: "actions.stopAccommodation",
   shower: "actions.shower",
+  sneaky_shower: "actions.sneakyShower",
   heal: "actions.heal",
   self_heal: "actions.selfHeal",
   surgery: "actions.surgery",

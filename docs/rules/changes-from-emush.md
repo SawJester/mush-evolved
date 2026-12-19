@@ -182,6 +182,15 @@ In eMush, Mycelium Spirit lets the Mush produce 1 extra spore per day while the 
 - **Draw spore:** once per day, **one Mush** can draw **1 spore** from it for **1 AP** (**2 AP** after Constipaspore serum), **without getting dirty**. It **counts toward the daily spore limit**, and the personal holding cap of 2 still applies.
 - **Visibility & duration:** both growing and drawing are **Secret**. Growing triggers Myco-alarms; drawing does not. The ring **never vanishes**, even if its creator dies, is cured, or loses the skill.
 
+#### 🟡 Sneaky Shower (new)
+
+eMush has nothing like it. In **Mush: Evolved**, every Mush standing next to a dormitory can **Sneaky shower** on the door to it: they walk in and shower in **one action**, for the price of the move plus the shower.
+
+- **What others see:** only the move. The origin room and the dormitory get the usual "left" and "entered" lines; the shower stays private, as any shower is.
+- **The record:** the action history (Interrogate, Chitchat) shows a plain **shower**, never the move, exactly as if they had moved and then showered.
+- **Order:** everything about entering happens first (wheelchair push, disease spread, vomiting on entry), then the shower, so the Mush always comes out clean. The shower still burns them (4 HP, none with Water Resistant).
+- **Blocked** whenever the move or the shower would be: a broken or guarded door, a broken shower, being pushed.
+
 ### Reworked Human Skills & Actions
 
 *(Only English display names changed for **Designer** [formerly Conceptor] and **Computer Scientist** [formerly IT Expert]; mechanics and point pools match eMush.)*

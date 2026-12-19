@@ -130,6 +130,11 @@ export class Action<T extends { type: string }> {
   recorded: boolean = true;
   /** Done in a terminal's window (web TerminalDialog), so the inspect panel leaves it out. Fixed per type, like visibility. */
   terminal: boolean = false;
+  /**
+   * Goes through the door to the room in its `to` field (Move, Sneaky shower): the client walks you to that door, and the
+   * `mp_spent` stat counts a move's MP. Fixed per type, like visibility. Read it with `doorTo`.
+   */
+  throughDoor: boolean = false;
   /** Allowed on broken equipment (Repair). Every other action naming broken equipment in its `equipment` field is refused. */
   onBroken: boolean = false;
   /**

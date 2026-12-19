@@ -887,6 +887,7 @@ describe("actions from a client", () => {
     accept_accommodation: [{ type: "accept_accommodation", target: "p1" }],
     stop_accommodation: [{ type: "stop_accommodation", target: "p1" }],
     shower: [{ type: "shower", equipment: "e1" }],
+    sneaky_shower: [{ type: "sneaky_shower", to: "r2" }],
     heal: [{ type: "heal", target: "p1" }],
     self_heal: [{ type: "self_heal", item: "i1" }, { type: "self_heal" }],
     surgery: [{ type: "surgery", target: "p1" }],

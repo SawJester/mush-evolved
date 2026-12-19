@@ -139,6 +139,7 @@ import { ProtectAction } from "./actions/protect.ts";
 import { GetUpAction, LieDownAction } from "./actions/lie_down.ts";
 import { ReportDoorAction, ReportEquipmentAction, ReportFireAction } from "./actions/report.ts";
 import { ShowerAction } from "./actions/shower.ts";
+import { SneakyShowerAction } from "./actions/sneaky_shower.ts";
 import { SpikeAction } from "./actions/spike.ts";
 import { FungalCuisineAction } from "./actions/fungal_cuisine.ts";
 import { BodyTransferAction } from "./actions/body_transfer.ts";
@@ -155,7 +156,7 @@ import { WaterAction } from "./actions/water.ts";
 import { TreatAction } from "./actions/treat.ts";
 import { SowAction } from "./actions/sow.ts";
 import { GraftAction } from "./actions/graft.ts";
-import type { GameState, PlayerState } from "./types.ts";
+import type { GameState, PlayerState, RoomId } from "./types.ts";
 
 export type ActionType = Action["type"];
 export type ActionOf<T extends ActionType> = Extract<Action, { type: T }>;
@@ -175,6 +176,8 @@ export interface ActionDef<A extends Action> {
   readonly recorded: boolean;
   /** Whether it is done in a terminal's window (web TerminalDialog) rather than from the inspect panel. */
   readonly terminal: boolean;
+  /** Whether it goes through the door to the room in its `to` field (Move, Sneaky shower); read with `doorTo`. */
+  readonly throughDoor: boolean;
   candidates(state: Readonly<GameState>, player: Readonly<PlayerState>): A[];
   /** The action in an untrusted client message, rebuilt with only its own fields, or null if malformed (protocol.ts). */
   parse(raw: Readonly<Record<string, unknown>>): A | null;
@@ -329,6 +332,7 @@ const REGISTRY = {
   accept_accommodation: new AcceptAccommodationAction(),
   stop_accommodation: new StopAccommodationAction(),
   shower: new ShowerAction(),
+  sneaky_shower: new SneakyShowerAction(),
   heal: new HealAction(),
   self_heal: new SelfHealAction(),
   surgery: new SurgeryAction(),
@@ -376,6 +380,11 @@ export const ACTIONS: { [T in ActionType]: ActionDef<ActionOf<T>> } = REGISTRY;
 
 /** Whether an action type is done in a terminal's window (`Action.terminal`), so not offered on the inspect panel. */
 export const actionInTerminal = (type: ActionType): boolean => ACTIONS[type].terminal;
+
+/** The room an action goes through the door to (`Action.throughDoor`: Move, Sneaky shower), or null for any other action. */
+export function doorTo(a: Action): RoomId | null {
+  return ACTIONS[a.type].throughDoor && "to" in a ? a.to : null;
+}
 
 const SHIP_WIDE_ACTIONS: ReadonlySet<ActionType> = new Set(["travel", "leave_orbit", "return_to_sol", "travel_to_eden"]);
 

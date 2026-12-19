@@ -13,7 +13,7 @@ import type { CharacterId } from "./characters.ts";
 import { expirePlans, plansView, strikeSlots } from "./plans.ts";
 import { bindPerformAction } from "./actions/summon.ts";
 import { applyCheats, makeHuman, type Cheat, type RoleCheat } from "./cheats.ts";
-import { ACTIONS, type ActionCost, actionItemType, actionVisibility, type ActionDef } from "./actions.ts";
+import { ACTIONS, type ActionCost, actionItemType, actionVisibility, type ActionDef, doorTo } from "./actions.ts";
 import { ARACK_AROUND, AT_CAPACITY, BROKEN, CEASEFIRE, COOLDOWN, CREW_LOCK, DIRTY, EXPLORED, ICARUS_LOST, IN_PRESELECTION, NO_DEBRIS, NO_SPACE, NO_SPACESUIT, PASIPHAE_INTACT, REACTOR_BROKEN, RING_TAPPED, SPORES_FULL, TRAVEL_UNDERWAY, TRAVELING } from "./actions/action.ts";
 import { dragFromBed, getUp } from "./bed.ts";
 import { ANTISOCIAL } from "./actions/bond.ts";
@@ -584,7 +584,7 @@ export function performAction(next: GameState, actor: PlayerState, action: Actio
   const injuryChance = def.injuryChanceMods(next, actor, action);
   if (def.timed && action.type !== "lie_down") getUp(actor);
   next.apSpentToday += apCounted(next, actor, def, action, cost);
-  const moveMp = action.type === "move" ? movementRules(next, actor).mpPerMove : cost.mp;
+  const moveMp = doorTo(action) !== null ? movementRules(next, actor).mpPerMove : cost.mp;
   actor.ap -= cost.ap;
   actor.mp -= cost.mp;
   if (cost.paidBy) actor.resources[cost.paidBy] -= 1;

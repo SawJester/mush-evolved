@@ -2,7 +2,7 @@
 // No rules here: a target is shown only if the view contains it, and actions
 // come from view.actions.
 
-import { actionInTerminal, itemViewKey, namedTarget, type Action, type ActionOption, type DoorView, type EquipmentView, type HostileView, type ItemView, type OtherPlayerView, type PlayerView, type Target, type YouView } from "@mush2/shared";
+import { actionInTerminal, doorId, doorTo, itemViewKey, namedTarget, type Action, type ActionOption, type DoorView, type EquipmentView, type HostileView, type ItemView, type OtherPlayerView, type PlayerView, type Target, type YouView } from "@mush2/shared";
 
 export type Resolved =
   | { kind: "player"; person: YouView | OtherPlayerView }
@@ -92,6 +92,9 @@ function aimedAt(view: PlayerView, a: Action, target: Target): boolean {
   if (actionInTerminal(a.type) || a.type === "ready") return false;
   // Issue mission, Premonition and the swap-character cheat name a crewmate anywhere aboard: one button on your own panel opens a picker.
   // Expo Plan names a skill and sectors: one button per skill on your own panel opens its sector picker.
+  // An action through a door (Sneaky shower) sits on that door's panel, beside Go, which draws Move itself.
+  const to = doorTo(a);
+  if (to) return a.type !== "move" && target.kind === "door" && target.id === doorId(view.you.room, to);
   if (a.type === "issue_mission" || a.type === "premonition" || a.type === "swap_character" || a.type === "expo_plan" || Object.keys(a).length === 1) return target.kind === "player" && target.id === view.you.id;
   return sameTarget(namedTarget(a), target);
 }
