@@ -8,7 +8,7 @@ import { PostGameRow, type UpvoteSpot } from "./EndScreen.tsx";
 
 await loadGameLocale();
 
-const base: CrewReveal = { id: "p1", name: "someone", isBot: false, character: "chun", role: "human", alive: true, glory: { score: 0, byCause: {} }, stats: {} };
+const base: CrewReveal = { id: "p1", name: "someone", isBot: false, character: "chun", role: "human", alive: true, glory: { score: 0, byCause: {} }, stats: {}, skills: [], titles: [] };
 const fmt = new Intl.NumberFormat("en");
 const render = (member: CrewReveal) =>
   renderToStaticMarkup(<PostGameRow character={member.character} you={false} member={member} faction={member.role} commentary={null} fmt={fmt} upvote={null} />);

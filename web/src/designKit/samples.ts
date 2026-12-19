@@ -1,7 +1,7 @@
 // The kit's sample views, built once at load through the fixture (sampleView.ts). Each is a real `viewFor` result.
 // Dev-only: this page never ships.
 
-import { type EquipmentView, type GameState, loseSignal, type PlayerView, postAnnouncement } from "@mush2/shared";
+import { CHARACTER_SKILLS, type EquipmentView, type GameState, loseSignal, type PlayerView, postAnnouncement } from "@mush2/shared";
 import { arriveMerchant } from "@mush2/shared/src/merchants.ts";
 import {
   act,
@@ -151,7 +151,17 @@ export const convertedView = (() => {
 })();
 /** One crewmate died first, so the end screen shows a cause of death (#416). */
 const withDeadCrewmate = (s: GameState) => kill(s, s.players.find((p) => p.id !== SAMPLE_SEAT)!.id, "asphyxia");
-export const edenView = sampleView(ended(withDeadCrewmate(sampleState()), "humans", "eden"));
+/** Everyone has their first two skills, the first seat a book skill and the Mush a Mush skill, for the post-game rows (#750). */
+const withSkills = (state: GameState) => {
+  const s = structuredClone(state);
+  for (const p of s.players) {
+    p.skills = CHARACTER_SKILLS[p.character].slice(0, 2);
+    if (p.role === "mush") p.mushSkills = ["fertile"];
+  }
+  s.players[0]!.bookSkill = CHARACTER_SKILLS[s.players[1]!.character][2] ?? "pilot";
+  return s;
+};
+export const edenView = sampleView(ended(withSkills(withDeadCrewmate(sampleState())), "humans", "eden"));
 export const mushWinView = sampleView(ended(sampleState({ role: "mush", character: "kuanti" }), "mush", "humans_dead"));
 
 /**

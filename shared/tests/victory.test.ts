@@ -111,12 +111,43 @@ describe("the end screen reveal", () => {
     endGame(s, "mush", "sol");
     for (const id of ["p0", "p1", "p2", "p3"]) {
       expect(viewFor(s, id).crew).toEqual(
-        s.players.map((p) => ({ id: p.id, name: `account-${p.id}`, isBot: p.isBot, ...(p.botKind && { botKind: p.botKind }), character: p.character, role: p.role, alive: p.alive, ...(p.deathCause && { deathCause: p.deathCause }), glory: { score: p.glory.score, byCause: p.glory.byCause }, stats: p.stats })),
+        s.players.map((p) => ({ id: p.id, name: `account-${p.id}`, isBot: p.isBot, ...(p.botKind && { botKind: p.botKind }), character: p.character, role: p.role, alive: p.alive, ...(p.deathCause && { deathCause: p.deathCause }), glory: { score: p.glory.score, byCause: p.glory.byCause }, stats: p.stats, skills: p.skills, ...(p.role === "mush" && { mushSkills: p.mushSkills }), titles: (["commander", "neron_admin", "comms_officer"] as const).filter((t) => s.titles[t] === p.id) })),
       );
     }
     expect(viewFor(s, "p1").crew?.find((c) => c.id === "p3")?.isBot).toBe(true);
     expect(viewFor(s, "p1").crew?.find((c) => c.id === "p2")?.deathCause).toBe("injury");
     expect(viewFor(s, "p1").crew?.find((c) => c.id === "p2")?.alive).toBe(false);
+  });
+
+  it("a dead human's view gets no Mush skills, book skills or skills of others while the game runs (#750)", () => {
+    const s = ship();
+    player(s, "p0").mushSkills.push("canary-mush-skill");
+    player(s, "p0").skills.push("canary-skill");
+    player(s, "p0").bookSkill = "canary-book";
+    player(s, "p0").room = "BRIDGE";
+    player(s, "p1").room = "LABORATORY";
+    killPlayer(s, player(s, "p1"), "injury");
+    const json = JSON.stringify(viewFor(s, "p1"));
+    expect(viewFor(s, "p1").crew).toBeNull();
+    for (const canary of ["canary-mush-skill", "canary-skill", "canary-book"]) expect(json).not.toContain(canary);
+  });
+
+  it("once ended, every view has each seat's skills, book skill, titles, and a Mush seat's Mush skills (#750)", () => {
+    const s = ship();
+    player(s, "p0").skills.push("skill-p0");
+    player(s, "p0").mushSkills.push("mush-skill-p0");
+    player(s, "p1").skills.push("skill-p1");
+    player(s, "p1").bookSkill = "book-p1";
+    player(s, "p1").mushSkills.push("never-shown");
+    s.titles = { commander: "p1", neron_admin: "p1", comms_officer: "p0" };
+    endGame(s, "humans", "sol");
+    for (const id of ["p0", "p1", "p2", "p3"]) {
+      const crew = viewFor(s, id).crew!;
+      expect(crew.find((c) => c.id === "p0")).toMatchObject({ skills: ["skill-p0"], mushSkills: ["mush-skill-p0"], titles: ["comms_officer"] });
+      expect(crew.find((c) => c.id === "p1")).toMatchObject({ skills: ["skill-p1"], bookSkill: "book-p1", titles: ["commander", "neron_admin"] });
+      expect(crew.find((c) => c.id === "p1")?.mushSkills).toBeUndefined();
+      expect(crew.find((c) => c.id === "p2")?.titles).toEqual([]);
+    }
   });
 
   it("names go through moderation before they are shown", () => {

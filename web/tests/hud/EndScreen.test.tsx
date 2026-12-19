@@ -54,6 +54,9 @@ function makeEndedViewWithSix(): { view: PlayerView; postGame: PostGameView } {
     alive: i !== 2,
     glory: { score: (i + 1) * 10, byCause: {} },
     stats: {},
+    skills: i === 1 ? ["pilot"] : [],
+    ...(i === 1 && { mushSkills: ["fertile"] }),
+    titles: i === 0 ? ["commander", "neron_admin"] : [],
   }));
   const view: PlayerView = {
     ...edenView,
@@ -150,6 +153,28 @@ describe("EndScreen post-game page (#632, #633, #749)", () => {
     expect(screen.getByText("3 upvotes")).toBeTruthy();
     expect(screen.getByText("Great teamwork on day 2!")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Watch the replay" }).getAttribute("href")).toBe("/replay/room-42");
+  });
+
+  it("ended rows show skills, the Mush toggle on a Mush seat only, and the titles held at the end (#750)", async () => {
+    const { view, postGame } = makeEndedViewWithSix();
+    render(
+      <MemoryRouter>
+        <EndScreen view={view} postGame={postGame} />
+      </MemoryRouter>,
+    );
+    const rows = screen.getAllByRole("listitem").filter((li) => li.classList.contains("end-row"));
+    // Only the Mush seat (p1) has the toggle; it swaps the human skills for the Mush ones.
+    expect(screen.getAllByRole("button", { name: "Mush skills" })).toHaveLength(1);
+    expect(within(rows[0]!).queryByRole("button", { name: "Mush skills" })).toBeNull();
+    const toggle = within(rows[1]!).getByRole("button", { name: "Mush skills" });
+    expect(rows[1]!.querySelectorAll(".skill-slots li")).toHaveLength(1);
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(rows[1]!.querySelector(".skill-slots-mush")).toBeTruthy();
+    const titles = within(rows[0]!).getByRole("list", { name: "Titles" });
+    expect(within(titles).getByText("Commander")).toBeTruthy();
+    expect(within(titles).getByText("NERON Admin")).toBeTruthy();
+    expect(within(rows[1]!).queryByRole("list", { name: "Titles" })).toBeNull();
   });
 
   it("single player and replay omit commentary, upvotes and submission controls", () => {

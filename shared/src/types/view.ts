@@ -113,6 +113,14 @@ export interface CrewReveal {
   glory: Pick<PlayerGlory, "score" | "byCause">;
   /** Their gameplay statistics for the game (stats.ts, #565). Sparse map; revealed only once `phase === "ended"`. */
   stats: Partial<Record<StatId, number>>;
+  /** Their human skills, as the inspect panel shows them (#750). Revealed only once ended. */
+  skills: string[];
+  /** The skill in their book slot, if they read one (#750). */
+  bookSkill?: string;
+  /** The Mush skills they picked, for a Mush seat only (absent for a human seat) (#750). */
+  mushSkills?: string[];
+  /** The titles they held when the game ended, in `TITLE_IDS` order (#750). */
+  titles: TitleId[];
 }
 
 export interface OtherPlayerView {

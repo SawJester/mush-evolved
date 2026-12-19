@@ -9,6 +9,7 @@ import { settleGlory } from "./glory.ts";
 import { clone, cloneState, fail, type ActionResult } from "./helpers.ts";
 import { moderateName } from "./moderation.ts";
 import { finalizeShipStats } from "./stats.ts";
+import { TITLE_IDS } from "./titles.ts";
 import type { Ending, GameState, PlayerView, Winner } from "./types.ts";
 
 /** Who wins if the ship reaches Sol now (owner, 2026-10-22). Not Eden, which is always a human win (owner, 2026-11-22). */
@@ -74,7 +75,7 @@ export function retireGame(state: Readonly<GameState>): ActionResult {
 /** Ended-game crew reveal (`PlayerView.crew`); null while running or when staff retired the ship (#353). */
 export function crewRevealView(state: Readonly<GameState>): PlayerView["crew"] {
   if (state.phase !== "ended" || state.ending === "retired") return null;
-  return state.players.map(({ id, name, isBot, botKind, character, role, alive, deathCause, glory, stats }) => ({
+  return state.players.map(({ id, name, isBot, botKind, character, role, alive, deathCause, glory, stats, skills, bookSkill, mushSkills }) => ({
     id,
     name: moderateName(name),
     isBot,
@@ -86,5 +87,10 @@ export function crewRevealView(state: Readonly<GameState>): PlayerView["crew"] {
     // The real score only; the human ledger is never revealed (owner, 2026-11-30).
     glory: { score: glory.score, byCause: clone(glory.byCause) },
     stats: clone(stats),
+    // As the inspect panel shows them (#750); the Mush skills for a Mush seat only, so a human's row has no toggle.
+    skills: [...skills],
+    ...(bookSkill !== undefined && { bookSkill }),
+    ...(role === "mush" && { mushSkills: [...mushSkills] }),
+    titles: TITLE_IDS.filter((t) => state.titles[t] === id),
   }));
 }

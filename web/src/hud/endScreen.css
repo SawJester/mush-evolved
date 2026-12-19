@@ -188,6 +188,26 @@
   image-rendering: pixelated;
 }
 
+/* Titles held when the game ended (#750): each icon beside its name. */
+.end-crew-titles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.end-crew-titles li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.end-crew-titles img {
+  flex: none;
+  zoom: var(--ui-art-1);
+  image-rendering: pixelated;
+}
+
 /* The cause strings are lower case mid-sentence elsewhere. As a flex item the span is block-level, so ::first-letter applies. */
 .end-crew-cause::first-letter {
   text-transform: uppercase;

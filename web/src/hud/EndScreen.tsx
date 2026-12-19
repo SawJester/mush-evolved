@@ -6,8 +6,9 @@
 //   the viewer's own view already marks Mush (no upvote counts while playing — owner, 2026-12-06 — and no names, other
 //   roles, glory, causes of death, verdict or ending art), plus a "still running" notice.
 //   Opened from the room view's Leave ship row or Settings' Leave ship button; its × goes back to the death view.
-// - Ended: ending art, verdict, replay link (live only), and rows with name, role, glory, cause of death, commentary
-//   and upvote counts when present. Single player and replays omit commentary, upvotes and the submit form.
+// - Ended: ending art, verdict, replay link (live only), and rows with name, role, glory, skills (with the Mush toggle on a
+//   Mush seat, #750), titles held at the end, cause of death, commentary and upvote counts when present. Single player
+//   and replays omit commentary, upvotes and the submit form.
 //
 // In multiplayer, a player allowed to submit (dead, or game ended, and `postGame.mine === null`) can write a commentary
 // (up to 500 characters), toggle up to 4 upvotes on other players, and submit + leave the ship in one step (confirming
@@ -29,10 +30,10 @@ import {
   type Role,
   type Winner,
 } from "@mush2/shared";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { characterImage, DEAD_ICON, ENDING_ART, SHIP_RESOURCE_ICONS, STAR_ICON, TRIUMPH_ICONS } from "../art/assets.ts";
+import { characterImage, DEAD_ICON, ENDING_ART, SHIP_RESOURCE_ICONS, STAR_ICON, TITLE_ICONS, TRIUMPH_ICONS } from "../art/assets.ts";
 import { genderContext } from "../i18n/logContext.ts";
 import { useNames } from "../i18n/names.ts";
 import { clearPostGameDraft, EMPTY_POST_GAME_DRAFT, loadPostGameDraft, savePostGameDraft, type PostGameDraft } from "../postGameDrafts.ts";
@@ -40,6 +41,7 @@ import { failureText, useSubmitState, type Submitted } from "../reliableSubmit.t
 import { ConfirmPanel } from "./ConfirmPanel.tsx";
 import { Hint } from "./IconButton.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
+import { SkillSlots } from "./SkillSlots.tsx";
 import "./settings.css";
 import "./endScreen.css";
 
@@ -194,6 +196,12 @@ export function EndScreen({
                   you={you}
                   member={member}
                   faction={faction}
+                  skillSlots={
+                    // Read-only (`isYou` false): nothing is picked from here, and empty slots stay hidden.
+                    member && (
+                      <SkillSlots view={view} skills={member.skills} bookSkill={member.bookSkill} mushSkills={member.mushSkills} isYou={false} onAction={() => {}} />
+                    )
+                  }
                   commentary={entry?.commentary ?? null}
                   fmt={fmt}
                   upvote={upvote}
@@ -294,6 +302,7 @@ export function PostGameRow({
   you,
   member,
   faction,
+  skillSlots,
   commentary,
   fmt,
   upvote,
@@ -307,6 +316,8 @@ export function PostGameRow({
   member?: CrewReveal | undefined;
   /** The faction to show: always once ended, before that only a seat this viewer's view already marks Mush. */
   faction: Role | null;
+  /** The seat's skill slots on the portrait (`SkillSlots`), once ended (#750). */
+  skillSlots?: ReactNode;
   commentary: string | null;
   fmt: Intl.NumberFormat;
   upvote: UpvoteSpot | null;
@@ -346,8 +357,19 @@ export function PostGameRow({
               <span className="sr-only">{t("glory.aria", { score })}</span>
             </span>
           )}
+          {skillSlots}
         </div>
         <div className="end-row-details">
+          {member && member.titles.length > 0 && (
+            <ul className="end-crew-titles" aria-label={t("titles.label")}>
+              {member.titles.map((title) => (
+                <li key={title}>
+                  <img src={TITLE_ICONS[title]} alt="" />
+                  {names.title(title)}
+                </li>
+              ))}
+            </ul>
+          )}
           {member && !member.alive && (
             <p className="end-crew-death">
               <img className="end-crew-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />

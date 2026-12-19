@@ -8981,3 +8981,13 @@ Follow-up the same day: the owner answered the open questions. Seeing and cancel
 - Behaviour change worth noting: once ended, totals replace the upvote toggles only after the viewer submits (before, totals and toggles showed together). Updated the test that relied on both at once.
 - Faction before the end comes only from what the view already carries (`view.you.role`, `OtherPlayerView.mush`), so no server or view change and no new leak surface.
 - No visual check run (not requested); the phone crop reuses the inspect panel's numbers rather than measuring.
+
+### 2026-12-19: Post-game 8, skills and titles in the post-game rows (#750)
+
+- `CrewReveal` gained `skills`, `bookSkill`, `mushSkills` (Mush seats only, so a human row has no toggle) and `titles` (from `state.titles` at the end), filled in `crewRevealView`, which already returns null until `phase === "ended"`. The post-game rows draw them with the inspect panel's `SkillSlots` (read-only, `isYou` false) on the portrait and a title list in the details. No new strings.
+- Tests: a dead human's running-game view carries no other seat's skills, Mush skills or book skill (canaries); every ended view has each seat's; the UI test checks the toggle sits only on the Mush row and swaps the set. The leak-check fork found nothing.
+- What needed correction: the first kit screenshots came out as 38px strips. The design kit's `.kit-room-box` collapsed to zero width inside the flex row of opener buttons (pre-existing since the page left its modal); fixed with `flex: 1 0 100%`. The screenshot script also picked up a different `.end-screen` first; targeting `:has(.end-banner)` fixed it.
+
+## 2026-12-19: Sending indicator moved into the timestamp slot
+
+Owner asked for an unsent chat message's "Sending…" line (under the body) to become a pulsing comm.png icon where the timestamp goes, so the message's height doesn't change while it's in transit. `FeedEntry` gained a `stamp` prop that replaces the recency caption; `OutboxRows` passes the icon (opacity 1 to 0.3, never 0; static at 0.6 under reduced motion). The failure line stays under the body. First pass put `title=` on the icon, which the a11y scan rejects; the alt text alone names it.
