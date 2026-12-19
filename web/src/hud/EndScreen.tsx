@@ -29,6 +29,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { DEAD_ICON, ENDING_ART, STAR_ICON, TRIUMPH_ICONS } from "../art/assets.ts";
+import { genderContext } from "../i18n/logContext.ts";
 import { useNames } from "../i18n/names.ts";
 import { clearPostGameDraft, EMPTY_POST_GAME_DRAFT, loadPostGameDraft, savePostGameDraft, type PostGameDraft } from "../postGameDrafts.ts";
 import { failureText, useSubmitState, type Submitted } from "../reliableSubmit.ts";
@@ -355,11 +356,14 @@ export function PedestalCard({
         {(member || upvotesReceived !== null) && (
           <div className="end-pedestal-meta">
             {member && !member.alive && <img className="end-crew-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />}
-            {/* The bare cause (#416), capitalized by CSS; absent for anyone who died before causes were stored. A stored cause
-                with no label (renamed or not yet translated) reads Unknown until its label is added; the state keeps it as is. */}
+            {/* The bare cause (#416), capitalized by CSS and agreeing with the character's gender (the plain key is
+                gender-free); absent for anyone who died before causes were stored. A stored cause with no label (renamed
+                or not yet translated) reads Unknown until its label is added; the state keeps it as is. */}
             {member && !member.alive && member.deathCause && (
               <span className="end-crew-cause">
-                {i18n.exists(`deathCause.${member.deathCause}`) ? t(`deathCause.${member.deathCause}`) : t("gameOver.causeUnknown")}
+                {i18n.exists(`deathCause.${member.deathCause}`)
+                  ? t(`deathCause.${member.deathCause}`, { context: genderContext(member.character) })
+                  : t("gameOver.causeUnknown")}
               </span>
             )}
             {member && (

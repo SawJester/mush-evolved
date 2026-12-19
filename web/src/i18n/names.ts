@@ -7,7 +7,7 @@ import { BLUEPRINTS, DELOGGED_KEY, LOST_PLACE_NAME, SOMEONE, tokenize, character
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
 import { spokenPieces } from "../emotes/spoken.ts";
-import { logGenderContext } from "./logContext.ts";
+import { genderContext, logGenderContext } from "./logContext.ts";
 
 /** One piece of a rendered log line: plain or bold text, or an emote token. */
 export type LogPiece = { text: string; bold?: true } | { token: string };
@@ -345,8 +345,9 @@ export function useNames() {
     // A second hostile's kind in the same line: a vermin's mate (owner, 2026-12-08).
     if (typeof params.partner === "string") resolved.partner = hostile(params.partner);
     if (typeof params.entry === "string") resolved.entry = t(`comms.xyloph.${params.entry}` as never, { defaultValue: params.entry });
-    // A cause of death (shared/src/death.ts, #177).
-    if (typeof params.cause === "string") resolved.cause = t(`deathCause.${params.cause}` as never, { defaultValue: params.cause });
+    // A cause of death (shared/src/death.ts, #177), agreeing with the dead character, who is always `name` (#416).
+    if (typeof params.cause === "string")
+      resolved.cause = t(`deathCause.${params.cause}` as never, { defaultValue: params.cause, context: genderContext(params.name) });
     // A glory cause (shared/src/glory.ts, #549).
     if (typeof params.gloryCause === "string") resolved.gloryCause = gloryCause(params.gloryCause);
     // The jukebox's songs (shared/src/jukebox.ts), by the character whose favourite each is.

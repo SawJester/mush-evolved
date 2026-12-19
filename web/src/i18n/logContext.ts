@@ -40,7 +40,14 @@ export function logGenderContext(key: string, params: Readonly<Record<string, un
     const pair = [params.name, params.target];
     return pair.every((who) => typeof who === "string" && who !== SOMEONE && characterGender(who) === "female") ? "female" : undefined;
   }
-  const who = params[TARGET_AGREEMENT_KEYS.has(key) ? "target" : "name"];
+  return genderContext(params[TARGET_AGREEMENT_KEYS.has(key) ? "target" : "name"]);
+}
+
+/**
+ * The i18next context for wording that agrees with one character (a cause of death, #416): their gender, or
+ * undefined (the plain, gender-free key) for a neutral character, a masked "someone", or no character at all.
+ */
+export function genderContext(who: unknown): "male" | "female" | undefined {
   if (typeof who !== "string" || who === SOMEONE) return undefined;
   const gender = characterGender(who);
   return gender === "neutral" ? undefined : gender;
