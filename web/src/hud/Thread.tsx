@@ -141,10 +141,10 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
           onKeyDown={rows ? marking.onKeyDown : undefined}
         >
           {readable && head}
-          {!readable && <li className="sub">{t("itrackie.needITrackieRead")}</li>}
-          {readable && paging.loading && <li className="sub">{t("itrackie.pages.loading")}</li>}
+          {!readable && <li className="sub">{t(($) => $.itrackie.needITrackieRead)}</li>}
+          {readable && paging.loading && <li className="sub">{t(($) => $.itrackie.pages.loading)}</li>}
           {readable && paging.error && <li className="sub chat-pages-error"><PagesError error={paging.error} /></li>}
-          {readable && !paging.loading && !paging.error && messages.length === 0 && !unsent && <li className="sub">{t("itrackie.noMessages")}</li>}
+          {readable && !paging.loading && !paging.error && messages.length === 0 && !unsent && <li className="sub">{t(($) => $.itrackie.noMessages)}</li>}
           {messages.map((m, i) => {
             const thread = threadLinks && !m.system ? view.threads.find((th) => th.from === m.seq) : undefined;
             const mine = m.from === view.you.id;
@@ -173,7 +173,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
       {onSend && hackTarget !== undefined && <PostAs view={view} target={hackTarget} own={own} asTarget={postAs !== undefined} onChange={setAsTarget} />}
       {onSend && (
         readable && !enabled ? (
-          <p className="sub chat-read-only">{t("itrackie.readOnly")}</p>
+          <p className="sub chat-read-only">{t(($) => $.itrackie.readOnly)}</p>
         ) : (
           <ChatInput
             draftKey={channel}
@@ -233,13 +233,13 @@ type Paging = ReturnType<typeof usePaging>;
 export function PagesError({ error }: { error: ChatPagesError }) {
   const { t } = useTranslation();
   const retry = useChatPages()?.retry;
-  if (error === "unavailable") return <>{t("itrackie.pages.unavailable")}</>;
+  if (error === "unavailable") return <>{t(($) => $.itrackie.pages.unavailable)}</>;
   return (
     <>
-      {t("itrackie.pages.failed")}{" "}
+      {t(($) => $.itrackie.pages.failed)}{" "}
       {retry && (
         <button type="button" className="chat-pages-retry" onClick={retry}>
-          {t("itrackie.pages.retry")}
+          {t(($) => $.itrackie.pages.retry)}
         </button>
       )}
     </>
@@ -445,11 +445,11 @@ function UnreadBar({ count, onJump }: { count: number; onJump: (focus: boolean) 
   return (
     <button type="button" className="unread-bar" onClick={(e) => onJump(e.currentTarget.matches(":focus-visible"))}>
       <img className="unread-bar-icon" src={RECENT_ICON} width={16} height={16} alt="" aria-hidden="true" />
-      <span className="unread-bar-text">{t("itrackie.unread.bar", { count })}</span>{" "}
+      <span className="unread-bar-text">{t(($) => $.itrackie.unread.bar, { count })}</span>{" "}
       <span className="unread-bar-jump" aria-hidden="true">
-        {t("itrackie.unread.jump")}
+        {t(($) => $.itrackie.unread.jump)}
       </span>
-      <span className="sr-only">{t("itrackie.unread.jumpLabel")}</span>
+      <span className="sr-only">{t(($) => $.itrackie.unread.jumpLabel)}</span>
     </button>
   );
 }
@@ -466,11 +466,11 @@ function PageBar({ paging }: { paging: Paging }) {
   const { page, latest, first, last, go } = paging;
   if (last <= first) return null;
   return (
-    <nav className="chat-pages" aria-label={t("itrackie.pages.label")}>
-      <button type="button" className="chat-page-step" disabled={page <= first} onClick={() => go(first)} aria-label={t("itrackie.pages.earliest")}>
+    <nav className="chat-pages" aria-label={t(($) => $.itrackie.pages.label)}>
+      <button type="button" className="chat-page-step" disabled={page <= first} onClick={() => go(first)} aria-label={t(($) => $.itrackie.pages.earliest)}>
         «
       </button>
-      <button type="button" className="chat-page-step" disabled={page <= first} onClick={() => go(page - 1)} aria-label={t("itrackie.pages.previous")}>
+      <button type="button" className="chat-page-step" disabled={page <= first} onClick={() => go(page - 1)} aria-label={t(($) => $.itrackie.pages.previous)}>
         ‹
       </button>
       <span className="chat-page-numbers">
@@ -488,7 +488,7 @@ function PageBar({ paging }: { paging: Paging }) {
               type="button"
               key={p}
               className="chat-page"
-              aria-label={t("itrackie.pages.page", { page: p + 1 })}
+              aria-label={t(($) => $.itrackie.pages.page, { page: p + 1 })}
               onClick={() => go(p === last ? null : p)}
             >
               {p + 1}
@@ -496,11 +496,11 @@ function PageBar({ paging }: { paging: Paging }) {
           ),
         )}
       </span>
-      <span className="chat-page-of">{t("itrackie.pages.of", { page: page + 1, pages: last + 1 })}</span>
-      <button type="button" className="chat-page-step" disabled={latest} onClick={() => go(page + 1)} aria-label={t("itrackie.pages.next")}>
+      <span className="chat-page-of">{t(($) => $.itrackie.pages.of, { page: page + 1, pages: last + 1 })}</span>
+      <button type="button" className="chat-page-step" disabled={latest} onClick={() => go(page + 1)} aria-label={t(($) => $.itrackie.pages.next)}>
         ›
       </button>
-      <button type="button" className="chat-page-step" disabled={latest} onClick={() => go(null)} aria-label={t("itrackie.pages.latest")}>
+      <button type="button" className="chat-page-step" disabled={latest} onClick={() => go(null)} aria-label={t(($) => $.itrackie.pages.latest)}>
         »
       </button>
     </nav>
@@ -602,7 +602,7 @@ export function MessageEntry({
       name={
         <>
           <strong className={mine ? "me" : undefined}>{names.character(character ?? "")}</strong>
-          {m.isBot && <span className="tag">{t("common.ai")}</span>}
+          {m.isBot && <span className="tag">{t(($) => $.common.ai)}</span>}
         </>
       }
       at={m.at}
@@ -637,12 +637,12 @@ function PostAs({ view, target, own, asTarget, onChange }: { view: PlayerView; t
   const names = useNames();
   const character = view.players.find((p) => p.id === target)?.character;
   const name = character ? names.characterGiven(character) : "?";
-  if (!own) return <p className="sub chat-post-as">{t("itrackie.postAs.only", { name })}</p>;
+  if (!own) return <p className="sub chat-post-as">{t(($) => $.itrackie.postAs.only, { name })}</p>;
   return (
-    <div className="chat-post-as" role="group" aria-label={t("itrackie.postAs.label")}>
-      <span className="sub">{t("itrackie.postAs.label")}</span>
+    <div className="chat-post-as" role="group" aria-label={t(($) => $.itrackie.postAs.label)}>
+      <span className="sub">{t(($) => $.itrackie.postAs.label)}</span>
       <button type="button" className="pick-tile" aria-pressed={!asTarget} onClick={() => onChange(false)}>
-        {t("itrackie.postAs.me")}
+        {t(($) => $.itrackie.postAs.me)}
       </button>
       <button type="button" className="pick-tile" aria-pressed={asTarget} onClick={() => onChange(true)}>
         {name}
@@ -715,7 +715,7 @@ const ChatRow = memo(
           <button type="button" className="thread-link" onClick={() => actions.open(threadId)}>
             <img className="tab-icon" src={TAB_ICONS.threads} alt="" />
             <span className="thread-name">{threadName !== undefined && <InlineMarkdown text={threadName} />}</span>
-            <span className="thread-count">{t("itrackie.threads.messages", { count: threadCount ?? 0 })}</span>
+            <span className="thread-count">{t(($) => $.itrackie.threads.messages, { count: threadCount ?? 0 })}</span>
           </button>
         )}
       </MessageEntry>

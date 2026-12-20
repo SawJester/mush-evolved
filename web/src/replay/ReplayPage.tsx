@@ -404,7 +404,7 @@ export default function ReplayPage() {
         <ReplayNotice replay={replay} />
         {status !== "loading" && status !== "preparing" && status !== "ready" && (
           <p className="replay-back">
-            <Link to={home}>{t(home === "/" ? "replay.backLobby" : "replay.back")}</Link>
+            <Link to={home}>{t(($) => (home === "/" ? $.replay.backLobby : $.replay.back))}</Link>
           </p>
         )}
       </main>
@@ -443,7 +443,7 @@ export default function ReplayPage() {
     return (
       <main className="replay-page replay-empty">
         <div className="game-transport">{transport}</div>
-        <p className="replay-notice">{t("replay.nobodyAboard")}</p>
+        <p className="replay-notice">{t(($) => $.replay.nobodyAboard)}</p>
       </main>
     );
   }

@@ -100,12 +100,12 @@ export function FeedEntry({
 
 export function InfoMarker() {
   const { t } = useTranslation();
-  return <img className="entry-info info" src={INFO_ICON} alt={t("itrackie.shipMessage")} />;
+  return <img className="entry-info info" src={INFO_ICON} alt={t(($) => $.itrackie.shipMessage)} />;
 }
 
 export function WarningMarker() {
   const { t } = useTranslation();
-  return <img className="entry-info" src={WARNING_ICON} alt={t("itrackie.warning")} />;
+  return <img className="entry-info" src={WARNING_ICON} alt={t(($) => $.itrackie.warning)} />;
 }
 
 /** The sender as they look in the isometric view (first frame of the walk strip). */

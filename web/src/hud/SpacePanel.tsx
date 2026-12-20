@@ -14,8 +14,8 @@ export function SpacePanel({ view }: Props) {
   const names = useNames();
   return (
     <section className="iso-room space-cockpit patrol-cockpit lost-panel" aria-label={names.room(view.you.room)}>
-      <h2>{t("expedition.space.heading")}</h2>
-      <p>{t("expedition.space.text")}</p>
+      <h2>{t(($) => $.expedition.space.heading)}</h2>
+      <p>{t(($) => $.expedition.space.text)}</p>
     </section>
   );
 }

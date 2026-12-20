@@ -220,7 +220,7 @@ function MentionPopupOpen({
               id={mention.listboxId}
               role="listbox"
               className="mention-listbox"
-              aria-label={t("itrackie.composer.mentionList")}
+              aria-label={t(($) => $.itrackie.composer.mentionList)}
               onPointerDown={(e) => e.preventDefault()}
               onMouseDown={(e) => e.preventDefault()}
             >
@@ -235,22 +235,22 @@ function MentionPopupOpen({
                       id={mention.optionId(i)}
                       role="option"
                       aria-selected={active}
-                      aria-label={t("itrackie.composer.mentionEntryEveryone", { username: handle })}
+                      aria-label={t(($) => $.itrackie.composer.mentionEntryEveryone, { username: handle })}
                       className={active ? "mention-option active" : "mention-option"}
                       onMouseEnter={() => mention.setActiveIndex(i)}
                       onClick={() => mention.pick(opt)}
                     >
                       <img className="mention-option-bust" src={CREW_ICONS.alive} alt="" draggable={false} />
                       <span className="mention-option-main">
-                        <span className="mention-option-name">{t("itrackie.composer.mentionEveryone")}</span>
+                        <span className="mention-option-name">{t(($) => $.itrackie.composer.mentionEveryone)}</span>
                         <span className="mention-option-handle">{handle}</span>
                       </span>
                     </div>
                   );
                 }
                 const label = opt.alive
-                  ? t("itrackie.composer.mentionEntry", { name: opt.name, username: handle })
-                  : t("itrackie.composer.mentionEntryDead", { name: opt.name, username: handle });
+                  ? t(($) => $.itrackie.composer.mentionEntry, { name: opt.name, username: handle })
+                  : t(($) => $.itrackie.composer.mentionEntryDead, { name: opt.name, username: handle });
                 const classes = ["mention-option"];
                 if (active) classes.push("active");
                 if (!opt.alive) classes.push("dead");
@@ -274,7 +274,7 @@ function MentionPopupOpen({
                     {!opt.alive && (
                       <span className="mention-option-dead" aria-hidden="true">
                         <img className="mention-option-dead-icon" src={DEAD_ICON} alt="" draggable={false} />
-                        {t("itrackie.composer.mentionDead")}
+                        {t(($) => $.itrackie.composer.mentionDead)}
                       </span>
                     )}
                   </div>

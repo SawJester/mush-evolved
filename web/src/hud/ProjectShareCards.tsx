@@ -17,9 +17,9 @@ export const ProjectShareCards = memo(function ProjectShareCards({ cards }: { ca
     <ul className="project-share-cards">
       {cards.map(({ project, percent }) => {
         const label = names.project(project);
-        const status = t("research.percent", { percent });
+        const status = t(($) => $.research.percent, { percent });
         const card = PROJECT_CARDS[project.toLowerCase()];
-        const desc = t(`projects.desc.${project}`, { defaultValue: "" }) || undefined;
+        const desc = t(($) => $.projects.desc[project], { defaultValue: "" }) || undefined;
         return (
           <li key={project} className="project-share-card" aria-label={`${label}: ${status}`}>
             <strong className={percent > 0 ? "project-share-started" : "sub"} aria-hidden="true">

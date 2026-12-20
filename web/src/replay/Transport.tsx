@@ -78,10 +78,10 @@ export function Transport(props: TransportProps) {
       pips={props.pips}
       pipsLabel={
         props.only
-          ? t(replay.followedRoom !== null ? "replay.pipsRoom" : "replay.pipsOwn")
+          ? (replay.followedRoom !== null ? t(($) => $.replay.pipsRoom) : t(($) => $.replay.pipsOwn))
           : props.channel !== null
-            ? t("replay.pipsChannel")
-            : t("replay.pips")
+            ? t(($) => $.replay.pipsChannel)
+            : t(($) => $.replay.pips)
       }
       position={replay.position}
       clock={props.clock}
@@ -90,27 +90,27 @@ export function Transport(props: TransportProps) {
     />
   );
   const day = dayAt(index, replay.position, { cyclesPerDay });
-  const label = day ? t("replay.dayCycle", { day: day.day, cycle: day.cycleOfDay }) : "";
+  const label = day ? t(($) => $.replay.dayCycle, { day: day.day, cycle: day.cycleOfDay }) : "";
   const searching = props.searching && (
     <span className="replay-searching" aria-hidden="true">
-      {t("replay.searching")}
+      {t(($) => $.replay.searching)}
     </span>
   );
   const stepButton = (key: Exclude<TransportKey, "playPause">, glyph: string) => (
-    <button type="button" className="replay-icon-button" aria-label={t(`replay.${key}`)} disabled={targets[key] === null} onClick={() => go(key)}>
+    <button type="button" className="replay-icon-button" aria-label={t(($) => $.replay[key])} disabled={targets[key] === null} onClick={() => go(key)}>
       <span aria-hidden="true">{glyph}</span>
     </button>
   );
   const play = (
-    <button type="button" className="replay-icon-button replay-play" aria-label={playing ? t("replay.pause") : t("replay.play")} aria-pressed={playing} onClick={onPlayPause}>
+    <button type="button" className="replay-icon-button replay-play" aria-label={playing ? t(($) => $.replay.pause) : t(($) => $.replay.play)} aria-pressed={playing} onClick={onPlayPause}>
       <span aria-hidden="true">{playing ? "❚❚" : "▶"}</span>
     </button>
   );
   return (
-    <div className="replay-transport" role="group" aria-label={t("replay.transport")} data-stale={replay.stale || undefined} data-mobile={mobile || undefined}>
+    <div className="replay-transport" role="group" aria-label={t(($) => $.replay.transport)} data-stale={replay.stale || undefined} data-mobile={mobile || undefined}>
       {/* Read out only when the cycle changes: the text is the same for every step within one. */}
       <span className="sr-only" role="status">
-        {props.searching ? t("replay.searching") : label}
+        {props.searching ? t(($) => $.replay.searching) : label}
       </span>
       {mobile ? (
         <>
@@ -120,7 +120,7 @@ export function Transport(props: TransportProps) {
             {play}
             {stepButton("stepForward", "▶")}
             <span className="replay-cycle-label" aria-hidden="true">
-              {props.searching ? t("replay.searching") : label}
+              {props.searching ? t(($) => $.replay.searching) : label}
             </span>
             <Perspective {...props} />
             <ChannelSelect {...props} />
@@ -142,12 +142,12 @@ export function Transport(props: TransportProps) {
             <SpeedSelect speed={props.speed} onSpeed={props.onSpeed} />
             <label className="replay-skip">
               <input type="checkbox" checked={props.skip} onChange={(e) => props.onSkip(e.target.checked)} />
-              {t("replay.skip")}
+              {t(($) => $.replay.skip)}
             </label>
             <Perspective {...props} />
             <button type="button" className="replay-only" aria-pressed={props.only} onClick={() => props.onOnly(!props.only)}>
               <img className="log-chip-box" src={props.only ? CHECK_ICON : UNCHECK_ICON} alt="" />
-              {t(replay.followedRoom !== null ? "replay.onlyRoom" : "replay.only")}
+              {replay.followedRoom !== null ? t(($) => $.replay.onlyRoom) : t(($) => $.replay.only)}
             </button>
             <ChannelSelect {...props} />
             {searching}
@@ -164,7 +164,7 @@ function useChunkLabel(index: ReplayIndex, cyclesPerDay: number) {
   const { t } = useTranslation();
   return (n: number) => {
     const day = dayAt(index, cycleStart(index, n), { cyclesPerDay });
-    return day ? t("replay.dayCycle", { day: day.day, cycle: day.cycleOfDay }) : "";
+    return day ? t(($) => $.replay.dayCycle, { day: day.day, cycle: day.cycleOfDay }) : "";
   };
 }
 
@@ -181,7 +181,7 @@ function CycleSelect({ index, position, cyclesPerDay, seek }: CycleProps) {
   const n = chunkOf(index, position);
   return (
     <Select.Root value={n} onValueChange={(v) => v !== null && seek(cycleStart(index, v))}>
-      <Select.Trigger className="replay-select" aria-label={t("replay.cycleSelect")}>
+      <Select.Trigger className="replay-select" aria-label={t(($) => $.replay.cycleSelect)}>
         <Select.Value>{() => chunkLabel(n)}</Select.Value>
         <Select.Icon aria-hidden="true">▾</Select.Icon>
       </Select.Trigger>
@@ -283,7 +283,7 @@ function Timeline({ index, chunks, pips, pipsLabel, position, clock, cyclesPerDa
           <Pips index={index} chunks={chunks} pips={pips} label={pipsLabel} chunk={chunkOf(index, position)} start={span.start} length={length} />
           <Slider.Thumb
             className="replay-scrubber-thumb"
-            aria-label={t("replay.timeline")}
+            aria-label={t(($) => $.replay.timeline)}
             getAriaValueText={(_, v) => chunkLabel(chunkAtTime(index, span.start + v))}
           />
         </Slider.Track>
@@ -309,7 +309,7 @@ function Pips({ index, chunks, pips: list, label, chunk, start, length }: { inde
         const at = loaded.at[m.step - info.firstInput] ?? info.from;
         return (
           <li key={m.step} className={`replay-pip ${m.kind}`} style={{ left: `${(100 * (at - start)) / length}%` }}>
-            <span className="sr-only">{t("replay.pip", { kind: t(`replay.mark.${m.kind}`), time: time.format(at) })}</span>
+            <span className="sr-only">{t(($) => $.replay.pip, { kind: t(($) => $.replay.mark[m.kind]), time: time.format(at) })}</span>
           </li>
         );
       })}
@@ -321,8 +321,8 @@ function SpeedSelect({ speed, onSpeed }: { speed: Speed; onSpeed: (speed: Speed)
   const { t } = useTranslation();
   return (
     <Select.Root value={speed} onValueChange={(v) => v !== null && onSpeed(v)}>
-      <Select.Trigger className="replay-select" aria-label={t("replay.speed")}>
-        <Select.Value>{() => t("replay.speedValue", { speed })}</Select.Value>
+      <Select.Trigger className="replay-select" aria-label={t(($) => $.replay.speed)}>
+        <Select.Value>{() => t(($) => $.replay.speedValue, { speed })}</Select.Value>
         <Select.Icon aria-hidden="true">▾</Select.Icon>
       </Select.Trigger>
       <Select.Portal>
@@ -331,7 +331,7 @@ function SpeedSelect({ speed, onSpeed }: { speed: Speed; onSpeed: (speed: Speed)
             <Select.List>
               {SPEEDS.map((s) => (
                 <Select.Item key={s} value={s} className="feature-select-item">
-                  <Select.ItemText>{t("replay.speedValue", { speed: s })}</Select.ItemText>
+                  <Select.ItemText>{t(($) => $.replay.speedValue, { speed: s })}</Select.ItemText>
                 </Select.Item>
               ))}
             </Select.List>
@@ -345,7 +345,7 @@ function SpeedSelect({ speed, onSpeed }: { speed: Speed; onSpeed: (speed: Speed)
 /** A seat's name in the switcher: its character's given name now, and where it started if a Transfer moved it. */
 function useSeatName() {
   const { t } = useTranslation();
-  return (s: SeatAt) => (s.moved ? t("replay.seatMoved", { character: characterGivenName(s.character), start: characterGivenName(s.start) }) : characterGivenName(s.character));
+  return (s: SeatAt) => (s.moved ? t(($) => $.replay.seatMoved, { character: characterGivenName(s.character), start: characterGivenName(s.start) }) : characterGivenName(s.character));
 }
 
 /** The perspective switcher ("All-seeing" or a seat's own / room-public view) with seats followed by the ship's rooms (#654). */
@@ -372,11 +372,11 @@ function Perspective({ replay, allSeeing, onPerspective, mobile }: TransportProp
   const badge =
     currentTarget.kind === "room"
       ? allSeeing
-        ? t("replay.followingRoomAll", { room: shortLabel })
-        : t("replay.followingRoom", { room: shortLabel })
+        ? t(($) => $.replay.followingRoomAll, { room: shortLabel })
+        : t(($) => $.replay.followingRoom, { room: shortLabel })
       : allSeeing
-        ? t("replay.followingAll", { character: shortLabel })
-        : t("replay.seenBy", { character: shortLabel });
+        ? t(($) => $.replay.followingAll, { character: shortLabel })
+        : t(($) => $.replay.seenBy, { character: shortLabel });
 
   const onSelect = (v: string | null) => {
     if (v === null) return;
@@ -389,11 +389,11 @@ function Perspective({ replay, allSeeing, onPerspective, mobile }: TransportProp
       {/* A checkbox chip like the room log's Room and Personal (RoomLog.tsx `ModeChips`): the plain sprite either way. */}
       <button type="button" className="replay-all-seeing" aria-pressed={allSeeing} onClick={() => onPerspective(currentTarget, !allSeeing)}>
         <img className="log-chip-box" src={allSeeing ? CHECK_ICON : UNCHECK_ICON} alt="" />
-        {mobile ? <span aria-hidden="true">👁</span> : t("replay.allSeeing")}
-        {mobile && <span className="sr-only">{t("replay.allSeeing")}</span>}
+        {mobile ? <span aria-hidden="true">👁</span> : t(($) => $.replay.allSeeing)}
+        {mobile && <span className="sr-only">{t(($) => $.replay.allSeeing)}</span>}
       </button>
       <Select.Root value={value} onValueChange={onSelect}>
-        <Select.Trigger className="replay-select replay-seat" aria-label={t("replay.perspective")}>
+        <Select.Trigger className="replay-select replay-seat" aria-label={t(($) => $.replay.perspective)}>
           <Select.Value>{() => (mobile ? shortLabel : badge)}</Select.Value>
           <Select.Icon aria-hidden="true">▾</Select.Icon>
         </Select.Trigger>
@@ -403,7 +403,7 @@ function Perspective({ replay, allSeeing, onPerspective, mobile }: TransportProp
               <Select.List>
                 {seats.length > 0 && (
                   <Select.Group>
-                    <Select.GroupLabel className="replay-select-group-label">{t("replay.perspectiveCrew")}</Select.GroupLabel>
+                    <Select.GroupLabel className="replay-select-group-label">{t(($) => $.replay.perspectiveCrew)}</Select.GroupLabel>
                     {seats.map((s) => (
                       <Select.Item key={s.seat} value={`seat:${s.seat}`} className="feature-select-item">
                         <Select.ItemText>{seatName(s)}</Select.ItemText>
@@ -414,7 +414,7 @@ function Perspective({ replay, allSeeing, onPerspective, mobile }: TransportProp
                 {seats.length > 0 && sortedRooms.length > 0 && <Select.Separator className="replay-select-separator" />}
                 {sortedRooms.length > 0 && (
                   <Select.Group>
-                    <Select.GroupLabel className="replay-select-group-label">{t("replay.perspectiveRooms")}</Select.GroupLabel>
+                    <Select.GroupLabel className="replay-select-group-label">{t(($) => $.replay.perspectiveRooms)}</Select.GroupLabel>
                     {sortedRooms.map((r) => (
                       <Select.Item key={r} value={`room:${r}`} className="feature-select-item">
                         <Select.ItemText>{names.room(r)}</Select.ItemText>
@@ -441,10 +441,10 @@ const NO_CHANNEL = "";
 function ChannelSelect({ channel, channels, onChannel, mobile }: TransportProps) {
   const { t } = useTranslation();
   const current = channels.find((c) => c.id === channel);
-  const shown = current ? t("replay.followingChannel", { name: current.name }) : t("replay.noChannel");
+  const shown = current ? t(($) => $.replay.followingChannel, { name: current.name }) : t(($) => $.replay.noChannel);
   return (
     <Select.Root value={channel ?? NO_CHANNEL} onValueChange={(v) => v !== null && onChannel(v === NO_CHANNEL ? null : (v as ChannelId))}>
-      <Select.Trigger className="replay-select replay-channel" aria-label={t("replay.channel")} data-following={current ? "" : undefined}>
+      <Select.Trigger className="replay-select replay-channel" aria-label={t(($) => $.replay.channel)} data-following={current ? "" : undefined}>
         <Select.Value>{() => (mobile ? <span aria-hidden="true">💬</span> : shown)}</Select.Value>
         {mobile && <span className="sr-only">{shown}</span>}
         <Select.Icon aria-hidden="true">▾</Select.Icon>
@@ -454,7 +454,7 @@ function ChannelSelect({ channel, channels, onChannel, mobile }: TransportProps)
           <Select.Popup className="feature-select-popup replay-select-popup">
             <Select.List>
               <Select.Item value={NO_CHANNEL} className="feature-select-item">
-                <Select.ItemText>{t("replay.noChannel")}</Select.ItemText>
+                <Select.ItemText>{t(($) => $.replay.noChannel)}</Select.ItemText>
               </Select.Item>
               {channels.map((c) => (
                 <Select.Item key={c.id} value={c.id} className="feature-select-item">
@@ -474,12 +474,12 @@ function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onO
   const { t } = useTranslation();
   const item = (key: "eventBack" | "eventForward" | "cycleBack" | "cycleForward") => (
     <Menu.Item render={<button type="button" />} nativeButton disabled={targets[key] === null} onClick={() => go(key)}>
-      {t(`replay.${key}`)}
+      {t(($) => $.replay[key])}
     </Menu.Item>
   );
   return (
     <Menu.Root>
-      <Menu.Trigger className="replay-icon-button" aria-label={t("replay.more")}>
+      <Menu.Trigger className="replay-icon-button" aria-label={t(($) => $.replay.more)}>
         <span aria-hidden="true">⋯</span>
       </Menu.Trigger>
       <Menu.Portal>
@@ -493,20 +493,20 @@ function MoreMenu({ replay, targets, go, speed, onSpeed, skip, onSkip, only, onO
               <Menu.CheckboxItemIndicator keepMounted className="replay-check">
                 {skip ? "☑" : "☐"}
               </Menu.CheckboxItemIndicator>
-              {t("replay.skip")}
+              {t(($) => $.replay.skip)}
             </Menu.CheckboxItem>
             <Menu.CheckboxItem render={<button type="button" />} nativeButton checked={only} onCheckedChange={onOnly} closeOnClick={false}>
               <Menu.CheckboxItemIndicator keepMounted className="replay-check">
                 {only ? "☑" : "☐"}
               </Menu.CheckboxItemIndicator>
-              {t(replay.followedRoom !== null ? "replay.onlyRoom" : "replay.only")}
+              {replay.followedRoom !== null ? t(($) => $.replay.onlyRoom) : t(($) => $.replay.only)}
             </Menu.CheckboxItem>
             <Menu.Group>
-              <Menu.GroupLabel className="replay-menu-label">{t("replay.speed")}</Menu.GroupLabel>
+              <Menu.GroupLabel className="replay-menu-label">{t(($) => $.replay.speed)}</Menu.GroupLabel>
               <Menu.RadioGroup value={speed} onValueChange={(v) => onSpeed(v as Speed)} className="replay-speeds">
                 {SPEEDS.map((s) => (
                   <Menu.RadioItem key={s} value={s} render={<button type="button" />} nativeButton closeOnClick={false}>
-                    {t("replay.speedValue", { speed: s })}
+                    {t(($) => $.replay.speedValue, { speed: s })}
                   </Menu.RadioItem>
                 ))}
               </Menu.RadioGroup>

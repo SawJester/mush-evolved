@@ -4,12 +4,15 @@ import { TITLE_ICONS } from "../../src/art/assets.ts";
 import { ShipResources } from "../../src/hud/ShipResources.tsx";
 import { TitleSuccession } from "../../src/hud/TitleChip.tsx";
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-    i18n: { language: "en" },
-  }),
-}));
+vi.mock("react-i18next", async () => {
+  const { keyFromSelector } = await import("i18next");
+  return {
+    useTranslation: () => ({
+      t: (key: string | (($: never) => unknown)) => (typeof key === "function" ? keyFromSelector(key as never) : key),
+      i18n: { language: "en" },
+    }),
+  };
+});
 
 vi.mock("../../src/i18n/names.ts", () => ({
   useNames: () => ({

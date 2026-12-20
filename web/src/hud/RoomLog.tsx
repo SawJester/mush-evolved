@@ -144,7 +144,7 @@ const LogRow = memo(
         )}
         {canRead && (
           <button type="button" className="expedition-read" onClick={() => onRead(String(e.params?.report))}>
-            {t("expedition.read")}
+            {t(($) => $.expedition.read)}
           </button>
         )}
       </FeedEntry>
@@ -197,7 +197,7 @@ const RoomChatRow = memo(
 /** A window divider (#578): a thin line where the room history, your private history, or both start. */
 function WindowDividerRow({ divider }: { divider: WindowDivider }) {
   const { t } = useTranslation();
-  return <li className="window-divider">{t(`itrackie.logWindow.${divider.kind}`)}</li>;
+  return <li className="window-divider">{t(($) => $.itrackie.logWindow[divider.kind])}</li>;
 }
 
 /**
@@ -210,12 +210,12 @@ function ModeChips({ counts }: { counts: { room: number; mine: number; roomAlert
   const { t } = useTranslation();
   const mode = useRoomLogMode();
   const chip = (value: LogMode) => {
-    const name = t(`itrackie.logMode.${value}`);
+    const name = t(($) => $.itrackie.logMode[value]);
     // The two counts never overlap (a line is private or not), so Both's is their sum.
     const count = value === "both" ? counts.room + counts.mine : counts[value];
     const alert = value === "both" ? counts.roomAlert || counts.mineAlert : value === "room" ? counts.roomAlert : counts.mineAlert;
     return (
-      <Toggle value={value} className="log-chip" aria-label={count > 0 ? t("itrackie.unreadTab", { name, count }) : name}>
+      <Toggle value={value} className="log-chip" aria-label={count > 0 ? t(($) => $.itrackie.unreadTab, { name, count }) : name}>
         <span className="log-chip-label">{name}</span>
         {count > 0 && (
           <span className={alert ? "log-chip-count alert" : "log-chip-count"} aria-hidden="true">
@@ -228,7 +228,7 @@ function ModeChips({ counts }: { counts: { room: number; mine: number; roomAlert
   return (
     <ToggleGroup
       className="log-chips"
-      aria-label={t("itrackie.logMode.label")}
+      aria-label={t(($) => $.itrackie.logMode.label)}
       value={[mode]}
       onValueChange={(chips) => {
         const next = LOG_MODES.find((m) => m === chips[0]);
@@ -387,7 +387,7 @@ export function RoomLog({
       )}
       <Scroller items={rows.length + unsent} scrollKey={`${here}:${mode}`}>
         {/* aria-live is off here: new entries are spoken by the announcer (announce.ts), so a hidden tab still announces and bursts are batched. */}
-        <div role="log" aria-live="off" aria-label={t("itrackie.tabs.room")}>
+        <div role="log" aria-live="off" aria-label={t(($) => $.itrackie.tabs.room)}>
           {pagesError && <p className="sub chat-pages-error"><PagesError error={pagesError} /></p>}
           {readable && mode !== "mine" && pages && oldestShown > 0 && !pagesError && (
             <button
@@ -399,11 +399,11 @@ export function RoomLog({
                 setLoadedFrom(target);
               }}
             >
-              {t("itrackie.roomLoadOlder")}
+              {t(($) => $.itrackie.roomLoadOlder)}
             </button>
           )}
           {rows.length === 0 && unsent === 0 ? (
-            <p className="sub">{t("itrackie.roomEmpty")}</p>
+            <p className="sub">{t(($) => $.itrackie.roomEmpty)}</p>
           ) : (
             // The feed is one tab stop; arrow keys move between lines (feedKeys.ts), as in chat.
             // biome-ignore lint/a11y/noNoninteractiveTabindex: a keyboard-navigable feed, as chat's (Thread.tsx).
@@ -442,7 +442,7 @@ export function RoomLog({
         </div>
       </Scroller>
       {/* Keyed by the room's channel, so walking into another room swaps in its draft without remounting the box (#588). */}
-      {onSend && <ChatInput draftKey={channel} enabled={canPost} placeholder={t("itrackie.roomPlaceholder")} disabledPlaceholder={t("itrackie.roomReadOnly")} onSend={onSend} />}
+      {onSend && <ChatInput draftKey={channel} enabled={canPost} placeholder={t(($) => $.itrackie.roomPlaceholder)} disabledPlaceholder={t(($) => $.itrackie.roomReadOnly)} onSend={onSend} />}
     </div>
   );
 }

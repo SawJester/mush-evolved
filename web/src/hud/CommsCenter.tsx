@@ -48,42 +48,42 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, initialTab
   return (
     <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as CommsTab)}>
       <TerminalTabList className="progress-tab-list comms-tab-list" aria-label={names.equipment(terminal.type)}>
-        <Tabs.Tab className="settings-tab" value="overview">{t("comms.overviewTitle")}</Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="xyloph">{t("comms.xylophTitle")}</Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="signals">{t("signals.tab", { count: screen.signals?.filter(isActiveSignal).length ?? 0 })}</Tabs.Tab>
+        <Tabs.Tab className="settings-tab" value="overview">{t(($) => $.comms.overviewTitle)}</Tabs.Tab>
+        <Tabs.Tab className="settings-tab" value="xyloph">{t(($) => $.comms.xylophTitle)}</Tabs.Tab>
+        <Tabs.Tab className="settings-tab" value="signals">{t(($) => $.signals.tab, { count: screen.signals?.filter(isActiveSignal).length ?? 0 })}</Tabs.Tab>
       </TerminalTabList>
       <Tabs.Panel value="overview">
         <div className="research-list">
-          <section className="research-item comms-sol" aria-label={t("actions.contactSol")}>
+          <section className="research-item comms-sol" aria-label={t(($) => $.actions.contactSol)}>
             {contactSol ? (
               <ActionButton className="big comms-sol-contact" view={view} option={contactSol} onAction={onAction}>
-                <ActionLabel text={t("actions.contactSol")} cost={contactSol.cost} chance={contactSol.chance} />
+                <ActionLabel text={t(($) => $.actions.contactSol)} cost={contactSol.cost} chance={contactSol.chance} />
               </ActionButton>
             ) : (
               <UnavailableButton
                 className="comms-sol-contact"
-                reason={view.comms.linked ? t("comms.solAlreadyLinked") : t("comms.solUnavailable")}
+                reason={view.comms.linked ? t(($) => $.comms.solAlreadyLinked) : t(($) => $.comms.solUnavailable)}
                 ap={view.config.contactSolAp}
               >
-                {t("actions.contactSol")}
+                {t(($) => $.actions.contactSol)}
               </UnavailableButton>
             )}
             <Spectrogram
               db={db}
               linked={view.comms.linked}
-              status={view.comms.linked ? t("comms.linked") : t("comms.unlinked")}
-              signal={t("comms.solSignal", { db, strength: t(`comms.strength.${signalStrength(db)}`) })}
+              status={view.comms.linked ? t(($) => $.comms.linked) : t(($) => $.comms.unlinked)}
+              signal={t(($) => $.comms.solSignal, { db, strength: t(($) => $.comms.strength[signalStrength(db)]) })}
             />
-            {!view.comms.linked ? <span className="sub">{t("comms.linkNeeded")}</span> : !officer && <span className="sub">{t("comms.officerOnly")}</span>}
+            {!view.comms.linked ? <span className="sub">{t(($) => $.comms.linkNeeded)}</span> : !officer && <span className="sub">{t(($) => $.comms.officerOnly)}</span>}
           </section>
 
-          <section className="research-item" aria-label={t("comms.neronTitle")}>
+          <section className="research-item" aria-label={t(($) => $.comms.neronTitle)}>
             <div className="research-body">
               <div className="research-title">
-                <strong>{t("comms.neronVersion", { version: screen.neron.version })}</strong>
+                <strong>{t(($) => $.comms.neronVersion, { version: screen.neron.version })}</strong>
                 {neron && (
                   <ActionButton view={view} option={neron} onAction={onAction}>
-                    <ActionLabel text={t("comms.neronUpgrade")} cost={neron.cost} chance={neron.chance} />
+                    <ActionLabel text={t(($) => $.comms.neronUpgrade)} cost={neron.cost} chance={neron.chance} />
                   </ActionButton>
                 )}
               </div>
@@ -91,40 +91,40 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, initialTab
                 <div
                   className="kit-progress neron"
                   role="progressbar"
-                  aria-label={t("comms.neronTitle")}
+                  aria-label={t(($) => $.comms.neronTitle)}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={screen.neron.progress}
                   style={{ "--value": screen.neron.progress / 100 } as CSSProperties}
                 />
               </div>
-              <span className="sub">{t("comms.neronProgress", { percent: screen.neron.progress })}</span>
+              <span className="sub">{t(($) => $.comms.neronProgress, { percent: screen.neron.progress })}</span>
             </div>
           </section>
         </div>
       </Tabs.Panel>
       <Tabs.Panel value="xyloph">
         <div className="research-list">
-          <section className="research-item" aria-label={t("comms.xylophTitle")}>
+          <section className="research-item" aria-label={t(($) => $.comms.xylophTitle)}>
             <div className="research-body">
               {xyloph ? (
                 <ActionButton className="big xyloph-contact" view={view} option={xyloph} onAction={onAction}>
-                  <ActionLabel text={t("actions.contactXyloph")} cost={xyloph.cost} chance={xyloph.chance} />
+                  <ActionLabel text={t(($) => $.actions.contactXyloph)} cost={xyloph.cost} chance={xyloph.chance} />
                 </ActionButton>
               ) : (
                 <UnavailableButton
                   className="xyloph-contact"
-                  reason={screen.xylophLeft === 0 ? t("comms.xylophAllFound", { count: XYLOPH_IDS.length }) : !view.comms.linked ? t("comms.xylophLinkNeeded") : !officer ? t("comms.officerOnly") : t("comms.xylophUnavailable")}
+                  reason={screen.xylophLeft === 0 ? t(($) => $.comms.xylophAllFound, { count: XYLOPH_IDS.length }) : !view.comms.linked ? t(($) => $.comms.xylophLinkNeeded) : !officer ? t(($) => $.comms.officerOnly) : t(($) => $.comms.xylophUnavailable)}
                   ap={view.config.xylophAp}
                 >
-                  {t("actions.contactXyloph")}
+                  {t(($) => $.actions.contactXyloph)}
                 </UnavailableButton>
               )}
               <Tooltip.Provider delay={300}>
-                <ul className="xyloph-grid" aria-label={t("comms.xylophTitle")}>
+                <ul className="xyloph-grid" aria-label={t(($) => $.comms.xylophTitle)}>
                   {XYLOPH_IDS.map((id) => {
                     const found = screen.xylophFound.includes(id);
-                    const text = found ? t(`comms.xyloph.${id}`) : t("comms.xylophUndeciphered");
+                    const text = found ? t(($) => $.comms.xyloph[id]) : t(($) => $.comms.xylophUndeciphered);
                     return (
                       <li key={id}>
                         <Tooltip.Root>
@@ -147,7 +147,7 @@ export function CommsCenter({ terminal, view, onAction, onShareTrade, initialTab
         </div>
       </Tabs.Panel>
       <Tabs.Panel value="signals" className="signals-panel">
-        <section className="signals-section" aria-label={t("signals.title")}>
+        <section className="signals-section" aria-label={t(($) => $.signals.title)}>
           <Signals signals={screen.signals} nextRebel={screen.nextRebel} terminalId={terminal.id} view={view} onAction={onAction} onShareTrade={onShareTrade} initialOpen={initialSignal} />
         </section>
       </Tabs.Panel>
@@ -167,14 +167,14 @@ export function RebelBasesScreen({ view }: { view: PlayerView }) {
   const names = useNames();
   const status = (id: RebelBaseId) => view.comms.rebels[id] ?? "pending";
   const ids = [...REBEL_BASES].sort((a, b) => REBEL_ORDER[status(a)] - REBEL_ORDER[status(b)]);
-  const title = t("itrackie.rebelTracker");
+  const title = t(($) => $.itrackie.rebelTracker);
   return (
     <ul className="signal-list rebel-bases" aria-label={title}>
       {ids.map((id) => {
         const s = status(id);
-        const statusText = s === "complete" ? t("comms.rebelStatus.complete") : s === "lost" ? t("comms.rebelStatus.lost") : t("comms.rebelStatus.notComplete");
+        const statusText = s === "complete" ? t(($) => $.comms.rebelStatus.complete) : s === "lost" ? t(($) => $.comms.rebelStatus.lost) : t(($) => $.comms.rebelStatus.notComplete);
         const label = names.rebelBase(id);
-        const desc = t(`comms.rebels.${id}.effect` as never, { defaultValue: "" }) || undefined;
+        const desc = t(($) => $.comms.rebels[id].effect, { defaultValue: "" }) || undefined;
         return (
           <li key={id} className="list-row signal-entry" data-status={s} aria-label={`${label}: ${statusText}`}>
             <img className="signal-icon" src={REBEL_BASE_ICONS[id]} alt="" />

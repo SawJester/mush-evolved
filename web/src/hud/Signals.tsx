@@ -8,6 +8,7 @@ import { type Action, type CommsTerminalView, isActiveSignal, type PlayerView, t
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SIGNAL_KIND_ICONS } from "../art/assets.ts";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { Hint } from "./IconButton.tsx";
 import { SignalConversation } from "./SignalConversation.tsx";
@@ -27,19 +28,19 @@ interface Props {
 export function Signals({ signals, nextRebel, terminalId, view, onAction, onShareTrade, initialOpen }: Props) {
   const { t } = useTranslation();
   const [openId, setOpenId] = useState<string | null>(initialOpen ?? null);
-  if (!signals) return <p>{t("signals.accessOnly")}</p>;
+  if (!signals) return <p>{t(($) => $.signals.accessOnly)}</p>;
   const open = openId === null ? undefined : signals.find((s) => s.id === openId);
   if (open) return <SignalConversation key={open.id} signal={open} terminalId={terminalId} view={view} onAction={onAction} onShareTrade={onShareTrade} onBack={() => setOpenId(null)} />;
-  if (signals.length === 0 && !nextRebel) return <p>{t("signals.none")}</p>;
+  if (signals.length === 0 && !nextRebel) return <p>{t(($) => $.signals.none)}</p>;
   // Active: the soonest to leave first. Inactive: the latest first, since that's the history read most.
   const active = signals.filter(isActiveSignal).sort((a, b) => a.endsAt - b.endsAt);
   const inactive = signals.filter((s) => !isActiveSignal(s)).reverse();
   return (
     <div className="signal-groups">
-      <SignalGroup heading={t("signals.active")} signals={active} empty={t("signals.noneActive")} cycle={view.cycle} onOpen={setOpenId}>
+      <SignalGroup heading={t(($) => $.signals.active)} signals={active} empty={t(($) => $.signals.noneActive)} cycle={view.cycle} onOpen={setOpenId}>
         {nextRebel && <NextRebel next={nextRebel} cycle={view.cycle} />}
       </SignalGroup>
-      {inactive.length > 0 && <SignalGroup heading={t("signals.inactive")} signals={inactive} cycle={view.cycle} onOpen={setOpenId} />}
+      {inactive.length > 0 && <SignalGroup heading={t(($) => $.signals.inactive)} signals={inactive} cycle={view.cycle} onOpen={setOpenId} />}
     </div>
   );
 }
@@ -79,7 +80,7 @@ function NextRebel({ next, cycle }: { next: NonNullable<CommsTerminalView["nextR
       <SignalIcon kind="rebel" />
       <span className="signal-entry-main">
         <strong className="signal-entry-name">{names.rebelBase(next.base)}</strong>
-        <span className="signal-entry-caption">{t("signals.next", { count: Math.max(0, next.at - cycle) })}</span>
+        <span className="signal-entry-caption">{t(($) => $.signals.next, { count: Math.max(0, next.at - cycle) })}</span>
       </span>
     </li>
   );
@@ -94,11 +95,11 @@ function SignalEntry({ signal, cycle, onOpen }: { signal: SignalView; cycle: num
   const caption = active ? activeCaption(signal, cycle) : undefined;
   const status = active
     ? signal.feed.length === 0
-      ? t("signals.hailing")
+      ? t(($) => $.signals.hailing)
       : undefined
-    : t(`signals.status.${signal.status as Exclude<SignalView["status"], "active">}`);
+    : t(($) => $.signals.status[signal.status as Exclude<SignalView["status"], "active">]);
   return (
-    <button type="button" className="list-row signal-entry" data-status={signal.status} aria-label={t("signals.open", { name })} onClick={() => onOpen(signal.id)}>
+    <button type="button" className="list-row signal-entry" data-status={signal.status} aria-label={t(($) => $.signals.open, { name })} onClick={() => onOpen(signal.id)}>
       <SignalIcon kind={signal.kind} />
       <span className="signal-entry-main">
         <strong className="signal-entry-name">{name}</strong>
@@ -112,7 +113,7 @@ function SignalEntry({ signal, cycle, onOpen }: { signal: SignalView; cycle: num
 /** A signal kind's icon, its name in a tooltip. Used in the list and beside the signal's lines in its conversation. */
 export function SignalIcon({ kind }: { kind: SignalView["kind"] }) {
   const { t } = useTranslation();
-  const label = t(`signals.kinds.${kind}`);
+  const label = t(($) => $.signals.kinds[kind]);
   return (
     <Hint label={label}>
       <img className="signal-icon" src={SIGNAL_KIND_ICONS[kind]} alt={label} />
@@ -124,8 +125,8 @@ function useActiveSignalCaption(): (signal: SignalView, cycle: number) => string
   const { t } = useTranslation();
   return (signal, cycle) => {
     const count = Math.max(0, signal.endsAt - cycle);
-    if (!signal.rebel) return t("signals.leaves", { count });
-    return `${t("signals.decoded", { percent: signal.rebel.progress })} ${t("signals.expires", { count })}`;
+    if (!signal.rebel) return t(($) => $.signals.leaves, { count });
+    return `${t(($) => $.signals.decoded, { percent: signal.rebel.progress })} ${t(($) => $.signals.expires, { count })}`;
   };
 }
 
@@ -137,7 +138,7 @@ export function useSignalCaption(): (signal: SignalView, cycle: number) => strin
   const { t } = useTranslation();
   const activeCaption = useActiveSignalCaption();
   return (signal, cycle) => {
-    if (!isActiveSignal(signal)) return t(`signals.status.${signal.status as Exclude<SignalView["status"], "active">}`);
+    if (!isActiveSignal(signal)) return t(($) => $.signals.status[signal.status as Exclude<SignalView["status"], "active">]);
     return activeCaption(signal, cycle);
   };
 }
@@ -145,5 +146,5 @@ export function useSignalCaption(): (signal: SignalView, cycle: number) => strin
 /** The signal's name in the viewer's language ("Transport 2"). */
 export function useSignalName(signal: Pick<SignalView, "name">): string {
   const { t } = useTranslation();
-  return t(signal.name.key as never, { ...signal.name.params, defaultValue: signal.name.key }) as string;
+  return t(dynamicKey(signal.name.key), { ...signal.name.params, defaultValue: signal.name.key });
 }

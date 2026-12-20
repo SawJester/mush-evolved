@@ -39,7 +39,7 @@ function AnnouncementFrame({ announcement: a }: { announcement: Announcement }) 
   const names = useNames();
   const name = names.character(a.character);
   return (
-    <FramedDialog className="announcement-dialog" heading={t("announcement.title")} closeLabel={t("announcement.close")}>
+    <FramedDialog className="announcement-dialog" heading={t(($) => $.announcement.title)} closeLabel={t(($) => $.announcement.close)}>
       <div className="announcement-byline">
         <CrewAvatar character={a.character} />
         <strong>{name}</strong>
@@ -47,7 +47,7 @@ function AnnouncementFrame({ announcement: a }: { announcement: Announcement }) 
       <div className="announcement-text">
         <Markdown text={a.text} />
       </div>
-      <Dialog.Close className="announcement-ok">{t("announcement.ok")}</Dialog.Close>
+      <Dialog.Close className="announcement-ok">{t(($) => $.announcement.ok)}</Dialog.Close>
     </FramedDialog>
   );
 }
@@ -67,7 +67,7 @@ export function AnnounceButton({ onAnnounce, hasAnnouncement }: { onAnnounce: (t
   return (
     <>
       <button type="button" onClick={() => setComposing(true)}>
-        {t("announcement.post")}
+        {t(($) => $.announcement.post)}
       </button>
       <Dialog.Root open={composing} onOpenChange={(open) => !open && setComposing(false)}>
         {composing && <Composer replaces={hasAnnouncement} onPost={onAnnounce} />}
@@ -86,11 +86,11 @@ function Composer({ replaces, onPost }: { replaces: boolean; onPost: (text: stri
   const [posted, setPosted] = useState(false);
   const posting = useSubmitState();
   return (
-    <FramedDialog className="announcement-dialog" heading={t("announcement.composeTitle")} closeLabel={t("announcement.cancel")}>
+    <FramedDialog className="announcement-dialog" heading={t(($) => $.announcement.composeTitle)} closeLabel={t(($) => $.announcement.cancel)}>
       {posted ? (
         <>
-          <p role="status">{t("announcement.posted")}</p>
-          <Dialog.Close className="announcement-ok">{t("announcement.ok")}</Dialog.Close>
+          <p role="status">{t(($) => $.announcement.posted)}</p>
+          <Dialog.Close className="announcement-ok">{t(($) => $.announcement.ok)}</Dialog.Close>
         </>
       ) : (
         <form
@@ -101,9 +101,9 @@ function Composer({ replaces, onPost }: { replaces: boolean; onPost: (text: stri
             posting.run(onPost(text), () => setPosted(true));
           }}
         >
-          <p className="sub">{t(replaces ? "announcement.hintReplaces" : "announcement.hint")}</p>
+          <p className="sub">{t(($) => (replaces ? $.announcement.hintReplaces : $.announcement.hint))}</p>
           <label className="share-planet-text">
-            <span>{t("announcement.label")}</span>
+            <span>{t(($) => $.announcement.label)}</span>
             <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_CHAT_LENGTH} rows={5} />
           </label>
           <span className="sub share-planet-count" aria-hidden="true">
@@ -111,7 +111,7 @@ function Composer({ replaces, onPost }: { replaces: boolean; onPost: (text: stri
           </span>
           <SubmitError failure={posting.failure} />
           <button type="submit" disabled={!text.trim() || posting.pending}>
-            {t("announcement.send")}
+            {t(($) => $.announcement.send)}
           </button>
         </form>
       )}

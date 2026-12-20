@@ -41,7 +41,7 @@ export function InventoryOverlay({
   return (
     <RoomOverlay
       name="inventory"
-      label={t("inventory.button")}
+      label={t(($) => $.inventory.button)}
       open={open}
       onOpenChange={onOpenChange}
       keepOpen={KEEP_OPEN}
@@ -74,7 +74,7 @@ export function InventoryToggle({
 }) {
   const { t } = useTranslation();
   const roomCount = view.roomItems.length;
-  const label = roomCount > 0 ? t("inventory.buttonCount", { count: roomCount }) : t("inventory.button");
+  const label = roomCount > 0 ? t(($) => $.inventory.buttonCount, { count: roomCount }) : t(($) => $.inventory.button);
   return (
     <Hint label={label}>
       <button ref={ref} type="button" className="inventory-toggle icon-regular" data-selection={glow ? "" : undefined} aria-label={label} aria-expanded={open} aria-controls={controls} onClick={onClick}>

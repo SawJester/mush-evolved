@@ -64,7 +64,7 @@ export function ShipCard({ name, portrait, score, mush = false, background, even
           {score !== undefined && (
             <span className={mush ? "ship-card-score mush" : "ship-card-score"}>
               <span>{score}</span>
-              <img src={SHIP_CARD_ICONS["triumph"]} alt={t("shipCard.triumph")} width={16} height={16} />
+              <img src={SHIP_CARD_ICONS["triumph"]} alt={t(($) => $.shipCard.triumph)} width={16} height={16} />
             </span>
           )}
         </div>
@@ -87,7 +87,7 @@ export function ShipCard({ name, portrait, score, mush = false, background, even
       {highlights.length > 0 && (
         <div className="ship-card-highlights ship-card-padded">
           {highlights.map((h, i) => {
-            const label = h.count === undefined ? h.label : t("shipCard.highlightCount", { label: h.label, n: h.count });
+            const label = h.count === undefined ? h.label : t(($) => $.shipCard.highlightCount, { label: h.label, n: h.count });
             return (
               <Hint key={i} label={label}>
                 <span className="ship-card-highlight">

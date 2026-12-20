@@ -19,6 +19,7 @@ import i18n from "i18next";
 import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, type AckedClientMessage } from "@mush2/shared";
 import type { GameTransport } from "./gameTransport.ts";
 import { useGameTransport } from "./gameTransportContext.tsx";
+import { dynamicKey } from "./i18n/dynamicKey.ts";
 import { newReqId } from "./reqId.ts";
 import { showError, showSuccess } from "./Toasts.tsx";
 
@@ -156,13 +157,13 @@ export function useReliableSubmit(options: RequestOptions = {}): SubmitState & {
 
 /** A server refusal code as a sentence, as the `error` toast shows it (GameScreen.tsx). */
 export function refusalText(code: string): string {
-  return i18n.t(`errors.${code}` as never, { defaultValue: code, max: MAX_CHAT_LENGTH, lines: MAX_CHAT_LINES });
+  return i18n.t(dynamicKey(`errors.${code}`), { defaultValue: code, max: MAX_CHAT_LENGTH, lines: MAX_CHAT_LINES });
 }
 
 /** Why a submission failed, as a sentence: "Not sent." and the reason. */
 export function failureText(failure: SubmitFailure): string {
-  const reason = "error" in failure ? refusalText(failure.error) : i18n.t(failure.lost === "offline" ? "itrackie.outbox.offline" : "itrackie.outbox.timeout");
-  return `${i18n.t("itrackie.outbox.notSent")} ${reason}`;
+  const reason = "error" in failure ? refusalText(failure.error) : i18n.t(($) => (failure.lost === "offline" ? $.itrackie.outbox.offline : $.itrackie.outbox.timeout));
+  return `${i18n.t(($) => $.itrackie.outbox.notSent)} ${reason}`;
 }
 
 /** For an intent with no form to keep (a checkbox tick, Share projects, an invite, Leave): a failure is an error notice. */

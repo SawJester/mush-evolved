@@ -28,7 +28,7 @@ export const FRUIT_BUFF_IDS: readonly FruitBuffId[] = ["treat_disease", "energiz
 
 /** A fruit's temporary effect as a note: its name, with what it does in a popover. */
 export function fruitBuffNote(buff: FruitBuffId, t: TFunction): PlantNote {
-  return { text: t(`inspect.fruitBuffNames.${buff}`), tip: t(`inspect.fruitBuffTips.${buff}`) };
+  return { text: t(($) => $.inspect.fruitBuffNames[buff]), tip: t(($) => $.inspect.fruitBuffTips[buff]) };
 }
 
 export function PlantStatusRow({
@@ -113,26 +113,26 @@ export function PlantStatusLines({ thirst, cyclesLeft, young }: { thirst: 0 | 1 
       {cyclesLeft !== null && (
         <li className="plant-status-state plant-status-sick">
           <img src={PLANT_ICONS.sick} alt="" />
-          <span>{t("botanyTerminal.diseaseCyclesLeft", { count: cyclesLeft })}</span>
+          <span>{t(($) => $.botanyTerminal.diseaseCyclesLeft, { count: cyclesLeft })}</span>
         </li>
       )}
       {thirst === 1 && (
         <li className="plant-status-state plant-status-thirsty">
           <img src={PLANT_ICONS.thirsty} alt="" />
-          <span>{t("itemAttr.thirsty")}</span>
+          <span>{t(($) => $.itemAttr.thirsty)}</span>
         </li>
       )}
       {thirst === 2 && (
         <li className="plant-status-state plant-status-dried">
           <img src={PLANT_ICONS.dried} alt="" />
-          <span>{t("botanyTerminal.driedOut")}</span>
+          <span>{t(($) => $.botanyTerminal.driedOut)}</span>
         </li>
       )}
-      {!needsAttention && <li className="plant-status-state plant-status-healthy">{t("botanyTerminal.healthy")}</li>}
+      {!needsAttention && <li className="plant-status-state plant-status-healthy">{t(($) => $.botanyTerminal.healthy)}</li>}
       {young && (
         <li className="plant-status-state plant-status-young">
           <img src={PLANT_ICONS.young} alt="" />
-          <span>{t("itemAttr.young")}</span>
+          <span>{t(($) => $.itemAttr.young)}</span>
         </li>
       )}
     </ul>

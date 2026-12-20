@@ -10,7 +10,7 @@ export function SharedSectors({ sectors }: { sectors: readonly (PlanetTag | null
   const { t } = useTranslation();
   if (sectors.length === 0) return null;
   return (
-    <ul className="shared-sectors" aria-label={t("astro.sharedSectors")}>
+    <ul className="shared-sectors" aria-label={t(($) => $.astro.sharedSectors)}>
       {sectors.map((tag, i) => (
         <li key={i}>
           <SectorTip sector={tag} />

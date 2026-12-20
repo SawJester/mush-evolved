@@ -79,10 +79,10 @@ export function TopBar({
   const sharedPlanetBy = sharer ? names.character(allPeople(view, observer).find((p) => p.id === sharer)?.character ?? sharer) : undefined;
   const endCycleLabel = you.ready ? (
     <>
-      {mobile ? t("topBar.waiting") : t("topBar.waitingForOthers")}
+      {mobile ? t(($) => $.topBar.waiting) : t(($) => $.topBar.waitingForOthers)}
     </>
   ) : (
-    t("topBar.endCycle")
+    t(($) => $.topBar.endCycle)
   );
   // Ready can't be offered while you already are, so the button stays (disabled, "Waiting…") until the cycle ends.
   // Watching a teammate (#514), `you` is them: their Ready and action queue aren't yours, and you are dead.
@@ -100,11 +100,11 @@ export function TopBar({
     <span className="cycle-label hud-card amber">
       {mobile ? (
         <>
-          <span aria-hidden="true">{t("topBar.dayCycleShort", dayCycle)}</span>
-          <span className="sr-only">{t("topBar.dayCycle", dayCycle)}</span>
+          <span aria-hidden="true">{t(($) => $.topBar.dayCycleShort, dayCycle)}</span>
+          <span className="sr-only">{t(($) => $.topBar.dayCycle, dayCycle)}</span>
         </>
       ) : (
-        t("topBar.dayCycle", dayCycle)
+        t(($) => $.topBar.dayCycle, dayCycle)
       )}
       {nextCycleAt !== null && (
         <>
@@ -118,7 +118,7 @@ export function TopBar({
   // Phones: the actions live in a hamburger menu, at the strip's right end, to save top bar space.
   const menu = mobile && (
     <Menu.Root>
-      <Menu.Trigger className="icon-regular" aria-label={t("menu.open")}>
+      <Menu.Trigger className="icon-regular" aria-label={t(($) => $.menu.open)}>
         <svg className="menu-trigger-icon" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
           <path d="M0 1h16M0 6h16M0 11h16" stroke="currentColor" strokeWidth="2" />
         </svg>
@@ -128,7 +128,7 @@ export function TopBar({
           <Menu.Popup className="menu-popup">
             {ended && onResults && (
               <Menu.Item nativeButton render={<button type="button" />} onClick={onResults}>
-                {t("gameOver.results")}
+                {t(($) => $.gameOver.results)}
               </Menu.Item>
             )}
             {showReady && (
@@ -138,7 +138,7 @@ export function TopBar({
             )}
             <Menu.Item nativeButton render={<button type="button" />} onClick={() => setSettingsOpen(true)}>
               <img className="menu-item-icon" src={SETTINGS_ICON} alt="" />
-              {t("settings.title")}
+              {t(($) => $.settings.title)}
             </Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>
@@ -195,11 +195,11 @@ export function TopBar({
               {!comatose && view.ship && <AlertBar ship={view.ship} hunters={view.hunters} alerts={view.alerts} solLinked={view.comms.linked} lost={view.lost} />}
               {ended && onResults && (
                 <button type="button" onClick={onResults}>
-                  {t("gameOver.results")}
+                  {t(($) => $.gameOver.results)}
                 </button>
               )}
               {/* A regular icon button with a thick right arrow; End cycle (or Waiting for others…) is its tooltip and accessible name. */}
-              {showReady && <IconButton className="icon-regular" icon={<ArrowIcon direction="right" />} label={you.ready ? t("topBar.waitingForOthers") : t("topBar.endCycle")} disabled={!canReady} onClick={onReady} />}
+              {showReady && <IconButton className="icon-regular" icon={<ArrowIcon direction="right" />} label={you.ready ? t(($) => $.topBar.waitingForOthers) : t(($) => $.topBar.endCycle)} disabled={!canReady} onClick={onReady} />}
             </>
           )}
           {!strip && <WatchSelect view={view} onWatch={onWatch} />}

@@ -40,25 +40,25 @@ export function AccountDetails({
   return (
     <>
       <section className="account-section" aria-labelledby="account-name-heading">
-        <h2 id="account-name-heading">{t("account.nameHeading")}</h2>
+        <h2 id="account-name-heading">{t(($) => $.account.nameHeading)}</h2>
         <div className="account-name-row">
           <p className="account-name">{account.displayName}</p>
           {canRename && !renaming && (
             <button type="button" onClick={() => setRenaming(true)}>
-              {t("account.changeName")}
+              {t(($) => $.account.changeName)}
             </button>
           )}
         </div>
-        {renamed && <p role="status">{t(inGame ? "account.renamedInGame" : "account.renamed")}</p>}
+        {renamed && <p role="status">{t(($) => (inGame ? $.account.renamedInGame : $.account.renamed))}</p>}
         {account.standing.siteBan !== null ? (
-          <p className="account-note">{t("sanctions.renameBanned")}</p>
+          <p className="account-note">{t(($) => $.sanctions.renameBanned)}</p>
         ) : renameAt !== null ? (
-          <p className="account-note">{t("account.errors.too_soon", { time })}</p>
+          <p className="account-note">{t(($) => $.account.errors.too_soon, { time })}</p>
         ) : renaming ? (
           <NameForm
             initial={account.displayName}
-            label={t("account.newName")}
-            submitLabel={t("account.rename")}
+            label={t(($) => $.account.newName)}
+            submitLabel={t(($) => $.account.rename)}
             autoFocus
             onSubmit={async (name) => {
               const result = await rename(name);
@@ -73,25 +73,25 @@ export function AccountDetails({
             }}
             secondary={
               <button type="button" onClick={() => setRenaming(false)}>
-                {t("account.cancel")}
+                {t(($) => $.account.cancel)}
               </button>
             }
           >
-            <p className="account-note">{t("account.renameWarning")}</p>
-            {inGame && <p className="account-note">{t("account.renameNextShip")}</p>}
+            <p className="account-note">{t(($) => $.account.renameWarning)}</p>
+            {inGame && <p className="account-note">{t(($) => $.account.renameNextShip)}</p>}
           </NameForm>
         ) : null}
       </section>
       <section className="account-section" aria-labelledby="account-methods-heading">
-        <h2 id="account-methods-heading">{t("account.methodsHeading")}</h2>
+        <h2 id="account-methods-heading">{t(($) => $.account.methodsHeading)}</h2>
         <ul className="account-methods">
           {AUTH_PROVIDERS.map((provider) => (
             <li key={provider}>
               {account.providers.includes(provider) ? (
-                <span>{t("account.linked", { provider: PROVIDER_NAMES[provider] })}</span>
+                <span>{t(($) => $.account.linked, { provider: PROVIDER_NAMES[provider] })}</span>
               ) : (
                 <button type="button" onClick={() => startSignIn(provider, true)}>
-                  {t("account.addMethod", { provider: PROVIDER_NAMES[provider] })}
+                  {t(($) => $.account.addMethod, { provider: PROVIDER_NAMES[provider] })}
                 </button>
               )}
             </li>
@@ -101,11 +101,11 @@ export function AccountDetails({
       <DoubleMushOddsToggle account={account} onChange={onChange} />
       {!inGame && (
         <section className="account-section">
-          <Link to="/sanctions" onClick={onNavigate}>{t("sanctions.link")}</Link>
+          <Link to="/sanctions" onClick={onNavigate}>{t(($) => $.sanctions.link)}</Link>
         </section>
       )}
       <section className="account-section account-logout-section">
-        {inGame && <p className="account-note">{t("account.logoutInGame")}</p>}
+        {inGame && <p className="account-note">{t(($) => $.account.logoutInGame)}</p>}
         <button
           type="button"
           className="big account-logout"
@@ -114,7 +114,7 @@ export function AccountDetails({
             await onLoggedOut();
           }}
         >
-          {t("account.logout")}
+          {t(($) => $.account.logout)}
         </button>
       </section>
     </>
@@ -153,9 +153,9 @@ function DoubleMushOddsToggle({ account, onChange }: { account: Account; onChang
             }
           }}
         />
-        {t("account.doubleMushOdds")}
+        {t(($) => $.account.doubleMushOdds)}
       </label>
-      {failed !== null && <p role="alert" className="account-note">{t(failed === "rate_limited" ? "account.errors.rate_limited" : "account.settingFailed")}</p>}
+      {failed !== null && <p role="alert" className="account-note">{t(($) => (failed === "rate_limited" ? $.account.errors.rate_limited : $.account.settingFailed))}</p>}
     </section>
   );
 }

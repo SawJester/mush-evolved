@@ -11,6 +11,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { patrolShip, type ExpeditionEvent, type ExpeditionReportView } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { FramedDialog } from "./FramedDialog.tsx";
 import { SectorIcon } from "./SectorIcon.tsx";
@@ -32,11 +33,11 @@ function ReportFrame({ report }: { report: ExpeditionReportView }) {
   const lootLine = () =>
     ship
       ? report.away
-        ? t("expedition.lootAboardShip", { ship: names.room(ship.id) })
-        : t("expedition.lootOnFloorShip", { bay: names.room(ship.bay) })
-      : t(report.away ? "expedition.lootAboard" : "expedition.lootOnFloor");
+        ? t(($) => $.expedition.lootAboardShip, { ship: names.room(ship.id) })
+        : t(($) => $.expedition.lootOnFloorShip, { bay: names.room(ship.bay) })
+      : t(($) => (report.away ? $.expedition.lootAboard : $.expedition.lootOnFloor));
   return (
-    <FramedDialog className="expedition-report" heading={t("expedition.title", { planet: report.planet })} closeLabel={t("expedition.close")}>
+    <FramedDialog className="expedition-report" heading={t(($) => $.expedition.title, { planet: report.planet })} closeLabel={t(($) => $.expedition.close)}>
       <Crew report={report} language={i18n.language} />
       <ol className="report-rows">
         {report.events.map((event, i) => (
@@ -44,7 +45,7 @@ function ReportFrame({ report }: { report: ExpeditionReportView }) {
         ))}
       </ol>
       {report.events.some((e) => (e.item !== undefined && e.kind !== "lostItem" && (e.amount ?? 0) > 0) || (e.found?.length ?? 0) > 0) && <p className="sub">{lootLine()}</p>}
-      {report.away && <p className="sub">{t("expedition.underWay")}</p>}
+      {report.away && <p className="sub">{t(($) => $.expedition.underWay)}</p>}
     </FramedDialog>
   );
 }
@@ -53,7 +54,7 @@ function Crew({ report, language }: { report: ExpeditionReportView; language: st
   const { t } = useTranslation();
   const names = useNames();
   const list = new Intl.ListFormat(language, { type: "conjunction" }).format(report.crew.map((c) => names.characterGiven(c)));
-  return <p className="sub">{t("expedition.crew", { names: list })}</p>;
+  return <p className="sub">{t(($) => $.expedition.crew, { names: list })}</p>;
 }
 
 /**
@@ -65,46 +66,51 @@ export function useEventLines(): (event: ExpeditionEvent) => { sector: string; l
   const names = useNames();
   return (event) => {
     const sector =
-      event.sector === "LANDING" ? t("expedition.landing") : event.sector === "U_TURN" ? t("expedition.uTurnHeading") : t(`astro.tags.${event.sector}` as never, { defaultValue: event.sector });
+      event.sector === "LANDING"
+        ? t(($) => $.expedition.landing)
+        : event.sector === "U_TURN"
+          ? t(($) => $.expedition.uTurnHeading)
+          : t(dynamicKey(`astro.tags.${event.sector}`), { defaultValue: event.sector });
     const count = event.amount ?? 0;
     const lines: string[] = [];
-    switch (event.kind) {
+    const { kind } = event;
+    switch (kind) {
       case "fight":
         if (event.fight) {
           // Phase 1's reports name no creature.
-          const creature = t(`expedition.creatures.${event.creature ?? "unknown"}` as never, { defaultValue: t("expedition.creatures.unknown") });
+          const creature = t(dynamicKey(`expedition.creatures.${event.creature ?? "unknown"}`), { defaultValue: t(($) => $.expedition.creatures.unknown) });
           const params = { creature, enemy: count, strength: event.fight.strength };
-          lines.push(event.fight.won ? t("expedition.events.fightWon", params) : t("expedition.events.fightLost", params));
-          if (event.fight.grenades > 0) lines.push(t("expedition.events.grenades", { count: event.fight.grenades }));
-          for (const f of event.found ?? []) lines.push(t("expedition.events.found", { count: f.count, item: names.item(f.item) }));
+          lines.push(event.fight.won ? t(($) => $.expedition.events.fightWon, params) : t(($) => $.expedition.events.fightLost, params));
+          if (event.fight.grenades > 0) lines.push(t(($) => $.expedition.events.grenades, { count: event.fight.grenades }));
+          for (const f of event.found ?? []) lines.push(t(($) => $.expedition.events.found, { count: f.count, item: names.item(f.item) }));
         }
         break;
       case "oxygen":
       case "fuel":
-        lines.push(t(`expedition.events.${event.kind}`, { count }));
+        lines.push(t(($) => $.expedition.events[kind], { count }));
         break;
       case "harvest":
       case "provision":
       case "artifact":
       case "starmap":
-        lines.push(t("expedition.events.found", { count, item: names.item(event.item ?? "") }));
+        lines.push(t(($) => $.expedition.events.found, { count, item: names.item(event.item ?? "") }));
         break;
       case "lostItem":
-        lines.push(t("expedition.events.lostItem", { item: names.item(event.item ?? "") }));
+        lines.push(t(($) => $.expedition.events.lostItem, { item: names.item(event.item ?? "") }));
         break;
       case "lost":
       case "found":
       case "foundDead":
       case "noSpacesuit":
       case "uTurn":
-        lines.push(t(`expedition.events.${event.kind}`, { name: event.who ? names.characterGiven(event.who) : "" }));
+        lines.push(t(($) => $.expedition.events[kind], { name: event.who ? names.characterGiven(event.who) : "" }));
         break;
       default:
-        lines.push(t(`expedition.events.${event.kind}`));
+        lines.push(t(($) => $.expedition.events[kind]));
     }
-    if (event.avoided) lines.push(t("expedition.events.avoided", { name: names.characterGiven(event.avoided.name), item: names.item(event.avoided.item) }));
-    const hurt = (event.hurt ?? []).filter((h) => h.hp > 0).map((h) => t("expedition.events.hurt", { name: names.characterGiven(h.name), count: h.hp }));
-    const died = (event.died ?? []).map((name) => t("expedition.events.died", { name: names.characterGiven(name) }));
+    if (event.avoided) lines.push(t(($) => $.expedition.events.avoided, { name: names.characterGiven(event.avoided.name), item: names.item(event.avoided.item) }));
+    const hurt = (event.hurt ?? []).filter((h) => h.hp > 0).map((h) => t(($) => $.expedition.events.hurt, { name: names.characterGiven(h.name), count: h.hp }));
+    const died = (event.died ?? []).map((name) => t(($) => $.expedition.events.died, { name: names.characterGiven(name) }));
     return { sector, lines: [...lines, ...hurt, ...died], outcome: [...lines, ...died] };
   };
 }
@@ -126,7 +132,7 @@ function ReportRow({ event }: { event: ExpeditionEvent }) {
         <ul className="report-row-hp">
           {hurt.map((h) => (
             <li key={h.name}>
-              {names.characterGiven(h.name)} <span>{t("expedition.hpLost", { hp: h.hp })}</span>
+              {names.characterGiven(h.name)} <span>{t(($) => $.expedition.hpLost, { hp: h.hp })}</span>
             </li>
           ))}
         </ul>

@@ -21,17 +21,17 @@ export function ActionQueue({ view, onClear }: { view: PlayerView; onClear?: (()
   const active = current?.action ?? queue[0];
   if (!active) return null;
 
-  const action = describeAction(view, names, t("stat.ap"), active);
+  const action = describeAction(view, names, t(($) => $.stat.ap), active);
   const waiting = current ? queue.length : queue.length - 1;
   const touch = mobile || isCoarsePointer();
 
   const text = onClear
     ? waiting > 0
-      ? t(touch ? "queue.cancelTapQueued" : "queue.cancelClickQueued", { action, count: waiting })
-      : t(touch ? "queue.cancelTap" : "queue.cancelClick", { action })
+      ? t(($) => (touch ? $.queue.cancelTapQueued : $.queue.cancelClickQueued), { action, count: waiting })
+      : t(($) => (touch ? $.queue.cancelTap : $.queue.cancelClick), { action })
     : waiting > 0
-      ? t("queue.underWayQueued", { action, count: waiting })
-      : t("queue.underWay", { action });
+      ? t(($) => $.queue.underWayQueued, { action, count: waiting })
+      : t(($) => $.queue.underWay, { action });
 
   const content = (
     <>
@@ -52,7 +52,7 @@ export function ActionQueue({ view, onClear }: { view: PlayerView; onClear?: (()
     );
   }
   return (
-    <div className="action-queue-bar" role="status" aria-label={t("queue.label")}>
+    <div className="action-queue-bar" role="status" aria-label={t(($) => $.queue.label)}>
       {content}
     </div>
   );

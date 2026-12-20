@@ -90,7 +90,7 @@ export function PipBar({
   const clip = useWipe(target);
   const drawn = Math.min(slots, Math.ceil((Math.max(clip, target) - CAP_START) / pitch));
   return (
-    <span className={`pip-bar${thin ? " thin" : ""}${vertical ? " vertical" : ""}`} role="group" aria-label={t("stat.chip", { label, value, max })}>
+    <span className={`pip-bar${thin ? " thin" : ""}${vertical ? " vertical" : ""}`} role="group" aria-label={t(($) => $.stat.chip, { label, value, max })}>
       {icon !== undefined && plainIcon ? (
         <img className={bigIcon ? "pip-icon big" : "pip-icon"} src={icon} alt="" />
       ) : icon === undefined ? (

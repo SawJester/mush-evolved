@@ -4,10 +4,11 @@
 
 import type { TFunction } from "i18next";
 import { type Piece, tokenize } from "@mush2/shared";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { type Emote, emoteFor } from "./emotes.ts";
 
 /** An emote's name in the reader's language: a character's name, or its translated `nameKey`. */
-export const emoteName = (emote: Emote, t: TFunction): string => emote.label ?? String(t(emote.nameKey as never));
+export const emoteName = (emote: Emote, t: TFunction): string => emote.label ?? (emote.nameKey ? String(t(dynamicKey(emote.nameKey))) : emote.id);
 
 /** Text and emote pieces joined into plain text, each emote read as its name. */
 export function spokenPieces(pieces: readonly Piece[], t: TFunction): string {

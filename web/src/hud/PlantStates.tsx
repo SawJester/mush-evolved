@@ -28,13 +28,13 @@ export function PlantStateIcon({ state, plant }: { state: PlantState; plant: Non
   if (left === undefined) {
     return (
       <li>
-        <StatusIcon icon={PLANT_ICONS[state]} name={t(`itemAttr.${state}`)} description={t(`itemAttr.${state}Desc`)} tags={markPills(state)} />
+        <StatusIcon icon={PLANT_ICONS[state]} name={t(($) => $.itemAttr[state])} description={t(($) => $.itemAttr[`${state}Desc`])} tags={markPills(state)} />
       </li>
     );
   }
   return (
     <li className="status-count">
-      <StatusIcon icon={PLANT_ICONS[state]} name={t("itemAttr.sickCyclesLeft", { count: left })} description={t(`itemAttr.${state}Desc`)} tags={markPills(state)}>
+      <StatusIcon icon={PLANT_ICONS[state]} name={t(($) => $.itemAttr.sickCyclesLeft, { count: left })} description={t(($) => $.itemAttr[`${state}Desc`])} tags={markPills(state)}>
         <span aria-hidden="true">{left}</span>
       </StatusIcon>
     </li>
@@ -58,7 +58,7 @@ export function PlantStates({
   return (
     <>
       {states.length > 0 && (
-        <ul className="status-icons" aria-label={t("itemAttr.label")}>
+        <ul className="status-icons" aria-label={t(($) => $.itemAttr.label)}>
           {states.map((state) => (
             <PlantStateIcon key={state} state={state} plant={plant} />
           ))}
@@ -66,11 +66,11 @@ export function PlantStates({
       )}
       {fruit && (
         <p className="consume-grow">
-          {t("inspect.fruitGrowCycles", { count: fruit.growCycles })}
+          {t(($) => $.inspect.fruitGrowCycles, { count: fruit.growCycles })}
         </p>
       )}
       {mushWarning && (
-        <p className="consume-mush-warning">{t("inspect.fruitMushWarning")}</p>
+        <p className="consume-mush-warning">{t(($) => $.inspect.fruitMushWarning)}</p>
       )}
     </>
   );

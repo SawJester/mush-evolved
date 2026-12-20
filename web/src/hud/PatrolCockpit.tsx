@@ -72,7 +72,7 @@ export function PatrolCockpit({ view, ship, layout, onAction }: Props) {
       view={view}
       layout={layout}
       className="patrol-cockpit"
-      label={t("patrol.flying", { ship: names.room(ship.id) })}
+      label={t(($) => $.patrol.flying, { ship: names.room(ship.id) })}
       craft={
         <>
           <span className="space-sway">
@@ -91,7 +91,7 @@ export function PatrolCockpit({ view, ship, layout, onAction }: Props) {
           view={view}
           option={option}
           onAction={onAction}
-          hint={option.action.type === "collect_scrap" && ship.debris ? t("patrol.debris", { count: ship.debris }) : undefined}
+          hint={option.action.type === "collect_scrap" && ship.debris ? t(($) => $.patrol.debris, { count: ship.debris }) : undefined}
         >
           <ActionLabel text={names.action(option.action.type)} cost={option.cost} chance={option.chance} visibility={actionVisibility(option.action.type, view)} />
         </ActionButton>
@@ -122,7 +122,7 @@ interface SceneProps {
 export function SpaceScene({ view, layout, className, label, craft, charges, shootFor, onAction, children, onKeyDown: onSceneKeyDown }: SceneProps) {
   const { t } = useTranslation();
   const kindName = (type: SpaceTarget["type"]): string =>
-    (HUNTER_TYPES as readonly string[]).includes(type) ? t(`turret.kinds.${type as HunterView["type"]}`) : t(`comms.merchants.kinds.${type as MerchantTargetView["kind"]}`);
+    (HUNTER_TYPES as readonly string[]).includes(type) ? t(($) => $.turret.kinds[type as HunterView["type"]]) : t(($) => $.comms.merchants.kinds[type as MerchantTargetView["kind"]]);
   const list = spaceTargets(view);
   const [confirming, setConfirming] = useState(false);
 
@@ -188,9 +188,9 @@ export function SpaceScene({ view, layout, className, label, craft, charges, sho
             {target.merchant ? (
               <MerchantReadout merchant={target.merchant} />
             ) : (
-              <CraftReadout name={t("turret.hunter", { kind: t(`turret.kinds.${target.type as HunterView["type"]}`), index: formation.numbers[target.id] ?? 1 })} hp={target.hp} />
+              <CraftReadout name={t(($) => $.turret.hunter, { kind: t(($) => $.turret.kinds[target.type as HunterView["type"]]), index: formation.numbers[target.id] ?? 1 })} hp={target.hp} />
             )}
-            {target.countdown !== null && <span>{t(target.type === "pirate_ship" ? "turret.boarding" : "turret.countdown", { count: target.countdown })}</span>}
+            {target.countdown !== null && <span>{t(($) => (target.type === "pirate_ship" ? $.turret.boarding : $.turret.countdown), { count: target.countdown })}</span>}
           </div>
         )}
         {pack.length > 0 && (
@@ -200,7 +200,7 @@ export function SpaceScene({ view, layout, className, label, craft, charges, sho
                 key={type}
                 type="button"
                 className="space-hunter"
-                aria-label={t("patrol.others", { count, kind: kindName(type) })}
+                aria-label={t(($) => $.patrol.others, { count, kind: kindName(type) })}
                 onClick={() => setAim(nextOfKind(formation, aim, type))}
               >
                 <FxSprite slice={SPRITES_SMALL[type]} />
@@ -217,28 +217,28 @@ export function SpaceScene({ view, layout, className, label, craft, charges, sho
             <ChargeRow count={Math.ceil(charges / 2)} />
             <span aria-hidden="true">{charges}</span>
             <ChargeRow count={Math.floor(charges / 2)} />
-            <span className="sr-only">{t("turret.charges", { charges })}</span>
+            <span className="sr-only">{t(($) => $.turret.charges, { charges })}</span>
           </div>
         )}
         {target && slot !== undefined ? (
-          <div className="space-fire" role="group" aria-label={t("turret.label")} onKeyDown={onKeyDown}>
-            <button type="button" aria-label={t("patrol.prevTarget")} disabled={list.length < 2} onClick={() => step(-1)}>
+          <div className="space-fire" role="group" aria-label={t(($) => $.turret.label)} onKeyDown={onKeyDown}>
+            <button type="button" aria-label={t(($) => $.patrol.prevTarget)} disabled={list.length < 2} onClick={() => step(-1)}>
               <span aria-hidden="true">◀</span>
             </button>
             {shoot && (
               <ActionButton view={view} option={shoot} onAction={target.merchant ? () => setConfirming(true) : onAction} className="big space-shoot">
-                <ActionLabel text={t("actions.turretAttack")} cost={shoot.cost} chance={shoot.chance} visibility={actionVisibility(shoot.action.type, view)} />
+                <ActionLabel text={t(($) => $.actions.turretAttack)} cost={shoot.cost} chance={shoot.chance} visibility={actionVisibility(shoot.action.type, view)} />
               </ActionButton>
             )}
             {shoot && target.merchant && (
               <MerchantConfirm merchant={target.merchant} open={confirming} onOpenChange={setConfirming} onYes={() => onAction(shoot.action)} />
             )}
-            <button type="button" aria-label={t("patrol.nextTarget")} disabled={list.length < 2} onClick={() => step(1)}>
+            <button type="button" aria-label={t(($) => $.patrol.nextTarget)} disabled={list.length < 2} onClick={() => step(1)}>
               <span aria-hidden="true">▶</span>
             </button>
           </div>
         ) : (
-          <p>{t("turret.none")}</p>
+          <p>{t(($) => $.turret.none)}</p>
         )}
         {Children.count(children) > 0 && <div className="space-actions">{children}</div>}
       </TechnoBox>
@@ -258,10 +258,10 @@ function MerchantShotConfirm({ open, onOpenChange, name, onYes }: { open: boolea
     <ConfirmPanel
       open={open}
       onOpenChange={onOpenChange}
-      heading={t("turret.merchantTitle")}
-      message={t("turret.merchantConfirm", { name })}
-      yesLabel={t("turret.merchantConfirmYes")}
-      backLabel={t("turret.merchantConfirmBack")}
+      heading={t(($) => $.turret.merchantTitle)}
+      message={t(($) => $.turret.merchantConfirm, { name })}
+      yesLabel={t(($) => $.turret.merchantConfirmYes)}
+      backLabel={t(($) => $.turret.merchantConfirmBack)}
       onYes={() => {
         onYes();
         onOpenChange(false);
@@ -282,7 +282,7 @@ function CraftReadout({ name, hp }: { name: string; hp: number }) {
       <strong>{name}</strong>
       <span className="space-stat">
         <IconStack slice={FX_SHIELD} count={hp} />
-        <span>{t("turret.hp", { hp })}</span>
+        <span>{t(($) => $.turret.hp, { hp })}</span>
       </span>
     </>
   );

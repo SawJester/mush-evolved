@@ -34,12 +34,12 @@ export function PlayerLookup() {
     <>
       <form className="staff-card staff-player-search" onSubmit={submit} role="search">
         <label className="field">
-          <span className="field-label">{t("staff.players.searchLabel")}</span>
+          <span className="field-label">{t(($) => $.staff.players.searchLabel)}</span>
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_PLAYER_QUERY_LENGTH} autoComplete="off" required />
         </label>
-        <p className="sub">{t("staff.players.searchHint")}</p>
+        <p className="sub">{t(($) => $.staff.players.searchHint)}</p>
         <button type="submit" disabled={!text.trim()}>
-          {t("staff.players.search")}
+          {t(($) => $.staff.players.search)}
         </button>
       </form>
       {q && <Results q={q} />}
@@ -52,18 +52,18 @@ function Results({ q }: { q: string }) {
   const { t } = useTranslation();
   const load = useLoad((signal) => search(q, signal), [q]);
   return (
-    <LoadedView state={load} loading={t("staff.players.searching")} error={t("staff.players.searchError")}>
+    <LoadedView state={load} loading={t(($) => $.staff.players.searching)} error={t(($) => $.staff.players.searchError)}>
       {(r) =>
         !r.ok ? (
-          <p role="alert">{t(`staff.players.errors.${r.reason}`)}</p>
+          <p role="alert">{t(($) => $.staff.players.errors[r.reason])}</p>
         ) : r.players.length === 0 ? (
-          <p className="sub">{t("staff.players.noMatches")}</p>
+          <p className="sub">{t(($) => $.staff.players.noMatches)}</p>
         ) : (
-          <ul className="staff-list" aria-label={t("staff.players.resultsLabel")}>
+          <ul className="staff-list" aria-label={t(($) => $.staff.players.resultsLabel)}>
             {r.players.map((p: StaffPlayerMatch) => (
               <li key={p.accountId} className="staff-card staff-row">
                 <Link to={`/staff/players/${encodeURIComponent(p.accountId)}`}>{p.displayName}</Link>
-                {p.pastName !== null && <p className="sub">{t("staff.players.formerly", { name: p.pastName })}</p>}
+                {p.pastName !== null && <p className="sub">{t(($) => $.staff.players.formerly, { name: p.pastName })}</p>}
               </li>
             ))}
           </ul>

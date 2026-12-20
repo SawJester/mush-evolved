@@ -1,9 +1,12 @@
 import { characterUsername, type PlayerId } from "@mush2/shared";
-import type { TFunction } from "i18next";
+import { keyFromSelector, type TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import { channelLabel, characterLookup } from "./channelLabel.ts";
 
-const stubT = ((key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key)) as unknown as TFunction;
+const stubT = ((key: string | (($: never) => unknown), opts?: Record<string, unknown>) => {
+  const resolved = typeof key === "function" ? keyFromSelector(key as never) : key;
+  return opts ? `${resolved}:${JSON.stringify(opts)}` : resolved;
+}) as unknown as TFunction;
 const id = (s: string) => s as PlayerId;
 const characterOf = characterLookup({
   you: { id: id("p1"), character: "paola" },

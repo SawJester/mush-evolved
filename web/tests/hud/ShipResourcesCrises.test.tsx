@@ -4,9 +4,15 @@ import type { PlayerView } from "@mush2/shared";
 import { bustIcon, CRISIS_ICONS } from "../../src/art/assets.ts";
 import { AlertBar, AlertRow, alarmOn, alertTotal } from "../../src/hud/ShipResources.tsx";
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
-}));
+vi.mock("react-i18next", async () => {
+  const { keyFromSelector } = await import("i18next");
+  return {
+    useTranslation: () => ({
+      t: (key: string | (($: never) => unknown)) => (typeof key === "function" ? keyFromSelector(key as never) : key),
+      i18n: { language: "en" },
+    }),
+  };
+});
 
 vi.mock("../../src/i18n/names.ts", () => ({
   useNames: () => ({ room: (id: string) => id, equipment: (id: string) => id, characterGiven: (id: string) => id, project: (id: string) => id }),

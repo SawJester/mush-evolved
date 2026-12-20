@@ -54,7 +54,7 @@ export function ComposerGrip({
       className={grow === "down" ? "chat-grip grow-down" : "chat-grip"}
       role="separator"
       aria-orientation="horizontal"
-      aria-label={grow === "down" ? t("itrackie.composer.gripDown") : t("itrackie.composer.grip")}
+      aria-label={grow === "down" ? t(($) => $.itrackie.composer.gripDown) : t(($) => $.itrackie.composer.grip)}
       onPointerDown={(e) => {
         const el = box.current;
         if (!el) return;
@@ -114,7 +114,7 @@ export function ChatInput({
   // Previewing: the thread area splits, rendered markdown above and the text box below (see .chat-previewing).
   const [previewing, setPreviewing] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const previewLabel = previewing ? t("itrackie.composer.edit") : t("itrackie.composer.preview");
+  const previewLabel = previewing ? t(($) => $.itrackie.composer.edit) : t(($) => $.itrackie.composer.preview);
   const setText = (next: string) => drafts.set(key, { text: next });
   const setHeight = (next: number) => drafts.set(key, { height: next });
   // While the socket is down the box stays enabled, so it keeps focus and the phone's keyboard stays open; only sending
@@ -158,7 +158,7 @@ export function ChatInput({
       )}
       {previewing && (
         <div className="chat-preview" aria-live="polite">
-          {text.trim() ? <Markdown text={text} /> : <p className="sub">{t("itrackie.composer.previewEmpty")}</p>}
+          {text.trim() ? <Markdown text={text} /> : <p className="sub">{t(($) => $.itrackie.composer.previewEmpty)}</p>}
         </div>
       )}
       {/* The field's frame holds the text and, at its top right, the emote and send buttons so the emote picker always opens above the box. */}
@@ -183,14 +183,14 @@ export function ChatInput({
           }}
           style={previewing || height === undefined ? undefined : { height }}
           maxLength={MAX_CHAT_LENGTH}
-          placeholder={enabled ? placeholder : (disabledPlaceholder ?? t("itrackie.chatNeedsITrackie"))}
+          placeholder={enabled ? placeholder : (disabledPlaceholder ?? t(($) => $.itrackie.chatNeedsITrackie))}
           disabled={!enabled}
-          aria-label={t("itrackie.chatMessage")}
+          aria-label={t(($) => $.itrackie.chatMessage)}
           {...mention.ariaProps}
         />
         <div className="chat-side">
           <EmotePicker disabled={!enabled} onPick={pickEmote} returnFocus={textareaRef} triggerClassName="icon-small" pin="above" />
-          <button className="icon-small chat-send" type="submit" disabled={!canSend || !text.trim()} aria-label={t("itrackie.send")}>
+          <button className="icon-small chat-send" type="submit" disabled={!canSend || !text.trim()} aria-label={t(($) => $.itrackie.send)}>
             <ArrowIcon direction="right" />
           </button>
         </div>

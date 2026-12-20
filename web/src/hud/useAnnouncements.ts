@@ -19,11 +19,11 @@ export function useChannelLabel(view: Pick<PlayerView, "sharedPlanets" | "thread
   const names = useNames();
   return (channel) => {
     if (isRoomChannel(channel)) return names.room(roomFromChannel(channel));
-    if (channel === ANNOUNCEMENTS_CHANNEL) return t("itrackie.tabs.announcements");
-    if (channel === "global") return t("itrackie.tabs.global");
-    if (channel === MUSH_CHANNEL) return t("itrackie.tabs.mush");
-    if (channel === GRAVEYARD_CHANNEL) return t("itrackie.tabs.graveyard");
-    if ((FEATURE_CHANNELS as readonly string[]).includes(channel)) return t(`itrackie.features.${channel as FeatureChannel}`);
+    if (channel === ANNOUNCEMENTS_CHANNEL) return t(($) => $.itrackie.tabs.announcements);
+    if (channel === "global") return t(($) => $.itrackie.tabs.global);
+    if (channel === MUSH_CHANNEL) return t(($) => $.itrackie.tabs.mush);
+    if (channel === GRAVEYARD_CHANNEL) return t(($) => $.itrackie.tabs.graveyard);
+    if ((FEATURE_CHANNELS as readonly string[]).includes(channel)) return t(($) => $.itrackie.features[channel as FeatureChannel]);
     // A planet's thread goes by the planet's name, as in the Threads list.
     const shared = view.sharedPlanets.find((e) => e.id === channel)?.name;
     // An unnamed private channel goes by its members, as in its list (`channelLabel`).
@@ -32,7 +32,7 @@ export function useChannelLabel(view: Pick<PlayerView, "sharedPlanets" | "thread
     // Player-chosen names may hold emotes: spoken by name, not "colon mush colon" (#536).
     if (named !== undefined) return spokenText(named, t);
     // Not in this view (a replay following a channel from before it was made): its kind.
-    return channel.startsWith("pc-") ? t("channels.tab") : t("itrackie.tabs.threads");
+    return channel.startsWith("pc-") ? t(($) => $.channels.tab) : t(($) => $.itrackie.tabs.threads);
   };
 }
 
@@ -58,7 +58,7 @@ export function useAnnouncements(view: PlayerView, reading: ChannelId | null, qu
     const { t, names, label, reading, store } = latest.current;
     const verbosity = getVerbosity();
 
-    if (verbosity === "all" && fresh.cycle !== undefined) announce(t("announce.cycle", { cycle: fresh.cycle }));
+    if (verbosity === "all" && fresh.cycle !== undefined) announce(t(($) => $.announce.cycle, { cycle: fresh.cycle }));
 
     for (const e of fresh.log) {
       if (verbosity === "off") break;
@@ -71,7 +71,7 @@ export function useAnnouncements(view: PlayerView, reading: ChannelId | null, qu
     const counts = new Map<ChannelId, number>();
     for (const m of fresh.chat) {
       if (!m.system && m.from === view.you.id) {
-        announce(t("announce.sent"));
+        announce(t(($) => $.announce.sent));
         continue;
       }
       if (verbosity === "off") continue;
@@ -88,7 +88,7 @@ export function useAnnouncements(view: PlayerView, reading: ChannelId | null, qu
       else counts.set(m.channel, (counts.get(m.channel) ?? 0) + 1);
     }
     const snap = store?.snapshot();
-    for (const [channel, count] of unreadToAnnounce(counts, view.chatCounts, snap?.read ?? null, view.chatUnheard, snap?.local)) announce(t("announce.unreadIn", { count, channel: label(channel) }));
+    for (const [channel, count] of unreadToAnnounce(counts, view.chatCounts, snap?.read ?? null, view.chatUnheard, snap?.local)) announce(t(($) => $.announce.unreadIn, { count, channel: label(channel) }));
   }, [view]);
 }
 

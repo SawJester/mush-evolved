@@ -48,7 +48,7 @@ export function TellJokeDialog({
 
   return (
     <Dialog.Root open={open} onOpenChange={(isOpen) => !isOpen && close()}>
-      <FramedDialog heading={t("joke.title", { name: listenerName })} closeLabel={t("joke.cancel")}>
+      <FramedDialog heading={t(($) => $.joke.title, { name: listenerName })} closeLabel={t(($) => $.joke.cancel)}>
         <form
           className="rename-form"
           onSubmit={(e) => {
@@ -65,21 +65,21 @@ export function TellJokeDialog({
             value={draft}
             maxLength={MAX_JOKE_LENGTH}
             rows={5}
-            placeholder={t("joke.placeholder")}
-            aria-label={t("joke.placeholder")}
+            placeholder={t(($) => $.joke.placeholder)}
+            aria-label={t(($) => $.joke.placeholder)}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <p className="sub rename-hint">{t("joke.hint", { name: listenerName })}</p>
+          <p className="sub rename-hint">{t(($) => $.joke.hint, { name: listenerName })}</p>
           <span className="sub" aria-hidden="true">
             {draft.length}/{MAX_JOKE_LENGTH}
           </span>
           <SubmitError failure={failure} />
           <div className="skill-confirm-buttons">
             <button type="button" onClick={close}>
-              {t("joke.cancel")}
+              {t(($) => $.joke.cancel)}
             </button>
             <button type="submit" disabled={pending || !draft.trim()}>
-              {t("joke.tell")}
+              {t(($) => $.joke.tell)}
             </button>
           </div>
         </form>

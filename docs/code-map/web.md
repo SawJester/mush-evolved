@@ -181,7 +181,7 @@ All under `web/src/`. UI rules are in `web/CLAUDE.md`.
 
 **i18n/** (see the `i18n` skill)
 
-- `index.ts`, `locale.ts`: i18next setup and language choice. Each locale is split into `web/src/locales/{en,fr,es}/site.json` (loaded at startup with shared's room, equipment, item and skill names) and `.../game.json` (loaded on demand via `loadGameLocale()` when entering `/play` or `/replay/:id`).
+- `index.ts`, `dynamicKey.ts`, `locale.ts`: i18next setup and language choice. Uses i18next's typed selector API (`enableSelector: "optimize"`, `t(($) => $.area.key)`) with `dynamicKey(...)` in `dynamicKey.ts` as the explicit escape hatch for genuinely dynamic keys (#736). Each locale is split into `web/src/locales/{en,fr,es}/site.json` (loaded at startup with shared's room, equipment, item and skill names) and `.../game.json` (loaded on demand via `loadGameLocale()` when entering `/play` or `/replay/:id`).
 - `names.ts`: `useNames()`, display names for server ids. `logPieces` (#521) gives a log line as text and emote pieces, emotes only from the translation string (string params go in as private-use markers and come back as literal text); `logLine` is the same as plain text, emotes read by name, for the announcer. `emotes/LogText.tsx` draws the pieces in `RoomLog.tsx` and `Thread.tsx`.
 - `logContext.ts`: `logGenderContext`, the i18next `context` (actor's or, for `TARGET_AGREEMENT_KEYS`, target's gender) for gendered log lines (#505).
 - `LanguageSwitcher.tsx` + `languageSwitcher.css`: the lobby language picker.

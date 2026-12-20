@@ -59,9 +59,9 @@ function StatusPopover({ label, trigger, children }: { label?: string | undefine
 function Preselection() {
   const { t } = useTranslation();
   return (
-    <StatusPopover trigger={t("topBar.preselection")}>
-      <strong>{t("topBar.preselection")}</strong>
-      <p>{t("topBar.preselectionAbout")}</p>
+    <StatusPopover trigger={t(($) => $.topBar.preselection)}>
+      <strong>{t(($) => $.topBar.preselection)}</strong>
+      <p>{t(($) => $.topBar.preselectionAbout)}</p>
     </StatusPopover>
   );
 }
@@ -70,9 +70,9 @@ function Preselection() {
 function InTransit() {
   const { t } = useTranslation();
   return (
-    <StatusPopover trigger={t("topBar.inTransit")}>
-      <strong>{t("topBar.inTransit")}</strong>
-      <p>{t("topBar.inTransitAbout")}</p>
+    <StatusPopover trigger={t(($) => $.topBar.inTransit)}>
+      <strong>{t(($) => $.topBar.inTransit)}</strong>
+      <p>{t(($) => $.topBar.inTransitAbout)}</p>
     </StatusPopover>
   );
 }
@@ -82,9 +82,9 @@ function DeepSpace() {
   const { t } = useTranslation();
   const names = useNames();
   return (
-    <StatusPopover trigger={t("topBar.deepSpace")}>
-      <strong>{t("topBar.deepSpace")}</strong>
-      <p>{t("topBar.deepSpaceAbout", { astro: names.equipment("ASTRO_MODULE"), command: names.equipment("PILOT_MODULE") })}</p>
+    <StatusPopover trigger={t(($) => $.topBar.deepSpace)}>
+      <strong>{t(($) => $.topBar.deepSpace)}</strong>
+      <p>{t(($) => $.topBar.deepSpaceAbout, { astro: names.equipment("ASTRO_MODULE"), command: names.equipment("PILOT_MODULE") })}</p>
     </StatusPopover>
   );
 }
@@ -111,16 +111,16 @@ function AtPlanet({
   const label = useExpeditionLabel(expedition);
   return (
     <StatusPopover
-      label={label ?? t("shipResources.orbit", { name: planet })}
+      label={label ?? t(($) => $.shipResources.orbit, { name: planet })}
       trigger={
         <>
           <img src={SHIP_STATUS_PLANET_ICON} alt="" />
-          {expedition ? <ReturnClock at={expedition.returnAt} /> : <span>{t("topBar.orbiting")}</span>}
+          {expedition ? <ReturnClock at={expedition.returnAt} /> : <span>{t(($) => $.topBar.orbiting)}</span>}
         </>
       }
     >
       <strong>{planet}</strong>
-      <p>{expedition ? t("topBar.exploringAbout") : t("topBar.orbitingAbout", { bay: names.room("ICARUS") })}</p>
+      <p>{expedition ? t(($) => $.topBar.exploringAbout) : t(($) => $.topBar.orbitingAbout, { bay: names.room("ICARUS") })}</p>
       {expedition && (
         <ul className="expedition-crew">
           {expedition.crew.map((c) => (
@@ -134,7 +134,7 @@ function AtPlanet({
       {/* Never ticked off against explored sectors (owner, 2026-11-19): a share may lie. */}
       {shared && sharedBy !== undefined && (
         <div className="ship-status-shared">
-          <p className="sub">{t("expedition.timeline.shared", { name: sharedBy, day: shared.day, cycle: shared.cycleOfDay })}</p>
+          <p className="sub">{t(($) => $.expedition.timeline.shared, { name: sharedBy, day: shared.day, cycle: shared.cycleOfDay })}</p>
           <SharedSectors sectors={shared.sectors} />
           {shared.text && <p className="ship-status-shared-text">{shared.text}</p>}
         </div>
@@ -151,8 +151,8 @@ function useExpeditionLabel(expedition: PlayerView["expedition"]): string | null
   if (!expedition) return null;
   const crew = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(expedition.crew.map((c) => names.characterGiven(c)));
   return expedition.ship !== undefined
-    ? t("shipResources.expeditionShip", { planet: expedition.planet, ship: names.room(expedition.ship), names: crew, time })
-    : t("shipResources.expedition", { planet: expedition.planet, names: crew, time });
+    ? t(($) => $.shipResources.expeditionShip, { planet: expedition.planet, ship: names.room(expedition.ship), names: crew, time })
+    : t(($) => $.shipResources.expedition, { planet: expedition.planet, names: crew, time });
 }
 
 function ReturnClock({ at }: { at: number }) {

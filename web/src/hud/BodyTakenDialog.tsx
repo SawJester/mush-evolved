@@ -18,11 +18,11 @@ export function BodyTakenDialog({ view, dismissed = false, onAcknowledge }: { vi
     <PopPanel
       open
       onOpenChange={() => {}}
-      heading={t("bodyTaken.title")}
-      message={t("bodyTaken.text", { name: names.character(taker) })}
+      heading={t(($) => $.bodyTaken.title)}
+      message={t(($) => $.bodyTaken.text, { name: names.character(taker) })}
       buttons={
         <button type="button" className="danger" onClick={onAcknowledge}>
-          {t("bodyTaken.ok")}
+          {t(($) => $.bodyTaken.ok)}
         </button>
       }
     />

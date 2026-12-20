@@ -23,11 +23,11 @@ export function LostPanel({ view }: Props) {
   const report = view.expeditions.at(-1);
   return (
     <section className="iso-room space-cockpit patrol-cockpit lost-panel" aria-label={names.room(view.you.room)}>
-      <h2>{t("expedition.lost.heading", { planet })}</h2>
-      <p>{t("expedition.lost.text")}</p>
+      <h2>{t(($) => $.expedition.lost.heading, { planet })}</h2>
+      <p>{t(($) => $.expedition.lost.text)}</p>
       {report && <ExpeditionTimeline expedition={null} report={report} />}
       <button type="button" className="big" disabled={!report} onClick={() => setReading(true)}>
-        {t("expedition.read")}
+        {t(($) => $.expedition.read)}
       </button>
       <ExpeditionReportDialog report={reading ? report : undefined} onClose={() => setReading(false)} />
     </section>

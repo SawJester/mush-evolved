@@ -45,7 +45,7 @@ export function RenameItemDialog({
       <Dialog.Portal>
         <Dialog.Backdrop className="settings-backdrop confirm-backdrop" />
         <Dialog.Popup className="confirm-popup">
-          <Dialog.Title className="confirm-message">{t("rename.title", { item: itemName })}</Dialog.Title>
+          <Dialog.Title className="confirm-message">{t(($) => $.rename.title, { item: itemName })}</Dialog.Title>
           <form
             className="rename-form"
             onSubmit={(e) => {
@@ -59,18 +59,18 @@ export function RenameItemDialog({
               className="rename-input"
               value={draft}
               maxLength={MAX_ITEM_NAME_LENGTH}
-              placeholder={t("rename.placeholder")}
-              aria-label={t("rename.placeholder")}
+              placeholder={t(($) => $.rename.placeholder)}
+              aria-label={t(($) => $.rename.placeholder)}
               onChange={(e) => setDraft(e.target.value)}
             />
-            <p className="sub rename-hint">{t("rename.hint")}</p>
+            <p className="sub rename-hint">{t(($) => $.rename.hint)}</p>
             <SubmitError failure={saving.failure} />
             <div className="skill-confirm-buttons">
               <button type="button" onClick={onClose}>
-                {t("rename.cancel")}
+                {t(($) => $.rename.cancel)}
               </button>
               <button type="submit" disabled={saving.pending}>
-                {t("rename.save")}
+                {t(($) => $.rename.save)}
               </button>
             </div>
           </form>

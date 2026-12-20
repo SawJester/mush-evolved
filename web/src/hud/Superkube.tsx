@@ -10,6 +10,7 @@ import { CHARACTERS, DEFAULT_CONFIG, KUBE_OPS, characterGivenName, type Characte
 import { useId, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { EMPTY_SLOT_ICON, bustIcon, itemIcon } from "../art/assets.ts";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { RoomCaption, SHIP_PLAN, ShipPlanSvg } from "../scene/ShipPlanMap.tsx";
 import { reportedBrokenEquipment } from "../scene/plan.ts";
@@ -37,18 +38,18 @@ export function SuperkubeOpener({ view, onKube, onSpawnBot }: { view: PlayerView
   const source: KubeChoiceSource = { rooms: view.rooms, diseases: DEFAULT_CONFIG.diseases };
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger>{t("kube.open")}</Dialog.Trigger>
-      <FramedDialog heading={t("kube.title")} closeLabel={t("kube.close")} className="kube-popup">
+      <Dialog.Trigger>{t(($) => $.kube.open)}</Dialog.Trigger>
+      <FramedDialog heading={t(($) => $.kube.title)} closeLabel={t(($) => $.kube.close)} className="kube-popup">
         <Tabs.Root className="settings-tabs" defaultValue={onSpawnBot ? "crew" : "health"}>
           <TerminalTabList>
             {onSpawnBot && (
               <Tabs.Tab className="settings-tab" value="crew">
-                {t("kube.tabs.crew")}
+                {t(($) => $.kube.tabs.crew)}
               </Tabs.Tab>
             )}
             {GROUPS.map((group) => (
               <Tabs.Tab key={group} className="settings-tab" value={group}>
-                {t(`kube.tabs.${group}`)}
+                {t(($) => $.kube.tabs[group])}
               </Tabs.Tab>
             ))}
           </TerminalTabList>
@@ -81,7 +82,7 @@ function KubeRow({ op, view, source, onKube }: { op: KubeOpId; view: PlayerView;
   const names = useNames();
   const id = useId();
   const kind = KUBE_OPS[op].arg;
-  const label = t(`kube.ops.${op}`);
+  const label = t(($) => $.kube.ops[op]);
   // A number starts at your current value of the stat; a list at its first entry.
   const current = op === "hp" || op === "morale" || op === "ap" || op === "mp" ? view.you[op] : 0;
   const choices = kind === "none" || kind === "number" ? [] : kubeChoices(source, kind);
@@ -96,13 +97,13 @@ function KubeRow({ op, view, source, onKube }: { op: KubeOpId; view: PlayerView;
   }
   const nameOf = (value: string) =>
     kind === "ailment"
-      ? t(`status.${value}` as never, { defaultValue: value })
+      ? t(dynamicKey(`status.${value}`), { defaultValue: value })
       : kind === "item"
         ? names.item(value)
         : kind === "door"
           ? doorRooms(value).map(names.room).join(" ↔ ")
           : kind === "sector"
-            ? t(`astro.tags.${value}` as never, { defaultValue: value })
+            ? t(dynamicKey(`astro.tags.${value}`), { defaultValue: value })
             : names.room(value);
   const parsed = Number(number);
   const valid = kind !== "number" || (number !== "" && Number.isInteger(parsed) && parsed >= 0);
@@ -121,7 +122,7 @@ function KubeRow({ op, view, source, onKube }: { op: KubeOpId; view: PlayerView;
         </select>
       )}
       <button type="button" disabled={!valid} onClick={() => onKube(op, kind === "number" ? parsed : choice)}>
-        {op === "warpToPlanet" ? t("kube.warp") : t("kube.apply")}
+        {op === "warpToPlanet" ? t(($) => $.kube.warp) : t(($) => $.kube.apply)}
       </button>
     </div>
   );
@@ -149,16 +150,16 @@ function KubeItemPicker({ op, source, onKube }: { op: KubeOpId; source: KubeChoi
   const words = fold(query).split(/\s+/).filter(Boolean);
   const shown = words.length === 0 ? items : items.filter((it) => words.every((w) => it.key.includes(w)));
   return (
-    <section className="kube-items" aria-label={t(`kube.ops.${op}`)}>
+    <section className="kube-items" aria-label={t(($) => $.kube.ops[op])}>
       <div className="settings-row kube-row">
-        <label htmlFor={searchId}>{t("kube.search")}</label>
+        <label htmlFor={searchId}>{t(($) => $.kube.search)}</label>
         <input id={searchId} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
         <button type="button" disabled={picked === null} onClick={() => picked && onKube(op, picked)}>
-          {picked ? t("kube.spawnItem", { item: names.item(picked) }) : t(`kube.ops.${op}`)}
+          {picked ? t(($) => $.kube.spawnItem, { item: names.item(picked) }) : t(($) => $.kube.ops[op])}
         </button>
       </div>
       {shown.length === 0 ? (
-        <p className="sub">{t("kube.noMatch")}</p>
+        <p className="sub">{t(($) => $.kube.noMatch)}</p>
       ) : (
         <div className="kube-item-grid">
           {shown.map((it) => (
@@ -184,13 +185,13 @@ function KubeBotPicker({ view, onSpawnBot }: { view: PlayerView; onSpawnBot: Spa
   // Someone may take the picked one meanwhile.
   const current = picked && !taken.has(picked) ? picked : null;
   return (
-    <section className="kube-items" aria-label={t("kube.tabs.crew")}>
+    <section className="kube-items" aria-label={t(($) => $.kube.tabs.crew)}>
       <div className="settings-row kube-row">
         <button type="button" disabled={current === null} onClick={() => current && onSpawnBot(current)}>
-          {current ? t("kube.spawnBotAs", { name: characterGivenName(current) }) : t("kube.spawnBot")}
+          {current ? t(($) => $.kube.spawnBotAs, { name: characterGivenName(current) }) : t(($) => $.kube.spawnBot)}
         </button>
         <button type="button" onClick={() => onSpawnBot()}>
-          {t("kube.fillShip")}
+          {t(($) => $.kube.fillShip)}
         </button>
       </div>
       <div className="kube-item-grid">
@@ -220,7 +221,7 @@ function KubeTravelMap({ op, view, onKube }: { op: KubeOpId; view: PlayerView; o
     <section
       className="minimap expanded kube-minimap"
       style={{ "--cols": SHIP_PLAN.width } as CSSProperties}
-      aria-label={t(`kube.ops.${op}`)}
+      aria-label={t(($) => $.kube.ops[op])}
       onPointerLeave={(e) => e.pointerType !== "touch" && setPointed(null)}
     >
       <ShipPlanSvg
@@ -245,7 +246,7 @@ function KubeTravelMap({ op, view, onKube }: { op: KubeOpId; view: PlayerView; o
         unidentified={view.unidentified}
         burningRooms={view.burningRooms}
         brokenEquipment={brokenEquipment}
-        emptyText={t("kube.clickToTeleport")}
+        emptyText={t(($) => $.kube.clickToTeleport)}
       />
     </section>
   );

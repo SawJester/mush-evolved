@@ -39,7 +39,7 @@ export function ExpeditionTimeline({ expedition, report }: Props) {
   useEffect(() => {
     if (events.length > announced.current) {
       const latest = events.at(-1);
-      if (latest) announce(t("expedition.timeline.newStep", { sector: sectorName(latest.sector) }));
+      if (latest) announce(t(($) => $.expedition.timeline.newStep, { sector: sectorName(latest.sector) }));
     }
     announced.current = events.length;
   }, [events, sectorName, t]);
@@ -66,15 +66,15 @@ export function ExpeditionTimeline({ expedition, report }: Props) {
     if (sideways) moveTo(dx < 0 ? pos + 1 : pos - 1);
   };
   return (
-    <section className="expedition-timeline" aria-label={t("expedition.timeline.label")} onKeyDown={onKeyDown}>
+    <section className="expedition-timeline" aria-label={t(($) => $.expedition.timeline.label)} onKeyDown={onKeyDown}>
       <div className="timeline-track" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => (swipeFrom.current = null)}>
-        <button type="button" className="timeline-arrow timeline-prev" aria-label={t("expedition.timeline.previous")} disabled={pos === 0} onClick={() => moveTo(pos - 1)}>
+        <button type="button" className="timeline-arrow timeline-prev" aria-label={t(($) => $.expedition.timeline.previous)} disabled={pos === 0} onClick={() => moveTo(pos - 1)}>
           <span aria-hidden="true">◀</span>
         </button>
         <div className="timeline-side timeline-side-prev" aria-hidden="true">
           {columns[pos - 1] && <Column column={columns[pos - 1]!} compact />}
         </div>
-        <div className="timeline-current" role="group" aria-label={t("expedition.timeline.position", { n: pos + 1, total: columns.length })}>
+        <div className="timeline-current" role="group" aria-label={t(($) => $.expedition.timeline.position, { n: pos + 1, total: columns.length })}>
           {current && <Column column={current} />}
         </div>
         <div className="timeline-side timeline-side-next" aria-hidden="true">
@@ -83,14 +83,14 @@ export function ExpeditionTimeline({ expedition, report }: Props) {
         <button
           type="button"
           className="timeline-arrow timeline-next"
-          aria-label={hasNew ? t("expedition.timeline.nextNew") : t("expedition.timeline.next")}
+          aria-label={hasNew ? t(($) => $.expedition.timeline.nextNew) : t(($) => $.expedition.timeline.next)}
           disabled={pos >= columns.length - 1}
           onClick={() => moveTo(pos + 1)}
         >
           <span aria-hidden="true">▶</span>
           {hasNew && (
             <span className="timeline-new" aria-hidden="true">
-              {t("expedition.timeline.new")}
+              {t(($) => $.expedition.timeline.new)}
             </span>
           )}
         </button>
@@ -150,7 +150,7 @@ function StepColumn({ event, badge, compact }: { event: ExpeditionEvent; badge: 
     <div className="timeline-column" data-compact={compact || undefined}>
       <SectorIcon sector={event.sector} />
       <h3>{sectorName(event.sector)}</h3>
-      {badge && <span className={`timeline-badge timeline-badge-${badge}`}>{t(`expedition.timeline.badge.${badge}`)}</span>}
+      {badge && <span className={`timeline-badge timeline-badge-${badge}`}>{t(($) => $.expedition.timeline.badge[badge])}</span>}
       {headline && <p className="timeline-headline">{headline}</p>}
       {!compact && (
         <>
@@ -159,7 +159,7 @@ function StepColumn({ event, badge, compact }: { event: ExpeditionEvent; badge: 
               {items.map((f) => (
                 <li key={f.item}>
                   <img src={itemIcon(f.item)} alt="" draggable={false} />
-                  <span>{t("expedition.timeline.itemCount", { item: names.item(f.item), count: f.count })}</span>
+                  <span>{t(($) => $.expedition.timeline.itemCount, { item: names.item(f.item), count: f.count })}</span>
                 </li>
               ))}
             </ul>
@@ -186,9 +186,9 @@ function NextColumn({ tag, at }: { tag: PlanetTag | null; at: number | null }) {
       <SectorIcon sector={tag} />
       <h3>
         {sectorName(tag)}
-        {tag !== null && <VisibilityBadge kind="private" leaked={false} text={t("expedition.timeline.nextPrivate")} />}
+        {tag !== null && <VisibilityBadge kind="private" leaked={false} text={t(($) => $.expedition.timeline.nextPrivate)} />}
       </h3>
-      <p className="timeline-headline">{t("expedition.timeline.nextStep")}</p>
+      <p className="timeline-headline">{t(($) => $.expedition.timeline.nextStep)}</p>
       {at !== null && <NextCountdown at={at} />}
     </div>
   );
@@ -196,7 +196,7 @@ function NextColumn({ tag, at }: { tag: PlanetTag | null; at: number | null }) {
 
 function NextCountdown({ at }: { at: number }) {
   const { t } = useTranslation();
-  return <p className="timeline-when">{t("expedition.timeline.in", { time: useCountdown(at) })}</p>;
+  return <p className="timeline-when">{t(($) => $.expedition.timeline.in, { time: useCountdown(at) })}</p>;
 }
 
 function LaterColumn() {
@@ -204,8 +204,8 @@ function LaterColumn() {
   return (
     <div className="timeline-column timeline-future">
       <SectorIcon sector={null} />
-      <h3>{t("astro.unknown")}</h3>
-      <p className="timeline-headline">{t("expedition.timeline.later")}</p>
+      <h3>{t(($) => $.astro.unknown)}</h3>
+      <p className="timeline-headline">{t(($) => $.expedition.timeline.later)}</p>
     </div>
   );
 }
@@ -215,8 +215,8 @@ function ReturnColumn({ at }: { at: number }) {
   return (
     <div className="timeline-column timeline-future timeline-return">
       <span className="sector-icon" />
-      <h3>{t("expedition.timeline.return")}</h3>
-      <p className="timeline-when">{t("expedition.back", { time: useCountdown(at) })}</p>
+      <h3>{t(($) => $.expedition.timeline.return)}</h3>
+      <p className="timeline-when">{t(($) => $.expedition.back, { time: useCountdown(at) })}</p>
     </div>
   );
 }

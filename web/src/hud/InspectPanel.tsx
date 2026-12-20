@@ -84,19 +84,19 @@ export function InspectPanel({
     const fruit = graftFruit(view, action);
     const joke = retoldJoke(view, action);
     const text = joke !== undefined
-      ? t("actions.retellJokeOf", { joke })
+      ? t(($) => $.actions.retellJokeOf, { joke })
       : weapon
-      ? t("actions.attackWith", { weapon: names.itemOf(weapon) })
+      ? t(($) => $.actions.attackWith, { weapon: names.itemOf(weapon) })
       : fruit
-        ? t("actions.graftWith", { fruit: names.itemOf(fruit) })
+        ? t(($) => $.actions.graftWith, { fruit: names.itemOf(fruit) })
       : action.type === "build" && "recipe" in action
-        ? t("actions.buildThing", { thing: names.built(action.recipe) })
+        ? t(($) => $.actions.buildThing, { thing: names.built(action.recipe) })
       : action.type === "apprenticeship"
-        ? t("actions.apprenticeshipOf", { skill: names.skill(action.skill) })
+        ? t(($) => $.actions.apprenticeshipOf, { skill: names.skill(action.skill) })
       : action.type === "expo_plan"
-        ? t("actions.expoPlanOf", { skill: names.skill(action.skill) })
+        ? t(($) => $.actions.expoPlanOf, { skill: names.skill(action.skill) })
         : action.type === "upgrade_drone"
-          ? t("actions.upgradeDroneWith", { upgrade: names.droneUpgrade(action.upgrade) })
+          ? t(($) => $.actions.upgradeDroneWith, { upgrade: names.droneUpgrade(action.upgrade) })
           : names.action(action.type);
     return <ActionLabel text={text} cost={cost} chance={chance} visibility={actionVisibility(action.type, view, actionItemType([...view.inventory, ...view.roomItems], action))} />;
   };
@@ -139,7 +139,7 @@ export function InspectPanel({
       : resolved?.kind === "equipment"
         ? names.equipmentOf(resolved.equipment)
         : resolved?.kind === "door"
-          ? t("peek.doorTo", { room: names.room(resolved.door.to) })
+          ? t(($) => $.peek.doorTo, { room: names.room(resolved.door.to) })
           : resolved?.kind === "hostile"
             ? names.hostileName(resolved.hostile.kind, resolved.hostile.name)
             : resolved
@@ -148,7 +148,7 @@ export function InspectPanel({
   // The line that sits under the name in the details; on phones it follows the name in the header row instead.
   const targetSub =
     resolved?.kind === "hostile"
-      ? t("hostiles.sub")
+      ? t(($) => $.hostiles.sub)
       : resolved?.kind === "item"
         ? itemSubtitle(resolved.item, names)
         : undefined;
@@ -156,7 +156,7 @@ export function InspectPanel({
   return (
     <aside className="panel inspect" ref={root} tabIndex={-1}>
       <div className="panel-head">
-        <h2>{t("nav.inspect")}</h2>
+        <h2>{t(($) => $.nav.inspect)}</h2>
       </div>
       {/* The target's name over everything, with a close button that deselects (disabled while you are the one shown). */}
       <div className="inspect-head">
@@ -166,11 +166,11 @@ export function InspectPanel({
         </span>
         {/* Report sits right after a (human) player's name, not with the actions. */}
         {canReportPlayer && resolved?.kind === "player" && (
-          <Hint label={t("report.reportPlayer")}>
+          <Hint label={t(($) => $.report.reportPlayer)}>
             <button
               type="button"
               className="inspect-head-report"
-              aria-label={t("report.reportPlayer")}
+              aria-label={t(($) => $.report.reportPlayer)}
               onClick={() =>
                 reportActions.reportPlayer({
                   target: resolved.person.id,
@@ -188,7 +188,7 @@ export function InspectPanel({
         <button
           type="button"
           className="dialog-header-close"
-          aria-label={t("inspect.deselect")}
+          aria-label={t(($) => $.inspect.deselect)}
           disabled={!onDeselect}
           onClick={onDeselect}
         />
@@ -214,7 +214,7 @@ export function InspectPanel({
           {announce && <AnnounceButton onAnnounce={announce} hasAnnouncement={view.announcement !== null} />}
           {canRename && (
             <button type="button" onClick={() => setRenaming(true)}>
-              {t("rename.button")}
+              {t(($) => $.rename.button)}
             </button>
           )}
           {options.map((o) => (
@@ -360,12 +360,12 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
             )}
             {resolved.equipment.broken && (
               <div className="inspect-broken">
-                <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
+                <img src={BROKEN_ICON} alt="" /> {t(($) => $.roomList.broken)}
               </div>
             )}
             <ThingMarks jelly={resolved.equipment.jelly} shield={resolved.equipment.shield} armor={resolved.equipment.armor} maxArmor={resolved.equipment.maxArmor} charges={resolved.equipment.charges} />
-            {resolved.equipment.out && <div>{t(resolved.equipment.type === "ICARUS_COMMAND" ? "expedition.icarusAway" : resolved.equipment.destroyed ? "patrol.destroyed" : "patrol.out")}</div>}
-            {resolved.equipment.song !== undefined && <div>{t("jukebox.nowPlaying", { song: names.jukeboxSong(resolved.equipment.song) })}</div>}
+            {resolved.equipment.out && <div>{t(($) => (resolved.equipment.type === "ICARUS_COMMAND" ? $.expedition.icarusAway : resolved.equipment.destroyed ? $.patrol.destroyed : $.patrol.out))}</div>}
+            {resolved.equipment.song !== undefined && <div>{t(($) => $.jukebox.nowPlaying, { song: names.jukeboxSong(resolved.equipment.song) })}</div>}
           </div>
         </>
       );
@@ -390,7 +390,7 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
       const description = names.itemDescription(resolved.item.type);
       return (
         <>
-          {ITEM_TYPES[resolved.item.type]?.notImplemented && <div className="sub inspect-item-name">{t("itemAttr.notImplemented")}</div>}
+          {ITEM_TYPES[resolved.item.type]?.notImplemented && <div className="sub inspect-item-name">{t(($) => $.itemAttr.notImplemented)}</div>}
           {description && (
             <p className="sub inspect-description">
               <RichText text={description} />
@@ -398,7 +398,7 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
           )}
           {resolved.item.broken && (
             <div className="inspect-broken">
-              <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
+              <img src={BROKEN_ICON} alt="" /> {t(($) => $.roomList.broken)}
             </div>
           )}
           <div className="inspect-consume">
@@ -418,9 +418,9 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
       }
       return (
         <div className="inspect-name">
-          <div>{t("hostiles.hp", { hp: hostile.hp, max: hostile.maxHp })}</div>
+          <div>{t(($) => $.hostiles.hp, { hp: hostile.hp, max: hostile.maxHp })}</div>
           {/* A Mush vermin: the view says so only to a Mush (owner, 2026-12-08). */}
-          {hostile.mush && <div>{t("hostiles.mush")}</div>}
+          {hostile.mush && <div>{t(($) => $.hostiles.mush)}</div>}
         </div>
       );
     }
@@ -430,7 +430,7 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
         <>
           {resolved.door.broken && (
             <div className="inspect-broken">
-              <img src={BROKEN_ICON} alt="" /> {t("roomList.broken")}
+              <img src={BROKEN_ICON} alt="" /> {t(($) => $.roomList.broken)}
             </div>
           )}
         </>
@@ -500,7 +500,7 @@ function CarriedRow({ view, target, onSelect }: { view: PlayerView; target: Targ
   const columns = items.length + empty;
   if (columns === 0) return null;
   return (
-    <ul className="inspect-carried" aria-label={t("inventory.title")} style={{ "--slots": columns } as CSSProperties}>
+    <ul className="inspect-carried" aria-label={t(($) => $.inventory.title)} style={{ "--slots": columns } as CSSProperties}>
       {items.map((item) => {
         const selected = target.kind === "item" && target.id === item.id;
         const label = names.itemOf(item);
@@ -542,9 +542,9 @@ function CarriedRow({ view, target, onSelect }: { view: PlayerView; target: Targ
 function DroneUpgrades({ upgrades }: { upgrades: readonly string[] }) {
   const { t, i18n } = useTranslation();
   const names = useNames();
-  if (upgrades.length === 0) return <div className="inspect-drone-upgrades">{t("itemAttr.droneNoUpgrades")}</div>;
+  if (upgrades.length === 0) return <div className="inspect-drone-upgrades">{t(($) => $.itemAttr.droneNoUpgrades)}</div>;
   const list = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(upgrades.map((id) => names.droneUpgrade(id)));
-  return <div className="inspect-drone-upgrades">{t("itemAttr.droneUpgrades", { upgrades: list })}</div>;
+  return <div className="inspect-drone-upgrades">{t(($) => $.itemAttr.droneUpgrades, { upgrades: list })}</div>;
 }
 
 /** What a blueprint's recipe consumes (shared/src/blueprints.ts), repeats counted: "Ingredients: Metal Scraps ×4 and Plastic Scraps". */
@@ -555,9 +555,9 @@ function BlueprintNeeds({ builds }: { builds: string }) {
   if (!needs || needs.length === 0) return null;
   const counts = new Map<string, number>();
   for (const type of needs) counts.set(type, (counts.get(type) ?? 0) + 1);
-  const parts = [...counts].map(([type, count]) => (count > 1 ? t("inventory.stackCount", { item: names.item(type), count }) : names.item(type)));
+  const parts = [...counts].map(([type, count]) => (count > 1 ? t(($) => $.inventory.stackCount, { item: names.item(type), count }) : names.item(type)));
   const list = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(parts);
-  return <div className="sub inspect-blueprint-needs">{t("itemAttr.blueprintNeeds", { ingredients: list })}</div>;
+  return <div className="sub inspect-blueprint-needs">{t(($) => $.itemAttr.blueprintNeeds, { ingredients: list })}</div>;
 }
 
 /** The sprite the room draws for this equipment, scaled to the column width (like the item face, sized off `--tile`). */
@@ -583,12 +583,12 @@ function ThingMarks({
 }) {
   const { t } = useTranslation();
   const ship: ThingMarkIcon[] = [];
-  if (armor !== undefined) ship.push({ key: "armor", icon: SHIELD_ICON, count: armor, name: t("patrol.armor", { armor, max: maxArmor }), description: "", tags: visibilityPills(PUBLIC) });
-  if (charges !== undefined) ship.push({ key: "charges", icon: CHARGES_ICON, count: charges, name: t("turret.charges", { charges }), description: "", tags: markPills("charges") });
+  if (armor !== undefined) ship.push({ key: "armor", icon: SHIELD_ICON, count: armor, name: t(($) => $.patrol.armor, { armor, max: maxArmor }), description: "", tags: visibilityPills(PUBLIC) });
+  if (charges !== undefined) ship.push({ key: "charges", icon: CHARGES_ICON, count: charges, name: t(($) => $.turret.charges, { charges }), description: "", tags: markPills("charges") });
   const marks = [...ship, ...thingMarkIcons({ jelly, shield, spores }, t)];
   if (marks.length === 0) return null;
   return (
-    <ul className="status-icons" aria-label={t("itemAttr.label")}>
+    <ul className="status-icons" aria-label={t(($) => $.itemAttr.label)}>
       {marks.map((mark) => (
         <li key={mark.key} className="status-count">
           <StatusIcon icon={mark.icon} name={mark.name} description={mark.description || undefined} tags={mark.tags}>

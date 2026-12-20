@@ -23,14 +23,14 @@ export function AccountButton({ account, onChange, nav = false }: { account: Acc
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger
         className={nav ? "site-nav-link site-nav-account" : "account-button"}
-        aria-label={account ? t("account.button", { name: account.displayName }) : nav ? t("account.signIn") : undefined}
+        aria-label={account ? t(($) => $.account.button, { name: account.displayName }) : nav ? t(($) => $.account.signIn) : undefined}
       >
-        <span className={nav ? "site-nav-account-name" : "account-button-name"}>{account ? account.displayName : t("account.signIn")}</span>
+        <span className={nav ? "site-nav-account-name" : "account-button-name"}>{account ? account.displayName : t(($) => $.account.signIn)}</span>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="settings-backdrop" />
         <Dialog.Popup className="account-popup">
-          <DialogHeader heading={t("account.title")} closeLabel={t("account.close")} />
+          <DialogHeader heading={t(($) => $.account.title)} closeLabel={t(($) => $.account.close)} />
           {account ? (
             <AccountDetails
               account={account}
@@ -47,7 +47,7 @@ export function AccountButton({ account, onChange, nav = false }: { account: Acc
                 {AUTH_PROVIDERS.map((provider) => (
                   <li key={provider}>
                     <button type="button" onClick={() => startSignIn(provider)}>
-                      {t("account.signInWith", { provider: PROVIDER_NAMES[provider] })}
+                      {t(($) => $.account.signInWith, { provider: PROVIDER_NAMES[provider] })}
                     </button>
                   </li>
                 ))}

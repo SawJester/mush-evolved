@@ -10,9 +10,9 @@ import { LOG_VISIBILITY_ICONS } from "../art/assets.ts";
 
 /** The popover's text: what the kind means and, for secret and covert, whether the line leaked. */
 const MEANING = {
-  private: { kept: "itrackie.visibility.private", leaked: "itrackie.visibility.private" },
-  secret: { kept: "itrackie.visibility.secret", leaked: "itrackie.visibility.secretLeaked" },
-  covert: { kept: "itrackie.visibility.covert", leaked: "itrackie.visibility.covertLeaked" },
+  private: { kept: "private", leaked: "private" },
+  secret: { kept: "secret", leaked: "secretLeaked" },
+  covert: { kept: "covert", leaked: "covertLeaked" },
 } as const satisfies Record<LogKind, { kept: string; leaked: string }>;
 
 /**
@@ -21,7 +21,7 @@ const MEANING = {
  */
 export function VisibilityBadge({ kind, leaked, text, seenBy }: { kind: LogKind; leaked: boolean; text?: string; seenBy?: string | undefined }) {
   const { t } = useTranslation();
-  const label = t(`actions.visibility.${kind}`);
+  const label = t(($) => $.actions.visibility[kind]);
   return (
     <Popover.Root>
       <Popover.Trigger openOnHover delay={200} className="visibility-badge" aria-label={label}>
@@ -30,7 +30,7 @@ export function VisibilityBadge({ kind, leaked, text, seenBy }: { kind: LogKind;
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip">
-            {text ?? t(MEANING[kind][leaked ? "leaked" : "kept"])}
+            {text ?? t(($) => $.itrackie.visibility[MEANING[kind][leaked ? "leaked" : "kept"]])}
             {seenBy !== undefined && <span className="visibility-seen-by">{seenBy}</span>}
           </Popover.Popup>
         </Popover.Positioner>
@@ -45,11 +45,11 @@ export function DefacedBadge() {
   return (
     <Popover.Root>
       <Popover.Trigger openOnHover delay={200} className="defaced-badge">
-        {t("itrackie.visibility.defacedLabel")}
+        {t(($) => $.itrackie.visibility.defacedLabel)}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
-          <Popover.Popup className="tooltip">{t("itrackie.visibility.defaced")}</Popover.Popup>
+          <Popover.Popup className="tooltip">{t(($) => $.itrackie.visibility.defaced)}</Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

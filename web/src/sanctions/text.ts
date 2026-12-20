@@ -5,7 +5,7 @@ import type { TFunction } from "i18next";
 
 /** The cited code-of-conduct rule's name; a code this client doesn't know (a newer or retired one) shows as stored. */
 export function ruleName(t: TFunction, code: string): string {
-  return isConductRule(code) ? t(`sanctions.rules.${code}`) : code;
+  return isConductRule(code) ? t(($) => $.sanctions.rules[code]) : code;
 }
 
 /** A date and time (Unix ms) in the UI language. */

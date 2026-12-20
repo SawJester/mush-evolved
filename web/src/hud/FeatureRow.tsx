@@ -46,8 +46,8 @@ export function FeatureRow({
       icon={FEATURE_ICONS[feature]}
       stacked
       when={when}
-      name={t(`itrackie.features.${feature}`)}
-      detail={t("itrackie.threads.messages", { count })}
+      name={t(($) => $.itrackie.features[feature])}
+      detail={t(($) => $.itrackie.threads.messages, { count })}
       unread={<UnreadCount count={unread} alert={mention} />}
       onOpen={() => onOpen(feature)}
     />

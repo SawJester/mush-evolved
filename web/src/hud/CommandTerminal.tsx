@@ -31,9 +31,9 @@ export function CommandTerminal({ terminal, view, onAction }: Props) {
   const [tab, setTab] = useState<CommandTab>("navigation");
   return (
     <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as CommandTab)}>
-      <TerminalTabList className="progress-tab-list" aria-label={t("command.tabs")}>
-        <Tabs.Tab className="settings-tab" value="navigation">{t("command.navigationTab")}</Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="intergalactic">{t("command.intergalacticTab")}</Tabs.Tab>
+      <TerminalTabList className="progress-tab-list" aria-label={t(($) => $.command.tabs)}>
+        <Tabs.Tab className="settings-tab" value="navigation">{t(($) => $.command.navigationTab)}</Tabs.Tab>
+        <Tabs.Tab className="settings-tab" value="intergalactic">{t(($) => $.command.intergalacticTab)}</Tabs.Tab>
       </TerminalTabList>
       <Tabs.Panel value="navigation">
         <TravelBasics />
@@ -50,11 +50,11 @@ export function CommandTerminal({ terminal, view, onAction }: Props) {
 function TravelBasics() {
   const { t } = useTranslation();
   return (
-    <TerminalCollapsible heading={t("command.basicsHeading")}>
-      <p>{t("command.basicsPlanets")}</p>
-      <p>{t("command.basicsFuel")}</p>
-      <p>{t("command.basicsSteer")}</p>
-      <p>{t("command.basicsArrive")}</p>
+    <TerminalCollapsible heading={t(($) => $.command.basicsHeading)}>
+      <p>{t(($) => $.command.basicsPlanets)}</p>
+      <p>{t(($) => $.command.basicsFuel)}</p>
+      <p>{t(($) => $.command.basicsSteer)}</p>
+      <p>{t(($) => $.command.basicsArrive)}</p>
     </TerminalCollapsible>
   );
 }
@@ -85,8 +85,8 @@ function LaunchKeys({ terminal, view, onAction }: Props) {
   if (!keys) return null;
   return (
     <section className="launch-keys" aria-labelledby={headingId}>
-      <h3 id={headingId}>{t("command.keysHeading")}</h3>
-      <p className="sub">{t("command.keysHelp")}</p>
+      <h3 id={headingId}>{t(($) => $.command.keysHeading)}</h3>
+      <p className="sub">{t(($) => $.command.keysHelp)}</p>
       <ul className="launch-key-list">
         {TITLE_IDS.map((id) => (
           <LaunchKey key={id} titleId={id} on={keys[id]} terminal={terminal} view={view} onAction={onAction} />
@@ -100,16 +100,16 @@ function LaunchKey({ titleId: title, on, terminal, view, onAction }: Props & { t
   const { t } = useTranslation();
   const names = useNames();
   const titleName = names.title(title);
-  const label = t("command.keyLabel", { title: titleName });
+  const label = t(($) => $.command.keyLabel, { title: titleName });
   const offer = view.actions.find(({ action: a }) => a.type === "set_launch_key" && a.equipment === terminal.id && a.title === title);
   const holder = view.titles.find((entry) => entry.id === title)?.holder ?? null;
   const reason = terminal.broken
-    ? t("command.keyBroken")
+    ? t(($) => $.command.keyBroken)
     : view.launched !== null
-      ? t("actions.lacksTravelUnderway")
+      ? t(($) => $.actions.lacksTravelUnderway)
       : holder !== view.you.character
-        ? t("command.keyHolderOnly", { title: titleName })
-        : t("command.keyUnavailable");
+        ? t(($) => $.command.keyHolderOnly, { title: titleName })
+        : t(($) => $.command.keyUnavailable);
   return (
     <li className="launch-key">
       <div className="launch-key-slot">
@@ -133,7 +133,7 @@ function LaunchKey({ titleId: title, on, terminal, view, onAction }: Props & { t
         )}
       </div>
       <span className="launch-key-name">{titleName}</span>
-      <span className="launch-key-state">{on ? t("command.keyIn") : t("command.keyOut")}</span>
+      <span className="launch-key-state">{on ? t(($) => $.command.keyIn) : t(($) => $.command.keyOut)}</span>
     </li>
   );
 }
@@ -152,15 +152,15 @@ function ReturnToSol({ terminal, view, onAction }: Props) {
     option ? (
       <>
         <ActionButton className="big" view={view} option={option} onAction={() => setConfirming(true)}>
-          <ActionLabel text={t("actions.returnToSol")} cost={option.cost} chance={option.chance} />
+          <ActionLabel text={t(($) => $.actions.returnToSol)} cost={option.cost} chance={option.chance} />
         </ActionButton>
         <ConfirmPanel
           open={confirming}
           onOpenChange={setConfirming}
-          heading={t("returnToSol.title")}
-          message={t("returnToSol.confirm")}
-          yesLabel={t("returnToSol.confirmYes")}
-          backLabel={t("returnToSol.back")}
+          heading={t(($) => $.returnToSol.title)}
+          message={t(($) => $.returnToSol.confirm)}
+          yesLabel={t(($) => $.returnToSol.confirmYes)}
+          backLabel={t(($) => $.returnToSol.back)}
           onYes={() => {
             onAction(option.action);
             setConfirming(false);
@@ -168,8 +168,8 @@ function ReturnToSol({ terminal, view, onAction }: Props) {
         />
       </>
     ) : (
-      <UnavailableButton reason={view.launched !== null ? t("actions.lacksTravelUnderway") : !view.pilgredRepaired ? t("command.solPilgredBroken") : !allKeysIn(view) ? t("command.keysMissing") : commander ? t("command.solNotReady") : t("command.solCommanderOnly")} ap={view.config.returnToSolAp}>
-        {t("actions.returnToSol")}
+      <UnavailableButton reason={view.launched !== null ? t(($) => $.actions.lacksTravelUnderway) : !view.pilgredRepaired ? t(($) => $.command.solPilgredBroken) : !allKeysIn(view) ? t(($) => $.command.keysMissing) : commander ? t(($) => $.command.solNotReady) : t(($) => $.command.solCommanderOnly)} ap={view.config.returnToSolAp}>
+        {t(($) => $.actions.returnToSol)}
       </UnavailableButton>
     )
   );
@@ -185,21 +185,21 @@ function TravelToEden({ terminal, view, onAction }: Props) {
   const option = view.actions.find(({ action: a }) => a.type === "travel_to_eden" && a.equipment === terminal.id);
   const commander = terminalLogin(terminal.type, view, terminal.id).access !== "limited";
   if (!option) {
-    const reason = view.launched !== null ? t("actions.lacksTravelUnderway") : !view.edenComputed ? t("command.edenNotComputed") : !view.pilgredRepaired ? t("command.solPilgredBroken") : !allKeysIn(view) ? t("command.keysMissing") : commander ? t("command.solNotReady") : t("command.edenCommanderOnly");
-    return <UnavailableButton reason={reason} ap={view.config.edenAp}>{t("actions.travelToEden")}</UnavailableButton>;
+    const reason = view.launched !== null ? t(($) => $.actions.lacksTravelUnderway) : !view.edenComputed ? t(($) => $.command.edenNotComputed) : !view.pilgredRepaired ? t(($) => $.command.solPilgredBroken) : !allKeysIn(view) ? t(($) => $.command.keysMissing) : commander ? t(($) => $.command.solNotReady) : t(($) => $.command.edenCommanderOnly);
+    return <UnavailableButton reason={reason} ap={view.config.edenAp}>{t(($) => $.actions.travelToEden)}</UnavailableButton>;
   }
   return (
     <>
       <ActionButton className="big" view={view} option={option} onAction={() => setConfirming(true)}>
-        <ActionLabel text={t("actions.travelToEden")} cost={option.cost} chance={option.chance} />
+        <ActionLabel text={t(($) => $.actions.travelToEden)} cost={option.cost} chance={option.chance} />
       </ActionButton>
       <ConfirmPanel
         open={confirming}
         onOpenChange={setConfirming}
-        heading={t("command.edenTitle")}
-        message={t("command.edenConfirm")}
-        yesLabel={t("actions.travelToEden")}
-        backLabel={t("returnToSol.back")}
+        heading={t(($) => $.command.edenTitle)}
+        message={t(($) => $.command.edenConfirm)}
+        yesLabel={t(($) => $.actions.travelToEden)}
+        backLabel={t(($) => $.returnToSol.back)}
         onYes={() => {
           onAction(option.action);
           setConfirming(false);

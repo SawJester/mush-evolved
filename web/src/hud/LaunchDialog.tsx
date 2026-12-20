@@ -29,20 +29,20 @@ export function LaunchDialog({ action, view, onSend, onCancel }: Props) {
     <ConfirmPanel
       open={action !== null}
       onOpenChange={(open) => !open && onCancel()}
-      heading={t("criticalItems.title")}
-      message={t("criticalItems.message", { items: list(carried) })}
-      backLabel={t("criticalItems.cancel")}
-      yesLabel={t("criticalItems.leave")}
+      heading={t(($) => $.criticalItems.title)}
+      message={t(($) => $.criticalItems.message, { items: list(carried) })}
+      backLabel={t(($) => $.criticalItems.cancel)}
+      yesLabel={t(($) => $.criticalItems.leave)}
       onYes={() => send("leave")}
       actions={
         canKeep && (
           <button type="button" className="danger" onClick={() => send("keep")}>
-            {t("criticalItems.keep")}
+            {t(($) => $.criticalItems.keep)}
           </button>
         )
       }
     >
-      {canKeep && supercritical.length > 0 && <p className="sub">{t("criticalItems.superNote", { items: list(supercritical) })}</p>}
+      {canKeep && supercritical.length > 0 && <p className="sub">{t(($) => $.criticalItems.superNote, { items: list(supercritical) })}</p>}
     </ConfirmPanel>
   );
 }

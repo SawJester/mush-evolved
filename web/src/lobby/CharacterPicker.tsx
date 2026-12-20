@@ -80,12 +80,12 @@ export function CharacterPicker({
 /** Said before boarding as a body already aboard (#529): you carry on where its player left off. */
 function ContinueNotice({ character }: { character: Character }) {
   const { t } = useTranslation();
-  return <p className="pod-continue">{t("lobby.continueAs", { name: character.given })}</p>;
+  return <p className="pod-continue">{t(($) => $.lobby.continueAs, { name: character.given })}</p>;
 }
 
 function Prompt() {
   const { t } = useTranslation();
-  return <p className="pod-subtitle pod-prompt">{t("lobby.pickCharacter")}</p>;
+  return <p className="pod-subtitle pod-prompt">{t(($) => $.lobby.pickCharacter)}</p>;
 }
 
 type PickerProps = {
@@ -112,7 +112,7 @@ function DesktopPicker({ tiers, free, left, onBoard, pending }: PickerProps) {
           <section key={difficulty} className="pod-tier" aria-labelledby={`pod-tier-${difficulty}`}>
             <h2 className="pod-tier-heading" id={`pod-tier-${difficulty}`}>
               <Stars difficulty={difficulty} />
-              <span className="pod-tier-label">{t(`lobby.difficulty.${LEVEL[difficulty]}`)}</span>
+              <span className="pod-tier-label">{t(($) => $.lobby.difficulty[LEVEL[difficulty]])}</span>
             </h2>
             <Crew crew={crew} random={difficulty === RANDOM_DIFFICULTY} free={free} left={left} current={current} onPick={setSelected} />
           </section>
@@ -146,7 +146,7 @@ function DesktopPicker({ tiers, free, left, onBoard, pending }: PickerProps) {
           </div>
           {selectedCharacter && left(selectedCharacter.id) && <ContinueNotice character={selectedCharacter} />}
           <button type="button" className="big pod-board" disabled={current === null} onClick={() => current && onBoard(current)}>
-            {t("lobby.board")}
+            {t(($) => $.lobby.board)}
           </button>
         </div>
       </div>
@@ -169,7 +169,7 @@ function PhonePicker({ tiers, free, left, onBoard, pending }: PickerProps) {
           {tiers.map(({ difficulty }) => (
             <Tabs.Tab key={difficulty} className="settings-tab pod-tab" value={difficulty}>
               <Stars difficulty={difficulty} />
-              {t(`lobby.difficulty.${LEVEL[difficulty]}`)}
+              {t(($) => $.lobby.difficulty[LEVEL[difficulty]])}
             </Tabs.Tab>
           ))}
         </TerminalTabList>
@@ -185,7 +185,7 @@ function PhonePicker({ tiers, free, left, onBoard, pending }: PickerProps) {
           <Dialog.Popup className="pod-dialog">
             {shown && (
               <>
-                <DialogHeader heading={shown.name} closeLabel={t("lobby.closeCharacter")} />
+                <DialogHeader heading={shown.name} closeLabel={t(($) => $.lobby.closeCharacter)} />
                 <div className="pod-dialog-body">
                   <img className="pod-detail-portrait" src={characterImage(shown.id)} alt="" />
                   <div className="pod-detail-text">
@@ -194,13 +194,13 @@ function PhonePicker({ tiers, free, left, onBoard, pending }: PickerProps) {
                 </div>
                 {left(shown.id) && <ContinueNotice character={shown} />}
                 <button type="button" className="big pod-board" onClick={() => onBoard(shown.id)}>
-                  {t("lobby.board")}
+                  {t(($) => $.lobby.board)}
                 </button>
               </>
             )}
             {live === RANDOM_CHARACTER && (
               <>
-                <DialogHeader heading={t("lobby.random")} closeLabel={t("lobby.closeCharacter")} />
+                <DialogHeader heading={t(($) => $.lobby.random)} closeLabel={t(($) => $.lobby.closeCharacter)} />
                 <div className="pod-dialog-body">
                   <UnknownFigure className="pod-detail-portrait" width={70} height={100} />
                   <div className="pod-detail-text">
@@ -208,7 +208,7 @@ function PhonePicker({ tiers, free, left, onBoard, pending }: PickerProps) {
                   </div>
                 </div>
                 <button type="button" className="big pod-board" onClick={() => onBoard(RANDOM_CHARACTER)}>
-                  {t("lobby.board")}
+                  {t(($) => $.lobby.board)}
                 </button>
               </>
             )}
@@ -252,8 +252,8 @@ function Crew({
           >
             <Podium character={c.id} />
             <span className="pod-character-name">{c.given}</span>
-            {!free(c.id) && <span className="pod-character-taken">{t("lobby.taken")}</span>}
-            {free(c.id) && left(c.id) && <span className="pod-character-taken">{t("lobby.unclaimed")}</span>}
+            {!free(c.id) && <span className="pod-character-taken">{t(($) => $.lobby.taken)}</span>}
+            {free(c.id) && left(c.id) && <span className="pod-character-taken">{t(($) => $.lobby.unclaimed)}</span>}
           </button>
         </li>
       ))}
@@ -267,7 +267,7 @@ function Crew({
             onClick={() => onPick(RANDOM_CHARACTER)}
           >
             <Podium unknown />
-            <span className="pod-character-name">{t("lobby.random")}</span>
+            <span className="pod-character-name">{t(($) => $.lobby.random)}</span>
           </button>
         </li>
       )}
@@ -284,10 +284,10 @@ function CharacterText({ character: c, tooltips = false, skills = true }: { char
   return (
     <>
       {tooltips && <p className="pod-detail-name">{c.name}</p>}
-      <p className="pod-detail-profession">{t(`characters.profession.${c.id}`)}</p>
+      <p className="pod-detail-profession">{t(($) => $.characters.profession[c.id])}</p>
       <p className="pod-detail-difficulty">
         <Stars difficulty={c.difficulty} />
-        {t("lobby.difficultyLabel", { level: t(`lobby.difficulty.${LEVEL[c.difficulty]}`) })}
+        {t(($) => $.lobby.difficultyLabel, { level: t(($) => $.lobby.difficulty[LEVEL[c.difficulty]]) })}
       </p>
       {skills && <CharacterSkills character={c} tooltips={tooltips} />}
     </>
@@ -299,12 +299,12 @@ function RandomText({ tooltips = false }: { tooltips?: boolean }) {
   const { t } = useTranslation();
   return (
     <>
-      {tooltips && <p className="pod-detail-name">{t("lobby.random")}</p>}
+      {tooltips && <p className="pod-detail-name">{t(($) => $.lobby.random)}</p>}
       <p className="pod-detail-difficulty">
         <Stars difficulty={RANDOM_DIFFICULTY} />
-        {t("lobby.difficultyLabel", { level: t(`lobby.difficulty.${LEVEL[RANDOM_DIFFICULTY]}`) })}
+        {t(($) => $.lobby.difficultyLabel, { level: t(($) => $.lobby.difficulty[LEVEL[RANDOM_DIFFICULTY]]) })}
       </p>
-      <p className="pod-detail-profession">{t("lobby.randomDescription")}</p>
+      <p className="pod-detail-profession">{t(($) => $.lobby.randomDescription)}</p>
     </>
   );
 }
@@ -314,7 +314,7 @@ function CharacterSkills({ character: c, tooltips = false }: { character: Charac
   const { t } = useTranslation();
   const names = useNames();
   return (
-      <ul className="pod-detail-skills" aria-label={t("lobby.characterSkills")}>
+      <ul className="pod-detail-skills" aria-label={t(($) => $.lobby.characterSkills)}>
         {CHARACTER_SKILLS[c.id].map((skill) => (
           <li key={skill}>
             {/* Desktop: the same popover as the in-game skill slot. Phone: plain, the modal is details enough. */}

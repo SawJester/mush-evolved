@@ -44,7 +44,7 @@ export function StatAmount({ stat, amount }: StatDelta) {
   return (
     <>
       <span className="stat-amount-value">{signedAmount(amount)}</span>
-      <img className="stat-amount-icon" src={RESOURCE_STAT_ICONS[stat]} alt={t(`stat.${stat}`)} />
+      <img className="stat-amount-icon" src={RESOURCE_STAT_ICONS[stat]} alt={t(($) => $.stat[stat])} />
     </>
   );
 }

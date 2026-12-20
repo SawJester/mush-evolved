@@ -142,13 +142,13 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // Tactical and world intents (#590): sent once with a `reqId`, never again after a reconnect; a refusal or a lost
   // answer is an error notice, one for however many were lost together.
   const actionSends = useMemo(
-    () => createActionSends(gameTransport, { refused: (code) => showError(refusalText(code)), uncertain: () => showError(i18n.t("actions.mayNotHaveGoneThrough")) }),
+    () => createActionSends(gameTransport, { refused: (code) => showError(refusalText(code)), uncertain: () => showError(i18n.t(($) => $.actions.mayNotHaveGoneThrough)) }),
     [gameTransport],
   );
   /** Whether the socket is open; when it isn't, says so instead of sending, so nothing plays for a send that didn't go out. */
   const online = () => {
     if (gameTransport.isOpen()) return true;
-    showError(i18n.t("actions.offline"));
+    showError(i18n.t(($) => $.actions.offline));
     return false;
   };
   const tactical = (msg: AckedClientMessage) => {
@@ -436,7 +436,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     <main className="game" ref={mainRef}>
       {!mobile && <SpaceBackdrop ref={setBackdrop} ftl={view.launched !== null} />}
       <Announcer />
-      {!observer && !comatose && <WakeUpAnnouncement waking={waking} text={t("wake.ready", { day: view.day, cycle: view.cycleOfDay, room: names.room(you.room) })} />}
+      {!observer && !comatose && <WakeUpAnnouncement waking={waking} text={t(($) => $.wake.ready, { day: view.day, cycle: view.cycleOfDay, room: names.room(you.room) })} />}
       {!observer && !comatose && (
         <TerminalDialog
           terminal={turret ? null : terminal}
@@ -445,11 +445,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onClose={() => setTerminalId(null)}
           selected={target}
           onSelect={select}
-          onSharePlanet={(planet, sectors, text) => noticeSuccess(request({ type: "sharePlanet", planet, sectors, text }), t("astro.sharedToast"))}
-          onSharePlants={(plants, text) => noticeSuccess(request({ type: "sharePlants", plants, text }), t("botanyTerminal.sharedToast"))}
-          onSharePilgred={(percent, text) => noticeSuccess(request({ type: "sharePilgred", percent, text }), t("pilgred.sharedToast"))}
-          onShareProjects={() => noticeFailure(noticeSuccess(request({ type: "shareProjects" }), t("projects.sharedToast")))}
-          onShareTrade={(signal) => noticeFailure(noticeSuccess(request({ type: "shareTrade", signal }), t("comms.merchants.sharedToast")))}
+          onSharePlanet={(planet, sectors, text) => noticeSuccess(request({ type: "sharePlanet", planet, sectors, text }), t(($) => $.astro.sharedToast))}
+          onSharePlants={(plants, text) => noticeSuccess(request({ type: "sharePlants", plants, text }), t(($) => $.botanyTerminal.sharedToast))}
+          onSharePilgred={(percent, text) => noticeSuccess(request({ type: "sharePilgred", percent, text }), t(($) => $.pilgred.sharedToast))}
+          onShareProjects={() => noticeFailure(noticeSuccess(request({ type: "shareProjects" }), t(($) => $.projects.sharedToast)))}
+          onShareTrade={(signal) => noticeFailure(noticeSuccess(request({ type: "shareTrade", signal }), t(($) => $.comms.merchants.sharedToast)))}
         />
       )}
       {!observer && <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />}
@@ -604,7 +604,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 flashes={flashes}
               />
             ) : (
-              <section className="iso-room loading">{t("common.loadingShip")}</section>
+              <section className="iso-room loading">{t(($) => $.common.loadingShip)}</section>
             )}
             {(observer || you.alive) && (
               <RoomList
@@ -667,28 +667,28 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   <div className="room-title">
                     <div className="room-icons" role="status">
                       {view.roomOnFire && (
-                        <Hint label={t("roomList.onFire")}>
-                          <img src={FIRE_ICON} alt={t("roomList.onFire")} />
+                        <Hint label={t(($) => $.roomList.onFire)}>
+                          <img src={FIRE_ICON} alt={t(($) => $.roomList.onFire)} />
                         </Hint>
                       )}
                       {view.roomTrapped && (
-                        <Hint label={t("roomList.trapped")}>
-                          <img src={skillIcon("trapper")} alt={t("roomList.trapped")} />
+                        <Hint label={t(($) => $.roomList.trapped)}>
+                          <img src={skillIcon("trapper")} alt={t(($) => $.roomList.trapped)} />
                         </Hint>
                       )}
                       {view.roomFairyRing && (
-                        <Hint label={t("roomList.fairyRing")}>
-                          <img src={skillIcon("mycellium_spirit")} alt={t("roomList.fairyRing")} />
+                        <Hint label={t(($) => $.roomList.fairyRing)}>
+                          <img src={skillIcon("mycellium_spirit")} alt={t(($) => $.roomList.fairyRing)} />
                         </Hint>
                       )}
                       {!observer && you.alive && view.movement.mpPerMove === 0 && (
-                        <Hint label={t("roomList.freeMove")}>
-                          <img src={skillIcon("disabled")} alt={t("roomList.freeMove")} />
+                        <Hint label={t(($) => $.roomList.freeMove)}>
+                          <img src={skillIcon("disabled")} alt={t(($) => $.roomList.freeMove)} />
                         </Hint>
                       )}
                       {view.roomCeasefire !== null && (
-                        <Hint label={t("roomList.ceasefire", { count: view.roomCeasefire })}>
-                          <img src={skillIcon("diplomacy")} alt={t("roomList.ceasefire", { count: view.roomCeasefire })} />
+                        <Hint label={t(($) => $.roomList.ceasefire, { count: view.roomCeasefire })}>
+                          <img src={skillIcon("diplomacy")} alt={t(($) => $.roomList.ceasefire, { count: view.roomCeasefire })} />
                         </Hint>
                       )}
                     </div>
@@ -727,7 +727,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             ) : canOpenPostGame ? (
               <div className="leave-ship-row">
                 <button type="button" className="big" onClick={openPostGame}>
-                  {t("settings.leaveShip.button")}
+                  {t(($) => $.settings.leaveShip.button)}
                 </button>
               </div>
             ) : !observer && mobile && panel === "room" && you.alive && !inExpeditionScreen && !inCockpit && !turret && (

@@ -98,7 +98,7 @@ export function ShipPlanSvg({
       <path className="minimap-walls" d={wallsPath} />
       {shapes.map((r) => {
         const burning = burningRooms.includes(r.id);
-        const roomLabel = burning ? `${names.room(r.id)} (${t("minimap.onFire")})` : names.room(r.id);
+        const roomLabel = burning ? `${names.room(r.id)} (${t(($) => $.minimap.onFire)})` : names.room(r.id);
         return (
           // biome-ignore lint/a11y/noStaticElementInteractions: interactive, the shape is a role="button" Tab stop (spread below); collapsed, it is aria-hidden and pointer-only.
           <path
@@ -168,7 +168,7 @@ export function ShipPlanSvg({
           height={size}
           preserveAspectRatio="xMidYMid meet"
         >
-          <title>{entry !== "unidentified" ? names.character(entry.character) : t("minimap.unidentified")}</title>
+          <title>{entry !== "unidentified" ? names.character(entry.character) : t(($) => $.minimap.unidentified)}</title>
         </image>
       ))}
     </svg>
@@ -207,7 +207,7 @@ export function RoomCaption({
   const youAreHere = pointed !== null && pointed === here && youId !== undefined;
   const who = [
     ...occupants.map((p) => names.characterGiven(p.character)),
-    ...(strangers ? [t("minimap.unidentifiedCount", { count: strangers })] : []),
+    ...(strangers ? [t(($) => $.minimap.unidentifiedCount, { count: strangers })] : []),
   ].join(", ");
 
   return (
@@ -217,17 +217,17 @@ export function RoomCaption({
           <strong>
             {burningRooms.includes(pointed) && (
               <span className="minimap-fire">
-                <img src={FIRE_ICON} alt={t("minimap.onFire")} />
+                <img src={FIRE_ICON} alt={t(($) => $.minimap.onFire)} />
               </span>
             )}
             {names.room(pointed)}
           </strong>
           <div className="sub">
             {[
-              ...(youAreHere ? [t("minimap.youAreHere")] : []),
-              ...(who ? [who] : youAreHere ? [] : [t("minimap.nobodyHere")]),
-              ...(burningRooms.includes(pointed) ? [t("minimap.onFire")] : []),
-              ...brokenHere.map((b) => t("roomList.brokenEquipment", { equipment: names.equipment(b.equipment) })),
+              ...(youAreHere ? [t(($) => $.minimap.youAreHere)] : []),
+              ...(who ? [who] : youAreHere ? [] : [t(($) => $.minimap.nobodyHere)]),
+              ...(burningRooms.includes(pointed) ? [t(($) => $.minimap.onFire)] : []),
+              ...brokenHere.map((b) => t(($) => $.roomList.brokenEquipment, { equipment: names.equipment(b.equipment) })),
             ].join(" · ")}
           </div>
         </div>

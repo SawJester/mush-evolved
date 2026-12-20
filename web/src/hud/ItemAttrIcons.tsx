@@ -28,8 +28,8 @@ export function thingMarkIcons(
       key: "spores",
       icon: CONTAMINATED_ICON,
       count: spores,
-      name: t("itemAttr.contaminated", { level: spores }),
-      description: t("itemAttr.contaminatedDesc"),
+      name: t(($) => $.itemAttr.contaminated, { level: spores }),
+      description: t(($) => $.itemAttr.contaminatedDesc),
       tags: markPills("spores"),
     });
   }
@@ -38,8 +38,8 @@ export function thingMarkIcons(
       key: "jelly",
       icon: JELLY_ICON,
       count: jelly,
-      name: t("itemAttr.jelly", { count: jelly }),
-      description: t("itemAttr.jellyDesc"),
+      name: t(($) => $.itemAttr.jelly, { count: jelly }),
+      description: t(($) => $.itemAttr.jellyDesc),
       tags: markPills("jelly"),
     });
   }
@@ -48,8 +48,8 @@ export function thingMarkIcons(
       key: "shield",
       icon: SHIELD_ICON,
       count: shield,
-      name: t("itemAttr.shield", { shield }),
-      description: t("itemAttr.shieldDesc"),
+      name: t(($) => $.itemAttr.shield, { shield }),
+      description: t(($) => $.itemAttr.shieldDesc),
       tags: markPills("shield"),
     });
   }
@@ -79,57 +79,57 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter, observer = fals
   const generic = observer || replayReveal !== null;
   if (!ownerCharacter && !broken && !installed && !heavy && !critical && !customized && !rebelBlaster && !hasCharges && listSize === undefined && plantStates.length === 0 && spoil === undefined && !mush && !seen && !hidden && marks.length === 0) return null;
   return (
-    <ul className="status-icons" aria-label={t("itemAttr.label")}>
+    <ul className="status-icons" aria-label={t(($) => $.itemAttr.label)}>
       {ownerCharacter && (
         <li key="owner">
           <StatusIcon
             icon={bustIcon(ownerCharacter)}
-            name={t("itemAttr.owner", { name: characterName(ownerCharacter) })}
-            description={t("itemAttr.ownerDesc", { name: characterName(ownerCharacter) })}
+            name={t(($) => $.itemAttr.owner, { name: characterName(ownerCharacter) })}
+            description={t(($) => $.itemAttr.ownerDesc, { name: characterName(ownerCharacter) })}
             tags={markPills("owner")}
           />
         </li>
       )}
       {broken && (
         <li key="broken">
-          <StatusIcon icon={BROKEN_ICON} name={t("itemAttr.broken")} description={t("itemAttr.brokenDesc")} tags={markPills("broken")} />
+          <StatusIcon icon={BROKEN_ICON} name={t(($) => $.itemAttr.broken)} description={t(($) => $.itemAttr.brokenDesc)} tags={markPills("broken")} />
         </li>
       )}
       {installed && (
         <li key="installed">
-          <StatusIcon icon={ITEM_ATTR_ICONS.installed} name={t("itemAttr.installed")} description={t("itemAttr.installedDesc")} tags={markPills("installed")} />
+          <StatusIcon icon={ITEM_ATTR_ICONS.installed} name={t(($) => $.itemAttr.installed)} description={t(($) => $.itemAttr.installedDesc)} tags={markPills("installed")} />
         </li>
       )}
       {heavy && (
         <li key="heavy">
-          <StatusIcon icon={ITEM_ATTR_ICONS.heavy} name={t("itemAttr.heavy")} description={t("itemAttr.heavyDesc", { mp: mpPenalty })} tags={markPills("heavy")} />
+          <StatusIcon icon={ITEM_ATTR_ICONS.heavy} name={t(($) => $.itemAttr.heavy)} description={t(($) => $.itemAttr.heavyDesc, { mp: mpPenalty })} tags={markPills("heavy")} />
         </li>
       )}
       {critical && (
         <li key="critical">
-          <StatusIcon icon={ITEM_ATTR_ICONS.critical} name={t("itemAttr.critical")} description={t("itemAttr.criticalDesc")} tags={markPills("critical")} />
+          <StatusIcon icon={ITEM_ATTR_ICONS.critical} name={t(($) => $.itemAttr.critical)} description={t(($) => $.itemAttr.criticalDesc)} tags={markPills("critical")} />
         </li>
       )}
       {customized && (
         <li key="customized">
-          <StatusIcon icon={skillIcon("infantryman")} name={t("itemAttr.customized")} description={t("itemAttr.customizedDesc")} tags={markPills("customized")} />
+          <StatusIcon icon={skillIcon("infantryman")} name={t(($) => $.itemAttr.customized)} description={t(($) => $.itemAttr.customizedDesc)} tags={markPills("customized")} />
         </li>
       )}
       {rebelBlaster && (
         <li key="rebelBlaster">
-          <StatusIcon icon={skillIcon("rebel")} name={t("itemAttr.rebelBlaster")} description={t("itemAttr.rebelBlasterDesc")} tags={markPills("rebelBlaster")} />
+          <StatusIcon icon={skillIcon("rebel")} name={t(($) => $.itemAttr.rebelBlaster)} description={t(($) => $.itemAttr.rebelBlasterDesc)} tags={markPills("rebelBlaster")} />
         </li>
       )}
       {hasCharges && (
         <li key="charges" className="status-count">
-          <StatusIcon icon={CHARGES_ICON} name={t("itemAttr.charges", { count: item.charges })} tags={markPills("charges")}>
+          <StatusIcon icon={CHARGES_ICON} name={t(($) => $.itemAttr.charges, { count: item.charges })} tags={markPills("charges")}>
             <span aria-hidden="true">{item.charges}</span>
           </StatusIcon>
         </li>
       )}
       {listSize !== undefined && (
         <li key="listSize" className="status-count">
-          <StatusIcon icon={skillIcon("hunt")} name={t("itemAttr.listSize", { count: listSize })} description={t("itemAttr.listSizeDesc")} tags={markPills("listSize")}>
+          <StatusIcon icon={skillIcon("hunt")} name={t(($) => $.itemAttr.listSize, { count: listSize })} description={t(($) => $.itemAttr.listSizeDesc)} tags={markPills("listSize")}>
             <span aria-hidden="true">{listSize}</span>
           </StatusIcon>
         </li>
@@ -137,22 +137,22 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter, observer = fals
       {item.plant && plantStates.map((state) => <PlantStateIcon key={state} state={state} plant={item.plant!} />)}
       {spoil !== undefined && (
         <li key="spoil">
-          <StatusIcon icon={SPOIL_ICONS[spoil]} name={t(`itemAttr.spoil_${spoil}`)} description={t(`itemAttr.spoil_${spoil}Desc`)} tags={markPills("spoil")} />
+          <StatusIcon icon={SPOIL_ICONS[spoil]} name={t(($) => $.itemAttr[`spoil_${spoil}`])} description={t(($) => $.itemAttr[`spoil_${spoil}Desc`])} tags={markPills("spoil")} />
         </li>
       )}
       {mush && (
         <li key="mush">
-          <StatusIcon icon={CONTAMINATED_ICON} name={t("itemAttr.mushCat")} description={t("itemAttr.mushCatDesc")} tags={markPills("mush")} />
+          <StatusIcon icon={CONTAMINATED_ICON} name={t(($) => $.itemAttr.mushCat)} description={t(($) => $.itemAttr.mushCatDesc)} tags={markPills("mush")} />
         </li>
       )}
       {seen && (
         <li key="seen">
-          <StatusIcon icon={SEEN_ICON} name={t("itemAttr.seen")} description={t("itemAttr.seenDesc")} tags={markPills("seen")} />
+          <StatusIcon icon={SEEN_ICON} name={t(($) => $.itemAttr.seen)} description={t(($) => $.itemAttr.seenDesc)} tags={markPills("seen")} />
         </li>
       )}
       {hidden && (
         <li key="hidden">
-          <StatusIcon icon={HIDDEN_ICON} name={t("itemAttr.hidden")} description={generic ? t("itemAttr.hiddenDescReplay") : t("itemAttr.hiddenDesc")} tags={markPills("hidden")} />
+          <StatusIcon icon={HIDDEN_ICON} name={t(($) => $.itemAttr.hidden)} description={generic ? t(($) => $.itemAttr.hiddenDescReplay) : t(($) => $.itemAttr.hiddenDesc)} tags={markPills("hidden")} />
         </li>
       )}
       {marks.map((mark) => (

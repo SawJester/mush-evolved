@@ -22,15 +22,15 @@ export function WarningGate({ warnings, onAcknowledged }: { warnings: readonly P
   const [failed, setFailed] = useState(false);
   return (
     <section className="warning-gate" aria-labelledby="warning-gate-heading">
-      <h2 id="warning-gate-heading">{t("sanctions.gate.heading")}</h2>
-      <p>{t("sanctions.gate.intro")}</p>
+      <h2 id="warning-gate-heading">{t(($) => $.sanctions.gate.heading)}</h2>
+      <p>{t(($) => $.sanctions.gate.intro)}</p>
       <ul className="sanction-list">
         {warnings.map((w) => (
           <li key={w.sanctionId} className="sanction-card">
-            <h3>{t(`sanctions.kinds.${w.kind}`)}</h3>
-            <p className="sub">{t("sanctions.issued", { time: formatTime(i18n.resolvedLanguage, w.issuedAt) })}</p>
-            <p>{t("sanctions.rule", { rule: ruleName(t, w.ruleCode) })}</p>
-            {w.reason && <p className="standing-reason">{t("sanctions.reason", { reason: w.reason })}</p>}
+            <h3>{t(($) => $.sanctions.kinds[w.kind])}</h3>
+            <p className="sub">{t(($) => $.sanctions.issued, { time: formatTime(i18n.resolvedLanguage, w.issuedAt) })}</p>
+            <p>{t(($) => $.sanctions.rule, { rule: ruleName(t, w.ruleCode) })}</p>
+            {w.reason && <p className="standing-reason">{t(($) => $.sanctions.reason, { reason: w.reason })}</p>}
             <button
               type="button"
               disabled={busy !== null}
@@ -43,13 +43,13 @@ export function WarningGate({ warnings, onAcknowledged }: { warnings: readonly P
                 setBusy(null);
               }}
             >
-              {t("sanctions.gate.acknowledge")}
+              {t(($) => $.sanctions.gate.acknowledge)}
             </button>
           </li>
         ))}
       </ul>
-      {failed && <p role="alert">{t("sanctions.gate.failed")}</p>}
-      <Link to="/sanctions">{t("sanctions.link")}</Link>
+      {failed && <p role="alert">{t(($) => $.sanctions.gate.failed)}</p>}
+      <Link to="/sanctions">{t(($) => $.sanctions.link)}</Link>
     </section>
   );
 }

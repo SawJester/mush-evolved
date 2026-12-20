@@ -15,7 +15,7 @@ export function UnreadCount({ count, alert = false }: { count: number; alert?: b
         {count > 99 ? "99+" : count}
       </span>
       {/* The space, outside the span (a name trims each element's own), keeps it a separate word in the row's name. */}{" "}
-      <span className="sr-only">{t(alert ? "itrackie.unread.chipMention" : "itrackie.unread.chip", { count })}</span>
+      <span className="sr-only">{t(($) => (alert ? $.itrackie.unread.chipMention : $.itrackie.unread.chip), { count })}</span>
     </>
   );
 }

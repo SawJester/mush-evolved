@@ -158,9 +158,9 @@ export function PlanComposer({
   const empty = slots.length === 0;
   const overCap = slots.length > maxSlots;
   const disabledReason = empty
-    ? t("plans.composer.emptyReason")
+    ? t(($) => $.plans.composer.emptyReason)
     : overCap
-      ? t("plans.composer.overCapReason", { max: maxSlots })
+      ? t(($) => $.plans.composer.overCapReason, { max: maxSlots })
       : null;
 
   return (
@@ -171,7 +171,7 @@ export function PlanComposer({
         if (!next) reset();
       }}
     >
-      <FramedDialog heading={t("plans.composer.title")} closeLabel={t("plans.composer.close")} className="plan-composer-dialog">
+      <FramedDialog heading={t(($) => $.plans.composer.title)} closeLabel={t(($) => $.plans.composer.close)} className="plan-composer-dialog">
         <form
           className="plan-composer-form"
           onSubmit={(e) => {
@@ -182,7 +182,7 @@ export function PlanComposer({
         >
           <div className="plan-composer-basics">
             <label className="field">
-              <span className="field-label">{t("plans.composer.roomLabel")}</span>
+              <span className="field-label">{t(($) => $.plans.composer.roomLabel)}</span>
               <select value={room} onChange={(e) => setRoom(e.target.value)}>
                 {validRooms.map((id) => (
                   <option key={id} value={id}>
@@ -193,11 +193,11 @@ export function PlanComposer({
             </label>
 
             <label className="field">
-              <span className="field-label">{t("plans.composer.purposeLabel")}</span>
+              <span className="field-label">{t(($) => $.plans.composer.purposeLabel)}</span>
               <select value={purpose} onChange={(e) => setPurpose(e.target.value as PlanPurpose)}>
                 {PLAN_PURPOSES.map((p) => (
                   <option key={p} value={p}>
-                    {t(`plans.purposes.${p}`)}
+                    {t(($) => $.plans.purposes[p])}
                   </option>
                 ))}
               </select>
@@ -205,18 +205,18 @@ export function PlanComposer({
           </div>
 
           <fieldset className="field plan-composer-slots">
-            <legend className="field-label">{t("plans.composer.slotsLabel", { count: slots.length, max: maxSlots })}</legend>
+            <legend className="field-label">{t(($) => $.plans.composer.slotsLabel, { count: slots.length, max: maxSlots })}</legend>
 
             {slots.length > 0 && (
               <ul className="plan-composer-slot-list">
                 {slots.map((slot, index) => (
                   <li key={index} className="plan-composer-slot">
                     <div className="plan-composer-slot-head">
-                      <strong>{slot.kind === "onCall" ? t("plans.onCall") : t("plans.composer.taskTypeLabel")}</strong>
+                      <strong>{slot.kind === "onCall" ? t(($) => $.plans.onCall) : t(($) => $.plans.composer.taskTypeLabel)}</strong>
                       <button
                         type="button"
                         className="plan-composer-remove"
-                        aria-label={t("plans.composer.removeSlot", { index: index + 1 })}
+                        aria-label={t(($) => $.plans.composer.removeSlot, { index: index + 1 })}
                         onClick={() => removeSlot(index)}
                       >
                         ×
@@ -226,7 +226,7 @@ export function PlanComposer({
                     {slot.kind === "task" && (
                       <div className="plan-composer-slot-fields">
                         <label className="field">
-                          <span className="field-label">{t("plans.composer.taskTypeLabel")}</span>
+                          <span className="field-label">{t(($) => $.plans.composer.taskTypeLabel)}</span>
                           <select
                             value={slot.task.type}
                             onChange={(e) => {
@@ -236,7 +236,7 @@ export function PlanComposer({
                           >
                             {TASK_TYPES.map((type) => (
                               <option key={type} value={type}>
-                                {t(`plans.taskType.${type}`)}
+                                {t(($) => $.plans.taskType[type])}
                               </option>
                             ))}
                           </select>
@@ -244,7 +244,7 @@ export function PlanComposer({
 
                         {slot.task.type === "research" && (
                           <label className="field">
-                            <span className="field-label">{t("plans.composer.researchLabel")}</span>
+                            <span className="field-label">{t(($) => $.plans.composer.researchLabel)}</span>
                             <select
                               value={slot.task.research}
                               onChange={(e) => updateSlot(index, { ...slot, task: { type: "research", research: e.target.value } })}
@@ -260,7 +260,7 @@ export function PlanComposer({
 
                         {slot.task.type === "project" && (
                           <label className="field">
-                            <span className="field-label">{t("plans.composer.projectLabel")}</span>
+                            <span className="field-label">{t(($) => $.plans.composer.projectLabel)}</span>
                             <select
                               value={slot.task.project}
                               onChange={(e) => updateSlot(index, { ...slot, task: { type: "project", project: e.target.value } })}
@@ -276,7 +276,7 @@ export function PlanComposer({
 
                         {(slot.task.type === "heal" || slot.task.type === "comfort" || slot.task.type === "stt") && (
                           <label className="field">
-                            <span className="field-label">{t("plans.composer.targetLabel")}</span>
+                            <span className="field-label">{t(($) => $.plans.composer.targetLabel)}</span>
                             <select
                               value={slot.task.target}
                               onChange={(e) => {
@@ -285,7 +285,7 @@ export function PlanComposer({
                               }}
                             >
                               {memberTargets.length > 0 && (
-                                <optgroup label={t("plans.composer.channelMembers")}>
+                                <optgroup label={t(($) => $.plans.composer.channelMembers)}>
                                   {memberTargets.map((p) => (
                                     <option key={p.id} value={p.id}>
                                       {names.character(p.character)}
@@ -294,7 +294,7 @@ export function PlanComposer({
                                 </optgroup>
                               )}
                               {otherTargets.length > 0 && (
-                                <optgroup label={t("plans.composer.otherCrew")}>
+                                <optgroup label={t(($) => $.plans.composer.otherCrew)}>
                                   {otherTargets.map((p) => (
                                     <option key={p.id} value={p.id}>
                                       {names.character(p.character)}
@@ -308,7 +308,7 @@ export function PlanComposer({
 
                         {slot.task.type === "bring" && (
                           <label className="field">
-                            <span className="field-label">{t("plans.composer.itemLabel")}</span>
+                            <span className="field-label">{t(($) => $.plans.composer.itemLabel)}</span>
                             <select
                               value={slot.task.itemType}
                               onChange={(e) => updateSlot(index, { ...slot, task: { type: "bring", itemType: e.target.value } })}
@@ -325,9 +325,9 @@ export function PlanComposer({
                     )}
 
                     <label className="field">
-                      <span className="field-label">{t("plans.composer.reservedForLabel")}</span>
+                      <span className="field-label">{t(($) => $.plans.composer.reservedForLabel)}</span>
                       <select value={slot.reservedFor ?? ""} onChange={(e) => setReserved(index, e.target.value)}>
-                        <option value="">{t("plans.composer.anyone")}</option>
+                        <option value="">{t(($) => $.plans.composer.anyone)}</option>
                         {(slot.kind === "onCall" ? onCallReservable : memberTargets).map((p) => (
                           <option key={p.id} value={p.id}>
                             {names.character(p.character)}
@@ -342,10 +342,10 @@ export function PlanComposer({
 
             <div className="plan-composer-add-row">
               <button type="button" onClick={() => setSlots((prev) => [...prev, { kind: "onCall" }])}>
-                {t("plans.composer.addOnCall")}
+                {t(($) => $.plans.composer.addOnCall)}
               </button>
               <button type="button" onClick={() => setSlots((prev) => [...prev, { kind: "task", task: defaultTask("research") }])}>
-                {t("plans.composer.addTask")}
+                {t(($) => $.plans.composer.addTask)}
               </button>
             </div>
           </fieldset>
@@ -354,7 +354,7 @@ export function PlanComposer({
             {disabledReason !== null && <p className="sub plan-composer-reason">{disabledReason}</p>}
             <SubmitError failure={posting.failure} />
             <button type="submit" disabled={disabledReason !== null || !room || posting.pending}>
-              {t("plans.composer.post")}
+              {t(($) => $.plans.composer.post)}
             </button>
           </div>
         </form>

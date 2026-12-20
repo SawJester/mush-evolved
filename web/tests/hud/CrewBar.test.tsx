@@ -12,9 +12,16 @@ vi.hoisted(() => {
 
 afterEach(cleanup);
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string, o?: { count?: number; summary?: string }) => `${key}:${o?.count ?? o?.summary ?? ""}`, i18n: { language: "en" } }),
-}));
+vi.mock("react-i18next", async () => {
+  const { keyFromSelector } = await import("i18next");
+  return {
+    useTranslation: () => ({
+      t: (key: string | (($: never) => unknown), o?: { count?: number; summary?: string }) =>
+        `${typeof key === "function" ? keyFromSelector(key as never) : key}:${o?.count ?? o?.summary ?? ""}`,
+      i18n: { language: "en" },
+    }),
+  };
+});
 vi.mock("../../src/i18n/names.ts", () => ({ useNames: () => ({ characterGiven: (id: string) => id }) }));
 
 const other = (character: string, alive: boolean, mush = false) =>

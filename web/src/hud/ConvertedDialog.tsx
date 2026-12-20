@@ -21,21 +21,21 @@ export function ConvertedDialog({ view, dismissed = false, onAcknowledge }: { vi
       heading={
         <>
           <img className="confirm-heading-icon" src={MUSH_ICON} alt="" />
-          {t(`converted.${how}Title`)}
+          {t(($) => (how === "chosen" ? $.converted.chosenTitle : $.converted.convertedTitle))}
           <img className="confirm-heading-icon" src={MUSH_ICON} alt="" />
         </>
       }
       buttons={
         <button type="button" className="danger" onClick={onAcknowledge}>
-          {t("converted.ok")}
+          {t(($) => $.converted.ok)}
         </button>
       }
     >
-      <p>{t(`converted.${how}Text`)}</p>
+      <p>{t(($) => (how === "chosen" ? $.converted.chosenText : $.converted.convertedText))}</p>
       <p>
-        <strong>{t("faction.goal.mush")}</strong>
+        <strong>{t(($) => $.faction.goal.mush)}</strong>
       </p>
-      <p>{t("converted.channel")}</p>
+      <p>{t(($) => $.converted.channel)}</p>
     </PopPanel>
   );
 }

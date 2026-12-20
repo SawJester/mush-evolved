@@ -18,11 +18,11 @@ function Region({ urgency }: { urgency: Urgency }) {
 
 export function Announcer() {
   const { t } = useTranslation();
-  useEffect(() => setMoreText((count) => t("announce.more", { count })), [t]);
+  useEffect(() => setMoreText((count) => t(($) => $.announce.more, { count })), [t]);
   return (
     <>
       <button type="button" className="announce-repeat" onClick={repeatLast}>
-        {t("announce.repeat")}
+        {t(($) => $.announce.repeat)}
       </button>
       <Region urgency="polite" />
       <Region urgency="assertive" />

@@ -47,7 +47,7 @@ export function ExpoPlanDialog({
 
   return (
     <Dialog.Root open={open} onOpenChange={(isOpen) => !isOpen && close()}>
-      <FramedDialog heading={t("expoPlan.title", { skill })} closeLabel={t("expoPlan.cancel")}>
+      <FramedDialog heading={t(($) => $.expoPlan.title, { skill })} closeLabel={t(($) => $.expoPlan.cancel)}>
         <form
           className="rename-form"
           onSubmit={(e) => {
@@ -59,8 +59,8 @@ export function ExpoPlanDialog({
             run(submitted, close);
           }}
         >
-          <p className="sub rename-hint">{t("expoPlan.hint", { action: offer ? names.action(EXPO_PLAN_SKILLS[offer.skill]) : "" })}</p>
-          <ul className="expo-plan-sectors" aria-label={t("expoPlan.sectors")}>
+          <p className="sub rename-hint">{t(($) => $.expoPlan.hint, { action: offer ? names.action(EXPO_PLAN_SKILLS[offer.skill]) : "" })}</p>
+          <ul className="expo-plan-sectors" aria-label={t(($) => $.expoPlan.sectors)}>
             {PLANET_TAG_IDS.map((tag) => (
               <li key={tag}>
                 <label>
@@ -74,13 +74,13 @@ export function ExpoPlanDialog({
           <SubmitError failure={failure} />
           <div className="skill-confirm-buttons">
             <button type="button" onClick={() => setPicked([])} disabled={picked.length === 0}>
-              {t("expoPlan.deselectAll")}
+              {t(($) => $.expoPlan.deselectAll)}
             </button>
             <button type="button" onClick={close}>
-              {t("expoPlan.cancel")}
+              {t(($) => $.expoPlan.cancel)}
             </button>
             <button type="submit" disabled={pending}>
-              {t("expoPlan.save")}
+              {t(($) => $.expoPlan.save)}
             </button>
           </div>
         </form>

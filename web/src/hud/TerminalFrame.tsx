@@ -47,7 +47,7 @@ export function TerminalFrame({ name, type, login, onClose, titleId, actions, ov
                 {name}
               </h2>
               {actions}
-              <button type="button" className="dialog-header-close" aria-label={t("terminal.close")} onClick={onClose} />
+              <button type="button" className="dialog-header-close" aria-label={t(($) => $.terminal.close)} onClick={onClose} />
             </div>
             <span className="terminal-icon" aria-hidden="true" />
             <LoginBanner login={login} />
@@ -90,13 +90,13 @@ function LoginBanner({ login: { user, access } }: { login: TerminalLogin }) {
   return (
     <pre className="terminal-login" aria-hidden="true">
       {"> "}
-      {t("terminal.login.user", { user })}
+      {t(($) => $.terminal.login.user, { user })}
       {"\n> "}
       {access === "hacked"
-        ? t("terminal.login.hacked", { user })
+        ? t(($) => $.terminal.login.hacked, { user })
         : access === "limited"
-          ? t("terminal.login.limited", { user })
-          : t("terminal.login.granted", { user })}
+          ? t(($) => $.terminal.login.limited, { user })
+          : t(($) => $.terminal.login.granted, { user })}
     </pre>
   );
 }

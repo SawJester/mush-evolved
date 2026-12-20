@@ -12,6 +12,7 @@ import { Popover } from "@base-ui/react/popover";
 import { Tabs } from "@base-ui/react/tabs";
 import React, { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { RichText } from "../emotes/Emote.tsx";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import {
   DEFAULT_CONFIG,
   hasSkill,
@@ -130,7 +131,7 @@ export function TerminalDialog({ terminal, view, onAction, onClose, selected, on
       tabIndex={-1}
       className={inventorySpot ? "panel inventory-popup terminal-inventory" : "panel inventory-popup"}
       style={inventorySpot}
-      aria-label={t("inventory.button")}
+      aria-label={t(($) => $.inventory.button)}
     >
       <InventoryPanel view={view} selected={selected} onAction={onAction} onSelect={onSelect} />
     </section>
@@ -275,11 +276,11 @@ export function TerminalBody({ terminal, view, onAction, onSharePlanet, onShareP
 function SuperCalc({ terminal, view, onAction }: ListProps) {
   const { t } = useTranslation();
   const option = view.actions.find(({ action: a }) => a.type === "compute_eden" && a.equipment === terminal.id);
-  if (view.edenComputed) return <p>{t("superCalc.computed")}</p>;
+  if (view.edenComputed) return <p>{t(($) => $.superCalc.computed)}</p>;
   if (!option) return null;
   return (
     <ActionButton className="big" view={view} option={option} onAction={onAction}>
-      <ActionLabel text={t("actions.computeEden")} cost={option.cost} chance={option.chance} />
+      <ActionLabel text={t(($) => $.actions.computeEden)} cost={option.cost} chance={option.chance} />
     </ActionButton>
   );
 }
@@ -301,23 +302,23 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
       readOnly={!terminal}
       intro={
         <>
-          <TerminalCollapsible heading={t("research.basics")}>
-            <p>{t("research.basicsWhat")}</p>
-            <p>{t("research.basicsWork")}</p>
-            <p>{t("research.basicsTeam")}</p>
-            <p>{t("research.basicsNeeds")}</p>
+          <TerminalCollapsible heading={t(($) => $.research.basics)}>
+            <p>{t(($) => $.research.basicsWhat)}</p>
+            <p>{t(($) => $.research.basicsWork)}</p>
+            <p>{t(($) => $.research.basicsTeam)}</p>
+            <p>{t(($) => $.research.basicsNeeds)}</p>
           </TerminalCollapsible>
           {canSpoil && (
             <div className="research-toolbar">
               <button type="button" className="research-spoil-toggle" aria-pressed={spoilOn} onClick={() => setSpoiling(!spoilOn)}>
                 <img src={spoilOn ? CHECK_ICON : UNCHECK_ICON} alt="" />
-                {t("research.spoil")}
+                {t(($) => $.research.spoil)}
               </button>
             </div>
           )}
         </>
       }
-      label={t("research.title")}
+      label={t(($) => $.research.title)}
       ids={RESEARCH_IDS}
       progress={view.research}
       relay={view.relay.research}
@@ -325,8 +326,8 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
       marks={DEFAULT_CONFIG.research.assayMarks}
       cards={RESEARCH_CARDS}
       name={names.research}
-      desc={(id) => t(`research.desc.${id}`, { defaultValue: "" }) || undefined}
-      flavor={(id) => t(`research.flavor.${id}`, { defaultValue: "" }) || undefined}
+      desc={(id) => t(dynamicKey(`research.desc.${id}`), { defaultValue: "" }) || undefined}
+      flavor={(id) => t(dynamicKey(`research.flavor.${id}`), { defaultValue: "" }) || undefined}
       unimplemented={(id) => researchStatus(id) === "none"}
       needs={(id) => {
         const req = RESEARCH_REQUIRES[id as ResearchId];
@@ -334,13 +335,13 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
         const met = view.researchNeeds?.[id] ?? [];
         const label = (need: ResearchNeed) =>
           need === "chun"
-            ? t("research.needChun")
+            ? t(($) => $.research.needChun)
             : need === "postSelection"
-              ? t("research.needPostSelection")
+              ? t(($) => $.research.needPostSelection)
               : need === "deadMush"
-                ? t("research.needDeadMush")
+                ? t(($) => $.research.needDeadMush)
                 : need.item === ANY_CONSUMABLE
-                  ? t("research.anyConsumable")
+                  ? t(($) => $.research.anyConsumable)
                   : names.item(need.item);
         return { items: researchNeedOrder(req).map((need, i) => ({ label: label(need), met: met[i] ?? false })) };
       }}
@@ -356,7 +357,7 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
       more={(id) => {
         // Saboteur's Contaminate, beside Progress when the view offers it.
         const option = terminal && view.actions.find(({ action: a }) => a.type === "contaminate" && a.equipment === terminal.id && a.research === id);
-        return option ? [{ option, label: t("research.contaminate"), hint: gainHint(t, undefined, option.chance) }] : [];
+        return option ? [{ option, label: t(($) => $.research.contaminate), hint: gainHint(t, undefined, option.chance) }] : [];
       }}
       view={view}
       onAction={onAction}
@@ -380,15 +381,15 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
     <div className="project-share-actions">
       {view.canShareProjects ? (
         // Posts straight to NERON chat (no form), so a double press keeps a stray click from posting.
-        <DoublePressButton onPress={onShareProjects}>{t("projects.share")}</DoublePressButton>
+        <DoublePressButton onPress={onShareProjects}>{t(($) => $.projects.share)}</DoublePressButton>
       ) : (
         <Popover.Root>
           <Popover.Trigger openOnHover delay={200} className="action-disabled" aria-disabled="true" render={<button type="button" />}>
-            {t("projects.share")}
+            {t(($) => $.projects.share)}
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Positioner sideOffset={6}>
-              <Popover.Popup className="tooltip">{t("errors.projects_share_forbidden")}</Popover.Popup>
+              <Popover.Popup className="tooltip">{t(($) => $.errors.projects_share_forbidden)}</Popover.Popup>
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
@@ -399,21 +400,21 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
     <ProgressList
       readOnly={!terminal}
       known={(id) => id in view.relay.projects || id in sharedProgress}
-      intro={sharedBy ? <p className="sub shared-by">{t("trackers.projectsSharedBy", { by: sharedBy })}</p> : undefined}
+      intro={sharedBy ? <p className="sub shared-by">{t(($) => $.trackers.projectsSharedBy, { by: sharedBy })}</p> : undefined}
       footer={share}
-      label={t("projects.title")}
+      label={t(($) => $.projects.title)}
       ids={ids}
       progress={{ ...sharedProgress, ...view.projects }}
       relay={view.relay.projects}
       complete={PROJECT_COMPLETE}
       cards={PROJECT_CARDS}
       name={names.project}
-      desc={(id) => t(`projects.desc.${id}`, { defaultValue: "" }) || undefined}
+      desc={(id) => t(dynamicKey(`projects.desc.${id}`), { defaultValue: "" }) || undefined}
       tipList={(id) => projectSkillsTip(t, names, id)}
       unimplemented={(id) => projectStatus(id) === "none"}
-      unimplementedLabel={t("projects.unimplemented")}
+      unimplementedLabel={t(($) => $.projects.unimplemented)}
       discarded={(id) => discarded.has(id)}
-      discardedLabel={t("projects.discarded")}
+      discardedLabel={t(($) => $.projects.discarded)}
       describeFinished
       needs={(id) => {
         const skills = PROJECTS.find((p) => p.id === id)?.skills ?? [];
@@ -453,22 +454,22 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
   }
 
   return (
-    <div className="pilgred-repair" role="group" aria-label={t("pilgred.label")}>
-      <EntryTip name={t("pilgred.label")} desc={t("pilgred.desc")} trigger={<img className="research-card" src={PILGRED_CARD} alt={t("pilgred.label")} />} />
+    <div className="pilgred-repair" role="group" aria-label={t(($) => $.pilgred.label)}>
+      <EntryTip name={t(($) => $.pilgred.label)} desc={t(($) => $.pilgred.desc)} trigger={<img className="research-card" src={PILGRED_CARD} alt={t(($) => $.pilgred.label)} />} />
       <div className="pilgred-controls">
         <div className="research-progress">
           <ProgressBar
-            label={t("pilgred.label")}
+            label={t(($) => $.pilgred.label)}
             percent={percent}
             complete={PILGRED_COMPLETE}
             pending={undefined}
             style={{ "--value": Math.min(1, percent / PILGRED_COMPLETE) } as CSSProperties}
           />
-          <span>{t("research.percent", { percent })}</span>
+          <span>{t(($) => $.research.percent, { percent })}</span>
         </div>
         {option && (
-          <ActionButton className="big" view={view} option={option} onAction={onAction} hint={t("relay.help")}>
-            <ActionLabel text={withGain(t, t("actions.repairPilgred"), view.relay.pilgred?.gain)} cost={option.cost} chance={option.chance} />
+          <ActionButton className="big" view={view} option={option} onAction={onAction} hint={t(($) => $.relay.help)}>
+            <ActionLabel text={withGain(t, t(($) => $.actions.repairPilgred), view.relay.pilgred?.gain)} cost={option.cost} chance={option.chance} />
           </ActionButton>
         )}
       </div>
@@ -487,7 +488,7 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
             }}
             onClick={() => setSharing(true)}
           >
-            {t("pilgred.share")}
+            {t(($) => $.pilgred.share)}
           </button>
         </div>
       )}
@@ -503,22 +504,22 @@ export function SharedPilgredScreen({ view }: { view: PlayerView }) {
   const { t } = useTranslation();
   const shared = view.sharedPilgred;
   const byLine = useSharedBy(shared, view);
-  if (!shared) return <p className="sub">{t("trackers.nothingShared")}</p>;
+  if (!shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
   const percent = shared.percent;
   return (
-    <div className="pilgred-repair" role="group" aria-label={t("pilgred.label")}>
-      <EntryTip name={t("pilgred.label")} desc={t("pilgred.desc")} trigger={<img className="research-card" src={PILGRED_CARD} alt={t("pilgred.label")} />} />
+    <div className="pilgred-repair" role="group" aria-label={t(($) => $.pilgred.label)}>
+      <EntryTip name={t(($) => $.pilgred.label)} desc={t(($) => $.pilgred.desc)} trigger={<img className="research-card" src={PILGRED_CARD} alt={t(($) => $.pilgred.label)} />} />
       <div className="pilgred-controls">
         <p className="sub shared-by">{byLine}</p>
         <div className="research-progress">
           <ProgressBar
-            label={t("pilgred.label")}
+            label={t(($) => $.pilgred.label)}
             percent={percent}
             complete={PILGRED_COMPLETE}
             pending={undefined}
             style={{ "--value": Math.min(1, percent / PILGRED_COMPLETE) } as CSSProperties}
           />
-          <span>{t("research.percent", { percent })}</span>
+          <span>{t(($) => $.research.percent, { percent })}</span>
         </div>
       </div>
       {shared.text && <p className="shared-note">{shared.text}</p>}
@@ -556,10 +557,10 @@ function SharePilgredForm({
         if (!posting.pending) posting.run(onPost(percent, text), onPosted);
       }}
     >
-      <h3 id={headingId}>{t("pilgred.shareTitle")}</h3>
-      <p className="sub">{t("pilgred.shareHint")}</p>
+      <h3 id={headingId}>{t(($) => $.pilgred.shareTitle)}</h3>
+      <p className="sub">{t(($) => $.pilgred.shareHint)}</p>
       <label className="share-pilgred-percent">
-        <span>{t("pilgred.percentLabel")}</span>
+        <span>{t(($) => $.pilgred.percentLabel)}</span>
         <input
           ref={inputRef}
           type="number"
@@ -575,23 +576,23 @@ function SharePilgredForm({
       </label>
       <div className="research-progress">
         <ProgressBar
-          label={t("pilgred.label")}
+          label={t(($) => $.pilgred.label)}
           percent={percent}
           complete={PILGRED_COMPLETE}
           pending={undefined}
           style={{ "--value": Math.min(1, percent / PILGRED_COMPLETE) } as CSSProperties}
         />
-        <span>{t("research.percent", { percent })}</span>
+        <span>{t(($) => $.research.percent, { percent })}</span>
       </div>
-      <p className="sub share-planet-disclaimer">{t("pilgred.shareDisclaimer")}</p>
+      <p className="sub share-planet-disclaimer">{t(($) => $.pilgred.shareDisclaimer)}</p>
       <label className="share-planet-text">
-        <span>{t("pilgred.noteLabel")}</span>
+        <span>{t(($) => $.pilgred.noteLabel)}</span>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={MAX_SHARED_PILGRED_TEXT_LENGTH}
           rows={3}
-          placeholder={t("pilgred.notePlaceholder")}
+          placeholder={t(($) => $.pilgred.notePlaceholder)}
         />
       </label>
       <span className="sub share-planet-count" aria-hidden="true">
@@ -600,10 +601,10 @@ function SharePilgredForm({
       <SubmitError failure={posting.failure} />
       <div className="share-planet-buttons">
         <button type="button" onClick={onBack}>
-          {t("astro.back")}
+          {t(($) => $.astro.back)}
         </button>
         <button type="submit" disabled={posting.pending}>
-          {t("pilgred.sharePost")}
+          {t(($) => $.pilgred.sharePost)}
         </button>
       </div>
     </form>
@@ -616,11 +617,11 @@ function DrugDispenser({ terminal, view, onAction }: ListProps) {
   const names = useNames();
   const options = view.actions.flatMap((option) => (option.action.type === "dispense_drug" && option.action.equipment === terminal.id ? [{ drug: option.action.drug, option }] : []));
   return (
-    <div className="drug-dispenser" role="group" aria-label={t("drugDispenser.label")}>
+    <div className="drug-dispenser" role="group" aria-label={t(($) => $.drugDispenser.label)}>
       {options.length === 0 ? (
-        <p>{t("drugDispenser.none")}</p>
+        <p>{t(($) => $.drugDispenser.none)}</p>
       ) : (
-        <ul className="research-list" aria-label={t("drugDispenser.label")}>
+        <ul className="research-list" aria-label={t(($) => $.drugDispenser.label)}>
           {options.map(({ drug, option }) => {
             const icon = itemIcon(drug);
             return (
@@ -632,7 +633,7 @@ function DrugDispenser({ terminal, view, onAction }: ListProps) {
                 <div className="research-body">
                   <ConsumeEffects type={drug} view={view} />
                   <ActionButton view={view} option={option} onAction={onAction}>
-                    <ActionLabel text={t("drugDispenser.take", { item: names.item(drug) })} cost={option.cost} chance={option.chance} />
+                    <ActionLabel text={t(($) => $.drugDispenser.take, { item: names.item(drug) })} cost={option.cost} chance={option.chance} />
                   </ActionButton>
                 </div>
               </li>
@@ -647,7 +648,7 @@ function DrugDispenser({ terminal, view, onAction }: ListProps) {
 /** A project tooltip's list of the skills that speed up work on it (none for an unknown id). */
 export function projectSkillsTip(t: TFunction, names: ReturnType<typeof useNames>, project: string): TipList | undefined {
   const skills = projectSkills(project);
-  return skills.length ? { label: t("projects.tipSkills"), items: skills.map((skill) => ({ label: names.skill(skill), icon: skillIcon(skill) })) } : undefined;
+  return skills.length ? { label: t(($) => $.projects.tipSkills), items: skills.map((skill) => ({ label: names.skill(skill), icon: skillIcon(skill) })) } : undefined;
 }
 
 /** A titled list at the bottom of an entry's tooltip (EntryTip), each item with its icon if it has one. */
@@ -863,7 +864,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
   const shown = PROGRESS_TABS.filter((key) => key === "active" || groups[key].length > 0);
   const current = shown.includes(tab) ? tab : "active";
   const tabLabel = (key: ProgressTab) =>
-    key === "discarded" ? (discardedLabel ?? "") : (key === "unimplemented" && unimplementedLabel) || t(`research.tabs.${key}`);
+    key === "discarded" ? (discardedLabel ?? "") : (key === "unimplemented" && unimplementedLabel) || t(($) => $.research.tabs[key]);
   if (readOnly)
     return (
       <>
@@ -883,7 +884,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
       {shown.map((key) => (
         <Tabs.Panel key={key} value={key}>
           {intro && <div className="progress-intro">{intro}</div>}
-          {groups[key].length === 0 ? <p>{t("research.none")}</p> : renderRows(groups[key], tabLabel(key))}
+          {groups[key].length === 0 ? <p>{t(($) => $.research.none)}</p> : renderRows(groups[key], tabLabel(key))}
           {footer}
         </Tabs.Panel>
       ))}
@@ -908,7 +909,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                 const workButton = button && (
                   <ActionButton key={button.option.action.type} view={view} option={button.option} onAction={onAction} hint={gainHint(t, relay[id]?.gain, button.option.chance)}>
                     <ActionLabel
-                      text={workInRelay && button.option === option ? withGain(t, t("research.work"), relay[id]?.gain) : t("research.work")}
+                      text={workInRelay && button.option === option ? withGain(t, t(($) => $.research.work), relay[id]?.gain) : t(($) => $.research.work)}
                       cost={button.option.cost}
                       chance={button.chance}
                       showChance={!!work}
@@ -923,16 +924,16 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                       <EntryTip name={name(id)} desc={desc?.(id)} flavor={flavor?.(id)} list={tipList?.(id)} trigger={<strong />}>{name(id)}</EntryTip>
                     </div>
                     {/* The percent at the title row's right edge. */}
-                    {!finished && !unknown && <span className="research-percent">{t("research.percent", { percent })}</span>}
+                    {!finished && !unknown && <span className="research-percent">{t(($) => $.research.percent, { percent })}</span>}
                     <div className="research-body">
                       {finished ? (
                         caption ? (
                           <p className="sub research-caption">{caption}</p>
                         ) : (
-                          kind === "done" && <span>{t("research.done")}</span>
+                          kind === "done" && <span>{t(($) => $.research.done)}</span>
                         )
                       ) : unknown ? (
-                        <span>{t("research.notDone")}</span>
+                        <span>{t(($) => $.research.notDone)}</span>
                       ) : (
                         <div className="research-progress">
                           {/* Research: solid for verified progress, striped for pending samples not yet assayed (docs/plans/archive/research-sabotage.md). */}
@@ -940,7 +941,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                             label={name(id)}
                             percent={percent}
                             complete={complete}
-                            pending={pendingOf(id) ? t("research.withPending", { percent, pending: pendingOf(id) }) : undefined}
+                            pending={pendingOf(id) ? t(($) => $.research.withPending, { percent, pending: pendingOf(id) }) : undefined}
                             style={{ "--value": Math.min(1, percent / complete), "--pending": Math.min(1, pendingOf(id) / complete) } as CSSProperties}
                             segments={marks && segmentStyles(marks, percent, pendingOf(id))}
                           />
@@ -957,7 +958,7 @@ function ProgressList({ label, intro, footer, ids, progress, relay, complete, ma
                             <ul>
                               {needed.items.map(({ label, met, skill }) => (
                                 <li key={label} className={met ? "research-need-met" : undefined}>
-                                  <img src={met ? CHECK_ICON : UNCHECK_ICON} alt={met ? t("research.met") : t("research.unmet")} />
+                                  <img src={met ? CHECK_ICON : UNCHECK_ICON} alt={met ? t(($) => $.research.met) : t(($) => $.research.unmet)} />
                                   {skill ? (
                                     <SkillPopover skill={skill} className="research-need-skill" aria-label={label}>
                                       <img src={skillIcon(skill)} alt="" />

@@ -193,7 +193,7 @@ export function InventoryPanel({
     const isSelected = sameTarget(selected, target);
     const isDragging = isDraggingOverride ?? dragging?.id === item.id;
     const type = zone === "room" ? "take" : "drop";
-    const displayName = count !== undefined ? t("inventory.stackCount", { item: names.itemOf(item), count }) : names.itemOf(item);
+    const displayName = count !== undefined ? t(($) => $.inventory.stackCount, { item: names.itemOf(item), count }) : names.itemOf(item);
     return (
       <li key={key} className="item-slot item-attr-host">
         <Hint
@@ -254,9 +254,9 @@ export function InventoryPanel({
       }}
     >
       <section {...zoneProps("room")} data-zone="room">
-        <h2>{t("inventory.inRoom")}</h2>
+        <h2>{t(($) => $.inventory.inRoom)}</h2>
         {sortedRoomStacks.length === 0 ? (
-          <p className="sub">{t("inventory.nothingHere")}</p>
+          <p className="sub">{t(($) => $.inventory.nothingHere)}</p>
         ) : (
           <ul className="item-grid" ref={roomGrid.ref} data-compact={roomGrid.compact || undefined}>
             {sortedRoomStacks.map((stack) => {
@@ -276,7 +276,7 @@ export function InventoryPanel({
 
       {!observer && (
         <section {...zoneProps("inventory")} data-zone="inventory">
-          <h2>{t("inventory.title")}</h2>
+          <h2>{t(($) => $.inventory.title)}</h2>
           <ul className="item-grid">
             {sortedInventory.map((item) => tile(item, "inventory", item.id))}
             {Array.from({ length: empty }, (_, i) => (

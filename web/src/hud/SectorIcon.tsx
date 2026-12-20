@@ -8,6 +8,7 @@ import type { TFunction } from "i18next";
 import { planetTagIcon } from "../art/assets.ts";
 import { useTranslation } from "react-i18next";
 import { useKeyedSprite } from "../art/keyedSprite.ts";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 
 /** A sector's icon; null is the unknown sector, whose art has no alpha, so its background is keyed out. */
 export function SectorIcon({ sector }: { sector: string | null }) {
@@ -41,7 +42,7 @@ export function SectorTip({ sector }: { sector: PlanetTag | null }) {
 
 /** A planet sector's one-line description (the original game's), or undefined for an unknown sector. */
 export function sectorDescription(t: TFunction, sector: PlanetTag | null): string | undefined {
-  return sector === null ? undefined : t(`astro.tagDescriptions.${sector}`);
+  return sector === null ? undefined : t(($) => $.astro.tagDescriptions[sector]);
 }
 
 function KeyedIcon({ src }: { src: string }) {
@@ -54,10 +55,10 @@ export function useSectorName(): (sector: string | null) => string {
   const { t } = useTranslation();
   return (sector) =>
     sector === null
-      ? t("astro.unknown")
+      ? t(($) => $.astro.unknown)
       : sector === "LANDING"
-        ? t("expedition.landing")
+        ? t(($) => $.expedition.landing)
         : sector === "U_TURN"
-          ? t("expedition.uTurnHeading")
-          : t(`astro.tags.${sector}` as never, { defaultValue: sector });
+          ? t(($) => $.expedition.uTurnHeading)
+          : t(dynamicKey(`astro.tags.${sector}`), { defaultValue: sector });
 }

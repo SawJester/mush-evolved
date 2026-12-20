@@ -23,11 +23,11 @@ export async function reportingFetch(input: RequestInfo | URL, init?: RequestIni
   try {
     response = await fetch(input, init);
   } catch (error) {
-    if (!(error instanceof DOMException && error.name === "AbortError")) showError(i18n.t("errors.request_unreachable"));
+    if (!(error instanceof DOMException && error.name === "AbortError")) showError(i18n.t(($) => $.errors.request_unreachable));
     throw error;
   }
-  if (response.status >= 500) showError(i18n.t("errors.request_server", { status: response.status }));
-  else if (response.status === 400) showError(i18n.t("errors.request_bad", { status: response.status }));
+  if (response.status >= 500) showError(i18n.t(($) => $.errors.request_server, { status: response.status }));
+  else if (response.status === 400) showError(i18n.t(($) => $.errors.request_bad, { status: response.status }));
   return response;
 }
 

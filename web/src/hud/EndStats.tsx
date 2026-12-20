@@ -92,13 +92,13 @@ export const EndStats = memo(function EndStats({
   const shown = mobile && seat ? [seat] : crew;
   const groups = GROUP_IDS.map((g) => ({ id: g, stats: CREW_GROUPS[g].filter((s) => crew.some((m) => (m.stats[s] ?? 0) > 0)) })).filter((g) => g.stats.length > 0);
   const ship = SHIP_STATS.filter((s) => shipStats?.[s as ShipStatId] !== undefined);
-  if (groups.length === 0 && ship.length === 0) return <p>{t("postGame.noStats")}</p>;
+  if (groups.length === 0 && ship.length === 0) return <p>{t(($) => $.postGame.noStats)}</p>;
   return (
     <div className="end-stats">
       {groups.length > 0 && (
         <section className="end-stats-section">
           <div className="end-stats-head">
-            <h3 className="end-stats-heading">{t("postGame.crewStats")}</h3>
+            <h3 className="end-stats-heading">{t(($) => $.postGame.crewStats)}</h3>
             {mobile && seat && <SeatPicker crew={crew} seat={seat} onPick={setPicked} />}
           </div>
           <div className="end-stats-scroll">
@@ -106,7 +106,7 @@ export const EndStats = memo(function EndStats({
               <thead>
                 <tr>
                   <th scope="col" className="end-stats-name">
-                    {t("postGame.statColumn")}
+                    {t(($) => $.postGame.statColumn)}
                   </th>
                   {shown.map((m) => (
                     <th key={m.id} scope="col" className={m.id === youId ? "end-stats-seat you" : "end-stats-seat"} data-alive={String(m.alive)}>
@@ -121,13 +121,13 @@ export const EndStats = memo(function EndStats({
                   <tr className="end-stats-group">
                     <th scope="colgroup" colSpan={shown.length + 1}>
                       {/* The cell spans the whole table, so its label (not the cell) sticks to the box's left edge. */}
-                      <span className="end-stats-group-label">{t(`endStats.group.${g.id}`)}</span>
+                      <span className="end-stats-group-label">{t(($) => $.endStats.group[g.id])}</span>
                     </th>
                   </tr>
                   {g.stats.map((s) => (
                     <tr key={s}>
                       <th scope="row" className="end-stats-name sub">
-                        {t(`endStats.name.${s}`)}
+                        {t(($) => $.endStats.name[s])}
                       </th>
                       {shown.map((m) => (
                         <td key={m.id} className={m.id === youId ? "you" : undefined}>
@@ -144,13 +144,13 @@ export const EndStats = memo(function EndStats({
       )}
       {ship.length > 0 && (
         <section className="end-stats-section">
-          <h3 className="end-stats-heading">{t("postGame.shipStats")}</h3>
+          <h3 className="end-stats-heading">{t(($) => $.postGame.shipStats)}</h3>
           <table className="end-stats-table end-stats-ship">
             <tbody>
               {ship.map((s) => (
                 <tr key={s}>
                   <th scope="row" className="end-stats-name sub">
-                    {t(`endStats.name.${s}`)}
+                    {t(($) => $.endStats.name[s])}
                   </th>
                   <td>{fmt.format(shipStats![s as ShipStatId]!)}</td>
                 </tr>
@@ -167,7 +167,7 @@ export const EndStats = memo(function EndStats({
 function SeatPicker({ crew, seat, onPick }: { crew: readonly CrewReveal[]; seat: CrewReveal; onPick: (id: PlayerId) => void }) {
   const { t } = useTranslation();
   const names = useNames();
-  const label = t("postGame.seatPicker", { name: names.characterGiven(seat.character) });
+  const label = t(($) => $.postGame.seatPicker, { name: names.characterGiven(seat.character) });
   return (
     <Select.Root value={seat.id} onValueChange={(v) => v !== null && onPick(v)}>
       <Hint label={label}>

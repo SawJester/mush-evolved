@@ -23,18 +23,18 @@ export function SelfHud({ view, onInspect }: { view: PlayerView; onInspect: () =
       <div className={`id-card hud-card ${you.role}`}>
         {/* Your own faction, on your own screen, as the stripe showed before: the band's colour and its text. */}
         <FactionInfo view={view} className="id-band">
-          {t(`idCard.band.${you.role}`)}
+          {t(($) => $.idCard.band[you.role])}
         </FactionInfo>
         <div className="id-identity">
-          <Hint label={t(`faction.${factionOf(view)}.name`)}>
-            <button type="button" className="id-open" aria-label={t("inspect.self", { character: name })} onClick={onInspect}>
+          <Hint label={t(($) => $.faction[factionOf(view)].name)}>
+            <button type="button" className="id-open" aria-label={t(($) => $.inspect.self, { character: name })} onClick={onInspect}>
               <span className="id-portrait">
                 <img className="avatar" src={bustIcon(you.character)} alt="" />
               </span>
             </button>
           </Hint>
           <div className="id-fields">
-            <button type="button" className="id-name-btn" aria-label={t("inspect.self", { character: name })} onClick={onInspect}>
+            <button type="button" className="id-name-btn" aria-label={t(($) => $.inspect.self, { character: name })} onClick={onInspect}>
               <strong className="id-value id-name">{characterGivenName(you.character)}</strong>
             </button>
             <IdBadges view={view} />
@@ -43,18 +43,18 @@ export function SelfHud({ view, onInspect }: { view: PlayerView; onInspect: () =
         {/* Half size: health (HP and morale) across the foot; action (AP, MP and your other resources) right of identity. */}
         <span className="id-vitals">
           <StatInfo stat="hp" view={view} value={you.hp} max={view.maxHp}>
-            <PipBar label={t("stat.hp")} value={you.hp} max={view.maxHp} pip={HP_PIP} icon={HP_ICON} bigIcon thin plainIcon />
+            <PipBar label={t(($) => $.stat.hp)} value={you.hp} max={view.maxHp} pip={HP_PIP} icon={HP_ICON} bigIcon thin plainIcon />
           </StatInfo>
           <StatInfo stat="morale" view={view} value={you.morale} max={view.maxMorale}>
-            <PipBar label={t("stat.morale")} value={you.morale} max={view.maxMorale} pip={MORALE_PIP} icon={MORALE_ICON} bigIcon thin plainIcon />
+            <PipBar label={t(($) => $.stat.morale)} value={you.morale} max={view.maxMorale} pip={MORALE_PIP} icon={MORALE_ICON} bigIcon thin plainIcon />
           </StatInfo>
         </span>
         <span className="id-points">
           <StatInfo stat="ap" view={view} value={you.ap} max={view.maxAp}>
-            <PipBar label={t("stat.ap")} value={you.ap} max={view.maxAp} pip={AP_PIP} />
+            <PipBar label={t(($) => $.stat.ap)} value={you.ap} max={view.maxAp} pip={AP_PIP} />
           </StatInfo>
           <StatInfo stat="mp" view={view} value={you.mp} max={view.maxMp}>
-            <PipBar label={t("stat.mp")} value={you.mp} max={view.maxMp} pip={MP_PIP} />
+            <PipBar label={t(($) => $.stat.mp)} value={you.mp} max={view.maxMp} pip={MP_PIP} />
           </StatInfo>
           {/* Home for resources that belong nowhere else (satiety, spores, free IT points, ...): a few show, the row opens them all. */}
           <CompactResourceChips view={view} />

@@ -22,32 +22,32 @@ export function DocumentReader({ document }: { document: DocumentState }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger>{t("document.read")}</Dialog.Trigger>
+      <Dialog.Trigger>{t(($) => $.document.read)}</Dialog.Trigger>
       {document.kind === "post_it" ? (
-        <FramedDialog className="document-popup" heading={t("document.postItTitle")} closeLabel={t("document.close")}>
+        <FramedDialog className="document-popup" heading={t(($) => $.document.postItTitle)} closeLabel={t(($) => $.document.close)}>
           <Dialog.Description className={document.text ? "document-headline post-it-text" : "document-headline sub"}>
-            {document.text || t("document.postItBlank")}
+            {document.text || t(($) => $.document.postItBlank)}
           </Dialog.Description>
         </FramedDialog>
       ) : document.kind === "lost_analysis" ? (
-        <FramedDialog className="document-popup" heading={t("document.lostAnalysisTitle")} closeLabel={t("document.close")}>
-          <Dialog.Description className="document-headline">{t("document.lostAnalysisHeadline")}</Dialog.Description>
+        <FramedDialog className="document-popup" heading={t(($) => $.document.lostAnalysisTitle)} closeLabel={t(($) => $.document.close)}>
+          <Dialog.Description className="document-headline">{t(($) => $.document.lostAnalysisHeadline)}</Dialog.Description>
           <ul className="document-rows">
             {document.rows.map((row) => (
               <DocumentRow key={row.character} character={row.character}>
-                {row.negative && <strong className="document-negative">{t("document.negative")}</strong>}
+                {row.negative && <strong className="document-negative">{t(($) => $.document.negative)}</strong>}
               </DocumentRow>
             ))}
           </ul>
         </FramedDialog>
       ) : (
-        <FramedDialog className="document-popup" heading={t("document.theListTitle")} closeLabel={t("document.close")}>
+        <FramedDialog className="document-popup" heading={t(($) => $.document.theListTitle)} closeLabel={t(($) => $.document.close)}>
           <Dialog.Description className="document-headline">
             {document.characters.length === 0
-              ? t("document.theListNoMush")
+              ? t(($) => $.document.theListNoMush)
               : document.characters.length === 1
-                ? t("document.theListCertainty", { name: names.character(document.characters[0]!) })
-                : t("document.theListHeadline")}
+                ? t(($) => $.document.theListCertainty, { name: names.character(document.characters[0]!) })
+                : t(($) => $.document.theListHeadline)}
           </Dialog.Description>
           {document.characters.length > 0 && (
             <ul className="document-rows">

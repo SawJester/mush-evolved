@@ -4,21 +4,14 @@ import {
   isAlienFruitType,
   FRUIT_LORE_SKILLS,
   ITEM_TYPES,
-  type FruitBuffId,
   type ItemTypeId,
   type PlayerView,
 } from "@mush2/shared";
 import { useTranslation } from "react-i18next";
 import { RichText } from "../emotes/Emote.tsx";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { consumeDeltas, StatAmounts } from "./StatAmount.tsx";
-
-const FRUIT_BUFF_KEYS = {
-  treat_disease: "inspect.fruitBuffs.treat_disease",
-  energize: "inspect.fruitBuffs.energize",
-  resistance: "inspect.fruitBuffs.resistance",
-  perception: "inspect.fruitBuffs.perception",
-} as const satisfies Record<FruitBuffId, string>;
 
 export function hasHumanFruitLore(view: PlayerView): boolean {
   return FRUIT_LORE_SKILLS.some(
@@ -44,13 +37,13 @@ export function ConsumeEffects({
   const isDrug = ITEM_TYPES[type]?.drug === true;
   const drug = isDrug ? view.drugEffects?.[type] : undefined;
   if (isDrug && !drug)
-    return <p className="consume-unknown">{t("itemAttr.drugUnknown")}</p>;
+    return <p className="consume-unknown">{t(($) => $.itemAttr.drugUnknown)}</p>;
   // Alien fruit species (`fruit01`–`fruit12`) and their graft hybrids (#438) are likewise drawn per ship and revealed
   // only via `view.fruitEffects`.
   const isAlienFruit = isAlienFruitType(type);
   const fruit = isAlienFruit ? view.fruitEffects?.[type] : undefined;
   if (isAlienFruit && !fruit)
-    return <p className="consume-unknown">{t("inspect.fruitUnknown")}</p>;
+    return <p className="consume-unknown">{t(($) => $.inspect.fruitUnknown)}</p>;
   const shown = consumeDeltas(type, view);
   const treats = drug?.treats ?? [];
   if (shown.length === 0 && treats.length === 0 && !fruit) return null;
@@ -60,9 +53,9 @@ export function ConsumeEffects({
       <StatAmounts deltas={shown} layout="row" className="consume-effects" />
       {treats.length > 0 && (
         <p className="consume-treats">
-          {t("itemAttr.drugTreats", {
+          {t(($) => $.itemAttr.drugTreats, {
             diseases: treats
-              .map((d) => t(`status.${d}`, { defaultValue: d }))
+              .map((d) => t(dynamicKey(`status.${d}`), { defaultValue: d }))
               .join(", "),
           })}
         </p>
@@ -70,7 +63,7 @@ export function ConsumeEffects({
       {fruit && fruit.buffs.length > 0 && (
         <ul className="consume-buffs">
           {fruit.buffs.map((buff) => (
-            <li key={buff}>{t(FRUIT_BUFF_KEYS[buff])}</li>
+            <li key={buff}>{t(($) => $.inspect.fruitBuffs[buff])}</li>
           ))}
         </ul>
       )}
@@ -78,9 +71,9 @@ export function ConsumeEffects({
         <p className="consume-diseases">
           {fruit.diseases
             .map((d) =>
-              t("inspect.fruitDiseaseOdds", {
-                disease: t(`status.${d.id}`, {
-                  defaultValue: t(d.id as never, { defaultValue: d.id }),
+              t(($) => $.inspect.fruitDiseaseOdds, {
+                disease: t(dynamicKey(`status.${d.id}`), {
+                  defaultValue: t(dynamicKey(d.id), { defaultValue: d.id }),
                 }),
                 percent: Math.round(d.odds * 100),
               }),
@@ -90,11 +83,11 @@ export function ConsumeEffects({
       )}
       {fruit && (
         <p className="consume-grow">
-          {t("inspect.fruitGrowCycles", { count: fruit.growCycles })}
+          {t(($) => $.inspect.fruitGrowCycles, { count: fruit.growCycles })}
         </p>
       )}
       {mushWarning && (
-        <p className="consume-mush-warning">{t("inspect.fruitMushWarning")}</p>
+        <p className="consume-mush-warning">{t(($) => $.inspect.fruitMushWarning)}</p>
       )}
     </>
   );

@@ -109,7 +109,7 @@ export function Threads({
   const when = (activity: Activity | undefined) => {
     if (activity === undefined) return undefined;
     const { day, cycleOfDay } = dayOf({ cycle: activity.cycle, config: view.config });
-    return t("itrackie.cycleDivider", { day, cycle: cycleOfDay });
+    return t(($) => $.itrackie.cycleDivider, { day, cycle: cycleOfDay });
   };
 
   // The form stays open with what was typed until the server acks the thread (#589), with its first message if the
@@ -125,7 +125,7 @@ export function Threads({
     onOpen(made.id);
   }, [awaiting, view.threads, view.you.id, onOpen]);
 
-  if (!readable) return <p className="sub">{t("itrackie.threads.needITrackie")}</p>;
+  if (!readable) return <p className="sub">{t(($) => $.itrackie.threads.needITrackie)}</p>;
   return (
     <>
       <div className="threads-list" hidden={open !== null || featureOpen}>
@@ -153,7 +153,7 @@ export function Threads({
           />
         )}
         <Scroller items={rows.length} top>
-          <ul className="thread-rows" aria-label={t("itrackie.threads.list")}>
+          <ul className="thread-rows" aria-label={t(($) => $.itrackie.threads.list)}>
             {rows.map((row) => {
               if (row.kind === "feature") {
                 const f = row.feature;
@@ -169,7 +169,7 @@ export function Threads({
                     stacked
                     when={when(last.get(p.id))}
                     name={p.name}
-                    detail={t("itrackie.threads.messages", { count: counts.get(p.id) ?? 0 })}
+                    detail={t(($) => $.itrackie.threads.messages, { count: counts.get(p.id) ?? 0 })}
                     unread={<UnreadChip channel={p.id} total={view.chatCounts[p.id] ?? 0} unheard={view.chatUnheard?.[p.id]} mentions={view.you.mentions[p.id]} />}
                     onOpen={() => onOpenPlanet(p.id)}
                   />
@@ -186,7 +186,7 @@ export function Threads({
                   stacked
                   when={when(last.get(th.id))}
                   name={<InlineMarkdown text={th.name} />}
-                  detail={t("itrackie.threads.messages", { count: counts.get(th.id) ?? 0 })}
+                  detail={t(($) => $.itrackie.threads.messages, { count: counts.get(th.id) ?? 0 })}
                   unread={<UnreadChip channel={th.id} total={view.chatCounts[th.id] ?? 0} unheard={view.chatUnheard?.[th.id]} mentions={view.you.mentions[th.id]} />}
                   onOpen={() => onOpen(th.id)}
                 />
@@ -202,7 +202,7 @@ export function Threads({
             <Thread
               view={view}
               channel={th.id}
-              placeholder={t("itrackie.threads.messagePlaceholder", { name: th.name })}
+              placeholder={t(($) => $.itrackie.threads.messagePlaceholder, { name: th.name })}
               onSend={(text, as) => onChat(th.id, text, as)}
               onToggle={onToggle}
               active={active && th.id === open}
@@ -214,7 +214,7 @@ export function Threads({
                   <li className="sub thread-head chat-pages-error"><PagesError error={pages.error} /></li>
                 ) : (
                   // Global messages are never deleted: a starter not here is on a page still on its way.
-                  <li className="sub thread-head">{t("itrackie.pages.loading")}</li>
+                  <li className="sub thread-head">{t(($) => $.itrackie.pages.loading)}</li>
                 )
               }
             />
@@ -229,7 +229,7 @@ export function Threads({
 export function NewThreadButton({ view, composing, onComposing, onCancel }: { view: PlayerView; composing: boolean; onComposing: (open: boolean) => void; onCancel: () => void }) {
   const { t } = useTranslation();
   if (!view.readChannels.includes("global") || !view.chatChannels.includes("global")) return null;
-  return <IconButton src={TAB_ICONS.newChannel} label={composing ? t("itrackie.threads.cancel") : t("itrackie.threads.start")} onClick={() => (composing ? onCancel() : onComposing(true))} className="icon-regular" />;
+  return <IconButton src={TAB_ICONS.newChannel} label={composing ? t(($) => $.itrackie.threads.cancel) : t(($) => $.itrackie.threads.start)} onClick={() => (composing ? onCancel() : onComposing(true))} className="icon-regular" />;
 }
 
 /**
@@ -287,7 +287,7 @@ function NewThreadForm({
     >
       {starter && (
         <div className="thread-starter">
-          <p className="sub">{t("itrackie.threads.startingFrom")}</p>
+          <p className="sub">{t(($) => $.itrackie.threads.startingFrom)}</p>
           <ol className="feed">
             <MessageEntry character={senderOf(view, starter)} mine={starter.from === view.you.id} message={starter} />
           </ol>
@@ -298,8 +298,8 @@ function NewThreadForm({
         value={name}
         onChange={(e) => onName(clipName(e.target.value, MAX_THREAD_NAME_LENGTH))}
         maxLength={nameRawCap(MAX_THREAD_NAME_LENGTH)}
-        placeholder={t("itrackie.threads.namePlaceholder")}
-        aria-label={t("itrackie.threads.nameLabel")}
+        placeholder={t(($) => $.itrackie.threads.namePlaceholder)}
+        aria-label={t(($) => $.itrackie.threads.nameLabel)}
       />
       <div className="thread-create-message">
         <textarea
@@ -321,8 +321,8 @@ function NewThreadForm({
           }}
           style={height === undefined ? undefined : { height }}
           maxLength={MAX_CHAT_LENGTH}
-          placeholder={t("itrackie.threads.firstPlaceholder")}
-          aria-label={t("itrackie.threads.firstLabel")}
+          placeholder={t(($) => $.itrackie.threads.firstPlaceholder)}
+          aria-label={t(($) => $.itrackie.threads.firstLabel)}
           {...mention.ariaProps}
         />
         <MentionPopup mention={mention} anchorRef={messageRef} side="bottom" />
@@ -332,10 +332,10 @@ function NewThreadForm({
       <div className="thread-create-actions">
         <EmotePicker onPick={(token) => insertEmote(messageRef, message, token, onMessage)} returnFocus={messageRef} triggerClassName="chat-emote-trigger" />
         <button type="button" onClick={onCancel}>
-          {t("itrackie.threads.cancel")}
+          {t(($) => $.itrackie.threads.cancel)}
         </button>
         <button type="submit" disabled={!name.trim() || pending}>
-          {t("itrackie.threads.create")}
+          {t(($) => $.itrackie.threads.create)}
         </button>
       </div>
     </form>

@@ -116,6 +116,45 @@ describe("flatten and usedKeys", () => {
     const src = `t("lobby.title"); t('x'); <Trans i18nKey="credits" />; t("ui:crew.count_other"); t(dynamic)`;
     expect(usedKeys(src)).toEqual(["lobby.title", "crew.count", "credits"]);
   });
+
+  it("finds static selector keys in t() and <Trans />, skipping dynamic ones", () => {
+    const src = `
+      t(($) => $.lobby.title);
+      t($ => $.a.b.c, { count });
+      i18n.t((s) => s.nav.home);
+      t(($) => $.a["foo-bar"].c);
+      t(($) => $.a['baz-qux']);
+      t(
+        ($) =>
+          $.multi
+            .line["key-name"],
+        { n },
+      );
+      t(($) => $.crew.count_other, { count });
+      t(($) => $.staff.roles[role]);
+      t(($) => $.a[x].b);
+      t(($) => $[x]);
+      t(($) => other.a.b);
+      <Trans i18nKey={($) => $.credits} components={[<a />]} />;
+      <Trans
+        i18nKey={$ =>
+          $.nested["part-one"].text
+        }
+      />;
+      <Trans i18nKey={($) => $.a[x]} />;
+    `;
+    expect(usedKeys(src)).toEqual([
+      "lobby.title",
+      "a.b.c",
+      "nav.home",
+      "a.foo-bar.c",
+      "a.baz-qux",
+      "multi.line.key-name",
+      "crew.count",
+      "credits",
+      "nested.part-one.text",
+    ]);
+  });
 });
 
 describe("findHardcodedUi", () => {

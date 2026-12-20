@@ -91,8 +91,8 @@ export function SignalSection() {
               <Spectrogram
                 db={db}
                 linked={linked}
-                status={t(linked ? "comms.linked" : "comms.unlinked")}
-                signal={t("comms.solSignal", { db, strength: t(`comms.strength.${signalStrength(db)}`) })}
+                status={t(($) => (linked ? $.comms.linked : $.comms.unlinked))}
+                signal={t(($) => $.comms.solSignal, { db, strength: t(($) => $.comms.strength[signalStrength(db)]) })}
               />
             </div>
           </Figure>

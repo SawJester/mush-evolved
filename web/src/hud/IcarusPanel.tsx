@@ -75,7 +75,7 @@ export function IcarusPanel({ view, expedition, selected, onSelect, onAction, pl
       {planet && <img className="icarus-planet" src={planet} alt="" data-away={expedition ? true : undefined} />}
       {/* Away, the expedition screen sits above the seats (docs/plans/archive/expedition-ui.md; owner, 2026-11-19). */}
       {expedition && <ExpeditionTimeline expedition={expedition} report={view.expeditions.find((r) => r.id === expedition.report)} />}
-      <ul className="icarus-seats" data-away={expedition ? true : undefined} aria-label={t("expedition.seats")} style={{ "--seats": seats, "--half": Math.ceil(seats / 2) } as CSSProperties}>
+      <ul className="icarus-seats" data-away={expedition ? true : undefined} aria-label={t(($) => $.expedition.seats)} style={{ "--seats": seats, "--half": Math.ceil(seats / 2) } as CSSProperties}>
         {awaySeats
           ? awaySeats.map((seat) => {
               if (seat.kind === "lost") {
@@ -100,7 +100,7 @@ export function IcarusPanel({ view, expedition, selected, onSelect, onAction, pl
                         <span className="icarus-hp">
                           <img src={HP_ICON} alt="" />
                           <span aria-hidden="true">{memberHp}</span>
-                          <span className="sr-only">{t("expedition.timeline.hp", { hp: memberHp })}</span>
+                          <span className="sr-only">{t(($) => $.expedition.timeline.hp, { hp: memberHp })}</span>
                         </span>
                       )}
                     </span>
@@ -115,7 +115,7 @@ export function IcarusPanel({ view, expedition, selected, onSelect, onAction, pl
                 return (
                   <li key={`empty-${i}`} className="icarus-seat">
                     <Podium />
-                    <span className="sr-only">{t("expedition.emptySeat")}</span>
+                    <span className="sr-only">{t(($) => $.expedition.emptySeat)}</span>
                   </li>
                 );
               }
@@ -160,9 +160,9 @@ function Away({ view, expedition }: { view: PlayerView; expedition: NonNullable<
   const report = view.expeditions.find((r) => r.id === expedition.report);
   return (
     <>
-      <h2>{t("expedition.exploring", { planet: expedition.planet })}</h2>
+      <h2>{t(($) => $.expedition.exploring, { planet: expedition.planet })}</h2>
       <button type="button" className="big icarus-main" disabled={!report} onClick={() => setReading(true)}>
-        {t("expedition.read")}
+        {t(($) => $.expedition.read)}
       </button>
       <ExpeditionReportDialog report={reading ? report : undefined} onClose={() => setReading(false)} />
     </>

@@ -106,7 +106,7 @@ function Resizer({ shown, space, onChange }: { shown: number; space: number; onC
       data-dragging={dragging || undefined}
       role="separator"
       aria-orientation="vertical"
-      aria-label={t("nav.itrackieWidth")}
+      aria-label={t(($) => $.nav.itrackieWidth)}
       aria-valuenow={px(shown)}
       aria-valuemin={px(ITRACKIE_MIN_REM)}
       aria-valuemax={px(max)}

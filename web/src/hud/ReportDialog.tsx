@@ -250,7 +250,7 @@ export function ReportDialog({
           if (requestId.current !== reqId) return;
           if (res.ok) {
             onOpenChange(false);
-            showSuccess(t("report.sent"));
+            showSuccess(t(($) => $.report.sent));
           } else {
             setError(res.reason);
           }
@@ -275,19 +275,19 @@ export function ReportDialog({
       <FramedDialog
         className="report-dialog"
         backdropClassName="report-dialog-backdrop"
-        heading={t(target.kind === "player" ? "report.titlePlayer" : "report.titleMessage")}
-        closeLabel={t("terminal.close")}
+        heading={t(($) => (target.kind === "player" ? $.report.titlePlayer : $.report.titleMessage))}
+        closeLabel={t(($) => $.terminal.close)}
       >
           <Dialog.Description className="sub report-target-summary">
             {target.kind === "player"
-              ? t("report.reportingPlayer", { name: target.label })
-              : t("report.reportingMessage", { name: target.authorLabel })}
+              ? t(($) => $.report.reportingPlayer, { name: target.label })
+              : t(($) => $.report.reportingMessage, { name: target.authorLabel })}
           </Dialog.Description>
           {target.kind === "message" && <blockquote className="report-excerpt">{target.excerpt}</blockquote>}
 
           <form className="report-form" onSubmit={submit}>
             <fieldset className="report-reasons">
-              <legend className="field-label">{t("report.reasonLabel")}</legend>
+              <legend className="field-label">{t(($) => $.report.reasonLabel)}</legend>
               {REPORT_REASONS.map((r) => (
                 <label key={r} className="report-reason-option">
                   <input
@@ -301,24 +301,24 @@ export function ReportDialog({
                       if (error) setError(null);
                     }}
                   />
-                  <span>{t(`report.reasons.${r}`)}</span>
+                  <span>{t(($) => $.report.reasons[r])}</span>
                 </label>
               ))}
             </fieldset>
 
             {target.kind === "player" && cycleOptions.length > 0 && (
               <label className="field report-cycle-field">
-                <span className="field-label">{t("report.cycleLabel")}</span>
+                <span className="field-label">{t(($) => $.report.cycleLabel)}</span>
                 <select
                   className="report-cycle-select"
                   value={cycle}
                   disabled={busy}
                   onChange={(e) => setCycle(e.target.value)}
                 >
-                  <option value="">{t("report.cycleNotApplicable")}</option>
+                  <option value="">{t(($) => $.report.cycleNotApplicable)}</option>
                   {cycleOptions.map((o) => (
                     <option key={o.value} value={String(o.value)}>
-                      {t("report.cycleOption", { day: fmt.format(o.day), cycle: fmt.format(o.cycleOfDay) })}
+                      {t(($) => $.report.cycleOption, { day: fmt.format(o.day), cycle: fmt.format(o.cycleOfDay) })}
                     </option>
                   ))}
                 </select>
@@ -326,21 +326,21 @@ export function ReportDialog({
             )}
 
             <label className="field report-note-field">
-              <span className="field-label">{t("report.noteLabel")}</span>
+              <span className="field-label">{t(($) => $.report.noteLabel)}</span>
               <textarea
                 className="report-note-input"
                 value={note}
                 maxLength={MAX_REPORT_NOTE_LENGTH}
                 rows={4}
                 disabled={busy}
-                placeholder={t("report.notePlaceholder")}
+                placeholder={t(($) => $.report.notePlaceholder)}
                 onChange={(e) => {
                   setNote(e.target.value.slice(0, MAX_REPORT_NOTE_LENGTH));
                   if (error) setError(null);
                 }}
               />
               <span className="sub report-note-counter">
-                {t("report.noteCount", {
+                {t(($) => $.report.noteCount, {
                   used: fmt.format(note.length),
                   max: fmt.format(MAX_REPORT_NOTE_LENGTH),
                 })}
@@ -349,16 +349,16 @@ export function ReportDialog({
 
             {error && (
               <p className="form-error" role="alert">
-                {t(`report.errors.${error}`)}
+                {t(($) => $.report.errors[error])}
               </p>
             )}
 
             <div className="report-actions">
               <button type="button" disabled={busy} onClick={() => onOpenChange(false)}>
-                {t("report.cancel")}
+                {t(($) => $.report.cancel)}
               </button>
               <button type="submit" className="warning" disabled={busy}>
-                {t(busy ? "report.sending" : "report.submit")}
+                {t(($) => (busy ? $.report.sending : $.report.submit))}
               </button>
             </div>
           </form>

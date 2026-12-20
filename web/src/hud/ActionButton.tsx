@@ -5,6 +5,7 @@
 import { Popover } from "@base-ui/react/popover";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { disabledReason } from "./actionText.ts";
 import { ConsumeEffects } from "./ConsumeEffects.tsx";
 import { HP_ICON, MUSH_ICON, STATUS_ICONS } from "../art/assets.ts";
@@ -118,7 +119,7 @@ function ActionDetails({ view, option, hint, above }: { view: PlayerView; option
   const { t, i18n } = useTranslation();
   const key = `actionDescriptions.${option.action.type}`;
   const type = consumedType(view, option);
-  const description = i18n.exists(key) ? t(key as never) : undefined;
+  const description = i18n.exists(key) ? t(dynamicKey(key)) : undefined;
   const dirt = Math.round(option.dirt * 100);
   const injury = Math.round(option.injury * 100);
   const alarm = option.tags.includes("spore");
@@ -144,19 +145,19 @@ function ActionDetails({ view, option, hint, above }: { view: PlayerView; option
           {dirt > 0 && (
             <li>
               <img src={STATUS_ICONS["dirty"]} alt="" />
-              <span>{t("actions.dirtChance", { percent: dirt })}</span>
+              <span>{t(($) => $.actions.dirtChance, { percent: dirt })}</span>
             </li>
           )}
           {injury > 0 && (
             <li>
               <img src={HP_ICON} alt="" />
-              <span>{t("actions.injuryChance", { percent: injury })}</span>
+              <span>{t(($) => $.actions.injuryChance, { percent: injury })}</span>
             </li>
           )}
           {alarm && (
             <li>
               <img src={MUSH_ICON} alt="" />
-              <span>{t("actions.triggersMycoAlarm")}</span>
+              <span>{t(($) => $.actions.triggersMycoAlarm)}</span>
             </li>
           )}
         </ul>

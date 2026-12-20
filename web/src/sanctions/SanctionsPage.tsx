@@ -30,13 +30,13 @@ export default function SanctionsPage() {
 
   return (
     <main className="sanctions-page">
-      <SitePageHeader heading={t("sanctions.title")} />
-      <LoadedView state={load} loading={t("sanctions.loading")} error={t("sanctions.error")}>
+      <SitePageHeader heading={t(($) => $.sanctions.title)} />
+      <LoadedView state={load} loading={t(($) => $.sanctions.loading)} error={t(($) => $.sanctions.error)}>
         {(mine, reload) =>
           !mine.ok ? (
-            <p className="sub">{t("sanctions.signedOut")}</p>
+            <p className="sub">{t(($) => $.sanctions.signedOut)}</p>
           ) : mine.sanctions.length === 0 ? (
-            <p className="sub">{t("sanctions.empty")}</p>
+            <p className="sub">{t(($) => $.sanctions.empty)}</p>
           ) : (
             <ul className="sanction-list">
               {mine.sanctions.map((s) => (
@@ -65,28 +65,28 @@ function SanctionCard({ sanction: s, onAcknowledged }: { sanction: PlayerSanctio
   const time = (ms: number) => formatTime(i18n.resolvedLanguage, ms);
   const status =
     s.revokedAt !== null
-      ? t("sanctions.status.revoked", { time: time(s.revokedAt) })
+      ? t(($) => $.sanctions.status.revoked, { time: time(s.revokedAt) })
       : isWarning(s)
         ? s.acknowledgedAt !== null
-          ? t("sanctions.status.acknowledged", { time: time(s.acknowledgedAt) })
-          : t("sanctions.status.unacknowledged")
+          ? t(($) => $.sanctions.status.acknowledged, { time: time(s.acknowledgedAt) })
+          : t(($) => $.sanctions.status.unacknowledged)
         : isBan(s)
           ? s.expiresAt === null
-            ? t("sanctions.status.permanent")
+            ? t(($) => $.sanctions.status.permanent)
             : s.expiresAt > Date.now()
-              ? t("sanctions.status.active", { time: time(s.expiresAt) })
-              : t("sanctions.status.ended", { time: time(s.expiresAt) })
+              ? t(($) => $.sanctions.status.active, { time: time(s.expiresAt) })
+              : t(($) => $.sanctions.status.ended, { time: time(s.expiresAt) })
           : null;
   const pending = isWarning(s) && s.revokedAt === null && s.acknowledgedAt === null;
   return (
     <li className="sanction-card">
-      <h2>{t(`sanctions.kinds.${s.kind}`)}</h2>
-      <p className="sub">{t("sanctions.issued", { time: time(s.issuedAt) })}</p>
+      <h2>{t(($) => $.sanctions.kinds[s.kind])}</h2>
+      <p className="sub">{t(($) => $.sanctions.issued, { time: time(s.issuedAt) })}</p>
       {status && <p className="sanction-status">{status}</p>}
-      <p>{t("sanctions.rule", { rule: ruleName(t, s.ruleCode) })}</p>
-      {s.reason && <p className="standing-reason">{t("sanctions.reason", { reason: s.reason })}</p>}
-      {s.resetName !== null && <p>{t("sanctions.resetName", { name: s.resetName })}</p>}
-      {s.kicked && <p>{t("sanctions.kicked")}</p>}
+      <p>{t(($) => $.sanctions.rule, { rule: ruleName(t, s.ruleCode) })}</p>
+      {s.reason && <p className="standing-reason">{t(($) => $.sanctions.reason, { reason: s.reason })}</p>}
+      {s.resetName !== null && <p>{t(($) => $.sanctions.resetName, { name: s.resetName })}</p>}
+      {s.kicked && <p>{t(($) => $.sanctions.kicked)}</p>}
       {pending && (
         <button
           type="button"
@@ -100,10 +100,10 @@ function SanctionCard({ sanction: s, onAcknowledged }: { sanction: PlayerSanctio
             setBusy(false);
           }}
         >
-          {t("sanctions.gate.acknowledge")}
+          {t(($) => $.sanctions.gate.acknowledge)}
         </button>
       )}
-      {failed && <p role="alert">{t("sanctions.gate.failed")}</p>}
+      {failed && <p role="alert">{t(($) => $.sanctions.gate.failed)}</p>}
     </li>
   );
 }

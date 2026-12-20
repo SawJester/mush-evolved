@@ -47,7 +47,7 @@ function SiteNavShown() {
   const staff = (account?.staffRoles.length ?? 0) > 0;
   if (!mobile)
     return (
-      <nav className="site-nav site-nav-sidebar" aria-label={t("siteNav.label")}>
+      <nav className="site-nav site-nav-sidebar" aria-label={t(($) => $.siteNav.label)}>
         {accountButton}
         <NavLinks staff={staff} />
         <LanguageSwitcher inline />
@@ -56,7 +56,7 @@ function SiteNavShown() {
     );
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="site-nav-trigger" aria-label={t("menu.open")}>
+      <Dialog.Trigger className="site-nav-trigger" aria-label={t(($) => $.menu.open)}>
         <svg className="menu-trigger-icon" width="16" height="12" viewBox="0 0 16 12" aria-hidden="true">
           <path d="M0 1h16M0 6h16M0 11h16" stroke="currentColor" strokeWidth="2" />
         </svg>
@@ -65,13 +65,13 @@ function SiteNavShown() {
         <Dialog.Backdrop className="site-nav-backdrop" />
         <Dialog.Popup className="site-nav site-nav-drawer">
           <div className="site-nav-head">
-            <Dialog.Title className="site-nav-title">{t("menu.open")}</Dialog.Title>
-            <Dialog.Close className="site-nav-close" aria-label={t("siteNav.close")}>
+            <Dialog.Title className="site-nav-title">{t(($) => $.menu.open)}</Dialog.Title>
+            <Dialog.Close className="site-nav-close" aria-label={t(($) => $.siteNav.close)}>
               ×
             </Dialog.Close>
           </div>
           {accountButton}
-          <nav aria-label={t("siteNav.label")}>
+          <nav aria-label={t(($) => $.siteNav.label)}>
             <NavLinks staff={staff} onNavigate={() => setOpen(false)} />
           </nav>
           <LanguageSwitcher inline />
@@ -88,7 +88,7 @@ function SiteNavShown() {
  */
 function NotificationsButton({ unread, onNavigate }: { unread: number; onNavigate: () => void }) {
   const { t } = useTranslation();
-  const label = unread > 0 ? t("notifications.navUnread", { count: unread }) : t("notifications.nav");
+  const label = unread > 0 ? t(($) => $.notifications.navUnread, { count: unread }) : t(($) => $.notifications.nav);
   return (
     <Hint label={label}>
       <NavLink className="icon-regular site-nav-notifications" to="/notifications" aria-label={label} onClick={onNavigate}>
@@ -132,7 +132,7 @@ function BuildInfo() {
       )}
       {" · "}
       <a href={REPO} target="_blank" rel="noreferrer">
-        {t("siteNav.source")}
+        {t(($) => $.siteNav.source)}
       </a>
     </p>
   );
@@ -154,20 +154,20 @@ function NavLinks({ staff, onNavigate }: { staff: boolean; onNavigate?: () => vo
         <li>
           <NavLink className="site-nav-link" to="/" end onClick={onNavigate}>
             <NavIcon src={lobbyIcon} />
-            {t("siteNav.lobby")}
+            {t(($) => $.siteNav.lobby)}
           </NavLink>
         </li>
         <li>
           <NavLink className="site-nav-link" to="/games" onClick={onNavigate}>
             <NavIcon src={gamesIcon} />
-            {t("games.lobbyLink")}
+            {t(($) => $.games.lobbyLink)}
           </NavLink>
         </li>
         {staff && (
           <li>
             <NavLink className="site-nav-link" to="/staff" onClick={onNavigate}>
               <NavIcon src={staffIcon} />
-              {t("staff.navLink")}
+              {t(($) => $.staff.navLink)}
             </NavLink>
           </li>
         )}

@@ -18,8 +18,8 @@ export default function NotificationsPage() {
   const load = useLoad(fetchNotifications, []);
   return (
     <main className="notifications-page">
-      <SitePageHeader heading={t("notifications.title")} />
-      <LoadedView state={load} loading={t("notifications.loading")} error={t("notifications.error")}>
+      <SitePageHeader heading={t(($) => $.notifications.title)} />
+      <LoadedView state={load} loading={t(($) => $.notifications.loading)} error={t(($) => $.notifications.error)}>
         {(answer) => <NotificationList answer={answer} />}
       </LoadedView>
     </main>
@@ -39,8 +39,8 @@ function NotificationList({ answer }: { answer: NotificationsResponse }) {
       .catch(() => undefined);
   }, [newest, anyUnread, refresh]);
 
-  if (!answer.ok) return <p className="sub">{t("notifications.signedOut")}</p>;
-  if (answer.notifications.length === 0) return <p className="sub">{t("notifications.empty")}</p>;
+  if (!answer.ok) return <p className="sub">{t(($) => $.notifications.signedOut)}</p>;
+  if (answer.notifications.length === 0) return <p className="sub">{t(($) => $.notifications.empty)}</p>;
   return (
     <ul className="notification-list">
       {answer.notifications.map((n) => (
@@ -57,10 +57,10 @@ function NotificationRow({ notice }: { notice: SiteNotification }) {
     <li className={notice.read ? "notification" : "notification unread"}>
       <p className="sub">
         {formatTime(i18n.resolvedLanguage, notice.createdAt)}
-        {!notice.read && <span className="notification-new">{t("notifications.unread")}</span>}
+        {!notice.read && <span className="notification-new">{t(($) => $.notifications.unread)}</span>}
       </p>
       <p>{noticeText(t, notice)}</p>
-      {sanctionLink && <Link to="/sanctions">{t("sanctions.link")}</Link>}
+      {sanctionLink && <Link to="/sanctions">{t(($) => $.sanctions.link)}</Link>}
     </li>
   );
 }
@@ -69,16 +69,16 @@ function NotificationRow({ notice }: { notice: SiteNotification }) {
 export function noticeText(t: TFunction, notice: SiteNotification): string {
   switch (notice.kind) {
     case "test":
-      return t("notifications.test");
+      return t(($) => $.notifications.test);
     case "sanction":
-      return t("notifications.sanction", { kind: t(`sanctions.kinds.${notice.params.sanctionKind}`) });
+      return t(($) => $.notifications.sanction, { kind: t(($) => $.sanctions.kinds[notice.params.sanctionKind]) });
     case "sanction_revoked":
-      return t(notice.params.viaAppeal ? "notifications.sanction_revoked_appeal" : "notifications.sanction_revoked", {
-        kind: t(`sanctions.kinds.${notice.params.sanctionKind}`),
+      return t(($) => (notice.params.viaAppeal ? $.notifications.sanction_revoked_appeal : $.notifications.sanction_revoked), {
+        kind: t(($) => $.sanctions.kinds[notice.params.sanctionKind]),
       });
     case "appeal_rejected":
-      return t("notifications.appeal_rejected", { kind: t(`sanctions.kinds.${notice.params.sanctionKind}`) });
+      return t(($) => $.notifications.appeal_rejected, { kind: t(($) => $.sanctions.kinds[notice.params.sanctionKind]) });
     default:
-      return t("notifications.unknown");
+      return t(($) => $.notifications.unknown);
   }
 }

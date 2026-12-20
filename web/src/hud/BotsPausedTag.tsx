@@ -10,13 +10,13 @@ export function BotsPausedTag({ pause }: { pause: BotPause }) {
   return (
     <Popover.Root>
       <Popover.Trigger openOnHover delay={200} className="preselection-tag">
-        {t("topBar.botsPaused")}
+        {t(($) => $.topBar.botsPaused)}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip resource-card">
-            <strong>{t("topBar.botsPaused")}</strong>
-            <p>{t(`topBar.botsPausedAbout.${pause}`)}</p>
+            <strong>{t(($) => $.topBar.botsPaused)}</strong>
+            <p>{t(($) => $.topBar.botsPausedAbout[pause])}</p>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

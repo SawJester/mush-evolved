@@ -26,14 +26,14 @@ export function ShipOverlay({
   observer?: boolean | undefined;
 }) {
   const { t } = useTranslation();
-  const label = t("shipResources.button");
+  const label = t(($) => $.shipResources.button);
   const ship = view.ship;
   if (!ship) return null;
   // In a coma the top bar hid the alerts; the card keeps that.
   const comatose = !observer && view.you.alive && view.statuses.includes("coma") && view.phase !== "ended";
   const alarm = !comatose && alarmOn(view.hunters, view.alerts, view.comms.linked);
   const total = comatose ? 0 : alertTotal(view.hunters, view.alerts, view.comms.linked, view.lost);
-  const buttonLabel = total > 0 ? `${label}, ${t("shipResources.alertBar")}: ${total}` : label;
+  const buttonLabel = total > 0 ? `${label}, ${t(($) => $.shipResources.alertBar)}: ${total}` : label;
   return (
     <RoomOverlay
       name="ship"

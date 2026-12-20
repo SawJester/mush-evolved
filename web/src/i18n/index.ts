@@ -13,14 +13,22 @@ import { LOCALES, type Locale, loadSavedLocale, matchLocale, pickLocale, saveLoc
 
 type EnSite = typeof import("../locales/en/site.json");
 type EnGame = typeof import("../locales/en/game.json");
-type MergedCatalog = Omit<EnSite & EnGame & NameCatalog, "skills"> & {
+type RawCatalog = Omit<EnSite & EnGame & NameCatalog, "skills"> & {
   skills: EnGame["skills"] & NameCatalog["skills"];
 };
+type PluralSuffix = "zero" | "one" | "two" | "few" | "many" | "other";
+// Collapses `foo_one`/`foo_other` to `foo` once on the catalog type so `enableSelector: "optimize"`
+// skips i18next's per-call `FilterKeys` pass while still allowing `t(($) => $.foo, { count })`.
+type CollapsePlurals<T> = {
+  [K in keyof T as K extends `${infer Base}_${PluralSuffix}` ? Base : K]: T[K] extends Record<string, unknown> ? CollapsePlurals<T[K]> : T[K];
+};
+type MergedCatalog = CollapsePlurals<RawCatalog>;
 
-// Gives `t("...")` autocomplete and a compile error for keys that aren't in English.
+// Gives `t(($) => $.a.b)` autocomplete and a compile error for keys that aren't in English.
 declare module "i18next" {
   interface CustomTypeOptions {
     defaultNS: "translation";
+    enableSelector: "optimize";
     resources: { translation: MergedCatalog };
   }
 }

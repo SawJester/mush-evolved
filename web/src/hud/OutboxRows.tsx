@@ -9,6 +9,7 @@ import { MAX_CHAT_LENGTH, MAX_CHAT_LINES, type ChannelId, type CharacterId, type
 import { useChatDrafts } from "../chatDrafts.ts";
 import { useChatOutbox, useOutbox, type OutboxFailure, type OutboxItem } from "../chatOutbox.ts";
 import commIcon from "../../../Mush/www/img/icons/ui/comm.png?url";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { CrewAvatar, FeedEntry } from "./FeedEntry.tsx";
 import { Markdown } from "./Markdown.tsx";
@@ -51,7 +52,7 @@ function OutboxRow({ item, character }: { item: OutboxItem; character: Character
       marker={<CrewAvatar character={character} />}
       name={<strong className="me">{names.character(character ?? "")}</strong>}
       at={undefined}
-      stamp={sending ? <img className="outbox-sending" src={commIcon} width={16} height={14} alt={t("itrackie.outbox.sending")} /> : undefined}
+      stamp={sending ? <img className="outbox-sending" src={commIcon} width={16} height={14} alt={t(($) => $.itrackie.outbox.sending)} /> : undefined}
       layout="speech"
       className={failed ? "entry-outbox entry-failed" : "entry-outbox entry-pending"}
       tools={failed ? <MessageMenu onRetry={() => outbox?.retry(item.id)} onEdit={drafts ? edit : undefined} /> : undefined}
@@ -60,7 +61,7 @@ function OutboxRow({ item, character }: { item: OutboxItem; character: Character
       <p className="sub outbox-status" role="status">
         {failed && (
           <>
-            <strong>{t("itrackie.outbox.notSent")}</strong> <FailureText failure={item.failure} />
+            <strong>{t(($) => $.itrackie.outbox.notSent)}</strong> <FailureText failure={item.failure} />
           </>
         )}
       </p>
@@ -85,7 +86,7 @@ function FailureText({ failure }: { failure: OutboxFailure | undefined }) {
   const { t } = useTranslation();
   if (failure && "error" in failure) {
     // A server refusal code, translated as the toast translates `error` (GameScreen.tsx).
-    return i18n.t(`errors.${failure.error}` as never, { defaultValue: failure.error, max: MAX_CHAT_LENGTH, lines: MAX_CHAT_LINES });
+    return i18n.t(dynamicKey(`errors.${failure.error}`), { defaultValue: failure.error, max: MAX_CHAT_LENGTH, lines: MAX_CHAT_LINES });
   }
-  return failure?.lost === "offline" ? t("itrackie.outbox.offline") : t("itrackie.outbox.timeout");
+  return failure?.lost === "offline" ? t(($) => $.itrackie.outbox.offline) : t(($) => $.itrackie.outbox.timeout);
 }

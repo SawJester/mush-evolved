@@ -120,7 +120,7 @@ export function PrivateChannels({
   const when = (activity: Activity | undefined) => {
     if (activity === undefined) return undefined;
     const { day, cycleOfDay } = dayOf({ cycle: activity.cycle, config: view.config });
-    return t("itrackie.cycleDivider", { day, cycle: cycleOfDay });
+    return t(($) => $.itrackie.cycleDivider, { day, cycle: cycleOfDay });
   };
 
   const characterOf = characterLookup(view);
@@ -128,12 +128,12 @@ export function PrivateChannels({
     <ThreadRow
       key={c.id}
       icon={c.tapped ? skillIcon("radio_piracy") : TAB_ICONS.private}
-      iconAlt={c.tapped ? t("actions.radioPiracy") : ""}
+      iconAlt={c.tapped ? t(($) => $.actions.radioPiracy) : ""}
       iconButton
       stacked
       when={when(last.get(c.id))}
       name={<InlineMarkdown text={channelLabel(t, c, characterOf)} />}
-      detail={t("itrackie.threads.messages", { count: view.chatCounts[c.id] ?? 0 })}
+      detail={t(($) => $.itrackie.threads.messages, { count: view.chatCounts[c.id] ?? 0 })}
       unread={<UnreadChip channel={c.id} total={view.chatCounts[c.id] ?? 0} unheard={view.chatUnheard?.[c.id]} mentions={view.you.mentions[c.id]} />}
       onOpen={() => onOpen(c.id)}
     />
@@ -143,16 +143,16 @@ export function PrivateChannels({
     <>
       <div className="threads-list" hidden={!!current}>
         <Scroller items={view.privateChannels.length} top>
-          {view.privateChannels.length === 0 && <p className="sub channel-empty">{t("channels.empty")}</p>}
+          {view.privateChannels.length === 0 && <p className="sub channel-empty">{t(($) => $.channels.empty)}</p>}
           {(view.privateChannels.length > 0 || free > 0) && (
-            <ul className="thread-rows" aria-label={t("channels.list")}>
+            <ul className="thread-rows" aria-label={t(($) => $.channels.list)}>
               {mine.map(row)}
               {Array.from({ length: free }, (_, i) => (
                 <ThreadRow
                   key={`free-${i}`}
                   icon={TAB_ICONS.newChannel}
                   iconButton
-                  name={canCreate ? t("channels.newSlot") : t("channels.newSlotNeedsITrackie")}
+                  name={canCreate ? t(($) => $.channels.newSlot) : t(($) => $.channels.newSlotNeedsITrackie)}
                   disabled={!onCreate || !canCreate}
                   onOpen={() => setCreating(true)}
                 />
@@ -180,7 +180,7 @@ export function PrivateChannels({
               <Thread
                 view={view}
                 channel={c.id}
-                placeholder={t("channels.messagePlaceholder", { name: channelLabel(t, c, characterOf) })}
+                placeholder={t(($) => $.channels.messagePlaceholder, { name: channelLabel(t, c, characterOf) })}
                 onSend={(text, as) => onChat(c.id, text, as)}
                 onToggle={onToggle}
                 active={active && c.id === current?.id && !planShown}
@@ -230,7 +230,7 @@ function ChannelMembers({ view, members }: { view: PlayerView; members: PlayerId
   const names = useNames();
   const characterOf = (id: PlayerId) => (id === view.you.id ? view.you : view.players.find((p) => p.id === id))?.character;
   return (
-    <ul className="channel-members" aria-label={t("channels.membersList")}>
+    <ul className="channel-members" aria-label={t(($) => $.channels.membersList)}>
       {members.map((id) => {
         const character = characterOf(id);
         const name = character ? names.character(character) : id;
@@ -304,19 +304,19 @@ export function ChannelMenu({
   return (
     <>
       <Menu.Root>
-        <Menu.Trigger className="channel-menu-button icon-regular" aria-label={t("channels.menu")}>
+        <Menu.Trigger className="channel-menu-button icon-regular" aria-label={t(($) => $.channels.menu)}>
           ⋯
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner sideOffset={4} align="end" className="message-menu-positioner">
             <Menu.Popup className="menu-popup">
-              {showPlan && item(t("plans.planTab"), () => onPane("plan"))}
-              {newPlan && item(t("plans.newPlan"), onCompose)}
-              {invite && item(t("channels.invite"), () => setInviting(true), TAB_ICONS.invite)}
-              {rename && item(t("channels.rename"), () => setRenaming(true))}
-              {onMarkRead && item(t("itrackie.markRead"), onMarkRead)}
-              {onExport && item(t("itrackie.exportPdf"), onExport)}
-              {leave && item(t("channels.leave"), () => onLeave?.(channel.id))}
+              {showPlan && item(t(($) => $.plans.planTab), () => onPane("plan"))}
+              {newPlan && item(t(($) => $.plans.newPlan), onCompose)}
+              {invite && item(t(($) => $.channels.invite), () => setInviting(true), TAB_ICONS.invite)}
+              {rename && item(t(($) => $.channels.rename), () => setRenaming(true))}
+              {onMarkRead && item(t(($) => $.itrackie.markRead), onMarkRead)}
+              {onExport && item(t(($) => $.itrackie.exportPdf), onExport)}
+              {leave && item(t(($) => $.channels.leave), () => onLeave?.(channel.id))}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>
@@ -369,7 +369,7 @@ function RenameChannelDialog({
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <FramedDialog heading={t("channels.renameTitle")} closeLabel={t("channels.close")}>
+      <FramedDialog heading={t(($) => $.channels.renameTitle)} closeLabel={t(($) => $.channels.close)}>
         <form
           className="channel-create-form"
           onSubmit={(e) => {
@@ -378,12 +378,12 @@ function RenameChannelDialog({
           }}
         >
           <label className="field channel-create-name">
-            <span className="field-label">{t("channels.renameLabel")}</span>
-            <input value={name} onChange={(e) => setName(clipName(e.target.value, MAX_CHANNEL_NAME_LENGTH))} maxLength={nameRawCap(MAX_CHANNEL_NAME_LENGTH)} placeholder={t("channels.namePlaceholder")} autoFocus />
+            <span className="field-label">{t(($) => $.channels.renameLabel)}</span>
+            <input value={name} onChange={(e) => setName(clipName(e.target.value, MAX_CHANNEL_NAME_LENGTH))} maxLength={nameRawCap(MAX_CHANNEL_NAME_LENGTH)} placeholder={t(($) => $.channels.namePlaceholder)} autoFocus />
           </label>
           <SubmitError failure={saving.failure} />
           <button type="submit" className="big" disabled={saving.pending}>
-            {t("channels.renameSubmit")}
+            {t(($) => $.channels.renameSubmit)}
           </button>
         </form>
       </FramedDialog>
@@ -433,7 +433,7 @@ function ChannelDialog({
         if (!next) reset();
       }}
     >
-      <FramedDialog heading={t(creating ? "channels.createTitle" : "channels.inviteTitle")} closeLabel={t("channels.close")}>
+      <FramedDialog heading={t(($) => (creating ? $.channels.createTitle : $.channels.inviteTitle))} closeLabel={t(($) => $.channels.close)}>
         <form
           className="channel-create-form"
           onSubmit={(e) => {
@@ -448,13 +448,13 @@ function ChannelDialog({
         >
           {creating && (
             <label className="field channel-create-name">
-              <span className="field-label">{t("channels.nameLabel")}</span>
-              <input value={name} onChange={(e) => setName(clipName(e.target.value, MAX_CHANNEL_NAME_LENGTH))} maxLength={nameRawCap(MAX_CHANNEL_NAME_LENGTH)} placeholder={t("channels.namePlaceholder")} />
+              <span className="field-label">{t(($) => $.channels.nameLabel)}</span>
+              <input value={name} onChange={(e) => setName(clipName(e.target.value, MAX_CHANNEL_NAME_LENGTH))} maxLength={nameRawCap(MAX_CHANNEL_NAME_LENGTH)} placeholder={t(($) => $.channels.namePlaceholder)} />
             </label>
           )}
           <fieldset className="field channel-picker-field">
-            <legend className="field-label">{t(creating ? "channels.membersLabel" : "channels.inviteLabel")}</legend>
-            {choices.length === 0 && <p className="sub">{t("channels.noOne")}</p>}
+            <legend className="field-label">{t(($) => (creating ? $.channels.membersLabel : $.channels.inviteLabel))}</legend>
+            {choices.length === 0 && <p className="sub">{t(($) => $.channels.noOne)}</p>}
             <div className="channel-picker">
               {choices.map((p) => {
                 const on = members.includes(p.id);
@@ -477,7 +477,7 @@ function ChannelDialog({
           </fieldset>
           <SubmitError failure={submitting.failure} />
           <button type="submit" className="big" disabled={(!creating && members.length === 0) || submitting.pending}>
-            {t(creating ? "channels.create" : "channels.invite")}
+            {t(($) => (creating ? $.channels.create : $.channels.invite))}
           </button>
         </form>
       </FramedDialog>
@@ -497,7 +497,7 @@ function FullPick({ character }: { character: PlayerView["players"][number]["cha
         delay={200}
         className="pick-tile channel-pick"
         aria-disabled="true"
-        aria-label={t("channels.fullPick", { name })}
+        aria-label={t(($) => $.channels.fullPick, { name })}
         render={<button type="button" />}
       >
         <span style={standingSprite(character, 1)} aria-hidden="true" />
@@ -505,7 +505,7 @@ function FullPick({ character }: { character: PlayerView["players"][number]["cha
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
-          <Popover.Popup className="tooltip resource-card status-card">{t("channels.full")}</Popover.Popup>
+          <Popover.Popup className="tooltip resource-card status-card">{t(($) => $.channels.full)}</Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

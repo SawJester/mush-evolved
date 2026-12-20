@@ -23,7 +23,7 @@ export function ReconnectingPill() {
   }, [connected]);
   return (
     <div className="reconnecting-region" role="status">
-      {shown && !connected && <span className="reconnecting-pill">{t("common.reconnecting")}</span>}
+      {shown && !connected && <span className="reconnecting-pill">{t(($) => $.common.reconnecting)}</span>}
     </div>
   );
 }

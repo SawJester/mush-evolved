@@ -67,7 +67,7 @@ function ShipTurret({ layout, turret, gunner, charges, side }: { layout: ShipLay
       {side === "bravo" && count}
       <TurretSeat layout={layout} turret={turret} character={gunner} />
       {side === "alpha" && count}
-      <span className="sr-only">{gunner ? t("turret.seatManned", { room, name: names.character(gunner), charges }) : t("turret.seatEmpty", { room, charges })}</span>
+      <span className="sr-only">{gunner ? t(($) => $.turret.seatManned, { room, name: names.character(gunner), charges }) : t(($) => $.turret.seatEmpty, { room, charges })}</span>
     </span>
   );
 }

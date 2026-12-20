@@ -24,8 +24,8 @@ export function WatchSelect({ view, onWatch }: { view: PlayerView; onWatch?: ((t
   const current = view.spectating ? view.you.id : NONE;
   return (
     <Select.Root value={current} onValueChange={(v) => v !== null && v !== current && onWatch(v === NONE ? null : v)}>
-      <Hint label={t("watch.label")}>
-        <Select.Trigger className="icon-regular watch-select" aria-label={t("watch.label")} data-watching={view.spectating ? "" : undefined}>
+      <Hint label={t(($) => $.watch.label)}>
+        <Select.Trigger className="icon-regular watch-select" aria-label={t(($) => $.watch.label)} data-watching={view.spectating ? "" : undefined}>
           <ArtImg src={TAB_ICONS.room} fit="center" />
         </Select.Trigger>
       </Hint>
@@ -34,7 +34,7 @@ export function WatchSelect({ view, onWatch }: { view: PlayerView; onWatch?: ((t
           <Select.Popup className="feature-select-popup">
             <Select.List>
               <Select.Item value={NONE} className="feature-select-item watch-option">
-                <Select.ItemText>{t("watch.none")}</Select.ItemText>
+                <Select.ItemText>{t(($) => $.watch.none)}</Select.ItemText>
               </Select.Item>
               {targets.map((id) => {
                 const character = characterOf(view, id);

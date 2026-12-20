@@ -52,10 +52,11 @@ export function ActionLabel({
   showChance?: boolean;
 }) {
   const { t } = useTranslation();
-  const ref = useFitText(`${text}|${cost.ap}|${cost.paidBy}|${chance}|${visibility}`);
+  const { paidBy } = cost;
+  const ref = useFitText(`${text}|${cost.ap}|${paidBy}|${chance}|${visibility}`);
   return (
     <span className="action-label" ref={ref}>
-      {cost.paidBy && <img src={RESOURCE_ICONS[cost.paidBy]} alt="" />}
+      {paidBy && <img src={RESOURCE_ICONS[paidBy]} alt="" />}
       {cost.ap > 0 && (
         <>
           <strong aria-hidden="true">{cost.ap}</strong>
@@ -63,10 +64,10 @@ export function ActionLabel({
         </>
       )}
       {text}
-      {cost.ap > 0 && <span className="sr-only">{`, ${cost.ap} ${t("stat.ap")}`}</span>}
-      {cost.paidBy && <span className="sr-only">{t("actions.paidBy", { resource: t(`resources.${cost.paidBy}.name`) })}</span>}
-      {(chance < 1 || showChance) && <span className="action-chance">{t("actions.chance", { percent: Math.round(chance * 100) })}</span>}
-      {visibility !== "public" && <img src={VISIBILITY_ICONS[visibility]} alt={t(`actions.visibility.${visibility}`)} />}
+      {cost.ap > 0 && <span className="sr-only">{`, ${cost.ap} ${t(($) => $.stat.ap)}`}</span>}
+      {paidBy && <span className="sr-only">{t(($) => $.actions.paidBy, { resource: t(($) => $.resources[paidBy].name) })}</span>}
+      {(chance < 1 || showChance) && <span className="action-chance">{t(($) => $.actions.chance, { percent: Math.round(chance * 100) })}</span>}
+      {visibility !== "public" && <img src={VISIBILITY_ICONS[visibility]} alt={t(($) => $.actions.visibility[visibility])} />}
     </span>
   );
 }

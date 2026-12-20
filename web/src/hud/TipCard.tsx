@@ -26,14 +26,15 @@ export function TipCard({ view }: { view: PlayerView }) {
 
   /** The tip's text, with the numbers some of them need from the view. */
   function body(tip: Tip): string {
-    if (tip.id === "noMp") return t("tips.noMp.body", { ap: view.movement.apPerConversion, mp: view.movement.mpPerConversion });
-    if (tip.id === "welcome") return t(tip.endCycle ? "tips.welcome.bodyEndCycle" : "tips.welcome.bodyClock");
-    if (tip.id === "hunters") return t(tip.pilot ? "tips.hunters.bodyPilot" : "tips.hunters.body");
-    if (tip.id === "hurt") return t("tips.hurt.body", { room: names.room(tip.room ?? "SICK_BAY") });
-    return t(`tips.${tip.id}.body`);
+    if (tip.id === "noMp") return t(($) => $.tips.noMp.body, { ap: view.movement.apPerConversion, mp: view.movement.mpPerConversion });
+    if (tip.id === "welcome") return t(($) => (tip.endCycle ? $.tips.welcome.bodyEndCycle : $.tips.welcome.bodyClock));
+    if (tip.id === "hunters") return t(($) => (tip.pilot ? $.tips.hunters.bodyPilot : $.tips.hunters.body));
+    if (tip.id === "hurt") return t(($) => $.tips.hurt.body, { room: names.room(tip.room ?? "SICK_BAY") });
+    const id = tip.id;
+    return t(($) => $.tips[id].body);
   }
 
-  const spoken = tip ? `${t(`tips.${tip.id}.title`)}. ${body(tip)}` : "";
+  const spoken = tip ? `${t(($) => $.tips[tip.id].title)}. ${body(tip)}` : "";
   // biome-ignore lint/correctness/useExhaustiveDependencies: `tip?.id` is the trigger: a tip is announced when it first shows, not each time its text or the view changes.
   useEffect(() => {
     if (spoken && verbosity === "all") announce(spoken);
@@ -46,31 +47,31 @@ export function TipCard({ view }: { view: PlayerView }) {
       ? null
       : tip.id === "hunters" && tip.pilot
         ? tip.doors === 0
-          ? t("tips.where.turretHere")
-          : t("tips.where.turretThere", { room: names.room(tip.room), count: tip.doors })
+          ? t(($) => $.tips.where.turretHere)
+          : t(($) => $.tips.where.turretThere, { room: names.room(tip.room), count: tip.doors })
         : tip.doors === 0
-          ? t("tips.where.here")
-          : t("tips.where.there", { room: names.room(tip.room), count: tip.doors });
+          ? t(($) => $.tips.where.here)
+          : t(($) => $.tips.where.there, { room: names.room(tip.room), count: tip.doors });
 
   const wherePatrol =
     tip.patrolRoom === undefined
       ? null
       : tip.patrolDoors === 0
-        ? t("tips.where.patrolHere")
-        : t("tips.where.patrolThere", { room: names.room(tip.patrolRoom), count: tip.patrolDoors });
+        ? t(($) => $.tips.where.patrolHere)
+        : t(($) => $.tips.where.patrolThere, { room: names.room(tip.patrolRoom), count: tip.patrolDoors });
 
   return (
-    <aside className="tip-card" aria-label={t("tips.label")}>
+    <aside className="tip-card" aria-label={t(($) => $.tips.label)}>
       <div className="tip-head">
-        <strong>{t(`tips.${tip.id}.title`)}</strong>
-        <button type="button" className="tip-close" aria-label={t("tips.dismiss")} onClick={() => dismissTip(tip.id)} />
+        <strong>{t(($) => $.tips[tip.id].title)}</strong>
+        <button type="button" className="tip-close" aria-label={t(($) => $.tips.dismiss)} onClick={() => dismissTip(tip.id)} />
       </div>
       <p>{body(tip)}</p>
       {where && <p className="tip-where">{where}</p>}
       {wherePatrol && <p className="tip-where">{wherePatrol}</p>}
       {!ONCE_TIPS.has(tip.id) && (
         <button type="button" className="tip-mute" onClick={() => muteTip(tip.id)}>
-          {t("tips.mute")}
+          {t(($) => $.tips.mute)}
         </button>
       )}
     </aside>

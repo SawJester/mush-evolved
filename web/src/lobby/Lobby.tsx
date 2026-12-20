@@ -5,6 +5,7 @@ import { PROVIDER_NAMES, signup, startSignIn, takeAuthOutcome, logout, useMe } f
 import { NameForm } from "../account/NameForm.tsx";
 import { CharacterPicker } from "./CharacterPicker.tsx";
 import { Credits } from "../hud/Credits.tsx";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { matchmakerSocket, type SeatTicket } from "../net.ts";
 import logoUrl from "../../../Mush/www/img/design/logo_welcome.png?url";
 import "./lobby.css";
@@ -132,16 +133,16 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
   // Notices about signing in or boarding show as warning toasts. First, the outcome of coming back from a provider.
   const [authOutcome] = useState(takeAuthOutcome);
   useEffect(() => {
-    if (authOutcome) (authOutcome === "linked" ? showSuccess : showWarning)(t(`account.outcome.${authOutcome}` as never));
+    if (authOutcome) (authOutcome === "linked" ? showSuccess : showWarning)(t(($) => $.account.outcome[authOutcome]));
   }, [authOutcome, t]);
   useEffect(() => {
-    if (rateLimited) showWarning(t("account.errors.rate_limited" as never));
+    if (rateLimited) showWarning(t(($) => $.account.errors.rate_limited));
   }, [rateLimited, t]);
 
   /** Back to the ship list with a notice, asking `/api/me` again: the session or the ship the account is on changed. */
   const backToShips = useCallback(
     (key: string | null) => {
-      if (key) showWarning(t(key as never));
+      if (key) showWarning(t(dynamicKey(key)));
       setShip(null);
       setName(null);
       setCharacter(null);
@@ -190,7 +191,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
       if (msg.type === "matched") cancel = enterShip({ roomId: msg.roomId, token: msg.token }, "wake");
       if (msg.type === "characterTaken") {
         // Back to the picker to choose again.
-        setError(t("lobby.characterTaken"));
+        setError(t(($) => $.lobby.characterTaken));
         setCharacter(null);
       }
       // The session ended since the page loaded: back to the ship list, which now offers signing in. Or another tab
@@ -198,8 +199,8 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
       // Or the account's standing changed (#659): the ship list shows the ban, or the warnings to acknowledge (#661).
       if (msg.type === "error" && REFUSED_TO_SHIPS.has(msg.message)) backToShips(`errors.${msg.message}`);
       // Left a ship in pre-selection a moment ago (#627): how many minutes until joining works, rounded up.
-      else if (msg.type === "error" && msg.message === "join_cooldown") setError(t("errors.join_cooldown", { count: Math.max(1, Math.ceil((msg.waitMs ?? 0) / 60_000)) }));
-      else if (msg.type === "error") setError(t(`errors.${msg.message}` as never, { defaultValue: msg.message }));
+      else if (msg.type === "error" && msg.message === "join_cooldown") setError(t(($) => $.errors.join_cooldown, { count: Math.max(1, Math.ceil((msg.waitMs ?? 0) / 60_000)) }));
+      else if (msg.type === "error") setError(t(dynamicKey(`errors.${msg.message}`), { defaultValue: msg.message }));
     });
     return () => {
       cancel?.();
@@ -268,18 +269,18 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
         */}
         <div className="pod-states">
           <div className="pod-state" inert={step !== "noWebgl"}>
-            <p className="pod-status">{t("lobby.noWebgl")}</p>
+            <p className="pod-status">{t(($) => $.lobby.noWebgl)}</p>
           </div>
           <div className="pod-state" inert={step !== "waiting"}>
             <p className="pod-subtitle">
-              {resuming ? `${account?.displayName ?? ""} · ${t("lobby.resume")}` : `${name ?? ""} · ${ship === SINGLE_PLAYER ? t("lobby.singlePlayer") : (ship?.name ?? "")}`}
+              {resuming ? `${account?.displayName ?? ""} · ${t(($) => $.lobby.resume)}` : `${name ?? ""} · ${ship === SINGLE_PLAYER ? t(($) => $.lobby.singlePlayer) : (ship?.name ?? "")}`}
             </p>
-            <p className="loading pod-status">{error || (loadingGame ? t("lobby.loadingGame") : queue ? t("lobby.waiting", queue) : t("common.connecting"))}</p>
+            <p className="loading pod-status">{error || (loadingGame ? t(($) => $.lobby.loadingGame) : queue ? t(($) => $.lobby.waiting, queue) : t(($) => $.common.connecting))}</p>
             {loadingGame && (
               <div
                 className="kit-progress neron pod-progress"
                 role="progressbar"
-                aria-label={t("lobby.loadingGame")}
+                aria-label={t(($) => $.lobby.loadingGame)}
                 aria-valuemin={0}
                 aria-valuemax={preload.total}
                 aria-valuenow={preload.done}
@@ -299,16 +300,16 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
                 setCharacter(id);
               }}
             />
-            {!charactersReady && <p className="loading pod-status pod-picker-wait">{t("common.connecting")}</p>}
+            {!charactersReady && <p className="loading pod-status pod-picker-wait">{t(($) => $.common.connecting)}</p>}
             {error && <p className="pod-status">{error}</p>}
           </div>
           <div className="pod-state" inert={step !== "signup"}>
-            <p className="pod-subtitle">{t("lobby.signup.intro")}</p>
+            <p className="pod-subtitle">{t(($) => $.lobby.signup.intro)}</p>
             {me?.status === "signup" && (
               <NameForm
                 initial={me.suggestedName ?? ""}
-                label={t("lobby.signup.label")}
-                submitLabel={t("lobby.signup.confirm")}
+                label={t(($) => $.lobby.signup.label)}
+                submitLabel={t(($) => $.lobby.signup.confirm)}
                 autoFocus
                 onSubmit={async (chosen) => {
                   const result = await signup(chosen);
@@ -319,23 +320,23 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
                 secondary={
                   // Ends the pending sign-up: no account is made.
                   <button type="button" onClick={() => void logout().catch(() => undefined).then(refresh)}>
-                    {t("account.cancel")}
+                    {t(($) => $.account.cancel)}
                   </button>
                 }
               />
             )}
           </div>
           <div className="pod-state" inert={step !== "ship"}>
-            <p className="pod-subtitle">{t("lobby.tagline")}</p>
+            <p className="pod-subtitle">{t(($) => $.lobby.tagline)}</p>
             {known && standing && <StandingBanner standing={standing} />}
             {known && account?.inactiveKick != null && <InactiveKickNotice noticeId={account.inactiveKick} onDismissed={refresh} />}
             {known && warnings.length > 0 && <WarningGate warnings={warnings} onAcknowledged={refresh} />}
-            {!known && !failed && <p className="loading pod-status">{t("common.connecting")}</p>}
+            {!known && !failed && <p className="loading pod-status">{t(($) => $.common.connecting)}</p>}
             {failed && (
               <div className="pod-signin">
-                <p className="pod-status">{t("account.meFailed")}</p>
+                <p className="pod-status">{t(($) => $.account.meFailed)}</p>
                 <button type="button" className="big pod-signin-button" onClick={() => void refresh()}>
-                  {t("common.retry")}
+                  {t(($) => $.common.retry)}
                 </button>
               </div>
             )}
@@ -343,10 +344,10 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
             <ul className="pod-ships">
               {me?.status === "signed_out" ? (
                 <li className="pod-signin">
-                  <p className="pod-status">{t("lobby.signInPrompt")}</p>
+                  <p className="pod-status">{t(($) => $.lobby.signInPrompt)}</p>
                   {AUTH_PROVIDERS.map((provider) => (
                     <button key={provider} type="button" className="big pod-signin-button" onClick={() => startSignIn(provider)}>
-                      {t("lobby.signInWith", { provider: PROVIDER_NAMES[provider] })}
+                      {t(($) => $.lobby.signInWith, { provider: PROVIDER_NAMES[provider] })}
                     </button>
                   ))}
                 </li>
@@ -366,8 +367,8 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
                       setResuming(true);
                     }}
                   >
-                    <span className="pod-ship-name">{t("lobby.resume")}</span>
-                    <span className="pod-ship-note">{t("lobby.resumeNote")}</span>
+                    <span className="pod-ship-name">{t(($) => $.lobby.resume)}</span>
+                    <span className="pod-ship-note">{t(($) => $.lobby.resumeNote)}</span>
                     <span className="pod-ship-crew" />
                   </button>
                 </li>
@@ -389,7 +390,7 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
                     }}
                   >
                     <span className="pod-ship-name">{s.name}</span>
-                    <span className="pod-ship-note">{count && count.waiting >= count.seats - 1 ? t("lobby.nearlyFull") : t("lobby.awaitingCrew")}</span>
+                    <span className="pod-ship-note">{count && count.waiting >= count.seats - 1 ? t(($) => $.lobby.nearlyFull) : t(($) => $.lobby.awaitingCrew)}</span>
                     <span className="pod-ship-crew">{count ? `${count.waiting}/${count.seats}` : "–"}</span>
                   </button>
                 </li>
@@ -408,8 +409,8 @@ export function Lobby({ onMatched, onPrefetch }: { onMatched: (ticket: SeatTicke
                     setName(singlePlayerName());
                   }}
                 >
-                  <span className="pod-ship-name">{t("lobby.singlePlayer")}</span>
-                  <span className="pod-ship-note">{t("lobby.singlePlayerNote")}</span>
+                  <span className="pod-ship-name">{t(($) => $.lobby.singlePlayer)}</span>
+                  <span className="pod-ship-note">{t(($) => $.lobby.singlePlayerNote)}</span>
                   <span className="pod-ship-crew" />
                 </button>
               </li>

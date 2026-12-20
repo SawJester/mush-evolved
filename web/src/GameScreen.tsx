@@ -178,7 +178,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       if (e.code === 4001) clearPostGameDraft(draftKey);
       if (e.code === 4001 || e.code === 4002 || e.code === STANDING_CLOSE) onLeave();
       // Too many sockets from this address (#626): the transport keeps retrying, with backoff, until one closes.
-      else if (e.code === TOO_MANY_SOCKETS_CLOSE) showError(i18n.t("errors.too_many_connections"));
+      else if (e.code === TOO_MANY_SOCKETS_CLOSE) showError(i18n.t(($) => $.errors.too_many_connections));
     });
     // Counts read go to the server at most every few seconds; send what's pending when the socket (re)opens and before
     // the page is hidden or closed, so little reading is lost.
@@ -222,7 +222,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
     [ownBodyId],
   );
 
-  if (!view) return <main className="connecting loading">{t("common.connecting")}</main>;
+  if (!view) return <main className="connecting loading">{t(($) => $.common.connecting)}</main>;
   return (
     <GameTransportProvider value={transport}>
     <ChatOutboxContext.Provider value={outbox}>

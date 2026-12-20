@@ -13,7 +13,6 @@ import {
   sharedSickCycles,
   TREE_POT_ITEM,
   type EquipmentView,
-  type FruitBuffId,
   type ItemTypeId,
   type ItemView,
   type PlayerView,
@@ -23,19 +22,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { itemIcon } from "../art/assets.ts";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { isMushOnlyFruitLore } from "./ConsumeEffects.tsx";
 import { FRUIT_BUFF_IDS, fruitBuffNote, PlantStatusRow, type PlantNote, type ResourceLine } from "./PlantStatusRow.tsx";
 import { consumeDeltas, RESOURCE_STATS, signedAmount, type StatDelta } from "./StatAmount.tsx";
 import { TerminalCollapsible } from "./TerminalCollapsible.tsx";
 import { useSharedBy } from "./trackers.ts";
-
-const FRUIT_BUFF_KEYS = {
-  treat_disease: "inspect.fruitBuffs.treat_disease",
-  energize: "inspect.fruitBuffs.energize",
-  resistance: "inspect.fruitBuffs.resistance",
-  perception: "inspect.fruitBuffs.perception",
-} as const satisfies Record<FruitBuffId, string>;
 
 /** Cycle changes a sick plant survives untreated, for the share form's cycles-left field. */
 const DEATH_CYCLES = DEFAULT_CONFIG.botany.diseaseDeathCycles;
@@ -53,13 +46,13 @@ function prefillEffects(species: ItemTypeId, view: PlayerView, t: TFunction): st
   const isAlien = isAlienFruitType(species);
   const fruit = isAlien ? view.fruitEffects?.[species] : undefined;
   if (isAlien && !fruit) return "";
-  const lines = consumeDeltas(species, view).map(({ stat, amount }) => `${signedAmount(amount)} ${t(`stat.${stat}`)}`);
+  const lines = consumeDeltas(species, view).map(({ stat, amount }) => `${signedAmount(amount)} ${t(($) => $.stat[stat])}`);
   if (fruit) {
-    for (const buff of fruit.buffs) lines.push(t(FRUIT_BUFF_KEYS[buff]));
+    for (const buff of fruit.buffs) lines.push(t(($) => $.inspect.fruitBuffs[buff]));
     for (const d of fruit.diseases) {
       lines.push(
-        t("inspect.fruitDiseaseOdds", {
-          disease: t(`status.${d.id}` as never, { defaultValue: t(d.id as never, { defaultValue: d.id }) }),
+        t(($) => $.inspect.fruitDiseaseOdds, {
+          disease: t(dynamicKey(`status.${d.id}`), { defaultValue: t(dynamicKey(d.id), { defaultValue: d.id }) }),
           percent: Math.round(d.odds * 100),
         }),
       );
@@ -76,12 +69,12 @@ function liveEffects(species: ItemTypeId, view: PlayerView, t: TFunction): { res
   const notes: PlantNote[] = [
     ...(fruit?.buffs ?? []).map((buff) => fruitBuffNote(buff, t)),
     ...(fruit?.diseases ?? []).map((d) => ({
-      text: t("inspect.fruitDiseaseOdds", {
-        disease: t(`status.${d.id}` as never, { defaultValue: t(d.id as never, { defaultValue: d.id }) }),
+      text: t(($) => $.inspect.fruitDiseaseOdds, {
+        disease: t(dynamicKey(`status.${d.id}`), { defaultValue: t(dynamicKey(d.id), { defaultValue: d.id }) }),
         percent: Math.round(d.odds * 100),
       }),
     })),
-    ...(fruit && isMushOnlyFruitLore(view) ? [{ text: t("inspect.fruitMushWarning"), danger: true }] : []),
+    ...(fruit && isMushOnlyFruitLore(view) ? [{ text: t(($) => $.inspect.fruitMushWarning), danger: true }] : []),
   ];
   return { resources: consumeDeltas(species, view), notes, unknown: false };
 }
@@ -92,9 +85,9 @@ function liveEffects(species: ItemTypeId, view: PlayerView, t: TFunction): { res
  * (cures, ailment odds).
  */
 function splitEffects(effects: string, t: TFunction): { resources: ResourceLine[]; notes: PlantNote[] } {
-  const stats = new Map<string, StatDelta["stat"]>(RESOURCE_STATS.map((stat) => [t(`stat.${stat}`).toLowerCase(), stat]));
-  stats.set(t("itemAttr.satiety").toLowerCase(), "satiety");
-  const buffs = new Map(FRUIT_BUFF_IDS.map((buff) => [t(`inspect.fruitBuffs.${buff}`), buff]));
+  const stats = new Map<string, StatDelta["stat"]>(RESOURCE_STATS.map((stat) => [t(($) => $.stat[stat]).toLowerCase(), stat]));
+  stats.set(t(($) => $.itemAttr.satiety).toLowerCase(), "satiety");
+  const buffs = new Map(FRUIT_BUFF_IDS.map((buff) => [t(($) => $.inspect.fruitBuffs[buff]), buff]));
   const resources: ResourceLine[] = [];
   const notes: PlantNote[] = [];
   for (const raw of effects.split("\n")) {
@@ -117,10 +110,10 @@ function splitEffects(effects: string, t: TFunction): { resources: ResourceLine[
 function BotanyBasics() {
   const { t } = useTranslation();
   return (
-    <TerminalCollapsible heading={t("botanyTerminal.basicsHeading")}>
-      <p>{t("botanyTerminal.basicsGrowth")}</p>
-      <p>{t("botanyTerminal.basicsCare")}</p>
-      <p>{t("botanyTerminal.basicsGraft")}</p>
+    <TerminalCollapsible heading={t(($) => $.botanyTerminal.basicsHeading)}>
+      <p>{t(($) => $.botanyTerminal.basicsGrowth)}</p>
+      <p>{t(($) => $.botanyTerminal.basicsCare)}</p>
+      <p>{t(($) => $.botanyTerminal.basicsGraft)}</p>
     </TerminalCollapsible>
   );
 }
@@ -133,15 +126,15 @@ export function SharedPlantsScreen({ view }: { view: PlayerView }) {
   const { t } = useTranslation();
   const shared = view.sharedPlants;
   const byLine = useSharedBy(shared, view);
-  if (!shared) return <p className="sub">{t("trackers.nothingShared")}</p>;
+  if (!shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
   return (
-    <div className="plant-terminal" role="group" aria-label={t("botanyTerminal.label")}>
+    <div className="plant-terminal" role="group" aria-label={t(($) => $.botanyTerminal.label)}>
       <BotanyBasics />
       <p className="sub shared-by">{byLine}</p>
       {shared.plants.length === 0 ? (
-        <p className="sub">{t("botanyTerminal.empty")}</p>
+        <p className="sub">{t(($) => $.botanyTerminal.empty)}</p>
       ) : (
-        <ul className="plant-status-list" aria-label={t("botanyTerminal.listLabel")}>
+        <ul className="plant-status-list" aria-label={t(($) => $.botanyTerminal.listLabel)}>
           {shared.plants.map((row, i) => {
             const { resources, notes } = splitEffects(row.effects, t);
             return (
@@ -153,7 +146,7 @@ export function SharedPlantsScreen({ view }: { view: PlayerView }) {
                 young={row.young}
                 resources={resources}
                 notes={notes}
-                unknown={resources.length === 0 && notes.length === 0 ? t("botanyTerminal.effectsUnknown") : undefined}
+                unknown={resources.length === 0 && notes.length === 0 ? t(($) => $.botanyTerminal.effectsUnknown) : undefined}
               />
             );
           })}
@@ -195,13 +188,13 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
   }
 
   return (
-    <div className="plant-terminal" role="group" aria-label={t("botanyTerminal.label")}>
+    <div className="plant-terminal" role="group" aria-label={t(($) => $.botanyTerminal.label)}>
       <BotanyBasics />
-      {terminal.broken && <p className="sub">{t("botanyTerminal.broken")}</p>}
+      {terminal.broken && <p className="sub">{t(($) => $.botanyTerminal.broken)}</p>}
       {planted.length === 0 ? (
-        <p className="sub">{t("botanyTerminal.empty")}</p>
+        <p className="sub">{t(($) => $.botanyTerminal.empty)}</p>
       ) : (
-        <ul className="plant-status-list" aria-label={t("botanyTerminal.listLabel")}>
+        <ul className="plant-status-list" aria-label={t(($) => $.botanyTerminal.listLabel)}>
           {planted.map(({ id, plant }) => {
             const { resources, notes, unknown } = liveEffects(plant.species, view, t);
             return (
@@ -213,7 +206,7 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
                 young={plant.age !== null}
                 resources={resources}
                 notes={notes}
-                unknown={unknown ? t("botanyTerminal.effectsUnknown") : undefined}
+                unknown={unknown ? t(($) => $.botanyTerminal.effectsUnknown) : undefined}
               />
             );
           })}
@@ -231,7 +224,7 @@ export function PlantTerminal({ terminal, view, onShare }: Props) {
             }}
             onClick={() => setSharing(true)}
           >
-            {t("botanyTerminal.share")}
+            {t(($) => $.botanyTerminal.share)}
           </button>
         </div>
       )}
@@ -277,10 +270,10 @@ function SharePlantsForm({
         if (!posting.pending) posting.run(onPost(rows, text), onPosted);
       }}
     >
-      <h3 id={headingId}>{t("botanyTerminal.shareTitle")}</h3>
-      <p className="sub">{t("botanyTerminal.shareHint")}</p>
+      <h3 id={headingId}>{t(($) => $.botanyTerminal.shareTitle)}</h3>
+      <p className="sub">{t(($) => $.botanyTerminal.shareHint)}</p>
       {rows.length === 0 ? (
-        <p className="sub">{t("botanyTerminal.empty")}</p>
+        <p className="sub">{t(($) => $.botanyTerminal.empty)}</p>
       ) : (
         <ul className="share-plants-rows">
           {rows.map((row, i) => {
@@ -294,30 +287,30 @@ function SharePlantsForm({
                     <strong className="plant-status-name">{label}</strong>
                   </div>
                   <button type="button" className="share-plants-remove" onClick={() => removeRow(i)}>
-                    {t("botanyTerminal.removeRow")}
+                    {t(($) => $.botanyTerminal.removeRow)}
                   </button>
                 </div>
                 <label className="share-plants-field">
-                  <span>{t("botanyTerminal.effectsLabel")}</span>
+                  <span>{t(($) => $.botanyTerminal.effectsLabel)}</span>
                   <textarea
                     ref={i === 0 ? firstInput : undefined}
                     value={row.effects}
                     onChange={(e) => updateRow(i, { effects: e.target.value })}
                     maxLength={MAX_SHARED_PLANT_EFFECTS_LENGTH}
                     rows={2}
-                    placeholder={t("botanyTerminal.effectsPlaceholder")}
+                    placeholder={t(($) => $.botanyTerminal.effectsPlaceholder)}
                   />
                 </label>
                 <div className="share-plants-controls">
                   <label className="share-plants-select">
-                    <span>{t("botanyTerminal.thirstLabel")}</span>
+                    <span>{t(($) => $.botanyTerminal.thirstLabel)}</span>
                     <select
                       value={row.thirst}
                       onChange={(e) => updateRow(i, { thirst: Number(e.target.value) as 0 | 1 | 2 })}
                     >
-                      <option value={0}>{t("botanyTerminal.thirstNone")}</option>
-                      <option value={1}>{t("itemAttr.thirsty")}</option>
-                      <option value={2}>{t("botanyTerminal.driedOut")}</option>
+                      <option value={0}>{t(($) => $.botanyTerminal.thirstNone)}</option>
+                      <option value={1}>{t(($) => $.itemAttr.thirsty)}</option>
+                      <option value={2}>{t(($) => $.botanyTerminal.driedOut)}</option>
                     </select>
                   </label>
                   <label className="share-plants-check">
@@ -326,11 +319,11 @@ function SharePlantsForm({
                       checked={row.sickCycles !== null}
                       onChange={(e) => updateRow(i, { sickCycles: e.target.checked ? 1 : null })}
                     />
-                    <span>{t("itemAttr.sick")}</span>
+                    <span>{t(($) => $.itemAttr.sick)}</span>
                   </label>
                   {row.sickCycles !== null && (
                     <label className="share-plants-cycles">
-                      <span>{t("botanyTerminal.cyclesLabel")}</span>
+                      <span>{t(($) => $.botanyTerminal.cyclesLabel)}</span>
                       <input
                         type="number"
                         min={1}
@@ -352,7 +345,7 @@ function SharePlantsForm({
                       checked={row.young}
                       onChange={(e) => updateRow(i, { young: e.target.checked })}
                     />
-                    <span>{t("itemAttr.young")}</span>
+                    <span>{t(($) => $.itemAttr.young)}</span>
                   </label>
                 </div>
               </li>
@@ -360,16 +353,16 @@ function SharePlantsForm({
           })}
         </ul>
       )}
-      <p className="sub share-planet-disclaimer">{t("botanyTerminal.shareDisclaimer")}</p>
+      <p className="sub share-planet-disclaimer">{t(($) => $.botanyTerminal.shareDisclaimer)}</p>
       <label className="share-planet-text">
-        <span>{t("botanyTerminal.noteLabel")}</span>
+        <span>{t(($) => $.botanyTerminal.noteLabel)}</span>
         <textarea
           ref={rows.length === 0 ? firstInput : undefined}
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={MAX_SHARED_PLANT_TEXT_LENGTH}
           rows={3}
-          placeholder={t("botanyTerminal.notePlaceholder")}
+          placeholder={t(($) => $.botanyTerminal.notePlaceholder)}
         />
       </label>
       <span className="sub share-planet-count" aria-hidden="true">
@@ -378,10 +371,10 @@ function SharePlantsForm({
       <SubmitError failure={posting.failure} />
       <div className="share-planet-buttons">
         <button type="button" onClick={onBack}>
-          {t("astro.back")}
+          {t(($) => $.astro.back)}
         </button>
         <button type="submit" disabled={posting.pending}>
-          {t("botanyTerminal.sharePost")}
+          {t(($) => $.botanyTerminal.sharePost)}
         </button>
       </div>
     </form>

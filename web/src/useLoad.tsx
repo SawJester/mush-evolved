@@ -128,7 +128,7 @@ export function LoadedView<T>({
     case "rateLimited":
       return (
         <p className={`${status} loading`} role="status">
-          {t("common.rateLimited")}
+          {t(($) => $.common.rateLimited)}
         </p>
       );
     case "error":
@@ -136,7 +136,7 @@ export function LoadedView<T>({
         <p className={status} role="alert">
           {error}{" "}
           <button type="button" onClick={state.retry}>
-            {t("common.retry")}
+            {t(($) => $.common.retry)}
           </button>
         </p>
       );

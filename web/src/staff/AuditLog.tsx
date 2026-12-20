@@ -78,29 +78,29 @@ export function AuditLog() {
       <form className="staff-card staff-audit-filters" onSubmit={applyFilters}>
         <div className="staff-audit-grid">
           <label className="field">
-            <span className="field-label">{t("staff.audit.actor")}</span>
+            <span className="field-label">{t(($) => $.staff.audit.actor)}</span>
             <input
               value={draft.actor}
               onChange={(e) => setDraft((d) => ({ ...d, actor: e.target.value }))}
-              placeholder={t("staff.audit.actorPlaceholder")}
+              placeholder={t(($) => $.staff.audit.actorPlaceholder)}
               autoComplete="off"
             />
           </label>
           <label className="field">
-            <span className="field-label">{t("staff.audit.target")}</span>
+            <span className="field-label">{t(($) => $.staff.audit.target)}</span>
             <input
               value={draft.target}
               onChange={(e) => setDraft((d) => ({ ...d, target: e.target.value }))}
-              placeholder={t("staff.audit.targetPlaceholder")}
+              placeholder={t(($) => $.staff.audit.targetPlaceholder)}
               autoComplete="off"
             />
           </label>
           <label className="field">
-            <span className="field-label">{t("staff.audit.room")}</span>
+            <span className="field-label">{t(($) => $.staff.audit.room)}</span>
             <input value={draft.room} onChange={(e) => setDraft((d) => ({ ...d, room: e.target.value }))} autoComplete="off" />
           </label>
           <label className="field">
-            <span className="field-label">{t("staff.audit.action")}</span>
+            <span className="field-label">{t(($) => $.staff.audit.action)}</span>
             <input value={draft.action} onChange={(e) => setDraft((d) => ({ ...d, action: e.target.value }))} autoComplete="off" />
           </label>
         </div>
@@ -115,24 +115,24 @@ export function AuditLog() {
               setCursors([undefined]);
             }}
           />
-          <span>{t("staff.audit.includeListed")}</span>
+          <span>{t(($) => $.staff.audit.includeListed)}</span>
         </label>
         <div className="staff-buttons">
-          <button type="submit">{t("staff.audit.filter")}</button>
+          <button type="submit">{t(($) => $.staff.audit.filter)}</button>
           {(hasActiveFilters(draft) || hasActiveFilters(applied)) && (
             <button type="button" onClick={clearFilters}>
-              {t("staff.audit.clear")}
+              {t(($) => $.staff.audit.clear)}
             </button>
           )}
         </div>
       </form>
 
-      <LoadedView state={load} loading={t("staff.audit.loading")} error={t("staff.audit.error")}>
+      <LoadedView state={load} loading={t(($) => $.staff.audit.loading)} error={t(($) => $.staff.audit.error)}>
         {(page) =>
           page === "forbidden" ? (
-            <p className="sub">{t("staff.notStaff")}</p>
+            <p className="sub">{t(($) => $.staff.notStaff)}</p>
           ) : page.entries.length === 0 ? (
-            <p className="sub">{t("staff.audit.empty")}</p>
+            <p className="sub">{t(($) => $.staff.audit.empty)}</p>
           ) : (
             <ol className="staff-list">
               {page.entries.map((entry) => (
@@ -143,12 +143,12 @@ export function AuditLog() {
         }
       </LoadedView>
       {(cursors.length > 1 || next) && (
-        <nav className="staff-paging" aria-label={t("staff.audit.pagingLabel")}>
+        <nav className="staff-paging" aria-label={t(($) => $.staff.audit.pagingLabel)}>
           <button type="button" disabled={cursors.length <= 1} onClick={newer}>
-            {t("staff.audit.newer")}
+            {t(($) => $.staff.audit.newer)}
           </button>
           <button type="button" disabled={!next} onClick={() => next && older(next)}>
-            {t("staff.audit.older")}
+            {t(($) => $.staff.audit.older)}
           </button>
         </nav>
       )}
@@ -159,7 +159,7 @@ export function AuditLog() {
 function AuditRow({ entry, dateFormat }: { entry: StaffAuditEntry; dateFormat: Intl.DateTimeFormat }) {
   const { t } = useTranslation();
   const date = dateFormat.format(entry.at);
-  const actor = entry.actorId === null ? t("staff.audit.operator") : (entry.actorName ?? entry.actorId);
+  const actor = entry.actorId === null ? t(($) => $.staff.audit.operator) : (entry.actorName ?? entry.actorId);
   const target = entry.targetAccountName ?? entry.targetAccount;
   return (
     <li className="staff-card staff-audit-row">
@@ -171,19 +171,19 @@ function AuditRow({ entry, dateFormat }: { entry: StaffAuditEntry; dateFormat: I
           {date}
         </time>
       </div>
-      {target && <p className="sub">{t("staff.audit.targetLine", { target })}</p>}
+      {target && <p className="sub">{t(($) => $.staff.audit.targetLine, { target })}</p>}
       {entry.targetRoom && (
         <p className="sub">
-          {t("staff.audit.roomLine", { room: entry.targetRoom })}
+          {t(($) => $.staff.audit.roomLine, { room: entry.targetRoom })}
           {entry.action === "retire_ship" && entry.outcome === "retired" && (
             <>
               {" "}
-              <Link to={`/replay/${encodeURIComponent(entry.targetRoom)}`}>{t("staff.ships.watchReplay")}</Link>
+              <Link to={`/replay/${encodeURIComponent(entry.targetRoom)}`}>{t(($) => $.staff.ships.watchReplay)}</Link>
             </>
           )}
         </p>
       )}
-      {entry.detail && <p className="sub">{t("staff.audit.detailLine", { detail: entry.detail })}</p>}
+      {entry.detail && <p className="sub">{t(($) => $.staff.audit.detailLine, { detail: entry.detail })}</p>}
     </li>
   );
 }

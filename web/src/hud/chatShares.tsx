@@ -34,7 +34,7 @@ const SHARES: { [K in Share["kind"]]: { Title: ComponentType<{ share: ShareOf<K>
   projects: {
     Title: function ProjectsTitle() {
       const { t } = useTranslation();
-      return <>{t("projects.title")}</>;
+      return <>{t(($) => $.projects.title)}</>;
     },
     Body: ({ share }) => <ProjectShareCards cards={share.cards} />,
   },

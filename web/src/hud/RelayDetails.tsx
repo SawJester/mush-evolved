@@ -10,8 +10,8 @@ import { bustIcon, TAB_ICONS } from "../art/assets.ts";
 /** A work button's text with the gain if you contribute now (relay tokens, docs/plans/archive/relay-tokens.md): "Progress +6-9%". */
 export function withGain(t: TFunction, action: string, gain: RelayTargetView["gain"] | undefined): string {
   if (!gain) return action;
-  const text = gain.min === gain.max ? t("relay.gainOne", { min: gain.min }) : t("relay.gain", { min: gain.min, max: gain.max });
-  return t("relay.withGain", { action, gain: text });
+  const text = gain.min === gain.max ? t(($) => $.relay.gainOne, { min: gain.min }) : t(($) => $.relay.gain, { min: gain.min, max: gain.max });
+  return t(($) => $.relay.withGain, { action, gain: text });
 }
 
 /**
@@ -20,8 +20,8 @@ export function withGain(t: TFunction, action: string, gain: RelayTargetView["ga
  */
 export function gainHint(t: TFunction, gain: RelayTargetView["gain"] | undefined, chance: number, extra?: string): string | undefined {
   const lines = [
-    gain && t("relay.gainHint", { gain: gain.min === gain.max ? t("relay.gainOne", { min: gain.min }) : t("relay.gain", { min: gain.min, max: gain.max }) }),
-    chance < 1 && t("relay.failChance", { percent: Math.round((1 - chance) * 100) }),
+    gain && t(($) => $.relay.gainHint, { gain: gain.min === gain.max ? t(($) => $.relay.gainOne, { min: gain.min }) : t(($) => $.relay.gain, { min: gain.min, max: gain.max }) }),
+    chance < 1 && t(($) => $.relay.failChance, { percent: Math.round((1 - chance) * 100) }),
     extra,
   ].filter((line): line is string => typeof line === "string" && line !== "");
   return lines.length ? lines.join(" ") : undefined;
@@ -40,13 +40,13 @@ export function RelayDetails({ target, view, lead }: { target: RelayTargetView |
   const characterOf = (id: string) => [view.you, ...view.players].find((p) => p.id === id)?.character;
   const who = (id: string) => {
     const character = characterOf(id);
-    return { character, name: character ? names.character(character) : t("relay.unknown") };
+    return { character, name: character ? names.character(character) : t(($) => $.relay.unknown) };
   };
   return (
     <div className="relay-row">
       {lead}
       {target.batches && target.batches.length > 0 && (
-        <ul className="relay-batches" aria-label={t("relay.batches")}>
+        <ul className="relay-batches" aria-label={t(($) => $.relay.batches)}>
           {target.batches.map((batch) => (
             <li key={batch.number}>
               <BatchChip batch={batch} who={who} />
@@ -56,7 +56,7 @@ export function RelayDetails({ target, view, lead }: { target: RelayTargetView |
       )}
       {target.tokens.length > 0 && (
         // A research's tokens are samples, and the pending ones are marked until their assay (docs/plans/archive/research-sabotage.md).
-        <ul className="relay-tokens" aria-label={target.pending !== undefined ? t("relay.samples") : t("relay.tokens")}>
+        <ul className="relay-tokens" aria-label={target.pending !== undefined ? t(($) => $.relay.samples) : t(($) => $.relay.tokens)}>
           {target.tokens.map((token, i) => (
             // Tokens are only ever appended, so the index is a stable key.
             <li key={i}>
@@ -81,24 +81,24 @@ function TokenChip({ token, who }: { token: RelayTargetView["tokens"][number]; w
   const { character, name } = who(token.by);
   const label = token.pending
     ? token.penalty
-      ? t("relay.tokenPenalty", { name, percent: token.value, penalty: token.penalty })
-      : t("relay.tokenPending", { name, percent: token.value })
-    : t("relay.token", { name, percent: token.value });
+      ? t(($) => $.relay.tokenPenalty, { name, percent: token.value, penalty: token.penalty })
+      : t(($) => $.relay.tokenPending, { name, percent: token.value })
+    : t(($) => $.relay.token, { name, percent: token.value });
   return (
     <Popover.Root>
       <Popover.Trigger className={token.pending ? "relay-chip pending" : "relay-chip"} aria-label={label}>
         <img src={bustIcon(character)} alt="" />
         <span className={token.penalty ? "relay-badge danger" : "relay-badge"} aria-hidden="true">
-          {t("research.percent", { percent: token.value })}
+          {t(($) => $.research.percent, { percent: token.value })}
         </span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6} collisionPadding={8}>
           <Popover.Popup className="tooltip resource-card entry-card">
-            <strong>{t("relay.token", { name, percent: token.value })}</strong>
-            {token.day !== undefined && <p>{t("relay.tokenDay", { day: token.day })}</p>}
-            {token.penalty ? <p>{t("relay.tokenPenaltyLine", { penalty: token.penalty })}</p> : null}
-            {token.pending && <p>{t("relay.tokenPendingLine")}</p>}
+            <strong>{t(($) => $.relay.token, { name, percent: token.value })}</strong>
+            {token.day !== undefined && <p>{t(($) => $.relay.tokenDay, { day: token.day })}</p>}
+            {token.penalty ? <p>{t(($) => $.relay.tokenPenaltyLine, { penalty: token.penalty })}</p> : null}
+            {token.pending && <p>{t(($) => $.relay.tokenPendingLine)}</p>}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -114,23 +114,23 @@ function TokenChip({ token, who }: { token: RelayTargetView["tokens"][number]; w
  */
 function BatchChip({ batch, who }: { batch: ResearchBatchView; who: Who }) {
   const { t } = useTranslation();
-  const label = batch.number === 0 ? t("relay.batchEarlier", { percent: batch.percent }) : t("relay.batch", { number: batch.number, percent: batch.percent });
+  const label = batch.number === 0 ? t(($) => $.relay.batchEarlier, { percent: batch.percent }) : t(($) => $.relay.batch, { number: batch.number, percent: batch.percent });
   return (
     <Popover.Root>
       <Popover.Trigger className="relay-chip verified" aria-label={label}>
         <ArtImg src={TAB_ICONS.research} fit="center" alt="" />
         <span className={batch.spoiled.length > 0 ? "relay-badge warning" : "relay-badge"} aria-hidden="true">
-          {t("research.percent", { percent: batch.percent })}
+          {t(($) => $.research.percent, { percent: batch.percent })}
         </span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6} collisionPadding={8}>
           <Popover.Popup className="tooltip resource-card entry-card">
             <strong>{label}</strong>
-            {batch.at && <p>{t("relay.batchAt", { day: batch.at.day, cycle: batch.at.cycle })}</p>}
+            {batch.at && <p>{t(($) => $.relay.batchAt, { day: batch.at.day, cycle: batch.at.cycle })}</p>}
             {batch.tokens.length > 0 && (
               <>
-                <p className="entry-list-label">{t("relay.batchVerified")}</p>
+                <p className="entry-list-label">{t(($) => $.relay.batchVerified)}</p>
                 <ul className="entry-list">
                   {batch.tokens.map((token, i) => {
                     const { character, name } = who(token.by);
@@ -138,18 +138,18 @@ function BatchChip({ batch, who }: { batch: ResearchBatchView; who: Who }) {
                       <li key={i}>
                         <img src={bustIcon(character)} alt="" />
                         {token.penalty
-                          ? t("relay.batchTokenPenalty", { name, percent: token.value, penalty: token.penalty })
-                          : t("relay.batchToken", { name, percent: token.value })}
+                          ? t(($) => $.relay.batchTokenPenalty, { name, percent: token.value, penalty: token.penalty })
+                          : t(($) => $.relay.batchToken, { name, percent: token.value })}
                       </li>
                     );
                   })}
                 </ul>
-                <p className="entry-flavor">{t("relay.rollNote")}</p>
+                <p className="entry-flavor">{t(($) => $.relay.rollNote)}</p>
               </>
             )}
             {batch.spoiled.length > 0 && (
               <>
-                <p className="entry-list-label">{t("relay.batchSpoiled")}</p>
+                <p className="entry-list-label">{t(($) => $.relay.batchSpoiled)}</p>
                 <ul className="entry-list">
                   {batch.spoiled.map((sample, i) => {
                     const { character, name } = who(sample.by);

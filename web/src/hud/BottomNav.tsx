@@ -12,10 +12,10 @@ import { hasAnyUnreadMention, totalUnread } from "./chatTabs.ts";
 export type MobilePanel = "inspect" | "room" | "itrackie";
 
 const BUTTONS = [
-  { panel: "inspect", label: "nav.inspect", icon: TAB_ICONS.inspect },
-  { panel: "room", label: "nav.room", icon: TAB_ICONS.room },
-  { panel: "itrackie", label: "nav.itrackie", icon: TAB_ICONS.itrackie },
-] as const satisfies readonly { panel: MobilePanel; label: string; icon?: string }[];
+  { panel: "inspect", icon: TAB_ICONS.inspect },
+  { panel: "room", icon: TAB_ICONS.room },
+  { panel: "itrackie", icon: TAB_ICONS.itrackie },
+] as const satisfies readonly { panel: MobilePanel; icon?: string }[];
 
 export function BottomNav({
   panel,
@@ -34,13 +34,13 @@ export function BottomNav({
   const mention = read ? hasAnyUnreadMention(view, read) : false;
   const alert = hasUnreadDanger(view, logRead) || mention;
   return (
-    <nav className="bottom-nav" aria-label={t("nav.panels")}>
+    <nav className="bottom-nav" aria-label={t(($) => $.nav.panels)}>
       {BUTTONS.map((b) => {
         const badge = b.panel === "itrackie" ? unread : 0;
         const badgeAlert = b.panel === "itrackie" && alert;
         const badgeMention = b.panel === "itrackie" && mention;
-        const name = t(b.label);
-        const ariaLabel = badge > 0 ? (badgeMention ? t("itrackie.unreadTabMention", { name, count: badge }) : t("itrackie.unreadTab", { name, count: badge })) : undefined;
+        const name = t(($) => $.nav[b.panel]);
+        const ariaLabel = badge > 0 ? (badgeMention ? t(($) => $.itrackie.unreadTabMention, { name, count: badge }) : t(($) => $.itrackie.unreadTab, { name, count: badge })) : undefined;
         return (
           <button
             type="button"

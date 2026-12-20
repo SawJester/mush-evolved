@@ -46,7 +46,7 @@ export function WritePostItDialog({
 
   return (
     <Dialog.Root open={open} onOpenChange={(isOpen) => !isOpen && close()}>
-      <FramedDialog heading={t("postIt.title")} closeLabel={t("postIt.cancel")}>
+      <FramedDialog heading={t(($) => $.postIt.title)} closeLabel={t(($) => $.postIt.cancel)}>
         <form
           className="rename-form"
           onSubmit={(e) => {
@@ -63,21 +63,21 @@ export function WritePostItDialog({
             value={draft}
             maxLength={MAX_POST_IT_LENGTH}
             rows={5}
-            placeholder={t("postIt.placeholder")}
-            aria-label={t("postIt.placeholder")}
+            placeholder={t(($) => $.postIt.placeholder)}
+            aria-label={t(($) => $.postIt.placeholder)}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <p className="sub rename-hint">{t("postIt.hint")}</p>
+          <p className="sub rename-hint">{t(($) => $.postIt.hint)}</p>
           <span className="sub" aria-hidden="true">
             {draft.length}/{MAX_POST_IT_LENGTH}
           </span>
           <SubmitError failure={failure} />
           <div className="skill-confirm-buttons">
             <button type="button" onClick={close}>
-              {t("postIt.cancel")}
+              {t(($) => $.postIt.cancel)}
             </button>
             <button type="submit" disabled={pending}>
-              {t("postIt.write")}
+              {t(($) => $.postIt.write)}
             </button>
           </div>
         </form>

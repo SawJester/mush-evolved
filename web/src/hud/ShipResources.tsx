@@ -56,7 +56,7 @@ export function ShipResources({
   const { t } = useTranslation();
   const ids: readonly CounterId[] = (alertsApart ? SHIP_COUNTERS : [...SHIP_COUNTERS, ...ALERT_COUNTERS]).filter((id) => shown(id, alerts, hunters));
   return (
-    <ul className="ship-resources" aria-label={t("shipResources.title")}>
+    <ul className="ship-resources" aria-label={t(($) => $.shipResources.title)}>
       {ids.map((id) => (
         <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} />
       ))}
@@ -102,7 +102,7 @@ export function AlertBar({
   const { t } = useTranslation();
   const on = alarmOn(hunters, alerts, solLinked);
   return (
-    <ul className={on ? "alert-bar kit-alarm on" : "alert-bar kit-alarm"} aria-label={t("shipResources.alertBar")}>
+    <ul className={on ? "alert-bar kit-alarm on" : "alert-bar kit-alarm"} aria-label={t(($) => $.shipResources.alertBar)}>
       <AlertItems ship={ship} hunters={hunters} alerts={alerts} solLinked={solLinked} lost={lost} />
     </ul>
   );
@@ -128,7 +128,7 @@ export function AlertRow({
 }) {
   const { t } = useTranslation();
   return (
-    <ul className="ship-resources alert-row" aria-label={t("shipResources.alertBar")}>
+    <ul className="ship-resources alert-row" aria-label={t(($) => $.shipResources.alertBar)}>
       <AlertItems ship={ship} hunters={hunters} alerts={alerts} solLinked={solLinked} lost={lost} />
     </ul>
   );
@@ -191,17 +191,17 @@ function AlertItems({
         <Counter key={id} id={id} ship={ship} hunters={hunters} alerts={alerts} solUp={id === "alerts" && solLinked} />
       ))}
       {alerts.gravity !== null && (
-        <StatusAlertItem icon={GRAVITY_ICON} label={t(alerts.gravity === "broken" ? "shipResources.gravityBroken" : "shipResources.gravityRestarting")}>
+        <StatusAlertItem icon={GRAVITY_ICON} label={t(($) => (alerts.gravity === "broken" ? $.shipResources.gravityBroken : $.shipResources.gravityRestarting))}>
           <GravityAlert state={alerts.gravity} />
         </StatusAlertItem>
       )}
       {!solLinked && (
-        <StatusAlertItem icon={SOL_LINK_ICONS.down} label={t("shipResources.solDown")}>
+        <StatusAlertItem icon={SOL_LINK_ICONS.down} label={t(($) => $.shipResources.solDown)}>
           <SolLinkAlert linked={false} />
         </StatusAlertItem>
       )}
       {CRISES.filter((id) => alerts[id]).map((id) => (
-        <StatusAlertItem key={id} icon={CRISIS_ICONS[id]} label={t(`shipResources.${id}`)}>
+        <StatusAlertItem key={id} icon={CRISIS_ICONS[id]} label={t(($) => $.shipResources[id])}>
           <CrisisAlert id={id} />
         </StatusAlertItem>
       ))}
@@ -223,7 +223,7 @@ function CrisisAlert({ id }: { id: CrisisId }) {
   const level = id === "lowOxygen" ? lowOxygen : id === "lowHull" ? lowHull : famineHungry;
   return (
     <div className="alert-crisis" data-crisis={id}>
-      <GameTip icon={CRISIS_ICONS[id]} head={t(`shipResources.${id}`)} about={t(`shipResources.${id}Text`, { level })} />
+      <GameTip icon={CRISIS_ICONS[id]} head={t(($) => $.shipResources[id])} about={t(($) => $.shipResources[`${id}Text`], { level })} />
     </div>
   );
 }
@@ -268,7 +268,7 @@ function Counter({
   solUp?: boolean;
 }) {
   const { t } = useTranslation();
-  const name = t(`shipResources.${id}`);
+  const name = t(($) => $.shipResources[id]);
   const value =
     id === "fires"
       ? String(alerts.fires)
@@ -317,7 +317,7 @@ function Counter({
               {/* An alert's count is already on its icon, so its heading is just the name. Below it, this game's state:
                   the located problems or the hunters' targets; then why it matters and how to clear it, or how a
                   resource is gained and lost, which is the same in every game. */}
-              {alert ? (
+              {isAlert(id) ? (
                 <GameTip
                   head={name}
                   state={
@@ -328,10 +328,10 @@ function Counter({
                       {id === "doors" && <AlertList kind="door" total={alerts.doors} reports={alerts.reports} />}
                     </>
                   }
-                  about={t(`shipResources.${id}Text`)}
+                  about={t(($) => $.shipResources[`${id}Text`])}
                 />
               ) : (
-                <GameTip head={`${name}: ${value}`} about={isResource(id) && <ResourceInfo id={id} />} />
+                <GameTip head={`${name}: ${value}`} about={<ResourceInfo id={id} />} />
               )}
             </Popover.Popup>
           </Popover.Positioner>
@@ -346,8 +346,8 @@ export function HunterTargets({ hunters }: { hunters: Hunters }) {
   const { t } = useTranslation();
   return (
     <ul className="alert-list hunter-targets">
-      <li>{t("shipResources.huntersTargeting", { count: hunters.targeting })}</li>
-      <li>{t("shipResources.huntersIdle", { count: hunters.count - hunters.targeting })}</li>
+      <li>{t(($) => $.shipResources.huntersTargeting, { count: hunters.targeting })}</li>
+      <li>{t(($) => $.shipResources.huntersIdle, { count: hunters.count - hunters.targeting })}</li>
     </ul>
   );
 }
@@ -384,7 +384,7 @@ export function SolLinkAlert({ linked }: { linked: boolean }) {
   const key = linked ? "solUp" : "solDown";
   return (
     <div className="alert-sol" data-sol={linked ? "up" : "down"}>
-      <GameTip icon={linked ? SOL_LINK_ICONS.up : SOL_LINK_ICONS.down} head={t(`shipResources.${key}`)} about={linked ? undefined : t("shipResources.solDownText")} />
+      <GameTip icon={linked ? SOL_LINK_ICONS.up : SOL_LINK_ICONS.down} head={t(($) => $.shipResources[key])} about={linked ? undefined : t(($) => $.shipResources.solDownText)} />
     </div>
   );
 }
@@ -395,12 +395,12 @@ function GravityAlert({ state }: { state: "broken" | "restarting" }) {
   const key = state === "broken" ? "gravityBroken" : "gravityRestarting";
   return (
     <div className="alert-gravity" data-gravity={state}>
-      <GameTip icon={GRAVITY_ICON} head={t(`shipResources.${key}`)} about={t(`shipResources.${key}Text`, { mp: DEFAULT_CONFIG.gravitySimulator.brokenMpPenalty })} />
+      <GameTip icon={GRAVITY_ICON} head={t(($) => $.shipResources[key])} about={t(($) => $.shipResources[`${key}Text`], { mp: DEFAULT_CONFIG.gravitySimulator.brokenMpPenalty })} />
     </div>
   );
 }
 
-const isResource = (id: CounterId): id is (typeof SHIP_COUNTERS)[number] => (SHIP_COUNTERS as readonly CounterId[]).includes(id);
+const isAlert = (id: CounterId): id is (typeof ALERT_COUNTERS)[number] => (ALERT_COUNTERS as readonly CounterId[]).includes(id);
 
 /** How one of the ship's four resources is gained and lost, and what happens at 0 (rules: ship.ts and the modules it names). */
 function ResourceInfo({ id }: { id: "oxygen" | "fuel" | "hull" | "plasmaShield" }) {
@@ -409,13 +409,13 @@ function ResourceInfo({ id }: { id: "oxygen" | "fuel" | "hull" | "plasmaShield" 
   return (
     <ul className="alert-list resource-info">
       <li>
-        <Trans i18nKey={`shipResources.info.${id}.gain`} components={bold} />
+        <Trans i18nKey={($) => $.shipResources.info[id].gain} components={bold} />
       </li>
       <li>
-        <Trans i18nKey={`shipResources.info.${id}.loss`} components={bold} />
+        <Trans i18nKey={($) => $.shipResources.info[id].loss} components={bold} />
       </li>
       <li>
-        <Trans i18nKey={`shipResources.info.${id}.zero`} components={bold} />
+        <Trans i18nKey={($) => $.shipResources.info[id].zero} components={bold} />
       </li>
     </ul>
   );
@@ -447,19 +447,19 @@ function AlertList({
         const reporter = detected ? {} : { name: names.characterGiven(r.by) };
         let text: string;
         if (r.kind === "fire") {
-          text = t(detected ? "shipResources.alertFireDetected" : "shipResources.alertFire", { room: names.room(r.room), ...reporter });
+          text = t(($) => (detected ? $.shipResources.alertFireDetected : $.shipResources.alertFire), { room: names.room(r.room), ...reporter });
         } else if (r.kind === "equipment") {
           const params = { room: names.room(r.room), equipment: names.equipment(r.equipment), ...reporter };
-          text = t(detected ? "shipResources.alertBrokenDetected" : "shipResources.alertBroken", params);
+          text = t(($) => (detected ? $.shipResources.alertBrokenDetected : $.shipResources.alertBroken), params);
         } else {
           const [a, b] = doorRooms(r.door);
           // No reporter for doors: the list stays short (owner, 2026-12-05).
-          text = t("shipResources.alertDoor", { roomA: names.room(a), roomB: names.room(b) });
+          text = t(($) => $.shipResources.alertDoor, { roomA: names.room(a), roomB: names.room(b) });
         }
         // By position: two broken pieces of one type in one room share a room and a type. The list is short and rebuilt whole.
         return <li key={i}>{text}</li>;
       })}
-      {unreported > 0 && <li>{t("shipResources.alertsUnreported", { count: unreported })}</li>}
+      {unreported > 0 && <li>{t(($) => $.shipResources.alertsUnreported, { count: unreported })}</li>}
     </ul>
   );
 }
@@ -468,7 +468,7 @@ function AlertList({
 function LostAlert({ entry }: { entry: PlayerView["lost"][number] }) {
   const { t } = useTranslation();
   const names = useNames();
-  const text = t("shipResources.lost", { name: names.characterGiven(entry.name), planet: entry.planet });
+  const text = t(($) => $.shipResources.lost, { name: names.characterGiven(entry.name), planet: entry.planet });
   return (
     <StatusAlertItem icon={bustIcon(entry.name)} label={text}>
       <GameTip icon={bustIcon(entry.name)} head={text} />

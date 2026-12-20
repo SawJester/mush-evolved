@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { CapBreakdown, PlayerView } from "@mush2/shared";
 import { NERON_ICON, STATUS_ICONS, skillIcon, statusIconClass } from "../art/assets.ts";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 
 export type Stat = "ap" | "mp" | "hp" | "morale";
 
@@ -19,7 +20,7 @@ export type Stat = "ap" | "mp" | "hp" | "morale";
 export function StatInfo({ stat, view, value, max, bar, children }: { stat: Stat; view: PlayerView; value: number; max: number; bar?: ReactNode; children: ReactNode }) {
   const { t } = useTranslation();
   const { mpPerMove, apPerConversion, mpPerConversion } = view.movement;
-  const lines = t(`stat.info.${stat}`, { maxAp: view.maxAp, mpCap: view.maxMp, mpPerMove, apPerConversion, mpPerConversion }).split("\n").filter(Boolean);
+  const lines = t(($) => $.stat.info[stat], { maxAp: view.maxAp, mpCap: view.maxMp, mpPerMove, apPerConversion, mpPerConversion }).split("\n").filter(Boolean);
   const hasCapChange = view.caps[stat].sources.length > 0;
   return (
     <Popover.Root>
@@ -29,7 +30,7 @@ export function StatInfo({ stat, view, value, max, bar, children }: { stat: Stat
         nativeButton={false}
         render={<span role="button" tabIndex={0} />}
         className="stat-info"
-        aria-label={t("stat.chip", { label: t(`stat.${stat}`), value, max })}
+        aria-label={t(($) => $.stat.chip, { label: t(($) => $.stat[stat]), value, max })}
       >
         {children}
       </Popover.Trigger>
@@ -39,7 +40,7 @@ export function StatInfo({ stat, view, value, max, bar, children }: { stat: Stat
             {bar}
             <div>
               <strong>
-                {t(`stat.name.${stat}`)}
+                {t(($) => $.stat.name[stat])}
                 <span className="stat-info-amount">
                   {value}/{max}
                 </span>
@@ -65,20 +66,20 @@ function CapChange({ stat, cap }: { stat: Stat; cap: CapBreakdown }) {
   // A modifier is a status (disease, injury) or a skill; their names and icons live under different tables.
   const nameOf = ({ kind, id }: CapBreakdown["sources"][number]): string =>
     kind === "project"
-      ? t(`projects.names.${id}`, { defaultValue: id })
+      ? t(dynamicKey(`projects.names.${id}`), { defaultValue: id })
       : i18n.exists(`status.${id}`)
-        ? t(`status.${id}`, { defaultValue: id })
-        : t(`skills.names.${id}`, { defaultValue: id });
+        ? t(dynamicKey(`status.${id}`), { defaultValue: id })
+        : t(dynamicKey(`skills.names.${id}`), { defaultValue: id });
   const iconOf = ({ kind, id }: CapBreakdown["sources"][number]): string =>
     kind === "project" ? NERON_ICON : (STATUS_ICONS[id] ?? skillIcon(id));
   return (
     <div className="stat-cap">
-      <p>{t("stat.capChange", { label: t(`stat.${stat}`), base: cap.base, max: cap.max })}</p>
+      <p>{t(($) => $.stat.capChange, { label: t(($) => $.stat[stat]), base: cap.base, max: cap.max })}</p>
       <ul>
         {cap.sources.map((source, i) => (
           <li key={`${source.kind}:${source.id}:${i}`}>
             <img src={iconOf(source)} className={source.kind === "modifier" ? statusIconClass(source.id) : undefined} alt="" aria-hidden="true" />
-            <span>{t("stat.capSource", { name: nameOf(source), delta: signed.format(source.delta) })}</span>
+            <span>{t(($) => $.stat.capSource, { name: nameOf(source), delta: signed.format(source.delta) })}</span>
           </li>
         ))}
       </ul>

@@ -41,11 +41,11 @@ export default function GamesPage() {
   const next = load.status === "ok" ? load.value.next : null;
   return (
     <main className="games-page">
-      <SitePageHeader heading={t("games.title")} />
-      <LoadedView state={load} loading={t("games.loading")} error={t("games.error")} className="games-status">
+      <SitePageHeader heading={t(($) => $.games.title)} />
+      <LoadedView state={load} loading={t(($) => $.games.loading)} error={t(($) => $.games.error)} className="games-status">
         {(page) =>
           page.games.length === 0 ? (
-            <p className="games-status">{t("games.empty")}</p>
+            <p className="games-status">{t(($) => $.games.empty)}</p>
           ) : (
             <ol className="games-list">
               {page.games.map((game) => (
@@ -58,10 +58,10 @@ export default function GamesPage() {
       {(cursors.length > 1 || next) && (
         <nav className="games-paging">
           <button type="button" disabled={cursors.length <= 1} onClick={newer}>
-            {t("games.newer")}
+            {t(($) => $.games.newer)}
           </button>
           <button type="button" disabled={!next} onClick={() => next && older(next)}>
-            {t("games.older")}
+            {t(($) => $.games.older)}
           </button>
         </nav>
       )}
@@ -84,17 +84,17 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
   const fmt = new Intl.NumberFormat(i18n.resolvedLanguage);
   return (
     <li className="games-card">
-      <article aria-label={t("games.game", { date })}>
+      <article aria-label={t(($) => $.games.game, { date })}>
         <div className="games-facts">
           <time dateTime={new Date(game.endedAt).toISOString()}>{date}</time>
-          <span>{t("games.cycles", { count: game.cycles })}</span>
+          <span>{t(($) => $.games.cycles, { count: game.cycles })}</span>
           {game.language && <span lang={game.language}>{languageName(game.language)}</span>}
           {replay && (
             <Link className="games-replay" to={`/replay/${encodeURIComponent(game.id)}`}>
-              {t("games.watchReplay")}
+              {t(($) => $.games.watchReplay)}
             </Link>
           )}
-          <span className={game.winner ? `games-verdict ${game.winner}` : "games-verdict"}>{t(verdictKey(game.ending, game.winner))}</span>
+          <span className={game.winner ? `games-verdict ${game.winner}` : "games-verdict"}>{t(($) => $.gameOver[verdictKey(game.ending, game.winner)])}</span>
         </div>
         <ul className="games-crew">
           {game.crew.map((member) => (
@@ -107,9 +107,9 @@ export function GameCard({ game, replay = false }: { game: FinishedGame; replay?
 }
 
 const ROLE_KEYS = {
-  alpha_mush: "faction.alphaMush.name",
-  beta_mush: "faction.betaMush.name",
-  human: "faction.human.name",
+  alpha_mush: "alphaMush",
+  beta_mush: "betaMush",
+  human: "human",
 } as const;
 
 function CrewMember({ member, fmt }: { member: FinishedCrewMember; fmt: Intl.NumberFormat }) {
@@ -124,19 +124,19 @@ function CrewMember({ member, fmt }: { member: FinishedCrewMember; fmt: Intl.Num
           <span className="games-character">{names.character(member.endCharacter)}</span>
           <span className="games-player">
             {/* Player names are never translated. */}
-            {member.name ?? t("gameOver.nameHidden")}
-            {member.isBot && <span className="games-ai"> · {t("common.ai")}</span>}
+            {member.name ?? t(($) => $.gameOver.nameHidden)}
+            {member.isBot && <span className="games-ai"> · {t(($) => $.common.ai)}</span>}
           </span>
         </span>
         {member.upvotes > 0 && (
           <span className="games-upvotes">
             <img src={STAR_ICON} alt="" />
             <span aria-hidden="true">{fmt.format(member.upvotes)}</span>
-            <span className="sr-only">{t("postGame.upvotesReceived", { count: member.upvotes })}</span>
+            <span className="sr-only">{t(($) => $.postGame.upvotesReceived, { count: member.upvotes })}</span>
           </span>
         )}
-        {!member.alive && <img className="games-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />}
-        <span className={`games-role ${role === "human" ? "human" : "mush"}`}>{t(ROLE_KEYS[role])}</span>
+        {!member.alive && <img className="games-dead" src={DEAD_ICON} alt={t(($) => $.gameOver.dead)} />}
+        <span className={`games-role ${role === "human" ? "human" : "mush"}`}>{t(($) => $.faction[ROLE_KEYS[role]].name)}</span>
       </div>
       {member.commentary && <p className="games-commentary">{member.commentary}</p>}
     </li>

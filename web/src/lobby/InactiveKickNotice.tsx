@@ -18,8 +18,8 @@ export function InactiveKickNotice({ noticeId, onDismissed }: { noticeId: number
   const [failed, setFailed] = useState(false);
   return (
     <section className="standing-banner" aria-labelledby="inactive-kick-heading">
-      <h2 id="inactive-kick-heading">{t("lobby.inactiveKick.heading")}</h2>
-      <p>{t("lobby.inactiveKick.body")}</p>
+      <h2 id="inactive-kick-heading">{t(($) => $.lobby.inactiveKick.heading)}</h2>
+      <p>{t(($) => $.lobby.inactiveKick.body)}</p>
       <button
         type="button"
         className="inactive-kick-dismiss"
@@ -33,9 +33,9 @@ export function InactiveKickNotice({ noticeId, onDismissed }: { noticeId: number
           setBusy(false);
         }}
       >
-        {t("lobby.inactiveKick.dismiss")}
+        {t(($) => $.lobby.inactiveKick.dismiss)}
       </button>
-      {failed && <p role="alert">{t("lobby.inactiveKick.failed")}</p>}
+      {failed && <p role="alert">{t(($) => $.lobby.inactiveKick.failed)}</p>}
     </section>
   );
 }

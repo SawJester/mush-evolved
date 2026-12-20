@@ -68,16 +68,16 @@ export function CrewPickerDialog({
   const pickedOption = picked ? byId.get(picked) : undefined;
   const texts =
     kind === "premonition"
-      ? { title: t("premonitionPick.title"), close: t("premonitionPick.close"), pick: t("premonitionPick.pick"), confirm: t("premonitionPick.confirm") }
+      ? { title: t(($) => $.premonitionPick.title), close: t(($) => $.premonitionPick.close), pick: t(($) => $.premonitionPick.pick), confirm: t(($) => $.premonitionPick.confirm) }
       : kind === "swap_character"
-      ? { title: t("swapCharacterPick.title"), close: t("swapCharacterPick.close"), pick: t("swapCharacterPick.pick"), confirm: t("swapCharacterPick.confirm") }
+      ? { title: t(($) => $.swapCharacterPick.title), close: t(($) => $.swapCharacterPick.close), pick: t(($) => $.swapCharacterPick.pick), confirm: t(($) => $.swapCharacterPick.confirm) }
       : kind === "radio_piracy"
-      ? { title: t("radioPiracyPick.title"), close: t("radioPiracyPick.close"), pick: t("radioPiracyPick.pick"), confirm: t("radioPiracyPick.confirm") }
+      ? { title: t(($) => $.radioPiracyPick.title), close: t(($) => $.radioPiracyPick.close), pick: t(($) => $.radioPiracyPick.pick), confirm: t(($) => $.radioPiracyPick.confirm) }
       : {
-          title: t("issueMission.title"),
-          close: t("issueMission.close"),
-          pick: t("issueMission.pick", { amount: view.config.missionApGranted }),
-          confirm: t("issueMission.confirm"),
+          title: t(($) => $.issueMission.title),
+          close: t(($) => $.issueMission.close),
+          pick: t(($) => $.issueMission.pick, { amount: view.config.missionApGranted }),
+          confirm: t(($) => $.issueMission.confirm),
         };
 
   const close = () => {

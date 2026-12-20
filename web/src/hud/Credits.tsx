@@ -8,16 +8,16 @@ export function Credits({ className, as: Tag = "footer" }: { className?: string;
   return (
     <Tag className={className ? `credits ${className}` : "credits"}>
       <Trans
-        i18nKey="credits.text"
+        i18nKey={($) => $.credits.text}
         components={{
           mush: <em />,
           archive: <a href="https://github.com/motion-twin/WebGamesArchives" />,
           license: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" />,
         }}
       />{" "}
-      {t("credits.nonCommercial")}{" "}
+      {t(($) => $.credits.nonCommercial)}{" "}
       <Trans
-        i18nKey="credits.mechanics"
+        i18nKey={($) => $.credits.mechanics}
         components={{
           emush: <a href="https://emush.eternaltwin.org/" />,
           respored: <a href="https://mushrespored.miraheze.org/" />,
@@ -25,7 +25,7 @@ export function Credits({ className, as: Tag = "footer" }: { className?: string;
       />
       {" "}
       <Trans
-        i18nKey="credits.source"
+        i18nKey={($) => $.credits.source}
         components={{
           source: <a href="https://github.com/nearbear/mush-evolved" />,
           agpl: <a href="https://www.gnu.org/licenses/agpl-3.0.html" />,

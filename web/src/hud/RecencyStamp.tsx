@@ -17,7 +17,7 @@ export function RecencyStamp({ at }: { at: number | undefined }) {
   const label = useClock((now) => {
     if (at === undefined) return null;
     const { key, ...params } = recency(at, now);
-    return t(`itrackie.ago.${key}`, params);
+    return t(($) => $.itrackie.ago[key], params);
   });
   const lazy = useLazyPopup();
   if (at === undefined) return null;

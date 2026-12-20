@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { checkDisplayName, MAX_NAME_LENGTH } from "@mush2/shared";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import "./account.css";
 
 /** An error code from `account.errors` (`DisplayNameError`, a server refusal, or `network`). */
@@ -77,7 +78,7 @@ export function NameForm({
         }}
       />
       <p id={`${id}-error`} className="name-form-error" role="alert">
-        {error && t(`account.errors.${error}` as never, { max: MAX_NAME_LENGTH, defaultValue: t("account.errors.network") })}
+        {error && t(dynamicKey(`account.errors.${error}`), { max: MAX_NAME_LENGTH, defaultValue: t(($) => $.account.errors.network) })}
       </p>
       {children}
       <div className="name-form-buttons">

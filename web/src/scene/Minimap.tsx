@@ -80,7 +80,7 @@ export function Minimap({
     <section
       className={`minimap${expanded ? " expanded" : ""}`}
       style={{ "--cols": SHIP_PLAN.width } as CSSProperties}
-      aria-label={t("minimap.title")}
+      aria-label={t(($) => $.minimap.title)}
       onPointerEnter={(e) => !touch(e) && setHovering(true)}
       onPointerLeave={(e) => {
         if (touch(e)) return;
@@ -113,9 +113,9 @@ export function Minimap({
           unidentified={unidentified}
           burningRooms={burningRooms}
           brokenEquipment={brokenEquipment}
-          emptyText={t("minimap.selectRoom")}
+          emptyText={t(($) => $.minimap.selectRoom)}
           onClose={open ? close : undefined}
-          closeLabel={t("minimap.close")}
+          closeLabel={t(($) => $.minimap.close)}
         />
       )}
     </section>

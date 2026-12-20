@@ -12,7 +12,7 @@ export function LanguageSwitcher({ inline = false }: { inline?: boolean }) {
     <select
       className={inline ? "language-switcher inline" : "language-switcher"}
       data-testid="language-switcher"
-      aria-label={t("language.label")}
+      aria-label={t(($) => $.language.label)}
       value={matchLocale(i18n.language) ?? "en"}
       onChange={(e) => void i18n.changeLanguage(e.target.value)}
     >

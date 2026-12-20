@@ -11,8 +11,8 @@ export function ComaNotice({ view }: { view: PlayerView }) {
   return (
     <section className="death-notice coma-notice">
       {lying && <div className="death-notice-sprite" style={lying} />}
-      <h2>{t("coma.title")}</h2>
-      <p>{t("coma.body")}</p>
+      <h2>{t(($) => $.coma.title)}</h2>
+      <p>{t(($) => $.coma.body)}</p>
     </section>
   );
 }

@@ -50,7 +50,7 @@ export function TrackersOverlay({
 }) {
   const { t } = useTranslation();
   if (!hasTrackers(view)) return null;
-  const label = t("trackers.button");
+  const label = t(($) => $.trackers.button);
   return (
     <RoomOverlay
       name="trackers"
@@ -91,9 +91,9 @@ function TrackersPanel({
   return (
     <Tabs.Root className="notes-tabs-root" value={tab} onValueChange={(v) => onTab(v as TrackedFeature)}>
       <div className="notes-tabs-row">
-        <Tabs.List className="notes-tabs" aria-label={t("trackers.tabs")}>
+        <Tabs.List className="notes-tabs" aria-label={t(($) => $.trackers.tabs)}>
           {TRACKED_FEATURES.map((f) => (
-            <IconTab key={f} value={f} src={FEATURE_ICONS[f]} label={t(`itrackie.features.${f}`)} className="notes-tab" />
+            <IconTab key={f} value={f} src={FEATURE_ICONS[f]} label={t(($) => $.itrackie.features[f])} className="notes-tab" />
           ))}
         </Tabs.List>
       </div>

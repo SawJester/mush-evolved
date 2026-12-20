@@ -65,18 +65,18 @@ async function postRetry(id: number): Promise<StaffRetryRoomResponse> {
   return (await response.json()) as StaffRetryRoomResponse;
 }
 
-const failureText = (t: TFunction, reason: Failure) => t(`staff.players.errors.${reason}`);
+const failureText = (t: TFunction, reason: Failure) => t(($) => $.staff.players.errors[reason]);
 
 /** The advisory next step as a sentence. */
 function suggestionText(t: TFunction, s: SuggestedSanction): string {
-  if (s.kind === "warning") return t("staff.players.suggestWarning");
-  if (s.durationMs === null) return t("staff.players.suggestPermanentBan");
-  return t("staff.players.suggestBan", { count: Math.round(s.durationMs / DAY_MS) });
+  if (s.kind === "warning") return t(($) => $.staff.players.suggestWarning);
+  if (s.durationMs === null) return t(($) => $.staff.players.suggestPermanentBan);
+  return t(($) => $.staff.players.suggestBan, { count: Math.round(s.durationMs / DAY_MS) });
 }
 
 /** An account ID as its current name, or "the operator" for null. */
 function nameOf(t: TFunction, player: StaffPlayerRecord, id: string | null): string {
-  if (id === null) return t("staff.players.operator");
+  if (id === null) return t(($) => $.staff.players.operator);
   return player.names[id] ?? id;
 }
 
@@ -100,7 +100,7 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
 
   if (load.status !== "ok") {
     return (
-      <LoadedView state={load} loading={t("staff.players.loading")} error={t("staff.players.loadError")}>
+      <LoadedView state={load} loading={t(($) => $.staff.players.loading)} error={t(($) => $.staff.players.loadError)}>
         {() => null}
       </LoadedView>
     );
@@ -108,7 +108,7 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
   if (!load.value.ok) {
     return (
       <p role="alert">
-        {failureText(t, load.value.reason)} <Link to="/staff/players">{t("staff.players.backToSearch")}</Link>
+        {failureText(t, load.value.reason)} <Link to="/staff/players">{t(($) => $.staff.players.backToSearch)}</Link>
       </p>
     );
   }
@@ -128,9 +128,9 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
             setRetryId(null);
             return failed(r.reason);
           }
-          if (r.roomActionFailed) return setNotice(t("staff.players.roomActionFailed"));
+          if (r.roomActionFailed) return setNotice(t(($) => $.staff.players.roomActionFailed));
           setRetryId(null);
-          setNotice(t("staff.players.retried"));
+          setNotice(t(($) => $.staff.players.retried));
         },
         () => failed("network"),
       )
@@ -140,7 +140,7 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
   return (
     <div className="staff-dossier">
       <p>
-        <Link to="/staff/players">{t("staff.players.backToSearch")}</Link>
+        <Link to="/staff/players">{t(($) => $.staff.players.backToSearch)}</Link>
       </p>
       {notice && (
         <p className="staff-notice" role="status">
@@ -150,7 +150,7 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
       {retryId !== null && (
         <p className="staff-notice">
           <button type="button" onClick={retry} disabled={retrying}>
-            {t("staff.players.retryRoom")}
+            {t(($) => $.staff.players.retryRoom)}
           </button>
         </p>
       )}
@@ -160,19 +160,19 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
           <h2 id="dossier-name">{p.displayName}</h2>
           {p.staffRoles.map((role) => (
             <span key={role} className="staff-role">
-              {t(`staff.roles.${role}`)}
+              {t(($) => $.staff.roles[role])}
             </span>
           ))}
         </div>
-        <p className="sub">{t("staff.players.accountId", { id: p.accountId })}</p>
-        <p className="sub">{t("staff.players.created", { time: time(p.createdAt) })}</p>
-        <p>{p.activeShip === null ? t("staff.players.notAboard") : t("staff.players.aboard", { roomId: p.activeShip })}</p>
+        <p className="sub">{t(($) => $.staff.players.accountId, { id: p.accountId })}</p>
+        <p className="sub">{t(($) => $.staff.players.created, { time: time(p.createdAt) })}</p>
+        <p>{p.activeShip === null ? t(($) => $.staff.players.notAboard) : t(($) => $.staff.players.aboard, { roomId: p.activeShip })}</p>
         {p.nameHistory.length > 0 && (
           <>
-            <h3>{t("staff.players.nameHistory")}</h3>
+            <h3>{t(($) => $.staff.players.nameHistory)}</h3>
             <ul className="staff-dossier-list">
               {[...p.nameHistory].reverse().map((n, i) => (
-                <li key={i}>{t("staff.players.renamed", { oldName: n.oldName, newName: n.newName, time: time(n.at) })}</li>
+                <li key={i}>{t(($) => $.staff.players.renamed, { oldName: n.oldName, newName: n.newName, time: time(n.at) })}</li>
               ))}
             </ul>
           </>
@@ -180,20 +180,20 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
       </section>
 
       <section className="staff-card" aria-labelledby="dossier-standing">
-        <h2 id="dossier-standing">{t("staff.players.standingTitle")}</h2>
-        {p.standing.status === "ok" && <p>{t("staff.players.standingOk")}</p>}
+        <h2 id="dossier-standing">{t(($) => $.staff.players.standingTitle)}</h2>
+        {p.standing.status === "ok" && <p>{t(($) => $.staff.players.standingOk)}</p>}
         {p.standing.siteBan && (
-          <p>{p.standing.siteBan.until === null ? t("staff.players.siteBanPermanent") : t("staff.players.siteBanUntil", { time: time(p.standing.siteBan.until) })}</p>
+          <p>{p.standing.siteBan.until === null ? t(($) => $.staff.players.siteBanPermanent) : t(($) => $.staff.players.siteBanUntil, { time: time(p.standing.siteBan.until) })}</p>
         )}
         {p.standing.gameBan && (
-          <p>{p.standing.gameBan.until === null ? t("staff.players.gameBanPermanent") : t("staff.players.gameBanUntil", { time: time(p.standing.gameBan.until) })}</p>
+          <p>{p.standing.gameBan.until === null ? t(($) => $.staff.players.gameBanPermanent) : t(($) => $.staff.players.gameBanUntil, { time: time(p.standing.gameBan.until) })}</p>
         )}
-        {p.standing.unacknowledgedWarning && <p>{t("staff.players.warningPending")}</p>}
+        {p.standing.unacknowledgedWarning && <p>{t(($) => $.staff.players.warningPending)}</p>}
         <p>
           <strong>{suggestionText(t, p.suggestion)}</strong>
         </p>
         {p.inactivityGames > FREE_INACTIVITY_GAMES && (
-          <p className="staff-highlight">{t("staff.players.inactivityCounts", { count: p.inactivityGames, free: FREE_INACTIVITY_GAMES })}</p>
+          <p className="staff-highlight">{t(($) => $.staff.players.inactivityCounts, { count: p.inactivityGames, free: FREE_INACTIVITY_GAMES })}</p>
         )}
       </section>
 
@@ -204,7 +204,7 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
           key={`${p.sanctions.length}:${p.sanctions.filter((s) => s.revokedAt !== null).length}`}
           player={p}
           onIssued={(r) => {
-            setNotice(r.roomActionFailed ? t("staff.players.roomActionFailed") : t("staff.players.issued"));
+            setNotice(r.roomActionFailed ? t(($) => $.staff.players.roomActionFailed) : t(($) => $.staff.players.issued));
             setRetryId(r.roomActionFailed ? r.sanction.id : null);
             reload();
           }}
@@ -213,9 +213,9 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
       )}
 
       <section aria-labelledby="dossier-sanctions">
-        <h2 id="dossier-sanctions">{t("staff.players.sanctionsTitle")}</h2>
+        <h2 id="dossier-sanctions">{t(($) => $.staff.players.sanctionsTitle)}</h2>
         {p.sanctions.length === 0 ? (
-          <p className="sub">{t("staff.players.noSanctions")}</p>
+          <p className="sub">{t(($) => $.staff.players.noSanctions)}</p>
         ) : (
           <ul className="staff-list">
             {[...p.sanctions].reverse().map((s) => (
@@ -225,7 +225,7 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
                 player={p}
                 canRevoke={mayAct && s.revokedAt === null}
                 onRevoked={() => {
-                  setNotice(t("staff.players.revoked"));
+                  setNotice(t(($) => $.staff.players.revoked));
                   if (retryId === s.id) setRetryId(null);
                   reload();
                 }}
@@ -237,19 +237,19 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
       </section>
 
       <section aria-labelledby="dossier-reports">
-        <h2 id="dossier-reports">{t("staff.players.reportsTitle")}</h2>
+        <h2 id="dossier-reports">{t(($) => $.staff.players.reportsTitle)}</h2>
         {p.reports.length === 0 ? (
-          <p className="sub">{t("staff.players.noReports")}</p>
+          <p className="sub">{t(($) => $.staff.players.noReports)}</p>
         ) : (
           <ul className="staff-list">
             {p.reports.map((r) => (
               <li key={r.id} className="staff-card staff-row">
                 <div className="staff-who">
-                  <strong>{(REPORT_REASONS as readonly string[]).includes(r.reason) ? t(`report.reasons.${r.reason as (typeof REPORT_REASONS)[number]}`) : r.reason}</strong>
-                  <span className="staff-role">{r.status === "open" ? t("staff.players.reportOpen") : t("staff.players.reportClosed")}</span>
+                  <strong>{(REPORT_REASONS as readonly string[]).includes(r.reason) ? t(($) => $.report.reasons[r.reason as (typeof REPORT_REASONS)[number]]) : r.reason}</strong>
+                  <span className="staff-role">{r.status === "open" ? t(($) => $.staff.players.reportOpen) : t(($) => $.staff.players.reportClosed)}</span>
                 </div>
-                <p className="sub">{t("staff.players.reportedBy", { name: nameOf(t, p, r.reporterId), time: time(r.createdAt) })}</p>
-                <p className="sub">{t("staff.players.inGame", { roomId: r.roomId })}</p>
+                <p className="sub">{t(($) => $.staff.players.reportedBy, { name: nameOf(t, p, r.reporterId), time: time(r.createdAt) })}</p>
+                <p className="sub">{t(($) => $.staff.players.inGame, { roomId: r.roomId })}</p>
                 {r.note && <p className="staff-quote">{r.note}</p>}
               </li>
             ))}
@@ -258,21 +258,21 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
       </section>
 
       <section aria-labelledby="dossier-appeals">
-        <h2 id="dossier-appeals">{t("staff.players.appealsTitle")}</h2>
+        <h2 id="dossier-appeals">{t(($) => $.staff.players.appealsTitle)}</h2>
         {p.appeals.length === 0 ? (
-          <p className="sub">{t("staff.players.noAppeals")}</p>
+          <p className="sub">{t(($) => $.staff.players.noAppeals)}</p>
         ) : (
           <ul className="staff-list">
             {[...p.appeals].reverse().map((a) => (
               <li key={a.id} className="staff-card staff-row">
                 <div className="staff-who">
-                  <strong>{t("staff.players.appealOf", { id: a.sanctionId })}</strong>
-                  <span className="staff-role">{t(`staff.players.appealStatus.${a.status}`)}</span>
+                  <strong>{t(($) => $.staff.players.appealOf, { id: a.sanctionId })}</strong>
+                  <span className="staff-role">{t(($) => $.staff.players.appealStatus[a.status])}</span>
                 </div>
-                <p className="sub">{t("staff.players.appealed", { time: time(a.createdAt) })}</p>
+                <p className="sub">{t(($) => $.staff.players.appealed, { time: time(a.createdAt) })}</p>
                 <p className="staff-quote">{a.message}</p>
-                {a.resolvedAt !== null && <p className="sub">{t("staff.players.resolvedBy", { name: nameOf(t, p, a.resolvedBy), time: time(a.resolvedAt) })}</p>}
-                {a.resolutionNote && <p>{t("staff.players.note", { note: a.resolutionNote })}</p>}
+                {a.resolvedAt !== null && <p className="sub">{t(($) => $.staff.players.resolvedBy, { name: nameOf(t, p, a.resolvedBy), time: time(a.resolvedAt) })}</p>}
+                {a.resolutionNote && <p>{t(($) => $.staff.players.note, { note: a.resolutionNote })}</p>}
               </li>
             ))}
           </ul>
@@ -281,15 +281,15 @@ export function PlayerDossier({ roles, myId, canSanction }: { roles: StaffRole[]
 
       {p.disqualifications.length > 0 && (
         <section aria-labelledby="dossier-dqs">
-          <h2 id="dossier-dqs">{t("staff.players.disqualificationsTitle")}</h2>
+          <h2 id="dossier-dqs">{t(($) => $.staff.players.disqualificationsTitle)}</h2>
           <ul className="staff-list">
             {[...p.disqualifications].reverse().map((d) => (
               <li key={d.id} className="staff-card staff-row">
-                <p>{t("staff.players.inGame", { roomId: d.roomId })}</p>
-                <p className="sub">{t("staff.players.issuedBy", { name: nameOf(t, p, d.issuedBy), time: time(d.issuedAt) })}</p>
-                {d.ruleCode && <p>{t("sanctions.rule", { rule: ruleName(t, d.ruleCode) })}</p>}
-                {d.reason && <p>{t("sanctions.reason", { reason: d.reason })}</p>}
-                {d.reversedAt !== null && <p>{t("staff.players.reversedBy", { name: nameOf(t, p, d.reversedBy), time: time(d.reversedAt) })}</p>}
+                <p>{t(($) => $.staff.players.inGame, { roomId: d.roomId })}</p>
+                <p className="sub">{t(($) => $.staff.players.issuedBy, { name: nameOf(t, p, d.issuedBy), time: time(d.issuedAt) })}</p>
+                {d.ruleCode && <p>{t(($) => $.sanctions.rule, { rule: ruleName(t, d.ruleCode) })}</p>}
+                {d.reason && <p>{t(($) => $.sanctions.reason, { reason: d.reason })}</p>}
+                {d.reversedAt !== null && <p>{t(($) => $.staff.players.reversedBy, { name: nameOf(t, p, d.reversedBy), time: time(d.reversedAt) })}</p>}
               </li>
             ))}
           </ul>
@@ -322,18 +322,18 @@ function SanctionRow({
   const status =
     s.revokedAt !== null
       ? s.revokedViaAppealId !== null
-        ? t("staff.players.liftedOnAppeal", { time: time(s.revokedAt) })
-        : t("staff.players.liftedBy", { name: nameOf(t, player, s.revokedBy), time: time(s.revokedAt) })
+        ? t(($) => $.staff.players.liftedOnAppeal, { time: time(s.revokedAt) })
+        : t(($) => $.staff.players.liftedBy, { name: nameOf(t, player, s.revokedBy), time: time(s.revokedAt) })
       : isBan
         ? s.expiresAt === null
-          ? t("sanctions.status.permanent")
+          ? t(($) => $.sanctions.status.permanent)
           : s.expiresAt > Date.now()
-            ? t("sanctions.status.active", { time: time(s.expiresAt) })
-            : t("sanctions.status.ended", { time: time(s.expiresAt) })
+            ? t(($) => $.sanctions.status.active, { time: time(s.expiresAt) })
+            : t(($) => $.sanctions.status.ended, { time: time(s.expiresAt) })
         : isWarning
           ? s.acknowledgedAt !== null
-            ? t("sanctions.status.acknowledged", { time: time(s.acknowledgedAt) })
-            : t("sanctions.status.unacknowledged")
+            ? t(($) => $.sanctions.status.acknowledged, { time: time(s.acknowledgedAt) })
+            : t(($) => $.sanctions.status.unacknowledged)
           : null;
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -354,36 +354,36 @@ function SanctionRow({
   return (
     <li className={s.revokedAt !== null || s.forgiven ? "staff-card staff-row staff-sanction-inactive" : "staff-card staff-row"}>
       <div className="staff-who">
-        <strong>{t(`sanctions.kinds.${s.kind}`)}</strong>
-        {s.forgiven && <span className="staff-role">{t("staff.players.forgiven")}</span>}
-        {s.revokedAt !== null && <span className="staff-role">{t("staff.players.lifted")}</span>}
+        <strong>{t(($) => $.sanctions.kinds[s.kind])}</strong>
+        {s.forgiven && <span className="staff-role">{t(($) => $.staff.players.forgiven)}</span>}
+        {s.revokedAt !== null && <span className="staff-role">{t(($) => $.staff.players.lifted)}</span>}
       </div>
-      <p className="sub">{t("staff.players.issuedBy", { name: nameOf(t, player, s.issuedBy), time: time(s.issuedAt) })}</p>
+      <p className="sub">{t(($) => $.staff.players.issuedBy, { name: nameOf(t, player, s.issuedBy), time: time(s.issuedAt) })}</p>
       {status && <p>{status}</p>}
-      <p>{t("sanctions.rule", { rule: ruleName(t, s.ruleCode) })}</p>
-      {s.reason && <p>{t("sanctions.reason", { reason: s.reason })}</p>}
-      {s.staffNote && <p className="staff-quote">{t("staff.players.staffNote", { note: s.staffNote })}</p>}
-      {s.roomId && <p className="sub">{t("staff.players.inGame", { roomId: s.roomId })}</p>}
-      {s.kickedRoomId && <p className="sub">{t("staff.players.kickedFrom", { roomId: s.kickedRoomId })}</p>}
-      {s.resetName && <p>{t("staff.players.resetTo", { name: s.resetName })}</p>}
-      {s.revokeReason && <p>{t("staff.players.revokeReasonLine", { reason: s.revokeReason })}</p>}
+      <p>{t(($) => $.sanctions.rule, { rule: ruleName(t, s.ruleCode) })}</p>
+      {s.reason && <p>{t(($) => $.sanctions.reason, { reason: s.reason })}</p>}
+      {s.staffNote && <p className="staff-quote">{t(($) => $.staff.players.staffNote, { note: s.staffNote })}</p>}
+      {s.roomId && <p className="sub">{t(($) => $.staff.players.inGame, { roomId: s.roomId })}</p>}
+      {s.kickedRoomId && <p className="sub">{t(($) => $.staff.players.kickedFrom, { roomId: s.kickedRoomId })}</p>}
+      {s.resetName && <p>{t(($) => $.staff.players.resetTo, { name: s.resetName })}</p>}
+      {s.revokeReason && <p>{t(($) => $.staff.players.revokeReasonLine, { reason: s.revokeReason })}</p>}
       {canRevoke && !open && (
         <button type="button" className="warning staff-revoke" onClick={() => setOpen(true)}>
-          {t("staff.players.revoke")}
+          {t(($) => $.staff.players.revoke)}
         </button>
       )}
       {canRevoke && open && (
         <form className="staff-revoke-form" onSubmit={submit}>
           <label className="field">
-            <span className="field-label">{t("staff.reasonOptional")}</span>
+            <span className="field-label">{t(($) => $.staff.reasonOptional)}</span>
             <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={MAX_SANCTION_TEXT_LENGTH} autoComplete="off" />
           </label>
           <div className="staff-buttons">
             <button type="submit" className="warning" disabled={busy}>
-              {t("staff.players.revoke")}
+              {t(($) => $.staff.players.revoke)}
             </button>
             <button type="button" onClick={() => setOpen(false)}>
-              {t("staff.cancel")}
+              {t(($) => $.staff.cancel)}
             </button>
           </div>
         </form>
@@ -452,24 +452,24 @@ function IssueForm({
 
   return (
     <form className="staff-card staff-issue" onSubmit={submit}>
-      <h2>{t("staff.players.issueTitle")}</h2>
+      <h2>{t(($) => $.staff.players.issueTitle)}</h2>
       <div className="staff-audit-grid">
         <label className="field">
-          <span className="field-label">{t("staff.players.kind")}</span>
+          <span className="field-label">{t(($) => $.staff.players.kind)}</span>
           <select value={kind} onChange={(e) => setKind(e.target.value as SanctionKind)}>
             {SANCTION_KINDS.map((k) => (
               <option key={k} value={k}>
-                {t(`sanctions.kinds.${k}`)}
+                {t(($) => $.sanctions.kinds[k])}
               </option>
             ))}
           </select>
         </label>
         <label className="field">
-          <span className="field-label">{t("staff.players.rule")}</span>
+          <span className="field-label">{t(($) => $.staff.players.rule)}</span>
           <select value={rule} onChange={(e) => setRule(e.target.value as ConductRule)}>
             {CONDUCT_RULES.map((r) => (
               <option key={r} value={r}>
-                {t(`sanctions.rules.${r}`)}
+                {t(($) => $.sanctions.rules[r])}
               </option>
             ))}
           </select>
@@ -479,11 +479,11 @@ function IssueForm({
         <div className="staff-issue-duration">
           <label className="staff-audit-check">
             <input type="checkbox" checked={permanent} onChange={(e) => setPermanent(e.target.checked)} />
-            {t("staff.players.permanent")}
+            {t(($) => $.staff.players.permanent)}
           </label>
           {!permanent && (
             <label className="field">
-              <span className="field-label">{t("staff.players.days")}</span>
+              <span className="field-label">{t(($) => $.staff.players.days)}</span>
               <input type="number" inputMode="numeric" min={1} step={1} value={days} onChange={(e) => setDays(e.target.value)} required />
             </label>
           )}
@@ -492,27 +492,27 @@ function IssueForm({
       {kind === "game_ban" && (
         <label className="staff-audit-check">
           <input type="checkbox" checked={alsoKick} onChange={(e) => setAlsoKick(e.target.checked)} />
-          {t("staff.players.alsoKick")}
+          {t(($) => $.staff.players.alsoKick)}
         </label>
       )}
-      {kind === "game_ban" && alsoKick && player.activeShip === null && <p className="sub">{t("staff.players.alsoKickNoShip")}</p>}
-      {kind === "site_ban" && <p className="sub">{t("staff.players.siteBanKicks")}</p>}
-      {kind === "kick" && player.activeShip === null && <p className="sub">{t("staff.players.kickNoShip")}</p>}
-      {kind === "name_reset" && <p className="sub">{t("staff.players.nameResetHint")}</p>}
+      {kind === "game_ban" && alsoKick && player.activeShip === null && <p className="sub">{t(($) => $.staff.players.alsoKickNoShip)}</p>}
+      {kind === "site_ban" && <p className="sub">{t(($) => $.staff.players.siteBanKicks)}</p>}
+      {kind === "kick" && player.activeShip === null && <p className="sub">{t(($) => $.staff.players.kickNoShip)}</p>}
+      {kind === "name_reset" && <p className="sub">{t(($) => $.staff.players.nameResetHint)}</p>}
       <label className="field">
-        <span className="field-label">{t("staff.players.gameOptional")}</span>
+        <span className="field-label">{t(($) => $.staff.players.gameOptional)}</span>
         <input value={roomId} onChange={(e) => setRoomId(e.target.value)} maxLength={64} autoComplete="off" />
       </label>
       <label className="field">
-        <span className="field-label">{t("staff.players.reasonForPlayer")}</span>
+        <span className="field-label">{t(($) => $.staff.players.reasonForPlayer)}</span>
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={MAX_SANCTION_TEXT_LENGTH} rows={3} />
       </label>
       <label className="field">
-        <span className="field-label">{t("staff.players.staffNoteLabel")}</span>
+        <span className="field-label">{t(($) => $.staff.players.staffNoteLabel)}</span>
         <textarea value={staffNote} onChange={(e) => setStaffNote(e.target.value)} maxLength={MAX_SANCTION_TEXT_LENGTH} rows={3} />
       </label>
       <button type="submit" className="warning" disabled={busy || blocked}>
-        {t("staff.players.issue")}
+        {t(($) => $.staff.players.issue)}
       </button>
     </form>
   );

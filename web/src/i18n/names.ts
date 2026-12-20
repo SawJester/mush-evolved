@@ -7,6 +7,7 @@ import { BLUEPRINTS, DELOGGED_KEY, placeNameKey, SOMEONE, tokenize, characterGiv
 import { useTranslation } from "react-i18next";
 import { emoteFor } from "../emotes/emotes.ts";
 import { spokenPieces } from "../emotes/spoken.ts";
+import { dynamicKey } from "./dynamicKey.ts";
 import { genderContext, logGenderContext } from "./logContext.ts";
 
 /** One piece of a rendered log line: plain or bold text, or an emote token. */
@@ -242,10 +243,10 @@ const ACTION_NAME_KEYS = {
 export function useNames() {
   const { t, i18n } = useTranslation();
   // Dynamic keys, so the id falls back to itself when a catalog lacks it.
-  const lookup = (group: "rooms" | "equipment" | "items", id: string): string => t(`${group}.${id}` as never, { defaultValue: id });
+  const lookup = (group: "rooms" | "equipment" | "items", id: string): string => t(dynamicKey(`${group}.${id}`), { defaultValue: id });
   // A member lost on a planet is in a place of their own (`lostPlace`), all named alike.
   const room = (id: RoomId) => lookup("rooms", placeNameKey(id));
-  const skill = (id: string) => t(`skills.names.${id}` as never, { defaultValue: id });
+  const skill = (id: string) => t(dynamicKey(`skills.names.${id}`), { defaultValue: id });
   const equipment = (type: string) => lookup("equipment", type);
   /** One piece of equipment by name: a patrol ship's interface is named for its ship ("Patrol ship Longane", "Pasiphae"). */
   const equipmentOf = ({ id, type }: { id: string; type: string }) => {
@@ -254,11 +255,11 @@ export function useNames() {
   };
   const equipmentDescription = (type: string): string | undefined => {
     const key = `equipmentDescriptions.${type}`;
-    return i18n.exists(key) ? t(key as never) : undefined;
+    return i18n.exists(key) ? t(dynamicKey(key)) : undefined;
   };
   const itemDescription = (type: string): string | undefined => {
     const key = `itemDescriptions.${itemDescriptionKey(type)}`;
-    return i18n.exists(key) ? t(key as never) : undefined;
+    return i18n.exists(key) ? t(dynamicKey(key)) : undefined;
   };
   /** What a blueprint builds. */
   const built = (builds: string) => {
@@ -268,50 +269,50 @@ export function useNames() {
   /** A blueprint is named for what it builds; a graft hybrid (#438) for its two parents, lower-numbered first. */
   const item = (type: string, builds?: string) => {
     const parents = hybridParents(type);
-    if (parents) return t("items.hybridOf" as never, { a: lookup("items", parents[0]), b: lookup("items", parents[1]), defaultValue: type });
+    if (parents) return t(($) => $.items.hybridOf, { a: lookup("items", parents[0]), b: lookup("items", parents[1]), defaultValue: type });
     if (builds === undefined) return lookup("items", type);
     const thing = built(builds);
-    return t("items.blueprintOf" as never, { thing, defaultValue: type });
+    return t(($) => $.items.blueprintOf, { thing, defaultValue: type });
   };
   /** An item as the view has it: a blueprint is named for what it builds, a skill book for its skill, a planted hydropot for its plant. */
   const itemOf = (it: Pick<ItemView, "type" | "builds" | "teaches" | "plant">) =>
     it.plant !== undefined
-      ? t("itemAttr.plantOf", { item: item(it.plant.species) })
+      ? t(($) => $.itemAttr.plantOf, { item: item(it.plant.species) })
       : it.teaches === undefined
         ? item(it.type, it.builds)
-        : t("items.bookOf" as never, { skill: skill(it.teaches), defaultValue: it.type });
+        : t(($) => $.items.bookOf, { skill: skill(it.teaches), defaultValue: it.type });
   /** The short label along an item's face: a skill book's skill, a blueprint's product. */
   const itemLabel = (it: Pick<ItemView, "builds" | "teaches">) =>
     it.teaches !== undefined ? skill(it.teaches) : it.builds !== undefined ? built(it.builds) : undefined;
   /** A support drone's name with its serial (#411): "Robbie #42". The name is a proper name and isn't translated. */
-  const drone = (name: string, serial: number) => t("itemAttr.droneName", { name, serial });
+  const drone = (name: string, serial: number) => t(($) => $.itemAttr.droneName, { name, serial });
   /** A drone upgrade id (shared/src/drones.ts, #412): "Firefighter". */
-  const droneUpgrade = (id: string) => t(`drones.upgrades.${id}` as never, { defaultValue: id });
+  const droneUpgrade = (id: string) => t(dynamicKey(`drones.upgrades.${id}`), { defaultValue: id });
   /** A character's favourite song on the jukebox (#477): "Night Flowers by Rob Vivan". */
-  const jukeboxSong = (character: string) => t(`jukebox.songs.${character}` as never, { defaultValue: character });
+  const jukeboxSong = (character: string) => t(dynamicKey(`jukebox.songs.${character}`), { defaultValue: character });
   /** A hostile NPC's kind as a name on its own, for a heading: "Intruder"; with its own name, if it has one: "Pirate (Steve)". */
   const hostileName = (kind: string, name?: string): string => {
-    const kindName = t(`hostiles.names.${kind}` as never, { defaultValue: kind });
-    return name === undefined ? kindName : t("hostiles.named", { kind: kindName, name });
+    const kindName = t(dynamicKey(`hostiles.names.${kind}`), { defaultValue: kind });
+    return name === undefined ? kindName : t(($) => $.hostiles.named, { kind: kindName, name });
   };
   /** A hostile NPC (shared/src/hostiles.ts) in a sentence: its kind with its article, lowercase ("the intruder"), or "Pirate (Steve)" for a named one (owner, 2026-12-06). */
   const hostile = (kind: string, name?: string): string =>
-    name === undefined ? t(`hostiles.kinds.${kind}` as never, { defaultValue: kind }) : hostileName(kind, name);
-  const research = (id: string): string => t(`research.names.${id}` as never, { defaultValue: id });
-  const project = (id: string): string => t(`projects.names.${id}` as never, { defaultValue: id });
-  const title = (id: string) => t(`titles.names.${id}` as never, { defaultValue: id });
-  const gloryCause = (id: string) => t(`glory.causes.${id}` as never, { defaultValue: id });
-  const rebelBase = (id: string) => t(`comms.rebels.${id}.name` as never, { defaultValue: id });
+    name === undefined ? t(dynamicKey(`hostiles.kinds.${kind}`), { defaultValue: kind }) : hostileName(kind, name);
+  const research = (id: string): string => t(dynamicKey(`research.names.${id}`), { defaultValue: id });
+  const project = (id: string): string => t(dynamicKey(`projects.names.${id}`), { defaultValue: id });
+  const title = (id: string) => t(dynamicKey(`titles.names.${id}`), { defaultValue: id });
+  const gloryCause = (id: string) => t(dynamicKey(`glory.causes.${id}`), { defaultValue: id });
+  const rebelBase = (id: string) => t(dynamicKey(`comms.rebels.${id}.name`), { defaultValue: id });
   const action = (type: string) => {
     const key = (ACTION_NAME_KEYS as Partial<Record<string, string>>)[type];
-    return key ? t(key as never, { defaultValue: type }) : type;
+    return key ? t(dynamicKey(key), { defaultValue: type }) : type;
   };
 
   const sampleCounts = (list: string): LogPiece[] => {
     const entries = list.split(",").map((entry) => {
       const [character = "", count = "0"] = entry.split(":");
       const { marked, values } = markParams({ name: characterGivenName(character), count: Number(count) });
-      return logPiecesOf(t("logEvent.sampleCount" as never, marked), values);
+      return logPiecesOf(String(t(($) => $.logEvent.sampleCount, marked)), values);
     });
     const markers = entries.map((_, i) => `\uE000${i}\uE001`);
     return logPiecesOf(new Intl.ListFormat(i18n.language, { type: "unit" }).format(markers), entries);
@@ -321,7 +322,7 @@ export function useNames() {
   const logPieces = ({ key, params = {}, maskedActor, line: moodLine, quips = [] }: LogLike): LogPiece[] => {
     if (key === DELOGGED_KEY && maskedActor) {
       const { marked, values } = markParams({ name: characterGivenName(maskedActor) });
-      return logPiecesOf(t("logEvent.deloggedRevealed", marked), values);
+      return logPiecesOf(String(t(($) => $.logEvent.deloggedRevealed, marked)), values);
     }
     const resolved: Record<string, string | number | readonly LogPiece[]> = { ...params };
     if (typeof params.room === "string") resolved.room = room(params.room);
@@ -334,10 +335,10 @@ export function useNames() {
     if (typeof params.action === "string") resolved.action = action(params.action);
     if (typeof params.title === "string") resolved.title = title(params.title);
     if (typeof params.skill === "string") resolved.skill = skill(params.skill);
-    if (typeof params.status === "string") resolved.status = t(`status.${params.status}` as never, { defaultValue: params.status });
+    if (typeof params.status === "string") resolved.status = t(dynamicKey(`status.${params.status}`), { defaultValue: params.status });
     if (typeof params.base === "string") resolved.base = rebelBase(params.base);
-    if (typeof params.merchant === "string") resolved.merchant = t(`comms.merchants.kinds.${params.merchant}` as never, { defaultValue: params.merchant });
-    if (typeof params.direction === "string") resolved.direction = t(`astro.directions.${params.direction}` as never, { defaultValue: params.direction });
+    if (typeof params.merchant === "string") resolved.merchant = t(dynamicKey(`comms.merchants.kinds.${params.merchant}`), { defaultValue: params.merchant });
+    if (typeof params.direction === "string") resolved.direction = t(dynamicKey(`astro.directions.${params.direction}`), { defaultValue: params.direction });
     // A drone's `drone` (its name) and `serial` (shared/src/drones.ts) come together as one name.
     if (typeof params.drone === "string" && typeof params.serial === "number") resolved.drone = drone(params.drone, params.serial);
     if (typeof params.upgrade === "string") resolved.upgrade = droneUpgrade(params.upgrade);
@@ -347,17 +348,17 @@ export function useNames() {
     if (typeof params.hostile === "string") resolved.hostile = hostile(params.hostile, typeof params.hostileName === "string" ? params.hostileName : undefined);
     // A second hostile's kind in the same line: a vermin's mate (owner, 2026-12-08).
     if (typeof params.partner === "string") resolved.partner = hostile(params.partner);
-    if (typeof params.entry === "string") resolved.entry = t(`comms.xyloph.${params.entry}` as never, { defaultValue: params.entry });
+    if (typeof params.entry === "string") resolved.entry = t(dynamicKey(`comms.xyloph.${params.entry}`), { defaultValue: params.entry });
     // A cause of death (shared/src/death.ts, #177), agreeing with the dead character, who is always `name` (#416).
     if (typeof params.cause === "string")
-      resolved.cause = t(`deathCause.${params.cause}` as never, { defaultValue: params.cause, context: genderContext(params.name) });
+      resolved.cause = t(dynamicKey(`deathCause.${params.cause}`), { defaultValue: params.cause, context: genderContext(params.name) });
     // A glory cause (shared/src/glory.ts, #549).
     if (typeof params.gloryCause === "string") resolved.gloryCause = gloryCause(params.gloryCause);
     // The jukebox's songs (shared/src/jukebox.ts), by the character whose favourite each is.
     for (const song of ["song", "song1", "song2", "song3"] as const) if (typeof params[song] === "string") resolved[song] = jukeboxSong(params[song]);
     // A ninja's name is `SOMEONE` (shared/src/log.ts): "someone", capitalized when the line starts with it.
     // All-seeing replays also carry `maskedActor`, shown as "someone (Chao)" (#486).
-    const maskedLabel = maskedActor ? t("logEvent.someoneRevealed", { name: characterGivenName(maskedActor) }) : t("logEvent.someone");
+    const maskedLabel = maskedActor ? t(($) => $.logEvent.someoneRevealed, { name: characterGivenName(maskedActor) }) : t(($) => $.logEvent.someone);
     for (const who of ["name", "target", "body"] as const)
       if (typeof params[who] === "string") resolved[who] = params[who] === SOMEONE ? maskedLabel : characterGivenName(params[who]);
     // An assay's "chun:3,paola:1" lists (shared/src/actions/research.ts): "Chun ×3, Paola ×1".
@@ -370,14 +371,14 @@ export function useNames() {
       // A quip may name the line's own params (the title quips: `{{title}}`, `{{name}}`), as plain text.
       const plainParams = Object.fromEntries(Object.entries(resolved).filter((e): e is [string, string | number] => typeof e[1] !== "object"));
       neronLinePools(moodLine!).forEach((pool, i) => {
-        resolved[i === 0 ? "quip" : `quip${i + 1}`] = t(`neronQuips.${pool}.${quips[i] ?? 0}` as never, { ...plainParams, defaultValue: "" });
+        resolved[i === 0 ? "quip" : `quip${i + 1}`] = t(dynamicKey(`neronQuips.${pool}.${quips[i] ?? 0}`), { ...plainParams, defaultValue: "" });
       });
     }
     const { marked, values } = markParams(resolved);
-    const line: string = t((moodKey ?? `logEvent.${key}`) as never, { ...marked, context: logGenderContext(key, params), defaultValue: key });
+    const line: string = t(dynamicKey(moodKey ?? `logEvent.${key}`), { ...marked, context: logGenderContext(key, params), defaultValue: key });
     const pieces = logPiecesOf(line, values);
     // Examine's flavour text (#574; a path under `examineFlavour`, by type only) follows the line when the type has one.
-    const flavour = typeof params.flavour === "string" ? t(`examineFlavour.${params.flavour}` as never, { defaultValue: "" }) : "";
+    const flavour = typeof params.flavour === "string" ? t(dynamicKey(`examineFlavour.${params.flavour}`), { defaultValue: "" }) : "";
     if (flavour) pieces.push({ text: ` ${flavour}` });
     // A line may start with a lowercase name: "someone", or a hostile's "the intruder".
     const first = pieces[0];

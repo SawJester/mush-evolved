@@ -25,12 +25,12 @@ export function RoomOccupants({
     .sort((a, b) => names.character(a.character).localeCompare(names.character(b.character), i18n.language));
 
   return (
-    <aside className="panel inspect room-occupants" aria-label={t("replay.occupants.heading")}>
+    <aside className="panel inspect room-occupants" aria-label={t(($) => $.replay.occupants.heading)}>
       <div className="panel-head">
-        <h2>{t("replay.occupants.heading")}</h2>
+        <h2>{t(($) => $.replay.occupants.heading)}</h2>
       </div>
       {occupants.length === 0 ? (
-        <p className="sub room-occupants-empty">{t("replay.occupants.empty")}</p>
+        <p className="sub room-occupants-empty">{t(($) => $.replay.occupants.empty)}</p>
       ) : (
         <ul className="room-occupants-list">
           {occupants.map((p) => {
@@ -38,13 +38,13 @@ export function RoomOccupants({
             const seat = reveal?.seats[p.id];
             if (reveal && seat) {
               const role = roleKey(seat);
-              const roleLabel = t(`replay.role.${role}`);
+              const roleLabel = t(($) => $.replay.role[role]);
               const playerName = p.isBot ? null : seat.name;
               const top = playerName ?? charName;
               const label =
                 playerName !== null && playerName !== charName
-                  ? t("replay.occupants.rowAllSeeing", { name: playerName, character: charName, role: roleLabel })
-                  : t("replay.withRole", { name: charName, role: roleLabel });
+                  ? t(($) => $.replay.occupants.rowAllSeeing, { name: playerName, character: charName, role: roleLabel })
+                  : t(($) => $.replay.withRole, { name: charName, role: roleLabel });
               return (
                 <li key={p.id}>
                   <button

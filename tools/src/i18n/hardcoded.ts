@@ -96,8 +96,8 @@ export function findHardcodedUi(src: string, { jsx }: { jsx: boolean }): Finding
     const inTextAttribute = spans.some(([a, b]) => start >= a && start < b);
     const sentenceLike = /^\s*[A-ZÀ-Þ][a-zß-ÿ]/.test(body);
     if (!(inTextAttribute ? LETTERS.test(body) : sentenceLike)) continue;
-    // Comparisons and imports aren't display text, and the argument of t("...") is a key, not text.
-    if (/(===?|!==?|\bcase|\bfrom|\bimport|\bt\(|i18nKey=|className=)\s*$/.test(code.slice(Math.max(0, start - 12), start))) continue;
+    // Comparisons and imports aren't display text, and the argument of t("..."), dynamicKey("...") or a selector bracket lookup is a key, not text.
+    if (/(===?|!==?|\bcase|\bfrom|\bimport|\bt\(|\bdynamicKey\(|i18nKey=|className=|(?:\.[A-Za-z0-9_$]+|\$)\[)\s*$/.test(code.slice(Math.max(0, start - 20), start))) continue;
     if (/\bconsole\.|\bthrow new\b|\bnew Error\(|\bimport\b/.test(lineTextAt(code, start))) continue;
     hits.set(start, m[0]);
   }

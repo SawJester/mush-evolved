@@ -73,7 +73,7 @@ export function roleKey(seat: Pick<SeatReveal, "you">): "human" | "alpha" | "bet
 export function RoleBadge({ seat }: { seat: SeatReveal }) {
   const { t } = useTranslation();
   const role = roleKey(seat);
-  return <span className={`replay-role ${role === "human" ? "human" : "mush"}`}>{t(`replay.role.${role}`)}</span>;
+  return <span className={`replay-role ${role === "human" ? "human" : "mush"}`}>{t(($) => $.replay.role[role])}</span>;
 }
 
 /** "Kuan Ti, Paola": the bodies that saw a line, by their characters at this step. */
@@ -89,7 +89,7 @@ export function useLogSeenBy(id: number | undefined): string | undefined {
   if (!reveal || id === undefined) return undefined;
   const ids = reveal.seenBy.log[id];
   if (!ids) return undefined;
-  return ids.length ? t("replay.seenByList", { names: seenByNames(reveal, ids, i18n.language) }) : t("replay.seenByNobody");
+  return ids.length ? t(($) => $.replay.seenByList, { names: seenByNames(reveal, ids, i18n.language) }) : t(($) => $.replay.seenByNobody);
 }
 
 /**
@@ -102,7 +102,7 @@ export function MessageReplayBadge({ id, channel }: { id: number; channel: Chann
   const ids = hud?.reveal?.seenBy.chat[id];
   if (!hud?.reveal || !ids) return null;
   const private_ = hud.channels.find((c) => c.id === channel);
-  const where = channel === MUSH_CHANNEL ? t("itrackie.tabs.mush") : private_ ? channelLabel(t, private_, hud.characterOf) : null;
-  const seen = ids.length ? t("replay.seenByList", { names: seenByNames(hud.reveal, ids, i18n.language) }) : t("replay.seenByNobody");
-  return <VisibilityBadge kind="private" leaked={false} text={where ? t("replay.channelSeenBy", { channel: where, seen }) : seen} />;
+  const where = channel === MUSH_CHANNEL ? t(($) => $.itrackie.tabs.mush) : private_ ? channelLabel(t, private_, hud.characterOf) : null;
+  const seen = ids.length ? t(($) => $.replay.seenByList, { names: seenByNames(hud.reveal, ids, i18n.language) }) : t(($) => $.replay.seenByNobody);
+  return <VisibilityBadge kind="private" leaked={false} text={where ? t(($) => $.replay.channelSeenBy, { channel: where, seen }) : seen} />;
 }

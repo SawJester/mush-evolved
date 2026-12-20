@@ -33,13 +33,13 @@ export function useSatietyLines(view: PlayerView): string[] {
   const hungry = view.statuses.includes("hungry");
   const emptyFor = satiety === 0 && satietyZeroSince !== null ? Math.max(0, view.cycle - satietyZeroSince) : null;
   const lines: string[] = [];
-  if (hungry) lines.push(t("status.desc.hungry"));
-  if (view.statuses.includes("full_belly")) lines.push(t("status.desc.full_belly"));
-  if (emptyFor !== null) lines.push(t("stat.satietyInfo.emptyFor", { count: emptyFor }));
-  else if (satiety > 0) lines.push(t("stat.satietyInfo.fed"));
-  if (role === "mush") lines.push(t("stat.satietyInfo.mush"));
-  else if (emptyFor !== null && !hungry) lines.push(t("stat.satietyInfo.hungryIn", { count: Math.max(1, hungryAfter(view) - emptyFor) }));
-  else if (emptyFor === null) lines.push(t("stat.satietyInfo.hungryAfter", { count: hungryAfter(view) }));
+  if (hungry) lines.push(t(($) => $.status.desc.hungry));
+  if (view.statuses.includes("full_belly")) lines.push(t(($) => $.status.desc.full_belly));
+  if (emptyFor !== null) lines.push(t(($) => $.stat.satietyInfo.emptyFor, { count: emptyFor }));
+  else if (satiety > 0) lines.push(t(($) => $.stat.satietyInfo.fed));
+  if (role === "mush") lines.push(t(($) => $.stat.satietyInfo.mush));
+  else if (emptyFor !== null && !hungry) lines.push(t(($) => $.stat.satietyInfo.hungryIn, { count: Math.max(1, hungryAfter(view) - emptyFor) }));
+  else if (emptyFor === null) lines.push(t(($) => $.stat.satietyInfo.hungryAfter, { count: hungryAfter(view) }));
   return lines;
 }
 
@@ -59,13 +59,13 @@ export function SatietyHelp({ view }: { view: PlayerView }) {
   return (
     <ul className="stat-info-help">
       <li>
-        <Trans i18nKey={mush ? "stat.satietyInfo.help.emptyMush" : "stat.satietyInfo.help.empty"} values={values} components={components} />
+        <Trans i18nKey={($) => (mush ? $.stat.satietyInfo.help.emptyMush : $.stat.satietyInfo.help.empty)} values={values} components={components} />
       </li>
       <li>
-        <Trans i18nKey={mush ? "stat.satietyInfo.help.fillMush" : "stat.satietyInfo.help.fill"} values={values} components={components} />
+        <Trans i18nKey={($) => (mush ? $.stat.satietyInfo.help.fillMush : $.stat.satietyInfo.help.fill)} values={values} components={components} />
       </li>
       <li>
-        <Trans i18nKey="stat.satietyInfo.help.where" values={values} components={components} />
+        <Trans i18nKey={($) => $.stat.satietyInfo.help.where} values={values} components={components} />
       </li>
     </ul>
   );

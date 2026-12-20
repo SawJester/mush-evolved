@@ -7,7 +7,7 @@ export function CycleCountdown({ nextCycleAt }: { nextCycleAt: number }) {
   const { t } = useTranslation();
   const time = useCountdown(nextCycleAt);
   return (
-    <span className="cycle-clock" role="img" aria-label={t("stat.nextCycle", { time })}>
+    <span className="cycle-clock" role="img" aria-label={t(($) => $.stat.nextCycle, { time })}>
       <img src={CYCLE_CLOCK_ICON} alt="" />
       <span className="cycle-countdown" aria-hidden="true">
         <ClockDigits time={time} />

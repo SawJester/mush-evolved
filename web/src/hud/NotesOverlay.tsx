@@ -59,7 +59,7 @@ export function NotesOverlay({
   const tab = Math.min(picked, notes.length - 1);
   const text = notes[tab]?.text ?? "";
   const icon = notes[tab]?.icon;
-  const name = notes[tab]?.title ?? t("notes.tab", { n: tab + 1 });
+  const name = notes[tab]?.title ?? t(($) => $.notes.tab, { n: tab + 1 });
   const iconAnchor = useCallback(() => tabEls.current[tab] ?? null, [tab]);
   // The open tab stays open wherever it moves to.
   const moveTab = (from: number, to: number) => {
@@ -104,11 +104,11 @@ export function NotesOverlay({
   };
 
   // Stable while the tab and its icon are, so the picker isn't handed a new object on every keystroke.
-  const clearIcon = useMemo(() => (icon === undefined ? undefined : { label: t("notes.noIcon"), onClear: () => store?.setIcon(tab, undefined) }), [icon, tab, store, t]);
+  const clearIcon = useMemo(() => (icon === undefined ? undefined : { label: t(($) => $.notes.noIcon), onClear: () => store?.setIcon(tab, undefined) }), [icon, tab, store, t]);
 
   // No socket (a replay, the design kit): no notes.
   if (!store) return null;
-  const label = t("notes.button");
+  const label = t(($) => $.notes.button);
   const pick = (i: number) => {
     store.flush();
     setPicked(i);
@@ -147,7 +147,7 @@ export function NotesOverlay({
           {/* The iTrackie's look (#503): its tabs over a terminal-coloured card, one gold outline around both (TabOutline). */}
           <Tabs.Root className="notes-tabs-root" value={tab} onValueChange={(v) => pick(v as number)}>
             <div className="notes-tabs-row" ref={tabRow}>
-              <Tabs.List className="notes-tabs" aria-label={t("notes.tabs")}>
+              <Tabs.List className="notes-tabs" aria-label={t(($) => $.notes.tabs)}>
                 {notes.map((note, i) => {
                   const url = iconUrl(note.icon);
                   return (
@@ -160,7 +160,7 @@ export function NotesOverlay({
                       }}
                       value={i}
                       className="itrackie-tab kit-minitab notes-tab"
-                      aria-label={note.title ?? t("notes.tab", { n: i + 1 })}
+                      aria-label={note.title ?? t(($) => $.notes.tab, { n: i + 1 })}
                       // Pressing the tab that is already open picks its icon (`tab` is still the old one when a press
                       // opens another tab). The press that closed the picker by landing outside it doesn't reopen it.
                       onClick={() => {
@@ -177,7 +177,7 @@ export function NotesOverlay({
                 <button
                   type="button"
                   className="itrackie-tab kit-minitab notes-tab notes-add"
-                  aria-label={t("notes.add")}
+                  aria-label={t(($) => $.notes.add)}
                   disabled={!loaded}
                   onClick={() => {
                     store.edit(notes.length, "");
@@ -200,7 +200,7 @@ export function NotesOverlay({
                       openIconPicker();
                     }}
                   >
-                    <Menu.Trigger className="tab-menu-button icon-regular" aria-label={t("notes.menu")} disabled={!loaded}>
+                    <Menu.Trigger className="tab-menu-button icon-regular" aria-label={t(($) => $.notes.menu)} disabled={!loaded}>
                       ⋯
                     </Menu.Trigger>
                     <Menu.Portal>
@@ -213,20 +213,20 @@ export function NotesOverlay({
                               iconAfterMenu.current = true;
                             }}
                           >
-                            {t("notes.icon")}
+                            {t(($) => $.notes.icon)}
                           </Menu.Item>
                           {notes.length > 1 && (
                             <>
                               <Menu.Item nativeButton render={<button type="button" />} disabled={tab === 0} onClick={() => moveTab(tab, tab - 1)}>
-                                {t("notes.moveLeft")}
+                                {t(($) => $.notes.moveLeft)}
                               </Menu.Item>
                               <Menu.Item nativeButton render={<button type="button" />} disabled={tab === notes.length - 1} onClick={() => moveTab(tab, tab + 1)}>
-                                {t("notes.moveRight")}
+                                {t(($) => $.notes.moveRight)}
                               </Menu.Item>
                             </>
                           )}
                           <Menu.Item nativeButton render={<button type="button" />} onClick={() => (text.trim() ? setConfirmDelete(true) : remove())}>
-                            {t("notes.delete")}
+                            {t(($) => $.notes.delete)}
                           </Menu.Item>
                         </Menu.Popup>
                       </Menu.Positioner>
@@ -235,12 +235,12 @@ export function NotesOverlay({
                 </div>
                 {/* The note's controls: Raw / Preview on the left, the emote picker that types into the text on the right. */}
                 <div className="notes-tools">
-                  <div className="button-strip notes-mode" role="group" aria-label={t("notes.mode")}>
+                  <div className="button-strip notes-mode" role="group" aria-label={t(($) => $.notes.mode)}>
                     <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
-                      <BoldSized text={t("notes.raw")} />
+                      <BoldSized text={t(($) => $.notes.raw)} />
                     </button>
                     <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
-                      <BoldSized text={t("notes.preview")} />
+                      <BoldSized text={t(($) => $.notes.preview)} />
                     </button>
                   </div>
                   <EmotePicker disabled={!loaded || preview} onPick={pickEmote} onOpenChange={handlePickerOpenChange} returnFocus={textareaRef} triggerClassName="icon-small" pin="below" />
@@ -248,7 +248,7 @@ export function NotesOverlay({
               </div>
               <div className="notes-body">
                 {preview ? (
-                  <div className="notes-preview">{text.trim() ? <Markdown text={text} onToggle={(line) => edit(toggleNoteTask(text, line))} /> : <p className="sub">{t("notes.empty")}</p>}</div>
+                  <div className="notes-preview">{text.trim() ? <Markdown text={text} onToggle={(line) => edit(toggleNoteTask(text, line))} /> : <p className="sub">{t(($) => $.notes.empty)}</p>}</div>
                 ) : (
                   // The count sits in the box's lower-right corner, over the end of its padding.
                   <div className="notes-field">
@@ -258,13 +258,13 @@ export function NotesOverlay({
                       value={text}
                       maxLength={MAX_NOTE_LENGTH}
                       disabled={!loaded}
-                      placeholder={loaded ? t("notes.placeholder") : t("common.connecting")}
+                      placeholder={loaded ? t(($) => $.notes.placeholder) : t(($) => $.common.connecting)}
                       aria-label={name}
                       onChange={(e) => edit(e.target.value)}
                       onBlur={() => store.flush()}
                     />
                     <span className="sub notes-count">
-                      {t("notes.count", { length: text.length, max: MAX_NOTE_LENGTH })}
+                      {t(($) => $.notes.count, { length: text.length, max: MAX_NOTE_LENGTH })}
                     </span>
                   </div>
                 )}
@@ -284,10 +284,10 @@ export function NotesOverlay({
           <ConfirmPanel
             open={confirmDelete}
             onOpenChange={setConfirmDelete}
-            heading={t("notes.deleteHeading")}
-            message={t("notes.deleteMessage", { name })}
-            backLabel={t("notes.deleteBack")}
-            yesLabel={t("notes.deleteYes")}
+            heading={t(($) => $.notes.deleteHeading)}
+            message={t(($) => $.notes.deleteMessage, { name })}
+            backLabel={t(($) => $.notes.deleteBack)}
+            yesLabel={t(($) => $.notes.deleteYes)}
             yesStyle="warning"
             onYes={remove}
           />
@@ -339,7 +339,7 @@ function NoteTitle({ name, saved, disabled, onRename }: { name: string; saved: s
         value={draft}
         maxLength={MAX_NOTE_TITLE_LENGTH}
         placeholder={name}
-        aria-label={t("notes.titleField")}
+        aria-label={t(($) => $.notes.titleField)}
         onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => finish(true)}
@@ -362,7 +362,7 @@ function NoteTitle({ name, saved, disabled, onRename }: { name: string; saved: s
         type="button"
         className="notes-title-button"
         disabled={disabled}
-        aria-label={t("notes.rename", { name })}
+        aria-label={t(($) => $.notes.rename, { name })}
         onClick={() => {
           done.current = false;
           setDraft(saved ?? "");

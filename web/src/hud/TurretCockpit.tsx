@@ -32,14 +32,14 @@ export function TurretCockpit({ terminal, view, layout, onAction, onLeave }: Pro
       view={view}
       layout={layout}
       className="turret-cockpit"
-      label={t("turret.manning")}
+      label={t(($) => $.turret.manning)}
       charges={turrets[terminal.id] ?? 0}
       shootFor={(id) => view.actions.find(({ action: a }) => a.type === "turret_attack" && a.equipment === terminal.id && a.hunter === id)}
       onAction={onAction}
       onKeyDown={onKeyDown}
     >
       <button type="button" onClick={onLeave}>
-        {t("turret.leave")}
+        {t(($) => $.turret.leave)}
       </button>
     </SpaceScene>
   );

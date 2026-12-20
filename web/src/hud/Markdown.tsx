@@ -122,13 +122,13 @@ export function Markdown({ text, onToggle, links = true }: { text: string; onTog
 function Box({ checked, onToggle }: { checked: boolean; onToggle?: (line: number) => void }) {
   const { t } = useTranslation();
   const line = useContext(ItemLine);
-  return <input type="checkbox" checked={checked} disabled={!onToggle || line < 0} onChange={() => onToggle?.(line)} aria-label={t("itrackie.checkbox")} />;
+  return <input type="checkbox" checked={checked} disabled={!onToggle || line < 0} onChange={() => onToggle?.(line)} aria-label={t(($) => $.itrackie.checkbox)} />;
 }
 
 /** A moderation placeholder (#641), translated into the viewer's UI language. */
 function Redacted({ kind }: { kind: string }) {
   const { t } = useTranslation();
-  return <>{t(kind === "contact" ? "itrackie.contactRemoved" : "itrackie.linkRemoved")}</>;
+  return <>{t(($) => (kind === "contact" ? $.itrackie.contactRemoved : $.itrackie.linkRemoved))}</>;
 }
 
 /** A `@username` mention (#637): highlighted only when `username` belongs to a crew member in this game, or is `@everyone` (#639). */

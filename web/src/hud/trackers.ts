@@ -45,5 +45,5 @@ export function useSharedBy(shared: { by: string; day: number; cycleOfDay: numbe
   const names = useNames();
   if (!shared) return "";
   const sharer = shared.by === view.you.id ? view.you : view.players.find((p) => p.id === shared.by);
-  return t("itrackie.sharedPlanets.by", { name: names.characterGiven(sharer?.character ?? shared.by), day: shared.day, cycle: shared.cycleOfDay });
+  return t(($) => $.itrackie.sharedPlanets.by, { name: names.characterGiven(sharer?.character ?? shared.by), day: shared.day, cycle: shared.cycleOfDay });
 }

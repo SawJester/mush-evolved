@@ -16,20 +16,20 @@ export function TabMenu({ tabName, onMarkRead, onExport }: {
   if (!onMarkRead && !onExport) return null;
   return (
     <Menu.Root>
-      <Menu.Trigger className="tab-menu-button icon-regular" aria-label={t("itrackie.tabMenu")}>
+      <Menu.Trigger className="tab-menu-button icon-regular" aria-label={t(($) => $.itrackie.tabMenu)}>
         ⋯
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={4} align="end" className="message-menu-positioner">
           <Menu.Popup className="menu-popup">
             {onMarkRead && (
-              <Menu.Item nativeButton render={<button type="button" />} aria-label={t("itrackie.markReadIn", { name: tabName })} onClick={onMarkRead}>
-                {t("itrackie.markRead")}
+              <Menu.Item nativeButton render={<button type="button" />} aria-label={t(($) => $.itrackie.markReadIn, { name: tabName })} onClick={onMarkRead}>
+                {t(($) => $.itrackie.markRead)}
               </Menu.Item>
             )}
             {onExport && (
               <Menu.Item nativeButton render={<button type="button" />} onClick={onExport}>
-                {t("itrackie.exportPdf")}
+                {t(($) => $.itrackie.exportPdf)}
               </Menu.Item>
             )}
           </Menu.Popup>

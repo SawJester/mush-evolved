@@ -55,31 +55,31 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
     const warp = terminal && view.actions.find(({ action: a }) => a.type === "warp_to_planet" && a.equipment === terminal.id && a.planet === planet.id);
     const known = planet.sectors.filter((tag) => tag !== null).length;
     const deleteReason = terminal?.broken
-      ? t("actions.lacksBroken")
+      ? t(($) => $.actions.lacksBroken)
       : planet.orbited
-        ? t("astro.deleteUnavailableOrbiting")
+        ? t(($) => $.astro.deleteUnavailableOrbiting)
         : view.navigation.traveling
-          ? t("astro.deleteUnavailableTraveling")
-          : t("navigation.unavailable");
-    const analyzeReason = terminal?.broken ? t("actions.lacksBroken") : t("navigation.unavailable");
+          ? t(($) => $.astro.deleteUnavailableTraveling)
+          : t(($) => $.navigation.unavailable);
+    const analyzeReason = terminal?.broken ? t(($) => $.actions.lacksBroken) : t(($) => $.navigation.unavailable);
     return (
       <div className="planet-item">
         <span className="planet-position">
-          <span className="sr-only">{t("astro.position", { direction: t(`astro.directions.${planet.direction}`), distance: planet.distance })}</span>
+          <span className="sr-only">{t(($) => $.astro.position, { direction: t(($) => $.astro.directions[planet.direction]), distance: planet.distance })}</span>
           <span aria-hidden="true">
-            {t(`astro.directions.${planet.direction}`)}, {planet.distance}
+            {t(($) => $.astro.directions[planet.direction])}, {planet.distance}
           </span>
           <img src={SHIP_RESOURCE_ICONS.fuel} alt="" />
         </span>
         <div className="planet-title">
           <strong>{planet.name}</strong>
           <span className="planet-sector-count">
-            <span className="sr-only">{t("astro.sectorProgress", { known, total: planet.sectors.length })}</span>
+            <span className="sr-only">{t(($) => $.astro.sectorProgress, { known, total: planet.sectors.length })}</span>
             <span aria-hidden="true">
               ({known}/{planet.sectors.length})
             </span>
           </span>
-          {planet.orbited && <span className="planet-orbited">{t("astro.orbited")}</span>}
+          {planet.orbited && <span className="planet-orbited">{t(($) => $.astro.orbited)}</span>}
         </div>
         <img className="planet-picture" src={PLANET_IMAGES[planetPicture(planet)]} alt="" />
         <div className="planet-body">
@@ -89,7 +89,7 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
               <li key={i}>
                 <StatusIcon
                   icon={planetTagIcon(tag)}
-                  name={tag === null ? t("astro.unknown") : t(`astro.tags.${tag}` as never, { defaultValue: tag })}
+                  name={tag === null ? t(($) => $.astro.unknown) : t(($) => $.astro.tags[tag], { defaultValue: tag })}
                   description={sectorDescription(t, tag)}
                 />
               </li>
@@ -99,19 +99,19 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
         <div className="planet-actions">
           {analyze ? (
             <ActionButton view={view} option={analyze} onAction={onAction}>
-              <ActionLabel text={t("astro.analyze")} cost={analyze.cost} chance={analyze.chance} />
+              <ActionLabel text={t(($) => $.astro.analyze)} cost={analyze.cost} chance={analyze.chance} />
             </ActionButton>
           ) : (
             terminal &&
             known < planet.sectors.length && (
               <UnavailableButton big={false} reason={analyzeReason} ap={planet.orbited ? view.config.orbitAnalyzeAp : view.config.analyzeAp}>
-                {t("astro.analyze")}
+                {t(($) => $.astro.analyze)}
               </UnavailableButton>
             )
           )}
           {warp && (
             <ActionButton view={view} option={warp} onAction={onAction}>
-              {t("astro.warp")}
+              {t(($) => $.astro.warp)}
             </ActionButton>
           )}
           {terminal && onShare && view.canSharePlanets && (
@@ -125,22 +125,22 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
               }}
               onClick={() => setSharing(planet.id)}
             >
-              {t("astro.share")}
+              {t(($) => $.astro.share)}
             </button>
           )}
           {remove ? (
             <>
               <button type="button" className="planet-delete" onClick={() => setConfirmDelete(planet.id)}>
                 <img src={BIN_ICON} alt="" />
-                {t("astro.delete")}
+                {t(($) => $.astro.delete)}
               </button>
               <ConfirmPanel
                 open={confirmDelete === planet.id}
                 onOpenChange={(o) => !o && setConfirmDelete(null)}
-                heading={t("astro.deleteTitle")}
-                message={t("astro.deleteConfirm", { name: planet.name })}
-                yesLabel={t("astro.deleteYes")}
-                backLabel={t("astro.back")}
+                heading={t(($) => $.astro.deleteTitle)}
+                message={t(($) => $.astro.deleteConfirm, { name: planet.name })}
+                yesLabel={t(($) => $.astro.deleteYes)}
+                backLabel={t(($) => $.astro.back)}
                 onYes={() => {
                   onAction(remove.action);
                   setConfirmDelete(null);
@@ -152,7 +152,7 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
               <Popover.Root>
                 <Popover.Trigger openOnHover delay={200} className="planet-delete action-disabled" aria-disabled="true" render={<button type="button" />}>
                   <img src={BIN_ICON} alt="" />
-                  {t("astro.delete")}
+                  {t(($) => $.astro.delete)}
                 </Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Positioner sideOffset={6}>
@@ -170,8 +170,8 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
   // Outside the terminal window (read-only list): no tabs.
   if (!terminal) {
     return (
-      <section className="planet-list" aria-label={t("astro.title")}>
-        <h3>{t("astro.title")}</h3>
+      <section className="planet-list" aria-label={t(($) => $.astro.title)}>
+        <h3>{t(($) => $.astro.title)}</h3>
         <ul>
           {view.planets.map((planet) => (
             <li key={planet.id}>{planetCard(planet)}</li>
@@ -183,12 +183,12 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
 
   const scan = view.actions.find(({ action: a }) => a.type === "scan_planet" && a.equipment === terminal.id);
   const scanReason = terminal.broken
-    ? t("actions.lacksBroken")
+    ? t(($) => $.actions.lacksBroken)
     : view.navigation.traveling
-      ? t("astro.scanUnavailableTraveling")
+      ? t(($) => $.astro.scanUnavailableTraveling)
       : view.navigation.orbiting
-        ? t("astro.scanUnavailableOrbiting")
-        : t("navigation.unavailable");
+        ? t(($) => $.astro.scanUnavailableOrbiting)
+        : t(($) => $.navigation.unavailable);
   const hasNewTab = view.planets.length < view.maxPlanets;
   // A deleted planet's tab is gone: fall back to the first tab that exists.
   const current = tab !== null && (view.planets.some((p) => p.id === tab) || (tab === NEW_TAB && hasNewTab)) ? tab : (view.planets[0]?.id ?? NEW_TAB);
@@ -198,7 +198,7 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
         setSharing(null);
       }}
     >
-      <TerminalTabList className="progress-tab-list" aria-label={t("astro.title")}>
+      <TerminalTabList className="progress-tab-list" aria-label={t(($) => $.astro.title)}>
         {view.planets.map((planet) => (
           <Tabs.Tab key={planet.id} className="settings-tab" value={planet.id}>
             {planet.name}
@@ -206,7 +206,7 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
         ))}
         {hasNewTab && (
           <Tabs.Tab className="settings-tab" value={NEW_TAB}>
-            {t("astro.newPlanetTab")}
+            {t(($) => $.astro.newPlanetTab)}
           </Tabs.Tab>
         )}
       </TerminalTabList>
@@ -232,11 +232,11 @@ export function PlanetList({ view, onAction, terminal, onShare }: Props) {
           <div className="command-destinations">
             {scan ? (
               <ActionButton view={view} option={scan} onAction={onAction} className="big">
-                <ActionLabel text={t("astro.scan")} cost={scan.cost} chance={scan.chance} />
+                <ActionLabel text={t(($) => $.astro.scan)} cost={scan.cost} chance={scan.chance} />
               </ActionButton>
             ) : (
               <UnavailableButton reason={scanReason} ap={view.config.scanAp}>
-                {t("astro.scan")}
+                {t(($) => $.astro.scan)}
               </UnavailableButton>
             )}
           </div>

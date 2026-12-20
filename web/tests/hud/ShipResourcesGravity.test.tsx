@@ -4,13 +4,18 @@ import type { PlayerView } from "@mush2/shared";
 import { GRAVITY_ICON } from "../../src/art/assets.ts";
 import { AlertBar, BreakdownAlerts, alertCount } from "../../src/hud/ShipResources.tsx";
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (key: string, params?: { count?: number; mp?: number }) =>
-      params?.count !== undefined ? `${key}:${params.count}` : params?.mp !== undefined ? `${key}:${params.mp}` : key,
-    i18n: { language: "en" },
-  }),
-}));
+vi.mock("react-i18next", async () => {
+  const { keyFromSelector } = await import("i18next");
+  return {
+    useTranslation: () => ({
+      t: (key: string | (($: never) => unknown), params?: { count?: number; mp?: number }) => {
+        const resolved = typeof key === "function" ? keyFromSelector(key as never) : key;
+        return params?.count !== undefined ? `${resolved}:${params.count}` : params?.mp !== undefined ? `${resolved}:${params.mp}` : resolved;
+      },
+      i18n: { language: "en" },
+    }),
+  };
+});
 
 vi.mock("../../src/i18n/names.ts", () => ({
   useNames: () => ({ room: (id: string) => id, equipment: (id: string) => id, characterGiven: (id: string) => id, project: (id: string) => id }),

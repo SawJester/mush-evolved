@@ -58,7 +58,7 @@ export function App() {
         element={
           ticket ? (
             <>
-              <Suspense fallback={<main className="connecting loading">{t("common.connecting")}</main>}>
+              <Suspense fallback={<main className="connecting loading">{t(($) => $.common.connecting)}</main>}>
                 <GameScreen ticket={ticket} onLeave={leave} waking={waking} />
               </Suspense>
               {intro && <WakeUp kind={intro} onDone={woke} />}
@@ -92,5 +92,5 @@ function ResumeOrLobby({ onResumed }: { onResumed: (ticket: SeatTicket) => void 
     });
     return () => socket.close();
   }, [onResumed]);
-  return refused ? <Navigate to="/" replace /> : <main className="connecting loading">{t("common.connecting")}</main>;
+  return refused ? <Navigate to="/" replace /> : <main className="connecting loading">{t(($) => $.common.connecting)}</main>;
 }

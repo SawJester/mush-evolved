@@ -101,7 +101,7 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
   const finalFocus = useCallback(() => (pickedRef.current && returnFocus?.current) || true, [returnFocus]);
 
   const triggerClass = triggerClassName ? `emote-trigger ${triggerClassName}` : "emote-trigger";
-  const triggerLabel = trigger?.label ?? t("emotes.picker.open");
+  const triggerLabel = trigger?.label ?? t(($) => $.emotes.picker.open);
   const triggerIcon = <img className="emote-trigger-icon" src={trigger?.icon ?? MUSH_ICON} alt="" draggable={false} />;
 
   if (mobile) {
@@ -117,8 +117,8 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
             <Dialog.Backdrop className="emote-sheet-backdrop" />
             <Dialog.Popup className="hud-card emote-picker-popup emote-sheet-popup" finalFocus={finalFocus}>
               <div className="emote-sheet-header">
-                <Dialog.Title className="emote-sheet-title">{t("emotes.picker.title")}</Dialog.Title>
-                <Dialog.Close className="dialog-header-close" aria-label={t("emotes.picker.close")} />
+                <Dialog.Title className="emote-sheet-title">{t(($) => $.emotes.picker.title)}</Dialog.Title>
+                <Dialog.Close className="dialog-header-close" aria-label={t(($) => $.emotes.picker.close)} />
               </div>
               <EmotePickerBody searchRef={searchRef} onPick={handlePick} clear={handleClear} />
             </Dialog.Popup>
@@ -148,7 +148,7 @@ export function EmotePicker({ disabled = false, onPick, onOpenChange, triggerCla
           >
             <Popover.Popup
               className="hud-card emote-picker-popup"
-              aria-label={t("emotes.picker.title")}
+              aria-label={t(($) => $.emotes.picker.title)}
               initialFocus={searchRef}
               finalFocus={finalFocus}
             >
@@ -202,8 +202,8 @@ function EmotePickerBody({
           className="emote-picker-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("emotes.picker.search")}
-          aria-label={t("emotes.picker.search")}
+          placeholder={t(($) => $.emotes.picker.search)}
+          aria-label={t(($) => $.emotes.picker.search)}
         />
         {clear && (
           <button type="button" className="emote-picker-clear" onClick={clear.onClear}>
@@ -215,7 +215,7 @@ function EmotePickerBody({
       {matches !== null ? (
         <div className="emote-picker-scroll">
           {matches.length === 0 ? (
-            <p className="sub emote-picker-empty">{t("emotes.picker.noResults")}</p>
+            <p className="sub emote-picker-empty">{t(($) => $.emotes.picker.noResults)}</p>
           ) : (
             <EmoteGrid
               emotes={matches}
@@ -231,7 +231,7 @@ function EmotePickerBody({
           {recent.length > 0 && (
             <section className="emote-picker-recent" aria-labelledby={recentHeadingId}>
               <h3 id={recentHeadingId} className="emote-picker-heading">
-                {t("emotes.picker.recent")}
+                {t(($) => $.emotes.picker.recent)}
               </h3>
               <EmoteGrid
                 emotes={recent}
@@ -247,9 +247,9 @@ function EmotePickerBody({
             value={category}
             onValueChange={(value) => setCategory(value as EmoteCategory)}
           >
-            <Tabs.List className="emote-picker-tablist" aria-label={t("emotes.picker.categoriesLabel")}>
+            <Tabs.List className="emote-picker-tablist" aria-label={t(($) => $.emotes.picker.categoriesLabel)}>
               {PICKER_CATEGORIES.map((cat) => {
-                const label = t(`emotes.picker.categories.${cat}`);
+                const label = t(($) => $.emotes.picker.categories[cat]);
                 return (
                   <Hint key={cat} label={label}>
                     <Tabs.Tab value={cat} className="emote-picker-tab" aria-label={label}>
@@ -284,7 +284,7 @@ function EmotePickerBody({
             <code className="emote-picker-preview-token">{`:${activeToken}:`}</code>
           </>
         ) : (
-          <span className="sub">{t("emotes.picker.hint")}</span>
+          <span className="sub">{t(($) => $.emotes.picker.hint)}</span>
         )}
       </div>
     </div>
@@ -315,7 +315,7 @@ function EmoteGrid({
             key={emote.id}
             type="button"
             className="emote-cell"
-            aria-label={t("emotes.picker.pick", { name, token: `:${token}:` })}
+            aria-label={t(($) => $.emotes.picker.pick, { name, token: `:${token}:` })}
             onClick={() => onPick(emote, token)}
             onMouseEnter={() => onActivate(emote)}
             onFocus={() => onActivate(emote)}

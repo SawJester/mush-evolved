@@ -16,6 +16,7 @@ import { type Action, type ActionOption, characterName, characterUsername, type 
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { bustIcon, FACTION_ICONS, itemIcon, REBEL_BASE_ICONS, SHIP_RESOURCE_ICONS, skillIcon, TAB_ICONS } from "../art/assets.ts";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { ActionButton } from "./ActionButton.tsx";
 import { ActionLabel } from "./ActionLabel.tsx";
@@ -75,14 +76,17 @@ export function SignalConversation({ signal, terminalId, view, onAction, onShare
   // The cycle of the row before index `i` of what is drawn (visible lines, then the one typing or waiting).
   const cycleBefore = (i: number) => (i === 0 ? undefined : signal.feed[i - 1]?.at);
 
+  const rebelBase = signal.rebel?.base;
+  const rebelEffect = rebelBase ? t(($) => $.comms.rebels[rebelBase].effect) : undefined;
+
   return (
     <section className="signal-conversation" aria-label={name}>
       <header className="signal-head">
-        {signal.rebel && (
+        {rebelBase && rebelEffect && (
           // The base's art, with what reaching it does in a tooltip (the old Rebel bases tab's card).
-          <Hint label={t(`comms.rebels.${signal.rebel.base}.effect`)}>
-            <button type="button" className="rebel-icon-button signal-head-art" aria-label={t(`comms.rebels.${signal.rebel.base}.effect`)}>
-              <img src={REBEL_BASE_ICONS[signal.rebel.base]} alt="" />
+          <Hint label={rebelEffect}>
+            <button type="button" className="rebel-icon-button signal-head-art" aria-label={rebelEffect}>
+              <img src={REBEL_BASE_ICONS[rebelBase]} alt="" />
             </button>
           </Hint>
         )}
@@ -91,7 +95,7 @@ export function SignalConversation({ signal, terminalId, view, onAction, onShare
           <span className="sub">{caption(signal, view.cycle)}</span>
         </div>
         <button type="button" className="signal-back" onClick={onBack}>
-          {t("signals.back")}
+          {t(($) => $.signals.back)}
         </button>
       </header>
       <AudioWave
@@ -108,7 +112,7 @@ export function SignalConversation({ signal, terminalId, view, onAction, onShare
           role="log"
           // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region needs a tab stop to scroll by keyboard, and it is the skip.
           tabIndex={0}
-          aria-label={t("signals.feedLabel")}
+          aria-label={t(($) => $.signals.feedLabel)}
           onClick={skip}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") skip();
@@ -135,7 +139,7 @@ export function SignalConversation({ signal, terminalId, view, onAction, onShare
           )}
           {waiting && (
             <FeedEntry className="entry-signal signal-incoming" marker={<SignalIcon kind={signal.kind} />} name={<strong>{name}</strong>} at={undefined}>
-              <span aria-hidden="true">{t("signals.incoming")}</span>
+              <span aria-hidden="true">{t(($) => $.signals.incoming)}</span>
             </FeedEntry>
           )}
         </ol>
@@ -189,8 +193,8 @@ function useFeedText(signal: SignalView): (e: SignalFeedEntry) => string {
   const terms = useDealTerms();
   return (e) => {
     const deal = e.key === "signals.officer.deal" && typeof e.params?.deal === "number" ? signal.merchant?.deals[e.params.deal] : undefined;
-    if (deal) return t("signals.officer.deal", terms(deal));
-    const text = t(e.key as never, { ...e.params, defaultValue: "" }) as string;
+    if (deal) return t(($) => $.signals.officer.deal, terms(deal));
+    const text = t(dynamicKey(e.key), { ...e.params, defaultValue: "" });
     if (signal.rebel && e.from === "signal" && typeof e.params?.progress === "number") return garble(text, e.params.progress, signal.rebel.base);
     return text;
   };
@@ -203,19 +207,19 @@ function useAssetText(): (a: Asset, side: Side) => string {
   return (a, side) => {
     switch (a.kind) {
       case "item":
-        return t("comms.merchants.item", { count: a.count, item: names.item(a.item) });
+        return t(($) => $.comms.merchants.item, { count: a.count, item: names.item(a.item) });
       case "crew":
-        return t("comms.merchants.crew", { count: a.count });
+        return t(($) => $.comms.merchants.crew, { count: a.count });
       case "character":
-        return t("comms.merchants.character", { name: characterName(a.character) });
+        return t(($) => $.comms.merchants.character, { name: characterName(a.character) });
       case "project":
-        return side === "give" ? t("comms.merchants.giveProject", { count: a.count }) : t("comms.merchants.receiveProject", { count: a.count });
+        return side === "give" ? t(($) => $.comms.merchants.giveProject, { count: a.count }) : t(($) => $.comms.merchants.receiveProject, { count: a.count });
       case "pilgred":
-        return t("comms.merchants.pilgred");
+        return t(($) => $.comms.merchants.pilgred);
       case "oxygen":
-        return t("comms.merchants.oxygen", { count: a.count });
+        return t(($) => $.comms.merchants.oxygen, { count: a.count });
       case "fuel":
-        return t("comms.merchants.fuel", { count: a.count });
+        return t(($) => $.comms.merchants.fuel, { count: a.count });
     }
   };
 }
@@ -240,7 +244,7 @@ function SignalOptions({ signal, terminalId, view, onAction, onShareTrade }: Omi
 
 function SignalOver() {
   const { t } = useTranslation();
-  return <p className="sub signal-over">{t("signals.over")}</p>;
+  return <p className="sub signal-over">{t(($) => $.signals.over)}</p>;
 }
 
 /** A rebel base's one option: Decode, or a greyed-out Decode saying why (no link, or anything else the rules refuse). */
@@ -249,14 +253,14 @@ function RebelOptions({ signal, terminalId, view, onAction }: Omit<Props, "onBac
   const base = signal.rebel!.base;
   const decode = view.actions.find(({ action: a }) => a.type === "decode_rebel" && a.equipment === terminalId && a.base === base);
   return (
-    <div className="signal-options" role="group" aria-label={t("signals.optionsLabel")}>
+    <div className="signal-options" role="group" aria-label={t(($) => $.signals.optionsLabel)}>
       {decode ? (
         <ActionButton view={view} option={decode} onAction={onAction}>
-          <ActionLabel text={t("actions.decodeRebel")} cost={decode.cost} chance={decode.chance} />
+          <ActionLabel text={t(($) => $.actions.decodeRebel)} cost={decode.cost} chance={decode.chance} />
         </ActionButton>
       ) : (
-        <UnavailableButton big={false} reason={view.comms.linked ? t("signals.decodeBlocked") : t("signals.decodeUnavailable")} ap={view.config.rebelAp}>
-          {t("actions.decodeRebel")}
+        <UnavailableButton big={false} reason={view.comms.linked ? t(($) => $.signals.decodeBlocked) : t(($) => $.signals.decodeUnavailable)} ap={view.config.rebelAp}>
+          {t(($) => $.actions.decodeRebel)}
         </UnavailableButton>
       )}
     </div>
@@ -280,30 +284,32 @@ function MerchantOptions({ signal, terminalId, view, onAction, onShareTrade }: O
   const reason = (deal: Deal) => {
     switch (deal.blocked) {
       case "skill":
-        return t("comms.merchants.blocked.skill", { skill: names.skill(deal.skill ?? "") });
+        return t(($) => $.comms.merchants.blocked.skill, { skill: names.skill(deal.skill ?? "") });
       case "item": {
         const item = deal.give.find((a) => a.kind === "item");
-        return t("comms.merchants.blocked.item", { item: item?.kind === "item" ? names.item(item.item) : "" });
+        return t(($) => $.comms.merchants.blocked.item, { item: item?.kind === "item" ? names.item(item.item) : "" });
       }
       case "character": {
         const who = deal.give.find((a) => a.kind === "character");
-        return t("comms.merchants.blocked.character", { name: who?.kind === "character" ? characterName(who.character) : "" });
+        return t(($) => $.comms.merchants.blocked.character, { name: who?.kind === "character" ? characterName(who.character) : "" });
       }
       case "crew":
       case "oxygen":
       case "fuel":
       case "project":
-      case "pilgred":
-        return t(`comms.merchants.blocked.${deal.blocked}`);
+      case "pilgred": {
+        const blocked = deal.blocked;
+        return t(($) => $.comms.merchants.blocked[blocked]);
+      }
       default:
-        return t("comms.merchants.unavailable");
+        return t(($) => $.comms.merchants.unavailable);
     }
   };
   return (
-    <div className="signal-options" role="group" aria-label={t("signals.optionsLabel")}>
+    <div className="signal-options" role="group" aria-label={t(($) => $.signals.optionsLabel)}>
       {contact && (
         <ActionButton view={view} option={contact} onAction={onAction}>
-          <ActionLabel text={t("actions.contactSignal")} cost={contact.cost} chance={contact.chance} />
+          <ActionLabel text={t(($) => $.actions.contactSignal)} cost={contact.cost} chance={contact.chance} />
         </ActionButton>
       )}
       {contacted && signal.merchant && (
@@ -318,11 +324,11 @@ function MerchantOptions({ signal, terminalId, view, onAction, onShareTrade }: O
               <>
                 {close ? (
                   <ActionButton view={view} option={close} onAction={onAction}>
-                    <ActionLabel text={t("signals.deal")} cost={close.cost} chance={close.chance} />
+                    <ActionLabel text={t(($) => $.signals.deal)} cost={close.cost} chance={close.chance} />
                   </ActionButton>
                 ) : (
                   <UnavailableButton big={false} reason={reason(deal)} ap={view.config.merchantDealAp}>
-                    {t("signals.deal")}
+                    {t(($) => $.signals.deal)}
                   </UnavailableButton>
                 )}
                 {picked && (
@@ -340,7 +346,7 @@ function MerchantOptions({ signal, terminalId, view, onAction, onShareTrade }: O
       {contacted && signal.merchant && onShareTrade && <TradeShareButton view={view} onShare={() => onShareTrade(signal.id)} />}
       {refuse && (
         <ActionButton view={view} option={refuse} onAction={onAction} className="signal-refuse">
-          <ActionLabel text={t("actions.refuseSignal")} cost={refuse.cost} chance={refuse.chance} />
+          <ActionLabel text={t(($) => $.actions.refuseSignal)} cost={refuse.cost} chance={refuse.chance} />
         </ActionButton>
       )}
     </div>
@@ -364,29 +370,29 @@ export function DealList({ deals, action }: { deals: readonly ListedDeal[]; acti
     <div className="signal-deals" data-bare={action ? undefined : ""}>
       {/* The two sides' headings, once, over their columns; each side also says it to a screen reader. */}
       <div className="signal-deal-headings" aria-hidden="true">
-        <span>{t("comms.merchants.give")}</span>
+        <span>{t(($) => $.comms.merchants.give)}</span>
         <span />
-        <span>{t("comms.merchants.receive")}</span>
+        <span>{t(($) => $.comms.merchants.receive)}</span>
       </div>
-      <ol aria-label={t("comms.merchants.dealsLabel")}>
+      <ol aria-label={t(($) => $.comms.merchants.dealsLabel)}>
         {deals.map((deal, i) => {
           // The skill's icon is dimmed when nobody in the officer's room has it: the rules' `blocked` says so.
           const met = deal.blocked !== "skill";
           const sideText = terms(deal);
           return (
             <li key={i} className="signal-deal">
-              <DealSide label={t("comms.merchants.give")} side="give" assets={deal.give} text={asset} caption={sideText.give} />
+              <DealSide label={t(($) => $.comms.merchants.give)} side="give" assets={deal.give} text={asset} caption={sideText.give} />
               <span className="signal-deal-arrow" aria-hidden="true">
                 ⇄
               </span>
-              <DealSide label={t("comms.merchants.receive")} side="receive" assets={deal.receive} text={asset} caption={sideText.receive} />
+              <DealSide label={t(($) => $.comms.merchants.receive)} side="receive" assets={deal.receive} text={asset} caption={sideText.receive} />
               {deal.skill ? (
                 <Hint label={<span className="skill-name">{names.skill(deal.skill)}</span>}>
                   <img
                     className="signal-deal-skill"
                     data-met={met ? "" : undefined}
                     src={skillIcon(deal.skill)}
-                    alt={met ? names.skill(deal.skill) : t("comms.merchants.blocked.skill", { skill: names.skill(deal.skill) })}
+                    alt={met ? names.skill(deal.skill) : t(($) => $.comms.merchants.blocked.skill, { skill: names.skill(deal.skill) })}
                   />
                 </Hint>
               ) : (
@@ -410,15 +416,15 @@ function TradeShareButton({ view, onShare }: { view: PlayerView; onShare: () => 
   return (
     <div className="project-share-actions">
       {view.canShareTrades ? (
-        <DoublePressButton onPress={onShare}>{t("comms.merchants.share")}</DoublePressButton>
+        <DoublePressButton onPress={onShare}>{t(($) => $.comms.merchants.share)}</DoublePressButton>
       ) : (
         <Popover.Root>
           <Popover.Trigger openOnHover delay={200} className="action-disabled" aria-disabled="true" render={<button type="button" />}>
-            {t("comms.merchants.share")}
+            {t(($) => $.comms.merchants.share)}
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Positioner sideOffset={6}>
-              <Popover.Popup className="tooltip">{t("errors.trade_share_forbidden")}</Popover.Popup>
+              <Popover.Popup className="tooltip">{t(($) => $.errors.trade_share_forbidden)}</Popover.Popup>
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
@@ -438,7 +444,7 @@ function ProjectPicks({ picked, choices, onChange }: { picked: string[]; choices
     <div className="signal-deal-picks">
       {picked.map((current, n) => (
         <label key={n} className="field">
-          <span className="field-label">{t("comms.merchants.pickProject", { n: n + 1 })}</span>
+          <span className="field-label">{t(($) => $.comms.merchants.pickProject, { n: n + 1 })}</span>
           <select value={current} onChange={(e) => onChange(picked.map((p, m) => (m === n ? e.target.value : p)))}>
             {choices
               .filter((id) => id === current || !picked.includes(id))

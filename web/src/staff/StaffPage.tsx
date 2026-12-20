@@ -31,14 +31,13 @@ interface StaffSection {
   /** Path relative to /staff: "" for /staff, "ships" for /staff/ships, "audit" for /staff/audit. */
   path: string;
   permission: StaffPermission;
-  labelKey: "staff.sections.roster" | "staff.sections.ships" | "staff.sections.players" | "staff.sections.audit";
 }
 
 const STAFF_SECTIONS: readonly StaffSection[] = [
-  { id: "roster", path: "", permission: "view_staff", labelKey: "staff.sections.roster" },
-  { id: "ships", path: "ships", permission: "view_ships", labelKey: "staff.sections.ships" },
-  { id: "players", path: "players", permission: "view_sanctions", labelKey: "staff.sections.players" },
-  { id: "audit", path: "audit", permission: "view_audit", labelKey: "staff.sections.audit" },
+  { id: "roster", path: "", permission: "view_staff" },
+  { id: "ships", path: "ships", permission: "view_ships" },
+  { id: "players", path: "players", permission: "view_sanctions" },
+  { id: "audit", path: "audit", permission: "view_audit" },
 ];
 
 type Failure = Extract<StaffGrantResponse | StaffRevokeResponse, { ok: false }>["reason"];
@@ -80,12 +79,12 @@ export default function StaffPage() {
 
   return (
     <main className="staff-page">
-      <SitePageHeader heading={t("staff.title")} />
-      {me === null && <p className="sub loading">{t("staff.loading")}</p>}
-      {me !== null && visible.length === 0 && <p className="sub">{t("staff.notStaff")}</p>}
+      <SitePageHeader heading={t(($) => $.staff.title)} />
+      {me === null && <p className="sub loading">{t(($) => $.staff.loading)}</p>}
+      {me !== null && visible.length === 0 && <p className="sub">{t(($) => $.staff.notStaff)}</p>}
       {me !== null && visible.length > 0 && (
         <>
-          <nav className="staff-sections" aria-label={t("staff.sectionsLabel")}>
+          <nav className="staff-sections" aria-label={t(($) => $.staff.sectionsLabel)}>
             {visible.map((section) => (
               <NavLink
                 key={section.id}
@@ -93,7 +92,7 @@ export default function StaffPage() {
                 end={section.path === ""}
                 className={({ isActive }) => (isActive ? "staff-section-link active" : "staff-section-link")}
               >
-                {t(section.labelKey)}
+                {t(($) => $.staff.sections[section.id])}
               </NavLink>
             ))}
           </nav>
@@ -123,7 +122,7 @@ function StaffRoster({ roles, myId }: { roles: StaffRole[]; myId: string | null 
   const load = useLoad(fetchStaff, []);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const failed = useCallback((reason: Failure | "network") => setNotice(t(`staff.errors.${reason}`)), [t]);
+  const failed = useCallback((reason: Failure | "network") => setNotice(t(($) => $.staff.errors[reason])), [t]);
 
   return (
     <>
@@ -132,16 +131,16 @@ function StaffRoster({ roles, myId }: { roles: StaffRole[]; myId: string | null 
           {notice}
         </p>
       )}
-      <LoadedView state={load} loading={t("staff.loading")} error={t("staff.error")}>
+      <LoadedView state={load} loading={t(($) => $.staff.loading)} error={t(($) => $.staff.error)}>
         {(grants, reload) =>
           grants === "forbidden" ? (
-            <p className="sub">{t("staff.notStaff")}</p>
+            <p className="sub">{t(($) => $.staff.notStaff)}</p>
           ) : (
             <>
               {hasPermission(roles, "grant_moderator") && (
                 <GrantForm
                   onDone={(name) => {
-                    setNotice(t("staff.granted", { name }));
+                    setNotice(t(($) => $.staff.granted, { name }));
                     reload();
                   }}
                   onFailed={failed}
@@ -154,7 +153,7 @@ function StaffRoster({ roles, myId }: { roles: StaffRole[]; myId: string | null 
                     grant={grant}
                     canRevoke={grant.accountId !== myId && hasPermission(roles, ROLE_TABLE[grant.role].revokedWith.permission)}
                     onDone={(result) => {
-                      setNotice(result.revoked ? t("staff.revoked", { name: grant.displayName }) : t("staff.voted", { votes: result.votes, needed: result.needed }));
+                      setNotice(result.revoked ? t(($) => $.staff.revoked, { name: grant.displayName }) : t(($) => $.staff.voted, { votes: result.votes, needed: result.needed }));
                       reload();
                     }}
                     onFailed={failed}
@@ -192,17 +191,17 @@ function GrantForm({ onDone, onFailed }: { onDone: (name: string) => void; onFai
   };
   return (
     <form className="staff-card staff-grant" onSubmit={submit}>
-      <h2>{t("staff.grantTitle")}</h2>
+      <h2>{t(($) => $.staff.grantTitle)}</h2>
       <label className="field">
-        <span className="field-label">{t("staff.name")}</span>
+        <span className="field-label">{t(($) => $.staff.name)}</span>
         <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required />
       </label>
       <label className="field">
-        <span className="field-label">{t("staff.reasonOptional")}</span>
+        <span className="field-label">{t(($) => $.staff.reasonOptional)}</span>
         <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={MAX_STAFF_REASON_LENGTH} autoComplete="off" />
       </label>
       <button type="submit" disabled={busy || !name.trim()}>
-        {t("staff.grant")}
+        {t(($) => $.staff.grant)}
       </button>
     </form>
   );
@@ -246,30 +245,30 @@ function GrantRow({
     <li className="staff-card staff-row">
       <div className="staff-who">
         <strong>{grant.displayName}</strong>
-        <span className="staff-role">{t(`staff.roles.${grant.role}`)}</span>
+        <span className="staff-role">{t(($) => $.staff.roles[grant.role])}</span>
       </div>
       <p className="sub">
-        {grant.grantedBy === null ? t("staff.grantedByOperator", { date }) : t("staff.grantedBy", { date, name: grant.grantedBy })}
+        {grant.grantedBy === null ? t(($) => $.staff.grantedByOperator, { date }) : t(($) => $.staff.grantedBy, { date, name: grant.grantedBy })}
       </p>
-      {grant.revokeVotes.length > 0 && <p className="sub">{t("staff.votes", { names: voters })}</p>}
+      {grant.revokeVotes.length > 0 && <p className="sub">{t(($) => $.staff.votes, { names: voters })}</p>}
       {canRevoke && !open && (
         <button type="button" className="warning staff-revoke" onClick={() => setOpen(true)}>
-          {byVote ? t("staff.voteRevoke") : t("staff.revoke")}
+          {byVote ? t(($) => $.staff.voteRevoke) : t(($) => $.staff.revoke)}
         </button>
       )}
       {canRevoke && open && (
         <form className="staff-revoke-form" onSubmit={submit}>
-          {byVote && <p className="sub">{t("staff.voteHint", { count: ROLE_TABLE[grant.role].revokedWith.votes })}</p>}
+          {byVote && <p className="sub">{t(($) => $.staff.voteHint, { count: ROLE_TABLE[grant.role].revokedWith.votes })}</p>}
           <label className="field">
-            <span className="field-label">{t("staff.reason")}</span>
+            <span className="field-label">{t(($) => $.staff.reason)}</span>
             <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={MAX_STAFF_REASON_LENGTH} autoComplete="off" required />
           </label>
           <div className="staff-buttons">
             <button type="submit" className="warning" disabled={busy || !reason.trim()}>
-              {byVote ? t("staff.voteRevoke") : t("staff.revoke")}
+              {byVote ? t(($) => $.staff.voteRevoke) : t(($) => $.staff.revoke)}
             </button>
             <button type="button" onClick={() => setOpen(false)}>
-              {t("staff.cancel")}
+              {t(($) => $.staff.cancel)}
             </button>
           </div>
         </form>

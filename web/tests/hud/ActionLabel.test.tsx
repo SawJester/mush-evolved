@@ -3,15 +3,18 @@ import { describe, expect, it, vi } from "vitest";
 import { ACTION_ICON, RESOURCE_ICONS, VISIBILITY_ICONS } from "../../src/art/assets.ts";
 import { ActionLabel } from "../../src/hud/ActionLabel.tsx";
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: { percent?: number; resource?: string }) => {
-      if (opts?.percent !== undefined) return `(${opts.percent}%)`;
-      if (opts?.resource !== undefined) return `paid with ${opts.resource}`;
-      return key;
-    },
-  }),
-}));
+vi.mock("react-i18next", async () => {
+  const { keyFromSelector } = await import("i18next");
+  return {
+    useTranslation: () => ({
+      t: (key: string | (($: never) => unknown), opts?: { percent?: number; resource?: string }) => {
+        if (opts?.percent !== undefined) return `(${opts.percent}%)`;
+        if (opts?.resource !== undefined) return `paid with ${opts.resource}`;
+        return typeof key === "function" ? keyFromSelector(key as never) : key;
+      },
+    }),
+  };
+});
 
 describe("ActionLabel", () => {
   it("shows the icon of the resource that pays for a free action, not the AP icon", () => {

@@ -128,10 +128,46 @@ export function checkCatalog(reference: Catalog, catalog: Catalog, locale: strin
   return problems;
 }
 
-/** Keys that `t("...")` or `i18nKey="..."` calls in a source file refer to (static ones only). */
+const IDENT = "[$_A-Za-z][$_A-Za-z0-9]*";
+const SEGMENT = `(?:\\s*\\.\\s*${IDENT}|\\s*\\[\\s*(?:"[^"\\\\]+"|'[^'\\\\]+')\\s*\\])`;
+const SEGMENT_RE = /\.\s*([$_A-Za-z][$_A-Za-z0-9]*)|\[\s*(?:"([^"\\]+)"|'([^'\\]+)')\s*\]/g;
+const SELECTOR_CALL = new RegExp(
+  `\\bt\\(\\s*(?:\\(\\s*(${IDENT})\\s*\\)|(${IDENT}))\\s*=>\\s*(${IDENT})(${SEGMENT}+)\\s*[,)]`,
+  "g",
+);
+const SELECTOR_JSX = new RegExp(
+  `\\bi18nKey=\\s*\\{\\s*(?:\\(\\s*(${IDENT})\\s*\\)|(${IDENT}))\\s*=>\\s*(${IDENT})(${SEGMENT}+)\\s*\\}`,
+  "g",
+);
+
+function selectorKey(param: string, root: string, chain: string): string | null {
+  if (param !== root) return null;
+  const parts: string[] = [];
+  for (const s of chain.matchAll(SEGMENT_RE)) parts.push(s[1] ?? s[2] ?? s[3]!);
+  return parts.length > 0 ? parts.join(".") : null;
+}
+
+/**
+ * Keys that `t("...")`, `i18nKey="..."`, `t(($) => $.a.b)` or `i18nKey={($) => $.a.b}`
+ * calls in a source file refer to (static ones only).
+ */
 export function usedKeys(source: string): string[] {
   const out: string[] = [];
-  for (const m of source.matchAll(/\bt\(\s*"([^"]+)"/g)) out.push(m[1]!);
-  for (const m of source.matchAll(/\bi18nKey=\s*"([^"]+)"/g)) out.push(m[1]!);
-  return out.map((k) => baseKey(k.includes(":") ? k.slice(k.indexOf(":") + 1) : k));
+  for (const m of source.matchAll(/\bt\(\s*"([^"]+)"/g)) {
+    const k = m[1]!;
+    out.push(k.includes(":") ? k.slice(k.indexOf(":") + 1) : k);
+  }
+  for (const m of source.matchAll(/\bi18nKey=\s*"([^"]+)"/g)) {
+    const k = m[1]!;
+    out.push(k.includes(":") ? k.slice(k.indexOf(":") + 1) : k);
+  }
+  for (const m of source.matchAll(SELECTOR_CALL)) {
+    const key = selectorKey(m[1] ?? m[2]!, m[3]!, m[4]!);
+    if (key) out.push(key);
+  }
+  for (const m of source.matchAll(SELECTOR_JSX)) {
+    const key = selectorKey(m[1] ?? m[2]!, m[3]!, m[4]!);
+    if (key) out.push(key);
+  }
+  return out.map(baseKey);
 }

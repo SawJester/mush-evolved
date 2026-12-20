@@ -137,19 +137,19 @@ export function BiosTerminal({ terminal, view, onAction }: Props) {
   const options = BIOS_OPTIONS.map((option) => ({ option, on: settings[option], offer: find((a) => a.option === option) }));
   const cpuChoices = CPU_PRIORITIES.filter((value) => value !== "none").map((value) => ({
     value,
-    label: t(`bios.cpu_priority.values.${value}`),
+    label: t(($) => $.bios.cpu_priority.values[value]),
     selected: settings.cpu_priority === value,
     offer: find((a) => a.option === "cpu_priority" && a.value === value),
   }));
   const lockChoices = CREW_LOCKS.map((value) => ({
     value,
-    label: t(`bios.crew_lock.values.${value}`),
+    label: t(($) => $.bios.crew_lock.values[value]),
     selected: settings.crew_lock === value,
     offer: find((a) => a.option === "crew_lock" && a.value === value),
   }));
   const foodChoices = FOOD_DESTRUCTIONS.map((value) => ({
     value,
-    label: t(`bios.food_destruction.values.${value}`),
+    label: t(($) => $.bios.food_destruction.values[value]),
     selected: settings.food_destruction === value,
     offer: find((a) => a.option === "food_destruction" && a.value === value),
   }));
@@ -158,24 +158,24 @@ export function BiosTerminal({ terminal, view, onAction }: Props) {
     on: !settings.disabledProjects.includes(project),
     offer: find((a) => a.option === "project" && a.project === project),
   }));
-  const adminNote = terminalLogin(terminal.type, view, terminal.id).access === "limited" && <p>{t("bios.adminOnly")}</p>;
+  const adminNote = terminalLogin(terminal.type, view, terminal.id).access === "limited" && <p>{t(($) => $.bios.adminOnly)}</p>;
   return (
     <Tabs.Root className="settings-tabs" value={tab} onValueChange={(value) => setTab(value as BiosTab)}>
-      <TerminalTabList className="progress-tab-list" aria-label={t("bios.label")}>
-        <Tabs.Tab className="settings-tab" value="settings">{t("bios.tabSettings")}</Tabs.Tab>
-        <Tabs.Tab className="settings-tab" value="projects">{t("bios.tabProjects")}</Tabs.Tab>
+      <TerminalTabList className="progress-tab-list" aria-label={t(($) => $.bios.label)}>
+        <Tabs.Tab className="settings-tab" value="settings">{t(($) => $.bios.tabSettings)}</Tabs.Tab>
+        <Tabs.Tab className="settings-tab" value="projects">{t(($) => $.bios.tabProjects)}</Tabs.Tab>
       </TerminalTabList>
       <Tabs.Panel value="settings">
-        <div className="research-list" role="group" aria-label={t("bios.label")}>
+        <div className="research-list" role="group" aria-label={t(($) => $.bios.label)}>
           {adminNote}
-          <BiosRadioGroup name={t("bios.cpu_priority.name")} desc={t("bios.cpu_priority.desc")} choices={cpuChoices} view={view} onAction={onAction} />
-          <BiosRadioGroup name={t("bios.crew_lock.name")} desc={t("bios.crew_lock.desc")} choices={lockChoices} view={view} onAction={onAction} />
-          <BiosRadioGroup name={t("bios.food_destruction.name")} desc={t("bios.food_destruction.desc")} choices={foodChoices} view={view} onAction={onAction} />
+          <BiosRadioGroup name={t(($) => $.bios.cpu_priority.name)} desc={t(($) => $.bios.cpu_priority.desc)} choices={cpuChoices} view={view} onAction={onAction} />
+          <BiosRadioGroup name={t(($) => $.bios.crew_lock.name)} desc={t(($) => $.bios.crew_lock.desc)} choices={lockChoices} view={view} onAction={onAction} />
+          <BiosRadioGroup name={t(($) => $.bios.food_destruction.name)} desc={t(($) => $.bios.food_destruction.desc)} choices={foodChoices} view={view} onAction={onAction} />
           {options.map(({ option, on, offer }) => (
             <BiosSwitchRow
               key={option}
-              name={t(`bios.${option}.name`)}
-              desc={t(`bios.${option}.desc`)}
+              name={t(($) => $.bios[option].name)}
+              desc={t(($) => $.bios[option].desc)}
               on={on}
               offer={offer}
               view={view}
@@ -185,15 +185,15 @@ export function BiosTerminal({ terminal, view, onAction }: Props) {
         </div>
       </Tabs.Panel>
       <Tabs.Panel value="projects">
-        <div className="research-list" role="group" aria-label={t("bios.tabProjects")}>
+        <div className="research-list" role="group" aria-label={t(($) => $.bios.tabProjects)}>
           {adminNote}
-          <p className="sub">{t("bios.projectsHint")}</p>
-          {projects.length === 0 && <p>{t("bios.projectsEmpty")}</p>}
+          <p className="sub">{t(($) => $.bios.projectsHint)}</p>
+          {projects.length === 0 && <p>{t(($) => $.bios.projectsEmpty)}</p>}
           {projects.map(({ project, on, offer }) => (
             <BiosSwitchRow
               key={project}
               name={names.project(project)}
-              desc={t(`projects.desc.${project}` as never, { defaultValue: "" })}
+              desc={t(($) => $.projects.desc[project], { defaultValue: "" })}
               on={on}
               offer={offer}
               view={view}

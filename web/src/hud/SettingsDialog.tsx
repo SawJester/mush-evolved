@@ -23,8 +23,8 @@ import "./terminal.css";
 import { TerminalTabList } from "./TerminalTabList.tsx";
 
 /** Cheats that explain themselves in a tooltip on their label. */
-const CHEAT_HINTS: Partial<Record<Cheat, "settings.cheatHints.fastExpeditions">> = {
-  fastExpeditions: "settings.cheatHints.fastExpeditions",
+const CHEAT_HINTS: Partial<Record<Cheat, "fastExpeditions">> = {
+  fastExpeditions: "fastExpeditions",
 };
 
 const ROLE_BUTTON_ORDER: readonly RoleCheat[] = ["human", "mush"];
@@ -84,45 +84,45 @@ export function SettingsDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       {!hideTrigger && (
-        <Hint label={t("settings.open")}>
-          <Dialog.Trigger className="icon-regular" aria-label={t("settings.open")}>
+        <Hint label={t(($) => $.settings.open)}>
+          <Dialog.Trigger className="icon-regular" aria-label={t(($) => $.settings.open)}>
             <img src={SETTINGS_ICON} alt="" />
           </Dialog.Trigger>
         </Hint>
       )}
       <FramedDialog
-        heading={t("settings.title")}
-        closeLabel={t("settings.close")}
-        actions={<button type="button" className="settings-main-menu" onClick={onLeave}>{t("topBar.mainMenu")}</button>}
+        heading={t(($) => $.settings.title)}
+        closeLabel={t(($) => $.settings.close)}
+        actions={<button type="button" className="settings-main-menu" onClick={onLeave}>{t(($) => $.topBar.mainMenu)}</button>}
       >
         <Tabs.Root className="settings-tabs" defaultValue={cheatsAllowed ? "cheats" : "general"}>
           <TerminalTabList>
-            <Tabs.Tab className="settings-tab" value="general">{t("settings.tabs.general")}</Tabs.Tab>
-            <Tabs.Tab className="settings-tab" value="appearance">{t("settings.tabs.appearance")}</Tabs.Tab>
-            <Tabs.Tab className="settings-tab" value="account">{t("settings.tabs.account")}</Tabs.Tab>
-            {cheatsAllowed && <Tabs.Tab className="settings-tab" value="cheats">{t("settings.tabs.cheats")}</Tabs.Tab>}
+            <Tabs.Tab className="settings-tab" value="general">{t(($) => $.settings.tabs.general)}</Tabs.Tab>
+            <Tabs.Tab className="settings-tab" value="appearance">{t(($) => $.settings.tabs.appearance)}</Tabs.Tab>
+            <Tabs.Tab className="settings-tab" value="account">{t(($) => $.settings.tabs.account)}</Tabs.Tab>
+            {cheatsAllowed && <Tabs.Tab className="settings-tab" value="cheats">{t(($) => $.settings.tabs.cheats)}</Tabs.Tab>}
           </TerminalTabList>
           <Tabs.Panel className="settings-panel" value="general">
         <div className="settings-row">
-          <span>{t("language.label")}</span>
+          <span>{t(($) => $.language.label)}</span>
           <LanguageSwitcher inline />
         </div>
         <label className="settings-row">
-          <span>{t("settings.announce.label")}</span>
+          <span>{t(($) => $.settings.announce.label)}</span>
           <select value={verbosity} onChange={(e) => setVerbosity(parseVerbosity(e.target.value))}>
-            <option value="all">{t("settings.announce.all")}</option>
-            <option value="mentions">{t("settings.announce.mentions")}</option>
-            <option value="off">{t("settings.announce.off")}</option>
+            <option value="all">{t(($) => $.settings.announce.all)}</option>
+            <option value="mentions">{t(($) => $.settings.announce.mentions)}</option>
+            <option value="off">{t(($) => $.settings.announce.off)}</option>
           </select>
         </label>
         <div className="settings-row">
           <label>
-            <input type="checkbox" checked={singlePress} onChange={(e) => setSinglePress(e.target.checked)} /> {t("settings.singlePress.label")}
+            <input type="checkbox" checked={singlePress} onChange={(e) => setSinglePress(e.target.checked)} /> {t(($) => $.settings.singlePress.label)}
           </label>
         </div>
         <div className="settings-row">
           <label>
-            <input type="checkbox" checked={tips.on} onChange={(e) => setTipsOn(e.target.checked)} /> {t("settings.tips.show")}
+            <input type="checkbox" checked={tips.on} onChange={(e) => setTipsOn(e.target.checked)} /> {t(($) => $.settings.tips.show)}
           </label>
           {/* Also restarts the count behind the "press twice" tip (pressMode.ts), so it can show again. */}
           <button
@@ -133,12 +133,12 @@ export function SettingsDialog({
             }}
             disabled={tips.muted.length === 0 && tips.snoozed.length === 0 && pressesDone === 0}
           >
-            {t("settings.tips.reset")}
+            {t(($) => $.settings.tips.reset)}
           </button>
         </div>
             {leaveShip === "dead" && onOpenPostGame ? (
               <Dialog.Close render={<button type="button" />} onClick={onOpenPostGame}>
-                {t("settings.leaveShip.button")}
+                {t(($) => $.settings.leaveShip.button)}
               </Dialog.Close>
             ) : (
               leaveShip && onLeaveShip && <LeaveShip onLeaveShip={onLeaveShip} dead={leaveShip === "dead"} />
@@ -147,25 +147,25 @@ export function SettingsDialog({
           </Tabs.Panel>
           <Tabs.Panel className="settings-panel" value="appearance">
         <label className="settings-row">
-          <span>{t("settings.uiScale.label")}</span>
+          <span>{t(($) => $.settings.uiScale.label)}</span>
           <select value={uiScale} onChange={(e) => setUiScale(parseUiScale(e.target.value))}>
             {UI_SCALES.map((s) => (
-              <option key={s} value={s}>{t(`settings.uiScale.${s}`)}</option>
+              <option key={s} value={s}>{t(($) => $.settings.uiScale[s])}</option>
             ))}
           </select>
         </label>
         <label className="settings-row">
-          <span>{t("settings.fogDepth.label")}</span>
+          <span>{t(($) => $.settings.fogDepth.label)}</span>
           <select value={fogDepth} onChange={(e) => setFogDepth(parseFogDepth(e.target.value))}>
-            <option value="1">{t("settings.fogDepth.one")}</option>
-            <option value="2">{t("settings.fogDepth.two")}</option>
-            <option value="all">{t("settings.fogDepth.all")}</option>
+            <option value="1">{t(($) => $.settings.fogDepth.one)}</option>
+            <option value="2">{t(($) => $.settings.fogDepth.two)}</option>
+            <option value="all">{t(($) => $.settings.fogDepth.all)}</option>
           </select>
         </label>
         {/* Off, or with reduced motion on, nobody hit in combat flashes red (#708). */}
         <div className="settings-row">
           <label>
-            <input type="checkbox" checked={damageFlash} onChange={(e) => setDamageFlash(e.target.checked)} /> {t("settings.damageFlash.label")}
+            <input type="checkbox" checked={damageFlash} onChange={(e) => setDamageFlash(e.target.checked)} /> {t(($) => $.settings.damageFlash.label)}
           </label>
         </div>
           </Tabs.Panel>
@@ -180,28 +180,28 @@ export function SettingsDialog({
               const box = (
                 <label key={cheat} className="settings-cheat">
                   <input type="checkbox" checked={activeCheats.includes(cheat)} onChange={(e) => onCheat(cheat, e.target.checked)} />
-                  {t(`settings.cheats.${cheat}`)}
+                  {t(($) => $.settings.cheats[cheat])}
                 </label>
               );
               const hint = CHEAT_HINTS[cheat];
-              return hint ? <Hint key={cheat} label={t(hint)}>{box}</Hint> : box;
+              return hint ? <Hint key={cheat} label={t(($) => $.settings.cheatHints[hint])}>{box}</Hint> : box;
             })}
             </div>
             <button type="button" onClick={() => {
                 for (const c of CHEATS) if (activeCheats.includes(c) === allOn) onCheat(c, !allOn);
               }}>
-              {t(allOn ? "settings.cheats.disableAll" : "settings.cheats.enableAll")}
+              {t(($) => (allOn ? $.settings.cheats.disableAll : $.settings.cheats.enableAll))}
             </button>
             <div className="settings-cheat-row">
               {ROLE_BUTTON_ORDER.map((role) => (
                 <button key={role} type="button" onClick={() => onRoleCheat(role)}>
-                  {t(`settings.cheats.role.${role}`)}
+                  {t(($) => $.settings.cheats.role[role])}
                 </button>
               ))}
             </div>
-            {onCheatRoom && <button type="button" onClick={onCheatRoom}>{t("settings.cheats.goToCheatRoom")}</button>}
+            {onCheatRoom && <button type="button" onClick={onCheatRoom}>{t(($) => $.settings.cheats.goToCheatRoom)}</button>}
             {/* During pre-selection, or once dead, the General tab's Leave ship is the real one. */}
-            {!leaveShip && onLeaveShip && <button type="button" onClick={onLeaveShip}>{t("settings.cheats.leaveShip")}</button>}
+            {!leaveShip && onLeaveShip && <button type="button" onClick={onLeaveShip}>{t(($) => $.settings.cheats.leaveShip)}</button>}
           </fieldset>
             </Tabs.Panel>
           )}
@@ -218,16 +218,16 @@ function LeaveShip({ onLeaveShip, dead }: { onLeaveShip: () => void; dead: boole
   if (!confirming) {
     return (
       <button type="button" onClick={() => setConfirming(true)}>
-        {t("settings.leaveShip.button")}
+        {t(($) => $.settings.leaveShip.button)}
       </button>
     );
   }
   return (
-    <div className="settings-leave" role="group" aria-label={t("settings.leaveShip.button")}>
-      <p>{t(dead ? "settings.leaveShip.confirmDead" : "settings.leaveShip.confirm")}</p>
+    <div className="settings-leave" role="group" aria-label={t(($) => $.settings.leaveShip.button)}>
+      <p>{t(($) => (dead ? $.settings.leaveShip.confirmDead : $.settings.leaveShip.confirm))}</p>
       <div className="settings-leave-buttons">
-        <button type="button" onClick={onLeaveShip}>{t("settings.leaveShip.yes")}</button>
-        <button type="button" onClick={() => setConfirming(false)}>{t("settings.leaveShip.no")}</button>
+        <button type="button" onClick={onLeaveShip}>{t(($) => $.settings.leaveShip.yes)}</button>
+        <button type="button" onClick={() => setConfirming(false)}>{t(($) => $.settings.leaveShip.no)}</button>
       </div>
     </div>
   );

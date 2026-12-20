@@ -38,19 +38,19 @@ export function RoomList({
   const people = view.players.filter((p) => p.room === here && (observer || p.id !== view.you.id));
   const exits = [...new Set(layout?.rooms.find((r) => r.id === here)?.tiles.flatMap((tile) => (tile.door ? [tile.door.target as RoomId] : [])))];
   const { mpPerMove, apPerConversion } = view.movement;
-  const mp = t("stat.mp");
-  const ap = t("stat.ap");
+  const mp = t(($) => $.stat.mp);
+  const ap = t(($) => $.stat.ap);
   /** What going through a door costs, in the points it spends (AP are converted to MP when MP run short). */
   const doorCost = () =>
     view.you.mp >= mpPerMove
-      ? t("roomList.costPlain", { mp: mpPerMove, unit: mp })
-      : t("roomList.costConverted", { mp: mpPerMove, unit: mp, ap: apPerConversion, apUnit: ap });
+      ? t(($) => $.roomList.costPlain, { mp: mpPerMove, unit: mp })
+      : t(($) => $.roomList.costConverted, { mp: mpPerMove, unit: mp, ap: apPerConversion, apUnit: ap });
   const summary = () =>
-    t("roomList.summary", {
+    t(($) => $.roomList.summary, {
       room: names.room(here),
-      people: t("roomList.people_count", { count: people.length }),
-      equipment: t("roomList.equipment_count", { count: view.roomEquipment.length }),
-      exits: t("roomList.exits_count", { count: exits.length }),
+      people: t(($) => $.roomList.people_count, { count: people.length }),
+      equipment: t(($) => $.roomList.equipment_count, { count: view.roomEquipment.length }),
+      exits: t(($) => $.roomList.exits_count, { count: exits.length }),
     });
 
   // Arriving somewhere new: say where you are, and bring a keyboard or screen-reader user to the list.
@@ -87,14 +87,14 @@ export function RoomList({
         key: p.id,
         label: ((name: string) => {
           const seat = revealed?.seats[p.id];
-          return seat ? t("replay.withRole", { name, role: t(`replay.role.${roleKey(seat)}`) }) : name;
-        })(p.lying ? t("roomList.lyingDown", { name: names.character(p.character) }) : names.character(p.character)),
+          return seat ? t(($) => $.replay.withRole, { name, role: t(($) => $.replay.role[roleKey(seat)]) }) : name;
+        })(p.lying ? t(($) => $.roomList.lyingDown, { name: names.character(p.character) }) : names.character(p.character)),
         onClick: () => onSelect({ kind: "player", id: p.id }),
       })),
     },
     {
       key: "equipment",
-      entries: view.roomEquipment.map((e) => ({ key: e.id, label: e.broken ? t("roomList.brokenEquipment", { equipment: names.equipmentOf(e) }) : names.equipmentOf(e), onClick: () => onSelect({ kind: "equipment", id: e.id }) })),
+      entries: view.roomEquipment.map((e) => ({ key: e.id, label: e.broken ? t(($) => $.roomList.brokenEquipment, { equipment: names.equipmentOf(e) }) : names.equipmentOf(e), onClick: () => onSelect({ kind: "equipment", id: e.id }) })),
     },
     {
       key: "items",
@@ -103,7 +103,7 @@ export function RoomList({
         const count = stack.items.length;
         return {
           key: stack.key,
-          label: count > 1 ? t("inventory.stackCount", { item: names.itemOf(rep), count }) : names.itemOf(rep),
+          label: count > 1 ? t(($) => $.inventory.stackCount, { item: names.itemOf(rep), count }) : names.itemOf(rep),
           onClick: () => onSelect({ kind: "item", id: rep.id }),
         };
       }),
@@ -116,14 +116,14 @@ export function RoomList({
         return {
           key: to,
           label: broken
-            ? t("roomList.doorBroken", { room: names.room(to) })
+            ? t(($) => $.roomList.doorBroken, { room: names.room(to) })
             : observer
-              ? t("peek.doorTo", { room: names.room(to) })
+              ? t(($) => $.peek.doorTo, { room: names.room(to) })
               : reachable.has(to)
-                ? t("roomList.doorCost", { room: names.room(to), cost: doorCost() })
+                ? t(($) => $.roomList.doorCost, { room: names.room(to), cost: doorCost() })
                 : view.you.mp < mpPerMove && view.you.ap < apPerConversion
-                  ? t("roomList.doorNoPoints", { room: names.room(to), mp, ap })
-                  : t("roomList.doorOutOfReach", { room: names.room(to) }),
+                  ? t(($) => $.roomList.doorNoPoints, { room: names.room(to), mp, ap })
+                  : t(($) => $.roomList.doorOutOfReach, { room: names.room(to) }),
           // Focusable but inert when unreachable (unless broken, which selects the door to inspect/repair).
           disabled: (!reachable.has(to) || observer) && !broken,
           // A move is an action, so it takes a double press like every action button; selecting a broken door does not.
@@ -135,11 +135,11 @@ export function RoomList({
   ] as const;
 
   return (
-    <section className="sr-only" ref={region} tabIndex={-1} aria-keyshortcuts="R" aria-label={t("roomList.region")}>
+    <section className="sr-only" ref={region} tabIndex={-1} aria-keyshortcuts="R" aria-label={t(($) => $.roomList.region)}>
       {groups.map(
         (g) =>
           g.entries.length > 0 && (
-            <div key={g.key} role="group" aria-label={t(`roomList.${g.key}`)}>
+            <div key={g.key} role="group" aria-label={t(($) => $.roomList[g.key])}>
               <ul>
                 {g.entries.map((e) => (
                   <li key={e.key}>

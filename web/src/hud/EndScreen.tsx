@@ -157,13 +157,13 @@ export function EndScreen({
   // One tab per tracker, each labelled by its feature's icon as in the room view's tracker panel.
   const tabs: EndTab[] = ["overview", ...(ended ? (["stats"] as const) : []), ...(hasTrackers(view) ? TRACKED_FEATURES : [])];
   const shownTab = tabs.includes(tab) ? tab : "overview";
-  const heading = retired ? t("gameOver.retired") : ended ? t(verdictKey(ending, winner)) : t("postGame.title");
+  const heading = retired ? t(($) => $.gameOver.retired) : ended ? t(($) => $.gameOver[verdictKey(ending, winner)]) : t(($) => $.postGame.title);
   const title = (
     <h2 id={headingId} ref={headingRef} tabIndex={-1} className={ended ? `end-title ${winner}` : "end-title"}>
       {heading}
     </h2>
   );
-  const close = onClose && <button type="button" className="dialog-header-close" aria-label={t("terminal.close")} onClick={onClose} />;
+  const close = onClose && <button type="button" className="dialog-header-close" aria-label={t(($) => $.terminal.close)} onClick={onClose} />;
 
   const overview = (
     <>
@@ -174,8 +174,8 @@ export function EndScreen({
           <img className="end-banner" src={ENDING_ART[ending]} width={785} height={294} alt="" />
         </div>
       )}
-      {early && <p className="end-still-running">{t("postGame.stillRunning")}</p>}
-      <ul className="end-crew" aria-label={t("gameOver.crew")}>
+      {early && <p className="end-still-running">{t(($) => $.postGame.stillRunning)}</p>}
+      <ul className="end-crew" aria-label={t(($) => $.gameOver.crew)}>
         {(ended ? crew : postGame!.entries).map((seat) => {
           const member = ended ? (seat as CrewReveal) : undefined;
           const entry = entryById.get(seat.id);
@@ -225,21 +225,21 @@ export function EndScreen({
       </ul>
 
       {canSubmit && (
-        <section className="end-submit" aria-label={t("postGame.formLabel")}>
-          {maxUpvotes > 0 && <p className="end-upvotes-left">{t("postGame.upvotesLeft", { count: upvotesLeft })}</p>}
+        <section className="end-submit" aria-label={t(($) => $.postGame.formLabel)}>
+          {maxUpvotes > 0 && <p className="end-upvotes-left">{t(($) => $.postGame.upvotesLeft, { count: upvotesLeft })}</p>}
           <label className="field end-commentary-field">
-            <span className="field-label">{t("postGame.commentaryLabel")}</span>
+            <span className="field-label">{t(($) => $.postGame.commentaryLabel)}</span>
             <textarea
               className="end-commentary-input"
               value={draft.commentary}
               maxLength={MAX_POST_GAME_COMMENTARY_LENGTH}
               rows={3}
               disabled={submit.pending}
-              placeholder={t("postGame.commentaryPlaceholder")}
+              placeholder={t(($) => $.postGame.commentaryPlaceholder)}
               onChange={(e) => setCommentary(e.target.value)}
             />
             <span className="end-commentary-counter">
-              {t("postGame.commentaryCount", {
+              {t(($) => $.postGame.commentaryCount, {
                 used: fmt.format(draft.commentary.length),
                 max: fmt.format(MAX_POST_GAME_COMMENTARY_LENGTH),
               })}
@@ -252,7 +252,7 @@ export function EndScreen({
           )}
           <div className="end-submit-actions">
             <button type="button" className="big warning end-leave-button" disabled={submit.pending} onClick={handleLeaveClick}>
-              {t(submit.pending ? "postGame.submitting" : "postGame.leaveShip")}
+              {t(($) => (submit.pending ? $.postGame.submitting : $.postGame.leaveShip))}
             </button>
           </div>
         </section>
@@ -261,7 +261,7 @@ export function EndScreen({
       {ended && replayId && (
         <p className="end-replay">
           {/* A copy not yet confirmed shows the replay page's "Preparing replay…" until it is. */}
-          <Link to={`/replay/${encodeURIComponent(replayId)}`}>{t("gameOver.watchReplay")}</Link>
+          <Link to={`/replay/${encodeURIComponent(replayId)}`}>{t(($) => $.gameOver.watchReplay)}</Link>
         </p>
       )}
     </>
@@ -281,7 +281,7 @@ export function EndScreen({
           onLeave && (
             <div className="end-submit-actions">
               <button type="button" className="big end-leave-button" onClick={onLeave}>
-                {t("gameOver.returnToLobby")}
+                {t(($) => $.gameOver.returnToLobby)}
               </button>
             </div>
           )
@@ -290,15 +290,15 @@ export function EndScreen({
           <Tabs.Root className="settings-tabs end-tabs" value={shownTab} onValueChange={(v) => setTab(v as EndTab)}>
             {/* Once ended the page has no title line, so its × sits at the end of the tab line. */}
             <div className="end-tab-row">
-              <TerminalTabList aria-label={t("postGame.tabs")}>
+              <TerminalTabList aria-label={t(($) => $.postGame.tabs)}>
                 {tabs.map((id) =>
                   id === "overview" || id === "stats" ? (
                     <Tabs.Tab key={id} className="settings-tab" value={id}>
-                      {t(`postGame.${id}`)}
+                      {t(($) => $.postGame[id])}
                     </Tabs.Tab>
                   ) : (
-                    <Hint key={id} label={t(`itrackie.features.${id}`)}>
-                      <Tabs.Tab className="settings-tab end-icon-tab" value={id} aria-label={t(`itrackie.features.${id}`)}>
+                    <Hint key={id} label={t(($) => $.itrackie.features[id])}>
+                      <Tabs.Tab className="settings-tab end-icon-tab" value={id} aria-label={t(($) => $.itrackie.features[id])}>
                         <img src={FEATURE_ICONS[id]} alt="" />
                       </Tabs.Tab>
                     </Hint>
@@ -327,10 +327,10 @@ export function EndScreen({
       <ConfirmPanel
         open={confirming}
         onOpenChange={setConfirming}
-        heading={t("postGame.unusedUpvotesHeading")}
-        message={t("postGame.unusedUpvotesMessage", { count: upvotesLeft })}
-        backLabel={t("postGame.goBack")}
-        yesLabel={t("postGame.leaveAnyway")}
+        heading={t(($) => $.postGame.unusedUpvotesHeading)}
+        message={t(($) => $.postGame.unusedUpvotesMessage, { count: upvotesLeft })}
+        backLabel={t(($) => $.postGame.goBack)}
+        yesLabel={t(($) => $.postGame.leaveAnyway)}
         yesStyle="warning"
         onYes={doSubmit}
       />
@@ -390,13 +390,13 @@ export function PostGameRow({
         {member && (
           <span className="end-crew-player">
             {/* Player names are never translated. Plain text until profiles exist. */}
-            {member.name ?? t("gameOver.nameHidden")}
+            {member.name ?? t(($) => $.gameOver.nameHidden)}
           </span>
         )}
         <span className="end-crew-character">{characterName}</span>
-        {member?.isBot && <span className="end-crew-ai">{t("common.ai")}</span>}
-        {you && <span className="end-crew-you">{t("gameOver.you")}</span>}
-        {faction && <span className={`end-crew-role ${faction}`}>{faction === "mush" ? t("gameOver.roleMush") : t("gameOver.roleHuman")}</span>}
+        {member?.isBot && <span className="end-crew-ai">{t(($) => $.common.ai)}</span>}
+        {you && <span className="end-crew-you">{t(($) => $.gameOver.you)}</span>}
+        {faction && <span className={`end-crew-role ${faction}`}>{faction === "mush" ? t(($) => $.gameOver.roleMush) : t(($) => $.gameOver.roleHuman)}</span>}
       </div>
       <div className="end-row-body">
         <div className="end-row-figure">
@@ -405,14 +405,14 @@ export function PostGameRow({
             <span className="end-crew-glory">
               <img src={TRIUMPH_ICONS[member.role === "mush" ? "mush_triumph" : "triumph"]!} alt="" />
               <span aria-hidden="true">{score}</span>
-              <span className="sr-only">{t("glory.aria", { score })}</span>
+              <span className="sr-only">{t(($) => $.glory.aria, { score })}</span>
             </span>
           )}
           {skillSlots}
         </div>
         <div className="end-row-details">
           {member && member.titles.length > 0 && (
-            <ul className="end-crew-titles" aria-label={t("titles.label")}>
+            <ul className="end-crew-titles" aria-label={t(($) => $.titles.label)}>
               {member.titles.map((entry) => (
                 <CrewTitleItem key={entry.id} entry={entry} fmt={fmt} />
               ))}
@@ -420,17 +420,20 @@ export function PostGameRow({
           )}
           {member && !member.alive && (
             <p className="end-crew-death">
-              <img className="end-crew-dead" src={DEAD_ICON} alt={t("gameOver.dead")} />
+              <img className="end-crew-dead" src={DEAD_ICON} alt={t(($) => $.gameOver.dead)} />
               {/* The bare cause (#416), capitalized by CSS and agreeing with the character's gender (the plain key is
                   gender-free); absent for anyone who died before causes were stored. A stored cause with no label (renamed
                   or not yet translated) reads Unknown until its label is added; the state keeps it as is. */}
-              {member.deathCause && (
-                <span className="end-crew-cause">
-                  {i18n.exists(`deathCause.${member.deathCause}`)
-                    ? t(`deathCause.${member.deathCause}`, { context: genderContext(member.character) })
-                    : t("gameOver.causeUnknown")}
-                </span>
-              )}
+              {member.deathCause && (() => {
+                const cause = member.deathCause;
+                return (
+                  <span className="end-crew-cause">
+                    {i18n.exists(`deathCause.${cause}`)
+                      ? t(($) => $.deathCause[cause], { context: genderContext(member.character) })
+                      : t(($) => $.gameOver.causeUnknown)}
+                  </span>
+                );
+              })()}
             </p>
           )}
           {commentary && <p className="end-crew-commentary">{commentary}</p>}
@@ -440,7 +443,7 @@ export function PostGameRow({
         <div className="end-row-foot">
           <button type="button" className="end-report-button" onClick={() => onReport(member?.name ? `${characterName} (${member.name})` : characterName)}>
             <img src={SHIP_RESOURCE_ICONS.alerts} alt="" />
-            {t("report.button")}
+            {t(($) => $.report.button)}
           </button>
         </div>
       )}
@@ -451,13 +454,13 @@ export function PostGameRow({
 /** Formats one title tenure span for a post-game tooltip (#751). */
 export function formatTitleSpan(t: TFunction, span: CrewTitleSpan, fmt: Intl.NumberFormat): string {
   return span.to
-    ? t("titles.heldRange", {
+    ? t(($) => $.titles.heldRange, {
         fromDay: fmt.format(span.from.day),
         fromCycle: fmt.format(span.from.cycle),
         toDay: fmt.format(span.to.day),
         toCycle: fmt.format(span.to.cycle),
       })
-    : t("titles.heldFrom", {
+    : t(($) => $.titles.heldFrom, {
         fromDay: fmt.format(span.from.day),
         fromCycle: fmt.format(span.from.cycle),
       });
@@ -514,20 +517,20 @@ function UpvoteSpotView({
       <span className="end-upvote-total">
         <img className="end-upvote-icon" src={STAR_ICON} alt="" />
         <span aria-hidden="true">{fmt.format(spot.count)}</span>
-        <span className="sr-only">{t("postGame.upvotesReceived", { count: spot.count })}</span>
+        <span className="sr-only">{t(($) => $.postGame.upvotesReceived, { count: spot.count })}</span>
       </span>
     );
   }
   const star = <img className={spot.upvoted ? "end-upvote-icon" : "end-upvote-icon off"} src={STAR_ICON} alt="" />;
   if (spot.kind === "mine") {
-    const label = spot.upvoted ? t("postGame.youUpvoted", { character: characterName }) : t("postGame.youDidNotUpvote", { character: characterName });
+    const label = spot.upvoted ? t(($) => $.postGame.youUpvoted, { character: characterName }) : t(($) => $.postGame.youDidNotUpvote, { character: characterName });
     return (
       <span className="end-upvote-mine" role="img" aria-label={label}>
         {star}
       </span>
     );
   }
-  const label = spot.upvoted ? t("postGame.removeUpvoteFor", { character: characterName }) : t("postGame.upvoteFor", { character: characterName });
+  const label = spot.upvoted ? t(($) => $.postGame.removeUpvoteFor, { character: characterName }) : t(($) => $.postGame.upvoteFor, { character: characterName });
   return (
     <Hint label={label}>
       <button type="button" className="icon-regular end-upvote-toggle" aria-pressed={spot.upvoted} aria-label={label} disabled={disabled} onClick={onToggle}>

@@ -1,9 +1,12 @@
 import type { Action, ActionOption, PlayerView } from "@mush2/shared";
-import type { TFunction } from "i18next";
+import { keyFromSelector, type TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import { disabledReason } from "./actionText.ts";
 
-const stubT = ((key: string, opts?: Record<string, unknown>) => (opts ? `${key}:${JSON.stringify(opts)}` : key)) as unknown as TFunction;
+const stubT = ((key: string | (($: never) => unknown), opts?: Record<string, unknown>) => {
+  const resolved = typeof key === "function" ? keyFromSelector(key as never) : key;
+  return opts ? `${resolved}:${JSON.stringify(opts)}` : resolved;
+}) as unknown as TFunction;
 const stubView = { you: { ap: 2, mp: 1 } } as PlayerView;
 
 function option(overrides: Partial<Omit<ActionOption, "action">> & { lacks: ActionOption["lacks"]; actionType?: Action["type"] }): ActionOption {

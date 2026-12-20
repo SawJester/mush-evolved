@@ -16,7 +16,7 @@ export function SitePageHeader({ heading }: { heading: string }) {
   const standing = me?.status === "signed_in" ? me.account.standing : null;
   return (
     <header className="site-page-header">
-      <Link className="site-page-logo" to="/" aria-label={t("siteNav.lobby")}>
+      <Link className="site-page-logo" to="/" aria-label={t(($) => $.siteNav.lobby)}>
         <img src={logoUrl} alt="" />
       </Link>
       <h1>{heading}</h1>

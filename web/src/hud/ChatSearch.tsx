@@ -36,8 +36,8 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
   const [tooShort, setTooShort] = useState(false);
   const state = search?.state ?? null;
   const hits = state?.hits ?? null;
-  const errorText = state?.error === "unavailable" ? t("itrackie.search.unavailable") : state?.error === "failed" ? t("itrackie.search.failed") : null;
-  const count = !hits ? null : hits.length === 0 ? t("itrackie.search.none") : state?.more ? t("itrackie.search.countMore", { shown: hits.length }) : t("itrackie.search.count", { count: hits.length });
+  const errorText = state?.error === "unavailable" ? t(($) => $.itrackie.search.unavailable) : state?.error === "failed" ? t(($) => $.itrackie.search.failed) : null;
+  const count = !hits ? null : hits.length === 0 ? t(($) => $.itrackie.search.none) : state?.more ? t(($) => $.itrackie.search.countMore, { shown: hits.length }) : t(($) => $.itrackie.search.count, { count: hits.length });
 
   // The count is read out once per answer (the announcer's live region; nothing in quiet mode).
   const spoken = useRef(0);
@@ -50,18 +50,18 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
   const place = (m: ChatLine): string => {
     const c = m.channel;
     if (isRoomChannel(c)) return names.room(roomFromChannel(c));
-    if (c === ANNOUNCEMENTS_CHANNEL) return t("itrackie.tabs.announcements");
-    if (c === "global") return t("itrackie.tabs.global");
-    if (c === MUSH_CHANNEL) return t("itrackie.tabs.mush");
-    if (c === GRAVEYARD_CHANNEL) return t("itrackie.tabs.graveyard");
+    if (c === ANNOUNCEMENTS_CHANNEL) return t(($) => $.itrackie.tabs.announcements);
+    if (c === "global") return t(($) => $.itrackie.tabs.global);
+    if (c === MUSH_CHANNEL) return t(($) => $.itrackie.tabs.mush);
+    if (c === GRAVEYARD_CHANNEL) return t(($) => $.itrackie.tabs.graveyard);
     if (c.startsWith("pc-")) {
       const channel = privateChannels.find((p) => p.id === c);
-      return channel ? channelLabel(t, channel, (id) => (id === youId ? youCharacter : players.find((p) => p.id === id)?.character)) : t("channels.tab");
+      return channel ? channelLabel(t, channel, (id) => (id === youId ? youCharacter : players.find((p) => p.id === id)?.character)) : t(($) => $.channels.tab);
     }
     const thread = threads.find((th) => th.id === c);
     if (thread) return thread.name;
     const feature = featureOf(c);
-    return feature ? t(`itrackie.features.${feature}`) : t("itrackie.tabs.threads");
+    return feature ? t(($) => $.itrackie.features[feature]) : t(($) => $.itrackie.tabs.threads);
   };
   const characterOf = (from: string | null) => (from === youId ? youCharacter : players.find((p) => p.id === from)?.character);
   // Every character in the crew, dead ones and yours included, by name.
@@ -83,7 +83,7 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
         }}
       >
         <label className="chat-search-author">
-          <span className="sub">{t("itrackie.search.author")}</span>
+          <span className="sub">{t(($) => $.itrackie.search.author)}</span>
           <select
             value={author}
             onChange={(e) => {
@@ -91,7 +91,7 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
               setTooShort(false);
             }}
           >
-            <option value="">{t("itrackie.search.anyone")}</option>
+            <option value="">{t(($) => $.itrackie.search.anyone)}</option>
             {authors.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
@@ -102,8 +102,8 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
         <input
           type="search"
           className="chat-search-input"
-          aria-label={t("itrackie.search.label")}
-          placeholder={t("itrackie.search.placeholder")}
+          aria-label={t(($) => $.itrackie.search.label)}
+          placeholder={t(($) => $.itrackie.search.placeholder)}
           maxLength={CHAT_SEARCH_MAX}
           enterKeyHint="search"
           value={text}
@@ -114,26 +114,26 @@ export const ChatSearchPanel = memo(function ChatSearchPanel({ threads, privateC
             setTooShort(false);
           }}
         />
-        <button type="submit">{t("itrackie.search.go")}</button>
+        <button type="submit">{t(($) => $.itrackie.search.go)}</button>
       </form>
       {tooShort && (
         <p id="chat-search-short" className="sub chat-search-status">
-          {t("itrackie.search.tooShort", { min: CHAT_SEARCH_MIN })}
+          {t(($) => $.itrackie.search.tooShort, { min: CHAT_SEARCH_MIN })}
         </p>
       )}
       {state && !tooShort && (
         <p className={errorText ? "sub chat-search-status chat-pages-error" : "sub chat-search-status"}>
-          {errorText ?? count ?? t("itrackie.search.searching")}
+          {errorText ?? count ?? t(($) => $.itrackie.search.searching)}
         </p>
       )}
       <Scroller items={hits?.length ?? 0} scrollKey={state?.answer ?? 0} top>
-        <ol className="feed chat-search-hits" aria-label={t("itrackie.search.results")}>
+        <ol className="feed chat-search-hits" aria-label={t(($) => $.itrackie.search.results)}>
           {hits?.map((m) => (
             <SearchHit
               key={`${m.channel}:${m.seq}`}
               message={m}
               place={place(m)}
-              when={t("itrackie.cycleDivider", dayOfCycle(m.cycle, cyclesPerDay))}
+              when={t(($) => $.itrackie.cycleDivider, dayOfCycle(m.cycle, cyclesPerDay))}
               character={characterOf(m.from)}
               mine={youId !== undefined && m.from === youId}
               onOpen={readChannels.includes(m.channel) ? onOpen : undefined}
@@ -194,7 +194,7 @@ const SearchHit = memo(
     return (
       // biome-ignore lint/a11y/useKeyWithClickEvents: a mouse shortcut; the row's button is the keyboard's way.
       <li className="chat-search-hit" onClick={(e) => onOpen(m, e.detail === 0)}>
-        <button type="button" className="list-row chat-search-place" aria-label={t("itrackie.search.goTo", { place: spokenText(place, t), when })}>
+        <button type="button" className="list-row chat-search-place" aria-label={t(($) => $.itrackie.search.goTo, { place: spokenText(place, t), when })}>
           {where}
         </button>
         {body}

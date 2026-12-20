@@ -18,6 +18,7 @@ import {
 } from "@mush2/shared";
 import { CONTAMINATED_ICON, isTreated, statusIconClass, statusIconIn } from "../art/assets.ts";
 import { RichText } from "../emotes/Emote.tsx";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 
 /**
  * `contamination` is set only when the server sent one (a Mush looking at a contaminated human). `calmed` lists your
@@ -64,22 +65,22 @@ export function StatusIcons({
     if ((id === "protecting" || id === "protected") && !name) return undefined;
     const count = cyclesLeft[id];
     if (count !== undefined) {
-      const withCycles = t(`status.descCycles.${id}`, { count, defaultValue: "" });
+      const withCycles = t(dynamicKey(`status.descCycles.${id}`), { count, defaultValue: "" });
       if (withCycles) return withCycles;
     }
-    const other = ofOther ? t(`status.descOther.${id}`, { name, defaultValue: "" }) : "";
-    return other || t(`status.desc.${id}`, { name, ...descParams[id], defaultValue: "" }) || undefined;
+    const other = ofOther ? t(dynamicKey(`status.descOther.${id}`), { name, defaultValue: "" }) : "";
+    return other || t(dynamicKey(`status.desc.${id}`), { name, ...descParams[id], defaultValue: "" }) || undefined;
   };
   return (
-    <ul className="status-icons" aria-label={t("status.label")}>
+    <ul className="status-icons" aria-label={t(($) => $.status.label)}>
       {known.map((id) => {
         if (id === "full_belly" && satiety !== undefined) {
           return (
             <li key={id} className={fullBelly ? "status-count" : "status-count status-gray"}>
               <StatusIcon
                 icon={statusIconIn(id, statuses)}
-                name={t("status.satiety", { level: satiety })}
-                description={[t("stat.satietyInfo.fed"), fullBelly ? t("status.desc.full_belly") : t("stat.satietyInfo.canEat")].join("\n")}
+                name={t(($) => $.status.satiety, { level: satiety })}
+                description={[t(($) => $.stat.satietyInfo.fed), fullBelly ? t(($) => $.status.desc.full_belly) : t(($) => $.stat.satietyInfo.canEat)].join("\n")}
                 tags={markPills("satiety")}
               >
                 <span aria-hidden="true">{satiety}</span>
@@ -88,12 +89,12 @@ export function StatusIcons({
           );
         }
         const badge = stacks[id] ?? cyclesLeft[id];
-        const baseName = t(`status.${id}`, { defaultValue: id });
+        const baseName = t(dynamicKey(`status.${id}`), { defaultValue: id });
         const name =
           stacks[id] !== undefined
-            ? t("status.withStacks", { name: baseName, count: stacks[id] })
+            ? t(($) => $.status.withStacks, { name: baseName, count: stacks[id] })
             : cyclesLeft[id] !== undefined
-              ? t("status.withCycles", { name: baseName, count: cyclesLeft[id] })
+              ? t(($) => $.status.withCycles, { name: baseName, count: cyclesLeft[id] })
               : baseName;
         return (
           <li key={id} className={calmed.includes(id) ? "status-calmed" : badge !== undefined ? "status-count" : undefined}>
@@ -107,8 +108,8 @@ export function StatusIcons({
         <li className="status-count">
           <StatusIcon
             icon={CONTAMINATED_ICON}
-            name={t("status.contaminated", { level: contamination })}
-            description={t("status.desc.contaminated")}
+            name={t(($) => $.status.contaminated, { level: contamination })}
+            description={t(($) => $.status.desc.contaminated)}
             tags={markPills("contamination")}
           >
             <span aria-hidden="true">{contamination}</span>
@@ -162,16 +163,17 @@ function pillLabel(t: TFunction, tag: PillTag): string {
   switch (tag.kind) {
     case "visibility": {
       const v = tag.tag;
-      if (v.kind === "confidential") return t("tag.confidential", { group: t(`tag.group.${v.group}`) });
-      if (v.kind === "expertise") return t("tag.expertise", { skill: t(`skills.names.${v.skill}`, { defaultValue: v.skill }) });
-      return t(`tag.${v.kind}`);
+      if (v.kind === "confidential") return t(($) => $.tag.confidential, { group: t(($) => $.tag.group[v.group]) });
+      if (v.kind === "expertise") return t(($) => $.tag.expertise, { skill: t(dynamicKey(`skills.names.${v.skill}`), { defaultValue: v.skill }) });
+      const kind = v.kind;
+      return t(($) => $.tag[kind]);
     }
     case "permanent":
-      return t("tag.permanent");
+      return t(($) => $.tag.permanent);
     case "health":
-      return t(`tag.${tag.health}`);
+      return t(($) => $.tag[tag.health]);
     case "state":
-      return t(`tag.${tag.state}`);
+      return t(($) => $.tag[tag.state]);
   }
 }
 
@@ -180,7 +182,7 @@ export function TagPills({ tags }: { tags: readonly PillTag[] }) {
   const { t } = useTranslation();
   if (tags.length === 0) return null;
   return (
-    <ul className="tag-pills" aria-label={t("tag.label")}>
+    <ul className="tag-pills" aria-label={t(($) => $.tag.label)}>
       {tags.map((tag, i) => (
         // The list is built fresh from fixed tables, so positions are stable.
         <li key={i} className={tag.kind === "state" ? "tag-pill tag-pill-outline" : "tag-pill"} data-tag={pillKey(tag)}>

@@ -18,5 +18,5 @@ export function channelLabel(t: TFunction, c: { name: string; members: readonly 
     const character = characterOf(id);
     return character ? [characterUsername(character)] : [];
   });
-  return members.length ? members.join(", ") : t("channels.defaultName", { day: c.day, cycle: c.cycleOfDay });
+  return members.length ? members.join(", ") : t(($) => $.channels.defaultName, { day: c.day, cycle: c.cycleOfDay });
 }

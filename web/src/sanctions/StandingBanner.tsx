@@ -19,12 +19,12 @@ export function StandingBanner({ standing, link = true }: { standing: AccountSta
   const which = site ? "siteBan" : "gameBan";
   return (
     <section className="standing-banner" aria-labelledby="standing-banner-heading">
-      <h2 id="standing-banner-heading">{t(`sanctions.${which}.heading`)}</h2>
-      <p>{ban.until === null ? t("sanctions.permanentBan") : t("sanctions.until", { time: formatTime(i18n.resolvedLanguage, ban.until) })}</p>
-      <p>{t("sanctions.rule", { rule: ruleName(t, ban.ruleCode) })}</p>
-      {ban.reason && <p className="standing-reason">{t("sanctions.reason", { reason: ban.reason })}</p>}
-      <p>{t(`sanctions.${which}.body`)}</p>
-      {link && <Link to="/sanctions">{t("sanctions.link")}</Link>}
+      <h2 id="standing-banner-heading">{t(($) => $.sanctions[which].heading)}</h2>
+      <p>{ban.until === null ? t(($) => $.sanctions.permanentBan) : t(($) => $.sanctions.until, { time: formatTime(i18n.resolvedLanguage, ban.until) })}</p>
+      <p>{t(($) => $.sanctions.rule, { rule: ruleName(t, ban.ruleCode) })}</p>
+      {ban.reason && <p className="standing-reason">{t(($) => $.sanctions.reason, { reason: ban.reason })}</p>}
+      <p>{t(($) => $.sanctions[which].body)}</p>
+      {link && <Link to="/sanctions">{t(($) => $.sanctions.link)}</Link>}
     </section>
   );
 }

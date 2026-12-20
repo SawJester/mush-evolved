@@ -126,8 +126,8 @@ export function createBuildGate(clientBuild: string, retry: () => void): BuildGa
 
 const onBuild = buildWatcher(CLIENT_BUILD, (release) => {
   console.info(`[build] showing the update notice: client ${CLIENT_BUILD}, no matching server build in ${GRACE_MS}ms`);
-  const link = updateLink(i18n.language, release, i18n.t("update.whatsNew"));
-  showUpdateAvailable(i18n.t("update.available"), i18n.t("update.reload"), () => location.reload(), link);
+  const link = updateLink(i18n.language, release, i18n.t(($) => $.update.whatsNew));
+  showUpdateAvailable(i18n.t(($) => $.update.available), i18n.t(($) => $.update.reload), () => location.reload(), link);
 });
 
 /** Listens on `socket` for the server's build and offers a reload once per page if it stays different. Returns `socket`. */

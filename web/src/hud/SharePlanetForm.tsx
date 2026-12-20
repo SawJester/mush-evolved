@@ -38,7 +38,7 @@ export function SharePlanetForm({
   // Mounted fresh each time Share is pressed, so the slots and text start again from the planet as it is now.
   const [sectors, setSectors] = useState<(PlanetTag | null)[]>(() => [...planet.sectors]);
   const [text, setText] = useState(() =>
-    [t("astro.shareName", { name: planet.name }), t("astro.sharePosition", { direction: t(`astro.directions.${planet.direction}`), distance: planet.distance })].join("\n"),
+    [t(($) => $.astro.shareName, { name: planet.name }), t(($) => $.astro.sharePosition, { direction: t(($) => $.astro.directions[planet.direction]), distance: planet.distance })].join("\n"),
   );
   // The slot whose picker is open, if any.
   const [editing, setEditing] = useState<number | null>(null);
@@ -58,10 +58,10 @@ export function SharePlanetForm({
         if (text.trim() && !posting.pending) posting.run(onPost(sectors, text), onPosted);
       }}
     >
-      <h3 id={headingId}>{t("astro.shareTitle", { name: planet.name })}</h3>
-      <p className="sub">{t("astro.shareHint")}</p>
+      <h3 id={headingId}>{t(($) => $.astro.shareTitle, { name: planet.name })}</h3>
+      <p className="sub">{t(($) => $.astro.shareHint)}</p>
       <fieldset className="share-planet-slots">
-        <legend>{t("astro.shareSectorsLabel")}</legend>
+        <legend>{t(($) => $.astro.shareSectorsLabel)}</legend>
         <ul>
           {sectors.map((tag, i) => (
             <li key={i}>
@@ -70,7 +70,7 @@ export function SharePlanetForm({
                   ref={i === 0 ? firstSlot : undefined}
                   type="button"
                   className="share-planet-slot"
-                  aria-label={t("astro.shareSlot", { n: i + 1, sector: sectorName(tag) })}
+                  aria-label={t(($) => $.astro.shareSlot, { n: i + 1, sector: sectorName(tag) })}
                   aria-expanded={editing === i}
                   aria-controls={editing === i ? pickerId : undefined}
                   onClick={() => setEditing(editing === i ? null : i)}
@@ -82,7 +82,7 @@ export function SharePlanetForm({
           ))}
         </ul>
         {editing !== null && (
-          <div id={pickerId} className="share-planet-picker" role="group" aria-label={t("astro.shareSlotPicker", { n: editing + 1 })}>
+          <div id={pickerId} className="share-planet-picker" role="group" aria-label={t(($) => $.astro.shareSlotPicker, { n: editing + 1 })}>
             {CHOICES.map((tag) => (
               <Hint key={tag ?? "unknown"} label={sectorName(tag)}>
                 <button type="button" className="share-planet-choice" aria-label={sectorName(tag)} aria-pressed={sectors[editing] === tag} onClick={() => choose(editing, tag)}>
@@ -93,9 +93,9 @@ export function SharePlanetForm({
           </div>
         )}
       </fieldset>
-      <p className="sub share-planet-disclaimer">{t("astro.shareDisclaimer")}</p>
+      <p className="sub share-planet-disclaimer">{t(($) => $.astro.shareDisclaimer)}</p>
       <label className="share-planet-text">
-        <span>{t("astro.shareLabel")}</span>
+        <span>{t(($) => $.astro.shareLabel)}</span>
         <textarea ref={textRef} value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_SHARED_PLANET_LENGTH} rows={4} />
       </label>
       <span className="sub share-planet-count" aria-hidden="true">
@@ -104,10 +104,10 @@ export function SharePlanetForm({
       <SubmitError failure={posting.failure} />
       <div className="share-planet-buttons">
         <button type="button" onClick={onBack}>
-          {t("astro.back")}
+          {t(($) => $.astro.back)}
         </button>
         <button type="submit" disabled={!text.trim() || posting.pending}>
-          {t("astro.sharePost")}
+          {t(($) => $.astro.sharePost)}
         </button>
       </div>
     </form>

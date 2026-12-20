@@ -80,7 +80,7 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
   const barShown = GROUPS.filter((g) => barCount(g) > 0);
   const popoverShown = GROUPS.filter((g) => popoverCount(g) > 0);
   const living = characters.alive.length + characters.mush.length;
-  const summary = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(barShown.map((g) => t(`crew.count.${g}`, { count: barCount(g) })));
+  const summary = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(barShown.map((g) => t(($) => $.crew.count[g], { count: barCount(g) })));
   return (
     <Popover.Root>
       <Popover.Trigger
@@ -89,7 +89,7 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
         nativeButton={false}
         render={<span role="button" tabIndex={0} />}
         className={compact ? "crew-bar crew-button" : "crew-bar"}
-        aria-label={t("crew.label", { summary })}
+        aria-label={t(($) => $.crew.label, { summary })}
       >
         {compact ? (
           <>
@@ -103,18 +103,18 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
       <Popover.Portal>
         <Popover.Positioner sideOffset={6} {...(compact ? { align: "end" as const } : {})}>
           <Popover.Popup className="tooltip resource-card crew-card">
-            <strong>{t("crew.title")}</strong>
+            <strong>{t(($) => $.crew.title)}</strong>
             {popoverShown.map((g) => (
               <section key={g} className="crew-group">
                 <h3 className="title-section-heading">
                   <img src={CREW_ICONS[g]} alt="" />
-                  <span>{t(`crew.count.${g}`, { count: popoverCount(g) })}</span>
+                  <span>{t(($) => $.crew.count[g], { count: popoverCount(g) })}</span>
                 </h3>
                 {g === "mush" && humanMush > 0 && (
                   <ul className="crew-figures">
                     {Array.from({ length: humanMush }, (_, i) => (
                       <li key={i}>
-                        <UnknownFigure className="crew-figure" width={32} height={48} label={t("crew.unknown")} />
+                        <UnknownFigure className="crew-figure" width={32} height={48} label={t(($) => $.crew.unknown)} />
                       </li>
                     ))}
                   </ul>

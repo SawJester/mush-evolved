@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { skillStatus } from "@mush2/shared";
 import { skillIcon } from "../art/assets.ts";
 import { RichText } from "../emotes/Emote.tsx";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { skillEffectLines } from "../i18n/skillText.ts";
 import "./settings.css";
@@ -30,7 +31,7 @@ export function SkillPopover({
   const { t } = useTranslation();
   const names = useNames();
   const effects = skillEffectLines(t, skill);
-  const description: string = t(`skills.desc.${skill}` as never, { defaultValue: "" });
+  const description: string = t(dynamicKey(`skills.desc.${skill}`), { defaultValue: "" });
   return (
     <Popover.Root>
       <Popover.Trigger openOnHover delay={200} className={className} aria-label={ariaLabel}>
@@ -87,7 +88,7 @@ export function SkillCard({ skill, onSelect }: { skill: string; onSelect?: () =>
         <img src={skillIcon(skill)} alt="" />
         <strong>{names.skill(skill)}</strong>
       </header>
-      {status !== "full" && <span className={`skill-status skill-status-${status}`}>{t(`skills.status.${status}`)}</span>}
+      {status !== "full" && <span className={`skill-status skill-status-${status}`}>{t(($) => $.skills.status[status])}</span>}
       {effects.length > 0 && (
         <ul>
           {effects.map((line) => (

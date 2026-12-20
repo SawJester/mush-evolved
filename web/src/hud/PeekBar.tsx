@@ -59,19 +59,19 @@ export function PeekBar({
     const fruit = graftFruit(view, action);
     const joke = retoldJoke(view, action);
     const text = joke !== undefined
-      ? t("actions.retellJokeOf", { joke })
+      ? t(($) => $.actions.retellJokeOf, { joke })
       : weapon
-      ? t("actions.attackWith", { weapon: names.itemOf(weapon) })
+      ? t(($) => $.actions.attackWith, { weapon: names.itemOf(weapon) })
       : fruit
-        ? t("actions.graftWith", { fruit: names.itemOf(fruit) })
+        ? t(($) => $.actions.graftWith, { fruit: names.itemOf(fruit) })
       : action.type === "build" && "recipe" in action
-        ? t("actions.buildThing", { thing: names.built(action.recipe) })
+        ? t(($) => $.actions.buildThing, { thing: names.built(action.recipe) })
       : action.type === "apprenticeship"
-        ? t("actions.apprenticeshipOf", { skill: names.skill(action.skill) })
+        ? t(($) => $.actions.apprenticeshipOf, { skill: names.skill(action.skill) })
       : action.type === "expo_plan"
-        ? t("actions.expoPlanOf", { skill: names.skill(action.skill) })
+        ? t(($) => $.actions.expoPlanOf, { skill: names.skill(action.skill) })
         : action.type === "upgrade_drone"
-          ? t("actions.upgradeDroneWith", { upgrade: names.droneUpgrade(action.upgrade) })
+          ? t(($) => $.actions.upgradeDroneWith, { upgrade: names.droneUpgrade(action.upgrade) })
           : names.action(action.type);
     return <ActionLabel text={text} cost={cost} chance={chance} visibility={actionVisibility(action.type, view, actionItemType([...view.inventory, ...view.roomItems], action))} />;
   };
@@ -90,12 +90,12 @@ export function PeekBar({
     const options = optionsOn(view, target).filter((o) => o.action.type !== "examine");
     return (
       <Bar
-        heading={t("peek.doorTo", { room: names.room(door.to) })}
+        heading={t(($) => $.peek.doorTo, { room: names.room(door.to) })}
         broken={door.broken}
-        sub={door.broken || canGo ? undefined : t("peek.noAccess")}
+        sub={door.broken || canGo ? undefined : t(($) => $.peek.noAccess)}
         onMore={onMore}
       >
-        {canGo && <DoublePressButton onPress={() => onMove(door.to)}>{t("common.go")}</DoublePressButton>}
+        {canGo && <DoublePressButton onPress={() => onMove(door.to)}>{t(($) => $.common.go)}</DoublePressButton>}
         {options.map((o) => (
           <ActionButton key={JSON.stringify(o.action)} view={view} option={o} onAction={onAction}>
             {labelFor(o)}
@@ -135,11 +135,11 @@ export function PeekBar({
         heading={name}
         sub={
           resolved.kind === "item" && ITEM_TYPES[resolved.item.type]?.notImplemented
-            ? t("itemAttr.notImplemented")
+            ? t(($) => $.itemAttr.notImplemented)
             : resolved.kind === "item" && resolved.item.customName
               ? resolved.item.customName
               : resolved.kind === "hostile"
-                ? t("hostiles.hp", { hp: resolved.hostile.hp, max: resolved.hostile.maxHp })
+                ? t(($) => $.hostiles.hp, { hp: resolved.hostile.hp, max: resolved.hostile.maxHp })
                 : undefined
         }
         isBot={isBot}
@@ -150,7 +150,7 @@ export function PeekBar({
         {announce && <AnnounceButton onAnnounce={announce} hasAnnouncement={view.announcement !== null} />}
         {canRename && (
           <button type="button" onClick={() => setRenaming(true)}>
-            {t("rename.button")}
+            {t(($) => $.rename.button)}
           </button>
         )}
         {peekOptions.map((o) => (
@@ -239,11 +239,11 @@ function Bar({
   // The name isn't shown (the selection pulses in the room instead, to leave the actions the room); screen readers get it
   // from the bar's label. The AI tag, the broken icon and a short note (no access) still show, as they change what you can do.
   return (
-    <div className="peek-bar" ref={root} tabIndex={-1} role="region" aria-label={t("peek.selectionOf", { name: heading })}>
+    <div className="peek-bar" ref={root} tabIndex={-1} role="region" aria-label={t(($) => $.peek.selectionOf, { name: heading })}>
       {(isBot || broken || sub) && (
         <div className="peek-note">
-          {isBot && <span className="tag">{t("common.ai")}</span>}
-          {broken && <img className="peek-broken" src={BROKEN_ICON} alt={t("roomList.broken")} />}
+          {isBot && <span className="tag">{t(($) => $.common.ai)}</span>}
+          {broken && <img className="peek-broken" src={BROKEN_ICON} alt={t(($) => $.roomList.broken)} />}
           {sub && <span className="sub">{sub}</span>}
         </div>
       )}
@@ -255,7 +255,7 @@ function Bar({
         type="button"
         className="peek-more"
         onClick={onMore}
-        aria-label={clipped > 0 ? t("peek.moreHidden", { count: clipped }) : t("peek.more")}
+        aria-label={clipped > 0 ? t(($) => $.peek.moreHidden, { count: clipped }) : t(($) => $.peek.more)}
       >
         <img className="tab-icon" src={TAB_ICONS.inspect} alt="" />
         {clipped > 0 && (

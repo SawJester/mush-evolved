@@ -924,10 +924,10 @@ export function IsoRoom({
     // A chair is something to sit on only where you can walk, and the locker only where it opens your inventory (#727): a
     // read-only view (a replay) or one without an inventory draws them as scenery.
     if (!eq && onWalk && s.kind === "entity" && layout.slices[s.slice]?.flags.includes("chair")) {
-      return { kind: "chair" as const, cell: s.cell, dir: layout.slices[s.slice]?.dir, title: t(s.slice === "wc" ? "common.toilet" : "common.chair") };
+      return { kind: "chair" as const, cell: s.cell, dir: layout.slices[s.slice]?.dir, title: t(($) => (s.slice === "wc" ? $.common.toilet : $.common.chair)) };
     }
     if (!eq && onOpenInventory && s.kind === "entity" && isLockerSlice(layout, s.slice)) {
-      return { kind: "locker" as const, title: t("inventory.title") };
+      return { kind: "locker" as const, title: t(($) => $.inventory.title) };
     }
     return eq ? { kind: "equipment" as const, equipment: eq, title: names.equipmentOf(eq) } : null;
   };
@@ -1058,7 +1058,7 @@ export function IsoRoom({
   const hoveredNeighbor = neighbors.find((n) => `n:${n.id}` === hoverKey);
   const hoverTitle =
     hoverKey === LOCKER_HOVER_KEY
-      ? t("inventory.title")
+      ? t(($) => $.inventory.title)
       : hoveredNeighbor
         ? names.room(hoveredNeighbor.id)
         : hovered && interaction(hovered)?.title;

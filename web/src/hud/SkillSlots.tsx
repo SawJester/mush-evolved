@@ -51,12 +51,12 @@ export function SkillSlots({
   return (
     <div className={mush ? "skill-slots skill-slots-mush" : "skill-slots"}>
       {canToggle && (
-        <Hint label={t(mush ? "skills.showHuman" : "skills.showMush")}>
+        <Hint label={t(($) => (mush ? $.skills.showHuman : $.skills.showMush))}>
           <button
             type="button"
             className="skill-slot skill-toggle"
             aria-pressed={mush}
-            aria-label={t("skills.mushToggle")}
+            aria-label={t(($) => $.skills.mushToggle)}
             onClick={() => setShowMush(!mush)}
           >
             <img src={MUSH_ICON} alt="" />
@@ -73,12 +73,12 @@ export function SkillSlots({
               {skill ? (
                 <SkillSlot skill={skill} />
               ) : (
-                <Hint label={t(mush ? "skills.pickMush" : "skills.pick")}>
+                <Hint label={t(($) => (mush ? $.skills.pickMush : $.skills.pick))}>
                   <button
                     type="button"
                     className="skill-slot skill-slot-open"
                     disabled={offered.length === 0}
-                    aria-label={mush ? t("skills.mushSlot", { n: i + 1 }) : t("skills.slot", { n: i + 1 })}
+                    aria-label={mush ? t(($) => $.skills.mushSlot, { n: i + 1 }) : t(($) => $.skills.slot, { n: i + 1 })}
                     onClick={() => setOpen(true)}
                   >
                     <img src={GOLD_PLUS_ICON} alt="" />
@@ -93,8 +93,8 @@ export function SkillSlots({
             {bookSkill ? (
               <SkillSlot skill={bookSkill} />
             ) : (
-              <Hint label={t("skills.bookSlotHint")}>
-                <span className="skill-slot skill-slot-empty" role="img" aria-label={t("skills.bookSlot")} />
+              <Hint label={t(($) => $.skills.bookSlotHint)}>
+                <span className="skill-slot skill-slot-empty" role="img" aria-label={t(($) => $.skills.bookSlot)} />
               </Hint>
             )}
           </li>
@@ -114,15 +114,15 @@ export function SkillSlots({
             if (!o) setPending(null);
           }}
         >
-          <FramedDialog className="skill-picker" heading={t(mush ? "skills.mushTitle" : "skills.title")} closeLabel={t("skills.close")}>
+          <FramedDialog className="skill-picker" heading={t(($) => (mush ? $.skills.mushTitle : $.skills.title))} closeLabel={t(($) => $.skills.close)}>
             {pending ? (
               <div className="skill-confirm">
                 <SkillCard skill={pending} />
-                <p className="confirm-message">{t("skills.confirm", { skill: names.skill(pending) })}</p>
-                <p className="skill-warning">{t("skills.warning")}</p>
+                <p className="confirm-message">{t(($) => $.skills.confirm, { skill: names.skill(pending) })}</p>
+                <p className="skill-warning">{t(($) => $.skills.warning)}</p>
                 <div className="skill-confirm-buttons">
                   <button type="button" onClick={() => setPending(null)}>
-                    {t("skills.back")}
+                    {t(($) => $.skills.back)}
                   </button>
                   <button
                     type="button"
@@ -132,13 +132,13 @@ export function SkillSlots({
                       setPending(null);
                     }}
                   >
-                    {t("skills.confirmYes")}
+                    {t(($) => $.skills.confirmYes)}
                   </button>
                 </div>
               </div>
             ) : (
               <>
-                <p className="skill-warning">{t("skills.warning")}</p>
+                <p className="skill-warning">{t(($) => $.skills.warning)}</p>
                 <ul className="skill-list">
                   {offered.map((skill) => (
                     <li key={skill}>

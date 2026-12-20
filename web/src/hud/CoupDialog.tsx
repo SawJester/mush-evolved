@@ -38,23 +38,23 @@ export function CoupDialog({
   const { t } = useTranslation();
   const names = useNames();
   const message = view.you.coupPending
-    ? t("coup.confirmSwitch", { title: names.title(view.you.coupPending) })
-    : t("coup.confirm");
+    ? t(($) => $.coup.confirmSwitch, { title: names.title(view.you.coupPending) })
+    : t(($) => $.coup.confirm);
   return (
     <ConfirmPanel
       open={open && options.length > 0}
       onOpenChange={(isOpen) => !isOpen && onClose()}
-      heading={t("coup.title")}
+      heading={t(($) => $.coup.title)}
       message={message}
-      backLabel={t("coup.back")}
+      backLabel={t(($) => $.coup.back)}
       actions={options.map((o) => {
         if (o.action.type !== "coup") return null;
         const title = o.action.title;
         const entry = view.titles.find((x) => x.id === title);
         const titleName = names.title(title);
         const label = entry?.holder
-          ? t("titles.holder", { title: titleName, name: names.characterGiven(entry.holder) })
-          : t("titles.holderVacant", { title: titleName });
+          ? t(($) => $.titles.holder, { title: titleName, name: names.characterGiven(entry.holder) })
+          : t(($) => $.titles.holderVacant, { title: titleName });
         return (
           <button
             key={title}

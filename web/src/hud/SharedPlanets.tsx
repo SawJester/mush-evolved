@@ -40,7 +40,7 @@ export function PlanetThread({
         key={planet.id}
         view={view}
         channel={planet.id}
-        placeholder={t("itrackie.sharedPlanets.placeholder")}
+        placeholder={t(($) => $.itrackie.sharedPlanets.placeholder)}
         onSend={(text, as) => onChat(planet.id, text, as)}
         onToggle={onToggle}
         active={active}
@@ -78,15 +78,15 @@ export function PlanetCards({
   }, [focus, focusShown]);
   const author = (id: string) => names.character((id === view.you.id ? view.you : view.players.find((p) => p.id === id))?.character ?? id);
   // A planet the ship's orbit added has no sharer until someone shares it.
-  const byLine = (e: SharedPlanet) => (e.by === null ? t("itrackie.sharedPlanets.notShared") : t("itrackie.sharedPlanets.by", { name: author(e.by), day: e.day, cycle: e.cycleOfDay }));
+  const byLine = (e: SharedPlanet) => (e.by === null ? t(($) => $.itrackie.sharedPlanets.notShared) : t(($) => $.itrackie.sharedPlanets.by, { name: author(e.by), day: e.day, cycle: e.cycleOfDay }));
 
   const listed = [...view.sharedPlanets].reverse().filter((e) => showStale || !e.stale);
   const anyStale = view.sharedPlanets.some((e) => e.stale);
   return (
     <div className="shared-planet-list">
-      {listed.length === 0 && !anyStale && <p className="sub shared-planets-empty">{t("itrackie.sharedPlanets.empty")}</p>}
+      {listed.length === 0 && !anyStale && <p className="sub shared-planets-empty">{t(($) => $.itrackie.sharedPlanets.empty)}</p>}
       {listed.length > 0 && (
-        <ul ref={list} className="shared-planet-cards" aria-label={t("itrackie.sharedPlanets.list")}>
+        <ul ref={list} className="shared-planet-cards" aria-label={t(($) => $.itrackie.sharedPlanets.list)}>
           {listed.map((e) => (
             <li
               key={e.id}
@@ -101,17 +101,17 @@ export function PlanetCards({
                 </p>
                 <p className="sub">
                   {byLine(e)}
-                  {e.stale && <span className="shared-planet-stale">{t("itrackie.sharedPlanets.stale")}</span>}
+                  {e.stale && <span className="shared-planet-stale">{t(($) => $.itrackie.sharedPlanets.stale)}</span>}
                 </p>
                 <SharedSectors sectors={e.sectors} />
                 {/* Plain text, never markdown: it is shown as the player wrote it. */}
                 {e.text && <p className="shared-planet-note">{e.text}</p>}
                 {e.reports.length > 0 && (
-                  <ul className="shared-planet-reports" aria-label={t("itrackie.sharedPlanets.reports")}>
+                  <ul className="shared-planet-reports" aria-label={t(($) => $.itrackie.sharedPlanets.reports)}>
                     {e.reports.map((r, i) => (
                       <li key={r.id}>
                         <button type="button" onClick={() => setReading(r)}>
-                          {t("itrackie.sharedPlanets.report", { n: i + 1, crew: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(r.crew.map((c) => names.characterGiven(c))) })}
+                          {t(($) => $.itrackie.sharedPlanets.report, { n: i + 1, crew: new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(r.crew.map((c) => names.characterGiven(c))) })}
                         </button>
                       </li>
                     ))}
@@ -119,8 +119,8 @@ export function PlanetCards({
                 )}
               </div>
               {onOpenThread && (
-                <Hint label={t("itrackie.sharedPlanets.open", { name: e.name })}>
-                  <button type="button" className="shared-planet-open" aria-label={t("itrackie.sharedPlanets.open", { name: e.name })} onClick={() => onOpenThread(e.id)}>
+                <Hint label={t(($) => $.itrackie.sharedPlanets.open, { name: e.name })}>
+                  <button type="button" className="shared-planet-open" aria-label={t(($) => $.itrackie.sharedPlanets.open, { name: e.name })} onClick={() => onOpenThread(e.id)}>
                     →
                   </button>
                 </Hint>
@@ -132,7 +132,7 @@ export function PlanetCards({
       {anyStale && (
         <label className="shared-planets-stale-toggle">
           <input type="checkbox" checked={showStale} onChange={(e) => setShowStale(e.target.checked)} />
-          {t("itrackie.sharedPlanets.showStale")}
+          {t(($) => $.itrackie.sharedPlanets.showStale)}
         </label>
       )}
       <ExpeditionReportDialog report={reading ?? undefined} onClose={() => setReading(null)} />

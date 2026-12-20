@@ -6,6 +6,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { DEFAULT_CONFIG, characterGivenName, type CharacterId, type GloryCause, type PlayerView, type TitleId } from "@mush2/shared";
 import { RichText } from "../emotes/Emote.tsx";
+import { dynamicKey } from "../i18n/dynamicKey.ts";
 import { useNames } from "../i18n/names.ts";
 import { useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,8 +33,8 @@ export function FactionInfo({ view, className, children }: { view: PlayerView; c
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip resource-card">
-            <strong>{t(`faction.${factionOf(view)}.name`)}</strong>
-            <p>{t(`faction.goal.${view.you.role}`)}</p>
+            <strong>{t(($) => $.faction[factionOf(view)].name)}</strong>
+            <p>{t(($) => $.faction.goal[view.you.role])}</p>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -67,7 +68,7 @@ export function GloryBadge({ view, className }: { view: PlayerView; className?: 
         nativeButton={false}
         render={<span role="button" tabIndex={0} />}
         className={className ? `glory-badge ${className}` : "glory-badge"}
-        aria-label={t("glory.aria", { score })}
+        aria-label={t(($) => $.glory.aria, { score })}
       >
         <img src={icon} alt="" />
         <span>{score}</span>
@@ -75,21 +76,21 @@ export function GloryBadge({ view, className }: { view: PlayerView; className?: 
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip resource-card">
-            <strong>{t("glory.label")}</strong>
-            <p>{t("glory.description")}</p>
+            <strong>{t(($) => $.glory.label)}</strong>
+            <p>{t(($) => $.glory.description)}</p>
             {paths.length > 0 && (
               <>
-                <strong className="glory-path-heading">{t("glory.pathHeading")}</strong>
+                <strong className="glory-path-heading">{t(($) => $.glory.pathHeading)}</strong>
                 <ul className="glory-paths">
                   {paths.map((cause) => (
                     <li key={cause}>
-                      <RichText text={t(`glory.paths.${cause}` as never, { points: fmt.format(DEFAULT_CONFIG.glory[cause].points) })} />
+                      <RichText text={t(dynamicKey(`glory.paths.${cause}`), { points: fmt.format(DEFAULT_CONFIG.glory[cause].points) })} />
                     </li>
                   ))}
                 </ul>
               </>
             )}
-            {role === "mush" && <p className="glory-as-human">{t("glory.asHuman", { score: fmt.format(glory.asHuman) })}</p>}
+            {role === "mush" && <p className="glory-as-human">{t(($) => $.glory.asHuman, { score: fmt.format(glory.asHuman) })}</p>}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -101,7 +102,7 @@ export function GloryBadge({ view, className }: { view: PlayerView; className?: 
 function SelfPortrait({ view, onInspect }: { view: PlayerView; onInspect: () => void }) {
   const { t } = useTranslation();
   return (
-    <button type="button" className="id-open" aria-label={t("inspect.self", { character: characterGivenName(view.you.character) })} onClick={onInspect}>
+    <button type="button" className="id-open" aria-label={t(($) => $.inspect.self, { character: characterGivenName(view.you.character) })} onClick={onInspect}>
       <span className="id-portrait">
         <img className="avatar" src={bustIcon(view.you.character)} alt="" />
       </span>
@@ -126,7 +127,7 @@ function StatChip({ stat, view, value, max, icon, big = false }: { stat: Stat; v
   const { pip, icon: barIcon, thin = false } = PIPS[stat];
   const bar = (
     <PipBar
-      label={t(`stat.${stat}`)}
+      label={t(($) => $.stat[stat])}
       value={value}
       max={max}
       pip={pip}
@@ -160,7 +161,7 @@ function HeldTitleIcon({ id }: { id: TitleId }) {
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip resource-card">
             <strong>{name}</strong>
-            <p>{t(`titles.effects.${id}`)}</p>
+            <p>{t(($) => $.titles.effects[id])}</p>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
@@ -193,7 +194,7 @@ export function PlayerSummary({ view, tags, onInspect }: { view: PlayerView; tag
       <div className="who">
         <strong className="id-value id-name">{characterGivenName(you.character)}</strong>
         <FactionInfo view={view} className="nameplate-faction">
-          {t(`faction.${factionOf(view)}.name`)}
+          {t(($) => $.faction[factionOf(view)].name)}
         </FactionInfo>
         <IdBadges view={view} />
         {tags && <span className="nameplate-tags">{tags}</span>}

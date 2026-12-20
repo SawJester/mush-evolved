@@ -76,7 +76,7 @@ function ExportPage({ state, view, onClose, onRetry }: { state: ChatExportState;
   // The browser names the saved PDF after the document title, so while the transcript is shown the title is the
   // channel's name and how many entries the export holds; the game's title comes back on close.
   const rowCount = ready ? ready.messages.length + (ready.log?.length ?? 0) : 0;
-  const fileTitle = ready ? t("itrackie.export.fileName", { name: plainTitle(state.name), count: rowCount }) : null;
+  const fileTitle = ready ? t(($) => $.itrackie.export.fileName, { name: plainTitle(state.name), count: rowCount }) : null;
   useEffect(() => {
     if (fileTitle === null) return;
     const previous = document.title;
@@ -88,33 +88,33 @@ function ExportPage({ state, view, onClose, onRetry }: { state: ChatExportState;
 
   const date = ready ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "long", timeStyle: "short" }).format(ready.at) : "";
   return (
-    <div ref={page} className="chat-export" role="dialog" aria-modal="true" aria-label={t("itrackie.export.label")}>
+    <div ref={page} className="chat-export" role="dialog" aria-modal="true" aria-label={t(($) => $.itrackie.export.label)}>
       <div className="chat-export-bar">
         {ready && (
           <button type="button" onClick={() => window.print()}>
-            {t("itrackie.export.print")}
+            {t(($) => $.itrackie.export.print)}
           </button>
         )}
         <button type="button" ref={closeButton} onClick={onClose}>
-          {t("itrackie.export.close")}
+          {t(($) => $.itrackie.export.close)}
         </button>
       </div>
       <header className="chat-export-header">
         <h1>
           <InlineMarkdown text={state.name} />
         </h1>
-        {ready && <p>{t("itrackie.export.exported", { date })}</p>}
+        {ready && <p>{t(($) => $.itrackie.export.exported, { date })}</p>}
       </header>
       {state.status === "loading" && (
         <p className="chat-export-status" role="status">
-          {t("itrackie.export.preparing")}
+          {t(($) => $.itrackie.export.preparing)}
         </p>
       )}
       {state.status === "failed" && (
         <div className="chat-export-status" role="alert">
-          <p>{state.error === EXPORT_OFFLINE ? t("itrackie.export.offline") : refusalText(state.error)}</p>
+          <p>{state.error === EXPORT_OFFLINE ? t(($) => $.itrackie.export.offline) : refusalText(state.error)}</p>
           <button type="button" onClick={onRetry}>
-            {t("itrackie.export.retry")}
+            {t(($) => $.itrackie.export.retry)}
           </button>
         </div>
       )}
@@ -195,7 +195,7 @@ const Transcript = memo(function Transcript({
         const { day, cycleOfDay } = dayOf({ cycle: row.cycle, config: { cyclesPerDay } });
         return (
           <Fragment key={row.key}>
-            {rows[i - 1]?.cycle !== row.cycle && <li className="chat-export-cycle">{t("itrackie.cycleDivider", { day, cycle: cycleOfDay })}</li>}
+            {rows[i - 1]?.cycle !== row.cycle && <li className="chat-export-cycle">{t(($) => $.itrackie.cycleDivider, { day, cycle: cycleOfDay })}</li>}
             {row.kind === "log" ? (
               <ExportLogEntry entry={row.entry} showRooms={showRooms} time={row.entry.at ? time.format(row.entry.at) : undefined} />
             ) : (
@@ -213,6 +213,7 @@ function ExportLogEntry({ entry, showRooms, time }: { entry: LogLine; showRooms?
   const names = useNames();
   const neron = !entry.kind && entry.level !== "warning" && entry.level !== "danger" && isNeronMessage(entry.key);
   const roomName = showRooms && entry.room !== undefined ? names.room(entry.room) : undefined;
+  const { kind } = entry;
   const rowClass = [
     "chat-export-message",
     "chat-export-log",
@@ -222,12 +223,12 @@ function ExportLogEntry({ entry, showRooms, time }: { entry: LogLine; showRooms?
     .join(" ");
   return (
     <li className={rowClass}>
-      {(time || roomName !== undefined || neron || entry.kind) && (
+      {(time || roomName !== undefined || neron || kind) && (
         <div className="chat-export-meta">
           {time && <span className="chat-export-time">{time}</span>}
           {roomName !== undefined && <span className="chat-export-room">{roomName}</span>}
           {neron && <NeronName />}
-          {entry.kind && <span className="tag">{t(`actions.visibility.${entry.kind}`)}</span>}
+          {kind && <span className="tag">{t(($) => $.actions.visibility[kind])}</span>}
         </div>
       )}
       <div className="chat-export-body">
@@ -254,7 +255,7 @@ function ExportMessage({ message: m, character, time }: { message: ChatLine; cha
           </strong>
         )}
         {!m.system && <strong>{names.character(character ?? "")}</strong>}
-        {!m.system && m.isBot && <span className="tag">{t("common.ai")}</span>}
+        {!m.system && m.isBot && <span className="tag">{t(($) => $.common.ai)}</span>}
       </div>
       <div className="chat-export-body">
         {m.system ? (

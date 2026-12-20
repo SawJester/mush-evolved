@@ -61,14 +61,14 @@ export function TitlesChip({
         openOnHover
         delay={200}
         className={allVacant ? "ship-titles-button vacant" : "ship-titles-button"}
-        aria-label={t("titles.label")}
+        aria-label={t(($) => $.titles.label)}
       >
         <img src={TITLE_ICONS.commander} alt="" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip resource-card title-card titles-card">
-            <p className="titles-line-heading">{t("titles.line")}</p>
+            <p className="titles-line-heading">{t(($) => $.titles.line)}</p>
             <div className="titles-grid">
               {titles.map((title) => (
                 <section key={title.id} className="title-section">
@@ -109,7 +109,7 @@ export function TitleChip({
         nativeButton={false}
         render={<span role="button" tabIndex={0} />}
         className={holder === null ? "resource vacant" : "resource"}
-        aria-label={holder === null ? t("titles.holderVacant", { title: name }) : t("titles.holder", { title: name, name: holder })}
+        aria-label={holder === null ? t(($) => $.titles.holderVacant, { title: name }) : t(($) => $.titles.holder, { title: name, name: holder })}
       >
         <img src={TITLE_ICONS[title.id]} alt="" />
         {/* Vacant: the icon alone, muted (the name is in the label and the popover). */}
@@ -119,7 +119,7 @@ export function TitleChip({
         <Popover.Positioner sideOffset={6}>
           <Popover.Popup className="tooltip resource-card title-card">
             <strong>{name}</strong>
-            <p>{t("titles.line")}</p>
+            <p>{t(($) => $.titles.line)}</p>
             <TitleSuccession entry={title} preselection={preselection} dead={dead} />
           </Popover.Popup>
         </Popover.Positioner>

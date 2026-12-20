@@ -25,16 +25,16 @@ function SporeHelp() {
   // Each line is one whole sentence with its label ("Gained:", "Spent:") in a <b> tag and the AP/spore icons as <ap/>/<spore/>, so translators keep the word order.
   const components = {
     b: <strong />,
-    ap: <img className="inline-stat-icon" src={AP_SLOT_ICON} alt={t("stat.ap")} />,
-    spore: <img className="inline-stat-icon" src={SPORE_ICON} alt={t("emotes.names.spore")} />,
+    ap: <img className="inline-stat-icon" src={AP_SLOT_ICON} alt={t(($) => $.stat.ap)} />,
+    spore: <img className="inline-stat-icon" src={SPORE_ICON} alt={t(($) => $.emotes.names.spore)} />,
   };
   return (
     <ul className="stat-info-help">
       <li>
-        <Trans i18nKey="resources.sporesInfo.gain" values={values} components={components} />
+        <Trans i18nKey={($) => $.resources.sporesInfo.gain} values={values} components={components} />
       </li>
       <li>
-        <Trans i18nKey="resources.sporesInfo.spend" values={values} components={components} />
+        <Trans i18nKey={($) => $.resources.sporesInfo.spend} values={values} components={components} />
       </li>
     </ul>
   );
@@ -47,14 +47,14 @@ function useChips(view: PlayerView): Chip[] {
   const satietyLines = useSatietyLines(view);
   // Only resources this player could use: held, or granted by one of their skills (spores: Mush only).
   return [
-    { key: "hunger", icon: HUNGER_ICON, name: t("stat.hunger"), description: satietyLines.join(" "), help: <SatietyHelp view={view} />, count: cyclesUntilHungry(view) },
-    { key: "sanity", icon: SANITY_ICON, name: t("stat.sanity"), description: t("stat.sanityInfo"), count: sanity },
-    ...(spores > 0 || role === "mush" ? [{ key: "spores", icon: SPORE_ICON, name: t("resources.spores"), description: t("resources.sporesInfo.what"), help: <SporeHelp />, count: spores }] : []),
+    { key: "hunger", icon: HUNGER_ICON, name: t(($) => $.stat.hunger), description: satietyLines.join(" "), help: <SatietyHelp view={view} />, count: cyclesUntilHungry(view) },
+    { key: "sanity", icon: SANITY_ICON, name: t(($) => $.stat.sanity), description: t(($) => $.stat.sanityInfo), count: sanity },
+    ...(spores > 0 || role === "mush" ? [{ key: "spores", icon: SPORE_ICON, name: t(($) => $.resources.spores), description: t(($) => $.resources.sporesInfo.what), help: <SporeHelp />, count: spores }] : []),
     ...RESOURCE_IDS.filter((id) => resourceAvailable(id, resources[id], skills, bookSkill)).map((id) => ({
       key: id,
       icon: RESOURCE_ICONS[id],
-      name: t(`resources.${id}.name`),
-      description: t(`resources.${id}.desc`),
+      name: t(($) => $.resources[id].name),
+      description: t(($) => $.resources[id].desc),
       count: view.you.resources[id],
     })),
   ];
@@ -63,7 +63,7 @@ function useChips(view: PlayerView): Chip[] {
 /** The trigger (`className`, holding `children`) opens a popover with every resource, each with its own card. */
 function AllResources({ chips, shown, hover, align, className, children }: { chips: Chip[]; shown: Chip[]; hover: boolean; align: "center" | "end"; className?: string; children: ReactNode }) {
   const { t, i18n } = useTranslation();
-  const list = new Intl.ListFormat(i18n.language, { type: "unit" }).format(shown.map((c) => t("resources.amount", { name: c.name, count: c.count })));
+  const list = new Intl.ListFormat(i18n.language, { type: "unit" }).format(shown.map((c) => t(($) => $.resources.amount, { name: c.name, count: c.count })));
   return (
     <Popover.Root>
       <Popover.Trigger
@@ -72,13 +72,13 @@ function AllResources({ chips, shown, hover, align, className, children }: { chi
         nativeButton={false}
         render={<span role="button" tabIndex={0} />}
         className={className}
-        aria-label={t("resources.otherSummary", { list })}
+        aria-label={t(($) => $.resources.otherSummary, { list })}
       >
         {children}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6} align={align}>
-          <Popover.Popup className="tooltip resource-rest" aria-label={t("resources.other")}>
+          <Popover.Popup className="tooltip resource-rest" aria-label={t(($) => $.resources.other)}>
             {chips.map(({ key, ...chip }) => (
               <ResourceChip key={key} {...chip} />
             ))}
@@ -97,9 +97,9 @@ export function CompactResourceChips({ view }: { view: PlayerView }) {
   const { t, i18n } = useTranslation();
   const chips = useChips(view);
   const shown = chips.slice(0, COMPACT_COUNT);
-  const list = new Intl.ListFormat(i18n.language, { type: "unit" }).format(shown.map((c) => t("resources.amount", { name: c.name, count: c.count })));
+  const list = new Intl.ListFormat(i18n.language, { type: "unit" }).format(shown.map((c) => t(($) => $.resources.amount, { name: c.name, count: c.count })));
   return (
-    <span className="resource-stack" role="group" aria-label={t("resources.otherSummary", { list })}>
+    <span className="resource-stack" role="group" aria-label={t(($) => $.resources.otherSummary, { list })}>
       {shown.map(({ key, ...chip }) => (
         <ResourceChip key={key} {...chip} className="stat-chip resource-cell" />
       ))}

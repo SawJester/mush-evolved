@@ -4,12 +4,18 @@ import type { PlayerView } from "@mush2/shared";
 import { SHIP_RESOURCE_ICONS, SOL_LINK_ICONS } from "../../src/art/assets.ts";
 import { AlertBar, AlertRow, alarmOn, BreakdownAlerts, HunterTargets, SolLinkAlert } from "../../src/hud/ShipResources.tsx";
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: { count?: number }) => (opts?.count === undefined ? key : `${key}:${opts.count}`),
-    i18n: { language: "en" },
-  }),
-}));
+vi.mock("react-i18next", async () => {
+  const { keyFromSelector } = await import("i18next");
+  return {
+    useTranslation: () => ({
+      t: (key: string | (($: never) => unknown), opts?: { count?: number }) => {
+        const resolved = typeof key === "function" ? keyFromSelector(key as never) : key;
+        return opts?.count === undefined ? resolved : `${resolved}:${opts.count}`;
+      },
+      i18n: { language: "en" },
+    }),
+  };
+});
 
 vi.mock("../../src/i18n/names.ts", () => ({
   useNames: () => ({ room: (id: string) => id, equipment: (id: string) => id, characterGiven: (id: string) => id, project: (id: string) => id }),

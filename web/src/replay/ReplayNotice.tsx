@@ -14,7 +14,7 @@ export function ReplayNotice({ replay }: { replay: Pick<Replay, "status" | "rate
   if (rateLimited)
     return (
       <p className="replay-notice loading" role="status">
-        {t("replay.rateLimited")}
+        {t(($) => $.replay.rateLimited)}
       </p>
     );
   switch (status) {
@@ -24,30 +24,30 @@ export function ReplayNotice({ replay }: { replay: Pick<Replay, "status" | "rate
     case "preparing":
       return (
         <p className="replay-notice loading" role="status">
-          {t(status === "loading" ? "replay.loading" : "replay.preparing")}
+          {t(($) => (status === "loading" ? $.replay.loading : $.replay.preparing))}
         </p>
       );
     case "notReady":
     case "failed":
       return (
         <p className="replay-notice" role="alert">
-          {t(status === "notReady" ? "replay.notReady" : "replay.failed")}{" "}
+          {t(($) => (status === "notReady" ? $.replay.notReady : $.replay.failed))}{" "}
           <button type="button" onClick={retry}>
-            {t("replay.retry")}
+            {t(($) => $.replay.retry)}
           </button>
         </p>
       );
     case "notFound":
       return (
         <p className="replay-notice" role="alert">
-          {t("replay.notFound")}
+          {t(($) => $.replay.notFound)}
         </p>
       );
     case "tooOld":
       return (
         <div className="replay-too-old">
           <p className="replay-notice" role="alert">
-            {t("replay.tooOld")}
+            {t(($) => $.replay.tooOld)}
           </p>
           {summary && (
             <ol className="games-list">
@@ -65,11 +65,11 @@ export function OlderBuildBadge() {
   return (
     <Popover.Root>
       <Popover.Trigger openOnHover delay={200} className="replay-older-build">
-        {t("replay.olderBuild")}
+        {t(($) => $.replay.olderBuild)}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
-          <Popover.Popup className="tooltip">{t("replay.olderBuildHint")}</Popover.Popup>
+          <Popover.Popup className="tooltip">{t(($) => $.replay.olderBuildHint)}</Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

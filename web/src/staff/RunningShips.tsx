@@ -84,13 +84,13 @@ export function RunningShips({ canRetire = false, canViewPlayers = false }: { ca
   };
 
   const onRetired = (roomId: string, withoutReplay: boolean) => {
-    setNotice({ kind: "status", text: t(withoutReplay ? "staff.ships.retiredUnreadable" : "staff.ships.retired", { roomId }) });
+    setNotice({ kind: "status", text: t(($) => (withoutReplay ? $.staff.ships.retiredUnreadable : $.staff.ships.retired), { roomId }) });
     reloadAll();
   };
 
   const onFailed = useCallback(
     (reason: RetireFailure) => {
-      setNotice({ kind: "error", text: t(`staff.ships.errors.${reason}`) });
+      setNotice({ kind: "error", text: t(($) => $.staff.ships.errors[reason]) });
     },
     [t],
   );
@@ -115,19 +115,19 @@ export function RunningShips({ canRetire = false, canViewPlayers = false }: { ca
       <div className="staff-card staff-ships-controls">
         <label className="staff-audit-check">
           <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-          <span>{t("staff.ships.showAllLanguages")}</span>
+          <span>{t(($) => $.staff.ships.showAllLanguages)}</span>
         </label>
         <button type="button" onClick={reloadAll} disabled={load.status === "loading"}>
-          {t("staff.ships.refresh")}
+          {t(($) => $.staff.ships.refresh)}
         </button>
       </div>
 
-      <LoadedView state={load} loading={t("staff.ships.loading")} error={t("staff.ships.error")}>
+      <LoadedView state={load} loading={t(($) => $.staff.ships.loading)} error={t(($) => $.staff.ships.error)}>
         {(page) =>
           page === "forbidden" ? (
-            <p className="sub">{t("staff.notStaff")}</p>
+            <p className="sub">{t(($) => $.staff.notStaff)}</p>
           ) : page.ships.length === 0 ? (
-            <p className="sub">{t("staff.ships.empty")}</p>
+            <p className="sub">{t(($) => $.staff.ships.empty)}</p>
           ) : (
             <ul className="staff-list">
               {page.ships.map((ship) => (
@@ -149,26 +149,26 @@ export function RunningShips({ canRetire = false, canViewPlayers = false }: { ca
 
       <section className="staff-retired-ships" aria-labelledby="staff-retired-ships-heading">
         <h2 id="staff-retired-ships-heading" className="staff-section-heading">
-          {t("staff.ships.retiredTitle")}
+          {t(($) => $.staff.ships.retiredTitle)}
         </h2>
-        <LoadedView state={retiredLoad} loading={t("staff.ships.retiredLoading")} error={t("staff.ships.retiredError")}>
+        <LoadedView state={retiredLoad} loading={t(($) => $.staff.ships.retiredLoading)} error={t(($) => $.staff.ships.retiredError)}>
           {(page) =>
             page === "forbidden" ? (
-              <p className="sub">{t("staff.notStaff")}</p>
+              <p className="sub">{t(($) => $.staff.notStaff)}</p>
             ) : page.games.length === 0 ? (
-              <p className="sub">{t("staff.ships.retiredEmpty")}</p>
+              <p className="sub">{t(($) => $.staff.ships.retiredEmpty)}</p>
             ) : (
               <ol className="staff-list">
                 {page.games.map((game) => (
                   <li key={game.id} className="staff-card staff-ship-row">
                     <div className="staff-ship-head">
                       <code className="staff-ship-room">{game.id}</code>
-                      <span className="staff-ship-lang">{game.language ? LOCALE_NAMES[game.language] : t("staff.ships.noLanguage")}</span>
+                      <span className="staff-ship-lang">{game.language ? LOCALE_NAMES[game.language] : t(($) => $.staff.ships.noLanguage)}</span>
                     </div>
                     <p className="sub staff-ship-meta">
-                      <span>{t("staff.ships.endedAt", { date: dateFormat.format(game.endedAt) })}</span>
-                      <span>{t("games.cycles", { count: game.cycles })}</span>
-                      <Link to={`/replay/${encodeURIComponent(game.id)}`}>{t("staff.ships.watchReplay")}</Link>
+                      <span>{t(($) => $.staff.ships.endedAt, { date: dateFormat.format(game.endedAt) })}</span>
+                      <span>{t(($) => $.games.cycles, { count: game.cycles })}</span>
+                      <Link to={`/replay/${encodeURIComponent(game.id)}`}>{t(($) => $.staff.ships.watchReplay)}</Link>
                     </p>
                   </li>
                 ))}
@@ -177,12 +177,12 @@ export function RunningShips({ canRetire = false, canViewPlayers = false }: { ca
           }
         </LoadedView>
         {(retiredCursors.length > 1 || retiredNext) && (
-          <nav className="staff-paging" aria-label={t("staff.ships.retiredPagingLabel")}>
+          <nav className="staff-paging" aria-label={t(($) => $.staff.ships.retiredPagingLabel)}>
             <button type="button" disabled={retiredCursors.length <= 1} onClick={retiredNewer}>
-              {t("staff.ships.newer")}
+              {t(($) => $.staff.ships.newer)}
             </button>
             <button type="button" disabled={!retiredNext} onClick={() => retiredNext && retiredOlder(retiredNext)}>
-              {t("staff.ships.older")}
+              {t(($) => $.staff.ships.older)}
             </button>
           </nav>
         )}
@@ -251,18 +251,18 @@ function RunningShipRow({
       <div className="staff-ship-head">
         <code className="staff-ship-room">{ship.roomId}</code>
         <span className={ship.boarding ? "staff-ship-status boarding" : "staff-ship-status"}>
-          {ship.boarding ? t("staff.ships.boarding") : t("staff.ships.inProgress")}
+          {ship.boarding ? t(($) => $.staff.ships.boarding) : t(($) => $.staff.ships.inProgress)}
         </span>
-        <span className="staff-ship-lang">{ship.language ? LOCALE_NAMES[ship.language] : t("staff.ships.noLanguage")}</span>
+        <span className="staff-ship-lang">{ship.language ? LOCALE_NAMES[ship.language] : t(($) => $.staff.ships.noLanguage)}</span>
       </div>
       <p className="sub staff-ship-meta">
-        <span>{t("staff.ships.seats", { aboard: ship.players.length, seats: ship.seats })}</span>
-        <span>{t("staff.ships.launchedAt", { date: dateFormat.format(ship.launchedAt) })}</span>
+        <span>{t(($) => $.staff.ships.seats, { aboard: ship.players.length, seats: ship.seats })}</span>
+        <span>{t(($) => $.staff.ships.launchedAt, { date: dateFormat.format(ship.launchedAt) })}</span>
       </p>
       {ship.players.length === 0 ? (
-        <p className="sub">{t("staff.ships.noPlayers")}</p>
+        <p className="sub">{t(($) => $.staff.ships.noPlayers)}</p>
       ) : (
-        <ul className="staff-ship-players" aria-label={t("staff.ships.playersLabel")}>
+        <ul className="staff-ship-players" aria-label={t(($) => $.staff.ships.playersLabel)}>
           {ship.players.map((player) => (
             <li key={player.accountId} className="staff-ship-player">
               {canViewPlayers ? <Link to={`/staff/players/${encodeURIComponent(player.accountId)}`}>{player.displayName}</Link> : player.displayName}
@@ -272,13 +272,13 @@ function RunningShipRow({
       )}
       {canRetire && !open && (
         <button type="button" className="warning staff-retire" onClick={() => setOpen(true)}>
-          {t("staff.ships.retire")}
+          {t(($) => $.staff.ships.retire)}
         </button>
       )}
       {canRetire && open && (
         <form className="staff-revoke-form" onSubmit={submit}>
           <label className="field">
-            <span className="field-label">{t("staff.ships.retireReason")}</span>
+            <span className="field-label">{t(($) => $.staff.ships.retireReason)}</span>
             <input
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -289,7 +289,7 @@ function RunningShipRow({
             />
           </label>
           <label className="field">
-            <span className="field-label">{t("staff.ships.typeDeployment", { deployment })}</span>
+            <span className="field-label">{t(($) => $.staff.ships.typeDeployment, { deployment })}</span>
             <input
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
@@ -302,15 +302,15 @@ function RunningShipRow({
           </label>
           {unreadable && (
             <p className="staff-notice" role="alert">
-              {t("staff.ships.unreadableWarning")}
+              {t(($) => $.staff.ships.unreadableWarning)}
             </p>
           )}
           <div className="staff-buttons">
             <button type="submit" className="warning" disabled={busy || !ready}>
-              {t(unreadable ? "staff.ships.retireUnreadable" : "staff.ships.retireConfirm")}
+              {t(($) => (unreadable ? $.staff.ships.retireUnreadable : $.staff.ships.retireConfirm))}
             </button>
             <button type="button" onClick={close}>
-              {t("staff.cancel")}
+              {t(($) => $.staff.cancel)}
             </button>
           </div>
         </form>

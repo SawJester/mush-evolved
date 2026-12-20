@@ -34,13 +34,13 @@ export function MessageMenu({ onStartThread, onReport, onRetry, onEdit, jump }: 
   if (!onStartThread && !onReport && !onRetry && !onEdit && !onJump) return null;
   if (!lazy.armed)
     return (
-      <button type="button" className="message-menu-button icon-small" aria-label={t("itrackie.messageMenu.open")} aria-haspopup="menu" {...lazy.standIn}>
+      <button type="button" className="message-menu-button icon-small" aria-label={t(($) => $.itrackie.messageMenu.open)} aria-haspopup="menu" {...lazy.standIn}>
         ⋯
       </button>
     );
   return (
     <Menu.Root>
-      <Menu.Trigger ref={lazy.triggerRef} className="message-menu-button icon-small" aria-label={t("itrackie.messageMenu.open")}>
+      <Menu.Trigger ref={lazy.triggerRef} className="message-menu-button icon-small" aria-label={t(($) => $.itrackie.messageMenu.open)}>
         ⋯
       </Menu.Trigger>
       <Menu.Portal>
@@ -49,29 +49,29 @@ export function MessageMenu({ onStartThread, onReport, onRetry, onEdit, jump }: 
             {onJump && (
               <Menu.Item nativeButton render={<button type="button" />} onClick={onJump}>
                 <img className="menu-item-icon" src={CYCLE_CLOCK_ICON} alt="" />
-                {t("replay.jumpTo")}
+                {t(($) => $.replay.jumpTo)}
               </Menu.Item>
             )}
             {onRetry && (
               <Menu.Item nativeButton render={<button type="button" />} onClick={onRetry}>
-                {t("itrackie.outbox.retry")}
+                {t(($) => $.itrackie.outbox.retry)}
               </Menu.Item>
             )}
             {onEdit && (
               <Menu.Item nativeButton render={<button type="button" />} onClick={onEdit}>
-                {t("itrackie.outbox.edit")}
+                {t(($) => $.itrackie.outbox.edit)}
               </Menu.Item>
             )}
             {onStartThread && (
               <Menu.Item nativeButton render={<button type="button" />} onClick={onStartThread}>
                 <img className="menu-item-icon" src={TAB_ICONS.threads} alt="" />
-                {t("itrackie.threads.start")}
+                {t(($) => $.itrackie.threads.start)}
               </Menu.Item>
             )}
             {onReport && (
               <Menu.Item nativeButton render={<button type="button" />} onClick={onReport}>
                 <img className="menu-item-icon" src={SHIP_RESOURCE_ICONS.alerts} alt="" />
-                {t("itrackie.messageMenu.report")}
+                {t(($) => $.itrackie.messageMenu.report)}
               </Menu.Item>
             )}
           </Menu.Popup>
