@@ -3,6 +3,24 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.19.2
+
+### Research Sample Changes
+
+- Research samples now pair only within their own assay batch. Before they could pair with any sample, even if one was from the first 25% and another from the last 25%.
+- Each batch of samples used for an assay are recorded as a combined contribution chip. Clicking on the chip reveals its date/cycle of completion as well as verified/spoiled samples listed individually.
+- Individual contribution chips display as red when penalized, and the tooltip for one shows the day it was made.
+
+### Post Game View
+
+- You can see chosen human and Mush skills on a player's portrait similar to the inspect panel.
+- The post-game page has Overview, Stats and tracker tabs. Anything that was tracked during the game will show up here.
+- After a game ends, chat channels now remain readable (but no one can post).
+
+### Miscellaneous
+
+- Mush can Sneaky shower on a dormitory's door: move in and shower in one action, seen by others as a plain move.
+
 ## 2026.12.19
 
 - Flying a patrol ship or the Pasiphae in space now gives you chat without an iTrackie, but not the minimap.
