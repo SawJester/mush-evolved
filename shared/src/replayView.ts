@@ -240,6 +240,17 @@ export function replayPlayerNames(full: Readonly<FullView>): Record<PlayerId, st
   return Object.fromEntries(full.players.map((p) => [p.id, p.isBot ? null : moderateName(p.name)]));
 }
 
+/** Public channels readable by a room-public observer (#652, #654): room chat plus public ship-wide channels. */
+function publicRoomChannels(full: Readonly<FullView>, room: RoomId): ChannelId[] {
+  return [
+    roomChannel(room),
+    ...CHAT_CHANNELS,
+    ANNOUNCEMENTS_CHANNEL,
+    ...full.threads.map((t) => t.id),
+    ...full.sharedPlanets.map((s) => s.id),
+  ];
+}
+
 /** Public chat channels and messages for a room-public observer (#652): room chat plus public ship-wide channels only. */
 function publicRoomChat(
   full: Readonly<FullView>,
@@ -248,13 +259,7 @@ function publicRoomChat(
   SeatView,
   "chat" | "chatCounts" | "readChannels" | "privateChannels" | "plans" | "threads" | "sharedPlanets" | "sharedPlants" | "sharedPilgred" | "sharedProjects"
 > {
-  const readChannels: ChannelId[] = [
-    roomChannel(room),
-    ...CHAT_CHANNELS,
-    ANNOUNCEMENTS_CHANNEL,
-    ...full.threads.map((t) => t.id),
-    ...full.sharedPlanets.map((s) => s.id),
-  ];
+  const readChannels = publicRoomChannels(full, room);
   const allowed = new Set<ChannelId>(readChannels);
   return {
     chat: full.chat.filter((m) => allowed.has(m.channel)).map((m) => messageView(m, full.chatMarks)),
@@ -899,6 +904,100 @@ export function stepActivity(frames: readonly Pick<HistoryFrame, "base" | "view"
   });
 }
 
+/** Whether `o` has an in-progress action publicly visible in `room` (matching `roomViewFor` room-public mode). */
+function hasPublicBusy(state: Readonly<GameState>, room: RoomId, o: Readonly<PlayerState>): boolean {
+  return (
+    o.alive &&
+    o.room === room &&
+    o.current !== null &&
+    !isNinja(o) &&
+    activitySeen(state, room, actionVisibility(o.current.action.type, o, actionItemType(state.items, o.current.action)), o)
+  );
+}
+
+/**
+ * Whether `frame` had a step publicly visible in `room` (for the room-public room filter, #654): a public log line
+ * in `room`, a message in `room`'s channel, someone entering/leaving/joining/swapping in `room`, a visible walk in
+ * `room` (not covert door listening), or a publicly visible in-room action bar starting, changing, or ending.
+ * Hidden lines, covert/ninja actions, stealth toggles, and queuing are excluded. Normalizes via `readFrame` only
+ * when a player's `current` action bar changed in `room`; throws `HistoryError` if that frame can't be read.
+ */
+export function roomPublicStep(
+  frame: Pick<HistoryFrame, "base" | "view" | "build">,
+  prev: Readonly<FullView> | undefined,
+  room: RoomId,
+  from?: number,
+): boolean {
+  const prior = frame.base ?? prev;
+  const { view } = frame;
+  const { cycle, lines, messages } = stepDelta(view, prior, from);
+  if (lines.some((e) => e.room === room && e.visibleTo === "all")) return true;
+  if (messages.some((m) => isRoomChannel(m.channel) && roomFromChannel(m.channel) === room)) return true;
+  if (prior === undefined) return false;
+
+  const viewPlayers = view.players ?? [];
+  const prevById = new Map<PlayerId, Readonly<PlayerState>>();
+  for (const p of prior.players ?? []) prevById.set(p.id, p);
+  const now = view.now ?? 0;
+  const prevNow = prior.now ?? 0;
+  const sharedSpots = view.config?.sharedSpots !== false;
+  const busyCandidates: PlayerId[] = [];
+
+  for (const p of viewPlayers) {
+    const prevP = prevById.get(p.id);
+    if (!prevP) {
+      if (p.room === room) return true;
+      continue;
+    }
+    if (prevP === p) continue;
+    const roomChanged = prevP.room !== p.room;
+    if (roomChanged && (prevP.room === room || p.room === room)) return true;
+    if (cycle || p.room !== room) continue;
+
+    // Pre-selection takeover/leave or character swap in this room.
+    if ((prevP.unclaimed === true) !== (p.unclaimed === true)) return true;
+    if (prevP.character !== p.character) return true;
+
+    // Visible walk in this room (covert door-listening spots are omitted in room-public view).
+    if (
+      sharedSpots &&
+      p.alive &&
+      p.spot !== undefined &&
+      p.spot.kind !== "door" &&
+      prevP.spot?.kind !== "door" &&
+      !sameSpot(prevP.spot, p.spot)
+    ) {
+      const stoodUpOnReady =
+        (!prevP.ready && p.ready) ||
+        (now !== prevNow &&
+          prevP.spot?.kind === "cell" &&
+          p.spot.kind === "cell" &&
+          prevP.spot.x === p.spot.x &&
+          prevP.spot.y === p.spot.y &&
+          prevP.spot.sitting === true &&
+          !p.spot.sitting);
+      if (!stoodUpOnReady) return true;
+    }
+
+    // Publicly visible action bar started, changed, or cleared in this room.
+    if (p.alive && !sameCurrent(prevP.current ?? null, p.current ?? null)) {
+      busyCandidates.push(p.id);
+    }
+  }
+
+  if (busyCandidates.length === 0) return false;
+  const postState = stateOfFull(readFrame(frame));
+  const prevState = stateOfFull(readFrame({ view: prior, build: frame.build }));
+  for (const id of busyCandidates) {
+    const postP = postState.players.find((p) => p.id === id);
+    const prevP = prevState.players.find((p) => p.id === id);
+    if ((postP && hasPublicBusy(postState, room, postP)) || (prevP && hasPublicBusy(prevState, room, prevP))) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Whether `seat` (a mind, across a Transfer) could read and hear at least one message added to `channel` in `frame`
  * (respecting iTrackie, room, private channel membership, `deathCutoff`, coma, `radioHack` and deaf `unheard`).
@@ -971,10 +1070,14 @@ export interface ReplayChatSearchResults {
 }
 
 /**
- * Which chat a replay frame shows: `"all"` in all-seeing, or the followed body and its readable channel bounds at
- * that frame. Worked out once per frame and passed to `replayChatSearch` and `replayChatPage`.
+ * Which chat a replay frame shows: `"all"` in all-seeing, the followed body and its readable channel bounds at that
+ * frame, or a room-public observer's readable channels (#654). Worked out once per frame and passed to
+ * `replayChatSearch` and `replayChatPage`.
  */
-export type ReplayChatAccess = "all" | { body: PlayerState; readable: Map<ChannelId, ReadableBounds> };
+export type ReplayChatAccess =
+  | "all"
+  | { body: PlayerState; readable: Map<ChannelId, ReadableBounds> }
+  | { channels: ReadonlySet<ChannelId> };
 
 /** The chat access at `full` for `seat` (null if none or not aboard), or `"all"` when `allSeeing`. */
 export function replayChatAccess(full: Readonly<FullView>, seat: PlayerId | null, allSeeing: boolean): ReplayChatAccess | null {
@@ -986,12 +1089,24 @@ export function replayChatAccess(full: Readonly<FullView>, seat: PlayerId | null
   return body ? { body, readable: readableFrom(state, body) } : null;
 }
 
+/** The chat access at `full` when following `room` (#654): `"all"` in all-seeing, or the room's public channels. */
+export function replayRoomChatAccess(full: Readonly<FullView>, room: RoomId, allSeeing: boolean): ReplayChatAccess {
+  if (allSeeing) return "all";
+  return { channels: new Set(publicRoomChannels(full, room)) };
+}
+
+function accessAllowsChat(access: ReplayChatAccess, m: Readonly<ChatMessage>): boolean {
+  if (access === "all") return true;
+  if ("channels" in access) return access.channels.has(m.channel);
+  return canSeeChat(access.body, access.readable, m);
+}
+
 /**
  * Searches `chat` (from `chat.json.gz`, folded by `searchableChat`) at frame `full` (#606): only messages posted up to
- * `full` (`id < nextChatId`, no spoilers). When following (`access` from `replayChatAccess`), only messages the body
- * the seat plays at `full` can read and hear (`readableFrom` with its Radio Piracy start point and death cutoff,
- * `heardBy`); a Transfer before `full` uses the new body. In all-seeing, every channel is searched; with no access
- * (seat not aboard), nothing. Applies `full.chatMarks` so checklist ticks match the frame.
+ * `full` (`id < nextChatId`, no spoilers). When following (`access` from `replayChatAccess` or `replayRoomChatAccess`),
+ * only messages the perspective can read and hear; a Transfer before `full` uses the new body. In all-seeing, every
+ * channel is searched; with no access (seat not aboard), nothing. Applies `full.chatMarks` so checklist ticks match
+ * the frame.
  */
 export function replayChatSearch(
   full: Readonly<FullView>,
@@ -1006,7 +1121,7 @@ export function replayChatSearch(
   for (const { message: m, folded } of chat) {
     if (m.id >= limit) continue;
     if (!matchesChat(m, matcher, folded)) continue;
-    if (access !== "all" && !canSeeChat(access.body, access.readable, m)) continue;
+    if (!accessAllowsChat(access, m)) continue;
     unique.set(m.id, m);
   }
   const sorted = [...unique.values()].sort((a, b) => b.id - a.id);
@@ -1016,8 +1131,9 @@ export function replayChatSearch(
 
 /**
  * One page of `channel` at frame `full` from `messages` (from `chat.json.gz`, #606): only messages up to `full`
- * (`id < nextChatId`), filtered by `access` (`replayChatAccess`; nothing with none), with `full.chatMarks` applied, in
- * `seq` order. Used by the replay viewer's `ChatPages` source for older pages and jumping to search hits.
+ * (`id < nextChatId`), filtered by `access` (`replayChatAccess` / `replayRoomChatAccess`; nothing with none), with
+ * `full.chatMarks` applied, in `seq` order. Used by the replay viewer's `ChatPages` source for older pages and jumping
+ * to search hits.
  */
 export function replayChatPage(
   full: Readonly<FullView>,
@@ -1026,13 +1142,14 @@ export function replayChatPage(
   page: number,
   access: ReplayChatAccess | null,
 ): ChatMessage[] {
-  if (!access || (access !== "all" && !access.readable.has(channel))) return [];
+  if (!access) return [];
+  if (access !== "all" && ("channels" in access ? !access.channels.has(channel) : !access.readable.has(channel))) return [];
   const limit = full.nextChatId;
   const out: ChatMessage[] = [];
   for (const m of messages) {
     if (m.id >= limit) continue;
     if (m.channel !== channel || chatPageOf(m.seq) !== page) continue;
-    if (access !== "all" && !canSeeChat(access.body, access.readable, m)) continue;
+    if (!accessAllowsChat(access, m)) continue;
     out.push(messageView(m, full.chatMarks));
   }
   return out.sort((a, b) => a.seq - b.seq);

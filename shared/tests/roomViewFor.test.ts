@@ -7,7 +7,18 @@ import { publicItemView } from "../src/itemView.ts";
 import { moderateName } from "../src/moderation.ts";
 import { startGame, type GameSetup } from "../src/replay.ts";
 import { seatViewFor } from "../src/rules.ts";
-import { OBSERVER_ID, replayPlayerNames, roomViewFor, streamsOf } from "../src/replayView.ts";
+import {
+  OBSERVER_ID,
+  replayChatPage,
+  replayChatSearch,
+  replayPlayerNames,
+  replayRoomChatAccess,
+  roomPublicStep,
+  roomViewFor,
+  streamsOf,
+} from "../src/replayView.ts";
+import { searchableChat } from "../src/chatSearch.ts";
+import { STATE_VERSION } from "../src/viewHistory.ts";
 import type { Equipment, GameState, ItemState, LogEntry } from "../src/types.ts";
 import { seat } from "./randomGame.ts";
 import { noHunters, noIncidents } from "./support.ts";
@@ -297,5 +308,137 @@ describe("roomViewFor (#652)", () => {
     const deadBot = full.players.find((p) => !p.alive)!;
     expect(names[livingMush.id]).toBe(moderateName("Alice"));
     expect(names[deadBot.id]).toBeNull();
+  });
+
+  describe("roomPublicStep (#654)", () => {
+    const targetRoom = "HYDRO_GARDEN";
+    const otherRoom = "BRIDGE";
+    const build = { rulesVersion: "test", stateVersion: STATE_VERSION };
+
+    it("counts public log lines and room chat, but ignores private log lines and other rooms", () => {
+      const prev = richFull();
+      const maxLogId = prev.log.reduce((m, e) => Math.max(m, e.id), 0);
+      const maxChatId = prev.chat.reduce((m, c) => Math.max(m, c.id), 0);
+      const mush = prev.players.find((p) => p.room === targetRoom)!;
+
+      // Private log line in targetRoom -> NOT publicly visible.
+      const privateLog: FullView = {
+        ...prev,
+        log: [...prev.log, { id: maxLogId + 1, cycle: prev.cycle, room: targetRoom, visibleTo: [mush.id], key: "extractedSpore", actor: mush.id }],
+      };
+      expect(roomPublicStep({ view: privateLog, build }, prev, targetRoom)).toBe(false);
+
+      // Public log line in targetRoom -> publicly visible.
+      const publicLog: FullView = {
+        ...prev,
+        log: [...prev.log, { id: maxLogId + 2, cycle: prev.cycle, room: targetRoom, visibleTo: "all", key: "repaired", actor: mush.id }],
+      };
+      expect(roomPublicStep({ view: publicLog, build }, prev, targetRoom)).toBe(true);
+      expect(roomPublicStep({ view: publicLog, build }, prev, otherRoom)).toBe(false);
+
+      // Room chat in targetRoom -> publicly visible.
+      const roomMsg: FullView = {
+        ...prev,
+        chat: [...prev.chat, { id: maxChatId + 1, channel: roomChannel(targetRoom), seq: 99, cycle: prev.cycle, from: mush.id, text: "hello" }],
+      };
+      expect(roomPublicStep({ view: roomMsg, build }, prev, targetRoom)).toBe(true);
+      expect(roomPublicStep({ view: roomMsg, build }, prev, otherRoom)).toBe(false);
+    });
+
+    it("counts entering/leaving and visible walks, but ignores covert door listening and stealth toggles", () => {
+      const rich = richFull();
+      const mover = rich.players.find((p) => p.alive && p.room === otherRoom)!;
+      const inRoom = rich.players.find((p) => p.alive && p.room === targetRoom)!;
+      const prev: FullView = {
+        ...rich,
+        players: rich.players.map((p) => (p.id === inRoom.id ? { ...p, spot: { kind: "cell" as const, x: 1, y: 1 } } : p)),
+      };
+
+      // Entering targetRoom -> publicly visible in both rooms.
+      const entered: FullView = {
+        ...prev,
+        players: prev.players.map((p) => (p.id === mover.id ? { ...p, room: targetRoom } : p)),
+      };
+      expect(roomPublicStep({ view: entered, build }, prev, targetRoom)).toBe(true);
+      expect(roomPublicStep({ view: entered, build }, prev, otherRoom)).toBe(true);
+
+      // Visible cell walk in targetRoom -> publicly visible.
+      const walked: FullView = {
+        ...prev,
+        players: prev.players.map((p) => (p.id === inRoom.id ? { ...p, spot: { kind: "cell", x: 3, y: 4 } } : p)),
+      };
+      expect(roomPublicStep({ view: walked, build }, prev, targetRoom)).toBe(true);
+
+      // Covert door-listening spot -> NOT publicly visible.
+      const listening: FullView = {
+        ...prev,
+        players: prev.players.map((p) => (p.id === inRoom.id ? { ...p, spot: { kind: "door", door: otherRoom } } : p)),
+      };
+      expect(roomPublicStep({ view: listening, build }, prev, targetRoom)).toBe(false);
+
+      // Stealth status toggle (ninja) -> NOT publicly visible.
+      const toggledNinja: FullView = {
+        ...prev,
+        players: prev.players.map((p) => (p.id === inRoom.id ? { ...p, statuses: [...p.statuses, "ninja"] } : p)),
+      };
+      expect(roomPublicStep({ view: toggledNinja, build }, prev, targetRoom)).toBe(false);
+    });
+
+    it("counts publicly visible busy bars, but ignores covert/ninja actions", () => {
+      const actor = base.players.find((p) => p.alive)!;
+      const prev: FullView = {
+        ...base,
+        players: base.players.map((p) => (p.id === actor.id ? { ...p, room: targetRoom, statuses: [], current: null } : p)),
+      };
+
+      // Public action bar starts -> publicly visible.
+      const publicBusy: FullView = {
+        ...prev,
+        players: prev.players.map((p) =>
+          p.id === actor.id ? { ...p, current: { action: { type: "repair", equipment: "e-garden" }, since: 50, until: 150 } } : p,
+        ),
+      };
+      expect(roomPublicStep({ view: publicBusy, build }, prev, targetRoom)).toBe(true);
+
+      // Covert action bar without camera -> NOT publicly visible.
+      const covertBusy: FullView = {
+        ...prev,
+        players: prev.players.map((p) =>
+          p.id === actor.id ? { ...p, current: { action: { type: "trap_room" }, since: 50, until: 150 } } : p,
+        ),
+      };
+      expect(roomPublicStep({ view: covertBusy, build }, prev, targetRoom)).toBe(false);
+
+      // Ninja doing a public action -> NOT publicly visible.
+      const ninjaBusy: FullView = {
+        ...prev,
+        players: prev.players.map((p) =>
+          p.id === actor.id
+            ? { ...p, role: "mush", mushSkills: ["ninja"], statuses: ["ninja"], current: { action: { type: "repair", equipment: "e-garden" }, since: 50, until: 150 } }
+            : p,
+        ),
+      };
+      expect(roomPublicStep({ view: ninjaBusy, build }, prev, targetRoom)).toBe(false);
+    });
+  });
+
+  describe("replayRoomChatAccess (#654)", () => {
+    it("allows room + public ship channels in room-public mode and everything in all-seeing", () => {
+      const full: FullView = { ...richFull(), nextChatId: 10 };
+      const targetRoom = "HYDRO_GARDEN";
+      const searchable = searchableChat(full.chat);
+
+      const pubAccess = replayRoomChatAccess(full, targetRoom, false);
+      expect(replayChatSearch(full, searchable, { query: "in room" }, pubAccess).hits.map((m) => m.id)).toEqual([1]);
+      expect(replayChatSearch(full, searchable, { query: "global msg" }, pubAccess).hits.map((m) => m.id)).toEqual([2]);
+      expect(replayChatSearch(full, searchable, { query: "mush secret" }, pubAccess).hits).toEqual([]);
+      expect(replayChatSearch(full, searchable, { query: "private msg" }, pubAccess).hits).toEqual([]);
+      expect(replayChatPage(full, full.chat, "mush", 0, pubAccess)).toEqual([]);
+      expect(replayChatPage(full, full.chat, roomChannel(targetRoom), 0, pubAccess).map((m) => m.id)).toEqual([1]);
+
+      const allAccess = replayRoomChatAccess(full, targetRoom, true);
+      expect(replayChatSearch(full, searchable, { query: "mush secret" }, allAccess).hits.map((m) => m.id)).toEqual([3]);
+      expect(replayChatPage(full, full.chat, "mush", 0, allAccess).map((m) => m.id)).toEqual([3]);
+    });
   });
 });

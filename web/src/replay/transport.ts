@@ -23,6 +23,8 @@ import {
   type MarkKind,
   type PlayerId,
   type ReplayIndex,
+  type RoomId,
+  roomPublicStep,
   seatSawChannelStep,
   type StepActivity,
   stepActivity,
@@ -148,6 +150,49 @@ export function keepSeen(kept: ChunkSeen, now: ChunkSeen): ChunkSeen {
   return kept;
 }
 
+/** `roomPublicStep` per chunk, for one room; redone like `activityOf` when the chunk before comes or goes. */
+const roomPublicCache = new WeakMap<LoadedChunk, Map<RoomId, { before: Readonly<FullView> | undefined; steps: readonly number[] }>>();
+
+/**
+ * Follow a room in room-public mode (#654): for every loaded chunk, the steps publicly visible in `room` (shared
+ * `roomPublicStep`). Skips frames where `activity` says `room` wasn't touched. A frame this build can't read counts as
+ * unseen. Cached per chunk and room.
+ */
+export function roomPublicOf(
+  chunks: Readonly<Record<number, LoadedChunk>>,
+  index: Pick<ReplayIndex, "chunks">,
+  room: RoomId,
+  activity?: ChunkActivity,
+): ChunkSeen {
+  const out: Record<number, readonly number[]> = {};
+  for (const [k, chunk] of Object.entries(chunks)) {
+    const n = Number(k);
+    const info = index.chunks[n];
+    if (!info) continue;
+    const before = chunks[n - 1]?.frames.at(-1)?.view;
+    let byRoom = roomPublicCache.get(chunk);
+    if (!byRoom) roomPublicCache.set(chunk, (byRoom = new Map()));
+    const cached = byRoom.get(room);
+    if (cached && cached.before === before) {
+      out[n] = cached.steps;
+      continue;
+    }
+    const act = activity?.[n];
+    const steps: number[] = [];
+    chunk.frames.forEach((frame, i) => {
+      if (act && act[i] && !act[i]!.rooms.includes(room)) return;
+      try {
+        if (roomPublicStep(frame, chunk.frames[i - 1]?.view ?? before, room, info.from)) steps.push(info.firstInput + i);
+      } catch (e) {
+        if (!(e instanceof HistoryError)) throw e;
+      }
+    });
+    byRoom.set(room, { before, steps });
+    out[n] = steps;
+  }
+  return out;
+}
+
 // ---- Stops ---------------------------------------------------------------------
 
 /** Raw steps every input; skip stops on every mark; event only on `EVENT_KINDS` marks. */
@@ -207,22 +252,34 @@ export function prevStop(index: Index, marks: ChunkMarks, pos: number, mode: Sto
 
 /**
  * Which steps the step controls, play and the pips use instead of the stop mode: only a seat's own steps (#653,
- * #651's `StepActivity.seats`), or only steps that add a message to a channel (#655, `StepActivity.channels`). In a
- * seat's own view a channel filter carries `seen`, the steps that seat could read the message in (`seenOf`); a chunk
- * without it isn't known yet.
+ * #651's `StepActivity.seats`), only steps touching a room (#654, `StepActivity.rooms`, or `publicSteps` in
+ * room-public mode), or only steps that add a message to a channel (#655, `StepActivity.channels`). In a seat's own
+ * view a channel filter carries `seen`, the steps that seat could read the message in (`seenOf`); a chunk without it
+ * isn't known yet.
  */
-export type StopFilter = { seat: PlayerId } | { channel: ChannelId; seen?: ChunkSeen };
+export type StopFilter =
+  | { seat: PlayerId }
+  | { room: RoomId; publicSteps?: ChunkSeen }
+  | { channel: ChannelId; seen?: ChunkSeen; unreachable?: boolean };
 
 /** A filtered stop: a position, `{ load }` when the chunk to search next isn't known yet (fetch it, ask again), or null. */
 export type FilteredStop = number | { load: number } | null;
 
 /** Chunk `c`'s activity as far as `filter` needs it: undefined while not known. */
 function known(filter: StopFilter, activity: ChunkActivity, c: number): readonly StepActivity[] | undefined {
-  return "channel" in filter && filter.seen && !filter.seen[c] ? undefined : activity[c];
+  if ("channel" in filter && filter.unreachable) return [];
+  if ("channel" in filter && filter.seen && !filter.seen[c]) return undefined;
+  if ("room" in filter && filter.publicSteps && !filter.publicSteps[c]) return undefined;
+  return activity[c];
 }
 
 function inFilter(filter: StopFilter, a: StepActivity, c: number): boolean {
   if ("seat" in filter) return a.seats.includes(filter.seat);
+  if ("room" in filter) {
+    if (filter.publicSteps) return filter.publicSteps[c]?.includes(a.step) ?? false;
+    return a.rooms.includes(filter.room);
+  }
+  if (filter.unreachable) return false;
   if (filter.seen) return filter.seen[c]?.includes(a.step) ?? false;
   return a.channels.includes(filter.channel);
 }
@@ -360,21 +417,24 @@ export function playInterval(speed: Speed, gapMs: number | null): number {
 
 // ---- URL ------------------------------------------------------------------------
 
-/** What `?input=<seq>&seat=<seat>&reveal=1&only=1&channel=<id>` asks for. Junk values are dropped. */
+/** What `?input=<seq>&seat=<seat>&room=<room>&reveal=1&only=1&channel=<id>` asks for. Junk values are dropped. */
 export interface ReplayParams {
   /** The position; missing opens at the launch state. */
   input?: number;
-  /** The seat followed; missing is the index's first seat. */
+  /** The seat followed; missing is the index's first seat (unless `room` is set). */
   seat: string | null;
-  /** All-seeing: `reveal=1`, or no seat at all (the page's default). A seat without `reveal` is its own view. */
+  /** The room followed (#654), or null when following a seat. Takes precedence over `seat` if both are present. */
+  room: RoomId | null;
+  /** All-seeing: `reveal=1`, or neither seat nor room (the page's default). A seat or room without `reveal` is its own/public view. */
   allSeeing: boolean;
-  /** "Only this player" (#653): `only=1`. */
+  /** "Only this player" (#653) or "Only this room" (#654): `only=1`. */
   only: boolean;
   /** The channel followed (#655), or null. One filter at a time: with `only` on, none. */
   channel: ChannelId | null;
 }
 
 const SEAT = /^[A-Za-z0-9_-]{1,32}$/;
+const ROOM = /^[A-Za-z0-9_-]{1,40}$/;
 
 /**
  * A channel that can be followed (#655): any but a room's. Room chat is left to following a room (#654), as the
@@ -390,34 +450,45 @@ export function followableChannel(id: string): id is ChannelId {
   );
 }
 
+/** Whether a followable channel is publicly readable in room-public mode (#654): ship, announcements, threads, shared planets. */
+export function publicFollowableChannel(id: ChannelId): boolean {
+  return (CHAT_CHANNELS as readonly string[]).includes(id) || id === ANNOUNCEMENTS_CHANNEL || /^(th|sp)-\d{1,9}$/.test(id);
+}
+
 export function parseReplayParams(search: string | URLSearchParams): ReplayParams {
   const params = typeof search === "string" ? new URLSearchParams(search) : search;
   const rawInput = params.get("input");
   const input = rawInput !== null && /^-?\d{1,9}$/.test(rawInput) ? Number(rawInput) : undefined;
+  const rawRoom = params.get("room");
+  const room = rawRoom !== null && ROOM.test(rawRoom) ? rawRoom : null;
   const rawSeat = params.get("seat");
-  const seat = rawSeat !== null && SEAT.test(rawSeat) ? rawSeat : null;
-  const allSeeing = params.get("reveal") === "1" || seat === null;
+  const seat = room === null && rawSeat !== null && SEAT.test(rawSeat) ? rawSeat : null;
+  const allSeeing = params.get("reveal") === "1" || (seat === null && room === null);
   const only = params.get("only") === "1";
   const rawChannel = params.get("channel");
   const channel = !only && rawChannel !== null && followableChannel(rawChannel) ? rawChannel : null;
-  return { ...(input !== undefined && input >= -1 && { input }), seat, allSeeing, only, channel };
+  return { ...(input !== undefined && input >= -1 && { input }), seat, room, allSeeing, only, channel };
 }
 
-/** The URL for a moment: `reveal` only when all-seeing, `only` only when on, `channel` only when following one. */
+/** The URL for a moment: `room` or `seat`, `reveal` only when all-seeing, `only` only when on, `channel` only when following one. */
 export function replayParams({
   input,
   seat,
+  room,
   allSeeing,
   only = false,
   channel = null,
 }: {
   input: number;
-  seat: string;
+  seat?: string | null;
+  room?: RoomId | null;
   allSeeing: boolean;
   only?: boolean;
   channel?: ChannelId | null;
 }): URLSearchParams {
-  const params = new URLSearchParams({ input: String(input), seat });
+  const params = new URLSearchParams({ input: String(input) });
+  if (room) params.set("room", room);
+  else if (seat) params.set("seat", seat);
   if (allSeeing) params.set("reveal", "1");
   if (only) params.set("only", "1");
   else if (channel !== null) params.set("channel", channel);

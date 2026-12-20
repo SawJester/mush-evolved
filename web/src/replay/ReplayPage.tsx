@@ -16,7 +16,7 @@
 // - The HUD's replay additions (#371, `replayHud`): all-seeing's hidden side when following in that mode, and on every
 //   log line and message a button that jumps to the step that wrote it (loading older cycles first when needed).
 
-import type { ChannelId, PlayerId, PlayerView, ReplayIndex, ReportTargetBy } from "@mush2/shared";
+import { type ChannelId, type PlayerId, type PlayerView, type ReplayIndex, type ReportTargetBy, roomChannel, type RoomId } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -31,7 +31,7 @@ import { characterLookup } from "../hud/channelLabel.ts";
 import { useMobile } from "../useMobile.ts";
 import { ReplayNotice } from "./ReplayNotice.tsx";
 import { chunkOf, lastSeq, type Step, stepAt } from "./replayState.ts";
-import { type ChannelOption, type Pip, type ReplayClock, Transport, type TransportProps } from "./Transport.tsx";
+import { type ChannelOption, type PerspectiveTarget, type Pip, type ReplayClock, Transport, type TransportProps } from "./Transport.tsx";
 import {
   activityOf,
   type ChunkActivity,
@@ -53,7 +53,9 @@ import {
   prevCycle,
   prevFiltered,
   prevStop,
+  publicFollowableChannel,
   replayParams,
+  roomPublicOf,
   seenOf,
   type Speed,
   type StopFilter,
@@ -68,8 +70,13 @@ import "./replay.css";
 const NO_NAMES: Pick<PlayerView, "threads" | "privateChannels" | "sharedPlanets" | "players"> = { threads: [], privateChannels: [], sharedPlanets: [], players: [] };
 
 /** Whether moving from `from` to `to` should snap walkers instead of animating: anything but one step forward. */
-function snaps(from: { seq: number; seat: PlayerId | null } | null, to: Step | null, seat: PlayerId | null): boolean {
-  return !(from && to && to.seq === from.seq + 1 && seat === from.seat);
+function snaps(
+  from: { seq: number; seat: PlayerId | null; room: RoomId | null } | null,
+  to: Step | null,
+  seat: PlayerId | null,
+  room: RoomId | null,
+): boolean {
+  return !(from && to && to.seq === from.seq + 1 && seat === from.seat && room === from.room);
 }
 
 export default function ReplayPage() {
@@ -81,10 +88,11 @@ export default function ReplayPage() {
   // The URL is read once: after that the page writes it.
   const [initial] = useState(() => parseReplayParams(search));
   const [seat, setSeat] = useState<PlayerId | null>(initial.seat);
+  const [room, setRoom] = useState<RoomId | null>(initial.room);
   const [allSeeing, setAllSeeing] = useState(initial.allSeeing);
-  const replay = useReplay(id, { ...(initial.input !== undefined && { start: initial.input }), seat, allSeeing });
-  const { index, position, start, step, stale, followed, seek, lookAhead, status } = replay;
-  const replayChat = useReplayChat(id, replay.full, followed, allSeeing);
+  const replay = useReplay(id, { ...(initial.input !== undefined && { start: initial.input }), seat, room, allSeeing });
+  const { index, position, start, step, stale, followed, followedRoom, seek, lookAhead, status } = replay;
+  const replayChat = useReplayChat(id, replay.full, followed, allSeeing, followedRoom);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(1);
   const [skip, setSkip] = useState(true);
@@ -104,14 +112,31 @@ export default function ReplayPage() {
 
   // The moment on screen, in the URL; `replace`, so Back leaves the page instead of undoing steps.
   useEffect(() => {
-    if (status !== "ready" || followed === null) return;
-    setSearch(replayParams({ input: position, seat: followed, allSeeing, only, channel }), { replace: true });
-  }, [status, position, followed, allSeeing, only, channel, setSearch]);
+    if (status !== "ready" || (followed === null && followedRoom === null)) return;
+    setSearch(
+      replayParams(
+        followedRoom !== null
+          ? { input: position, room: followedRoom, allSeeing, only, channel }
+          : { input: position, seat: followed, allSeeing, only, channel },
+      ),
+      { replace: true },
+    );
+  }, [status, position, followed, followedRoom, allSeeing, only, channel, setSearch]);
 
   // Walks: decided once per frame shown (the derived-state pattern), so other renders don't snap a walk under way.
-  const [walk, setWalk] = useState<{ step: Step | null; seat: PlayerId | null; snap: boolean }>({ step: null, seat: null, snap: true });
-  if (walk.step !== step || walk.seat !== followed) {
-    setWalk({ step, seat: followed, snap: snaps(walk.step && { seq: walk.step.seq, seat: walk.seat }, step, followed) });
+  const [walk, setWalk] = useState<{ step: Step | null; seat: PlayerId | null; room: RoomId | null; snap: boolean }>({
+    step: null,
+    seat: null,
+    room: null,
+    snap: true,
+  });
+  if (walk.step !== step || walk.seat !== followed || walk.room !== followedRoom) {
+    setWalk({
+      step,
+      seat: followed,
+      room: followedRoom,
+      snap: snaps(walk.step && { seq: walk.step.seq, seat: walk.seat, room: walk.room }, step, followed, followedRoom),
+    });
   }
 
   // Reports (#74): offered only to a signed-in account that played this multiplayer game, against the other seats.
@@ -165,12 +190,25 @@ export default function ReplayPage() {
     keptSeen.current = { index, key: seenKey, seen: keepSeen(kept, seenOf(replay.chunks, index, followed, channel)) };
     return keptSeen.current.seen;
   }, [index, replay.chunks, seenKey, channel, followed]);
-  // The step filter: "only this player" (the followed seat), a channel, or none.
+  // Following a room in room-public mode (#654): only steps publicly visible in that room, kept like activity.
+  const roomPublicKey = only && followedRoom !== null && !allSeeing ? followedRoom : null;
+  const keptRoomPublic = useRef<{ index: ReplayIndex | null; key: RoomId | null; seen: ChunkSeen }>({ index: null, key: null, seen: {} });
+  const roomPublic = useMemo(() => {
+    if (!index || roomPublicKey === null) return null;
+    const kept = keptRoomPublic.current.index === index && keptRoomPublic.current.key === roomPublicKey ? keptRoomPublic.current.seen : {};
+    keptRoomPublic.current = { index, key: roomPublicKey, seen: keepSeen(kept, roomPublicOf(replay.chunks, index, roomPublicKey, activity)) };
+    return keptRoomPublic.current.seen;
+  }, [index, replay.chunks, roomPublicKey, activity]);
+  // The step filter: "only this player" (the followed seat), "only this room" (the followed room), a channel, or none.
   const filter = useMemo((): StopFilter | null => {
-    if (only) return followed === null ? null : { seat: followed };
+    if (only) {
+      if (followedRoom !== null) return roomPublic ? { room: followedRoom, publicSteps: roomPublic } : { room: followedRoom };
+      return followed === null ? null : { seat: followed };
+    }
     if (channel === null) return null;
+    if (followedRoom !== null && !allSeeing && !publicFollowableChannel(channel)) return { channel, unreachable: true };
     return seen ? { channel, seen } : { channel };
-  }, [only, followed, channel, seen]);
+  }, [only, followedRoom, roomPublic, followed, channel, allSeeing, seen]);
   const targets = useMemo((): TransportProps["targets"] => {
     if (!index) return { stepBack: null, stepForward: null, eventBack: null, eventForward: null, cycleBack: null, cycleForward: null };
     const mode = skip ? "skip" : "raw";
@@ -188,7 +226,7 @@ export default function ReplayPage() {
   const pips = useMemo((): Pip[] => {
     if (!index) return [];
     const n = chunkOf(index, position);
-    if (filter !== null) return filteredSteps(activity, n, filter).map((s) => ({ step: s, kind: "seat" in filter ? "own" : "chat" }));
+    if (filter !== null) return filteredSteps(activity, n, filter).map((s) => ({ step: s, kind: "channel" in filter ? "chat" : "own" }));
     return [...(marks[n] ?? [])];
   }, [index, position, marks, activity, filter]);
 
@@ -220,9 +258,9 @@ export default function ReplayPage() {
     }
     lookAhead(searchTarget.load);
   }, [searching, searchTarget, seek, lookAhead]);
-  // Turning the filter off, another channel, another seat or mode, ends it too.
+  // Turning the filter off, another channel, another seat/room or mode, ends it too.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a trigger: the search was for the old filter.
-  useEffect(() => setSearching(null), [only, channel, followed, allSeeing]);
+  useEffect(() => setSearching(null), [only, channel, followed, followedRoom, allSeeing]);
 
   const playPause = useCallback(() => {
     if (!index) return;
@@ -304,15 +342,30 @@ export default function ReplayPage() {
       }
       return { channel, seq, key: `channel:${channel}:${step.seq}` };
     }
-    if (!only || !index || !step || stale || followed === null || !chatCounts) return null;
+    if (!only || !index || !step || stale || !chatCounts) return null;
     const info = index.chunks[step.chunk];
     const own = info && activity[step.chunk]?.[step.seq - info.firstInput];
-    if (!own || own.step !== step.seq || !own.seats.includes(followed)) return null;
+    if (!own || own.step !== step.seq) return null;
+    if (followedRoom !== null) {
+      const rc = roomChannel(followedRoom);
+      return own.channels.includes(rc) && (chatCounts[rc] ?? 0) > 0 ? { channel: rc, seq: chatCounts[rc]! - 1, key: `room:${followedRoom}:${step.seq}` } : null;
+    }
+    if (followed === null || !own.seats.includes(followed)) return null;
     const posted = own.channels.find((c) => (chatCounts[c] ?? 0) > 0);
     return posted ? { channel: posted, seq: chatCounts[posted]! - 1, key: `${followed}:${step.seq}` } : null;
-  }, [channel, shownChat, readChannels, only, index, step, stale, followed, chatCounts, activity]);
+  }, [channel, shownChat, readChannels, only, index, step, stale, followed, followedRoom, chatCounts, activity]);
   const replayHud = useMemo<ReplayHud | undefined>(
-    () => (shown ? { reveal: shown.reveal, channels: shown.view.privateChannels, characterOf: characterLookup(shown.view), jump, openChannel } : undefined),
+    () =>
+      shown
+        ? {
+            reveal: shown.reveal,
+            playerNames: shown.playerNames,
+            channels: shown.view.privateChannels,
+            characterOf: characterLookup(shown.view),
+            jump,
+            openChannel,
+          }
+        : undefined,
     [shown, jump, openChannel],
   );
 
@@ -325,8 +378,14 @@ export default function ReplayPage() {
     return ids.map((c) => ({ id: c, name: channelLabel(c) }));
   }, [readChannels, channel, channelLabel]);
 
-  const onPerspective = useCallback((s: PlayerId, all: boolean) => {
-    setSeat(s);
+  const onPerspective = useCallback((target: PerspectiveTarget, all: boolean) => {
+    if (target.kind === "room") {
+      setRoom(target.room);
+      setSeat(null);
+    } else {
+      setSeat(target.seat);
+      setRoom(null);
+    }
     setAllSeeing(all);
   }, []);
   // Back to where the game is listed: the finished games, or the lobby for a single-player game (never in the list).
@@ -408,6 +467,7 @@ export default function ReplayPage() {
             transport={transport}
             snapWalks={walk.snap}
             replayHud={replayHud}
+            observer={followedRoom !== null}
           />
         </ChatSearchProvider>
       </ChatPagesProvider>

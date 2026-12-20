@@ -10,7 +10,7 @@
 // - `409 not_ready` retries the index after 1, 2, 4, 8 and 15 s, then offers Retry; `429` retries after `Retry-After`.
 // - The view is computed only for the step on screen, memoized, and shares unchanged parts with the last one.
 
-import { type ChunkEntry, type FinishedGame, type FullView, HistoryError, type PlayerId, type ReplayIndex, readFrame, rebuildHistory, type SeatAt, seatsAt } from "@mush2/shared";
+import { type ChunkEntry, type FinishedGame, type FullView, HistoryError, type PlayerId, type ReplayIndex, type RoomId, readFrame, rebuildHistory, type SeatAt, seatsAt } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { api } from "../account/api.ts";
 import { shareUnchanged } from "../shareView.ts";
@@ -27,7 +27,7 @@ import {
   type Step,
   wantedChunks,
 } from "./replayState.ts";
-import { readableChunk, type StepView, stepView } from "./replayViews.ts";
+import { readableChunk, roomStepView, type StepView, stepView } from "./replayViews.ts";
 
 /** The build this client is (`RULES_VERSION`, web/vite.config.ts): frames recorded by another get a badge. */
 const CURRENT_BUILD = __RULES_VERSION__;
@@ -51,9 +51,11 @@ const isAbort = (e: unknown) => e instanceof DOMException && e.name === "AbortEr
 export interface ReplayOptions {
   /** The position to open at (a deep link); -1, the launch state, by default. */
   start?: number;
-  /** The seat to follow; the index's first seat when null. */
+  /** The seat to follow; the index's first seat when null (and `room` is null). */
   seat: PlayerId | null;
-  /** All-seeing (`revealFor`) or the seat's own view (`perspective`). */
+  /** The room to follow (#654); null when following a seat. Takes precedence over `seat`. */
+  room?: RoomId | null;
+  /** All-seeing (`revealFor` / all-seeing room camera) or the seat's own / room-public view. */
   allSeeing: boolean;
 }
 
@@ -78,8 +80,12 @@ export interface Replay {
   view: StepView | null;
   /** Who plays whom at the step (the perspective switcher). Empty before the first frame, or while nobody is aboard. */
   seats: SeatAt[];
-  /** The seat the view follows: the one asked for when it is aboard at the step, else the first aboard. */
+  /** The ship's rooms (with doors) for the perspective switcher (#654). Empty before the first frame. */
+  rooms: readonly RoomId[];
+  /** The seat the view follows: the one asked for when it is aboard at the step, else the first aboard; null when following a room. */
   followed: PlayerId | null;
+  /** The room the view follows (#654), when it exists on this ship; null when following a seat. */
+  followedRoom: RoomId | null;
   /** The game's cycles per day, for day labels (fixed for a game); null before the first frame. */
   cyclesPerDay: number | null;
   /** The chunks loaded now, by number (the marks, the perspective switcher). Don't mutate them. */
@@ -93,7 +99,7 @@ export interface Replay {
   retry: () => void;
 }
 
-export function useReplay(roomId: string, { start, seat, allSeeing }: ReplayOptions): Replay {
+export function useReplay(roomId: string, { start, seat, room = null, allSeeing }: ReplayOptions): Replay {
   const [state, dispatch] = useReducer(replayReducer, start, initialReplayState);
   const { index, status, retry: pendingRetry } = state;
 
@@ -206,21 +212,29 @@ export function useReplay(roomId: string, { start, seat, allSeeing }: ReplayOpti
     }
   }, [step, status]);
   const seats = useMemo(() => (full && index ? seatsAt(full, index) : []), [full, index]);
+  const rooms = useMemo<readonly RoomId[]>(
+    () => (full ? Object.entries(full.config.rooms).filter(([, doors]) => doors.length > 0).map(([id]) => id) : []),
+    [full],
+  );
+  // A requested room that exists on this ship takes precedence over any seat; otherwise fall back to a seat.
+  const followedRoom = room !== null && (!full || room in full.config.rooms) ? room : null;
   // An unreadable frame still goes to `stepView`, whose `HistoryError` shows the summary.
-  const followed = full ? (seats.find((s) => s.seat === seat)?.seat ?? seats[0]?.seat ?? null) : (seat ?? firstSeat ?? null);
+  const followed = followedRoom !== null ? null : full ? (seats.find((s) => s.seat === seat)?.seat ?? seats[0]?.seat ?? null) : (seat ?? firstSeat ?? null);
   const firstInputs = useMemo(() => index?.chunks.map((c) => c.firstInput) ?? [], [index]);
-  // All-seeing reads the loaded chunks (its streams); a seat's own view doesn't, so prefetches don't recompute it.
+  // All-seeing reads the loaded chunks (its streams); a seat's own view or room-public view doesn't, so prefetches don't recompute it.
   const streamChunks = allSeeing ? state.chunks : null;
   const last = useRef<StepView | null>(null);
   const computed = useMemo((): StepView | HistoryError | null => {
-    if (!step || followed === null || status !== "ready") return null;
+    if (!step || status !== "ready") return null;
     try {
+      if (followedRoom !== null) return roomStepView(step, followedRoom, allSeeing, streamChunks ?? {}, firstInputs);
+      if (followed === null) return null;
       return stepView(step, followed, allSeeing, streamChunks ?? {}, firstInputs);
     } catch (e) {
       if (e instanceof HistoryError) return e;
       throw e;
     }
-  }, [step, followed, allSeeing, streamChunks, firstInputs, status]);
+  }, [step, followed, followedRoom, allSeeing, streamChunks, firstInputs, status]);
   const unreadable = computed instanceof HistoryError;
   useEffect(() => {
     if (unreadable) dispatch({ type: "tooOld" });
@@ -249,7 +263,9 @@ export function useReplay(roomId: string, { start, seat, allSeeing }: ReplayOpti
     stale: step !== null && step.seq !== state.position,
     view,
     seats,
+    rooms,
     followed,
+    followedRoom,
     cyclesPerDay: full?.config.cyclesPerDay ?? null,
     chunks: state.chunks,
     olderBuild: step !== null && olderBuild(step.build, CURRENT_BUILD),

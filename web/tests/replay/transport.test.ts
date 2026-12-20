@@ -43,7 +43,9 @@ import {
   prevCycle,
   prevFiltered,
   prevStop,
+  publicFollowableChannel,
   replayParams,
+  roomPublicOf,
   seenOf,
   seqAtTime,
   timeSpan,
@@ -311,13 +313,79 @@ describe("follow a channel (#655)", () => {
   });
 });
 
+describe("follow a room (#654)", () => {
+  // Per-step activity: BRIDGE touched at 2, 5, 14; LAB at 4, 25; chunk 2 empty for BRIDGE.
+  const touched: Record<number, string[]> = { 2: ["BRIDGE"], 4: ["LAB"], 5: ["BRIDGE"], 14: ["BRIDGE"], 25: ["LAB"] };
+  const steps = (n: number) => Array.from({ length: 10 }, (_, i) => ({ step: n * 10 + i, seats: [], rooms: touched[n * 10 + i] ?? [], channels: [] }));
+  const activity: ChunkActivity = { 0: steps(0), 1: steps(1), 2: steps(2) };
+  const loaded = (...ns: number[]): ChunkActivity => Object.fromEntries(ns.map((n) => [n, activity[n]!]));
+  const walk = (filter: Parameters<typeof nextFiltered>[3]) => {
+    const stops: number[] = [];
+    for (let pos: number | null = -1; typeof pos === "number"; pos = nextFiltered(index, activity, pos, filter)) stops.push(pos);
+    return stops;
+  };
+
+  it("all-seeing: steps through every step touching the room, then to the end", () => {
+    expect(walk({ room: "BRIDGE" })).toEqual([-1, 2, 5, 14, 29]);
+    expect(walk({ room: "LAB" })).toEqual([-1, 4, 25, 29]);
+    expect(prevFiltered(index, activity, 25, { room: "BRIDGE" })).toBe(14);
+    expect(filteredSteps(activity, 0, { room: "BRIDGE" })).toEqual([2, 5]);
+    // Unloaded chunks trigger lookahead instead of stopping at cycle starts.
+    expect(nextFiltered(index, loaded(0), 5, { room: "BRIDGE" })).toEqual({ load: 1 });
+    expect(prevFiltered(index, loaded(2), 25, { room: "BRIDGE" })).toEqual({ load: 1 });
+  });
+
+  it("room public mode: uses only publicly visible steps, and loads chunks missing publicSteps", () => {
+    // Only step 5 in chunk 0 and 14 in chunk 1 were publicly visible in BRIDGE (step 2 was hidden).
+    const publicSteps = { 0: [5], 1: [14], 2: [] };
+    expect(walk({ room: "BRIDGE", publicSteps })).toEqual([-1, 5, 14, 29]);
+    expect(filteredSteps(activity, 0, { room: "BRIDGE", publicSteps })).toEqual([5]);
+    expect(nextFiltered(index, activity, 5, { room: "BRIDGE", publicSteps: { 0: [5] } })).toEqual({ load: 1 });
+    expect(prevFiltered(index, activity, 25, { room: "BRIDGE", publicSteps: { 2: [] } })).toEqual({ load: 1 });
+  });
+
+  it("roomPublicOf: caches publicly visible room steps per chunk and room", () => {
+    const build = { stateVersion: STATE_VERSION, rulesVersion: "test" };
+    const seats = Array.from({ length: 3 }, (_, i) => ({ id: `p${i}`, name: `Player ${i}`, isBot: false, character: baseLineup(DEFAULT_CONFIG)[i]! }));
+    let state: GameState = createGame(seats, { ...DEFAULT_CONFIG, manualCycles: true }, 42);
+    const [p0] = state.players as [GameState["players"][0]];
+    const targetRoom = p0.room;
+    const starts = seatStarts(state);
+    const before = fullViewFor(state, starts);
+    const frames: HistoryFrame[] = [];
+    const step = (input: Input) => {
+      const res = applyInput(state, input);
+      if (!res.ok) throw new Error(res.error);
+      state = stampEntries(res.state, state.now + 100);
+      frames.push({ view: fullViewFor(state, starts), build });
+    };
+    step({ by: p0.id, type: "chat", channel: roomChannel(targetRoom), text: "hello room" });
+    step({ by: p0.id, type: "chat", channel: "global", text: "ship chat" });
+    const chunks = { 0: { frames: [{ view: before, build }], at: [0] }, 1: { frames, at: frames.map(() => 0) } };
+    const idx = { chunks: [{ cycle: 1, firstInput: 0, inputs: 0, from: 0, to: 0 }, { cycle: 1, firstInput: 10, inputs: 2, from: 0, to: 0 }] };
+    const act = activityOf(chunks, idx);
+    const pub = roomPublicOf(chunks, idx, targetRoom, act);
+    expect(pub[1]).toEqual([10]);
+    // Cached while `before` is unchanged.
+    expect(roomPublicOf(chunks, idx, targetRoom, act)[1]).toBe(pub[1]);
+  });
+
+  it("publicFollowableChannel excludes mush, graveyard and private channels", () => {
+    for (const c of ["global", "botany", "announcements", "th-1", "sp-2"] as ChannelId[]) expect(publicFollowableChannel(c)).toBe(true);
+    for (const c of ["mush", "graveyard", "pc-1"] as ChannelId[]) expect(publicFollowableChannel(c)).toBe(false);
+  });
+});
+
 describe("URL", () => {
   it("round-trips a moment", () => {
     for (const moment of [
-      { input: -1, seat: "p0", allSeeing: true, only: false, channel: null },
-      { input: 42, seat: "p12", allSeeing: false, only: true, channel: null },
-      { input: 7, seat: "p3", allSeeing: false, only: false, channel: "pc-2" as const },
-      { input: 7, seat: "p3", allSeeing: true, only: false, channel: "mush" as const },
+      { input: -1, seat: "p0", room: null, allSeeing: true, only: false, channel: null },
+      { input: 42, seat: "p12", room: null, allSeeing: false, only: true, channel: null },
+      { input: 7, seat: "p3", room: null, allSeeing: false, only: false, channel: "pc-2" as const },
+      { input: 7, seat: "p3", room: null, allSeeing: true, only: false, channel: "mush" as const },
+      { input: 15, seat: null, room: "COMMAND_CENTER", allSeeing: true, only: true, channel: null },
+      { input: 15, seat: null, room: "COMMAND_CENTER", allSeeing: false, only: true, channel: null },
+      { input: 15, seat: null, room: "COMMAND_CENTER", allSeeing: false, only: false, channel: "global" as const },
     ]) {
       expect(parseReplayParams(replayParams(moment).toString())).toEqual(moment);
     }
@@ -325,14 +393,18 @@ describe("URL", () => {
     expect(replayParams({ input: 3, seat: "p1", allSeeing: true }).toString()).toBe("input=3&seat=p1&reveal=1");
     expect(replayParams({ input: 3, seat: "p1", allSeeing: false, only: true }).toString()).toBe("input=3&seat=p1&only=1");
     expect(replayParams({ input: 3, seat: "p1", allSeeing: false, channel: "th-4" }).toString()).toBe("input=3&seat=p1&channel=th-4");
+    expect(replayParams({ input: 3, room: "COMMAND_CENTER", allSeeing: false }).toString()).toBe("input=3&room=COMMAND_CENTER");
+    expect(replayParams({ input: 3, room: "COMMAND_CENTER", allSeeing: true, only: true }).toString()).toBe("input=3&room=COMMAND_CENTER&reveal=1&only=1");
   });
 
   it("defaults to all-seeing at the launch state, and drops junk", () => {
-    expect(parseReplayParams("")).toEqual({ seat: null, allSeeing: true, only: false, channel: null });
-    expect(parseReplayParams("?input=abc&seat=<script>&reveal=yes&only=yes")).toEqual({ seat: null, allSeeing: true, only: false, channel: null });
-    expect(parseReplayParams("?input=-5&seat=p1&reveal=0")).toEqual({ seat: "p1", allSeeing: false, only: false, channel: null });
-    expect(parseReplayParams("?input=1.5")).toEqual({ seat: null, allSeeing: true, only: false, channel: null });
-    expect(parseReplayParams("?input=99999999999")).toEqual({ seat: null, allSeeing: true, only: false, channel: null });
+    expect(parseReplayParams("")).toEqual({ seat: null, room: null, allSeeing: true, only: false, channel: null });
+    expect(parseReplayParams("?input=abc&seat=<script>&room=<bad>&reveal=yes&only=yes")).toEqual({ seat: null, room: null, allSeeing: true, only: false, channel: null });
+    expect(parseReplayParams("?input=-5&seat=p1&reveal=0")).toEqual({ seat: "p1", room: null, allSeeing: false, only: false, channel: null });
+    expect(parseReplayParams("?room=COMMAND_CENTER")).toEqual({ seat: null, room: "COMMAND_CENTER", allSeeing: false, only: false, channel: null });
+    expect(parseReplayParams("?room=COMMAND_CENTER&seat=p1&reveal=1")).toEqual({ seat: null, room: "COMMAND_CENTER", allSeeing: true, only: false, channel: null });
+    expect(parseReplayParams("?input=1.5")).toEqual({ seat: null, room: null, allSeeing: true, only: false, channel: null });
+    expect(parseReplayParams("?input=99999999999")).toEqual({ seat: null, room: null, allSeeing: true, only: false, channel: null });
     // A room's channel isn't followed (#654 follows a room), nor junk; with "only this player" on, no channel.
     expect(parseReplayParams("?channel=room-BRIDGE").channel).toBeNull();
     expect(parseReplayParams("?channel=pc-x").channel).toBeNull();

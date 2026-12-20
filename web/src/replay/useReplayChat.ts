@@ -13,6 +13,7 @@ import {
   replayChatAccess,
   replayChatPage,
   replayChatSearch,
+  replayRoomChatAccess,
   searchableChat,
   type ChannelId,
   type ChatLine,
@@ -21,6 +22,7 @@ import {
   type FullView,
   type PlayerId,
   type ReplayChatAccess,
+  type RoomId,
   type SearchableChat,
 } from "@mush2/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -107,6 +109,7 @@ export function useReplayChat(
   full: Readonly<FullView> | null,
   followed: PlayerId | null,
   allSeeing: boolean,
+  followedRoom: RoomId | null = null,
 ): { search: ChatSearch; pages: ChatPages } {
   const [loaded, setLoaded] = useState<LoadedChat>({ roomId, status: "idle" });
   const [query, setQuery] = useState<{ filter: ChatSearchFilter; answer: number } | null>(null);
@@ -172,7 +175,11 @@ export function useReplayChat(
   );
 
   // The frame's chat access, once per frame (not on every page read or search).
-  const access = useMemo(() => (full && followed !== null ? replayChatAccess(full, followed, allSeeing) : null), [full, followed, allSeeing]);
+  const access = useMemo(() => {
+    if (!full) return null;
+    if (followedRoom !== null) return replayRoomChatAccess(full, followedRoom, allSeeing);
+    return followed !== null ? replayChatAccess(full, followed, allSeeing) : null;
+  }, [full, followed, followedRoom, allSeeing]);
 
   const searchState = useMemo<ChatSearchState | null>(() => {
     if (!query) return null;

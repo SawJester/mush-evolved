@@ -95,6 +95,19 @@
   overflow-y: auto;
 }
 
+.replay-select-group-label {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: bold;
+  padding: 0.35rem var(--space-2) 0.15rem;
+}
+
+.replay-select-separator {
+  height: 1px;
+  background: var(--edge);
+  margin: var(--space-1) 0;
+}
+
 .replay-cycle-label {
   flex: 1;
   min-width: 0;
@@ -136,10 +149,10 @@
   overflow: hidden;
 }
 
-.replay-summary {
-  margin: 0 0 0 auto;
-  color: var(--muted);
-  font-size: 0.85rem;
+.replay-transport[data-mobile] .replay-seat > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The timeline: a track with a thumb, on game time (idle stretches included). Full width above the phone strip. */
@@ -185,11 +198,6 @@
 }
 
 /* The phone strip's menu. */
-.replay-menu .replay-summary {
-  margin: 0.3rem 0 0;
-  max-width: 16rem;
-}
-
 .replay-menu-label {
   color: var(--muted);
   font-size: 0.8rem;
