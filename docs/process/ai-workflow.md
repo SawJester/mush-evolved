@@ -9060,3 +9060,8 @@ Added `shared/tests/shipRooms.test.ts`: every room field of `DEFAULT_CONFIG`, ro
 
 - `HostileView` gained optional public `statuses` (`hostileStatuses` in `actions/guard.ts`: `guardian` for a kind that `guards`), set in `viewFor` and the replay view; the iso overlay now anchors status badges on hostile sprites too, reusing `StatusBadges`.
 - Needed correction: a Python `str.replace` without a count rewrote a second, identical `hostileOf` call in `IsoRoom`'s click handler; caught by the unused-import lint and put back.
+
+## 2026-12-20: "FTL transit" ship status for the final cycle
+
+- Asked for a ship status shown during the final cycle after Return to Sol or Travel to Eden. Planned first: the fast starfield already existed (`shipPace` "ftl"), so the work was only the top bar status (`hud/ShipStatus.tsx`), passed `view.launched?.destination` from `TopBar`, and ranked above everything but pre-selection.
+- Flagged that "ends in one cycle no matter what" isn't strictly true (all humans dead or all inactive still ends it earlier); the owner chose "The game ends at the next cycle change; nothing can stop the arrival." Translations: fr "Transit supraluminique", es "Tránsito superlumínico" (no eMush wording exists). Separate Sol/Eden keys so fr/es inflect the place names. DOM test plus a design kit figure.

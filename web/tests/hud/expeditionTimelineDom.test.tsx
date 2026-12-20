@@ -141,6 +141,20 @@ describe("ExpeditionTimeline", () => {
     expect(screen.getByText(shared.text)).toBeTruthy();
   });
 
+  it("shows FTL transit after a launch, over orbit and ordinary transit, naming the destination", () => {
+    for (const [destination, place] of [["sol", "Sol"], ["eden", "Eden"]] as const) {
+      render(
+        <I18nextProvider i18n={i18n}>
+          <ShipStatus preselection={false} orbit="Sicyrus" traveling launched={destination} expedition={null} />
+        </I18nextProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "FTL transit" }));
+      expect(screen.getByText(new RegExp(`faster than light to ${place}\\.`))).toBeTruthy();
+      expect(screen.queryByText("Orbiting")).toBeNull();
+      cleanup();
+    }
+  });
+
   it("hides the ID card while lost, and hides the mobile peek bar on expedition and lost screens", () => {
     const lostInPlace: PlayerView = {
       ...expeditionSamples.lost,

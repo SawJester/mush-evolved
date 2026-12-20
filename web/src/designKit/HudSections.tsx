@@ -65,6 +65,9 @@ export function TopBarSection() {
       <Figure caption="Pre-selection, AI crew paused (budget), End cycle offered, cheats allowed (gear → Cheats tab)">
         <SampleTopBar view={preselectionView} botsPaused="budget" canReady cheatsAllowed />
       </Figure>
+      <Figure caption="Final cycle after Return to Sol: FTL transit (ShipStatus)">
+        <SampleTopBar view={{ ...humanView, launched: { destination: "sol", by: humanView.you.id } }} />
+      </Figure>
       <Figure caption="Phone strip (strip)">
         <SampleTopBar view={mushView} strip />
       </Figure>
