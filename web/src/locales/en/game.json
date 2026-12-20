@@ -1222,6 +1222,11 @@
       "beta": "Beta Mush"
     },
     "withRole": "{{name}} ({{role}})",
+    "occupants": {
+      "heading": "In this room",
+      "empty": "Nobody is in this room.",
+      "rowAllSeeing": "{{name}} ({{character}}) — {{role}}"
+    },
     "jumpTo": "Go to the moment this was written",
     "seenByList": "Seen by: {{names}}",
     "seenByNobody": "Seen by no one",
@@ -1880,6 +1885,7 @@
     "seenDesc": "You've already seen this TV's show: it won't cheer you up again.",
     "hidden": "Hidden",
     "hiddenDesc": "You hid this item in the room: only you can see it until someone searches the room.",
+    "hiddenDescReplay": "This item is hidden in the room: only the person who hid it can see it until someone searches the room.",
     "spoil_unstable": "Unstable",
     "spoil_unstableDesc": "Spoiling: it has passed one day change. Still safe to eat.",
     "spoil_hazardous": "Hazardous",

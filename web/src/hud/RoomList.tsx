@@ -17,9 +17,12 @@ export function RoomList({
   onSelect,
   onMove,
   quiet = false,
+  observer = false,
 }: {
   /** Arriving somewhere says nothing and leaves focus alone (a replay: focus stays on the playback controls). */
   quiet?: boolean;
+  /** Watching a room, not a seat (#652): omits door walk costs and "you" lines. */
+  observer?: boolean | undefined;
   view: PlayerView;
   layout: ShipLayout | undefined;
   /** Rooms a move is legal to (from `legalIn`). */
@@ -32,7 +35,7 @@ export function RoomList({
   // A replay's all-seeing mode (#371) says each person's role.
   const revealed = useReplayHud()?.reveal;
   const here = view.you.room;
-  const people = view.players.filter((p) => p.room === here && p.id !== view.you.id);
+  const people = view.players.filter((p) => p.room === here && (observer || p.id !== view.you.id));
   const exits = [...new Set(layout?.rooms.find((r) => r.id === here)?.tiles.flatMap((tile) => (tile.door ? [tile.door.target as RoomId] : [])))];
   const { mpPerMove, apPerConversion } = view.movement;
   const mp = t("stat.mp");
@@ -114,15 +117,17 @@ export function RoomList({
           key: to,
           label: broken
             ? t("roomList.doorBroken", { room: names.room(to) })
-            : reachable.has(to)
-              ? t("roomList.doorCost", { room: names.room(to), cost: doorCost() })
-              : view.you.mp < mpPerMove && view.you.ap < apPerConversion
-                ? t("roomList.doorNoPoints", { room: names.room(to), mp, ap })
-                : t("roomList.doorOutOfReach", { room: names.room(to) }),
+            : observer
+              ? t("peek.doorTo", { room: names.room(to) })
+              : reachable.has(to)
+                ? t("roomList.doorCost", { room: names.room(to), cost: doorCost() })
+                : view.you.mp < mpPerMove && view.you.ap < apPerConversion
+                  ? t("roomList.doorNoPoints", { room: names.room(to), mp, ap })
+                  : t("roomList.doorOutOfReach", { room: names.room(to) }),
           // Focusable but inert when unreachable (unless broken, which selects the door to inspect/repair).
-          disabled: !reachable.has(to) && !broken,
+          disabled: (!reachable.has(to) || observer) && !broken,
           // A move is an action, so it takes a double press like every action button; selecting a broken door does not.
-          double: !broken,
+          double: !broken && !observer,
           onClick: () => (broken && door ? onSelect({ kind: "door", id: door.id }) : onMove(to)),
         };
       }),

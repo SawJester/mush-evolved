@@ -53,8 +53,11 @@ export function InspectPanel({
   onRenameItem,
   onAnnounce,
   onSelect,
+  observer = false,
 }: {
   view: PlayerView;
+  /** Watching a room, not a seat (#652): hides personal carried row when inspecting non-player targets. */
+  observer?: boolean | undefined;
   /** For equipment sprites; without it equipment shows as text only. */
   layout?: ShipLayout;
   /** Already resolved against the view by the caller. */
@@ -195,13 +198,13 @@ export function InspectPanel({
       <div className="inspect-body">
       {resolved && (
         <div className="inspect-target">
-          <Details part="art" view={view} layout={layout} resolved={resolved} onAction={onAction} />
+          <Details part="art" view={view} layout={layout} resolved={resolved} onAction={onAction} observer={observer} />
         </div>
       )}
       <div className="inspect-scroll">
       {resolved && (
         <div className="inspect-info">
-          <Details part="info" view={view} layout={layout} resolved={resolved} onAction={onAction} />
+          <Details part="info" view={view} layout={layout} resolved={resolved} onAction={onAction} observer={observer} />
         </div>
       )}
       {(options.length > 0 || doc || kube || canRename || announce) && (
@@ -279,15 +282,15 @@ export function InspectPanel({
       </div>
       {carrying ? (
         <CarriedRow view={{ ...view, inventory: carrying.inventory, inventorySlots: carrying.inventorySlots }} target={target} />
-      ) : (
+      ) : !observer ? (
         <CarriedRow view={view} target={target} onSelect={onSelect} />
-      )}
+      ) : null}
     </aside>
   );
 }
 
 /** One half of the target: its art (portrait, sprite, item face), pinned at the top, or the text and stats that go in the scroll port. */
-function Details({ part, view, layout, resolved, onAction }: { part: "art" | "info"; view: PlayerView; layout?: ShipLayout; resolved: Resolved; onAction: (action: Action) => void }) {
+function Details({ part, view, layout, resolved, onAction, observer = false }: { part: "art" | "info"; view: PlayerView; layout?: ShipLayout; resolved: Resolved; onAction: (action: Action) => void; observer?: boolean | undefined }) {
   const { t } = useTranslation();
   const names = useNames();
   const sectorName = useSectorName();
@@ -381,7 +384,7 @@ function Details({ part, view, layout, resolved, onAction }: { part: "art" | "in
             <ItemFace label={names.itemLabel(resolved.item)}>
               <ItemIcon className="item-icon" item={resolved.item} view={view} />
             </ItemFace>
-            <ItemAttrIcons item={resolved.item} mpPenalty={view.config.heavyMpPenalty} ownerCharacter={ownerCharacter} />
+            <ItemAttrIcons item={resolved.item} mpPenalty={view.config.heavyMpPenalty} ownerCharacter={ownerCharacter} observer={observer} />
           </div>
         );
       const description = names.itemDescription(resolved.item.type);

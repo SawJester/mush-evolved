@@ -14,8 +14,10 @@ import { channelLabel, type CharacterOf } from "./channelLabel.ts";
 import { VisibilityBadge } from "./VisibilityBadge.tsx";
 
 export interface ReplayHud {
-  /** All-seeing's extra data; null in a seat's own view. */
+  /** All-seeing's extra data; null in a seat's own view or room-public view. */
   reveal: Reveal | null;
+  /** Moderated player names by body id (`null` for bots or when nothing survives), for room-public occupant rows (#652). */
+  playerNames?: Readonly<Record<PlayerId, string | null>> | undefined;
   /** Every private channel at this step, for naming a message's channel. */
   channels: readonly { id: ChannelId; name: string; members: readonly PlayerId[]; day: number; cycleOfDay: number }[];
   /** Each body's character at this step, for naming an unnamed channel by its members. */

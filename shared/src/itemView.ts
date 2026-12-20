@@ -36,6 +36,15 @@ const ALL_ITEM_SIGHT: ItemSight = {
   seen: () => false,
 };
 
+const PUBLIC_ITEM_SIGHT: ItemSight = {
+  spoil: false,
+  mush: false,
+  shield: false,
+  plantSick: false,
+  hidden: () => false,
+  seen: () => false,
+};
+
 /** The tabulator's public THE List size (`shownListSize`), when a print is possible. */
 function listSizeField(state: Readonly<GameState>): { listSize?: number } {
   const listSize = shownListSize(state);
@@ -85,6 +94,11 @@ export function itemView(state: Readonly<GameState>, item: Readonly<ItemState>, 
 /** An item as an all-seeing replay view sees it: exposes hidden items and all role-gated marks. Replay only. */
 export function allSeeingItemView(state: Readonly<GameState>, item: Readonly<ItemState>): ItemView {
   return projectItem(state, item, ALL_ITEM_SIGHT);
+}
+
+/** An item's public view (no role-gated marks, no hidden flag, no personal seen mark), for room-public replay views (#652). */
+export function publicItemView(state: Readonly<GameState>, item: Readonly<ItemState>): ItemView {
+  return projectItem(state, item, PUBLIC_ITEM_SIGHT);
 }
 
 function canonical(value: unknown): unknown {

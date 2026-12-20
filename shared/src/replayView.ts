@@ -11,19 +11,48 @@
 // Log and chat are streams (plan, "Prerequisites"): entries leave the front (a trim, a sealed chat page) while new
 // ones append at the end, so everything here keys entries by id, never by position or length.
 
-import { chatPageOf, heardBy, isRoomChannel, roomChannel, roomFromChannel, type ChatSearchFilter } from "./chat.ts";
+import { actionItemType, actionVisibility } from "./actions.ts";
+import { isNinja } from "./actions/ninja.ts";
+import { channelsFull, chatPageOf, heardBy, isRoomChannel, roomChannel, roomFromChannel, type ChatSearchFilter } from "./chat.ts";
 import { canSeeChat, CHAT_SEARCH_HITS, chatMatcher, matchesChat, type SearchableChat } from "./chatSearch.ts";
 import type { CharacterId } from "./characters.ts";
+import { rebelStatuses } from "./comms.ts";
+import { publicConfigView } from "./config.ts";
+import { isCurseId } from "./curses.ts";
+import { hasMushDied } from "./death.ts";
+import { doorsOf } from "./doors.ts";
+import { allSeeingEquipmentView, publicEquipmentView } from "./equipmentView.ts";
+import { expeditionReturnAt, lostPlayers, maxCrew } from "./expeditions.ts";
+import { fairyRingIn } from "./fairyRings.ts";
+import { isOnFire } from "./fire.ts";
+import { clone, dayOf } from "./helpers.ts";
+import { huntersView } from "./hunters.ts";
+import { itemsIn } from "./items.ts";
+import { allSeeingItemView, publicItemView } from "./itemView.ts";
+import { activitySeen, inLogWindow, moveLineFor, privateLogWindow } from "./log.ts";
 import { moderateName } from "./moderation.ts";
+import { withItemsFrozen } from "./modifiers.ts";
+import { navigationView, orbitName } from "./navigation.ts";
+import { isLostPlace, isSpacePlace } from "./patrol.ts";
+import { isPilgredRepaired } from "./pilgred.ts";
 import { plansView } from "./plans.ts";
+import { PROJECT_COMPLETE } from "./projects.ts";
 import { perspective, stateOfFull, type FullView } from "./fullView.ts";
 import { bodyOf } from "./mind.ts";
 import { inReadableBounds, readableFrom, type ReadableBounds } from "./radioPiracy.ts";
 import type { ReplayIndex } from "./replayChunks.ts";
+import { alertsFor, brokenDoors, doorsDetected, fireReported } from "./reports.ts";
+import { RESEARCH_COMPLETE } from "./research.ts";
+import { emptyResources } from "./resources.ts";
 import { messageView, sharedPlanetsView, threadsView } from "./rules.ts";
 import { sharedPlantsView } from "./sharedPlants.ts";
 import { sharedPilgredView } from "./sharedPilgred.ts";
 import { sharedProjectsView } from "./sharedProjects.ts";
+import { shipView } from "./ship.ts";
+import { publicStatusesOf } from "./statuses.ts";
+import { titlesView } from "./titles.ts";
+import { isRoomTrapped } from "./traps.ts";
+import { crewRevealView } from "./victory.ts";
 import { readFrame, type HistoryFrame } from "./viewHistory.ts";
 import {
   ANNOUNCEMENTS_CHANNEL,
@@ -32,6 +61,7 @@ import {
   MUSH_CHANNEL,
   type ChannelId,
   type ChatMessage,
+  type GameState,
   type ItemView,
   type LogEntry,
   type PlayerId,
@@ -198,6 +228,294 @@ function revealOf(full: Readonly<FullView>, log: readonly LogEntry[], chat: read
     if (who) seenBy.chat[m.id] = [...who];
   }
   return { seats, seenBy };
+}
+
+// ---- Room camera (#652) ------------------------------------------------------
+
+/** Sentinel id for the observer's placeholder `you` in `roomViewFor`. Never matches any real `PlayerId`. */
+export const OBSERVER_ID: PlayerId = "__observer__";
+
+/** Moderated player names by body id (`null` for bots or when nothing survives), for replay UIs without `Reveal` (#652). */
+export function replayPlayerNames(full: Readonly<FullView>): Record<PlayerId, string | null> {
+  return Object.fromEntries(full.players.map((p) => [p.id, p.isBot ? null : moderateName(p.name)]));
+}
+
+/** Public chat channels and messages for a room-public observer (#652): room chat plus public ship-wide channels only. */
+function publicRoomChat(
+  full: Readonly<FullView>,
+  room: RoomId,
+): Pick<
+  SeatView,
+  "chat" | "chatCounts" | "readChannels" | "privateChannels" | "plans" | "threads" | "sharedPlanets" | "sharedPlants" | "sharedPilgred" | "sharedProjects"
+> {
+  const readChannels: ChannelId[] = [
+    roomChannel(room),
+    ...CHAT_CHANNELS,
+    ANNOUNCEMENTS_CHANNEL,
+    ...full.threads.map((t) => t.id),
+    ...full.sharedPlanets.map((s) => s.id),
+  ];
+  const allowed = new Set<ChannelId>(readChannels);
+  return {
+    chat: full.chat.filter((m) => allowed.has(m.channel)).map((m) => messageView(m, full.chatMarks)),
+    chatCounts: Object.fromEntries(
+      readChannels.flatMap((c) => {
+        const count = full.chatSeq[c] ?? 0;
+        return count > 0 ? [[c, count]] : [];
+      }),
+    ),
+    readChannels,
+    privateChannels: [],
+    plans: [],
+    threads: threadsView(full),
+    sharedPlanets: sharedPlanetsView(full, null),
+    sharedPlants: sharedPlantsView(full),
+    sharedPilgred: sharedPilgredView(full),
+    sharedProjects: sharedProjectsView(full),
+  };
+}
+
+/** Public expedition status for an observer: no private report id, next sector, or member HP. */
+function publicExpeditionView(state: Readonly<GameState>): SeatView["expedition"] {
+  const away = state.expedition;
+  if (!away) return null;
+  const report = state.expeditions.find((r) => r.id === away.report);
+  if (!report) return null;
+  const shared = state.sharedPlanets.find((e) => e.planet === away.planet)?.id;
+  return {
+    crew: [...report.crew],
+    planet: report.planet,
+    returnAt: expeditionReturnAt(state)!,
+    steps: away.sectors.length,
+    nextAt: away.nextAt,
+    ...(report.ship !== undefined && { ship: report.ship }),
+    ...(shared !== undefined && { shared }),
+  };
+}
+
+/** Placeholder `you` placed in `room` for `roomViewFor`. Never drawn, listed or counted as a crewmate. */
+function observerYou(full: Readonly<FullView>, room: RoomId): YouView {
+  return {
+    id: OBSERVER_ID,
+    isBot: false,
+    character: full.players[0]?.character ?? "ian",
+    role: "human",
+    alpha: false,
+    room,
+    ap: 0,
+    maxAp: 0,
+    mp: 0,
+    maxMp: 0,
+    hp: 0,
+    maxHp: 0,
+    morale: 0,
+    maxMorale: 0,
+    sanity: 0,
+    satiety: 0,
+    satietyZeroSince: null,
+    spores: 0,
+    resources: emptyResources(),
+    alive: true,
+    ready: false,
+    skills: [],
+    mushSkills: [],
+    statuses: [],
+    modifiers: [],
+    diseaseTrackers: [],
+    cheats: [],
+    current: null,
+    queue: [],
+    logSeen: 0,
+    cpuPriorityChangedToday: false,
+    glory: null,
+    mentions: {},
+  };
+}
+
+const EMPTY_CAP = { base: 0, max: 0, sources: [] };
+
+/**
+ * A replay view watching `room` instead of a seat (#652), in either all-seeing (`allSeeing: true`, with `reveal`) or
+ * room-public (`allSeeing: false`, `reveal: null`) mode. Works for any room at any step, even when empty.
+ */
+export function roomViewFor(
+  full: Readonly<FullView>,
+  room: RoomId,
+  allSeeing: boolean,
+  streams?: Readonly<Streams>,
+): { view: SeatView; reveal: Reveal | null } {
+  const state = stateOfFull(full);
+  const resolvedStreams = allSeeing ? (streams ?? streamsOf(full)) : undefined;
+  return withItemsFrozen(() => {
+    const you = observerYou(full, room);
+    // `moveLineFor` only reads `skills` and `bookSkill` (none on the observer).
+    const noTracker = you as unknown as PlayerState;
+    const actopi = state.bios.actopi;
+    const located = (r: RoomId) => allSeeing || actopi || r === room;
+    const protectingOf = (id: PlayerId) => state.players.find((p) => p.alive && p.protectedBy === id)?.id;
+
+    const players: SeatView["players"] = state.players.map((o) => {
+      const { id, isBot, botKind, character, room: pRoom, alive, ready } = o;
+      const here = alive && pRoom === room;
+      const contamination = here && allSeeing && o.role === "human" && (state.contamination[o.id] ?? 0) > 0 ? state.contamination[o.id]! : undefined;
+      const busy =
+        here && o.current
+          ? allSeeing
+            ? { since: o.current.since, until: o.current.until }
+            : !isNinja(o) && activitySeen(state, room, actionVisibility(o.current.action.type, o, actionItemType(state.items, o.current.action)), o)
+              ? { since: o.current.since, until: o.current.until }
+              : undefined
+          : undefined;
+      return {
+        id,
+        isBot,
+        ...(botKind && { botKind }),
+        character,
+        ...(alive && located(pRoom) && !isSpacePlace(pRoom) ? { room: pRoom } : {}),
+        alive,
+        ...(o.unclaimed ? { unclaimed: true as const } : {}),
+        ...(channelsFull(state, o) ? { channelsFull: true as const } : {}),
+        ready,
+        statuses: here ? (allSeeing ? [...publicStatusesOf(state, o), ...o.statuses.filter(isCurseId)] : publicStatusesOf(state, o)) : [],
+        skills: here ? [...o.skills] : [],
+        ...(here && o.bookSkill !== undefined ? { bookSkill: o.bookSkill } : {}),
+        ...(here && allSeeing && o.role === "mush" ? { mushSkills: [...o.mushSkills] } : {}),
+        ...(here && o.lyingIn ? { lying: o.lyingIn } : {}),
+        ...(here && o.boardedIcarus ? { boarded: true as const } : {}),
+        ...(here && o.spot && state.config.sharedSpots && (allSeeing || o.spot.kind !== "door") ? { spot: { ...o.spot } } : {}),
+        ...(here && o.pushedBy !== undefined ? { pushedBy: o.pushedBy } : {}),
+        ...(here && o.protectedBy !== undefined ? { protectedBy: o.protectedBy } : {}),
+        ...(here && protectingOf(o.id) !== undefined ? { protecting: protectingOf(o.id) } : {}),
+        ...(contamination !== undefined ? { contamination } : {}),
+        ...(o.role === "mush" && (allSeeing || !alive) ? { mush: true as const } : {}),
+        ...(busy && { busy }),
+      };
+    });
+
+    const unidentified: RoomId[] = allSeeing
+      ? []
+      : state.players
+          .filter((p) => p.alive && !located(p.room) && !isLostPlace(p.room) && !isSpacePlace(p.room))
+          .map((p) => p.room)
+          .sort();
+
+    const roomWindow = state.config.logWindow.cycles;
+    const log: LogEntry[] = allSeeing
+      ? resolvedStreams!.log.filter((e) => e.room === room || (e.room === undefined && e.visibleTo === "all"))
+      : state.log
+          .filter((e) => e.visibleTo === "all" && (e.room === room || e.room === undefined) && inLogWindow(state, e, roomWindow))
+          .map((e) => {
+            const { maskedActor: _maskedActor, defaced: _defaced, actor: _actor, privateSeq: _privateSeq, ...visible } = e;
+            return moveLineFor(visible, noTracker);
+          });
+
+    const chatPart = allSeeing ? allSeeingChat(full, room, resolvedStreams!) : publicRoomChat(full, room);
+    const roomItems = allSeeing
+      ? itemsIn(state, { kind: "room", id: room }).map((item) => allSeeingItemView(state, item))
+      : itemsIn(state, { kind: "room", id: room })
+          .filter((item) => item.hiddenBy === undefined)
+          .map((item) => publicItemView(state, item));
+    const roomEquipment = (state.equipment[room] ?? []).map((e) => (allSeeing ? allSeeingEquipmentView(state, e) : publicEquipmentView(state, e)));
+    const hostiles = state.hostiles
+      .filter((h) => h.room === room)
+      .map(({ id, kind, name, hp, maxHp, mush }) => ({
+        id,
+        kind,
+        ...(name !== undefined && { name }),
+        hp,
+        maxHp,
+        ...(mush && allSeeing && { mush: true as const }),
+      }));
+
+    const view: SeatView = {
+      you,
+      statuses: [],
+      drugEffects: null,
+      fruitEffects: null,
+      consumeEffects: {},
+      jokes: [],
+      players,
+      unidentified,
+      cycle: state.cycle,
+      ...dayOf(state),
+      phase: state.phase,
+      preselection: state.preselection,
+      livingAlphaMush: state.preselection ? 0 : state.players.filter((p) => p.alive && p.role === "mush" && p.alpha).length,
+      sleepers: !state.preselection ? [] : state.lineup.filter((c) => !state.players.some((p) => p.character === c)),
+      winner: state.winner,
+      ending: state.ending,
+      crew: crewRevealView(state),
+      shipStats: state.phase === "ended" && state.ending !== "retired" ? clone(state.shipStats) : null,
+      rooms: state.config.rooms,
+      inventory: [],
+      inventorySlots: 0,
+      hostiles,
+      roomItems,
+      roomEquipment,
+      doors: doorsOf(state, room),
+      roomOnFire: isOnFire(state, room),
+      roomCeasefire: state.ceasefires[room] ?? null,
+      roomTrapped: allSeeing && isRoomTrapped(state, room),
+      roomFairyRing: allSeeing && fairyRingIn(state, room) !== undefined,
+      burningRooms: allSeeing ? [...state.fires] : state.fires.filter((r) => fireReported(state, r)),
+      brokenDoors: allSeeing ? brokenDoors(state) : doorsDetected(state) ? brokenDoors(state) : [],
+      alerts: alertsFor(state),
+      log,
+      logSeen: 0,
+      logWindows: { room: roomWindow, private: privateLogWindow(state) },
+      chatChannels: [],
+      ...chatPart,
+      announcement: state.announcement && { ...state.announcement },
+      channelLimit: 0,
+      movement: {
+        mpPerMove: state.config.movement.mpPerMove,
+        apPerConversion: state.config.movement.apPerConversion,
+        mpPerConversion: state.config.movement.mpPerConversion,
+        mpCap: state.config.movement.mpCap,
+      },
+      bonds: { to: [], from: [] },
+      config: publicConfigView(state),
+      maxAp: 0,
+      maxMp: 0,
+      maxHp: 0,
+      maxMorale: 0,
+      caps: { ap: EMPTY_CAP, mp: EMPTY_CAP, hp: EMPTY_CAP, morale: EMPTY_CAP },
+      ship: shipView(state),
+      hunters: huntersView(state, false),
+      research: Object.fromEntries(Object.entries(state.research).filter(([, p]) => p >= RESEARCH_COMPLETE)),
+      projects: Object.fromEntries(Object.entries(state.projects).filter(([, p]) => p >= PROJECT_COMPLETE)),
+      discardedProjects: [],
+      pilgred: null,
+      relay: { research: {}, projects: {}, pilgred: null },
+      yourTokens: { research: {}, pilgred: 0 },
+      researchNeeds: null,
+      pilgredRepaired: isPilgredRepaired(state),
+      edenComputed: state.eden.computed,
+      humanTankFull: hasMushDied(state),
+      comms: { linked: state.comms.linked, rebels: rebelStatuses(state), terminal: null },
+      bios: null,
+      cpuPriority: state.bios.cpu_priority,
+      expeditions: [],
+      expedition: publicExpeditionView(state),
+      icarusSeats: maxCrew(state),
+      lost: lostPlayers(state).map((p) => ({ name: p.character, planet: orbitName(state) ?? "" })),
+      maxPlanets: state.config.astro.maxPlanets,
+      canSharePlanets: false,
+      canSharePlants: false,
+      canSharePilgred: false,
+      canShareProjects: false,
+      canShareTrades: false,
+      announceFrom: { itrackie: false, megaphone: false },
+      planets: [],
+      patrolShip: null,
+      navigation: navigationView(state, { seesHeading: false, readsAstrophysics: true }),
+      titles: titlesView(state),
+      launchKeys: null,
+      launched: state.launched ? { ...state.launched } : null,
+      actions: [],
+    };
+    return { view, reveal: allSeeing ? revealOf(full, log, resolvedStreams!.chat) : null };
+  });
 }
 
 // ---- Event marks ---------------------------------------------------------------

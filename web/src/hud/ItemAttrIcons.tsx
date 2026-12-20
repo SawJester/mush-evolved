@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { characterName, CUSTOMIZED_BLASTER_ITEM, isCriticalItem, REBEL_BLASTER_ITEM, ITEM_TYPES, type CharacterId, type ItemView } from "@mush2/shared";
 import { BROKEN_ICON, bustIcon, CHARGES_ICON, CONTAMINATED_ICON, HIDDEN_ICON, ITEM_ATTR_ICONS, JELLY_ICON, SEEN_ICON, SHIELD_ICON, SPOIL_ICONS, skillIcon } from "../art/assets.ts";
 import { PlantStateIcon, plantStateIds } from "./PlantStates.tsx";
+import { useReplayHud } from "./replayHud.tsx";
 import { markPills, StatusIcon, type PillTag } from "./StatusIcons.tsx";
 
 export interface ThingMarkIcon {
@@ -57,7 +58,7 @@ export function thingMarkIcons(
 
 export type ItemAttrSource = Pick<ItemView, "type" | "broken" | "installed" | "charges" | "listSize" | "plant" | "spores" | "jelly" | "shield" | "spoil" | "mush" | "seen" | "hidden">;
 
-export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemAttrSource; mpPenalty: number; ownerCharacter?: CharacterId | undefined }) {
+export function ItemAttrIcons({ item, mpPenalty, ownerCharacter, observer = false }: { item: ItemAttrSource; mpPenalty: number; ownerCharacter?: CharacterId | undefined; observer?: boolean | undefined }) {
   const { t } = useTranslation();
   const broken = item.broken === true;
   const installed = item.installed === true;
@@ -73,6 +74,9 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
   const mush = item.mush === true;
   const seen = item.seen === true;
   const hidden = item.hidden === true;
+  // A room camera, or any all-seeing replay (which marks everyone's hidden items), never says the viewer hid it (#652).
+  const replayReveal = useReplayHud()?.reveal ?? null;
+  const generic = observer || replayReveal !== null;
   if (!ownerCharacter && !broken && !installed && !heavy && !critical && !customized && !rebelBlaster && !hasCharges && listSize === undefined && plantStates.length === 0 && spoil === undefined && !mush && !seen && !hidden && marks.length === 0) return null;
   return (
     <ul className="status-icons" aria-label={t("itemAttr.label")}>
@@ -148,7 +152,7 @@ export function ItemAttrIcons({ item, mpPenalty, ownerCharacter }: { item: ItemA
       )}
       {hidden && (
         <li key="hidden">
-          <StatusIcon icon={HIDDEN_ICON} name={t("itemAttr.hidden")} description={t("itemAttr.hiddenDesc")} tags={markPills("hidden")} />
+          <StatusIcon icon={HIDDEN_ICON} name={t("itemAttr.hidden")} description={generic ? t("itemAttr.hiddenDescReplay") : t("itemAttr.hiddenDesc")} tags={markPills("hidden")} />
         </li>
       )}
       {marks.map((mark) => (

@@ -52,3 +52,8 @@ export function equipmentView(state: Readonly<GameState>, equipment: Readonly<Eq
 export function allSeeingEquipmentView(state: Readonly<GameState>, equipment: Readonly<Equipment>): EquipmentView {
   return projectEquipment(state, equipment, { jelly: true, shield: true });
 }
+
+/** One piece of room equipment's public view (no jelly or shield), for room-public replay views (#652). */
+export function publicEquipmentView(state: Readonly<GameState>, equipment: Readonly<Equipment>): EquipmentView {
+  return projectEquipment(state, equipment, { jelly: false, shield: false });
+}

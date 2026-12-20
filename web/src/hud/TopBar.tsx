@@ -5,11 +5,13 @@ import { useTranslation } from "react-i18next";
 import { SETTINGS_ICON } from "../art/assets.ts";
 import { useNames } from "../i18n/names.ts";
 import { useMobile } from "../useMobile.ts";
+import { allPeople } from "../viewPeople.ts";
 import { ActionQueue } from "./ActionQueue.tsx";
 import { BotsPausedTag } from "./BotsPausedTag.tsx";
 import { CycleCountdown } from "./CycleCountdown.tsx";
 import { CrewBar, crewProps } from "./CrewBar.tsx";
 import { ArrowIcon, IconButton } from "./IconButton.tsx";
+import { useReplayHud } from "./replayHud.tsx";
 import { AlertBar, ShipResources } from "./ShipResources.tsx";
 import { ShipStatus } from "./ShipStatus.tsx";
 import { deadCharacters } from "./TitleChip.tsx";
@@ -33,8 +35,11 @@ export function TopBar({
   onOpenPostGame,
   onClearQueue,
   onWatch,
+  observer = false,
 }: {
   view: PlayerView;
+  /** The view has no self (a replay's room camera, #652): omits `view.you` from crew, titles and actions. */
+  observer?: boolean | undefined;
   /** Phones: one strip of the clock, the crew and the menu in place of the desktop's zones (your ID card is over the room view, as on desktop). */
   strip: boolean;
   /** Offered only where End cycle is on (testing); cycles otherwise change on the server's clock. */
@@ -65,12 +70,13 @@ export function TopBar({
   const { t } = useTranslation();
   const names = useNames();
   const mobile = useMobile();
+  const reveal = useReplayHud()?.reveal ?? null;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const sharedPlanetId = view.expedition?.shared ?? view.navigation.orbitShared;
   // An entry the orbit created and nobody shared (#675) has nothing to show here.
   const sharedPlanet = sharedPlanetId ? view.sharedPlanets.find((e) => e.id === sharedPlanetId && e.by !== null) : undefined;
   const sharer = sharedPlanet?.by;
-  const sharedPlanetBy = sharer ? names.character((sharer === you.id ? you : view.players.find((p) => p.id === sharer))?.character ?? sharer) : undefined;
+  const sharedPlanetBy = sharer ? names.character(allPeople(view, observer).find((p) => p.id === sharer)?.character ?? sharer) : undefined;
   const endCycleLabel = you.ready ? (
     <>
       {mobile ? t("topBar.waiting") : t("topBar.waitingForOthers")}
@@ -81,10 +87,12 @@ export function TopBar({
   // Ready can't be offered while you already are, so the button stays (disabled, "Waiting…") until the cycle ends.
   // Watching a teammate (#514), `you` is them: their Ready and action queue aren't yours, and you are dead.
   const watching = view.spectating !== undefined;
-  const showReady = !watching && (canReady || you.ready);
+  const showReady = !observer && !watching && (canReady || you.ready);
   const ended = view.phase === "ended";
-  const comatose = you.alive && view.statuses.includes("coma") && !ended;
-  const hasQueue = !watching && you.alive && !comatose && (you.current !== null || you.queue.length > 0);
+  const comatose = !observer && you.alive && view.statuses.includes("coma") && !ended;
+  const hasQueue = !observer && !watching && you.alive && !comatose && (you.current !== null || you.queue.length > 0);
+  const crew = crewProps(view, observer, observer ? reveal === null : undefined);
+  const dead = deadCharacters(view, observer);
   // The day and cycle with the time left, then where the ship is (ShipStatus.tsx, part of the game state), in one amber
   // plate split by amber dividers. Phones abbreviate the day and cycle ("D2 · C3"), with the full words for screen readers.
   const dayCycle = { day: view.day, cycle: view.cycleOfDay };
@@ -169,7 +177,7 @@ export function TopBar({
           <div className="summary-strip">
             {comatose ? <span /> : clock}
             <span className="summary-strip-end">
-              {!comatose && view.ship && <CrewBar compact {...crewProps(view)} />}
+              {!comatose && view.ship && <CrewBar compact {...crew} />}
               <WatchSelect view={view} onWatch={onWatch} />
               {menu}
             </span>
@@ -180,7 +188,7 @@ export function TopBar({
             {!comatose && botsPaused && <BotsPausedTag pause={botsPaused} />}
           </div>
         )}
-        {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} compactTitles alertsApart alerts={view.alerts} crew={crewProps(view)} />}
+        {!mobile && !comatose && view.ship && <ShipResources ship={view.ship} hunters={view.hunters} titles={view.titles} dead={dead} preselection={view.preselection} compactTitles alertsApart alerts={view.alerts} crew={crew} />}
         <div className="top-bar-actions">
           {!mobile && (
             <>
