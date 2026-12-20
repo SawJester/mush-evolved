@@ -1,0 +1,17 @@
+/* Site-wide wiki styles. Starlight's own CSS sits in cascade layers, so these unlayered rules win without !important. */
+
+/* h3 one size step down (Starlight's h4 sizes), so it doesn't look like an h2. */
+:root {
+  --sl-text-h3: var(--sl-text-xl);
+}
+@media (min-width: 50em) {
+  :root {
+    --sl-text-h3: var(--sl-text-2xl);
+  }
+}
+
+/* A divider under every h2. */
+.sl-markdown-content .sl-heading-wrapper.level-h2 {
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--sl-color-hairline);
+}

@@ -9037,3 +9037,8 @@ Added `shared/tests/shipRooms.test.ts`: every room field of `DEFAULT_CONFIG`, ro
 - Implemented in a worktree: recorded `{ title, holder, from, to }` in `GameState.titleHistory` on initial title issuance (`createGame`, `selectMush`) and in `setTitleHolder` (`shared/src/titles.ts`), normalized with `added(raw, "titleHistory", [])` so pre-#751 games fall back to titles held at the end (`held: []`).
 - Exposed per-seat title tenures (`CrewTitle`) in `CrewReveal.titles` only once `phase === "ended"` (never while playing; verified with `leakFields.ts` and `leaks.test.ts` sentinels).
 - Rendered post-game title tooltips via Base UI `Popover` (`openOnHover`) in `EndScreen.tsx` so hover, keyboard focus, and mobile tap all work, with en/fr/es locale entries (`titles.heldFrom`, `titles.heldRange`).
+
+## 2026-12-19: Patch notes heading styles
+
+- Owner asked for a divider under each release heading (h2) and smaller section headings (h3) on the wiki's patch notes page. Starlight has no per-page stylesheet hook, so the CSS goes in the page's own frontmatter `head` as a `style` tag; `prependPatchNotes` keeps the frontmatter, so releases don't drop it. The h3 change only lowers `--sl-text-h3` by one step on that page (xl phone, 2xl desktop, the h4 sizes). Starlight's CSS is in cascade layers, so an unlayered rule wins without `!important`. The wiki's CSP hashing picked up the inline style on its own.
+- Follow-up: owner wanted it site-wide, so the CSS moved out of the patch notes frontmatter into `wiki/src/styles/custom.css`, loaded through Starlight's `customCss`.

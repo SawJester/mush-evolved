@@ -25,6 +25,8 @@ export default defineConfig({
       },
       // No `sidebar`: Starlight generates it from the page folders, so a new page never edits a list.
       components: { Footer: "./src/components/Footer.astro" },
+      // Site-wide heading tweaks: a divider under every h2 and a smaller h3.
+      customCss: ["./src/styles/custom.css"],
       // The generated character and skill pages (#679) in the sidebar, listed from `shared`.
       routeMiddleware: "./src/routeData.ts",
       lastUpdated: false,
