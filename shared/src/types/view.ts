@@ -312,6 +312,8 @@ export interface HostileView {
   name?: string;
   hp: number;
   maxHp: number;
+  /** Public statuses over its head (`guardian` for the pirate, guard.ts `hostileStatuses`); absent when none. */
+  statuses?: string[];
   /** A Mush vermin (owner, 2026-12-08): sent to Mush players only, never to a human. */
   mush?: true;
 }

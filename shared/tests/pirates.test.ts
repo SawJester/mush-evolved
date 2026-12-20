@@ -87,6 +87,14 @@ describe("pirates", () => {
     expect(spawnHostile(s, INTRUDER, ROOM).name).toBeUndefined();
   });
 
+  it("shows the guardian status over its head in its room's view, as it holds players back; an intruder shows none", () => {
+    const { s, id } = ship(plainHits);
+    const intruder = spawnHostile(s, INTRUDER, pirate(s, id)!.room);
+    const hostiles = viewFor(s, "p0").hostiles;
+    expect(hostiles.find((h) => h.id === id)?.statuses).toEqual(["guardian"]);
+    expect(hostiles.find((h) => h.id === intruder.id)?.statuses).toBeUndefined();
+  });
+
   it("shows its name in its room's view and in its log lines", () => {
     const { s, id } = ship(plainHits);
     const { name } = pirate(s, id)!;

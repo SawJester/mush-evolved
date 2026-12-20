@@ -1,4 +1,4 @@
-// Status badges, action bars and speech bubbles over the heads of the people in this room. Always
+// Status badges, action bars and speech bubbles over the heads of the people (and hostiles) in this room. Always
 // DOM over the Pixi canvas (chat text stays in the DOM), in a world of its own above the
 // renderer's that moves with the same camera and walker offsets, so nothing in the scene can cover it.
 
@@ -12,14 +12,15 @@ import { Markdown } from "../hud/Markdown.tsx";
 import type { FrameTarget, Occupant } from "./scene.ts";
 import { useDomFrame } from "./useDomFrame.ts";
 
-/** Where a person's sprite is drawn (world pixels, as in the Scene); their badges sit over it. */
+/** Where a person's or hostile's sprite is drawn (world pixels, as in the Scene); their badges sit over it. */
 export interface Anchor {
   key: string;
   x: number;
   y: number;
   width: number;
   height: number;
-  person: Occupant;
+  /** A hostile has no busy bar, and its id is the actor id (`HOSTILE_PREFIX`), so it never matches a speech bubble. */
+  person: Pick<Occupant, "id" | "statuses" | "busy">;
 }
 
 export function SceneOverlay({

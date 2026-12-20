@@ -71,6 +71,11 @@ export class StopGuardingAction extends Action<StopGuardingActionData> {
  * `guards` (the pirate; owner, 2026-12-07) is always a guardian, but only for players (not other hostiles); it
  * holds back a player guardian too (owner, 2026-12-07); Escape still slips past it.
  */
+/** A hostile's public statuses, floated over its head: `guardian` for a kind that `guards` (the pirate), as it holds players back. */
+export function hostileStatuses(state: Readonly<Pick<GameState, "config">>, kind: string): string[] {
+  return state.config.hostiles.kinds[kind]?.guards === true ? [GUARDIAN] : [];
+}
+
 export function isBlocked(state: Readonly<GameState>, player: Readonly<PlayerState>): boolean {
   if (hasSkill(player, "escape")) return false;
   if (state.hostiles.some((h) => h.room === player.room && state.config.hostiles.kinds[h.kind]?.guards === true)) return true;

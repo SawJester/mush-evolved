@@ -40,6 +40,7 @@ import { alertsFor, alertsInRoom, brokenDoors, doorsDetected, doorTouches, fireR
 import { incidentsCycle } from "./incidents.ts";
 import { initNpc, newNpcState, npcCycle } from "./npcs.ts";
 import { boardingCycle, hostileCycle, hostilesHere } from "./hostiles.ts";
+import { hostileStatuses } from "./actions/guard.ts";
 import { catArrival } from "./schrodinger.ts";
 import { CHEAT_ROOM } from "./cheatRoom.ts";
 import { teleport, teleportBlocked } from "./kube.ts";
@@ -1180,6 +1181,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
           ...(name !== undefined && { name }),
           hp,
           maxHp,
+          ...(hostileStatuses(state, kind).length > 0 && { statuses: hostileStatuses(state, kind) }),
           // A Mush vermin (owner, 2026-12-08): only a Mush sees it.
           ...(mush && you.role === "mush" && { mush: true as const }),
         })),

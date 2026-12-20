@@ -52,6 +52,8 @@ export interface Hostile {
   kind: string;
   /** Its own name, for a named kind (the pirate): its hover title says "Pirate (Steve)". */
   name?: string;
+  /** Public statuses over its head, from the view (`guardian` for the pirate); none when not given. */
+  statuses?: readonly string[];
 }
 
 /** Actor ids for hostile NPCs get this prefix, so they can't collide with player ids. */

@@ -867,9 +867,12 @@ export function IsoRoom({
       }),
     [scene, box, walkersKey, walkersLook, doorsKey, seatsKey, fadingKey, occupants, nearby, corpses, drones, hostiles, equipmentByKey, reachable, brokenDoors, smokingNeighbors, selected, selectedDoor, inventoryOpen, hoverKey, ownCells, looks, pace, planet, turn, fireSlots, flashes],
   );
-  // Badges and bubbles go over the people in this room.
+  // Badges and bubbles go over the people in this room, and badges over its hostiles (the pirate's guardian).
   const anchors = drawn.sprites.flatMap((s): Anchor[] => {
-    const person = s.role === "person" && sprites.some((p) => p.key === s.key) ? byId.get(s.key.slice(2)) : undefined;
+    if (!sprites.some((p) => p.key === s.key)) return [];
+    const hostile = s.kind === "actor" && s.key.startsWith(`a:${HOSTILE_PREFIX}`) ? hostiles.find((h) => s.key === `a:${HOSTILE_PREFIX}${h.id}`) : undefined;
+    if (hostile) return hostile.statuses?.length ? [{ key: s.key, x: s.x, y: s.y, width: s.width, height: s.height, person: { id: `${HOSTILE_PREFIX}${hostile.id}`, statuses: hostile.statuses } }] : [];
+    const person = s.role === "person" ? byId.get(s.key.slice(2)) : undefined;
     return person ? [{ key: s.key, x: s.x, y: s.y, width: s.width, height: s.height, person }] : [];
   });
 

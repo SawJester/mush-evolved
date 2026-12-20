@@ -330,7 +330,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // Who was just hit in combat here (#708): their sprites flash red. Nothing replays on a replay's jump.
   const flashes = useDamageFlashes(view, snapWalks, observer);
   // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
-  const hostiles: Hostile[] = view.hostiles.map(({ id, kind, name }) => ({ id, kind, ...(name !== undefined && { name }) }));
+  const hostiles: Hostile[] = view.hostiles.map(({ id, kind, name, statuses }) => ({ id, kind, ...(name !== undefined && { name }), ...(statuses && { statuses }) }));
   const move = (to: string) => act({ type: "move", to });
   const select = (t: Target | null) => {
     markSelected();

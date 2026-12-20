@@ -12,6 +12,7 @@
 // ones append at the end, so everything here keys entries by id, never by position or length.
 
 import { actionItemType, actionVisibility } from "./actions.ts";
+import { hostileStatuses } from "./actions/guard.ts";
 import { isNinja } from "./actions/ninja.ts";
 import { channelsFull, chatPageOf, heardBy, isRoomChannel, roomChannel, roomFromChannel, type ChatSearchFilter } from "./chat.ts";
 import { canSeeChat, CHAT_SEARCH_HITS, chatMatcher, matchesChat, type SearchableChat } from "./chatSearch.ts";
@@ -429,6 +430,7 @@ export function roomViewFor(
         ...(name !== undefined && { name }),
         hp,
         maxHp,
+        ...(hostileStatuses(state, kind).length > 0 && { statuses: hostileStatuses(state, kind) }),
         ...(mush && allSeeing && { mush: true as const }),
       }));
 
