@@ -9024,3 +9024,7 @@ Three Claude Code (Opus 5.5) sessions, handed over through a scratchpad note. Th
 - No visual check was run; the owner checks in the browser.
 
 - 2026-12-19: NERON announcement bubble background changed to the owner's #e1a0b0 (was the shared `--tint-danger`, which mentions and danger lines keep). One-line CSS change in `itrackie.css`.
+
+## 2026-12-19: Ship room id check (#193)
+
+Added `shared/tests/shipRooms.test.ts`: every room field of `DEFAULT_CONFIG`, room-bound start items, start-broken equipment types, and the room/equipment ids hardcoded in rule code must exist on the real Daedalus. Fields are listed by name as the issue sketched, but a guard test also walks the config for keys named like room fields and fails if one is missing from the list, so the "tells you where to add it" invariant is enforced rather than just a comment. Found the hardcoded ids by grepping for literals matching `SHIP_ROOMS` ids (that found the patrol bays and auxiliary terminals, which the issue didn't list). Checked the test bites by deleting a field and misspelling an equipment id. Limit: a new hardcoded id in rule code still has to be added by hand. No rule changes.
