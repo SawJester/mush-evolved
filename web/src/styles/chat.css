@@ -490,13 +490,18 @@
   image-rendering: pixelated;
   zoom: var(--ui-art-1-up);
 }
-/* Full-size NERON chat icon (38x38), times the UI scale. */
+/* NERON eye, as wide as a crew sprite (.entry-avatar's 32px), times the UI scale. The auto margins centre it in the
+   marker column even where speech entries push the marker right. */
 .entry-neron {
   display: block;
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
+  margin-inline: auto;
   flex-shrink: 0;
   zoom: var(--ui-art-1-up);
+  /* neron_b.png is 89x90: a deliberate smooth downscale (owner, 2026-12-20), not whole art pixels. */
+  object-fit: contain;
+  image-rendering: auto;
 }
 .entry-head {
   grid-area: head;

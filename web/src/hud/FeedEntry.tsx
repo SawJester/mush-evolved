@@ -12,7 +12,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isNeronMessage, NERON_MESSAGE_KEYS, type CharacterId } from "@mush2/shared";
-import { INFO_ICON, NERON_CHAT_ICON, RECENT_ICON, WARNING_ICON, hasKeyedStrip, spriteStrip, standingSprite } from "../art/assets.ts";
+import { INFO_ICON, NERON_EYE_ICON, RECENT_ICON, WARNING_ICON, hasKeyedStrip, spriteStrip, standingSprite } from "../art/assets.ts";
 import { useKeyedSprite } from "../art/keyedSprite.ts";
 import { RecencyStamp } from "./RecencyStamp.tsx";
 
@@ -118,9 +118,9 @@ export function CrewAvatar({ character }: { character: CharacterId | undefined }
 
 export { isNeronMessage, NERON_MESSAGE_KEYS };
 
-/** Full-size (38x38) NERON eye icon beside NERON announcements. */
+/** NERON eye icon beside NERON announcements: neron_b.png (89x90) scaled down smoothly to a crew sprite's 32px width. */
 export function NeronAvatar() {
-  return <img className="entry-neron" src={NERON_CHAT_ICON} width={38} height={38} alt="" />;
+  return <img className="entry-neron" src={NERON_EYE_ICON} width={32} height={32} alt="" />;
 }
 
 /** Name row label for NERON announcements. */

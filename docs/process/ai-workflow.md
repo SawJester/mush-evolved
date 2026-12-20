@@ -9077,3 +9077,7 @@ Owner asked for equipment built by a research or NERON project (MycoScan, Drug D
 ### 2026-12-20: Built-by-completion table moved from the iso code to shared
 
 The owner didn't want business logic in the iso view: the research/project → equipment table the neighbour-room drawing used lived in `web/src/iso/equipmentTiles.ts`, a copy of what `completeResearch` and `onProjectCompleted` spawn. It now lives once in `shared/src/builtEquipment.ts` (`BUILT_BY_COMPLETION`, with each machine's room). The rules spawn from it (`buildForResearch`, `buildForProject`, replacing six hand-written blocks), and the client asks it what to presume (`presumedEquipment`). IsoRoom no longer reads research or project progress for the server's look or the Dynarcade; it checks the presumed list. `MYCOSCAN_EQUIPMENT` moved to `equipment.ts` beside the other machine types. Not touched: `roomLooks`'s fifteen project/research flags in `IsoRoom.tsx`, the same kind of logic, left as a possible follow-up.
+
+## 2026-12-20: NERON announcement icon swapped to neron_b.png
+
+Owner asked to replace `neron_chat.png` (38x38) beside NERON announcements with `neron_b.png` (89x90), scaled down. `NERON_EYE_ICON` in `art/assets.ts` (the name `NERON_ICON` was already taken by the UI icon); `.entry-neron` is 32px, a crew sprite's width, centred in the 38px marker column with auto margins (speech rows push the marker right), with `object-fit: contain` and `image-rendering: auto`: a deliberate smooth downscale rather than whole art pixels.

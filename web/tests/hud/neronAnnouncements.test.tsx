@@ -19,7 +19,7 @@ vi.mock("../../src/announce.ts", async (actual) => ({
 
 import "../../src/i18n/index.ts";
 import i18n from "../../src/i18n/index.ts";
-import { NERON_CHAT_ICON } from "../../src/art/assets.ts";
+import { NERON_EYE_ICON } from "../../src/art/assets.ts";
 import { MessageEntry } from "../../src/hud/Thread.tsx";
 import { useAnnouncements } from "../../src/hud/useAnnouncements.ts";
 
@@ -53,7 +53,7 @@ describe("NERON announcements rendering & spoof-proofing (#176)", () => {
       });
       const avatar = container.querySelector<HTMLImageElement>("img.entry-neron");
       expect(avatar, key).not.toBeNull();
-      expect(avatar!.getAttribute("src"), key).toBe(NERON_CHAT_ICON);
+      expect(avatar!.getAttribute("src"), key).toBe(NERON_EYE_ICON);
       expect(container.querySelector("li.entry.entry-neron-announcement"), key).not.toBeNull();
       expect(container.querySelector(".entry-name")?.textContent, key).toContain("NERON");
       expect(container.querySelector("img.entry-info"), key).toBeNull();
