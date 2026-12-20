@@ -3,6 +3,14 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.20
+
+- The post-game crew list now shows every title each player held during the game, with a tooltip showing when they gained and lost it.
+- Replays can follow a room instead of a player, with "Only this room" to step through what happened there.
+- Pirates now show the guardian icon over their heads, since they stop you leaving the room.
+- The top bar shows an FTL transit status during the final cycle after Return to Sol or Travel to Eden.
+- Machines built by research or projects now show in rooms seen through doors.
+
 ## 2026.12.19.2
 
 ### Research Sample Changes
