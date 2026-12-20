@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EquipmentView, ShipLayout } from "@mush2/shared";
+import { presumedEquipment, type EquipmentView, type ShipLayout } from "@mush2/shared";
 import { shipArt } from "./shipArt.ts";
 import shipMapJson from "../../../Mush/derived/ship-map.json?raw";
 import rooms from "../../../Mush/derived/ship-rooms.json";
@@ -92,5 +92,16 @@ describe("Dynarcade in Alpha Bay 2", () => {
     const entry = [...keys.entries()].find(([, e]) => e.type === "DYNARCADE");
     expect(entry).toBeDefined();
     expect(built.tiles[Number(entry![0].slice(1))]?.slice).toBe("dynarcade");
+  });
+});
+
+describe("equipment built by a research or project, in rooms you aren't in", () => {
+  it("is drawn in its own room from the completion alone, and only there", () => {
+    const presumed = presumedEquipment({ MYCOSCAN: 100, DRUG_DISPENSER: 100 }, { BEAT_BOX: 100 });
+    const drawn = (id: string) => roomAsBuilt(roomOf(layout, id), presumed).tiles.map((t) => t.slice);
+    expect(drawn("LABORATORY")).toContain("mycoscan");
+    expect(drawn("SICK_BAY")).toContain("drug_dispenser");
+    expect(drawn("REFECTORY")).toContain("beat_box");
+    expect(drawn("NEXUS_ROOM")).not.toContain("mycoscan");
   });
 });

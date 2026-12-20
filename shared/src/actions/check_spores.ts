@@ -1,12 +1,10 @@
 import { Action, isString, type ActionVisibility } from "./action.ts";
-import { equipmentHere } from "../equipment.ts";
+import { equipmentHere, MYCOSCAN_EQUIPMENT } from "../equipment.ts";
 import { logPrivate } from "../log.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type CheckSporesActionData = { type: "check_spores"; equipment: string };
 
-/** Equipment type the MYCOSCAN research adds to the lab (research.ts `completeResearch`). */
-export const MYCOSCAN_EQUIPMENT = "MYCOSCAN";
 
 /**
  * Check your spore level on the MycoScan (owner, 2026-11-01; eMushpedia "Création du Mycoscan", "Vérifier"):

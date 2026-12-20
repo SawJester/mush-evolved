@@ -5,7 +5,7 @@
 import { updateMaxValues } from "./adjustStats.ts";
 import { neronAnnounce } from "./chat.ts";
 import { grantGlory } from "./glory.ts";
-import { DYNARCADE_EQUIPMENT, JUKEBOX_EQUIPMENT, NEROX_EQUIPMENT } from "./equipment.ts";
+import { buildForProject } from "./builtEquipment.ts";
 import { PATROL_SHIPS, patrolMaxCharges } from "./patrol.ts";
 import { availableProjects, PROJECT_COMPLETE, PROJECT_IDS, projectActive, projectDone, type ProjectId } from "./projects.ts";
 import { BLUEPRINT_ITEM, BOOK_ITEM, type ItemTypeId, SUPPORT_DRONE_ITEM, TREE_POT_ITEM } from "./itemIds.ts";
@@ -38,27 +38,8 @@ function onProjectCompleted(state: GameState, project: ProjectId): void {
     const { room, items } = state.config.project.foodRetailer;
     for (const type of items) spawnInRoom(state, room, type);
   }
-  // Dynarcade (CALL_OF_DIRTY; owner, 2026-11-14): spawns the Dynarcade in Alpha Bay 2 once complete.
-  if (project === "CALL_OF_DIRTY") {
-    const { room } = state.config.project.dynarcade;
-    const id = `${room}:${DYNARCADE_EQUIPMENT}`;
-    const list = (state.equipment[room] ??= []);
-    if (!list.some((e) => e.id === id)) list.push({ id, type: DYNARCADE_EQUIPMENT });
-  }
-  // Jukebox (BEAT_BOX; owner, 2026-11-22): spawns the jukebox in the refectory once complete (no kit to build).
-  if (project === "BEAT_BOX") {
-    const { room } = state.config.project.jukebox;
-    const id = `${room}:${JUKEBOX_EQUIPMENT}`;
-    const list = (state.equipment[room] ??= []);
-    if (!list.some((e) => e.id === id)) list.push({ id, type: JUKEBOX_EQUIPMENT });
-  }
-  // Nerox machine (NEROX; owner, 2026-11-29; inspired by Mush: Respored): spawns the Nerox machine in Rear Alpha Storage once complete.
-  if (project === "NEROX") {
-    const { room } = state.config.project.nerox;
-    const id = `${room}:${NEROX_EQUIPMENT}`;
-    const list = (state.equipment[room] ??= []);
-    if (!list.some((e) => e.id === id)) list.push({ id, type: NEROX_EQUIPMENT });
-  }
+  // The Dynarcade, the jukebox and the Nerox machine: builtEquipment.ts.
+  buildForProject(state, project);
   // Teslatron reservoir (PATROLSHIP_EXTRA_AMMO; owner, 2026-11-14): non-destroyed patrol ships gain +6 charges (capped at new max; Pasiphae unaffected).
   if (project === "PATROLSHIP_EXTRA_AMMO") {
     const extra = state.config.project.patrolShipExtraAmmo.extraCharges;

@@ -5,7 +5,7 @@ import { grantGlory } from "../glory.ts";
 import { logPrivate, logPublic } from "../log.ts";
 import { hasMushDied } from "../death.ts";
 import { resetDrugDispenser } from "../drugs.ts";
-import { DRUG_DISPENSER_EQUIPMENT, equipmentHere, SUPER_CALC_EQUIPMENT } from "../equipment.ts";
+import { equipmentHere } from "../equipment.ts";
 import { ITEM_TYPES, NCC_LENS_YIELD, STEROIDS_YIELD } from "../itemTypes.ts";
 import { ANTI_MUSH_SERUM_ITEM, NCC_LENS_ITEM, PHEROMODEM_ITEM, SPORE_SUCKER_ITEM, STEROIDS_ITEM, SUPER_SOAP_ITEM } from "../itemIds.ts";
 import { removeItem, spawnInRoom } from "../items.ts";
@@ -14,7 +14,7 @@ import { makeToken, type ResearchPool } from "../relay.ts";
 import { assayDue, researchBatches, researchProgress, runAssay } from "../assay.ts";
 import { removeStatus } from "../statuses.ts";
 import { dropMycoAlarms } from "../mycoalarm.ts";
-import { MYCOSCAN_EQUIPMENT } from "./check_spores.ts";
+import { buildForResearch } from "../builtEquipment.ts";
 import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState, RoomId } from "../types.ts";
 
@@ -131,13 +131,9 @@ function completeResearch(state: GameState, room: RoomId, research: ResearchId):
     spawnInRoom(state, room, PHEROMODEM_ITEM);
     logPublic(state, room, "pheromodemBuilt");
   }
-  // Owner, 2026-11-01 (eMushpedia): completing it adds a MycoScan to the lab for good (check_spores.ts).
-  if (research === "MYCOSCAN") {
-    const id = `${room}:${MYCOSCAN_EQUIPMENT}`;
-    const equipment = (state.equipment[room] ??= []);
-    if (!equipment.some((e) => e.id === id)) equipment.push({ id, type: MYCOSCAN_EQUIPMENT });
-    logPublic(state, room, "mycoscanBuilt");
-  }
+  // Equipment it builds for good (the MycoScan, Drug Dispenser, Super Calculator): builtEquipment.ts.
+  buildForResearch(state, research, room);
+  if (research === "MYCOSCAN") logPublic(state, room, "mycoscanBuilt");
   // Owner, 2026-10-25: completing it leaves one serum on the lab floor.
   if (research === "ANTI_MUSH_SERUM") {
     spawnInRoom(state, room, ANTI_MUSH_SERUM_ITEM);
@@ -158,23 +154,10 @@ function completeResearch(state: GameState, room: RoomId, research: ResearchId):
   }
   // Owner, 2026-11-28 (eMush's replace_1_laboratory_by_natamy_rifle): the blaster used up above becomes one Natamy Rifle on the lab floor (no extra log line).
   if (research === "NATAMY_GUN") spawnInRoom(state, room, "natamy_riffle");
-  // Owner, 2026-11-10: completing it adds the Drug Dispenser (DRUG_DISP) to the Medlab for good.
-  if (research === "DRUG_DISPENSER") {
-    const medlab = "SICK_BAY";
-    const id = `${medlab}:${DRUG_DISPENSER_EQUIPMENT}`;
-    const equipment = (state.equipment[medlab] ??= []);
-    if (!equipment.some((e) => e.id === id)) equipment.push({ id, type: DRUG_DISPENSER_EQUIPMENT });
-    resetDrugDispenser(state);
-  }
+  // The Drug Dispenser (built above) starts stocked.
+  if (research === "DRUG_DISPENSER") resetDrugDispenser(state);
   // Owner, 2026-11-24: completing WHOS_WHO switches ACTOPI on and unlocks its BIOS toggle (standard researchCompleted line only).
   if (research === "WHOS_WHO") state.bios.actopi = true;
-  // Owner, 2026-11-02 (eMushpedia "Super Calculateur", Data/research.json): completing it adds the Super Calculator to the Nexus for good.
-  if (research === "SUPER_CALC") {
-    const nexus = "NEXUS_ROOM";
-    const id = `${nexus}:${SUPER_CALC_EQUIPMENT}`;
-    const equipment = (state.equipment[nexus] ??= []);
-    if (!equipment.some((e) => e.id === id)) equipment.push({ id, type: SUPER_CALC_EQUIPMENT });
-  }
 }
 
 /**

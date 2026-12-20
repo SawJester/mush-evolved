@@ -21,7 +21,7 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
-import { CAMERA_EQUIPMENT, CORPSE_ITEM, DYNARCADE_EQUIPMENT, EQUIPMENT_TYPES, PROJECT_COMPLETE, RESEARCH_COMPLETE, SUPPORT_DRONE_ITEM, SUPER_CALC_EQUIPMENT, doorOtherRoom, placedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot, type SpotFacing, type Target } from "@mush2/shared";
+import { CAMERA_EQUIPMENT, CORPSE_ITEM, DYNARCADE_EQUIPMENT, EQUIPMENT_TYPES, PROJECT_COMPLETE, RESEARCH_COMPLETE, SUPPORT_DRONE_ITEM, SUPER_CALC_EQUIPMENT, doorOtherRoom, placedEquipment, presumedEquipment, type EquipmentView, type RoomId, type RoomLayout, type ShipLayout, type Spot, type SpotFacing, type Target } from "@mush2/shared";
 import type { Bubble } from "../scene/useSpeechBubbles.ts";
 import { useNames } from "../i18n/names.ts";
 import { CAMERA_SLICES, LOCKER_HOVER_KEY, equipmentByTileKey, isLockerSlice, roomAsBuilt } from "./equipmentTiles.ts";
@@ -384,11 +384,20 @@ export function IsoRoom({
   const hostileSpot = (i: number) => spots[occupants.length + corpses.length + drones.length + i];
 
   // The tiles of this room and the rooms behind its doors, sorted once; people walking only re-place the people.
+  // Rooms you aren't in draw what completed researches and projects built there (`presumedEquipment`, shared).
+  // Keyed by the types, so a research's progress ticking doesn't re-sort the scene.
+  const presumedNow = presumedEquipment(research, projects);
+  const presumedKey = presumedNow.map((e) => e.type).join(",");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: presumedKey stands in for presumedNow.
+  const presumed = useMemo(() => presumedNow, [presumedKey]);
   const prepared = useMemo(() => {
     if (!roomLayout) return undefined;
-    const rooms = neighborRooms(layout, roomLayout, fogDepth).map((n) => ({ ...n, cells: walkableCells(layout, n.room) }));
+    const rooms = neighborRooms(layout, roomLayout, fogDepth).map((n) => {
+      const drawn = roomAsBuilt(n.room, presumed);
+      return { ...n, room: drawn, cells: walkableCells(layout, drawn) };
+    });
     return { rooms, scene: prepareScene(layout, [{ room: roomLayout, dx: 0, dy: 0 }, ...rooms]) };
-  }, [layout, roomLayout, fogDepth]);
+  }, [layout, roomLayout, fogDepth, presumed]);
 
   // Neighbours' equipment reported broken smokes as it would in its own room (sprite keys as `tileSortables` names them).
   const smokingNeighbors = useMemo(() => {
@@ -501,7 +510,7 @@ export function IsoRoom({
   // A patrol ship in flight isn't drawn in its bay (owner, 2026-10-24); the view marks its interface out.
   const flownKey = [...equipmentByKey].filter(([, e]) => e.out).map(([key]) => key).join(",");
   // Once CALL_OF_DIRTY completes, the Dynarcade replaces the broken patrol ship in Alpha Bay 2.
-  const dynarcadeDone = (projects?.CALL_OF_DIRTY ?? 0) >= PROJECT_COMPLETE || equipment.some((e) => e.type === DYNARCADE_EQUIPMENT);
+  const dynarcadeDone = [...equipment, ...presumed].some((e) => e.type === DYNARCADE_EQUIPMENT);
   // Sprinklers, the Icarus return gear and the magnetic net aren't drawn until their projects complete.
   const unbuiltKey = [...unbuiltScenery(projects)].join(",");
   const tileOf = new Map([...equipmentByKey].map(([key, e]) => [e.id, Number(key.slice(1))]));
@@ -808,7 +817,9 @@ export function IsoRoom({
 
   const ringOf = new Map(neighbors.map((n) => [n.id as string, n.ring]));
   const byId = new Map([...drawnPeople, ...neighbors.flatMap((n) => n.people)].map((o) => [o.id, o]));
-  const superCalcBuilt = equipment.some((e) => e.type === SUPER_CALC_EQUIPMENT);
+  // The server's look: from the room's own equipment where you can see it, otherwise as presumed.
+  const serverHere = !!roomLayout?.tiles.some((t) => t.slice === "server" || t.slice === "server_active");
+  const superCalcBuilt = (serverHere ? equipment : presumed).some((e) => e.type === SUPER_CALC_EQUIPMENT);
   const auxiliaryTerminal = (projects?.AUXILIARY_TERMINAL ?? 0) >= PROJECT_COMPLETE;
   const neronThread = (projects?.NERON_PROJECT_THREAD ?? 0) >= PROJECT_COMPLETE;
   const bayDoorXxl = (projects?.BAY_DOOR_XXL ?? 0) >= PROJECT_COMPLETE;

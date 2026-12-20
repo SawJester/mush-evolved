@@ -56,6 +56,7 @@ export * from "./rebelBases.ts";
 export * from "./resources.ts";
 export * from "./skills.ts";
 export * from "./research.ts";
+export { presumedEquipment } from "./builtEquipment.ts";
 export * from "./projects.ts";
 export { BIOS_EXEMPT_PROJECTS, isToggleableProject, toggleableProjects } from "./projectEffects.ts";
 export * from "./reports.ts";

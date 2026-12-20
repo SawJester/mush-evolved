@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MYCOSCAN_EQUIPMENT } from "../src/actions/check_spores.ts";
+import { MYCOSCAN_EQUIPMENT } from "../src/equipment.ts";
 import { RESEARCH_COMPLETE } from "../src/research.ts";
 import { applyAction, createGame, viewFor } from "../src/rules.ts";
 import type { Action, GameConfig, GameState, PlayerId } from "../src/types.ts";
