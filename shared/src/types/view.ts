@@ -453,6 +453,11 @@ export interface PlayerView {
   sharedPilgred: SharedPilgredStatus | null;
   /** Latest NERON project share (sharedProjects.ts), to whoever can read the NERON feature, where it was posted. */
   sharedProjects: SharedProjectsStatus | null;
+  /**
+   * True final state for the post-game tracker tabs (#767, finalTrackers.ts): every research, project, garden plant,
+   * PILGRED repair percent, and shared planet with real sector tags. Always null while playing or when retired.
+   */
+  finalTrackers: FinalTrackers | null;
   /** The current general announcement (announcement.ts, #393), to everyone, the dead included. Whether you saw it is `you.announcementSeen`. */
   announcement: Announcement | null;
   /** Where you may post a general announcement from now (`announceFrom`): iTrackie (Comms Officer access) and/or carried Megaphone. */
@@ -745,6 +750,33 @@ export type ExpeditionReportView = Omit<ExpeditionReport, "members" | "lostAt"> 
   /** Still under way: more steps to come (phase 2). */
   away?: true;
 };
+
+/** One real plant in the Hydroponic Garden for the post-game Botany tracker (#767, finalTrackers.ts). */
+export interface FinalPlantRow {
+  species: ItemTypeId;
+  thirst: 0 | 1 | 2;
+  /** Cycle changes left before dying untreated, or null when healthy. */
+  cyclesLeft: number | null;
+  young: boolean;
+  /** Human resource deltas for this fruit (base + ship-wide bonuses + alien fruit stats). */
+  deltas: StatDeltas;
+  /** Alien fruit buffs and disease odds, when the species is an alien fruit or graft hybrid. */
+  fruit?: Pick<FruitEffect, "buffs" | "diseases">;
+}
+
+/** True final state for the post-game tracker tabs (#767, finalTrackers.ts). */
+export interface FinalTrackers {
+  /** Real progress of every research that has been started (absent = 0), unfinished ones included. */
+  research: Record<string, number>;
+  /** Real progress of every offered project at the end, completed project, and any other project with progress. */
+  projects: Record<string, number>;
+  /** Real planted hydropots in the garden room, with true status and fruit effects. */
+  plants: FinalPlantRow[];
+  /** Real PILGRED repair percentage. */
+  pilgred: number;
+  /** Same shared planet cards, with each card's sectors replaced by the planet's real tags (when the planet still exists). */
+  planets: SharedPlanetView[];
+}
 
 /**
  * A planet's entry in the Astrophysics feature, with the reports of the expeditions that explored it, published when

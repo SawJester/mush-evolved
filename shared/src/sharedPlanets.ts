@@ -11,9 +11,9 @@
 // notices (shared, updated, orbit) go in that planet's thread.
 
 import { chatChannels, pushChat } from "./chat.ts";
-import { cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
+import { clone, cloneState, dayOf, fail, findPlayer, type ActionResult } from "./helpers.ts";
 import { astroTerminalsHere, PLANET_TAGS, planetsOf, type PlanetTag } from "./planets.ts";
-import type { GameState, Planet, PlayerId, PlayerState, SharedPlanetId } from "./types.ts";
+import type { ExpeditionReport, ExpeditionReportView, GameState, Planet, PlayerId, PlayerState, PlayerView, SharedPlanetId } from "./types.ts";
 
 /** Longest shared planet text (owner, 2026-10-31). */
 export const MAX_SHARED_PLANET_LENGTH = 500;
@@ -95,4 +95,33 @@ export function publishReport(state: GameState, planet: string, report: string):
  */
 export function markSharedPlanetsStale(state: GameState, keep: string | null = null): void {
   for (const entry of state.sharedPlanets) if (entry.planet !== keep) entry.stale = true;
+}
+
+/** One expedition report as `viewer` may read it (without `members` or `lostAt`, cut where `viewer` got lost). */
+export function reportView(report: Readonly<ExpeditionReport>, viewer: PlayerId | null): ExpeditionReportView {
+  const { members: _members, lostAt, ...rest } = report;
+  const cut = viewer === null ? undefined : lostAt?.[viewer];
+  return clone({ ...rest, events: cut === undefined ? rest.events : rest.events.slice(0, cut) });
+}
+
+/**
+ * Every shared planet, as a view carries it (for readers of the Astrophysics feature), with its published expedition
+ * reports (owner, 2026-12-09, #676) as `viewer` may read them. Never `planet`: which planet an entry came from stays
+ * its finder's.
+ */
+export function sharedPlanetsView(state: Readonly<Pick<GameState, "sharedPlanets" | "expeditions">>, viewer: PlayerId | null): PlayerView["sharedPlanets"] {
+  return state.sharedPlanets.map(({ id, name, sectors, text, by, day, cycleOfDay, stale, reports }) => ({
+    id,
+    name,
+    sectors: [...sectors],
+    text,
+    by,
+    day,
+    cycleOfDay,
+    stale,
+    reports: reports.flatMap((r) => {
+      const report = state.expeditions.find((e) => e.id === r);
+      return report ? [reportView(report, viewer)] : [];
+    }),
+  }));
 }

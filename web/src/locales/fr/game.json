@@ -300,7 +300,8 @@
     "tabs": "Onglets de suivi",
     "open": "Ouvrir le suivi",
     "nothingShared": "Rien n'a encore été partagé.",
-    "projectsSharedBy": "Dernière progression partagée : {{by}}"
+    "projectsSharedBy": "Dernière progression partagée : {{by}}",
+    "finalReport": "Rapport final"
   },
   "notes": {
     "button": "Notes",

@@ -300,7 +300,8 @@
     "tabs": "Pestañas de seguimiento",
     "open": "Abrir el seguimiento",
     "nothingShared": "Todavía no se ha compartido nada.",
-    "projectsSharedBy": "Último progreso compartido: {{by}}"
+    "projectsSharedBy": "Último progreso compartido: {{by}}",
+    "finalReport": "Informe final"
   },
   "notes": {
     "button": "Notas",

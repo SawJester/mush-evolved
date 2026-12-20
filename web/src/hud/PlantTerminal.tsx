@@ -13,6 +13,7 @@ import {
   sharedSickCycles,
   TREE_POT_ITEM,
   type EquipmentView,
+  type FruitEffect,
   type ItemTypeId,
   type ItemView,
   type PlayerView,
@@ -61,19 +62,27 @@ function prefillEffects(species: ItemTypeId, view: PlayerView, t: TFunction): st
   return lines.join("\n").slice(0, MAX_SHARED_PLANT_EFFECTS_LENGTH);
 }
 
+/** An alien fruit's buffs and disease odds as `PlantStatusRow` notes. */
+function fruitNotes(fruit: Pick<FruitEffect, "buffs" | "diseases"> | undefined, t: TFunction): PlantNote[] {
+  if (!fruit) return [];
+  return [
+    ...fruit.buffs.map((buff) => fruitBuffNote(buff, t)),
+    ...fruit.diseases.map((d) => ({
+      text: t(($) => $.inspect.fruitDiseaseOdds, {
+        disease: t(dynamicKey(`status.${d.id}`), { defaultValue: t(dynamicKey(d.id), { defaultValue: d.id }) }),
+        percent: Math.round(d.odds * 100),
+      }),
+    })),
+  ];
+}
+
 /** What a live plant's fruit does, as `PlantStatusRow` reads it, respecting the viewer's fruit lore. */
 function liveEffects(species: ItemTypeId, view: PlayerView, t: TFunction): { resources: StatDelta[]; notes: PlantNote[]; unknown: boolean } {
   const isAlien = isAlienFruitType(species);
   const fruit = isAlien ? view.fruitEffects?.[species] : undefined;
   if (isAlien && !fruit) return { resources: [], notes: [], unknown: true };
   const notes: PlantNote[] = [
-    ...(fruit?.buffs ?? []).map((buff) => fruitBuffNote(buff, t)),
-    ...(fruit?.diseases ?? []).map((d) => ({
-      text: t(($) => $.inspect.fruitDiseaseOdds, {
-        disease: t(dynamicKey(`status.${d.id}`), { defaultValue: t(dynamicKey(d.id), { defaultValue: d.id }) }),
-        percent: Math.round(d.odds * 100),
-      }),
-    })),
+    ...fruitNotes(fruit, t),
     ...(fruit && isMushOnlyFruitLore(view) ? [{ text: t(($) => $.inspect.fruitMushWarning), danger: true }] : []),
   ];
   return { resources: consumeDeltas(species, view), notes, unknown: false };
@@ -120,39 +129,54 @@ function BotanyBasics() {
 
 /**
  * The Hydroponics center's plant list as the Botany tracker (#674): the latest shared status (`view.sharedPlants`), which
- * may be a lie, never the live plants; who shared it and when, each plant a `PlantStatusRow`, then their note. Read-only.
+ * may be a lie, never the live plants; once ended (`view.finalTrackers`, #767), the garden's real plants and fruit
+ * effects instead. Read-only.
  */
 export function SharedPlantsScreen({ view }: { view: PlayerView }) {
   const { t } = useTranslation();
+  const final = view.finalTrackers;
   const shared = view.sharedPlants;
-  const byLine = useSharedBy(shared, view);
-  if (!shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
+  const byLine = useSharedBy(shared, view, final !== null);
+  if (!final && !shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
+  const rows = final
+    ? final.plants.map((row, i) => (
+        <PlantStatusRow
+          key={`${row.species}-${i}`}
+          species={row.species}
+          thirst={row.thirst}
+          cyclesLeft={row.cyclesLeft}
+          young={row.young}
+          resources={RESOURCE_STATS.filter((stat) => (row.deltas[stat] ?? 0) !== 0).map((stat) => ({ stat, amount: row.deltas[stat]! }))}
+          notes={fruitNotes(row.fruit, t)}
+        />
+      ))
+    : shared!.plants.map((row, i) => {
+        const { resources, notes } = splitEffects(row.effects, t);
+        return (
+          <PlantStatusRow
+            key={`${row.species}-${i}`}
+            species={row.species}
+            thirst={row.thirst}
+            cyclesLeft={row.sickCycles === null ? null : sharedCyclesLeft(row.sickCycles, DEATH_CYCLES)}
+            young={row.young}
+            resources={resources}
+            notes={notes}
+            unknown={resources.length === 0 && notes.length === 0 ? t(($) => $.botanyTerminal.effectsUnknown) : undefined}
+          />
+        );
+      });
   return (
     <div className="plant-terminal" role="group" aria-label={t(($) => $.botanyTerminal.label)}>
       <BotanyBasics />
       <p className="sub shared-by">{byLine}</p>
-      {shared.plants.length === 0 ? (
+      {rows.length === 0 ? (
         <p className="sub">{t(($) => $.botanyTerminal.empty)}</p>
       ) : (
         <ul className="plant-status-list" aria-label={t(($) => $.botanyTerminal.listLabel)}>
-          {shared.plants.map((row, i) => {
-            const { resources, notes } = splitEffects(row.effects, t);
-            return (
-              <PlantStatusRow
-                key={`${row.species}-${i}`}
-                species={row.species}
-                thirst={row.thirst}
-                cyclesLeft={row.sickCycles === null ? null : sharedCyclesLeft(row.sickCycles, DEATH_CYCLES)}
-                young={row.young}
-                resources={resources}
-                notes={notes}
-                unknown={resources.length === 0 && notes.length === 0 ? t(($) => $.botanyTerminal.effectsUnknown) : undefined}
-              />
-            );
-          })}
+          {rows}
         </ul>
       )}
-      {shared.text && <p className="shared-note">{shared.text}</p>}
+      {!final && shared?.text && <p className="shared-note">{shared.text}</p>}
     </div>
   );
 }

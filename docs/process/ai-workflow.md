@@ -9078,6 +9078,18 @@ Owner asked for equipment built by a research or NERON project (MycoScan, Drug D
 
 The owner didn't want business logic in the iso view: the research/project → equipment table the neighbour-room drawing used lived in `web/src/iso/equipmentTiles.ts`, a copy of what `completeResearch` and `onProjectCompleted` spawn. It now lives once in `shared/src/builtEquipment.ts` (`BUILT_BY_COMPLETION`, with each machine's room). The rules spawn from it (`buildForResearch`, `buildForProject`, replacing six hand-written blocks), and the client asks it what to presume (`presumedEquipment`). IsoRoom no longer reads research or project progress for the server's look or the Dynarcade; it checks the presumed list. `MYCOSCAN_EQUIPMENT` moved to `equipment.ts` beside the other machine types. Not touched: `roomLooks`'s fifteen project/research flags in `IsoRoom.tsx`, the same kind of logic, left as a possible follow-up.
 
+### 2026-12-20 — Post-game final trackers (#767)
+
+- Added `finalTrackersView(state)` in `shared/src/finalTrackers.ts` and `PlayerView.finalTrackers`, populated only when `phase === "ended" && ending !== "retired"` in both `seatViewFor` and `replayView.ts` (`revealFor` via `seatViewFor`, `roomViewFor` directly).
+- Kept `FinalPlantRow` structured (`deltas` from `humanConsumeDeltas`, plus cloned alien `fruit` buffs/diseases) so `shared` emits no English text and the web client renders full localized plant rows without parsing share strings.
+- Moved `reportView` and `sharedPlanetsView` from `shared/src/rules.ts` to `shared/src/sharedPlanets.ts` (re-exported from `rules.ts`) to avoid a circular import between `finalTrackers.ts` and `rules.ts`.
+- Wired `ResearchList`, `ProjectList`, `SharedPlantsScreen`, `SharedPilgredScreen`, `PlanetCards`, and `EndScreen` to display the final report (including tracker tabs for seats without global chat) with the new `trackers.finalReport` key in en/fr/es.
+- Verified with `shared/tests/finalTrackers.test.ts`, `web/src/hud/EndScreenPanel.test.tsx`, `npm run verify` (7,521 tests), and `npm run build`.
+
 ## 2026-12-20: NERON announcement icon swapped to neron_b.png
 
 Owner asked to replace `neron_chat.png` (38x38) beside NERON announcements with `neron_b.png` (89x90), scaled down. `NERON_EYE_ICON` in `art/assets.ts` (the name `NERON_ICON` was already taken by the UI icon); `.entry-neron` is 32px, a crew sprite's width, centred in the 38px marker column with auto margins (speech rows push the marker right), with `object-fit: contain` and `image-rendering: auto`: a deliberate smooth downscale rather than whole art pixels.
+
+## 2026-12-20: Both chip counts only this room's personal lines
+
+Owner asked for the room log's Both chip badge to count a personal line as unread only when it is from the current room, matching what Both shows. `unreadByChip` (`web/src/logRead.ts`) now also returns `mineHere` / `mineHereDanger`; the Both chip uses those in place of the all-rooms `mine`. The Personal chip, the iTrackie Room tab badge and Mark all read in Both still cover private lines from every room (unchanged). Small, direct change; one component test pinned the old sum and was updated.

@@ -155,7 +155,8 @@ export function EndScreen({
   };
 
   // One tab per tracker, each labelled by its feature's icon as in the room view's tracker panel.
-  const tabs: EndTab[] = ["overview", ...(ended ? (["stats"] as const) : []), ...(hasTrackers(view) ? TRACKED_FEATURES : [])];
+  // Once ended (`finalTrackers`), every seat gets the tracker tabs, even without global chat.
+  const tabs: EndTab[] = ["overview", ...(ended ? (["stats"] as const) : []), ...(hasTrackers(view) || view.finalTrackers !== null ? TRACKED_FEATURES : [])];
   const shownTab = tabs.includes(tab) ? tab : "overview";
   const heading = retired ? t(($) => $.gameOver.retired) : ended ? t(($) => $.gameOver[verdictKey(ending, winner)]) : t(($) => $.postGame.title);
   const title = (

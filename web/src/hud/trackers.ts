@@ -39,10 +39,18 @@ export function saveTrackerTab(tab: TrackedFeature): void {
 export const OpenTrackerContext = createContext<((feature: TrackedFeature, planet?: SharedPlanetId) => void) | null>(null);
 export const useOpenTracker = () => useContext(OpenTrackerContext);
 
-/** Who shared a Botany or PILGRED status and when ("Jin Su, day 2, cycle 3", by given name), for their trackers (#674). */
-export function useSharedBy(shared: { by: string; day: number; cycleOfDay: number } | null, view: Pick<PlayerView, "you" | "players">): string {
+/**
+ * Who shared a Botany, NERON or PILGRED status and when ("Jin Su, day 2, cycle 3", by given name), for their trackers
+ * (#674); or "Final report" once the post-game final trackers replace shares (#767).
+ */
+export function useSharedBy(
+  shared: { by: string; day: number; cycleOfDay: number } | null,
+  view: Pick<PlayerView, "you" | "players">,
+  final = false,
+): string {
   const { t } = useTranslation();
   const names = useNames();
+  if (final) return t(($) => $.trackers.finalReport);
   if (!shared) return "";
   const sharer = shared.by === view.you.id ? view.you : view.players.find((p) => p.id === shared.by);
   return t(($) => $.itrackie.sharedPlanets.by, { name: names.characterGiven(sharer?.character ?? shared.by), day: shared.day, cycle: shared.cycleOfDay });

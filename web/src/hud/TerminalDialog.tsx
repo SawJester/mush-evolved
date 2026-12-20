@@ -294,12 +294,14 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
   const { t } = useTranslation();
   const names = useNames();
   const [spoiling, setSpoiling] = useState(false);
+  const final = !terminal ? view.finalTrackers : null;
   const spoilFor = (id: string) => view.actions.find(({ action: a }) => a.type === "spoil_research" && a.equipment === terminal?.id && a.research === id);
   const canSpoil = !!terminal && view.actions.some(({ action: a }) => a.type === "spoil_research" && a.equipment === terminal.id);
   const spoilOn = spoiling && canSpoil;
   return (
     <ProgressList
       readOnly={!terminal}
+      known={final ? () => true : undefined}
       intro={
         <>
           <TerminalCollapsible heading={t(($) => $.research.basics)}>
@@ -320,8 +322,8 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
       }
       label={t(($) => $.research.title)}
       ids={RESEARCH_IDS}
-      progress={view.research}
-      relay={view.relay.research}
+      progress={final ? final.research : view.research}
+      relay={final ? {} : view.relay.research}
       complete={RESEARCH_COMPLETE}
       marks={DEFAULT_CONFIG.research.assayMarks}
       cards={RESEARCH_CARDS}
@@ -368,12 +370,14 @@ function ResearchList({ terminal, view, onAction }: ScreenProps) {
 function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps) {
   const { t } = useTranslation();
   const names = useNames();
+  const final = !terminal ? view.finalTrackers : null;
   const discarded = new Set(view.discardedProjects);
   // The terminal lists what it knows of (done, offered, discarded); the tracker, away from it, every project, the ones
   // not done reading "not complete" (as the tracker before #674).
-  // Away from the core, the tracker shows the latest share's percentages (#674) where the view has no live progress.
+  // Away from the core, the tracker shows the latest share's percentages (#674) where the view has no live progress,
+  // or the ship's real progress once the game has ended (`view.finalTrackers`, #767).
   const sharedProgress = !terminal ? Object.fromEntries((view.sharedProjects?.cards ?? []).map((c) => [c.project, c.percent])) : {};
-  const sharedBy = useSharedBy(terminal ? null : view.sharedProjects, view);
+  const sharedBy = useSharedBy(terminal ? null : view.sharedProjects, view, final !== null);
   const ids = !terminal ? PROJECT_IDS : PROJECT_IDS.filter((id) => (view.projects[id] ?? 0) >= PROJECT_COMPLETE || id in view.relay.projects || discarded.has(id));
   // Shown whenever a project is on offer, at the end of each tab (as Botany's share); disabled with the reason when you
   // can't share (no iTrackie).
@@ -399,13 +403,13 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
   return (
     <ProgressList
       readOnly={!terminal}
-      known={(id) => id in view.relay.projects || id in sharedProgress}
-      intro={sharedBy ? <p className="sub shared-by">{t(($) => $.trackers.projectsSharedBy, { by: sharedBy })}</p> : undefined}
+      known={(id) => (final ? id in final.projects : id in view.relay.projects || id in sharedProgress)}
+      intro={final ? <p className="sub shared-by">{sharedBy}</p> : sharedBy ? <p className="sub shared-by">{t(($) => $.trackers.projectsSharedBy, { by: sharedBy })}</p> : undefined}
       footer={share}
       label={t(($) => $.projects.title)}
       ids={ids}
-      progress={{ ...sharedProgress, ...view.projects }}
-      relay={view.relay.projects}
+      progress={final ? final.projects : { ...sharedProgress, ...view.projects }}
+      relay={final ? {} : view.relay.projects}
       complete={PROJECT_COMPLETE}
       cards={PROJECT_CARDS}
       name={names.project}
@@ -413,7 +417,7 @@ function ProjectList({ terminal, view, onAction, onShareProjects }: ScreenProps)
       tipList={(id) => projectSkillsTip(t, names, id)}
       unimplemented={(id) => projectStatus(id) === "none"}
       unimplementedLabel={t(($) => $.projects.unimplemented)}
-      discarded={(id) => discarded.has(id)}
+      discarded={(id) => (final ? false : discarded.has(id))}
       discardedLabel={t(($) => $.projects.discarded)}
       describeFinished
       needs={(id) => {
@@ -498,14 +502,16 @@ function PilgredRepair({ terminal, view, onAction, onSharePilgred }: ListProps) 
 
 /**
  * The PILGRED terminal's repair screen as the PILGRED tracker (#674): the latest shared status (`view.sharedPilgred`),
- * which may be a lie, never the live progress; who shared it and when, and their note. Read-only.
+ * which may be a lie, never the live progress; once ended (`view.finalTrackers`, #767), the real repair percent
+ * instead. Read-only.
  */
 export function SharedPilgredScreen({ view }: { view: PlayerView }) {
   const { t } = useTranslation();
+  const final = view.finalTrackers;
   const shared = view.sharedPilgred;
-  const byLine = useSharedBy(shared, view);
-  if (!shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
-  const percent = shared.percent;
+  const byLine = useSharedBy(shared, view, final !== null);
+  if (!final && !shared) return <p className="sub">{t(($) => $.trackers.nothingShared)}</p>;
+  const percent = final ? final.pilgred : shared!.percent;
   return (
     <div className="pilgred-repair" role="group" aria-label={t(($) => $.pilgred.label)}>
       <EntryTip name={t(($) => $.pilgred.label)} desc={t(($) => $.pilgred.desc)} trigger={<img className="research-card" src={PILGRED_CARD} alt={t(($) => $.pilgred.label)} />} />
@@ -522,7 +528,7 @@ export function SharedPilgredScreen({ view }: { view: PlayerView }) {
           <span>{t(($) => $.research.percent, { percent })}</span>
         </div>
       </div>
-      {shared.text && <p className="shared-note">{shared.text}</p>}
+      {!final && shared?.text && <p className="shared-note">{shared.text}</p>}
     </div>
   );
 }

@@ -55,7 +55,7 @@ export function PlanetCards({
   focus,
   onOpenThread,
 }: {
-  view: Pick<PlayerView, "sharedPlanets" | "you" | "players" | "chatCounts" | "chatUnheard">;
+  view: Pick<PlayerView, "sharedPlanets" | "finalTrackers" | "you" | "players" | "chatCounts" | "chatUnheard">;
   /** The card to scroll to and highlight: the planet whose thread opened the panel. */
   focus: SharedPlanetId | null;
   /** Opens a planet's thread in the iTrackie; absent where there is none to open. */
@@ -64,7 +64,8 @@ export function PlanetCards({
   const { t, i18n } = useTranslation();
   const names = useNames();
   const [reading, setReading] = useState<ExpeditionReportView | null>(null);
-  const focusedStale = view.sharedPlanets.some((e) => e.id === focus && e.stale);
+  const planets = view.finalTrackers ? view.finalTrackers.planets : view.sharedPlanets;
+  const focusedStale = planets.some((e) => e.id === focus && e.stale);
   // Client-only and off by default, but on when the planet asked for is one of them.
   const [showStale, setShowStale] = useState(focusedStale);
   useEffect(() => {
@@ -80,8 +81,8 @@ export function PlanetCards({
   // A planet the ship's orbit added has no sharer until someone shares it.
   const byLine = (e: SharedPlanet) => (e.by === null ? t(($) => $.itrackie.sharedPlanets.notShared) : t(($) => $.itrackie.sharedPlanets.by, { name: author(e.by), day: e.day, cycle: e.cycleOfDay }));
 
-  const listed = [...view.sharedPlanets].reverse().filter((e) => showStale || !e.stale);
-  const anyStale = view.sharedPlanets.some((e) => e.stale);
+  const listed = [...planets].reverse().filter((e) => showStale || !e.stale);
+  const anyStale = planets.some((e) => e.stale);
   return (
     <div className="shared-planet-list">
       {listed.length === 0 && !anyStale && <p className="sub shared-planets-empty">{t(($) => $.itrackie.sharedPlanets.empty)}</p>}

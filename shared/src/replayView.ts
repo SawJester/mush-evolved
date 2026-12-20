@@ -49,6 +49,7 @@ import { messageView, sharedPlanetsView, threadsView } from "./rules.ts";
 import { sharedPlantsView } from "./sharedPlants.ts";
 import { sharedPilgredView } from "./sharedPilgred.ts";
 import { sharedProjectsView } from "./sharedProjects.ts";
+import { finalTrackersView } from "./finalTrackers.ts";
 import { shipView } from "./ship.ts";
 import { publicStatusesOf } from "./statuses.ts";
 import { titlesView } from "./titles.ts";
@@ -472,6 +473,7 @@ export function roomViewFor(
       logWindows: { room: roomWindow, private: privateLogWindow(state) },
       chatChannels: [],
       ...chatPart,
+      finalTrackers: finalTrackersView(state),
       announcement: state.announcement && { ...state.announcement },
       channelLimit: 0,
       movement: {

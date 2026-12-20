@@ -79,10 +79,11 @@ import { ringMycoAlarms } from "./mycoalarm.ts";
 import { isRoomTrapped, triggerRoomTrap, willTriggerRoomTrap } from "./traps.ts";
 import { fairyRingIn } from "./fairyRings.ts";
 import { planetsOf } from "./planets.ts";
-import { canSharePlanets } from "./sharedPlanets.ts";
+import { canSharePlanets, reportView, sharedPlanetsView } from "./sharedPlanets.ts";
 import { canSharePlants, sharedPlantsView } from "./sharedPlants.ts";
 import { canSharePilgred, sharedPilgredView } from "./sharedPilgred.ts";
 import { canShareProjects, sharedProjectsView } from "./sharedProjects.ts";
+import { finalTrackersView } from "./finalTrackers.ts";
 import { canShareTrades, copySharedTrade } from "./sharedTrades.ts";
 import { announceFrom } from "./announcement.ts";
 import { arriveShip, navigationView, orbitName } from "./navigation.ts";
@@ -118,7 +119,6 @@ import type {
   ChannelId,
   ChatLine,
   ChatMessage,
-  ExpeditionReport,
   ExpeditionReportView,
   RoomId,
   Role,
@@ -968,33 +968,7 @@ export function threadsView(state: Readonly<Pick<GameState, "threads">>): Player
  * An expedition report as `viewer` may read it: never who went by body, and cut at the line where the viewer got lost,
  * if they did (owner, 2026-11-08, #357). No viewer (the replay's full view) reads it all.
  */
-function reportView(report: Readonly<ExpeditionReport>, viewer: PlayerId | null): ExpeditionReportView {
-  const { members: _members, lostAt, ...rest } = report;
-  const cut = viewer === null ? undefined : lostAt?.[viewer];
-  return clone({ ...rest, events: cut === undefined ? rest.events : rest.events.slice(0, cut) });
-}
-
-/**
- * Every shared planet, as a view carries it (for readers of the Astrophysics feature), with its published expedition
- * reports (owner, 2026-12-09, #676) as `viewer` may read them. Never `planet`: which planet an entry came from stays
- * its finder's.
- */
-export function sharedPlanetsView(state: Readonly<Pick<GameState, "sharedPlanets" | "expeditions">>, viewer: PlayerId | null): PlayerView["sharedPlanets"] {
-  return state.sharedPlanets.map(({ id, name, sectors, text, by, day, cycleOfDay, stale, reports }) => ({
-    id,
-    name,
-    sectors: [...sectors],
-    text,
-    by,
-    day,
-    cycleOfDay,
-    stale,
-    reports: reports.flatMap((r) => {
-      const report = state.expeditions.find((e) => e.id === r);
-      return report ? [reportView(report, viewer)] : [];
-    }),
-  }));
-}
+export { sharedPlanetsView };
 
 /**
  * The only way game data leaves the server. Everything hidden (other players'
@@ -1241,6 +1215,7 @@ function buildSeatView(state: GameState, playerId: PlayerId): SeatView {
     sharedPlants: channels.includes("botany") ? sharedPlantsView(state) : null,
     sharedPilgred: channels.includes("pilgred") ? sharedPilgredView(state) : null,
     sharedProjects: channels.includes("neron") ? sharedProjectsView(state) : null,
+    finalTrackers: finalTrackersView(state),
     // Public (#393): everyone gets it, the dead and those without an iTrackie included.
     announcement: state.announcement && { ...state.announcement },
     channelLimit: channelLimit(state, you),
