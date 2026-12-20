@@ -3,6 +3,12 @@ title: "Patch notes"
 description: "Player-facing changes in each release of Mush: Evolved."
 ---
 
+## 2026.12.20.2
+
+- After a game ends, the post-game tracker tabs show the ship's real research, project, plant, PILGRED and planet state.
+- NERON announcements show a sharper NERON eye icon, sized to match the crew sprites.
+- The room log's Both filter now counts only personal messages from the room you are in as unread.
+
 ## 2026.12.20
 
 - The post-game crew list now shows every title each player held during the game, with a tooltip showing when they gained and lost it.
