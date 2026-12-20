@@ -9056,19 +9056,23 @@ Added `shared/tests/shipRooms.test.ts`: every room field of `DEFAULT_CONFIG`, ro
 - **What needed correction:** Placing `dynamicKey` in `web/src/i18n/index.ts` initially broke node-environment tests (`document is not defined`) because `index.ts` runs top-level `i18n.init()` and touches `document.documentElement`; moving it to `web/src/i18n/dynamicKey.ts` fixed all of them cleanly. Test mocks of `t` also needed `keyFromSelector` from `i18next`.
 - Follow-up review session (2026-12-20): checked the Invariants by hand with a throwaway probe file. Bad keys and return types still fail typecheck. Old-style string keys now fail too, so later string calls from other sessions get caught. Interpolation params are not checked, but main didn't check them before this change either, so that's no regression. The review found `EndScreen.tsx` had copied `verdictKey`'s logic into an inline ternary, while `GamesPage.tsx` and `Transport.tsx` sent the same closed key set through the `dynamicKey` escape hatch. At the owner's request, `verdict.ts` now returns a key typed under `gameOver`, and all three call sites index on it (`t(($) => $.gameOver[verdictKey(...)])`).
 
+### 2026-12-20: Stats persisted in the finished-game record (#568)
+
+Added `0017_game_stats.sql` (`games.ship_stats`, `game_players.stats`, JSON, NULL when retired or pre-migration), written by `finishedEntry`/`recordFinished` and served only by a new `GET /api/games/<id>/stats` behind the replay routes' `openGame` (public and cached for multiplayer, `no-store` for single player and retired). Stored by seat, since `stats` is a mind field and follows a Transfer. Kept off the list and summary, so `FinishedGame` is unchanged. The response schema is a tolerant `Record<string, number>` so new stat ids need no migration. The leak-check found nothing. Needed correction: a D1 integration test builds a `FinishedRecord` by hand and broke on the new fields (the plain-SQLite tests didn't catch it).
+
 ### 2026-12-20: Pirates show the guardian badge over their heads
 
 - `HostileView` gained optional public `statuses` (`hostileStatuses` in `actions/guard.ts`: `guardian` for a kind that `guards`), set in `viewFor` and the replay view; the iso overlay now anchors status badges on hostile sprites too, reusing `StatusBadges`.
 - Needed correction: a Python `str.replace` without a count rewrote a second, identical `hostileOf` call in `IsoRoom`'s click handler; caught by the unused-import lint and put back.
 
-## 2026-12-20: "FTL transit" ship status for the final cycle
-
-- Asked for a ship status shown during the final cycle after Return to Sol or Travel to Eden. Planned first: the fast starfield already existed (`shipPace` "ftl"), so the work was only the top bar status (`hud/ShipStatus.tsx`), passed `view.launched?.destination` from `TopBar`, and ranked above everything but pre-selection.
-- Flagged that "ends in one cycle no matter what" isn't strictly true (all humans dead or all inactive still ends it earlier); the owner chose "The game ends at the next cycle change; nothing can stop the arrival." Translations: fr "Transit supraluminique", es "Tránsito superlumínico" (no eMush wording exists). Separate Sol/Eden keys so fr/es inflect the place names. DOM test plus a design kit figure.
 ### 2026-12-20: Research/project equipment shows in rooms you aren't in
 
 Owner asked for equipment built by a research or NERON project (MycoScan, Drug Dispenser, Super Calculator, jukebox, Dynarcade, Nerox machine) to be drawn in rooms seen through doors, even if it might have been dismantled since. Done client-side from public data only: completed researches and projects are already in every view, so `builtByCompletion` (`web/src/iso/equipmentTiles.ts`) presumes each one built and `IsoRoom` draws neighbours with `roomAsBuilt` on that list. Your own room still draws from its real equipment list, so a dismantled machine disappears when you walk in. No server change and no leak: whether it still stands stays known only in its room. Not done: the client doesn't remember a machine it saw missing, so it reappears in the neighbour view after you leave. Built sofas (blueprints, not completions) still show only in your room.
 
+## 2026-12-20: "FTL transit" ship status for the final cycle
+
+- Asked for a ship status shown during the final cycle after Return to Sol or Travel to Eden. Planned first: the fast starfield already existed (`shipPace` "ftl"), so the work was only the top bar status (`hud/ShipStatus.tsx`), passed `view.launched?.destination` from `TopBar`, and ranked above everything but pre-selection.
+- Flagged that "ends in one cycle no matter what" isn't strictly true (all humans dead or all inactive still ends it earlier); the owner chose "The game ends at the next cycle change; nothing can stop the arrival." Translations: fr "Transit supraluminique", es "Tránsito superlumínico" (no eMush wording exists). Separate Sol/Eden keys so fr/es inflect the place names. DOM test plus a design kit figure.
 
 ### 2026-12-20: Built-by-completion table moved from the iso code to shared
 

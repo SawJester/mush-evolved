@@ -53,6 +53,19 @@ export interface FinishedGame {
   singlePlayer: boolean;
 }
 
+/** A stat map as stored: stat id -> count. Read tolerantly (any string key), so new or renamed stat ids never fail. */
+export type StoredStats = Record<string, number>;
+
+/**
+ * `GET /api/games/<id>/stats` (#568): the finished game's ship-wide stats and each seat's stats, by seat. Null where
+ * nothing was recorded (a staff-retired ship, or a game recorded before stats were kept), unlike a recorded map with
+ * no stats in it, which is `{}`.
+ */
+export interface FinishedGameStats {
+  shipStats: StoredStats | null;
+  crew: Record<PlayerId, StoredStats | null>;
+}
+
 /**
  * `GET /api/games?before=<cursor>&limit=<n>`: finished multiplayer games, newest first. `next` is the cursor of the
  * page after this one (older games), or null when this is the last. A cursor marks a place in the list, so games

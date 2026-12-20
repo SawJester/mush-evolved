@@ -2,6 +2,7 @@
 // never the room, so showing a replay never wakes it.
 //
 //   GET /api/games/<id>              FinishedGame: the game's summary (#368), from D1 only
+//   GET /api/games/<id>/stats        FinishedGameStats: the ship's and each seat's stats (#568), from D1 only
 //   GET /api/games/<id>/replay       ReplayIndex: the game's index
 //   GET /api/games/<id>/replay/chat  ChatMessage[]: every moderated message of the game (#606), as gzipped JSON
 //   GET /api/games/<id>/replay/<n>   ChunkEntry[]: chunk n, as gzipped JSON
@@ -14,7 +15,7 @@
 //   room. A listed game without its index answers 409 `not_ready`, and no chunk of it is served, even one already
 //   written.
 //
-// The summary has the same privacy as the replay (`openGame`), but needs only the first condition.
+// The summary and the stats have the same privacy as the replay (`openGame`), but need only the first condition.
 //
 // Multiplayer replays are public. A single-player one is only for the account that played it (#332); anyone else gets
 // the same 404 as a game that doesn't exist, so it doesn't reveal that the game exists. `mayView` is where a share
@@ -24,7 +25,7 @@
 // immutable. A single-player answer is never stored (`no-store`), so another account on the same browser can't read it
 // from the cache.
 
-import { type ChatMessage, type ChunkEntry, type FinishedGame, type ReplayIndex, replayKeys } from "@mush2/shared";
+import { type ChatMessage, type ChunkEntry, type FinishedGame, type FinishedGameStats, type ReplayIndex, replayKeys } from "@mush2/shared";
 import type { GameStore } from "./gameStore.ts";
 import { json, type JsonResponse } from "./http.ts";
 
@@ -106,6 +107,20 @@ export async function gameSummaryRoute(roomId: string, deps: ReplayRouteDeps): P
   // Listed a moment ago; only a row removed in between (by hand, or by retention later) gets here.
   if (!game) return notFound();
   const response = json<FinishedGame>(game);
+  if (opened.isPublic) response.headers.set("Cache-Control", INDEX_CACHE);
+  return response;
+}
+
+/**
+ * `GET /api/games/<id>/stats` (#568): the ship's and each seat's stats, kept apart from the summary so the list and
+ * the replay page never carry them. Stats never change once a game ends, so a public answer is cached like the index.
+ */
+export async function gameStatsRoute(roomId: string, deps: ReplayRouteDeps): Promise<JsonResponse<FinishedGameStats> | NotFound> {
+  const opened = await openGame(roomId, deps);
+  if (opened instanceof Response) return opened;
+  const stats = await deps.games.finishedStats(roomId);
+  if (!stats) return notFound();
+  const response = json<FinishedGameStats>(stats);
   if (opened.isPublic) response.headers.set("Cache-Control", INDEX_CACHE);
   return response;
 }

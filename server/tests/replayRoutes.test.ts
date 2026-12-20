@@ -4,7 +4,7 @@
 import { CHARACTERS, type ChatMessage, createGame, DEFAULT_CONFIG, endGame, type ChunkEntry, HISTORY_VERSION, type ReplayIndex, replayKeys, retireGame, type Seat } from "@mush2/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccountStore } from "../src/accountStore.ts";
-import { FinishedGameSchema, NotFoundSchema, NotReadySchema, ReplayChatSchema, ReplayChunkSchema, ReplayIndexSchema } from "../src/apiSchemas.ts";
+import { FinishedGameSchema, FinishedGameStatsSchema, NotFoundSchema, NotReadySchema, ReplayChatSchema, ReplayChunkSchema, ReplayIndexSchema } from "../src/apiSchemas.ts";
 import { handleAuth } from "../src/auth.ts";
 import { finishedEntry, GameStore } from "../src/gameStore.ts";
 import { asOperator, grantRole } from "../src/staff.ts";
@@ -30,6 +30,7 @@ const seat = (i: number): Seat => ({ id: `p${i}`, name: `Player ${i}`, isBot: fa
 /** Lists an ended game under `roomId`, as its room does when the game ends. */
 async function list(roomId: string, singlePlayer = false, accountsBySeat: Record<string, string> = {}): Promise<void> {
   const g = createGame([seat(0), seat(1), seat(2)], { ...DEFAULT_CONFIG, mushCount: 1 }, 7, { p0: "mush" });
+  g.players[0]!.stats = { rooms_moved: 3 };
   endGame(g, "humans", "sol");
   const starts = Object.fromEntries(g.players.map((p) => [p.mind, { role: p.role, character: p.character }]));
   const entry = finishedEntry(g, { roomId, language: "en", singlePlayer, startedAt: 1, endedAt: 2, rulesVersion: "test", starts, accounts: accountsBySeat });
@@ -296,5 +297,60 @@ describe("GET /api/games/<id> (#368)", () => {
       expect(chunk.status).toBe(200);
       expect(chunk.headers.get("Cache-Control")).toBe("no-store");
     }
+  });
+});
+
+describe("GET /api/games/<id>/stats (#568)", () => {
+  it("serves a listed multiplayer game's stats to anyone, cacheable, and the summary and list never carry them", async () => {
+    await list("room-1");
+    const response = await get("/api/games/room-1/stats");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=3600");
+    const body = FinishedGameStatsSchema.parse(await response.json());
+    expect(body.crew.p0).toEqual({ rooms_moved: 3 });
+    expect(body.shipStats).not.toBeNull();
+    expect(await get("/api/games/room-1").then((r) => r.text())).not.toContain("rooms_moved");
+    expect(await get("/api/games").then((r) => r.text())).not.toContain("rooms_moved");
+  });
+
+  it("answers 404 for a running or unknown game, a malformed ID, and 405 for other methods", async () => {
+    await copy("running");
+    expect((await get("/api/games/running/stats")).status).toBe(404);
+    expect((await get("/api/games/a%20b/stats")).status).toBe(404);
+    await list("room-1");
+    expect((await get("/api/games/room-1/stats", { method: "POST" })).status).toBe(405);
+  });
+
+  it("serves a single-player game's stats only to the account that played it, never stored, without account IDs", async () => {
+    const ann = await signedIn("Ann");
+    const bob = await signedIn("Bob");
+    await list("solo", true, { p0: ann.id });
+    expect((await get("/api/games/solo/stats")).status).toBe(404);
+    expect((await get("/api/games/solo/stats", { session: bob.session })).status).toBe(404);
+    const own = await get("/api/games/solo/stats", { session: ann.session });
+    expect(own.status).toBe(200);
+    expect(own.headers.get("Cache-Control")).toBe("no-store");
+    const text = await own.text();
+    expect(text).not.toContain(ann.id);
+    expect(FinishedGameStatsSchema.parse(JSON.parse(text)).crew.p0).toEqual({ rooms_moved: 3 });
+  });
+
+  it("serves a staff-retired ship's (null) stats only to staff, never cached", async () => {
+    const player = await signedIn("Player");
+    const mod = await signedIn("Mod");
+    const staffDeps = { accounts, staff, now: 1 };
+    await grantRole(staffDeps, asOperator(staffDeps, "grant"), "moderator", "Mod", null);
+    const retired = retireGame(createGame([seat(0), seat(1), seat(2)], { ...DEFAULT_CONFIG, mushCount: 1 }, 7, { p0: "mush" }));
+    if (!retired.ok) throw new Error("retire failed");
+    const starts = Object.fromEntries(retired.state.players.map((p) => [p.mind, { role: p.role, character: p.character }]));
+    await games.recordFinished(
+      finishedEntry(retired.state, { roomId: "retired-room", language: "en", singlePlayer: false, startedAt: 1, endedAt: 2, rulesVersion: "test", starts, accounts: { p0: player.id } })!,
+    );
+    expect((await get("/api/games/retired-room/stats")).status).toBe(404);
+    expect((await get("/api/games/retired-room/stats", { session: player.session })).status).toBe(404);
+    const own = await get("/api/games/retired-room/stats", { session: mod.session });
+    expect(own.status).toBe(200);
+    expect(own.headers.get("Cache-Control")).toBe("no-store");
+    expect(FinishedGameStatsSchema.parse(await own.json())).toEqual({ shipStats: null, crew: { p0: null, p1: null, p2: null } });
   });
 });

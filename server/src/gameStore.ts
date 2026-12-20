@@ -11,6 +11,7 @@ import {
   type Ending,
   type FinishedCrewMember,
   type FinishedGame,
+  type FinishedGameStats,
   type GameState,
   LOBBY_LANGUAGES,
   type LobbyLanguage,
@@ -22,6 +23,7 @@ import {
   type SeatStart,
   type Role,
   SINGLE_PLAYER_HUMAN,
+  type StoredStats,
 } from "@mush2/shared";
 import type { SqlDatabase, SqlStatement } from "./accountStore.ts";
 import { endShipStatement } from "./shipStore.ts";
@@ -36,6 +38,8 @@ export interface FinishedUpvote {
 export interface FinishedPlayerRow extends Omit<FinishedCrewMember, "name" | "upvotes"> {
   name: string;
   accountId: string | null;
+  /** The seat's whole stats map (#568), or null for a staff-retired ship. */
+  stats: StoredStats | null;
 }
 
 /** One finished game, as it is written. */
@@ -45,6 +49,8 @@ export interface FinishedRecord extends Omit<FinishedGame, "crew"> {
   crew: FinishedPlayerRow[];
   /** Post-game upvotes already submitted when the game is listed (#634). Always empty in single player. */
   upvotes: FinishedUpvote[];
+  /** The ship's whole stats map (#568), or null for a staff-retired ship. */
+  shipStats: StoredStats | null;
 }
 
 /** What the room knows beside the game itself. */
@@ -77,7 +83,8 @@ export function finishedEntry(game: Readonly<GameState>, ctx: FinishedContext): 
   if (ctx.singlePlayer && ctx.accounts[SINGLE_PLAYER_HUMAN] === undefined) return null;
   // Each body plays one seat (its `mind`); the seat started in the body whose id is the seat's.
   // Retired ships (#353) have no post-game commentary or upvotes.
-  const postGame = ctx.singlePlayer || game.ending === "retired" ? undefined : ctx.postGame;
+  const retired = game.ending === "retired";
+  const postGame = ctx.singlePlayer || retired ? undefined : ctx.postGame;
   const crew = game.players.map((body): FinishedPlayerRow => {
     const seat = body.mind;
     const start = ctx.starts[seat] ?? { role: "human", character: game.players.find((b) => b.id === seat)?.character ?? body.character };
@@ -92,6 +99,8 @@ export function finishedEntry(game: Readonly<GameState>, ctx: FinishedContext): 
       endRole: body.role,
       alive: body.alive,
       commentary: postGame?.get(seat)?.commentary ?? null,
+      // Stats belong to the mind, so they follow the seat through a Transfer (#568).
+      stats: retired ? null : statMap(body.stats),
     };
   });
   const upvotes: FinishedUpvote[] = [];
@@ -115,7 +124,28 @@ export function finishedEntry(game: Readonly<GameState>, ctx: FinishedContext): 
     rulesVersion: ctx.rulesVersion,
     crew,
     upvotes,
+    shipStats: retired ? null : statMap(game.shipStats),
   };
+}
+
+/** A sparse stat map as stored: its finite numbers only. */
+function statMap(stats: Readonly<Partial<Record<string, number>>>): StoredStats {
+  const out: StoredStats = {};
+  for (const [id, n] of Object.entries(stats)) if (typeof n === "number" && Number.isFinite(n)) out[id] = n;
+  return out;
+}
+
+/** A stored stat map read back tolerantly: null when not recorded (or unreadable), dropping anything not a number. */
+function parseStats(raw: string | null): StoredStats | null {
+  if (raw === null) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+  return statMap(parsed as Record<string, number>);
 }
 
 /** A place in the list: the last game of a page, as `<endedAt>:<roomId>`. */
@@ -197,8 +227,8 @@ export class GameStore {
     await this.db.batch([
       this.db
         .prepare(
-          `INSERT OR IGNORE INTO games (room_id, language, single_player, started_at, ended_at, cycles, winner, ending, setup_id, rules_version)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT OR IGNORE INTO games (room_id, language, single_player, started_at, ended_at, cycles, winner, ending, setup_id, rules_version, ship_stats)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           record.id,
@@ -211,12 +241,13 @@ export class GameStore {
           record.ending,
           record.setupId,
           record.rulesVersion,
+          record.shipStats === null ? null : JSON.stringify(record.shipStats),
         ),
       ...record.crew.map((p) =>
         this.db
           .prepare(
-            `INSERT OR IGNORE INTO game_players (room_id, seat, account_id, name, is_bot, start_character, end_character, start_role, end_role, alive, commentary)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT OR IGNORE INTO game_players (room_id, seat, account_id, name, is_bot, start_character, end_character, start_role, end_role, alive, commentary, stats)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             record.id,
@@ -230,6 +261,7 @@ export class GameStore {
             p.endRole,
             p.alive ? 1 : 0,
             record.singlePlayer ? null : p.commentary,
+            p.stats === null ? null : JSON.stringify(p.stats),
           ),
       ),
       ...(record.singlePlayer
@@ -318,6 +350,26 @@ export class GameStore {
     if (!game) return null;
     const crews = await this.crews([roomId]);
     return finishedGame(game, crews.get(roomId) ?? []);
+  }
+
+  /**
+   * One finished game's stats (`GET /api/games/<id>/stats`, #568), or null when it isn't listed. Seats and maps are
+   * null where nothing was recorded (retired, or recorded before stats were kept). The route decides who may see it.
+   */
+  async finishedStats(roomId: string): Promise<FinishedGameStats | null> {
+    const game = await this.db
+      .prepare("SELECT ship_stats AS shipStats FROM games WHERE room_id = ?")
+      .bind(roomId)
+      .first<{ shipStats: string | null }>();
+    if (!game) return null;
+    const { results } = await this.db
+      .prepare("SELECT seat, stats FROM game_players WHERE room_id = ?")
+      .bind(roomId)
+      .all<{ seat: string; stats: string | null }>();
+    results.sort((a, b) => seatNumber(a.seat) - seatNumber(b.seat));
+    const crew: Record<PlayerId, StoredStats | null> = {};
+    for (const row of results) crew[row.seat] = parseStats(row.stats);
+    return { shipStats: parseStats(game.shipStats), crew };
   }
 
   /**

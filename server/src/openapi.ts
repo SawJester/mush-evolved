@@ -16,6 +16,7 @@ import * as z from "zod";
 import {
   apiSchemas,
   FinishedGameSchema,
+  FinishedGameStatsSchema,
   FinishedGamesResponseSchema,
   InvalidCursorSchema,
   LogoutResponseSchema,
@@ -463,6 +464,19 @@ export function apiDocument(version: string, maxBodies: { name: number; staff: n
           parameters: [param("path", "id", { description: "The game's `id` from the list." })],
           responses: {
             "200": jsonResponse("The game.", FinishedGameSchema),
+            "404": jsonResponse("No such finished game, or not yours.", NotFoundSchema),
+            ...rateLimited,
+          },
+        },
+      },
+      "/api/games/{id}/stats": {
+        get: {
+          summary: "One finished game's stats",
+          description:
+            "The ship's stats and each seat's, kept for good once the game ends (#568). The list never carries them. Same privacy as the replay: a multiplayer game is public (cacheable for an hour), a single-player one only for the account that played it (never cached), and a staff-retired ship only for staff (`view_ships`, never cached; its stats are null).",
+          parameters: [param("path", "id", { description: "The game's `id` from the list." })],
+          responses: {
+            "200": jsonResponse("The stats.", FinishedGameStatsSchema),
             "404": jsonResponse("No such finished game, or not yours.", NotFoundSchema),
             ...rateLimited,
           },

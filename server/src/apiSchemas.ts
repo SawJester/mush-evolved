@@ -16,6 +16,7 @@ import {
   type CharacterId,
   CYCLE_HOURS,
   type FinishedGame,
+  type FinishedGameStats,
   type FinishedGamesResponse,
   LOBBY_LANGUAGES,
   type MarkNotificationsReadRequest,
@@ -507,6 +508,17 @@ export const FinishedGameSchema = named(
   }),
 );
 
+const StoredStatsSchema = z
+  .record(z.string(), z.number())
+  .nullable()
+  .meta({ description: "Stat id -> value, every stat recorded (including 0 for minimum-watermark ship stats); null when not recorded (a staff-retired ship, or a game from before stats were kept)." });
+
+export const FinishedGameStatsSchema = named(
+  "FinishedGameStats",
+  "A finished game's stats (#568): the ship's and each seat's (keyed by seat; a Transfer keeps a player's stats on their seat). Stat ids may be added or renamed over time.",
+  z.object({ shipStats: StoredStatsSchema, crew: z.record(z.string(), StoredStatsSchema) }),
+);
+
 export const FinishedGamesResponseSchema = named(
   "FinishedGamesResponse",
   "Finished multiplayer games, newest first. `next` is the cursor for the page of older games (`before`), or null on the last page.",
@@ -972,6 +984,7 @@ export type SchemasMatchShared = [
   Expect<Same<z.infer<typeof PostSetupRequestSchema>, PostSetupRequest>>,
   Expect<Same<z.infer<typeof PostSetupResponseSchema>, PostSetupResponse>>,
   Expect<Same<z.infer<typeof FinishedGameSchema>, FinishedGame>>,
+  Expect<Same<z.infer<typeof FinishedGameStatsSchema>, FinishedGameStats>>,
   Expect<Same<z.infer<typeof FinishedGamesResponseSchema>, FinishedGamesResponse>>,
   Expect<Same<z.infer<typeof ReplayIndexSchema>, ReplayIndex>>,
   Expect<Same<z.infer<typeof StaffGrantRequestSchema>, StaffGrantRequest>>,

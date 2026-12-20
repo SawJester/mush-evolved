@@ -1,4 +1,4 @@
-import { CHARACTERS, createGame, type FinishedGamesResponse, DEFAULT_CONFIG, endGame, type GameState, MAX_GAMES_PAGE, moderateName, type Seat, swapMinds } from "@mush2/shared";
+import { CHARACTERS, createGame, type FinishedGamesResponse, DEFAULT_CONFIG, endGame, type GameState, MAX_GAMES_PAGE, moderateName, retireGame, type Seat, swapMinds } from "@mush2/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccountStore, type SqlDatabase } from "../src/accountStore.ts";
 import { handleAuth } from "../src/auth.ts";
@@ -243,6 +243,69 @@ describe("GameStore", () => {
     expect(saved.crew.every((c) => c.commentary === null && c.upvotes === 0)).toBe(true);
     const { results } = await db.prepare("SELECT * FROM game_upvotes WHERE room_id = ?").bind("solo-pg").all();
     expect(results).toEqual([]);
+  });
+});
+
+describe("stats in the record (#568)", () => {
+  /** Gives each body a stat or two, and the ship one, then ends the game. */
+  function playedGame(): GameState {
+    const g = game();
+    const [p0, p1] = [g.players.find((p) => p.id === "p0")!, g.players.find((p) => p.id === "p1")!];
+    p0.stats = { rooms_moved: 4, ap_spent: 9 };
+    p1.stats = { rooms_moved: 2 };
+    g.shipStats = { rooms_moved: 6, lowest_hull_reached: 0 };
+    return g;
+  }
+
+  it("keeps the ship's and every seat's whole maps, and never lists them", async () => {
+    const g = playedGame();
+    endGame(g, "humans", "sol");
+    await store.recordFinished(finishedEntry(g, context(g))!);
+    const stats = await store.finishedStats("room-1");
+    expect(stats?.shipStats).toMatchObject({ rooms_moved: 6, lowest_hull_reached: 0 });
+    expect(stats?.crew.p0).toEqual({ rooms_moved: 4, ap_spent: 9 });
+    expect(stats?.crew.p1).toEqual({ rooms_moved: 2 });
+    // Recorded with nothing in it is an empty map, not null.
+    expect(stats?.crew.p2).toEqual({});
+    expect(Object.keys(stats!.crew)).toEqual(["p0", "p1", "p2"]);
+    const listed = JSON.stringify(await store.listFinished());
+    expect(listed).not.toContain("rooms_moved");
+    expect(listed).not.toContain("shipStats");
+  });
+
+  it("keeps a player's stats on their seat after a Transfer", async () => {
+    const g = playedGame();
+    swapMinds(g, g.players.find((p) => p.id === "p0")!, g.players.find((p) => p.id === "p2")!);
+    endGame(g, "mush", "humans_dead");
+    await store.recordFinished(finishedEntry(g, context(g))!);
+    const stats = await store.finishedStats("room-1");
+    expect(stats?.crew.p0).toEqual({ rooms_moved: 4, ap_spent: 9 });
+    expect(stats?.crew.p2).toEqual({});
+  });
+
+  it("keeps a signed-in single-player game's stats", async () => {
+    const ann = await account("Ann");
+    const g = playedGame();
+    endGame(g, "humans", "sol");
+    await store.recordFinished(finishedEntry(g, context(g, { roomId: "solo", singlePlayer: true, accounts: { p0: ann } }))!);
+    const stats = await store.finishedStats("solo");
+    expect(stats?.crew.p0).toEqual({ rooms_moved: 4, ap_spent: 9 });
+    expect(stats?.shipStats).toMatchObject({ rooms_moved: 6 });
+  });
+
+  it("stores null, not zeros, for a staff-retired ship", async () => {
+    const retired = retireGame(playedGame());
+    if (!retired.ok) throw new Error("retire failed");
+    await store.recordFinished(finishedEntry(retired.state, context(retired.state))!);
+    expect(await store.finishedStats("room-1")).toEqual({ shipStats: null, crew: { p0: null, p1: null, p2: null } });
+  });
+
+  it("reads null for a game recorded before stats were kept, and null for an unknown game", async () => {
+    await record("old", 200);
+    await db.prepare("UPDATE games SET ship_stats = NULL WHERE room_id = ?").bind("old").run();
+    await db.prepare("UPDATE game_players SET stats = NULL WHERE room_id = ?").bind("old").run();
+    expect(await store.finishedStats("old")).toEqual({ shipStats: null, crew: { p0: null, p1: null, p2: null } });
+    expect(await store.finishedStats("nope")).toBeNull();
   });
 });
 

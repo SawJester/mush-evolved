@@ -128,8 +128,8 @@ it("runs every game and ship store statement on D1", async () => {
   const created = await accounts.createAccount("Finisher", "google", "g-games", 1000);
   if (!created.ok) throw new Error(created.reason);
   const crew = [
-    { seat: "p0", accountId: created.account.id, name: "Finisher", isBot: false, startCharacter: "chun", endCharacter: "chun", startRole: "mush", endRole: "mush", alive: true, commentary: "Good game!" },
-    { seat: "p1", accountId: null, name: "Bot", isBot: true, startCharacter: "chao", endCharacter: "chao", startRole: "human", endRole: "human", alive: false, commentary: null },
+    { seat: "p0", accountId: created.account.id, name: "Finisher", isBot: false, startCharacter: "chun", endCharacter: "chun", startRole: "mush", endRole: "mush", alive: true, commentary: "Good game!", stats: { rooms_moved: 2 } },
+    { seat: "p1", accountId: null, name: "Bot", isBot: true, startCharacter: "chao", endCharacter: "chao", startRole: "human", endRole: "human", alive: false, commentary: null, stats: null },
   ] as const;
   const record = (id: string, endedAt: number) => ({
     id,
@@ -144,6 +144,7 @@ it("runs every game and ship store statement on D1", async () => {
     rulesVersion: "dev",
     crew: crew.map((c) => ({ ...c })),
     upvotes: [{ fromSeat: "p0", toSeat: "p1" }],
+    shipStats: { rooms_moved: 2 },
   });
   // The running-ships row (#431) goes in the same batch as the games row.
   const ships = new ShipStore(proxy.env.DB);
@@ -161,6 +162,7 @@ it("runs every game and ship store statement on D1", async () => {
   expect(first.games[0]!.crew).toHaveLength(2);
   const second = await games.listFinished({ limit: 1, before: first.next! });
   expect(second).toMatchObject({ games: [{ id: "g1" }], next: null });
+  expect(await games.finishedStats("g1")).toEqual({ shipStats: { rooms_moved: 2 }, crew: { p0: { rooms_moved: 2 }, p1: null } });
 }, 30_000);
 
 it("runs every notification store statement on D1", async () => {
