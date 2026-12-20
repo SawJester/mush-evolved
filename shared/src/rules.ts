@@ -99,7 +99,7 @@ import { canScavenge, CHRONIC_VERTIGO, isLostPlace, isSpacePlace, newPatrolShips
 import { kickInactive, preselectionCycle } from "./preselection.ts";
 import { sanityCycle } from "./sanity.ts";
 import { neronParticipationCycle } from "./projectEffects.ts";
-import { ambitiousGlory, assignTitles, noLaunchKeys, noTitles, titlesView } from "./titles.ts";
+import { ambitiousGlory, assignTitles, initialTitleHistory, noLaunchKeys, noTitles, titlesView } from "./titles.ts";
 import { crewRevealView, endGame, winnerOnArrival } from "./victory.ts";
 import { emptyGlory, grantGlory } from "./glory.ts";
 import type {
@@ -271,6 +271,7 @@ export function createGame(
     navigation: { heading: config.navigation.startHeading, orbit: null, arriving: null, lastTurn: null },
     // Issued with Mush selection, whatever the role (owner, 2026-10-13 and 2026-10-20); in pre-selection, by `selectMush`.
     titles: preselection ? noTitles() : assignTitles(players),
+    titleHistory: [],
     launchKeys: noLaunchKeys(),
     launched: null,
     comms: newComms(config),
@@ -290,6 +291,7 @@ export function createGame(
     rollAtSelection(state);
     recordSelection(state);
     spawnSelectionItems(state);
+    state.titleHistory = initialTitleHistory(state.titles, state.cycle);
     ambitiousGlory(state);
   }
   // The opening hunter wave arrives with the ship, pre-selection or not (owner, 2026-11-28).

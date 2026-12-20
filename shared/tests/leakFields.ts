@@ -93,6 +93,7 @@ export const GAME_STATE_FIELDS: Record<string, FieldRule> = {
   navigation: { reach: "room", test: "navigation.test.ts", note: "`heading` to the living at a Command terminal; `orbit` only as a public in-orbit flag, the planet id to its finder alone (as `orbited` on their planet); `lastTurn` public to everyone (owner, 2026-10-29)." },
   comms: { reach: "room", test: "comms.test.ts", note: "`linked` to everyone; the terminal screen to the living at a Com center terminal, with the Xyloph entries drawn so far (in database order)." },
   titles: { reach: "public", test: "titles.test.ts", note: "Holders and lines, by character (owner, 2026-10-20)." },
+  titleHistory: { reach: "never", test: "leaks.test.ts", note: "Every title tenure (#751): never sent while playing; revealed only in `CrewReveal.titles` once ended (victory.test.ts)." },
   launchKeys: { reach: "room", test: "launchKeys.test.ts", note: "Which keys are in, only to the living in a room with a Command terminal, holders included (owner, 2026-11-22, #480)." },
   launched: { reach: "public", test: "launchKeys.test.ts", note: "Intergalactic travel under way (#480): destination and who launched, public to everyone." },
   hunters: { reach: "room", test: "hunters.test.ts", note: "How many, and how many have a target, to everyone; each hunter's id, kind, hp and countdown to the living in a turret room or flying a patrol ship (kind and countdown: hunterTypes.test.ts); `points`, `since`, `nextId`, `hitChance`, `target` and a pirate ship's `loot` never (leaks.test.ts)." },

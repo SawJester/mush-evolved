@@ -281,7 +281,7 @@
   image-rendering: pixelated;
 }
 
-/* Titles held when the game ended (#750): each icon beside its name. */
+/* Titles held during the game (#750, #751): each icon beside its name; those with recorded dates open a tooltip on hover, focus, or tap. */
 .end-crew-titles {
   display: flex;
   flex-wrap: wrap;
@@ -295,10 +295,39 @@
   align-items: center;
   gap: 0.35rem;
 }
+.end-crew-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+  text-shadow: none;
+  cursor: help;
+}
+.end-crew-title:hover,
+.end-crew-title[data-popup-open] {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
 .end-crew-titles img {
   flex: none;
   zoom: var(--ui-art-1);
   image-rendering: pixelated;
+}
+.end-crew-title-tip p {
+  margin: 0;
+}
+.end-crew-title-tip p + p {
+  margin-top: 0.25rem;
 }
 
 /* The cause strings are lower case mid-sentence elsewhere. As a flex item the span is block-level, so ::first-letter applies. */

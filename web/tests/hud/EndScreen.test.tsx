@@ -58,7 +58,13 @@ function makeEndedViewWithSix(): { view: PlayerView; postGame: PostGameView } {
     stats: {},
     skills: i === 1 ? ["pilot"] : [],
     ...(i === 1 && { mushSkills: ["fertile"] }),
-    titles: i === 0 ? ["commander", "neron_admin"] : [],
+    titles:
+      i === 0
+        ? [
+            { id: "commander", held: [{ from: { day: 1, cycle: 1 }, to: { day: 2, cycle: 3 } }] },
+            { id: "neron_admin", held: [{ from: { day: 1, cycle: 1 } }] },
+          ]
+        : [],
   }));
   const view: PlayerView = {
     ...edenView,
@@ -183,7 +189,8 @@ describe("EndScreen post-game page (#632, #633, #749)", () => {
     expect(tabs()).toEqual(["Overview"]);
   });
 
-  it("ended rows show skills, the Mush toggle on a Mush seat only, and the titles held at the end (#750)", async () => {
+  it("ended rows show skills, the Mush toggle on a Mush seat only, and every title held with its tenure tooltip (#750, #751)", async () => {
+    const user = userEvent.setup();
     const { view, postGame } = makeEndedViewWithSix();
     render(
       <MemoryRouter>
@@ -196,12 +203,16 @@ describe("EndScreen post-game page (#632, #633, #749)", () => {
     expect(within(rows[0]!).queryByRole("button", { name: "Mush skills" })).toBeNull();
     const toggle = within(rows[1]!).getByRole("button", { name: "Mush skills" });
     expect(rows[1]!.querySelectorAll(".skill-slots li")).toHaveLength(1);
-    await userEvent.click(toggle);
+    await user.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     expect(rows[1]!.querySelector(".skill-slots-mush")).toBeTruthy();
     const titles = within(rows[0]!).getByRole("list", { name: "Titles" });
-    expect(within(titles).getByText("Commander")).toBeTruthy();
-    expect(within(titles).getByText("NERON Admin")).toBeTruthy();
+    const commander = within(titles).getByRole("button", { name: "Commander" });
+    const neronAdmin = within(titles).getByRole("button", { name: "NERON Admin" });
+    await user.click(commander);
+    expect(screen.getByText("Held from Day 1, Cycle 1 to Day 2, Cycle 3")).toBeTruthy();
+    await user.click(neronAdmin);
+    expect(screen.getByText("Held from Day 1, Cycle 1")).toBeTruthy();
     expect(within(rows[1]!).queryByRole("list", { name: "Titles" })).toBeNull();
   });
 

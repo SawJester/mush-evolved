@@ -344,6 +344,8 @@
     "holder": "{{title}}: {{name}}",
     "holderVacant": "{{title}}: vacant",
     "line": "Line of succession",
+    "heldFrom": "Held from Day {{fromDay}}, Cycle {{fromCycle}}",
+    "heldRange": "Held from Day {{fromDay}}, Cycle {{fromCycle}} to Day {{toDay}}, Cycle {{toCycle}}",
     "names": {
       "commander": "Commander",
       "neron_admin": "NERON Admin",

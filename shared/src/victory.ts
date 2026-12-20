@@ -9,7 +9,7 @@ import { settleGlory } from "./glory.ts";
 import { clone, cloneState, fail, type ActionResult } from "./helpers.ts";
 import { moderateName } from "./moderation.ts";
 import { finalizeShipStats } from "./stats.ts";
-import { TITLE_IDS } from "./titles.ts";
+import { crewTitlesFor } from "./titles.ts";
 import type { Ending, GameState, PlayerView, Winner } from "./types.ts";
 
 /** Who wins if the ship reaches Sol now (owner, 2026-10-22). Not Eden, which is always a human win (owner, 2026-11-22). */
@@ -91,6 +91,6 @@ export function crewRevealView(state: Readonly<GameState>): PlayerView["crew"] {
     skills: [...skills],
     ...(bookSkill !== undefined && { bookSkill }),
     ...(role === "mush" && { mushSkills: [...mushSkills] }),
-    titles: TITLE_IDS.filter((t) => state.titles[t] === id),
+    titles: crewTitlesFor(state, id),
   }));
 }

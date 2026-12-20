@@ -51,6 +51,14 @@ export interface ShipResources {
   plasmaShield: number;
 }
 
+/** One stint holding a ship title (#751). `from` and `to` are 1-based game cycles (`GameState.cycle`); `to` is absent while held. */
+export interface TitleTenure {
+  title: TitleId;
+  holder: PlayerId;
+  from: number;
+  to?: number;
+}
+
 /**
  * The game's own data: every `GameState` field except the config (resolved from the overrides on each load), the RNG and
  * the chat outbox. Both the live game (`GameState`) and a replay frame (`FullView`) extend it, and its normalizer
@@ -318,6 +326,8 @@ export interface GameCore {
   eden: EdenState;
   /** Who holds each title (titles.ts); null while vacant. Public: every view has the holders and the lines. */
   titles: Record<TitleId, PlayerId | null>;
+  /** Every stint holding a title over the game (#751). Never sent while playing; revealed in `CrewReveal.titles` once ended. */
+  titleHistory: TitleTenure[];
   /**
    * Which titles' launch keys are in at the Command terminal (#480, owner 2026-11-22): all three are needed to travel to
    * Sol or Eden. Only that title's holder flips its key (actions/set_launch_key.ts); it goes off when the title changes hands

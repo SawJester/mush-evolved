@@ -360,6 +360,8 @@
     "holder": "{{title}}: {{name}}",
     "holderVacant": "{{title}}: vacante",
     "line": "Línea de sucesión",
+    "heldFrom": "Ostentado desde el día {{fromDay}}, ciclo {{fromCycle}}",
+    "heldRange": "Ostentado del día {{fromDay}}, ciclo {{fromCycle}} al día {{toDay}}, ciclo {{toCycle}}",
     "names": {
       "commander": "Comandante",
       "neron_admin": "Administrador de NERON",

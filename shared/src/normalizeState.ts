@@ -92,6 +92,7 @@ import type {
   ShipResources,
   SpaceDebris,
   Spot,
+  TitleTenure,
 } from "./types.ts";
 
 // Upgrade steps (docs/plans/archive/normalize-state.md, "Versions and upgrade steps").
@@ -1347,6 +1348,16 @@ export function normalizePilgred(raw: Partial<Pilgred>): Pilgred {
 
 type Sector = Planet["sectors"][number];
 
+export function normalizeTitleTenure(raw: Partial<TitleTenure>): TitleTenure {
+  const t = "TitleTenure";
+  return stripUndefined<TitleTenure>({
+    title: need(raw, "title", t),
+    holder: need(raw, "holder", t),
+    from: need(raw, "from", t),
+    to: raw.to,
+  });
+}
+
 export function normalizeSector(raw: Partial<Sector>): Sector {
   const t = "Planet.sectors";
   return stripUndefined<Sector>({ tag: need(raw, "tag", t), known: need(raw, "known", t), explored: raw.explored });
@@ -1608,6 +1619,8 @@ export function normalizeCore(raw: Partial<GameCore>, ctx: NormalizeContext, mod
       neron_admin: need(titles, "neron_admin", `${t}.titles`),
       comms_officer: need(titles, "comms_officer", `${t}.titles`),
     } satisfies AllKeys<GameCore["titles"]>,
+    // Title history (#751): none recorded in a game stored before it; `crewRevealView` falls back to `titles` held at the end.
+    titleHistory: added(raw, "titleHistory", []).map(normalizeTitleTenure),
     // Launch keys (#480): none could be in a game stored before them.
     launchKeys: {
       commander: need(launchKeys, "commander", `${t}.launchKeys`),

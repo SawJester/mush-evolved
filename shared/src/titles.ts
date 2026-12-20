@@ -8,8 +8,9 @@
 import { neronAnnounce } from "./chat.ts";
 import type { CharacterId } from "./characters.ts";
 import { grantGlory } from "./glory.ts";
+import { dayOf } from "./helpers.ts";
 import { EQUIPMENT_TYPES, isEquipmentEnabled } from "./equipment.ts";
-import type { GameState, PlayerId, PlayerState, TitleView } from "./types.ts";
+import type { CrewTitle, CrewTitleSpan, GameState, PlayerId, PlayerState, TitleTenure, TitleView } from "./types.ts";
 import { hasSkill } from "./skills.ts";
 
 export const TITLE_IDS = ["commander", "neron_admin", "comms_officer"] as const;
@@ -129,13 +130,56 @@ export function allLaunchKeysIn(state: Readonly<Pick<GameState, "launchKeys">>):
 
 /**
  * Gives a title to a new holder (or leaves it vacant). Its launch key goes off whenever the title changes hands, with no
- * log line: the change itself is announced in crew chat (owner, 2026-11-22, #480). Every change of holder goes through here.
+ * log line: the change itself is announced in crew chat (owner, 2026-11-22, #480). Every change of holder goes through
+ * here, closing the previous holder's open tenure in `titleHistory` and opening the new one (#751).
  */
 export function setTitleHolder(state: GameState, id: TitleId, holder: PlayerId | null): void {
   if (state.titles[id] === holder) return;
+  const previous = state.titles[id];
+  if (previous !== null) {
+    for (let i = state.titleHistory.length - 1; i >= 0; i--) {
+      const entry = state.titleHistory[i]!;
+      if (entry.title === id && entry.holder === previous && entry.to === undefined) {
+        entry.to = state.cycle;
+        break;
+      }
+    }
+  }
   state.titles[id] = holder;
+  if (holder !== null) state.titleHistory.push({ title: id, holder, from: state.cycle });
   state.launchKeys[id] = false;
   ambitiousGlory(state);
+}
+
+/** Starting `titleHistory` entries for titles just issued at `cycle` (#751). */
+export function initialTitleHistory(titles: Readonly<Record<TitleId, PlayerId | null>>, cycle: number): TitleTenure[] {
+  const history: TitleTenure[] = [];
+  for (const id of TITLE_IDS) {
+    const holder = titles[id];
+    if (holder !== null) history.push({ title: id, holder, from: cycle });
+  }
+  return history;
+}
+
+/**
+ * Every title a seat held during the game, for `CrewReveal.titles` (#751). In `TITLE_IDS` order; games started before
+ * `titleHistory` existed fall back to the titles held at the end, with `held: []`.
+ */
+export function crewTitlesFor(state: Readonly<GameState>, id: PlayerId): CrewTitle[] {
+  const toWhen = (cycle: number) => {
+    const { day, cycleOfDay } = dayOf({ cycle, config: state.config });
+    return { day, cycle: cycleOfDay };
+  };
+  const result: CrewTitle[] = [];
+  for (const title of TITLE_IDS) {
+    const held: CrewTitleSpan[] = [];
+    for (const entry of state.titleHistory) {
+      if (entry.title !== title || entry.holder !== id) continue;
+      held.push({ from: toWhen(entry.from), ...(entry.to !== undefined && { to: toWhen(entry.to) }) });
+    }
+    if (held.length > 0 || state.titles[title] === id) result.push({ id: title, held });
+  }
+  return result;
 }
 
 /**

@@ -10,7 +10,7 @@ vi.hoisted(() => {
 });
 import i18n, { loadGameLocale } from "../i18n/index.ts";
 import { genderContext } from "../i18n/logContext.ts";
-import { PostGameRow, type UpvoteSpot } from "./EndScreen.tsx";
+import { formatTitleSpan, PostGameRow, type UpvoteSpot } from "./EndScreen.tsx";
 
 await loadGameLocale();
 
@@ -96,5 +96,30 @@ describe("cause of death wording by gender (#416)", () => {
     expect(cause("chun")).toBe("assassinée");
     expect(cause("derek")).toBe("assassiné");
     expect(cause("andie")).toBe("assassinat");
+  });
+});
+
+describe("PostGameRow title history (#751)", () => {
+  it("renders a tooltip trigger for titles with recorded dates, and plain text for pre-#751 titles", () => {
+    const withHistory = render({
+      ...base,
+      titles: [
+        { id: "commander", held: [{ from: { day: 1, cycle: 1 }, to: { day: 2, cycle: 3 } }] },
+        { id: "comms_officer", held: [] },
+      ],
+    });
+    expect(withHistory).toMatch(/<button[^>]*class="end-crew-title"/);
+    expect(withHistory).toContain("Commander");
+    expect(withHistory).toContain("Comms Officer");
+    // Only Commander has recorded history, so only one trigger button is rendered.
+    expect(withHistory.match(/class="end-crew-title"/g)).toHaveLength(1);
+  });
+
+  it("formats still-held and lost title spans with day and cycle", () => {
+    const t = i18n.t;
+    expect(formatTitleSpan(t, { from: { day: 1, cycle: 1 } }, fmt)).toBe("Held from Day 1, Cycle 1");
+    expect(formatTitleSpan(t, { from: { day: 1, cycle: 1 }, to: { day: 2, cycle: 4 } }, fmt)).toBe(
+      "Held from Day 1, Cycle 1 to Day 2, Cycle 4",
+    );
   });
 });

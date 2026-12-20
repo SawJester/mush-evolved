@@ -7,7 +7,7 @@
 //   roles, glory, causes of death, verdict or ending art), plus a "still running" notice.
 //   Opened from the room view's Leave ship row or Settings' Leave ship button; its × goes back to the death view.
 // - Ended: verdict and ending art (at the top of the Overview tab), one tab per tracker, replay link (live only), and rows with name, role, glory, skills (with the Mush toggle on a
-//   Mush seat, #750), titles held at the end, cause of death, commentary and upvote counts when present. Single player
+//   Mush seat, #750), every title held during the game (#751), cause of death, commentary and upvote counts when present. Single player
 //   and replays omit commentary, upvotes and the submit form.
 //
 // In multiplayer, a player allowed to submit (dead, or game ended, and `postGame.mine === null`) can write a commentary
@@ -17,18 +17,22 @@
 // Not a modal (#748): `GameView` draws it over the room view, in that panel's place. A live multiplayer game's ended page
 // has no ×, since the room view is no use once the ship is concluded; single player and replays keep it.
 
+import { Popover } from "@base-ui/react/popover";
 import { Tabs } from "@base-ui/react/tabs";
 import {
   MAX_POST_GAME_COMMENTARY_LENGTH,
   MAX_POST_GAME_UPVOTES,
   type CharacterId,
   type CrewReveal,
+  type CrewTitle,
+  type CrewTitleSpan,
   type PlayerId,
   type PlayerView,
   type PostGameEntry,
   type PostGameView,
   type Role,
 } from "@mush2/shared";
+import type { TFunction } from "i18next";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -409,11 +413,8 @@ export function PostGameRow({
         <div className="end-row-details">
           {member && member.titles.length > 0 && (
             <ul className="end-crew-titles" aria-label={t("titles.label")}>
-              {member.titles.map((title) => (
-                <li key={title}>
-                  <img src={TITLE_ICONS[title]} alt="" />
-                  {names.title(title)}
-                </li>
+              {member.titles.map((entry) => (
+                <CrewTitleItem key={entry.id} entry={entry} fmt={fmt} />
               ))}
             </ul>
           )}
@@ -443,6 +444,53 @@ export function PostGameRow({
           </button>
         </div>
       )}
+    </li>
+  );
+}
+
+/** Formats one title tenure span for a post-game tooltip (#751). */
+export function formatTitleSpan(t: TFunction, span: CrewTitleSpan, fmt: Intl.NumberFormat): string {
+  return span.to
+    ? t("titles.heldRange", {
+        fromDay: fmt.format(span.from.day),
+        fromCycle: fmt.format(span.from.cycle),
+        toDay: fmt.format(span.to.day),
+        toCycle: fmt.format(span.to.cycle),
+      })
+    : t("titles.heldFrom", {
+        fromDay: fmt.format(span.from.day),
+        fromCycle: fmt.format(span.from.cycle),
+      });
+}
+
+function CrewTitleItem({ entry, fmt }: { entry: CrewTitle; fmt: Intl.NumberFormat }) {
+  const { t } = useTranslation();
+  const names = useNames();
+  const content = (
+    <>
+      <img src={TITLE_ICONS[entry.id]} alt="" />
+      {names.title(entry.id)}
+    </>
+  );
+  // Games started before #751 carry only the titles held at the end, with no recorded dates.
+  if (entry.held.length === 0) return <li>{content}</li>;
+  const lines = entry.held.map((span) => formatTitleSpan(t, span, fmt));
+  return (
+    <li>
+      <Popover.Root>
+        <Popover.Trigger openOnHover delay={200} className="end-crew-title">
+          {content}
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner sideOffset={6}>
+            <Popover.Popup className="tooltip end-crew-title-tip">
+              {lines.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
     </li>
   );
 }

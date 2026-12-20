@@ -97,6 +97,20 @@ export interface ItemView {
   listSize?: number;
 }
 
+/** One stint holding a ship title, as the post-game reveal shows it (#751). */
+export interface CrewTitleSpan {
+  from: { day: number; cycle: number };
+  /** Absent if the seat still held the title when the game ended. */
+  to?: { day: number; cycle: number };
+}
+
+/** A title a seat held at any point in the game, for `CrewReveal.titles` (#751). */
+export interface CrewTitle {
+  id: TitleId;
+  /** Chronological stints holding this title; empty for games started before title history was recorded. */
+  held: CrewTitleSpan[];
+}
+
 /** One seat as the end screen shows it, once the game has ended (#191). Everyone, you included, in seat order. */
 export interface CrewReveal {
   id: PlayerId;
@@ -119,8 +133,8 @@ export interface CrewReveal {
   bookSkill?: string;
   /** The Mush skills they picked, for a Mush seat only (absent for a human seat) (#750). */
   mushSkills?: string[];
-  /** The titles they held when the game ended, in `TITLE_IDS` order (#750). */
-  titles: TitleId[];
+  /** Every title the seat held during the game, in `TITLE_IDS` order (#751). Games started before #751 carry only titles held at the end, with `held: []`. */
+  titles: CrewTitle[];
 }
 
 export interface OtherPlayerView {

@@ -360,6 +360,8 @@
     "holder": "{{title}} : {{name}}",
     "holderVacant": "{{title}} : vacant",
     "line": "Ordre de succession",
+    "heldFrom": "Détenu depuis le jour {{fromDay}}, cycle {{fromCycle}}",
+    "heldRange": "Détenu du jour {{fromDay}}, cycle {{fromCycle}} au jour {{toDay}}, cycle {{toCycle}}",
     "names": {
       "commander": "Commandant",
       "neron_admin": "Administrateur NERON",

@@ -111,7 +111,26 @@ describe("the end screen reveal", () => {
     endGame(s, "mush", "sol");
     for (const id of ["p0", "p1", "p2", "p3"]) {
       expect(viewFor(s, id).crew).toEqual(
-        s.players.map((p) => ({ id: p.id, name: `account-${p.id}`, isBot: p.isBot, ...(p.botKind && { botKind: p.botKind }), character: p.character, role: p.role, alive: p.alive, ...(p.deathCause && { deathCause: p.deathCause }), glory: { score: p.glory.score, byCause: p.glory.byCause }, stats: p.stats, skills: p.skills, ...(p.role === "mush" && { mushSkills: p.mushSkills }), titles: (["commander", "neron_admin", "comms_officer"] as const).filter((t) => s.titles[t] === p.id) })),
+        s.players.map((p) => ({
+          id: p.id,
+          name: `account-${p.id}`,
+          isBot: p.isBot,
+          ...(p.botKind && { botKind: p.botKind }),
+          character: p.character,
+          role: p.role,
+          alive: p.alive,
+          ...(p.deathCause && { deathCause: p.deathCause }),
+          glory: { score: p.glory.score, byCause: p.glory.byCause },
+          stats: p.stats,
+          skills: p.skills,
+          ...(p.role === "mush" && { mushSkills: p.mushSkills }),
+          titles: (["commander", "neron_admin", "comms_officer"] as const).flatMap((t) => {
+            const held = s.titleHistory
+              .filter((e) => e.title === t && e.holder === p.id)
+              .map((e) => ({ from: { day: 1, cycle: e.from }, ...(e.to !== undefined && { to: { day: 1, cycle: e.to } }) }));
+            return held.length > 0 ? [{ id: t, held }] : [];
+          }),
+        })),
       );
     }
     expect(viewFor(s, "p1").crew?.find((c) => c.id === "p3")?.isBot).toBe(true);
@@ -140,14 +159,39 @@ describe("the end screen reveal", () => {
     player(s, "p1").bookSkill = "book-p1";
     player(s, "p1").mushSkills.push("never-shown");
     s.titles = { commander: "p1", neron_admin: "p1", comms_officer: "p0" };
+    s.titleHistory = [];
     endGame(s, "humans", "sol");
     for (const id of ["p0", "p1", "p2", "p3"]) {
       const crew = viewFor(s, id).crew!;
-      expect(crew.find((c) => c.id === "p0")).toMatchObject({ skills: ["skill-p0"], mushSkills: ["mush-skill-p0"], titles: ["comms_officer"] });
-      expect(crew.find((c) => c.id === "p1")).toMatchObject({ skills: ["skill-p1"], bookSkill: "book-p1", titles: ["commander", "neron_admin"] });
+      expect(crew.find((c) => c.id === "p0")).toMatchObject({ skills: ["skill-p0"], mushSkills: ["mush-skill-p0"], titles: [{ id: "comms_officer", held: [] }] });
+      expect(crew.find((c) => c.id === "p1")).toMatchObject({ skills: ["skill-p1"], bookSkill: "book-p1", titles: [{ id: "commander", held: [] }, { id: "neron_admin", held: [] }] });
       expect(crew.find((c) => c.id === "p1")?.mushSkills).toBeUndefined();
       expect(crew.find((c) => c.id === "p2")?.titles).toEqual([]);
     }
+  });
+
+  it("once ended, every view lists every title a seat held with day and cycle, including lost and regained titles (#751)", () => {
+    const s = ship();
+    // cyclesPerDay is 8 by default: cycle 1 = D1 C1, cycle 10 = D2 C2, cycle 19 = D3 C3.
+    s.titles = { commander: "p0", neron_admin: "p1", comms_officer: "p2" };
+    s.titleHistory = [
+      { title: "commander", holder: "p0", from: 1, to: 10 },
+      { title: "commander", holder: "p1", from: 10, to: 19 },
+      { title: "commander", holder: "p0", from: 19 },
+      { title: "neron_admin", holder: "p1", from: 1 },
+      { title: "comms_officer", holder: "p2", from: 1 },
+    ];
+    endGame(s, "humans", "sol");
+    const crew = viewFor(s, "p3").crew!;
+    expect(crew.find((c) => c.id === "p0")?.titles).toEqual([
+      { id: "commander", held: [{ from: { day: 1, cycle: 1 }, to: { day: 2, cycle: 2 } }, { from: { day: 3, cycle: 3 } }] },
+    ]);
+    expect(crew.find((c) => c.id === "p1")?.titles).toEqual([
+      { id: "commander", held: [{ from: { day: 2, cycle: 2 }, to: { day: 3, cycle: 3 } }] },
+      { id: "neron_admin", held: [{ from: { day: 1, cycle: 1 } }] },
+    ]);
+    expect(crew.find((c) => c.id === "p2")?.titles).toEqual([{ id: "comms_officer", held: [{ from: { day: 1, cycle: 1 } }] }]);
+    expect(crew.find((c) => c.id === "p3")?.titles).toEqual([]);
   });
 
   it("names go through moderation before they are shown", () => {

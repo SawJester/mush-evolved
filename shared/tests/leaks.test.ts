@@ -47,6 +47,7 @@ function ship(): { state: GameState; sentinels: Sentinel[] } {
   s.apSpentToday = num("apSpentToday", []);
   s.hullLost = num("hullLost", []);
   s.naturalistSown = [str("naturalistSown", [])];
+  s.titleHistory.push({ title: "commander", holder: str("titleHistoryHolder", []), from: num("titleHistoryFrom", []), to: num("titleHistoryTo", []) });
   for (const p of s.players) {
     const own = [p.id];
     p.room = p.id === "p3" ? ELSEWHERE : HERE;

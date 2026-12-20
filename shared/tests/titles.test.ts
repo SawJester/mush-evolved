@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { baseLineup } from "../src/lineup.ts";
 import { CHARACTERS, type CharacterId } from "../src/characters.ts";
 import { killPlayer } from "../src/death.ts";
+import { selectMush } from "../src/preselection.ts";
 import { createGame, viewFor } from "../src/rules.ts";
-import { SUCCESSION, TITLE_IDS, refreshTitles, successionLine, successor } from "../src/titles.ts";
+import { SUCCESSION, TITLE_IDS, refreshTitles, setTitleHolder, successionLine, successor } from "../src/titles.ts";
 import type { GameState, Seat } from "../src/types.ts";
 import { mustApply, pickSkill, player, testConfig } from "./support.ts";
 
@@ -167,5 +168,50 @@ describe("an Outcast in the lines of succession (owner, 2026-11-25)", () => {
     killPlayer(s, player(s, "p-chun"), "injury");
     expect(successionLine(s, "commander")).toEqual(SUCCESSION.commander);
     expect(s.titles.commander).toBe("p-chao");
+  });
+});
+
+describe("title history (#751)", () => {
+  it("records initial titles at cycle 1, closes tenures on change, and records vacancy and regaining", () => {
+    const s = createGame(crew("jinsu", "chao", "janice", "paola"), config, 1);
+    expect(s.titleHistory).toEqual([
+      { title: "commander", holder: "p-jinsu", from: 1 },
+      { title: "neron_admin", holder: "p-janice", from: 1 },
+      { title: "comms_officer", holder: "p-paola", from: 1 },
+    ]);
+
+    // Cycle 5: Jin Su loses Commander to Chao.
+    s.cycle = 5;
+    setTitleHolder(s, "commander", "p-chao");
+    // Cycle 9: Chao loses Commander and Jin Su regains it.
+    s.cycle = 9;
+    setTitleHolder(s, "commander", "p-jinsu");
+    // Cycle 12: Commander becomes vacant.
+    s.cycle = 12;
+    setTitleHolder(s, "commander", null);
+
+    expect(s.titleHistory.filter((t) => t.title === "commander")).toEqual([
+      { title: "commander", holder: "p-jinsu", from: 1, to: 5 },
+      { title: "commander", holder: "p-chao", from: 5, to: 9 },
+      { title: "commander", holder: "p-jinsu", from: 9, to: 12 },
+    ]);
+  });
+
+  it("stays empty during pre-selection and records titles at the cycle Mush are selected", () => {
+    const preConfig = testConfig({
+      manualCycles: true,
+      bios: { crazyChance: 0 },
+      preselection: { seats: 4, minPlayers: 2, maxCycle: 24, mushCount: 1, smallShipMushCount: 1, smallShipMaxSeats: 8 },
+    });
+    const s = createGame(crew("jinsu", "chao", "janice", "paola"), preConfig, 1);
+    expect(s.preselection).toBe(true);
+    expect(s.titleHistory).toEqual([]);
+    s.cycle = 6;
+    selectMush(s);
+    expect(s.titleHistory).toEqual([
+      { title: "commander", holder: "p-jinsu", from: 6 },
+      { title: "neron_admin", holder: "p-janice", from: 6 },
+      { title: "comms_officer", holder: "p-paola", from: 6 },
+    ]);
   });
 });
