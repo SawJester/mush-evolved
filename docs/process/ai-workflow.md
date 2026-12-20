@@ -9113,6 +9113,10 @@ Owner asked for the room log's Both chip badge to count a personal line as unrea
 
 - **2026-12-20: stat ids moved to `shared/src/statIds.ts` (#753 follow-up).** The owner reviewed the v2 stats and found `StatId` in `types/player.ts` too bulky. Each id was listed twice (the union and EndStats' groups, kept in sync by a type check), and `stats.ts` repeated the multi-player ids. Now `STAT_GROUPS` and `PURE_SHIP_STAT_IDS` are `as const` lists and every type is derived from them, so EndStats reads the same lists. Tradeoff accepted: the display grouping now lives in `shared`. Also from the review: `times_summoned` counts only holders who have to walk (Claude had recorded it before the room check, which the doc didn't match); `arcade_games_played` became `arcade_wins`/`arcade_losses`; `items_examined` became `things_examined` and counts equipment too.
 
+## 2026-12-20: Mobile app epic (#770)
+
+Asked what a phone app would take. Claude laid out three routes (installable web app, a Capacitor wrapper of the existing client, a native rewrite) and recommended the web app with push first, then Android, then iOS. The owner reviewed a local draft of the epic and its stories before anything went to GitHub, answered the open questions (load the client from the server unless Apple requires bundling, push on site-notification events, `mush.png` as the icon, Sign in with Apple for iOS, an APK download, GitHub Actions macOS runners since there's no Mac), and asked that the icon stay pixelated. Claude then pinned that down as whole-number scaling with padding. Created #770 with stories #771 to #780 and moved #769 under it. Worked: drafting locally and reviewing before posting. Needed correction: the first icon wording ("nearest-neighbour") didn't rule out uneven scaling at sizes that aren't multiples of 16.
+
 ## 2026-12-20: Replay viewer style pass
 
 - "Recorded on an older version" is now a bare info icon (`INFO_ICON`) whose popover holds that line and the hint; the read-only "dead can read" line is hidden in replays (`useReplayHud()` in `Thread`).
