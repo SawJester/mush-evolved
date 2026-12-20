@@ -1,6 +1,7 @@
 import { Action, type ActionVisibility } from "./action.ts";
 import { hasSkill } from "../skills.ts";
 import { addStatus } from "../statuses.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type BecomeGeniusActionData = { type: "become_genius" };
@@ -26,8 +27,9 @@ export class BecomeGeniusAction extends Action<BecomeGeniusActionData> {
     return player.geniusUsed ? "genius_used" : null;
   }
 
-  override apply(_state: GameState, player: PlayerState): void {
+  override apply(state: GameState, player: PlayerState): void {
     player.geniusUsed = true;
     addStatus(player, "genius");
+    recordStat(state, player, "genius_activations");
   }
 }

@@ -4,6 +4,7 @@ import { equipmentHere } from "../equipment.ts";
 import { FUEL_CAPSULE_ITEM } from "../itemIds.ts";
 import { removeItem } from "../items.ts";
 import { logSecret } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ReturnFuelActionData = { type: "return_fuel"; equipment: string };
@@ -46,6 +47,7 @@ export class ReturnFuelAction extends Action<ReturnFuelActionData> {
     const capsule = carriedCapsule(state, player, FUEL_CAPSULE_ITEM)!;
     removeItem(state, capsule.id);
     state.ship.fuel += 1;
+    recordStat(state, player, "fuel_capsules_moved");
     logSecret(state, player.id, "returnedFuel", { name: player.character });
   }
 }

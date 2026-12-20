@@ -1,6 +1,7 @@
 import { Action, type ActionVisibility } from "./action.ts";
 import { hasSkill } from "../skills.ts";
 import { removeStatus } from "../statuses.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ResetSkillsActionData = { type: "reset_skills" };
@@ -38,5 +39,6 @@ export class ResetSkillsAction extends Action<ResetSkillsActionData> {
     removeStatus(player, "ninja");
     removeStatus(player, "hidden_symptoms");
     player.epigeneticsUsed = true;
+    recordStat(state, player, "skills_reset");
   }
 }

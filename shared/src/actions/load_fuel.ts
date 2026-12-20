@@ -48,6 +48,7 @@ export class LoadFuelAction extends Action<LoadFuelActionData> {
     removeItem(state, capsule.id);
     state.ship.combustion += 1;
     recordStat(state, player, "fuel_injected");
+    recordStat(state, player, "fuel_capsules_moved");
     logSecret(state, player.id, "loadedFuel", { name: player.character, ...combustionLevel(state) });
   }
 }

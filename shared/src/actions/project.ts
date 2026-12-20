@@ -52,7 +52,8 @@ export class ProjectAction extends Action<ProjectActionData> {
     return null;
   }
 
-  override apply(state: GameState, player: PlayerState, target: ProjectActionData): void {
+  override apply(state: GameState, player: PlayerState, target: ProjectActionData, cost?: ActionCost): void {
+    if (cost) recordStat(state, player, "projects_ap_contributed", cost.ap);
     const project = target.project as ProjectId;
     const batch = offeredProjects(state);
     // Genius (owner, 2026-11-05): the next project finishes at once, and the status is used up.

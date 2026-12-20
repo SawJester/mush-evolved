@@ -13,6 +13,7 @@ import {
   isSkill,
   type SkillId,
 } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type PickSkillActionData = { type: "pick_skill"; skill: string };
@@ -62,6 +63,7 @@ export class PickSkillAction extends Action<PickSkillActionData> {
     if (isMushSkill(target.skill)) player.mushSkills.push(target.skill);
     else player.skills.push(target.skill as SkillId);
     skillPicked(state, player, target.skill);
+    recordStat(state, player, "skills_picked");
   }
 }
 

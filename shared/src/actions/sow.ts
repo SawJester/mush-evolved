@@ -4,6 +4,7 @@ import { grantGlory } from "../glory.ts";
 import { isAlienFruitType } from "../itemIds.ts";
 import { canReachItem, removeItem } from "../items.ts";
 import { logPublic } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
 export type SowActionData = { type: "sow"; item: string };
@@ -62,6 +63,7 @@ export class SowAction extends Action<SowActionData> {
     }
     pot.owner = player.id;
     delete pot.customName;
+    recordStat(state, player, "plants_sown");
     logPublic(state, player.room, "sowedPlant", { name: player.character, item: species });
   }
 }

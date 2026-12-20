@@ -9129,3 +9129,15 @@ Asked what a phone app would take. Claude laid out three routes (installable web
 - Wired 20 of the 21 v2 stats in #754 to their rule sites (`shared/src/statIds.ts`, `adjustStats.ts`, `actions/share.ts`, `sanity.ts`, `death.ts`, `actions/self_heal.ts`, `actions/use_bandage.ts`, `actions/ultraheal.ts`, `actions/dispense_drug.ts`, `actions/consume.ts`, `actions/vaccinate.ts`, `infection.ts`, `modifiers/skills/mycologist.ts`, `diseases.ts`, `actions/comfort.ts`, `rabiesBite.ts`, `modifiers/status/disorder/pyromania_disorder.ts`, `actions/ignite.ts`) and added en/fr/es labels to `web/src/locales/{en,fr,es}/site.json`.
 - Left out `symptoms_checked`, since no check-symptoms mechanic is built yet.
 - Judgment calls to flag for the owner: `deaths_witnessed` counts any non-traded, non-quarantined, non-ship-destruction death in the same room (human or Mush); `spores_removed` counts only spores actually removed and credits the Mycologist when healing/bandaging a patient (reusing it as Mycologist's skill stat, #685); `disorders_calmed` credits the Shrink on Comfort and the player on Addiction drug; `diseases_spread` counts contagious spread (touch, cycle, encounter, Space Rabies bite) only when the target newly catches the disease (excluding Bacteriophilia's `give_disease`, which has its own `diseases_given` stat).
+
+### 2026-12-20 — Stats 7: engineering, science and botany stats (#755)
+- **Decisions (owner, 2026-12-20):**
+  - Renamed `rooms_renovated` to `patrol_ships_renovated` (wired to `RenovateAction`), since there is no room renovation mechanic.
+  - Kept `doors_reinforced` as the id (labelled "Reinforcements") wired to `ReinforceAction` (items and equipment) so #685's skill-stat reuse stays aligned.
+  - `neron_updates` counts only completed NERON version bumps (when `state.comms.neron.version` increments).
+  - `research_ap_contributed`, `projects_ap_contributed`, and `pilgred_ap_contributed` count actual `cost.ap` spent (0 when paid with a Computer/Designer/PILGRED point, matching `ap_spent`).
+- **What worked:** Batch-reading all 23 action files up front caught the `rooms_renovated`/`doors_reinforced` naming mismatches and the `update_neron` version-bump question before writing any code. All 28 stats from #755 had live mechanics and were wired cleanly through `recordStat` and `STAT_GROUPS`.
+
+## 2026-12-20: `anchors` lookup in IsoRoom (#196)
+
+Phone profiling (#196) put `anchors` in `IsoRoom.tsx` as the biggest JS hot spot with whole-ship fog (8.4% of the main thread): it scanned this room's sprites once per drawn sprite (~3,700). Claude swapped the scan for a `Set` of this room's sprite keys built in the existing scene memo, and skips sprites that are neither actors nor people before the lookup. Same result, linear instead of quadratic. Not re-profiled on the phone yet.

@@ -4,6 +4,7 @@ import { combustionLevel } from "./capsule.ts";
 import { FUEL_CAPSULE_ITEM } from "../itemIds.ts";
 import { hasSpace, produceItem } from "../items.ts";
 import { logSecret } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type UnloadFuelActionData = { type: "unload_fuel"; equipment: string };
@@ -44,6 +45,7 @@ export class UnloadFuelAction extends Action<UnloadFuelActionData> {
   override apply(state: GameState, player: PlayerState, _target: UnloadFuelActionData): void {
     state.ship.combustion -= 1;
     produceItem(state, player, FUEL_CAPSULE_ITEM);
+    recordStat(state, player, "fuel_capsules_moved");
     logSecret(state, player.id, "unloadedFuel", { name: player.character, ...combustionLevel(state) });
   }
 }

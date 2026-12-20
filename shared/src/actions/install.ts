@@ -4,6 +4,7 @@ import { CAMERA_EQUIPMENT, cameraEquipmentId } from "../equipment.ts";
 import { INPUT_TUBE_ITEM, OUTPUT_TUBE_ITEM, type ItemTypeId } from "../itemIds.ts";
 import { hasCamera, logPublic } from "../log.ts";
 import { offShip } from "../patrol.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState, RoomId } from "../types.ts";
 
 export type InstallActionData = { type: "install"; item: string };
@@ -68,6 +69,7 @@ export class InstallAction extends Action<InstallActionData> {
 
   override apply(state: GameState, player: PlayerState, target: InstallActionData): void {
     const item = state.items.find((i) => i.id === target.item)!;
+    recordStat(state, player, "equipment_installed");
     if (isTubeItem(item.type)) {
       const index = state.items.indexOf(item);
       state.items.splice(index, 1);

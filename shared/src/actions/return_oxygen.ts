@@ -4,6 +4,7 @@ import { equipmentHere } from "../equipment.ts";
 import { OXYGEN_CAPSULE_ITEM } from "../itemIds.ts";
 import { removeItem } from "../items.ts";
 import { logSecret } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ReturnOxygenActionData = { type: "return_oxygen"; equipment: string };
@@ -42,6 +43,7 @@ export class ReturnOxygenAction extends Action<ReturnOxygenActionData> {
     const capsule = carriedCapsule(state, player, OXYGEN_CAPSULE_ITEM)!;
     removeItem(state, capsule.id);
     state.ship.oxygen += 1;
+    recordStat(state, player, "oxygen_capsules_moved");
     logSecret(state, player.id, "returnedOxygen", { name: player.character });
   }
 }

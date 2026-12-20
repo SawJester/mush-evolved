@@ -1,4 +1,4 @@
-// Gameplay statistic ids (#564, #566, #753): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
+// Gameplay statistic ids (#564, #566, #753, #754, #755): the one catalog of what `stats.ts` counts. The per-mind stats are grouped
 // as the post-game Stats tab shows them (`web/src/hud/EndStats.tsx`); each type below is derived from these lists, so
 // a new stat is one entry here plus its `site.json` label.
 
@@ -98,7 +98,32 @@ export const STAT_GROUPS = {
     "pyromania_fires_lit",
   ],
   // Engineering, Maintenance & Fire
-  engineering: ["repairs_completed", "hull_repaired", "fires_extinguished", "fires_started", "fuel_injected"],
+  engineering: [
+    "repairs_completed",
+    "hull_repaired",
+    "fires_extinguished",
+    "fires_started",
+    "fuel_injected",
+    // v2, #755
+    "fires_extinguished_by_hand",
+    "equipment_built",
+    "items_built",
+    "blueprints_printed",
+    "items_dismantled",
+    "scraps_collected",
+    "equipment_installed",
+    "equipment_uninstalled",
+    "patrol_ships_renovated",
+    "doors_reinforced",
+    "drones_upgraded",
+    "fuel_capsules_moved",
+    "oxygen_capsules_moved",
+    "space_capsules_opened",
+    "neron_updates",
+    "bios_changes",
+    "factory_resets",
+    "combustion_checks",
+  ],
   // Science, Research, Projects, PILGRED & Botany
   science: [
     "research_progress_added",
@@ -108,6 +133,17 @@ export const STAT_GROUPS = {
     "pilgred_progress_added",
     "pilgred_repaired",
     "plants_watered",
+    // v2, #755
+    "research_ap_contributed",
+    "projects_ap_contributed",
+    "pilgred_ap_contributed",
+    "plants_sown",
+    "plants_grafted",
+    "books_read",
+    "skills_picked",
+    "skills_reset",
+    "apprenticeships_used",
+    "genius_activations",
   ],
   // Navigation, Space Combat & Expeditions
   navigation: ["planets_scanned", "planets_analyzed", "sectors_explored", "expeditions_joined", "hunters_killed", "asteroids_destroyed", "patrol_takeoffs"],

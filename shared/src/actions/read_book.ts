@@ -4,6 +4,7 @@ import { canReachItem, removeItem } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { skillPicked } from "../modifiers.ts";
 import { hasSkill, isSkill } from "../skills.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, PlayerState } from "../types.ts";
 
 export type ReadBookActionData = { type: "read_book"; item: string };
@@ -44,6 +45,7 @@ export class ReadBookAction extends Action<ReadBookActionData> {
     removeItem(state, item.id);
     player.bookSkill = skill;
     skillPicked(state, player, skill);
+    recordStat(state, player, "books_read");
     logPublic(state, player.room, "bookRead", { name: player.character, skill });
   }
 }

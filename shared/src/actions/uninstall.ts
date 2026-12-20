@@ -3,6 +3,7 @@ import { isTubeItem } from "./install.ts";
 import { CAMERA_EQUIPMENT } from "../equipment.ts";
 import { hasSpace, produceItem } from "../items.ts";
 import { logPublic } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { Container, GameState, ItemState, PlayerState } from "../types.ts";
 
 export type UninstallActionData = { type: "uninstall"; equipment: string } | { type: "uninstall"; item: string };
@@ -57,6 +58,7 @@ export class UninstallAction extends Action<UninstallActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: UninstallActionData): void {
+    recordStat(state, player, "equipment_uninstalled");
     if ("item" in target) {
       const index = state.items.findIndex((i) => i.id === target.item);
       const [item] = state.items.splice(index, 1) as [ItemState];

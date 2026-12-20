@@ -49,7 +49,8 @@ export class RepairPilgredAction extends Action<RepairPilgredActionData> {
     return null;
   }
 
-  override apply(state: GameState, player: PlayerState, _target: RepairPilgredActionData): void {
+  override apply(state: GameState, player: PlayerState, _target: RepairPilgredActionData, cost?: ActionCost): void {
+    if (cost) recordStat(state, player, "pilgred_ap_contributed", cost.ap);
     // PILGRED is never boosted by BIOS CPU priority (bonus = 0).
     const before = state.pilgred.progress;
     state.pilgred.progress = contribute(state, state.pilgred.pool, state.config.pilgred.progress, player, PILGRED_SKILLS, PILGRED_COMPLETE, 0);
