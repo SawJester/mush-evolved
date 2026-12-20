@@ -72,17 +72,18 @@ export function diseaseStats(state: Readonly<GameState>, name: string): DiseaseS
  * human (owner, 2026-11-30, #541; whole chain, 2026-12-03, #545; Mush catches don't pay, 2026-12-03). Mutates a state
  * the caller already cloned.
  */
-export function addDisease(state: GameState, player: PlayerState, name: StatusId, by?: PlayerId): void {
+export function addDisease(state: GameState, player: PlayerState, name: StatusId, by?: PlayerId): boolean {
   const had = player.modifiers.includes(name);
   catchDisease(state, player, name);
-  if (had || !player.modifiers.includes(name)) return;
+  if (had || !player.modifiers.includes(name)) return false;
   const chains = state.diseaseBy[player.id];
   if (by === undefined) {
     if (chains) delete chains[name];
-    return;
+    return true;
   }
   (state.diseaseBy[player.id] ??= {})[name] = by;
   if (player.role !== "mush") grantGloryToMind(state, "DISEASE_CASCADE", by);
+  return true;
 }
 
 /** The mind behind the chain `carrier`'s `name` came down, if a Mush Bacteriophile started one. */
@@ -146,11 +147,12 @@ function catchDisease(state: GameState, player: PlayerState, name: StatusId): vo
  */
 export function addCurse(state: GameState, player: PlayerState, name: CurseId): void {
   if (!player.modifiers.includes(name) || !hasTimedStatus(player, name)) {
-    addDisease(state, player, name);
+    if (addDisease(state, player, name)) recordStat(state, player, "curses_suffered");
     return;
   }
   const stats = diseaseStats(state, name);
   setStatusCycles(player, name, roll(state, [stats?.durationMin || 1, stats?.durationMax || 2]));
+  recordStat(state, player, "curses_suffered");
 }
 
 /**
@@ -202,12 +204,13 @@ export function disorderCalmed(player: Readonly<PlayerState>, name: string): boo
  * A Shrink's Comfort (owner, 2026-11-25): one random disorder of the player's that still acts is calmed for
  * `comfort.disorderPauseCycles` cycles; nothing if none acts. The player is told privately.
  */
-export function calmDisorder(state: GameState, player: PlayerState): void {
+export function calmDisorder(state: GameState, player: PlayerState, by: PlayerState = player): void {
   const active = player.modifiers.filter((id) => state.config.diseases.allDisorders.includes(id) && !disorderCalmed(player, id));
   if (active.length === 0) return;
   const name = active[rollInt(state, active.length)]!;
   const { min, max } = state.config.comfort.disorderPauseCycles;
   (player.calmedDisorders ??= {})[name] = roll(state, [min, max]);
+  recordStat(state, by, "disorders_calmed");
   updateMaxValues(state, player);
   logPrivate(state, player.id, "disorderCalmed", { status: name });
 }
@@ -219,6 +222,7 @@ export function calmDisorder(state: GameState, player: PlayerState): void {
 export function calmDisorderFor(state: GameState, player: PlayerState, name: string, cycles: number): void {
   if (!player.modifiers.includes(name) || disorderCalmed(player, name)) return;
   (player.calmedDisorders ??= {})[name] = cycles;
+  recordStat(state, player, "disorders_calmed");
   updateMaxValues(state, player);
   logPrivate(state, player.id, "disorderCalmedDrug", { status: name });
 }
@@ -302,12 +306,14 @@ export function canHaveSpecialLogs(player: Readonly<PlayerState>): boolean {
 /** Logs "(Player) sneezes" in the player's room, when the player can have special logs. */
 export function sneeze(state: GameState, player: PlayerState): void {
   if (!canHaveSpecialLogs(player)) return;
+  recordStat(state, player, "sneezes");
   logPublic(state, player.room, "sneezes", { name: player.character });
 }
 
 /** Logs "(Player) scratches themselves repeatedly" in the player's room, when the player can have special logs. */
 export function itchy(state: GameState, player: PlayerState): void {
   if (!canHaveSpecialLogs(player)) return;
+  recordStat(state, player, "itches");
   logPublic(state, player.room, "scratches", { name: player.character });
 }
 
@@ -326,6 +332,7 @@ export function weakness(state: GameState, player: PlayerState): void {
 /** Logs publicly that the player's stomach grumbles (Tapeworm), when they can have special logs. */
 export function rumble(state: GameState, player: PlayerState): void {
   if (!canHaveSpecialLogs(player)) return;
+  recordStat(state, player, "stomach_rumbles");
   logPublic(state, player.room, "rumble", { name: player.character });
 }
 
@@ -336,6 +343,7 @@ export function rumble(state: GameState, player: PlayerState): void {
  */
 export function vomit(state: GameState, player: PlayerState): void {
   if (!canHaveSpecialLogs(player)) return;
+  recordStat(state, player, "vomits");
   const others = state.players.filter((p) => p.alive && p.id !== player.id && p.room === player.room);
   if (others.length === 0) {
     logPublic(state, player.room, "vomitSelf", { name: player.character });
@@ -358,8 +366,8 @@ export function spreadByTouch(state: GameState, a: PlayerState, b: PlayerState):
   const fromB = spreading(b);
   const chainsA = fromA.map((id) => chainOf(state, a, id));
   const chainsB = fromB.map((id) => chainOf(state, b, id));
-  for (const [i, id] of fromA.entries()) addDisease(state, b, id as StatusId, chainsA[i]);
-  for (const [i, id] of fromB.entries()) addDisease(state, a, id as StatusId, chainsB[i]);
+  for (const [i, id] of fromA.entries()) if (addDisease(state, b, id as StatusId, chainsA[i])) recordStat(state, a, "diseases_spread");
+  for (const [i, id] of fromB.entries()) if (addDisease(state, a, id as StatusId, chainsB[i])) recordStat(state, b, "diseases_spread");
 }
 
 /** The diseases `p` carries that spread in the room, with their chance (`roomSpread` or `cycleSpread` in config.ts). */
@@ -378,7 +386,9 @@ function spreadOdds(state: Readonly<GameState>, p: Readonly<PlayerState>, key: "
 export function spreadAtCycle(state: GameState, carrier: PlayerState): void {
   for (const [id, odds] of spreadOdds(state, carrier, "cycleSpread")) {
     for (const other of state.players) {
-      if (other.alive && other.id !== carrier.id && other.room === carrier.room && rollFloat(state) < odds) addDisease(state, other, id, chainOf(state, carrier, id));
+      if (other.alive && other.id !== carrier.id && other.room === carrier.room && rollFloat(state) < odds) {
+        if (addDisease(state, other, id, chainOf(state, carrier, id))) recordStat(state, carrier, "diseases_spread");
+      }
     }
   }
 }
@@ -392,8 +402,8 @@ export function spreadOnEncounter(state: GameState, a: PlayerState, b: PlayerSta
   const fromB = spreadOdds(state, b, "roomSpread");
   const chainsA = fromA.map(([id]) => chainOf(state, a, id));
   const chainsB = fromB.map(([id]) => chainOf(state, b, id));
-  for (const [i, [id, odds]] of fromA.entries()) if (rollFloat(state) < odds) addDisease(state, b, id, chainsA[i]);
-  for (const [i, [id, odds]] of fromB.entries()) if (rollFloat(state) < odds) addDisease(state, a, id, chainsB[i]);
+  for (const [i, [id, odds]] of fromA.entries()) if (rollFloat(state) < odds && addDisease(state, b, id, chainsA[i])) recordStat(state, a, "diseases_spread");
+  for (const [i, [id, odds]] of fromB.entries()) if (rollFloat(state) < odds && addDisease(state, a, id, chainsB[i])) recordStat(state, b, "diseases_spread");
 }
 
 /**

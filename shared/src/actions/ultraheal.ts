@@ -4,6 +4,7 @@ import { removeDisease } from "../diseases.ts";
 import { ALIEN_OIL_ITEM } from "../itemIds.ts";
 import { isWorking, itemsIn, removeItem } from "../items.ts";
 import { logPublic } from "../log.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 
 export type UltrahealActionData = { type: "ultraheal"; item: string };
@@ -41,6 +42,7 @@ export class UltrahealAction extends Action<UltrahealActionData> {
     const { allDiseases, allInjuries } = state.config.diseases;
     for (const name of player.modifiers.filter((m) => allDiseases.includes(m) || allInjuries.includes(m))) removeDisease(state, player, name);
     healHp(state, player, player.maxHp); // after the cures, which may raise max HP
+    recordStat(state, player, "ultraheals_used");
     logPublic(state, player.room, "ultrahealed", { name: player.character });
   }
 }

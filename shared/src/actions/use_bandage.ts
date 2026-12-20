@@ -4,6 +4,7 @@ import { heal as healHp } from "../death.ts";
 import { itemsIn, removeItem, isWorking } from "../items.ts";
 import { logPublic } from "../log.ts";
 import { bandageHealAmount, healed } from "../modifiers.ts";
+import { recordStat } from "../stats.ts";
 import type { GameState, ItemState, PlayerState } from "../types.ts";
 import { BANDAGE_ITEM } from "../itemIds.ts";
 
@@ -46,6 +47,7 @@ export class UseBandageAction extends Action<UseBandageActionData> {
     removeItem(state, bandageOf(state, player)!.id);
     const hp = patient.hp;
     healHp(state, patient, bandageHealAmount(state, player));
+    recordStat(state, player, "bandages_used");
     // Upkeep glory on another, sealed: whether it healed anything would show they were hurt (owner, 2026-12-03, #545).
     if (patient.id !== player.id && patient.hp > hp) grantGlory(state, "HEAL_OTHER", player.id);
     healed(state, player, patient);

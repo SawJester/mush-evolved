@@ -4,6 +4,7 @@ import type { GameState, PlayerState } from "./types.ts";
 import { killPlayer } from "./death.ts";
 import { shipInvincible } from "./cheats.ts";
 import { hasSkill } from "./skills.ts";
+import { recordStat } from "./stats.ts";
 
 
 /** `lossKey` names the private log line for a loss, when a more specific one than `loseMorale` says why. */
@@ -11,8 +12,12 @@ export function gainMorale(state: GameState, player: PlayerState, amount: number
   if (!player.alive || (amount < 0 && shipInvincible(state))) return;
   // Every loss goes through the holder's `moraleLoss` hooks (Addiction: one more).
   if (amount < 0) amount = -moraleLoss(state, player, -amount);
+  const before = player.morale;
   player.morale = Math.min(player.maxMorale, player.morale + amount); 
   player.morale = Math.max(0, player.morale);
+  const delta = player.morale - before;
+  if (delta > 0) recordStat(state, player, "morale_gained", delta);
+  else if (delta < 0) recordStat(state, player, "morale_lost", -delta);
   if(amount > 0){
     logPrivate(state, player.id, "gainMorale", {amount: amount});
   }

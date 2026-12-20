@@ -2,6 +2,7 @@ import { gainMorale } from "../../../adjustStats.ts";
 import { logPrivate } from "../../../log.ts";
 import type { Modifier } from "../../../modifiers.ts";
 import { rollFloat } from "../../../rng.ts";
+import { recordStat } from "../../../stats.ts";
 
 const EXTINGUISH_ACTIONS: readonly string[] = ["extinguish", "extinguish_manually"];
 
@@ -22,6 +23,7 @@ export const pyromania_disorder: Modifier = {
       if (player.compelledCycles > 0) return;
       delete player.compelledCycles;
       player.compulsionGrace = rules.graceCycles;
+      recordStat(next, player, "pyromania_compulsions_resisted");
       gainMorale(next, player, -rules.moraleLoss, "pyromaniaMoraleLoss");
       return;
     }

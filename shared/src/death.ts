@@ -209,6 +209,12 @@ export function killPlayer(state: GameState, player: PlayerState, cause: DeathCa
   }
   // Cold Blooded (owner, 2026-12-05): a Mush's death gives the holders in its room AP, announced or not.
   if (!spared && player.role === "mush") coldBloodDeath(state, player.room);
+  // Every living roommate who sees the death (human or Mush, not traded/quarantined/ship destroyed) witnesses it.
+  if (!spared && cause !== "daedalus_destroyed") {
+    for (const other of state.players) {
+      if (other.alive && other.room === player.room) recordStat(state, other, "deaths_witnessed");
+    }
+  }
   // Owner, 2026-11-24: every non-traded death (human or Mush) costs every living crewmember morale
   // (`death.moraleLoss`, or `death.chunMoraleLoss` when Chun dies). Replaces the old Hopeless-only loss and
   // stacks with the pregnant death loss below.

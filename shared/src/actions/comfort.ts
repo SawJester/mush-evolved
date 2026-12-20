@@ -37,7 +37,7 @@ export class ComfortAction extends Action<ComfortActionData> {
 
   override apply(state: GameState, player: PlayerState, target: ComfortActionData): void {
     const comforted = state.players.find((o) => o.id === target.target)!; // checked, so it exists
-    calmDisorder(state, comforted);
+    calmDisorder(state, comforted, player);
     gainMorale(state, comforted, state.config.comfort.morale);
     recordStat(state, player, "comforts_given");
     logPublic(state, player.room, "comforted", { name: player.character, target: comforted.character });
