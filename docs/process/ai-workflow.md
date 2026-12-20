@@ -9112,3 +9112,10 @@ Owner asked for the room log's Both chip badge to count a personal line as unrea
 - Not reproduced on a device; reasoned from the code. The background preload's failures are still only logged, so a stale lobby isn't reloaded while someone is using it.
 
 - **2026-12-20: stat ids moved to `shared/src/statIds.ts` (#753 follow-up).** The owner reviewed the v2 stats and found `StatId` in `types/player.ts` too bulky. Each id was listed twice (the union and EndStats' groups, kept in sync by a type check), and `stats.ts` repeated the multi-player ids. Now `STAT_GROUPS` and `PURE_SHIP_STAT_IDS` are `as const` lists and every type is derived from them, so EndStats reads the same lists. Tradeoff accepted: the display grouping now lives in `shared`. Also from the review: `times_summoned` counts only holders who have to walk (Claude had recorded it before the room check, which the doc didn't match); `arcade_games_played` became `arcade_wins`/`arcade_losses`; `items_examined` became `things_examined` and counts equipment too.
+
+## 2026-12-20: Replay viewer style pass
+
+- "Recorded on an older version" is now a bare info icon (`INFO_ICON`) whose popover holds that line and the hint; the read-only "dead can read" line is hidden in replays (`useReplayHud()` in `Thread`).
+- All-seeing stats (`RevealedStats`) line up as one CSS grid with each `PipBar` a subgrid row (icon | bar | count), instead of min-widths per element, so icons, bar starts and counts align whatever the label (text AP/MP vs heart/face icons).
+- The role text badge on the portrait became the crew bar's green/orange figure left of the name in the inspect head (`RoleIcon`, with a tooltip keeping alpha vs beta).
+- Follow-up: HP/morale icons at the ID card's size, `--space-1` column gaps (the rows set it themselves, since a subgrid's own gap, and `.pip-bar`'s 2px, replace the parent's). Needed correction: Claude first reported verify passing while lint failed on a focusable `<img>` for the role tooltip (only the output's tail was read); it became a Popover trigger, which also opens on tap.

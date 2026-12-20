@@ -22,7 +22,7 @@ import { RECENT_ICON, TAB_ICONS } from "../art/assets.ts";
 import { revealJumped, useJumpTarget } from "./chatJump.ts";
 import { HeadTools } from "./itrackieHead.tsx";
 import type { ReactNode } from "react";
-import { entryId, MessageReplayBadge } from "./replayHud.tsx";
+import { entryId, MessageReplayBadge, useReplayHud } from "./replayHud.tsx";
 
 /** What global chat's messages link to: the thread started from one, or the form to start one. */
 export interface ThreadLinks {
@@ -118,6 +118,8 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
   // Unsent messages sit at the tail of the latest page, where they'll land (#588).
   const unsent = readable && paging.latest && outboxCount > 0;
   const rows = readable && (messages.length > 0 || unsent);
+  // A replay's viewer only watches, so "the dead can read, but not post" doesn't apply to them.
+  const replay = useReplayHud() !== null;
   return (
     <div className="thread">
       {/* The page bar goes in the iTrackie's header while this channel is on screen (itrackieHead.tsx). */}
@@ -173,7 +175,7 @@ export const Thread = memo(function Thread({ view, channel, placeholder, onSend,
       {onSend && hackTarget !== undefined && <PostAs view={view} target={hackTarget} own={own} asTarget={postAs !== undefined} onChange={setAsTarget} />}
       {onSend && (
         readable && !enabled ? (
-          <p className="sub chat-read-only">{t(($) => $.itrackie.readOnly)}</p>
+          !replay && <p className="sub chat-read-only">{t(($) => $.itrackie.readOnly)}</p>
         ) : (
           <ChatInput
             draftKey={channel}

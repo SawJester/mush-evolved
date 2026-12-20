@@ -3,6 +3,7 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { useTranslation } from "react-i18next";
+import { INFO_ICON } from "../art/assets.ts";
 import { GameCard } from "../games/GamesPage.tsx";
 import type { Replay } from "./useReplay.ts";
 import "./replay.css";
@@ -59,17 +60,20 @@ export function ReplayNotice({ replay }: { replay: Pick<Replay, "status" | "rate
   }
 }
 
-/** "Recorded on an older version": the frame on screen was recorded by another build, so it may be shown wrong. */
+/** An info icon saying "Recorded on an older version": the frame on screen was recorded by another build, so it may be shown wrong. */
 export function OlderBuildBadge() {
   const { t } = useTranslation();
   return (
     <Popover.Root>
-      <Popover.Trigger openOnHover delay={200} className="replay-older-build">
-        {t(($) => $.replay.olderBuild)}
+      <Popover.Trigger openOnHover delay={200} className="replay-older-build" aria-label={t(($) => $.replay.olderBuild)}>
+        <img src={INFO_ICON} alt="" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6}>
-          <Popover.Popup className="tooltip">{t(($) => $.replay.olderBuildHint)}</Popover.Popup>
+          <Popover.Popup className="tooltip replay-older-build-tip">
+            <strong>{t(($) => $.replay.olderBuild)}</strong>
+            <p className="sub">{t(($) => $.replay.olderBuildHint)}</p>
+          </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>

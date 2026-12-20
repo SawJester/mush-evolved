@@ -37,7 +37,7 @@ import { TellJokeDialog, type TellJoke } from "./TellJokeDialog.tsx";
 import { WritePostItDialog, type WritePostIt } from "./WritePostItDialog.tsx";
 import { ExpoPlanDialog, type ExpoPlan } from "./ExpoPlanDialog.tsx";
 import { useKeepFocus } from "./useKeepFocus.ts";
-import { RoleBadge, useReplayHud } from "./replayHud.tsx";
+import { RoleIcon, useReplayHud } from "./replayHud.tsx";
 import { useReportActions } from "./ReportDialog.tsx";
 import { RevealedStats } from "./RevealedStats.tsx";
 import { attackWeapon, graftFruit, optionsOn, resolveTarget, retoldJoke, type Resolved } from "./targets.ts";
@@ -133,6 +133,7 @@ export function InspectPanel({
   // In a replay's all-seeing mode (#371), someone else's carried items replace yours in the carried row.
   const revealed = useReplayHud()?.reveal;
   const carrying = resolved?.kind === "player" && resolved.person.id !== view.you.id ? revealed?.seats[resolved.person.id] : undefined;
+  const roleSeat = resolved?.kind === "player" ? revealed?.seats[resolved.person.id] : undefined;
   const targetName =
     resolved?.kind === "player"
       ? names.character(resolved.person.character)
@@ -161,6 +162,7 @@ export function InspectPanel({
       {/* The target's name over everything, with a close button that deselects (disabled while you are the one shown). */}
       <div className="inspect-head">
         <span className="inspect-head-name">
+          {roleSeat && <RoleIcon seat={roleSeat} />}
           <strong>{targetName}</strong>
           {targetSub && <span className="sub inspect-head-sub">{targetSub}</span>}
         </span>
@@ -322,7 +324,6 @@ function Details({ part, view, layout, resolved, onAction, observer = false }: {
             ) : (
               <img className="inspect-portrait" src={portrait(person.character)} alt="" />
             )}
-            {seat && <RoleBadge seat={seat} />}
             <SkillSlots
               view={view}
               skills={person.skills}

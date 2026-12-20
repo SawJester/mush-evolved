@@ -1,6 +1,6 @@
 // A body's hidden side in the inspect panel, in a replay's all-seeing mode only (#371): its account name, its HP,
 // morale, AP and MP drawn with the bars a player sees for themselves (`SelfHud`), and its spores (a Mush) or
-// contamination (a human). The role badge sits on the portrait (`RoleBadge`); statuses and inventory reuse the
+// contamination (a human). The role icon sits before the name in the panel's head (`RoleIcon`); statuses and inventory reuse the
 // panel's own `StatusIcons` and carried row.
 
 import type { SeatReveal } from "@mush2/shared";
@@ -16,13 +16,13 @@ export function RevealedStats({ seat }: { seat: SeatReveal }) {
     <div className="replay-revealed">
       {/* Player names are never translated. */}
       <p className="replay-account">{seat.name ?? t(($) => $.gameOver.nameHidden)}</p>
-      <PipBar label={t(($) => $.stat.hp)} value={you.hp} max={max.hp} pip={HP_PIP} icon={HP_ICON} thin plainIcon />
-      <PipBar label={t(($) => $.stat.morale)} value={you.morale} max={max.morale} pip={MORALE_PIP} icon={MORALE_ICON} thin plainIcon />
+      <PipBar label={t(($) => $.stat.hp)} value={you.hp} max={max.hp} pip={HP_PIP} icon={HP_ICON} bigIcon thin plainIcon />
+      <PipBar label={t(($) => $.stat.morale)} value={you.morale} max={max.morale} pip={MORALE_PIP} icon={MORALE_ICON} bigIcon thin plainIcon />
       <PipBar label={t(($) => $.stat.ap)} value={you.ap} max={max.ap} pip={AP_PIP} />
       <PipBar label={t(($) => $.stat.mp)} value={you.mp} max={max.mp} pip={MP_PIP} />
       <p className="replay-infection">
         <img src={mush ? SPORE_ICON : CONTAMINATED_ICON} alt="" />
-        {mush ? t(($) => $.replay.spores, { count: you.spores }) : t(($) => $.replay.contamination, { count: seat.contamination })}
+        <span>{mush ? t(($) => $.replay.spores, { count: you.spores }) : t(($) => $.replay.contamination, { count: seat.contamination })}</span>
       </p>
     </div>
   );

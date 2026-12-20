@@ -2,14 +2,16 @@
 // game passes nothing down: `GameView` provides it only when given a `replayHud`, which only the replay page builds.
 // Live, `useReplayHud()` is null and every overlay here draws nothing.
 //
-// - All-seeing (`reveal` set): a role badge on portraits and in the room list, anyone's hidden stats, statuses and
+// - All-seeing (`reveal` set): a role icon before the inspected player's name, anyone's hidden stats, statuses and
 //   inventory in the inspect panel, and on every line or message that wasn't public a badge saying who saw it.
 // - Any replay: on each log line and message, an item in its ⋯ menu (`MessageMenu`) that jumps to the step that wrote it.
 
 import type { ChannelId, CharacterId, LogLine, PlayerId, Reveal, SeatReveal } from "@mush2/shared";
 import { characterGivenName, logLineKey, MUSH_CHANNEL } from "@mush2/shared";
+import { Popover } from "@base-ui/react/popover";
 import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
+import { CREW_ICONS } from "../art/assets.ts";
 import { channelLabel, type CharacterOf } from "./channelLabel.ts";
 import { VisibilityBadge } from "./VisibilityBadge.tsx";
 
@@ -69,11 +71,23 @@ export function roleKey(seat: Pick<SeatReveal, "you">): "human" | "alpha" | "bet
   return seat.you.role !== "mush" ? "human" : seat.you.alpha ? "alpha" : "beta";
 }
 
-/** The role badge for a revealed body: on its portrait in the inspect panel. */
-export function RoleBadge({ seat }: { seat: SeatReveal }) {
+/** The role icon for a revealed body, left of its name in the inspect panel: the crew bar's human or Mush figure, named (and in a tooltip) human, alpha or beta Mush. */
+export function RoleIcon({ seat }: { seat: SeatReveal }) {
   const { t } = useTranslation();
   const role = roleKey(seat);
-  return <span className={`replay-role ${role === "human" ? "human" : "mush"}`}>{t(($) => $.replay.role[role])}</span>;
+  const label = t(($) => $.replay.role[role]);
+  return (
+    <Popover.Root>
+      <Popover.Trigger openOnHover delay={200} nativeButton={false} render={<span role="button" tabIndex={0} />} className="replay-role" aria-label={label}>
+        <img src={role === "human" ? CREW_ICONS.alive : CREW_ICONS.mush} alt="" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner sideOffset={6}>
+          <Popover.Popup className="tooltip">{label}</Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
 }
 
 /** "Kuan Ti, Paola": the bodies that saw a line, by their characters at this step. */
