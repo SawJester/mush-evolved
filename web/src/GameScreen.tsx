@@ -9,6 +9,7 @@ import { GameView } from "./GameView.tsx";
 import type { ServerClock } from "./hud/serverClock.ts";
 import { RenderWatch } from "./RenderWatch.tsx";
 import { CLIENT_BUILD, createBuildGate } from "./buildCheck.ts";
+import { reloadOnce } from "./CrashBoundary.tsx";
 import { shareUnchanged } from "./shareView.ts";
 import { gameSocket, type SeatTicket } from "./net.ts";
 import { addAckListener, createGameTransport, type GameTransport, type OwnedGameTransport } from "./gameTransport.ts";
@@ -130,7 +131,7 @@ export default function GameScreen({ ticket, onLeave, waking = false }: { ticket
       for (const fn of [...connListeners.current]) fn();
     };
     live.subscribe(connectionChanged);
-    const buildGate = createBuildGate(CLIENT_BUILD, live.reconnect);
+    const buildGate = createBuildGate(CLIENT_BUILD, live.reconnect, () => reloadOnce("the server's build never matched"));
     socket.addEventListener("message", (e: MessageEvent<string>) => {
       const msg = JSON.parse(e.data) as GameServerMessage;
       if (msg.type === "build") {

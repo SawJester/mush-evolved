@@ -86,11 +86,13 @@ export interface BuildGate {
  * Keeps a new client from rendering an older server's view before it has shown any (the server rolling over during a
  * deploy, when the old view lacks fields the new client reads). A room always sends `build` before `view`, so until the
  * first view is accepted, a mismatched socket's views are dropped and `retry` reconnects after `MISMATCH_RETRY_MS`, at
- * most `MAX_MISMATCH_RETRIES` times. Once a view is on screen every view is accepted: a tab left open across a deploy
+ * most `MAX_MISMATCH_RETRIES` times; a build still mismatched after that means this tab is the stale one, and `giveUp`
+ * is called once (GameScreen reloads, since the screen shows only Connecting and nothing would be lost). Once a view is on screen every view is accepted: a tab left open across a deploy
  * keeps playing, and the update notice (`watchBuild`) offers the reload, rather than freezing on its last view.
  */
-export function createBuildGate(clientBuild: string, retry: () => void): BuildGate {
+export function createBuildGate(clientBuild: string, retry: () => void, giveUp: () => void = () => {}): BuildGate {
   let mismatched = false;
+  let gaveUp = false;
   let hasView = false;
   let retries = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -107,7 +109,12 @@ export function createBuildGate(clientBuild: string, retry: () => void): BuildGa
       mismatched = !hasView && isOutdated(serverBuild, clientBuild);
       if (!mismatched) {
         clear();
-      } else if (timer === undefined && retries < MAX_MISMATCH_RETRIES) {
+      } else if (retries >= MAX_MISMATCH_RETRIES) {
+        if (!gaveUp) {
+          gaveUp = true;
+          giveUp();
+        }
+      } else if (timer === undefined) {
         timer = setTimeout(() => {
           timer = undefined;
           retries++;
@@ -130,6 +137,12 @@ const onBuild = buildWatcher(CLIENT_BUILD, (release) => {
   showUpdateAvailable(i18n.t(($) => $.update.available), i18n.t(($) => $.update.reload), () => location.reload(), link);
 });
 
+/** Whether the newest build any socket reported differs from this client's (`CrashBoundary` reloads a stale tab). */
+let lastServerOutdated = false;
+export function clientLooksStale(): boolean {
+  return lastServerOutdated;
+}
+
 /** Listens on `socket` for the server's build and offers a reload once per page if it stays different. Returns `socket`. */
 export function watchBuild(socket: PartySocket): PartySocket {
   socket.addEventListener("message", (e: MessageEvent<string>) => {
@@ -138,7 +151,8 @@ export function watchBuild(socket: PartySocket): PartySocket {
     const build = msg as BuildMessage;
     const serverBuild = build.version;
     const release = build.release ?? null;
-    const verdict = isOutdated(serverBuild, CLIENT_BUILD) ? "MISMATCH" : "ok";
+    lastServerOutdated = isOutdated(serverBuild, CLIENT_BUILD);
+    const verdict = lastServerOutdated ? "MISMATCH" : "ok";
     console.info(`[build] server build ${serverBuild} from ${socket.partySocketOptions.party ?? "default"}/${socket.room}, client ${CLIENT_BUILD}: ${verdict}`);
     onBuild(serverBuild, release);
   });

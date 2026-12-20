@@ -20,6 +20,7 @@
   },
   "update": {
     "available": "A new version of the game is available.",
+    "crashed": "Something went wrong on this page.",
     "reload": "Reload",
     "whatsNew": "What's new"
   },

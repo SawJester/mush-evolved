@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { MeProvider } from "./account/api.ts";
 import { App } from "./App.tsx";
+import { CrashBoundary } from "./CrashBoundary.tsx";
 import { EmoteLayer } from "./emotes/Emote.tsx";
 import { ToastProvider } from "./Toasts.tsx";
 import { loadGameLocale } from "./i18n/index.ts";
@@ -33,6 +34,8 @@ const NotificationsPage = lazy(() => import("./notifications/NotificationsPage.t
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    {/* A crash (most often a tab left open across a deploy) reloads or offers Reload instead of a blank page. */}
+    <CrashBoundary>
     {/* No style elements from Base UI: the CSP allows no inline styles (web/public/_headers). Their rules are in base.css. */}
     <CSPProvider disableStyleElements>
       <BrowserRouter>
@@ -58,6 +61,7 @@ createRoot(document.getElementById("root")!).render(
         </ToastProvider>
       </BrowserRouter>
     </CSPProvider>
+    </CrashBoundary>
   </StrictMode>,
 );
 

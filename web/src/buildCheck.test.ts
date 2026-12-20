@@ -154,6 +154,19 @@ describe("createBuildGate", () => {
     expect(retry).toHaveBeenCalledTimes(MAX_MISMATCH_RETRIES);
   });
 
+  it("gives up once, after the last reconnect still mismatches", () => {
+    const retry = vi.fn();
+    const giveUp = vi.fn();
+    const gate = createBuildGate("stale", retry, giveUp);
+    for (let i = 0; i < MAX_MISMATCH_RETRIES + 3; i++) {
+      gate.onOpen();
+      gate.onBuild("new");
+      if (i < MAX_MISMATCH_RETRIES) expect(giveUp).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(MISMATCH_RETRY_MS);
+    }
+    expect(giveUp).toHaveBeenCalledTimes(1);
+  });
+
   it("accepts views when either side is dev", () => {
     const retry = vi.fn();
     const gate = createBuildGate("dev", retry);
