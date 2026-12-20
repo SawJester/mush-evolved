@@ -21,7 +21,8 @@ import type { ItemState, LogEntry, PlayerId, RoomId } from "../types.ts";
 import type { Announcement, ChannelId, ChatMark, ChatMessage, ChatOutbox, ChatThread, PrivateChannel, SharedPilgredStatus, SharedPlanet, SharedProjectsStatus, SharedPlantStatus } from "./chat.ts";
 import type { DeepReadonly, Equipment, ExpeditionEventKind, GameConfig } from "./config.ts";
 import type { Plan } from "./plan.ts";
-import type { PlayerState, ShipStatId } from "./player.ts";
+import type { PlayerState } from "./player.ts";
+import type { ShipStatId } from "../statIds.ts";
 
 /** An item floating in space: an item without a container (and no one's hiding place). */
 export type SpaceDebris = Omit<ItemState, "at" | "hiddenBy" | "privateTo" | "installed">;

@@ -59,7 +59,10 @@ export class MoveAction extends Action<MoveActionData> {
     enteredRoom(state, player, { attackWithHeldWeapon });
     enterRoom(state, player);
     // A move only costs AP when it converts AP into MP (getCost; no actionCost hook raises a move's AP).
-    if (cost && cost.ap > 0) convertedAp(state, player);
+    if (cost && cost.ap > 0) {
+      convertedAp(state, player);
+      recordStat(state, player, "ap_converted_to_mp", cost.ap);
+    }
   }
 }
 

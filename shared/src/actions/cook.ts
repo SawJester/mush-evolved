@@ -1,4 +1,5 @@
 import { Action, type ActionCost, isString } from "./action.ts";
+import { CORPSE_ITEM } from "../itemIds.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import { canReachItem } from "../items.ts";
 import { logPublic } from "../log.ts";
@@ -70,6 +71,7 @@ export class CookAction extends Action<CookActionData> {
 
   override apply(state: GameState, player: PlayerState, target: CookActionData): void {
     const item = state.items.find((i) => i.id === target.item)!;
+    if (item.type === CORPSE_ITEM) recordStat(state, player, "corpses_cooked");
     cookItem(item);
     recordStat(state, player, "meals_cooked");
     logPublic(state, player.room, "cooked", { name: player.character, item: item.type });

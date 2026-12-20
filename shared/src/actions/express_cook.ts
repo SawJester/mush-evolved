@@ -1,4 +1,5 @@
 import { Action, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { cookable, cookItem } from "./cook.ts";
 import { MICROWAVE_ITEM } from "../itemIds.ts";
 import { canReachItem, isWorking } from "../items.ts";
@@ -48,6 +49,7 @@ export class ExpressCookAction extends Action<ExpressCookActionData> {
   override apply(state: GameState, player: PlayerState, target: ExpressCookActionData): void {
     const microwave = chargedMicrowave(state, player)!;
     microwave.charges = microwave.charges! - 1;
+    recordStat(state, player, "express_cooks");
     const item = state.items.find((i) => i.id === target.item)!;
     cookItem(item);
     logPublic(state, player.room, "expressCooked", { name: player.character, item: item.type });

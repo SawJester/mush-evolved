@@ -1,4 +1,5 @@
 import { Action, isString, ON_EXPEDITION } from "./action.ts";
+import { hybridParents, isAlienFruitType } from "../itemIds.ts";
 import { awayFromShip } from "../patrol.ts";
 import { heal as healHp } from "../death.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
@@ -55,6 +56,14 @@ export class ConsumeAction extends Action<ConsumeActionData> {
     const requested = state.items.find((i) => i.id === target.item)!;
     const item = removeItem(state, preferSpikedInRoom(state, player, requested).id);
     if (item.type === "uncooked_ration" || item.type === "cooked_ration") recordStat(state, player, "rations_eaten");
+    if (item.type === "cooked_ration") recordStat(state, player, "cooked_rations_eaten");
+    if (item.type === "uncooked_ration") recordStat(state, player, "uncooked_rations_eaten");
+    if (item.type === "alien_steak") recordStat(state, player, "alien_steaks_eaten");
+    if (item.type === "organic_scraps") recordStat(state, player, "organic_waste_eaten");
+    // Every fruit (the banana, the 12 alien species, the graft hybrids); the alien and hybrid counts are subsets.
+    if (ITEM_TYPES[item.type]!.fruit) recordStat(state, player, "fruits_eaten");
+    if (isAlienFruitType(item.type)) recordStat(state, player, hybridParents(item.type) ? "hybrid_fruits_eaten" : "alien_fruits_eaten");
+    if (item.spoil !== undefined) recordStat(state, player, "spoiled_food_eaten");
     if (item.type === "coffee") recordStat(state, player, "coffees_drunk");
     if (item.spores && item.spores > 0) recordStat(state, player, "spiked_food_eaten");
     if (ITEM_TYPES[item.type]!.drug) player.drugCycle = state.cycle;

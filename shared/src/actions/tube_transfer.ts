@@ -1,4 +1,5 @@
 import { Action, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import { canReachItem, isWorking } from "../items.ts";
 import { logPublic } from "../log.ts";
@@ -59,6 +60,7 @@ export class TubeTransferAction extends Action<TubeTransferActionData> {
   override apply(state: GameState, player: PlayerState, target: TubeTransferActionData): void {
     const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
     logPublic(state, player.room, "tubeSent", { name: player.character, item: item.type });
+    recordStat(state, player, "tube_transfers");
     const outputs = state.items.filter((i) => i.type === OUTPUT_TUBE_ITEM && i.installed === true && isWorking(i) && i.at.kind === "room");
     if (outputs.length === 0) return;
     const room = outputs[outputs.length === 1 ? 0 : rollInt(state, outputs.length)]!.at.id;

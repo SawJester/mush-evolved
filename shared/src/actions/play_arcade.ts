@@ -1,4 +1,5 @@
 import { Action, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { gainMorale } from "../adjustStats.ts";
 import { DYNARCADE_EQUIPMENT, equipmentHere } from "../equipment.ts";
 import { logPrivate } from "../log.ts";
@@ -42,10 +43,12 @@ export class PlayArcadeAction extends Action<PlayArcadeActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     gainMorale(state, player, state.config.project.dynarcade.morale);
+    recordStat(state, player, "arcade_wins");
     logPrivate(state, player.id, "playArcadeWin");
   }
 
   override fail(state: GameState, player: PlayerState): void {
+    recordStat(state, player, "arcade_losses");
     logPrivate(state, player.id, "playArcadeLose");
   }
 }

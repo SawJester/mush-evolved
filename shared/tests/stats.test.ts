@@ -6,7 +6,8 @@ import { swapMinds, swapSeats } from "../src/mind.ts";
 import { normalizeGame } from "../src/normalizeState.ts";
 import { createGame, seatViewFor, viewFor } from "../src/rules.ts";
 import { recordShipMin, recordShipStat, recordStat } from "../src/stats.ts";
-import type { GameState, StatId } from "../src/types.ts";
+import type { GameState } from "../src/types.ts";
+import type { StatId } from "../src/statIds.ts";
 import { endGame } from "../src/victory.ts";
 import { makeSeats, player, testConfig } from "./support.ts";
 

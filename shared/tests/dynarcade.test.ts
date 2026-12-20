@@ -68,6 +68,8 @@ describe("Dynarcade project (CALL_OF_DIRTY)", () => {
     expect(player(missed, "p1").ap).toBe(p1Before.ap - DEFAULT_CONFIG.project.dynarcade.cost.ap);
     expect(player(missed, "p1").morale).toBe(4);
     expect(missed.failureStreaks.p1?.play_arcade).toBe(1);
+    expect(player(missed, "p1").stats).toMatchObject({ arcade_losses: 1 }); // #753
+    expect(player(missed, "p1").stats.arcade_wins).toBeUndefined();
     expect(missed.log.at(-1)).toMatchObject({ key: "playArcadeLose", visibleTo: ["p1"] });
     // Roommate p2 does not see p1's private Dynarcade log.
     expect(viewFor(missed, "p2").log.some((e) => e.key === "playArcadeLose")).toBe(false);
@@ -84,6 +86,7 @@ describe("Dynarcade project (CALL_OF_DIRTY)", () => {
     expect(player(won, "p1").morale).toBe(4 + DEFAULT_CONFIG.project.dynarcade.morale);
     expect(won.failureStreaks.p1?.play_arcade).toBeUndefined();
     expect(won.log.at(-1)).toMatchObject({ key: "playArcadeWin", visibleTo: ["p1"] });
+    expect(player(won, "p1").stats).toMatchObject({ arcade_wins: 1, arcade_losses: 1 });
     expect(viewFor(won, "p2").log.some((e) => e.key === "playArcadeWin")).toBe(false);
   });
 

@@ -357,7 +357,16 @@ describe("the summons", () => {
     expect(s.plans[0]!.slots.map((sl) => (sl.kind === "onCall" ? sl.outcome : "task"))).toEqual(["arrived", "arrived", "unclaimed", "task"]);
     expect(s.plans[0]!.status).toBe("called");
     expect(keysOf(s, "p1")).toContain("summonArrived");
+    // One summons called by the author; each holder summoned once, the unclaimed slot not at all (#753).
+    expect(player(s, "p0").stats.summons_called).toBe(1);
+    expect([player(s, "p1").stats.times_summoned, player(s, "p2").stats.times_summoned]).toEqual([1, 1]);
+    expect(s.shipStats.times_summoned).toBe(2);
     expect(applyAction(s, "p0", { type: "summon", plan }).ok).toBe(false);
+    // A holder already in the plan's room doesn't walk, so isn't counted as summoned.
+    const there = clone(base);
+    player(there, "p2").room = MESS;
+    const t = mustApply(there, "p0", { type: "summon", plan });
+    expect([player(t, "p1").stats.times_summoned, player(t, "p2").stats.times_summoned]).toEqual([1, undefined]);
     // The author pays nothing.
     expect([player(s, "p0").ap, player(s, "p0").mp]).toEqual([player(base, "p0").ap, player(base, "p0").mp]);
   });

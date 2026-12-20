@@ -26,6 +26,7 @@ export { COLD_BLOODED } from "./modifiers/skills/cold_blood.ts";
 export { INDEPENDENT } from "./modifiers/skills/unconcerned.ts";
 export * from "./items.ts";
 export * from "./itemIds.ts";
+export * from "./statIds.ts";
 export * from "./itemTypes.ts";
 export * from "./critical.ts";
 export * from "./charges.ts";

@@ -1,4 +1,5 @@
 import { Action, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { contaminate } from "../infection.ts";
 import { CAT_ITEM } from "../itemIds.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
@@ -70,6 +71,7 @@ export class TransferAction<T extends "take" | "drop" = "take" | "drop"> extends
     delete item.hiddenBy;
     item.at = this.type === "take" ? { kind: "player", id: player.id } : { kind: "room", id: player.room };
     state.items.push(item);
+    recordStat(state, player, this.type === "take" ? "items_taken" : "items_dropped");
     const line = [this.type === "take" ? "pickedUp" : "dropped", { name: player.character, item: item.type }] as const;
     // Your own private item (the iTrackie, owner 2026-11-18): nobody else sees it, so nobody sees you take or drop it.
     if (item.privateTo !== undefined) logPrivate(state, player.id, ...line);

@@ -1,4 +1,5 @@
 import { Action, IN_PRESELECTION, type ActionVisibility } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { hasSpace } from "../items.ts";
 import { logSecret } from "../log.ts";
 import type { GameState, PlayerState } from "../types.ts";
@@ -31,6 +32,8 @@ export class SearchAction extends Action<SearchActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     const found = state.items.filter((i) => i.hiddenBy !== undefined && i.at.kind === "room" && i.at.id === player.room);
+    recordStat(state, player, "search_actions");
+    recordStat(state, player, "items_found_searching", found.length);
     if (found.length === 0) {
       logSecret(state, player.id, "searchedNothing", { name: player.character });
       return;

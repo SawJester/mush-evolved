@@ -1,4 +1,5 @@
 import { Action, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { gainMorale } from "../adjustStats.ts";
 import { equipmentHere, JUKEBOX_EQUIPMENT } from "../equipment.ts";
 import { dayOf } from "../helpers.ts";
@@ -40,6 +41,7 @@ export class ListenJukeboxAction extends Action<ListenJukeboxActionData> {
 
   override apply(state: GameState, player: PlayerState): void {
     player.jukeboxDay = dayOf(state).day;
+    recordStat(state, player, "jukebox_songs_listened");
     gainMorale(state, player, state.config.jukebox.morale);
     logPublic(state, player.room, "listenedJukebox", { name: player.character, song: player.character });
   }

@@ -55,6 +55,7 @@ describe("hyperfreeze", () => {
     const next = mustApply(s, "p0", hyperfreeze("c1"));
     expect(player(next, "p0").ap).toBe(base.startAp);
     expect(player(next, "p0").resources.cook).toBe(0);
+    expect(player(next, "p0").stats.items_hyperfrozen).toBe(1);
 
     // Next one falls back to AP.
     expect(option(next, "p0", hyperfreeze("a1"))?.cost).toEqual({ ap: base.hyperfreeze.cost.ap, mp: 0 });

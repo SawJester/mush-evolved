@@ -75,6 +75,7 @@ describe("Jukebox (BEAT_BOX)", () => {
     const ap = player(s, "p1").ap;
     const after = mustApply(s, "p1", listen);
     expect(player(after, "p1").morale).toBe(4 + morale);
+    expect(player(after, "p1").stats.jukebox_songs_listened).toBe(1);
     expect(player(after, "p1").ap).toBe(ap - DEFAULT_CONFIG.jukebox.cost.ap);
     expect(after.log.at(-1)).toMatchObject({ key: "listenedJukebox", params: { name: player(s, "p1").character, song: player(s, "p1").character }, visibleTo: "all", room: ROOM });
     expect(viewFor(after, "p2").log.some((e) => e.key === "listenedJukebox")).toBe(true);
@@ -116,6 +117,7 @@ describe("Jukebox (BEAT_BOX)", () => {
     const s = builtShip();
     const after = mustApply(s, "p1", check);
     const expected = [1, 2, 3].map((i) => songAt(s, i)!.character);
+    expect(player(after, "p1").stats.jukebox_checks).toBe(1);
     expect(after.log.at(-1)).toMatchObject({ key: "jukeboxPlaylist", params: { song1: expected[0], song2: expected[1], song3: expected[2] }, visibleTo: ["p1"] });
     expect(viewFor(after, "p2").log.some((e) => e.key === "jukeboxPlaylist")).toBe(false);
   });

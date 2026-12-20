@@ -1,4 +1,5 @@
 import { Action, type ActionVisibility } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { itemsIn, visibleItemsIn } from "../items.ts";
 import { logPrivate } from "../log.ts";
 import { examineFlavourKey } from "../names.ts";
@@ -40,6 +41,7 @@ export class ExamineAction extends Action<ExamineActionData> {
   }
 
   override apply(state: GameState, player: PlayerState, target: ExamineActionData): void {
+    recordStat(state, player, "things_examined");
     switch (target.target.kind) {
       case "equipment": {
         const equipment = state.equipment[player.room]?.find((eq) => eq.id === target.target.id);

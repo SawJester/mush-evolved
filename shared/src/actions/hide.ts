@@ -1,4 +1,5 @@
 import { Action, IN_PRESELECTION, type ActionVisibility, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import { seesItem } from "../items.ts";
 import { patrolShip } from "../patrol.ts";
@@ -51,6 +52,7 @@ export class HideAction extends Action<HideActionData> {
     const item = state.items.find((i) => i.id === target.item)!; // checked, so it exists
     item.at = { kind: "room", id: player.room };
     item.hiddenBy = player.id;
+    recordStat(state, player, "items_hidden");
     logSecret(state, player.id, "hid", { name: player.character, item: item.type });
   }
 }

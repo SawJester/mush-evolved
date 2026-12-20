@@ -2,6 +2,7 @@
 // an import cycle: the summons walk (actions/summon.ts) drops a holder's queue through here.
 
 import { logPrivate } from "./log.ts";
+import { recordStat } from "./stats.ts";
 import type { Action, GameState, PlayerState } from "./types.ts";
 
 /**
@@ -18,5 +19,7 @@ export function emptyQueue(next: GameState, actor: PlayerState, notify: boolean)
 
 /** A queued action that was no longer possible when its turn came, or dropped for a summons. Only the actor is told. */
 export function dropped(next: GameState, actor: PlayerState, action: Action): void {
-  if (actor.alive) logPrivate(next, actor.id, "actionDropped", { action: action.type });
+  if (!actor.alive) return;
+  logPrivate(next, actor.id, "actionDropped", { action: action.type });
+  recordStat(next, actor, "actions_queued_dropped");
 }

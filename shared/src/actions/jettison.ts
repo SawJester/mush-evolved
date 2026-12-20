@@ -1,4 +1,5 @@
 import { Action, type ActionVisibility, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { CORPSE_ITEM } from "../itemIds.ts";
 import { removeItem, itemsIn } from "../items.ts";
 import { logSecret } from "../log.ts";
@@ -42,6 +43,7 @@ export class JettisonAction extends Action<JettisonActionData> {
 
   override apply(state: GameState, player: PlayerState, target: JettisonActionData): void {
     const corpse = removeItem(state, target.item);
+    recordStat(state, player, "corpses_jettisoned");
     const body = state.players.find((p) => p.id === corpse.of)?.character ?? "";
     logSecret(state, player.id, "jettisoned", { name: player.character, body });
   }

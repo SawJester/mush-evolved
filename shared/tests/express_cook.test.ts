@@ -83,6 +83,7 @@ describe("express cook", () => {
       t = mustApply(t, "p0", express(`x${i}`));
     }
     expect(microwave(t).charges).toBe(0);
+    expect(t.players.find((p) => p.id === "p0")!.stats.express_cooks).toBe(base.expressCook.charges.start);
     expect(legalActions(t, "p0").some((a) => a.type === "express_cook")).toBe(false);
     const before = JSON.stringify(t);
     const r = applyAction(t, "p0", express("r1"));

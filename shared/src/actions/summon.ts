@@ -3,6 +3,7 @@
 // and it is the live `move`, door by door, paying as live, with the same log lines.
 
 import { isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { PlanAction, authorRefusal } from "./plan_slots.ts";
 import { endAccommodationToAct } from "./accommodate.ts";
 import { getUp } from "./lie_down.ts";
@@ -61,6 +62,8 @@ export function walk(state: GameState, holderId: PlayerId, to: RoomId): boolean 
   const holder = findPlayer(state, holderId);
   if (!holder?.alive) return false;
   if (holder.room !== to) {
+    // Only a holder who has to walk counts as summoned (#753).
+    recordStat(state, holder, "times_summoned");
     emptyQueue(state, holder, true);
     getUp(holder);
     const seen = new Set<DoorId>();
@@ -109,8 +112,9 @@ export class SummonAction extends PlanAction<SummonActionData> {
   }
 
   /** In slot order, each holder's whole walk before the next; summons once (`called`). */
-  override apply(state: GameState, _player: PlayerState, target: SummonActionData): void {
+  override apply(state: GameState, player: PlayerState, target: SummonActionData): void {
     const plan = findPlan(state, target.plan)!;
+    recordStat(state, player, "summons_called");
     for (const slot of plan.slots) {
       if (slot.kind !== "onCall") continue;
       if (slot.holder === null) slot.outcome = "unclaimed";

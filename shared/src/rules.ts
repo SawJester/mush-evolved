@@ -52,7 +52,7 @@ import { ITEM_TYPES } from "./itemTypes.ts";
 import type { ItemTypeId } from "./itemIds.ts";
 import { carriesITrackie, itemsIn, newItemId, visibleItemsIn } from "./items.ts";
 import { rechargeGuns, rechargeMicrowaves, rechargeScooters, startCharges } from "./charges.ts";
-import { actionDone, actionFailed, addPoints, apRefill, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss, withItemsFrozen } from "./modifiers.ts";
+import { actionDone, actionFailed, addPoints, apRefill, restApBonus, capBreakdown, mpGain, carePointsGain, channelLimit, computerPointsGain, cookPointsGain, shootPointsGain, cycleChanged, designerPointsGain, engineerPointsGain, gardenPointsGain, dailyMoraleLoss, inventorySlots, movementRules, pilgredPointsGain, satietyLoss, withItemsFrozen } from "./modifiers.ts";
 import { contaminateAtSelection, contaminationSeenBy, convert } from "./infection.ts";
 import { curseStatusesSeenBy, isComatose, isHungry, publicStatusesOf, showsStatusCountdown, statusesOf, type StatusId } from "./statuses.ts";
 import { isCurseId, withoutCurses } from "./curses.ts";
@@ -777,8 +777,14 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
     if (p.alive) {
       recordStat(state, p, "cycles_survived");
       if (p.lyingIn !== undefined || p.modifiers.includes("lying_down")) recordStat(state, p, "cycles_slept");
+      if (isInactive(p)) recordStat(state, p, "cycles_inactive");
+      if (isComatose(p)) recordStat(state, p, "cycles_comatose");
     }
+    // The bed's share of the refill, up to what the AP cap let through.
+    const restBonus = p.modifiers.includes("lying_down") ? restApBonus(state, p) : 0;
+    const apBefore = p.ap;
     changeAP(state, p, apRefill(state, p));
+    recordStat(state, p, "ap_gained_from_beds", Math.min(restBonus, p.ap - apBefore));
     changeMP(state, p, mpGain(state, p));
     p.ready = false;
   }
@@ -857,7 +863,10 @@ function advanceCycle(state: GameState, at?: number, doubled?: readonly PlayerId
       // Mush count too, for their satiety card; only humans get hungry (`isHungry`).
       if (p.satiety === 0) p.satietyZeroSince = state.cycle;
     }
-    if (isHungry(state, p)) damage(state, p, state.config.hunger.hpPerCycle, "starvation");
+    if (isHungry(state, p)) {
+      recordStat(state, p, "cycles_hungry");
+      damage(state, p, state.config.hunger.hpPerCycle, "starvation");
+    }
   }
   for (const p of state.players) applyCheats(state, p);
   const { day } = dayOf(state);

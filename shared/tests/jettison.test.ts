@@ -30,6 +30,7 @@ describe("jettison", () => {
       const after = must(applyAction(s, "p0", jettison));
       expect(after.items.some((i) => i.id === corpse)).toBe(false);
       expect(player(after, "p0").ap).toBe(player(s, "p0").ap);
+      expect(player(after, "p0").stats.corpses_jettisoned).toBe(1);
     }
   });
 

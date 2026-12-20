@@ -2,6 +2,7 @@
 // back from an expedition (expeditions.ts) all land here.
 
 import { itemsIn } from "./items.ts";
+import { recordStat } from "./stats.ts";
 import { logPrivate } from "./log.ts";
 import { becameDirty } from "./modifiers.ts";
 import { hasSkill } from "./skills.ts";
@@ -24,6 +25,7 @@ export function soil(state: GameState, player: PlayerState, options: SoilOptions
     logPrivate(state, player.id, "sticklerBlockedDirty", { name: player.character });
   } else {
     addStatus(player, "dirty");
+    recordStat(state, player, "times_soiled");
     logPrivate(state, player.id, "becomeDirty", { name: player.character });
     becameDirty(state, player);
   }

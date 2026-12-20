@@ -23,6 +23,7 @@ describe("coffee machine", () => {
   it("puts a coffee in your inventory, free, and logs it publicly", () => {
     const s = mustApply(refectory(), "p0", pull);
     expect(mine(s, "p0")).toEqual(["coffee"]);
+    expect(s.players[0]!.stats.coffees_dispensed).toBe(1);
     expect(s.players[0]!.ap).toBe(DEFAULT_CONFIG.startAp);
     expect(viewFor(s, "p1").log.at(-1)).toMatchObject({ key: "tookFrom", params: { name: "chao", item: "coffee", equipment: "COFFEE_DISPENSER" } });
   });

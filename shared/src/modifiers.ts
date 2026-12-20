@@ -582,10 +582,18 @@ export function apRefill(next: GameState, player: PlayerState, registry: Modifie
     if (hook) gain = hook(gain, next, player);
   }
   // Rejuvenation, Migraine, Rubella: the first that spoils the rest takes the bed's bonus, once (owner, 2026-11-18).
-  if (player.alive && player.modifiers.includes("lying_down") && allModifierIds(next, player).some((id) => registry[id]?.spoilsRest?.(next, player))) {
-    gain -= bedBonus(next, player, registry);
-  }
+  if (restSpoiled(next, player, registry)) gain -= bedBonus(next, player, registry);
   return gain;
+}
+
+/** Whether a lying player's bed bonus is cancelled by Rejuvenation, Migraine or Rubella (`apRefill`). */
+function restSpoiled(next: GameState, player: PlayerState, registry: ModifierRegistry): boolean {
+  return player.alive && player.modifiers.includes("lying_down") && allModifierIds(next, player).some((id) => registry[id]?.spoilsRest?.(next, player));
+}
+
+/** The part of this cycle's AP refill that lying down adds (`bedBonus`), or 0 when the rest is spoiled. */
+export function restApBonus(next: GameState, player: PlayerState, registry: ModifierRegistry = MODIFIERS): number {
+  return restSpoiled(next, player, registry) ? 0 : bedBonus(next, player, registry);
 }
 
 /** What lying down adds to the player's AP refill now: the bed's +1 and Lethargy's bonus. */

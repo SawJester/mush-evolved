@@ -1,4 +1,5 @@
 import { leaveTerminal } from "../spot.ts";
+import { recordStat } from "../stats.ts";
 import { Action, peopleHere, isString } from "./action.ts";
 import { endsAccommodation } from "../actionTarget.ts";
 import { logPublic, withoutActor } from "../log.ts";
@@ -65,6 +66,7 @@ export function wheelAlong(state: GameState, pusher: PlayerState, from: string):
   const pushed = pushing(state, pusher);
   if (!pushed) return;
   arrive(state, pushed, pusher.room, from);
+  recordStat(state, pusher, "wheelchair_pushes");
   withoutActor(() => {
     logPublic(state, from, "left", { name: pushed.character, room: pusher.room });
     logPublic(state, pusher.room, "entered", { name: pushed.character, room: from });

@@ -1,4 +1,5 @@
 import { Action, type ActionCost, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { canReachItem, isWorking, produceItem, removeItem } from "../items.ts";
 import { LUNCHBOX_ITEM } from "../itemIds.ts";
 import { logPrivate } from "../log.ts";
@@ -35,6 +36,7 @@ export class OpenLunchboxAction extends Action<OpenLunchboxActionData> {
     box.charges = (box.charges ?? 1) - 1;
     if (box.charges <= 0) removeItem(state, box.id);
     produceItem(state, player, "uncooked_ration");
+    recordStat(state, player, "lunchboxes_opened");
     logPrivate(state, player.id, "lunchboxOpened");
   }
 }

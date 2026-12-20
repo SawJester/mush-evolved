@@ -1,4 +1,5 @@
 import { Action, type ActionCost, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { FREEZER_ITEM } from "../itemIds.ts";
 import { ITEM_TYPES } from "../itemTypes.ts";
 import { canReachItem, isWorking } from "../items.ts";
@@ -49,6 +50,7 @@ export class HyperfreezeAction extends Action<HyperfreezeActionData> {
     item.type = ITEM_TYPES[item.type]!.hyperfreeze!.into;
     delete item.spores;
     delete item.sporedBy;
+    recordStat(state, player, "items_hyperfrozen");
     logPublic(state, player.room, "hyperfrozen", { name: player.character, item: from });
   }
 }

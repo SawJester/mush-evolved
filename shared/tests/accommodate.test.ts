@@ -94,6 +94,10 @@ describe("accommodating Terrence", () => {
     expect(p.mp).toBe(config.movement.mpPerConversion - config.movement.mpPerMove);
     expect(t.pushedBy).toBe("p1");
     expect(s.log.filter((e) => e.key === "entered" && e.params?.name === "terrence")).toHaveLength(1);
+    // The pusher counts the push and the AP converted; Terrence is moved, not moving (#753).
+    expect(p.stats.wheelchair_pushes).toBe(1);
+    expect(p.stats.ap_converted_to_mp).toBe(config.movement.apPerConversion);
+    expect([t.stats.wheelchair_pushes, t.stats.rooms_moved]).toEqual([undefined, undefined]);
   });
 
   it("gets Terrence out of bed when he is wheeled away", () => {

@@ -31,6 +31,7 @@ describe("tube transfer", () => {
     expect(costOf(s, "p0", send("box")).ap).toBe(config.tubeTransfer.cost.ap);
     const r = must(applyAction(s, "p0", send("box")));
     expect(where(r, "box")).toEqual(room("REFECTORY"));
+    expect(r.players.find((p) => p.id === "p0")!.stats.tube_transfers).toBe(1);
     expect(viewFor(r, "p0").log.some((e) => e.key === "tubeSent")).toBe(true);
     expect(viewFor(r, "p1").log.some((e) => e.key === "tubeArrived")).toBe(true);
     expect(viewFor(r, "p2").log.some((e) => e.key === "tubeArrived")).toBe(false);

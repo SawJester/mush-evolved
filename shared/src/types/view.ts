@@ -21,7 +21,8 @@ import type { AnnounceFrom, Announcement, ChannelId, ChatLine, ChatMessage, Chat
 import type { ItemTypeId } from "../itemIds.ts";
 import type { Plan } from "./plan.ts";
 import type { MovementRules } from "./config.ts";
-import type { ActionInProgress, PlayerGlory, PlayerState, ShipStatId, Spot, StatId } from "./player.ts";
+import type { ActionInProgress, PlayerGlory, PlayerState, Spot } from "./player.ts";
+import type { ShipStatId, StatId } from "../statIds.ts";
 import type { DoorId, ExpeditionReport, GameState, HunterType, LaunchState, ShipResources } from "./state.ts";
 
 /** Room equipment as a client sees it. */

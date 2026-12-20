@@ -1,4 +1,5 @@
 import { Action, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { isDispenserReady } from "../dispense.ts";
 import { EQUIPMENT_TYPES } from "../equipment.ts";
 import { produceItem } from "../items.ts";
@@ -31,6 +32,7 @@ export class DispenseAction extends Action<DispenseActionData> {
     const type = EQUIPMENT_TYPES[equip.type]!.dispenses!;
     state.dispensedOn[target.equipment] = state.cycle;
     const { item, inInventory } = produceItem(state, player, type);
+    if (item.type === "coffee") recordStat(state, player, "coffees_dispensed");
     logPublic(state, player.room, inInventory ? "tookFrom" : "tookFromKnocked", { name: player.character, item: item.type, equipment: equip.type });
   }
 }

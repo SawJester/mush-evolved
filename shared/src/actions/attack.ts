@@ -1,4 +1,5 @@
 import { Action, IN_PRESELECTION, peopleHere, type ActionCost, type ActionTag, isString } from "./action.ts";
+import { recordStat } from "../stats.ts";
 import { dragFromBed } from "../bed.ts";
 import { breakItem } from "../breakage.ts";
 import { alive, asHostile, asPlayer, canInjure, combatantArmor, combatantRoom, dropHeld, hurt, injure, kill, killerOf, loseAp, type Combatant } from "../combatant.ts";
@@ -94,6 +95,7 @@ export class AttackAction extends Action<AttackActionData> {
       weaponOutcomeWeight(o.weight, { state, player, weapon: stats, kind: "hit", critical: !!o.critical, fumble: false }),
     );
     const outcome = stats.hitOutcomes[rollWeighted(state, weights)]!;
+    if (outcome.critical) recordStat(state, player, "critical_successes");
     const effects = outcome.effects;
     const armored = armoredHit(!!outcome.critical);
 
@@ -145,6 +147,7 @@ export class AttackAction extends Action<AttackActionData> {
       weaponOutcomeWeight(o.weight, { state, player, weapon: stats, kind: "miss", critical: false, fumble: !!o.fumble }),
     );
     const outcome = stats.missOutcomes[rollWeighted(state, weights)]!;
+    if (outcome.fumble) recordStat(state, player, "critical_failures");
 
     const splash: Combatant[] = [...peopleHere(state, player).map(asPlayer), ...hostilesHere(state, player).map(asHostile)];
     const hostile = "target" in target ? hostileHere(state, player, target.target) : undefined;

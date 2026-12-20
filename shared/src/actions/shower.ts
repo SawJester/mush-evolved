@@ -55,6 +55,7 @@ export class ShowerAction extends Action<ShowerActionData> {
       return;
     }
     if (hasSoap(state, player, SUPER_SOAP_ITEM)) {
+      recordStat(state, player, "super_soap_showers");
       removeContamination(state, player);
     }
     if (player.alive && player.role !== "mush" && projectActive(state, "THALASSO")) {

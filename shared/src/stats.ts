@@ -3,13 +3,11 @@
 // replay chunks stay tiny) and hidden from every view until `phase === "ended"`.
 // This file is the only place `PlayerState.stats` and `GameState.shipStats` change (tools/tests/stats/statsWrites.test.ts).
 
-import type { GameState, MultiPlayerStatId, PlayerState, ShipStatId, StatId } from "./types.ts";
+import { MULTI_PLAYER_STAT_IDS, type MultiPlayerStatId, type ShipMinStatId, type ShipStatId, type StatId } from "./statIds.ts";
+import type { GameState, PlayerState } from "./types.ts";
 
 /** Multi-player per-mind stats whose ship-wide counterpart is recorded once per event under a different id. */
-const MULTI_PLAYER_STATS: ReadonlySet<MultiPlayerStatId> = new Set(["sectors_explored", "expeditions_joined"]);
-
-/** Minimum-watermark ship stats where 0 is a meaningful recorded value (unlike additive counters). */
-export type ShipMinStatId = "lowest_hull_reached" | "lowest_oxygen_reached" | "lowest_fuel_reached";
+const MULTI_PLAYER_STATS: ReadonlySet<StatId> = new Set(MULTI_PLAYER_STAT_IDS);
 
 /**
  * Adds `n` (default 1) to `player.stats[stat]` and, for single-player stats, to `state.shipStats[stat]`. Counts across
@@ -22,7 +20,7 @@ export function recordStat(state: GameState, player: PlayerState, stat: StatId, 
   // `isUnclaimed` (preselection.ts) inlined to keep this leaf module cycle-free, like `glory.ts`.
   if (state.phase === "ended" || player.unclaimed === true || !(n > 0) || !Number.isFinite(n)) return;
   player.stats[stat] = (player.stats[stat] ?? 0) + n;
-  if (!MULTI_PLAYER_STATS.has(stat as MultiPlayerStatId)) {
+  if (!MULTI_PLAYER_STATS.has(stat)) {
     const shipKey = stat as Exclude<StatId, MultiPlayerStatId>;
     state.shipStats[shipKey] = (state.shipStats[shipKey] ?? 0) + n;
   }

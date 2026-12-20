@@ -364,6 +364,7 @@ describe("merchant ships", () => {
       const logBefore = s.log.length;
       s = must(applyAction(s, "p1", open("box")));
       expect(rations(s)).toBe(1);
+      expect(s.players.find((p) => p.id === "p1")!.stats.lunchboxes_opened).toBe(1);
       expect(s.items.find((i) => i.id === "box")?.charges).toBe(2);
       expect(s.log.slice(logBefore).map((e) => [e.key, e.visibleTo])).toEqual([["lunchboxOpened", ["p1"]]]);
       for (const p of s.players) p.ap = 10;
