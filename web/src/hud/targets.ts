@@ -16,9 +16,13 @@ export function sameTarget(a: Target | null, b: Target | null): boolean {
 }
 
 /** The selection as it appears in this view, or null if it's no longer there (left the room, dropped elsewhere). */
-export function resolveTarget(view: PlayerView, target: Target): Resolved | null {
+export function resolveTarget(view: PlayerView, target: Target, observer = false): Resolved | null {
   switch (target.kind) {
     case "player": {
+      if (observer) {
+        const person = view.players.find((p) => p.id === target.id && p.alive && p.room === view.you.room);
+        return person ? { kind: "player", person } : null;
+      }
       const person = target.id === view.you.id ? view.you : view.players.find((p) => p.id === target.id);
       return person ? { kind: "player", person } : null;
     }
@@ -27,7 +31,7 @@ export function resolveTarget(view: PlayerView, target: Target): Resolved | null
       return equipment ? { kind: "equipment", equipment } : null;
     }
     case "item": {
-      const carried = view.inventory.find((i) => i.id === target.id);
+      const carried = observer ? undefined : view.inventory.find((i) => i.id === target.id);
       const item = carried ?? view.roomItems.find((i) => i.id === target.id);
       return item ? { kind: "item", item, carried: !!carried } : null;
     }

@@ -9,6 +9,7 @@ import { BottomNav, type MobilePanel } from "./hud/BottomNav.tsx";
 import { ComaNotice } from "./hud/ComaNotice.tsx";
 import { DeathNotice } from "./hud/DeathNotice.tsx";
 import { RoomList } from "./hud/RoomList.tsx";
+import { RoomOccupants } from "./hud/RoomOccupants.tsx";
 import { InspectPanel } from "./hud/InspectPanel.tsx";
 import { InventoryOverlay } from "./hud/InventoryOverlay.tsx";
 import { defaultRoomZoom, stepZoom, ZoomControls } from "./hud/ZoomControls.tsx";
@@ -102,6 +103,12 @@ export interface GameViewProps {
    * everyone. Only the replay page passes it; `GameScreen` never does, so a live game has no way to show any of it.
    */
   replayHud?: ReplayHud | undefined;
+  /**
+   * Room-camera replay mode (#652): watches `view.you.room` without a real self (`view.you` is a placeholder). Hides
+   * every "you" surface, lists room occupants in the left panel when nothing is selected, and excludes `view.you` from
+   * scene occupants, minimap, crew bar, mentions, search and damage flashes.
+   */
+  observer?: boolean | undefined;
 }
 
 const LIVE: ServerClock = { offset: 0 };
@@ -117,7 +124,7 @@ const NO_DOOR_MOVES: ReadonlyMap<string, DoorMove> = new Map();
  * The game screen without a socket: renders a `PlayerView` and turns clicks into intents through `send`. GameScreen
  * feeds it a live game; a replay can feed it recorded views with no `send`.
  */
-export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, postGame = null, postGameDraftKey, replayHud }: GameViewProps) {
+export function GameView({ view: given, send, onLeave, waking = false, cheatsAllowed = false, botSpawning = false, clock = LIVE, nextCycleAt = null, botsPaused = null, transport, snapWalks = false, replayId, postGame = null, postGameDraftKey, replayHud, observer = false }: GameViewProps) {
   const { t } = useTranslation();
   // Read-only, the view grants nothing: no actions (so no action buttons, Ready or Go) and no channel to post in
   // (so every thread shows as read-only, as it does for the dead). Taking things away is not deciding legality.
@@ -210,8 +217,9 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // biome-ignore lint/correctness/useExhaustiveDependencies: `focusActions` is a trigger, read from the DOM once the selection has rendered.
   useEffect(() => {
     if (!focusActions) return;
-    const panel = document.querySelector<HTMLElement>(mobile ? ".peek-bar" : ".inspect");
-    const first = panel?.querySelector<HTMLElement>(mobile ? ".peek-actions button:not([inert])" : ".inspect-actions button");
+    const usePeek = mobile && !observer;
+    const panel = document.querySelector<HTMLElement>(usePeek ? ".peek-bar" : ".inspect");
+    const first = panel?.querySelector<HTMLElement>(usePeek ? ".peek-actions button:not([inert])" : ".inspect-actions button");
     (first ?? panel)?.focus();
   }, [focusActions]);
   const body = view.you.id;
@@ -277,33 +285,34 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   const bubbles = useSpeechBubbles(view.chat, view.readChannels, view.you.alive);
 
   const { you } = view;
-  const comatose = you.alive && view.statuses.includes("coma") && view.phase !== "ended";
+  const comatose = !observer && you.alive && view.statuses.includes("coma") && view.phase !== "ended";
   const reachable = new Set(legalIn(view).flatMap((a) => (a.type === "move" ? [a.to] : [])));
   // Away with an expedition, or aboard the docked Icarus (owner, 2026-11-17): both show the Icarus panel. Aboard, you
   // are still in the bay (#469), where the others see you and can reach you.
-  const isLost = isLostPlace(you.room);
+  const isLost = !observer && isLostPlace(you.room);
   // Out in space after ejecting (#390): a panel of its own, laid out like being lost.
-  const inSpace = isSpacePlace(you.room);
-  const inIcarus = view.expedition?.report !== undefined || you.boardedIcarus === true;
+  const inSpace = !observer && isSpacePlace(you.room);
+  const inIcarus = !observer && (view.expedition?.report !== undefined || you.boardedIcarus === true);
   // In the Icarus (docked or away) or lost on a planet: its panel takes the whole room view (no ID card, minimap or mobile peek bar).
   const inExpeditionScreen = inIcarus || isLost || inSpace;
   /** The room view shows your room's scene (not death, the patrol cockpit, a lost place or Icarus), so it gets the name plate. */
   const leaveIcarus = inIcarus ? view.actions.find((o) => o.action.type === "leave_icarus") : undefined;
   /** Flying a patrol ship: the cockpit takes the room view. */
-  const inCockpit = view.patrolShip !== null && view.patrolShip !== undefined && view.expedition?.report === undefined;
-  const inRoom = you.alive && !inCockpit && !inExpeditionScreen;
+  const inCockpit = !observer && view.patrolShip !== null && view.patrolShip !== undefined && view.expedition?.report === undefined;
+  const inRoom = observer || (you.alive && !inCockpit && !inExpeditionScreen);
   const occupant = (p: { id: string; isBot: boolean; character: CharacterId; statuses: string[]; busy?: Bar; lying?: string; spot?: Spot; pushedBy?: string }): Occupant => {
-    const busy = p.id === you.id && you.current ? { bar: you.current, label: names.action(you.current.action.type) } : p.busy && { bar: p.busy };
+    const isSelf = !observer && p.id === you.id;
+    const busy = isSelf && you.current ? { bar: you.current, label: names.action(you.current.action.type) } : p.busy && { bar: p.busy };
     return {
       id: p.id,
       name: names.character(p.character),
       isBot: p.isBot,
       character: p.character,
-      you: p.id === you.id,
-      ...((p.id === you.id ? you.lyingIn : p.lying) && { lying: p.id === you.id ? you.lyingIn : p.lying }),
+      you: isSelf,
+      ...((isSelf ? you.lyingIn : p.lying) && { lying: isSelf ? you.lyingIn : p.lying }),
       ...(p.spot && { spot: p.spot }),
       ...(p.pushedBy !== undefined && { pushedBy: p.pushedBy }),
-      statuses: p.id === you.id ? view.statuses : p.statuses,
+      statuses: isSelf ? view.statuses : p.statuses,
       ...(busy && { busy }),
     };
   };
@@ -315,11 +324,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
   // Corpses on the floor here, drawn lying down. Whose body each is comes from the view (`ItemView.of`).
   const corpses: Corpse[] = view.roomItems
     .filter((i) => i.type === CORPSE_ITEM)
-    .map((i) => ({ id: i.id, character: [you, ...view.players].find((p) => p.id === i.of)?.character }));
+    .map((i) => ({ id: i.id, character: allPeople(view, observer).find((p) => p.id === i.of)?.character }));
   // Support drones on the floor here (#411), floating over their shadows.
   const drones: Drone[] = view.roomItems.filter((i) => i.type === SUPPORT_DRONE_ITEM).map((i) => ({ id: i.id }));
   // Who was just hit in combat here (#708): their sprites flash red. Nothing replays on a replay's jump.
-  const flashes = useDamageFlashes(view, snapWalks);
+  const flashes = useDamageFlashes(view, snapWalks, observer);
   // Hostile NPCs here (shared/src/hostiles.ts), standing in their kind's art.
   const hostiles: Hostile[] = view.hostiles.map(({ id, kind, name }) => ({ id, kind, ...(name !== undefined && { name }) }));
   const move = (to: string) => act({ type: "move", to });
@@ -327,12 +336,24 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     markSelected();
     setSelected(t);
   };
-  const tapDoor = (to: RoomId) => select({ kind: "door", id: doorId(you.room, to) });
+  const tapDoor = (to: RoomId) => {
+    select({ kind: "door", id: doorId(you.room, to) });
+    if (observer && mobile) showPanel("inspect");
+  };
   // Fall back to yourself when nothing is selected or the selection is gone (left the room, item moved away).
-  const target: Target = selected && resolveTarget(view, selected) ? selected : { kind: "player", id: you.id };
-  const hasSelection = selected !== null && target === selected;
+  const resolvedSelection = selected ? resolveTarget(view, selected, observer) : null;
+  const hasSelection = resolvedSelection !== null;
+  const target: Target = hasSelection ? selected! : { kind: "player", id: you.id };
+  const selectedOrNull: Target | null = hasSelection ? target : observer ? null : target;
   /** Tapping what is already selected in the room (a person, equipment) deselects it, which shows yourself. Item tiles do the same in InventoryPanel. */
-  const toggleSelect = (t: Target | null) => select(t && hasSelection && sameTarget(target, t) ? null : t);
+  const toggleSelect = (t: Target | null) => {
+    if (observer && mobile && t) {
+      select(t);
+      showPanel("inspect");
+      return;
+    }
+    select(t && hasSelection && sameTarget(target, t) ? null : t);
+  };
   // Which room view overlay is open (inventory, notes or the minimap), and Escape's back-out order (#582).
   const { focus, setFocus, openChange, holdEscape } = useRoomFocus({ active: hasSelection, back: () => setSelected(null) }, { active: pan !== null, back: () => setPan(null) });
   /** Switches phone tabs, closing the room view's overlay in the same update, so no render shows it on the new tab. */
@@ -411,12 +432,12 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
     <ServerClockContext.Provider value={clock}>
     <ReplayHudProvider value={replayHud ?? null}>
     <BackdropContext value={mobile ? null : backdrop}>
-    <MentionsProvider view={view}>
+    <MentionsProvider view={view} observer={observer}>
     <main className="game" ref={mainRef}>
       {!mobile && <SpaceBackdrop ref={setBackdrop} ftl={view.launched !== null} />}
       <Announcer />
-      {!comatose && <WakeUpAnnouncement waking={waking} text={t("wake.ready", { day: view.day, cycle: view.cycleOfDay, room: names.room(you.room) })} />}
-      {!comatose && (
+      {!observer && !comatose && <WakeUpAnnouncement waking={waking} text={t("wake.ready", { day: view.day, cycle: view.cycleOfDay, room: names.room(you.room) })} />}
+      {!observer && !comatose && (
         <TerminalDialog
           terminal={turret ? null : terminal}
           view={view}
@@ -431,10 +452,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           onShareTrade={(signal) => noticeFailure(noticeSuccess(request({ type: "shareTrade", signal }), t("comms.merchants.sharedToast")))}
         />
       )}
-      <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />
-      {!readOnly && !comatose && view.phase === "playing" && <Acknowledgements view={view} />}
+      {!observer && <LaunchDialog action={pendingLaunch} view={view} onSend={act} onCancel={() => setPendingLaunch(null)} />}
+      {!observer && !readOnly && !comatose && view.phase === "playing" && <Acknowledgements view={view} />}
       <TopBar
         view={view}
+        observer={observer}
         strip={mobile}
         canReady={legalIn(view).some((a) => a.type === "ready")}
         nextCycleAt={nextCycleAt}
@@ -461,23 +483,29 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           panel={panel}
           storageKey={PANEL_WIDTHS_KEY}
           left={
-          <InspectPanel
-            view={view}
-            layout={layout}
-            target={target}
-            onAction={act}
-            onDeselect={selected && target === selected ? () => select(null) : undefined}
-            onKube={kube}
-            onSpawnBot={spawnBot}
-            onRenameItem={watching ? undefined : (item, name) => request({ type: "renameItem", item, name })}
-            onAnnounce={readOnly || watching ? undefined : (text, source) => request({ type: "announce", text, source })}
-            onSelect={select}
-          />
+          observer && !hasSelection ? (
+            <RoomOccupants view={view} onSelect={select} />
+          ) : (
+            <InspectPanel
+              view={view}
+              observer={observer}
+              layout={layout}
+              target={target}
+              onAction={act}
+              onDeselect={hasSelection ? () => select(null) : undefined}
+              onKube={kube}
+              onSpawnBot={spawnBot}
+              onRenameItem={watching ? undefined : (item, name) => request({ type: "renameItem", item, name })}
+              onAnnounce={readOnly || watching ? undefined : (text, source) => request({ type: "announce", text, source })}
+              onSelect={select}
+            />
+          )
           }
           right={
         <OpenTrackerContext.Provider value={trackable ? openTracker : null}>
         <ITrackie
           view={view}
+          observer={observer}
           roomLogRequest={roomLogRequest}
           planetRequest={planetRequest}
           quiet={readOnly}
@@ -506,11 +534,11 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
           }
         >
           <div className="room-view">
-            {!you.alive ? (
+            {!observer && !you.alive ? (
               <DeathNotice view={view} />
-            ) : view.patrolShip && inCockpit ? (
+            ) : !observer && view.patrolShip && inCockpit ? (
               <PatrolCockpit view={view} ship={view.patrolShip} layout={layout} onAction={act} />
-            ) : turret ? (
+            ) : !observer && turret ? (
               <TurretCockpit terminal={turret} view={view} layout={layout} onAction={act} onLeave={() => setTerminalId(null)} />
             ) : isLost ? (
               <LostPanel view={view} />
@@ -532,7 +560,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 room={you.room}
                 onFire={view.roomOnFire}
                 titleId={roomTitleId}
-                occupants={[you, ...view.players.filter((p) => p.room === you.room)]
+                occupants={allPeople(view, observer)
+                  .filter((p) => p.alive && p.room === you.room)
                   .sort((a, b) => a.id.localeCompare(b.id))
                   .map(occupant)}
                 nearby={nearby}
@@ -549,16 +578,16 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 brokenDoors={brokenDoors}
                 reportedBroken={reportedBroken}
                 burningNeighbors={burningRooms}
-                selected={target}
+                selected={selectedOrNull}
                 selectedDoor={selectedDoor}
-                actingOn={actingOn}
-                sentCount={sentCount}
-                atTerminal={terminalId !== null}
-                teleport={you.cheats.includes("instantActions")}
+                actingOn={observer ? null : actingOn}
+                sentCount={observer ? 0 : sentCount}
+                atTerminal={!observer && terminalId !== null}
+                teleport={!observer && you.cheats.includes("instantActions")}
                 snap={snapWalks}
                 doorMoves={doorMoves}
                 onMove={move}
-                onWalk={readOnly || watching ? undefined : (cell, sitting, behind, facing) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }) })}
+                onWalk={observer || readOnly || watching ? undefined : (cell, sitting, behind, facing) => view.config.sharedSpots && post({ type: "walk", x: cell.x, y: cell.y, sitting, ...(behind && { behind }), ...(facing && { facing }) })}
                 onSelect={toggleSelect}
                 onClear={() => select(null)}
                 onDoorTap={tapDoor}
@@ -577,12 +606,26 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
             ) : (
               <section className="iso-room loading">{t("common.loadingShip")}</section>
             )}
-            {you.alive && <RoomList view={view} layout={layout} reachable={reachable} onSelect={(target) => { select(target); setFocusActions((n) => n + 1); }} onMove={move} quiet={readOnly} />}
-            {mobile && <ShipOverlay view={view} open={focus === "ship"} onOpenChange={openChange.ship} />}
+            {(observer || you.alive) && (
+              <RoomList
+                view={view}
+                observer={observer}
+                layout={layout}
+                reachable={reachable}
+                onSelect={(target) => {
+                  select(target);
+                  if (observer && mobile) showPanel("inspect");
+                  setFocusActions((n) => n + 1);
+                }}
+                onMove={move}
+                quiet={readOnly}
+              />
+            )}
+            {mobile && <ShipOverlay view={view} observer={observer} open={focus === "ship"} onOpenChange={openChange.ship} />}
             {/* Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
-            {!mobile && you.alive && !inExpeditionScreen && <SelfHud view={view} onInspect={() => select({ kind: "player", id: you.id })} />}
+            {!observer && !mobile && you.alive && !inExpeditionScreen && <SelfHud view={view} onInspect={() => select({ kind: "player", id: you.id })} />}
             {/* Phones: your ID card over the room view's top-left corner (not in the Icarus or while lost, whose panel takes the whole room view). */}
-            {mobile && you.alive && !inExpeditionScreen && (
+            {!observer && mobile && you.alive && !inExpeditionScreen && (
               <div className="room-top-left">
                 <PlayerSummary
                   view={view}
@@ -594,28 +637,32 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 />
               </div>
             )}
-            {you.alive && !readOnly && !watching && <TipCard view={view} />}
+            {!observer && you.alive && !readOnly && !watching && <TipCard view={view} />}
             {/* Before the overlays, so an open one's panel draws over it (#727). */}
             {inRoom && <ZoomControls zoom={zoom} onZoom={setZoom} onRecenter={pan ? () => setPan(null) : undefined} />}
-            {you.alive && (
+            {(observer || you.alive) && (
               <InventoryOverlay
                 view={view}
-                selected={target}
+                observer={observer}
+                selected={selectedOrNull}
                 onAction={act}
-                onSelect={select}
+                onSelect={(t) => {
+                  select(t);
+                  if (observer && mobile && t) showPanel("inspect");
+                }}
                 open={focus === "inventory"}
                 onOpenChange={openChange.inventory}
               />
             )}
             {/* Dead or alive (#503); nothing in a replay, which has no notes store. */}
-            <NotesOverlay open={focus === "notes"} onOpenChange={openChange.notes} holdEscape={holdEscape} />
+            {!observer && <NotesOverlay open={focus === "notes"} onOpenChange={openChange.notes} holdEscape={holdEscape} />}
             {/* Exactly while global chat is readable, the dead and replays included (#673). */}
             <TrackersOverlay view={view} open={focus === "trackers" && trackable} onOpenChange={openChange.trackers} tab={trackerTab} onTab={pickTrackerTab} planet={trackerPlanet} onOpenPlanet={openPlanetThread} />
             {/* Bottom-left: one card (amber, red on fire, Mush pink on a spore trap or Fairy Ring, else human-skill blue while Terrence's
                 wheelchair move is free: only the wheelchair zeroes mpPerMove) holding your room's name with the minimap under it.
                 Not in the Icarus or while lost (owner, 2026-11-20, 2026-11-21): its panel takes the whole room view. */}
             {!inExpeditionScreen && (
-              <div className={`room-corner${inRoom && view.roomOnFire ? " alert" : inRoom && (view.roomTrapped || view.roomFairyRing) ? " trapped" : inRoom && you.alive && view.movement.mpPerMove === 0 ? " helped" : ""}`}>
+              <div className={`room-corner${inRoom && view.roomOnFire ? " alert" : inRoom && (view.roomTrapped || view.roomFairyRing) ? " trapped" : inRoom && !observer && you.alive && view.movement.mpPerMove === 0 ? " helped" : ""}`}>
                 {inRoom && (
                   <div className="room-title">
                     <div className="room-icons" role="status">
@@ -634,7 +681,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                           <img src={skillIcon("mycellium_spirit")} alt={t("roomList.fairyRing")} />
                         </Hint>
                       )}
-                      {you.alive && view.movement.mpPerMove === 0 && (
+                      {!observer && you.alive && view.movement.mpPerMove === 0 && (
                         <Hint label={t("roomList.freeMove")}>
                           <img src={skillIcon("disabled")} alt={t("roomList.freeMove")} />
                         </Hint>
@@ -650,8 +697,8 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                 )}
                 <Minimap
                   here={you.room}
-                  youId={you.id}
-                  people={allPeople(view)}
+                  youId={observer ? undefined : you.id}
+                  people={allPeople(view, observer)}
                   unidentified={view.unidentified}
                   reachable={reachable}
                   burningRooms={view.burningRooms}
@@ -660,7 +707,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   open={focus === "map"}
                   onOpenChange={openChange.map}
                   hoverable={focus === "none" || focus === "map"}
-                  onTeleport={kube && you.cheats.includes("infiniteMp") ? (room) => kube("teleport", room) : undefined}
+                  onTeleport={!observer && kube && you.cheats.includes("infiniteMp") ? (room) => kube("teleport", room) : undefined}
                 />
               </div>
             )}
@@ -683,7 +730,7 @@ export function GameView({ view: given, send, onLeave, waking = false, cheatsAll
                   {t("settings.leaveShip.button")}
                 </button>
               </div>
-            ) : mobile && panel === "room" && you.alive && !inExpeditionScreen && !inCockpit && !turret && (
+            ) : !observer && mobile && panel === "room" && you.alive && !inExpeditionScreen && !inCockpit && !turret && (
               <PeekBar
                 view={view}
                 target={target}

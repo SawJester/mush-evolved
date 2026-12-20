@@ -16,18 +16,21 @@ export function ShipOverlay({
   view,
   open,
   onOpenChange,
+  observer = false,
 }: {
   view: PlayerView;
   /** Controlled by the room view's focus (useRoomFocus): at most one overlay is open. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The view has no self (a replay's room camera, #652). */
+  observer?: boolean | undefined;
 }) {
   const { t } = useTranslation();
   const label = t("shipResources.button");
   const ship = view.ship;
   if (!ship) return null;
   // In a coma the top bar hid the alerts; the card keeps that.
-  const comatose = view.you.alive && view.statuses.includes("coma") && view.phase !== "ended";
+  const comatose = !observer && view.you.alive && view.statuses.includes("coma") && view.phase !== "ended";
   const alarm = !comatose && alarmOn(view.hunters, view.alerts, view.comms.linked);
   const total = comatose ? 0 : alertTotal(view.hunters, view.alerts, view.comms.linked, view.lost);
   const buttonLabel = total > 0 ? `${label}, ${t("shipResources.alertBar")}: ${total}` : label;
@@ -39,7 +42,7 @@ export function ShipOverlay({
       onOpenChange={onOpenChange}
       panel={() => (
         <>
-          <ShipResources ship={ship} hunters={view.hunters} titles={view.titles} dead={deadCharacters(view)} preselection={view.preselection} alertsApart alerts={view.alerts} />
+          <ShipResources ship={ship} hunters={view.hunters} titles={view.titles} dead={deadCharacters(view, observer)} preselection={view.preselection} alertsApart alerts={view.alerts} />
           {!comatose && <AlertRow ship={ship} hunters={view.hunters} alerts={view.alerts} solLinked={view.comms.linked} lost={view.lost} />}
         </>
       )}

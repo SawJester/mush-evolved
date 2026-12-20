@@ -37,8 +37,10 @@ export interface CrewProps {
   preselection: boolean;
   /** In pre-selection, the lineup's characters nobody aboard plays (the view's `sleepers`): shown as the cryo sleepers when they fill the empty seats exactly. */
   sleepers?: readonly CharacterId[];
-  /** Living alpha Mush aboard: shown to humans as anonymous Mush icons in the bar and unknown crew members (#576) in the popover. */
+  /** Living alpha Mush aboard: shown to humans (and room-public observers) as anonymous Mush icons in the bar and unknown crew members (#576) in the popover. */
   livingAlphaMush?: number;
+  /** Override whether living Mush are shown as anonymous count (true for room-public observer, false for all-seeing observer). */
+  anonymousMush?: boolean;
 }
 
 /** Each group's characters (crew order, you first) and how many seats are empty. Pure: the view says who is Mush. */
@@ -63,8 +65,8 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
   const { t, i18n } = useTranslation();
   const names = useNames();
   const { characters, cryo } = crewGroups(props);
-  // Only a human self sees the living Mush as an anonymous count; Mush and observers see the flagged Mush by name.
-  const anonymousMush = props.you?.role === "human";
+  // Humans and room-public observers see living Mush as an anonymous count; Mush and all-seeing observers see flagged Mush by name.
+  const anonymousMush = props.anonymousMush ?? props.you?.role === "human";
   const humanMush = anonymousMush ? livingAlphaMush : 0;
   const barCount = (group: CrewGroup) =>
     group === "cryo"
@@ -137,11 +139,12 @@ export const CrewBar = memo(function CrewBar({ compact = false, livingAlphaMush 
 });
 
 /** The crew bar's props from a view; with `observer`, without `view.you` (a placeholder, not a crewmate). */
-export const crewProps = (view: PlayerView, observer = false): CrewProps => ({
+export const crewProps = (view: PlayerView, observer = false, anonymousMush?: boolean): CrewProps => ({
   players: view.players,
   ...(!observer && { you: { character: view.you.character, role: view.you.role, alive: view.you.alive } }),
   seats: view.config.seats,
   preselection: view.preselection,
   livingAlphaMush: view.livingAlphaMush,
   sleepers: view.sleepers,
+  ...(anonymousMush !== undefined && { anonymousMush }),
 });

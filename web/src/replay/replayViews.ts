@@ -17,8 +17,11 @@ import {
   type PlayerId,
   perspective,
   readFrame,
+  replayPlayerNames,
   type Reveal,
   revealFor,
+  type RoomId,
+  roomViewFor,
   type SeatView,
   type Streams,
 } from "@mush2/shared";
@@ -90,6 +93,8 @@ function readStreams(streams: Streams): Streams {
 export interface StepView {
   view: SeatView;
   reveal: Reveal | null;
+  /** Moderated player names by body id (`null` for bots), for room-public observer rows (#652). */
+  playerNames?: Record<PlayerId, string | null>;
 }
 
 /**
@@ -106,6 +111,22 @@ export function stepView(
   const full: FullView = readFrame(step);
   if (!allSeeing) return { view: perspective(full, seat), reveal: null };
   return revealFor(full, seat, readStreams(streamsAt(chunks, firstInputs, step)));
+}
+
+/**
+ * The room-camera view of `step` for `room` (#652): all-seeing (with loaded streams and `reveal`) or room-public
+ * (`reveal: null`, with `playerNames` for the occupant list).
+ */
+export function roomStepView(
+  step: Step,
+  room: RoomId,
+  allSeeing: boolean,
+  chunks: Readonly<Record<number, LoadedChunk>>,
+  firstInputs: readonly number[],
+): StepView {
+  const full: FullView = readFrame(step);
+  const res = allSeeing ? roomViewFor(full, room, true, readStreams(streamsAt(chunks, firstInputs, step))) : roomViewFor(full, room, false);
+  return { ...res, playerNames: replayPlayerNames(full) };
 }
 
 /**

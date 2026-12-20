@@ -173,10 +173,12 @@ export function ITrackie({
   const mush = view.readChannels.includes(MUSH_CHANNEL);
   // The Graveyard tab is for the dead alone; the server sends the channel to no one else.
   const graveyard = view.readChannels.includes(GRAVEYARD_CHANNEL);
-  // The dead lose private channels (#45) but keep the Room tab frozen at death (#605, owner 2026-12-05).
-  const alive = view.you.alive;
+  // Whether the Private tab shows. The dead lose private channels (#45) but keep the Room tab frozen at death (#605,
+  // owner 2026-12-05). A room camera (#652) has them only in all-seeing mode (with `reveal`), never room-public.
+  const replayReveal = useReplayHud()?.reveal ?? null;
+  const showsPrivate = observer ? replayReveal !== null : view.you.alive;
   const activeTab: ITrackieTab =
-    (!alive && tab === "private") || (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard) || (tab === "search" && !searchable)
+    (!showsPrivate && tab === "private") || (tab === "mush" && !mush) || (tab === "graveyard" && !graveyard) || (tab === "search" && !searchable)
       ? "room"
       : tab;
   const { tabs: chatUnread, features: featureUnread, tabMentions, featureMentions } = useUnread(view);
@@ -359,17 +361,17 @@ export function ITrackie({
       "announcements",
       "global",
       "threads",
-      ...(alive ? (["private"] as const) : []),
+      ...(showsPrivate ? (["private"] as const) : []),
       ...(mush ? (["mush"] as const) : []),
       ...(graveyard ? (["graveyard"] as const) : []),
       ...(searchable ? (["search"] as const) : []),
     ],
-    [alive, mush, graveyard, searchable],
+    [showsPrivate, mush, graveyard, searchable],
   );
   useSwipeTabs({ enabled: mobile, cardRef, slideRef, tabs: visibleTabs, activeTab, onSelect: setTab });
 
   return (
-    <MentionsProvider view={view}>
+    <MentionsProvider view={view} observer={observer}>
     <ChatDraftsContext.Provider value={drafts}>
     <ChatJumpContext.Provider value={jump}>
     <div className={blurredVision(view) ? "hud-card itrackie blurred-vision" : "hud-card itrackie"}>
@@ -381,7 +383,7 @@ export function ITrackie({
           <IconTab value="announcements" src={TAB_ICONS.announcements} artFit="center" label={tabLabel("announcements", t("itrackie.tabs.announcements"))} badge={unread.announcements} badgeAlert={tabMentions.announcements} />
           <IconTab value="global" src={TAB_ICONS.global} label={tabLabel("global", t("itrackie.tabs.global"))} badge={unread.global} badgeAlert={tabMentions.global} />
           <IconTab value="threads" src={TAB_ICONS.threads} label={tabLabel("threads", t("itrackie.tabs.threads"))} badge={unread.threads} badgeAlert={tabMentions.threads} />
-          {alive && <IconTab value="private" src={TAB_ICONS.private} label={tabLabel("private", t("channels.tab"))} badge={unread.private} badgeAlert={tabMentions.private} />}
+          {showsPrivate && <IconTab value="private" src={TAB_ICONS.private} label={tabLabel("private", t("channels.tab"))} badge={unread.private} badgeAlert={tabMentions.private} />}
           {mush && (
             <IconTab
               value="mush"
@@ -525,8 +527,8 @@ export function ITrackie({
                 privateChannels={view.privateChannels}
                 players={view.players}
                 readChannels={view.readChannels}
-                youId={view.you.id}
-                youCharacter={view.you.character}
+                youId={observer ? undefined : view.you.id}
+                youCharacter={observer ? undefined : view.you.character}
                 cyclesPerDay={view.config.cyclesPerDay}
                 quiet={quiet}
                 onOpen={openHit}

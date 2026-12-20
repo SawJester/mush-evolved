@@ -66,12 +66,15 @@ export function InventoryPanel({
   selected,
   onAction,
   onSelect,
+  observer = false,
 }: {
   view: PlayerView;
-  selected: Target;
+  selected: Target | null;
   onAction: (action: Action) => void;
   /** Null deselects (tapping the selected tile again, or the panel's background). */
   onSelect: (target: Target | null) => void;
+  /** Watching a room, not a seat (#652): hides personal carried inventory and shows room items only. */
+  observer?: boolean | undefined;
 }) {
   const names = useNames();
   const { t, i18n } = useTranslation();
@@ -233,7 +236,7 @@ export function InventoryPanel({
             </ItemFace>
           </button>
         </Hint>
-        <ItemAttrIcons item={item} mpPenalty={view.config.heavyMpPenalty} />
+        <ItemAttrIcons item={item} mpPenalty={view.config.heavyMpPenalty} observer={observer} />
       </li>
     );
   };
@@ -260,7 +263,7 @@ export function InventoryPanel({
               // The item the tile stands for (what a drag or shift-click takes): the selected one, else the first that no
               // action of yours under way or queued already names, so taking again takes the next one of the stack.
               const rep =
-                (selected.kind === "item" ? stack.items.find((i) => i.id === selected.id) : undefined) ??
+                (selected?.kind === "item" ? stack.items.find((i) => i.id === selected.id) : undefined) ??
                 stack.items.find((i) => !busy.has(i.id)) ??
                 stack.items[0]!;
               const count = stack.items.length > 1 ? stack.items.length : undefined;
@@ -271,21 +274,23 @@ export function InventoryPanel({
         )}
       </section>
 
-      <section {...zoneProps("inventory")} data-zone="inventory">
-        <h2>{t("inventory.title")}</h2>
-        <ul className="item-grid">
-          {sortedInventory.map((item) => tile(item, "inventory", item.id))}
-          {Array.from({ length: empty }, (_, i) => (
-            <li key={`empty-${i}`} className="item-slot">
-              <span className="item-tile empty">
-                <ItemFace>
-                  <span className="kit-slot big" />
-                </ItemFace>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {!observer && (
+        <section {...zoneProps("inventory")} data-zone="inventory">
+          <h2>{t("inventory.title")}</h2>
+          <ul className="item-grid">
+            {sortedInventory.map((item) => tile(item, "inventory", item.id))}
+            {Array.from({ length: empty }, (_, i) => (
+              <li key={`empty-${i}`} className="item-slot">
+                <span className="item-tile empty">
+                  <ItemFace>
+                    <span className="kit-slot big" />
+                  </ItemFace>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {ghost &&
         createPortal(
           <div className="item-drag-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden="true">

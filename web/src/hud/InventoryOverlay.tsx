@@ -25,14 +25,17 @@ export function InventoryOverlay({
   onSelect,
   open,
   onOpenChange,
+  observer = false,
 }: {
   view: PlayerView;
-  selected: Target;
+  selected: Target | null;
   onAction: (action: Action) => void;
   onSelect: (target: Target | null) => void;
   /** Controlled by the room view's focus (useRoomFocus): at most one overlay is open. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Watching a room, not a seat (#652): hides personal carried inventory and shows room items only. */
+  observer?: boolean | undefined;
 }) {
   const { t } = useTranslation();
   return (
@@ -42,8 +45,8 @@ export function InventoryOverlay({
       open={open}
       onOpenChange={onOpenChange}
       keepOpen={KEEP_OPEN}
-      panel={() => <InventoryPanel view={view} selected={selected} onAction={onAction} onSelect={onSelect} />}
-      controls={(panelId) => <InventoryToggle view={view} open={open} glow={!open && selected.kind === "item"} controls={panelId} onClick={() => onOpenChange(!open)} />}
+      panel={() => <InventoryPanel view={view} selected={selected} onAction={onAction} onSelect={onSelect} observer={observer} />}
+      controls={(panelId) => <InventoryToggle view={view} open={open} glow={!open && selected?.kind === "item"} controls={panelId} onClick={() => onOpenChange(!open)} />}
     />
   );
 }

@@ -188,7 +188,10 @@
 											"perspective",
 											"allSeeingChat",
 											"allSeeingItemView",
-											"allSeeingEquipmentView"
+											"allSeeingEquipmentView",
+											"roomViewFor",
+											"replayPlayerNames",
+											"OBSERVER_ID"
 										],
 										"message": "Replay only: all-seeing shows every hidden thing, and a seat view carries log ids, whose gaps leak hidden lines (shared/src/replayView.ts, #367)."
 									}

@@ -1239,6 +1239,11 @@
       "beta": "Mush beta"
     },
     "withRole": "{{name}} ({{role}})",
+    "occupants": {
+      "heading": "En esta sala",
+      "empty": "No hay nadie en esta sala.",
+      "rowAllSeeing": "{{name}} ({{character}}) — {{role}}"
+    },
     "jumpTo": "Ir al momento en que se escribió",
     "seenByList": "Visto por: {{names}}",
     "seenByNobody": "No lo vio nadie",
@@ -1932,6 +1937,7 @@
     "seenDesc": "Ya viste el programa de esta tele: no volverá a subirte la moral.",
     "hidden": "Escondido",
     "hiddenDesc": "Escondiste este objeto en la sala: solo tú puedes verlo hasta que alguien registre la sala.",
+    "hiddenDescReplay": "Este objeto está escondido en la sala: solo quien lo escondió puede verlo hasta que alguien registre la sala.",
     "spoil_unstable": "Inestable",
     "spoil_unstableDesc": "Perecedero: ha pasado un cambio de día. Aún se puede comer sin riesgo.",
     "spoil_hazardous": "Averiado",
