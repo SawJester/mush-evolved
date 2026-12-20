@@ -231,7 +231,7 @@ describe("room log modes (#578)", () => {
   it("counts private lines from every room in the badge, danger and the Mine chip", () => {
     const v = view(lines());
     expect(unreadKeys(v, state({}))).toEqual(["r:BRIDGE:0", "ship:0", "private:0", "private:1"]);
-    expect(unreadByChip(v, state({}))).toEqual({ room: 2, mine: 2, roomDanger: false, mineDanger: true });
+    expect(unreadByChip(v, state({}))).toEqual({ room: 2, mine: 2, mineHere: 1, roomDanger: false, mineDanger: true, mineHereDanger: false });
     expect(hasUnreadDanger(v, state({}))).toBe(true);
   });
 

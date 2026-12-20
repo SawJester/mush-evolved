@@ -203,17 +203,22 @@ function WindowDividerRow({ divider }: { divider: WindowDivider }) {
 /**
  * The Room, Personal and Both chips (#578): one of the three is picked, drawn with the static hover sprite (not the
  * pressed one, which is animated and flashes, nor a dimmed one, which reads as disabled). The picked chip can't be turned
- * off. Room and Personal carry their unread counts, and Both their sum, drawn like the iTrackie tab badges: amber, or
- * red while an unread danger line or room chat mention is among them.
+ * off. Room and Personal carry their unread counts, and Both counts what it shows: Room's plus your personal lines from
+ * this room only. Drawn like the iTrackie tab badges: amber, or red while an unread danger line or room chat mention is
+ * among them.
  */
-function ModeChips({ counts }: { counts: { room: number; mine: number; roomAlert: boolean; mineAlert: boolean } }) {
+function ModeChips({
+  counts,
+}: {
+  counts: { room: number; mine: number; mineHere: number; roomAlert: boolean; mineAlert: boolean; mineHereAlert: boolean };
+}) {
   const { t } = useTranslation();
   const mode = useRoomLogMode();
   const chip = (value: LogMode) => {
     const name = t(($) => $.itrackie.logMode[value]);
-    // The two counts never overlap (a line is private or not), so Both's is their sum.
-    const count = value === "both" ? counts.room + counts.mine : counts[value];
-    const alert = value === "both" ? counts.roomAlert || counts.mineAlert : value === "room" ? counts.roomAlert : counts.mineAlert;
+    // A line is private or not, so the counts never overlap. Both shows personal lines from this room only, so it counts only those.
+    const count = value === "both" ? counts.room + counts.mineHere : counts[value];
+    const alert = value === "both" ? counts.roomAlert || counts.mineHereAlert : value === "room" ? counts.roomAlert : counts.mineAlert;
     return (
       <Toggle value={value} className="log-chip" aria-label={count > 0 ? t(($) => $.itrackie.unreadTab, { name, count }) : name}>
         <span className="log-chip-label">{name}</span>
@@ -379,8 +384,10 @@ export function RoomLog({
             counts={{
               room: chipCounts.room + roomChatUnread,
               mine: chipCounts.mine,
+              mineHere: chipCounts.mineHere,
               roomAlert: chipCounts.roomDanger || roomChatMention,
               mineAlert: chipCounts.mineDanger,
+              mineHereAlert: chipCounts.mineHereDanger,
             }}
           />
         </HeadTools>

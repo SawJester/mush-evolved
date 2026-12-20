@@ -202,12 +202,12 @@ describe("Room log modes (#578)", () => {
   const chip = (name: RegExp) => screen.getByRole("button", { name });
   const shown = () => rows().map((r) => r.dataset.pos);
 
-  it("shows room lines and private lines from here in Both, and counts the other room's private line too", () => {
+  it("shows room lines and private lines from here in Both, and counts the other room's private line on the tab and Personal only", () => {
     const view = modesView();
     renderRoom(view);
     expect(shown()).toEqual([`r:${view.you.room}:0`, "private:1"]);
     expect(screen.getByRole("tab", { name: /3 unread/ })).not.toBeNull();
-    expect(chip(/^Both, 3 unread/).getAttribute("aria-pressed")).toBe("true");
+    expect(chip(/^Both, 2 unread/).getAttribute("aria-pressed")).toBe("true");
     expect(chip(/^Room, 1 unread/).getAttribute("aria-pressed")).toBe("false");
     expect(chip(/^Personal, 2 unread/).getAttribute("aria-pressed")).toBe("false");
   });
